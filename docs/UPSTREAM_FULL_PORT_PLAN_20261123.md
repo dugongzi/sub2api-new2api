@@ -211,6 +211,42 @@ OpenAIReferralClient -> 0
 
 阶段 2 的 6 个 repository 实现随对应族一起落地（F2/F3/F6/F7），不再单列。阶段 5 的 70 个 EXISTS 文件按族拆分，某族用不到的缺口不提前动。
 
+### F1 执行记录（2026-11-23）
+
+已完成并提交：
+
+| 子批 | 提交 | 内容 |
+| --- | --- | --- |
+| 1 | `5e3e87377` | `shared/xai/models.go` 整文件替换为 W 版本（blob 一致）。行为变化：`DefaultTextModel` grok-4.5→grok-4.6；目录新增 grok-4.7/grok-3-mini；新增 runtime 映射与 `CanonicalImagineVideoModel` 等 8 个符号 |
+| 2 | `433cbe673` | 新增 `application/service/video_billing.go`（W 原文，仅改 xai 导入路径）；`video_billing_resolution.go` 补 `LookupVideoBillingResolution`，本地 `ClassifyVideoBillingResolution` 改为委托 |
+| 3 | `3b5987b48` | `domain/reasoning_effort.go` 升级：新增 `ReasoningEffortMatchExact/Prefix/Suffix` 与 `MatchType`/`Model` 字段 |
+
+F1 剩余（按依赖排序）：
+
+| 子批 | 目标 | 阻塞项 |
+| --- | --- | --- |
+| 4 | `usage_billing_lane.go` | 需先在 `usage_billing.go` 补 `UsageBillingBatchOutcome`、`UsageBillingBatchRepository`（W 原文件 222 行，本地 311 行且已分叉） |
+| 5 | `billing_inflight_reservation.go` + `billing_token_cost_request.go` | 需先补 `config.InflightReservationConfig`、`config.RunModeSimple`、`BillingCacheService.{cfg,cache,GetUserBalance}`、`BillingService.{CalculateAudioCost,CalculateSearchCost}`、`CostInput.ReasoningEffort`、`ResolvedPricing.{DefaultPerRequestPrice,RequestTiers}`、`PricingInput`、`ErrInsufficientBalance` |
+
+### F10 推理强度分级定价（跨层，从 F1 剥离）
+
+F1 子批 5 的 `CostInput.ReasoningEffort` 消费逻辑属于独立的跨层功能，`ReasoningEffortMultipliers` 在 W 中的分布：
+
+```
+$ git grep -c "ReasoningEffortMultipliers" 328db26f4 -- backend
+service/billing_service.go:5, service/channel.go:2, service/channel_available.go:3,
+service/channel_service.go:3, service/model_pricing_resolver.go:1, service/account_stats_pricing.go:1,
+service/model_plaza_service.go:1,
+repository/channel_repo_pricing.go:6, repository/channel_repo_account_stats_pricing.go:3,
+handler/admin/channel_handler.go:5, handler/available_channel_handler.go:2
+```
+
+依赖迁移（附录 C 需核对编号冲突）：`046_add_usage_log_reasoning_effort`、`185_group_reasoning_effort_policy`、`231_add_usage_log_requested_reasoning_effort`、`232_group_reasoning_effort_over_limit`、`234_channel_max_reasoning_effort_multiplier`、`239_channel_reasoning_effort_multipliers`。
+
+F10 未开始，不得在 F1 中只加字段不接消费逻辑。
+
+注意：本地 `platform/config` 已拆成 30+ 文件（`config_gateway_types.go` 等），W 是单文件 3805 行。配置缺口必须按结构体定位到本地对应文件，不能用行数差判断工作量。
+
 ### 阶段 2：仓储层（6 个 NEW 文件）
 
 `repository/{channel_monitor_v2_repo, custom_admin_keys, gemini_cached_content_repo, openai_referral_client, plugin_kv_store, plugin_repo}.go`
