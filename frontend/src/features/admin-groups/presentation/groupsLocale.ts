@@ -6,6 +6,13 @@ const platformKeys = {
   gemini: 'admin.groups.platforms.gemini',
   antigravity: 'admin.groups.platforms.antigravity',
   grok: 'admin.groups.platforms.grok',
+  kimi: 'admin.groups.platforms.kimi',
+  zhipu: 'admin.groups.platforms.zhipu',
+  deepseek: 'admin.groups.platforms.deepseek',
+  minimax: 'admin.groups.platforms.minimax',
+  opencode_go: 'admin.groups.platforms.opencode_go',
+  typesafe: 'admin.groups.platforms.typesafe',
+  multimodal: 'admin.groups.platforms.multimodal',
   composite: 'admin.groups.platforms.composite',
 } as const
 
