@@ -176,6 +176,41 @@ OpenAIReferralClient -> 0
 
 调整为 **0→1→3→2→4→5→6→7→8**：阶段 3 先落地 service 接口/DTO，阶段 2 再做 repository 实现。文件清单与各阶段内容不变，仅次序调换。阶段 2 不依赖阶段 7（不使用 Ent 生成类型），因此仍排在 7 之前。
 
+### 功能族推进（2026-11-23 二次实测后，替代阶段 3/5 的线性顺序）
+
+阶段 3 的 NEW 文件依赖阶段 5 的 EXISTS 缺口符号，二者必须交织。已证实的四例（全部来自计费与结算组）：
+
+| NEW 文件 | 缺失符号 | 定义所在 W 文件（EXISTS） | 证据 |
+| --- | --- | --- | --- |
+| `billing_token_cost_request.go` | `CostInput.ReasoningEffort`、`reasoningEffortBillingMultiplier` | `service/billing_service.go` | `unknown field ReasoningEffort in struct literal of type CostInput` |
+| `usage_billing_lane.go` | `UsageBillingBatchRepository`、`UsageBillingBatchOutcome` | `service/usage_billing.go` | 本地 grep 结果均为 0 |
+| `video_billing.go` | `xai.CanonicalImagineVideoModel` 等 3 个 | `pkg/xai/models.go` | 本地 grep 结果均为 0 |
+| `billing_inflight_reservation.go` | `config.InflightReservationConfig`、`BillingModeToken/PerRequest/Image/Video`、`ImageBillingSize1K/2K/4K`、`CalculateAudioCost/VideoCost/SearchCost`、`ErrInsufficientBalance` 等 | `config/config.go`、`service/billing_service.go`、`service/billing_cache_service.go` | 源文件通读核对 |
+
+推进方式：**按功能族成对移植**。每族执行：
+
+1. 列出该族 NEW 文件与其依赖的 EXISTS 缺口符号；
+2. 先在这些 EXISTS 文件中按 hunk 补缺口（禁止整文件覆盖，本地已分叉）；
+3. 再放入 NEW 文件；
+4. 整族 `go build ./...` + 相关 `go test`；
+5. 单独提交，提交信息注明族名。
+
+功能族划分：
+
+| 族 | NEW 文件 | 主要 EXISTS 前置 |
+| --- | --- | --- |
+| F1 计费与结算 | `billing_inflight_reservation`、`billing_token_cost_request`、`usage_billing_lane`、`video_billing`、`service_tier_billing` | `billing_service.go`、`usage_billing.go`、`billing_cache_service.go`、`config/config.go`、`xai/models.go`、`video_billing_resolution.go`、`openai_reasoning_effort_policy.go` |
+| F2 渠道监控 v2 | `channel_monitor_v2`、`_aggregator`、`_error_taxonomy`、`channel_monitor_quota_fetcher` | `settings_view.go`、`ops_*`、ent schema（阶段 7） |
+| F3 Gemini 缓存 | `gemini_cached_content`、`gemini_models_endpoints` | 对应 repository（阶段 2） |
+| F4 Grok 扩展 | `grok_audio`、`grok_free_quota_gate`、`grok_model_catalog_store`、`grok_model_diagnostics`、`grok_upstream_failure` | `grok_media.go`、`grok_model_catalog.go`、`xai/models.go` |
+| F5 插件系统 | `plugin_{manifest,manager,host_services,compatibility,package,runtime}` | 需先建 `pkg/pluginapi/v1` |
+| F6 自定义管理员密钥 | `custom_admin_keys` + 5 个 `_*` | `adminaccess`（已完成）、`repository/custom_admin_keys.go` |
+| F7 配额自动重置与推荐返利 | `openai_quota_auto_reset*`、`openai_quota_reset_workflow`、`openai_referral_*` | 对应 repository（阶段 2） |
+| F8 平台目录与调度阈值 | `platform_catalog`、`account_scheduling_threshold_*` | `domain/platforms.go`（已完成） |
+| F9 其余单点 | 约 18 | 视文件 |
+
+阶段 2 的 6 个 repository 实现随对应族一起落地（F2/F3/F6/F7），不再单列。阶段 5 的 70 个 EXISTS 文件按族拆分，某族用不到的缺口不提前动。
+
 ### 阶段 2：仓储层（6 个 NEW 文件）
 
 `repository/{channel_monitor_v2_repo, custom_admin_keys, gemini_cached_content_repo, openai_referral_client, plugin_kv_store, plugin_repo}.go`
