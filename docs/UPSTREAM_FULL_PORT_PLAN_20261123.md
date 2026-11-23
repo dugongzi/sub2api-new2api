@@ -155,9 +155,26 @@ internal/server/middleware    本地有目录但缺具体函数 → 阻塞 2 个
 
 - 3 个文件与 W blob 逐字节一致。
 - 前置常量补充：`platforms.go` 引用 `PlatformCommandCode`、`PlatformCline`，本地 `constants.go` 缺失，已按 W 原文补齐；本地独有的 `PlatformMultimodal` 保留不动（W 无此常量）。
-- 验证：`go build ./...` 全仓通过；`go test ./internal/domain/...` ok；临时引入 W 的 `platforms_test.go` 跑通 `TestPlatformListMatchesLegacyLists`、`TestPlatformListPredicates`、`TestPlatformsReturnsCopy` 后删除。
+- 验证：`go build ./...` 全仓通过；`go test ./internal/domain/...` ok；`platforms_test.go` 一并纳入（blob `248218a3`，与 W 一致）并通过全部 3 个用例。
 
-未纳入本阶段：W 的 `domain/platforms_test.go`（68 行）。计划的缺口统计以 `:(exclude)**/*_test.go` 取样（见本文档第 1 节），因此该测试未进入 165 文件清单。是否作为阶段 1 的一部分提交待定。
+### 阶段顺序调整（2026-11-23 实测后）
+
+原顺序 0→1→2→3 不成立：阶段 2 的 6 个 repository 文件全部 import W 的 `internal/service` 包（原生 `database/sql` 实现，非 Ent），依赖阶段 3 才引入的接口与 DTO。证据：
+
+```
+$ git grep -h -o -E "service\.[A-Za-z0-9_]+" 328db26f4 -- backend/internal/repository/plugin_repo.go
+service.ErrPluginStateChanged, service.PluginBinding, service.PluginInstallation, service.PluginRepository
+
+$ Select-String -Path internal/application/service/*.go -Pattern '^\s*(func|type|var)\s+...PluginRepository\b'
+PluginRepository -> 0
+ChannelMonitorV2Repository -> 0
+ScopedAdminKeyRepository -> 0
+GeminiCachedContentRepository -> 0
+PluginKVStore -> 0
+OpenAIReferralClient -> 0
+```
+
+调整为 **0→1→3→2→4→5→6→7→8**：阶段 3 先落地 service 接口/DTO，阶段 2 再做 repository 实现。文件清单与各阶段内容不变，仅次序调换。阶段 2 不依赖阶段 7（不使用 Ent 生成类型），因此仍排在 7 之前。
 
 ### 阶段 2：仓储层（6 个 NEW 文件）
 
