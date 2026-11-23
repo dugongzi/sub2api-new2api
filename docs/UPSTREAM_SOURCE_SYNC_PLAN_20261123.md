@@ -4,6 +4,8 @@
 
 本计划只覆盖「源有 · no2api 无 · 本地无」的直连移植项。经 no2api 中转过继的增量（GPT-6.2、Gemini 4、Exa、passthrough 过滤等）不在此文件，另走同步流程。
 
+审查覆盖度、已审/未审分层与差异规模实测数字见 `UPSTREAM_DIFF_SCOPE_20261123.md`；本文件只负责移植作业，不宣称覆盖全集。
+
 ## 1. 冻结基准（不可改动）
 
 ```text
@@ -58,6 +60,8 @@ git merge-tree --write-tree --name-only L N   # 12 处冲突
 | `VertexUpstreamPriceMultiplier` | 9 | 0 | 0 |
 | `gemini_cached_contents` | 8 | 0 | 0 |
 | `channel_monitor_v2` | 13 | 0 | 0 |
+
+> 注：上表为制定计划时的快照。批次 1 交付后 `force_openai_fast` / `free_openai_fast` 在本地已非 0；同日复测 `VertexUpstreamPriceMultiplier` W=6（非 9），差异原因未定位。最新口径见 `UPSTREAM_DIFF_SCOPE_20261123.md` 第 4 节。
 
 本地相关现状（已核）：
 
