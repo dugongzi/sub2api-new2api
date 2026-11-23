@@ -92,8 +92,10 @@ func TestMigrationsRunner_IsIdempotent_AndSchemaIsUpToDate(t *testing.T) {
 	requireForeignKeyOnDelete(t, tx, "account_egress_bindings", "account_id", "accounts", "CASCADE")
 	requireForeignKeyOnDelete(t, tx, "account_egress_bindings", "pool_id", "ipv6_egress_pools", "RESTRICT")
 
-	// groups: OpenAI Live 默认关闭，管理员显式开启后才可访问。
+	// groups: OpenAI Live 与分组级 Fast 策略默认关闭，管理员显式开启后才生效。
 	requireColumn(t, tx, "groups", "allow_live", "boolean", 0, false)
+	requireColumn(t, tx, "groups", "force_openai_fast", "boolean", 0, false)
+	requireColumn(t, tx, "groups", "free_openai_fast", "boolean", 0, false)
 
 	// api_keys: key length should be 128
 	requireColumn(t, tx, "api_keys", "key", "character varying", 128, false)
