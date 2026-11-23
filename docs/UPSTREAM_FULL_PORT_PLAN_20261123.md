@@ -220,13 +220,15 @@ OpenAIReferralClient -> 0
 | 1 | `5e3e87377` | `shared/xai/models.go` 整文件替换为 W 版本（blob 一致）。行为变化：`DefaultTextModel` grok-4.5→grok-4.6；目录新增 grok-4.7/grok-3-mini；新增 runtime 映射与 `CanonicalImagineVideoModel` 等 8 个符号 |
 | 2 | `433cbe673` | 新增 `application/service/video_billing.go`（W 原文，仅改 xai 导入路径）；`video_billing_resolution.go` 补 `LookupVideoBillingResolution`，本地 `ClassifyVideoBillingResolution` 改为委托 |
 | 3 | `3b5987b48` | `domain/reasoning_effort.go` 升级：新增 `ReasoningEffortMatchExact/Prefix/Suffix` 与 `MatchType`/`Model` 字段 |
+| 4 | `a6bc68717` | `usage_billing.go` 追加 `UsageBillingBatchOutcome`、`UsageBillingBatchRepository`；新增 `usage_billing_lane.go`（按用户合并计费事务，W 原文仅改 logger 路径） |
 
 F1 剩余（按依赖排序）：
 
 | 子批 | 目标 | 阻塞项 |
 | --- | --- | --- |
-| 4 | `usage_billing_lane.go` | 需先在 `usage_billing.go` 补 `UsageBillingBatchOutcome`、`UsageBillingBatchRepository`（W 原文件 222 行，本地 311 行且已分叉） |
-| 5 | `billing_inflight_reservation.go` + `billing_token_cost_request.go` | 需先补 `config.InflightReservationConfig`、`config.RunModeSimple`、`BillingCacheService.{cfg,cache,GetUserBalance}`、`BillingService.{CalculateAudioCost,CalculateSearchCost}`、`CostInput.ReasoningEffort`、`ResolvedPricing.{DefaultPerRequestPrice,RequestTiers}`、`PricingInput`、`ErrInsufficientBalance` |
+| 5 | `billing_inflight_reservation.go` + `billing_token_cost_request.go` | 需先补 `config.InflightReservationConfig`、`config.RunModeSimple`、`BillingCacheService.{cfg,cache,GetUserBalance}`、`BillingService.{CalculateAudioCost,CalculateSearchCost}`、`CostInput.ReasoningEffort`、`ResolvedPricing.{DefaultPerRequestPrice,RequestTiers}`、`PricingInput`、`ErrInsufficientBalance`；`CostInput.ReasoningEffort` 的消费逻辑属 F10 |
+
+待纳入测试：`usage_billing_lane_test.go`（541 行，`//go:build unit`）、`video_billing_test.go`（依赖 W 的 `CalculateVideoCost` 单返回值，待子批 5 一并处理）。
 
 ### F10 推理强度分级定价（跨层，从 F1 剥离）
 
