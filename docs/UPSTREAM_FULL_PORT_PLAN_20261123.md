@@ -151,6 +151,14 @@ internal/server/middleware    本地有目录但缺具体函数 → 阻塞 2 个
 
 注意：`domain/platforms.go` 新增平台 ID 可能与本地已有平台常量冲突，需先 diff 本地 `domain/constants.go`。
 
+执行结果（提交 `e7f71e4bd`）：
+
+- 3 个文件与 W blob 逐字节一致。
+- 前置常量补充：`platforms.go` 引用 `PlatformCommandCode`、`PlatformCline`，本地 `constants.go` 缺失，已按 W 原文补齐；本地独有的 `PlatformMultimodal` 保留不动（W 无此常量）。
+- 验证：`go build ./...` 全仓通过；`go test ./internal/domain/...` ok；临时引入 W 的 `platforms_test.go` 跑通 `TestPlatformListMatchesLegacyLists`、`TestPlatformListPredicates`、`TestPlatformsReturnsCopy` 后删除。
+
+未纳入本阶段：W 的 `domain/platforms_test.go`（68 行）。计划的缺口统计以 `:(exclude)**/*_test.go` 取样（见本文档第 1 节），因此该测试未进入 165 文件清单。是否作为阶段 1 的一部分提交待定。
+
 ### 阶段 2：仓储层（6 个 NEW 文件）
 
 `repository/{channel_monitor_v2_repo, custom_admin_keys, gemini_cached_content_repo, openai_referral_client, plugin_kv_store, plugin_repo}.go`
