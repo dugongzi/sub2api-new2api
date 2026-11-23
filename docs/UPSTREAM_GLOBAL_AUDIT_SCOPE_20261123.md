@@ -1,6 +1,14 @@
-# 源仓库全局审计范围（2026-11-23）
+# 源仓库全局审计范围（2026-11-23，第二版）
 
-本文件一次性给出「本地（L）与源仓库（W）差异」的**完整范围**，不含逐项结论。用途是让任何人能一眼看到：有多少东西要审、分成哪几块、每块当前状态如何。
+## 0. 判定基准变更
+
+**W（Wei-Shaw/sub2api）是唯一真理源。no2api 是私人二开扩展，可能删除源仓库的功能，因此 N 不作为基准。**
+
+第一版曾把差异分成 A（落后 N）/ B（源独有）/ C（N 改写）三类并建议二选一。该框架在本次基准变更后作废，替换为单一判据：
+
+> 凡 W 有而 L 没有的，或 W 有而 L 语义不同的，都是缺口，不论 N 是否有。
+
+反过来说，N 独有的能力（1242 个提交）不属于本审计范围的判定对象——它们是私有扩展，保留即可，不需要向 W 对齐。
 
 配套：
 - 作业单（怎么移植）：`UPSTREAM_SOURCE_SYNC_PLAN_20261123.md`
@@ -10,253 +18,171 @@
 
 ```text
 W = 328db26f450edbdf9f8d4344a3ea903ac6396842   Wei-Shaw/sub2api（v0.2.24，2026-11-20）
-N = 56cc05d2ff16e5d234dc708b3a85d311c90f0ee2   DR-lin-eng/sub2api-no2api
+N = 56cc05d2ff16e5d234dc708b3a85d311c90f0ee2   DR-lin-eng/sub2api-no2api（私有二开，仅作参考）
 L = HEAD（sync/from-source-20261123）
 祖先 = 530c5e3a4f9c73ca2b0881191d0ef8e0d82c5484
 ```
 
 ```powershell
-git rev-parse 328db26f4; git rev-parse HEAD; git rev-parse upstream/main
+git rev-parse 328db26f4; git rev-parse HEAD
 git merge-base 328db26f4 HEAD
 ```
 
-## 2. 全局规模（实测）
+## 2. 全局规模
+
+| 指标 | W | L |
+| --- | ---: | ---: |
+| backend Go 文件（非测试） | 1495 | 2004 |
+| backend 顶层导出符号 | 8736 | 9759 |
+| frontend 生产文件 | 575 | 1019 |
+| 迁移 SQL 文件 | 305 | 326 |
+
+以 W 为基准测得的缺口：
+
+| 缺口类型 | 数量 |
+| --- | ---: |
+| **W 有 · L 无的顶层导出符号（非生成代码）** | **446** |
+| 　涉及 backend 文件 | 165 |
+| W 有 · L 无的生成代码符号（ent / plugin proto） | 147 |
+| W 前端文件在 L 中找不到同名文件 | 210 |
+| W 迁移文件在 L 中找不到同名文件 | 63 |
+
+## 3. 测量方法与它的边界
+
+符号清单的生产方式（可复跑）：
 
 ```powershell
-$mb = (git merge-base 328db26f4 HEAD).Trim()
-git diff --name-only "$mb" "328db26f4"
+# W 侧顶层导出符号（函数 + 类型，排除测试）
+git grep -h -E '^func [A-Z][A-Za-z0-9_]*\(|^type [A-Z][A-Za-z0-9_]* ' 328db26f4 -- 'backend/**/*.go' ':(exclude)**/*_test.go'
+# L 侧同口径
+git grep -h -E '^func [A-Z][A-Za-z0-9_]*\(|^type [A-Z][A-Za-z0-9_]* ' HEAD -- 'backend/**/*.go' ':(exclude)**/*_test.go'
+# 差集后按 W 侧定义文件分组
 ```
 
-| 指标 | 数值 |
+这个测量有三个已知偏差，必须连同数字一起看：
+
+**偏差一：命名不同但等价实现会被误报为缺失。**
+实例：`service_tier_billing.go` 的 5 个符号（`ResolveBillingServiceTier`、`ApplyOpenAIServiceTierBillingResolution` 等）在差集中被列为缺失，但本地已有等价实现 `resolveOpenAIBillingServiceTier`（`4092ba060`）。因此 446 是**下限偏高的估计**。
+
+**偏差二：同名但语义不同的情况会被漏报。**
+符号级比较只看名字是否出现。W 和 L 都有 `CalculateCost`，但内部逻辑可能不同。这类差异只能靠逐 hunk 审计发现，不在 446 之内。这正是档位只降不升当初没被发现的原因。
+
+**偏差三：前端和迁移的文件名比较不可靠。**
+本地做过目录重构（`views/admin/*.vue` → `features/*/presentation/*`），同名文件缺失不等于功能缺失。210 与 63 这两个数字不具备判定力，只能作为工作量参考。
+
+**结论：446 是「至少有这么多缺口」的粗略下限，不是完整清单；完整清单必须逐域逐 hunk 得出。**
+
+## 4. 缺口按功能族分布（backend，446 个符号）
+
+按 W 侧定义文件聚类，同一功能族合并：
+
+| 序 | 功能族 | 符号数 | 代表文件 |
+| --- | --- | ---: | --- |
+| 1 | ChannelMonitorV2 | 40 | `channel_monitor_v2.go`(33)、`_aggregator.go`(2)、`_error_taxonomy.go`(2)、`_handler.go`(2)、`_repo.go`(1) |
+| 2 | Grok 系列扩展 | 35 | `pkg/xai/models.go`(10)、`grok_media.go`(7)、`grok_model_catalog.go`(6)、`_diagnostics.go`(3)、`_audio.go`(2)、`_catalog_store.go`(2)、`grok_oauth_service.go`(2)、`_upstream_failure.go`(2)、`_free_quota_gate.go`(1) |
+| 3 | 插件系统 | 28 | `plugin_manifest.go`(10)、`plugin_host_services.go`(5)、`_manager.go`(2)、`_package.go`(2)、`_compatibility.go`(2)、`_runtime.go`(1)、`plugin_handler.go`(2)、`plugin_kv_store.go`(1)、`plugin_repo.go`(1) |
+| 4 | Gemini 缓存内容 | 26 | `gemini_cached_content.go`(25)、`gemini_cached_content_repo.go`(1) |
+| 5 | 平台目录与领域常量 | 16 | `domain/platforms.go`(11)、`platform_catalog.go`(5) |
+| 6 | OpenCode Go | 12 | `opencode_go_usage.go`(10)、`opencode_go.go`(2) |
+| 7 | 推荐 / 返利 | 9 | `openai_referral_service.go`(4)、`openai_referral_client.go`(2)、`affiliate_service.go`(1)、`affiliate_handler.go`(1)、`repository/openai_referral_client.go`(1) |
+| 8 | 在途计费预留 | 9 | `billing_inflight_reservation.go`(9) |
+| 9 | OpenAI 配额自动重置 | 9 | `openai_quota_auto_reset.go`(4)、`_config.go`(2)、`_reset_workflow.go`(2)、`openai_quota_service.go`(1) |
+| 10 | 请求体内存预算 | 9 | `pkg/httputil/body_budget.go`(7)、`middleware/request_body_memory.go`(2) |
+| 11 | 推理强度策略 | 8 | `openai_reasoning_effort_policy.go`(8) |
+| 12 | 自定义管理员密钥 | 8 | `custom_admin_keys.go`(3)、`_transaction/_statistics/_proxy_selection/_accounts/_codex_import`、`repository/custom_admin_keys.go` |
+| 13 | adminaccess | 8 | `pkg/adminaccess/policy.go`(5)、`catalog.go`(3) |
+| 14 | OpenAI 常量 | 9 | `pkg/openai/constants.go`(9) |
+| 15 | Codex 模型清单 | 7 | `openai_codex_models_service.go`(6)、`domain/codex_models_manifest_config.go`(1) |
+| 16 | Claude 版本同步与 CLI 运行时 | 5 | `claude_code_version_sync_service.go`(2)、`pkg/claude/cli_version_runtime.go`(3) |
+| 17 | Claude 重置额度 | 5 | `claude_reset_credits.go`(4)、`claude_reset_redeem.go`(1) |
+| 18 | 配置项 | 8 | `config/config.go`(8) |
+| 19 | 验证码服务 | 4 | `aliyun_captcha_service.go`(2)、`tencent_captcha_service.go`(2) |
+| 20 | 视频计费 | 4 | `video_billing.go`(3)、`video_billing_resolution.go`(1) |
+| 21 | 上游模型目录 | 4 | `upstream_models.go`(4) |
+| 22 | Provider Profile | 4 | `provider_profile.go`(4) |
+| 23 | 设置视图 | 4 | `settings_view.go`(4) |
+| 24 | 订阅批量操作 | 3 | `subscription_bulk_action.go`(3) |
+| 25 | WS 会话抢占 | 3 | `openai_ws_session_preemption.go`(3) |
+| 26 | 用量计费通道 | 3 | `usage_billing_lane.go`(3) |
+| 27 | 内容审核引擎 | 3 | `content_moderation_engines.go`(3) |
+| 28 | 注册邮箱策略 | 3 | `registration_email_policy.go`(3) |
+| 29 | 请求字段冲突检测 | 3 | `pkg/requestmodel/conflict.go`(3)、`middleware/request_field_conflict.go`(1) |
+| 30 | 上游请求 ID | 3 | `upstream_request_id.go`(3) |
+| 31 | 网络工具 | 3 | `pkg/httputil/{read,write}_timeout.go`、`upstream_drain.go` |
+| 32 | Web 搜索 Exa | 2 | `pkg/websearch/exa.go`(2) |
+| 33 | 调度阈值原因 | 5 | `account_scheduling_threshold_reason.go`(5)、`_eval.go`(2) |
+| 34 | 其余单点 | 约 30 | 见下 |
+
+其余单点（每个 1–2 个符号）：`service_tier_billing.go`(5，实为命名差异)、`ops_upstream_context.go`(8)、`openai_gateway_request_body.go`(4)、`openai_cyber_session_block.go`(3)、`openai_cyber_transcript.go`(2)、`upstream_billing_probe.go`(1)、`ratelimit_bedrock.go`(1)、`vertex_locations.go`(1)、`anthropic_tool_search.go`(1)、`responses_server_side_search.go`(1)、`responses_web_search_sources.go`(1)、`pkg/claude/sampling.go`(1)、`image_generation_intent.go`(1)、`gateway_request.go`(2)、`gateway_usage_billing.go`(2)、`settings_view.go`(4)、`dto/*`(3)、`ip/ip.go`(2) 等。
+
+## 5. 迁移缺口（63 个 W 迁移在 L 无同名文件）
+
+按主题分组：
+
+| 主题 | 迁移编号 | 数量 |
+| --- | --- | ---: |
+| ChannelMonitorV2 | 194–206 | 13 |
+| 分组定价与计费 | 217–221、225、228、232（cache_write_1h）、234、239、248、250 | 12 |
+| 分组 Fast / UltraFast / 推理上限 | 232（force_openai_fast）、233（free_openai_fast）、234（max_reasoning_effort_multiplier）、239、251（force_openai_ultrafast）、252（ultrafast_multiplier） | 6 |
+| 插件系统 | 229、230 | 2 |
+| Gemini 缓存内容 | 243、244、245、246 | 4 |
+| usage_log 字段扩展 | 194、195、226、231（×2）、232（upstream_request_id）、233、249 | 8 |
+| 平台新增（minimax / opencode_go / typesafe / cn providers） | 224、227、237、238、241、242 | 6 |
+| 利润控制 | 192、193 | 2 |
+| 其他（affiliate、payment、mcp oauth、scoped admin keys、content moderation、group_i18n、purge 等） | 240、241、242、247、249、238b、236、238（purge）、231（restrict） | 10 |
+
+注意：编号同名不等于内容相同。本地已有 267/268 对应 W 的 232/233（分组 Fast），所以上表 232/233 两行属「已覆盖」。逐个核对必须按 DDL 内容而非文件名。
+
+## 6. 前端缺口（210 个找不到同名文件）
+
+| 目录 | 数量 |
 | --- | ---: |
-| W 独有提交 | 328 |
-| L 独有提交 | 1202 |
-| N 独有（W 没有） | 1242 |
-| L 落后 N | 387 |
-| W 侧改动文件 | 533 |
-| 　其中生产文件 | 274 |
-| 　其中测试文件 | 255 |
-| W 新增文件（生产） | 26 |
+| `views/admin` | 40 |
+| `api/admin` | 26 |
+| `components/admin` | 23 |
+| `views/user` | 23 |
+| `components/account` | 16 |
+| `views/auth` | 13 |
+| `features/channel-monitor-v2` | 8 |
+| `components/user` | 6 |
+| `i18n/locales` | 6 |
+| `components/payment` | 4 |
+| `features/prompt-audit` | 3 |
+| 其他 | 45 |
 
-生产文件按域：
+因目录重构，这些数字只能作为工作量参考。真实判定需要在 `features/*/presentation` 下逐个功能对照。
 
-| 域 | 文件数 |
-| --- | ---: |
-| `backend/internal/service` | 约 150 |
-| `frontend/src` | 33 |
-| `backend/internal/pkg/apicompat` | 11 |
-| `backend/internal/repository` | 17 |
-| `backend/internal/handler` | 15 |
-| `backend/ent`（生成代码） | 9 |
-| `backend/internal/pkg/websearch` | 4 |
-| `backend/internal/pkg/antigravity` | 4 |
-| `backend/internal/securityaudit` | 4 |
-| `backend/internal/server/middleware` | 3 |
-| `backend/migrations` | 3 |
-| 其余（cmd、config、web、payment、Docker、docs） | 约 25 |
+## 7. 审计优先级
 
-## 3. 三类差异框架（决定策略的关键）
-
-「W 有、L 无」不是单一类别。必须先分三类，否则会做出错误决策（例如把本地落后 no2api 的东西当成「源独有」去移植，或者反之）。
-
-| 类别 | 定义 | 处理路径 | 判据 |
-| --- | --- | --- | --- |
-| **A** | W 有 · N 有 · L 无 | 追平 N（本地滞后 387 提交） | 三方 grep 均为 W>0 N>0 L=0 |
-| **B** | W 有 · N 无 · L 无 | 从 W 直连移植（本分支的作业） | W>0 N=0 L=0 |
-| **C** | W 有 · N 改写 · L 继承改写 | 逐 hunk 语义对照，判断改写是否合理 | 三方都有，但语义不同 |
-
-C 类最隐蔽，因为它不出现在任何两方 diff 里。已发现一例：`service_tier_billing.go`（W 2026-08-23 引入「只降不升」，N 的 `b9924475d` 改成「无条件采信」）。
-
-## 4. 符号级抽样结果（17 个代表符号）
-
-```powershell
-foreach ($s in @('ExaProvider','vertexAPIHost','usageBillingLane',...)) {
-  $w=(git grep -l "\b$s\b" 328db26f4 -- backend | Measure-Object -Line).Lines
-  $n=(git grep -l "\b$s\b" upstream/main -- backend | Measure-Object -Line).Lines
-  $l=(git grep -l "\b$s\b" HEAD -- backend | Measure-Object -Line).Lines
-  "$s W=$w N=$n L=$l"
-}
-```
-
-2026-11-23 实测：
-
-```text
-symbol                                   W      N      L      class
-ApplyNativeToolSearch                    3      0      0      B:源独有
-IsServerSideSearchCall                   6      4      0      A:落后N
-IncludeWebSearchSources                  2      2      0      A:落后N
-RejectsTemperature                       3      3      0      A:落后N
-NewExaProvider                           3      3      0      A:落后N
-RejectConflictingRequestFields           4      0      0      B:源独有
-checkAndUpdatePricing                    2      1      1      L已存在
-isVertexMultiRegion                      2      0      0      B:源独有
-VertexUpstreamPriceMultiplier            6      0      0      B:源独有
-normalizeBedrockErrorMessage             1      1      0      A:落后N
-adaptThinkingToClaude55                  3      3      0      A:落后N
-applyGeminiChatResponseFormat            3      3      0      A:落后N
-snapshotUserPlatformQuotaDefaults        3      0      0      B:源独有
-JSONMayEscapePlainASCII                  5      0      0      B:源独有
-applyHTMLNoCacheHeaders                  3      3      0      A:落后N
-usageBillingLane                         1      0      0      B:源独有
-WithGatewaySchedulingModel               3      3      0      A:落后N
-```
-
-统计：A 类 9、B 类 7、已存在 1。
-
-**结论性事实：抽样中约半数「缺失」其实是本地落后 no2api，不是源仓库独有。** 因此追平 N 与直连 W 是两条必须并行的路线，缺一不可。
-
-## 5. 逐域范围清单
-
-每个域给出：W 侧文件、已知缺口（符号级）、状态。状态只有三种：`已审`、`已登记未审`、`未扫描`。
-
-### D1 计费与定价
-
-| 项 | 内容 |
-| --- | --- |
-| W 侧文件 | `billing_service.go`、`billing_cache_service.go`、`gateway_usage_billing.go`、`usage_billing.go`、`usage_billing_lane.go`、`pricing_service.go`、`model_pricing_resolver.go`、`account_stats_pricing.go`、`openai_gateway_usage.go`（共 9+） |
-| 已知缺口 | `CacheStoragePricePerTokenHour`(W6/L0)、`applyUpstreamPriceFactor`(W2/L0)、`enforceOpenAIFastPricingRatio`(W1/L0)、`openAIModelFastPricingRatio`(W1/L0)、`openAIUltrafastMultiplier`(W3/L0)、`reasoningEffortBillingMultiplier`(W4/L0)、`usageBillingLane`(B类)、`usage_billing_batch_repo.go`(B类，14 个函数) |
-| 已审 | 档位只降不升（已移植，`4092ba060`） |
-| 状态 | 已登记未审（除档位项） |
-
-### D2 网关请求处理与转发
-
-| 项 | 内容 |
-| --- | --- |
-| W 侧文件 | `gateway_forward*.go`、`gateway_request.go`、`gateway_upstream_*.go`、`gateway_scheduling.go`、`gateway_billing_header.go`、`gateway_tool_rewrite.go`、`gateway_websearch_emulation.go`、`gateway_systemone.go`、`gateway_anthropic_passthrough.go`、`gateway_bedrock.go`（共 12） |
-| 已知缺口 | `request_field_conflict.go`（B类）、`json_escape_probe.go`（B类）、`openai_json_object_field_edit.go`（B类）、`openai_call_output_probe.go`（未查） |
-| 状态 | 未扫描 |
-
-### D3 OpenAI 网关与协议桥
-
-| 项 | 内容 |
-| --- | --- |
-| W 侧文件 | `openai_gateway_*.go`（约 20 个）、`openai_ws_*.go`（4）、`openai_compat_*.go`、`openai_codex_*.go`（5）、`openai_responses_*.go`、`openai_images_responses.go`、`chat_completions_metadata.go`（A类）、`openai_gateway_buffered_hosted_items.go`（B类待核）、`openai_gateway_deepseek_anthropic_thinking.go`（B类待核） |
-| 状态 | 未扫描 |
-
-### D4 协议兼容层（pkg/apicompat）
-
-| 项 | 内容 |
-| --- | --- |
-| W 侧文件 | 11 个，含新增 `anthropic_tool_search.go`（B类）、`responses_server_side_search.go`（A类）、`responses_web_search_sources.go`（A类） |
-| 状态 | 未扫描 |
-
-### D5 调度与限流
-
-| 项 | 内容 |
-| --- | --- |
-| W 侧文件 | `scheduler_cache.go`、`scheduler_snapshot_service.go`、`account_scheduling_threshold_eval.go`、`model_rate_limit.go`、`ratelimit_service.go`、`ratelimit_bedrock.go`（A类）、`gateway_scheduling.go` |
-| 已知缺口 | `ratelimit_bedrock.go` 全部 5 个符号（A类，落后 N） |
-| 状态 | 未扫描 |
-
-### D6 鉴权与中间件
-
-| 项 | 内容 |
-| --- | --- |
-| W 侧文件 | `api_key_auth_cache.go`、`api_key_auth_cache_impl.go`、`auth_service.go`、`server/middleware/ingress_reject.go`、`server/middleware/request_body_read_failure.go`、`server/middleware/request_field_conflict.go`（B类）、`server/routes/gateway.go` |
-| 已审 | 仅批次 1 的 `GetByKeyForAuth` 投影（已修复 `0e972bcf0`） |
-| 状态 | 已登记未审 |
-
-### D7 持久化与批处理
-
-| 项 | 内容 |
-| --- | --- |
-| W 侧文件 | `repository/` 下 17 个，含新增 `usage_billing_batch_repo.go`（B类，14 函数）、`http_upstream_keepalive*.go`（3 个，B类）、`ops_repo_openai_token_stats.go`、`user_group_rate_repo.go`、`usage_billing_repo.go` 等 |
-| 状态 | 未扫描 |
-
-### D8 渠道与分组管理
-
-| 项 | 内容 |
-| --- | --- |
-| W 侧文件 | `channel.go`、`channel_service.go`、`channel_monitor_quota_fetcher.go`、`group.go`、`group_model_allowlist.go`、`admin_group.go`、`admin_group_duplicate.go`、`composite_platform.go`、`handler/admin/*`、`ent/schema/group.go`、`migrations/251/252` |
-| 已审 | 批次 1 的 `force_openai_fast` / `free_openai_fast` |
-| 待移植 | `force_openai_ultrafast`（B类，批次 2）、`ultrafast_multiplier`（B类，批次 3） |
-| 状态 | 部分已审 |
-
-### D9 账户、配额与用量统计
-
-| 项 | 内容 |
-| --- | --- |
-| W 侧文件 | `account.go`、`account_service.go`、`account_usage_service.go`、`account_stats_pricing.go`、`account_test_service*.go`、`cn_provider_quota_service.go`、`gemini_quota.go`、`user_platform_quota_defaults.go`（B类）、`dashboard_aggregation_service.go`、`custom_group_usage_rollup.go`、`ops_repo_openai_token_stats.go` |
-| 状态 | 未扫描 |
-
-### D10 上游厂商适配（Gemini / Vertex / Antigravity / Grok / Bedrock）
-
-| 项 | 内容 |
-| --- | --- |
-| W 侧文件 | `gemini_cached_content.go`、`gemini_compat_*.go`（3）、`gemini_session.go`、`gemini_models_endpoints.go`、`vertex_service_account.go`、`vertex_locations.go`（B类，批次 4）、`antigravity_*.go`（9）、`grok_media.go`、`grok_search_count.go`、`grok_upstream_errors.go`、`bedrock_request.go`、`bedrock_stream.go`、`claude55_thinking.go`（A类）、`pkg/antigravity/*`（4） |
-| 已知缺口 | `vertexAPIHost` 等 6 个符号（B类）、`adaptThinkingToClaude55`（A类） |
-| 状态 | 未扫描 |
-
-### D11 Web 搜索
-
-| 项 | 内容 |
-| --- | --- |
-| W 侧文件 | `pkg/websearch/*`（4）、`websearch_config.go`、`gateway_websearch_emulation.go` |
-| 已知缺口 | `NewExaProvider`（A类，落后 N）；本地已有 brave / tavily，无 exa |
-| 状态 | 未扫描 |
-
-### D12 安全审计
-
-| 项 | 内容 |
-| --- | --- |
-| W 侧文件 | `securityaudit/coordinator.go`、`prompt_scanner.go`、`prompt_service.go`、`prompt_snapshot.go` |
-| 状态 | 未扫描 |
-
-### D13 前端
-
-| 项 | 内容 |
-| --- | --- |
-| W 侧文件 | 33 个生产文件，分布在 `views/admin`（4）、`components/account`（7）、`components/admin`（3）、`components/modelPlaza`（1）、`composables`（1）、`i18n/locales`（10）、`api/admin`（2）、`types`、`utils` |
-| 路径映射 | W `views/admin/GroupsView.vue` → L `features/admin-groups/presentation/pages/GroupsPage.vue` + 拆分组件 |
-| 已审 | 批次 1 的 `groupsOpenAIFast.ts` + `GroupEditorProviderFields.vue` |
-| 状态 | 部分已审 |
-
-### D14 迁移与 Schema
-
-| 项 | 内容 |
-| --- | --- |
-| W 侧新增 | `251_group_force_openai_ultrafast.sql`、`251_group_usage_rollup_nonblocking_build.sql`、`252_channel_pricing_ultrafast_multiplier.sql` |
-| 已处理 | 批次 1 的 232/233 → 本地 267/268 |
-| 待处理 | 上述 3 个 → 需重编为 269 起 |
-| 状态 | 已登记未审 |
-
-### D15 其他
-
-| 项 | 内容 |
-| --- | --- |
-| W 侧文件 | `.github/workflows/*`（3）、`Dockerfile`、`deploy/*`、`backend/internal/config/config.go`、`domain/constants.go`、`payment/provider/alipay.go`、`web/embed_on.go`、`web/html_cache_headers.go`（A类）、`pkg/claude/sampling.go`（A类）、`pkg/httputil`、`pkg/usagestats`、`resources/model-pricing`、`go.mod` |
-| 状态 | 未扫描 |
-
-## 6. 审计优先级
-
-按「错误后果的严重性 × 触发概率」排序：
-
-| 优先级 | 域 | 理由 |
+| 优先级 | 功能族 | 理由 |
 | --- | --- | --- |
-| P0 | D1 计费与定价 | 直接影响收钱；已证实存在被 N 静默改写的先例 |
-| P0 | D5 调度与限流 | 影响可用性与公平性；错配账号会串号 |
-| P1 | D6 鉴权与投影 | 已暴露一次漏字段（`GetByKeyForAuth`），同类风险高 |
-| P1 | D7 持久化与批处理 | 结算可靠性 |
-| P1 | D10 上游厂商适配 | 多厂商计费口径差异 |
-| P2 | D2/D3/D4 网关与协议桥 | 功能覆盖，影响面大但不直接动钱 |
-| P2 | D8 渠道分组、D9 账户配额 | 管理面 |
-| P3 | D11/D12/D13/D14/D15 | 外围 |
+| P0 | 分组定价与计费（第 5 节 12 项）、Fast/UltraFast 族（6 项）、视频/音频/搜索定价 | 直接影响收钱 |
+| P0 | 计费在途预留（9 符号）、用量计费通道（3 符号） | 结算可靠性 |
+| P0 | 推理强度策略（8 符号）、推理上限倍率 | 计费口径 |
+| P1 | 调度阈值原因（5+2）、ratelimit_bedrock、平台目录（16） | 影响调度正确性 |
+| P1 | Gemini 缓存内容（26 符号 + 4 迁移） | 新持久流程 + 计费 |
+| P1 | 注册邮箱策略、验证码、adminaccess（8） | 安全 |
+| P2 | Grok 系列（35）、Codex 模型清单（7）、OpenCode Go（12） | 功能覆盖 |
+| P2 | 请求体预算（9）、字段冲突检测（4）、上游请求 ID（3） | 健壮性 |
+| P2 | 推荐 / 返利（9）、订阅批量操作（3）、Claude 重置额度（5）、配额自动重置（9） | 业务功能 |
+| P3 | ChannelMonitorV2（40 符号 + 13 迁移）、插件系统（28 符号 + 52 生成 + 2 迁移） | 独立立项，工作量大 |
+| P3 | 前端 210 个文件 | 需先建立路径映射 |
 
-## 7. 已完成的审计（截至本文件）
+## 8. 已完成的审计
 
-| 项 | 结论 | 证据 |
+| 项 | 结论 | 提交 |
 | --- | --- | --- |
-| OpenAI `service_tier` 只降不升 | 已移植并验证 | 40 组矩阵 34 一致，6 组不可达；`4092ba060`；usage_logs 156/157/158 |
-| 批次 1 分组 Fast 开关 | 已移植并验证 | `0d9f14c8b`、`0e972bcf0`、`712dcaeda`、`e736b5393` |
+| OpenAI `service_tier` 只降不升 + OAuth 例外 | 已移植并端到端验证 | `4092ba060` |
+| 分组 `force_openai_fast` / `free_openai_fast` | 已移植并验证 | `0d9f14c8b` `0e972bcf0` `712dcaeda` `e736b5393` |
 | `GetByKeyForAuth` 投影漏字段 | 已修复 | `0e972bcf0` |
-| Anthropic `usage.speed` 降档 | 本地缺失，未移植 | grep 退出码 1 |
+| Anthropic `usage.speed` 降档 | **未移植** | — |
 
-覆盖率：274 个生产文件中，逐 hunk 审过的约 6 个（2.2%）。
+覆盖率：446 个缺口符号中，已处理约 6 个（1.3%）。
 
-## 8. 终止条件
+## 9. 终止条件
 
-- 本文件只定义范围，不产出移植清单；移植顺序见作业单。
-- 第 5 节各域的状态，在对应域的审计完成前，不得被引用为「一致」。
-- 第 4 节抽样只覆盖 17 个符号，不代表全域结论。
-- A 类（落后 N）与 B 类（源独有）不得混为一谈；任何「要不要移植」的决策必须写明属于哪一类。
-- 已定决策：不整体还原为 W 版本（理由见 `UPSTREAM_DIFF_SCOPE_20261123.md`：N 独有 1242 提交、路径重构 403 冲突、本地已有 198 项历史决策）。
+- 本文件定义范围，不产出移植顺序；顺序见作业单。
+- 446 是符号级下限，不是完整清单；任何「全域已对齐」的说法在逐域 hunk 审计完成前不成立。
+- N 独有的 1242 个提交不在本审计的判定范围内。
+- 第 4 节各功能族的状态，在对应族审计完成前不得被引用为「一致」。
+- 已定决策（不再重开）：以 W 为唯一真理源；不整体还原为 W 版本（本地分层架构与 198 项历史决策需要保留，只做语义移植）。
