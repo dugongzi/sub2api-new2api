@@ -144,6 +144,72 @@ func groupBillsOpenAIFastAtStandard(apiKey *APIKey, account *Account, serviceTie
 	}
 }
 
+// openAIServiceTierBilling 描述一次请求的档位结算结果。
+type openAIServiceTierBilling struct {
+	Billing    *string // 计费与用量日志采用的档位
+	Requested  string  // 请求发往上游时携带的档位
+	Observed   string  // 上游响应回传的实际档位
+	Downgraded bool    // Billing 比 Requested 更便宜
+}
+
+// resolveOpenAIBillingServiceTier 决定计费用档位：上游回传的档位只允许把请求
+// 档位降得更便宜，不能抬高；请求档位未知时沿用既有"采信上游回传"的行为。
+// ChatGPT Codex OAuth 端点常把实际 Fast 轮次报成 default，这类凭据的回传档位
+// 不可采信，保留请求档位。
+func resolveOpenAIBillingServiceTier(account *Account, requested, observed *string) openAIServiceTierBilling {
+	resolution := openAIServiceTierBilling{Billing: requested}
+	if requested != nil {
+		resolution.Requested = strings.TrimSpace(*requested)
+	}
+	if observed != nil {
+		resolution.Observed = strings.TrimSpace(*observed)
+	}
+	if resolution.Requested == "" {
+		// 客户端未声明档位时按基础价计费，不因上游自行回传更高档位而抬高账单。
+		return resolution
+	}
+	if observed == nil {
+		return resolution
+	}
+	if resolution.Observed == "" || strings.EqualFold(resolution.Observed, resolution.Requested) {
+		return resolution
+	}
+	if account != nil && account.IsOpenAI() &&
+		(account.Type == AccountTypeOAuth || account.Type == AccountTypeSetupToken) &&
+		strings.EqualFold(resolution.Observed, "default") {
+		return resolution
+	}
+	observedRank, known := openAIServiceTierCostRank(resolution.Observed)
+	if !known {
+		return resolution
+	}
+	requestedRank, _ := openAIServiceTierCostRank(resolution.Requested)
+	if observedRank >= requestedRank {
+		return resolution
+	}
+	downgraded := resolution.Observed
+	resolution.Billing = &downgraded
+	resolution.Downgraded = true
+	return resolution
+}
+
+// openAIServiceTierCostRank 按相对基础价的成本给档位排序，rank 越低越便宜；
+// 未知档位按基础价处理并返回 known=false，调用方据此拒绝降档。
+func openAIServiceTierCostRank(tier string) (int, bool) {
+	switch normalizeBillingServiceTier(tier) {
+	case "flex":
+		return 0, true
+	case "", "default", "standard", "auto", "scale":
+		return 1, true
+	case "priority", "fast":
+		return 2, true
+	case "ultrafast":
+		return 3, true
+	default:
+		return 1, false
+	}
+}
+
 // RecordUsage records usage and deducts balance
 func (s *OpenAIGatewayService) RecordUsage(ctx context.Context, input *OpenAIRecordUsageInput) error {
 	if input == nil {
@@ -222,20 +288,28 @@ func (s *OpenAIGatewayService) RecordUsage(ctx context.Context, input *OpenAIRec
 		result.Model,
 	)
 	isVideoUsage := isVideoUsageResult(result)
-	billingServiceTier := result.ServiceTier
-	if result.Usage.ServiceTier != nil {
-		billingServiceTier = result.Usage.ServiceTier
-	}
-	serviceTier := ""
-	if billingServiceTier != nil {
-		serviceTier = strings.TrimSpace(*billingServiceTier)
-	}
 	billingAccount := account
 	if account.IsShadow() {
 		billingAccount, err = resolveCredentialAccount(ctx, s.accountRepo, account)
 		if err != nil {
 			return err
 		}
+	}
+	tierBilling := resolveOpenAIBillingServiceTier(billingAccount, result.ServiceTier, result.Usage.ServiceTier)
+	billingServiceTier := tierBilling.Billing
+	serviceTier := ""
+	if billingServiceTier != nil {
+		serviceTier = strings.TrimSpace(*billingServiceTier)
+	}
+	if tierBilling.Downgraded {
+		logger.L().Info("billing.service_tier_downgraded",
+			zap.String("component", "service.openai_gateway"),
+			zap.String("request_id", result.RequestID),
+			zap.String("requested_tier", tierBilling.Requested),
+			zap.String("observed_tier", tierBilling.Observed),
+			zap.String("billed_tier", serviceTier),
+			zap.Int64("account_id", account.ID),
+		)
 	}
 	longContextBillingEnabled := accountLongContextBillingEnabled(billingAccount)
 	modelLongContextExempt := openAISubscriptionLongContextExempt(billingAccount, result)

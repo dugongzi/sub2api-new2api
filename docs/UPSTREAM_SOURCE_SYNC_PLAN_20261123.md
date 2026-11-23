@@ -69,6 +69,24 @@ git merge-tree --write-tree --name-only L N   # 12 处冲突
 
 ## 4. 批次划分
 
+### 批次 0（已落地）：档位只降不升计费
+
+来源提交（W）：`75faedda9`（2026-08-23）引入「fast/priority 按上游响应实际档位只降不升计费」，
+其后 `3a9070359`、`50ad6e2e5` 收窄 Codex OAuth 例外，`e6d191a83` 补 Ultrafast 档位排序。
+
+本地缺失形态：无 `backend/internal/service/service_tier_billing.go` 的对应实现，
+`openai_gateway_usage.go` 直接以 `result.Usage.ServiceTier` 覆盖请求档位，导致上游回传更高档位时会抬高账单。
+
+处理方式：不新增独立文件，在 `openai_gateway_usage.go` 内联
+`resolveOpenAIBillingServiceTier` 与 `openAIServiceTierCostRank`，复用已有的
+`Result.ServiceTier`（请求档位）与 `Usage.ServiceTier`（上游档位），实现
+「只降不升 + Codex OAuth/SetupToken 回传 default 例外」，降档时输出
+`billing.service_tier_downgraded` 日志。
+
+与 W 的已知差异：W 用独立字段 `UpstreamResponseServiceTier` 分离出站档位与观测档位；
+本地这两个值已分别落在 `Result.ServiceTier` / `Usage.ServiceTier`，故不引入该字段。
+请求档位未声明时两端都按基础价计费。
+
 ### 批次 1：分组强制 Fast / 免费 Fast
 
 来源提交（W，2026-09-01 引入链）：
@@ -252,8 +270,9 @@ git grep -c 'fast_multiplier' -- backend | Measure-Object
 
 ## 8. 未验证项（不得当作已确认）
 
-1. 以上全部为 `git grep` / `git tree` / `merge-tree` 的**静态事实**，未运行任何测试，也未实际执行移植。
+1. 批次 1–6 的划分依据为 `git grep` / `git tree` / `merge-tree` 的**静态事实**，尚未执行移植；批次 0 已按第 6 节跑过 `go build ./...` 与 `go test ./internal/application/service/`（全包通过），并做了服务启动健康检查。
 2. no2api 删除这 8 项的**具体提交与理由未定位**。已确认 `530c5e3a4`（共同祖先）树内有 `force_openai_fast` 与迁移 232，而 N 与 L 都没有；沿 N 的 first-parent 回溯时首个落点异常指向 `34e02de0e`（2026-07-18），时间与路径不符，判定为**未证实**，不作为结论。
 3. `vertex_locations.go` 与本地 `gemini` 计费链路的兼容性未核。
 4. 批次 5 与本地 `MaxReasoningEffort` 的关系未核。
 5. 前端拆分布局（W 单文件 → 本地多组件）的 hunk 归属未逐行映射，需在实施时逐个定位。
+6. 批次 0 的差异触发条件由 `openai_service_tier_billing_test.go` 的档位矩阵与 `RecordUsage` 集成用例锁定；真实上游是否会在未请求 Fast 时回传更高档位，无生产样本，未用端到端请求验证。
