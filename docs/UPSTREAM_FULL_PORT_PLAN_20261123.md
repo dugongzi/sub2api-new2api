@@ -1,0 +1,544 @@
+# 源仓库全量移植计划（2026-11-23）
+
+本文件是「以 W 为唯一基准、全量补齐本地缺口」的执行计划。所有数字均来自实测命令，附复现方式。计划本身不含任何未执行的结论。
+
+配套：
+- 全局范围：`UPSTREAM_GLOBAL_AUDIT_SCOPE_20261123.md`
+- 覆盖度：`UPSTREAM_DIFF_SCOPE_20261123.md`
+- 原批次作业单（已被本文件取代）：`UPSTREAM_SOURCE_SYNC_PLAN_20261123.md`
+
+## 1. 基准校验（执行前置）
+
+```powershell
+git rev-parse 328db26f4        # 328db26f450edbdf9f8d4344a3ea903ac6396842
+git rev-parse HEAD             # d0767e496af9769aec62301f33fcbfe9e21c93d3
+git rev-parse upstream/main    # 56cc05d2ff16e5d234dc708b3a85d311c90f0ee2
+git merge-base 328db26f4 HEAD  # 530c5e3a4f9c73ca2b0881191d0ef8e0d82c5484
+git status --porcelain         # 空
+```
+
+三项校验通过：W/N/L 三个 SHA 与文档记录一致；共同祖先未变；工作区干净。
+
+若任一 SHA 与上表不符，立即终止，不在漂移的基准上继续。
+
+## 2. 缺口全量（实测）
+
+### 2.1 符号级三方对照
+
+```powershell
+git grep -h -E '^func [A-Z][A-Za-z0-9_]*\(|^type [A-Z][A-Za-z0-9_]* ' <rev> -- 'backend/**/*.go' ':(exclude)**/*_test.go'
+# 分别对 W / N / L 执行，去重后求交集
+```
+
+| 指标 | 数值 |
+| --- | ---: |
+| W 导出符号 | 8751 |
+| N 导出符号 | 9669 |
+| L 导出符号 | 9774 |
+| **W 有 · L 无（缺口）** | **591** |
+| 　其中 N 也没有（只有 W 有） | 576 |
+| 　其中 N 有（可从 N 拉） | 15 |
+| W 有 · N 无（N 删除） | 610 |
+| W 有 · L 有 · N 无（N 删了但本地保留） | 34 |
+
+结论：**591 个缺口里，576 个只能来自 W，15 个可从 N 获得。** 因此本计划全部从 W 拉取；那 15 个仅作为「免改 import」的可选捷径，且必须先 diff 确认与 W 一致（实测 `exa.go` W=N 差异 0 行，`conflict.go` 差异 43 行）。
+
+### 2.2 文件级分类
+
+```powershell
+# 以 W 的缺口符号定位定义文件，再按目录重构规则映射到本地路径
+```
+
+| 分类 | 数量 | 处理方式 |
+| --- | ---: | --- |
+| 缺口文件总数（排除 ent / plugin proto 生成代码） | 165 | — |
+| 　**NEW**：本地无对应文件 | **95** | 从 W 复制到映射后的本地路径 |
+| 　**EXISTS**：本地已有对应文件 | **70** | 只做 hunk 合并，禁止整文件覆盖 |
+
+### 2.3 依赖分类（决定拉取难度）
+
+| 类别 | 文件数 | 判据 | 处理 |
+| --- | ---: | --- | --- |
+| A 纯标准库 | 52 | import 中无第三方、无同项目包 | 原样复制 |
+| B 仅依赖本地已有包 | 99 | import 仅指向本地存在的包 | 复制 + 改 import 前缀 |
+| C 依赖本地缺失包 | 14 | import 指向本地不存在的包 | 先补包，再复制 |
+
+C 类卡在 5 个包上：
+
+```
+internal/pkg/adminaccess      本地无 → 阻塞 5 个文件（其自身 catalog.go/policy.go 属 A 类，可先建）
+pkg/pluginapi/v1 (proto)      本地无 → 阻塞 5 个文件（plugin_*）
+internal/payment              本地无 → 阻塞 1 个文件（wire.go）
+internal/pkg/typesafe         本地是 modules/typesafe，语义待核 → 阻塞 1 个
+internal/server/middleware    本地有目录但缺具体函数 → 阻塞 2 个
+```
+
+### 2.4 迁移缺口与编号冲突（硬约束）
+
+```powershell
+# W 的 .sql 文件名在 L 无同名者：65 个
+# 其中编号在 L 已被占用：59 个
+# 编号空闲：6 个
+```
+
+| 项 | 数值 |
+| --- | ---: |
+| W 迁移文件在 L 无同名 | 65 |
+| **编号被本地占用（冲突）** | **59** |
+| 编号空闲 | 6（217–221、238b） |
+
+冲突根源：本地 192–252 号段已被 no2api 私有扩展占满（`chat_*`、`ipv6_egress_pools`、`support_chat_*`、`activity_center`、`account_quality_*`、`cluster_release_*` 等）。
+
+**结论：65 个 W 迁移一律重编到 267 起，按主题连续分配，不得沿用 W 原编号。**
+
+### 2.5 Ent schema 差异（硬约束）
+
+| 项 | 数值 |
+| --- | ---: |
+| W schema 文件 | 41 |
+| L schema 文件 | 55 |
+| L 独有（no2api 私有） | 14 |
+
+本地独有 schema 举例：`account_egress_binding`、`chat_asset`、`chat_conversation`、`chat_message`、`custom_model_config`、`group_routing_scheme`、`ipv6_egress_pool`、`redeem_code_usage` 等。
+
+**结论：ent 目录不可整树覆盖。只改 `ent/schema/` 源定义后 `go generate ./ent`。**
+
+### 2.6 前端缺口
+
+| 项 | 数值 |
+| --- | ---: |
+| W 前端文件在 L 无同名 | 210 |
+
+目录重构使文件名比较失效（W `views/admin/*.vue` → L `features/*/presentation/*`），该数字仅作工作量参考，实施需按 feature 逐个映射。
+
+## 3. 执行阶段
+
+顺序按 Go 编译依赖由底向上。每阶段结束必须 `go build ./...` 通过才进入下一阶段。
+
+### 阶段 0：共享基础包（16 个 NEW 文件）
+
+目标：先建立被其它层依赖的底层包。
+
+| W 路径 | 本地目标 | 类 |
+| --- | --- | --- |
+| `pkg/adminaccess/catalog.go` | `shared/adminaccess/catalog.go` | A |
+| `pkg/adminaccess/policy.go` | `shared/adminaccess/policy.go` | A |
+| `pkg/apicompat/anthropic_tool_search.go` | `shared/apicompat/` | A |
+| `pkg/apicompat/responses_server_side_search.go` | `shared/apicompat/` | A |
+| `pkg/apicompat/responses_web_search_sources.go` | `shared/apicompat/` | A |
+| `pkg/claude/sampling.go` | `shared/claude/` | A |
+| `pkg/claude/cli_version_runtime.go` | `shared/claude/` | A |
+| `pkg/httputil/body_budget.go` | `shared/httputil/` | A |
+| `pkg/httputil/read_timeout.go` | `shared/httputil/` | A |
+| `pkg/httputil/write_timeout.go` | `shared/httputil/` | A |
+| `pkg/httputil/upstream_drain.go` | `shared/httputil/` | A |
+| `pkg/requestmodel/conflict.go` | `shared/requestmodel/` | A |
+| `pkg/sysutil/memory.go` | `shared/sysutil/` | A |
+| `pkg/typesafe/client.go` | `modules/typesafe/`（语义待核） | C |
+| `pkg/websearch/exa.go` | `shared/websearch/` | A |
+| `pkg/xai/usage.go` | `shared/xai/` | A |
+
+验收：`cd backend && go build ./internal/shared/... ./internal/modules/...`
+
+### 阶段 1：领域层（3 个 NEW 文件）
+
+`domain/channel_monitor_quota.go`、`domain/codex_models_manifest_config.go`、`domain/platforms.go`（11 个符号，平台目录）。
+
+验收：`go build ./internal/domain/...`
+
+注意：`domain/platforms.go` 新增平台 ID 可能与本地已有平台常量冲突，需先 diff 本地 `domain/constants.go`。
+
+### 阶段 2：仓储层（6 个 NEW 文件）
+
+`repository/{channel_monitor_v2_repo, custom_admin_keys, gemini_cached_content_repo, openai_referral_client, plugin_kv_store, plugin_repo}.go`
+
+映射到 `infrastructure/repository/`，改为本地 repository 的端口实现风格。
+
+验收：`go build ./internal/infrastructure/repository/...`
+
+前置：本阶段依赖阶段 1 的 domain 类型与阶段 0 的 adminaccess。
+
+### 阶段 3：服务层新文件（约 55 个 NEW）
+
+按功能族分组，每组独立验收：
+
+| 组 | 文件数 | 代表文件 | 依赖 |
+| --- | ---: | --- | --- |
+| 计费与结算 | 4 | `billing_inflight_reservation.go`(9 符号)、`billing_token_cost_request.go`、`usage_billing_lane.go`(3)、`video_billing.go` | 阶段 2 |
+| 渠道监控 v2 | 4 | `channel_monitor_v2.go`(33 符号)、`_aggregator`、`_error_taxonomy`、`channel_monitor_quota_fetcher` | 阶段 1/2 |
+| Gemini 缓存 | 2 | `gemini_cached_content.go`(25 符号)、`gemini_models_endpoints.go` | 阶段 2 |
+| 推理强度策略 | 1 | `openai_reasoning_effort_policy.go`(8 符号，EXISTS，见阶段 5) | 阶段 0 |
+| Grok 扩展 | 5 | `grok_audio`、`grok_free_quota_gate`、`grok_model_catalog_store`、`grok_model_diagnostics`、`grok_upstream_failure` | 阶段 0 |
+| 插件系统 | 6 | `plugin_{manifest,manager,host_services,compatibility,package,runtime}.go` | 需先建 `pkg/pluginapi/v1` |
+| 自定义管理员密钥 | 6 | `custom_admin_keys.go` + `_accounts/_codex_import/_proxy_selection/_statistics/_transaction` | 阶段 0 adminaccess + 阶段 2 |
+| 配额自动重置 | 3 | `openai_quota_auto_reset.go/_config/_workflow` | 阶段 2 |
+| 推荐返利 | 1 | `openai_referral_service.go` | 阶段 2 |
+| 验证码 | 2 | `aliyun_captcha_service.go`、`tencent_captcha_service.go` | 阶段 0 |
+| 调度阈值 | 2 | `account_scheduling_threshold_reason.go`(5)、`_eval.go`(2) | 阶段 0 |
+| 平台目录 | 1 | `platform_catalog.go`(5) | 阶段 1 |
+| 其余单点 | 约 18 | `vertex_locations.go`、`ratelimit_bedrock.go`、`service_tier_billing.go`、`upstream_request_id.go`、`subscription_bulk_action.go`、`model_plaza_service.go`、`provider_profile.go`、`seedance.go`、`json_escape_probe.go`、`content_moderation_engines.go`、`credentials_sanitize.go`、`command_code.go`、`cyber_policy_allowlist.go`、`backup_retention.go`、`opencode_go_usage.go`、`openai_ws_session_preemption.go`、`openai_cyber_transcript.go`、`openai_call_output_probe.go`、`openai_guardian_affinity.go`、`openai_images_b64_backfill.go`、`openai_models_list.go`、`ollama_cloud_usage_rate_limit_probe.go` | 视文件 |
+
+特例：`service_tier_billing.go` 本地已有等价实现 `resolveOpenAIBillingServiceTier`（提交 `4092ba060`）。移植时应改为复用，不重复引入 W 的 `UpstreamResponseServiceTier` 字段与 `ForwardResult` 版本（`ApplyForwardServiceTierBillingResolution`）——后者服务于 Anthropic `usage.speed`，属阶段 5 的 hunk 合并范畴。
+
+验收：按组执行 `go build ./internal/application/service/...`；计费组额外跑 `go test ./internal/application/service/ -run 'Billing|Cost' -count=1`。
+
+### 阶段 4：Handler 层（3 个 NEW 文件）
+
+`handler/admin/cn_provider_handler.go`、`handler/admin/plugin_handler.go`、`handler/channel_monitor_v2_handler.go`
+
+映射到 `transport/http/handler/`，需同步注册路由（`transport/http/server/routes/`）。
+
+验收：`go build ./internal/transport/http/...`；路由存在性用 `git grep` 核对。
+
+### 阶段 5：70 个 EXISTS 文件的 hunk 合并（风险最高）
+
+这些文件本地已按新架构改造，**禁止整文件覆盖**。每个文件按以下流程：
+
+1. `git show 328db26f4:<W路径>` 取 W 全文；
+2. 与本地对应文件逐函数比对，定位缺口符号所在函数；
+3. 只取缺口函数/hunk，适配本地包名与类型；
+4. 单文件 `go build` 验证。
+
+按缺口符号数排序，优先处理影响面大的：
+
+| 文件 | 缺口符号 | 本地对应 |
+| --- | ---: | --- |
+| `service/settings_view.go` | 4 | `application/service/settings_view.go` |
+| `service/openai_gateway_request_body.go` | 4 | 同名 |
+| `service/ops_upstream_context.go` | 8 | 同名 |
+| `service/openai_reasoning_effort_policy.go` | 8 | 同名 |
+| `service/upstream_models.go` | 4 | 同名 |
+| `service/wire.go` | 11 | 同名（Wire 装配，最后做） |
+| `pkg/xai/models.go` | 10 | `shared/xai/models.go` |
+| `config/config.go` | 8 | `platform/config/config.go` |
+| `service/grok_media.go` | 7 | 同名 |
+| `service/grok_model_catalog.go` | 6 | 同名 |
+| `service/openai_codex_models_service.go` | 6 | 同名 |
+| 其余 59 个 | 1–3 | 见 `gap_final.txt` |
+
+验收：每个文件改完即 `go build ./...`；全部完成后跑全量单测。
+
+### 阶段 6：迁移重编（65 个，267 起）
+
+```powershell
+# 冲突确认：59 个 W 编号在本地已占用
+```
+
+规则：
+
+- 全部改为 267 起连续编号，按主题分组，保持 DDL 语句原样（仅改文件名与必要的表名/列名适配）；
+- 已应用迁移（≤266）一律不修改；
+- 每个迁移配一条 `requireColumn` / `requireTable` 断言，并入 `migrations_schema_integration_test.go`；
+- 分批执行：先渠道监控 v2（13 个），再分组计费（12 个），再 usage_log 字段（8 个），其余按主题。
+
+验收（需真实 PG）：
+
+```powershell
+go test ./migrations/ -count=1
+go test ./internal/infrastructure/repository/ -run 'MigrationsRunner' -count=1
+```
+
+### 阶段 7：Ent schema
+
+只处理 W 相对本地缺失的字段（如 `group` 的 `force_openai_ultrafast`、`max_reasoning_effort_over_limit` 等），流程：
+
+1. 改 `backend/ent/schema/*.go`（在本地已有 schema 上增补，不覆盖）；
+2. `cd backend && go generate ./ent`；
+3. 生成差异逐文件审查（不提交未经审查的生成代码）；
+4. 配套迁移在阶段 6 中已完成。
+
+验收：`go build ./...`；`go test ./internal/infrastructure/repository/ -run 'MigrationsRunner' -count=1`。
+
+### 阶段 8：前端（210 个文件）
+
+先建立路径映射表（W `views/admin/GroupsView.vue` → L `features/admin-groups/presentation/pages/GroupsPage.vue`），再按 feature 分批。
+
+每批：复制组件 → 改 import 到本地 `core/networks/client.ts` → 补 i18n（`core/i18n/locales/{zh,en}/`）→ `pnpm exec vitest run` → `pnpm run typecheck`。
+
+## 4. 每阶段通用验收
+
+```powershell
+cd backend
+go build ./...
+go test ./internal/application/service/... -count=1
+go test ./internal/transport/http/... -count=1
+```
+
+前端阶段追加：
+
+```powershell
+cd frontend
+pnpm exec vitest run
+pnpm run typecheck
+```
+
+迁移与 Ent 阶段追加真实 PG 集成测试（临时容器 + external DSN 模式，参照既有 `TestMigrationsRunner_IsIdempotent_AndSchemaIsUpToDate`）。
+
+## 5. 停止条件
+
+- 不修改任何已应用迁移（≤266）。
+- 不整文件覆盖 70 个 EXISTS 文件，只做 hunk 合并。
+- 不整树覆盖 `backend/ent/`（本地有 14 个 W 没有的 schema）。
+- 不为「必须全绿」「必须零 flake」这类文档外基准做额外改动。
+- 阶段 5 的 `wire.go` 排在最后，因为它依赖前面所有构造函数就位。
+- N 不作为基准；N 独有的 1242 个提交保留不动。
+
+## 6. 未验证项（不得当作已确认）
+
+1. 95 NEW / 70 EXISTS 的判定基于「W 定义文件路径按目录重构规则映射 + 本地路径存在性」的静态分析，实施时每个文件仍需打开确认。
+2. A/B/C 依赖分类（52/99/14）基于 W 侧 import 列表与本地包存在性比对，未做编译验证；实际编译可能暴露额外缺失包。
+3. 前端 210 与迁移 65 的文件名比较不具判定力（目录重构 + 编号重排），仅作工作量参考。
+4. 阶段 3 中「约 55 个 NEW 服务文件」为按目录统计的估算，精确清单以 `gap_final.txt` 为准。
+5. 未评估移植后对现有 387 个 N 提交所引入能力的回归影响。
+6. 未验证 C 类的 5 个阻塞包（adminaccess/pluginapi/payment/typesafe/middleware）补建后的编译闭环。
+
+## 7. 放弃的替代方案
+
+| 方案 | 放弃理由（实测） |
+| --- | --- |
+| 整体还原为 W 版本 | N 独有 1242 提交会被删除；403 处路径冲突；本地 198 项历史决策被推翻 |
+| 从 N 拉 | 591 缺口里 N 只覆盖 15 个（2.5%） |
+| 按 W 原编号拉迁移 | 65 个里 59 个编号被本地占用 |
+| 整树覆盖 ent | 本地多 14 个 W 没有的 schema |
+
+## 附录 A：95 个 NEW 文件（本地无对应文件）
+
+格式：`W 路径 (缺口符号数)`。
+
+```
+backend/internal/domain/channel_monitor_quota.go (3)
+backend/internal/domain/codex_models_manifest_config.go (1)
+backend/internal/domain/platforms.go (11)
+backend/internal/handler/admin/cn_provider_handler.go (2)
+backend/internal/handler/admin/plugin_handler.go (2)
+backend/internal/handler/channel_monitor_v2_handler.go (2)
+backend/internal/pkg/adminaccess/catalog.go (3)
+backend/internal/pkg/adminaccess/policy.go (5)
+backend/internal/pkg/apicompat/anthropic_tool_search.go (1)
+backend/internal/pkg/apicompat/responses_server_side_search.go (1)
+backend/internal/pkg/apicompat/responses_web_search_sources.go (1)
+backend/internal/pkg/claude/cli_version_runtime.go (3)
+backend/internal/pkg/claude/sampling.go (1)
+backend/internal/pkg/httputil/body_budget.go (7)
+backend/internal/pkg/httputil/read_timeout.go (1)
+backend/internal/pkg/httputil/upstream_drain.go (2)
+backend/internal/pkg/httputil/write_timeout.go (1)
+backend/internal/pkg/requestmodel/conflict.go (3)
+backend/internal/pkg/sysutil/memory.go (1)
+backend/internal/pkg/typesafe/client.go (3)
+backend/internal/pkg/websearch/exa.go (2)
+backend/internal/pkg/xai/usage.go (1)
+backend/internal/repository/channel_monitor_v2_repo.go (1)
+backend/internal/repository/custom_admin_keys.go (1)
+backend/internal/repository/gemini_cached_content_repo.go (1)
+backend/internal/repository/openai_referral_client.go (1)
+backend/internal/repository/plugin_kv_store.go (1)
+backend/internal/repository/plugin_repo.go (1)
+backend/internal/server/middleware/request_body_memory.go (2)
+backend/internal/server/middleware/request_field_conflict.go (1)
+backend/internal/service/account_scheduling_threshold_eval.go (2)
+backend/internal/service/account_scheduling_threshold_reason.go (5)
+backend/internal/service/aliyun_captcha_service.go (2)
+backend/internal/service/antigravity_compat_committed_no_content.go (1)
+backend/internal/service/backup_retention.go (2)
+backend/internal/service/billing_inflight_reservation.go (9)
+backend/internal/service/billing_token_cost_request.go (1)
+backend/internal/service/channel_monitor_quota_fetcher.go (2)
+backend/internal/service/channel_monitor_v2.go (33)
+backend/internal/service/channel_monitor_v2_aggregator.go (2)
+backend/internal/service/channel_monitor_v2_error_taxonomy.go (2)
+backend/internal/service/claude_code_version_sync_service.go (2)
+backend/internal/service/claude_reset_credits.go (4)
+backend/internal/service/claude_reset_redeem.go (1)
+backend/internal/service/cn_provider_balance_check_service.go (2)
+backend/internal/service/command_code.go (1)
+backend/internal/service/content_moderation_engines.go (3)
+backend/internal/service/credentials_sanitize.go (1)
+backend/internal/service/custom_admin_key_accounts.go (1)
+backend/internal/service/custom_admin_key_codex_import.go (2)
+backend/internal/service/custom_admin_key_proxy_selection.go (1)
+backend/internal/service/custom_admin_key_statistics.go (1)
+backend/internal/service/custom_admin_key_transaction.go (1)
+backend/internal/service/custom_admin_keys.go (3)
+backend/internal/service/cyber_policy_allowlist.go (1)
+backend/internal/service/gemini_cached_content.go (25)
+backend/internal/service/gemini_models_endpoints.go (1)
+backend/internal/service/grok_audio.go (2)
+backend/internal/service/grok_free_quota_gate.go (1)
+backend/internal/service/grok_model_catalog_store.go (2)
+backend/internal/service/grok_model_diagnostics.go (3)
+backend/internal/service/grok_upstream_failure.go (2)
+backend/internal/service/json_escape_probe.go (1)
+backend/internal/service/model_plaza_service.go (2)
+backend/internal/service/ollama_cloud_usage_rate_limit_probe.go (1)
+backend/internal/service/openai_call_output_probe.go (1)
+backend/internal/service/openai_cyber_transcript.go (2)
+backend/internal/service/openai_guardian_affinity.go (1)
+backend/internal/service/openai_images_b64_backfill.go (1)
+backend/internal/service/openai_models_list.go (1)
+backend/internal/service/openai_quota_auto_reset.go (4)
+backend/internal/service/openai_quota_auto_reset_config.go (2)
+backend/internal/service/openai_quota_reset_workflow.go (2)
+backend/internal/service/openai_referral_client.go (2)
+backend/internal/service/openai_referral_service.go (4)
+backend/internal/service/openai_ws_session_preemption.go (3)
+backend/internal/service/opencode_go_usage.go (10)
+backend/internal/service/platform_catalog.go (5)
+backend/internal/service/plugin_compatibility.go (2)
+backend/internal/service/plugin_host_services.go (5)
+backend/internal/service/plugin_manager.go (2)
+backend/internal/service/plugin_manifest.go (10)
+backend/internal/service/plugin_package.go (2)
+backend/internal/service/plugin_runtime.go (1)
+backend/internal/service/provider_profile.go (4)
+backend/internal/service/ratelimit_bedrock.go (1)
+backend/internal/service/seedance.go (2)
+backend/internal/service/service_tier_billing.go (5)
+backend/internal/service/subscription_bulk_action.go (3)
+backend/internal/service/tencent_captcha_service.go (2)
+backend/internal/service/upstream_request_id.go (3)
+backend/internal/service/usage_billing_lane.go (3)
+backend/internal/service/vertex_locations.go (1)
+backend/internal/service/video_billing.go (3)
+backend/internal/testutil/redis.go (1)
+```
+
+## 附录 B：70 个 EXISTS 文件（本地已有，只能 hunk 合并）
+
+格式：`W 路径 (缺口符号数) -> 本地路径`。
+
+```
+backend/internal/config/config.go (8) -> backend/internal/platform/config/config.go
+backend/internal/handler/admin/account_handler.go (2) -> backend/internal/transport/http/handler/admin/account_handler.go
+backend/internal/handler/admin/affiliate_handler.go (1) -> backend/internal/transport/http/handler/admin/affiliate_handler.go
+backend/internal/handler/admin/grok_oauth_handler.go (2) -> backend/internal/transport/http/handler/admin/grok_oauth_handler.go
+backend/internal/handler/admin/group_handler.go (1) -> backend/internal/transport/http/handler/admin/group_handler.go
+backend/internal/handler/admin/setting_handler_runtime.go (1) -> backend/internal/transport/http/handler/admin/setting_handler_runtime.go
+backend/internal/handler/dto/mappers.go (1) -> backend/internal/transport/http/handler/dto/mappers.go
+backend/internal/handler/dto/settings.go (1) -> backend/internal/transport/http/handler/dto/settings.go
+backend/internal/handler/dto/types.go (1) -> backend/internal/transport/http/handler/dto/types.go
+backend/internal/pkg/antigravity/claude_types.go (1) -> backend/internal/shared/antigravity/claude_types.go
+backend/internal/pkg/antigravity/gemini_types.go (1) -> backend/internal/shared/antigravity/gemini_types.go
+backend/internal/pkg/apicompat/anthropic_to_responses.go (2) -> backend/internal/shared/apicompat/anthropic_to_responses.go
+backend/internal/pkg/apicompat/chatcompletions_responses_bridge.go (4) -> backend/internal/shared/apicompat/chatcompletions_responses_bridge.go
+backend/internal/pkg/apicompat/responses_client_tools.go (1) -> backend/internal/shared/apicompat/responses_client_tools.go
+backend/internal/pkg/apicompat/types.go (2) -> backend/internal/shared/apicompat/types.go
+backend/internal/pkg/claude/constants.go (1) -> backend/internal/shared/claude/constants.go
+backend/internal/pkg/geminicli/models.go (1) -> backend/internal/shared/geminicli/models.go
+backend/internal/pkg/httputil/body_read_error.go (1) -> backend/internal/shared/httputil/body_read_error.go
+backend/internal/pkg/ip/ip.go (2) -> backend/internal/shared/ip/ip.go
+backend/internal/pkg/openai/constants.go (9) -> backend/internal/shared/openai/constants.go
+backend/internal/pkg/xai/cli_identity.go (1) -> backend/internal/shared/xai/cli_identity.go
+backend/internal/pkg/xai/models.go (10) -> backend/internal/shared/xai/models.go
+backend/internal/service/account_test_service.go (1) -> backend/internal/application/service/account_test_service.go
+backend/internal/service/admin_service.go (2) -> backend/internal/application/service/admin_service.go
+backend/internal/service/affiliate_service.go (1) -> backend/internal/application/service/affiliate_service.go
+backend/internal/service/auth_service.go (1) -> backend/internal/application/service/auth_service.go
+backend/internal/service/composite_model_route.go (2) -> backend/internal/application/service/composite_model_route.go
+backend/internal/service/composite_platform.go (1) -> backend/internal/application/service/composite_platform.go
+backend/internal/service/gateway_request.go (2) -> backend/internal/application/service/gateway_request.go
+backend/internal/service/gateway_service.go (1) -> backend/internal/application/service/gateway_service.go
+backend/internal/service/gateway_upstream_response.go (1) -> backend/internal/application/service/gateway_upstream_response.go
+backend/internal/service/gateway_usage_billing.go (2) -> backend/internal/application/service/gateway_usage_billing.go
+backend/internal/service/gemini_session.go (1) -> backend/internal/application/service/gemini_session.go
+backend/internal/service/grok_media.go (7) -> backend/internal/application/service/grok_media.go
+backend/internal/service/grok_model_catalog.go (6) -> backend/internal/application/service/grok_model_catalog.go
+backend/internal/service/grok_oauth_service.go (2) -> backend/internal/application/service/grok_oauth_service.go
+backend/internal/service/group.go (2) -> backend/internal/application/service/group.go
+backend/internal/service/group_service.go (1) -> backend/internal/application/service/group_service.go
+backend/internal/service/http_upstream_profile.go (2) -> backend/internal/application/service/http_upstream_profile.go
+backend/internal/service/image_generation_intent.go (1) -> backend/internal/application/service/image_generation_intent.go
+backend/internal/service/oauth_refresh_api.go (1) -> backend/internal/application/service/oauth_refresh_api.go
+backend/internal/service/openai_codex_fingerprint.go (1) -> backend/internal/application/service/openai_codex_fingerprint.go
+backend/internal/service/openai_codex_models_service.go (6) -> backend/internal/application/service/openai_codex_models_service.go
+backend/internal/service/openai_compact_body_signal.go (2) -> backend/internal/application/service/openai_compact_body_signal.go
+backend/internal/service/openai_cyber_session_block.go (3) -> backend/internal/application/service/openai_cyber_session_block.go
+backend/internal/service/openai_gateway_grok.go (1) -> backend/internal/application/service/openai_gateway_grok.go
+backend/internal/service/openai_gateway_passthrough.go (2) -> backend/internal/application/service/openai_gateway_passthrough.go
+backend/internal/service/openai_gateway_request_body.go (4) -> backend/internal/application/service/openai_gateway_request_body.go
+backend/internal/service/openai_gateway_response_handling.go (1) -> backend/internal/application/service/openai_gateway_response_handling.go
+backend/internal/service/openai_gateway_scheduling.go (2) -> backend/internal/application/service/openai_gateway_scheduling.go
+backend/internal/service/openai_gateway_upstream_errors.go (1) -> backend/internal/application/service/openai_gateway_upstream_errors.go
+backend/internal/service/openai_quota_service.go (1) -> backend/internal/application/service/openai_quota_service.go
+backend/internal/service/openai_reasoning_effort_policy.go (8) -> backend/internal/application/service/openai_reasoning_effort_policy.go
+backend/internal/service/openai_upstream_client_error.go (1) -> backend/internal/application/service/openai_upstream_client_error.go
+backend/internal/service/opencode_go.go (2) -> backend/internal/application/service/opencode_go.go
+backend/internal/service/ops_upstream_context.go (8) -> backend/internal/application/service/ops_upstream_context.go
+backend/internal/service/registration_email_policy.go (3) -> backend/internal/application/service/registration_email_policy.go
+backend/internal/service/session_id.go (1) -> backend/internal/application/service/session_id.go
+backend/internal/service/setting_features.go (1) -> backend/internal/application/service/setting_features.go
+backend/internal/service/setting_gateway_runtime.go (1) -> backend/internal/application/service/setting_gateway_runtime.go
+backend/internal/service/setting_service.go (1) -> backend/internal/application/service/setting_service.go
+backend/internal/service/settings_view.go (4) -> backend/internal/application/service/settings_view.go
+backend/internal/service/temp_unsched.go (1) -> backend/internal/application/service/temp_unsched.go
+backend/internal/service/upstream_billing_probe.go (1) -> backend/internal/application/service/upstream_billing_probe.go
+backend/internal/service/upstream_models.go (4) -> backend/internal/application/service/upstream_models.go
+backend/internal/service/usage_billing.go (2) -> backend/internal/application/service/usage_billing.go
+backend/internal/service/user_service.go (1) -> backend/internal/application/service/user_service.go
+backend/internal/service/video_billing_resolution.go (1) -> backend/internal/application/service/video_billing_resolution.go
+backend/internal/service/wire.go (11) -> backend/internal/application/service/wire.go
+backend/internal/util/urlvalidator/validator.go (1) -> backend/internal/shared/urlvalidator/validator.go
+```
+
+## 附录 C：65 个 W 迁移与本地编号冲突
+
+59 个冲突（W 编号 → 本地已占用者）：
+
+```
+192 -> 192_ops_error_dashboard_cover_index_notx
+193 -> 193_ollama_cloud_usage_due_indexes_notx
+194 -> 194_user_request_scheduling_tier
+195 -> 195_user_request_scheduling_tier_index_notx
+196 -> 196_usage_billing_jobs_settled_at
+197 -> 197_validate_live_usage_request_type
+198 -> 198_group_profit_control
+199 -> 199_group_profit_control_auth_cache_invalidation
+200 -> 200_add_chat_tables
+201 -> 201_add_chat_unread_index_notx
+202 -> 202_add_usage_log_upstream_response_model
+203 -> 203_add_usage_log_upstream_model_mismatch_index_notx
+204 -> 204_ops_account_usage_daily
+205 -> 205_cluster_release_rollouts
+206 -> 206_group_model_pricing
+224 -> 224_usage_billing_queue_rescue
+225 -> 225_usage_billing_queue_rescue_indexes_notx
+226 -> 226_expand_support_chat
+227 -> 227_support_chat_indexes_notx
+228 -> 228_add_support_chat_recall_and_manual_unread
+229 -> 229_support_chat_manual_unread_index_notx
+230 -> 230_support_chat_retention_index_notx
+231 -> 231_add_ipv6_egress_pools
+232 -> 232_cluster_release_version_lock
+233 -> 233_channel_model_time_pricing
+234 -> 234_add_custom_model_configs
+236 -> 236_add_custom_model_request_templates
+237 -> 237_add_activity_center
+238 -> 238_preserve_legacy_activity_campaign_types
+239 -> 239_add_usage_openai_timing
+240 -> 240_add_group_distillation_mode
+241 -> 241_account_quality_runs
+242 -> 242_account_quality_probe_details
+243 -> 243_add_cn_provider_platforms
+244 -> 244_add_opencode_go_platform
+245 -> 245_proxy_auto_assignment_health
+246 -> 246_add_typesafe_platform
+247 -> 247_add_payment_order_bonus_amount
+248 -> 248_group_i18n
+249 -> 249_account_model_metadata_rolling_writes
+250 -> 250_enable_gemini_image_generation_groups
+251 -> 251_group_image_count_billing
+252 -> 252_mcp_oauth
+```
+
+6 个编号空闲（可直接沿用）：
+
+```
+217_group_video_model_prices
+218_group_audio_voice_pricing
+219_group_search_price_per_1k
+220_clear_non_grok_video_generation_config
+221_group_model_pricing
+238b_content_moderation_engine_meta
+```
+
+处置：6 个空闲的沿用原编号；其余 59 个重编到 267 起。
