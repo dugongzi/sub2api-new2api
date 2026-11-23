@@ -15,10 +15,10 @@ const (
 	VideoBillingResolution1080P = "1080p"
 )
 
-// ClassifyVideoBillingResolution 严格解析视频计费分辨率。
-// ok=false 表示该值无法映射到已配置的计费档位（例如 1440p、4k），
-// 调用方必须拒绝请求或明确报错，不能静默按 480p 计费。
-func ClassifyVideoBillingResolution(resolution string) (string, bool) {
+// LookupVideoBillingResolution 归一化分辨率并报告是否为已知档位。
+// 配置解析路径必须用它而不是 OrDefault：把无法识别的档位（如 "4k"、拼错的
+// "1080i"）静默折算成 480p，会让管理员配的高分辨率单价被挂到低分辨率档上。
+func LookupVideoBillingResolution(resolution string) (string, bool) {
 	switch strings.ToLower(strings.TrimSpace(resolution)) {
 	case "480", "480p", "sd":
 		return VideoBillingResolution480P, true
@@ -29,6 +29,14 @@ func ClassifyVideoBillingResolution(resolution string) (string, bool) {
 	default:
 		return "", false
 	}
+}
+
+// ClassifyVideoBillingResolution 严格解析视频计费分辨率。
+// ok=false 表示该值无法映射到已配置的计费档位（例如 1440p、4k），
+// 调用方必须拒绝请求或明确报错，不能静默按 480p 计费。
+// 语义与源仓库的 LookupVideoBillingResolution 相同，保留本地命名供既有调用方使用。
+func ClassifyVideoBillingResolution(resolution string) (string, bool) {
+	return LookupVideoBillingResolution(resolution)
 }
 
 // MultimodalVideoRequestTierBilling reports whether the selected model uses
