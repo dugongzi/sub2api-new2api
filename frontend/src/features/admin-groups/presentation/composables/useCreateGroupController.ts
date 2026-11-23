@@ -22,6 +22,7 @@ import {
   moveModelsListItem,
 } from "../groupsModelsListResolver";
 import { normalizeSupportedModelScopesForPlatform } from "../groupsSupportedModelScopesResolver";
+import { normalizeGroupOpenAIFast } from "../groupsOpenAIFast";
 import { groupPlatformLabel } from "../groupsLocale";
 import {
   isProfitControlPlatform,
@@ -267,6 +268,8 @@ export function useCreateGroupController({
     createForm.fallback_group_id_on_invalid_request = null;
     resetMessagesDispatchFormState(createForm);
     createForm.allow_live = false;
+    createForm.force_openai_fast = false;
+    createForm.free_openai_fast = false;
     createForm.require_oauth_only = false;
     createForm.require_privacy_set = false;
     createForm.supported_model_scopes = [
@@ -315,6 +318,14 @@ export function useCreateGroupController({
         createForm.profit_control_enabled;
       const requestData = {
         ...formData,
+        force_openai_fast: normalizeGroupOpenAIFast(
+          createForm.platform,
+          createForm.force_openai_fast,
+        ),
+        free_openai_fast: normalizeGroupOpenAIFast(
+          createForm.platform,
+          createForm.free_openai_fast,
+        ),
         profit_control_enabled: profitControlEnabled,
         profit_min_margin: profitControlEnabled
           ? profitPercentToDecimal(profitMinMarginPercent)

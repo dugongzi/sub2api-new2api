@@ -82,6 +82,8 @@ export interface GroupEditorFormState {
   fallback_group_id_on_invalid_request: number | null;
   allow_messages_dispatch: boolean;
   allow_live: boolean;
+  force_openai_fast: boolean;
+  free_openai_fast: boolean;
   default_mapped_model?: string;
   opus_mapped_model: string;
   sonnet_mapped_model: string;

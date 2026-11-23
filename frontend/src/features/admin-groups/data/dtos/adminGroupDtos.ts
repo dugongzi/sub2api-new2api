@@ -12,6 +12,8 @@ import type {
 
 export interface AdminGroup extends Group {
   i18n?: GroupI18n
+  force_openai_fast?: boolean
+  free_openai_fast?: boolean
   model_pricing?: ChannelModelPricing[]
   profit_control_enabled: boolean
   profit_min_margin: number
@@ -100,6 +102,8 @@ export interface CreateGroupRequest {
   weekly_limit_usd?: number | null
   monthly_limit_usd?: number | null
   long_context_pricing_enabled?: boolean
+  force_openai_fast?: boolean
+  free_openai_fast?: boolean
   model_pricing?: ChannelModelPricing[]
   allow_image_generation?: boolean
   openai_force_image_tool?: boolean

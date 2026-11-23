@@ -410,6 +410,23 @@ func groupSupportsOpenAIForceImageTool(platform string) bool {
 	return platform == PlatformOpenAI || platform == PlatformComposite
 }
 
+// groupSupportsOpenAIFast 报告该平台是否支持分组级 OpenAI Fast 策略。
+func groupSupportsOpenAIFast(platform string) bool {
+	return platform == PlatformOpenAI || platform == PlatformComposite
+}
+
+// sanitizeGroupOpenAIFast 在平台不支持时清空分组级 Fast 策略，避免出现
+// 非 OpenAI/Composite 分组携带 force/free 标志的持久化脏数据。
+func sanitizeGroupOpenAIFast(group *Group) {
+	if group == nil {
+		return
+	}
+	if !groupSupportsOpenAIFast(group.Platform) {
+		group.ForceOpenAIFast = false
+		group.FreeOpenAIFast = false
+	}
+}
+
 func (s *adminServiceImpl) CreateGroup(ctx context.Context, input *CreateGroupInput) (*Group, error) {
 	if input.RateMultiplier <= 0 {
 		return nil, errors.New("rate_multiplier must be > 0")
@@ -629,6 +646,8 @@ func (s *adminServiceImpl) CreateGroup(ctx context.Context, input *CreateGroupIn
 		SupportedModelScopes:            input.SupportedModelScopes,
 		AllowMessagesDispatch:           input.AllowMessagesDispatch,
 		AllowLive:                       input.AllowLive,
+		ForceOpenAIFast:                 input.ForceOpenAIFast,
+		FreeOpenAIFast:                  input.FreeOpenAIFast,
 		RequireOAuthOnly:                input.RequireOAuthOnly,
 		RequirePrivacySet:               input.RequirePrivacySet,
 		DefaultMappedModel:              input.DefaultMappedModel,
@@ -644,6 +663,7 @@ func (s *adminServiceImpl) CreateGroup(ctx context.Context, input *CreateGroupIn
 		group.AllowLive = false
 	}
 	sanitizeGroupReasoningEffortPolicy(group)
+	sanitizeGroupOpenAIFast(group)
 	if err := s.groupRepo.Create(ctx, group); err != nil {
 		return nil, err
 	}
@@ -1003,6 +1023,12 @@ func (s *adminServiceImpl) UpdateGroup(ctx context.Context, id int64, input *Upd
 	if input.AllowLive != nil {
 		group.AllowLive = *input.AllowLive
 	}
+	if input.ForceOpenAIFast != nil {
+		group.ForceOpenAIFast = *input.ForceOpenAIFast
+	}
+	if input.FreeOpenAIFast != nil {
+		group.FreeOpenAIFast = *input.FreeOpenAIFast
+	}
 	if input.RequireOAuthOnly != nil {
 		group.RequireOAuthOnly = *input.RequireOAuthOnly
 	}
@@ -1047,6 +1073,7 @@ func (s *adminServiceImpl) UpdateGroup(ctx context.Context, id int64, input *Upd
 		group.AllowLive = false
 	}
 	sanitizeGroupReasoningEffortPolicy(group)
+	sanitizeGroupOpenAIFast(group)
 
 	if err := s.groupRepo.Update(ctx, group); err != nil {
 		return nil, err

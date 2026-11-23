@@ -17,6 +17,7 @@ import {
   moveModelsListItem,
 } from "../groupsModelsListResolver";
 import { normalizeSupportedModelScopesForPlatform } from "../groupsSupportedModelScopesResolver";
+import { normalizeGroupOpenAIFast } from "../groupsOpenAIFast";
 import { supportsGroupImagePricingPlatform, supportsVideoPricingPlatform } from "../groupsImagePricingResolver";
 import { groupPlatformLabel } from "../groupsLocale";
 import {
@@ -280,6 +281,8 @@ export function useEditGroupController({
     editForm.allow_messages_dispatch =
       group.allow_messages_dispatch || messagesState.allow_messages_dispatch;
     editForm.allow_live = group.allow_live ?? false;
+    editForm.force_openai_fast = group.force_openai_fast ?? false;
+    editForm.free_openai_fast = group.free_openai_fast ?? false;
     editForm.opus_mapped_model = messagesState.opus_mapped_model;
     editForm.sonnet_mapped_model = messagesState.sonnet_mapped_model;
     editForm.haiku_mapped_model = messagesState.haiku_mapped_model;
@@ -340,6 +343,8 @@ export function useEditGroupController({
     editForm.model_pricing = [];
     resetMessagesDispatchFormState(editForm);
     editForm.allow_live = false;
+    editForm.force_openai_fast = false;
+    editForm.free_openai_fast = false;
     resetModelsListState(modelsListState);
   };
 
@@ -375,6 +380,14 @@ export function useEditGroupController({
         editForm.profit_control_enabled;
       const payload = {
         ...formData,
+        force_openai_fast: normalizeGroupOpenAIFast(
+          editForm.platform,
+          editForm.force_openai_fast,
+        ),
+        free_openai_fast: normalizeGroupOpenAIFast(
+          editForm.platform,
+          editForm.free_openai_fast,
+        ),
         profit_control_enabled: profitControlEnabled,
         profit_min_margin: profitControlEnabled
           ? profitPercentToDecimal(profitMinMarginPercent)

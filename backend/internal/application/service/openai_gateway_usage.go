@@ -123,6 +123,27 @@ func openAIUsagePricingAt(input *OpenAIRecordUsageInput) time.Time {
 	return timezone.Now()
 }
 
+// groupBillsOpenAIFastAtStandard 报告该请求是否应按 Standard 档位向用户收费：
+// 分组开启 free_openai_fast、平台属于 openai/composite、账号为 OpenAI，
+// 且请求实际使用的档位是 priority/fast。
+func groupBillsOpenAIFastAtStandard(apiKey *APIKey, account *Account, serviceTier string) bool {
+	if apiKey == nil || apiKey.Group == nil || !apiKey.Group.FreeOpenAIFast {
+		return false
+	}
+	if account == nil || !account.IsOpenAI() {
+		return false
+	}
+	if !groupSupportsOpenAIFast(apiKey.Group.Platform) {
+		return false
+	}
+	switch normalizeBillingServiceTier(serviceTier) {
+	case "priority", "fast":
+		return true
+	default:
+		return false
+	}
+}
+
 // RecordUsage records usage and deducts balance
 func (s *OpenAIGatewayService) RecordUsage(ctx context.Context, input *OpenAIRecordUsageInput) error {
 	if input == nil {
@@ -291,6 +312,33 @@ func (s *OpenAIGatewayService) RecordUsage(ctx context.Context, input *OpenAIRec
 					cost = responseCost
 				}
 			}
+		}
+	}
+
+	// Free Fast 只改变对用户的收费：保留 priority 档位的 TotalCost 与 service_tier
+	// 用于上游账务，但用同一渠道、高峰与长上下文策略在 Standard 档位再算一次
+	// ActualCost。缺少定价时保留首轮产生的零成本用量日志。
+	if groupBillsOpenAIFastAtStandard(apiKey, billingAccount, serviceTier) {
+		standardResolution, standardErr := s.calculateOpenAIRecordUsageCostWithResolution(
+			ctx,
+			result,
+			apiKey,
+			billingModels,
+			multiplier,
+			imageMultiplier,
+			videoMultiplier,
+			baseMultiplier,
+			pricingAt,
+			tokens,
+			"",
+			longContextBillingEnabled,
+			modelLongContextExempt,
+		)
+		if standardErr != nil && !isUsagePricingUnavailableError(standardErr) {
+			return standardErr
+		}
+		if standardErr == nil && cost != nil && standardResolution.Cost != nil {
+			cost.ActualCost = standardResolution.Cost.ActualCost
 		}
 	}
 

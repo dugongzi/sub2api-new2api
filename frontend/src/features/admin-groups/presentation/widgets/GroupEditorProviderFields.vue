@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
 import Select from "@/common/widgets/forms/Select.vue";
+import Toggle from "@/common/widgets/forms/Toggle.vue";
 import Icon from "@/common/widgets/icons/Icon.vue";
 import type { GroupEditorDialogContext } from "../groupEditorContext";
 import { supportsMessagesDispatchPlatform } from "../groupsMessagesDispatchResolver";
+import { supportsGroupOpenAIFast } from "../groupsOpenAIFast";
 
 const { context } = defineProps<{ context: GroupEditorDialogContext }>();
 const { t } = useI18n();
@@ -164,6 +166,42 @@ const {
           }}
         </div>
       </div>
+    </div>
+
+    <!-- OpenAI Fast 开关（OpenAI 与 Composite 平台） -->
+    <div
+      v-if="supportsGroupOpenAIFast(form.platform)"
+      class="border-t border-gray-200 dark:border-dark-400 pt-4 mt-4"
+    >
+      <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+        {{ t("admin.groups.openaiFast.title") }}
+      </h4>
+      <div class="flex items-center justify-between gap-4">
+        <label class="text-sm text-gray-600 dark:text-gray-400">
+          {{ t("admin.groups.openaiFast.force") }}
+        </label>
+        <Toggle
+          data-testid="group-force-openai-fast"
+          :aria-label="t('admin.groups.openaiFast.force')"
+          v-model="form.force_openai_fast"
+        />
+      </div>
+      <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+        {{ t("admin.groups.openaiFast.hint") }}
+      </p>
+      <div class="flex items-center justify-between gap-4 mt-4">
+        <label class="text-sm text-gray-600 dark:text-gray-400">
+          {{ t("admin.groups.openaiFast.free") }}
+        </label>
+        <Toggle
+          data-testid="group-free-openai-fast"
+          :aria-label="t('admin.groups.openaiFast.free')"
+          v-model="form.free_openai_fast"
+        />
+      </div>
+      <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+        {{ t("admin.groups.openaiFast.freeHint") }}
+      </p>
     </div>
 
     <!-- OpenAI Live 开关（仅 openai 平台） -->

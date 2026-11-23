@@ -342,6 +342,9 @@ func (s *OpenAIGatewayService) forwardAsChatCompletions(
 		return nil, policyErr
 	}
 	responsesBody = updatedBody
+	// 分组强制 Fast 可能在策略前改写 service_tier，同步回结构体以免后续
+	// 逻辑继续使用客户端原始值。
+	responsesReq.ServiceTier = normalizedOpenAIServiceTierValue(gjson.GetBytes(responsesBody, "service_tier").String())
 
 	// 5. Get access token
 	token, _, err := s.GetAccessToken(ctx, account)

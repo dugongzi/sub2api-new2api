@@ -57,6 +57,8 @@ const baseGroupFormState = () => {
     fallback_group_id_on_invalid_request: null as number | null,
     allow_messages_dispatch: false,
     allow_live: false,
+    force_openai_fast: false,
+    free_openai_fast: false,
     opus_mapped_model: messagesDefaults.opus_mapped_model,
     sonnet_mapped_model: messagesDefaults.sonnet_mapped_model,
     haiku_mapped_model: messagesDefaults.haiku_mapped_model,
