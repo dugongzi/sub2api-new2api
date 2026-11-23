@@ -184,6 +184,28 @@ func TestForwardDoesNotInventServiceTierWithoutGroupForce(t *testing.T) {
 	require.False(t, gjson.GetBytes(upstream.lastBody, "service_tier").Exists())
 }
 
+// WebSocket 分支：分组强制 Fast 时 response.create 帧必须先写入 priority，
+// 再交由全局策略判定；其他帧类型不受影响。
+func TestWSResponseCreateGroupForcedFastWritesPriority(t *testing.T) {
+	svc := &OpenAIGatewayService{}
+	account := &Account{Platform: PlatformOpenAI, Type: AccountTypeAPIKey}
+	ctx := context.WithValue(context.Background(), ctxkey.Group, openAIFastTestGroup(PlatformOpenAI, true, false))
+
+	updated, blocked, err := svc.applyOpenAIFastPolicyToWSResponseCreate(
+		ctx, account, "gpt-5.6-sol", []byte(`{"type":"response.create","model":"gpt-5.6-sol"}`),
+	)
+	require.NoError(t, err)
+	require.Nil(t, blocked)
+	require.Equal(t, OpenAIFastTierPriority, gjson.GetBytes(updated, "service_tier").String())
+
+	// 非 response.create 帧不得被改写。
+	frame := []byte(`{"type":"response.cancel","model":"gpt-5.6-sol"}`)
+	updated, blocked, err = svc.applyOpenAIFastPolicyToWSResponseCreate(ctx, account, "gpt-5.6-sol", frame)
+	require.NoError(t, err)
+	require.Nil(t, blocked)
+	require.Equal(t, string(frame), string(updated))
+}
+
 // 免费 Fast：上游账务仍按 priority 的 TotalCost 记录，但向用户收取 Standard 价。
 func TestRecordUsageFreeOpenAIFastChargesStandard(t *testing.T) {
 	usageRepo := &openAIRecordUsageLogRepoStub{inserted: true}
