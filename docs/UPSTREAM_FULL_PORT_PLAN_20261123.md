@@ -115,7 +115,7 @@ internal/server/middleware    本地有目录但缺具体函数 → 阻塞 2 个
 
 顺序按 Go 编译依赖由底向上。每阶段结束必须 `go build ./...` 通过才进入下一阶段。
 
-### 阶段 0：共享基础包（16 个 NEW 文件）
+### 阶段 0：共享基础包（12 个 NEW 文件 + 2 项延期）
 
 目标：先建立被其它层依赖的底层包。
 
@@ -123,9 +123,6 @@ internal/server/middleware    本地有目录但缺具体函数 → 阻塞 2 个
 | --- | --- | --- |
 | `pkg/adminaccess/catalog.go` | `shared/adminaccess/catalog.go` | A |
 | `pkg/adminaccess/policy.go` | `shared/adminaccess/policy.go` | A |
-| `pkg/apicompat/anthropic_tool_search.go` | `shared/apicompat/` | A |
-| `pkg/apicompat/responses_server_side_search.go` | `shared/apicompat/` | A |
-| `pkg/apicompat/responses_web_search_sources.go` | `shared/apicompat/` | A |
 | `pkg/claude/sampling.go` | `shared/claude/` | A |
 | `pkg/claude/cli_version_runtime.go` | `shared/claude/` | A |
 | `pkg/httputil/body_budget.go` | `shared/httputil/` | A |
@@ -134,11 +131,17 @@ internal/server/middleware    本地有目录但缺具体函数 → 阻塞 2 个
 | `pkg/httputil/upstream_drain.go` | `shared/httputil/` | A |
 | `pkg/requestmodel/conflict.go` | `shared/requestmodel/` | A |
 | `pkg/sysutil/memory.go` | `shared/sysutil/` | A |
-| `pkg/typesafe/client.go` | `modules/typesafe/`（语义待核） | C |
 | `pkg/websearch/exa.go` | `shared/websearch/` | A |
 | `pkg/xai/usage.go` | `shared/xai/` | A |
 
 验收：`cd backend && go build ./internal/shared/... ./internal/modules/...`
+
+已完成的 12 个文件与 W blob 逐字节一致（`git hash-object` 对照 `git rev-parse 328db26f4:<W路径>` 全部 MATCH）。
+
+从阶段 0 移出的 2 项（执行时发现依赖未就绪，非纯新增）：
+
+- **`pkg/typesafe/client.go` → 阶段 3**。本地已有该文件（101 行），W 版 159 行缺少 `fmt` 导入、`Question`/`Request`/`Result` 类型与 `Evaluate` 函数。这些符号在 W 中仅由 `service/content_moderation_typesafe.go`（阶段 3）使用，现在引入即为无消费者的半成品；且本地 `typesafe` 已被 `gateway_systemone.go` 等使用，需按 hunk 合并而非覆盖。
+- **`pkg/apicompat/{anthropic_tool_search,responses_server_side_search,responses_web_search_sources}.go` → 阶段 5**。这三个文件依赖 `apicompat/types.go` 的新字段（`AnthropicTool.DeferLoading`、`ResponsesTool.Execution`、`AnthropicContentBlock.ToolName`、`WebSearchAction.URL/Sources`），而本地 `types.go`（847 行）比 W（1023 行）少 176 行，且本地另有 W 不存在的 `ResponsesUsage.RecordedReasoningTokens`，属双向分叉，必须整体 hunk 合并（阶段 5）。实测直接放入会编译失败：`t.DeferLoading undefined`、`unknown field Execution`、`ib.ToolName undefined`、`action.Sources undefined`。
 
 ### 阶段 1：领域层（3 个 NEW 文件）
 
