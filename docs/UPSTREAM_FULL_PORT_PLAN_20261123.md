@@ -55,6 +55,25 @@ git grep -h -E '^func [A-Z][A-Za-z0-9_]*\(|^type [A-Z][A-Za-z0-9_]* ' <rev> -- '
 | 　**NEW**：本地无对应文件 | **95** | 从 W 复制到映射后的本地路径 |
 | 　**EXISTS**：本地已有对应文件 | **70** | 只做 hunk 合并，禁止整文件覆盖 |
 
+目录映射规则（W → 本地，AGENTS.md 与 `docs/ARCHITECTURE.md` 约定）：
+
+| W | 本地 |
+| --- | --- |
+| `internal/service/` | `internal/application/service/` |
+| `internal/repository/` | `internal/infrastructure/repository/` |
+| `internal/handler/` | `internal/transport/http/handler/` |
+| `internal/pkg/` | `internal/shared/` |
+| `internal/config/` | `internal/platform/config/` |
+| `internal/server/routes/` | `internal/transport/http/server/routes/` |
+| `internal/server/middleware/` | `internal/transport/http/server/middleware/` |
+
+**额外映射（F8 起启用，2026-11-24）**：W 无 `internal/modules/` 目录，本地有。当 W 的一个 `service/` 文件同时包含「纯协议/纯数据语义」与「HTTP/编排/持久化」两类职责时，按本地模块化范式拆两处：
+
+- 纯协议层（响应结构、换算、错误分类、端点常量）→ `internal/modules/<domain>/`，不得依赖 application/transport/infrastructure；
+- HTTP 调用、Extra 快照持久化、冷却写入 → `internal/application/service/`，通过模块导出的函数/类型衔接。
+
+首批应用：W `service/command_code.go`+`command_code_usage.go` → `modules/commandcode/` + `application/service/command_code*.go`；W `service/cline.go`+`cline_usage.go`+`ratelimit_cline.go` → `modules/cline/` + `application/service/cline*.go`+`ratelimit_cline.go`。此拆分需在族执行记录里逐文件登记，不得只写 W 原文件名。
+
 ### 2.3 依赖分类（决定拉取难度）
 
 | 类别 | 文件数 | 判据 | 处理 |
@@ -296,8 +315,8 @@ $ ... bash -c 'go test ./internal/... | grep -E "^(FAIL|--- FAIL)"'
 | NEW `cline_usage.go` | 账号接口客户端、`queryClineUsage`/`queryClineBalance`、`applyClineWallets` 双钱包冷却 |
 | NEW `ratelimit_command_code.go` | 窗口/积分/组织花费上限的响应式分类与冷却 |
 | NEW `ratelimit_cline.go` | 积分/ClinePass/免费模型/花费上限/推理额度的钱包级冷却 |
-| NEW `ratelimit_cn_providers.go` | 补齐本地缺失的 `cnProviderResponseIndicatesInsufficientBalance`、`handleCNProviderInsufficientBalance`、`cnProviderQuotaSnapshotReset`、`cnBalanceLowReason` |
-| NEW `cn_provider_scheduling.go` | `parseSchedulingResetAt`/`parseSchedulingTime`/`cloneTimePtr`、`cnBalanceCheckCooldown`、`cnBalanceCooldownDuration`、`cnQuotaHasMonthlyWindow` |
+| NEW `ratelimit_cn_providers.go` | **只补 F8 所需的 4 个函数**（`cnBalanceLowReason`、`cnProviderResponseIndicatesInsufficientBalance`、`handleCNProviderInsufficientBalance`、`cnProviderQuotaSnapshotReset`）。W 该文件共 364 行 15 个函数；其余 11 个（`isCNProviderConcurrencyLimit403`、`isCNProviderQuotaExhausted403`、`handleCNProviderQuotaExhausted403`、`handleCNProviderConcurrencyLimit403`、`cnProviderResponseIndicatesFrequencyLimit`、`cnProviderQuotaSnapshotNearExhausted`、`cooldownCNProviderToQuotaSnapshotReset`、`setCNProviderTempUnschedulable`、`applyCNProviderReactive429` 等）本地全缺，属 Kimi/智谱/MiniMax/OpenCode 的既有 429 缺口，按「某族用不到的缺口不提前动」未纳入本轮 |
+| NEW `cn_provider_scheduling.go` | **本地结构差异，W 无此文件**：`parseSchedulingResetAt`/`parseSchedulingTime`/`cloneTimePtr` 在 W 属 `account_scheduling_threshold_eval.go`（已冻结），`cnBalanceCheckCooldown`/`cnBalanceCooldownDuration`/`cnQuotaHasMonthlyWindow` 在 W 属 `ratelimit_cn_providers.go`。为不整文件覆盖冻结项，把 F8 需要的这几个函数抽为独立文件 |
 | MOD `domain_constants.go` | `PlatformCommandCode`/`PlatformCline` 别名、`DefaultCommandCodeBaseURL`/`DefaultCommandCodeAnthropicBaseURL`/`DefaultClineBaseURL` |
 | MOD `account.go` `GetCodingPlanProvider` | 接入 Command Code / Cline 分支 |
 | MOD `cn_provider_quota_service.go` | `queryUsageForAccount` 分流、`validateCodingPlanAccount` 放行两平台、`CNProviderQuotaProbeResult.Balance` |
@@ -320,17 +339,47 @@ $ ... bash -c 'go test ./internal/... | grep -E "^(FAIL|--- FAIL)"'
 
 - `platform_catalog.go`：W 的前端平台清单接口，依赖 `provider_profile.go` 与前端 `platformCatalog.builtin.json`。
 - `account_scheduling_threshold_eval.go` / `account_scheduling_threshold_reason.go`：跨平台统一阈值评估器；本地阈值仍是 `openai_gateway_scheduling.go` 内 OpenAI/Grok 专用逻辑，Command Code 的窗口阈值停调不会生效（窗口快照已写入 Extra，但无评估器消费）。
-- `opencode_go.go` 的 `ProtocolRule{Protocols}` 与 `upstream_protocol_routing.go` 统一协议判定：本地仍用 `OpenCodeGoProtocolRule` + `openCodeGoNativeProtocol`，Command Code 的按模型协议分流尚未接入网关转发。
+- `opencode_go.go` 的 `ProtocolRule{Protocols}` 与 `upstream_protocol_routing.go` 统一协议判定：本地仍用 `OpenCodeGoProtocolRule` + `openCodeGoNativeProtocol`。
 
-验证（2026-11-24）：
+### F8 已知功能缺陷（必须记录，不是「优化未做」）
+
+**Command Code 的按模型协议分流尚未生效，Claude 系模型当前不可用。**
+
+证据：本地 [opencode_go.go](backend/internal/application/service/opencode_go.go) 的 `ResolveOpenCodeGoUpstreamProtocol` 首行是 `if a == nil || !a.IsOpenCodeGo() { return "" }`，`openCodeGoNativeProtocol` 对空串兜底 `APIProtocolChatCompletions`。Command Code 账号（`Platform == command_code`）因此永远落在 Chat Completions 分支。而 Command Code 的 Claude 系模型只在 `/messages`（Anthropic Messages）提供，发往 `/chat/completions` 上游返回 400。
+
+影响范围：Command Code 的 `claude-*` 模型；GPT/开源模型走 Chat Completions 仍可用。Cline 只提供 Chat Completions，不受影响。
+
+修复前提：需按 W 的 `ProtocolRule{Pattern,Protocol,Protocols}` 形态扩展本地协议判定（涉及 `opencode_go.go`、`openai_gateway_forward.go`、`openai_gateway_chat_completions.go`、`openai_gateway_messages.go`），属网关转发链路改造，未在本轮实施。
+
+### 本轮流程复核（2026-11-24）
+
+按文档 §4 通用验收重跑（此前一轮漏了 `-count=1`，会读到缓存，已纠正）：
 
 ```
-$ docker run ... golang:1.26.10 go build ./...
-BUILD_OK
-
-$ docker run ... golang:1.26.10 go test ./internal/...
-（无 FAIL 输出）
+$ docker run ... golang:1.26.10 bash -c 'go build ./... && go test ./internal/application/service/... -count=1 && go test ./internal/transport/http/... -count=1'
+ok  	.../internal/application/service	160.518s
+ok  	.../internal/application/service/openai_ws_v2	6.024s
+ok  	.../internal/transport/http/server/middleware	0.116s
+ok  	.../internal/transport/http/server/routes	7.354s
+（其余 transport/http 子包均 ok）
 ```
+
+`tools/check-docs.sh`（`make` 在 Windows 不可用，用 `alpine:3 sh` 代跑）：
+
+```
+$ docker run --rm -v /repo -w /repo alpine:3 sh tools/check-docs.sh
+docs error: feature README is missing: frontend/src/features/admin-routing-schemes/README.md
+docs error: README.md Go badge does not match backend/go.mod (1.26.11
+)
+...
+```
+
+两条报错均与本轮无关，已核实：
+
+- `admin-routing-schemes` 由既有提交 `23a7534d7` 引入，非本轮改动。
+- Go badge 报错是脚本在 CRLF 文件上用 `awk` 读到 `1.26.11\r` 造成的误判；README 实际写的是 `Go-1.26.11`，与 `backend/go.mod` 的 `go 1.26.11` 一致。
+
+两个新模块的 README 与 `docs/FEATURES.md` 登记已补齐，check-docs 不再报 `commandcode`/`cline` 缺失。
 
 
 
