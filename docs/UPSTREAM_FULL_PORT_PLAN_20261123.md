@@ -314,7 +314,7 @@ $ ... bash -c 'go test ./internal/... | grep -E "^(FAIL|--- FAIL)"'
 | `command_code_usage.go` | 模块 `Tier` 转 `CNQuotaTier`、`Balance()` 转 `CNProviderBalanceResult` | 模块不依赖 application 类型 |
 | `cline_usage.go` | 用 `encoding/json` 解析模块 `LimitsResponse`（W 用 gjson） | 模块以标准库建模，保持纯协议 |
 | `ratelimit_cline.go` | 错误分类改用 `cline.ParseError` 等模块函数 | 与模块化落点一致 |
-| `ratelimit_cn_providers.go` | 只补 Command Code / Cline 依赖的公共件，Kimi/智谱/MiniMax 沿用本地 `ratelimit_kimi.go`/`ratelimit_coding_plan.go` | 避免与本地既有实现重复 |
+| `ratelimit_cn_providers.go` | 首轮只补 Command Code / Cline 依赖的公共件，Kimi/智谱/MiniMax 沿用本地 `ratelimit_kimi.go`/`ratelimit_coding_plan.go`；第四轮补齐国产 429 链与 403 HTML 豁免（见「国产平台 429/403 响应式冷却补齐」） | 避免与本地既有实现重复 |
 
 尚未引入（仍冻结，不属本轮范围）：
 
@@ -369,6 +369,172 @@ ok  	.../internal/transport/http/server/routes	7.464s
 
 - 无上游模型目录：本地未引入 `model_protocol_catalog.go`，Command Code 的模型协议只能按内置规则判断，无法按 `/models` 的 `supported_endpoints` 动态放宽（W 有该能力）。
 - 无跨平台阈值评估器：窗口快照已写入 Extra，但不会触发自动停调。
+
+### F8 真实环境验证（2026-11-24 第三轮）
+
+上一轮写的「没有真实 Key 无法验证」表述不准确，本轮更正为可复跑的分段结论。
+
+**1. 运行环境与数据库取证**
+
+```
+$ docker image inspect deploy-sub2api --format "{{.Created}} {{.Id}}"
+2026-11-23T09:24:03.586294126Z sha256:09ddff6faac7512cfde8dce599d3f960ba78fbcc2749647b786fc8f40413e494
+$ git log --pretty=format:"%h %ad %s" --date=iso -n 5
+707c42c51 2026-11-24 14:20:08 +0800 feat(platform): 按本地模块化设计引入 Command Code 与 Cline 平台
+```
+
+运行中的 8080 实例构建于 `2026-11-23T09:24Z`，早于 F8 首个提交 `2026-11-24 14:20`，即**当前进程跑的是不含 F8 的旧二进制**。
+
+```
+$ docker exec -e PGPASSWORD=*** sub2api-postgres-dev psql -U sub2api -d sub2api \
+    -c "SELECT count(*) FILTER (WHERE deleted_at IS NULL) AS live, count(*) FILTER (WHERE deleted_at IS NOT NULL) AS soft_deleted, count(*) FILTER (WHERE platform IN ('command_code','cline')) AS f8_platforms FROM accounts;"
+ live | soft_deleted | f8_platforms
+------+--------------+--------------
+   14 |            1 |            0
+(1 row)
+```
+
+14 个 live 账号：openai 5、deepseek 3、multimodal 3、grok 2、gemini 1；base_url 全部是第三方中转（`subapi.muxueai.pro`、`sub2api.dk996.top`、`v2.muxueai.pro`、`6ai8.com`、`ai2.c0c.cc`、`b.primerelay.online` 等）。**库里有账号，但没有 Command Code / Cline 平台账号**，且这些中转 host 不满足 `IsOfficialHost`。
+
+**2. 无 Key 的上游可达性与真实错误信封**
+
+```
+$ Invoke-WebRequest -Uri https://api.commandcode.ai/alpha/whoami -Headers @{Authorization='Bearer invalid-probe-key'} -SkipHttpErrorCheck
+STATUS=401 BODY={"success":false,"error":{"code":"UNAUTHORIZED","status":401,"message":"Invalid 'Authorization' header or token.","docs":"https://commandcode.ai/docs/reference/errors/unauthorized"}}
+
+$ Invoke-WebRequest -Uri https://api.cline.bot/api/v1/users/me -Headers @{Authorization='Bearer invalid-probe-key'} -SkipHttpErrorCheck
+STATUS=401 BODY={"error":"Unauthorized: Please make sure you're using the latest version of Cline and re-authenticate your Cline account."}
+```
+
+两个端点路径真实存在；错误信封不同：Command Code 是 `{success:false,error:{code,status,message,docs}}`，Cline 是裸 `{error:string}`。
+
+**3. 用真实 401 响应体驱动本地客户端（临时白盒测试，跑完已删除）**
+
+```
+$ docker run ... golang:1.26.10 go test ./internal/application/service/ -run "TestF8|TestCommandCode|TestCline|TestOpenCodeGoRouting|TestProtocolRules|TestNonMultiProtocol" -count=1 -v
+=== RUN   TestF8ClineRealUnauthorizedBody
+    zz_f8_envelope_verify_test.go:69: cline 401 -> status=401 message=API error (HTTP 401): {"error":"Unauthorized: Please make sure you're using the latest version of Cline and re-authenticate your Cline account."}
+--- PASS   (0.00s)
+=== RUN   TestF8CommandCodeRealUnauthorizedBody
+    zz_f8_envelope_verify_test.go:99: command code 401 -> status=401 message=Authentication failed (HTTP 401)
+--- PASS   (0.00s)
+=== RUN   TestF8ExistingAccountsDoNotEnterNewBranch
+    zz_f8_envelope_verify_test.go:129: checked 7 real account shapes: none enter routesByModel/IsCline branch
+--- PASS   (0.00s)
+=== RUN   TestF8ClineEnvelopeShapes
+    enveloped -> id=user-1 / bare -> id=user-1
+--- PASS   (0.00s)
+（另有 TestCommandCode* / TestCline* / TestOpenCodeGoRouting / TestProtocolRules / TestNonMultiProtocol 共 9 个用例全部 PASS）
+ok  	.../internal/application/service	0.102s
+```
+
+结论（仅限 401 路径）：
+- Cline：`clineAccountClient.get` 返回 `*clineHTTPError{401}` → `clineFetchFailure` 还原 401 与上游原文案，`queryClineUsage` 据此把 `CredentialValid` 置 false。
+- Command Code：`commandCodeUsageClient.get` 返回 `*commandCodeHTTPError{401}` → `isCommandCodeAuthError`=true → `commandCodeFetchFailure` 输出 `Authentication failed (HTTP 401)`。
+- Cline 成功信封两种形态（`{success:true,data:{...}}` 与裸 JSON）都能落到 `data`/原对象取到 `id`（合成输入，只证明解析分支）。
+- 真实库 7 种账号形状（openai/grok/multimodal/gemini/deepseek × 实际 base_url）在 Chat/Responses/Anthropic 三种入站协议下都不进入 `routesByModel()/IsCline()` 分支，`resolveAccountUpstreamProtocol` 返回空串，回落既有逻辑——**既有平台不受 F8 改动影响**。
+
+**4. 「照葫芦画瓢」的准确范围（W@`328db26f4` 函数级对照）**
+
+比对命令：`git -C <W> show <sha>:backend/internal/service/<f>` 导出后 `git diff --no-index --ignore-all-space`。
+
+| 文件 | W 行数/函数 | 本地行数/函数 | 差异性质 |
+| --- | --- | --- | --- |
+| `command_code_usage.go` | 511 / 19 | 352 / 15 | 4 个函数拆到 `internal/modules/commandcode`（`Number.UnmarshalJSON`、`Percent`、`tiers/planName/balance`）；struct 定义整体移入模块 |
+| `cline_usage.go` | 368 / 13 | 353 / 13 | 函数集完全一致，仅依赖替换（`httpUpstream.Do` → `doAccountHTTPUpstreamWithConcurrency`） |
+| `command_code.go` | 27 / 2 | 26 / 2 | `DefaultCommandCodeProtocolRules` 移到 `command_code_routing.go`（签名改 `[]OpenCodeGoProtocolRule`）；`commandCodeUsageSupported` 移入 |
+| `cline.go` | 85 / 5 | 45 / 3 | `WalletRateLimitKey`、`IsOfficialHost` 拆到 `internal/modules/cline` |
+| `ratelimit_command_code.go` | 174 | 174 | **忽略空白后与 W 完全相同**（`git diff --no-index --ignore-all-space` 无输出） |
+| `ratelimit_cline.go` | 270 / 8 | 148 / 3 | 5 个错误分类函数拆到 `internal/modules/cline`（`ParseError`、`ClassifyLimitMessage`、`ErrorWallet`、`PassWindow`、`ClassifyErrorCode`） |
+| `ratelimit_cn_providers.go` | 394 / 15 | 290 / 11 | 首轮只搬 4 个；本轮补齐 429 链（见下节）。**按符号数的「11 个未移植」是误判**：其中 12 个本地早有等价实现（`isKimiConcurrencyLimit403`、`isCodingPlanQuotaExhausted403`、`cooldownCodingPlanQuotaSnapshot`、`apply429FallbackRateLimit` 等），真正缺的是 3 个函数 + 2 处语义差异 |
+
+即：F8 的协议/窗口/钱包逻辑是按 W 逐函数搬的，差异来自本地模块化拆分。`ratelimit_cn_providers.go` 的剩余差异已在本轮补齐（下一节）。
+
+**5. 仍不可验证（需要真实 Key）**
+
+- 成功响应的字段契约：`/alpha/billing/credits`、`/alpha/billing/subscriptions`、`/alpha/usage/summary`、`/api/v1/users/{id}/balance`、`/api/v1/users/usage-limits` 的 2xx 体。目前只拿到了 401 体，W 的结构与线上是否一致**未证实**。
+- 组织账户分支（`whoami.org.id` → `orgId` 参数）与月度窗口还原（subscriptions + usage/summary 组合）。
+- 真实账号在运行实例中的冷却设置/解除效果：运行镜像不含 F8 代码。
+
+### 国产平台 429/403 响应式冷却补齐（2026-11-24 第四轮）
+
+**缺口订正**：上一轮把 `ratelimit_cn_providers.go` 的差异记成「11 个函数未移植」，这是按符号名数的表面差异。逐条核对后，15 个函数中 12 个本地早有等价实现（只是名字/文件不同），真正缺的是 3 个函数 + 2 处语义差异：
+
+| W 函数 | 本地等价 | 结论 |
+| --- | --- | --- |
+| `isCNProviderConcurrencyLimit403` | `isKimiConcurrencyLimit403`（`ratelimit_kimi.go:7`） | 逐字等价 |
+| `isCNProviderQuotaExhausted403` | `isCodingPlanQuotaExhausted403`（`ratelimit_coding_plan.go:12`） | 平台集合缺 DeepSeek → 本轮改 `IsCNProvider() && IsCodingPlan()` |
+| `handleCNProviderQuotaExhausted403` / `handleCNProviderConcurrencyLimit403` | `handle403` 内联 + `apply429FallbackRateLimit` | 等价 |
+| `cooldownCNProviderToQuotaSnapshotReset` | `cooldownCodingPlanQuotaSnapshot` | 取值方向相反（本地取最晚）→ 本轮改为取最早 |
+| `cnBalanceLowReason` / `cnProviderResponseIndicatesInsufficientBalance` / `handleCNProviderInsufficientBalance` / `cnBalanceCheckCooldown` / `cnBalanceCooldownDuration` / `cnProviderQuotaSnapshotReset` / `setCNProviderTempUnschedulable` | 同名或内联 | 等价 |
+| `cnProviderResponseIndicatesFrequencyLimit` | 无 | **真缺，本轮补** |
+| `cnProviderQuotaSnapshotNearExhausted` | 无 | **真缺，本轮补** |
+| `applyCNProviderReactive429` | 无 | **真缺，本轮补** |
+
+证据（`grep` 在本地搜不到三个符号，W 主流程确实调用）：
+
+```
+$ grep -rn 'applyCNProviderReactive429|cnProviderResponseIndicatesFrequencyLimit|cnProviderQuotaSnapshotNearExhausted' backend/
+No matches found
+$ git -C <W> grep -n 'applyCNProviderReactive429' 328db26f4 -- backend/internal/service
+backend/internal/service/ratelimit_service.go:1280  if s.applyCNProviderReactive429(ctx, account, headers, responseBody) {
+```
+
+本轮落地：
+
+| 文件 | 改动 |
+| --- | --- |
+| `ratelimit_cn_providers.go` | 新增 `applyCNProviderReactive429`（OpenCode Go 快照/body 重置时间；国产余额不足→临时停调、频率型→秒级、Coding Plan 耗尽→快照最早重置点）、`cnProviderResponseIndicatesFrequencyLimit`、`cnProviderQuotaSnapshotNearExhausted`、`cooldownCNProviderToQuotaSnapshotReset`、`setCNProviderTempUnschedulable` 与两组文案标记常量 |
+| `ratelimit_service.go` `handle429` | 在 `IsShadow` 之后、OpenAI 分支之前接入 `if account.IsCNProvider() || account.IsOpenCodeGo() { applyCNProviderReactive429 }` |
+| `ratelimit_service.go` `handle403` | 兜底条件由 `PlatformOpenAI` 改为 `PlatformOpenAI \|\| IsMultiProtocolAPIKey()`：国产 / OpenCode Go / Command Code / Cline 的 HTML 403 不再 `SetError` 永久禁用 |
+| `ratelimit_coding_plan.go` | `isCodingPlanQuotaExhausted403` 平台判定对齐 W；`cooldownCodingPlanQuotaSnapshot` 改为复用取最早的 `cnProviderQuotaSnapshotReset` |
+| `ratelimit_cn_reactive_429_test.go`（新增） | 10 个用例：频率文案识别、快照护栏、余额不足停调、频率型短路、窗口耗尽取最早、OpenCode Go 快照、DeepSeek 403、HTML 403 豁免、结构化 403 仍禁用、handle429 端到端 |
+
+验证：
+
+```
+$ docker run ... golang:1.26.10 go build ./...
+（无输出，exit 0）
+
+$ docker run ... golang:1.26.10 go test -tags unit ./internal/application/service/ -run "TestCNProvider|TestApplyCNProvider|TestCodingPlan|TestOpenCodeGo429" -count=1 -v
+--- PASS: TestCNProviderFrequencyLimitDetection
+--- PASS: TestCNProviderQuotaSnapshotNearExhausted
+--- PASS: TestApplyCNProviderReactive429BalanceLowUsesTempUnschedulable
+--- PASS: TestApplyCNProviderReactive429FrequencyKeepsShortCooldown
+--- PASS: TestApplyCNProviderReactive429WindowExhaustedUsesEarliestReset
+--- PASS: TestApplyCNProviderReactive429OpenCodeGoUsesSnapshot
+--- PASS: TestCodingPlanQuota403RecognizesDeepseek
+--- PASS: TestCNProvider403HTMLPageDoesNotDisableAccount
+--- PASS: TestCNProvider403StructuredBodyStillDisables
+--- PASS: TestOpenCodeGo429SnapshotCooldown
+--- PASS: TestCodingPlanQuota403DoesNotDisableCredential
+--- PASS: TestCodingPlanQuota403DoesNotReclassifyOrdinaryAccounts
+ok  	.../internal/application/service	0.255s
+
+$ docker run ... golang:1.26.10 go test ./internal/transport/http/... -count=1
+ok  	.../internal/transport/http/handler	34.511s
+ok  	.../internal/transport/http/server/routes	7.382s
+（其余子包均 ok）
+```
+
+**既有失败（与本轮无关，已用干净 HEAD 对照）**：`go test -tags unit ./internal/application/service/` 有 11 个 Grok 用例失败（`TestForwardGrokResponsesAPIKeyUsesXAIResponses` 期望 `grok-4.5` 实得 `grok-4.6` 等）。在 `git worktree` 检出的干净 HEAD `0bf79a921` 上跑同一命令，失败集合**完全一致**：
+
+```
+$ git worktree add --detach <tmp> 0bf79a921 && docker run ... go test -tags unit ./internal/application/service/ -count=1 2>&1 | Select-String '^--- FAIL'
+--- FAIL: TestForwardGrokChatViaResponsesNonStreamingCachesAndReturnsChat
+--- FAIL: TestForwardGrokChatViaResponsesCodeBuddyUsesStableConversationHeader
+--- FAIL: TestForwardGrokChatViaResponsesTraeToolHistoryKeepsCacheRoute
+--- FAIL: TestForwardGrokChatViaResponsesTraeCompatibilityFieldsKeepCacheRoute
+--- FAIL: TestForwardGrokChatRuntimeGateFallsBackToRaw
+--- FAIL: TestForwardAsChatCompletionsForGrokStopFallsBackToXAIChatCompletions
+--- FAIL: TestForwardGrokResponsesAPIKeyUsesXAIResponses
+--- FAIL: TestForwardAsChatCompletionsForGrokStreamingUsesRawXAIChatCompletions
+--- FAIL: TestForwardGrokResponsesNonStreamingUsesCacheIdentityAndCachedUsage
+--- FAIL: TestForwardAsChatCompletionsForGrokStreamingStopFallsBackToRawXAIChatCompletions
+--- FAIL: TestForwardAsAnthropicForGrokUsesXAIResponses
+```
+
+结论：既有失败，非本轮引入；本轮改动不涉及 Grok 模型映射。
 
 ### backend/AGENTS.md 网关验证清单（2026-11-24）
 
@@ -664,6 +830,7 @@ pnpm run typecheck
 4. 阶段 3 中「约 55 个 NEW 服务文件」为按目录统计的估算，精确清单以 `gap_final.txt` 为准。
 5. 未评估移植后对现有 387 个 N 提交所引入能力的回归影响。
 6. 未验证 C 类的 5 个阻塞包（adminaccess/pluginapi/payment/typesafe/middleware）补建后的编译闭环。
+7. F8 两个新平台的**成功响应字段契约**未验证：只有真实 401 体，没有 2xx 体；组织账户分支与月度窗口还原同样未验证（详见「F8 真实环境验证」§5）。
 
 ## 7. 放弃的替代方案
 

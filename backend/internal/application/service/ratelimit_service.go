@@ -1172,7 +1172,8 @@ func buildForbiddenErrorMessage(prefix string, upstreamMsg string, responseBody 
 
 // handle403 处理 403 Forbidden 错误
 // Antigravity 平台区分 validation/violation/generic 三种类型，均 SetError 永久禁用；
-// 其他平台保持原有 SetError 行为。
+// OpenAI 与多协议 API Key 平台（国产供应商 / OpenCode Go / Command Code / Cline）
+// 走 handleOpenAI403：HTML 403（CDN/代理拦截页）不构成账号失效证据，只跳过处罚。
 func (s *RateLimitService) handle403(ctx context.Context, account *Account, upstreamMsg string, responseBody []byte) (shouldDisable bool) {
 	// Cloudflare bot rejection is an edge failure, not an account fault.
 	if isCloudflareBotBlockResponse(responseBody) {
@@ -1191,7 +1192,10 @@ func (s *RateLimitService) handle403(ctx context.Context, account *Account, upst
 	if account.Platform == PlatformAntigravity {
 		return s.handleAntigravity403(ctx, account, upstreamMsg, responseBody)
 	}
-	if account.Platform == PlatformOpenAI {
+	// 国产供应商与 openai 同口径：HTML 403(CDN/代理拦截页)不构成账号失效证据，
+	// 且 403 在 failover 状态集里会被逐账号重放——直接 SetError 会让一个坏请求/
+	// 一层坏代理连环永久禁用整组账号。
+	if account.Platform == PlatformOpenAI || account.IsMultiProtocolAPIKey() {
 		return s.handleOpenAI403(ctx, account, upstreamMsg, responseBody)
 	}
 	// 非 Antigravity 平台：保持原有行为
@@ -1348,6 +1352,14 @@ func (s *RateLimitService) handle429(ctx context.Context, account *Account, head
 	// QueryUsage→persistOpenAICodexProbeSnapshot 维护,枯竭由调度守卫处理。
 	if account.IsShadow() {
 		return
+	}
+	// 国产供应商（kimi/zhipu/deepseek）与 OpenCode Go 的 429 走专用可恢复路径：
+	// 余额不足 → 临时停调，频率型 → 秒级冷却，Coding Plan 窗口耗尽 → 冷却到快照
+	// 重置点。未命中则继续默认 429 逻辑。
+	if account.IsCNProvider() || account.IsOpenCodeGo() {
+		if s.applyCNProviderReactive429(ctx, account, headers, responseBody) {
+			return
+		}
 	}
 	// 1. OpenAI 平台：优先尝试解析 x-codex-* 响应头（用于 rate_limit_exceeded）
 	if account.Platform == PlatformOpenAI {

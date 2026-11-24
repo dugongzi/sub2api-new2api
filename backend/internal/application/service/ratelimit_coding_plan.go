@@ -2,20 +2,13 @@ package service
 
 import (
 	"context"
-	"log/slog"
 	"strings"
-	"time"
 
 	"github.com/tidwall/gjson"
 )
 
 func isCodingPlanQuotaExhausted403(account *Account, body []byte, message string) bool {
-	if account == nil {
-		return false
-	}
-	switch account.GetCodingPlanProvider() {
-	case PlatformKimi, PlatformZhipu, PlatformMiniMax:
-	default:
+	if account == nil || !account.IsCNProvider() || !account.IsCodingPlan() {
 		return false
 	}
 	message = strings.ToLower(message)
@@ -23,33 +16,9 @@ func isCodingPlanQuotaExhausted403(account *Account, body []byte, message string
 		strings.Contains(message, "usage limit") || strings.Contains(message, "quota will reset")
 }
 
-// Reuse the already loaded quota snapshot. Only an exhausted future window
-// proves a reset boundary; other windows must not shorten that cooldown.
+// cooldownCodingPlanQuotaSnapshot 复用已加载的额度快照，冷却到最早的未来窗口重置点。
+// 429 多由 5h 滚动窗口触发，取较早的重置点可避免把账号冷却到 weekly（可达数天）
+// 的过度停调；若确实是 weekly 窗口耗尽，周期额度探测刷新快照后会再次停调到正确时间点。
 func (s *RateLimitService) cooldownCodingPlanQuotaSnapshot(ctx context.Context, account *Account) bool {
-	provider := account.GetCodingPlanProvider()
-	now := time.Now()
-	var resetAt time.Time
-	for _, window := range [...]struct{ used, reset string }{
-		{cnExtraSuffix5hUsed, cnExtraSuffix5hReset},
-		{cnExtraSuffixWeeklyUsed, cnExtraSuffixWeeklyReset},
-		{cnExtraSuffixMonthlyUsed, cnExtraSuffixMonthlyReset},
-	} {
-		if parseExtraFloat64(account.Extra[cnExtraKey(provider, window.used)]) < 100 {
-			continue
-		}
-		raw, _ := account.Extra[cnExtraKey(provider, window.reset)].(string)
-		boundary, err := time.Parse(time.RFC3339, raw)
-		if err == nil && boundary.After(now) && (resetAt.IsZero() || boundary.After(resetAt)) {
-			resetAt = boundary
-		}
-	}
-	if resetAt.IsZero() {
-		return false
-	}
-	if err := s.accountRepo.SetRateLimited(ctx, account.ID, resetAt); err != nil {
-		slog.Warn("coding_plan_quota_cooldown_failed", "account_id", account.ID, "error", err)
-		return false
-	}
-	s.notifyAccountSchedulingBlocked(account, resetAt, "cn_quota_exhausted")
-	return true
+	return s.cooldownCNProviderToQuotaSnapshotReset(ctx, account, "cn_quota_exhausted", "coding_plan_quota_cooldown") != nil
 }
