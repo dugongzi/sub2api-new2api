@@ -55,25 +55,6 @@ git grep -h -E '^func [A-Z][A-Za-z0-9_]*\(|^type [A-Z][A-Za-z0-9_]* ' <rev> -- '
 | 　**NEW**：本地无对应文件 | **95** | 从 W 复制到映射后的本地路径 |
 | 　**EXISTS**：本地已有对应文件 | **70** | 只做 hunk 合并，禁止整文件覆盖 |
 
-目录映射规则（W → 本地，AGENTS.md 与 `docs/ARCHITECTURE.md` 约定）：
-
-| W | 本地 |
-| --- | --- |
-| `internal/service/` | `internal/application/service/` |
-| `internal/repository/` | `internal/infrastructure/repository/` |
-| `internal/handler/` | `internal/transport/http/handler/` |
-| `internal/pkg/` | `internal/shared/` |
-| `internal/config/` | `internal/platform/config/` |
-| `internal/server/routes/` | `internal/transport/http/server/routes/` |
-| `internal/server/middleware/` | `internal/transport/http/server/middleware/` |
-
-**额外映射（F8 起启用，2026-11-24）**：W 无 `internal/modules/` 目录，本地有。当 W 的一个 `service/` 文件同时包含「纯协议/纯数据语义」与「HTTP/编排/持久化」两类职责时，按本地模块化范式拆两处：
-
-- 纯协议层（响应结构、换算、错误分类、端点常量）→ `internal/modules/<domain>/`，不得依赖 application/transport/infrastructure；
-- HTTP 调用、Extra 快照持久化、冷却写入 → `internal/application/service/`，通过模块导出的函数/类型衔接。
-
-首批应用：W `service/command_code.go`+`command_code_usage.go` → `modules/commandcode/` + `application/service/command_code*.go`；W `service/cline.go`+`cline_usage.go`+`ratelimit_cline.go` → `modules/cline/` + `application/service/cline*.go`+`ratelimit_cline.go`。此拆分需在族执行记录里逐文件登记，不得只写 W 原文件名。
-
 ### 2.3 依赖分类（决定拉取难度）
 
 | 类别 | 文件数 | 判据 | 处理 |
@@ -357,7 +338,7 @@ W 缺口定位（逐文件比对后只取缺口 hunk）：
 | `openai_gateway_request_body.go` `validateOutboundURL` | `cfg == nil` → 只校验格式 | 本地 `validateUpstreamBaseURL` 补 `cfg == nil` 分支（原实现 nil 解引用） |
 | `openai_gateway_forward.go` / `_chat_completions.go` / `_messages.go` | 统一 `resolveUpstreamProtocol` | 本地新增 `resolveAccountUpstreamProtocol`，三入口门槛由 `IsOpenCodeGo()` 改为 `routesByModel() \|\| IsCline()`，只替换协议判定源，保留各自既有的转发分支 |
 
-新增本地文件（W 无对应文件，按 §2.2 额外映射登记）：
+新增本地文件（W 无对应文件；落点由用户按本地模块化设计决定，见上）：
 
 | 文件 | 内容 |
 | --- | --- |
@@ -388,6 +369,35 @@ ok  	.../internal/transport/http/server/routes	7.464s
 
 - 无上游模型目录：本地未引入 `model_protocol_catalog.go`，Command Code 的模型协议只能按内置规则判断，无法按 `/models` 的 `supported_endpoints` 动态放宽（W 有该能力）。
 - 无跨平台阈值评估器：窗口快照已写入 Extra，但不会触发自动停调。
+
+### backend/AGENTS.md 网关验证清单（2026-11-24）
+
+逐项取证，命令可复跑。范围：本轮改动只替换「协议判定源」，未改转发、计费、槽位与失败转移代码。
+
+| 验收项 | 结论 | 证据 |
+| --- | --- | --- |
+| API Key/分组 context | 未绕过 | 分流分支位于 `openai_gateway_forward.go:180`，而 `getAPIKeyIDFromContext`/`getAPIKeyFromContext` 在其之前的 `:54`、`:325`；三个入口的分组判定语句未被本轮 diff 修改 |
+| 计费资格复查与用量结算 | 未绕过 | 计费在 handler 层：`gateway_handler_chat_completions.go` 1 处、`gateway_handler_messages.go` 2 处、`gateway_handler_responses.go` 1 处 `RecordUsage(`；本轮 commit `951ba6ec3` 的 `--numstat` 不含任何 `billing\|usage\|settle` 文件 |
+| 用户/账号槽位释放 | 未触及 | 槽位释放由 `ReleaseAccountSlot` 承担（handler/并发层），本轮 diff 未含 `slot\|concurrency` 文件 |
+| 粘性会话 | 未触及 | 本轮 diff 未含 `scheduler\|sticky` 文件 |
+| 失败账号排除与最大 failover 次数 | 未触及 | 本轮 diff 未含 `failover` 文件；分流分支只 return 既有转发函数 |
+| 流式错误格式 | 未改变 | 分流后调用的 5 个转发函数均为既有实现：`forwardResponsesViaNativeAnthropic`(`openai_gateway_responses_anthropic_native.go:37`)、`forwardResponsesViaRawChatCompletions`(`openai_gateway_responses_chat_fallback.go:21`)、`forwardChatCompletionsViaNativeAnthropic`(`openai_gateway_chat_completions_anthropic_native.go:36`)、`forwardAnthropicViaNativeAnthropicEndpoint`(`openai_gateway_messages_anthropic_native.go:35`)、`forwardAnthropicViaRawChatCompletions`(`openai_gateway_messages_chat_fallback.go:31`)；其中 `openai_gateway_messages_anthropic_native.go` 本轮只改 `nativeAnthropicTargetURL` 的判定条件 |
+| 流式与非流式分别验证 | 未新增用例 | 本轮新增用例只覆盖协议判定与端点拼接，不含真实 SSE 流；沿用既有转发函数的现有测试 |
+
+### 已知例外：check-docs 两项与本轮无关的报错
+
+`tools/check-docs.sh`（Windows 无 `make`，用 `alpine:3 sh` 代跑）当前有两条红项，均非本轮引入：
+
+```
+docs error: feature README is missing: frontend/src/features/admin-routing-schemes/README.md
+docs error: README.md Go badge does not match backend/go.mod (1.26.11
+)
+```
+
+- `admin-routing-schemes` 缺 README：由既有提交 `23a7534d7` 引入（`git log --oneline -1 -- frontend/src/features/admin-routing-schemes`）。
+- Go badge 误判：脚本用 `awk` 读 `backend/go.mod` 的 `go` 行，CRLF 文件读到 `1.26.11\r`；README 实际写 `Go-1.26.11`，与 `go.mod` 的 `go 1.26.11` 一致。
+
+按 §5「不为文档外基准做额外改动」，本轮不修这两项，登记为已知例外。
 
 ### 本轮流程复核（2026-11-24）
 
