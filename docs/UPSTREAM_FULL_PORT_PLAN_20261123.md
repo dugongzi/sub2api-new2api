@@ -201,12 +201,12 @@ OpenAIReferralClient -> 0
 | --- | --- | --- |
 | F1 计费与结算 | `billing_inflight_reservation`、`billing_token_cost_request`、`usage_billing_lane`、`video_billing`、`service_tier_billing` | `billing_service.go`、`usage_billing.go`、`billing_cache_service.go`、`config/config.go`、`xai/models.go`、`video_billing_resolution.go`、`openai_reasoning_effort_policy.go` |
 | ~~F2 渠道监控 v2~~ | **不迁移（用户决策，2026-11-24）**：`channel_monitor_v2`、`_aggregator`、`_error_taxonomy`、`channel_monitor_quota_fetcher` 全部不纳入 | — |
-| F3 Gemini 缓存 | `gemini_cached_content`、`gemini_models_endpoints` | 对应 repository（阶段 2） |
-| F4 Grok 扩展 | `grok_audio`、`grok_free_quota_gate`、`grok_model_catalog_store`、`grok_model_diagnostics`、`grok_upstream_failure` | `grok_media.go`、`grok_model_catalog.go`、`xai/models.go` |
+| F3 Gemini 缓存 | **已完成（提交 `062b6078e`）**：`gemini_cached_content`、`gemini_cache_storage_pricing`、`gemini_models_endpoints`(等价已有，未纳入)、3 迁移、5 路由 | — |
+| F4 Grok 扩展 | **部分完成（提交 `062b6078e`）**：`grok_audio`、`grok_free_quota_gate`、`grok_upstream_failure`、`grok_model_quota_block`、`grok_spending_reauth` + handler；`grok_model_catalog_store`、`grok_model_diagnostics` **冻结**（与本地 `modules/modelcatalog` 冲突） | — |
 | F5 插件系统 | `plugin_{manifest,manager,host_services,compatibility,package,runtime}` | 需先建 `pkg/pluginapi/v1` |
-| F6 自定义管理员密钥 | `custom_admin_keys` + 5 个 `_*` | `adminaccess`（已完成）、`repository/custom_admin_keys.go` |
+| F6 自定义管理员密钥 | **已完成（提交 `062b6078e`）**：`custom_admin_keys` service/repo/handler/routes + 272 迁移；路由因本地已占用 `/settings/admin-api-keys` 暂未注册 | `adminaccess`（已完成） |
 | F7 配额自动重置与推荐返利 | `openai_quota_auto_reset*`、`openai_quota_reset_workflow`、`openai_referral_*` | 对应 repository（阶段 2） |
-| F8 平台目录与调度阈值 | `platform_catalog`、`account_scheduling_threshold_*` | `domain/platforms.go`（已完成） |
+| F8 平台目录与调度阈值 | **冻结**：`platform_catalog`、`account_scheduling_threshold_*` 依赖整套 Command Code / Cline 平台族，见 F4/F8 冻结记录 | `domain/platforms.go`（已完成） |
 | F9 其余单点 | 约 18 | 视文件 |
 
 阶段 2 的 6 个 repository 实现随对应族一起落地（F2/F3/F6/F7），不再单列。阶段 5 的 70 个 EXISTS 文件按族拆分，某族用不到的缺口不提前动。
@@ -226,6 +226,54 @@ OpenAIReferralClient -> 0
 理由：本地已有另一套实现路径（`monitor_mode=active|passive` 行级字段 + `ComputePassiveSamples` 实时聚合 + `channel_id`/`group_id` 目标 + 公开分享），与 W 的全局 `channel_monitor_mode=v1|v2` + 预聚合 rollup 架构互斥。移植需替换本地已上线能力，不属于「补齐缺口」。
 
 后果（接受，不追补）：无 17 类错误分类、无 0–100 健康评分、无 90 天回填、无用户排行脱敏、无配额模式与配额 UI。
+
+### F3/F4/F6 执行记录（2026-11-24，提交 `062b6078e`）
+
+四个子 Agent 并行产出后，主 Agent 统一合并依赖闭包并通过全量验证。
+
+验证命令与输出：
+
+```
+$ docker run --rm -v ".../backend:/app" -v ".../svc-tier-build/go.mod:/app/go.mod:ro" \
+    -e CGO_ENABLED=0 -e GOFLAGS=-mod=readonly -w /app golang:1.26.10 \
+    bash -c 'export PATH=/usr/local/go/bin:$PATH && go build ./...'
+BUILD_OK
+
+$ ... bash -c 'go test ./internal/... | grep -E "^(FAIL|--- FAIL)"'
+（无输出）
+```
+
+落地内容：
+
+| 族 | 新增 / 修改 |
+| --- | --- |
+| F3 Gemini 显式缓存 | NEW `gemini_cached_content.go`(1233)、`gemini_cache_storage_pricing.go`、`vertex_locations.go`、`repository/gemini_cached_content_repo.go`(205)、`handler/gemini_cached_contents_handler.go`(852)、`handler/gateway_inflight_reservation.go`、`middleware/request_body_memory.go`；迁移 269/270/271（W 的 243/244/245 重编号，SQL 零改动）；路由 `POST/GET /v1beta/cachedContents`、`GET/PATCH/DELETE /v1beta/cachedContents/:cacheID`；EXISTS 补 `GatewayConfig.GeminiCachedContentMaxTTLSeconds`、`Account.IsVertexAPIKey`、`isGeminiCachedContentNotFound`、`ForwardResult.CacheStorageTokenHours/UpstreamPriceMultiplier`、`UpstreamFailoverError.BoundUpstreamPassthrough`、`GatewayService.CacheStoragePriced/QuoteUsageCost`、`BillingCacheService.ReserveFixedCharge`、`APIKeyRateLimitData.QuotaUsed`、google 错误助手 |
+| F4 Grok 扩展 | NEW `grok_audio.go`(380)、`grok_free_quota_gate.go`(288)、`grok_upstream_failure.go`(578)、`grok_model_quota_block.go`(127)、`grok_spending_reauth.go`(54)、`handler/grok_audio.go`(402)；EXISTS 补 `GatewayGrokConfig`（6 字段 + 默认值 + 校验）、`defaultOpenAIAccountScheduler.grokFreeQuotaGateCache`、`persistGrokTransientModelCooldown`、`buildGrokVoiceURL`/`isGrokCLIProxyBaseURL`、`StableGrokAudioBillingRequestID`/`StableGrokRealtimeBillingRequestID`、`AudioUsage`、`OpenAIForwardResult.UpstreamHeaders/AudioUsage` |
+| F6 自定义管理员密钥 | NEW `service/custom_admin_keys.go`(257)+test、`repository/custom_admin_keys.go`(116)+test、`handler/admin/custom_admin_keys.go`(102)+test、`routes/custom_admin_keys.go`(16)+test；迁移 272（W 的 247 重编号，SQL 零改动）；EXISTS 补 `SettingService.scopedAdminKeyRepo`、`ProvideSettingService` 注入、`repository.ProviderSet`、`middleware/admin_auth.go` 的 `adm_sc_` 认证分支与 `recordAdminKeyRequest` 审计 |
+
+本地适配（逐条，均有注释）：
+
+| 位置 | 适配 | 原因 |
+| --- | --- | --- |
+| `handler/request_body_limit.go` `handleRequestBodyReadError` | 在 `failoverClientGone(c)` 后补 `c.Writer.WriteHeaderNow()` | 源仓库靠 `c.Abort()` 由框架 flush；本地 `failoverClientGone` 只记录 499 不 flush，不补则 `TestRequestBodyReadCancelledClientHasNoBody` 由 499 退化为 200 |
+| `service/gateway_service.go` | `ForwardResult` 增加 `SearchCount`/`AudioUsage` 并新增 `AudioUsage` 类型 | F4 `grok_audio.go` 与 F3 `isCacheStorageOnlyResult` 共同依赖 |
+| `repository/api_key_repo.go` `GetRateLimitData` | SELECT 增加 `quota_used` 并 Scan 到 `data.QuotaUsed` | `ReserveFixedCharge` 需要库中权威 quota 用量 |
+| `routes/admin_security_boundaries_test.go` | 3 处 `registerSettingsRoutes` 补 `StepUpAuthMiddleware` 参数 | 签名随源仓库改为 3 参 |
+| `routes/prompt_audit_route_coverage_test.go` | audited 表新增 `"/cachedContents": {"gemini_cached_contents_handler.go"}` | 新增 POST 路由必须归类 |
+
+### F4 / F8 冻结记录（2026-11-24）
+
+两个真实架构冲突，未擅自决策，文件已移出仓库到 `C:/Users/mkbk/AppData/Local/Temp/frozen-f4-f8/`（内容与 `git show 328db26f4:<path>` 一致，可直接拷回）：
+
+1. **F4 `grok_model_catalog_store.go`(104) + `grok_model_diagnostics.go`(247)**
+   冲突：本地 `service/grok_model_catalog.go` 已重构为 `internal/modules/modelcatalog` 实现（`Snapshot`/`GrokDiagnostics`/`failbacks.json`），W 版是自持状态机（`GrokCatalogScope`/`GrokCatalogAttempt`/`GrokObservedModelsSnapshot`/`MergeGrokCatalogObservation`）。`parseGrokCatalogModelIDs` 在两边同名同签名，属硬冲突；`GetGrokModelDiagnostics` 本地已存在等价能力。
+   需决策：保留本地 modules 设计（冻结 W 版），或回退本地重构改采 W 设计。
+
+2. **F8 `platform_catalog.go`(110) + `account_scheduling_threshold_reason.go`(188) + `account_scheduling_threshold_eval.go`(581)**
+   冲突：这三个文件消费的是 W 上一整套「多协议 provider profile + Command Code / Cline 平台」。本地缺失 `provider_profile.go`（251 行，`ProviderRouting`/`ProviderProfile`/`ProtocolRule{Pattern,Protocol,Protocols}`）、`command_code_usage.go`（471 行）、`PlatformCommandCode`/`DefaultCommandCodeBaseURL`/`DefaultClineBaseURL`/`AllowedSchedulingThresholdPlatforms`、`commandCodeWindowsBinding`；且本地 `opencode_go.go` 用的是 `OpenCodeGoProtocolRule`（无 `Protocols`），`DefaultOpenCodeGoProtocolRules()` 返回类型不同，同名函数无法共存。
+   需决策：整体引入 Command Code + Cline 平台族（约 5 个新文件 + `opencode_go.go` 重写 + domain 常量），或冻结 F8。
+
+F6 遗留：`/settings/admin-api-keys` 路由未注册。本地私有扩展已用同名 plural 路径实现 `ListAdminAPIKeys`/`CreateAdminAPIKey`/`UpdateAdminAPIKey`/`RotateAdminAPIKey`/`RevokeAdminAPIKey`（W 无此功能，W 只有单数 `/settings/admin-api-key`）。两套功能争用同一 URL，需决定改哪一侧路径后再放开 `registerScopedAdminKeyRoutes(adminSettings, h, stepUpAuth)`（已写入 `admin.go` 注释）。
 
 ### F1 执行记录（2026-11-23）
 
