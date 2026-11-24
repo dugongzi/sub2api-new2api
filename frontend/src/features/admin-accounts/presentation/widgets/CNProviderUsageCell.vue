@@ -40,12 +40,17 @@ const kimiOfficialBalanceEndpoint = computed(() => {
     return false
   }
 })
-const quotaVisible = computed(() => props.account.platform === 'opencode_go'
-  ? mode.value !== 'zen'
-  : ['kimi', 'zhipu', 'minimax'].includes(props.account.platform) && mode.value === 'coding')
-const balanceVisible = computed(() => mode.value !== 'coding' && (
-  props.account.platform === 'deepseek' || kimiOfficialBalanceEndpoint.value
-))
+const quotaVisible = computed(() => {
+  const platform = props.account.platform
+  if (platform === 'opencode_go') return mode.value !== 'zen'
+  if (platform === 'command_code' || platform === 'cline') return true
+  return ['kimi', 'zhipu', 'minimax'].includes(platform) && mode.value === 'coding'
+})
+const balanceVisible = computed(() => {
+  const platform = props.account.platform
+  if (platform === 'command_code' || platform === 'cline') return true
+  return mode.value !== 'coding' && (platform === 'deepseek' || kimiOfficialBalanceEndpoint.value)
+})
 const probeAvailable = computed(() => quotaVisible.value || balanceVisible.value)
 
 const readExtraNumber = (suffix: string): number | null => {
@@ -116,7 +121,8 @@ const refresh = async () => {
       const result = await queryCNProviderQuota(props.account.id)
       if (result.success) quotaResult.value = result
       else error.value = result.error || t('common.error')
-    } else {
+    }
+    if (balanceVisible.value) {
       const result = await queryCNProviderBalance(props.account.id)
       if (result.success) balanceResult.value = result
       else error.value = result.error || t('common.error')
@@ -147,7 +153,7 @@ watch(() => props.account.id, () => {
         :color="tier.window === 'weekly' || tier.window === 'monthly' ? 'emerald' : 'indigo'"
       />
     </template>
-    <p v-else-if="balanceVisible && balanceLabel" :class="['text-[10px] font-medium', platformTextClass(account.platform)]">
+    <p v-if="balanceVisible && balanceLabel" :class="['text-[10px] font-medium', platformTextClass(account.platform)]">
       {{ balanceLabel }}
     </p>
     <p v-else-if="!probeAvailable" class="text-[10px] text-gray-400" :title="t('admin.accounts.cnProvider.noPublicEndpoint')">

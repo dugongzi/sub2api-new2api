@@ -1,4 +1,4 @@
-const platforms = new Set(['anthropic', 'openai', 'gemini', 'antigravity', 'grok', 'kimi', 'zhipu', 'deepseek', 'minimax', 'opencode_go', 'multimodal'])
+const platforms = new Set(['anthropic', 'openai', 'gemini', 'antigravity', 'grok', 'kimi', 'zhipu', 'deepseek', 'minimax', 'opencode_go', 'command_code', 'cline', 'multimodal'])
 
 export const ACCOUNT_FILTER_STORAGE_KEY = 'account-filter-values'
 export type AccountFilterState = { platform: string; status: string }

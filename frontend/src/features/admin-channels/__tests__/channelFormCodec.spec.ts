@@ -306,6 +306,8 @@ describe('channel form codec', () => {
         'deepseek',
         'minimax',
         'opencode_go',
+        'command_code',
+        'cline',
         'multimodal',
     ])
     expect(sections.map(section => section.group_ids)).toStrictEqual([
@@ -319,6 +321,8 @@ describe('channel form codec', () => {
       [1],
       [1],
       [1],
+        [1],
+        [1],
       [1],
     ])
     expect(sections[0].model_pricing[0]).toMatchObject({

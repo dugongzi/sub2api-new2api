@@ -118,6 +118,7 @@ export type AccountPlatform =
   | 'deepseek'
   | 'minimax'
   | 'opencode_go' | 'typesafe'
+  | 'command_code' | 'cline'
   | 'multimodal'
 export type AccountType = 'oauth' | 'setup-token' | 'apikey' | 'upstream' | 'bedrock' | 'service_account'
 export type OAuthAddMethod = 'oauth' | 'setup-token'

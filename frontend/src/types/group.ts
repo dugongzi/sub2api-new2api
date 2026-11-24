@@ -17,6 +17,7 @@ export type GroupPlatform =
   | 'deepseek'
   | 'minimax'
   | 'opencode_go' | 'typesafe'
+  | 'command_code' | 'cline'
   | 'multimodal'
   | 'composite'
 

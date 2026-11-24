@@ -900,6 +900,8 @@ export default {
         minimax: 'MiniMax',
         opencode_go: 'OpenCode',
         typesafe: 'TypeSafe / Jev',
+        command_code: 'Command Code',
+        cline: 'Cline',
         multimodal: '多模态',
         composite: 'Composite',
       },

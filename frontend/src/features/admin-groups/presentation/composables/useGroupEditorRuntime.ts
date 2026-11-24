@@ -33,6 +33,8 @@ export function useGroupEditorRuntime() {
       { value: "minimax", label: "MiniMax" },
       { value: "opencode_go", label: "OpenCode" },
     { value: 'typesafe', label: 'TypeSafe / Jev' },
+    { value: 'command_code', label: 'Command Code' },
+    { value: 'cline', label: 'Cline' },
       { value: "multimodal", label: "Multimodal" },
       { value: "composite", label: "Composite" },
   ]);

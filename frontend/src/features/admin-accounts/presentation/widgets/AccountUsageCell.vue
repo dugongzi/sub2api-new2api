@@ -427,7 +427,7 @@
       <div v-else class="text-xs text-gray-400">-</div>
     </template>
 
-    <template v-else-if="['kimi', 'zhipu', 'deepseek', 'minimax', 'opencode_go'].includes(account.platform)">
+    <template v-else-if="['kimi', 'zhipu', 'deepseek', 'minimax', 'opencode_go', 'command_code', 'cline'].includes(account.platform)">
       <CNProviderUsageCell :account="account" />
     </template>
 
@@ -660,7 +660,7 @@ let visibilityObserver: IntersectionObserver | null = null
 const showUsageWindows = computed(() => {
   // Gemini: we can always compute local usage windows from DB logs (simulated quotas).
   if (props.account.platform === 'gemini') return true
-  if (['kimi', 'zhipu', 'deepseek', 'minimax', 'opencode_go'].includes(props.account.platform)) return true
+  if (['kimi', 'zhipu', 'deepseek', 'minimax', 'opencode_go', 'command_code', 'cline'].includes(props.account.platform)) return true
   return props.account.type === 'oauth' || props.account.type === 'setup-token'
 })
 

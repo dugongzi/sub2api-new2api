@@ -52,6 +52,8 @@ export const channelPlatformOrder: GroupPlatform[] = [
     'deepseek',
     'minimax',
     'opencode_go',
+    'command_code',
+    'cline',
     'multimodal',
 ]
 

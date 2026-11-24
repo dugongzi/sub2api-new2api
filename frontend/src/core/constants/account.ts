@@ -153,6 +153,11 @@ export function defaultAPIKeyBaseURL(platform: AccountPlatform): string {
     case 'deepseek':
     case 'minimax': return defaultCNBaseURL(platform, 'payg')
     case 'opencode_go': return defaultCNBaseURL(platform, 'go')
+    // Command Code 的 chat/responses 端点在 /provider/v1；Claude 系模型由网关按模型
+    // 分流到 /provider（见后端 nativeAnthropicTargetURL），无需在此另配。
+    case 'command_code': return 'https://api.commandcode.ai/provider/v1'
+    // Cline 只提供 OpenAI 兼容的 Chat Completions。
+    case 'cline': return 'https://api.cline.bot/api/v1'
     // 多模态平台的上游地址由管理员自行填写，不内置任何第三方端点。
     case 'multimodal': return ''
     default: return 'https://api.anthropic.com'
@@ -168,7 +173,9 @@ export function defaultAPIKeyPlaceholder(platform: AccountPlatform): string {
     case 'kimi':
     case 'deepseek':
     case 'antigravity': return 'sk-...'
-    case 'opencode_go': return 'API Key'
+    case 'opencode_go':
+    case 'command_code':
+    case 'cline': return 'API Key'
     case 'multimodal': return 'sk-...'
     default: return 'API Key'
   }
