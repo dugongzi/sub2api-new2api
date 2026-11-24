@@ -716,9 +716,8 @@ func registerPromoCodeRoutes(admin *gin.RouterGroup, h *handler.Handlers) {
 
 func registerSettingsRoutes(admin *gin.RouterGroup, h *handler.Handlers, stepUpAuth middleware.StepUpAuthMiddleware) {
 	adminSettings := admin.Group("/settings")
-	// NOTE: scoped admin key routes (/settings/admin-api-keys) are intentionally not
-	// registered yet: local 私有扩展已占用同名 plural 路径（ListAdminAPIKeys 等），
-	// 需先决定路径归属（见 docs/UPSTREAM_FULL_PORT_PLAN_20261123.md F6 记录）。
+	// scoped admin key 管理（源仓库语义）：/admin-api-keys 复数路径归 scoped key 所有。
+	registerScopedAdminKeyRoutes(adminSettings, h, stepUpAuth)
 	adminSettings.GET("/registration-email-blacklist", h.Admin.Setting.GetRegistrationEmailBlacklist)
 	adminSettings.PUT("/registration-email-blacklist", h.Admin.Setting.UpdateRegistrationEmailBlacklist)
 	{
@@ -735,12 +734,12 @@ func registerSettingsRoutes(admin *gin.RouterGroup, h *handler.Handlers, stepUpA
 		adminSettings.GET("/email-templates/:event/:locale", h.Admin.Setting.GetEmailTemplate)
 		adminSettings.PUT("/email-templates/:event/:locale", h.Admin.Setting.UpdateEmailTemplate)
 		adminSettings.POST("/email-templates/:event/:locale/restore-official", h.Admin.Setting.RestoreOfficialEmailTemplate)
-		// Admin API Key 管理
-		adminSettings.GET("/admin-api-keys", h.Admin.Setting.ListAdminAPIKeys)
-		adminSettings.POST("/admin-api-keys", middleware.AdminSessionOnly(), h.Admin.Setting.CreateAdminAPIKey)
-		adminSettings.PUT("/admin-api-keys/:id", middleware.AdminSessionOnly(), h.Admin.Setting.UpdateAdminAPIKey)
-		adminSettings.POST("/admin-api-keys/:id/rotate", middleware.AdminSessionOnly(), h.Admin.Setting.RotateAdminAPIKey)
-		adminSettings.DELETE("/admin-api-keys/:id", middleware.AdminSessionOnly(), h.Admin.Setting.RevokeAdminAPIKey)
+		// Admin API Key 管理（本地私有扩展；复数 /admin-api-keys 已归源仓库 scoped key 所有）
+		adminSettings.GET("/admin-api-key-legacy", h.Admin.Setting.ListAdminAPIKeys)
+		adminSettings.POST("/admin-api-key-legacy", middleware.AdminSessionOnly(), h.Admin.Setting.CreateAdminAPIKey)
+		adminSettings.PUT("/admin-api-key-legacy/:id", middleware.AdminSessionOnly(), h.Admin.Setting.UpdateAdminAPIKey)
+		adminSettings.POST("/admin-api-key-legacy/:id/rotate", middleware.AdminSessionOnly(), h.Admin.Setting.RotateAdminAPIKey)
+		adminSettings.DELETE("/admin-api-key-legacy/:id", middleware.AdminSessionOnly(), h.Admin.Setting.RevokeAdminAPIKey)
 		adminSettings.GET("/admin-api-key", h.Admin.Setting.GetAdminAPIKey)
 		adminSettings.POST("/admin-api-key/regenerate", middleware.AdminSessionOnly(), h.Admin.Setting.RegenerateAdminAPIKey)
 		adminSettings.DELETE("/admin-api-key", middleware.AdminSessionOnly(), h.Admin.Setting.DeleteAdminAPIKey)

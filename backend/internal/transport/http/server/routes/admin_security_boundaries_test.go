@@ -126,11 +126,11 @@ func TestSecurityH1AdminKeyManagementRequiresHumanAdministrator(t *testing.T) {
 				method, path, body string
 				want               int
 			}{
-				{http.MethodGet, "/admin-api-keys", "", http.StatusOK},
-				{http.MethodPost, "/admin-api-keys", `{"name":"minted","scopes":["admin.read","admin.write"]}`, http.StatusCreated},
-				{http.MethodPut, "/admin-api-keys/" + key.ID, `{"scopes":["admin.read","admin.write"]}`, http.StatusOK},
-				{http.MethodPost, "/admin-api-keys/" + key.ID + "/rotate", "", http.StatusOK},
-				{http.MethodDelete, "/admin-api-keys/" + key.ID, "", http.StatusOK},
+				{http.MethodGet, "/admin-api-key-legacy", "", http.StatusOK},
+				{http.MethodPost, "/admin-api-key-legacy", `{"name":"minted","scopes":["admin.read","admin.write"]}`, http.StatusCreated},
+				{http.MethodPut, "/admin-api-key-legacy/" + key.ID, `{"scopes":["admin.read","admin.write"]}`, http.StatusOK},
+				{http.MethodPost, "/admin-api-key-legacy/" + key.ID + "/rotate", "", http.StatusOK},
+				{http.MethodDelete, "/admin-api-key-legacy/" + key.ID, "", http.StatusOK},
 				{http.MethodGet, "/admin-api-key", "", http.StatusOK},
 				{http.MethodPost, "/admin-api-key/regenerate", "", http.StatusOK},
 				{http.MethodDelete, "/admin-api-key", "", http.StatusOK},

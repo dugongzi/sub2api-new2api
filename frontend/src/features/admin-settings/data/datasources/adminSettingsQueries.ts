@@ -50,7 +50,7 @@ export async function getPanelRateLimitSettings(): Promise<PanelRateLimitSetting
 
 export async function listAdminApiKeys(): Promise<{ items: AdminApiKey[] }> {
   const { data } = await apiClient.get<{ items: AdminApiKey[] }>(
-    "/admin/settings/admin-api-keys",
+    "/admin/settings/admin-api-key-legacy",
   );
   return data;
 }

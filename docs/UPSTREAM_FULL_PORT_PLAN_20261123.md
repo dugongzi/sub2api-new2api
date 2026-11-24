@@ -204,7 +204,7 @@ OpenAIReferralClient -> 0
 | F3 Gemini 缓存 | **已完成（提交 `062b6078e`）**：`gemini_cached_content`、`gemini_cache_storage_pricing`、`gemini_models_endpoints`(等价已有，未纳入)、3 迁移、5 路由 | — |
 | F4 Grok 扩展 | **部分完成（提交 `062b6078e`）**：`grok_audio`、`grok_free_quota_gate`、`grok_upstream_failure`、`grok_model_quota_block`、`grok_spending_reauth` + handler；`grok_model_catalog_store`、`grok_model_diagnostics` **冻结**（与本地 `modules/modelcatalog` 冲突） | — |
 | F5 插件系统 | `plugin_{manifest,manager,host_services,compatibility,package,runtime}` | 需先建 `pkg/pluginapi/v1` |
-| F6 自定义管理员密钥 | **已完成（提交 `062b6078e`）**：`custom_admin_keys` service/repo/handler/routes + 272 迁移；路由因本地已占用 `/settings/admin-api-keys` 暂未注册 | `adminaccess`（已完成） |
+| F6 自定义管理员密钥 | **已完成（提交 `062b6078e`）**：`custom_admin_keys` service/repo/handler/routes + 272 迁移；路由冲突已解决（2026-11-24）：本地旧版迁至 `/settings/admin-api-key-legacy`，`/settings/admin-api-keys` 归源仓库 scoped key | `adminaccess`（已完成） |
 | F7 配额自动重置与推荐返利 | `openai_quota_auto_reset*`、`openai_quota_reset_workflow`、`openai_referral_*` | 对应 repository（阶段 2） |
 | F8 平台目录与调度阈值 | **冻结**：`platform_catalog`、`account_scheduling_threshold_*` 依赖整套 Command Code / Cline 平台族，见 F4/F8 冻结记录 | `domain/platforms.go`（已完成） |
 | F9 其余单点 | 约 18 | 视文件 |
@@ -267,13 +267,42 @@ $ ... bash -c 'go test ./internal/... | grep -E "^(FAIL|--- FAIL)"'
 
 1. **F4 `grok_model_catalog_store.go`(104) + `grok_model_diagnostics.go`(247)**
    冲突：本地 `service/grok_model_catalog.go` 已重构为 `internal/modules/modelcatalog` 实现（`Snapshot`/`GrokDiagnostics`/`failbacks.json`），W 版是自持状态机（`GrokCatalogScope`/`GrokCatalogAttempt`/`GrokObservedModelsSnapshot`/`MergeGrokCatalogObservation`）。`parseGrokCatalogModelIDs` 在两边同名同签名，属硬冲突；`GetGrokModelDiagnostics` 本地已存在等价能力。
-   需决策：保留本地 modules 设计（冻结 W 版），或回退本地重构改采 W 设计。
+   决策（2026-11-24，用户）：保留本地 `modules/modelcatalog` 设计，W 版两文件继续冻结，不引入。
 
 2. **F8 `platform_catalog.go`(110) + `account_scheduling_threshold_reason.go`(188) + `account_scheduling_threshold_eval.go`(581)**
    冲突：这三个文件消费的是 W 上一整套「多协议 provider profile + Command Code / Cline 平台」。本地缺失 `provider_profile.go`（251 行，`ProviderRouting`/`ProviderProfile`/`ProtocolRule{Pattern,Protocol,Protocols}`）、`command_code_usage.go`（471 行）、`PlatformCommandCode`/`DefaultCommandCodeBaseURL`/`DefaultClineBaseURL`/`AllowedSchedulingThresholdPlatforms`、`commandCodeWindowsBinding`；且本地 `opencode_go.go` 用的是 `OpenCodeGoProtocolRule`（无 `Protocols`），`DefaultOpenCodeGoProtocolRules()` 返回类型不同，同名函数无法共存。
-   需决策：整体引入 Command Code + Cline 平台族（约 5 个新文件 + `opencode_go.go` 重写 + domain 常量），或冻结 F8。
+   决策（2026-11-24，用户）：整体引入 Command Code + Cline 平台族（约 5 个新文件 + `opencode_go.go` 重写 + domain 常量），随后解冻这三个文件。
 
-F6 遗留：`/settings/admin-api-keys` 路由未注册。本地私有扩展已用同名 plural 路径实现 `ListAdminAPIKeys`/`CreateAdminAPIKey`/`UpdateAdminAPIKey`/`RotateAdminAPIKey`/`RevokeAdminAPIKey`（W 无此功能，W 只有单数 `/settings/admin-api-key`）。两套功能争用同一 URL，需决定改哪一侧路径后再放开 `registerScopedAdminKeyRoutes(adminSettings, h, stepUpAuth)`（已写入 `admin.go` 注释）。
+### F6 路由冲突解决记录（2026-11-24）
+
+用户决策：本地旧 API Key 管理迁移到 `/settings/admin-api-key-legacy`，复数 `/settings/admin-api-keys` 归源仓库 scoped key。
+
+落地内容：
+
+| 位置 | 改动 |
+| --- | --- |
+| `routes/admin.go` | 启用 `registerScopedAdminKeyRoutes(adminSettings, h, stepUpAuth)`；本地 5 条路由（`List/Create/Update/Rotate/RevokeAdminAPIKey`）由 `/admin-api-keys` 改为 `/admin-api-key-legacy`；单数 `/admin-api-key` 三条（`Get/Regenerate/Delete`）与非源仓库同路径不冲突，未改 |
+| `middleware/audit_log.go` | 5 条 `admin.admin_api_keys.*` 映射（1 条敏感读 + 4 条变更）路径改指 `-legacy`；源仓库 scoped key 的复数路由不登记，沿用 `deriveAuditAction` 自动推导，与 W 一致 |
+| `routes/admin_security_boundaries_test.go` | `TestSecurityH1AdminKeyManagementRequiresHumanAdministrator` 的 5 条 legacy 路径改为 `-legacy` |
+| `frontend/.../adminSettingsActions.ts`、`adminSettingsQueries.ts`、`adminSettingsQueryActions.spec.ts` | 5+1+5 处调用与断言路径改指 `-legacy` |
+
+验证（2026-11-24）：
+
+```
+$ docker run ... golang:1.26.10 go build ./...
+BUILD_OK
+
+$ docker run ... golang:1.26.10 go test ./internal/transport/http/server/routes/... ./internal/transport/http/server/middleware/...
+ok  	.../internal/transport/http/server/routes	7.367s
+ok  	.../internal/transport/http/server/middleware	(cached)
+
+$ cd frontend && pnpm exec vitest run src/features/admin-settings/__tests__/adminSettingsQueryActions.spec.ts
+Test Files  1 passed (1)
+     Tests  12 passed (12)
+```
+
+注：前端尚未有 scoped key 的管理界面（属阶段 8 前端 210 文件范围），本次只完成后端路由归属与本地旧版迁移。
+
 
 ### F1 执行记录（2026-11-23）
 

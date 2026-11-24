@@ -104,7 +104,7 @@ export async function createAdminApiKey(
   request: CreateAdminApiKeyRequest,
 ): Promise<{ key: string; metadata: AdminApiKey }> {
   const { data } = await apiClient.post<{ key: string; metadata: AdminApiKey }>(
-    "/admin/settings/admin-api-keys",
+    "/admin/settings/admin-api-key-legacy",
     request,
   );
   return data;
@@ -115,7 +115,7 @@ export async function updateAdminApiKey(
   request: UpdateAdminApiKeyRequest,
 ): Promise<AdminApiKey> {
   const { data } = await apiClient.put<AdminApiKey>(
-    `/admin/settings/admin-api-keys/${encodeURIComponent(id)}`,
+    `/admin/settings/admin-api-key-legacy/${encodeURIComponent(id)}`,
     request,
   );
   return data;
@@ -125,7 +125,7 @@ export async function rotateAdminApiKey(
   id: string,
 ): Promise<{ key: string; metadata: AdminApiKey }> {
   const { data } = await apiClient.post<{ key: string; metadata: AdminApiKey }>(
-    `/admin/settings/admin-api-keys/${encodeURIComponent(id)}/rotate`,
+    `/admin/settings/admin-api-key-legacy/${encodeURIComponent(id)}/rotate`,
   );
   return data;
 }
@@ -134,7 +134,7 @@ export async function revokeAdminApiKey(
   id: string,
 ): Promise<{ message: string }> {
   const { data } = await apiClient.delete<{ message: string }>(
-    `/admin/settings/admin-api-keys/${encodeURIComponent(id)}`,
+    `/admin/settings/admin-api-key-legacy/${encodeURIComponent(id)}`,
   );
   return data;
 }

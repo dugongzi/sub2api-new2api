@@ -326,7 +326,7 @@ describe("admin settings query and action owners", () => {
     await getWebSearchEmulationConfig();
 
     expect(get.mock.calls.map(([path]) => path)).toEqual([
-      "/admin/settings/admin-api-keys",
+      "/admin/settings/admin-api-key-legacy",
       "/admin/settings/admin-api-key",
       "/admin/settings/overload-cooldown",
       "/admin/settings/rate-limit-429-cooldown",
@@ -436,20 +436,20 @@ describe("admin settings query and action owners", () => {
 
     expect(post).toHaveBeenNthCalledWith(
       1,
-      "/admin/settings/admin-api-keys",
+      "/admin/settings/admin-api-key-legacy",
       createRequest,
     );
     expect(put).toHaveBeenCalledWith(
-      "/admin/settings/admin-api-keys/key%2Fone",
+      "/admin/settings/admin-api-key-legacy/key%2Fone",
       updateRequest,
     );
     expect(post).toHaveBeenNthCalledWith(
       2,
-      "/admin/settings/admin-api-keys/key%2Fone/rotate",
+      "/admin/settings/admin-api-key-legacy/key%2Fone/rotate",
     );
     expect(del).toHaveBeenNthCalledWith(
       1,
-      "/admin/settings/admin-api-keys/key%2Fone",
+      "/admin/settings/admin-api-key-legacy/key%2Fone",
     );
     expect(post).toHaveBeenNthCalledWith(
       3,
