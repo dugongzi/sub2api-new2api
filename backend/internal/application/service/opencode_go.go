@@ -3,6 +3,7 @@ package service
 import (
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 
 	infraerrors "github.com/DR-lin-eng/sub2api-no2api/internal/shared/errors"
@@ -105,6 +106,9 @@ func writeOpenCodeUnsupportedModelError(c *gin.Context, isAnthropic bool, model 
 type OpenCodeGoProtocolRule struct {
 	Pattern  string `json:"pattern"`
 	Protocol string `json:"protocol"`
+	// Protocols 是命中模型支持的全部原生协议，首项即 Protocol（首选）；为空表示只支持
+	// Protocol。入站协议在其中时同协议直通，否则走首选协议。
+	Protocols []string `json:"protocols,omitempty"`
 }
 
 // DefaultOpenCodeGoProtocolRules is the built-in adaptive routing table for Go.
@@ -164,15 +168,36 @@ func openCodeGoPatternMatches(pattern, model string) bool {
 }
 
 func matchOpenCodeGoProtocolRules(model string, rules []OpenCodeGoProtocolRule) string {
+	if set, ok := matchOpenCodeGoProtocolRuleSet(model, rules); ok {
+		return set[0]
+	}
+	return APIProtocolChatCompletions
+}
+
+// matchOpenCodeGoProtocolRuleSet 返回首条命中规则支持的协议集合（首项为首选）；
+// 未命中时 ok=false。
+func matchOpenCodeGoProtocolRuleSet(model string, rules []OpenCodeGoProtocolRule) ([]string, bool) {
 	for _, rule := range rules {
 		if !isNativeOpenCodeGoProtocol(rule.Protocol) {
 			continue
 		}
 		if openCodeGoPatternMatches(rule.Pattern, model) {
-			return rule.Protocol
+			return normalizeOpenCodeGoProtocolSet(rule.Protocol, rule.Protocols), true
 		}
 	}
-	return APIProtocolChatCompletions
+	return nil, false
+}
+
+// normalizeOpenCodeGoProtocolSet 返回以 preferred 开头、去重且只含原生协议的协议集合。
+func normalizeOpenCodeGoProtocolSet(preferred string, protocols []string) []string {
+	set := []string{preferred}
+	for _, protocol := range protocols {
+		if !isNativeOpenCodeGoProtocol(protocol) || slices.Contains(set, protocol) {
+			continue
+		}
+		set = append(set, protocol)
+	}
+	return set
 }
 
 // OpenCodeGoModelProtocol 返回内置默认表下模型对应的原生上游协议。
@@ -217,13 +242,52 @@ func parseOpenCodeGoProtocolRules(raw any) ([]OpenCodeGoProtocolRule, error) {
 		if err != nil {
 			return nil, fmt.Errorf("protocol_rules[%d]: %w", i, err)
 		}
+		protocols, err := openCodeGoProtocolRuleProtocols(entry["protocols"])
+		if err != nil {
+			return nil, fmt.Errorf("protocol_rules[%d]: %w", i, err)
+		}
 		protocol = strings.TrimSpace(protocol)
+		if protocol == "" && len(protocols) > 0 {
+			protocol = protocols[0]
+		}
 		if !isNativeOpenCodeGoProtocol(protocol) {
 			return nil, fmt.Errorf("protocol_rules[%d]: protocol must be chat_completions, anthropic, or responses", i)
 		}
-		rules = append(rules, OpenCodeGoProtocolRule{Pattern: pattern, Protocol: protocol})
+		rule := OpenCodeGoProtocolRule{Pattern: pattern, Protocol: protocol}
+		if set := normalizeOpenCodeGoProtocolSet(protocol, protocols); len(set) > 1 {
+			rule.Protocols = set
+		}
+		rules = append(rules, rule)
 	}
 	return rules, nil
+}
+
+// openCodeGoProtocolRuleProtocols 解析规则的 protocols 列表（可缺省）；其中每一项都须为原生协议。
+func openCodeGoProtocolRuleProtocols(raw any) ([]string, error) {
+	if raw == nil {
+		return nil, nil
+	}
+	var items []any
+	switch values := raw.(type) {
+	case []any:
+		items = values
+	case []string:
+		for _, value := range values {
+			items = append(items, value)
+		}
+	default:
+		return nil, fmt.Errorf("protocols must be an array")
+	}
+	out := make([]string, 0, len(items))
+	for _, item := range items {
+		protocol, _ := item.(string)
+		protocol = strings.TrimSpace(protocol)
+		if !isNativeOpenCodeGoProtocol(protocol) {
+			return nil, fmt.Errorf("protocols must only contain chat_completions, anthropic, or responses")
+		}
+		out = append(out, protocol)
+	}
+	return out, nil
 }
 
 func openCodeGoProtocolRuleItems(raw any) ([]any, error) {
@@ -275,10 +339,18 @@ func NormalizeOpenCodeGoProtocolRulesCredentials(credentials map[string]any) err
 	}
 	encoded := make([]any, 0, len(rules))
 	for _, rule := range rules {
-		encoded = append(encoded, map[string]any{
+		item := map[string]any{
 			"pattern":  rule.Pattern,
 			"protocol": rule.Protocol,
-		})
+		}
+		if len(rule.Protocols) > 1 {
+			protocols := make([]any, 0, len(rule.Protocols))
+			for _, protocol := range rule.Protocols {
+				protocols = append(protocols, protocol)
+			}
+			item["protocols"] = protocols
+		}
+		encoded = append(encoded, item)
 	}
 	credentials[openCodeGoProtocolRulesKey] = encoded
 	return nil

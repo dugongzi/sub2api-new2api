@@ -225,7 +225,7 @@ OpenAIReferralClient -> 0
 | F5 插件系统 | `plugin_{manifest,manager,host_services,compatibility,package,runtime}` | 需先建 `pkg/pluginapi/v1` |
 | F6 自定义管理员密钥 | **已完成（提交 `062b6078e`）**：`custom_admin_keys` service/repo/handler/routes + 272 迁移；路由冲突已解决（2026-11-24）：本地旧版迁至 `/settings/admin-api-key-legacy`，`/settings/admin-api-keys` 归源仓库 scoped key | `adminaccess`（已完成） |
 | F7 配额自动重置与推荐返利 | `openai_quota_auto_reset*`、`openai_quota_reset_workflow`、`openai_referral_*` | 对应 repository（阶段 2） |
-| F8 平台目录与调度阈值 | **部分完成（按本地模块化设计，2026-11-24）**：Command Code + Cline 平台的协议、用量/余额探测、限流冷却已落地；`platform_catalog`、`account_scheduling_threshold_*` 仍冻结（见下） | `domain/platforms.go`（已完成） |
+| F8 平台目录与调度阈值 | **部分完成（按本地模块化设计，2026-11-24）**：Command Code + Cline 平台的协议、用量/余额探测、限流冷却、按模型协议分流已落地；`platform_catalog`、`account_scheduling_threshold_*` 仍冻结（见下） | `domain/platforms.go`（已完成） |
 | F9 其余单点 | 约 18 | 视文件 |
 
 阶段 2 的 6 个 repository 实现随对应族一起落地（F2/F3/F6/F7），不再单列。阶段 5 的 70 个 EXISTS 文件按族拆分，某族用不到的缺口不提前动。
@@ -339,17 +339,55 @@ $ ... bash -c 'go test ./internal/... | grep -E "^(FAIL|--- FAIL)"'
 
 - `platform_catalog.go`：W 的前端平台清单接口，依赖 `provider_profile.go` 与前端 `platformCatalog.builtin.json`。
 - `account_scheduling_threshold_eval.go` / `account_scheduling_threshold_reason.go`：跨平台统一阈值评估器；本地阈值仍是 `openai_gateway_scheduling.go` 内 OpenAI/Grok 专用逻辑，Command Code 的窗口阈值停调不会生效（窗口快照已写入 Extra，但无评估器消费）。
-- `opencode_go.go` 的 `ProtocolRule{Protocols}` 与 `upstream_protocol_routing.go` 统一协议判定：本地仍用 `OpenCodeGoProtocolRule` + `openCodeGoNativeProtocol`。
+- `provider_profile.go` 与 `upstream_protocol_routing.go`：不引入抽象层；Command Code / Cline / OpenCode 的分流由本地 `command_code_routing.go` 承担（见下）。
 
-### F8 已知功能缺陷（必须记录，不是「优化未做」）
+### F8 协议分流接入（2026-11-24，第二轮）
 
-**Command Code 的按模型协议分流尚未生效，Claude 系模型当前不可用。**
+上一轮遗留的功能缺陷（Command Code 的 `claude-*` 模型不可用）已按 §2.2 hunk 合并流程修复。
 
-证据：本地 [opencode_go.go](backend/internal/application/service/opencode_go.go) 的 `ResolveOpenCodeGoUpstreamProtocol` 首行是 `if a == nil || !a.IsOpenCodeGo() { return "" }`，`openCodeGoNativeProtocol` 对空串兜底 `APIProtocolChatCompletions`。Command Code 账号（`Platform == command_code`）因此永远落在 Chat Completions 分支。而 Command Code 的 Claude 系模型只在 `/messages`（Anthropic Messages）提供，发往 `/chat/completions` 上游返回 400。
+W 缺口定位（逐文件比对后只取缺口 hunk）：
 
-影响范围：Command Code 的 `claude-*` 模型；GPT/开源模型走 Chat Completions 仍可用。Cline 只提供 Chat Completions，不受影响。
+| W 文件:行 | W 实现 | 本地处理 |
+| --- | --- | --- |
+| `opencode_go.go` `ProtocolRule` | `{Pattern,Protocol,Protocols}` | 本地 `OpenCodeGoProtocolRule` **加 `Protocols` 字段**（纯增量，12 处既有引用不受影响）；新增 `matchOpenCodeGoProtocolRuleSet`、`normalizeOpenCodeGoProtocolSet`、`openCodeGoProtocolRuleProtocols`；`parse`/`Normalize` 支持 `protocols` 读写 |
+| `account.go` `GetAPIProtocol` | 未显式配置时 `routesByModel()` → adaptive | 本地原为 `IsOpenCodeGo()`，改为 `routesByModel()` |
+| `domain_constants.go` `IsMultiProtocolAPIKeyProvider` | `LookupProviderProfile(platform) != nil` | 本地加 `PlatformCommandCode`、`PlatformCline` |
+| `account.go` `defaultCNProtocolBaseURL` | profile 提供默认端点 | 本地补 `PlatformCommandCode`（chat/responses/anthropic 三协议）与 `PlatformCline`（chat）分支 |
+| `openai_gateway_messages_anthropic_native.go` `nativeAnthropicMessagesURL` | `routesByModel()` → 版本感知拼接 | 本地 `nativeAnthropicTargetURL` 由 `IsOpenCodeGo()` 改为 `routesByModel()` |
+| `openai_gateway_request_body.go` `validateOutboundURL` | `cfg == nil` → 只校验格式 | 本地 `validateUpstreamBaseURL` 补 `cfg == nil` 分支（原实现 nil 解引用） |
+| `openai_gateway_forward.go` / `_chat_completions.go` / `_messages.go` | 统一 `resolveUpstreamProtocol` | 本地新增 `resolveAccountUpstreamProtocol`，三入口门槛由 `IsOpenCodeGo()` 改为 `routesByModel() \|\| IsCline()`，只替换协议判定源，保留各自既有的转发分支 |
 
-修复前提：需按 W 的 `ProtocolRule{Pattern,Protocol,Protocols}` 形态扩展本地协议判定（涉及 `opencode_go.go`、`openai_gateway_forward.go`、`openai_gateway_chat_completions.go`、`openai_gateway_messages.go`），属网关转发链路改造，未在本轮实施。
+新增本地文件（W 无对应文件，按 §2.2 额外映射登记）：
+
+| 文件 | 内容 |
+| --- | --- |
+| `application/service/command_code_routing.go` | `DefaultCommandCodeProtocolRules`、`(*Account).routesByModel`、`(*Account).modelRoutedProtocolRules`、`(*Account).resolveModelRoutedProtocolFor`、`resolveAccountUpstreamProtocol`。不引入 `provider_profile` 抽象，也不改动 Kimi/智谱/DeepSeek/MiniMax 的 adaptive 分支 |
+| `application/service/command_code_routing_test.go` | 9 个用例：内置规则三分支、pinned 协议优先、账号规则覆盖、Cline 恒 Chat、非多协议返回空、OpenCode 回归、`protocols` 往返、Anthropic 端点拼接（带/不带 `/v1`）、默认 BaseURL |
+
+行为验证（对齐 W `command_code_test.go` 的期望）：
+
+- `claude-*` 任意入站 → Anthropic
+- `gpt-*` + Responses 入站 → Responses；+ Chat 入站 → Chat；+ Anthropic 入站 → Responses（首选）
+- 其余模型 → Chat Completions
+- `nativeAnthropicTargetURL` → `https://api.commandcode.ai/provider/v1/messages`（base 带 `/v1` 亦然）
+
+验证（2026-11-24，按 §4）：
+
+```
+$ docker run ... golang:1.26.10 bash -c 'go build ./... && go test ./internal/application/service/... -count=1 && go test ./internal/transport/http/... -count=1'
+ok  	.../internal/application/service	161.587s
+ok  	.../internal/application/service/openai_ws_v2	6.023s
+ok  	.../internal/transport/http/handler	35.219s
+ok  	.../internal/transport/http/handler/admin	0.351s
+ok  	.../internal/transport/http/server/middleware	0.115s
+ok  	.../internal/transport/http/server/routes	7.464s
+（其余子包均 ok）
+```
+
+仍存在的行为差异（记录，不追补）：
+
+- 无上游模型目录：本地未引入 `model_protocol_catalog.go`，Command Code 的模型协议只能按内置规则判断，无法按 `/models` 的 `supported_endpoints` 动态放宽（W 有该能力）。
+- 无跨平台阈值评估器：窗口快照已写入 Extra，但不会触发自动停调。
 
 ### 本轮流程复核（2026-11-24）
 

@@ -175,12 +175,14 @@ func (s *OpenAIGatewayService) Forward(ctx context.Context, c *gin.Context, acco
 	if account.Platform == PlatformGrok {
 		return s.forwardGrokResponses(ctx, c, account, body, originalModel, reqStream, startTime)
 	}
-	if account.IsOpenCodeGo() {
+	// Command Code / OpenCode 按模型分流，Cline 只提供 Chat Completions；三者都在
+	// 这里定协议，避免落到下面按账号协议判定的通用分支。
+	if account.routesByModel() || account.IsCline() {
 		mapped := normalizeOpenAIModelForUpstream(account, resolveOpenAIForwardModel(account, originalModel, ""))
-		if IsOpenCodeUnsupportedModel(mapped) {
+		if account.IsOpenCodeGo() && IsOpenCodeUnsupportedModel(mapped) {
 			return nil, writeOpenCodeUnsupportedModelError(c, false, mapped)
 		}
-		switch openCodeGoNativeProtocol(account, mapped) {
+		switch resolveAccountUpstreamProtocol(account, APIProtocolResponses, mapped) {
 		case APIProtocolAnthropic:
 			return s.forwardResponsesViaNativeAnthropic(ctx, c, account, body, "")
 		case APIProtocolResponses:
@@ -193,7 +195,8 @@ func (s *OpenAIGatewayService) Forward(ctx context.Context, c *gin.Context, acco
 		return s.forwardResponsesViaNativeAnthropic(ctx, c, account, body, "")
 	}
 
-	if shouldForwardOpenAIResponsesViaRawChatCompletions(account) || shouldForwardDeepSeekCompatViaChatCompletions(c, account, body) {
+	if !account.routesByModel() && !account.IsCline() &&
+		(shouldForwardOpenAIResponsesViaRawChatCompletions(account) || shouldForwardDeepSeekCompatViaChatCompletions(c, account, body)) {
 		return s.forwardResponsesViaRawChatCompletions(ctx, c, account, body, startTime)
 	}
 

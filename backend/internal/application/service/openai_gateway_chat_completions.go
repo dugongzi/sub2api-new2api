@@ -115,11 +115,18 @@ func (s *OpenAIGatewayService) forwardAsChatCompletions(
 	}
 
 	isResponsesShape := !gjson.GetBytes(body, "messages").Exists() && gjson.GetBytes(body, "input").Exists()
-	if account.IsOpenCodeGo() {
-		proto := openCodeGoNativeProtocol(account, resolveOpenCodeGoMappedModel(account, body, defaultMappedModel))
-		if mapped := resolveOpenCodeGoMappedModel(account, body, defaultMappedModel); IsOpenCodeUnsupportedModel(mapped) {
+	// Command Code / OpenCode 按模型分流，Cline 只提供 Chat Completions；入站协议
+	// 由请求体形状决定（Responses 形状按 Responses 计）。
+	if account.routesByModel() || account.IsCline() {
+		mapped := resolveOpenCodeGoMappedModel(account, body, defaultMappedModel)
+		if account.IsOpenCodeGo() && IsOpenCodeUnsupportedModel(mapped) {
 			return nil, writeOpenCodeUnsupportedModelError(c, false, mapped)
 		}
+		inbound := APIProtocolChatCompletions
+		if isResponsesShape {
+			inbound = APIProtocolResponses
+		}
+		proto := resolveAccountUpstreamProtocol(account, inbound, mapped)
 		if proto != APIProtocolResponses {
 			if isResponsesShape {
 				if proto == APIProtocolAnthropic {
@@ -145,7 +152,7 @@ func (s *OpenAIGatewayService) forwardAsChatCompletions(
 			return s.forwardAsRawChatCompletions(ctx, c, account, body, defaultMappedModel)
 		}
 	}
-	if account.IsAdaptiveAPIProtocol() && !account.IsOpenCodeGo() {
+	if account.IsAdaptiveAPIProtocol() && !account.routesByModel() && !account.IsCline() {
 		if !isResponsesShape {
 			return s.forwardAsRawChatCompletions(ctx, c, account, body, defaultMappedModel)
 		}
