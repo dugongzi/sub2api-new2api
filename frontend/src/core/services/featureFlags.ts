@@ -125,6 +125,11 @@ export const FeatureFlags = {
     mode: 'opt-in',
     label: 'Media Studio',
   }),
+  pluginManagement: defineFlag({
+    key: 'plugin_management_enabled',
+    mode: 'opt-in',
+    label: 'Plugin Management',
+  }),
   activityCenter: defineFlag({
     key: 'activity_center_enabled',
     mode: 'opt-in',

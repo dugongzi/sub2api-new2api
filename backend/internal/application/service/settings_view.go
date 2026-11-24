@@ -233,6 +233,9 @@ type SystemSettings struct {
 	ModelPlazaAutoPublicModels bool   `json:"model_plaza_auto_public_models"`
 	ModelPlazaDescription      string `json:"model_plaza_description"`
 
+	// 本地进程插件管理入口开关（仅控制侧边栏可见性）。
+	PluginManagementEnabled bool `json:"plugin_management_enabled"`
+
 	// Media Studio image, video, and batch generation workspace.
 	MediaStudioEnabled bool `json:"media_studio_enabled"`
 
@@ -461,6 +464,9 @@ type PublicSettings struct {
 	// Model Plaza feature (public group/model pricing showcase)
 	ModelPlazaEnabled     bool `json:"model_plaza_enabled"`
 	ModelPlazaRequireAuth bool `json:"model_plaza_require_auth"`
+
+	// 本地进程插件管理入口开关（仅控制侧边栏可见性）。
+	PluginManagementEnabled bool `json:"plugin_management_enabled"`
 
 	// Media Studio image, video, and batch generation workspace.
 	MediaStudioEnabled bool `json:"media_studio_enabled"`

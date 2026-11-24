@@ -622,6 +622,21 @@ const SupportChatIcon = {
     )
 }
 
+const PluginIcon = {
+  render: () =>
+    h(
+      'svg',
+      { fill: 'none', viewBox: '0 0 24 24', stroke: 'currentColor', 'stroke-width': '1.5' },
+      [
+        h('path', {
+          'stroke-linecap': 'round',
+          'stroke-linejoin': 'round',
+          d: 'M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4'
+        })
+      ]
+    )
+}
+
 const CogIcon = {
   render: () =>
     h(
@@ -807,6 +822,7 @@ const flagSupportChat = makeSidebarFlag(FeatureFlags.supportChat)
 const flagAffiliate = makeSidebarFlag(FeatureFlags.affiliate)
 const flagRiskControl = makeSidebarFlag(FeatureFlags.riskControl)
 const flagCustomModelConfig = makeSidebarFlag(FeatureFlags.customModelConfig)
+const flagPluginManagement = makeSidebarFlag(FeatureFlags.pluginManagement)
 const flagOpsMonitoring = () => adminSettingsStore.opsMonitoringEnabled
 const flagAdminPayment = () => adminSettingsStore.paymentEnabled
 const flagBatchImageAccess = () => canUseBatchImage.value
@@ -913,6 +929,7 @@ const adminNavItems = computed((): NavItem[] => {
     { path: '/admin/account-quality', label: t('nav.accountQuality'), icon: SignalIcon, permission: 'accounts.manage' },
     { path: '/admin/state-diagnostics', label: t('nav.stateDiagnostics'), icon: ChartIcon, permission: 'accounts.manage' },
     { path: '/admin/custom-model-config', label: t('nav.customModelConfig'), icon: CogIcon, permission: 'settings.manage', featureFlag: flagCustomModelConfig },
+    { path: '/admin/plugins', label: t('nav.plugins'), icon: PluginIcon, permission: 'settings.manage', featureFlag: flagPluginManagement },
     { path: '/admin/announcements', label: t('nav.announcements'), icon: BellIcon, permission: 'announcements.manage' },
     { path: '/admin/activity-center/campaigns', label: t('nav.activityCenterAdmin'), icon: GiftIcon, permission: 'settings.manage' },
     { path: '/admin/support', label: t('nav.supportInbox'), icon: SupportChatIcon, featureFlag: flagSupportChat, permission: 'support.read' },

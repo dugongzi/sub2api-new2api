@@ -12,6 +12,7 @@ import egress from './egress'
 import accountInspection from './accountInspection'
 import stateDiagnostics from './stateDiagnostics'
 import customModelConfig from './customModelConfig'
+import plugins from './plugins'
 import routingSchemes from './routingSchemes'
 
 export default {
@@ -27,6 +28,7 @@ export default {
   ...ingressRisk,
   ...egress,
   customModelConfig,
+  plugins,
   ...accountInspection,
   ...stateDiagnostics,
   ...routingSchemes,

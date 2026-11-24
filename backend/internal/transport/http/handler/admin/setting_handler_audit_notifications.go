@@ -63,6 +63,9 @@ func appendNotificationAndRiskSettingChanges(changed []string, before, after *se
 	if before.ModelPlazaDescription != after.ModelPlazaDescription {
 		changed = append(changed, "model_plaza_description")
 	}
+	if before.PluginManagementEnabled != after.PluginManagementEnabled {
+		changed = append(changed, "plugin_management_enabled")
+	}
 	if before.MediaStudioEnabled != after.MediaStudioEnabled {
 		changed = append(changed, "media_studio_enabled")
 	}

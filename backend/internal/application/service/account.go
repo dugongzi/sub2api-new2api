@@ -1624,6 +1624,12 @@ func (a *Account) IsOpenAI() bool {
 	return a.Platform == PlatformOpenAI
 }
 
+// IsOpenAIOAuthLike 报告账号是否为 OpenAI 的 OAuth / SetupToken 凭据账号。
+// 插件出站传输只对这些账号生效（API Key 账号不参与插件路由）。
+func (a *Account) IsOpenAIOAuthLike() bool {
+	return a != nil && a.IsOpenAI() && (a.Type == AccountTypeOAuth || a.Type == AccountTypeSetupToken)
+}
+
 func (a *Account) IsOpenAILongContextBillingEnabled() bool {
 	if a == nil || !a.IsOpenAI() || a.Extra == nil {
 		return false

@@ -10,6 +10,7 @@ import cluster from './cluster'
 import ingressRisk from './ingressRisk'
 import egress from './egress'
 import customModelConfig from './customModelConfig'
+import plugins from './plugins'
 import accountInspection from './accountInspection'
 import stateDiagnostics from './stateDiagnostics'
 import routingSchemes from './routingSchemes'
@@ -28,6 +29,7 @@ export default {
   ...egress,
   ...accountInspection,
   customModelConfig,
+  plugins,
   ...stateDiagnostics,
   ...routingSchemes,
 }

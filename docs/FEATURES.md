@@ -64,6 +64,7 @@
 | 多实例 | `/admin/multi-instance` | 节点、负载、任务与滚动发布：[admin-cluster](../frontend/src/features/admin-cluster/README.md)、[部署专题](../deploy/MULTI_INSTANCE.md) |
 | 备份 | 系统设置内嵌 | S3、备份、恢复、定时计划和图片存储：[admin-backup](../frontend/src/features/admin-backup/README.md) |
 | 系统设置 | `/admin/settings` | 站点、认证、OAuth2 对外授权、功能开关、网关策略与运行设置：[admin-settings](../frontend/src/features/admin-settings/README.md)、[OAuth2 对外授权服务](OAUTH2_PROVIDER.md) |
+| 插件管理 | `/admin/plugins` | 本地进程 OAuth 出站传输插件：安装、签名/兼容校验、启停、配置、测试、流量比例与运行状态：[admin-plugins](../frontend/src/features/admin-plugins/README.md) |
 
 管理端的公告、活动、客服和返利页面由上表用户功能中的同名 feature 共同持有，并非另建一套 owner。它们分别位于 `/admin/announcements`、`/admin/activity-center/campaigns`、`/admin/support` 和 `/admin/affiliates` 下。
 

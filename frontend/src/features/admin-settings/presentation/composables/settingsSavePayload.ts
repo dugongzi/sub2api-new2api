@@ -451,6 +451,7 @@ function buildNotificationAndFeatureSettingsPayload({
     model_plaza_require_auth: form.model_plaza_require_auth,
     model_plaza_auto_public_models: form.model_plaza_auto_public_models,
     model_plaza_description: form.model_plaza_description,
+    plugin_management_enabled: form.plugin_management_enabled,
     media_studio_enabled: form.media_studio_enabled,
     activity_center_enabled: form.activity_center_enabled,
     custom_model_config_enabled: form.custom_model_config_enabled,

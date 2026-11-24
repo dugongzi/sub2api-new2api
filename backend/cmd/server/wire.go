@@ -28,10 +28,11 @@ import (
 )
 
 type Application struct {
-	Server      *http.Server
-	PromptAudit *securityaudit.PromptService
-	Egress      *moduleegress.Service
-	Cleanup     func()
+	Server        *http.Server
+	PromptAudit   *securityaudit.PromptService
+	Egress        *moduleegress.Service
+	PluginManager *service.PluginManager
+	Cleanup       func()
 }
 
 func initializeApplication(buildInfo handler.BuildInfo) (*Application, error) {
@@ -58,11 +59,14 @@ func initializeApplication(buildInfo handler.BuildInfo) (*Application, error) {
 		// BuildInfo provider
 		provideServiceBuildInfo,
 
+		// Plugin host identity provider
+		providePluginHostInfo,
+
 		// Cleanup function provider
 		provideCleanup,
 
 		// Application struct
-		wire.Struct(new(Application), "Server", "PromptAudit", "Egress", "Cleanup"),
+		wire.Struct(new(Application), "Server", "PromptAudit", "Egress", "PluginManager", "Cleanup"),
 	)
 	return nil, nil
 }
@@ -73,6 +77,14 @@ func providePrivacyClientFactory() service.PrivacyClientFactory {
 
 func provideServiceBuildInfo(buildInfo handler.BuildInfo) service.BuildInfo {
 	return service.BuildInfo{
+		Version:   buildInfo.Version,
+		BuildType: buildInfo.BuildType,
+	}
+}
+
+// providePluginHostInfo 把构建信息注入插件宿主，插件读取 host 版本时使用。
+func providePluginHostInfo(buildInfo handler.BuildInfo) service.PluginHostInfo {
+	return service.PluginHostInfo{
 		Version:   buildInfo.Version,
 		BuildType: buildInfo.BuildType,
 	}
@@ -145,6 +157,7 @@ func provideCleanup(
 	cluster *service.ClusterService,
 	clientIPResolver *clientip.Resolver,
 	egressService *moduleegress.Service,
+	pluginManager *service.PluginManager,
 ) func() {
 	return func() {
 		if openAIUsageSync != nil {
@@ -476,6 +489,12 @@ func provideCleanup(
 			{"OllamaCloudUsageService", func() error {
 				if ollamaCloudUsage != nil {
 					ollamaCloudUsage.Stop()
+				}
+				return nil
+			}},
+			{"PluginManager", func() error {
+				if pluginManager != nil {
+					pluginManager.Stop()
 				}
 				return nil
 			}},

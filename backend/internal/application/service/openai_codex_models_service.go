@@ -492,33 +492,43 @@ func (s *OpenAIGatewayService) fetchCodexModelsManifestUpstream(ctx context.Cont
 		}
 		req = req.WithContext(WithHTTPUpstreamProfile(req.Context(), HTTPUpstreamProfileOpenAI))
 		resp, err = doAccountHTTPUpstreamWithConcurrency(s.httpUpstream, req, request.proxyURL, request.account, request.accountConcurrency)
-	} else if cLevelTransportSimulationEnabled(s.settingService) && s.httpUpstream != nil && request.account != nil {
-		// OAuth Codex manifest requests are part of the same virtual client as
-		// Responses/WS traffic.  Keep them on the account-scoped upstream so the
-		// resolved TLS profile, HTTP protocol policy, egress route and connection
-		// pool are identical to the main request path.  The legacy shared client
-		// remains a test/bootstrapping fallback when the production port is not
-		// wired yet.
-		tlsProfile := s.resolveTLSProfile(request.account)
-		req = req.WithContext(WithHTTPUpstreamProfile(req.Context(), HTTPUpstreamProfileOpenAI))
-		req = req.WithContext(WithHTTPUpstreamTLSProfile(req.Context(), tlsProfile))
-		resp, err = doAccountHTTPUpstreamWithTLS(
-			s.httpUpstream,
-			req,
-			request.proxyURL,
-			request.account,
-			tlsProfile,
-		)
 	} else {
-		client, clientErr := httpclient.GetClientForContext(reqCtx, httpclient.Options{
-			ProxyURL:              request.proxyURL,
-			Timeout:               codexModelsManifestRequestTimeout,
-			ResponseHeaderTimeout: 10 * time.Second,
-		})
-		if clientErr != nil {
-			return nil, infraerrors.Newf(http.StatusInternalServerError, "OPENAI_CODEX_MODELS_PROXY_INVALID", "invalid proxy configuration: %v", clientErr)
+		// OpenAI OAuth 能力绑定命中时优先走插件出站传输；未命中再回落到
+		// 现有 account-scoped 上游或共享客户端链路。
+		handled := false
+		if s.pluginManager != nil && request.account != nil {
+			resp, handled, err = s.pluginManager.RoundTripOpenAIOAuth(reqCtx, req, request.proxyURL, request.account)
 		}
-		resp, err = client.Do(req)
+		if !handled {
+			if cLevelTransportSimulationEnabled(s.settingService) && s.httpUpstream != nil && request.account != nil {
+				// OAuth Codex manifest requests are part of the same virtual client as
+				// Responses/WS traffic.  Keep them on the account-scoped upstream so the
+				// resolved TLS profile, HTTP protocol policy, egress route and connection
+				// pool are identical to the main request path.  The legacy shared client
+				// remains a test/bootstrapping fallback when the production port is not
+				// wired yet.
+				tlsProfile := s.resolveTLSProfile(request.account)
+				req = req.WithContext(WithHTTPUpstreamProfile(req.Context(), HTTPUpstreamProfileOpenAI))
+				req = req.WithContext(WithHTTPUpstreamTLSProfile(req.Context(), tlsProfile))
+				resp, err = doAccountHTTPUpstreamWithTLS(
+					s.httpUpstream,
+					req,
+					request.proxyURL,
+					request.account,
+					tlsProfile,
+				)
+			} else {
+				client, clientErr := httpclient.GetClientForContext(reqCtx, httpclient.Options{
+					ProxyURL:              request.proxyURL,
+					Timeout:               codexModelsManifestRequestTimeout,
+					ResponseHeaderTimeout: 10 * time.Second,
+				})
+				if clientErr != nil {
+					return nil, infraerrors.Newf(http.StatusInternalServerError, "OPENAI_CODEX_MODELS_PROXY_INVALID", "invalid proxy configuration: %v", clientErr)
+				}
+				resp, err = client.Do(req)
+			}
+		}
 	}
 	if err != nil {
 		return nil, &codexModelsManifestUpstreamError{

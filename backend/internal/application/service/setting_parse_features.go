@@ -66,6 +66,9 @@ func (s *SettingService) applyFeatureSettings(result *SystemSettings, settings m
 	result.ModelPlazaAutoPublicModels = settings[SettingKeyModelPlazaAutoPublicModels] == "true"
 	result.ModelPlazaDescription = settings[SettingKeyModelPlazaDescription]
 
+	// Local OAuth transport plugin management entry (default: disabled; strict true)
+	result.PluginManagementEnabled = settings[SettingKeyPluginManagementEnabled] == "true"
+
 	// Media Studio feature (default: disabled; strict true)
 	result.MediaStudioEnabled = settings[SettingKeyMediaStudioEnabled] == "true"
 

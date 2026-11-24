@@ -242,6 +242,7 @@ func (s *SettingService) GetPublicSettings(ctx context.Context) (*PublicSettings
 		SettingKeySupportChatEnabled,
 		SettingKeyModelPlazaEnabled,
 		SettingKeyModelPlazaRequireAuth,
+		SettingKeyPluginManagementEnabled,
 		SettingKeyMediaStudioEnabled,
 		SettingKeyActivityCenterEnabled,
 		SettingKeyCustomModelConfigEnabled,
@@ -386,6 +387,8 @@ func (s *SettingService) GetPublicSettings(ctx context.Context) (*PublicSettings
 
 		ModelPlazaEnabled:     settings[SettingKeyModelPlazaEnabled] == "true",
 		ModelPlazaRequireAuth: settings[SettingKeyModelPlazaRequireAuth] == "true",
+
+		PluginManagementEnabled: settings[SettingKeyPluginManagementEnabled] == "true",
 
 		MediaStudioEnabled:       settings[SettingKeyMediaStudioEnabled] == "true",
 		ActivityCenterEnabled:    settings[SettingKeyActivityCenterEnabled] == "true",
@@ -738,6 +741,7 @@ type PublicSettingsInjectionPayload struct {
 	SupportChatEnabled                   bool   `json:"support_chat_enabled"`
 	ModelPlazaEnabled                    bool   `json:"model_plaza_enabled"`
 	ModelPlazaRequireAuth                bool   `json:"model_plaza_require_auth"`
+	PluginManagementEnabled              bool   `json:"plugin_management_enabled"`
 	MediaStudioEnabled                   bool   `json:"media_studio_enabled"`
 	ActivityCenterEnabled                bool   `json:"activity_center_enabled"`
 	CustomModelConfigEnabled             bool   `json:"custom_model_config_enabled"`
@@ -830,6 +834,7 @@ func (s *SettingService) GetPublicSettingsForInjection(ctx context.Context) (any
 		SupportChatEnabled:                   settings.SupportChatEnabled,
 		ModelPlazaEnabled:                    settings.ModelPlazaEnabled,
 		ModelPlazaRequireAuth:                settings.ModelPlazaRequireAuth,
+		PluginManagementEnabled:              settings.PluginManagementEnabled,
 		MediaStudioEnabled:                   settings.MediaStudioEnabled,
 		ActivityCenterEnabled:                settings.ActivityCenterEnabled,
 		CustomModelConfigEnabled:             settings.CustomModelConfigEnabled,

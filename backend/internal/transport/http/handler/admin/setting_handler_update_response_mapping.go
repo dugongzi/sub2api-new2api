@@ -313,6 +313,8 @@ func buildSettingsUpdateResponsePayload(
 		ModelPlazaAutoPublicModels: updatedSettings.ModelPlazaAutoPublicModels,
 		ModelPlazaDescription:      updatedSettings.ModelPlazaDescription,
 
+		PluginManagementEnabled: updatedSettings.PluginManagementEnabled,
+
 		MediaStudioEnabled:       updatedSettings.MediaStudioEnabled,
 		ActivityCenterEnabled:    updatedSettings.ActivityCenterEnabled,
 		CustomModelConfigEnabled: updatedSettings.CustomModelConfigEnabled,

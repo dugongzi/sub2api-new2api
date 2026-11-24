@@ -234,6 +234,7 @@ export default {
     apiKeys: 'API Keys',
     batchImage: 'Batch Images',
     mediaStudio: 'Media Studio',
+    plugins: 'Plugins',
     usage: 'Usage',
     redeem: 'Redeem',
     affiliate: 'Affiliate Rebates',

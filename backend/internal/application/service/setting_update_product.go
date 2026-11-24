@@ -98,6 +98,7 @@ func writeFeatureSystemSettingUpdates(updates map[string]string, settings *Syste
 	updates[SettingKeyModelPlazaRequireAuth] = strconv.FormatBool(settings.ModelPlazaRequireAuth)
 	updates[SettingKeyModelPlazaAutoPublicModels] = strconv.FormatBool(settings.ModelPlazaAutoPublicModels)
 	updates[SettingKeyModelPlazaDescription] = settings.ModelPlazaDescription
+	updates[SettingKeyPluginManagementEnabled] = strconv.FormatBool(settings.PluginManagementEnabled)
 	updates[SettingKeyMediaStudioEnabled] = strconv.FormatBool(settings.MediaStudioEnabled)
 	updates[SettingKeyActivityCenterEnabled] = strconv.FormatBool(settings.ActivityCenterEnabled)
 	updates[SettingKeyCustomModelConfigEnabled] = strconv.FormatBool(settings.CustomModelConfigEnabled)

@@ -108,6 +108,12 @@ export default {
           enabled: '启用媒体工坊',
           enabledHint: '关闭后用户侧边栏隐藏媒体工坊入口，直接访问 /media-studio 会返回控制台。',
         },
+        pluginManagement: {
+          title: '插件管理',
+          description: '控制管理员侧边栏是否显示插件管理入口。此开关不控制插件运行状态。',
+          enabled: '显示插件管理菜单',
+          enabledHint: '关闭后仅隐藏侧边栏菜单；已加载或正在运行的插件不会因此停止。',
+        },
         activityCenter: {
           title: '活动中心',
           description: '控制活动中心活动和奖励功能。默认关闭。',

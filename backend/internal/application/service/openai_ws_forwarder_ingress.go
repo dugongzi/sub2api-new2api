@@ -153,6 +153,7 @@ func (s *OpenAIGatewayService) ProxyResponsesWebSocketFromClient(
 	forcedHTTPBridgeFallback, _ := forcedHTTPBridgeFallbackValue.(bool)
 	forceHTTPBridge := account.Platform == PlatformGrok ||
 		forcedHTTPBridgeFallback ||
+		(s.pluginManager != nil && s.pluginManager.ShouldRouteOpenAIOAuth(account)) ||
 		s.isOpenAIWSFallbackCooling(account.ID)
 	modeRouterV2Enabled := s != nil && s.cfg != nil && s.isOpenAIWSModeRouterV2Enabled(ctx)
 	ingressMode := OpenAIWSIngressModeCtxPool

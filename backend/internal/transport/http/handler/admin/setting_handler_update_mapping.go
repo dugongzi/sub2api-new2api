@@ -289,6 +289,7 @@ func buildSystemSettingsUpdate(prepared *preparedSettingsUpdate) *service.System
 		ModelPlazaRequireAuth:                              boolValueOrDefault(req.ModelPlazaRequireAuth, previousSettings.ModelPlazaRequireAuth),
 		ModelPlazaAutoPublicModels:                         boolValueOrDefault(req.ModelPlazaAutoPublicModels, previousSettings.ModelPlazaAutoPublicModels),
 		ModelPlazaDescription:                              stringSetting(req.ModelPlazaDescription, previousSettings.ModelPlazaDescription),
+		PluginManagementEnabled:                            boolValueOrDefault(req.PluginManagementEnabled, previousSettings.PluginManagementEnabled),
 		MediaStudioEnabled:                                 boolValueOrDefault(req.MediaStudioEnabled, previousSettings.MediaStudioEnabled),
 		ActivityCenterEnabled:                              boolValueOrDefault(req.ActivityCenterEnabled, previousSettings.ActivityCenterEnabled),
 		CustomModelConfigEnabled:                           boolValueOrDefault(req.CustomModelConfigEnabled, previousSettings.CustomModelConfigEnabled),

@@ -122,6 +122,8 @@ var ProviderSet = wire.NewSet(
 	NewChatQuickReplyRepository,
 	NewActivityCenterRepository,
 	NewCustomModelConfigRepository,
+	NewPluginRepository, // 本地进程插件安装与能力绑定
+	NewPluginKVStore,    // 插件宿主 KV 存储（Redis）
 	// Cache implementations
 	NewGatewayCache,
 	NewBillingCache,

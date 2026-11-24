@@ -203,7 +203,7 @@ OpenAIReferralClient -> 0
 | ~~F2 渠道监控 v2~~ | **不迁移（用户决策，2026-11-24）**：`channel_monitor_v2`、`_aggregator`、`_error_taxonomy`、`channel_monitor_quota_fetcher` 全部不纳入 | — |
 | F3 Gemini 缓存 | **已完成（提交 `062b6078e`）**：`gemini_cached_content`、`gemini_cache_storage_pricing`、`gemini_models_endpoints`(等价已有，未纳入)、3 迁移、5 路由 | — |
 | F4 Grok 扩展 | **部分完成（提交 `062b6078e`）**：`grok_audio`、`grok_free_quota_gate`、`grok_upstream_failure`、`grok_model_quota_block`、`grok_spending_reauth` + handler；`grok_model_catalog_store`、`grok_model_diagnostics` **冻结**（与本地 `modules/modelcatalog` 冲突） | — |
-| F5 插件系统 | `plugin_{manifest,manager,host_services,compatibility,package,runtime}` | 需先建 `pkg/pluginapi/v1` |
+| F5 插件系统 | **已完成（见「F5 插件系统落地」）**：`pkg/pluginapi`(11 文件) + 8 个 service + 2 个 repository + handler + routes + wire 装配 + 迁移 274/275；`plugin_management_enabled` 入口开关一并移植（用户决策） | `pkg/pluginapi/v1`（已建，protoc-gen-go 生成） |
 | F6 自定义管理员密钥 | **已完成（提交 `062b6078e`）**：`custom_admin_keys` service/repo/handler/routes + 272 迁移；路由冲突已解决（2026-11-24）：本地旧版迁至 `/settings/admin-api-key-legacy`，`/settings/admin-api-keys` 归源仓库 scoped key | `adminaccess`（已完成） |
 | F7 配额自动重置与推荐返利 | `openai_quota_auto_reset*`、`openai_quota_reset_workflow`、`openai_referral_*` | 对应 repository（阶段 2） |
 | F8 平台目录与调度阈值 | **大部分完成（2026-11-24）**：Command Code + Cline 的协议分流、用量/余额探测、限流冷却、国产 429/403 反应式冷却、前端账号闭环（创建/编辑/筛选/用量/配色/文案）、用户×平台配额均已落地（提交 `707c42c51`/`951ba6ec3`/`be6ec6a9e`/`53b1619af`/`0ebbad1b0`）；账号用量阈值自动停调已解冻并落地（见「F8 账号用量阈值停调（解冻落地）」）；`platform_catalog` 仍冻结 | `domain/platforms.go`（已完成） |
@@ -725,6 +725,85 @@ Test Files  5 failed | 427 passed (432)
 
 `make check-docs` 仍只有已登记的两项既有报错（`admin-routing-schemes` 缺 README、README Go badge 换行误判），本轮改动未新增。
 
+### F5 插件系统落地（2026-11-24 第八轮）
+
+用户决策「完整移植」+「`plugin_management_enabled` 入口开关一并移植（完整对齐 W）」。按 W 冻结 `328db26f4` 逐文件移植本地进程 OAuth 出站传输插件系统，含 `pkg/pluginapi` 协议包、宿主编排、仓库、管理端 handler/路由、Wire 装配与迁移。
+
+后端 NEW：
+
+| 文件 | 说明 |
+| --- | --- |
+| `pkg/pluginapi/README.md`、`docs/{development,package-format,security,ui-bridge}.md` | 与 W blob 逐字节一致 |
+| `pkg/pluginapi/v1/plugin.proto`(238)、`plugin.pb.go`(2021)、`plugin_grpc.pb.go`(617)、`runtime.go`(75)、`manifest.schema.json`(75)、`manifest_schema_test.go`(19) | `protoc-gen-go v1.36.10` 生成，与本地 protobuf 1.36.10 完全一致 |
+| `application/service/plugin_manifest.go`(194)、`plugin_manager.go`(1106)、`plugin_host_services.go`(343)、`plugin_compatibility.go`(98)、`plugin_package.go`(376)、`plugin_runtime.go`(462) | 清单校验、生命周期编排（go-plugin/gRPC 子进程）、宿主服务 broker、版本兼容、`.s2plugin` 包解压与校验、运行时 |
+| `application/service/openai_plugin_account_directory.go`(160)、`openai_plugin_transport.go`(41) | 插件可读账号目录（非敏感元数据 + 凭据 mint 边界）与 OpenAI OAuth 出站传输分发 |
+| `infrastructure/repository/plugin_repo.go`(313)、`plugin_kv_store.go`(87) | 安装/能力绑定 PG 仓库 + 宿主 KV（Redis） |
+| `transport/http/handler/admin/plugin_handler.go`(253) | 上传/启停/删除/配置/状态/测试/UI 会话 |
+| 10 个 `*_test.go` | manifest/compatibility/host_services/broker/manager_routing/package/runtime_integration/security_regression/account_directory/kv_store/repo_integration |
+
+后端 MOD：
+
+| 文件 | 改动 |
+| --- | --- |
+| `go.mod` | 直接依赖 `hashicorp/go-hclog v1.6.3`、`hashicorp/go-plugin v1.8.0`、`google.golang.org/grpc`、`google.golang.org/protobuf`；新增间接依赖 `golang/protobuf`、`hashicorp/yamux`、`oklog/run`、`genproto/googleapis/rpc` |
+| `platform/config/{config.go,defaults_runtime.go,validate.go}` + NEW `validate_plugins.go` | `PluginConfig`（`data_dir/allow_unsigned/trusted_publishers/max_upload_bytes/max_uncompressed_bytes/start_timeout_seconds`）+ 6 个默认值 + 边界校验 |
+| `application/service/account.go` | `IsOpenAIOAuthLike()`（OAuth / SetupToken 凭据账号判定） |
+| `openai_gateway_service.go`、`account_test_service.go`、`openai_tls_profile.go`、`openai_ws_forwarder_ingress.go`、`openai_codex_models_service.go`、`openai_upstream_transport_error.go` | 注入 `pluginManager`；出站前优先走插件、未命中回落；WS 强制 HTTP 桥接；`PluginTransportError.RequestSent` 抑制自动切号（避免重复扣费） |
+| `application/wire.go`、`infrastructure/repository/wire.go`、`transport/http/handler/wire.go`、`transport/http/handler/handler.go` | `ProvidePluginManager`（注入账号目录）、`NewPluginRepository`/`NewPluginKVStore`、`admin.NewPluginHandler`、`Handlers.Plugin` |
+| `transport/http/server/routes/admin.go` | `registerPluginRoutes`（`/admin/plugins` 全组）+ `GET /plugin-ui/:token/*path`（短时能力 UI 资源） |
+| `cmd/server/{wire.go,main.go,wire_gen.go}` | `Application.PluginManager`、`providePluginHostInfo`、启动 `PluginManager.Start`、cleanup `Stop`；`wire_gen.go` 由容器内 `wire` 重新生成 |
+| `migrations/274_plugins.sql`、`275_plugin_artifacts.sql` | `sub2api_plugin_installations` + `sub2api_plugin_bindings`（含 state/signature/rollout 检查约束、3 索引、单启用范围唯一索引）+ artifact BYTEA 列 |
+| `plugin_management_enabled` 入口开关 | `domain_constants.go`/`settings_view.go`/`setting_public.go`/`setting_parse.go`/`setting_parse_features.go`/`setting_update_product.go`/`dto/settings.go`/`handler/setting_handler.go`/`admin/setting_handler*.go`/`setting_update_equivalence_test.go`（公共设置注入字段，drift 测试守护） |
+| `deploy/config.example.yaml` | `plugins:` 段（含 6 项默认与中英注释） |
+
+前端 NEW：
+`features/admin-plugins/data/datasources/adminPluginsDatasource.ts`、`presentation/pages/PluginsPage.vue`（含 iframe `config.load/save/test`、`plugin.status`、`ui.resize/notify` 桥与 uiSession 竞态防护）、`presentation/pages/__tests__/PluginsPage.spec.ts`(6)、`README.md`、`core/i18n/locales/{zh,en}/admin/plugins.ts`。
+
+前端 MOD：
+`features/admin-plugins` 接入路由（`core/routes/index.ts` `AdminPlugins`）、权限（`adminPermissions.ts` `settings.manage`）、侧栏（`AppSidebar.vue` `flagPluginManagement`）、`featureFlags.ts`（`pluginManagement` opt-in）、`types/common.ts` + `appStore.ts` + `appStore.spec.ts`（`plugin_management_enabled`）、i18n（`admin/index.ts`/`common.ts` nav/`admin/settings.ts` features）、设置页链路（`systemSettingsDtos.ts`/`settingsForm.ts`/`settingsSavePayload.ts`/`SettingsFeaturesTab.vue`）、`docs/FEATURES.md`（登记 `admin-plugins` feature owner，满足 check-docs 目录驱动校验）。
+
+本地适配（逐条）：
+
+| 位置 | 适配 | 原因 |
+| --- | --- | --- |
+| W→L 路径映射 | `service/`→`application/service/`、`repository/`→`infrastructure/repository/`、`handler/`→`transport/http/handler/`、`pkg/`→`pkg/`、`config/`→`platform/config/`、module 名 `Wei-Shaw/sub2api`→`DR-lin-eng/sub2api-no2api` | 本地模块化目录 |
+| `pkg/pluginapi/v1` 生成码 | 用 `protoc-gen-go v1.36.10` 重新生成，与本地 `google.golang.org/protobuf 1.36.10` 对齐 | W 的 pb 需匹配本地 protobuf 运行时 |
+| `openai_plugin_account_directory_test.go` 的 `safeToExpose` | 追加本地专有字段 `EgressMode`、`EgressBinding`（`account.go` 有、W 无） | 出口路由模式枚举与出口绑定属非敏感可读元数据（对比 `Proxy` 连密码都已暴露） |
+| `src/__tests__/dynamicLocaleMapping.spec.ts` 审计表 | 登记 `PluginsPage.vue` 的 3 处枚举拼键（`admin.plugins.${plugin.state/compatibility.status/signature_status}`） | 本地架构守卫（W 无）；键均为已定义的 `admin.plugins.<enum>` 静态键 |
+| 迁移编号 | W 229/230 → 本地 **274/275** | 本地已占用至 273 |
+| 构建 `go` 指令 | `backend/go.mod` 保持 `go 1.26.11`；以挂载 `go 1.26.10` 副本进入 `golang:1.26.10` 容器验收 | 宿主容器 Go 版本低于模块声明，不改仓库真值 |
+
+验证（2026-11-24，按 §4 原文）：
+
+```
+$ docker run ... golang:1.26.10 bash -c 'go build ./...'                       → BUILD_EXIT=0
+$ go build -gcflags=-e ./...                                                  → 无输出（零编译错误）
+$ go test ./internal/application/service/... -count=1
+ok   .../internal/application/service        161.162s
+ok   .../internal/application/service/openai_ws_v2   6.024s
+$ go test ./internal/transport/http/... -count=1
+ok   .../transport/http/handler 34.880s
+ok   .../transport/http/handler/admin 0.336s
+ok   .../transport/http/handler/dto 0.032s
+ok   .../transport/http/handler/quotaview 0.031s
+ok   .../transport/http/handler/supportchatasset 0.010s
+ok   .../transport/http/managementmcp 0.383s
+ok   .../transport/http/server/middleware 0.101s
+ok   .../transport/http/server/routes 7.421s
+$ docker run ... go test ./internal/application/service/ -run 'Plugin|OpenAIPlugin'
+→ 29 PASS / 1 SKIP（RuntimeIntegration 需 SUB2API_TEST_PLUGIN_PACKAGE）
+$ cd frontend && pnpm run typecheck                                            → exit 0
+$ cd frontend && pnpm run lint:check                                           → exit 0
+$ cd frontend && pnpm exec vitest run src/features/admin-plugins               → 6 passed
+$ cd frontend && pnpm exec vitest run                                          → 全量
+Test Files  5 failed | 428 passed (433)
+     Tests  7 failed | 2689 passed (2696)
+```
+
+全量 7 个失败与既有基线逐条一致（`dynamicHtmlSecurity`×2、`authProfileModularization`×2、`adminAccountsModularization`、`adminOrdersModularization`、`client.spec`；均为 Windows 路径分隔符与既有 mock 债，对应文件本轮均未触碰）。相较基线文件数 432→433（新增插件 spec）、测试数 2690→2696（+6 插件用例），**失败数未变**。带 `-tags unit` 的 `TestScopedAdminKeyHandlersRejectNonJWT` panic 已在 HEAD `11759d800` 独立 worktree 复现，属既有基线问题。
+
+`tools/check-docs.sh` 实跑（WSL bash）仅报既有 `admin-routing-schemes`（缺 README + 未登记）两条红项；本轮新增的 `admin-plugins` feature 已在 `docs/FEATURES.md` 登记、README 及其本地链接均通过，**未新增文档门禁报错**。
+
 ### §4 通用验收全量复核（2026-11-24）
 
 此前几轮验收只跑了 `-run` 过滤子集，并自行加了文档没有的 `-tags unit`，不符合 §4。本轮按 §4 原文重跑。
@@ -1068,6 +1147,7 @@ pnpm run typecheck
 6. 未验证 C 类的 5 个阻塞包（adminaccess/pluginapi/payment/typesafe/middleware）补建后的编译闭环。
 7. F8 两个新平台的**成功响应字段契约**未验证：只有真实 401 体，没有 2xx 体；组织账户分支与月度窗口还原同样未验证（详见「F8 真实环境验证」§5）。
 8. F8 账号用量阈值停调（第七轮）**只做了编译与单测验证**：运行中的 `sub2api-dev` 镜像构建于 `2026-11-23T09:24Z`，早于本轮代码，未做真实账号的「超阈值 → 停调 → 窗口重置恢复」端到端验证；单测覆盖评估决策、写入去重、Fable 单独冷却、设置读写与缓存。
+9. F5 插件系统（第八轮）**只做了编译、单测与管理端 UI 单测验证**：未用真实 `.s2plugin` 包做「上传 → 签名/兼容校验 → 启用 → 真实 OpenAI OAuth 流量经插件出站 → 计费/SSE 一致性」端到端验证；`TestPluginRuntimeIntegration` 需 `SUB2API_TEST_PLUGIN_PACKAGE` 环境变量，本轮默认 SKIP。迁移 274/275 只在本地 schema 上做了语法/约束自检，未在真实库回放。
 
 ## 7. 放弃的替代方案
 

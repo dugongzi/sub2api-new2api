@@ -290,6 +290,7 @@ func ProvideAccountTestService(
 	tlsFPProfileService *TLSFingerprintProfileService,
 	openAIGatewayService *OpenAIGatewayService,
 	customModelCapabilities CustomModelCapabilityResolver,
+	pluginManager *PluginManager,
 ) *AccountTestService {
 	service := NewAccountTestService(
 		accountRepo,
@@ -308,7 +309,23 @@ func ProvideAccountTestService(
 	}
 	service.openAIModelsManifest = openAIGatewayService
 	service.customModelCapabilities = customModelCapabilities
+	service.SetPluginManager(pluginManager)
 	return service
+}
+
+// ProvidePluginManager 构造本地进程插件管理器，并把 OpenAI 账号目录能力
+// 注入给插件宿主，供插件通过 host service 读取用户可用的 OAuth 账号。
+func ProvidePluginManager(
+	repo PluginRepository,
+	encryptor SecretEncryptor,
+	cfg *config.Config,
+	hostInfo PluginHostInfo,
+	kvStore PluginKVStore,
+	gateway *OpenAIGatewayService,
+) *PluginManager {
+	manager := NewPluginManager(repo, encryptor, cfg, hostInfo, kvStore)
+	manager.SetAccountDirectory(gateway)
+	return manager
 }
 
 // ProvideOAuthModelSyncService creates the live OAuth model capability
@@ -1038,6 +1055,7 @@ var ProviderSet = wire.NewSet(
 	ProvideRateLimitService,
 	ProvideAccountUsageService,
 	ProvideAccountTestService,
+	ProvidePluginManager,
 	ProvideOAuthModelSyncService,
 	ProvideUpstreamBillingProbeService,
 	ProvideOllamaCloudUsageService,

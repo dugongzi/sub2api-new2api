@@ -310,6 +310,7 @@ export interface PublicSettings {
   support_chat_enabled: boolean
   model_plaza_enabled: boolean
   model_plaza_require_auth: boolean
+  plugin_management_enabled?: boolean
   media_studio_enabled: boolean
   activity_center_enabled: boolean
   custom_model_config_enabled?: boolean

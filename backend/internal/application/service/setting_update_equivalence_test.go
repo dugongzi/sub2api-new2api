@@ -95,9 +95,10 @@ func TestBuildSystemSettingsUpdatesGolden(t *testing.T) {
 
 	updates, err := svc.buildSystemSettingsUpdates(context.Background(), settings)
 	require.NoError(t, err)
-	require.Equal(t, 248, len(updates), "system setting key count")
+	require.Equal(t, 249, len(updates), "system setting key count")
 	require.NotContains(t, updates, SettingPaymentVisibleMethodAlipayEnabled)
 	require.NotContains(t, updates, SettingPaymentVisibleMethodWxpayEnabled)
+	require.Equal(t, "false", updates[SettingKeyPluginManagementEnabled], "plugin management entry is opt-in")
 	require.JSONEq(t, `{"openai":100,"anthropic":100,"grok":100}`, updates[SettingKeyAccountSchedulingThresholds])
 	require.Equal(t, "false", updates[SettingKeyOpenAIImagesLegacyEnabled])
 	require.Equal(t, "false", updates[SettingKeyOpenAILocationEnabled])
@@ -140,6 +141,8 @@ func TestBuildSystemSettingsUpdatesGolden(t *testing.T) {
 		SettingKeyOpenAILenovoAttributionEnabled,
 		// 本轮新增：按平台自动停调阈值，不参与历史基线摘要。
 		SettingKeyAccountSchedulingThresholds,
+		// 本轮新增：本地插件管理入口开关，不参与历史基线摘要。
+		SettingKeyPluginManagementEnabled,
 	} {
 		delete(baselineUpdates, key)
 	} // All previously shipped settings keep their exact baseline digest.

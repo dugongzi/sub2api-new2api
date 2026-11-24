@@ -69,6 +69,16 @@ func (s *OpenAIGatewayService) doAccountHTTPUpstream(
 	if isOpenAIUsageModelCall(req, account) {
 		s.notifyOpenAIUsageActivity(account)
 	}
+	// 插件出站传输：仅当 OpenAI OAuth 能力绑定命中时把请求交给插件，
+	// 插件未命中则回落到原有 HTTPUpstream 链路。响应解析、SSE 与计费逻辑不变。
+	if s.pluginManager != nil && req != nil {
+		if response, handled, pluginErr := s.pluginManager.RoundTripOpenAIOAuth(req.Context(), req, proxyURL, account); handled {
+			if response != nil {
+				s.captureIntegrityState(req.Context(), response.Header)
+			}
+			return response, pluginErr
+		}
+	}
 	resp, err := doAccountHTTPUpstream(s.httpUpstream, req, proxyURL, account)
 	if req != nil && resp != nil {
 		s.captureIntegrityState(req.Context(), resp.Header)

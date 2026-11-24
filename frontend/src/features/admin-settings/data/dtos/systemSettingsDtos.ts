@@ -793,6 +793,9 @@ export interface SystemSettings {
   model_plaza_auto_public_models: boolean;
   model_plaza_description: string;
 
+  // Local OAuth transport plugin management entry switch
+  plugin_management_enabled: boolean;
+
   // Media Studio feature switch
   media_studio_enabled: boolean;
 
@@ -1148,6 +1151,9 @@ export interface UpdateSettingsRequest {
   model_plaza_require_auth?: boolean;
   model_plaza_auto_public_models?: boolean;
   model_plaza_description?: string;
+
+  // Local OAuth transport plugin management entry switch
+  plugin_management_enabled?: boolean;
 
   // Media Studio feature switch
   media_studio_enabled?: boolean;

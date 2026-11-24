@@ -118,6 +118,9 @@ func (c *Config) Validate() error {
 		return fmt.Errorf("security.proxy_probe.urls: %w", err)
 	}
 	c.Security.ProxyProbe.URLs = proxyProbeURLs
+	if err := validatePlugins(c); err != nil {
+		return err
+	}
 	if err := validateWebAuthn(c); err != nil {
 		return err
 	}

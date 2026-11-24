@@ -371,6 +371,9 @@ type UpdateSettingsRequest struct {
 	ModelPlazaAutoPublicModels *bool   `json:"model_plaza_auto_public_models"`
 	ModelPlazaDescription      *string `json:"model_plaza_description"`
 
+	// Local OAuth transport plugin management entry switch
+	PluginManagementEnabled *bool `json:"plugin_management_enabled"`
+
 	// Media Studio feature switch
 	MediaStudioEnabled *bool `json:"media_studio_enabled"`
 

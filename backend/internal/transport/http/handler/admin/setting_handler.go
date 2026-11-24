@@ -431,6 +431,8 @@ func (h *SettingHandler) GetSettings(c *gin.Context) {
 		ModelPlazaAutoPublicModels: settings.ModelPlazaAutoPublicModels,
 		ModelPlazaDescription:      settings.ModelPlazaDescription,
 
+		PluginManagementEnabled: settings.PluginManagementEnabled,
+
 		MediaStudioEnabled:       settings.MediaStudioEnabled,
 		ActivityCenterEnabled:    settings.ActivityCenterEnabled,
 		CustomModelConfigEnabled: settings.CustomModelConfigEnabled,

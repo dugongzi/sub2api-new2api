@@ -560,6 +560,10 @@ const (
 	// the Model Plaza page (global pricing notes, exchange rate, promotions, ...).
 	SettingKeyModelPlazaDescription = "model_plaza_description"
 
+	// SettingKeyPluginManagementEnabled controls sidebar visibility only; it does
+	// not stop or otherwise change already loaded plugin runtimes.
+	SettingKeyPluginManagementEnabled = "plugin_management_enabled"
+
 	// SettingKeyMediaStudioEnabled is a DB-backed soft switch for the Media Studio page.
 	// It is opt-in so rolling upgrades do not expose a new generation workspace unexpectedly.
 	SettingKeyMediaStudioEnabled = "media_studio_enabled"

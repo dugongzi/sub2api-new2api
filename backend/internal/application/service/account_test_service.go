@@ -95,6 +95,7 @@ type AccountTestService struct {
 	agentIdentityWS           agentIdentityWSConnectionInvalidator
 	oauthGatewayLimiter       *OpenAIGatewayService
 	settingService            *SettingService
+	pluginManager             *PluginManager
 }
 
 // SetSettingService wires the persisted gateway settings used by OpenAI OAuth
@@ -102,6 +103,14 @@ type AccountTestService struct {
 func (s *AccountTestService) SetSettingService(settingService *SettingService) {
 	if s != nil {
 		s.settingService = settingService
+	}
+}
+
+// SetPluginManager wires the plugin manager used for OpenAI OAuth outbound
+// transport routing. Kept as a setter so focused test constructors remain stable.
+func (s *AccountTestService) SetPluginManager(pluginManager *PluginManager) {
+	if s != nil {
+		s.pluginManager = pluginManager
 	}
 }
 
@@ -114,6 +123,12 @@ func (s *AccountTestService) doAccountTestHTTPUpstreamWithTLS(req *http.Request,
 			return nil, err
 		}
 	}
+	// 让 OpenAI OAuth 账号测试与真实转发使用同一插件路径。
+	if s.pluginManager != nil && req != nil {
+		if response, handled, pluginErr := s.pluginManager.RoundTripOpenAIOAuth(req.Context(), req, proxyURL, account); handled {
+			return response, pluginErr
+		}
+	}
 	return doAccountHTTPUpstreamWithTLS(s.httpUpstream, req, proxyURL, account, profile)
 }
 
@@ -124,6 +139,12 @@ func (s *AccountTestService) doAccountTestHTTPUpstream(req *http.Request, proxyU
 	if s.oauthGatewayLimiter != nil && isOpenAIOAuthGatewayModelRequest(req, account) {
 		if err := s.oauthGatewayLimiter.admitOpenAIOAuthGatewayModelRequest(req.Context(), account); err != nil {
 			return nil, err
+		}
+	}
+	// 让 OpenAI OAuth 账号测试与真实转发使用同一插件路径。
+	if s.pluginManager != nil && req != nil {
+		if response, handled, pluginErr := s.pluginManager.RoundTripOpenAIOAuth(req.Context(), req, proxyURL, account); handled {
+			return response, pluginErr
 		}
 	}
 	return doAccountHTTPUpstream(s.httpUpstream, req, proxyURL, account)

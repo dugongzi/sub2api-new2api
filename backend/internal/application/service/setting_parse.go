@@ -214,6 +214,9 @@ func (s *SettingService) InitializeDefaultSettings(ctx context.Context) error {
 		SettingKeyModelPlazaAutoPublicModels: "false",
 		SettingKeyModelPlazaDescription:      "",
 
+		// Local OAuth transport plugin management entry (default disabled; opt-in)
+		SettingKeyPluginManagementEnabled: "false",
+
 		// Media Studio feature (default disabled; opt-in)
 		SettingKeyMediaStudioEnabled: "false",
 

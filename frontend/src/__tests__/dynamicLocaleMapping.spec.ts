@@ -83,6 +83,10 @@ const auditedDynamicCalls: Record<string, number> = {
   "features/admin-orders/presentation/widgets/AdminOrderDetail.vue :: 'payment.methods.' + order.payment_type": 1,
   "features/admin-orders/presentation/widgets/AdminOrderTable.vue :: 'payment.methods.' + value": 1,
   "features/admin-orders/presentation/widgets/PaymentMethodChart.vue :: 'payment.methods.' + method.type": 1,
+  // 插件状态/签名/兼容性枚举值拼接静态键（admin.plugins.<enum>），键均已定义。
+  'features/admin-plugins/presentation/pages/PluginsPage.vue :: `admin.plugins.${plugin.compatibility.status}`': 1,
+  'features/admin-plugins/presentation/pages/PluginsPage.vue :: `admin.plugins.${plugin.signature_status}`': 1,
+  'features/admin-plugins/presentation/pages/PluginsPage.vue :: `admin.plugins.${plugin.state}`': 1,
   'features/admin-risk-control/presentation/pages/IngressRiskPage.vue :: `admin.ingressRisk.health.${auth.subscriber.connected ? \'connected\' : \'disconnected\'}`': 2,
   'features/admin-risk-control/presentation/pages/IngressRiskPage.vue :: `admin.ingressRisk.health.${collector.accepting ? \'running\' : \'stopped\'}`': 1,
   'features/admin-risk-control/presentation/pages/IngressRiskPage.vue :: `admin.ingressRisk.health.${overallHealth}Description`': 1,

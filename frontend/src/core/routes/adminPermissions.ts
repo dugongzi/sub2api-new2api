@@ -23,6 +23,7 @@ const pagePermissions: Record<string, string> = {
   '/admin/orders/plans': 'payment.manage',
   '/admin/announcements': 'announcements.manage',
   '/admin/settings': 'settings.manage',
+  '/admin/plugins': 'settings.manage',
 }
 
 export function canAccessAdminPage(access: AdminAccess, path: string): boolean {

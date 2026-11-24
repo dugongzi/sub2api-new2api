@@ -108,6 +108,12 @@ export default {
           enabled: 'Enable Media Studio',
           enabledHint: 'When off, the user sidebar entry is hidden and direct visits to /media-studio return to the dashboard.',
         },
+        pluginManagement: {
+          title: 'Plugin Management',
+          description: 'Controls whether the plugin management entry appears in the admin sidebar. This switch does not control plugin runtime state.',
+          enabled: 'Show Plugin Management',
+          enabledHint: 'Turning this off only hides the sidebar entry; loaded or running plugins are not stopped.',
+        },
         activityCenter: {
           title: 'Activity Center',
           description: 'Control activity campaigns and rewards. Disabled by default.',

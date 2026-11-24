@@ -45,6 +45,7 @@
 | 修改管理端权限组/客服角色 | `application/service/permission_groups.go`, `server/middleware/admin_permissions.go`, `handler/admin/permission_group_handler.go` | `settings.permission_groups` 迁移、用户角色分配、前端 `features/admin-settings/` 与 `features/auth/` | 权限组/service + middleware + 前端权限/设置测试 + Docker |
 | 修改管理 MCP | `modules/managementmcp/`, `application/service/mcp_oauth*`, `transport/http/managementmcp/` | `routes/mcp.go`, `repository/mcp_oauth*`, `features/mcp/` | OAuth/SDK、拒绝矩阵、SQL 并发、Docker 升级回退 |
 | 修改 OAuth2 对外授权服务 | `application/service/oauth2_provider.go`, `server/routes/oauth2_provider.go` | `repository/oauth2_provider_store.go`, `webassets/embed_on.go`、OAuth2/admin handler、`features/auth/` 与 `features/admin-settings/` | service + Redis store + embedded bypass + route + 授权页/设置面板测试 + Docker |
+| 修改本地插件系统（OAuth 出站传输） | `application/service/plugin_manager.go`, `transport/http/handler/admin/plugin_handler.go` | `pkg/pluginapi/v1/`（gRPC 协议）、`plugin_{manifest,host_services,compatibility,package,runtime}.go`、`openai_plugin_{account_directory,transport}.go`、`repository/plugin_repo.go` 与 `plugin_kv_store.go`、`routes/admin.go` 的 `registerPluginRoutes`、`features/admin-plugins/`、`platform/config`（`plugins:` 段） | 插件单测（manifest/compatibility/package/security/routing）+ service/handler 编译 + admin-plugins Vitest + typecheck |
 | 修改前端页面 | `frontend/src/core/routes/index.ts`, `features/<domain>/presentation/pages/` | 同 feature 的 `widgets/`, `composables/`, `stores/`, `data/datasources/` 与 `core/i18n/` | 相邻 spec + typecheck |
 
 ## 后端功能前缀
@@ -66,6 +67,7 @@
 | `cluster*` | 逻辑节点身份、心跳与负载采样、共享任务租约、版本就绪与滚动发布 |
 | `batch_image*`, `image_task*` | 异步和批量图片任务 |
 | `account_egress*`, `http_upstream*` | 已选账号出口路由、HTTP/TLS/WS 客户端接入和连接池隔离 |
+| `plugin*`, `openai_plugin*` | 本地进程 OAuth 出站传输插件：清单校验、生命周期编排（go-plugin/gRPC 子进程）、宿主服务、包校验与账号目录/出站分发 |
 
 同一前缀通常按 `request`, `scheduling`, `forward`, `response`, `usage`, `support` 等职责拆分。不要先打开该前缀所有文件；从公开入口函数追调用即可。
 

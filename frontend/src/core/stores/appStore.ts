@@ -403,6 +403,7 @@ export const useAppStore = defineStore('app', () => {
         support_chat_enabled: false,
         model_plaza_enabled: false,
         model_plaza_require_auth: false,
+        plugin_management_enabled: false,
         media_studio_enabled: false,
         activity_center_enabled: false,
         custom_model_config_enabled: false,
