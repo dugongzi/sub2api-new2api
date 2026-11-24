@@ -228,9 +228,9 @@ F1 剩余：
 | 项 | 状态 |
 | --- | --- |
 | `billing_token_cost_request.go` | 归入 F10（依赖 `CostInput.ReasoningEffort`，不得只加字段不接消费逻辑） |
-| `service_tier_billing.go` | **判定被证伪，待决策**（见下） |
+| `service_tier_billing.go` | 已按 W 语义修正（提交 `4551389d3`），见下 |
 
-`service_tier_billing.go` 实测差异（2026-11-24）：
+`service_tier_billing.go` 实测差异与修正（2026-11-24）：
 
 计划原写「本地已有等价实现 `resolveOpenAIBillingServiceTier`」。逐行对照 + 运行时探针推翻了「等价」：
 
@@ -241,9 +241,13 @@ LOCAL DIFFERS from W (W would bill flex at half price; local bills base rate)
 ```
 
 - W `ResolveBillingServiceTier("", "flex")`：`rank("")=1`、`rank("flex")=0`，`0 < 1` → `Billing="flex"`、`Downgraded=true`，按半价计费。
-- 本地 `resolveOpenAIBillingServiceTier(account, nil, "flex")`：`Requested == ""` 时提前返回，`Billing` 保持 `nil`，按基础价计费。
+- 修正前本地：`Requested == ""` 时提前返回，`Billing` 保持 `nil`，按基础价计费（多收）。
 
-影响：客户端请求不携带 `service_tier`、而上游明确回传 `flex` 时，W 收半价、本地收全价（本地多收）。仅在该组合下分叉；`observed` 为 `default/priority/ultrafast` 或缺失时两者一致（本地测试 `no requested tier bills base rate` 覆盖的是 `observed=priority`，结果与 W 相同）。OAuth 例外分支已核实等价（W `IsOpenAIOAuthLike()` ≡ 本地 `IsOpenAI() && (OAuth||SetupToken)`）。
+修正内容（仅 `openai_gateway_usage.go` 的 `resolveOpenAIBillingServiceTier`）：删除 `Requested == ""` 的提前返回，使空请求档位按 rank 1 参与比较；`Requested`/`Observed`/`Billing` 统一走 `strings.ToLower(strings.TrimSpace(...))`（对齐 W 的 `normalizeBillingServiceTier`，但**不**复用本地把 `fast`→`priority` 的版本，避免改变记录值）；`EqualFold` 改为 `==`（两边已小写）。
+
+验证：新增 3 个用例（`no requested tier answered flex bills flex`、`no requested tier answered default stays nil`、`tier case and whitespace normalised`）后 `TestResolveOpenAIBillingServiceTier` 全部 17 个子用例 PASS；`go test ./internal/...` 无 FAIL。
+
+遗留差异（不影响金额）：本地 `openAIServiceTierCostRank` 内部调用本地 `normalizeBillingServiceTier`（`fast`→`priority`），W 版不归一；因两者 case 都同时列出 `priority` 与 `fast`，rank 结果一致。
 
 待纳入测试：`usage_billing_lane_test.go`（541 行，`//go:build unit`）、`billing_inflight_reservation_test.go`（464 行，`//go:build unit`，引用本地不存在的 `GatewayService.billableModelWithFallback`）。
 
