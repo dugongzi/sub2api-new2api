@@ -56,6 +56,7 @@
 | `gateway*` | Anthropic 兼容请求解析、平台选择、转发、响应和用量 |
 | `openai*` | OpenAI/Codex/Responses/Images/WS 请求与调度 |
 | `gemini*`, `antigravity*`, `grok*`, `bedrock*` | 平台协议、凭据、限额和错误策略 |
+| `command_code*`, `cline*` | Command Code / Cline 多模型聚合平台的协议分流、用量余额探测与钱包级限流；纯协议规则见 [commandcode](../backend/internal/modules/commandcode/README.md)、[cline](../backend/internal/modules/cline/README.md) |
 | `account*`, `group*`, `channel*` | 上游账号、分组和渠道配置 |
 | `scheduler*`, `concurrency*`, `priority_admission*` | 候选选择、槽位、优先级与背压 |
 | `billing*`, `usage*`, `pricing*`, `subscription*` | 价格、结算、用量、余额和订阅 |

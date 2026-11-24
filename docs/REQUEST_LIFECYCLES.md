@@ -743,6 +743,12 @@ Grok 目录复用现有 modelcatalog 的有界读取、原子快照和旧节点�
 
 Gemini 原生模型元数据在全部可调度 Gemini 账号都声明映射时返回声明并集；没有映射时沿用原选号透传，同一请求复用账号读取。OAuth Responses 的非流式输出保持客户端 stream 标志，出站仍使用 SSE；incomplete/cancelled 与 completed 一起聚合 JSON 并保留用量。配置、混合版本边界和验证见 [同步记录](UPSTREAM_SYNC_20261029.md)。
 
+## 2026-11-24 多模型聚合平台的协议分流
+
+Command Code 与 Cline 都以 `IsMultiProtocolAPIKeyProvider` 身份进入 OpenAI 网关，按模型名决定上游协议。分流判定集中在 `command_code_routing.go` 的 `resolveAccountUpstreamProtocol`：显式 `api_protocol` 优先；否则取账号 `credentials.protocol_rules`（缺省用平台内置表）中该模型支持的协议集合，入站协议在集合内时同协议直通，不在时走首选协议，规则未命中回落 Chat Completions。
+
+三个入站入口（`/v1/responses`、`/v1/chat/completions`、`/v1/messages`）在账号级 `routesByModel() || IsCline()` 成立时使用该判定，其余平台的 adaptive 分支不变。Command Code 的 `claude-*` 只在 Anthropic Messages 端点提供；`gpt-*` 同协议直通、Anthropic 入站走 Responses；Cline 只有 Chat Completions。Anthropic 端点由 `nativeAnthropicMessagesURL` 按版本感知拼接，`/provider/v1` 与 `/provider` 两种基址都得到 `/provider/v1/messages`。用量与余额探测走 `CNProviderQuotaService`/`CNProviderBalanceService`，响应式超限只冷却对应钱包（Cline）或写窗口临时停调（Command Code）。边界与未引入项见 [上游移植计划](UPSTREAM_FULL_PORT_PLAN_20261123.md)。
+
 ## Management MCP
 
 Explicit `mcp.public_url` enables the management resource. Protocol discovery uses the MCP path issuer and does not replace the existing root OAuth2 discovery endpoint. The browser restores its ordinary session, previews the registered application and callback, explicitly chooses personal/admin and read-only/write authority, and completes any required TOTP step-up. Only the approved client exchanges a resource- and S256-PKCE-bound authorization code.
