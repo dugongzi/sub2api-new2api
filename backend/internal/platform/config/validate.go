@@ -172,6 +172,9 @@ func (c *Config) Validate() error {
 	if err := validateGatewayScheduling(c); err != nil {
 		return err
 	}
+	if err := validateGatewayGrok(c); err != nil {
+		return err
+	}
 	if err := validateOperations(c); err != nil {
 		return err
 	}

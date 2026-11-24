@@ -43,7 +43,7 @@ func TestRequestBodyReadCancelledClientHasNoResponseBody(t *testing.T) {
 	ctx, cancel := context.WithCancel(c.Request.Context())
 	cancel()
 	c.Request = c.Request.WithContext(ctx)
-	require.True(t, handleRequestBodyReadError(c, context.Canceled))
+	require.True(t, handleRequestBodyReadError(c, nil, context.Canceled))
 	require.Equal(t, 499, rec.Code)
 	require.Empty(t, rec.Body.String())
 }

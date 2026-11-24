@@ -57,6 +57,7 @@ type SchedulerEngineSwitcher interface {
 
 // SettingService 系统设置服务
 type SettingService struct {
+	scopedAdminKeyRepo          ScopedAdminKeyRepository
 	settingRepo                 SettingRepository
 	defaultSubGroupReader       DefaultSubscriptionGroupReader
 	proxyRepo                   ProxyRepository // for resolving websearch provider proxy URLs

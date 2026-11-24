@@ -76,7 +76,7 @@ func RegisterAdminRoutes(
 		registerPromoCodeRoutes(admin, h)
 
 		// 系统设置
-		registerSettingsRoutes(admin, h)
+		registerSettingsRoutes(admin, h, stepUpAuth)
 
 		// 对外 OAuth2 授权服务
 		registerOAuth2ProviderAdminRoutes(admin, h, stepUpAuth)
@@ -714,8 +714,11 @@ func registerPromoCodeRoutes(admin *gin.RouterGroup, h *handler.Handlers) {
 	}
 }
 
-func registerSettingsRoutes(admin *gin.RouterGroup, h *handler.Handlers) {
+func registerSettingsRoutes(admin *gin.RouterGroup, h *handler.Handlers, stepUpAuth middleware.StepUpAuthMiddleware) {
 	adminSettings := admin.Group("/settings")
+	// NOTE: scoped admin key routes (/settings/admin-api-keys) are intentionally not
+	// registered yet: local 私有扩展已占用同名 plural 路径（ListAdminAPIKeys 等），
+	// 需先决定路径归属（见 docs/UPSTREAM_FULL_PORT_PLAN_20261123.md F6 记录）。
 	adminSettings.GET("/registration-email-blacklist", h.Admin.Setting.GetRegistrationEmailBlacklist)
 	adminSettings.PUT("/registration-email-blacklist", h.Admin.Setting.UpdateRegistrationEmailBlacklist)
 	{
