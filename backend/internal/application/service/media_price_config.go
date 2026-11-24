@@ -30,10 +30,11 @@ func videoPriceConfigFromAPIKey(apiKey *APIKey) *VideoPriceConfig {
 		return nil
 	}
 	return &VideoPriceConfig{
-		Platform:   apiKey.Group.Platform,
-		Price480P:  apiKey.Group.VideoPrice480P,
-		Price720P:  apiKey.Group.VideoPrice720P,
-		Price1080P: apiKey.Group.VideoPrice1080P,
+		Platform:    apiKey.Group.Platform,
+		Price480P:   apiKey.Group.VideoPrice480P,
+		Price720P:   apiKey.Group.VideoPrice720P,
+		Price1080P:  apiKey.Group.VideoPrice1080P,
+		ModelPrices: apiKey.Group.VideoModelPrices,
 	}
 }
 
@@ -46,4 +47,23 @@ func webSearchPricePerCallFromAPIKey(apiKey *APIKey) *float64 {
 		return nil
 	}
 	return apiKey.Group.WebSearchPricePerCall
+}
+
+func groupSearchPricePer1kFromAPIKey(apiKey *APIKey) *float64 {
+	if apiKey == nil || apiKey.Group == nil {
+		return nil
+	}
+	return apiKey.Group.GetSearchPricePer1k()
+}
+
+func groupAudioPriceConfigFromAPIKey(apiKey *APIKey) *audioPriceConfig {
+	if apiKey == nil || apiKey.Group == nil {
+		return nil
+	}
+	g := apiKey.Group
+	return &audioPriceConfig{
+		RealtimePerMin: g.AudioRealtimePricePerMin,
+		TTSPerMChars:   g.AudioTTSPricePerMillionChars,
+		STTPerHour:     g.AudioSTTPricePerHour,
+	}
 }

@@ -726,7 +726,7 @@ func TestResolveOpenAIMessagesDispatchMappedModel(t *testing.T) {
 				Platform: service.PlatformGrok,
 			},
 		}
-		require.Equal(t, "grok-4.5", resolveOpenAIMessagesDispatchMappedModel(apiKey, "claude-sonnet-4-5"))
+		require.Equal(t, "grok-4.6", resolveOpenAIMessagesDispatchMappedModel(apiKey, "claude-sonnet-4-5"))
 		require.Empty(t, resolveOpenAIMessagesDispatchMappedModel(apiKey, "grok"))
 	})
 
@@ -752,7 +752,7 @@ func TestResolveOpenAIMessagesDispatchMappedModelForCompositeTarget(t *testing.T
 	c, _ := gin.CreateTestContext(recorder)
 	c.Request = httptest.NewRequest(http.MethodPost, "/v1/messages", nil)
 	c.Request = c.Request.WithContext(service.WithResolvedTargetPlatform(c.Request.Context(), service.PlatformGrok))
-	require.Equal(t, "grok-4.5", resolveOpenAIMessagesDispatchMappedModelForContext(c, apiKey, "claude-sonnet-4-5"))
+	require.Equal(t, "grok-4.6", resolveOpenAIMessagesDispatchMappedModelForContext(c, apiKey, "claude-sonnet-4-5"))
 
 	c.Request = c.Request.WithContext(service.WithResolvedTargetPlatform(c.Request.Context(), "deepseek"))
 	require.Empty(t, resolveOpenAIMessagesDispatchMappedModelForContext(c, apiKey, "claude-sonnet-4-5"))
