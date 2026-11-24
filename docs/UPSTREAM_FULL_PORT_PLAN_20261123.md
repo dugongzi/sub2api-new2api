@@ -199,14 +199,14 @@ OpenAIReferralClient -> 0
 
 | 族 | NEW 文件 | 主要 EXISTS 前置 |
 | --- | --- | --- |
-| F1 计费与结算 | `billing_inflight_reservation`、`billing_token_cost_request`、`usage_billing_lane`、`video_billing`、`service_tier_billing` | `billing_service.go`、`usage_billing.go`、`billing_cache_service.go`、`config/config.go`、`xai/models.go`、`video_billing_resolution.go`、`openai_reasoning_effort_policy.go` |
+| F1 计费与结算 | **4/5 完成**（见「F1 执行记录」）：`video_billing`(`433cbe673`)、`usage_billing_lane`(`a6bc68717`)、`billing_inflight_reservation`(`807aa0162`)、`service_tier_billing`(`4551389d3`)；`billing_token_cost_request` **归入 F10**（依赖 `CostInput.ReasoningEffort`） | `billing_service.go`、`usage_billing.go`、`billing_cache_service.go`、`config/config.go`、`xai/models.go` |
 | ~~F2 渠道监控 v2~~ | **不迁移（用户决策，2026-11-24）**：`channel_monitor_v2`、`_aggregator`、`_error_taxonomy`、`channel_monitor_quota_fetcher` 全部不纳入 | — |
 | F3 Gemini 缓存 | **已完成（提交 `062b6078e`）**：`gemini_cached_content`、`gemini_cache_storage_pricing`、`gemini_models_endpoints`(等价已有，未纳入)、3 迁移、5 路由 | — |
 | F4 Grok 扩展 | **部分完成（提交 `062b6078e`）**：`grok_audio`、`grok_free_quota_gate`、`grok_upstream_failure`、`grok_model_quota_block`、`grok_spending_reauth` + handler；`grok_model_catalog_store`、`grok_model_diagnostics` **冻结**（与本地 `modules/modelcatalog` 冲突） | — |
 | F5 插件系统 | `plugin_{manifest,manager,host_services,compatibility,package,runtime}` | 需先建 `pkg/pluginapi/v1` |
 | F6 自定义管理员密钥 | **已完成（提交 `062b6078e`）**：`custom_admin_keys` service/repo/handler/routes + 272 迁移；路由冲突已解决（2026-11-24）：本地旧版迁至 `/settings/admin-api-key-legacy`，`/settings/admin-api-keys` 归源仓库 scoped key | `adminaccess`（已完成） |
 | F7 配额自动重置与推荐返利 | `openai_quota_auto_reset*`、`openai_quota_reset_workflow`、`openai_referral_*` | 对应 repository（阶段 2） |
-| F8 平台目录与调度阈值 | **部分完成（按本地模块化设计，2026-11-24）**：Command Code + Cline 平台的协议、用量/余额探测、限流冷却、按模型协议分流已落地；`platform_catalog`、`account_scheduling_threshold_*` 仍冻结（见下） | `domain/platforms.go`（已完成） |
+| F8 平台目录与调度阈值 | **大部分完成（2026-11-24）**：Command Code + Cline 的协议分流、用量/余额探测、限流冷却、国产 429/403 反应式冷却、前端账号闭环（创建/编辑/筛选/用量/配色/文案）、用户×平台配额均已落地（提交 `707c42c51`/`951ba6ec3`/`be6ec6a9e`/`53b1619af`/`0ebbad1b0`）；`platform_catalog` 冻结、`account_scheduling_threshold_*` 冻结（窗口用满不会自动停调，仅靠 429 反应式） | `domain/platforms.go`（已完成） |
 | F9 其余单点 | 约 18 | 视文件 |
 
 阶段 2 的 6 个 repository 实现随对应族一起落地（F2/F3/F6/F7），不再单列。阶段 5 的 70 个 EXISTS 文件按族拆分，某族用不到的缺口不提前动。
@@ -648,6 +648,53 @@ Test Files  1 failed | 152 passed (153)
 ```
 
 唯一失败仍是上文「前端接入」小节已定性的 `adminAccountsModularization`（Windows `path.relative` 反斜杠导致 `maintenanceTargets` 未命中，文件 1506 行 ≤ 声明上限 1550）。
+
+### §4 通用验收全量复核（2026-11-24）
+
+此前几轮验收只跑了 `-run` 过滤子集，并自行加了文档没有的 `-tags unit`，不符合 §4。本轮按 §4 原文重跑。
+
+后端（§4 原文，无 unit tag）：
+
+```
+$ cd backend
+$ go build ./...
+BUILD_OK
+$ go test ./internal/application/service/... -count=1
+ok  	.../internal/application/service	161.429s
+ok  	.../internal/application/service/openai_ws_v2	6.017s
+$ go test ./internal/transport/http/... -count=1
+ok  	.../internal/transport/http/handler	35.455s
+ok  	.../internal/transport/http/handler/admin	0.346s
+ok  	.../internal/transport/http/server/middleware	0.130s
+ok  	.../internal/transport/http/server/routes	7.422s
+（其余子包均 ok）
+```
+
+结论：后端 §4 全绿。
+
+前端（§4 追加 `pnpm exec vitest run` + `pnpm run typecheck`）：
+
+```
+$ cd frontend && pnpm run typecheck
+（exit 0）
+$ cd frontend && pnpm exec vitest run
+Test Files  5 failed | 427 passed (432)
+     Tests  7 failed | 2683 passed (2690)
+```
+
+7 条失败逐条定性（均为既有 Windows 环境问题，与本轮改动无因果关系）：
+
+| 失败 | 根因 | 证据 |
+| --- | --- | --- |
+| `src/__tests__/dynamicHtmlSecurity.spec.ts` 2 条 | `path.relative` 反斜杠，`${path}:${vhtml}` 与正斜杠期望比较；`sourceByPath.get(path)` 也取不到 | `node -e path.relative(...)` → `features\\auth\\presentation\\stores\\authStore.ts` |
+| `features/admin-orders/__tests__/adminOrdersModularization.spec.ts` 1 条 | `path.startsWith('features/...')` 前缀匹配未命中 | 同上（反斜杠） |
+| `features/auth/__tests__/authProfileModularization.spec.ts` 2 条 | `startsWith('features/auth/')` 与 `path !== 'features/auth/presentation/stores/authStore.ts'` 均未命中 | 同上（反斜杠） |
+| `features/admin-accounts/__tests__/adminAccountsModularization.spec.ts` 1 条 | `maintenanceTargets` 的 key 是正斜杠，未命中 → 回退 1500；文件实际 1506 ≤ 声明上限 1550 | `adminAccountsModularization.spec.ts:89-91` |
+| `core/networks/__tests__/client.spec.ts` 1 条（401 保留 token） | 该 spec 未 mock `refreshBrowserSession`，jsdom 下真实请求抛非 axios 错误、不匹配 `/network|timeout|temporar/` → 走 `clearTokenMemory()` | `client.ts:253-293`；`client.ts` 与 spec 最后修改均为 `2026-11-04`，本轮未改 |
+
+失败 spec 的最后修改时间（`git log -1 -- <path>`）：`2026-08-18`×3、`2026-10-06`、`2026-11-04`，全部早于本轮（2026-11-24）。本轮改动文件清单不含 `core/networks/`、`core/stores/`、`features/auth/`、`features/admin-orders/`、`src/__tests__/`。
+
+按 §5「不为『必须全绿』这类文档外基准做额外改动」，不修这 7 条既有失败；如需在 Windows 本地全绿，可把这些 spec 的路径归一化（`path.replace(/\\\\/g,'/')`），但那属于测试基础设施改造，需单独立项。
 
 ### backend/AGENTS.md 网关验证清单（2026-11-24）
 
