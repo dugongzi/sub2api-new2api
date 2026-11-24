@@ -3,6 +3,7 @@ import { sanitizeRechargeBonusTiersForSubmit } from '@/features/billing/recharge
 import {
   appendAuthSourceDefaultsToUpdateRequest,
   defaultWeChatConnectScopesForMode,
+  sanitizeAccountSchedulingThresholdsMap,
   sanitizePlatformQuotasMap,
   type AuthSourceDefaultsState,
   type DefaultSubscriptionSetting,
@@ -510,6 +511,9 @@ export function buildSettingsSavePayload(
 
   payload.default_platform_quotas = sanitizePlatformQuotasMap(
     context.form.default_platform_quotas,
+  );
+  payload.account_scheduling_thresholds = sanitizeAccountSchedulingThresholdsMap(
+    context.form.account_scheduling_thresholds,
   );
   appendAuthSourceDefaultsToUpdateRequest(payload, context.authSourceDefaults);
   return payload;

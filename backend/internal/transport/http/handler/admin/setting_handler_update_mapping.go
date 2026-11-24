@@ -40,6 +40,9 @@ func buildSystemSettingsUpdate(prepared *preparedSettingsUpdate) *service.System
 		// 系统全局 platform quota 默认值（整体替换语义）
 		DefaultPlatformQuotas: req.DefaultPlatformQuotas,
 
+		// 各平台账号自动停调阈值（整体替换语义）
+		AccountSchedulingThresholds: req.AccountSchedulingThresholds,
+
 		RegistrationEnabled:              req.RegistrationEnabled,
 		EmailVerifyEnabled:               req.EmailVerifyEnabled,
 		RegistrationEmailSuffixWhitelist: req.RegistrationEmailSuffixWhitelist,

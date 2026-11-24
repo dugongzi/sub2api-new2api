@@ -467,6 +467,12 @@ export default {
         monthly:     '月限额 (USD, 30天滚动)',
         placeholder: '不限',
       },
+      accountSchedulingThreshold: {
+        title:       '账号自动停调阈值',
+        hint:        '账号已用窗口达到该百分比时自动停止调度，直到窗口重置。100 = 不启用。仅对拥有用量窗口的平台生效，深度求索等余额型平台走余额检测。',
+        threshold:   '停调阈值 (%)',
+        placeholder: '100',
+      },
       claudeCode: {
         title: 'Claude Code 设置',
         description: '控制 Claude Code 客户端访问要求',

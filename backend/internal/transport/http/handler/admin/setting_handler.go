@@ -438,6 +438,8 @@ func (h *SettingHandler) GetSettings(c *gin.Context) {
 
 		AffiliateEnabled: settings.AffiliateEnabled,
 
+		AccountSchedulingThresholds: settings.AccountSchedulingThresholds,
+
 		AllowUserViewErrorRequests: settings.AllowUserViewErrorRequests,
 		AllowUserViewUsageDetails:  settings.AllowUserViewUsageDetails,
 	}

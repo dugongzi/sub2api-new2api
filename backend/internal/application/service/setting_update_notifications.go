@@ -26,6 +26,19 @@ func writeNotificationSystemSettingUpdates(updates map[string]string, settings *
 		updates[SettingKeyDefaultPlatformQuotas] = string(blob)
 	}
 
+	// 按平台自动停调阈值：non-nil 为整体替换语义。
+	if settings.AccountSchedulingThresholds != nil {
+		normalized, err := validateAndNormalizeAccountSchedulingThresholds(settings.AccountSchedulingThresholds)
+		if err != nil {
+			return err
+		}
+		blob, err := json.Marshal(normalized)
+		if err != nil {
+			return fmt.Errorf("marshal account scheduling thresholds: %w", err)
+		}
+		updates[SettingKeyAccountSchedulingThresholds] = string(blob)
+	}
+
 	updates[SettingKeyAllowUserViewErrorRequests] = strconv.FormatBool(settings.AllowUserViewErrorRequests)
 	updates[SettingKeyAllowUserViewUsageDetails] = strconv.FormatBool(settings.AllowUserViewUsageDetails)
 	return nil

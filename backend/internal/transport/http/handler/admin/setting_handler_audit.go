@@ -42,6 +42,9 @@ func diffSettings(before *service.SystemSettings, after *service.SystemSettings,
 	if !equalPlatformQuotaSettings(before.DefaultPlatformQuotas, after.DefaultPlatformQuotas) {
 		changed = append(changed, service.SettingKeyDefaultPlatformQuotas)
 	}
+	if !equalAccountSchedulingThresholds(before.AccountSchedulingThresholds, after.AccountSchedulingThresholds) {
+		changed = append(changed, service.SettingKeyAccountSchedulingThresholds)
+	}
 	return appendAuthSourceDefaultChanges(changed, beforeAuthSourceDefaults, afterAuthSourceDefaults)
 }
 
@@ -265,6 +268,19 @@ func equalPlatformQuotaSettings(before, after map[string]*service.DefaultPlatfor
 			return false
 		}
 		if !equalNullableFloat(slotOf(b, "monthly"), slotOf(a, "monthly")) {
+			return false
+		}
+	}
+	return true
+}
+
+// equalAccountSchedulingThresholds 比较两个平台阈值 map（缺失 key 视为未设置）。
+func equalAccountSchedulingThresholds(before, after map[string]int) bool {
+	if len(before) != len(after) {
+		return false
+	}
+	for platform, value := range before {
+		if afterValue, ok := after[platform]; !ok || afterValue != value {
 			return false
 		}
 	}

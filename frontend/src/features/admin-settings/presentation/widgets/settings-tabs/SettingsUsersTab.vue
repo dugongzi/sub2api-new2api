@@ -271,6 +271,47 @@
                 </div>
               </div>
               <!-- /全局平台限额矩阵 -->
+
+              <!-- ★ 新增：账号自动停调阈值矩阵 -->
+              <div class="border-t border-gray-100 pt-4 dark:border-dark-700">
+                <div class="mb-3">
+                  <label class="font-medium text-gray-900 dark:text-white">
+                    {{ t("admin.settings.accountSchedulingThreshold.title") }}
+                  </label>
+                  <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                    {{ t("admin.settings.accountSchedulingThreshold.hint") }}
+                  </p>
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="min-w-full text-sm">
+                    <thead>
+                      <tr class="text-left text-xs text-gray-500 dark:text-gray-400">
+                        <th class="pb-2 pr-4 font-medium">{{ t("admin.settings.platformQuota.platform") }}</th>
+                        <th class="pb-2 font-medium">{{ t("admin.settings.accountSchedulingThreshold.threshold") }}</th>
+                      </tr>
+                    </thead>
+                    <tbody class="space-y-2">
+                      <tr v-for="p in SCHEDULING_THRESHOLD_PLATFORMS" :key="p" class="align-top">
+                        <td class="pr-4 py-1">
+                          <span class="font-mono text-xs text-gray-700 dark:text-gray-300">{{ p }}</span>
+                        </td>
+                        <td class="py-1">
+                          <input
+                            v-model.number="form.account_scheduling_thresholds[p]!"
+                            type="number"
+                            step="1"
+                            min="1"
+                            max="100"
+                            class="input h-8 w-28 text-sm"
+                            :placeholder="t('admin.settings.accountSchedulingThreshold.placeholder')"
+                          />
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              <!-- /账号自动停调阈值矩阵 -->
             </div>
           </div>
 
@@ -620,6 +661,7 @@ import GroupOptionItem from '@/common/widgets/data/GroupOptionItem.vue'
 import Select from '@/common/widgets/forms/Select.vue'
 import Toggle from '@/common/widgets/forms/Toggle.vue'
 import { useSettingsPageContext } from '@/features/admin-settings/presentation/composables/settingsPageContext'
+import { SCHEDULING_THRESHOLD_PLATFORMS } from '@/features/admin-settings/data/dtos/systemSettingsDtos'
 import type { AdminGroup } from '@/types'
 
 interface DefaultSubscriptionGroupOption {

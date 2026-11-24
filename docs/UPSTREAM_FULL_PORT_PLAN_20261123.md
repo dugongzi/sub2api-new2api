@@ -206,7 +206,7 @@ OpenAIReferralClient -> 0
 | F5 插件系统 | `plugin_{manifest,manager,host_services,compatibility,package,runtime}` | 需先建 `pkg/pluginapi/v1` |
 | F6 自定义管理员密钥 | **已完成（提交 `062b6078e`）**：`custom_admin_keys` service/repo/handler/routes + 272 迁移；路由冲突已解决（2026-11-24）：本地旧版迁至 `/settings/admin-api-key-legacy`，`/settings/admin-api-keys` 归源仓库 scoped key | `adminaccess`（已完成） |
 | F7 配额自动重置与推荐返利 | `openai_quota_auto_reset*`、`openai_quota_reset_workflow`、`openai_referral_*` | 对应 repository（阶段 2） |
-| F8 平台目录与调度阈值 | **大部分完成（2026-11-24）**：Command Code + Cline 的协议分流、用量/余额探测、限流冷却、国产 429/403 反应式冷却、前端账号闭环（创建/编辑/筛选/用量/配色/文案）、用户×平台配额均已落地（提交 `707c42c51`/`951ba6ec3`/`be6ec6a9e`/`53b1619af`/`0ebbad1b0`）；`platform_catalog` 冻结、`account_scheduling_threshold_*` 冻结（窗口用满不会自动停调，仅靠 429 反应式） | `domain/platforms.go`（已完成） |
+| F8 平台目录与调度阈值 | **大部分完成（2026-11-24）**：Command Code + Cline 的协议分流、用量/余额探测、限流冷却、国产 429/403 反应式冷却、前端账号闭环（创建/编辑/筛选/用量/配色/文案）、用户×平台配额均已落地（提交 `707c42c51`/`951ba6ec3`/`be6ec6a9e`/`53b1619af`/`0ebbad1b0`）；账号用量阈值自动停调已解冻并落地（见「F8 账号用量阈值停调（解冻落地）」）；`platform_catalog` 仍冻结 | `domain/platforms.go`（已完成） |
 | F9 其余单点 | 约 18 | 视文件 |
 
 阶段 2 的 6 个 repository 实现随对应族一起落地（F2/F3/F6/F7），不再单列。阶段 5 的 70 个 EXISTS 文件按族拆分，某族用不到的缺口不提前动。
@@ -272,6 +272,7 @@ $ ... bash -c 'go test ./internal/... | grep -E "^(FAIL|--- FAIL)"'
 2. **F8 `platform_catalog.go`(110) + `account_scheduling_threshold_reason.go`(188) + `account_scheduling_threshold_eval.go`(581)**
    冲突：这三个文件消费的是 W 上一整套「多协议 provider profile + Command Code / Cline 平台」。本地缺失 `provider_profile.go`（251 行，`ProviderRouting`/`ProviderProfile`/`ProtocolRule{Pattern,Protocol,Protocols}`）、`command_code_usage.go`（471 行）、`PlatformCommandCode`/`DefaultCommandCodeBaseURL`/`DefaultClineBaseURL`/`AllowedSchedulingThresholdPlatforms`、`commandCodeWindowsBinding`；且本地 `opencode_go.go` 用的是 `OpenCodeGoProtocolRule`（无 `Protocols`），`DefaultOpenCodeGoProtocolRules()` 返回类型不同，同名函数无法共存。
    决策（2026-11-24，用户）：先按本地模块化设计引入 Command Code + Cline 平台能力（不引入 W 的 `provider_profile` 抽象），三个文件仍冻结。
+   后续（2026-11-24，用户裁决）：`account_scheduling_threshold_reason.go` / `account_scheduling_threshold_eval.go` **解冻**，按本地结构重写后落地；`platform_catalog.go` 继续冻结。执行记录见「F8 账号用量阈值停调（解冻落地）」。
 
 ### F8 执行记录（2026-11-24，按本地模块化设计）
 
@@ -319,7 +320,6 @@ $ ... bash -c 'go test ./internal/... | grep -E "^(FAIL|--- FAIL)"'
 尚未引入（仍冻结，不属本轮范围）：
 
 - `platform_catalog.go`：W 的前端平台清单接口，依赖 `provider_profile.go` 与前端 `platformCatalog.builtin.json`。
-- `account_scheduling_threshold_eval.go` / `account_scheduling_threshold_reason.go`：跨平台统一阈值评估器；本地阈值仍是 `openai_gateway_scheduling.go` 内 OpenAI/Grok 专用逻辑，Command Code 的窗口阈值停调不会生效（窗口快照已写入 Extra，但无评估器消费）。
 - `provider_profile.go` 与 `upstream_protocol_routing.go`：不引入抽象层；Command Code / Cline / OpenCode 的分流由本地 `command_code_routing.go` 承担（见下）。
 
 ### F8 协议分流接入（2026-11-24，第二轮）
@@ -368,7 +368,7 @@ ok  	.../internal/transport/http/server/routes	7.464s
 仍存在的行为差异（记录，不追补）：
 
 - 无上游模型目录：本地未引入 `model_protocol_catalog.go`，Command Code 的模型协议只能按内置规则判断，无法按 `/models` 的 `supported_endpoints` 动态放宽（W 有该能力）。
-- 无跨平台阈值评估器：窗口快照已写入 Extra，但不会触发自动停调。
+- ~~无跨平台阈值评估器~~：已在「F8 账号用量阈值停调（解冻落地）」中补齐；Grok 的窗口快照源按本地实现改读 `grok_billing_snapshot`。
 
 ### F8 真实环境验证（2026-11-24 第三轮）
 
@@ -648,6 +648,82 @@ Test Files  1 failed | 152 passed (153)
 ```
 
 唯一失败仍是上文「前端接入」小节已定性的 `adminAccountsModularization`（Windows `path.relative` 反斜杠导致 `maintenanceTargets` 未命中，文件 1506 行 ≤ 声明上限 1550）。
+
+### F8 账号用量阈值停调（解冻落地，2026-11-24 第七轮）
+
+上一轮把 `account_scheduling_threshold_*` 记为冻结，原因是它依赖 W 的 `provider_profile` 抽象。用户裁决解冻后，本轮按本地结构重写（不引入 `provider_profile.go`、`upstream_protocol_routing.go`、`platform_catalog.go`），把「窗口快照 → 阈值比较 → 停调」闭环补齐。
+
+后端：
+
+| 文件 | 改动 |
+| --- | --- |
+| NEW `account_scheduling_threshold_reason.go` | 停调原因的结构化 JSON 载荷（`source/platform/window/scope/threshold_percent/used_percent/until_unix/triggered_at_unix/error_message`）+ 读写解析 + `tempUnschedStateFromStoredReason` 运行时缓存回填。`source = account_scheduling_threshold`，与错误码规则/401/余额不足共用同一列但互不误判 |
+| NEW `account_scheduling_threshold_eval.go` | 纯决策层 `EvaluateAccountSchedulingThreshold`：按平台取候选窗口（OpenAI `codex_5h/7d` 含 Codex 快照身份一致性校验、Anthropic `session_window_utilization` + `passive_usage_7d_*`、Grok `grok_billing_snapshot`、Kimi/智谱/MiniMax/OpenCode Go/Command Code `<provider>_5h/weekly/monthly_used_percent`），`pickLatestResetSchedulingCandidate` 取最晚重置点。无 IO、无持久化 |
+| NEW `ratelimit_scheduling_threshold.go` | 写入层 `ApplyAccountSchedulingThreshold`：评估 → 构造详细原因 → `SetTempUnschedulable` + `tempUnschedCache.SetTempUnsched` + `notifyAccountSchedulingBlocked`；`applyAnthropicFableSchedulingThreshold` 只冷却 Fable 模型；`accountHasSameSchedulingThresholdPause` 幂等去重（`TriggeredAtUnix` 不参与比较） |
+| MOD `domain_constants.go` | `SettingKeyAccountSchedulingThresholds = "account_scheduling_thresholds"`；`AllowedSchedulingThresholdPlatforms`（openai/anthropic/grok/kimi/zhipu/minimax/opencode_go/command_code）+ `IsAllowedSchedulingThresholdPlatform` |
+| MOD `setting_gateway_runtime.go` | `cachedAccountSchedulingThresholds`、`accountSchedulingThresholdsCache`、`accountSchedulingThresholdsSF`、60s/5s/5s TTL 常量 |
+| MOD `setting_features.go` | `GetAccountSchedulingThresholds(ctx)`：60s 进程内缓存 + singleflight + DB 超时兜底，返回值深拷贝 |
+| MOD `setting_update.go` | `defaultAccountSchedulingThresholds`（openai/anthropic/grok = 100）、`validateAndNormalizeAccountSchedulingThresholds`、`parseAccountSchedulingThresholdsSetting`、`cloneAccountSchedulingThresholds`、`boundedIntOrDefault`；设置更新后刷新/清空阈值缓存 |
+| MOD `setting_update_notifications.go` / `setting_parse_notifications.go` / `settings_view.go` | 写库（整体替换语义）、回显（缺省回填默认值）、`SystemSettings.AccountSchedulingThresholds` |
+| MOD `handler/dto/settings.go` / `handler/admin/*` | DTO 字段、更新请求字段、部分载荷转换器、审计变更项（`equalAccountSchedulingThresholds`）、回显赋值 |
+| MOD `repository/scheduler_cache.go` | 候选投影补 `credentials.account_scheduling_threshold` 与 Anthropic 五个窗口键（`session_window_utilization`、`passive_usage_7d_utilization/_reset`、`passive_usage_7d_oi_utilization/_reset`） |
+| MOD `gateway_scheduling.go` / `openai_gateway_scheduling.go` | `filterAccountsBySchedulingThreshold` / `filterOpenAIAccountsBySchedulingThreshold` 接入列表筛号；`getSchedulableAccount`（粘性）、`resolveFreshSchedulableOpenAIAccount`、`recheckSelectedOpenAIAccountFromDB` 接入单账号校验 |
+| NEW 测试 | `setting_service_platform_threshold_test.go`(14)、`account_scheduling_threshold_eval_test.go`(14)、`ratelimit_scheduling_threshold_test.go`(6) |
+
+前端（管理端设置 → 用户与配额 tab）：
+
+| 文件 | 改动 |
+| --- | --- |
+| `admin-settings/data/dtos/systemSettingsDtos.ts` | `SchedulingThresholdPlatform`、`AccountSchedulingThresholdsMap`、`SCHEDULING_THRESHOLD_PLATFORMS`、`normalize/sanitizeAccountSchedulingThresholdsMap`；两个响应接口加 `account_scheduling_thresholds` |
+| `presentation/composables/settingsForm.ts` / `settingsSavePayload.ts` / `settingsSaveResponse.ts` / `useSettingsPage.ts` | 表单字段、默认值（全 100）、提交清洗、回显归一化 |
+| `presentation/widgets/settings-tabs/SettingsUsersTab.vue` | 平台阈值矩阵（8 个平台，1..100 输入） |
+| `core/i18n/locales/{zh,en}/admin/settings.ts` | `admin.settings.accountSchedulingThreshold.*` 文案 |
+
+本地适配（逐条）：
+
+| 位置 | 适配 | 原因 |
+| --- | --- | --- |
+| `grokThresholdCandidates` | 读 `grok_billing_snapshot.usage_percent` + `period_end`，而非 W 的 `grok_sched_utilization` / `grok_sched_reset_at` | 本地没有响应头投影写入路径，Grok 用量快照统一由 `GrokQuotaService`（`xai.BillingSummary`）落库；取值口径一致（0..100 百分比 + 周期结束时间） |
+| `utilizationAsPercent` 与 `parseExtraFloat64` | Anthropic 用前者（0..1 归一化），OpenAI/CN 快照用后者（纯百分比） | 两平台写入口径不同，统一函数会把 `0.94` 与 `94` 混淆 |
+| 平台白名单 | 8 个平台（比 W 多 Kimi/智谱/MiniMax/OpenCode Go/Command Code） | 本地这些平台已有 5h/weekly 窗口快照写入，W 的 3 平台清单会漏掉它们 |
+| `defaultAccountSchedulingThresholds` | 保持 W 的 openai/anthropic/grok 三键 100 | 与源仓库回显结构一致；其余平台缺省即不启用 |
+
+已知限制（与源仓库一致，记录不追补）：
+
+- 调度快照模式的候选投影不含 CN 平台窗口键（W 同样没有），因此 Kimi/智谱/MiniMax/OpenCode Go/Command Code 的阈值在快照模式下不触发，仅非快照路径生效；OpenAI/Anthropic/Grok 三平台在两种模式均生效。
+- 阈值停调依赖已有窗口快照写入。窗口尚未探测过的账号不会因阈值停调，仍靠 429/403 反应式冷却兜底。
+
+验证（2026-11-24，按 §4 原文）：
+
+```
+$ docker run ... golang:1.26.10 bash -c 'go build ./...'                → BUILD_OK
+$ docker run ... bash -c 'go test ./internal/application/service/... -count=1'
+ok  	.../internal/application/service	161.145s
+ok  	.../internal/application/service/openai_ws_v2	6.019s
+$ docker run ... bash -c 'go test ./internal/transport/http/... -count=1'
+ok  	.../transport/http/handler	36.301s
+ok  	.../transport/http/handler/admin	0.457s
+ok  	.../transport/http/handler/dto	0.034s
+ok  	.../transport/http/handler/quotaview	0.036s
+ok  	.../transport/http/handler/supportchatasset	0.012s
+ok  	.../transport/http/managementmcp	0.311s
+ok  	.../transport/http/server/middleware	0.140s
+ok  	.../transport/http/server/routes	7.396s
+$ cd frontend && pnpm run typecheck                                    → exit 0
+$ cd frontend && pnpm exec eslint <8 个改动文件>                        → exit 0
+$ cd frontend && pnpm exec vitest run src/features/admin-settings
+Test Files  22 passed (22)
+     Tests  154 passed (154)
+$ cd frontend && pnpm exec vitest run                              → 全量
+Test Files  5 failed | 427 passed (432)
+     Tests  7 failed | 2683 passed (2690)
+```
+
+全量 7 个失败与既有基线一致（`dynamicHtmlSecurity`×2、`authProfileModularization`×2、`adminAccountsModularization`、`adminOrdersModularization`、`client.spec`），均为 Windows 路径分隔符 / 既有 mock 缺失问题，已逐文件复跑确认，与本轮改动无关。
+
+补充（非 §4，带 `-tags unit` 的单测）：新增 34 个用例全绿。同一次带 tag 的全量跑出现 11 个 Grok 失败（`expected "grok-4.5" actual "grok-4.6"`），已在 HEAD `c4e9c5c5c` 的独立 worktree 复现，**属既有问题，与本轮改动无关**。
+
+`make check-docs` 仍只有已登记的两项既有报错（`admin-routing-schemes` 缺 README、README Go badge 换行误判），本轮改动未新增。
 
 ### §4 通用验收全量复核（2026-11-24）
 
@@ -991,6 +1067,7 @@ pnpm run typecheck
 5. 未评估移植后对现有 387 个 N 提交所引入能力的回归影响。
 6. 未验证 C 类的 5 个阻塞包（adminaccess/pluginapi/payment/typesafe/middleware）补建后的编译闭环。
 7. F8 两个新平台的**成功响应字段契约**未验证：只有真实 401 体，没有 2xx 体；组织账户分支与月度窗口还原同样未验证（详见「F8 真实环境验证」§5）。
+8. F8 账号用量阈值停调（第七轮）**只做了编译与单测验证**：运行中的 `sub2api-dev` 镜像构建于 `2026-11-23T09:24Z`，早于本轮代码，未做真实账号的「超阈值 → 停调 → 窗口重置恢复」端到端验证；单测覆盖评估决策、写入去重、Fable 单独冷却、设置读写与缓存。
 
 ## 7. 放弃的替代方案
 

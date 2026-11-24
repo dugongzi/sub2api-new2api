@@ -69,6 +69,51 @@ export function sanitizePlatformQuotasMap(input?: DefaultPlatformQuotasMap | nul
   return result
 }
 
+// ── 账号自动停调阈值类型 ────────────────────────────────────────────
+/** 可配置自动停调阈值的平台，与后端 AllowedSchedulingThresholdPlatforms 对齐 */
+export type SchedulingThresholdPlatform =
+  | "openai"
+  | "anthropic"
+  | "grok"
+  | "kimi"
+  | "zhipu"
+  | "minimax"
+  | "opencode_go"
+  | "command_code"
+
+/** 平台 → 用量百分比阈值（1..100，100 = 不启用） */
+export type AccountSchedulingThresholdsMap = Partial<Record<SchedulingThresholdPlatform, number | null>>
+
+export const SCHEDULING_THRESHOLD_PLATFORMS: SchedulingThresholdPlatform[] = [
+  "openai",
+  "anthropic",
+  "grok",
+  "kimi",
+  "zhipu",
+  "minimax",
+  "opencode_go",
+  "command_code",
+]
+
+/** 归一化为全部允许平台，缺失/非法值回落 100（不启用），供模板非空绑定 */
+export function normalizeAccountSchedulingThresholdsMap(
+  input?: AccountSchedulingThresholdsMap | null,
+): AccountSchedulingThresholdsMap {
+  const result: AccountSchedulingThresholdsMap = {}
+  for (const p of SCHEDULING_THRESHOLD_PLATFORMS) {
+    const v = input?.[p]
+    result[p] = typeof v === "number" && Number.isFinite(v) && v >= 1 && v <= 100 ? Math.round(v) : 100
+  }
+  return result
+}
+
+/** 提交前清洗：越界/空值回落 100，返回全平台 map */
+export function sanitizeAccountSchedulingThresholdsMap(
+  input?: AccountSchedulingThresholdsMap | null,
+): AccountSchedulingThresholdsMap {
+  return normalizeAccountSchedulingThresholdsMap(input)
+}
+
 export type AuthSourceType =
   | "email"
   | "linuxdo"
@@ -444,6 +489,8 @@ export interface SystemSettings {
   auth_source_default_github_platform_quotas?: DefaultPlatformQuotasMap;
   auth_source_default_google_platform_quotas?: DefaultPlatformQuotasMap;
   auth_source_default_dingtalk_platform_quotas?: DefaultPlatformQuotasMap;
+  // ── 账号自动停调阈值（key = platform，100 = 不启用）──────────────────────────────
+  account_scheduling_thresholds?: AccountSchedulingThresholdsMap;
   // OEM settings
   site_name: string;
   site_logo: string;
@@ -841,6 +888,8 @@ export interface UpdateSettingsRequest {
   auth_source_default_github_platform_quotas?: DefaultPlatformQuotasMap;
   auth_source_default_google_platform_quotas?: DefaultPlatformQuotasMap;
   auth_source_default_dingtalk_platform_quotas?: DefaultPlatformQuotasMap;
+  // ── 账号自动停调阈值（key = platform，100 = 不启用）──────────────────────────────
+  account_scheduling_thresholds?: AccountSchedulingThresholdsMap;
   site_name?: string;
   site_logo?: string;
   site_subtitle?: string;

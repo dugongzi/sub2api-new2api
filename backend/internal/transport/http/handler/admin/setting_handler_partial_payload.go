@@ -58,6 +58,20 @@ var omittedUpdateSettingsFieldConverters = map[string]omittedUpdateSettingsField
 	"DefaultPlatformQuotas": func(settings *service.SystemSettings) any {
 		return cloneDefaultPlatformQuotas(settings.DefaultPlatformQuotas)
 	},
+	"AccountSchedulingThresholds": func(settings *service.SystemSettings) any {
+		return cloneAccountSchedulingThresholdsMap(settings.AccountSchedulingThresholds)
+	},
+}
+
+func cloneAccountSchedulingThresholdsMap(items map[string]int) map[string]int {
+	if items == nil {
+		return nil
+	}
+	cloned := make(map[string]int, len(items))
+	for key, value := range items {
+		cloned[key] = value
+	}
+	return cloned
 }
 
 func buildSettingKeyByJSONName() map[string]string {

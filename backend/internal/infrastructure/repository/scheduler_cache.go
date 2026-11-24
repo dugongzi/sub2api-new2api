@@ -1594,6 +1594,8 @@ func filterSchedulerCredentials(credentials map[string]any) map[string]any {
 		"project_id",
 		"oauth_type",
 		"plan_type",
+		// 账号级自动停调阈值覆盖必须在投影里：候选列表过滤先用它判定，缺失会静默回落到平台阈值。
+		"account_scheduling_threshold",
 	}
 	filtered := make(map[string]any)
 	for _, key := range keys {
@@ -1612,6 +1614,13 @@ func filterSchedulerExtra(extra map[string]any) map[string]any {
 		return nil
 	}
 	keys := []string{
+		// Anthropic 5h/7d/7d_oi 窗口与 Fable 专属阈值的判定都跑在本投影上，
+		// 缺这几个键时候选过滤只能看到空快照，阈值停调不会生效。
+		"session_window_utilization",
+		"passive_usage_7d_utilization",
+		"passive_usage_7d_reset",
+		"passive_usage_7d_oi_utilization",
+		"passive_usage_7d_oi_reset",
 		"quota_limit",
 		"quota_used",
 		"quota_daily_limit",

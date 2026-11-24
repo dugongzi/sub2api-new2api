@@ -5,6 +5,7 @@ import {
   buildAuthSourceDefaultsState,
   defaultWeChatConnectScopesForMode,
   deriveWeChatConnectStoredMode,
+  normalizeAccountSchedulingThresholdsMap,
   normalizePlatformQuotasMap,
   resolveWeChatConnectModeCapabilities,
   type AuthSourceDefaultsState,
@@ -60,6 +61,9 @@ export function applySettingsSaveResponse({
   Object.assign(authSourceDefaults, buildAuthSourceDefaultsState(updated));
   form.default_platform_quotas = normalizePlatformQuotasMap(
     updated.default_platform_quotas,
+  );
+  form.account_scheduling_thresholds = normalizeAccountSchedulingThresholdsMap(
+    updated.account_scheduling_thresholds,
   );
   registrationEmailSuffixWhitelistTags.value =
     normalizeRegistrationEmailSuffixDomains(

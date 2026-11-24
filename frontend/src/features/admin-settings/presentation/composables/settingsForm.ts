@@ -1,5 +1,7 @@
 import {
+  normalizeAccountSchedulingThresholdsMap,
   normalizePlatformQuotasMap,
+  type AccountSchedulingThresholdsMap,
   type DefaultPlatformQuotasMap,
   type SystemSettings,
 } from "@/features/admin-settings/data/dtos/systemSettingsDtos";
@@ -76,6 +78,7 @@ export type SettingsForm = Omit<
   request_priority_pending_limit_per_instance: number;
   request_priority_pending_mib_per_instance: number;
   default_platform_quotas: DefaultPlatformQuotasMap;
+  account_scheduling_thresholds: AccountSchedulingThresholdsMap;
 };
 
 type LocalText = (zh: string, en: string) => string;
@@ -104,6 +107,8 @@ export function createSettingsForm(localText: LocalText): SettingsForm {
     default_balance: 0,
     default_platform_quotas:
       normalizePlatformQuotasMap() as DefaultPlatformQuotasMap,
+    account_scheduling_thresholds:
+      normalizeAccountSchedulingThresholdsMap() as AccountSchedulingThresholdsMap,
     affiliate_rebate_rate: 20,
     affiliate_rebate_freeze_hours: 0,
     affiliate_rebate_duration_days: 0,

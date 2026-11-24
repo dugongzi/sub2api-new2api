@@ -472,6 +472,12 @@ export default {
         monthly:     'Monthly (USD, 30d rolling)',
         placeholder: 'Unlimited',
       },
+      accountSchedulingThreshold: {
+        title:       'Account Auto-Pause Thresholds',
+        hint:        'Pause scheduling for an account once its active usage window reaches this percentage, until the window resets. 100 = disabled. Only applies to platforms with usage windows; balance-based platforms such as DeepSeek rely on balance checks.',
+        threshold:   'Threshold (%)',
+        placeholder: '100',
+      },
       claudeCode: {
         title: 'Claude Code Settings',
         description: 'Control Claude Code client access requirements',
