@@ -221,14 +221,31 @@ OpenAIReferralClient -> 0
 | 2 | `433cbe673` | 新增 `application/service/video_billing.go`（W 原文，仅改 xai 导入路径）；`video_billing_resolution.go` 补 `LookupVideoBillingResolution`，本地 `ClassifyVideoBillingResolution` 改为委托 |
 | 3 | `3b5987b48` | `domain/reasoning_effort.go` 升级：新增 `ReasoningEffortMatchExact/Prefix/Suffix` 与 `MatchType`/`Model` 字段 |
 | 4 | `a6bc68717` | `usage_billing.go` 追加 `UsageBillingBatchOutcome`、`UsageBillingBatchRepository`；新增 `usage_billing_lane.go`（按用户合并计费事务，W 原文仅改 logger 路径） |
+| 5 | `807aa0162` | 新增 `billing_inflight_reservation.go`；EXISTS 补齐 `config.InflightReservationConfig`、`Group.VideoModelPrices/SearchPricePer1k/Audio*`、`BillingService.CalculateSearchCost/CalculateAudioCost`、`VideoPriceConfig.ModelPrices`、`media_price_config` 两个 helper；纳入 `billing_search_audio_cost_test.go`、`video_billing_test.go`；修正 3 个受 `DefaultTextModel` 4.5→4.6 影响的既有测试 |
 
-F1 剩余（按依赖排序）：
+F1 剩余：
 
-| 子批 | 目标 | 阻塞项 |
-| --- | --- | --- |
-| 5 | `billing_inflight_reservation.go` + `billing_token_cost_request.go` | 需先补 `config.InflightReservationConfig`、`config.RunModeSimple`、`BillingCacheService.{cfg,cache,GetUserBalance}`、`BillingService.{CalculateAudioCost,CalculateSearchCost}`、`CostInput.ReasoningEffort`、`ResolvedPricing.{DefaultPerRequestPrice,RequestTiers}`、`PricingInput`、`ErrInsufficientBalance`；`CostInput.ReasoningEffort` 的消费逻辑属 F10 |
+| 项 | 状态 |
+| --- | --- |
+| `billing_token_cost_request.go` | 归入 F10（依赖 `CostInput.ReasoningEffort`，不得只加字段不接消费逻辑） |
+| `service_tier_billing.go` | **判定被证伪，待决策**（见下） |
 
-待纳入测试：`usage_billing_lane_test.go`（541 行，`//go:build unit`）、`video_billing_test.go`（依赖 W 的 `CalculateVideoCost` 单返回值，待子批 5 一并处理）。
+`service_tier_billing.go` 实测差异（2026-11-24）：
+
+计划原写「本地已有等价实现 `resolveOpenAIBillingServiceTier`」。逐行对照 + 运行时探针推翻了「等价」：
+
+```
+$ go test ./internal/application/service/ -run TestZZTmpProbeTierNoRequestedFlex -v
+LOCAL: requested="" observed="flex" billing="<nil>" downgraded=false
+LOCAL DIFFERS from W (W would bill flex at half price; local bills base rate)
+```
+
+- W `ResolveBillingServiceTier("", "flex")`：`rank("")=1`、`rank("flex")=0`，`0 < 1` → `Billing="flex"`、`Downgraded=true`，按半价计费。
+- 本地 `resolveOpenAIBillingServiceTier(account, nil, "flex")`：`Requested == ""` 时提前返回，`Billing` 保持 `nil`，按基础价计费。
+
+影响：客户端请求不携带 `service_tier`、而上游明确回传 `flex` 时，W 收半价、本地收全价（本地多收）。仅在该组合下分叉；`observed` 为 `default/priority/ultrafast` 或缺失时两者一致（本地测试 `no requested tier bills base rate` 覆盖的是 `observed=priority`，结果与 W 相同）。OAuth 例外分支已核实等价（W `IsOpenAIOAuthLike()` ≡ 本地 `IsOpenAI() && (OAuth||SetupToken)`）。
+
+待纳入测试：`usage_billing_lane_test.go`（541 行，`//go:build unit`）、`billing_inflight_reservation_test.go`（464 行，`//go:build unit`，引用本地不存在的 `GatewayService.billableModelWithFallback`）。
 
 ### F10 推理强度分级定价（跨层，从 F1 剥离）
 
