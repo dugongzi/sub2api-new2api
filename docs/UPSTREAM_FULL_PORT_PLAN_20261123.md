@@ -206,7 +206,7 @@ OpenAIReferralClient -> 0
 | F5 插件系统 | `plugin_{manifest,manager,host_services,compatibility,package,runtime}` | 需先建 `pkg/pluginapi/v1` |
 | F6 自定义管理员密钥 | **已完成（提交 `062b6078e`）**：`custom_admin_keys` service/repo/handler/routes + 272 迁移；路由冲突已解决（2026-11-24）：本地旧版迁至 `/settings/admin-api-key-legacy`，`/settings/admin-api-keys` 归源仓库 scoped key | `adminaccess`（已完成） |
 | F7 配额自动重置与推荐返利 | `openai_quota_auto_reset*`、`openai_quota_reset_workflow`、`openai_referral_*` | 对应 repository（阶段 2） |
-| F8 平台目录与调度阈值 | **冻结**：`platform_catalog`、`account_scheduling_threshold_*` 依赖整套 Command Code / Cline 平台族，见 F4/F8 冻结记录 | `domain/platforms.go`（已完成） |
+| F8 平台目录与调度阈值 | **部分完成（按本地模块化设计，2026-11-24）**：Command Code + Cline 平台的协议、用量/余额探测、限流冷却已落地；`platform_catalog`、`account_scheduling_threshold_*` 仍冻结（见下） | `domain/platforms.go`（已完成） |
 | F9 其余单点 | 约 18 | 视文件 |
 
 阶段 2 的 6 个 repository 实现随对应族一起落地（F2/F3/F6/F7），不再单列。阶段 5 的 70 个 EXISTS 文件按族拆分，某族用不到的缺口不提前动。
@@ -271,7 +271,68 @@ $ ... bash -c 'go test ./internal/... | grep -E "^(FAIL|--- FAIL)"'
 
 2. **F8 `platform_catalog.go`(110) + `account_scheduling_threshold_reason.go`(188) + `account_scheduling_threshold_eval.go`(581)**
    冲突：这三个文件消费的是 W 上一整套「多协议 provider profile + Command Code / Cline 平台」。本地缺失 `provider_profile.go`（251 行，`ProviderRouting`/`ProviderProfile`/`ProtocolRule{Pattern,Protocol,Protocols}`）、`command_code_usage.go`（471 行）、`PlatformCommandCode`/`DefaultCommandCodeBaseURL`/`DefaultClineBaseURL`/`AllowedSchedulingThresholdPlatforms`、`commandCodeWindowsBinding`；且本地 `opencode_go.go` 用的是 `OpenCodeGoProtocolRule`（无 `Protocols`），`DefaultOpenCodeGoProtocolRules()` 返回类型不同，同名函数无法共存。
-   决策（2026-11-24，用户）：整体引入 Command Code + Cline 平台族（约 5 个新文件 + `opencode_go.go` 重写 + domain 常量），随后解冻这三个文件。
+   决策（2026-11-24，用户）：先按本地模块化设计引入 Command Code + Cline 平台能力（不引入 W 的 `provider_profile` 抽象），三个文件仍冻结。
+
+### F8 执行记录（2026-11-24，按本地模块化设计）
+
+用户决策：按本地 `internal/modules/<domain>` 范式合并上游 Command Code + Cline，不照搬 W 的 `provider_profile.go` / `upstream_protocol_routing.go` 抽象层。
+
+本地模块化范式（对齐 `modules/typesafe`）：`internal/modules/<domain>` 只放纯协议/纯逻辑，不依赖 application/transport/infrastructure；HTTP 调用与持久化编排留在 `application/service`。
+
+新增纯协议模块：
+
+| 模块 | 内容 |
+| --- | --- |
+| `internal/modules/commandcode/` | `commandcode.go`（`/alpha/*` 四接口响应结构、`Number` 兼容数字/字符串、5h/weekly/monthly 窗口还原、套餐名、余额汇总、官方主机判定）+ README + 测试 |
+| `internal/modules/cline/` | `cline.go`（账号接口路径、双钱包归属 `WalletRateLimitKey`、`BalanceUSD` 4 位小数、`LimitsResponse.Tiers`、`ParseError`/`ClassifyLimitMessage`/`PassWindow`/`ErrorWallet`、官方主机判定）+ README + 测试 |
+
+`application/service` 新增与修改：
+
+| 文件 | 内容 |
+| --- | --- |
+| NEW `command_code.go` | 平台识别 `IsCommandCode`、`commandCodeUsageSupported`、`DefaultCommandCodeTestModel` |
+| NEW `cline.go` | 平台识别 `IsCline`、`clineAccountAPISupported`、`clinePassSubscribed`、两个钱包冷却键 |
+| NEW `command_code_usage.go` | `/alpha` HTTP 客户端（走本地 `doAccountHTTPUpstreamWithConcurrency` 以保留 egress 路由）、`queryCommandCodeUsage`/`queryCommandCodeBalance`、充值积分解除窗口冷却 |
+| NEW `cline_usage.go` | 账号接口客户端、`queryClineUsage`/`queryClineBalance`、`applyClineWallets` 双钱包冷却 |
+| NEW `ratelimit_command_code.go` | 窗口/积分/组织花费上限的响应式分类与冷却 |
+| NEW `ratelimit_cline.go` | 积分/ClinePass/免费模型/花费上限/推理额度的钱包级冷却 |
+| NEW `ratelimit_cn_providers.go` | 补齐本地缺失的 `cnProviderResponseIndicatesInsufficientBalance`、`handleCNProviderInsufficientBalance`、`cnProviderQuotaSnapshotReset`、`cnBalanceLowReason` |
+| NEW `cn_provider_scheduling.go` | `parseSchedulingResetAt`/`parseSchedulingTime`/`cloneTimePtr`、`cnBalanceCheckCooldown`、`cnBalanceCooldownDuration`、`cnQuotaHasMonthlyWindow` |
+| MOD `domain_constants.go` | `PlatformCommandCode`/`PlatformCline` 别名、`DefaultCommandCodeBaseURL`/`DefaultCommandCodeAnthropicBaseURL`/`DefaultClineBaseURL` |
+| MOD `account.go` `GetCodingPlanProvider` | 接入 Command Code / Cline 分支 |
+| MOD `cn_provider_quota_service.go` | `queryUsageForAccount` 分流、`validateCodingPlanAccount` 放行两平台、`CNProviderQuotaProbeResult.Balance` |
+| MOD `cn_provider_balance_service.go` | `queryBalanceForAccount` 分流、`validatePayGAccount` 放行两平台、抽出 `cnBalanceExtraUpdates` |
+| MOD `model_rate_limit.go` | `modelRateLimitReason`、`setAccountModelRateLimitSnapshot` |
+| MOD `ratelimit_service.go` | 422/403/429 前插入 Command Code / Cline 分发；402 分支纳入两平台 |
+| MOD `config_gateway_types.go` / `defaults_gateway.go` | 新增 `gateway.cn_providers.{balance_check_enabled,balance_threshold,balance_check_interval_minutes}`（true/0.5/10） |
+
+本地适配（逐条）：
+
+| 位置 | 适配 | 原因 |
+| --- | --- | --- |
+| 两处 HTTP 客户端 | 用 `doAccountHTTPUpstreamWithConcurrency` 替代 `httpUpstream.Do` | 本地有 egress 路由/虚拟客户端键，直接 `Do` 会绕过 |
+| `command_code_usage.go` | 模块 `Tier` 转 `CNQuotaTier`、`Balance()` 转 `CNProviderBalanceResult` | 模块不依赖 application 类型 |
+| `cline_usage.go` | 用 `encoding/json` 解析模块 `LimitsResponse`（W 用 gjson） | 模块以标准库建模，保持纯协议 |
+| `ratelimit_cline.go` | 错误分类改用 `cline.ParseError` 等模块函数 | 与模块化落点一致 |
+| `ratelimit_cn_providers.go` | 只补 Command Code / Cline 依赖的公共件，Kimi/智谱/MiniMax 沿用本地 `ratelimit_kimi.go`/`ratelimit_coding_plan.go` | 避免与本地既有实现重复 |
+
+尚未引入（仍冻结，不属本轮范围）：
+
+- `platform_catalog.go`：W 的前端平台清单接口，依赖 `provider_profile.go` 与前端 `platformCatalog.builtin.json`。
+- `account_scheduling_threshold_eval.go` / `account_scheduling_threshold_reason.go`：跨平台统一阈值评估器；本地阈值仍是 `openai_gateway_scheduling.go` 内 OpenAI/Grok 专用逻辑，Command Code 的窗口阈值停调不会生效（窗口快照已写入 Extra，但无评估器消费）。
+- `opencode_go.go` 的 `ProtocolRule{Protocols}` 与 `upstream_protocol_routing.go` 统一协议判定：本地仍用 `OpenCodeGoProtocolRule` + `openCodeGoNativeProtocol`，Command Code 的按模型协议分流尚未接入网关转发。
+
+验证（2026-11-24）：
+
+```
+$ docker run ... golang:1.26.10 go build ./...
+BUILD_OK
+
+$ docker run ... golang:1.26.10 go test ./internal/...
+（无 FAIL 输出）
+```
+
+
 
 ### F6 路由冲突解决记录（2026-11-24）
 

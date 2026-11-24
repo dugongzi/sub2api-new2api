@@ -50,6 +50,9 @@ const (
 	PlatformOpenCodeGo  = domain.PlatformOpenCodeGo
 	PlatformTypeSafe    = domain.PlatformTypeSafe
 	PlatformMultimodal  = domain.PlatformMultimodal
+	// Command Code / Cline 是多模型聚合平台，经 OpenAI 网关转发。
+	PlatformCommandCode = domain.PlatformCommandCode
+	PlatformCline       = domain.PlatformCline
 	PlatformComposite   = domain.PlatformComposite
 )
 
@@ -76,6 +79,10 @@ const (
 	DefaultMiniMaxBaseURL     = "https://api.minimaxi.com/v1"
 	DefaultOpenCodeGoBaseURL  = "https://opencode.ai/zen/go/v1"
 	DefaultOpenCodeZenBaseURL = "https://opencode.ai/zen/v1"
+	// Command Code Provider API：Chat Completions / Responses / models 共用 /provider/v1 基址。
+	DefaultCommandCodeBaseURL = "https://api.commandcode.ai/provider/v1"
+	// Cline API：只提供 Chat Completions（{base}/chat/completions）与模型列表。
+	DefaultClineBaseURL = "https://api.cline.bot/api/v1"
 
 	DefaultKimiPayGAnthropicBaseURL    = "https://api.moonshot.cn/anthropic"
 	DefaultKimiCodingAnthropicBaseURL  = "https://api.kimi.com/coding"
@@ -84,6 +91,8 @@ const (
 	DefaultMiniMaxAnthropicBaseURL     = "https://api.minimaxi.com/anthropic"
 	DefaultOpenCodeGoAnthropicBaseURL  = "https://opencode.ai/zen/go"
 	DefaultOpenCodeZenAnthropicBaseURL = "https://opencode.ai/zen"
+	// Command Code 的 Anthropic 端点为 /provider/v1/messages（Claude 系模型只在此端点提供）。
+	DefaultCommandCodeAnthropicBaseURL = "https://api.commandcode.ai/provider"
 )
 
 func IsCNProvider(platform string) bool {

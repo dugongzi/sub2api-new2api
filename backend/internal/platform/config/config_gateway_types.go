@@ -168,6 +168,18 @@ type GatewayConfig struct {
 
 	// Grok: Grok 专属网关调度开关（免费额度软门禁、密码转 SSO OAuth）。
 	Grok GatewayGrokConfig `mapstructure:"grok"`
+	// CNProviders: 国产供应商与多模型聚合平台（Command Code / Cline）的余额检测配置。
+	CNProviders GatewayCNProvidersConfig `mapstructure:"cn_providers"`
+}
+
+// GatewayCNProvidersConfig 是国产供应商与多模型聚合平台的余额检测配置。
+type GatewayCNProvidersConfig struct {
+	// BalanceCheckEnabled 控制周期余额检测任务是否运行。
+	BalanceCheckEnabled bool `mapstructure:"balance_check_enabled"`
+	// BalanceThreshold 是触发低余额冷却的美元阈值。
+	BalanceThreshold float64 `mapstructure:"balance_threshold"`
+	// BalanceCheckIntervalMinutes 是余额检测周期（分钟），余额类冷却取其 2 倍。
+	BalanceCheckIntervalMinutes int `mapstructure:"balance_check_interval_minutes"`
 }
 
 // GatewayGrokConfig holds Grok-specific gateway scheduling knobs.
