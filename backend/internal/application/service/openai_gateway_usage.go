@@ -153,30 +153,29 @@ type openAIServiceTierBilling struct {
 }
 
 // resolveOpenAIBillingServiceTier 决定计费用档位：上游回传的档位只允许把请求
-// 档位降得更便宜，不能抬高；请求档位未知时沿用既有"采信上游回传"的行为。
-// ChatGPT Codex OAuth 端点常把实际 Fast 轮次报成 default，这类凭据的回传档位
-// 不可采信，保留请求档位。
+// 档位降得更便宜，不能抬高。与源仓库 ResolveBillingServiceTier 同语义：
+// 请求档位为空时按基础价（rank 1）参与比较，因此上游明确回传更便宜的 flex
+// 时同样降档。ChatGPT Codex OAuth 端点常把实际 Fast 轮次报成 default，这类
+// 凭据的回传档位不可采信，保留请求档位。
 func resolveOpenAIBillingServiceTier(account *Account, requested, observed *string) openAIServiceTierBilling {
-	resolution := openAIServiceTierBilling{Billing: requested}
+	resolution := openAIServiceTierBilling{}
 	if requested != nil {
-		resolution.Requested = strings.TrimSpace(*requested)
+		normalized := strings.ToLower(strings.TrimSpace(*requested))
+		resolution.Requested = normalized
+		resolution.Billing = &normalized
 	}
 	if observed != nil {
-		resolution.Observed = strings.TrimSpace(*observed)
-	}
-	if resolution.Requested == "" {
-		// 客户端未声明档位时按基础价计费，不因上游自行回传更高档位而抬高账单。
-		return resolution
+		resolution.Observed = strings.ToLower(strings.TrimSpace(*observed))
 	}
 	if observed == nil {
 		return resolution
 	}
-	if resolution.Observed == "" || strings.EqualFold(resolution.Observed, resolution.Requested) {
+	if resolution.Observed == "" || resolution.Observed == resolution.Requested {
 		return resolution
 	}
 	if account != nil && account.IsOpenAI() &&
 		(account.Type == AccountTypeOAuth || account.Type == AccountTypeSetupToken) &&
-		strings.EqualFold(resolution.Observed, "default") {
+		resolution.Observed == "default" {
 		return resolution
 	}
 	observedRank, known := openAIServiceTierCostRank(resolution.Observed)

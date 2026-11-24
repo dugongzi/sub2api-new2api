@@ -37,6 +37,10 @@ func TestResolveOpenAIBillingServiceTier(t *testing.T) {
 		{name: "api key unknown observed keeps requested", account: apiKeyAccount, requested: strPtr("priority"), observed: strPtr("turbo"), want: "priority"},
 		{name: "no requested tier bills base rate", account: apiKeyAccount, requested: nil, observed: strPtr("priority"), wantNil: true},
 		{name: "no requested no observed yields nil", account: apiKeyAccount, requested: nil, observed: nil, wantNil: true},
+		// 源仓库语义：请求档位为空按基础价（rank 1）比较，上游明确回传 flex 时降为半价。
+		{name: "no requested tier answered flex bills flex", account: apiKeyAccount, requested: nil, observed: strPtr("flex"), want: "flex", wantDown: true},
+		{name: "no requested tier answered default stays nil", account: apiKeyAccount, requested: nil, observed: strPtr("default"), wantNil: true},
+		{name: "tier case and whitespace normalised", account: apiKeyAccount, requested: strPtr(" Priority "), observed: strPtr("DEFAULT"), want: "default", wantDown: true},
 		{name: "oauth priority answered default keeps priority", account: oauthAccount, requested: strPtr("priority"), observed: strPtr("default"), want: "priority"},
 		{name: "oauth ultrafast answered default keeps ultrafast", account: setupTokenAccount, requested: strPtr("ultrafast"), observed: strPtr("default"), want: "ultrafast"},
 		{name: "oauth priority answered flex still downgrades", account: oauthAccount, requested: strPtr("priority"), observed: strPtr("flex"), want: "flex", wantDown: true},
