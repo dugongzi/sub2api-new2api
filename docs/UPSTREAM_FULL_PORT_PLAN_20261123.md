@@ -200,7 +200,7 @@ OpenAIReferralClient -> 0
 | 族 | NEW 文件 | 主要 EXISTS 前置 |
 | --- | --- | --- |
 | F1 计费与结算 | `billing_inflight_reservation`、`billing_token_cost_request`、`usage_billing_lane`、`video_billing`、`service_tier_billing` | `billing_service.go`、`usage_billing.go`、`billing_cache_service.go`、`config/config.go`、`xai/models.go`、`video_billing_resolution.go`、`openai_reasoning_effort_policy.go` |
-| F2 渠道监控 v2 | `channel_monitor_v2`、`_aggregator`、`_error_taxonomy`、`channel_monitor_quota_fetcher` | `settings_view.go`、`ops_*`、ent schema（阶段 7） |
+| ~~F2 渠道监控 v2~~ | **不迁移（用户决策，2026-11-24）**：`channel_monitor_v2`、`_aggregator`、`_error_taxonomy`、`channel_monitor_quota_fetcher` 全部不纳入 | — |
 | F3 Gemini 缓存 | `gemini_cached_content`、`gemini_models_endpoints` | 对应 repository（阶段 2） |
 | F4 Grok 扩展 | `grok_audio`、`grok_free_quota_gate`、`grok_model_catalog_store`、`grok_model_diagnostics`、`grok_upstream_failure` | `grok_media.go`、`grok_model_catalog.go`、`xai/models.go` |
 | F5 插件系统 | `plugin_{manifest,manager,host_services,compatibility,package,runtime}` | 需先建 `pkg/pluginapi/v1` |
@@ -210,6 +210,22 @@ OpenAIReferralClient -> 0
 | F9 其余单点 | 约 18 | 视文件 |
 
 阶段 2 的 6 个 repository 实现随对应族一起落地（F2/F3/F6/F7），不再单列。阶段 5 的 70 个 EXISTS 文件按族拆分，某族用不到的缺口不提前动。
+
+### F2 冻结记录（2026-11-24，不再 reopen）
+
+用户决策：渠道监控 v2 不迁移。冻结范围（不处理、不归因、不报剩余）：
+
+- service：`channel_monitor_v2.go`(1028)、`channel_monitor_v2_aggregator.go`(395)、`channel_monitor_v2_error_taxonomy.go`(74)、`channel_monitor_quota_fetcher.go`(529)
+- infrastructure：`repository/channel_monitor_v2_repo.go`(1524)
+- transport：`handler/channel_monitor_v2_handler.go`(237)、`registerChannelMonitorV2Routes`（admin.go:850）、`/channel-monitor-v2`（user.go:153，6 个只读端点）
+- 迁移：194、195、196、197、198、199、200、201、202、203、204、205、206、226（配额模式）
+- 前端：`features/channel-monitor-v2/`（6 vue + 2 ts + 6 spec）、`api/channelMonitorV2.ts`、`views/user/ChannelStatusV2View.vue`、`views/user/ChannelStatusView.vue` 的 mode 切换
+- 设置键：`channel_monitor_mode`、`channel_monitor_hide_throughput`、`channel_monitor_show_quota`、`channel_monitor_hide_user_ranking`
+- 同名 16 个文件的 W 侧 hunk（aggregator/const/types/validate/service/checker/runner 等）差异不回补
+
+理由：本地已有另一套实现路径（`monitor_mode=active|passive` 行级字段 + `ComputePassiveSamples` 实时聚合 + `channel_id`/`group_id` 目标 + 公开分享），与 W 的全局 `channel_monitor_mode=v1|v2` + 预聚合 rollup 架构互斥。移植需替换本地已上线能力，不属于「补齐缺口」。
+
+后果（接受，不追补）：无 17 类错误分类、无 0–100 健康评分、无 90 天回填、无用户排行脱敏、无配额模式与配额 UI。
 
 ### F1 执行记录（2026-11-23）
 
@@ -424,6 +440,8 @@ pnpm run typecheck
 | 整树覆盖 ent | 本地多 14 个 W 没有的 schema |
 
 ## 附录 A：95 个 NEW 文件（本地无对应文件）
+
+> 已冻结（不迁移，见「F2 冻结记录」）：`channel_monitor_v2.go`、`channel_monitor_v2_aggregator.go`、`channel_monitor_v2_error_taxonomy.go`、`channel_monitor_quota_fetcher.go`、`repository/channel_monitor_v2_repo.go`、`handler/channel_monitor_v2_handler.go`。下列清单中这些条目仅作历史留档。
 
 格式：`W 路径 (缺口符号数)`。
 
