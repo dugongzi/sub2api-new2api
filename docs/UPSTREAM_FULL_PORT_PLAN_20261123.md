@@ -536,6 +536,119 @@ $ git worktree add --detach <tmp> 0bf79a921 && docker run ... go test -tags unit
 
 结论：既有失败，非本轮引入；本轮改动不涉及 Grok 模型映射。
 
+### 前端接入 Command Code / Cline（2026-11-24 第五轮）
+
+后端平台能力已就绪，但前端 `AccountPlatform` 联合类型不含这两个平台，管理端无法创建账号，功能没有入口。本轮补齐账号域前端闭环。
+
+改动（26 个文件）：
+
+| 范围 | 文件 | 作用 |
+| --- | --- | --- |
+| 类型 | `types/gateway.ts`、`types/group.ts` | `AccountPlatform` / `GroupPlatform` 增加 `command_code`、`cline` |
+| 常量 | `core/constants/account.ts` | `defaultAPIKeyBaseURL` 加 `https://api.commandcode.ai/provider/v1`、`https://api.cline.bot/api/v1`；占位符归入 `API Key` |
+| 配色 | `core/utils/platformColors.ts` | `Platform` 类型 + 13 张 `Record<Platform, string>` + `isPlatform` + `platformLabel`（command_code=slate、cline=violet） |
+| Key 分组 | `features/keys/presentation/keyGroupProviders.ts` | `Record<GroupPlatform, KeyGroupProvider>` 补 `other`（编译强制） |
+| 创建表单 | `widgets/create/CreateAccountPlatformFields.vue` | 平台选项数组加两项（testid 自动生成为 `account-platform-command_code` / `-cline`） |
+| 创建策略 | `composables/useCreateAccountEditorPolicy.ts` | 平台切换时默认 `accountCategory=apikey`、`modelRestrictionMode=whitelist` |
+| 筛选 | `accountFilterState.ts`、`AccountTableFilters.vue` | 持久化白名单 + 下拉选项 |
+| 模型 | `composables/useModelWhitelist.ts` | 两平台默认返回空模型列表（不臆造模型名）；预设映射返回空 |
+| 请求头覆写 | `credentialsBuilder.ts` | 两平台 apikey 支持覆写 |
+| 用量 | `widgets/AccountUsageCell.vue`、`widgets/CNProviderUsageCell.vue` | 两平台渲染 CN 用量单元格并显示窗口；`quotaVisible`/`balanceVisible` 对新平台恒真；`refresh()` 由 `if/else` 改为两个独立 `if`（新平台额度与余额需同时探测，原 `else` 会吞掉余额）；余额 `<p>` 由 `v-else-if` 改 `v-if` 以支持额度与余额同时展示 |
+| 徽标 | `common/widgets/icons/PlatformTypeBadge.vue` | 平台名、底色、类型标签色（原先未命中会回落 `Gemini`） |
+| 图标 | `common/widgets/icons/PlatformIcon.vue` | 未改：既有 `v-else` 通用图标兜底，新平台自动走 fallback |
+| 分组 | `admin-groups/.../groupsLocale.ts`、`useGroupEditorRuntime.ts`、`CompositeRoutesDialog.vue` | 分组平台下拉与未命中回落文案 |
+| 渠道 | `admin-channels/.../channelFormCodec.ts`(+spec)、`adminChannelSignals.ts` | 渠道平台顺序与标签色 |
+| 文案 | `i18n/locales/{zh,en}/admin/{accounts,overview}.ts` | 账号平台名、分组平台名 |
+
+验证：
+
+```
+$ cd frontend && pnpm run typecheck
+$ vue-tsc --noEmit
+（exit 0，无输出）
+
+$ cd frontend && pnpm run lint:check
+$ eslint .
+（exit 0）
+
+$ cd frontend && pnpm exec vitest run src/features/admin-accounts src/features/admin-groups src/features/admin-channels src/features/keys src/core/i18n
+Test Files  1 failed | 117 passed (118)
+     Tests  1 failed | 834 passed (835)
+```
+
+唯一失败项定性（**非本轮引入，Windows 环境缺陷**）：
+
+```
+FAIL src/features/admin-accounts/__tests__/adminAccountsModularization.spec.ts > keeps every feature runtime module within the maintenance target
+AssertionError: presentation\pages\AccountsPage.vue: expected 1506 to be less than or equal to 1500
+```
+
+- 该 spec 的 `maintenanceTargets` 用 `'presentation/pages/AccountsPage.vue'`（正斜杠）作 key、上限 1550（`adminAccountsModularization.spec.ts:89-91`）。
+- Windows 下 `path.relative()` 返回反斜杠，key 未命中 → 回退默认 1500；文件实际 1506 行 ≤ 声明上限 1550，属**合规**。
+- `git status` 确认 `AccountsPage.vue` 未被本轮修改；Linux/CI 下 key 命中 1550，测试通过。
+
+未做（后续单独处理）：
+
+- 渠道监控 `Provider` 枚举、Ops 平台筛选、错误透传规则平台：属渠道监控/运维的独立枚举，与账号平台不是同一套，本轮不动。
+
+用户 × 平台配额原本因后端白名单未含两平台而没有放行，已按用户决策在下一节补齐。
+
+### 配额域补齐 Command Code / Cline（2026-11-24 第六轮）
+
+后端 `AllowedQuotaPlatforms` 与 DB CHECK 约束原本不含两个新平台，前端配额入口因此被压住。本轮按「补后端配额支持」的决策打通。
+
+后端：
+
+| 文件 | 改动 |
+| --- | --- |
+| `internal/application/service/domain_constants.go` | `AllowedQuotaPlatforms` 追加 `PlatformCommandCode`、`PlatformCline`（单一权威源） |
+| `ent/schema/user_platform_quota.go` | `platform` 字段的 `Validate` switch 追加 `"command_code"`、`"cline"`（构建期约束，需与上表同步） |
+| `migrations/273_add_command_code_cline_platforms.sql`（新增） | 重建 `user_platform_quotas_platform_check` 与 `composite_model_routes_target_platform_check`，为 widening superset；**渠道监控 `channel_monitors(_request_templates)_provider_check` 不放宽**，因为前端监控侧尚未接入，留待监控接入时单独处理 |
+| `migrations/command_code_cline_platform_migration_test.go`（新增） | 断言迁移只放宽上述两个约束、含两个平台名、不含 `DROP TABLE/COLUMN/UPDATE`、不含渠道监控约束 |
+
+`ent` 生成验证：`go generate ./ent` 幂等（无 diff）。原因：`PlatformValidator` 由 `ent/runtime` 在 init 时从 schema 字段描述注册，schema 改动即生效，无生成物副本。用一次性探针测试确认：
+
+```
+$ go test ./migrations/ -run TestZZ -v     # 探针测试，验证后已删除
+=== RUN   TestZZPlatformValidatorAcceptsNewPlatforms
+--- PASS: TestZZPlatformValidatorAcceptsNewPlatforms (0.00s)
+# 断言 userplatformquota.PlatformValidator("command_code"/"cline") == nil，
+# 且非白名单值被拒
+```
+
+前端配额域：
+
+| 文件 | 改动 |
+| --- | --- |
+| `admin-settings/data/dtos/systemSettingsDtos.ts` | `PlatformType` 联合类型 + `PLATFORMS` 数组 |
+| `admin-settings/presentation/widgets/settings-tabs/SettingsUsersTab.vue` | 默认平台限额、来源默认限额两处 `v-for` 平台数组 |
+| `admin-users/data/dtos/adminUserDtos.ts` | `PlatformQuotaPlatform` 联合类型 |
+| `admin-users/presentation/widgets/UserPlatformQuotaDialog.vue` | `PLATFORMS` 数组 |
+| `subscriptions/presentation/widgets/UserPlatformQuotaCell.vue` | `PLATFORM_ORDER` 数组 |
+| 测试同步 | `settings.authSourceDefaults.spec.ts`（`allNullQuotas` + 两平台、两处 `toHaveLength(12)→14`）、`UserPlatformQuotaModal.spec.ts`（`36→42`、`12→14`） |
+
+验证：
+
+```
+$ cd backend && go build ./...                                  → exit 0
+$ cd backend && go test ./migrations/ -run Platform -count=1     → ok
+$ cd backend && go test ./internal/application/service/ -run 'PlatformQuota|QuotaPlatform|Quota' -count=1
+                                                                → ok
+$ cd backend && go test ./internal/transport/http/handler/admin/ -run PlatformQuota -count=1
+                                                                → ok
+
+$ cd frontend && pnpm run typecheck                             → exit 0
+$ cd frontend && pnpm run lint:check                            → exit 0
+$ cd frontend && pnpm exec vitest run \
+    src/features/admin-accounts src/features/admin-groups src/features/admin-channels \
+    src/features/keys src/core/i18n src/features/admin-settings \
+    src/features/admin-users src/features/subscriptions
+Test Files  1 failed | 152 passed (153)
+     Tests  1 failed | 1063 passed (1064)
+```
+
+唯一失败仍是上文「前端接入」小节已定性的 `adminAccountsModularization`（Windows `path.relative` 反斜杠导致 `maintenanceTargets` 未命中，文件 1506 行 ≤ 声明上限 1550）。
+
 ### backend/AGENTS.md 网关验证清单（2026-11-24）
 
 逐项取证，命令可复跑。范围：本轮改动只替换「协议判定源」，未改转发、计费、槽位与失败转移代码。

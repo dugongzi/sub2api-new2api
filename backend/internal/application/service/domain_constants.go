@@ -135,6 +135,8 @@ var AllowedQuotaPlatforms = []string{
 	PlatformOpenCodeGo,
 	PlatformTypeSafe,
 	PlatformMultimodal,
+	PlatformCommandCode,
+	PlatformCline,
 }
 
 // IsAllowedQuotaPlatform 报告 s 是否为合法的 quota platform 标识。
