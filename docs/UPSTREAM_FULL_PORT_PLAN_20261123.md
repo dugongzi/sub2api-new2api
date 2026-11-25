@@ -204,7 +204,7 @@ OpenAIReferralClient -> 0
 | F3 Gemini 缓存 | **已完成（提交 `062b6078e`）**：`gemini_cached_content`、`gemini_cache_storage_pricing`、`gemini_models_endpoints`(等价已有，未纳入)、3 迁移、5 路由 | — |
 | F4 Grok 扩展 | **部分完成（提交 `062b6078e`）**：`grok_audio`、`grok_free_quota_gate`、`grok_upstream_failure`、`grok_model_quota_block`、`grok_spending_reauth` + handler；`grok_model_catalog_store`、`grok_model_diagnostics` **冻结**（与本地 `modules/modelcatalog` 冲突） | — |
 | F5 插件系统 | **已完成（见「F5 插件系统落地」）**：`pkg/pluginapi`(11 文件) + 8 个 service + 2 个 repository + handler + routes + wire 装配 + 迁移 274/275；`plugin_management_enabled` 入口开关一并移植（用户决策） | `pkg/pluginapi/v1`（已建，protoc-gen-go 生成） |
-| F6 自定义管理员密钥 | **已完成（提交 `062b6078e`）**：`custom_admin_keys` service/repo/handler/routes + 272 迁移；路由冲突已解决（2026-11-24）：本地旧版迁至 `/settings/admin-api-key-legacy`，`/settings/admin-api-keys` 归源仓库 scoped key。**scoped 账号操作链**（`ScopedAdminList`/`ScopedAdminWrite`/统计与 OpenAI 助手/账户拦截器 + repository 事务作用域）于 F7 一并补齐（见「F7 落地」）；proxies/users/group-models/codex-import 四个 scoped handler 仍未移植 | `adminaccess`（已完成） |
+| F6 自定义管理员密钥 | **已完成（提交 `062b6078e`）**：`custom_admin_keys` service/repo/handler/routes + 272 迁移；路由冲突已解决（2026-11-24）：本地旧版迁至 `/settings/admin-api-key-legacy`，`/settings/admin-api-keys` 归源仓库 scoped key。**scoped 账号操作链最小闭环**于 F7 补齐（accounts 拦截器 + 统计 + OpenAI 助手 + repository 事务作用域）；剩余 `codex_import/group_models/proxies/users` 四个 handler、`service/custom_admin_key_group_models.go`、`repository/custom_account_proxy_selection.go` 归阶段 8（见「遗留项与后续安排」） | `adminaccess`（已完成） |
 | F7 配额自动重置与推荐返利 | **后端已完成（见「F7 配额自动重置与推荐返利落地」）**：`openai_quota_auto_reset{,_config}`、`openai_quota_reset_workflow`、`openai_referral_{client,service}` + `openai_referral_client` 仓库 + referral handler/routes + 调度热路径接入 + wire；前端 `OpenAIReferralCell` 留阶段 8 | 对应 repository（阶段 2，已建） |
 | F8 平台目录与调度阈值 | **大部分完成（2026-11-24）**：Command Code + Cline 的协议分流、用量/余额探测、限流冷却、国产 429/403 反应式冷却、前端账号闭环（创建/编辑/筛选/用量/配色/文案）、用户×平台配额均已落地（提交 `707c42c51`/`951ba6ec3`/`be6ec6a9e`/`53b1619af`/`0ebbad1b0`）；账号用量阈值自动停调已解冻并落地（见「F8 账号用量阈值停调（解冻落地）」）；`platform_catalog` 仍冻结 | `domain/platforms.go`（已完成） |
 | F9 其余单点 | 约 18 | 视文件 |
@@ -1227,6 +1227,19 @@ pnpm run typecheck
 9. F5 插件系统（第八轮）**只做了编译、单测与管理端 UI 单测验证**：未用真实 `.s2plugin` 包做「上传 → 签名/兼容校验 → 启用 → 真实 OpenAI OAuth 流量经插件出站 → 计费/SSE 一致性」端到端验证；`TestPluginRuntimeIntegration` 需 `SUB2API_TEST_PLUGIN_PACKAGE` 环境变量，本轮默认 SKIP。迁移 274/275 只在本地 schema 上做了语法/约束自检，未在真实库回放。
 10. F7 配额自动重置与推荐返利（第九轮）**只做了编译与单测验证**：未对真实 OpenAI OAuth 账号做「额度超阈值 → 自动消费重置卡 → 窗口恢复 → 重新可调度」端到端；未对真实上游发邀请邮件；`scopedAccountProxySelection` 的 `random`/`least_used` 在本地模板因缺池内自动选代理能力而显式拒绝，需后续补 `ProxyRepository.SelectAccountProxy` 后才与 W 等价；前端 `OpenAIReferralCell` 按裁决留阶段 8，故 referral 接口当前无 UI 入口。
 
+### 遗留项与后续安排（2026-11-24 核查补登）
+
+§6 第 9/10 条的边界与 F6 未完成面，此前文档未显式安排阶段，本次核查后按既有阶段定义归位（不新增阶段、不放宽验收）：
+
+| 遗留项 | 归属 | 依据 |
+| --- | --- | --- |
+| 前端 `OpenAIReferralCell.vue` + `types/openaiReferrals.ts` + 2 个 spec | 阶段 8 | 属 W 前端 210 文件中的 admin-accounts 批次；阶段 8 定义即「按 feature 分批复制组件 + 补 i18n + vitest/typecheck」 |
+| F6 剩余 4 个 scoped handler（`custom_admin_key_{codex_import,group_models,proxies,users}.go`）+ `service/custom_admin_key_group_models.go` | 阶段 8（与 scoped key 管理界面同批） | 这些 handler 服务于受限密钥前端界面；无界面时无调用入口，随界面批次落地 |
+| `repository/custom_account_proxy_selection.go`（`ProxyRepository.SelectAccountProxy`，`least_used`/`random`） | 阶段 8（同上批） | 补齐后 `scopedAccountProxySelection` 的 random/least_used 与 W 等价；当前显式拒绝以保证不静默降级 |
+| F5 插件包端到端、F7 自动用卡/邀请端到端、F8 阈值停调端到端、迁移 274/275 真实库回放 | **非代码交付项，部署后验证** | §6 定义即「未验证项，不得当作已确认」；§4 只要求编译+单测；阶段 6 仅对迁移要求真实 PG 集成测试 |
+
+说明：以上只做文档层面的归位，不改变 F5/F7 已完成的验收结论；未列入本表的项目不存在遗留。
+
 ## 7. 放弃的替代方案
 
 | 方案 | 放弃理由（实测） |
@@ -1241,6 +1254,8 @@ pnpm run typecheck
 > 已冻结（不迁移，见「F2 冻结记录」）：`channel_monitor_v2.go`、`channel_monitor_v2_aggregator.go`、`channel_monitor_v2_error_taxonomy.go`、`channel_monitor_quota_fetcher.go`、`repository/channel_monitor_v2_repo.go`、`handler/channel_monitor_v2_handler.go`。下列清单中这些条目仅作历史留档。
 
 格式：`W 路径 (缺口符号数)`。
+
+> 补记（2026-11-24 F7 核查发现漏列，符号数未统计）：`backend/internal/repository/custom_account_proxy_selection.go`、`backend/internal/service/custom_admin_key_group_models.go`、`backend/internal/handler/admin/custom_admin_key_codex_import.go`、`custom_admin_key_group_models.go`、`custom_admin_key_proxies.go`、`custom_admin_key_users.go`。同属 F6 受限密钥族，本地尚无对应文件；原清单仅收了该族 service 层 5 个文件，handler/repository 层遗漏。归位见「遗留项与后续安排」。
 
 ```
 backend/internal/domain/channel_monitor_quota.go (3)
