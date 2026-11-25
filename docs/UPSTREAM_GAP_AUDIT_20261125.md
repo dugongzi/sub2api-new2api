@@ -1,0 +1,279 @@
+# 上游能力缺口逐文件甄别（附录 D 的 82 个文件）
+
+> 本文是对 [源仓库全量移植计划](UPSTREAM_FULL_PORT_PLAN_20261123.md) 附录 D 的落地核查结论。
+>
+> - 源仓库 W（唯一真源）：`Wei-Shaw/sub2api`，冻结 SHA `328db26f450edbdf9f8d4344a3ea903ac6396842`（VERSION 0.2.24）
+> - 本地仓库 L：`dugongzi/sub2api-new2api`，分支 `sync/from-source-20261123`
+> - 核查时间：2026-11-25；核查方式：10 个批次并行只读甄别，逐文件读取 W 原文 + 逐符号 Grep 本地
+> - 事实源：本表结论可复算，复算口径见「第 2 节」
+
+## 1. 结论摘要
+
+附录 D 的 82 个文件（§2.1 符号正则漏掉方法与私有函数所致）已全部甄别完毕：
+
+| 判定 | 数量 | 含义 |
+| --- | ---: | --- |
+| **REAL_GAP** | **43** | 本地完全没有该能力，必须移植 |
+| **PARTIAL** | **33** | 本地有部分，缺具体能力点，需按点补齐 |
+| **EQUIV** | **5** | 本地已有**另一种实现**，行为覆盖，非缺口 |
+| **N/A** | **1** | 属 F2 渠道监控冻结范围，不处理 |
+| 合计 | 82 | — |
+
+派生口径：
+
+| 指标 | 数量 |
+| --- | ---: |
+| 真正需要动手的文件（REAL_GAP + PARTIAL） | **76** |
+| 其中「本地已有另一实现」可直接关闭 | 5 |
+| 其中「冻结/不处理」 | 1 |
+| 安全相关（越权/凭证泄露）必须优先 | **11**（详见第 6 节） |
+| 计费正确性相关 | **4**（`billing_inflight_cache`、`grok_search_count`、`usage_billing_batch_repo`、`custom_group_usage_rollup_repo`） |
+| 属「成组移植」——单独移植某文件无消费者或编译不过 | **26**（详见第 8 节） |
+
+> 说明：这 82 个文件**不在**计划文档原有的 95 NEW / 70 EXISTS 清单内，是 §2.1 度量口径缺陷暴露出的真实缺口面。原清单的 F5/F7 验收结论不受影响（那些是清单内已交付项）。
+
+## 2. 甄别方法与复算口径
+
+1. **候选集**：W 全部非测试 `.go` 文件（1164 个）中，映射到 L 的路径不存在、且该文件内包级导出符号数 = 0 的，共 82 个（已排除 `internal/web/` 静态资源）。
+2. **路径映射**：`internal/service`→`internal/application/service`；`internal/repository`→`internal/infrastructure/repository`；`internal/handler`→`internal/transport/http/handler`；`internal/pkg`→`internal/shared`；`internal/server`→`internal/transport/http/server`；`internal/config`→`internal/platform/config`。
+3. **判定**：逐个文件读 W 原文，提取导出符号 + 关键私有函数/方法，再在 L 的 `backend/` 下 Grep 同名符号与同义关键词，比对后给出上文四类判定之一。判定「EQUIV」必须给出 L 文件路径 + 符号名；判定「PARTIAL」必须列出缺失能力点及 W 侧对应函数。
+4. **复算**：W 侧可用 `git -C <W> show <SHA>:<path>` 取原文；L 侧 `Grep`/`Glob` 可直接复现。
+
+---
+
+## 3. 本地已有另一种实现（EQUIV，5 个，可直接关闭）
+
+这 5 个文件在本地以不同文件名/不同拆分实现了同等行为，**不需要移植**。
+
+| W 文件 | L 对应实现 | 覆盖说明 |
+| --- | --- | --- |
+| `service/openai_json_decode.go` | `application/service/openai_deepseek_compat.go::decodeOpenAIJSONUseNumber` | 同为 `UseNumber` 解码 + 二次 Decode 拒绝多顶层值；仅错误文案与 `io.EOF` 判断写法不同 |
+| `handler/request_body_read_log.go` | `transport/http/handler/request_body_read_failure.go::requestBodyReadFailure` / `logRequestBodyReadFailure` | 共用 `shared/httputil.DescribeRequestBodyReadFailure`；`max_bytes` 不记日志，其余记 Warn，语义一致 |
+| `service/openai_request_raw_input.go` | `application/service/openai_raw_input_replace.go::replaceOpenAIRawInput` / `hasDuplicateJSONObjectKeys` | 逻辑一致；L 额外带 `input.Index` 边界保护，调用点含 `openai_gateway_request_body.go`、`openai_oauth_replay_history.go` |
+| `service/custom_channel_time_pricing.go` | `application/service/channel_time_pricing.go::ValidateChannelTimePricing` | 近乎逐行一致，仅导出名不同 |
+| `service/user_platform_quota_defaults.go` | `application/service/auth_service.go::snapshotPlatformQuotaDefaults` | 完整覆盖（HasAnyLimit 过滤 + `dbent.WithoutTx` + `BulkInsertInitial` + fail-open），OAuth/邮件注册路径均已接入 |
+
+## 4. 冻结/不处理（N/A，1 个）
+
+| W 文件 | 原因 |
+| --- | --- |
+| `repository/channel_monitor_v2_aggregation.go` | 属 F2 渠道监控范围，用户已决策不迁移。双重证据：本地全 backend Grep `channel_monitor_v2` / `channelMonitorV2` 零命中；迁移仅有 v1 `channel_monitor*`。不再进入缺口统计 |
+
+---
+
+## 5. 真实缺口（REAL_GAP，43 个）按功能族分组
+
+### 5.1 Scoped 管理端受限密钥族（11 个，**安全优先**）
+
+本地已移植 F6/F7 的 scoped 链路主体（commit `a0e7cd4ba`），但以下文件未覆盖。**共性问题：`adminaccess` 权限目录已向受限密钥广告这些能力，后端却无实现或未做字段裁剪，形成越权/凭证泄露面。**
+
+| W 文件 | 现状（L） | 关键点 |
+| --- | --- | --- |
+| `handler/admin/custom_admin_key_codex_import.go` | **越权**：`custom_admin_key_accounts.go:101` 对受限密钥直接调用全量 `ImportCodexSession`，无 scope 校验 | 需先补 `service.ScopedAdminCodexAccounts` 端口，再移植；`catalog.go:36` 把该路径挂在 `accounts.create` 下 |
+| `handler/admin/custom_admin_key_group_models.go` | 路由 `PUT /groups/:id` 已注册（`routes/admin.go:504`）但无 `RestrictedFromContext` 拦截 | 受限密钥可改分组费率等敏感字段；`catalog.go:47-50,57` 广告的能力后端不可用 |
+| `handler/admin/custom_admin_key_proxies.go` | **凭证泄露**：`proxy_handler.go:127/156/188` 三处 handler 无 scoped 分支，返回含 `username/password` 的完整代理 | `catalog.go:49` 声称 `proxies.read` 不含凭证，实现与之矛盾 |
+| `handler/admin/scoped_admin_usage_response.go` | `usage_handler.go:211-215` 无条件返回完整 `dto.UsageLogFromServiceAdmin` | 受限密钥可读 APIKey/User 关联内容 |
+| `handler/admin/scoped_admin_subscription_response.go` | `subscription_handler.go` 直出完整订阅 DTO（含 user_id/usage/notes） | 信息暴露，改动面小，优先修 |
+| `handler/admin/scoped_admin_content_response.go` | 两个响应构造函数缺失（promo-code usages / announcement read-status 直出 User、Email、Balance） | 纯 handler 层裁剪，高性价比 |
+| `service/custom_admin_key_group_models.go` | 无 `ScopedAdmin*GroupModels`、`ValidateSimpleModeGroupOperation` | 与 repo/handler 三件套同批 |
+| `repository/custom_admin_key_group_models.go` | 无单字段写入；受限密钥走通用 `PUT /groups/:id` | 三件套同批 |
+| `service/custom_proxy_options.go` | `ProxyRepository` 无 `ListOptions`/`SampleOptions` | 三件套同批 |
+| `repository/custom_proxy_options.go` | 同上层缺失，无调用者 | 三件套同批 |
+| `repository/custom_account_proxy_selection.go` | `custom_admin_key_proxy_selection.go:53-55` 显式注释无实现，`random`/`least_used` 直接 400 拒绝 | 事务内选择实现；否则保持显式拒绝 |
+
+### 5.2 Ollama Cloud 族（5 个）
+
+本地 `ratelimit_service.go` 对 ollama 零引用（Grep `[Oo]llama` 零命中），整族缺失。
+
+| W 文件 | 关键点 / 阻塞 |
+| --- | --- |
+| `service/ollama_cloud_messages_max_tokens.go` | Anthropic Messages 经 ollama.com 的 DeepSeek 请求不带 max_tokens 收敛 → 稳定 400（功能失败）；底层 `clampOllamaCloudMaxTokens` 需一并引入 |
+| `service/openai_gateway_ollama_cloud_max_tokens.go` | 同为上游 400 硬故障；高性价比，可按 raw CC 出站 + responses 前向两钩子独立移植 |
+| `service/openai_gateway_ollama_cloud_cc_reasoning.go` | ForceChatCompletions 客户的 reasoning_content 兼容，三个挂钩点 |
+| `service/ratelimit_service_ollama_429.go` | 需 repo 新增 `SetRateLimitedIfUnchanged` CAS + probe 调度器；跨层，风险高 |
+| `service/ollama_cloud_usage_reset.go` | 调用方 `ollama_cloud_usage_rate_limit_probe.go` 本地全缺，单独移植无收益；随 probe 整体移植 |
+
+### 5.3 OpenCode Go usage 族（2 个）
+
+| W 文件 | 关键点 |
+| --- | --- |
+| `handler/admin/account_opencode_go_usage.go` | 5 条路由 + 8 个符号全缺；依赖 service 端口（下一条） |
+| `repository/account_repo_opencode_go_usage.go` | 10 个符号全缺；依赖 `service.IsOpenCodeGoUsageAccount`/`OpenCodeGoUsageSnapshot` 等类型（本地全无），需先建 service 类型 |
+
+参照模板：本地已有 ollama 版 `account_ollama_cloud_usage.go` + `account_repo_ollama_cloud_usage.go` 结构。
+
+### 5.4 Grok 族（3 个）
+
+| W 文件 | 关键点 |
+| --- | --- |
+| `service/grok_search_count.go` | **计费漏收**：`OpenAIForwardResult.SearchCount` 是死字段（`openai_gateway_service.go:290` 只声明从不赋值），Grok 多次 web/x/tool search 全按 1 计；需先补 `apicompat.IsServerSideSearchCall` |
+| `service/grok_team_rate_limit.go` | 无 team+model 维度覆盖层（本地只有 account+model 的 `grok_model_quota_block.go`）；依赖齐备，可直接移植（注意 W 是进程内状态，多实例不共享） |
+| `repository/account_repo_grok_models.go` | 依赖整套 grok observed-models 子系统，单独补无消费者 |
+
+### 5.5 OpenAI Codex / Responses 族（9 个）
+
+| W 文件 | 关键点 / 阻塞 |
+| --- | --- |
+| `service/openai_codex_tool_names.go` | 22 个符号全缺；依赖均为本地已有 helper，可整文件移植（重点验证 6 类声明点与 WS 隔离语义） |
+| `service/openai_codex_model_metadata.go` | 缺 Codex 能力派生（分组级 capability 交集/冲突降级、gpt-6.2/Ultrafast 档）；需 `modelcatalog.Descriptor` 适配层 |
+| `service/openai_codex_models_pinned.go` | 依赖 Group 持久化 + `accountRepo.ListByGroup`；domain 孤立类型未接线 |
+| `service/group_codex_models_manifest.go` | 仅存孤立 `domain.GroupCodexModelsManifestConfig` 类型，无 normalize/validate、无接线 |
+| `service/openai_responses_input_compat.go` | 孤儿 tool-output 清洗缺失；与下一条成组 |
+| `service/openai_responses_orphan_precheck.go` | 是上一条的前置门控，单独移植无消费者；两者成组，接入本地 HTTP/WS 规范化链路 |
+| `service/openai_responses_ingress_compat.go` | 兼容仍发 CC 形状的 Responses 客户端；依赖 `decodeOpenAIJSONUseNumber` 与 `chatCompletionsToResponses` 本地均已具备 |
+| `service/openai_ws_execution_scope.go` | codex 多智能体 WS 线程+key+lane 隔离；依赖可复用，先确认本地 WS 是否有抢占挂点 |
+| `service/openai_lite_mapped_gpt55.go` | 单 helper，依赖 4 个 lite 符号本地已有；只改最终 `*http.Request`，不污染 ingress |
+
+### 5.6 传输层与错误处理（2 个）
+
+| W 文件 | 关键点 / 阻塞 |
+| --- | --- |
+| `service/gateway_upstream_transport_error.go` | 5 个符号全缺；Anthropic/Bedrock 传输故障仍内联写 502，不换号不摘号。需先提供通用 `classifyUpstreamTransportError` / `isClientCanceledTransportError`（本地只有 OpenAI 专用版） |
+| `repository/http_upstream_keepalive_linux.go` | `newUpstreamDialer()`（`http_upstream.go:1665`）只有 `Timeout`+`KeepAlive:30s`，无 `KeepAliveConfig`/`Control`，全仓无 `TCP_USER_TIMEOUT`；须与 `http_upstream_keepalive.go`（常量）+ `_other.go`（nil）三文件一起引入并接线 |
+
+### 5.7 计费正确性（1 个）
+
+| W 文件 | 关键点 |
+| --- | --- |
+| `repository/billing_inflight_cache.go` | 100% 缺失。本地只有端口与编排（`billing_inflight_reservation.go`），`infrastructure` 内 `billing:inflight`/`ReserveInflight*`/ZSET+PEXPIRE Lua 零命中 → `s.cache.(InflightBalanceReservationCache)` 生产恒 false，在途预留全程 fail-open，**透支保护实际不存在**。需移植 5 个 Redis 方法 + 4 段 Lua 并加编译期接口断言 |
+
+### 5.8 健康熔断与设置（1 个）
+
+| W 文件 | 关键点 |
+| --- | --- |
+| `service/setting_openai_apikey_health.go` | setting key + 类型 + getter 全缺；**与 PARTIAL 的 `openai_apikey_health_breaker.go` 同族**，单独移植为死配置，须整族落地 |
+
+### 5.9 其他单点（9 个）
+
+| W 文件 | 关键点 / 阻塞 |
+| --- | --- |
+| `service/anthropic_models_list.go` | Anthropic 长上下文列表扩展；用 `modelcatalog.Descriptor.context_window` 替代 W 的 `GetUpstreamModelMetadata` |
+| `service/chat_completions_metadata.go` | 单 helper，依赖齐备；在 marshal 后、mimicry 前调用，保持原始字节 token |
+| `service/gemini_compat_response_format.go` | 单 helper；在 `forwardClaudeBodyAsChatCompletions` 后以原始 CC body 的 `response_format` 调用 |
+| `service/openai_gateway_deepseek_anthropic_thinking.go` | DeepSeek Anthropic 原生思考占位补位；需先补 `targetsDeepSeekAPIHost` |
+| `service/account_test_service_cn_adaptive.go` | 国产平台连通性自适应测试；需先补 `providerDefaultTestModel`/`providerSupportsProtocol`/`applyOpenCodeUpstreamUserAgent` 三个依赖 |
+| `service/backup_restore_state.go` | CAS 单写者语义；独立可做部分是 `RestoreStartedAt` + `saveRestoreRecord` CAS；`MonthlyArchive` 需先确认取舍 |
+| `service/content_moderation_typesafe.go` | **单片不可编译**：需同时引入 engine profile 子系统 + setting/DB 字段 + `typesafe.Evaluate`，按整体特性评估 |
+| `handler/openai_cyber_allowlist.go` | 需连带 W `service/cyber_policy_allowlist.go` + setting 项，作为「cyber 白名单/log-only」整批移植 |
+| `handler/admin/claude_reset_handler.go` | 整族：handler + `service/claude_reset_credits.go` + `claude_reset_redeem.go` + wire 注入 + 2 条路由 |
+
+---
+
+## 6. 安全类缺口专项（必须优先处理）
+
+以下缺口不是「功能少了」，而是**受限管理密钥越权或凭证泄露**，权限目录已放行、后端未裁剪：
+
+| # | 缺口 | 风险 | 修复成本 |
+| --- | --- | --- | --- |
+| 1 | `custom_admin_key_proxies.go` 未裁剪 | 受限密钥读到代理 `username/password` | 低（先加 `RestrictedFromContext` 分支 + 白名单 DTO） |
+| 2 | `custom_admin_key_codex_import.go` 未收口 | 受限密钥跨组导入账号 | 中（需补 `ScopedAdminCodexAccounts`） |
+| 3 | `custom_admin_key_group_models.go`（handler+service+repo） | 受限密钥改分组费率等敏感字段 | 中（三件套） |
+| 4 | `scoped_admin_usage_response.go` | 读到 APIKey/User 关联内容 | 低 |
+| 5 | `scoped_admin_subscription_response.go` | 读到订阅 user_id/usage/notes | 低 |
+| 6 | `scoped_admin_content_response.go` | 读到 promo-code 使用者的 User、公告邮箱/余额 | 低 |
+| 7 | `custom_admin_key_users.go`（PARTIAL） | 持 `users.read` 拿到完整用户 DTO，无字段白名单 | 低 |
+| 8 | `custom_admin_key_group_capacity.go`（PARTIAL） | 返回全部分组容量，超出授权范围 | 低 |
+| 9 | `custom_proxy_search.go`（PARTIAL） | 仅名称搜索，未限制范围（配合 #1） | 低 |
+| 10 | `service/custom_proxy_options.go` + `repository/custom_proxy_options.go` | 受限密钥经 `/proxies` 拿凭证 | 中 |
+| 11 | `repository/custom_account_proxy_selection.go` | 能力缺失（显式 400，非泄露，但列为同族收口） | 低 |
+
+建议动作：**先做 1/4/5/6/7/8 六个低成本的 handler 字段裁剪，再补 2/3/10 的端口与拦截，最后收口 11。**
+
+## 7. 部分缺口（PARTIAL，33 个）
+
+格式：`W 文件` — 缺失率 — 关键缺失点 — 建议。
+
+### 7.1 网关/协议边界（14 个）
+
+| W 文件 | 缺失率 | 关键缺失点 | 建议 |
+| --- | --- | --- | --- |
+| `service/sse_transport_limits.go` | 15/18 | `sseEventLimits` + `newBoundedSSESplit` 单行上限、`sseQueueBudget` 背压 | 先补纯 SplitFunc 层（风险最低），再评估背压接入 |
+| `service/model_protocol_catalog.go` | 17/18 | `parseModelProtocolCatalog`/`modelEndpointProtocol`/`providerProfile` | 作为静态规则增强，保留静态回退 |
+| `service/upstream_protocol_routing.go` | 5/7 | catalog 入参 + 统一 `resolveUpstreamProtocol` | 补判定函数或固化边界注释 |
+| `service/openai_compact_fallback.go` | 11/14 | compact 失败信号 + 单次换模型重试（`Gateway.OpenAICompactModel` 是死配置） | 新增信号 + 重试编排 |
+| `service/openai_gateway_buffered_hosted_items.go` | 13/17 | 槽模型；需先补 `apicompat.ResponsesResponse` 的 `RenderCustomToolCalls`/`XAIServerSideSearch` 字段 | 先补类型字段再移植 |
+| `service/gemini_tool_call_boundary.go` | 3/4 | 工具调用续块/新块边界 helper | 以 helper 落地后替换 4 处调用点 |
+| `service/gemini_reasoning_effort.go` | 1/6 | 显式 level-only 语义、白名单、snake_case 回退（本地会用 budget 推导） | 补严格语义，或显式记录有意扩展 |
+| `service/gemini_upstream_transport_error.go` | 1/2 | failover + 摘号缺失（依赖 §5.6 通用分类 helper） | 先移植分类/摘号再抽公共处理 |
+| `service/claude55_thinking.go` | 半覆盖 | `disabled→between_tools` 全缺；`enabled→adaptive` 仅部分覆盖 | 新增 `adaptThinkingToClaude55` |
+| `service/openai_codex_account_identity.go` | 6/15 | 每 attempt stage credential source + 全身份字段混 apiKeyID（跨 Key 隔离） | 优先补这两点（安全/计费口径） |
+| `service/openai_encrypted_content_lineage.go` | 8/14 | 会话级 invalid encrypted content digest 集合 | 在 `OpenAIWSStateStore` 上加会话集合闭环 |
+| `service/openai_ws_search_activation.go` | 3/5 | conn/lease 级 `responseCreateSent`/`initialWebSearch` 跟踪 | 补字段 + 2 方法，判定复用 `gjsonToolsContainWebSearch` |
+| `service/grok_stream_idle.go` | 4/4 | Grok 180s 空闲兜底、`empty_upstream` failover；`UpstreamFailoverError` 缺 3 字段 | 接入 Grok 特化 + WS 桥接 ticker |
+| `service/antigravity_bare429_scope.go` | 3/4 | 裸 429 逐账号 claim、`handleUpstreamErrorAfterRetryLoop` | 接入三条重试循环后处理 |
+
+### 7.2 计费/落库（4 个，另见 7.1 的 `sse_transport_limits`）
+
+| W 文件 | 缺失率 | 关键缺失点 | 建议 |
+| --- | --- | --- | --- |
+| `repository/usage_billing_batch_repo.go` | 18/18 | `UsageBillingBatchRepository` 接口存在但 **infrastructure 零实现**，`NewUsageBillingLaneCombiner` 无调用点（死代码） | **计费正确性关键**：补齐单事务批量实现并接线，或删除未接线接口 |
+| `repository/custom_group_usage_rollup_repo.go` | 13/19 | `usage_group_rollup_state` 缺 `expired_before`/`building_until`/`build_dirty_from` 三列 + SQL 函数 `invalidate_group_usage_rollups_at` | 先加前向迁移（含水位回填），再补事务/advisory lock |
+| `service/sse_transport_limits.go` | 见 7.1 | — | — |
+| `service/openai_images_balance.go` | 1/8 | pool-mode 余额耗尽反复重试、普通账号永久停用而非 5min 冷却 | 改短冷却 + 402 换号 |
+| `service/openai_apikey_health_breaker.go` | 等价 0 | 窗口计数 + 临时冷却消费者缺失（本地只有 OAuth 专用永久停用） | 与 §5.8 setting 同族落地，勿用 OAuth 逻辑替代 |
+
+### 7.3 管理端/设置/其他（15 个）
+
+| W 文件 | 缺失率 | 关键缺失点 | 建议 |
+| --- | --- | --- | --- |
+| `handler/admin/platform_validation.go` | 注册缺失 | 无 `RegisterValidation`，admin 分组请求手写 `oneof` | 补 `group_platform`/`concrete_platform` 标签并迁移绑定 |
+| `handler/admin/custom_admin_key_users.go` | 1/1 | 字段白名单缺失（见第 6 节 #7） | 补白名单函数 |
+| `repository/custom_admin_key_group_capacity.go` | 1/1 | 未按策略过滤分组容量（见第 6 节 #8） | 补 scoped 分组 ID 查询 |
+| `repository/custom_proxy_search.go` | 1/1 | 仅名称搜索，未含 host/端口/ID | 扩展谓词（Ent 已生成） |
+| `handler/openai_page_context.go` | 4/5 | 非 page 的 untrusted-context 归一全无 | 扩展 `NormalizeCodexPageContext` |
+| `handler/openai_models_handler.go` | 3/5 | service 侧 `FetchPinnedOpenAIModelsList` 缺失 | 连 `openai_models_list.go` 一起移植，或先抽响应辅助函数 |
+| `service/openai_responses_item_id.go` | 3/5 | item id 前缀映射、`shouldStripOpenAIResponsesNonPairCallID` | 抽映射并接入现有 sanitizer |
+| `service/gateway_profit_control.go` | 2/7 | 观测钩子 `recordInstall`/`recordRefreshFailure` | 随 W `openai_profit_control.go` 归入后续批次 |
+| `handler/gateway_web_search.go` | 4/13 | `/v1/web_search` 路由与 `web_search_call` 源分支（x_search 链路已等价覆盖 9 点） | 把 x_search contract 泛化为 web/x 双模式 |
+| `service/openai_gateway_grok_model_input.go` | 3/19 | 主转换函数的少量 helper | 移植主函数 + 补测试 |
+| `service/grok_observed_models.go` | 3~4/17 | 失败落库、账号级单飞触发、请求路径 TTL 短路 | 在 `OAuthModelSyncService`/`GrokQuotaService` 上补，勿新建双份快照 |
+| `service/grok_upstream_headers.go` | 2/7 | TLS/runtime 精确符号 | 能力已达成，无需移植 |
+| `handler/seedance.go` | 1/2 | Ark 原生任务端点族 + pending-billing 认领（通用 Seedance 计费已覆盖） | 先确认是否需 Ark 原生协议，否则判形态差异 |
+| `service/openai_json_object_field_edit.go` | 1/4 | 通用 helper（主用例已由 `ensureDeepSeekChatReasoningPlaceholders` 覆盖） | 无需单独移植 |
+| `handler/admin/grok_media_eligibility_handler.go` | 5/9 | **仅缺薄 HTTP 层**（service 校验/归一化已 EQUIV） | 补 1 个薄 handler + 2 条路由，低风险 |
+
+---
+
+## 8. 成组移植约束（不得单文件落地）
+
+以下文件单独移植会**编译不过或没有调用者**，必须按组做：
+
+| 组 | 成员 |
+| --- | --- |
+| Scoped 分组模型 | handler + service + repository 三件套 + `GET /groups/:id/model-allowlist-candidates` 路由 |
+| Scoped 代理候选 | `service/custom_proxy_options.go` + `repository/custom_proxy_options.go` + `handler/admin/custom_admin_key_proxies.go` + `/proxies/options` 路由 |
+| Scoped 响应族 | `scoped_admin_{usage,subscription,content}_response.go` 三个同批，共用 `RestrictedFromContext` 判定 |
+| OpenAI API Key 健康熔断 | `setting_openai_apikey_health.go` + `openai_apikey_health_breaker.go` |
+| Responses 孤儿清洗 | `openai_responses_input_compat.go` + `openai_responses_orphan_precheck.go` + 本地规范化链路接入点 |
+| Ollama Cloud | 5 个文件 + repo `SetRateLimitedIfUnchanged` + probe 调度器 |
+| OpenCode Go usage | handler + repository + service 类型 + wire + i18n |
+| Claude 重置 | handler + `claude_reset_credits.go` + `claude_reset_redeem.go` + wire + 2 路由 |
+| keepalive | `http_upstream_keepalive.go`（常量）+ `_linux.go` + `_other.go` + `newUpstreamDialer` 接线 |
+| cyber 白名单 | `service/cyber_policy_allowlist.go` + setting 项 + handler |
+| 内容审核多引擎 | engine profile 子系统 + setting/DB 字段 + `typesafe.Evaluate` + 本文件 |
+| Codex 固定 manifest | Group 字段/持久化 + admin 接线 + `openai_codex_models_pinned.go` + `group_codex_models_manifest.go` |
+
+## 9. 建议执行顺序
+
+1. **安全止血（低成本、高风险）**：第 6 节 #1/#4/#5/#6/#7/#8 六个 handler 字段裁剪。
+2. **计费正确性**：`billing_inflight_cache.go`（透支保护实际不存在）、`grok_search_count.go`（搜索按 1 漏收）、`usage_billing_batch_repo.go`（决定补实现或删死接口）。
+3. **上游 400 硬故障**：`ollama_cloud_messages_max_tokens.go` + `openai_gateway_ollama_cloud_max_tokens.go`。
+4. **Scoped 族收口**：第 6 节 #2/#3/#10 的端口 + 拦截 + 三件套。
+5. **传输可靠性**：keepalive 三文件 + `gateway_upstream_transport_error.go` 通用分类。
+6. 其余按第 7 节优先级与第 8 节成组约束排期。
+
+## 10. 证据索引
+
+原始证据已随仓库管理，位于 [upstream-audit-20261125/](upstream-audit-20261125/README.md)：
+
+| 证据 | 路径 | 用途 |
+| --- | --- | --- |
+| 逐批次甄别原文 | `upstream-audit-20261125/batches/batch-01.md` ~ `batch-10.md` | 每文件 W 能力点、L 对应符号、依赖阻塞、建议动作、置信度 |
+| 机器可读判定表 | `upstream-audit-20261125/verdicts.csv` | 82 行 `Batch,Path,Verdict`，脚本复算入口 |
+| 一行流摘要 | `upstream-audit-20261125/flat.txt` | `verdict \| 路径 \| 缺失率 \| 依赖 \| 动作`，快速检索 |
+| 缺失率原始清单 | `upstream-audit-20261125/w-method-gap.txt` | 缺失数/符号总数 |
+| 批次分配与断点协议 | `upstream-audit-20261125/MANIFEST.md` | 复跑与恢复口径 |
+
+- 计划文档入口：[源仓库全量移植计划](UPSTREAM_FULL_PORT_PLAN_20261123.md) §2.1 与附录 D
+
+> 本表结论只做甄别与归位，不改变 F5/F7 已完成项的验收结论。第 5、7 节列出的 76 个文件属**未完成工作量**，需按第 9 节顺序排期补齐。
