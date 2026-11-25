@@ -43,6 +43,10 @@ git grep -h -E '^func [A-Z][A-Za-z0-9_]*\(|^type [A-Z][A-Za-z0-9_]* ' <rev> -- '
 
 结论：**591 个缺口里，576 个只能来自 W，15 个可从 N 获得。** 因此本计划全部从 W 拉取；那 15 个仅作为「免改 import」的可选捷径，且必须先 diff 确认与 W 一致（实测 `exa.go` W=N 差异 0 行，`conflict.go` 差异 43 行）。
 
+> **⚠ 度量口径缺陷（2026-11-24 核查，重要）**：上述正则为 `^func [A-Z][A-Za-z0-9_]*\(|^type [A-Z][A-Za-z0-9_]* `，**只统计包级导出函数与导出类型，结构性排除所有 Go 方法 `func (r *T) X(...)` 和所有小写函数**。Go 项目中 handler/repository 层的绝大部分逻辑恰恰是方法与小写助手，因此 591/95/70 这一整套数字**系统性低估了缺口**。
+>
+> 实测补正（同一映射规则 + 本地路径存在性 + 包级导出符号数=0 判定）：W 共 1164 个非测试 `.go` 文件，其中「本地无对应文件且文件内包级导出符号=0」的有 **82 个**（排除 `internal/web/` 静态资源）。完整清单见「附录 D」。其中 62 个文件的全部符号在本地均不存在，20 个为部分缺失。**注意**：符号缺失不等于功能缺失——抽样 14 个发现至少 6 个（`grok_media_eligibility`、`seedance`、`opencode_go_usage`、`grok_team_rate_limit`、`billing_inflight`、`upstream_protocol_routing`）在本地有主题等价实现，只是 W 后来拆分/改名；其余需按功能族逐个甄别。
+
 ### 2.2 文件级分类
 
 ```powershell
@@ -1237,8 +1241,9 @@ pnpm run typecheck
 | F6 剩余 4 个 scoped handler（`custom_admin_key_{codex_import,group_models,proxies,users}.go`）+ `service/custom_admin_key_group_models.go` | 阶段 8（与 scoped key 管理界面同批） | 这些 handler 服务于受限密钥前端界面；无界面时无调用入口，随界面批次落地 |
 | `repository/custom_account_proxy_selection.go`（`ProxyRepository.SelectAccountProxy`，`least_used`/`random`） | 阶段 8（同上批） | 补齐后 `scopedAccountProxySelection` 的 random/least_used 与 W 等价；当前显式拒绝以保证不静默降级 |
 | F5 插件包端到端、F7 自动用卡/邀请端到端、F8 阈值停调端到端、迁移 274/275 真实库回放 | **非代码交付项，部署后验证** | §6 定义即「未验证项，不得当作已确认」；§4 只要求编译+单测；阶段 6 仅对迁移要求真实 PG 集成测试 |
+| **附录 D 的 82 个漏列文件**（62 个全缺 + 20 个部分缺） | **新识别缺口，按功能族归入既有阶段/F 族**，D.1 优先 | §2.1 度量口径只含包级导出符号，结构性漏掉方法与私有函数（详见「附录 D」）；这是 591/95/70 数字之外的真实缺口面，不得按「不在原清单」跳过 |
 
-说明：以上只做文档层面的归位，不改变 F5/F7 已完成的验收结论；未列入本表的项目不存在遗留。
+说明：以上只做文档层面的归位，不改变 F5/F7 已完成的验收结论；未列入本表的项目不存在遗留。**附录 D 是新发现的缺口面，需逐族甄别与补齐，属未完成工作量，不计入 F5/F7 的完成口径。**
 
 ## 7. 放弃的替代方案
 
@@ -1494,3 +1499,107 @@ backend/internal/util/urlvalidator/validator.go (1) -> backend/internal/shared/u
 ```
 
 处置：6 个空闲的沿用原编号；其余 59 个重编到 267 起。
+
+## 附录 D：度量口径漏掉的 82 个文件（2026-11-24 补正）
+
+§2.1 的符号统计只含「包级导出函数 + 导出类型」，不含方法与私有函数。以下 82 个 W 文件因此未进入 §2.2 的 165 文件清单（判定：W 非测试 `.go`、本地映射路径不存在、文件内包级导出符号数=0；已排除 `internal/web/`）。数据可用「W 路径 / 本地符号集 / 包级导出正则」三者复算。
+
+**D.1 全部符号在本地均不存在（62 个，嫌疑最高）**
+
+```
+backend/internal/handler/admin/custom_admin_key_codex_import.go
+backend/internal/handler/admin/custom_admin_key_group_models.go
+backend/internal/handler/admin/custom_admin_key_proxies.go
+backend/internal/handler/admin/custom_admin_key_users.go
+backend/internal/handler/admin/claude_reset_handler.go
+backend/internal/handler/admin/account_opencode_go_usage.go
+backend/internal/handler/admin/grok_media_eligibility_handler.go
+backend/internal/handler/admin/scoped_admin_content_response.go
+backend/internal/handler/admin/scoped_admin_subscription_response.go
+backend/internal/handler/admin/scoped_admin_usage_response.go
+backend/internal/handler/gateway_web_search.go
+backend/internal/handler/openai_cyber_allowlist.go
+backend/internal/handler/seedance.go
+backend/internal/repository/account_repo_grok_models.go
+backend/internal/repository/account_repo_opencode_go_usage.go
+backend/internal/repository/custom_account_proxy_selection.go
+backend/internal/repository/custom_admin_key_group_capacity.go
+backend/internal/repository/custom_admin_key_group_models.go
+backend/internal/repository/custom_proxy_options.go
+backend/internal/repository/custom_proxy_search.go
+backend/internal/repository/http_upstream_keepalive_linux.go
+backend/internal/service/account_test_service_cn_adaptive.go
+backend/internal/service/anthropic_models_list.go
+backend/internal/service/antigravity_bare429_scope.go
+backend/internal/service/backup_restore_state.go
+backend/internal/service/chat_completions_metadata.go
+backend/internal/service/claude55_thinking.go
+backend/internal/service/content_moderation_typesafe.go
+backend/internal/service/custom_admin_key_group_models.go
+backend/internal/service/custom_proxy_options.go
+backend/internal/service/gateway_upstream_transport_error.go
+backend/internal/service/gemini_compat_response_format.go
+backend/internal/service/gemini_upstream_transport_error.go
+backend/internal/service/grok_observed_models.go
+backend/internal/service/grok_search_count.go
+backend/internal/service/grok_stream_idle.go
+backend/internal/service/grok_team_rate_limit.go
+backend/internal/service/grok_upstream_headers.go
+backend/internal/service/group_codex_models_manifest.go
+backend/internal/service/ollama_cloud_messages_max_tokens.go
+backend/internal/service/ollama_cloud_usage_reset.go
+backend/internal/service/openai_apikey_health_breaker.go
+backend/internal/service/openai_codex_account_identity.go
+backend/internal/service/openai_codex_model_metadata.go
+backend/internal/service/openai_codex_models_pinned.go
+backend/internal/service/openai_codex_tool_names.go
+backend/internal/service/openai_encrypted_content_lineage.go
+backend/internal/service/openai_gateway_deepseek_anthropic_thinking.go
+backend/internal/service/openai_gateway_grok_model_input.go
+backend/internal/service/openai_gateway_ollama_cloud_cc_reasoning.go
+backend/internal/service/openai_gateway_ollama_cloud_max_tokens.go
+backend/internal/service/openai_images_balance.go
+backend/internal/service/openai_json_object_field_edit.go
+backend/internal/service/openai_lite_mapped_gpt55.go
+backend/internal/service/openai_responses_ingress_compat.go
+backend/internal/service/openai_responses_input_compat.go
+backend/internal/service/openai_responses_orphan_precheck.go
+backend/internal/service/openai_ws_execution_scope.go
+backend/internal/service/openai_ws_search_activation.go
+backend/internal/service/ratelimit_service_ollama_429.go
+backend/internal/service/setting_openai_apikey_health.go
+backend/internal/service/user_platform_quota_defaults.go
+```
+
+**D.2 部分符号缺失（20 个；括号内为缺失率，0 = 功能完全已在本地、仅拆分不同，非缺口）**
+
+```
+backend/internal/handler/admin/platform_validation.go (0)
+backend/internal/service/gemini_reasoning_effort.go (0)
+backend/internal/service/openai_json_decode.go (0)
+backend/internal/service/openai_request_raw_input.go (0)
+backend/internal/handler/request_body_read_log.go (0)
+backend/internal/service/custom_channel_time_pricing.go (0.17)
+backend/internal/service/gateway_profit_control.go (0.29)
+backend/internal/handler/openai_page_context.go (0.50)
+backend/internal/service/sse_transport_limits.go (0.60)
+backend/internal/repository/custom_group_usage_rollup_repo.go (0.67)
+backend/internal/repository/billing_inflight_cache.go (0.71)
+backend/internal/service/gemini_tool_call_boundary.go (0.75)
+backend/internal/handler/openai_models_handler.go (0.80)
+backend/internal/service/openai_responses_item_id.go (0.80)
+backend/internal/service/openai_gateway_buffered_hosted_items.go (0.82)
+backend/internal/service/model_protocol_catalog.go (0.83)
+backend/internal/service/upstream_protocol_routing.go (0.86)
+backend/internal/repository/channel_monitor_v2_aggregation.go (0.89)   # 渠道监控 v2，已冻结
+backend/internal/service/openai_compact_fallback.go (0.93)
+backend/internal/repository/usage_billing_batch_repo.go (0.94)
+```
+
+甄别要求（不得跳过）：
+
+1. D.1 中已有主题等价实现的至少 6 个（`grok_media_eligibility`、`seedance`、`opencode_go_usage`、`grok_team_rate_limit`、`billing_inflight`、`upstream_protocol_routing`）需确认本地是否已覆盖行为，覆盖则降级为非缺口并在本附录标注。
+2. `channel_monitor_v2_aggregation.go` 属 F2 冻结范围，不处理。
+3. `http_upstream_keepalive_{linux,other}.go` 为平台 build-tag 文件，需确认本地对应实现（若本地以单文件形式实现则不重复引入）。
+4. 其余按功能族归入 §3 既有阶段或 F 族执行，不得因「不在原 95 清单」而跳过。
+
