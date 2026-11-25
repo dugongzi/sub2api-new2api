@@ -142,9 +142,15 @@ func TestSecurityH1AdminKeyManagementRequiresHumanAdministrator(t *testing.T) {
 				t.Logf("H1 %s %s %s status=%d", identity.name, request.method, request.path, response.Code)
 				if identity.denied && request.method != http.MethodGet {
 					require.Equal(t, http.StatusForbidden, response.Code)
-				} else {
-					require.Equal(t, request.want, response.Code)
+					continue
 				}
+				want := request.want
+				// 旧版管理员密钥状态沿用源仓库语义：只有管理员 JWT 会话可读，
+				// 管理密钥身份与委托设置角色一律 403（见 GetAdminAPIKey 的守卫）。
+				if request.method == http.MethodGet && request.path == "/admin-api-key" && identity.name != "administrator" {
+					want = http.StatusForbidden
+				}
+				require.Equal(t, want, response.Code)
 			}
 		})
 	}

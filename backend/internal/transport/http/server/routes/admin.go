@@ -768,8 +768,10 @@ func registerSettingsRoutes(admin *gin.RouterGroup, h *handler.Handlers, stepUpA
 		adminSettings.POST("/admin-api-key-legacy/:id/rotate", middleware.AdminSessionOnly(), h.Admin.Setting.RotateAdminAPIKey)
 		adminSettings.DELETE("/admin-api-key-legacy/:id", middleware.AdminSessionOnly(), h.Admin.Setting.RevokeAdminAPIKey)
 		adminSettings.GET("/admin-api-key", h.Admin.Setting.GetAdminAPIKey)
-		adminSettings.POST("/admin-api-key/regenerate", middleware.AdminSessionOnly(), h.Admin.Setting.RegenerateAdminAPIKey)
-		adminSettings.DELETE("/admin-api-key", middleware.AdminSessionOnly(), h.Admin.Setting.DeleteAdminAPIKey)
+		// 轮换与删除旧版管理员密钥会签发/作废全局凭据，必须保留源仓库的
+		// step-up 2FA 门控；AdminSessionOnly 只是额外排除管理密钥身份。
+		adminSettings.POST("/admin-api-key/regenerate", middleware.AdminSessionOnly(), gin.HandlerFunc(stepUpAuth), h.Admin.Setting.RegenerateAdminAPIKey)
+		adminSettings.DELETE("/admin-api-key", middleware.AdminSessionOnly(), gin.HandlerFunc(stepUpAuth), h.Admin.Setting.DeleteAdminAPIKey)
 		// 529过载冷却配置
 		adminSettings.GET("/overload-cooldown", h.Admin.Setting.GetOverloadCooldownSettings)
 		adminSettings.PUT("/overload-cooldown", h.Admin.Setting.UpdateOverloadCooldownSettings)

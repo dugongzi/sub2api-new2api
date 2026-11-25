@@ -49,12 +49,13 @@ func TestOmittedUpdateSettingsMergeCoverage(t *testing.T) {
 		"AuthSourceGooglePlatformQuotas":   {},
 		"AuthSourceDingTalkPlatformQuotas": {},
 	}, omittedUpdateSettingsMergeExclusions)
-	require.Len(t, omittedUpdateSettingsFieldConverters, 5)
+	require.Len(t, omittedUpdateSettingsFieldConverters, 6)
 	require.Contains(t, omittedUpdateSettingsFieldConverters, "RegistrationEmailSuffixWhitelist")
 	require.Contains(t, omittedUpdateSettingsFieldConverters, "LoginAgreementDocuments")
 	require.Contains(t, omittedUpdateSettingsFieldConverters, "TablePageSizeOptions")
 	require.Contains(t, omittedUpdateSettingsFieldConverters, "DefaultSubscriptions")
 	require.Contains(t, omittedUpdateSettingsFieldConverters, "DefaultPlatformQuotas")
+	require.Contains(t, omittedUpdateSettingsFieldConverters, "AccountSchedulingThresholds")
 
 	requestType := reflect.TypeOf(UpdateSettingsRequest{})
 	settingsType := reflect.TypeOf(service.SystemSettings{})
