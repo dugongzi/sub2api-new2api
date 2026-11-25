@@ -6,7 +6,7 @@
 > - 本地 L：分支 `sync/from-source-20261123`
 > - 详细方案：[源仓库全量移植计划](UPSTREAM_FULL_PORT_PLAN_20261123.md)
 > - 缺口甄别：[上游能力缺口逐文件甄别](UPSTREAM_GAP_AUDIT_20261125.md)
-> - 最后更新：2026-11-26（Usage Log 三字段持久化与权限投影闭环）
+> - 最后更新：2026-11-26（Usage Log 三字段闭环 + 管理密钥 step-up 2FA 全链路闭合）
 
 ## 1. 总量与当前状态
 
@@ -29,7 +29,7 @@
 | F3 Gemini 缓存 | ✅ 完成 | `062b6078e` |
 | F4 Grok 扩展 | 🟡 部分 | `062b6078e`；`grok_model_catalog_store`、`grok_model_diagnostics` 冻结 |
 | F5 插件系统 | ✅ 完成 | `38a05f71b`（97 文件；迁移 274/275） |
-| F6 自定义管理员密钥 | 🟡 主链完成 | `062b6078e` + F7 补 scoped 链路；**剩 4 个 scoped handler 待补**（见第 3 节安全止血） |
+| F6 自定义管理员密钥 | 🟡 主链完成 | `062b6078e` + F7 补 scoped 链路；**step-up 2FA 全链路已闭合**（`f9a204d09` 后端门控、`67c813950` 前端接入）；**剩 4 个 scoped handler 待补**（见第 3 节安全止血） |
 | F7 配额自动重置与推荐返利 | ✅ 后端完成 | `a0e7cd4ba`（38 文件）；前端组件留阶段 8 |
 | F8 平台目录与调度阈值 | 🟡 大部分 | `707c42c51`/`951ba6ec3`/`be6ec6a9e`/`53b1619af`/`0ebbad1b0`；`platform_catalog` 冻结 |
 | F9 其余单点 | ⚪ 未开始 | 约 18 个文件 |
@@ -77,6 +77,18 @@
 | 账户配置 | `upstream_request_id_header` 在 create/update/bulk-update/批量逐条/apply-oauth 五处写入前校验 | 边界测试 4 组 |
 | 权限投影 | 普通用户只见 requested（历史行回退 effective）与 native；全权管理员另见 `upstream_reasoning_effort`（仅规范化后与用户可见值不同才输出）与 `upstream_request_id` | dto/admin 单测 |
 
+**2026-11-26 补充（管理密钥 step-up 2FA 全链路闭合）**：移植时漏掉的两层门控已补回，并与 W 行为对齐。
+
+| 层 | W 原文 | 本地修复 | 提交 |
+| --- | --- | --- | --- |
+| 路由 | `POST /admin-api-key/regenerate`、`DELETE /admin-api-key` 挂 `gin.HandlerFunc(stepUpAuth)` | 原仅 `AdminSessionOnly()`，现补 `gin.HandlerFunc(stepUpAuth)`；保留本地更严的会话约束，两道并存 | `f9a204d09` |
+| Handler | `GetAdminAPIKey` / `RegenerateAdminAPIKey` / `DeleteAdminAPIKey` 首行 `if !requireAdminKeyJWT(c) { return }` | 三个 handler 全部补回；原先直接访问 `c.Request.Context()`，nil 上下文时 panic | `f9a204d09` |
+| 前端 | `SettingsView.vue` 用 `settingsStepUp.run(...)` 包裹密钥轮换/删除 | `useSettingsAdminApiKeys` 五处调用（创建/更新/轮换/吊销/删除旧版）全部包进 `stepUp.run()`，catch 识别 `StepUpCancelledError` | `67c813950` |
+
+`step_up_enabled` 默认关闭时（`middleware/step_up.go` 直接放行）行为与修复前一致；开关打开后，上述操作会正确弹出 `TotpStepUpDialog`（`SettingsPage.vue` 已挂载）而非 403 死锁。验证：`go build ./...` EXIT=0；routes / handler/admin / middleware 三个包 unit 全 ok；`pnpm run typecheck` EXIT=0；admin-settings 目录 22 文件 154 用例全绿。
+
+同批顺带修正移植遗留的测试期望值错位（不影响生产逻辑）：Grok 默认模型 14 处断言 `grok-4.5`→`grok-4.6`、设置合并覆盖率测试漏记 `AccountSchedulingThresholds`、StepUp 路由测试缺管理员角色、H1 安全边界按 W 语义收紧旧版密钥状态读取断言。
+
 
 ### P1 — 计费正确性
 
@@ -115,7 +127,7 @@ PARTIAL 33 个按缺失率降序；REAL_GAP 剩余按功能族成组（成组约
 | `validate_plugins.go`(18 行) | W 无对应文件，100% 本地自写（C 级），需人工审 |
 | `custom_admin_key_scope.go` 缺 82 行 | 未移植 `ScopedAdminCodexCandidates` / `scopedAdminBindGroups`，需确认是否等价替代 |
 | `custom_admin_key_openai.go` 缺 32 行 | `scopedQuotaDTO` + `scopedOpenAIQuota` 端点未移植（对应路由未注册，故为能力缺失非泄露） |
-| **UsageLog 缺 3 个 W 字段（观测性缺口，非安全）** | W `service.UsageLog` 有 `NativeCompactionV2 bool`、`UpstreamRequestID *string`（均为内存字段，不入 ent schema）；W `dto.AdminUsageLog` 有 `UpstreamReasoningEffort *string`（由 `adminUpstreamReasoningEffort(l)` 派生）。本地 `service.UsageLog`、`dto.AdminUsageLog`、`ent/schema/usage_log.go` 与全部迁移均无对应项（已实测），因此**全权管理员与受限密钥都看不到这三项**。属 W-parity 能力缺失，需随 usage_log 实体/dto 补齐；P0 第一批的 scoped 响应只是跟随本地现状省略，不得据此认为该能力已在本地存在 |
+| ✅ **已关闭**：UsageLog 缺 3 个 W 字段 | 曾为观测性缺口（非安全）。W `service.UsageLog` 有 `NativeCompactionV2 bool`、`UpstreamRequestID *string`（内存字段，不入 ent schema）；W `dto.AdminUsageLog` 有 `UpstreamReasoningEffort *string`（由 `adminUpstreamReasoningEffort(l)` 派生）。已于 `6b0548601` 随迁移 276/277 与四条 INSERT 路径补齐，全权管理员与受限密钥均可按 W 语义看到对应字段（受限密钥经显式 allowlist） |
 | F5/F7 端到端验证 | 未做（需真实环境），见计划文档 §6 |
 
 ## 6. 验证命令
