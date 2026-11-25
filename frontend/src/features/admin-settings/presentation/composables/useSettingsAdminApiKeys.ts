@@ -18,9 +18,15 @@ import {
 } from '@/features/admin-settings/data/datasources/adminSettingsActions'
 import { extractApiErrorMessage } from '@/core/utils/apiError'
 import { useAppStore } from '@/core/stores/appStore'
+import { isStepUpCancelled } from '@/common/composables/useStepUp'
+import type { StepUpController } from '@/common/composables/useStepUp'
 
 export function useSettingsAdminApiKeys(
   copyToClipboard: (text: string, successMessage?: string) => Promise<boolean>,
+  // 管理密钥的签发/轮换/吊销/删除都会变更全局凭据，后端对应路由挂了
+  // step-up 2FA 门控；前端必须用同一个 useStepUp 控制器包装，否则在
+  // step_up_enabled 打开后这些操作会直接 403 且无法补验证码。
+  stepUp: Pick<StepUpController, 'run'>,
 ) {
   const { t } = useI18n()
   const appStore = useAppStore()
@@ -93,11 +99,12 @@ export function useSettingsAdminApiKeys(
         scopes: adminApiKeyForm.scopes.length ? adminApiKeyForm.scopes : (["admin.read"] as AdminApiKeyScope[]),
         expires_at: adminApiKeyExpiryPayload(),
       };
-      if (editingAdminApiKeyId.value) {
-        await updateAdminApiKey(editingAdminApiKeyId.value, request);
+      const editingId = editingAdminApiKeyId.value;
+      if (editingId) {
+        await stepUp.run(() => updateAdminApiKey(editingId, request));
         editingAdminApiKeyId.value = null;
       } else {
-        const result = await createAdminApiKeyAction(request);
+        const result = await stepUp.run(() => createAdminApiKeyAction(request));
         adminApiKeyPanelSecret.value = result.key;
       }
       adminApiKeyForm.name = "";
@@ -106,6 +113,7 @@ export function useSettingsAdminApiKeys(
       await loadScopedAdminApiKeys();
       appStore.showSuccess(t("admin.settings.adminApiKey.keyGenerated"));
     } catch (error: unknown) {
+      if (isStepUpCancelled(error)) return;
       appStore.showError(extractApiErrorMessage(error, t("common.error")));
     } finally {
       adminApiKeyPanelOperating.value = false;
@@ -131,10 +139,11 @@ export function useSettingsAdminApiKeys(
     if (!confirm(t("admin.settings.adminApiKey.regenerateConfirm"))) return;
     adminApiKeyPanelOperating.value = true;
     try {
-      const result = await rotateAdminApiKey(id);
+      const result = await stepUp.run(() => rotateAdminApiKey(id));
       adminApiKeyPanelSecret.value = result.key;
       await loadScopedAdminApiKeys();
     } catch (error: unknown) {
+      if (isStepUpCancelled(error)) return;
       appStore.showError(extractApiErrorMessage(error, t("common.error")));
     } finally {
       adminApiKeyPanelOperating.value = false;
@@ -145,10 +154,11 @@ export function useSettingsAdminApiKeys(
     if (!confirm(t("admin.settings.adminApiKey.deleteConfirm"))) return;
     adminApiKeyPanelOperating.value = true;
     try {
-      await revokeAdminApiKey(id);
+      await stepUp.run(() => revokeAdminApiKey(id));
       await loadScopedAdminApiKeys();
       appStore.showSuccess(t("admin.settings.adminApiKey.keyDeleted"));
     } catch (error: unknown) {
+      if (isStepUpCancelled(error)) return;
       appStore.showError(extractApiErrorMessage(error, t("common.error")));
     } finally {
       adminApiKeyPanelOperating.value = false;
@@ -177,13 +187,14 @@ export function useSettingsAdminApiKeys(
   async function createAdminApiKey() {
     adminApiKeyOperating.value = true;
     try {
-      const result = await regenerateAdminApiKeyAction();
+      const result = await stepUp.run(() => regenerateAdminApiKeyAction());
       newAdminApiKey.value = result.key;
       adminApiKeyExists.value = true;
       adminApiKeyMasked.value =
         result.key.substring(0, 10) + "..." + result.key.slice(-4);
       appStore.showSuccess(t("admin.settings.adminApiKey.keyGenerated"));
     } catch (error: unknown) {
+      if (isStepUpCancelled(error)) return;
       appStore.showError(extractApiErrorMessage(error, t("common.error")));
     } finally {
       adminApiKeyOperating.value = false;
@@ -199,12 +210,13 @@ export function useSettingsAdminApiKeys(
     if (!confirm(t("admin.settings.adminApiKey.deleteConfirm"))) return;
     adminApiKeyOperating.value = true;
     try {
-      await deleteAdminApiKeyAction();
+      await stepUp.run(() => deleteAdminApiKeyAction());
       adminApiKeyExists.value = false;
       adminApiKeyMasked.value = "";
       newAdminApiKey.value = "";
       appStore.showSuccess(t("admin.settings.adminApiKey.keyDeleted"));
     } catch (error: unknown) {
+      if (isStepUpCancelled(error)) return;
       appStore.showError(extractApiErrorMessage(error, t("common.error")));
     } finally {
       adminApiKeyOperating.value = false;
