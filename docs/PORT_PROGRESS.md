@@ -6,7 +6,7 @@
 > - 本地 L：分支 `sync/from-source-20261123`
 > - 详细方案：[源仓库全量移植计划](UPSTREAM_FULL_PORT_PLAN_20261123.md)
 > - 缺口甄别：[上游能力缺口逐文件甄别](UPSTREAM_GAP_AUDIT_20261125.md)
-> - 最后更新：2026-11-25（P0 第一批：安全字段裁剪 3/7 项完成）
+> - 最后更新：2026-11-26（Usage Log 三字段持久化与权限投影闭环）
 
 ## 1. 总量与当前状态
 
@@ -57,13 +57,25 @@
 
 | 文件 | W 行 | L 行 | 仅 W 有 | 仅 L 有 | 结论 |
 | --- | ---: | ---: | ---: | ---: | --- |
-| `scoped_admin_usage_response.go` | 97 | 99 | 3 | 0 | 裁剪 3 字段（`native_compaction_v2`、`upstream_reasoning_effort`、`upstream_request_id`，本地实体无对应字段）；L 多 2 行为声明注释 |
+| `scoped_admin_usage_response.go` | 97 | 97 | 0 | 0 | **已补齐 3 字段**（`native_compaction_v2`、`upstream_reasoning_effort`、`upstream_request_id`）。随三个持久字段一并落地：迁移 276/277、`service.UsageLog`/`dto.AdminUsageLog` 字段、四条 INSERT 路径与扫描回填、受限密钥显式 allowlist |
 | `scoped_admin_subscription_response.go` | 65 | 65 | 0 | 0 | 完全一致 |
 | `scoped_admin_content_response.go` | 47 | 47 | 0 | 0 | 完全一致 |
 | `custom_admin_key_users.go` | 47 | 49 | 1 | 0 | 裁剪 `restrict_public_groups`（本地 `service.User` 无该字段）；L 多 2 行为声明注释 |
 | `custom_admin_key_group_capacity.go` | 37 | 41 | 8 | 9 | 全为 import 别名（`group`→`groupent`、`predicate`→`dbpredicate`）+ `group.ByID()`→`dbent.Asc(groupent.FieldID)`（本地 ent 无 `ByID` order option） |
 
 三处裁剪均**减少**受限密钥可见字段，不扩大授权面；已在代码注释与上表双重登记。验证：`go build -gcflags=-e ./...` EXIT=0；`go test ./internal/transport/http/... ./internal/infrastructure/repository/... -count=1` 全 ok。
+
+**2026-11-26 更新（Usage Log 三字段闭环）**：`scoped_admin_usage_response.go` 的 3 字段缺口已消除，不再是裁剪项，改为与 W 等价的显式 allowlist。同批完成：
+
+| 层 | 内容 | 验证 |
+| --- | --- | --- |
+| 迁移 | `276_add_usage_log_persistent_fields.sql`（3 列）、`277_add_usage_log_upstream_request_id_index_notx.sql`（部分索引） | 真实 PostgreSQL 应用成功 |
+| 实体/服务 | `UsageLog.NativeCompactionV2` / `RequestedReasoningEffort` / `UpstreamRequestID` | 编译通过 |
+| 仓储 | 四条 INSERT 路径（single/batch/best-effort/no-result）+ SELECT 扫描回填 | 真实 PG 集成测试 8 子用例全绿 |
+| 写入时机 | native 标记在异步 goroutine 前拍成标量（responses + cyber policy）；requested 在策略改写前采集（HTTP、WS ingress、WS v2 passthrough） | 单测 + 真实上游帧行为测试 |
+| 上流读取 | `upstream_request_id` 只从账户 `extra.upstream_request_id_header` 指定的直接上游响应头取，WS 不记录 | 端到端落库断言 |
+| 账户配置 | `upstream_request_id_header` 在 create/update/bulk-update/批量逐条/apply-oauth 五处写入前校验 | 边界测试 4 组 |
+| 权限投影 | 普通用户只见 requested（历史行回退 effective）与 native；全权管理员另见 `upstream_reasoning_effort`（仅规范化后与用户可见值不同才输出）与 `upstream_request_id` | dto/admin 单测 |
 
 
 ### P1 — 计费正确性
@@ -103,6 +115,7 @@ PARTIAL 33 个按缺失率降序；REAL_GAP 剩余按功能族成组（成组约
 | `validate_plugins.go`(18 行) | W 无对应文件，100% 本地自写（C 级），需人工审 |
 | `custom_admin_key_scope.go` 缺 82 行 | 未移植 `ScopedAdminCodexCandidates` / `scopedAdminBindGroups`，需确认是否等价替代 |
 | `custom_admin_key_openai.go` 缺 32 行 | `scopedQuotaDTO` + `scopedOpenAIQuota` 端点未移植（对应路由未注册，故为能力缺失非泄露） |
+| **UsageLog 缺 3 个 W 字段（观测性缺口，非安全）** | W `service.UsageLog` 有 `NativeCompactionV2 bool`、`UpstreamRequestID *string`（均为内存字段，不入 ent schema）；W `dto.AdminUsageLog` 有 `UpstreamReasoningEffort *string`（由 `adminUpstreamReasoningEffort(l)` 派生）。本地 `service.UsageLog`、`dto.AdminUsageLog`、`ent/schema/usage_log.go` 与全部迁移均无对应项（已实测），因此**全权管理员与受限密钥都看不到这三项**。属 W-parity 能力缺失，需随 usage_log 实体/dto 补齐；P0 第一批的 scoped 响应只是跟随本地现状省略，不得据此认为该能力已在本地存在 |
 | F5/F7 端到端验证 | 未做（需真实环境），见计划文档 §6 |
 
 ## 6. 验证命令

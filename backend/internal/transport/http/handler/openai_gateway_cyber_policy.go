@@ -294,6 +294,9 @@ func (h *OpenAIGatewayHandler) recordCyberPolicyIfMarkedWithUsageContext(usageCt
 	}
 	// Snapshot request-scoped data before the asynchronous writer starts.
 	sessionID := service.ExtractClientSessionID(c)
+	// native compaction v2 标记只在 gin.Context 上，必须在这里拍成标量，
+	// 否则异步写入 goroutine 无法读回。
+	nativeCompactionV2 := service.IsOpenAINativeCompactionV2(c)
 	apiKeyPrefix := ""
 	if apiKey != nil {
 		apiKeyPrefix = keyPrefix(apiKey.Key, 8)
@@ -356,6 +359,7 @@ func (h *OpenAIGatewayHandler) recordCyberPolicyIfMarkedWithUsageContext(usageCt
 				SessionID:          sessionID,
 				RequestPayloadHash: requestPayloadHash,
 				APIKeyService:      apiKeySvc,
+				NativeCompactionV2: nativeCompactionV2,
 				ChannelUsageFields: channelFields,
 			})
 		}

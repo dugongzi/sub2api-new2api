@@ -688,11 +688,14 @@ func partialStreamUsageResult(
 		return nil
 	}
 	requestID := ""
+	var upstreamHeaders http.Header
 	if resp != nil {
 		requestID = resp.Header.Get("x-request-id")
+		upstreamHeaders = resp.Header
 	}
 	return &ForwardResult{
 		RequestID:                     requestID,
+		UpstreamHeaders:               upstreamHeaders,
 		Usage:                         *streamResult.usage,
 		Model:                         model,
 		UpstreamModel:                 upstreamModel,

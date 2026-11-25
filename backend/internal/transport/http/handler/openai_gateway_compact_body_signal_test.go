@@ -256,6 +256,38 @@ func TestNormalizeOpenAIResponsesCompactRequest_PathBasedStreamTrueNotMarked(t *
 	require.False(t, exists)
 }
 
+// 裸 /responses 且 stream=true 时，native v2 保留在原生线上；但客户端可能把
+// compaction_trigger 放在 input 任意位置，handler 在分流前必须把它收敛到末项，
+// 否则上游会收到不符合 v2 线格式的请求体。
+func TestNormalizeOpenAIResponsesCompactRequest_NativeV2NormalizesTriggerOrder(t *testing.T) {
+	h := &OpenAIGatewayHandler{}
+	body := []byte(`{"model":"gpt-5.6-sol","stream":true,"input":[{"type":"compaction_trigger"},{"type":"message","role":"user","content":"hello"}]}`)
+	c := newCompactBodySignalTestContext(t, "/v1/responses", body)
+
+	normalized, route, ok := h.normalizeOpenAIResponsesCompactRequest(c, zap.NewNop(), body)
+	require.True(t, ok)
+	require.True(t, route.nativeV2)
+	require.False(t, route.legacyCompact)
+	require.Equal(t, "/v1/responses", c.Request.URL.Path)
+
+	items := gjson.GetBytes(normalized, "input").Array()
+	require.Len(t, items, 2, "trigger 应被移动而非丢弃")
+	require.Equal(t, "message", items[0].Get("type").String(), "非 trigger input 顺序应保持不变")
+	require.Equal(t, "compaction_trigger", items[1].Get("type").String(), "compaction_trigger 必须位于 input 末项")
+}
+
+// 已经位于末项时不得改写原始字节，保持热路径零拷贝。
+func TestNormalizeOpenAIResponsesCompactRequest_NativeV2AlreadyFinalKeepsBytes(t *testing.T) {
+	h := &OpenAIGatewayHandler{}
+	body := []byte(`{"model":"gpt-5.6-sol","stream":true,"input":[{"type":"message","role":"user","content":"hello"},{"type":"compaction_trigger"}]}`)
+	c := newCompactBodySignalTestContext(t, "/v1/responses", body)
+
+	normalized, route, ok := h.normalizeOpenAIResponsesCompactRequest(c, zap.NewNop(), body)
+	require.True(t, ok)
+	require.True(t, route.nativeV2)
+	require.Equal(t, body, normalized)
+}
+
 func BenchmarkOpenAIResponsesCompactionClassification(b *testing.B) {
 	body := []byte(`{"model":"gpt-5.6-sol","stream":true,"input":[`)
 	body = append(body, bytes.Repeat([]byte(`{"type":"message","role":"user","content":"hello"},`), 256)...)

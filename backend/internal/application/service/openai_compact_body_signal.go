@@ -1,6 +1,7 @@
 package service
 
 import (
+	"bytes"
 	"net/http"
 	"strings"
 
@@ -24,6 +25,84 @@ func MarkOpenAINativeCompactionV2(c *gin.Context) {
 
 func isOpenAINativeCompactionV2(c *gin.Context) bool {
 	return c != nil && c.GetBool(openAINativeCompactionV2Key)
+}
+
+// IsOpenAINativeCompactionV2 reports whether the handler identified this
+// request as the native remote compaction v2 wire. It exposes only the
+// request-scoped boolean marker; no request payload is retained.
+func IsOpenAINativeCompactionV2(c *gin.Context) bool {
+	return isOpenAINativeCompactionV2(c)
+}
+
+// NormalizeCompactionTriggerInputOrder keeps a single compaction trigger as
+// the final Responses input item, as required by the upstream v2 wire format.
+func NormalizeCompactionTriggerInputOrder(body []byte) ([]byte, bool, error) {
+	if len(body) == 0 || !compactionTriggerNeedsDecode(body) {
+		return body, false, nil
+	}
+	var payload map[string]any
+	if err := decodeOpenAIJSONUseNumber(body, &payload); err != nil {
+		return body, false, err
+	}
+	input, ok := payload["input"].([]any)
+	if !ok || len(input) == 0 {
+		return body, false, nil
+	}
+	triggerCount := 0
+	normalized := make([]any, 0, len(input))
+	for _, raw := range input {
+		item, itemOK := raw.(map[string]any)
+		if itemOK && item["type"] == "compaction_trigger" {
+			triggerCount++
+			continue
+		}
+		normalized = append(normalized, raw)
+	}
+	if triggerCount == 0 {
+		return body, false, nil
+	}
+	if triggerCount == 1 {
+		if last, ok := input[len(input)-1].(map[string]any); ok && last["type"] == "compaction_trigger" {
+			return body, false, nil
+		}
+	}
+	normalized = append(normalized, map[string]any{"type": "compaction_trigger"})
+	payload["input"] = normalized
+	encoded, err := marshalOpenAIUpstreamJSON(payload)
+	if err != nil {
+		return body, false, err
+	}
+	return encoded, true, nil
+}
+
+var compactionTriggerToken = []byte("compaction_trigger")
+
+func compactionTriggerNeedsDecode(body []byte) bool {
+	if JSONMayEscapePlainASCII(body) {
+		return true
+	}
+	switch bytes.Count(body, compactionTriggerToken) {
+	case 0:
+		trimmed := bytes.TrimLeft(body, " \t\r\n")
+		return len(trimmed) == 0 || trimmed[0] != '{' || !gjson.ValidBytes(body)
+	case 1:
+		return !compactionTriggerIsLastInputItem(body) || !gjson.ValidBytes(body)
+	default:
+		return true
+	}
+}
+
+func compactionTriggerIsLastInputItem(body []byte) bool {
+	input := parseRawJSONView(body).Get("input")
+	if !input.IsArray() {
+		return false
+	}
+	var last gjson.Result
+	input.ForEach(func(_, item gjson.Result) bool {
+		last = item
+		return true
+	})
+	return last.IsObject() && last.Get("type").String() == "compaction_trigger"
 }
 
 func ensureOpenAIRemoteCompactionV2BetaFeature(headers http.Header) {

@@ -634,6 +634,7 @@ func (h *OpenAIGatewayHandler) Responses(c *gin.Context) {
 		// 使用量记录通过有界 worker 池提交，避免请求热路径创建无界 goroutine。
 		cyberBlocked := service.GetOpsCyberPolicy(c) != nil
 		channelUsageFields := clientRequestedUsageFields(c, channelMapping, reqModel, result.UpstreamModel)
+		stampOpenAIRequestedReasoningEffort(result, c)
 		h.submitOpenAIUsageRecordTask(c.Request.Context(), result, func(ctx context.Context) {
 			if err := h.gatewayService.RecordUsage(ctx, &service.OpenAIRecordUsageInput{
 				Result:             result,
@@ -652,6 +653,7 @@ func (h *OpenAIGatewayHandler) Responses(c *gin.Context) {
 				PricingAt:          pricingAt,
 				ChannelUsageFields: channelUsageFields,
 				CyberBlocked:       cyberBlocked,
+				NativeCompactionV2: compactionRoute.nativeV2,
 			}); err != nil {
 				logger.L().With(
 					zap.String("component", "handler.openai_gateway.responses"),
@@ -707,6 +709,14 @@ func (r openAIResponsesCompactionRoute) requiresResponses() bool {
 func (h *OpenAIGatewayHandler) normalizeOpenAIResponsesCompactRequest(c *gin.Context, reqLog *zap.Logger, body []byte) ([]byte, openAIResponsesCompactionRoute, bool) {
 	route := openAIResponsesCompactionRoute{legacyCompact: service.IsOpenAIResponsesCompactPath(c)}
 	if !route.legacyCompact && isBareOpenAIResponsesPath(c) && service.HasCompactionTriggerInInput(body) {
+		// Remote compaction v2 要求单个 compaction_trigger 作为 input 末项。
+		// 规范化必须发生在 native/legacy 分流之前，使两条分支都拿到已排序
+		// 的 body；失败只记录并保留原始 body，不阻断请求。
+		if normalizedTriggerBody, triggerChanged, triggerErr := service.NormalizeCompactionTriggerInputOrder(body); triggerErr != nil {
+			reqLog.Warn("codex.remote_compact.trigger_order_normalization_failed", zap.Error(triggerErr))
+		} else if triggerChanged {
+			body = normalizedTriggerBody
+		}
 		stream, valid := parseOpenAICompatibleStream(body)
 		if valid && stream {
 			route.nativeV2 = true

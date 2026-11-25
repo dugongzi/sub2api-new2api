@@ -8,12 +8,8 @@ import (
 )
 
 // scopedAdminUsageLogResponse 仅公开该次请求的用量、计费快照和请求元数据。
-// 关联资源只返回 ID；新增通用 DTO 字段不会自动获得受限密钥的读取权限。
-//
-// 本地适配（P0 安全止血批次）：W 原文件还输出 native_compaction_v2 /
-// upstream_reasoning_effort / upstream_request_id 三项，本地 service.UsageLog 与
-// dto.AdminUsageLog 均无对应字段（本次安全批次不新增实体字段与迁移）。
-// 省略这三项只会让受限密钥看到更少字段，不会扩大授权面。
+// 关联资源只返回 ID；新增通用 DTO 字段不会自动获得受限密钥的读取权限，
+// 每新增一项都必须在此显式 allowlist 中登记。
 func scopedAdminUsageLogResponse(record *service.UsageLog) gin.H {
 	if record == nil {
 		return nil
@@ -53,6 +49,7 @@ func scopedAdminUsageLogResponse(record *service.UsageLog) gin.H {
 		"request_type":                 usage.RequestType,
 		"stream":                       usage.Stream,
 		"openai_ws_mode":               usage.OpenAIWSMode,
+		"native_compaction_v2":         usage.NativeCompactionV2,
 		"duration_ms":                  usage.DurationMs,
 		"first_token_ms":               usage.FirstTokenMs,
 		"image_count":                  usage.ImageCount,
@@ -73,10 +70,12 @@ func scopedAdminUsageLogResponse(record *service.UsageLog) gin.H {
 		"billing_mode":                 usage.BillingMode,
 		"created_at":                   usage.CreatedAt,
 		"upstream_model":               usage.UpstreamModel,
+		"upstream_reasoning_effort":    usage.UpstreamReasoningEffort,
 		"upstream_response_model":      usage.UpstreamResponseModel,
 		"upstream_model_mismatch":      usage.UpstreamModelMismatch,
 		"channel_id":                   usage.ChannelID,
 		"model_mapping_chain":          usage.ModelMappingChain,
+		"upstream_request_id":          usage.UpstreamRequestID,
 		"billing_tier":                 usage.BillingTier,
 		"account_rate_multiplier":      usage.AccountRateMultiplier,
 		"account_stats_cost":           usage.AccountStatsCost,

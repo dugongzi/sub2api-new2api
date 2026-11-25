@@ -860,6 +860,7 @@ func (s *OpenAIGatewayService) writeAnthropicBufferedFinalResponse(
 	if !anthropicResponseHasVisibleOutput(anthropicResp) {
 		result := &OpenAIForwardResult{
 			RequestID:                     requestID,
+			UpstreamHeaders:               upstreamHeaders,
 			ResponseID:                    finalResponse.ID,
 			Usage:                         usage,
 			Model:                         originalModel,
@@ -889,6 +890,7 @@ func (s *OpenAIGatewayService) writeAnthropicBufferedFinalResponse(
 
 	return &OpenAIForwardResult{
 		RequestID:                     requestID,
+		UpstreamHeaders:               upstreamHeaders,
 		ResponseID:                    finalResponse.ID,
 		Usage:                         usage,
 		Model:                         originalModel,
@@ -2278,6 +2280,7 @@ func (s *OpenAIGatewayService) handleAnthropicStreamingResponse(
 	resultWithUsage := func() *OpenAIForwardResult {
 		return &OpenAIForwardResult{
 			RequestID:                     requestID,
+			UpstreamHeaders:               resp.Header,
 			ResponseID:                    responseID,
 			Usage:                         usage,
 			Model:                         originalModel,

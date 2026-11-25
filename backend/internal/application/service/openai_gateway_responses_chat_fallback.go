@@ -226,6 +226,7 @@ func (s *OpenAIGatewayService) bufferCompatCompactAsResponses(
 
 	return &OpenAIForwardResult{
 		RequestID:       requestID,
+		UpstreamHeaders: resp.Header,
 		Usage:           usage,
 		Model:           originalModel,
 		BillingModel:    billingModel,
@@ -265,6 +266,7 @@ func (s *OpenAIGatewayService) bufferChatCompletionsAsResponses(
 
 	return &OpenAIForwardResult{
 		RequestID:       requestID,
+		UpstreamHeaders: resp.Header,
 		Usage:           usage,
 		Model:           originalModel,
 		BillingModel:    billingModel,
@@ -333,7 +335,7 @@ func (s *OpenAIGatewayService) streamChatCompletionsAsResponses(
 		markOpenAICyberPolicyEvent(c, scan.PolicyPayload, http.StatusOK, &scan.Usage)
 		policyErr, _ := writeOpenAIUpstreamPolicyErrorForEndpoint(c, http.StatusOK, scan.PolicyPayload)
 		return &OpenAIForwardResult{
-			RequestID: requestID, Usage: scan.Usage, Model: originalModel,
+			RequestID: requestID, UpstreamHeaders: resp.Header, Usage: scan.Usage, Model: originalModel,
 			BillingModel: billingModel, UpstreamModel: upstreamModel, Stream: true,
 			Duration: time.Since(startTime), FirstTokenMs: scan.FirstTokenMs,
 		}, policyErr
@@ -342,6 +344,7 @@ func (s *OpenAIGatewayService) streamChatCompletionsAsResponses(
 	if scan.Err != nil {
 		return &OpenAIForwardResult{
 			RequestID:       requestID,
+			UpstreamHeaders: resp.Header,
 			Usage:           scan.Usage,
 			Model:           originalModel,
 			BillingModel:    billingModel,
@@ -356,6 +359,7 @@ func (s *OpenAIGatewayService) streamChatCompletionsAsResponses(
 	if err := state.ValidateToolCallArguments(); err != nil {
 		return &OpenAIForwardResult{
 			RequestID:       requestID,
+			UpstreamHeaders: resp.Header,
 			Usage:           scan.Usage,
 			Model:           originalModel,
 			BillingModel:    billingModel,
@@ -384,6 +388,7 @@ func (s *OpenAIGatewayService) streamChatCompletionsAsResponses(
 
 	return &OpenAIForwardResult{
 		RequestID:       requestID,
+		UpstreamHeaders: resp.Header,
 		Usage:           scan.Usage,
 		Model:           originalModel,
 		BillingModel:    billingModel,

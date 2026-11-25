@@ -567,6 +567,7 @@ func (s *OpenAIGatewayService) ForwardGrokMedia(
 	usage := grokMediaUsageFromResponse(endpoint, requestInfo, respBody)
 	return &OpenAIForwardResult{
 		RequestID:              requestIDHeader,
+		UpstreamHeaders:        resp.Header,
 		ResponseID:             usage.ResponseID,
 		Usage:                  usage.Usage,
 		Model:                  requestModel,
@@ -699,6 +700,7 @@ func (s *OpenAIGatewayService) forwardGrokMediaVideoContent(
 	}
 	return &OpenAIForwardResult{
 		RequestID:       contentRequestID,
+		UpstreamHeaders: contentResp.Header,
 		ResponseHeaders: contentResp.Header.Clone(),
 		Duration:        time.Since(startTime),
 	}, nil
