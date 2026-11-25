@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/adminaccess"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/response"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/transport/http/handler/dto"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/transport/http/handler/quotaview"
@@ -163,10 +164,25 @@ func (h *UserHandler) List(c *gin.Context) {
 		includeSubscriptions := parseBoolQueryWithDefault(raw, true)
 		filters.IncludeSubscriptions = &includeSubscriptions
 	}
+	principal := adminaccess.RestrictedFromContext(c.Request.Context())
+	if principal != nil {
+		// 受限密钥不展开订阅关联，避免用户列表夹带订阅数据。
+		includeSubscriptions := false
+		filters.IncludeSubscriptions = &includeSubscriptions
+	}
 
 	users, total, err := h.adminService.ListUsers(c.Request.Context(), page, pageSize, filters, sortBy, sortOrder)
 	if err != nil {
 		response.ErrorFrom(c, err)
+		return
+	}
+
+	if principal != nil {
+		out := make([]any, len(users))
+		for i := range users {
+			out[i] = adminUserResponse(c, &users[i])
+		}
+		response.Paginated(c, out, total, page, pageSize)
 		return
 	}
 
@@ -240,7 +256,7 @@ func (h *UserHandler) GetByID(c *gin.Context) {
 		return
 	}
 
-	response.Success(c, dto.UserFromServiceAdmin(user))
+	response.Success(c, adminUserResponse(c, user))
 }
 
 // BindAuthIdentity manually binds a canonical auth identity to a user.
@@ -450,7 +466,7 @@ func (h *UserHandler) UpdateBalance(c *gin.Context) {
 		if execErr != nil {
 			return nil, execErr
 		}
-		return dto.UserFromServiceAdmin(user), nil
+		return adminUserResponse(c, user), nil
 	})
 }
 

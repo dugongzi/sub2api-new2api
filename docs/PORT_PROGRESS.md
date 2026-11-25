@@ -6,7 +6,7 @@
 > - 本地 L：分支 `sync/from-source-20261123`
 > - 详细方案：[源仓库全量移植计划](UPSTREAM_FULL_PORT_PLAN_20261123.md)
 > - 缺口甄别：[上游能力缺口逐文件甄别](UPSTREAM_GAP_AUDIT_20261125.md)
-> - 最后更新：2026-11-25
+> - 最后更新：2026-11-25（P0 第一批：安全字段裁剪 3/7 项完成）
 
 ## 1. 总量与当前状态
 
@@ -41,15 +41,30 @@
 
 路由与权限目录已就位、后端未做 scoped 裁剪，受限管理密钥持权限即可经 HTTP API 直接调用。详见 [甄别文档第 6 节](UPSTREAM_GAP_AUDIT_20261125.md)。
 
-| 项 | 文件 |
-| --- | --- |
-| 代理凭证脱敏 | `handler/admin/custom_admin_key_proxies.go`、`service/custom_proxy_options.go`、`repository/custom_proxy_options.go`、`repository/custom_proxy_search.go` |
-| 跨组导入收口 | `handler/admin/custom_admin_key_codex_import.go`（需先补 `service.ScopedAdminCodexAccounts`） |
-| 分组敏感字段 | `handler/admin/custom_admin_key_group_models.go`、`service/custom_admin_key_group_models.go`、`repository/custom_admin_key_group_models.go` + `GET /groups/:id/model-allowlist-candidates` 路由 |
-| 响应字段裁剪 | `handler/admin/scoped_admin_{usage,subscription,content}_response.go` |
-| 用户字段白名单 | `handler/admin/custom_admin_key_users.go` |
-| 分组容量过滤 | `repository/custom_admin_key_group_capacity.go` |
-| 代理自动选择 | `repository/custom_account_proxy_selection.go` + `service/custom_admin_key_proxy_selection.go` 的 `random`/`least_used`（**须按 §4.1 物化 W 原文重做，现为擅自裁剪**） |
+| 项 | 文件 | 状态 |
+| --- | --- | --- |
+| 代理凭证脱敏 | `handler/admin/custom_admin_key_proxies.go`、`service/custom_proxy_options.go`、`repository/custom_proxy_options.go`、`repository/custom_proxy_search.go` | ⚪ 未开始 |
+| 跨组导入收口 | `handler/admin/custom_admin_key_codex_import.go`（需先补 `service.ScopedAdminCodexAccounts`） | ⚪ 未开始 |
+| 分组敏感字段 | `handler/admin/custom_admin_key_group_models.go`、`service/custom_admin_key_group_models.go`、`repository/custom_admin_key_group_models.go` + `GET /groups/:id/model-allowlist-candidates` 路由 | ⚪ 未开始 |
+| 响应字段裁剪 | `handler/admin/scoped_admin_{usage,subscription,content}_response.go` | ✅ 已完成 |
+| 用户字段白名单 | `handler/admin/custom_admin_key_users.go` | ✅ 已完成 |
+| 分组容量过滤 | `repository/custom_admin_key_group_capacity.go` | ✅ 已完成 |
+| 代理自动选择 | `repository/custom_account_proxy_selection.go` + `service/custom_admin_key_proxy_selection.go` 的 `random`/`least_used`（**须按 §4.1 物化 W 原文重做，现为擅自裁剪**） | ⚪ 未开始 |
+
+**P0 第一批（2026-11-25，安全字段裁剪）完成明细**：新增 `scoped_admin_{usage,subscription,content}_response.go`、`custom_admin_key_users.go`、`custom_admin_key_group_capacity.go`；接线 `usage_handler.go`、`subscription_handler.go`（含 `Assign`/`Extend` 幂等缓存的投影，新增 `executeAdminIdempotentJSONWithProjection`）、`promo_handler.go`、`announcement_handler.go`、`user_handler.go`（List/GetByID/UpdateBalance）、`group_capacity_service.go`（scoped 分支）。
+
+§4.1 差异报告（import 归一化后逐行比对）：
+
+| 文件 | W 行 | L 行 | 仅 W 有 | 仅 L 有 | 结论 |
+| --- | ---: | ---: | ---: | ---: | --- |
+| `scoped_admin_usage_response.go` | 97 | 99 | 3 | 0 | 裁剪 3 字段（`native_compaction_v2`、`upstream_reasoning_effort`、`upstream_request_id`，本地实体无对应字段）；L 多 2 行为声明注释 |
+| `scoped_admin_subscription_response.go` | 65 | 65 | 0 | 0 | 完全一致 |
+| `scoped_admin_content_response.go` | 47 | 47 | 0 | 0 | 完全一致 |
+| `custom_admin_key_users.go` | 47 | 49 | 1 | 0 | 裁剪 `restrict_public_groups`（本地 `service.User` 无该字段）；L 多 2 行为声明注释 |
+| `custom_admin_key_group_capacity.go` | 37 | 41 | 8 | 9 | 全为 import 别名（`group`→`groupent`、`predicate`→`dbpredicate`）+ `group.ByID()`→`dbent.Asc(groupent.FieldID)`（本地 ent 无 `ByID` order option） |
+
+三处裁剪均**减少**受限密钥可见字段，不扩大授权面；已在代码注释与上表双重登记。验证：`go build -gcflags=-e ./...` EXIT=0；`go test ./internal/transport/http/... ./internal/infrastructure/repository/... -count=1` 全 ok。
+
 
 ### P1 — 计费正确性
 

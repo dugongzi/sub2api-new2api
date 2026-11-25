@@ -85,6 +85,35 @@ func executeAdminIdempotentJSONWithMode(
 	mode idempotencyStoreUnavailableMode,
 	execute func(context.Context) (any, error),
 ) {
+	executeAdminIdempotentJSONWithModeAndProjection(c, scope, payload, ttl, mode, execute, nil)
+}
+
+// executeAdminIdempotentJSONWithProjection 在写出响应前对结果应用投影函数。
+// 投影同时作用于「首次执行」与「命中幂等缓存重放」两条路径，避免受限密钥
+// 从缓存读到未经裁剪的完整 DTO（对应 W 的 executeAdminIdempotentJSONWithProjection）。
+func executeAdminIdempotentJSONWithProjection(
+	c *gin.Context,
+	scope string,
+	payload any,
+	ttl time.Duration,
+	execute func(context.Context) (any, error),
+	present func(any) any,
+) {
+	executeAdminIdempotentJSONWithModeAndProjection(c, scope, payload, ttl, idempotencyStoreUnavailableFailClose, execute, present)
+}
+
+func executeAdminIdempotentJSONWithModeAndProjection(
+	c *gin.Context,
+	scope string,
+	payload any,
+	ttl time.Duration,
+	mode idempotencyStoreUnavailableMode,
+	execute func(context.Context) (any, error),
+	present func(any) any,
+) {
+	if present == nil {
+		present = func(data any) any { return data }
+	}
 	result, err := executeAdminIdempotent(c, scope, payload, ttl, execute)
 	if err != nil {
 		if infraerrors.Code(err) == infraerrors.Code(service.ErrIdempotencyStoreUnavail) {
@@ -101,7 +130,7 @@ func executeAdminIdempotentJSONWithMode(
 					return
 				}
 				c.Header("X-Idempotency-Degraded", "store-unavailable")
-				response.Success(c, data)
+				response.Success(c, present(data))
 				return
 			}
 		}
@@ -114,5 +143,9 @@ func executeAdminIdempotentJSONWithMode(
 	if result != nil && result.Replayed {
 		c.Header("X-Idempotency-Replayed", "true")
 	}
-	response.Success(c, result.Data)
+	var data any
+	if result != nil {
+		data = result.Data
+	}
+	response.Success(c, present(data))
 }
