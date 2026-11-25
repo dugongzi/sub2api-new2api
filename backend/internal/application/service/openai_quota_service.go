@@ -170,6 +170,8 @@ type OpenAIQuotaUsage struct {
 	CodeReviewRateLimit   *OpenAIRateLimit                          `json:"code_review_rate_limit,omitempty"`
 	SpendControl          json.RawMessage                           `json:"spend_control,omitempty"`
 	Credits               json.RawMessage                           `json:"credits,omitempty"`
+	// autoResetCandidates 仅供自动用卡编排内部选择目标卡；不进入任何 DTO。
+	autoResetCandidates []openAIAutoResetCreditCandidate
 }
 
 // OpenAIQuotaResetCredit captures the redeemed credit metadata returned by the
@@ -201,6 +203,8 @@ type OpenAIQuotaService struct {
 	proxyRepo            ProxyRepository
 	tokenProvider        *OpenAITokenProvider
 	privacyClientFactory PrivacyClientFactory
+	// referralClient 承载邀请资格与发信传输；未注入时推荐返利接口返回不可用。
+	referralClient       OpenAIReferralClient
 	httpUpstream         HTTPUpstream
 	tlsFPProfileService  *TLSFingerprintProfileService
 	settingService       *SettingService
@@ -228,6 +232,14 @@ func (s *OpenAIQuotaService) SetHTTPUpstream(upstream HTTPUpstream, tlsProfileSe
 func (s *OpenAIQuotaService) SetCodexSimulationSettingService(settingService *SettingService) {
 	if s != nil {
 		s.settingService = settingService
+	}
+}
+
+// SetReferralClient wires the OpenAI invitation transport. Kept as a setter so
+// the focused test constructors stay stable.
+func (s *OpenAIQuotaService) SetReferralClient(client OpenAIReferralClient) {
+	if s != nil {
+		s.referralClient = client
 	}
 }
 
@@ -364,6 +376,8 @@ func (s *OpenAIQuotaService) queryUsage(ctx context.Context, accountID int64, in
 			case details.CreditListPresent:
 				payload.RateLimitResetCredits.AvailableCount = details.AvailableCreditCount
 			}
+			// 自动用卡需要按卡的到期时间选目标；该切片不进入 DTO。
+			payload.autoResetCandidates = details.AutoResetCandidates
 		}
 	}
 	if includeServerUsage {
@@ -470,6 +484,25 @@ func (s *OpenAIQuotaService) queryResetCreditDetails(ctx context.Context, client
 // The redeem_request_id is auto-generated (uuid-like) — upstream uses it for
 // idempotency. Returns the consumed credit metadata so the UI can refresh.
 func (s *OpenAIQuotaService) ResetCredit(ctx context.Context, accountID int64) (*OpenAIQuotaResetResult, error) {
+	redeemRequestID, err := generateRedeemRequestID()
+	if err != nil {
+		return nil, infraerrors.Newf(http.StatusInternalServerError, "OPENAI_QUOTA_REDEEM_ID_FAILED", "failed to generate redeem id: %v", err)
+	}
+	return s.resetCredit(ctx, accountID, "", redeemRequestID, false)
+}
+
+// ResetCreditTargeted 使用固定卡 ID 与兑换 ID 执行自动消费。调用方必须在重试时
+// 复用同一组参数；本方法不会回退到不带 credit_id 的旧消费方式。
+func (s *OpenAIQuotaService) ResetCreditTargeted(ctx context.Context, accountID int64, creditID, redeemRequestID string) (*OpenAIQuotaResetResult, error) {
+	creditID = strings.TrimSpace(creditID)
+	redeemRequestID = strings.TrimSpace(redeemRequestID)
+	if creditID == "" || redeemRequestID == "" {
+		return nil, infraerrors.New(http.StatusBadRequest, "OPENAI_QUOTA_TARGETED_RESET_INVALID", "credit_id and redeem_request_id are required")
+	}
+	return s.resetCredit(ctx, accountID, creditID, redeemRequestID, true)
+}
+
+func (s *OpenAIQuotaService) resetCredit(ctx context.Context, accountID int64, creditID, redeemRequestID string, targeted bool) (*OpenAIQuotaResetResult, error) {
 	// Shadow guard: resetting credits via a shadow account would silently
 	// operate on the parent's quota; that is surprising and unwanted. Callers
 	// must reset the parent account directly.
@@ -487,7 +520,8 @@ func (s *OpenAIQuotaService) ResetCredit(ctx context.Context, accountID int64) (
 			return nil, ErrSparkShadowResetNotSupported
 		}
 	}
-	if s != nil && cLevelTransportSimulationEnabled(s.settingService) && s.httpUpstream != nil {
+	// C 级传输模拟只覆盖不带 credit_id 的旧消费；目标化消费必须走真实直连路径。
+	if !targeted && s != nil && cLevelTransportSimulationEnabled(s.settingService) && s.httpUpstream != nil {
 		return s.resetCreditWithAccountTransport(ctx, accountID)
 	}
 
@@ -495,11 +529,6 @@ func (s *OpenAIQuotaService) ResetCredit(ctx context.Context, accountID int64) (
 	accessToken, chatGPTAccountID, proxyURL, fedRAMP, err := s.prepareUpstreamCall(ctx, accountID, &route)
 	if err != nil {
 		return nil, err
-	}
-
-	redeemRequestID, err := generateRedeemRequestID()
-	if err != nil {
-		return nil, infraerrors.Newf(http.StatusInternalServerError, "OPENAI_QUOTA_REDEEM_ID_FAILED", "failed to generate redeem id: %v", err)
 	}
 
 	ctx = withEgressRouteContext(ctx, route, s.cfg)
@@ -519,10 +548,14 @@ func (s *OpenAIQuotaService) ResetCredit(ctx context.Context, accountID int64) (
 			return nil, infraerrors.Newf(http.StatusBadGateway, "OPENAI_QUOTA_AUTH_FAILED", "failed to build upstream authentication: %v", headerErr)
 		}
 		headers["content-type"] = "application/json"
+		requestBody := map[string]string{"redeem_request_id": redeemRequestID}
+		if targeted {
+			requestBody["credit_id"] = creditID
+		}
 		resp, err := client.R().
 			SetContext(callCtx).
 			SetHeaders(headers).
-			SetBody(map[string]string{"redeem_request_id": redeemRequestID}).
+			SetBody(requestBody).
 			SetSuccessResult(&payload).
 			Post(chatGPTRateLimitResetURL)
 		if err != nil {
@@ -537,9 +570,13 @@ func (s *OpenAIQuotaService) ResetCredit(ctx context.Context, accountID int64) (
 				continue
 			}
 			status := resp.StatusCode
-			body := truncate(s.redactQuotaErrorBody(callCtx, accountID, resp.String()), 240)
-			slog.Warn("openai_quota_reset_failed", "account_id", accountID, "status", status, "body", body)
-			return nil, infraerrors.Newf(mapUpstreamStatus(status), "OPENAI_QUOTA_RESET_UPSTREAM_ERROR", "upstream returned %d: %s", status, body)
+			if targeted {
+				slog.Warn("openai_quota_targeted_reset_failed", "account_id", accountID, "status", status)
+				return nil, infraerrors.Newf(mapUpstreamStatus(status), "OPENAI_QUOTA_RESET_UPSTREAM_ERROR", "upstream returned %d", status)
+			}
+			bodyPreview := truncate(s.redactQuotaErrorBody(callCtx, accountID, resp.String()), 240)
+			slog.Warn("openai_quota_reset_failed", "account_id", accountID, "status", status, "body", bodyPreview)
+			return nil, infraerrors.Newf(mapUpstreamStatus(status), "OPENAI_QUOTA_RESET_UPSTREAM_ERROR", "upstream returned %d: %s", status, bodyPreview)
 		}
 		break
 	}

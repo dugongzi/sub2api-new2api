@@ -32,7 +32,9 @@ type Application struct {
 	PromptAudit   *securityaudit.PromptService
 	Egress        *moduleegress.Service
 	PluginManager *service.PluginManager
-	Cleanup       func()
+	// OpenAIQuotaAutoReset 承接额度接近阈值时的自动用卡编排。
+	OpenAIQuotaAutoReset *service.OpenAIQuotaAutoResetService
+	Cleanup              func()
 }
 
 func initializeApplication(buildInfo handler.BuildInfo) (*Application, error) {
@@ -66,7 +68,7 @@ func initializeApplication(buildInfo handler.BuildInfo) (*Application, error) {
 		provideCleanup,
 
 		// Application struct
-		wire.Struct(new(Application), "Server", "PromptAudit", "Egress", "PluginManager", "Cleanup"),
+		wire.Struct(new(Application), "Server", "PromptAudit", "Egress", "PluginManager", "OpenAIQuotaAutoReset", "Cleanup"),
 	)
 	return nil, nil
 }
@@ -158,6 +160,7 @@ func provideCleanup(
 	clientIPResolver *clientip.Resolver,
 	egressService *moduleegress.Service,
 	pluginManager *service.PluginManager,
+	openAIQuotaAutoReset *service.OpenAIQuotaAutoResetService,
 ) func() {
 	return func() {
 		if openAIUsageSync != nil {
@@ -495,6 +498,12 @@ func provideCleanup(
 			{"PluginManager", func() error {
 				if pluginManager != nil {
 					pluginManager.Stop()
+				}
+				return nil
+			}},
+			{"OpenAIQuotaAutoResetService", func() error {
+				if openAIQuotaAutoReset != nil {
+					openAIQuotaAutoReset.Stop()
 				}
 				return nil
 			}},

@@ -158,6 +158,10 @@ func runMainServer() {
 			log.Printf("Plugin manager started in degraded state: %v", err)
 		}
 	}
+	if app.OpenAIQuotaAutoReset != nil {
+		// 自动用卡编排在后台启动队列与分钟扫描；启动失败不阻断其它 API。
+		app.OpenAIQuotaAutoReset.Start()
+	}
 	if app.PromptAudit != nil {
 		if err := app.PromptAudit.Start(context.Background()); err != nil {
 			// Startup continues so unrelated APIs stay up. Fail-closed (unavailable)

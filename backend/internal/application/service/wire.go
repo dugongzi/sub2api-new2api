@@ -212,12 +212,14 @@ func ProvideOpenAIQuotaService(
 	proxyRepo ProxyRepository,
 	tokenProvider *OpenAITokenProvider,
 	privacyClientFactory PrivacyClientFactory,
+	referralClient OpenAIReferralClient,
 	httpUpstream HTTPUpstream,
 	tlsFPProfileService *TLSFingerprintProfileService,
 	openAIGatewayService *OpenAIGatewayService,
 	cfg *config.Config,
 ) *OpenAIQuotaService {
 	service := NewOpenAIQuotaService(accountRepo, proxyRepo, tokenProvider, privacyClientFactory, cfg)
+	service.SetReferralClient(referralClient)
 	service.SetHTTPUpstream(httpUpstream, tlsFPProfileService)
 	if openAIGatewayService != nil {
 		service.SetCodexSimulationSettingService(openAIGatewayService.settingService)
@@ -238,6 +240,21 @@ func ProvideOpenAIUsageSyncService(quota *OpenAIQuotaService, gateway *OpenAIGat
 		svc.Start()
 	}
 	return svc
+}
+
+// ProvideOpenAIQuotaAutoResetService 构造 OpenAI 自动用卡编排器，并把额度服务
+// 注入为消费与快照端口。真正的消费由 PostgreSQL 幂等记录串行化，扫描由 leader
+// 锁保证单实例执行。
+func ProvideOpenAIQuotaAutoResetService(
+	accountRepo AccountRepository,
+	quota *OpenAIQuotaService,
+	recoverer *RateLimitService,
+	idempotency *IdempotencyCoordinator,
+	audit *AuditLogService,
+	settings *SettingService,
+	leaderLock LeaderLockCache,
+) *OpenAIQuotaAutoResetService {
+	return NewOpenAIQuotaAutoResetService(accountRepo, quota, recoverer, idempotency, audit, settings, leaderLock)
 }
 
 func ProvideAccountUsageService(
@@ -1047,6 +1064,7 @@ var ProviderSet = wire.NewSet(
 	ProvideOpenAITokenProvider,
 	ProvideOpenAIQuotaService,
 	ProvideOpenAIUsageSyncService,
+	ProvideOpenAIQuotaAutoResetService,
 	ProvideGrokQuotaService,
 	NewCNProviderQuotaService,
 	NewCNProviderBalanceService,

@@ -13,6 +13,9 @@ import (
 )
 
 func (r *accountRepository) UpdateExtra(ctx context.Context, id int64, updates map[string]any) error {
+	if scoped := r.accountTransactionScope(ctx); scoped != r {
+		r = scoped
+	}
 	updates = maps.Clone(updates)
 	delete(updates, "openai_lenovo_attribution")
 	if len(updates) == 0 {

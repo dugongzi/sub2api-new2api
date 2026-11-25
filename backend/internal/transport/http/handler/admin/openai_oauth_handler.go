@@ -20,6 +20,8 @@ type OpenAIOAuthHandler struct {
 	adminService       service.AdminService
 	quotaService       openAIQuotaService
 	rateLimitService   openAIAccountStateRecoverer
+	// referralService 复用额度服务的邀请资格与发信能力；未注入时推荐返利接口不可用。
+	referralService openAIReferralService
 }
 
 func oauthPlatformFromPath(c *gin.Context) string {
@@ -39,6 +41,8 @@ func NewOpenAIOAuthHandler(
 	}
 	if quotaService != nil {
 		h.quotaService = quotaService
+		// 额度服务同时实现邀请资格与发信接口，直接复用同一实例。
+		h.referralService = quotaService
 	}
 	if rateLimitService != nil {
 		h.rateLimitService = rateLimitService

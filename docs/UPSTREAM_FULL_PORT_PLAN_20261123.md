@@ -204,8 +204,8 @@ OpenAIReferralClient -> 0
 | F3 Gemini 缓存 | **已完成（提交 `062b6078e`）**：`gemini_cached_content`、`gemini_cache_storage_pricing`、`gemini_models_endpoints`(等价已有，未纳入)、3 迁移、5 路由 | — |
 | F4 Grok 扩展 | **部分完成（提交 `062b6078e`）**：`grok_audio`、`grok_free_quota_gate`、`grok_upstream_failure`、`grok_model_quota_block`、`grok_spending_reauth` + handler；`grok_model_catalog_store`、`grok_model_diagnostics` **冻结**（与本地 `modules/modelcatalog` 冲突） | — |
 | F5 插件系统 | **已完成（见「F5 插件系统落地」）**：`pkg/pluginapi`(11 文件) + 8 个 service + 2 个 repository + handler + routes + wire 装配 + 迁移 274/275；`plugin_management_enabled` 入口开关一并移植（用户决策） | `pkg/pluginapi/v1`（已建，protoc-gen-go 生成） |
-| F6 自定义管理员密钥 | **已完成（提交 `062b6078e`）**：`custom_admin_keys` service/repo/handler/routes + 272 迁移；路由冲突已解决（2026-11-24）：本地旧版迁至 `/settings/admin-api-key-legacy`，`/settings/admin-api-keys` 归源仓库 scoped key | `adminaccess`（已完成） |
-| F7 配额自动重置与推荐返利 | `openai_quota_auto_reset*`、`openai_quota_reset_workflow`、`openai_referral_*` | 对应 repository（阶段 2） |
+| F6 自定义管理员密钥 | **已完成（提交 `062b6078e`）**：`custom_admin_keys` service/repo/handler/routes + 272 迁移；路由冲突已解决（2026-11-24）：本地旧版迁至 `/settings/admin-api-key-legacy`，`/settings/admin-api-keys` 归源仓库 scoped key。**scoped 账号操作链**（`ScopedAdminList`/`ScopedAdminWrite`/统计与 OpenAI 助手/账户拦截器 + repository 事务作用域）于 F7 一并补齐（见「F7 落地」）；proxies/users/group-models/codex-import 四个 scoped handler 仍未移植 | `adminaccess`（已完成） |
+| F7 配额自动重置与推荐返利 | **后端已完成（见「F7 配额自动重置与推荐返利落地」）**：`openai_quota_auto_reset{,_config}`、`openai_quota_reset_workflow`、`openai_referral_{client,service}` + `openai_referral_client` 仓库 + referral handler/routes + 调度热路径接入 + wire；前端 `OpenAIReferralCell` 留阶段 8 | 对应 repository（阶段 2，已建） |
 | F8 平台目录与调度阈值 | **大部分完成（2026-11-24）**：Command Code + Cline 的协议分流、用量/余额探测、限流冷却、国产 429/403 反应式冷却、前端账号闭环（创建/编辑/筛选/用量/配色/文案）、用户×平台配额均已落地（提交 `707c42c51`/`951ba6ec3`/`be6ec6a9e`/`53b1619af`/`0ebbad1b0`）；账号用量阈值自动停调已解冻并落地（见「F8 账号用量阈值停调（解冻落地）」）；`platform_catalog` 仍冻结 | `domain/platforms.go`（已完成） |
 | F9 其余单点 | 约 18 | 视文件 |
 
@@ -804,6 +804,83 @@ Test Files  5 failed | 428 passed (433)
 
 `tools/check-docs.sh` 实跑（WSL bash）仅报既有 `admin-routing-schemes`（缺 README + 未登记）两条红项；本轮新增的 `admin-plugins` feature 已在 `docs/FEATURES.md` 登记、README 及其本地链接均通过，**未新增文档门禁报错**。
 
+### F7 配额自动重置与推荐返利落地（2026-11-24 第九轮）
+
+用户决策：「完整落地 A+硬依赖+接入面」；前端 `OpenAIReferralCell.vue` 留阶段 8。实施中发现 W 的推荐返利与 scoped 助手依赖 F6 的「scoped 账号操作链」，本地 F6 仅落地了密钥 CRUD，用户裁决「完整移植 F6 scoped 链路」，故本轮一并补齐最小闭环（accounts 拦截器 + 统计 + OpenAI 助手 + repository 事务作用域）。
+
+后端 NEW（service，均与 W 原文一致，仅 import 映射与本地下文适配）：
+
+| 文件 | 行数 | 说明 |
+| --- | --- | --- |
+| `application/service/openai_quota_auto_reset.go` | 873 | 实时信号去重队列 + 分钟扫描 + PG 幂等消费 + leader 锁；`Notify`/`notifyOpenAIAutoResetFromSchedulerAt` 供调度热路径 |
+| `application/service/openai_quota_auto_reset_config.go` | 148 | 账号级 `auto_reset_credit_enabled/5h_threshold/7d_threshold` 解析、规范化、剥离受管键 |
+| `application/service/openai_quota_reset_workflow.go` | 86 | `RunOpenAIQuotaResetPostProcess`：解除限流 → 刷新额度缓存 → 刷新账号行的固定顺序 |
+| `application/service/openai_referral_client.go` | 19 | `OpenAIReferralClient` 端口 + `OpenAIReferralCall` |
+| `application/service/openai_referral_service.go` | 200 | 邀请资格查询、快照缓存、发信（含邮箱/同意/容量守卫）；`prepareUpstreamCall` 本地多 `route` 参数适配 |
+| `application/service/custom_admin_key_statistics.go` | 56 | `WithScopedAdminAccountOperation`/`scopedAccountOperation`/`scopedAccountAccess`/`scopedAccountIDAccess` |
+| `application/service/custom_admin_key_accounts.go` | 406 | `ScopedAdminAccounts` 接口 + `ScopedAdminList`/`ScopedAdminWrite`/字段级验权/事务写入 |
+| `application/service/custom_admin_key_openai_options.go` | 40 | `validateScopedOpenAIOptions` |
+| `application/service/custom_admin_key_proxy_selection.go` | 56 | `NormalizeAccountProxyMode` + `scopedAccountProxySelection`（本地无池内自动选代理，`random`/`least_used` 显式拒绝而非静默直连） |
+| `application/service/custom_admin_key_transaction.go` | 30 | `lockScopedAdminAccount` + `AfterAccountCommit` |
+| 测试 | 477+161 | `openai_quota_auto_reset_test.go`、`openai_referral_service_test.go` |
+
+后端 NEW（repository / handler）：
+
+| 文件 | 行数 | 说明 |
+| --- | --- | --- |
+| `infrastructure/repository/openai_referral_client.go`(+test) | 99/140 | `NewOpenAIReferralClient`：`chatgpt.com/backend-api/referrals/invite`，`SetRetryCount(0)` |
+| `infrastructure/repository/custom_admin_key_scope.go` | 213 | `ScopedAdminList`（复用本地 `accountListFilteredQuery`/`loadAccountGroupIDs`）+ `ScopedAdminCommitted`；依赖缺失的 codex 候选/分组绑定两段未移植 |
+| `infrastructure/repository/custom_admin_key_transaction.go` | 19 | `accountTransactionScope`：按 ctx 内 Tx 切换 ORM/原生 SQL 并清空调度缓存 |
+| `transport/http/handler/admin/openai_referral_handler.go` | 113 | `RefreshReferrals`/`SendReferralInvite`（POST + 审计；发信后刷新独立超时） |
+| `transport/http/handler/admin/custom_admin_key_{statistics,accounts,openai}.go` | 203/327/55 | 账户拦截器、统计与 usage DTO 脱敏、OpenAI scoped 助手（仅 4 个） |
+
+后端 MOD（接入面）：
+
+| 文件 | 改动 |
+| --- | --- |
+| `openai_quota_service.go` | `OpenAIQuotaUsage` 增 unexported `autoResetCandidates`；`referralClient` 字段 + `SetReferralClient`；`QueryUsage` 回填候选；`ResetCredit` 重构为 `resetCredit(targeted)` + 新增 `ResetCreditTargeted`；构造保持兼容（referral 走 setter） |
+| `openai_quota_reset_credits.go` | 增量补 `AutoResetCandidates` 解析（保留本地 `CacheResetCreditsSnapshot`）+ 新增 `CachePostResetSnapshot`（本地原语之上实现） |
+| `openai_gateway_scheduling.go` | `openAIQuotaAutoPauseDecision` 增 `reason`；`shouldAutoPauseOpenAIAccountByQuota` 接入自动用卡四分支（pending/credit_check × 5h/7d）并通知调度 |
+| `admin_account.go` | Create/Update 接入 `normalizeOpenAIAutoResetCreditExtra`；`UpdateAccountExtra`/`BulkUpdateAccounts` 剥离受管键 |
+| `account_repo{_crud,_extra,_quota,_scheduler_cache,_scheduling}.go` | 13 个 scoped 写入链路方法入口接 `accountTransactionScope`，保证 `FOR UPDATE` 锁与后续读写同事务 |
+| `wire.go`(service) / `wire.go`(repository) / `cmd/server/{wire.go,main.go,wire_gen.go}` | `ProvideOpenAIQuotaAutoResetService` + referral 客户端注入 + `Application.OpenAIQuotaAutoReset` 启动/停止 |
+| `transport/http/server/routes/admin.go` | `admin.Use(h.Admin.Account.ScopedAdminKeyAccounts)` + 2 条 referral 路由 |
+
+本地适配（逐条）：
+
+| 位置 | 适配 | 原因 |
+| --- | --- | --- |
+| `CreateAccountInput`/`UpdateAccountInput` | 本地无 `ProxyMode` 字段，改为显式 `proxyMode` 参数经 `scopedAccountProxySelection` 解析后写 `ProxyID` | 本地结构体无此字段 |
+| `scopedAccountProxySelection` | `random`/`least_used` 返回 `PROXY_AUTO_SELECTION_UNAVAILABLE` | 本地 `ProxyRepository` 无池内自动选代理方法，拒绝优于静默直连 |
+| `scopedUsageDTO` | 删 `thirty_day`；`grok_billing` 删 4 个本地 `xai.BillingSummary` 缺字段 | 本地类型缺字段 |
+| `scopedAdminStatistics` | 删 `POST /usage/batch` 分支；批量改用 `BatchTodayStatsRequest` | 本地无该端点 |
+| `GetAvailableModels`/`ImportCodexSession` | `respondAvailableModels`/`scopedAdminImportCodexSession` → 本地既有 `GetAvailableModels`/`ImportCodexSession` | 本地函数名不同 |
+| `invalidateScopedAccountToken` | 直接 `InvalidateToken`，不延迟到提交后 | 本地无 `AfterAccountCommit` 消费方 |
+| 前端 | 未移植 | 用户裁决留阶段 8（210 文件） |
+
+验证（2026-11-24，按 §4 原文，`golang:1.26.10` 容器 + 挂载 `go 1.26.10` 副本，`GOFLAGS=-mod=readonly`）：
+
+```
+$ go build -gcflags=-e ./...                    → EXIT=0（全量）
+$ go test ./internal/application/service/... -count=1
+ok   .../internal/application/service          160.744s
+ok   .../internal/application/service/openai_ws_v2  6.026s
+$ go test ./internal/transport/http/... -count=1
+ok   .../transport/http/handler                33.780s
+ok   .../transport/http/handler/admin          0.303s
+ok   .../transport/http/handler/dto            0.026s
+ok   .../transport/http/handler/quotaview      0.024s
+ok   .../transport/http/handler/supportchatasset 0.016s
+ok   .../transport/http/managementmcp          0.210s
+ok   .../transport/http/server/middleware      0.101s
+ok   .../transport/http/server/routes          7.345s
+$ go test ./internal/infrastructure/repository/ -count=1   → ok 8.607s
+$ go test ./internal/application/service/ -run 'Referral|AutoReset|QuotaReset|ScopedAdmin' -v
+→ 全部 PASS（含 AutoReset 6 组、Referral 4 组、scoped 冷启动等）
+```
+
+前端本轮无改动（用户裁决留阶段 8），故未重跑前端门禁。
+
 ### §4 通用验收全量复核（2026-11-24）
 
 此前几轮验收只跑了 `-run` 过滤子集，并自行加了文档没有的 `-tags unit`，不符合 §4。本轮按 §4 原文重跑。
@@ -1148,6 +1225,7 @@ pnpm run typecheck
 7. F8 两个新平台的**成功响应字段契约**未验证：只有真实 401 体，没有 2xx 体；组织账户分支与月度窗口还原同样未验证（详见「F8 真实环境验证」§5）。
 8. F8 账号用量阈值停调（第七轮）**只做了编译与单测验证**：运行中的 `sub2api-dev` 镜像构建于 `2026-11-23T09:24Z`，早于本轮代码，未做真实账号的「超阈值 → 停调 → 窗口重置恢复」端到端验证；单测覆盖评估决策、写入去重、Fable 单独冷却、设置读写与缓存。
 9. F5 插件系统（第八轮）**只做了编译、单测与管理端 UI 单测验证**：未用真实 `.s2plugin` 包做「上传 → 签名/兼容校验 → 启用 → 真实 OpenAI OAuth 流量经插件出站 → 计费/SSE 一致性」端到端验证；`TestPluginRuntimeIntegration` 需 `SUB2API_TEST_PLUGIN_PACKAGE` 环境变量，本轮默认 SKIP。迁移 274/275 只在本地 schema 上做了语法/约束自检，未在真实库回放。
+10. F7 配额自动重置与推荐返利（第九轮）**只做了编译与单测验证**：未对真实 OpenAI OAuth 账号做「额度超阈值 → 自动消费重置卡 → 窗口恢复 → 重新可调度」端到端；未对真实上游发邀请邮件；`scopedAccountProxySelection` 的 `random`/`least_used` 在本地模板因缺池内自动选代理能力而显式拒绝，需后续补 `ProxyRepository.SelectAccountProxy` 后才与 W 等价；前端 `OpenAIReferralCell` 按裁决留阶段 8，故 referral 接口当前无 UI 入口。
 
 ## 7. 放弃的替代方案
 
