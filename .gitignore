@@ -194,6 +194,7 @@ output/
 !docs/UPSTREAM_GLOBAL_AUDIT_SCOPE_20261123.md
 !docs/UPSTREAM_FULL_PORT_PLAN_20261123.md
 !docs/UPSTREAM_GAP_AUDIT_20261125.md
+!docs/PORT_PROGRESS.md
 !docs/upstream-audit-20261125/
 !docs/upstream-audit-20261125/*.md
 !docs/upstream-audit-20261125/*.csv

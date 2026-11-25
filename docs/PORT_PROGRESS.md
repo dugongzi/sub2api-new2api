@@ -1,0 +1,113 @@
+# 上游移植进度看板
+
+> **唯一进度事实源。** 任何时刻想知道「做到哪、还剩什么、下一步做什么」，只看本文件，不必询问代理。
+>
+> - 真源 W：`Wei-Shaw/sub2api` @ `328db26f4`（VERSION 0.2.24）
+> - 本地 L：分支 `sync/from-source-20261123`
+> - 详细方案：[源仓库全量移植计划](UPSTREAM_FULL_PORT_PLAN_20261123.md)
+> - 缺口甄别：[上游能力缺口逐文件甄别](UPSTREAM_GAP_AUDIT_20261125.md)
+> - 最后更新：2026-11-25
+
+## 1. 总量与当前状态
+
+| 工作块 | 规模 | 已完成 | 未开始 | 状态 |
+| --- | ---: | ---: | ---: | --- |
+| 功能族 F1–F9（原 95 NEW 清单内） | 9 族 | 6 族（含 1 个冻结） | F9 约 18 个单点 | 🟡 进行中 |
+| **附录 D 漏列缺口** | **76 个文件**（82 甄别完毕） | **0** | **76** | 🔴 未开始 |
+| 阶段 6 迁移重编 | 65 个（276 起） | 0 | 65 | ⚪ 未开始 |
+| 阶段 7 Ent schema 差异 | 按字段 | 0 | — | ⚪ 未开始 |
+| 阶段 8 前端 | 210 个文件 | 0 | 210 | ⚪ 未开始 |
+
+口径说明：原清单 165（95 NEW / 70 EXISTS）来自 §2.1 符号正则，**结构性漏掉方法与私有函数**，实测另有 82 个文件（附录 D）。真实缺口面 = 165 + 82。
+
+## 2. 功能族明细（F1–F10）
+
+| 族 | 状态 | 说明 / 提交 |
+| --- | --- | --- |
+| F1 计费与结算 | 🟡 4/5 | `video_billing`(`433cbe673`)、`usage_billing_lane`(`a6bc68717`)、`billing_inflight_reservation`(`807aa0162`)、`service_tier_billing`(`4551389d3`)。`billing_token_cost_request` 归 F10 |
+| F2 渠道监控 v2 | ⛔ 冻结 | 用户决策不迁移（见计划文档「F2 冻结记录」） |
+| F3 Gemini 缓存 | ✅ 完成 | `062b6078e` |
+| F4 Grok 扩展 | 🟡 部分 | `062b6078e`；`grok_model_catalog_store`、`grok_model_diagnostics` 冻结 |
+| F5 插件系统 | ✅ 完成 | `38a05f71b`（97 文件；迁移 274/275） |
+| F6 自定义管理员密钥 | 🟡 主链完成 | `062b6078e` + F7 补 scoped 链路；**剩 4 个 scoped handler 待补**（见第 3 节安全止血） |
+| F7 配额自动重置与推荐返利 | ✅ 后端完成 | `a0e7cd4ba`（38 文件）；前端组件留阶段 8 |
+| F8 平台目录与调度阈值 | 🟡 大部分 | `707c42c51`/`951ba6ec3`/`be6ec6a9e`/`53b1619af`/`0ebbad1b0`；`platform_catalog` 冻结 |
+| F9 其余单点 | ⚪ 未开始 | 约 18 个文件 |
+| F10 推理强度分级定价 | ⚪ 未开始 | 含 `billing_token_cost_request` |
+
+## 3. 下一步任务队列（按优先级）
+
+### P0 — 安全止血（做之前项目即存在越权面）
+
+路由与权限目录已就位、后端未做 scoped 裁剪，受限管理密钥持权限即可经 HTTP API 直接调用。详见 [甄别文档第 6 节](UPSTREAM_GAP_AUDIT_20261125.md)。
+
+| 项 | 文件 |
+| --- | --- |
+| 代理凭证脱敏 | `handler/admin/custom_admin_key_proxies.go`、`service/custom_proxy_options.go`、`repository/custom_proxy_options.go`、`repository/custom_proxy_search.go` |
+| 跨组导入收口 | `handler/admin/custom_admin_key_codex_import.go`（需先补 `service.ScopedAdminCodexAccounts`） |
+| 分组敏感字段 | `handler/admin/custom_admin_key_group_models.go`、`service/custom_admin_key_group_models.go`、`repository/custom_admin_key_group_models.go` + `GET /groups/:id/model-allowlist-candidates` 路由 |
+| 响应字段裁剪 | `handler/admin/scoped_admin_{usage,subscription,content}_response.go` |
+| 用户字段白名单 | `handler/admin/custom_admin_key_users.go` |
+| 分组容量过滤 | `repository/custom_admin_key_group_capacity.go` |
+| 代理自动选择 | `repository/custom_account_proxy_selection.go` + `service/custom_admin_key_proxy_selection.go` 的 `random`/`least_used`（**须按 §4.1 物化 W 原文重做，现为擅自裁剪**） |
+
+### P1 — 计费正确性
+
+| 项 | 问题 |
+| --- | --- |
+| `repository/billing_inflight_cache.go` | 100% 缺失；在途预留全程 fail-open，**透支保护实际不存在** |
+| `service/grok_search_count.go` | `OpenAIForwardResult.SearchCount` 是死字段，Grok 多次搜索全按 1 结算（**漏收**） |
+| `repository/usage_billing_batch_repo.go` | 接口有、infrastructure 零实现，`NewUsageBillingLaneCombiner` 无调用点 |
+
+### P2 — 上游 400 硬故障
+
+`service/ollama_cloud_messages_max_tokens.go`、`service/openai_gateway_ollama_cloud_max_tokens.go`（DeepSeek 经 ollama.com 走 Anthropic Messages 缺 max_tokens 收敛）
+
+### P3 — 传输可靠性
+
+`repository/http_upstream_keepalive{,_linux,_other}.go`（三文件 + `newUpstreamDialer` 接线）、`service/gateway_upstream_transport_error.go`
+
+### P4 — 其余附录 D 缺口
+
+PARTIAL 33 个按缺失率降序；REAL_GAP 剩余按功能族成组（成组约束见甄别文档第 8 节，26 个文件必须成组落地）。
+
+## 4. 附录 D 缺口分布（76 个需动手）
+
+| 判定 | 数量 | 处理 |
+| --- | ---: | --- |
+| REAL_GAP | 43 | 需从 W 移植（service 27 / handler 9 / repository 7） |
+| PARTIAL | 33 | 按缺失点补，禁止整文件覆盖 |
+| EQUIV | 5 | ✅ 已关闭，无需动作 |
+| N/A | 1 | ⛔ F2 冻结 |
+
+## 5. 已知风险与技术债
+
+| 项 | 状态 |
+| --- | --- |
+| F5/F7 已交付 135 文件未按 §4.1 回溯审计 | 已抽查 46 个 go 文件（A 级 34 / B 级 11 / C 级 1），见 `docs/upstream-audit-20261125/trace-report.csv`；其余待补 |
+| `validate_plugins.go`(18 行) | W 无对应文件，100% 本地自写（C 级），需人工审 |
+| `custom_admin_key_scope.go` 缺 82 行 | 未移植 `ScopedAdminCodexCandidates` / `scopedAdminBindGroups`，需确认是否等价替代 |
+| `custom_admin_key_openai.go` 缺 32 行 | `scopedQuotaDTO` + `scopedOpenAIQuota` 端点未移植（对应路由未注册，故为能力缺失非泄露） |
+| F5/F7 端到端验证 | 未做（需真实环境），见计划文档 §6 |
+
+## 6. 验证命令
+
+```sh
+# 文档校验（仓库根目录）
+sh ./tools/check-docs.sh
+
+# 后端（backend/ 目录，容器内执行）
+go build ./...
+go test ./internal/application/service/... -count=1
+go test ./internal/transport/http/... -count=1
+go test ./internal/infrastructure/repository/... -count=1
+
+# 移植溯源审计（仓库根目录）
+pwsh -File tools/check-port-trace.ps1 -W <W仓库路径> -Sha 328db26f4 -Commits <commit列表>
+```
+
+## 7. 更新约定
+
+1. 每批移植提交时同步更新本文件第 1、2、3 节。
+2. 状态图例：✅ 完成 / 🟡 进行中 / ⚪ 未开始 / ⛔ 冻结。
+3. 「已完成」只按计划文档 §4.1 判定标准计入：差异为 0 或全部登记在 import 映射 + 适配点内；落盘行数少于 W 原文且未声明裁剪的，不得计入。

@@ -58,6 +58,9 @@ git grep -h -E '^func [A-Z][A-Za-z0-9_]*\(|^type [A-Z][A-Za-z0-9_]* ' <rev> -- '
 | 缺口文件总数（排除 ent / plugin proto 生成代码） | 165 | — |
 | 　**NEW**：本地无对应文件 | **95** | 从 W 复制到映射后的本地路径 |
 | 　**EXISTS**：本地已有对应文件 | **70** | 只做 hunk 合并，禁止整文件覆盖 |
+| **另：§2.1 度量口径漏列（附录 D）** | **+82** | 逐文件甄别后实测：REAL_GAP 43 / PARTIAL 33 / EQUIV 5 / N/A 1，需动手 76 个 |
+
+> **总量口径已补正（2026-11-25）**：上表 165（95 NEW / 70 EXISTS）来自 §2.1 的符号正则，该正则只匹配包级导出函数与导出类型，结构性漏掉 Go 方法与私有函数（详见 §2.1 警示块）。实测另有 82 个文件未进入本清单，已逐文件甄别完毕，结论见 [上游能力缺口逐文件甄别](UPSTREAM_GAP_AUDIT_20261125.md)。**真实缺口面 = 165 + 82，不得以「不在原 95/70 清单内」为由跳过附录 D。**
 
 ### 2.3 依赖分类（决定拉取难度）
 
@@ -93,7 +96,7 @@ internal/server/middleware    本地有目录但缺具体函数 → 阻塞 2 个
 
 冲突根源：本地 192–252 号段已被 no2api 私有扩展占满（`chat_*`、`ipv6_egress_pools`、`support_chat_*`、`activity_center`、`account_quality_*`、`cluster_release_*` 等）。
 
-**结论：65 个 W 迁移一律重编到 267 起，按主题连续分配，不得沿用 W 原编号。**
+**结论：65 个 W 迁移一律重编到有本地编号之后，按主题连续分配，不得沿用 W 原编号。** 起始编号在动手时以 `backend/migrations/` 实际最大编号 +1 为准；按 2026-11-25 实测为 **276**（本地已应用到 `275_plugin_artifacts`）。
 
 ### 2.5 Ent schema 差异（硬约束）
 
@@ -1095,12 +1098,16 @@ F10 未开始，不得在 F1 中只加字段不接消费逻辑。
 
 ### 阶段 3：服务层新文件（约 55 个 NEW）
 
+> **执行次序已被取代**：本节的「线性执行顺序」已由上方「功能族推进（2026-11-23 二次实测后）」取代——NEW 文件与 EXISTS 缺口符号必须按功能族成对移植，不得按本阶段整段线性推进。本节保留为**文件清单与分组参考**（分组、代表文件、依赖关系仍有效）。
+>
+> 另注：下表中「渠道监控 v2 \| 4 个」属 F2 冻结范围，不执行（见「F2 冻结记录」）。
+
 按功能族分组，每组独立验收：
 
 | 组 | 文件数 | 代表文件 | 依赖 |
 | --- | ---: | --- | --- |
 | 计费与结算 | 4 | `billing_inflight_reservation.go`(9 符号)、`billing_token_cost_request.go`、`usage_billing_lane.go`(3)、`video_billing.go` | 阶段 2 |
-| 渠道监控 v2 | 4 | `channel_monitor_v2.go`(33 符号)、`_aggregator`、`_error_taxonomy`、`channel_monitor_quota_fetcher` | 阶段 1/2 |
+| 渠道监控 v2（**F2 冻结，不执行**） | 4 | `channel_monitor_v2.go`(33 符号)、`_aggregator`、`_error_taxonomy`、`channel_monitor_quota_fetcher` | 阶段 1/2 |
 | Gemini 缓存 | 2 | `gemini_cached_content.go`(25 符号)、`gemini_models_endpoints.go` | 阶段 2 |
 | 推理强度策略 | 1 | `openai_reasoning_effort_policy.go`(8 符号，EXISTS，见阶段 5) | 阶段 0 |
 | Grok 扩展 | 5 | `grok_audio`、`grok_free_quota_gate`、`grok_model_catalog_store`、`grok_model_diagnostics`、`grok_upstream_failure` | 阶段 0 |
@@ -1126,6 +1133,10 @@ F10 未开始，不得在 F1 中只加字段不接消费逻辑。
 验收：`go build ./internal/transport/http/...`；路由存在性用 `git grep` 核对。
 
 ### 阶段 5：70 个 EXISTS 文件的 hunk 合并（风险最高）
+
+> **执行次序已被取代**：同阶段 3，本节的线性推进已由「功能族推进」取代——EXISTS 缺口按功能族随对应 NEW 文件成对补。本节保留为**文件清单与缺口符号数参考**。
+>
+> 另注：附录 D 的 33 个 PARTIAL 文件同样只能按缺失点补，禁止整文件覆盖；其缺失点清单见 [上游能力缺口逐文件甄别](UPSTREAM_GAP_AUDIT_20261125.md) 第 7 节。
 
 这些文件本地已按新架构改造，**禁止整文件覆盖**。每个文件按以下流程：
 
@@ -1153,18 +1164,22 @@ F10 未开始，不得在 F1 中只加字段不接消费逻辑。
 
 验收：每个文件改完即 `go build ./...`；全部完成后跑全量单测。
 
-### 阶段 6：迁移重编（65 个，267 起）
+### 阶段 6：迁移重编（65 个，**276 起**）
+
+> **编号基准已更新（2026-11-25 实测）**：本地迁移已应用到 **275**（`267_group_force_openai_fast` … `275_plugin_artifacts`，共 9 个在本文档早期写定「267 起」之后落地）。原「267 起 / 已应用 ≤266」已失效，照原文档新建 `267_*.sql` 会与既有文件编号冲突。现行起点为 **276**，已应用边界为 **≤275**。
 
 ```powershell
 # 冲突确认：59 个 W 编号在本地已占用
+# 现行编号基准：backend/migrations/ 最大编号 = 275，重编从 276 起
 ```
 
 规则：
 
-- 全部改为 267 起连续编号，按主题分组，保持 DDL 语句原样（仅改文件名与必要的表名/列名适配）；
-- 已应用迁移（≤266）一律不修改；
+- 全部改为 **276 起**连续编号，按主题分组，保持 DDL 语句原样（仅改文件名与必要的表名/列名适配）；
+- 已应用迁移（**≤275**）一律不修改；
 - 每个迁移配一条 `requireColumn` / `requireTable` 断言，并入 `migrations_schema_integration_test.go`；
-- 分批执行：先渠道监控 v2（13 个），再分组计费（12 个），再 usage_log 字段（8 个），其余按主题。
+- 分批执行：**先排除 F2 冻结的渠道监控 v2（13 个，见「F2 冻结记录」）**，再分组计费（12 个），再 usage_log 字段（8 个），其余按主题。
+- 新增迁移若被附录 D 的功能族依赖（如 `custom_group_usage_rollup_repo.go` 需要 `usage_group_rollup_state` 的 `expired_before`/`building_until`/`build_dirty_from` 三列与 `invalidate_group_usage_rollups_at` 函数），随该族一起编号，不提前占号。
 
 验收（需真实 PG）：
 
@@ -1186,11 +1201,49 @@ go test ./internal/infrastructure/repository/ -run 'MigrationsRunner' -count=1
 
 ### 阶段 8：前端（210 个文件）
 
+> **F2 冻结排除**：`features/channel-monitor-v2/`（6 vue + 2 ts + 6 spec）、`api/channelMonitorV2.ts`、`views/user/ChannelStatusV2View.vue` 及 `ChannelStatusView.vue` 的 mode 切换属 F2 冻结范围，本阶段不处理（见「F2 冻结记录」）。
+
 先建立路径映射表（W `views/admin/GroupsView.vue` → L `features/admin-groups/presentation/pages/GroupsPage.vue`），再按 feature 分批。
 
 每批：复制组件 → 改 import 到本地 `core/networks/client.ts` → 补 i18n（`core/i18n/locales/{zh,en}/`）→ `pnpm exec vitest run` → `pnpm run typecheck`。
 
 ## 4. 每阶段通用验收
+
+### 4.1 硬规则：W 原文物化（对所有 NEW / EXISTS / PARTIAL 文件生效）
+
+**任何文件写入本地之前，必须先由 git 物化 W 原文，禁止「凭理解凭记忆重写」。** 本规则不区分阶段、不区分 NEW/EXISTS：
+
+```powershell
+# 1) 物化 W 原文到临时区（机器照搬，零转录）
+git -C <W仓库> show 328db26f4:<W相对路径> > <临时区>/<文件名>.w.go
+
+# 2) 在物化文件上做机械改动：仅允许改 import 前缀（按 §2.2 路径映射）
+# 3) 人工适配点（本地类型/签名差异）必须逐条登记，含：改了什么、为什么、影响面
+# 4) 落盘到 L 后，用 diff 复验
+```
+
+**每批交付必须附「原文 vs 落盘」差异报告，格式固定：**
+
+```
+文件：<L路径>
+W 原文行数：N
+落盘行数：M
+字节一致行数：X（机器保证，未改动）
+差异行数：Y = N - X（必须逐条解释）
+差异明细：
+  - [import]   ...（路径映射，允许）
+  - [适配点]   ...（本地类型/签名差异，需人工审）
+```
+
+判定标准：
+
+- **差异行数为 0 或差异全部登记在「import 映射 + 适配点」两类内** → 该文件可视为「结构对齐完成」。
+- **出现未登记的差异行** → 该文件视为未完成，不得计入完成口径。
+- **落盘行数显著小于 W 原文行数且无登记说明** → 视为**能力裁剪**，必须在交付中显式声明「裁剪了什么、为什么」，不得默认为「已移植」。
+
+**反面证据（本规则由此而来）**：2026-11-25 自查发现 `service/custom_admin_key_proxy_selection.go` 的 `random`/`least_used` 分支被写成 13 行「本地无能力，一律拒绝」，而 W 的 `repository/custom_account_proxy_selection.go`（46 行）与本文件（72 行）均完整实现了该能力，本地三个前提（`ent/schema/proxy.go`、`dbent.TxFromContext`、`proxyRepository`）也全部具备。原因是当时的执行路径没有强制「先物化 W 原文」，凭判断直接写了降级分支——这正是本硬规则要消除的失败模式。
+
+### 4.2 每阶段命令
 
 ```powershell
 cd backend
@@ -1211,16 +1264,19 @@ pnpm run typecheck
 
 ## 5. 停止条件
 
-- 不修改任何已应用迁移（≤266）。
-- 不整文件覆盖 70 个 EXISTS 文件，只做 hunk 合并。
+- **未物化 W 原文的文件不得写入本地**（硬规则，见 §4.1）。判据：该文件必须存在对应的 `git show 328db26f4:<W路径>` 输出，且交付中附「W 原文行数 / 落盘行数 / 未登记差异行」三项数据。
+- **出现未登记的差异行，或落盘行数少于 W 原文且未声明裁剪的，该文件不得计入完成口径**（见 §4.1 判定标准）。
+- 不修改任何已应用迁移（**≤275**；该边界随迁移落地递增，动手前以 `backend/migrations/` 实际最大编号为准）。
+- 不整文件覆盖 EXISTS 文件，只做 hunk 合并。EXISTS 边界不止 §2.2 的 70 个：附录 D 另有 33 个 PARTIAL 文件同样只能按缺失点补，禁止整文件覆盖。
 - 不整树覆盖 `backend/ent/`（本地有 14 个 W 没有的 schema）。
 - 不为「必须全绿」「必须零 flake」这类文档外基准做额外改动。
 - 阶段 5 的 `wire.go` 排在最后，因为它依赖前面所有构造函数就位。
 - N 不作为基准；N 独有的 1242 个提交保留不动。
+- F2 渠道监控 v2 冻结范围内的文件、迁移、前端与设置键一律不处理（清单见「F2 冻结记录」）。
 
 ## 6. 未验证项（不得当作已确认）
 
-1. 95 NEW / 70 EXISTS 的判定基于「W 定义文件路径按目录重构规则映射 + 本地路径存在性」的静态分析，实施时每个文件仍需打开确认。
+1. 95 NEW / 70 EXISTS 的判定基于「W 定义文件路径按目录重构规则映射 + 本地路径存在性」的静态分析，实施时每个文件仍需打开确认。**该判定所依据的 §2.1 符号正则只含包级导出函数与导出类型，不含方法与私有函数**——这是附录 D 82 个文件漏列的根因；165 不是缺口总数，真实缺口面 = 165 + 82，且附录 D 的 82 个已逐文件甄别（REAL_GAP 43 / PARTIAL 33 / EQUIV 5 / N/A 1）。
 2. A/B/C 依赖分类（52/99/14）基于 W 侧 import 列表与本地包存在性比对，未做编译验证；实际编译可能暴露额外缺失包。
 3. 前端 210 与迁移 65 的文件名比较不具判定力（目录重构 + 编号重排），仅作工作量参考。
 4. 阶段 3 中「约 55 个 NEW 服务文件」为按目录统计的估算，精确清单以 `gap_final.txt` 为准。
@@ -1229,7 +1285,9 @@ pnpm run typecheck
 7. F8 两个新平台的**成功响应字段契约**未验证：只有真实 401 体，没有 2xx 体；组织账户分支与月度窗口还原同样未验证（详见「F8 真实环境验证」§5）。
 8. F8 账号用量阈值停调（第七轮）**只做了编译与单测验证**：运行中的 `sub2api-dev` 镜像构建于 `2026-11-23T09:24Z`，早于本轮代码，未做真实账号的「超阈值 → 停调 → 窗口重置恢复」端到端验证；单测覆盖评估决策、写入去重、Fable 单独冷却、设置读写与缓存。
 9. F5 插件系统（第八轮）**只做了编译、单测与管理端 UI 单测验证**：未用真实 `.s2plugin` 包做「上传 → 签名/兼容校验 → 启用 → 真实 OpenAI OAuth 流量经插件出站 → 计费/SSE 一致性」端到端验证；`TestPluginRuntimeIntegration` 需 `SUB2API_TEST_PLUGIN_PACKAGE` 环境变量，本轮默认 SKIP。迁移 274/275 只在本地 schema 上做了语法/约束自检，未在真实库回放。
-10. F7 配额自动重置与推荐返利（第九轮）**只做了编译与单测验证**：未对真实 OpenAI OAuth 账号做「额度超阈值 → 自动消费重置卡 → 窗口恢复 → 重新可调度」端到端；未对真实上游发邀请邮件；`scopedAccountProxySelection` 的 `random`/`least_used` 在本地模板因缺池内自动选代理能力而显式拒绝，需后续补 `ProxyRepository.SelectAccountProxy` 后才与 W 等价；前端 `OpenAIReferralCell` 按裁决留阶段 8，故 referral 接口当前无 UI 入口。
+10. F7 配额自动重置与推荐返利（第九轮）**只做了编译与单测验证**：未对真实 OpenAI OAuth 账号做「额度超阈值 → 自动消费重置卡 → 窗口恢复 → 重新可调度」端到端；未对真实上游发邀请邮件；前端 `OpenAIReferralCell` 按裁决留阶段 8，故 referral 接口当前无 UI 入口。
+11. **`scopedAccountProxySelection` 的降级理由原表述有误（2026-11-25 更正）**：原写「因缺池内自动选代理能力而显式拒绝」，实测 W 的 `repository/custom_account_proxy_selection.go`（46 行）与本文件（72 行）均完整实现 `random`/`least_used`，且本地前提齐备（`ent/schema/proxy.go`、`dbent.TxFromContext`、`proxyRepository`）。本文件属**未按 §4.1 物化原文导致的擅自裁剪**，不是「本地无能力」。已按 §4.1 规则归入待补项，降级代码需替换为 W 实现。
+12. **F5/F7 已交付文件尚未按 §4.1 完成回溯审计**：这两批共 135 个文件在 §4.1 立规之前落地，其中「先物化 W 原文」并非当时的强制步骤（阶段 3 原先无此要求）。已抽查 16 个 F7 文件（结果：10 个 diff=0、2811/2924 行逐字一致、13 行为登记降级），但**其余文件需按 §4.1 补做「原文行数 vs 落盘行数」比对**，未完成前不得宣称 F5/F7 已按新规则验收。
 
 ### 遗留项与后续安排（2026-11-24 核查补登）
 
@@ -1238,10 +1296,10 @@ pnpm run typecheck
 | 遗留项 | 归属 | 依据 |
 | --- | --- | --- |
 | 前端 `OpenAIReferralCell.vue` + `types/openaiReferrals.ts` + 2 个 spec | 阶段 8 | 属 W 前端 210 文件中的 admin-accounts 批次；阶段 8 定义即「按 feature 分批复制组件 + 补 i18n + vitest/typecheck」 |
-| F6 剩余 4 个 scoped handler（`custom_admin_key_{codex_import,group_models,proxies,users}.go`）+ `service/custom_admin_key_group_models.go` | 阶段 8（与 scoped key 管理界面同批） | 这些 handler 服务于受限密钥前端界面；无界面时无调用入口，随界面批次落地 |
-| `repository/custom_account_proxy_selection.go`（`ProxyRepository.SelectAccountProxy`，`least_used`/`random`） | 阶段 8（同上批） | 补齐后 `scopedAccountProxySelection` 的 random/least_used 与 W 等价；当前显式拒绝以保证不静默降级 |
+| **安全止血：受限密钥越权/凭证暴露面**（`custom_admin_key_{proxies,codex_import,group_models,users}.go` handler + `service/custom_admin_key_group_models.go` + `service/custom_proxy_options.go` + `repository/{custom_admin_key_group_models,custom_proxy_options,custom_admin_key_group_capacity,custom_proxy_search}.go` + 三个 `scoped_admin_{usage,subscription,content}_response.go`） | **新增「安全止血」批次，最高优先级**（不再是阶段 8） | **更正 2026-11-25**：原归置理由「无界面时无调用入口」经实测不成立。路由与权限目录**均已就位**，入口是 HTTP API 而非界面：`admin.go:544` `POST /accounts/import/codex-session`（catalog `accounts.create`）、`admin.go:694` `GET /proxies`（catalog `proxies.read`）、`admin.go:504` `PUT /groups/:id`（catalog `groups.models.write`）、`admin.go:903` `GET /usage`（catalog `usage.read`）。受限密钥持对应权限即可直接调用，故属「权限已放行、后端未裁剪」的越权面。详见 [上游能力缺口逐文件甄别](UPSTREAM_GAP_AUDIT_20261125.md) 第 6 节 11 条清单 |
+| `repository/custom_account_proxy_selection.go` + `service/custom_admin_key_proxy_selection.go` 的 `random`/`least_used` 分支 | 随「安全止血」批次，**按 §4.1 物化 W 原文重做** | **更正 2026-11-25**：原表述「本地无池内自动选代理能力」不成立——W 的 `custom_account_proxy_selection.go`(46 行) 与 `custom_admin_key_proxy_selection.go`(72 行) 均完整实现，本地 `ent/schema/proxy.go`、`dbent.TxFromContext`、`proxyRepository` 三项前提齐备。当前 13 行显式拒绝属未物化原文导致的擅自裁剪，须替换为 W 实现（见 §6 第 11 条） |
 | F5 插件包端到端、F7 自动用卡/邀请端到端、F8 阈值停调端到端、迁移 274/275 真实库回放 | **非代码交付项，部署后验证** | §6 定义即「未验证项，不得当作已确认」；§4 只要求编译+单测；阶段 6 仅对迁移要求真实 PG 集成测试 |
-| **附录 D 的 82 个漏列文件**（62 个全缺 + 20 个部分缺） | **新识别缺口，按功能族归入既有阶段/F 族**，D.1 优先 | §2.1 度量口径只含包级导出符号，结构性漏掉方法与私有函数（详见「附录 D」）；这是 591/95/70 数字之外的真实缺口面，不得按「不在原清单」跳过 |
+| **附录 D 的 82 个漏列文件**（REAL_GAP 43 / PARTIAL 33 / EQUIV 5 / N/A 1，实测已逐文件甄别完毕） | 需动手 76 个，按功能族归入既有阶段/F 族，安全类优先 | §2.1 度量口径只含包级导出符号，结构性漏掉方法与私有函数（详见「附录 D」）；甄别结论与成组约束见 [上游能力缺口逐文件甄别](UPSTREAM_GAP_AUDIT_20261125.md) |
 
 说明：以上只做文档层面的归位，不改变 F5/F7 已完成的验收结论；未列入本表的项目不存在遗留。**附录 D 是新发现的缺口面，需逐族甄别与补齐，属未完成工作量，不计入 F5/F7 的完成口径。**
 
@@ -1498,7 +1556,7 @@ backend/internal/util/urlvalidator/validator.go (1) -> backend/internal/shared/u
 238b_content_moderation_engine_meta
 ```
 
-处置：6 个空闲的沿用原编号；其余 59 个重编到 267 起。
+处置：6 个空闲的沿用原编号；其余 59 个重编到本地最大编号之后（2026-11-25 实测从 **276** 起；执行时以 `backend/migrations/` 实际最大编号 +1 为准）。
 
 ## 附录 D：度量口径漏掉的 82 个文件（2026-11-24 补正）
 
