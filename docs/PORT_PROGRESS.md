@@ -6,7 +6,7 @@
 > - 本地 L：分支 `sync/from-source-20261123`
 > - 详细方案：[源仓库全量移植计划](UPSTREAM_FULL_PORT_PLAN_20261123.md)
 > - 缺口甄别：[上游能力缺口逐文件甄别](UPSTREAM_GAP_AUDIT_20261125.md)
-> - 最后更新：2026-11-26（Usage Log 三字段闭环 + 管理密钥 step-up 2FA 全链路闭合）
+> - 最后更新：2026-11-26（P0 代理凭证脱敏完成；Usage Log 三字段与管理密钥 step-up 已闭环）
 
 ## 1. 总量与当前状态
 
@@ -43,7 +43,7 @@
 
 | 项 | 文件 | 状态 |
 | --- | --- | --- |
-| 代理凭证脱敏 | `handler/admin/custom_admin_key_proxies.go`、`service/custom_proxy_options.go`、`repository/custom_proxy_options.go`、`repository/custom_proxy_search.go` | ⚪ 未开始 |
+| 代理凭证脱敏 | `handler/admin/custom_admin_key_proxies.go`、`service/custom_proxy_options.go`、`repository/custom_proxy_options.go`、`repository/custom_proxy_search.go` | ✅ 已完成 |
 | 跨组导入收口 | `handler/admin/custom_admin_key_codex_import.go`（需先补 `service.ScopedAdminCodexAccounts`） | ⚪ 未开始 |
 | 分组敏感字段 | `handler/admin/custom_admin_key_group_models.go`、`service/custom_admin_key_group_models.go`、`repository/custom_admin_key_group_models.go` + `GET /groups/:id/model-allowlist-candidates` 路由 | ⚪ 未开始 |
 | 响应字段裁剪 | `handler/admin/scoped_admin_{usage,subscription,content}_response.go` | ✅ 已完成 |
@@ -88,6 +88,16 @@
 `step_up_enabled` 默认关闭时（`middleware/step_up.go` 直接放行）行为与修复前一致；开关打开后，上述操作会正确弹出 `TotpStepUpDialog`（`SettingsPage.vue` 已挂载）而非 403 死锁。验证：`go build ./...` EXIT=0；routes / handler/admin / middleware 三个包 unit 全 ok；`pnpm run typecheck` EXIT=0；admin-settings 目录 22 文件 154 用例全绿。
 
 同批顺带修正移植遗留的测试期望值错位（不影响生产逻辑）：Grok 默认模型 14 处断言 `grok-4.5`→`grok-4.6`、设置合并覆盖率测试漏记 `AccountSchedulingThresholds`、StepUp 路由测试缺管理员角色、H1 安全边界按 W 语义收紧旧版密钥状态读取断言。
+
+**2026-11-26 补充（P0 代理凭证脱敏完成）**：补齐上游 4 个文件，堵住受限管理密钥经 `GET /admin/proxies`、`/proxies/all`、`/proxies/:id` 读取代理用户名与密码的实际泄露。
+
+| 层 | 内容 |
+| --- | --- |
+| Handler | `custom_admin_key_proxies.go`：`scopedProxyOption` 显式 7 字段白名单；`scopedAdminProxyRead` 处理权限校验、分页上限 100、`ids` 批量上限 100、`/all` 无分页时全池随机抽样（`Cache-Control: no-store`）；`List`/`GetAll`/`GetByID` 首行短路接入 |
+| Service | `custom_proxy_options.go`：`ListProxyOptions` / `SampleProxyOptions` 通过接口断言转发到 repository（与上游一致，不进 `AdminService` 接口） |
+| Repository | `custom_proxy_options.go`：`ListOptions` 用 ent `Select` 只投影 7 列；`SampleOptions` 过滤 active + 未过期后 `ORDER BY RANDOM() LIMIT 50`；`custom_proxy_search.go` 数字关键词同时匹配端口与 ID |
+
+验证：`go build ./...` EXIT=0；handler/admin 全量 unit ok；service 与 repository 的 Proxy 相关 unit ok；真实 PostgreSQL（testcontainers）集成测试 3 组全绿，其中断言库内已存 `secret-user`/`secret-password` 时投影结果仍为空串。
 
 
 ### P1 — 计费正确性
