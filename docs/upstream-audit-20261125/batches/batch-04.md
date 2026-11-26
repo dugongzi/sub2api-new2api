@@ -62,7 +62,7 @@
 - 本地对应：REAL_GAP。实际检索词：`applyGeminiChatResponseFormat`、`response_format`（service 全域仅 deepseek compat / grok bridge / images 用途）、`generationConfig`（仅 antigravity 路径）、`responseMimeType`（仅 `antigravity_gateway_gemini.go:508 normalizeGeminiResponseSchema` 的反向改写）、`ToGeminiRequest|toGemini|ChatCompletionsToGemini`。证据：L 的调用点文件存在（`gemini_chat_completions_compat_service.go:97-105`：convert → image gate → function-call signature → thinking config），但完全没有 response_format 步骤；`shared/apicompat` 无 gemini 相关文件。
 - 缺失率来源：N=1，M=0
 - 依赖阻塞：无（`isGeminiImageOutputModel` 存在于 `gemini_image_generation_gate.go:51`；`gjson`/`sjson` 已用）
-- 建议动作：新增 helper，并在 `forwardClaudeBodyAsChatCompletions` 的 105 行后以原始 CC body 的 `response_format` 调用。
+- 建议动作：新增 helper，并在 `forwardClaudeBodyAsChatCompletions` 的 105 行后以原始 CC body 的 `response_format` 调用。**（2026-11-26 已处置：随 P4 落地 `gemini_compat_response_format.go` + signature 加 `responseFormat` + W 同 commit 的 Code Assist 原字节嵌入 `sjson.SetRawBytes`；测试 4 组）**
 - 置信度：high
 
 ---

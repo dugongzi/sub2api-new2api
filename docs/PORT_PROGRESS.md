@@ -6,7 +6,7 @@
 > - 本地 L：分支 `sync/from-source-20261123`
 > - 详细方案：[源仓库全量移植计划](UPSTREAM_FULL_PORT_PLAN_20261123.md)
 > - 缺口甄别：[上游能力缺口逐文件甄别](UPSTREAM_GAP_AUDIT_20261125.md)
-> - 最后更新：2026-11-26（P0–P3 全部收口；P4：D-4 Ollama Cloud reasoning 归一化、`chat_completions_metadata` 已完成，D-1/D-2/D-3 待处理，其余附录 D 缺口按第 7 节排期）
+> - 最后更新：2026-11-26（P0–P3 全部收口；P4：D-4 Ollama Cloud reasoning 归一化、`chat_completions_metadata`、Gemini `response_format` 已完成，D-1/D-2/D-3 待处理，其余附录 D 缺口按第 7 节排期）
 
 ## 1. 总量与当前状态
 
@@ -401,6 +401,26 @@ PARTIAL 33 个按缺失率降序；REAL_GAP 剩余按功能族成组（成组约
 | vet | `go vet ./internal/application/service/` | `VET_EXIT=0` |
 | gofmt | `gofmt -l -w <4 个改动文件>` | `GOFMT_EXIT=0` |
 | 新增 6 组定向 | `go test -tags=unit -run 'TestWithChatCompletionsMetadataUserID\|TestForwardAsChatCompletions_CarriesMetadataUserID\|TestForwardAsChatCompletions_OAuthAccountKeepsSynthesized\|TestForwardChatCompletionsViaNativeAnthropic_CarriesMetadataUserID' ./internal/application/service/` | `ok 4.252s` |
+
+**P4 Gemini 兼容入口转发 `response_format`（2026-11-26 已完成，W `5846bfbbf`）**：`/v1/chat/completions` 走 Gemini 账号时，`response_format` 在 chat→Responses→Anthropic 转换中丢失，上游只能靠 prompt 约束 JSON 格式。现在按客户端原始 `response_format` 直接写 Gemini `generationConfig`；同 commit 还把 Code Assist（OAuth + `project_id`）包装从 `Unmarshal→Marshal` 改为原字节嵌入 `request`，否则 schema 属性顺序被重排、`9007199254740993` 这类大整数被截断。
+
+| 层 | 内容 | W 依据 |
+| --- | --- | --- |
+| 实现 | 新增 `service/gemini_compat_response_format.go`（逐字 50 行）：`applyGeminiChatResponseFormat` —— `json_object` 写 `responseMimeType=application/json`；`json_schema` 另把 `json_schema.schema` 原样写 `responseJsonSchema`（JSON Schema 形态，**不**转 OpenAPI 子集 `responseSchema`）；`text`/缺省/非法/非对象一律不改请求；请求带 `tools` 或上游为图片输出模型时跳过 | 同名文件全文 |
+| 接线 | `gemini_chat_completions_compat_service.go`：`ForwardAsChatCompletions` 传 `ccReq.ResponseFormat`；`forwardClaudeBodyAsChatCompletions` 签名在 `claudeBody` 之后加 `responseFormat json.RawMessage`，在 `applyGeminiCompatThinkingConfig` 之后调用 helper（与 W 同序） | W `:70` / `:78` / `:109` |
+| Code Assist 字节保真 | 同一函数 OAuth+`project_id` 分支：`json.Valid` 校验后 `json.Marshal{"model","project"}` + `sjson.SetRawBytes(wrapper, "request", geminiReq)`，替代原先 `Unmarshal(geminiReq,&inner)` 再 `"request": inner` | W `:391-405` |
+| 测试 | 新增 `gemini_compat_response_format_test.go`（W 4 组）：纯函数 13 子例表驱动（含图片模型跳过、tools 跳过、保持 `contents`/`maxOutputTokens`/`thinkingConfig` 原字节、不写 `responseSchema`）+ 端到端 2 子例（非流式 `json_schema`、流式 `json_object`）+ tools 跳过端到端 + Code Assist 大整数/属性顺序字节保真 | 同名文件 |
+
+**P4 Gemini `response_format` 验证（2026-11-26 实测）**：
+
+| 验证项 | 命令 | 结果 |
+| --- | --- | --- |
+| 后端编译 | `go build ./...` | `BUILD_EXIT=0` |
+| vet | `go vet ./internal/application/service/` | `VET_EXIT=0` |
+| gofmt | `gofmt -l -w <3 个改动文件>` | `GOFMT_EXIT=0` |
+| 新增 4 组定向 | `go test -tags=unit -count=1 -run 'TestApplyGeminiChatResponseFormat\|TestGeminiForwardAsChatCompletions_' ./internal/application/service/` | `ok 4.113s` |
+| service 全量 | `go test -tags=unit -count=1 ./internal/application/service/` | `264.826s`；仅剩已登记环境例外 `TestOpenAIUsageBackgroundHandshakeLimitAndNoObserverCap` |
+| handler 全量 | `go test -tags=unit -count=1 ./internal/transport/http/handler/` | `ok 70.638s` |
 
 `openai_models_list.go` 子系统在 P0 收尾第三轮整块移植后，另余 3 项**非 P0** 差异（详见第 3 节 P0 收尾第三轮末尾的表）：
 
