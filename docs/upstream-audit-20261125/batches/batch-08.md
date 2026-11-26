@@ -43,7 +43,7 @@ L 根：`f:\Programming_projects\IdeaProjects\sub2api-new2api`
   - `gateway_request.go` / `gateway_thinking_precheck.go` 的 thinking 处理是「签名错误校正 / thinking→text / 丢弃 redacted_thinking」，方向相反。
 - 缺失率来源：N=4，M=4（另 `targetsDeepSeekAPIHost` 亦缺失，作为第 5 个阻塞点）
 - 依赖阻塞：无外部包阻塞（gjson/sjson 本地均在用）；需本地补齐 `targetsDeepSeekAPIHost`（可用现有 `isDeepSeekAPIHost`/`isDeepSeekSemanticsChatUpstream` 组合）。
-- 建议动作：整文件移植，并在 `openai_gateway_messages_anthropic_native.go` 发送上游前接入 `shouldRepairDeepSeekAnthropicThinking`→`ensureDeepSeekAnthropicThinkingBlocks`。**（2026-11-26 已处置：整文件落地；`targetsDeepSeekAPIHost` 以 `PlatformDeepseek || isDeepSeekAPIHost(GetOpenAIBaseURL())` 组合实现；已在 `StripEmptyTextBlocks`/`FilterWebSearchHistoryBlocks` 之后、日志与上游构建之前接入；移植 W 3 组测试共 19 子例）**
+- 建议动作：整文件移植，并在 `openai_gateway_messages_anthropic_native.go` 发送上游前接入 `shouldRepairDeepSeekAnthropicThinking`→`ensureDeepSeekAnthropicThinkingBlocks`。**（2026-11-26 已处置：整文件逐字落地；`targetsDeepSeekAPIHost` 亦为 W 逐字实现（`url.Parse` 双侧 `Hostname()` + `EqualFold`，不加额外 scheme 限制）；已在 `StripEmptyTextBlocks`/`FilterWebSearchHistoryBlocks` 之后、日志与上游构建之前接入；移植 W 3 组测试共 19 子例）**
 - 置信度：high
 
 ---

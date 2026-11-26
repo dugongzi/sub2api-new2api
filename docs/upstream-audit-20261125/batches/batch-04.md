@@ -26,7 +26,7 @@
 - 本地对应：REAL_GAP。实际检索词：`ExpandAnthropicLongContextModels`、`claudeCodeLongContextModelSuffix`、`LongContextModels`、`ContextWindow|900000|900_000`、`GetUpstreamModelMetadata`、`Expand[A-Z]\w*Model`、`\[1m\]`。证据：L 只有 `gateway_request.go:136 const claudeCodeLongContextModelSuffix = "[1m]"` 及 `:141-143` 的**剥后缀**逻辑（入站归一），没有任何列表扩展；`gateway_handler_models.go:120-171 apiKeyBindingsAvailableModels` 直接用 `GetAvailableModels` + custom list/allowlist 过滤，无 expansion；`gateway_service.go:1242 GetAvailableModels` 只收集 mapping/snapshot 模型集合，无 `[1m]` 变体。
 - 缺失率来源：N=1，M=0
 - 依赖阻塞：需要"账号级上游模型元数据（context window）"访问器；L 无 `GetUpstreamModelMetadata`。可用替代：`internal/modules/modelcatalog` 的 `Descriptor.context_window`（`modules/modelcatalog/descriptor.go:34`）、`Account.IsAnthropic()`（`account.go:1641`）、`Account.IsModelSupported()`（`account.go:1065`）、`Group.GetRoutingAccountIDs()`（`group.go:300`）均已存在。
-- 建议动作：新增等价 Service 方法 + 在 `gateway_handler_models.go` 的 Anthropic 分支调用；元数据先接 modelcatalog descriptor，避免新造 account metadata 层。**（2026-11-26 已处置：新增 `service/anthropic_models_list.go`，元数据读 `modelcatalog.ReadSnapshot(account.Extra)` 的 `context_window`（与 W 同 extra key，不做内置目录回退）；`gateway_handler_models.go` 的 Anthropic 分支按 W 顺序接入；移植 W 12 子例表驱动测试）**
+- 建议动作：新增等价 Service 方法 + 在 `gateway_handler_models.go` 的 Anthropic 分支调用；元数据先接 modelcatalog descriptor，避免新造 account metadata 层。**（2026-11-26 已处置：新增 `service/anthropic_models_list.go` 逐字实现；W 依赖的 `Account.GetUpstreamModelMetadata` 等 5 个符号已逐字补进 `upstream_models.go`（读同一 extra key），并由 `service/upstream_models_metadata_test.go` 证明本地 `modelcatalog.Snapshot` 写入格式可被该 getter 读取；`gateway_handler_models.go` 的 Anthropic 分支按 W 顺序接入；移植 W 12 子例表驱动测试）**
 - 置信度：high
 
 ---

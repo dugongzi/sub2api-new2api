@@ -12,6 +12,7 @@ package service
 // （见 openai_deepseek_compat.go），这里为 Anthropic 原生直通链做对应补位。
 
 import (
+	"net/url"
 	"strconv"
 	"strings"
 
@@ -109,8 +110,9 @@ func shouldRepairDeepSeekAnthropicThinking(account *Account, body []byte) bool {
 }
 
 // targetsDeepSeekAPIHost 报告该账号实际上游是否是 DeepSeek 官方 API。
-// platform=deepseek 直接命中；其他平台按 credentials/base_url 主机判定，覆盖
-// 把 OpenAI/Anthropic 平台账号直接指向 api.deepseek.com 的接入方式。
+// platform=deepseek 直接命中；platform=openai 但 base_url 指向
+// api.deepseek.com 的映射账号同样命中（Codex 把 GPT 模型名映射到 DeepSeek
+// 时的典型接入方式）。
 func targetsDeepSeekAPIHost(account *Account) bool {
 	if account == nil {
 		return false
@@ -118,5 +120,13 @@ func targetsDeepSeekAPIHost(account *Account) bool {
 	if account.Platform == PlatformDeepseek {
 		return true
 	}
-	return isDeepSeekAPIHost(account.GetOpenAIBaseURL())
+	u, err := url.Parse(strings.TrimSpace(account.GetOpenAIBaseURL()))
+	if err != nil {
+		return false
+	}
+	ds, err := url.Parse(DefaultDeepseekBaseURL)
+	if err != nil {
+		return false
+	}
+	return strings.EqualFold(u.Hostname(), ds.Hostname())
 }

@@ -7,38 +7,11 @@ import (
 	"testing"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
-	"github.com/DR-lin-eng/sub2api-no2api/internal/modules/modelcatalog"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/claude"
 	middleware2 "github.com/DR-lin-eng/sub2api-no2api/internal/transport/http/server/middleware"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
 )
-
-// anthropicModelMetadata 构造本地上游模型目录快照（与 W 的
-// UpstreamModelMetadataSnapshot 同语义，只是本地用 modelcatalog.Snapshot 承载）。
-func anthropicModelMetadata(windows map[string]int64) map[string]modelcatalog.Descriptor {
-	models := make(map[string]modelcatalog.Descriptor, len(windows))
-	for id, window := range windows {
-		models[id] = modelcatalog.Descriptor{"context_window": json.RawMessage(itoa(window))}
-	}
-	return models
-}
-
-func itoa(v int64) string {
-	raw, _ := json.Marshal(v)
-	return string(raw)
-}
-
-func anthropicModelCatalogExtra(windows map[string]int64) map[string]any {
-	if len(windows) == 0 {
-		return nil
-	}
-	return map[string]any{modelcatalog.ExtraKey: modelcatalog.Snapshot{
-		Version: modelcatalog.Version,
-		Source:  "test",
-		Models:  anthropicModelMetadata(windows),
-	}}
-}
 
 func TestGatewayModelsAnthropicLongContextVariants(t *testing.T) {
 	gin.SetMode(gin.TestMode)
@@ -47,7 +20,7 @@ func TestGatewayModelsAnthropicLongContextVariants(t *testing.T) {
 		name          string
 		platform      string
 		mapping       map[string]any
-		windows       map[string]int64
+		metadata      map[string]service.UpstreamModelMetadata
 		allowlist     []string
 		routing       map[string][]int64
 		otherAccounts []service.Account
@@ -55,30 +28,30 @@ func TestGatewayModelsAnthropicLongContextVariants(t *testing.T) {
 		absent        []string
 	}{
 		{name: "mapped target and threshold", mapping: map[string]any{"public": "upstream", "short": "short", "max-only": "max-only"},
-			windows:      map[string]int64{"upstream": 900_000, "short": 899_999, "hidden": 1_000_000},
+			metadata:     map[string]service.UpstreamModelMetadata{"upstream": {ContextWindow: 900_000}, "short": {ContextWindow: 899_999}, "max-only": {MaxContextWindow: 1_000_000}, "hidden": {ContextWindow: 1_000_000}},
 			wantVariants: []string{"public[1m]"}, absent: []string{"upstream", "upstream[1m]", "hidden", "hidden[1m]", "short[1m]", "max-only[1m]", claude.DefaultModels[0].ID}},
 		{name: "wildcard mappings are not concrete variants", mapping: map[string]any{"public*": "upstream"},
-			windows: map[string]int64{"upstream": 1_000_000}, absent: []string{"public*[1m]"}},
+			metadata: map[string]service.UpstreamModelMetadata{"upstream": {ContextWindow: 1_000_000}}, absent: []string{"public*[1m]"}},
 		{name: "source metadata cannot override mapped target", mapping: map[string]any{"public": "short"},
-			windows: map[string]int64{"public": 1_000_000, "short": 200_000}, absent: []string{"public[1m]"}},
+			metadata: map[string]service.UpstreamModelMetadata{"public": {ContextWindow: 1_000_000}, "short": {ContextWindow: 200_000}}, absent: []string{"public[1m]"}},
 		{name: "no duplicate suffix", mapping: map[string]any{"public": "upstream", "public[1m]": "upstream", "other[1M]": "upstream"},
-			windows: map[string]int64{"upstream": 1_000_000}, wantVariants: []string{"public[1m]", "other[1M]"}, absent: []string{"public[1m][1m]", "other[1M][1m]"}},
+			metadata: map[string]service.UpstreamModelMetadata{"upstream": {ContextWindow: 1_000_000}}, wantVariants: []string{"public[1m]", "other[1M]"}, absent: []string{"public[1m][1m]", "other[1M][1m]"}},
 		{name: "allowlist filters variants", mapping: map[string]any{"public": "upstream", "private": "upstream"},
-			windows: map[string]int64{"upstream": 1_000_000}, allowlist: []string{"public"}, absent: []string{"public[1m]", "private", "private[1m]"}},
+			metadata: map[string]service.UpstreamModelMetadata{"upstream": {ContextWindow: 1_000_000}}, allowlist: []string{"public"}, absent: []string{"public[1m]", "private", "private[1m]"}},
 		{name: "allowlist can select variant", mapping: map[string]any{"public": "upstream"},
-			windows: map[string]int64{"upstream": 1_000_000}, allowlist: []string{"public[1m]"}, wantVariants: []string{"public[1m]"}, absent: []string{"public"}},
+			metadata: map[string]service.UpstreamModelMetadata{"upstream": {ContextWindow: 1_000_000}}, allowlist: []string{"public[1m]"}, wantVariants: []string{"public[1m]"}, absent: []string{"public"}},
 		{name: "routing excludes metadata account", mapping: map[string]any{"public": "upstream"},
-			windows: map[string]int64{"upstream": 1_000_000}, routing: map[string][]int64{"public": {2}}, absent: []string{"public[1m]"}},
+			metadata: map[string]service.UpstreamModelMetadata{"upstream": {ContextWindow: 1_000_000}}, routing: map[string][]int64{"public": {2}}, absent: []string{"public[1m]"}},
 		{name: "routing includes metadata account", mapping: map[string]any{"public": "upstream"},
-			windows: map[string]int64{"upstream": 1_000_000}, routing: map[string][]int64{"pub*": {1}}, wantVariants: []string{"public[1m]"}},
+			metadata: map[string]service.UpstreamModelMetadata{"upstream": {ContextWindow: 1_000_000}}, routing: map[string][]int64{"pub*": {1}}, wantVariants: []string{"public[1m]"}},
 		{name: "non-Anthropic listing", platform: service.PlatformOpenAI, mapping: map[string]any{"public": "upstream"},
-			windows: map[string]int64{"upstream": 1_000_000}, absent: []string{"public[1m]"}},
-		{name: "unmapped defaults", windows: map[string]int64{claude.DefaultModels[0].ID: 1_000_000, "hidden": 1_000_000},
+			metadata: map[string]service.UpstreamModelMetadata{"upstream": {ContextWindow: 1_000_000}}, absent: []string{"public[1m]"}},
+		{name: "unmapped defaults", metadata: map[string]service.UpstreamModelMetadata{claude.DefaultModels[0].ID: {ContextWindow: 1_000_000}, "hidden": {ContextWindow: 1_000_000}},
 			wantVariants: []string{claude.DefaultModels[0].ID + "[1m]"}, absent: []string{"hidden", "hidden[1m]"}},
 		{name: "other platform account metadata", mapping: map[string]any{"public": "upstream"},
-			otherAccounts: []service.Account{{ID: 2, Platform: service.PlatformOpenAI, Extra: anthropicModelCatalogExtra(map[string]int64{"upstream": 1_000_000})}}, absent: []string{"public[1m]"}},
+			otherAccounts: []service.Account{{ID: 2, Platform: service.PlatformOpenAI, Extra: map[string]any{service.UpstreamModelMetadataExtraKey: service.UpstreamModelMetadataSnapshot{Models: map[string]service.UpstreamModelMetadata{"upstream": {ContextWindow: 1_000_000}}}}}}, absent: []string{"public[1m]"}},
 		{name: "unsupported model metadata", mapping: map[string]any{"public": "upstream"},
-			otherAccounts: []service.Account{{ID: 2, Platform: service.PlatformAnthropic, Credentials: map[string]any{"model_mapping": map[string]any{"private": "private"}}, Extra: anthropicModelCatalogExtra(map[string]int64{"public": 1_000_000})}}, absent: []string{"public[1m]"}},
+			otherAccounts: []service.Account{{ID: 2, Platform: service.PlatformAnthropic, Credentials: map[string]any{"model_mapping": map[string]any{"private": "private"}}, Extra: map[string]any{service.UpstreamModelMetadataExtraKey: service.UpstreamModelMetadataSnapshot{Models: map[string]service.UpstreamModelMetadata{"public": {ContextWindow: 1_000_000}}}}}}, absent: []string{"public[1m]"}},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			platform := test.platform
@@ -86,9 +59,9 @@ func TestGatewayModelsAnthropicLongContextVariants(t *testing.T) {
 				platform = service.PlatformAnthropic
 			}
 			account := service.Account{ID: 1, Platform: platform, Type: service.AccountTypeOAuth, Credentials: map[string]any{"model_mapping": test.mapping}}
-			account.Extra = anthropicModelCatalogExtra(test.windows)
+			account.SetUpstreamModelMetadataSnapshot(service.UpstreamModelMetadataSnapshot{Models: test.metadata})
 			outsideAccount := service.Account{ID: 3, Platform: service.PlatformAnthropic}
-			outsideAccount.Extra = anthropicModelCatalogExtra(map[string]int64{"upstream": 1_000_000})
+			outsideAccount.SetUpstreamModelMetadataSnapshot(service.UpstreamModelMetadataSnapshot{Models: map[string]service.UpstreamModelMetadata{"upstream": {ContextWindow: 1_000_000}}})
 			h := newGatewayModelsHandlerForTest(&gatewayModelsAccountRepoStub{byGroup: map[int64][]service.Account{
 				groupID: append([]service.Account{account}, test.otherAccounts...), groupID + 1: {outsideAccount},
 			}})

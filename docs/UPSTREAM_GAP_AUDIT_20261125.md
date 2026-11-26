@@ -160,10 +160,10 @@
 
 | W 文件 | 关键点 / 阻塞 |
 | --- | --- |
-| `service/anthropic_models_list.go` | Anthropic 长上下文列表扩展；用 `modelcatalog.Descriptor.context_window` 替代 W 的 `GetUpstreamModelMetadata`。**已处置（2026-11-26，P4）**：`ExpandAnthropicLongContextModels` + `upstreamModelContextWindow` 已落地并接入 `gateway_handler_models.go` 的 Anthropic 分支，W 12 子例测试通过 |
+| `service/anthropic_models_list.go` | Anthropic 长上下文列表扩展；用 `modelcatalog.Descriptor.context_window` 替代 W 的 `GetUpstreamModelMetadata`。**已处置（2026-11-26，P4）**：最终**未采用替代**——W 的 `UpstreamModelMetadata` 5 个符号已逐字补进 `upstream_models.go`（读同一 extra key），并由测试证明本地 `modelcatalog.Snapshot` 写入可被其读取；`ExpandAnthropicLongContextModels` 与 handler 接线均逐字，W 12 子例通过 |
 | `service/chat_completions_metadata.go` | 单 helper，依赖齐备；在 marshal 后、mimicry 前调用，保持原始字节 token。**已处置（2026-11-26，P4）**：`withChatCompletionsMetadataUserID` 已移植并接入两条 CC 转发路径（Anthropic 平台 + native Anthropic 端点） |
 | `service/gemini_compat_response_format.go` | 单 helper；在 `forwardClaudeBodyAsChatCompletions` 后以原始 CC body 的 `response_format` 调用。**已处置（2026-11-26，P4）**：随 `5846bfbbf` 三件套一起落地——helper + signature 加 `responseFormat` + Code Assist 包装改原字节嵌入（`sjson.SetRawBytes`），测试 4 组 |
-| `service/openai_gateway_deepseek_anthropic_thinking.go` | DeepSeek Anthropic 原生思考占位补位；需先补 `targetsDeepSeekAPIHost`。**已处置（2026-11-26，P4）**：整文件落地 + `targetsDeepSeekAPIHost`（`PlatformDeepseek \|\| isDeepSeekAPIHost`）+ native 直通链接线，W 3 组 19 子例测试通过 |
+| `service/openai_gateway_deepseek_anthropic_thinking.go` | DeepSeek Anthropic 原生思考占位补位；需先补 `targetsDeepSeekAPIHost`。**已处置（2026-11-26，P4）**：整文件逐字落地 + `targetsDeepSeekAPIHost` 逐字（`url.Parse` 双侧 `Hostname()` + `EqualFold`，未额外加 scheme 限制）+ native 直通链接线，W 3 组 19 子例通过 |
 | `service/account_test_service_cn_adaptive.go` | 国产平台连通性自适应测试；需先补 `providerDefaultTestModel`/`providerSupportsProtocol`/`applyOpenCodeUpstreamUserAgent` 三个依赖 |
 | `service/backup_restore_state.go` | CAS 单写者语义；独立可做部分是 `RestoreStartedAt` + `saveRestoreRecord` CAS；`MonthlyArchive` 需先确认取舍 |
 | `service/content_moderation_typesafe.go` | **单片不可编译**：需同时引入 engine profile 子系统 + setting/DB 字段 + `typesafe.Evaluate`，按整体特性评估 |
