@@ -43,6 +43,7 @@
 - 缺失率来源：N=18，M=18
 - 依赖阻塞：需实现 `UsageBillingBatchRepository`（依赖 `usage_billing_dedup`/`_archive` 表，本地迁移 071/073 已在）；实现后还需在 Wire 装配 `NewUsageBillingLaneCombiner` 并在结算入口切换。
 - 建议动作：最高优先级之一。计费是正确性关键路径：要么补齐单事务批量实现并接线（严格对齐 `Apply` 的锁序 user_subscriptions→users→api_keys→accounts 与逐条结果语义），要么删除未使用的接口/通道，避免误以为批量结算已生效。
+- 处理结果（2026-11-26）：**已按「删除未接线接口/通道」处置**。本地批量结算由 PostgreSQL WAL 持久队列（`usage_billing_queue*.go`，`billing.queue.enabled` 默认 true）承担：消费侧 `applyJobBatchFast` 单事务批结算，`applyAggregatedUsageBillingEffects` 覆盖订阅/余额/Key 额度/Key 限流/账号配额/用户平台配额全通道。未接线的 `service/usage_billing_lane.go` 与 `UsageBillingBatchRepository`/`UsageBillingBatchOutcome` 已删除（见 `docs/PORT_PROGRESS.md` 第 3 节 P1 收尾）。
 - 置信度：high
 
 ### backend/internal/handler/admin/custom_admin_key_users.go
@@ -101,5 +102,5 @@
 verdict 计数：EQUIV 0，REAL_GAP 1，PARTIAL 6，N/A 1。
 
 未在本地找到任何等价实现的高风险点：
-1. 计费批量结算（第 4 项）：接口 `UsageBillingBatchRepository` 与合并通道已就绪但仓储实现为 0，`NewUsageBillingLaneCombiner` 无调用点（死代码）；计费属正确性关键路径，须补齐或显式删除。
+1. 计费批量结算（第 4 项）：接口 `UsageBillingBatchRepository` 与合并通道已就绪但仓储实现为 0，`NewUsageBillingLaneCombiner` 无调用点（死代码）；计费属正确性关键路径，须补齐或显式删除。**（2026-11-26 已处置：确认本地由 PostgreSQL WAL 持久队列承担批结算，未接线的内存合并器与接口已删除）**
 2. 受限管理密钥字段/范围裁剪（第 5、7 项）：`users.read` 与 `groups.capacity.read` 已在权限目录开放路由，但本地用户 DTO 与分组容量均未按 principal 裁剪，受限密钥可见超出授权的字段与分组范围。

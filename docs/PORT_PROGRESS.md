@@ -24,7 +24,7 @@
 
 | 族 | 状态 | 说明 / 提交 |
 | --- | --- | --- |
-| F1 计费与结算 | 🟡 4/5 | `video_billing`(`433cbe673`)、`usage_billing_lane`(`a6bc68717`)、`billing_inflight_reservation`(`807aa0162`)、`service_tier_billing`(`4551389d3`)。`billing_token_cost_request` 归 F10 |
+| F1 计费与结算 | 🟡 4/5 | `video_billing`(`433cbe673`)、`billing_inflight_reservation`(`807aa0162`)、`service_tier_billing`(`4551389d3`)、用量计费批量结算（`a6bc68717` 曾移植 W 内存合并器 `usage_billing_lane.go`，后因本地改用 PostgreSQL WAL 持久队列而在 P1 收尾提交中删除该死代码；本批次 P1 复核确认持久队列已覆盖全通道）。`billing_token_cost_request` 归 F10 |
 | F2 渠道监控 v2 | ⛔ 冻结 | 用户决策不迁移（见计划文档「F2 冻结记录」） |
 | F3 Gemini 缓存 | ✅ 完成 | `062b6078e` |
 | F4 Grok 扩展 | 🟡 部分 | `062b6078e`；`grok_model_catalog_store`、`grok_model_diagnostics` 冻结 |
@@ -252,13 +252,30 @@
 1. 内存分片队列在进程崩溃时丢失未结算命令，违反 `AGENTS.md`「计费不得以丢弃、采样或无界内存排队代替可靠结算」；本地持久队列先落 PostgreSQL WAL 再结算，抗崩溃。
 2. W 的 `ApplyBatch` 无 `UserPlatformQuotaCost` 通道，若接线会让 fork 独有的用户平台配额在该路径下被静默丢弃（漏收）；本地 `applyAggregatedUsageBillingEffects` 已覆盖该通道。
 
-残留死代码：`service/usage_billing_lane.go`（`UsageBillingLaneCombiner` 全套实现）与 `service/usage_billing.go:353` 的 `UsageBillingBatchRepository` 接口仅被自身引用，无 Wire provider、无调用点。可择机删除；本轮为不超出计费正确性范围未删。
+残留死代码：`service/usage_billing_lane.go`（`UsageBillingLaneCombiner` 全套实现）与 `service/usage_billing.go` 的 `UsageBillingBatchOutcome`/`UsageBillingBatchRepository` 仅被自身引用，无 Wire provider、无调用点。**已按用户决定删除**（见下「P1 收尾」）。
 
 **P1-3 验证（2026-11-26 实测）**：
 
 | 验证项 | 命令 | 结果 |
 | --- | --- | --- |
 | 持久队列批结算（含 `UserPlatformQuotaCost` 命令、并发 exactly-once） | `go test -tags=integration -run 'TestDurableUsageBillingQueueSurvivesRedisLoss|TestDurableUsageBillingQueueConcurrentConsumersApplyExactlyOnce' ./internal/infrastructure/repository/` | `ok 17.344s` |
+
+**P1 收尾：删除未接线的内存合并器死代码（2026-11-26，用户决定）**：按用户「死代码可删」的指示删除从未装配的 W 内存合并器，缩小计费路径的分叉面：
+
+| 删除项 | 说明 |
+| --- | --- |
+| `service/usage_billing_lane.go`（311 行） | `UsageBillingLaneCombiner` 全套实现（64 分片、按用户通道、`ApplyBatch` 批结算 + 整批回退）；无 Wire provider、无调用点 |
+| `service/usage_billing.go` 的 `UsageBillingBatchOutcome` / `UsageBillingBatchRepository` | 仅被上述文件引用的接口与结果类型；删除后 `UsageBillingRepository` 保持原有 4 方法 |
+
+删除依据：本地以 PostgreSQL WAL 持久队列承担批结算（见 P1-3），该内存实现既不装配也在崩溃时丢单；保留只会误导后续维护者以为存在第二条计费路径。删除后用 `git log --oneline` 与 `Grep` 复核无残留引用（`UsageBillingLane*` / `UsageBillingBatchRepository` / `ApplyBatch` 在 `backend/` 内 0 命中）。
+
+**P1 收尾验证（2026-11-26 实测）**：
+
+| 验证项 | 命令 | 结果 |
+| --- | --- | --- |
+| 后端编译 | `go build ./...` | `BUILD_EXIT=0` |
+| 残留引用 | `Grep 'UsageBillingLaneCombiner\|UsageBillingBatchRepository\|ApplyBatch' backend/` | 0 命中 |
+| service 包单测 | `go test -tags=unit -count=1 ./internal/application/service/` | 仅已登记的 Windows 环境例外失败，无新增回归 |
 
 ### P2 — 上游 400 硬故障
 

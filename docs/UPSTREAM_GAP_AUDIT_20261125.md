@@ -206,7 +206,7 @@
 
 | W 文件 | 缺失率 | 关键缺失点 | 建议 |
 | --- | --- | --- | --- |
-| `repository/usage_billing_batch_repo.go` | 18/18 | `UsageBillingBatchRepository` 接口存在但 **infrastructure 零实现**，`NewUsageBillingLaneCombiner` 无调用点（死代码） | **计费正确性关键**：补齐单事务批量实现并接线，或删除未接线接口 |
+| `repository/usage_billing_batch_repo.go` | 18/18 | `UsageBillingBatchRepository` 接口存在但 **infrastructure 零实现**，`NewUsageBillingLaneCombiner` 无调用点（死代码） | **已处置（2026-11-26）**：本地批量结算由 PostgreSQL WAL 持久队列 `usage_billing_queue*.go` 承担（`billing.queue.enabled` 默认 true，`applyJobBatchFast` 单事务批结算 + `applyAggregatedUsageBillingEffects` 覆盖含 `UserPlatformQuota` 全通道）；未接线的 `service/usage_billing_lane.go` 与 `UsageBillingBatchRepository`/`UsageBillingBatchOutcome` 已删除。详见 `PORT_PROGRESS.md` 第 3 节 P1-3 与 P1 收尾 |
 | `repository/custom_group_usage_rollup_repo.go` | 13/19 | `usage_group_rollup_state` 缺 `expired_before`/`building_until`/`build_dirty_from` 三列 + SQL 函数 `invalidate_group_usage_rollups_at` | 先加前向迁移（含水位回填），再补事务/advisory lock |
 | `service/sse_transport_limits.go` | 见 7.1 | — | — |
 | `service/openai_images_balance.go` | 1/8 | pool-mode 余额耗尽反复重试、普通账号永久停用而非 5min 冷却 | 改短冷却 + 402 换号 |

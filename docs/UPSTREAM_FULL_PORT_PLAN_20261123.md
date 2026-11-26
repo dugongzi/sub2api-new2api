@@ -1036,7 +1036,7 @@ Test Files  1 passed (1)
 | 1 | `5e3e87377` | `shared/xai/models.go` 整文件替换为 W 版本（blob 一致）。行为变化：`DefaultTextModel` grok-4.5→grok-4.6；目录新增 grok-4.7/grok-3-mini；新增 runtime 映射与 `CanonicalImagineVideoModel` 等 8 个符号 |
 | 2 | `433cbe673` | 新增 `application/service/video_billing.go`（W 原文，仅改 xai 导入路径）；`video_billing_resolution.go` 补 `LookupVideoBillingResolution`，本地 `ClassifyVideoBillingResolution` 改为委托 |
 | 3 | `3b5987b48` | `domain/reasoning_effort.go` 升级：新增 `ReasoningEffortMatchExact/Prefix/Suffix` 与 `MatchType`/`Model` 字段 |
-| 4 | `a6bc68717` | `usage_billing.go` 追加 `UsageBillingBatchOutcome`、`UsageBillingBatchRepository`；新增 `usage_billing_lane.go`（按用户合并计费事务，W 原文仅改 logger 路径） |
+| 4 | `a6bc68717` | `usage_billing.go` 追加 `UsageBillingBatchOutcome`、`UsageBillingBatchRepository`；新增 `usage_billing_lane.go`（按用户合并计费事务，W 原文仅改 logger 路径）。**后续撤销**：本批次 P1 复核确认本地由 PostgreSQL WAL 持久队列承担批结算，这两个类型与 `usage_billing_lane.go` 已在 2026-11-26 删除（见 `PORT_PROGRESS.md` 第 3 节 P1 收尾） |
 | 5 | `807aa0162` | 新增 `billing_inflight_reservation.go`；EXISTS 补齐 `config.InflightReservationConfig`、`Group.VideoModelPrices/SearchPricePer1k/Audio*`、`BillingService.CalculateSearchCost/CalculateAudioCost`、`VideoPriceConfig.ModelPrices`、`media_price_config` 两个 helper；纳入 `billing_search_audio_cost_test.go`、`video_billing_test.go`；修正 3 个受 `DefaultTextModel` 4.5→4.6 影响的既有测试 |
 
 F1 剩余：
@@ -1065,7 +1065,7 @@ LOCAL DIFFERS from W (W would bill flex at half price; local bills base rate)
 
 遗留差异（不影响金额）：本地 `openAIServiceTierCostRank` 内部调用本地 `normalizeBillingServiceTier`（`fast`→`priority`），W 版不归一；因两者 case 都同时列出 `priority` 与 `fast`，rank 结果一致。
 
-待纳入测试：`usage_billing_lane_test.go`（541 行，`//go:build unit`）、`billing_inflight_reservation_test.go`（464 行，`//go:build unit`，引用本地不存在的 `GatewayService.billableModelWithFallback`）。
+待纳入测试：`billing_inflight_reservation_test.go`（464 行，`//go:build unit`，引用本地不存在的 `GatewayService.billableModelWithFallback`）。`usage_billing_lane_test.go`（541 行）随 `usage_billing_lane.go` 一并作废，不再移植（本地批结算走 PostgreSQL WAL 持久队列，其覆盖见 `usage_billing_queue*.go` 的集成测试）。
 
 ### F10 推理强度分级定价（跨层，从 F1 剥离）
 
