@@ -167,6 +167,27 @@ func TestTempUnscheduleOpenAITransportError_NilAccountRepo_InMemoryBlockOnly(t *
 		"in-memory block must apply even when accountRepo is nil")
 }
 
+// When the caller's own context deadline expired, the upstream never had a
+// chance to exhibit a fault — do NOT fail over and do NOT evict (W 同语义：
+// `errors.Is(err, context.DeadlineExceeded) && errors.Is(ctx.Err(), context.DeadlineExceeded)`）。
+func TestHandleOpenAIUpstreamTransportError_CallerDeadlineExceeded_NoFailoverNoEviction(t *testing.T) {
+	repo := &openaiTransportAccountRepoStub{}
+	svc := &OpenAIGatewayService{accountRepo: repo}
+	account := &Account{ID: 80, Name: "healthy3", Platform: PlatformOpenAI}
+	c, _ := newOpenAITransportErrTestContext()
+
+	ctx, cancel := context.WithDeadline(context.Background(), time.Now().Add(-time.Second))
+	defer cancel()
+
+	err := svc.handleOpenAIUpstreamTransportError(ctx, c, account, context.DeadlineExceeded, false)
+
+	var fo *UpstreamFailoverError
+	require.False(t, errors.As(err, &fo), "caller deadline exceeded must NOT return *UpstreamFailoverError")
+	require.ErrorIs(t, err, context.DeadlineExceeded)
+	require.Empty(t, repo.tempUnschedCalls)
+	require.False(t, svc.isOpenAIAccountRuntimeBlocked(account), "caller deadline exceeded must not block the account")
+}
+
 // context.DeadlineExceeded is NOT special-cased — a slow upstream is worth failing over.
 func TestHandleOpenAIUpstreamTransportError_DeadlineExceeded_StillFailsOver(t *testing.T) {
 	repo := &openaiTransportAccountRepoStub{}

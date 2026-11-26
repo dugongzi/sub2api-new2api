@@ -547,6 +547,17 @@ PARTIAL 33 个按缺失率降序；REAL_GAP 剩余按功能族成组（成组约
 | handler 全量 | `go test -tags=unit -count=1 ./internal/transport/http/handler/` | `ok 75.103s` |
 | 逐字比对 | `git diff --no-index` W↔本地 | `ratelimit_bedrock.go` **0/0**；`gateway_bedrock.go` 仅 2 行（import 路径 + fork 独有 TLS 传输） |
 
+**P4 OpenAI 传输错误链核对（2026-11-26 已完成）**：`openai_upstream_transport_error.go` 的 16 行 W 独有差异逐行核对，仅 1 处是实质语义差。
+
+| 项 | 内容 | W 依据 |
+| --- | --- | --- |
+| 调用方 context 到期 | 早退条件补 `errors.Is(err, context.DeadlineExceeded) && errors.Is(ctx.Err(), context.DeadlineExceeded)`——客户端自身超时不是上游故障，不换号也不冷却；此前本地只判 `context.Canceled`，会把客户端超时当账号故障写 30s `transport_timeout` | W `:221` |
+| 其余 15 行 | import 路径、单常量声明（本地为 const 块）、7 行注释 | 非语义 |
+| 本地独有 115 行 | passthrough 重试预算、流式响应头超时降级、`openAIOAuthGatewayRateLimitFailover`、`isDistillationGroupRequest`、`scheduleOpenCodeGoUsageActivity`、`globalTempUnschedulableEnabled` | fork 独有，保留 |
+| 测试 | 新增 `TestHandleOpenAIUpstreamTransportError_CallerDeadlineExceeded_NoFailoverNoEviction`；原 `..._DeadlineExceeded_StillFailsOver`（非调用方到期仍换号）保持通过 | — |
+
+**验证**：`go build ./...` `BUILD_EXIT=0`；`go test -tags=unit -run 'TestHandleOpenAIUpstreamTransportError' -v` 9 例全 PASS，`ok 3.202s`。
+
 `openai_models_list.go` 子系统在 P0 收尾第三轮整块移植后，另余 3 项**非 P0** 差异（详见第 3 节 P0 收尾第三轮末尾的表）：
 
 | # | 项 | 性质 | 归属 |

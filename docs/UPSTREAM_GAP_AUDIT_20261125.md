@@ -201,11 +201,19 @@ git --no-pager diff --no-index --unified=0 <W文件> <本地文件> | grep -c '^
 | `openai_gateway_ollama_cloud_cc_reasoning.go` | 33 | 3 | W 的账号判定函数在本地另一文件（已逐字，属文件组织差异） |
 | `gateway_bedrock.go` | 25 | 5 | ✅ 已补（见下；余 2 行 = import 路径 + fork 独有 TLS 传输） |
 | `gateway_systemone.go` | 22 | 8 | ✅ 已补（见下） |
-| `openai_upstream_transport_error.go` | 16 | 115 | 本地泛化命名导致，语义已对齐，待确认 |
+| `openai_upstream_transport_error.go` | 16 | 115 | ✅ 已核对并补唯一语义差（见下）；其余为注释/import + fork 独有特性 |
 | `gateway_upstream_transport_error.go` | 1 | 1 | 注释/包路径级 |
 | `openai_gateway_deepseek_anthropic_thinking.go` | 2 | 23 | 注释指向 + 函数搬入 |
 
 新建文件（`anthropic_models_list.go`、`chat_completions_metadata.go`、`gemini_compat_response_format.go`、`gemini_upstream_transport_error.go`、`openai_json_object_field_edit.go`、`ollama_cloud_raw_chat_completions_account.go`）均为 **0/0**。
+
+**`openai_upstream_transport_error.go` 明细**（2026-11-26 已逐行核对 16 行 W 独有差异）：
+
+| 项 | 状态 |
+| --- | --- |
+| 调用方 context 自身到期时的早退（`errors.Is(err, context.DeadlineExceeded) && errors.Is(ctx.Err(), context.DeadlineExceeded)` → 直接返回、不换号不冷却） | ✅ 已补（唯一实质语义差；此前本地只判 `context.Canceled`，会把客户端超时当成账号故障触发 30s `transport_timeout` 冷却）。新增 `TestHandleOpenAIUpstreamTransportError_CallerDeadlineExceeded_NoFailoverNoEviction`，并保留原 `..._DeadlineExceeded_StillFailsOver`（非调用方到期仍换号）|
+| 1 行 import 路径、1 行 `openAITransportErrorTempUnschedDuration` 单常量声明（本地改为 const 块）、7 行注释 | ⛔ 非语义差异 |
+| 本地独有 115 行：passthrough 同账号重试预算（`withOpenAITransportRetryCandidate` / `openAITransportTimeoutPending`）、流式响应头超时有界降级（`recordOpenAIStreamResponseHeaderTimeout`）、`openAIOAuthGatewayRateLimitFailover`、`isDistillationGroupRequest`、`scheduleOpenCodeGoUsageActivity`、`globalTempUnschedulableEnabled` 开关 | ⛔ fork 独有能力（W 无），保留；W 的 16 行语义均已覆盖 |
 
 **`gateway_bedrock.go` + 新建 `ratelimit_bedrock.go` 明细**（2026-11-26 已处置；W 的 `gateway_bedrock.go` 依赖整份 `ratelimit_bedrock.go`，本地此前完全缺该文件）：
 
