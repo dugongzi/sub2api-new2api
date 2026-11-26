@@ -193,7 +193,7 @@ git --no-pager diff --no-index --unified=0 <W文件> <本地文件> | grep -c '^
 | `ops_upstream_context.go` | 256 | 31 | 本地为 P3 精简版，待甄别 |
 | `gateway_forward.go` | 92 | 117 | ✅ 已补 8 处 Proxy 归因 + 401 轮换 token 重试 + Anthropic Fast 档位（见下）；余项为 fork 独有与等价实现 |
 | `gateway_forward_as_chat_completions.go` | 89 | 88 | 已补观测接线（2 处 observer + `ObserveAnthropic` + 结果字段）；余项待逐项甄别 |
-| `openai_gateway_chat_completions_raw.go` | 116 | 120 | 双向，待甄别 |
+| `openai_gateway_chat_completions_raw.go` | 112 | 122 | 已补 `SetOpsUpstreamModel` 归因 + GPT-6 Sol/Luna tool+reasoning 门（见下）；结构性重构（`sendCCUpstreamRequest` / `streamRawChatCompletions`）属 fork 组织差异；GPT-6.2 族见 D-5 |
 | `gateway_anthropic_passthrough.go` | 113 | 64 | ✅ 已补 4 项（Proxy 归因 ×3、composite 模型回显 ×2）；余项为 fork 特性与 apicompat 依赖（见下） |
 | `gemini_chat_completions_compat_service.go` | 87 | 96 | 双向，待甄别 |
 | `openai_gateway_chat_completions_anthropic_native.go` | 70 | 60 | ✅ 已补 2 项（端点归因 + 强制回传 usage）；余项为 fork 独有特性与 apicompat 缓存明细依赖（见下） |
@@ -241,6 +241,18 @@ git --no-pager diff --no-index --unified=0 <W文件> <本地文件> | grep -c '^
 | `s.httpUpstream.DoWithTLS` → `doAccountHTTPUpstreamWithTLS` | ⛔ fork 独有（账号级 TLS 指纹/egress），保留 |
 | distillation 包裹（`!distillation` 守卫 + `stripDistillationCacheFields`） | ⛔ fork 独有，保留 |
 | `gateway_upstream_response.go` 余 40+ 行 W 独有（`newBoundedSSESplit`、`parseSSEUsagePassthrough` prompt 归一化等） | ⬜ 逐项甄别 / 阻塞于 apicompat（见上） |
+
+**`openai_gateway_chat_completions_raw.go` + GPT-6 Sol/Luna 明细**（2026-11-26 已处置）：
+
+| 项 | 状态 |
+| --- | --- |
+| `SetOpsUpstreamModel(c, upstreamModel)`（raw CC 派发前写 Ops 上游模型归因） | ✅ 已补 |
+| GPT-6 Sol/Luna 专属门：`isOpenAIGPT6SolOrLunaModel(upstreamModel)` + tools/functions 非空 + `reasoning_effort != "none"` → 400 | ✅ 已补（W `openai_gateway_chat_completions_raw.go:103`；helper 逐字译为本地 `openai_compat_tool_model.go`） |
+| `validateGPT61CompatRequest` / `validateGPT61RawEffort`（`reasoning.effort` / `reasoning_effort` / `output_config.effort` 合法性、`thinking.type=disabled`） | ⬜ **D-5 阻塞**：依赖 `openai.ValidateGPT61ReasoningEffort` / `IsGPT61SolModelSpelling` / `GPT62ModelID`，本地均无 |
+| `stripRedundantGrokChatViewImageTool` / `bridgeGrokComposerImageInputs` / `grokSameAccountRetryMetadata` / 截断检测（`terminal.IsTruncated`） / 预输出缓冲 | 本地已有（命名与结构不同，行为等价） |
+| `UpstreamResponseServiceTier` + `resolvedOpenAIUpstreamServiceTier` | ⛔ 不移植：本地 `OpenAIForwardResult` 用 `Usage.ServiceTier` 走 `resolveOpenAIBillingServiceTier`（等价） |
+
+**D-5 专项：GPT-6.2 模型族（未开始，2026-11-26 识别）**：W 的 `shared/openai/constants.go` 含本地完全没有的 GPT-6.2 族——`GPT62ModelID` / `CodexGPT62SolMetadata` / `CodexGPT62AstraMetadata`（`codex_gpt62_sol.json` / `codex_gpt62_astra.json` 资源）/ `ValidateGPT62ReasoningEffort`，并把 `gpt-6.2-sol` / `gpt-6.2-astra` 加入默认模型列表、`RequiresResponsesForToolCalls`、instructions 模板选择。连带 W 中 9 处 `IsGPT6SolOrLunaModelSpelling` 使用点（cache-write premium 计费、prompt cache key、模型别名、请求校验）。本地 `isOpenAIGPT6Model` 已覆盖 gpt-6-sol/luna / 6.1-sol/terra / 6-astra（仅缺 6.2），故 6.0/6.1 语义已等价；6.2 需整体移植资源文件与模型目录。
 
 **`openai_gateway_chat_completions_anthropic_native.go` 明细**（2026-11-26 已处置 2 项）：
 
