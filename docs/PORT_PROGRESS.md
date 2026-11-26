@@ -470,6 +470,29 @@ PARTIAL 33 个按缺失率降序；REAL_GAP 剩余按功能族成组（成组约
 | service 全量 | `go test -tags=unit -count=1 ./internal/application/service/` | `272.046s`；仅剩已登记环境例外 `TestOpenAIUsageBackgroundHandshakeLimitAndNoObserverCap` |
 | handler 全量 | （同上命令一起跑）`./internal/transport/http/handler/` | `ok 72.787s` |
 
+**P4 native Anthropic 直通链内容级补漏（2026-11-26 已完成 4 项）**：`openai_gateway_messages_anthropic_native.go` 是本地已存在文件，因此永远不在「缺失文件清单」里；但和 W 同名文件逐行 `diff --no-index` 后发现 W 在该文件里新增过 4 处逻辑，本地全缺。这是方法论缺口，已在 `UPSTREAM_GAP_AUDIT_20261125.md` 新增 §5.10 记录方法与全量实测数据。
+
+| 项 | 内容 | W 依据 |
+| --- | --- | --- |
+| 观测端点 | `forwardAnthropicViaNativeAnthropicEndpoint` 首行补 `SetActualOpenAIUpstreamEndpoint(c, "/v1/messages")` | W `:44` |
+| GLM-5.3 thinking | 补 `NormalizeGLM53AnthropicThinking` + `normalizeEffortToken` + `isGLM53Model`（`gateway_request.go`），模型改写后调用；同时把 `NormalizeGLMOpenAIReasoningEffort` 的 glm-5.3 分支从 `strings.EqualFold(raw,"low")` 改为 W 写法 `mapped=="high" && normalizeEffortToken(raw)=="low"` | W `gateway_request.go:1953-2012` |
+| Sonnet/Haiku 5.5 toolset beta | 补 `filterSonnet55ToolsetBetaHeader` + `filterSonnet55ToolsetBeta`（`gateway_upstream_request.go`），在 `ApplyHeaderOverrides` 之后调用 | W `gateway_upstream_request.go:462-504` |
+| 响应模型观测 | 两个结果结构补 `UpstreamResponseModel` / `UpstreamResponseModelConflict` 赋值（字段与 helper 本地早已存在，只漏赋值） | W `:286` / `:572` |
+| 测试 | 新增 `glm53_and_sonnet55_beta_test.go`：GLM-5.3 八子例（high/medium→high、none/disabled→low、enabled→high、max→max、无偏好与异族模型不改写且 `thinking.type` 同步置 enabled）+ 5.5 toolset beta 六子例（sonnet/haiku 命中、Vertex 带 `@` 日期后缀、无目标 toolset 保留、非 5.5 保留、token 缺失不动） | 同名文件 |
+
+**P4 native Anthropic 补漏 验证（2026-11-26 实测）**：
+
+| 验证项 | 命令 | 结果 |
+| --- | --- | --- |
+| 后端编译 | `go build ./...` | `BUILD_EXIT=0` |
+| vet | `go vet ./internal/application/service/` | `VET_EXIT=0` |
+| gofmt | `gofmt -l -w <4 个改动文件>` | `GOFMT_EXIT=0` |
+| 新增定向 | `go test -tags=unit -count=1 -run 'TestNormalizeGLM53AnthropicThinking\|TestFilterSonnet55ToolsetBetaHeader' -v ./internal/application/service/` | 两函数 14 子例全 PASS，`ok 3.635s` |
+| service 全量 | `go test -tags=unit -count=1 ./internal/application/service/` | `270.749s`；仅剩已登记环境例外 `TestOpenAIUsageBackgroundHandshakeLimitAndNoObserverCap` |
+| handler 全量 | （同上命令一起跑）`./internal/transport/http/handler/` | `ok 73.109s` |
+
+**本节遗留（已登记 §5.10，非本轮）**：`UpstreamResponseServiceTier`（需连下游消费一起做）、`applyOpenCodeUpstreamUserAgent`（依赖 OpenCode session 子系统）、`newBoundedSSESplit`/`newSSEQueueBudget`（§7.1 已排期）、`nativeAnthropicMessagesURL` 抽取（纯重构，无行为差异）。
+
 `openai_models_list.go` 子系统在 P0 收尾第三轮整块移植后，另余 3 项**非 P0** 差异（详见第 3 节 P0 收尾第三轮末尾的表）：
 
 | # | 项 | 性质 | 归属 |

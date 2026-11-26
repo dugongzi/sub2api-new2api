@@ -172,6 +172,58 @@
 
 ---
 
+### 5.10 内容级差异（文件存在但实现落后）
+
+> 本节针对前 9 节的**方法缺陷**：那些清单按「文件是否存在」甄别，会系统性漏掉「W 在本地已有文件中新增的行」——文件在本地存在，所以永远不进缺失清单，但内容落后于 W。
+
+**方法**（可复跑）：对 P3/P4 改动过的每个本地文件，与 W 同名文件跑
+
+```sh
+git --no-pager diff --no-index --unified=0 <W文件> <本地文件> | grep -c '^-[^-]'
+```
+
+`-` 行数即「W 有、本地无」的行数。2026-11-26 实测结果（仅列非零项）：
+
+| 本地文件 | W 独有行 | 本地独有行 | 性质 |
+| --- | ---: | ---: | --- |
+| `openai_gateway_passthrough.go` | 1227 | 1405 | 双向大分叉，待逐项甄别 |
+| `upstream_models.go` | 1177 | 212 | W 有 models.dev registry / Vertex 分页 / warnings 等本地未移植 |
+| `gemini_messages_compat_service.go` | 1092 | 367 | 双向，待甄别 |
+| `gateway_forward_as_responses.go` | 285 | 212 | 双向，待甄别 |
+| `ops_upstream_context.go` | 256 | 31 | 本地为 P3 精简版，待甄别 |
+| `gateway_forward.go` | 205 | 116 | 双向，待甄别 |
+| `gateway_forward_as_chat_completions.go` | 140 | 104 | 双向，待甄别 |
+| `openai_gateway_chat_completions_raw.go` | 116 | 120 | 双向，待甄别 |
+| `gateway_anthropic_passthrough.go` | 113 | 64 | 双向，待甄别 |
+| `gemini_chat_completions_compat_service.go` | 87 | 96 | 双向，待甄别 |
+| `openai_gateway_chat_completions_anthropic_native.go` | 70 | 60 | 双向，待甄别 |
+| `openai_gateway_messages_anthropic_native.go` | 69 | 41 | 见下（已修 4 项，余 3 项） |
+| `openai_gateway_ollama_cloud_cc_reasoning.go` | 33 | 3 | W 的账号判定函数在本地另一文件（已逐字，属文件组织差异） |
+| `gateway_bedrock.go` | 25 | 5 | 待甄别 |
+| `gateway_systemone.go` | 22 | 8 | 待甄别 |
+| `openai_upstream_transport_error.go` | 16 | 115 | 本地泛化命名导致，语义已对齐，待确认 |
+| `gateway_upstream_transport_error.go` | 1 | 1 | 注释/包路径级 |
+| `openai_gateway_deepseek_anthropic_thinking.go` | 2 | 23 | 注释指向 + 函数搬入 |
+
+新建文件（`anthropic_models_list.go`、`chat_completions_metadata.go`、`gemini_compat_response_format.go`、`gemini_upstream_transport_error.go`、`openai_json_object_field_edit.go`、`ollama_cloud_raw_chat_completions_account.go`）均为 **0/0**。
+
+**`openai_gateway_messages_anthropic_native.go` 明细**（2026-11-26 已处置 4 项）：
+
+| 项 | 状态 |
+| --- | --- |
+| `SetActualOpenAIUpstreamEndpoint(c, "/v1/messages")` | ✅ 已逐字补上 |
+| `NormalizeGLM53AnthropicThinking` + `normalizeEffortToken` + `isGLM53Model` | ✅ 已逐字补上（`gateway_request.go`），并把 `NormalizeGLMOpenAIReasoningEffort` 的 glm-5.3 分支改为 W 写法 |
+| `filterSonnet55ToolsetBetaHeader` + `filterSonnet55ToolsetBeta` | ✅ 已逐字补上（`gateway_upstream_request.go`） |
+| 结果结构 `UpstreamResponseModel` / `UpstreamResponseModelConflict` | ✅ 已补（本地字段与 helper 早已存在，仅漏赋值） |
+| `UpstreamResponseServiceTier` 字段 + `observedUpstreamResponseServiceTier` | ⬜ 待办：本地 `OpenAIForwardResult` 无该字段，属「service tier 观测」整体能力，需连下游消费一起落地 |
+| `applyOpenCodeUpstreamUserAgent` | ⬜ 待办：依赖 OpenCode session 子系统（见 §5.9 `account_test_service_cn_adaptive.go` 同族依赖） |
+| `newBoundedSSESplit` / `newSSEQueueBudget` | ⬜ 已在 §7.1 排期（`sse_transport_limits.go`，缺 83%） |
+| `nativeAnthropicMessagesURL` 抽取 | ⬜ 纯重构，本地内联等价，可不做 |
+
+**结论**：按文件清单核对会低估缺口；后续每轮 P4 收尾必须附带本节方法跑一遍，并把新增行计入待办。
+
+---
+
 ## 6. 安全类缺口专项（必须优先处理）
 
 > **状态更新（2026-11-26）**：下表 11 项**已全部收口**（P0 安全止血），相关文件在本地均已存在并通过测试：`custom_admin_key_proxies.go`、`custom_admin_key_codex_import.go`、`custom_admin_key_group_models.go`（handler+service+repo）、`scoped_admin_{usage,subscription,content}_response.go`、`custom_admin_key_users.go`、`custom_admin_key_group_capacity.go`、`custom_proxy_{options,search}.go`、`custom_account_proxy_selection.go`。本表保留为历史风险记录；收口细节见 [PORT_PROGRESS](../PORT_PROGRESS.md) 第 3 节 P0。
