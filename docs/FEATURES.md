@@ -43,6 +43,7 @@
 | 管理仪表盘 | `/admin/dashboard` | 全站汇总、趋势和排名：[admin-dashboard](../frontend/src/features/admin-dashboard/README.md) |
 | 用户管理 | `/admin/users` | 身份、分组、余额、平台额度和批量限制：[admin-users](../frontend/src/features/admin-users/README.md) |
 | 分组管理 | `/admin/groups` | 分组、倍率、模型范围和组合路由：[admin-groups](../frontend/src/features/admin-groups/README.md)、[组合分组](COMPOSITE_GROUPS.md) |
+| 分组调度方案 | `/admin/group-routing-schemes` | 方案内的分组成员、TTFT/错误权重、失败切换与冷却规则，以及只读打分与分析：[admin-routing-schemes](../frontend/src/features/admin-routing-schemes/README.md) |
 | 上游账号 | `/admin/accounts` | 账号、授权、导入、批量操作、测试和额度快照：[admin-accounts](../frontend/src/features/admin-accounts/README.md) |
 | 账号巡检 | `/admin/account-inspection` | 健康策略、手动或自动执行、异常与额度分布：[admin-account-inspection](../frontend/src/features/admin-account-inspection/README.md) |
 | 账号质量巡检 | `/admin/account-quality`、`GET /api/v1/admin/account-quality/degraded-accounts` | 独立质量探测策略、模型思考强度、代码匹配阈值、源分组、降智分组、401 诊断和结果快照：[admin-account-quality](../frontend/src/features/admin-account-quality/README.md)、[降智账号 API](ACCOUNT_QUALITY_DEGRADED_ACCOUNTS_API.md) |
