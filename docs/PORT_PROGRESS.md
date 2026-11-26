@@ -279,7 +279,34 @@
 
 ### P2 — 上游 400 硬故障
 
-`service/ollama_cloud_messages_max_tokens.go`、`service/openai_gateway_ollama_cloud_max_tokens.go`（DeepSeek 经 ollama.com 走 Anthropic Messages 缺 max_tokens 收敛）
+**P2 Ollama Cloud 输出上限 clamp（2026-11-26 已完成）**：DeepSeek 经 ollama.com 出站时 `max_tokens` / `max_output_tokens` 超过 provider 硬上限（65535）会被上游 400 拒绝（`max_tokens (256000) exceeds model's maximum output tokens (65536)`）。此前两个 clamp 文件在本地**完全缺失**，`openai_gateway_messages_anthropic_native.go` 甚至留下悬空注释（说明调用被漏掉），三条 Anthropic Messages 出站与两条 raw CC 出站、一条原生 Responses 出站均无收敛。
+
+| 层 | 内容 | W 依据 |
+| --- | --- | --- |
+| 共享实现 | 新增 `service/openai_gateway_ollama_cloud_max_tokens.go`（134 行，逐字）：`OllamaCloudMaxTokensCapExtraKey`（`ollama_max_tokens_cap`，0/负数禁用）、默认 cap 65535、`clampOllamaCloudUpstreamMaxTokens`（raw CC）、`ollamaCloudResponsesUpstreamBaseURL`、`ollamaCloudResponsesMaxOutputTokensClamp`（原生 Responses）、`ollamaCloudMaxTokensCap`、`clampOllamaCloudMaxTokens` | `service/openai_gateway_ollama_cloud_max_tokens.go` 全文 |
+| Messages 钩子 | 新增 `service/ollama_cloud_messages_max_tokens.go`（28 行，逐字）：`clampOllamaCloudAnthropicMessagesMaxTokens(account, baseURL, body)`，判定 base 与真实出站 URL 组装同源（TrimRight "/"） | `service/ollama_cloud_messages_max_tokens.go` 全文 |
+| 账号判定辅助 | 新增 `service/ollama_cloud_raw_chat_completions_account.go`：`isOllamaCloudRawChatCompletionsAccount` + `accountHasOllamaCloudUsageExtra`（W 中位于 `openai_gateway_ollama_cloud_cc_reasoning.go:16-48`，P2 只需这两个判定函数） | 同上 |
+| 接线 | 6 处，与 W 调用点一一对应：`gateway_anthropic_passthrough.go`（:340）、`gateway_upstream_request.go`（:136）、`openai_gateway_messages_anthropic_native.go`（:174，此前只有悬空注释）、`openai_gateway_chat_completions_raw.go`（:190）、`openai_gateway_responses_chat_fallback.go`（:113）、`openai_gateway_forward.go`（:558 原生 Responses） | `handler`/`service` 6 处 |
+| 同源依赖修正 | `openai_gateway_forward.go` 的 `!isCodexCLI` 平台 switch：`case PlatformOpenAI:` → `case PlatformOpenAI, PlatformDeepseek:`。W 同样保留 DeepSeek 的 `max_output_tokens`；不修则字段在 clamp 前已被删除，clamp 永不生效（`at cap` 会归零） | `openai_gateway_forward.go:617-620` |
+| 测试 | 新增 `openai_gateway_ollama_cloud_max_tokens_test.go`（8 组：cap 取值表、clamp 表、raw CC 端到端、Responses→CC 降级端到端、原生 Responses（5 子例）、Responses base URL 选择（2 子例）、Codex 客户端回归（5 子例））+ `ollama_cloud_messages_max_tokens_test.go`（4 组：builder A/B、builder C 原生 Anthropic、trailing '/' 两例、evil host 反例） | — |
+
+**P2 边界（明确未做）**：`openai_gateway_ollama_cloud_cc_reasoning.go` 的 **reasoning 归一化**（`reasoning`/`thinking` → `reasoning_content` 双向补齐）不在 P2 范围，本轮只移植其账号判定辅助函数；`applyOllamaCloudRawChatCompletionsRequest/Response/SSELine` 仍未移植，已登记至 P4。相应地，W 的 `openai_gateway_chat_completions_raw.go` 中 `applyOllamaCloudRawChatCompletionsRequest` 调用与 `TestApplyOllamaCloudRawChatCompletionsRequestClampsMaxTokens` 未移植。
+
+**P2 验证（2026-11-26 实测）**：
+
+| 验证项 | 命令 | 结果 |
+| --- | --- | --- |
+| 后端编译 | `go build ./...` | `BUILD=0` |
+| gofmt | `gofmt -l -w <11 个改动文件>` | `GOFMT=0` |
+| clamp 定向用例 | `go test -tags=unit -run 'TestOllamaCloudMaxTokens|TestClampOllamaCloudUpstreamMaxTokens|TestForwardAsRawChatCompletions_DeepseekOllamaCloudClampsMaxTokens|TestForwardResponsesViaRawChatCompletions_DeepseekOllamaCloudClampsMaxTokens|TestForwardResponsesClampsOllamaCloudMaxOutputTokens|TestForwardResponsesClampUsesResponsesUpstreamBaseURL|TestBuildUpstreamRequest_ClampsOllamaCloudDeepSeekMaxTokens|TestBuildUpstreamRequestAnthropicAPIKeyPassthrough_ClampsOllamaCloudDeepSeekMaxTokens|TestBuildNativeAnthropicUpstreamRequest_Clamps' ./internal/application/service/` | `ok 4.371s` |
+| service 包全量单测 | `go test -tags=unit -count=1 ./internal/application/service/` | `274.528s`；仅剩已登记的 Windows 环境例外 `TestOpenAIUsageBackgroundHandshakeLimitAndNoObserverCap`，无新增回归 |
+
+**P2 全量复核与既有断言修正（2026-11-26）**：
+
+| 项 | 说明 |
+| --- | --- |
+| 既有断言修正 | `gateway_anthropic_base_url_test.go:95` 原断言 `max_tokens` 保持 `256000`（修复前旧行为），按 W 同名文件改为 `65535`；该测试其余认证头断言（本地 `X-Api-Key` vs W `Bearer`）是 fork 既有差异，未改动 |
+| 既有 flaky（非 P2 引入） | `TestCancelledPaymentRecoveryUsesOrderDeadline` 偶发失败于 `UNIQUE constraint failed: payment_orders.out_trade_no`（`payment_fulfillment_test.go:975` 用 `time.Now().UnixNano()` 生成 out_trade_no，Windows 时钟精度下同 tick 撞号）。`-count=3` 复现 1/3 失败，全量单次通过；与 P2 clamp 路径无交集，未修改 |
 
 ### P3 — 传输可靠性
 
@@ -296,6 +323,7 @@ PARTIAL 33 个按缺失率降序；REAL_GAP 剩余按功能族成组（成组约
 | D-1 | `FetchPinnedOpenAIModelsList` 等 5 个函数（137 行） | 功能缺失 | 需先落地 `Group.CodexModelsManifestConfig`（迁移 + Ent + repo + admin 接线） |
 | D-2 | OAuth manifest 与模型列表共享账号级缓存 | 性能差异 | 需先把 `CodexModelsManifest` 并入 `OpenAIModelsResponse`（约 10 个测试文件同步） |
 | D-3 | OAuth/Setup Token 透传跳过异族厂商模型 | 路由策略差异 | 需同步修改 `openai_oauth_model_support_test.go` 3 例断言 |
+| D-4 | `openai_gateway_ollama_cloud_cc_reasoning.go` 的 reasoning 归一化（`applyOllamaCloudRawChatCompletionsRequest/Response/SSELine` + `normalizeOllamaCloudChatCompletions*`，约 160 行） | 功能缺失（wire JSON 双向补齐 `reasoning`/`thinking` ↔ `reasoning_content`） | P2 已移植其账号判定辅助函数（`isOllamaCloudRawChatCompletionsAccount`）；剩余归一化需连带 W `openai_gateway_chat_completions_raw.go` 的调用点与 `openai_gateway_ollama_cloud_cc_reasoning_test.go` |
 
 ## 4. 附录 D 缺口分布（76 个需动手）
 
