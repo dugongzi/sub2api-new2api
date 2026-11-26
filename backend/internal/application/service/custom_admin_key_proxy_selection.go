@@ -2,7 +2,9 @@ package service
 
 import (
 	"context"
+	"fmt"
 
+	dbent "github.com/DR-lin-eng/sub2api-no2api/ent"
 	infraerrors "github.com/DR-lin-eng/sub2api-no2api/internal/shared/errors"
 )
 
@@ -50,7 +52,21 @@ func (s *adminServiceImpl) scopedAccountProxySelection(ctx context.Context, mode
 		zero := int64(0)
 		return &zero, nil
 	}
-	// 本地 ProxyRepository 尚无池内自动选择能力（无 SelectAccountProxy 等实现），
-	// 自动选择模式一律拒绝，避免静默降级为直连。
-	return nil, infraerrors.BadRequest("PROXY_AUTO_SELECTION_UNAVAILABLE", "自动代理选择暂不可用")
+	if dbent.TxFromContext(ctx) == nil {
+		return nil, fmt.Errorf("自动代理选择需要账户写事务")
+	}
+	repo, ok := s.proxyRepo.(interface {
+		SelectAccountProxy(context.Context, string) (int64, error)
+	})
+	if !ok {
+		return nil, fmt.Errorf("自动代理选择服务不可用")
+	}
+	selected, err := repo.SelectAccountProxy(ctx, normalized)
+	if err != nil {
+		return nil, err
+	}
+	if selected <= 0 {
+		return nil, infraerrors.BadRequest("PROXY_POOL_EMPTY", "没有启用且未过期的代理")
+	}
+	return &selected, nil
 }
