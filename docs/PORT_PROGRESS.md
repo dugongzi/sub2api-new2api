@@ -6,7 +6,7 @@
 > - 本地 L：分支 `sync/from-source-20261123`
 > - 详细方案：[源仓库全量移植计划](UPSTREAM_FULL_PORT_PLAN_20261123.md)
 > - 缺口甄别：[上游能力缺口逐文件甄别](UPSTREAM_GAP_AUDIT_20261125.md)
-> - 最后更新：2026-11-26（P0–P3 全部收口；P4：D-4 Ollama Cloud reasoning 归一化、`chat_completions_metadata`、Gemini `response_format`、Grok 媒体资格端点、Anthropic `[1m]` 列表扩展、DeepSeek Anthropic thinking 补位、native Anthropic 直通链内容级补漏、SystemOne 链 + Ops 上游模型归因补齐、Bedrock 链（含新建 `ratelimit_bedrock.go`）补齐已完成，D-1/D-2/D-3 待处理，其余附录 D 缺口按第 7 节排期）
+> - 最后更新：2026-11-26（P0–P3 全部收口；P4：D-4 Ollama Cloud reasoning 归一化、`chat_completions_metadata`、Gemini `response_format`、Grok 媒体资格端点、Anthropic `[1m]` 列表扩展、DeepSeek Anthropic thinking 补位、native Anthropic 直通链内容级补漏、SystemOne 链 + Ops 上游模型归因补齐、Bedrock 链（含新建 `ratelimit_bedrock.go`）补齐、Anthropic passthrough + composite 模型回显（含 `claude55_thinking.go`）补齐已完成，D-1/D-2/D-3 待处理，其余附录 D 缺口按第 7 节排期）
 
 ## 1. 总量与当前状态
 
@@ -568,6 +568,33 @@ PARTIAL 33 个按缺失率降序；REAL_GAP 剩余按功能族成组（成组约
 | 遗留 | `syncAnthropicResponsesUsage`/`normalizeAnthropicEventUsageForResponses` 依赖 W apicompat 缓存明细子系统，本地无，随 apicompat 缺口整体移植（见 §5.10） |
 
 **验证**：`go build ./...` `BUILD_EXIT=0`；`go test -tags=unit -run 'TestForwardChatCompletionsViaNativeAnthropic|TestAnthropicChatStreamHasUsage|TestForwardAsChatCompletions'` 全 PASS，`ok 3.605s`。
+
+**P4 Anthropic passthrough + composite 模型回显内容级补漏（2026-11-26 已完成）**：`gateway_anthropic_passthrough.go` / `gateway_upstream_response.go` / `composite_platform.go` 同为本地已存在文件，逐行比对后发现 3 类内容级缺口：①三处上游错误事件缺 Proxy 归因；②composite 路由改写模型后客户端仍应看到自己请求的公开模型名（流式 `message.model` / 非流式 `model`）；③Claude 5.5 收到会被拒绝的 thinking 模式时未做就地降级。
+
+| 项 | 内容 | W 依据 |
+| --- | --- | --- |
+| Proxy 归因 | `gateway_anthropic_passthrough.go` 3 处 `OpsUpstreamErrorEvent` 补 `ProxyID` / `ProxyName` | W 同名 |
+| composite 公开模型 | `composite_client_model.go` 语义的三个 helper 落到 `composite_platform.go`：`compositeClientModel(ctx, fallback)`（读 `RequestedPublicModelFromContext` + `ResolvedUpstreamModelFromContext`，上游模型与公开模型不同才回显公开名）、`restoreCompositeClientModel(ctx, body)`（非流式 body 的 `model` 回写）、`RewriteCompositeRequestModel(body, modelPath, upstreamModel)`（改写上游模型后立即做 thinking 适配） | W `composite_platform.go` |
+| 流式回显 | `gateway_anthropic_passthrough.go` 流循环对 `message_start` 事件的 `message.model` 改写为公开名；`gateway_upstream_response.go` SSE 事件处理在 `needModelReplace` 块之后同样回写 `msg["model"]` | W 同名 |
+| 非流式回显 | `gateway_anthropic_passthrough.go` `reverseToolNamesIfPresent` 之前、`gateway_upstream_response.go` `replaceModelInResponseBody` 之后各调 `restoreCompositeClientModel` | W 同名 |
+| 桥接模型参数 | `openai_gateway_messages.go` 2 处（`ResponsesToAnthropic` 结果模型名、`state.Model`）、`openai_gateway_messages_chat_fallback.go` 2 处（`ChatCompletionsResponseToAnthropic`、`NewChatCompletionsToAnthropicStreamState`）改用 `compositeClientModel(ctx, originalModel)` | W 同名 |
+| thinking 适配 | 新增 `service/claude55_thinking.go`（逐字）：`adaptThinkingToClaude55` —— Claude 5.5 拒绝的模式换成最接近可接受模式（`enabled`→`adaptive` 并删 `budget_tokens`；Sonnet 5.5 的 `disabled`→`between_tools`），其余模式留给 `validateClaude55Request` 判定 | W 同名 |
+| 路由接线 | `routes/gateway.go` composite middleware 改用 `service.RewriteCompositeRequestModel(body, "model", upstreamModel)`（改写即适配 thinking），删除不再使用的 `sjson` import | W 同名 |
+| 平台识别 | `DetectModelPlatform` 补齐 W 的模型族：`k3` / `k3-256k` → Kimi；`abab5` / `abab6` / `abab7` 前缀 → MiniMax | W 同名 |
+| 测试 | 新增 `composite_client_model_test.go`：`TestCompositeClientModelReportsPublicName`、`TestAdaptThinkingToClaude55`（4 子例）、`TestRewriteCompositeRequestModelAdaptsThinking`、`TestDetectModelPlatformCompositeAdditions`（4 例） | — |
+| 遗留 | `parseSSEUsagePassthrough` 的 Kimi/GLM/DeepSeek prompt 归一化（`normalizeAnthropicCompatiblePromptUsage` / `normalizeAnthropicPromptTotal` / `mergeRawAnthropicCacheCreationUsage`）**阻塞于 apicompat 共享层**（`shared/apicompat/types.go` 比 W 少 205 行，缺 `AnthropicUsage` presence 机制），属计费语义缺口，随「apicompat 共享层同步」专项整体移植，不加半截字段 | 见 §5.10 |
+
+**P4 Anthropic passthrough + composite 验证（2026-11-26 实测）**：
+
+| 验证项 | 命令 | 结果 |
+| --- | --- | --- |
+| 后端编译 | `go build ./...` | `BUILD_EXIT=0` |
+| vet | `go vet ./internal/application/service/ ./internal/transport/http/server/...` | `VET_EXIT=0` |
+| gofmt（改动文件） | `gofmt -l -w <改动文件>` | 输出为空 |
+| composite 定向 | `go test -tags=unit -count=1 -run 'TestCompositeClientModelReportsPublicName\|TestAdaptThinkingToClaude55\|TestRewriteCompositeRequestModelAdaptsThinking\|TestDetectModelPlatformCompositeAdditions' -v ./internal/application/service/` | 4 例全 PASS，`ok 3.474s` |
+| passthrough/messages 定向 | `go test -tags=unit -count=1 -run 'TestGatewayService_AnthropicPassthrough\|TestForwardMessages' ./internal/application/service/` | `ok 3.384s` |
+| routes 全量 | `go test -tags=unit -count=1 ./internal/transport/http/server/routes/` | `ok 10.684s` |
+| service 全量 | `go test -tags=unit -count=1 ./internal/application/service/`（日志 `F:\go-tmp-sub2api\svc-full-composite.log`） | `282.506s`；仅剩已登记环境例外 `TestOpenAIUsageBackgroundHandshakeLimitAndNoObserverCap` |
 
 `openai_models_list.go` 子系统在 P0 收尾第三轮整块移植后，另余 3 项**非 P0** 差异（详见第 3 节 P0 收尾第三轮末尾的表）：
 

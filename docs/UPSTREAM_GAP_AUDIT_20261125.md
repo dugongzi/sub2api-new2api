@@ -194,7 +194,7 @@ git --no-pager diff --no-index --unified=0 <W文件> <本地文件> | grep -c '^
 | `gateway_forward.go` | 205 | 116 | 双向，待甄别 |
 | `gateway_forward_as_chat_completions.go` | 140 | 104 | 双向，待甄别 |
 | `openai_gateway_chat_completions_raw.go` | 116 | 120 | 双向，待甄别 |
-| `gateway_anthropic_passthrough.go` | 113 | 64 | 双向，待甄别 |
+| `gateway_anthropic_passthrough.go` | 113 | 64 | ✅ 已补 4 项（Proxy 归因 ×3、composite 模型回显 ×2）；余项为 fork 特性与 apicompat 依赖（见下） |
 | `gemini_chat_completions_compat_service.go` | 87 | 96 | 双向，待甄别 |
 | `openai_gateway_chat_completions_anthropic_native.go` | 70 | 60 | ✅ 已补 2 项（端点归因 + 强制回传 usage）；余项为 fork 独有特性与 apicompat 缓存明细依赖（见下） |
 | `openai_gateway_messages_anthropic_native.go` | 69 | 41 | 见下（已修 4 项，余 3 项） |
@@ -206,6 +206,19 @@ git --no-pager diff --no-index --unified=0 <W文件> <本地文件> | grep -c '^
 | `openai_gateway_deepseek_anthropic_thinking.go` | 2 | 23 | 注释指向 + 函数搬入 |
 
 新建文件（`anthropic_models_list.go`、`chat_completions_metadata.go`、`gemini_compat_response_format.go`、`gemini_upstream_transport_error.go`、`openai_json_object_field_edit.go`、`ollama_cloud_raw_chat_completions_account.go`）均为 **0/0**。
+
+**`gateway_anthropic_passthrough.go` + composite 平台回显明细**（2026-11-26 已处置）：
+
+| 项 | 状态 |
+| --- | --- |
+| 3 处 `OpsUpstreamErrorEvent` 补 `ProxyID` / `ProxyName` | ✅ 已补 |
+| composite 模型回显：新建 `composite_platform.go` 的 `compositeClientModel` / `restoreCompositeClientModel`（逐字 W），并在本文件流式 `message_start` 改写 `message.model`、非流式 `restoreCompositeClientModel` | ✅ 已补（W 在 `gateway_anthropic_passthrough.go:504/852`） |
+| `RewriteCompositeRequestModel` + 新建 `claude55_thinking.go`（`adaptThinkingToClaude55`，逐字 W）；middleware 改写上游模型时同步适配 thinking 模式 | ✅ 已补（W `server/routes/gateway.go:619`） |
+| `DetectModelPlatform` 补 `k3` / `k3-256k` → Kimi、`abab5/6/7` → MiniMax | ✅ 已补 |
+| 其余 composite 回显接线：`gateway_upstream_response.go`（流式 `message.model` + 非流式 restore）、`openai_gateway_messages.go`（2 处）、`openai_gateway_messages_chat_fallback.go`（2 处） | ✅ 已补（对应 W 同名 6 处调用点） |
+| `parseSSEUsagePassthrough` 的 Kimi/GLM/DeepSeek prompt 归一化（`normalizeAnthropicCompatiblePromptUsage` / `normalizeAnthropicPromptTotal` / `mergeRawAnthropicCacheCreationUsage`） | ⬜ **计费语义缺口，阻塞于 apicompat**：依赖 `AnthropicUsage.CacheCreationInputTokensPresent` / `CacheCreation{E5m,E1h}` / `HasCacheCreationInputTokens()`；本地 `shared/apicompat/types.go` 比 W 少 205 行（含 `AnthropicUsage` 自定义 JSON presence 机制）。单独列为「apicompat 共享层同步」工作流 |
+| 流式 Content-Type：W 回显上游值并 fallback `text/event-stream`，本地固定 `text/event-stream` | ⛔ 本地有意保留（注释说明：下游 wire protocol 由下游 stream 标志决定，上游可能错标） |
+| `setAnthropicAPIKeyAuthHeader` 4 参 vs 本地 3 参、`newBoundedSSESplit`/`newSSEQueueBudget` | ⛔ 本地签名/§7.1 排期 |
 
 **`openai_gateway_chat_completions_anthropic_native.go` 明细**（2026-11-26 已处置 2 项）：
 
