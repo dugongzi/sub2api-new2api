@@ -6,7 +6,7 @@
 > - 本地 L：分支 `sync/from-source-20261123`
 > - 详细方案：[源仓库全量移植计划](UPSTREAM_FULL_PORT_PLAN_20261123.md)
 > - 缺口甄别：[上游能力缺口逐文件甄别](UPSTREAM_GAP_AUDIT_20261125.md)
-> - 最后更新：2026-11-26（P0–P3 全部收口；P4：D-4 Ollama Cloud reasoning 归一化、`chat_completions_metadata`、Gemini `response_format` 已完成，D-1/D-2/D-3 待处理，其余附录 D 缺口按第 7 节排期）
+> - 最后更新：2026-11-26（P0–P3 全部收口；P4：D-4 Ollama Cloud reasoning 归一化、`chat_completions_metadata`、Gemini `response_format`、Grok 媒体资格端点已完成，D-1/D-2/D-3 待处理，其余附录 D 缺口按第 7 节排期）
 
 ## 1. 总量与当前状态
 
@@ -421,6 +421,24 @@ PARTIAL 33 个按缺失率降序；REAL_GAP 剩余按功能族成组（成组约
 | 新增 4 组定向 | `go test -tags=unit -count=1 -run 'TestApplyGeminiChatResponseFormat\|TestGeminiForwardAsChatCompletions_' ./internal/application/service/` | `ok 4.113s` |
 | service 全量 | `go test -tags=unit -count=1 ./internal/application/service/` | `264.826s`；仅剩已登记环境例外 `TestOpenAIUsageBackgroundHandshakeLimitAndNoObserverCap` |
 | handler 全量 | `go test -tags=unit -count=1 ./internal/transport/http/handler/` | `ok 70.638s` |
+
+**P4 Grok 媒体资格管理端点（2026-11-26 已完成）**：服务层 `ValidateGrokMediaEligibilityExtra` / `normalizeGrokMediaEligibilityExtra` / `GrokMediaGenerationEligibility` 早已 EQUIV，但管理端 HTTP 层整块缺失——运营无法查看某 Grok OAuth 账号的媒体路由判定，也无法手工覆盖。现按 W 原文补薄 handler + 2 条路由，写路径只改 `extra.grok_media_eligible` 一个字段（`UpdateAccountExtra` 合并语义，不动其它 extra）。
+
+| 层 | 内容 | W 依据 |
+| --- | --- | --- |
+| handler | 新增 `handler/admin/grok_media_eligibility_handler.go`（逐字）：`GetGrokMediaEligibility` / `UpdateGrokMediaEligibility`（auto/enabled/disabled ↔ `null`/`true`/`false`）+ `getGrokOAuthAccount`（非法 id → `INVALID_ACCOUNT_ID`）+ `ensureGrokOAuthAccount`（非 Grok OAuth → `GROK_MEDIA_ELIGIBILITY_UNSUPPORTED_ACCOUNT`）+ `buildGrokMediaEligibilityResponse` / `grokMediaEligibilityModeFromExtra` | 同名文件全文 |
+| 路由 | `routes/admin.go` 的 `registerAccountRoutes`：`GET/PUT /accounts/:id/grok-media-eligibility`，紧跟 `PUT /accounts/:id`，与 W 位置一致 | W `server/routes/admin.go:385-386` |
+| 测试 | 新增 `grok_media_eligibility_handler_test.go`（W 3 组）：GET 返回 mode+reason（含 `billing_inconclusive`）+ extra 保留；PUT 三态往返且不破坏其它 extra；不支持的账号/非法 mode 均 400 | 同名文件 |
+
+**P4 Grok 媒体资格端点 验证（2026-11-26 实测）**：
+
+| 验证项 | 命令 | 结果 |
+| --- | --- | --- |
+| 后端编译 | `go build ./...` | `BUILD_EXIT=0` |
+| gofmt | `gofmt -l -w <3 个改动文件>` | `GOFMT_EXIT=0` |
+| vet | `go vet ./internal/transport/http/...` | `VET_EXIT=0` |
+| 新增 3 组定向 | `go test -tags=unit -count=1 -run 'TestGrokMediaEligibility' ./internal/transport/http/handler/admin/` | `ok 3.013s` |
+| HTTP 全量 | `go test -tags=unit -count=1 ./internal/transport/http/handler/... ./internal/transport/http/server/...` | 全绿：handler `69.910s`、admin `6.739s`、server `4.526s`、routes `12.051s` |
 
 `openai_models_list.go` 子系统在 P0 收尾第三轮整块移植后，另余 3 项**非 P0** 差异（详见第 3 节 P0 收尾第三轮末尾的表）：
 

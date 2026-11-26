@@ -46,7 +46,7 @@
   - 缺：handler 方法/`getGrokOAuthAccount`/`ensureGrokOAuthAccount`/`buildGrokMediaEligibilityResponse`/`grokMediaEligibilityModeFromExtra`，且 `routes/admin.go` 无 `/:id/grok-media-eligibility` 注册（实际检索：`grok-media-eligibility`、`MediaEligibility`、`GetGrokMediaEligibility`、`getGrokOAuthAccount`、`buildGrokMediaEligibilityResponse` → 均无）。
 - 缺失率来源：N=9，M=5（handler 层 5 个符号，服务层 4 个能力点已 EQUIV）
 - 依赖阻塞：无（`adminService.UpdateAccountExtra`、`GetAccount` 已存在）
-- 建议动作：仅需补一个薄 handler 文件 + 2 条 routes（复用已有 service 校验/归一化），属低风险移植。
+- 建议动作：仅需补一个薄 handler 文件 + 2 条 routes（复用已有 service 校验/归一化），属低风险移植。**（2026-11-26 已处置：新增 `handler/admin/grok_media_eligibility_handler.go` + `routes/admin.go` 两条注册 + W 3 组 handler 测试）**
 - 置信度：high
 
 ### backend/internal/service/openai_responses_ingress_compat.go
