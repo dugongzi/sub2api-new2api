@@ -209,7 +209,7 @@
 | --- | --- | --- |
 | 余额在途预留（透支保护） | `repository/billing_inflight_cache.go` + 17 处 handler 入口 | ✅ 已完成（2026-11-26，见下） |
 | Grok 多次搜索计费 | `service/grok_search_count.go` + `shared/apicompat/responses_server_side_search.go` | ✅ 已完成（2026-11-26，见下） |
-| 用量计费批量落库 | `repository/usage_billing_batch_repo.go` | ⚪ 未开始 |
+| 用量计费批量落库 | `repository/usage_billing_batch_repo.go` / 本地 `usage_billing_queue*.go` | ✅ 已由持久队列实现（不接线 W 内存合并器，见下） |
 
 **P1-1 余额在途预留（2026-11-26）**：此前 `billing_inflight_reservation.go`（application 侧 782 行）与 `gateway_inflight_reservation.go`（handler 侧辅助函数）均已存在，但 `BillingCache` 从未实现 `ReserveInflightBalance` 等接口，`reserveInflight` 恒走「缓存不支持 → fail-open」分支返回放行，且各 handler 入口从未调用预留 —— 而配置默认 `billing.inflight_reservation.enabled=true`，即**线上透支保护实际为 0**。本轮两端补齐：
 
@@ -245,6 +245,20 @@
 | 后端编译 | `go build ./...` | `BUILD_EXIT=0` |
 | apicompat 全量 | `go test -tags=unit ./internal/shared/apicompat/` | `ok 2.580s` |
 | 计数 + 出口回填 | `go test -tags=unit -run 'TestCountGrokNativeSearch|TestGrokSearchCountFromUsage|TestGrokSearchCountWithTerminalUsage|TestForwardGrokResponsesPropagatesSearchCount' ./internal/application/service/` | `ok`（含 stream/json 各 2 例） |
+
+**P1-3 用量计费批量落库（2026-11-26，架构替代而非缺失）**：W 通过 `UsageBillingBatchRepository.ApplyBatch` + 内存分片 `UsageBillingLaneCombiner` 把同一用户的多条命令合并到一个事务结算。本地 fork **有意不接线该内存合并器**——本地用 PostgreSQL WAL 持久队列 `queuedUsageBillingRepository`（`billing.queue.enabled` 默认 `true`，见 `defaults_billing.go:23`、`usage_billing_queue.go:324`）取代之：入队侧由 `runEnqueueBatcher`/`insertEnqueueBatch` 批量写 WAL，消费侧 `applyJobBatchFast`（`usage_billing_queue_consumer.go:516`）把一批 job 合并进单个事务，再由 `applyAggregatedUsageBillingEffects`（`:614`）覆盖**全部**计费通道——订阅、余额、Key 额度、Key 限流、账号配额、以及 fork 独有的用户平台配额（`:640/:688`）。
+
+不接线 W 内存合并器的两条依据：
+1. 内存分片队列在进程崩溃时丢失未结算命令，违反 `AGENTS.md`「计费不得以丢弃、采样或无界内存排队代替可靠结算」；本地持久队列先落 PostgreSQL WAL 再结算，抗崩溃。
+2. W 的 `ApplyBatch` 无 `UserPlatformQuotaCost` 通道，若接线会让 fork 独有的用户平台配额在该路径下被静默丢弃（漏收）；本地 `applyAggregatedUsageBillingEffects` 已覆盖该通道。
+
+残留死代码：`service/usage_billing_lane.go`（`UsageBillingLaneCombiner` 全套实现）与 `service/usage_billing.go:353` 的 `UsageBillingBatchRepository` 接口仅被自身引用，无 Wire provider、无调用点。可择机删除；本轮为不超出计费正确性范围未删。
+
+**P1-3 验证（2026-11-26 实测）**：
+
+| 验证项 | 命令 | 结果 |
+| --- | --- | --- |
+| 持久队列批结算（含 `UserPlatformQuotaCost` 命令、并发 exactly-once） | `go test -tags=integration -run 'TestDurableUsageBillingQueueSurvivesRedisLoss|TestDurableUsageBillingQueueConcurrentConsumersApplyExactlyOnce' ./internal/infrastructure/repository/` | `ok 17.344s` |
 
 ### P2 — 上游 400 硬故障
 
