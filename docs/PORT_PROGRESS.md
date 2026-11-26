@@ -77,13 +77,13 @@
 | 调用方 | `AccountTestService.SetOpenAIGatewayService`/`FetchOpenAIAccountModels`、`wire.go` 注入、`handler/admin/account_handler.go` 的 `respondAvailableModels` OpenAI 分支优先取上游目录（失败回落本地目录） | `service/account_test_service.go:171-215`、`handler/admin/account_handler.go:2861-2880` |
 | 测试 | 新增 `openai_models_list_test.go` 11 例：标准请求与 Codex 缓存隔离、缓存三段时效 + singleflight、上游 ETag 复验、空/畸形目录、冷 304、透传投影两例、codex 媒体别名不可暴露、shadow 凭证解析、表示隔离 | `service/openai_models_list_test.go`（另一 fork 名的 `newCodexModelsOAuthCacheServer`/`expireCodexModelsManifestCache` 改为本地 `newOpenAIModelsListOAuthServer`/`expireOpenAIModelsListCache`） |
 
-**该子系统尚未移植的三项，均有明确的本地前置缺口，不是省略**（详见下表）：
+**`openai_models_list.go` 子系统还有 3 项未移植——这 3 项不属于 P0**（P0 判据是「存在越权面」，这 3 项分别是功能缺失 / 性能差异 / 路由策略差异，均不扩大授权面）。它们登记到第 4 节附录 D 缺口清单，待 P4 批次处理：
 
-| 项 | W 依据 | 本地阻塞点 |
-| --- | --- | --- |
-| `FetchPinnedOpenAIModelsList`/`ApplyPinnedCodexModelsMapping`/`fetchPinnedOpenAIModels`/`fetchScheduledOpenAIModels`/`orderPinnedCodexModelsBySelection`（137 行） | `openai_models_list.go:278-418`、`openai_codex_models_pinned.go:114-236` | 依赖 `Group.CodexModelsManifestConfig`：本地无 `codex_models_manifest_config` 列（迁移缺失）、`service.Group` 无该字段、无 admin normalize/validate 接线。属上游独立特性 `1e28ef594`，`docs/UPSTREAM_SOURCE_SYNC_PLAN_20261123.md:111` 已标注不在本批次 |
-| OAuth manifest 与模型列表共享同一账号级缓存 | `openai_codex_models_service.go:1837-1861`（`fetchCachedOpenAIModels` 包裹 OAuth 闭包） | W 已把 `CodexModelsManifest` 并入单一 `OpenAIModelsResponse` + 单一 `openAIModelsCache`；本地 fork 仍是旧的两类型（`rawBody`/`apiKeyUpstream`）+ 两个缓存结构，统一前无法共享。当前后果：OAuth 的 `/backend-api/codex/models` 无缓存（每次刷新打上游），属本地既有行为，本次未改动 |
-| OAuth/Setup Token 透传跳过异族厂商模型 | `service/account.go:978-984` | 本地 `openai_oauth_model_support_test.go` 三例显式断言透传放行 `deepseek-v4` 等任意模型（含 #4936 注释），与 W 语义相反。改此项属独立路由策略变更，需同步改这三例 |
+| 项 | 性质 | W 依据 | 本地阻塞点 |
+| --- | --- | --- | --- |
+| `FetchPinnedOpenAIModelsList`/`ApplyPinnedCodexModelsMapping`/`fetchPinnedOpenAIModels`/`fetchScheduledOpenAIModels`/`orderPinnedCodexModelsBySelection`（137 行） | 功能缺失（缺 pinned manifest 时回落 scheduler，不影响正确性） | `openai_models_list.go:278-418`、`openai_codex_models_pinned.go:114-236` | 依赖 `Group.CodexModelsManifestConfig`：本地无 `codex_models_manifest_config` 列（迁移缺失）、`service.Group` 无该字段、无 admin normalize/validate 接线。属上游独立特性 `1e28ef594`，`docs/UPSTREAM_SOURCE_SYNC_PLAN_20261123.md:111` 已标注不在本批次 |
+| OAuth manifest 与模型列表共享同一账号级缓存 | 性能差异（现状 OAuth 的 `/backend-api/codex/models` 无缓存，每次刷新打上游；属本地既有行为，本次未改动） | `openai_codex_models_service.go:1837-1861`（`fetchCachedOpenAIModels` 包裹 OAuth 闭包） | W 已把 `CodexModelsManifest` 并入单一 `OpenAIModelsResponse` + 单一 `openAIModelsCache`；本地 fork 仍是旧的两类型（`rawBody`/`apiKeyUpstream`）+ 两个缓存结构，统一前无法共享 |
+| OAuth/Setup Token 透传跳过异族厂商模型 | 路由策略差异（不涉及鉴权边界） | `service/account.go:978-984` | 本地 `openai_oauth_model_support_test.go` 三例显式断言透传放行 `deepseek-v4` 等任意模型（含 #4936 注释），与 W 语义相反。改此项属独立路由策略变更，需同步改这三例 |
 
 **验证（2026-11-26 全量实测，含新增证据）**：
 
@@ -205,11 +205,29 @@
 
 ### P1 — 计费正确性
 
-| 项 | 问题 |
-| --- | --- |
-| `repository/billing_inflight_cache.go` | 100% 缺失；在途预留全程 fail-open，**透支保护实际不存在** |
-| `service/grok_search_count.go` | `OpenAIForwardResult.SearchCount` 是死字段，Grok 多次搜索全按 1 结算（**漏收**） |
-| `repository/usage_billing_batch_repo.go` | 接口有、infrastructure 零实现，`NewUsageBillingLaneCombiner` 无调用点 |
+| 项 | 文件 | 状态 |
+| --- | --- | --- |
+| 余额在途预留（透支保护） | `repository/billing_inflight_cache.go` + 17 处 handler 入口 | ✅ 已完成（2026-11-26，见下） |
+| Grok 多次搜索计费 | `service/grok_search_count.go` | ⚪ 未开始 |
+| 用量计费批量落库 | `repository/usage_billing_batch_repo.go` | ⚪ 未开始 |
+
+**P1-1 余额在途预留（2026-11-26）**：此前 `billing_inflight_reservation.go`（application 侧 782 行）与 `gateway_inflight_reservation.go`（handler 侧辅助函数）均已存在，但 `BillingCache` 从未实现 `ReserveInflightBalance` 等接口，`reserveInflight` 恒走「缓存不支持 → fail-open」分支返回放行，且各 handler 入口从未调用预留 —— 而配置默认 `billing.inflight_reservation.enabled=true`，即**线上透支保护实际为 0**。本轮两端补齐：
+
+| 层 | 内容 | W 依据 |
+| --- | --- | --- |
+| 仓储 | 新增 `repository/billing_inflight_cache.go`（208 行）：ZSET + HASH 双 key 同 hash tag（`billing:inflight:{uid}` / `billing:inflight_amt:{uid}`；scope 版同构），4 个 Lua 脚本原子执行「清理过期 → 校验 `balance-sum >= amount` → 登记」，5 个方法（`Reserve/Release/RenewInflightBalance`、`Reserve/ReleaseInflightScope`）+ 3 个接口断言。首请求（`ZCARD==0`）保持旧行为放行；TTL（默认 900s）到期自动失效抗进程崩溃泄漏 | `repository/billing_inflight_cache.go` 全文 |
+| handler 接线 | 在 14 个 handler 文件的 `CheckBillingEligibility` 通过之后插入 `reserveInflightBalance(...)` + `defer release()`，与 W 的 17 处调用点一一对应（`gateway_handler.go:277` → 本地 `gateway_handler_messages.go`；`openai_gateway_handler.go:635/1304/2777` → 本地 `openai_gateway_responses.go`/`openai_gateway_messages.go`/`openai_gateway_websocket.go`；`gateway_web_search.go:92` → 本地 `openai_x_search.go`；`gemini_cached_contents_handler.go`/`grok_audio.go` 两处此前已就位） | `handler/*` 17 处 |
+| 测试 | 新增 `billing_inflight_cache_test.go` 13 例（并发只放行余额可覆盖者、首请求放行、TTL 到期释放泄漏、开关关闭保持旧行为、订阅不受影响、零估算跳过、Redis 宕机 fail-open、脚本错误上抛、窗口内串行、流式续期、续期不复活过期成员、scope 预留与释放、`ReserveFixedCharge` 并发） | — |
+
+**P1-1 残留（fork 独有入口，未挂载预留，待评估）**：本地另有 4 个走余额计费的 fork 独有端点调用了 `CheckBillingEligibility` + `RecordUsage`，但 W 无对应文件，故无上游参照。本轮按「与 W 17 处调用点对齐」收口，这 4 处未自作主张挂载（缺估算口径参照，且属未测试路径）：`agnes_video.go:172`（RecordUsage `:408`）、`multimodal_media.go:169`（`:698`）、`openai_decisions.go:107`（`:278`）、`openai_forced_image_responses.go:622`（`:380`）。`gateway_handler_count_tokens.go`、`openai_gateway_count_tokens.go` 为免费计数端点（无 `RecordUsage`）无需预留，与 W 一致；`openai_live.go` 在 W 中亦不预留。上述 4 项是否补齐需单独决策。
+
+**验证（2026-11-26 实测）**：
+
+| 验证项 | 命令 | 结果 |
+| --- | --- | --- |
+| 后端编译 | `go build ./...` | `BUILD_EXIT=0` |
+| 预留仓储单测 | `go test -tags=unit -run 'TestInflight|TestReserveFixedCharge' ./internal/infrastructure/repository/` | `ok 8.977s`，13/13 PASS |
+| handler 包单测（含顺序断言 `security_audit_order_test.go`/`count_tokens_admission_order_test.go`） | `go test -tags=unit -count=1 ./internal/transport/http/handler/` | `ok 66.946s` |
 
 ### P2 — 上游 400 硬故障
 
@@ -222,6 +240,14 @@
 ### P4 — 其余附录 D 缺口
 
 PARTIAL 33 个按缺失率降序；REAL_GAP 剩余按功能族成组（成组约束见甄别文档第 8 节，26 个文件必须成组落地）。
+
+`openai_models_list.go` 子系统在 P0 收尾第三轮整块移植后，另余 3 项**非 P0** 差异（详见第 3 节 P0 收尾第三轮末尾的表）：
+
+| # | 项 | 性质 | 归属 |
+| --- | --- | --- | --- |
+| D-1 | `FetchPinnedOpenAIModelsList` 等 5 个函数（137 行） | 功能缺失 | 需先落地 `Group.CodexModelsManifestConfig`（迁移 + Ent + repo + admin 接线） |
+| D-2 | OAuth manifest 与模型列表共享账号级缓存 | 性能差异 | 需先把 `CodexModelsManifest` 并入 `OpenAIModelsResponse`（约 10 个测试文件同步） |
+| D-3 | OAuth/Setup Token 透传跳过异族厂商模型 | 路由策略差异 | 需同步修改 `openai_oauth_model_support_test.go` 3 例断言 |
 
 ## 4. 附录 D 缺口分布（76 个需动手）
 
