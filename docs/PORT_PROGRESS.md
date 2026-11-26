@@ -6,7 +6,7 @@
 > - 本地 L：分支 `sync/from-source-20261123`
 > - 详细方案：[源仓库全量移植计划](UPSTREAM_FULL_PORT_PLAN_20261123.md)
 > - 缺口甄别：[上游能力缺口逐文件甄别](UPSTREAM_GAP_AUDIT_20261125.md)
-> - 最后更新：2026-11-26（P0–P3 全部收口；P4：D-4 Ollama Cloud reasoning 归一化、`chat_completions_metadata`、Gemini `response_format`、Grok 媒体资格端点、Anthropic `[1m]` 列表扩展、DeepSeek Anthropic thinking 补位、native Anthropic 直通链内容级补漏、SystemOne 链 + Ops 上游模型归因补齐已完成，D-1/D-2/D-3 待处理，其余附录 D 缺口按第 7 节排期）
+> - 最后更新：2026-11-26（P0–P3 全部收口；P4：D-4 Ollama Cloud reasoning 归一化、`chat_completions_metadata`、Gemini `response_format`、Grok 媒体资格端点、Anthropic `[1m]` 列表扩展、DeepSeek Anthropic thinking 补位、native Anthropic 直通链内容级补漏、SystemOne 链 + Ops 上游模型归因补齐、Bedrock 链（含新建 `ratelimit_bedrock.go`）补齐已完成，D-1/D-2/D-3 待处理，其余附录 D 缺口按第 7 节排期）
 
 ## 1. 总量与当前状态
 
@@ -491,7 +491,7 @@ PARTIAL 33 个按缺失率降序；REAL_GAP 剩余按功能族成组（成组约
 | service 全量 | `go test -tags=unit -count=1 ./internal/application/service/` | `270.749s`；仅剩已登记环境例外 `TestOpenAIUsageBackgroundHandshakeLimitAndNoObserverCap` |
 | handler 全量 | （同上命令一起跑）`./internal/transport/http/handler/` | `ok 73.109s` |
 
-**本节遗留（已登记 §5.10，非本轮）**：`UpstreamResponseServiceTier`（需连下游消费一起做）、`applyOpenCodeUpstreamUserAgent`（依赖 OpenCode session 子系统）、`newBoundedSSESplit`/`newSSEQueueBudget`（§7.1 已排期）、`nativeAnthropicMessagesURL` 抽取（纯重构，无行为差异）。
+**本节遗留（已登记 §5.10，非本轮）**：`applyOpenCodeUpstreamUserAgent`（依赖 OpenCode session 子系统）、`newBoundedSSESplit`/`newSSEQueueBudget`（§7.1 已排期）、`nativeAnthropicMessagesURL` 抽取（纯重构，无行为差异）。~~`UpstreamResponseServiceTier`~~ **已核为非缺口**：本地已有等价的 service tier 降档结算（`resolveOpenAIBillingServiceTier` 读 `result.Usage.ServiceTier`，rank 表/OAuth 规则与 W 一致，`RecordUsage` 内降档，`openai_service_tier_billing_test.go` 覆盖），不再重复移植；唯一窄差是 native Anthropic 直通链未从 `usage.speed` 回填观测档位，但该链本就不设置请求档位，纯观测差异、无降档计费影响，见 §5.10。
 
 **P4 SystemOne 链 + Ops 上游模型归因内容级补漏（2026-11-26 已完成）**：`gateway_systemone.go`、`ops_upstream_context.go` 同为本地已存在文件，同样是「文件存在」甄别会漏掉的内容级差异。本轮按 §5.10 方法逐行比对后补齐。
 
@@ -518,6 +518,34 @@ PARTIAL 33 个按缺失率降序；REAL_GAP 剩余按功能族成组（成组约
 | handler 全量 | （同上命令一起跑）`./internal/transport/http/handler/` | `ok 68.093s` |
 
 **本节遗留（已登记 §5.10，非本轮）**：`ops_upstream_context.go` 的 `OpsStreamError` 扩展（`Turn`/`SkipMonitoring`/`AccountID`/`UpstreamModel`/`UpstreamStatus` 字段 + `markOpsStreamError` 快照 + WS turn 去重 + `BeginOpsStreamTurn` + `GetOpsStreamErrors` + 上限）、`opsUpstreamWSProxyAttribution`、`normalizeOpsUpstreamErrorsJSON`。
+
+**P4 Bedrock 链内容级补漏（2026-11-26 已完成）**：W 的 `gateway_bedrock.go` 依赖整份 `ratelimit_bedrock.go`，本地此前**完全缺该文件**，导致 Bedrock 账号的 400 封号 / 404 用例缺失 / 429 模型级冷却 / 5xx 内容过滤全部没有对应实现。
+
+| 层 | 内容 | W 依据 |
+| --- | --- | --- |
+| 新建 | `ratelimit_bedrock.go` **逐字**（0 行差异）：4 个错误文案常量、`WithGatewaySchedulingModel`/`bedrockSchedulingModelKey`（选号模型 → 账号映射后作为调度器模型键）、`handleBedrockUpstreamError`（400 整句封号 / 404 用例缺失前缀 / 429 只冷却本次模型）、`applyBedrockModelThrottle`（按 429 回避配置写 `SetModelRateLimit`）、`normalizeBedrockErrorMessage`/`isBedrockAccountBlockedMessage`/`isBedrockContentFilterError` | 同名文件全文 |
+| 错误策略 | `ratelimit_service.go` `HandleUpstreamError` 在 Cline 分支后、`switch statusCode` 前接入 `account.IsBedrock()` → `handleBedrockUpstreamError`（handled=false 时交回通用逻辑） | W `ratelimit_service.go:427-431` |
+| 模型键 | `forwardBedrock` 错误路径 `bedrockSchedulingModelKey(ctx, account, reqModel)`，替代直接 `GetMappedModel`（渠道映射时以选号模型为准，否则模型级冷却写到调度器不读的键上） | W `gateway_bedrock.go:133` |
+| 内容过滤 | `handleBedrockUpstreamErrors` 前置 5xx 拦截：`isBedrockContentFilterError` → 不换号、按普通错误返回客户端（内容过滤由请求内容决定，换号结果相同） | W `:279-287` |
+| CC 兼容模型解析 | `ApplyBedrockCCCompat` 先 `ResolveBedrockModelID(account, model)` 再清洗 body——否则账号 `model_mapping` 把客户端模型映射到 Opus 4.7+ 时，`thinking.enabled` 不会被改写成 `adaptive` | W `:28-30` |
+| 观测归因 | 3 处 `OpsUpstreamErrorEvent` 补 `ProxyID`/`ProxyName` | W 同名 |
+| 流中断计费 | 流式中断时 `partialStreamUsageResult` 返回已观测 usage（本地函数早已存在，仅漏调用） | W `:148-152` |
+| 接线 | `handler/gateway_handler_messages.go`：`channelMapping.Mapped` 时 `WithGatewaySchedulingModel(requestCtx, reqModel)` | W `handler/gateway_handler.go:918-921` |
+| 测试 | 新建 `ratelimit_bedrock_test.go`（错误文案整句匹配 vs 回显子串、内容过滤状态码集合、模型键解析、429 只冷却本次模型且空键交回兜底、400/404/500 决策表）+ `gateway_bedrock_cc_compat_model_resolution_test.go`（映射到 Opus 4.7+ → adaptive；通道未启用时原样返回） | — |
+| ⛔ 有意保留 | `s.httpUpstream.DoWithTLS` vs 本地 `doAccountHTTPUpstreamWithTLS`：fork 版本带账号级 TLS 指纹/egress，换回裸调用会回退 fork 能力 | fork 独有 |
+
+**P4 Bedrock 验证（2026-11-26 实测）**：
+
+| 验证项 | 命令 | 结果 |
+| --- | --- | --- |
+| 后端编译 | `go build ./...` | `BUILD_EXIT=0` |
+| vet | `go vet ./internal/application/service/ ./internal/transport/http/handler/` | `VET_EXIT=0` |
+| gofmt（改动文件） | `gofmt -l -w <5 个文件>` | 输出为空 |
+| Bedrock 定向 | `go test -tags=unit -count=1 -run 'TestBedrock\|TestHandleBedrockUpstreamErrorDecisionTable' -v ./internal/application/service/` | 全 PASS，`ok 9.683s` |
+| CC 兼容模型解析 | `-run 'TestApplyBedrockCCCompatResolvesModelIDBeforeSanitize' -v` | PASS，`ok 3.173s` |
+| service 全量 | `go test -tags=unit -count=1 ./internal/application/service/`（完整日志 `F:\go-tmp-sub2api\svc-full-bedrock.log`） | `281.677s`；2 例失败且均与本次改动无关：已登记环境例外 `TestOpenAIUsageBackgroundHandshakeLimitAndNoObserverCap`、新观测 fixture 竞态 `TestCancelledPaymentRecoveryUsesOrderDeadline`（见 §5） |
+| handler 全量 | `go test -tags=unit -count=1 ./internal/transport/http/handler/` | `ok 75.103s` |
+| 逐字比对 | `git diff --no-index` W↔本地 | `ratelimit_bedrock.go` **0/0**；`gateway_bedrock.go` 仅 2 行（import 路径 + fork 独有 TLS 传输） |
 
 `openai_models_list.go` 子系统在 P0 收尾第三轮整块移植后，另余 3 项**非 P0** 差异（详见第 3 节 P0 收尾第三轮末尾的表）：
 
@@ -547,6 +575,7 @@ PARTIAL 33 个按缺失率降序；REAL_GAP 剩余按功能族成组（成组约
 | `custom_admin_key_openai.go` 缺 32 行 | `scopedQuotaDTO` + `scopedOpenAIQuota` 端点未移植（对应路由未注册，故为能力缺失非泄露） |
 | ✅ **已关闭**：UsageLog 缺 3 个 W 字段 | 曾为观测性缺口（非安全）。W `service.UsageLog` 有 `NativeCompactionV2 bool`、`UpstreamRequestID *string`（内存字段，不入 ent schema）；W `dto.AdminUsageLog` 有 `UpstreamReasoningEffort *string`（由 `adminUpstreamReasoningEffort(l)` 派生）。已于 `6b0548601` 随迁移 276/277 与四条 INSERT 路径补齐，全权管理员与受限密钥均可按 W 语义看到对应字段（受限密钥经显式 allowlist） |
 | F5/F7 端到端验证 | 未做（需真实环境），见计划文档 §6 |
+| `TestCancelledPaymentRecoveryUsesOrderDeadline` 偶发失败（2026-11-26 新观测） | 支付域 fixture 竞态：`-count=10` 复跑时命中 `UNIQUE constraint failed: payment_orders.out_trade_no`（固定 `racing-payment` 单号重复插入）；单跑与 `-count=1` 恒 PASS，与网关/Bedrock 改动无关。需另立项改为每轮唯一单号或每次重建 fixture |
 | 既有测试失败复核（2026-11-26） | `go test ./internal/transport/http/...` **已全绿**：`api_contract_test.go` 的 3 例期待值按 W 补齐（`native_compaction_v2`、`plugin_management_enabled`、`default_platform_quotas` 补 `cline`/`command_code`、`account_scheduling_thresholds`）；`TestContentModerationRuntimeSnapshotRefreshFailureKeepsStaleConfig` 按 W `b42157a72` 取回 `Eventually` 闭包内的重复 `Check`。**余 3 例 Windows 环境例外，未改断言**：① `TestOpenAIUsageBackgroundHandshakeLimitAndNoObserverCap` 要求 1000 条并发握手峰值恰好 1000（本地独有，W 无 `openai_usage_sync*`）；② `TestCodexExperimentalTLSHandshakeConcurrentConnections1600` 本机 loopback 拒绝 1600 并发连接；③ `TestCodexExperimentalDiagnosticIsRateLimitedAndRedacted` 断言日志文件权限 `0600`，Windows 恒为 `0666`（`http_upstream_test.go:172`）。三者均需单独立项改为可配并发或按平台跳过 |
 
 ## 6. 验证命令

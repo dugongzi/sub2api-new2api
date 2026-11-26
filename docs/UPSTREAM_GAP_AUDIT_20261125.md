@@ -199,13 +199,27 @@ git --no-pager diff --no-index --unified=0 <W文件> <本地文件> | grep -c '^
 | `openai_gateway_chat_completions_anthropic_native.go` | 70 | 60 | 双向，待甄别 |
 | `openai_gateway_messages_anthropic_native.go` | 69 | 41 | 见下（已修 4 项，余 3 项） |
 | `openai_gateway_ollama_cloud_cc_reasoning.go` | 33 | 3 | W 的账号判定函数在本地另一文件（已逐字，属文件组织差异） |
-| `gateway_bedrock.go` | 25 | 5 | 待甄别 |
+| `gateway_bedrock.go` | 25 | 5 | ✅ 已补（见下；余 2 行 = import 路径 + fork 独有 TLS 传输） |
 | `gateway_systemone.go` | 22 | 8 | ✅ 已补（见下） |
 | `openai_upstream_transport_error.go` | 16 | 115 | 本地泛化命名导致，语义已对齐，待确认 |
 | `gateway_upstream_transport_error.go` | 1 | 1 | 注释/包路径级 |
 | `openai_gateway_deepseek_anthropic_thinking.go` | 2 | 23 | 注释指向 + 函数搬入 |
 
 新建文件（`anthropic_models_list.go`、`chat_completions_metadata.go`、`gemini_compat_response_format.go`、`gemini_upstream_transport_error.go`、`openai_json_object_field_edit.go`、`ollama_cloud_raw_chat_completions_account.go`）均为 **0/0**。
+
+**`gateway_bedrock.go` + 新建 `ratelimit_bedrock.go` 明细**（2026-11-26 已处置；W 的 `gateway_bedrock.go` 依赖整份 `ratelimit_bedrock.go`，本地此前完全缺该文件）：
+
+| 项 | 状态 |
+| --- | --- |
+| 新建 `ratelimit_bedrock.go`（逐字）：`bedrockAccountBlockedMessage` / `bedrockUseCaseMissingPrefix` / `bedrockContentFilterMarker` / `bedrockThrottlingReason` 常量、`WithGatewaySchedulingModel` / `bedrockSchedulingModelKey`、`handleBedrockUpstreamError`、`applyBedrockModelThrottle`、`normalizeBedrockErrorMessage`、`isBedrockAccountBlockedMessage`、`isBedrockContentFilterError` | ✅ 已逐字移植（0 行差异） |
+| `ratelimit_service.go` `HandleUpstreamError` 接入 `account.IsBedrock()` → `handleBedrockUpstreamError` 分支 | ✅ 已补（与 W 同位置：Cline 分支之后、`switch statusCode` 之前） |
+| `forwardBedrock` 错误路径改用 `bedrockSchedulingModelKey(ctx, account, reqModel)`（渠道映射后按选号模型记录模型级状态） | ✅ 已补 |
+| `handleBedrockUpstreamErrors` 前置 5xx 内容过滤拦截（`isBedrockContentFilterError` → 不换号、按普通错误返回） | ✅ 已补 |
+| `ApplyBedrockCCCompat` 先 `ResolveBedrockModelID` 再清洗 body（否则账号映射到 Opus 4.7+ 时 thinking 不会改写成 adaptive） | ✅ 已补 |
+| 3 处 `OpsUpstreamErrorEvent` 补 `ProxyID` / `ProxyName` | ✅ 已补 |
+| 流中断保留已观测 usage（`partialStreamUsageResult`） | ✅ 已补（函数本地已有，仅漏调用） |
+| `handler/gateway_handler_messages.go`：渠道映射命中时 `WithGatewaySchedulingModel(requestCtx, reqModel)` | ✅ 已补（W 在 `handler/gateway_handler.go:918-921`） |
+| `s.httpUpstream.DoWithTLS` vs 本地 `doAccountHTTPUpstreamWithTLS` | ⛔ 保持本地：fork 版本带账号级 TLS 指纹/egress，属**有意保留的架构差异** |
 
 **`gateway_systemone.go` 明细**（2026-11-26 已处置）：
 
@@ -235,7 +249,7 @@ git --no-pager diff --no-index --unified=0 <W文件> <本地文件> | grep -c '^
 | `NormalizeGLM53AnthropicThinking` + `normalizeEffortToken` + `isGLM53Model` | ✅ 已逐字补上（`gateway_request.go`），并把 `NormalizeGLMOpenAIReasoningEffort` 的 glm-5.3 分支改为 W 写法 |
 | `filterSonnet55ToolsetBetaHeader` + `filterSonnet55ToolsetBeta` | ✅ 已逐字补上（`gateway_upstream_request.go`） |
 | 结果结构 `UpstreamResponseModel` / `UpstreamResponseModelConflict` | ✅ 已补（本地字段与 helper 早已存在，仅漏赋值） |
-| `UpstreamResponseServiceTier` 字段 + `observedUpstreamResponseServiceTier` | ⬜ 待办：本地 `OpenAIForwardResult` 无该字段，属「service tier 观测」整体能力，需连下游消费一起落地 |
+| `UpstreamResponseServiceTier` 字段 + `observedUpstreamResponseServiceTier` | ✅ **非缺口（本地已有完整等价实现，实证核过）**：W 把上游回传档位经 observer（`ObserveOpenAI/ObserveAnthropic` 读 `service_tier` / `usage.speed`）落到 `OpenAIForwardResult.UpstreamResponseServiceTier`，计费时用 `ApplyOpenAIServiceTierBillingResolution` 降档。本地走**等价的不同数据通路**：`extractOpenAIUsageFromJSONBytes`（`openai_gateway_response_handling.go:1258-1273`）+ raw CC `openai_gateway_chat_completions_raw.go:518` 把上游档位解析进 `OpenAIUsage.ServiceTier`，再由 `resolveOpenAIBillingServiceTier(billingAccount, result.ServiceTier, result.Usage.ServiceTier)`（`openai_gateway_usage.go:163-196`，**rank 表与 W `serviceTierCostRank` 逐项相同**、同样「只降不升」、同样 OAuth/Codex default 不可采信）在 `RecordUsage` 里降档并落 `billingServiceTier`。测试 `openai_service_tier_billing_test.go`（17 子例 + 2 端到端）显式声明「与源仓库 ResolveBillingServiceTier 同语义」。故**不重复移植**，避免双份降档逻辑。**唯一窄差（纯观测，无计费影响）**：W 的 observer 从 Anthropic `usage.speed` 观测 fast/standard 并落到结果结构；本地 native Anthropic 直通链的 `claudeUsageToOpenAIUsage` 未回填 `Usage.ServiceTier`。但该链本就不设置请求档位（`openai_gateway_messages_anthropic_native.go` 无 `ServiceTier` 赋值），故 `resolveOpenAIBillingServiceTier` 两侧皆空 → 无降档计费差异，仅少一条 usage 观测 |
 | `applyOpenCodeUpstreamUserAgent` | ⬜ 待办：依赖 OpenCode session 子系统（见 §5.9 `account_test_service_cn_adaptive.go` 同族依赖） |
 | `newBoundedSSESplit` / `newSSEQueueBudget` | ⬜ 已在 §7.1 排期（`sse_transport_limits.go`，缺 83%） |
 | `nativeAnthropicMessagesURL` 抽取 | ⬜ 纯重构，本地内联等价，可不做 |
