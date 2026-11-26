@@ -196,7 +196,7 @@ git --no-pager diff --no-index --unified=0 <W文件> <本地文件> | grep -c '^
 | `openai_gateway_chat_completions_raw.go` | 116 | 120 | 双向，待甄别 |
 | `gateway_anthropic_passthrough.go` | 113 | 64 | 双向，待甄别 |
 | `gemini_chat_completions_compat_service.go` | 87 | 96 | 双向，待甄别 |
-| `openai_gateway_chat_completions_anthropic_native.go` | 70 | 60 | 双向，待甄别 |
+| `openai_gateway_chat_completions_anthropic_native.go` | 70 | 60 | ✅ 已补 2 项（端点归因 + 强制回传 usage）；余项为 fork 独有特性与 apicompat 缓存明细依赖（见下） |
 | `openai_gateway_messages_anthropic_native.go` | 69 | 41 | 见下（已修 4 项，余 3 项） |
 | `openai_gateway_ollama_cloud_cc_reasoning.go` | 33 | 3 | W 的账号判定函数在本地另一文件（已逐字，属文件组织差异） |
 | `gateway_bedrock.go` | 25 | 5 | ✅ 已补（见下；余 2 行 = import 路径 + fork 独有 TLS 传输） |
@@ -206,6 +206,18 @@ git --no-pager diff --no-index --unified=0 <W文件> <本地文件> | grep -c '^
 | `openai_gateway_deepseek_anthropic_thinking.go` | 2 | 23 | 注释指向 + 函数搬入 |
 
 新建文件（`anthropic_models_list.go`、`chat_completions_metadata.go`、`gemini_compat_response_format.go`、`gemini_upstream_transport_error.go`、`openai_json_object_field_edit.go`、`ollama_cloud_raw_chat_completions_account.go`）均为 **0/0**。
+
+**`openai_gateway_chat_completions_anthropic_native.go` 明细**（2026-11-26 已处置 2 项）：
+
+| 项 | 状态 |
+| --- | --- |
+| `SetActualOpenAIUpstreamEndpoint(c, "/v1/messages")`（函数首行） | ✅ 已补 |
+| `ccState.IncludeUsage = ccState.IncludeUsage \|\| anthropicChatStreamHasUsage(&event, payload)` + 新建 `anthropicChatStreamHasUsage`（`gateway_forward_as_chat_completions.go` 逐字） | ✅ 已补（客户端未开 `stream_options.include_usage` 时也能看到 usage；已做红绿验证：注释掉该行 → 用例 FAIL，恢复 → PASS） |
+| `syncAnthropicResponsesUsage` / `normalizeAnthropicEventUsageForResponses`（把 billing 口径的缓存明细覆写进对外 usage） | ⬜ 依赖 W apicompat 的缓存明细子系统（`AnthropicUsage.CacheCreationInputTokensPresent` / `CacheCreation{E5m,E1h}` / `cacheCreationInputTokensFromDetails`），本地 `shared/apicompat` 无该子系统；随 apicompat 缺口整体移植，不在此处半途加字段 |
+| `validateClaude55Request` 位置：W 校验客户端 body、本地校验 marshal 后的 anthropicBody | ⛔ 本地等价（甚至更贴近实际上游载荷），不改为 W 写法 |
+| `newBoundedSSESplit` / `newSSEQueueBudget` | ⬜ 已在 §7.1 排期 |
+| 本地独有：`parseChatRequestForBridge`、`IncludeUsage` 来自 stream_options、`extractCCReasoningEffortFromBody`、签名 thinking 收集器、`anthropicCompatStream` 上游错误观测、`anthropicNativeStreamInterval()` 方法 | ⛔ fork 能力，保留 |
+| `doOpenAIUpstream` vs `doAccountHTTPUpstream` | ⛔ fork 独有传输能力，保留 |
 
 **`openai_upstream_transport_error.go` 明细**（2026-11-26 已逐行核对 16 行 W 独有差异）：
 

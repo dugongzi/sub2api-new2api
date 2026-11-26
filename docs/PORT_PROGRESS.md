@@ -558,6 +558,17 @@ PARTIAL 33 个按缺失率降序；REAL_GAP 剩余按功能族成组（成组约
 
 **验证**：`go build ./...` `BUILD_EXIT=0`；`go test -tags=unit -run 'TestHandleOpenAIUpstreamTransportError' -v` 9 例全 PASS，`ok 3.202s`。
 
+**P4 CC→native Anthropic 链补 2 项（2026-11-26 已完成）**：`openai_gateway_chat_completions_anthropic_native.go` 与 W 同名文件逐行比对，W 有 2 项能力本地缺：
+
+| 项 | 内容 | W 依据 |
+| --- | --- | --- |
+| 端点归因 | 函数首行 `SetActualOpenAIUpstreamEndpoint(c, "/v1/messages")`，错误路径也有实际端点可归因 | W `:45` |
+| 强制回传 usage | 新增 `anthropicChatStreamHasUsage`（逐字自 W `gateway_forward_as_chat_completions.go:598`），流循环里 `ccState.IncludeUsage = ccState.IncludeUsage \|\| anthropicChatStreamHasUsage(&event, payload)`——客户端未开 `stream_options.include_usage` 也能看到 usage | W `:493` |
+| 测试 | 新增 `openai_gateway_cc_native_anthropic_usage_test.go`：端点断言 + 「客户端未声明 stream_options 时仍返回 usage」；**红绿验证**——注释掉该行 → FAIL（`usage must be forwarded...`），恢复 → PASS | — |
+| 遗留 | `syncAnthropicResponsesUsage`/`normalizeAnthropicEventUsageForResponses` 依赖 W apicompat 缓存明细子系统，本地无，随 apicompat 缺口整体移植（见 §5.10） |
+
+**验证**：`go build ./...` `BUILD_EXIT=0`；`go test -tags=unit -run 'TestForwardChatCompletionsViaNativeAnthropic|TestAnthropicChatStreamHasUsage|TestForwardAsChatCompletions'` 全 PASS，`ok 3.605s`。
+
 `openai_models_list.go` 子系统在 P0 收尾第三轮整块移植后，另余 3 项**非 P0** 差异（详见第 3 节 P0 收尾第三轮末尾的表）：
 
 | # | 项 | 性质 | 归属 |
