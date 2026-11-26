@@ -6,7 +6,7 @@
 > - 本地 L：分支 `sync/from-source-20261123`
 > - 详细方案：[源仓库全量移植计划](UPSTREAM_FULL_PORT_PLAN_20261123.md)
 > - 缺口甄别：[上游能力缺口逐文件甄别](UPSTREAM_GAP_AUDIT_20261125.md)
-> - 最后更新：2026-11-26（P0–P3 全部收口：P0 安全止血 7 项；P1 余额在途预留 + Grok 搜索计费 + 持久队列确认；P2 Ollama Cloud `max_tokens` clamp；P3 上游 keep-alive/TCP_USER_TIMEOUT 与 Anthropic/Bedrock 传输层错误 failover + 持久故障摘号）
+> - 最后更新：2026-11-26（P0–P3 全部收口：P0 安全止血 7 项；P1 余额在途预留 + Grok 搜索计费 + 持久队列确认；P2 Ollama Cloud `max_tokens` clamp；P3 上游 keep-alive/TCP_USER_TIMEOUT、Anthropic/Bedrock 与 Gemini 传输层错误 failover + 持久故障摘号）
 
 ## 1. 总量与当前状态
 
@@ -332,10 +332,19 @@
 | 调用点替换 | 6 处内联 502 / 本地构造 failover 统一改写：`gateway_forward.go`、`gateway_bedrock.go`、`gateway_anthropic_passthrough.go`（`Passthrough: true`）、`gateway_forward_as_responses.go`、`gateway_forward_as_chat_completions.go`、`gateway_systemone.go`（原 `Kind: "transport_error"` + 自定义 `TypeSafe transport unavailable` 体改为统一 helper） | W 同名 5 处 + systemone |
 | 测试 | 新增 `gateway_upstream_transport_error_test.go`（W 5 例：瞬态错误换号不摘号且不写响应、代理归因与调用方字段保留、持久故障摘号 10 分钟、客户端取消不换号不摘号、上游超时仍换号）；`gateway_anthropic_apikey_passthrough_test.go` 断言按 W 改为 `*UpstreamFailoverError` + `c.Writer.Written()==false` | 同名文件 |
 
+**P3 Gemini 传输层错误转 failover（2026-11-26 已完成）**：Gemini 三条转发路径（原生 `ForwardNative` / Claude 兼容 `Forward` / Chat Completions 兼容 `ForwardAsChatCompletions`）此前在同账号上重试 `geminiMaxAttemptsPerAccount()` 次、指数退避（`sleepGeminiBackoff` 用 `time.Sleep` 不感知 ctx，1+2+4+8≈15s），耗尽后由 service 直接写 502 且不换号。
+
+| 层 | 内容 | W 依据 |
+| --- | --- | --- |
+| 共享实现 | 新增 `service/gemini_upstream_transport_error.go`（逐字）：`geminiTransportFailoverBody`（Google 格式 502 体）+ `(*GeminiMessagesCompatService).handleUpstreamTransportError`，复用 P3 已落地的 `isClientCanceledTransportError` / `classifyUpstreamTransportError` / `tempUnscheduleAccountForTransportError` / `opsUpstreamProxyAttribution` | 同名文件全文 |
+| 调用点替换 | 3 处同账号重试环改为单次尝试即返回 `*UpstreamFailoverError`：`gemini_messages_compat_service.go`（`Forward`、`ForwardNative`）、`gemini_chat_completions_compat_service.go`（`forwardClaudeBodyAsChatCompletions`） | W 同名 3 处 |
+| countTokens 兜底 | `ForwardNative` 在 `action == "countTokens"` 且返回 failover 错误时改用 `estimateGeminiCountTokens` 本地估算并回 200，不换号 | 同上 |
+| handler 一致性 | `gemini_v1beta_handler.go` 非 failover 错误路径补 `failoverClientGone(c)`：service 不再写响应后，客户端断开必须标 499，否则会落成 200 被 ops 记成成功 | W 同名路径（`f4f8ff04d` 中该处） |
+| 测试 | 新增 `gemini_upstream_transport_error_test.go`（W 6 例：瞬态不重试不摘号且不写响应、持久故障摘号 10 分钟、客户端断开原样返回、countTokens 本地估算、`Forward` 与 `ForwardAsChatCompletions` 各一例） | 同名文件 |
+
 **P3 边界（明确未做）**：
 
-- Gemini 三条转发路径（`gemini_chat_completions_compat_service.go` 与 `gemini_messages_compat_service.go` 两处）仍走本地内联逻辑；W 的 `gemini_upstream_transport_error.go` 在甄别台账中是独立 PARTIAL 项（batch-04 #6），本次只把 `tempUnscheduleAccountForTransportError` 做成 repo 级共享函数供其后续复用，未改 Gemini 路径。
-- `f4f8ff04d` 的「客户端断开统一标 499」全链路（handler `ensureForwardErrorResponse`、`ops_error_logger` 的 `IgnoreContextCanceled`、`googleapi` 499→CANCELLED 等）属独立改动，本次未移植；只移植了 service 侧 `isClientCanceledTransportError` 的「不记 Ops 事件」语义。
+- `f4f8ff04d` 的「客户端断开统一标 499」其余部分仍属独立改动未移植：handler `ensureForwardErrorResponse` 的断开检查、`ops_error_logger` 的 `IgnoreContextCanceled` 过滤规则、`googleapi`/Antigravity 的 499→CANCELLED 映射。本次只移植了 service 侧 `isClientCanceledTransportError`（不记 Ops 事件）与 Gemini 原生入口的 `failoverClientGone(c)`（避免断开落成 200）。
 - 其它 `upstream request failed` 出口（`openai_embeddings`、`openai_decisions`、count_tokens 等）未被 W 纳入该 helper，保持原样。
 
 **P3 验证（2026-11-26 实测）**：
@@ -343,14 +352,15 @@
 | 验证项 | 命令 | 结果 |
 | --- | --- | --- |
 | 后端编译 | `go build ./...` | `BUILD_EXIT=0` |
-| gofmt | `gofmt -l -w <22 个改动文件>` | `GOFMT_EXIT=0` |
-| vet（Windows） | `go vet ./internal/application/service/ ./internal/infrastructure/repository/ ./internal/platform/egress/` | exit 0 |
+| gofmt | `gofmt -l -w <23 个改动文件>` | `GOFMT_EXIT=0` |
+| vet（Windows） | `go vet ./internal/application/service/ ./internal/infrastructure/repository/ ./internal/platform/egress/` | `VET_EXIT=0` |
 | vet（linux/amd64 交叉） | `GOOS=linux CGO_ENABLED=0 go vet ./internal/infrastructure/repository/ ./internal/platform/egress/` | `LINUX_VET_EXIT=0`（覆盖 build tag 文件与 linux-only 测试） |
 | repository 单测 | `go test -tags=unit -count=1 ./internal/infrastructure/repository/` | `19.752s`；仅 2 个已登记 Windows 环境例外（`TestCodexExperimentalDiagnosticIsRateLimitedAndRedacted` 0600/0666、`TestCodexExperimentalTLSHandshakeConcurrentConnections1600` 1600 并发 loopback） |
 | egress 单测 | `go test -tags=unit -count=1 ./internal/platform/egress/` | `ok 1.146s` |
-| service 定向 | `go test -tags=unit -run 'TestHandleUpstreamTransportError\|TestClassifyUpstreamTransportError\|TestForwardSystemOne\|TestGatewayService_AnthropicAPIKeyPassthrough_ForwardDirect\|TestGatewayService_AnthropicPassthrough\|TestOpenAIUpstreamTransportError' ./internal/application/service/` | `ok 4.238s` |
-| service 全量 | `go test -tags=unit -count=1 ./internal/application/service/` | `274.998s`；仅剩已登记环境例外 `TestOpenAIUsageBackgroundHandshakeLimitAndNoObserverCap` 与既有 flaky `TestCancelledPaymentRecoveryUsesOrderDeadline` |
-| handler + apicompat | `go test -tags=unit -count=1 ./internal/transport/http/handler/ ./internal/shared/apicompat/` | `ok 78.262s` / `ok 0.619s` |
+| service 定向（传输层） | `go test -tags=unit -run 'TestHandleUpstreamTransportError\|TestClassifyUpstreamTransportError\|TestForwardSystemOne\|TestGatewayService_AnthropicAPIKeyPassthrough_ForwardDirect\|TestGatewayService_AnthropicPassthrough\|TestOpenAIUpstreamTransportError' ./internal/application/service/` | `ok 4.238s` |
+| service 定向（Gemini） | `go test -tags=unit -run 'TestGeminiForwardNative_\|TestGeminiForward_TransportError\|TestGeminiForwardAsChatCompletions_TransportError' ./internal/application/service/` | `ok 4.160s` |
+| service 全量 | `go test -tags=unit -count=1 ./internal/application/service/` | `263.846s`；仅剩已登记环境例外 `TestOpenAIUsageBackgroundHandshakeLimitAndNoObserverCap`（既有 flaky `TestCancelledPaymentRecoveryUsesOrderDeadline` 本轮未复现） |
+| handler | `go test -tags=unit -count=1 ./internal/transport/http/handler/` | `ok 68.980s` |
 
 ### P4 — 其余附录 D 缺口
 

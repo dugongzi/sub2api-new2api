@@ -74,7 +74,7 @@
 - 本地对应：PARTIAL。路径内联实现在 `f:\...\application\service\gemini_messages_compat_service.go:723-742`、`:1281-1311` 与 `gemini_chat_completions_compat_service.go:143-...`：已有 `sanitizeUpstreamErrorMessage` + `appendOpsUpstreamError(status 0, kind=request_error)` + `setOpsUpstreamError`，但 ① 无持久性/瞬时分类，不做临时摘号；② 不做换号，而是同账号 backoff 重试后在耗尽时直接 `writeClaudeError/writeGoogleError` 返回；③ 无 `isClientCanceledTransportError`（只用 `errors.Is(context.Canceled)` 早退）；④ 无 `geminiTransportFailoverBody`。实际检索词：`handleUpstreamTransportError`、`geminiTransportFailoverBody`、`classifyUpstreamTransportError`、`tempUnscheduleAccountForTransportError`、`isClientCanceledTransportError`。
 - 缺失率来源：N=2（错误体常量 + 处理方法），M=1（Ops 记录/脱敏已在各路径等价内联；failover + 摘号缺失）
 - 依赖阻塞：W 的两个基础件不在本批 —— `classifyUpstreamTransportError`/`isClientCanceledTransportError`（`openai_upstream_transport_error.go:68/98`）与 `tempUnscheduleAccountForTransportError`（`gateway_upstream_transport_error.go:97`），L 均无。L 侧 `Account.TempUnschedulableUntil` 字段存在（`account.go:60`），可承载摘号。
-- 建议动作：先移植分类与摘号两个 helper，再抽公共 `handleUpstreamTransportError` 并改三条路径返回 `UpstreamFailoverError`（保留 Google 格式体）。
+- 建议动作：先移植分类与摘号两个 helper，再抽公共 `handleUpstreamTransportError` 并改三条路径返回 `UpstreamFailoverError`（保留 Google 格式体）。**（2026-11-26 已处置：随 P3 落地 `gemini_upstream_transport_error.go` + 3 处调用点替换 + countTokens 本地估算兜底；分类器/摘号 helper 已在同批 P3 泛化落地）**
 - 置信度：high
 
 ---
