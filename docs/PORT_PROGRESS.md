@@ -6,7 +6,7 @@
 > - 本地 L：分支 `sync/from-source-20261123`
 > - 详细方案：[源仓库全量移植计划](UPSTREAM_FULL_PORT_PLAN_20261123.md)
 > - 缺口甄别：[上游能力缺口逐文件甄别](UPSTREAM_GAP_AUDIT_20261125.md)
-> - 最后更新：2026-11-26（P0 代理凭证脱敏、分组敏感字段、跨组导入收口完成；Usage Log 三字段与管理密钥 step-up 已闭环）
+> - 最后更新：2026-11-26（P0 全部收口：代理凭证脱敏、分组敏感字段、跨组导入、代理自动选择、simple 门控、`openai_models_list.go` 子系统整块移植）
 
 ## 1. 总量与当前状态
 
@@ -49,7 +49,84 @@
 | 响应字段裁剪 | `handler/admin/scoped_admin_{usage,subscription,content}_response.go` | ✅ 已完成 |
 | 用户字段白名单 | `handler/admin/custom_admin_key_users.go` | ✅ 已完成 |
 | 分组容量过滤 | `repository/custom_admin_key_group_capacity.go` | ✅ 已完成 |
-| 代理自动选择 | `repository/custom_account_proxy_selection.go` + `service/custom_admin_key_proxy_selection.go` 的 `random`/`least_used`（**须按 §4.1 物化 W 原文重做，现为擅自裁剪**） | ⚪ 未开始 |
+| 代理自动选择 | `repository/custom_account_proxy_selection.go` + `service/custom_admin_key_proxy_selection.go` 的 `random`/`least_used`（**已按 §4.1 物化 W 原文重做**，提交见下方 2026-11-26 记录） | ✅ 已完成 |
+
+**P0 收尾（2026-11-26，scoped 链路与 W 真实逻辑差异全部对齐）**：逐文件 import 归一化后与 W 逐行比对，补齐 4 处此前被我误标为「等价本地适配」的真实逻辑差异，并把 simple 运行模式分组门控补齐到与 W 一致（handler + service 双层）：
+
+1. **令牌缓存失效时机**（`handler/admin/custom_admin_key_accounts.go`）：受限账户更新写凭证后，改为 `service.AfterAccountCommit` 在事务提交后清令牌缓存（原来在事务内清，回滚会发布旧状态）。与 W 逐字一致。
+2. **代理自动选择**（P0-4，`repository/custom_account_proxy_selection.go` + `service/custom_admin_key_proxy_selection.go`）：物化 W 原文，`random` 用 `ORDER BY random()`、`least_used` 用 `pg_advisory_xact_lock(742319830125)` + `LEFT JOIN counts ORDER BY COALESCE(c.n,0),p.id`；须在账户写事务内调用。记录/纯逻辑用例 `TestNormalizeAccountProxySelectionConflicts` 已补（W 的 DB 集成用例依赖本地缺省的 `scopedAdminAccountTestDB` 脚手架，未移植）。
+3. **simple 模式分组门控**（`handler/admin/group_handler.go`、`service/admin_group.go`、`admin_account.go`、`admin_group_duplicate.go`、`custom_admin_key_group_models.go`）：`GroupHandler` 注入 `cfg` 并逐方法 `rejectUnsupportedSimpleModeOperation`；service 层补 `ValidateSimpleModeGroupOperation`（composite_route/multiplier/rpm_override/sort/duplicate）、`validateSimpleModeGroupAccess`（GetGroup/UpdateGroup/deleteGroup）、`CreateGroup`/`UpdateGroup` 的 composite 拒绝与 `normalize*InputForSimpleMode`、`ValidateAccountGroupBindings`（账户分组绑定 fail-closed）。wire 改 `NewGroupHandlerWithConfig` 注入 cfg 并重生成 `wire_gen.go`。
+4. **可用模型响应**（`handler/admin/custom_admin_key_accounts.go` + `account_handler.go`）：受限路径复用已鉴权账号对象 `respondAvailableModels(c, a)`，与 W 结构一致。当时 W 的 OpenAI 优先上游发现依赖本地缺省的 `openai_models_list.go` 子系统，该项已在下方「P0 收尾第三轮」整块移植补齐。
+
+**P0 收尾第二轮（2026-11-26，用户追问「还缺什么」后补齐剩余 5 项）**：把上一轮标注为「仍未物化」的两处，以及复核中新发现的三处一并按 W 原文补齐：
+
+5. **`ListGroups` 的 DB 侧 simple 过滤**：新增 `repository.ListBindableWithFilters`（W `group_repo.go:479`，抽出 `listWithFiltersQuery` 共用），并让 `adminServiceImpl.ListGroups` 在 `RunModeSimple` 时走该仓库方法（W `service/admin_group.go:35-45` 类型断言写法）。分页 `total` 自此与受限可见集合一致。
+6. **`DeleteGroupIfEmpty` 原子删除**：新增 `repository.DeleteCascadeIfEmpty`（W `group_repo.go:869`，`deleteCascade(requireEmpty)` 在行锁后加 `EXISTS` 检查）、`service.ErrGroupNotEmpty`（W `group_service.go:14`）、`EmptyGroupDeleteRepository` 接口（W `group_service.go:59`）与 `adminServiceImpl.emptyGroupDeleteRepo`（W `admin_service.go:702/776`）。`deleteGroup` 改用 guarded cascade，消除 TOCTOU 窗口。
+7. **`deleteGroup` 的按 Key 缓存失效**：恢复 W `admin_group.go:1228-1234`（删除前 `apiKeyRepo.ListKeysByGroupID` 收集）与 `:1261-1265`（删除后逐 key `InvalidateAuthCacheByKey`）；删掉本地原有的 `InvalidateAuthCacheByGroupID`，与 W 一致。
+8. **`GroupHandler.List` simple 投影补过滤**：`isSimpleMode` 分支补回 `service.IsGroupBindableInSimpleMode` 判定（W `group_handler.go:391`），此前遗漏。
+9. **Gemini Google One 模型集**：补 `Account.IsGeminiGoogleOne()`（W `service/account.go:350`）、`geminicli.GoogleOneModels` + `GoogleOneModelMapping()`（W `pkg/geminicli/models.go:37-51`），并在 `respondAvailableModels` 的 Gemini OAuth 分支加 GoogleOne 判定（W `handler/admin/account_handler.go:2873-2877`）。
+
+**P0 收尾第三轮（2026-11-26，`openai_models_list.go` 子系统整块移植）**：按用户「整块移植」指令补齐第 4 项残留差异的底层子系统，`respondAvailableModels` 的 OpenAI 分支自此与 W 同构。
+
+| 层 | 内容 | W 依据 |
+| --- | --- | --- |
+| 服务 | 新增 `application/service/openai_models_list.go`：`OpenAIModelsResponse`、`FetchOpenAIModelsList`（OAuth 走 `FetchCodexModelsManifest` + manifest→标准列表投影；API-Key 走 `buildOpenAIAPIKeyModelsRequest` + `/v1/models`）、`standardOpenAIModelsBody`、`modelCatalogEntries`、`projectAccountModelsBody`、`projectAccountModelAliases`、`filterRetiredOpenAIPublicModelsBody`、`FilterCodexModelIDsForGroup`、`isCodexDedicatedMediaModel`、`codexProviderQualifiedModelID`、`openaiCodexDisplayName`、`codexAutoModelPrefix` | `service/openai_models_list.go:19-276` |
+| 缓存 | `openAIModelsRequest`/`openAIModelsCache`（新鲜 60s / 陈旧 5min / 512 条上限 / singleflight 后台刷新）、`fetchCachedOpenAIModels`、`refreshCachedOpenAIModels`、`fetchOpenAIModelsUpstream`、`isRetryableCodexModelsManifestStatus`、`buildOpenAIModelsCacheKey`（含 `standardModelsList` 表示隔离）、`cloneOpenAIModelsResponse`、`openAIModelsResponseForClient` | `service/openai_codex_models_service.go:1637-2042/2622-2661` |
+| 请求构造 | `buildOpenAIAPIKeyModelsRequest` 从 `buildOpenAIUpstreamModelsRequest` 抽出并与列表发现共用（base 改用 `GetOpenAIFormatBaseURL()`，Anthropic 协议账号取 OpenAI 格式 base） | `service/upstream_models.go:1216-1249` |
+| 账号能力 | `Account.IsOpenAIPassthroughModelFilterEnabled()` + `isModelMappingSupportedForRequest` 的透传过滤分支（`openai_passthrough_model_filter` 显式开启才按来源键收敛） | `service/account.go:969-992` |
+| 调用方 | `AccountTestService.SetOpenAIGatewayService`/`FetchOpenAIAccountModels`、`wire.go` 注入、`handler/admin/account_handler.go` 的 `respondAvailableModels` OpenAI 分支优先取上游目录（失败回落本地目录） | `service/account_test_service.go:171-215`、`handler/admin/account_handler.go:2861-2880` |
+| 测试 | 新增 `openai_models_list_test.go` 11 例：标准请求与 Codex 缓存隔离、缓存三段时效 + singleflight、上游 ETag 复验、空/畸形目录、冷 304、透传投影两例、codex 媒体别名不可暴露、shadow 凭证解析、表示隔离 | `service/openai_models_list_test.go`（另一 fork 名的 `newCodexModelsOAuthCacheServer`/`expireCodexModelsManifestCache` 改为本地 `newOpenAIModelsListOAuthServer`/`expireOpenAIModelsListCache`） |
+
+**该子系统尚未移植的三项，均有明确的本地前置缺口，不是省略**（详见下表）：
+
+| 项 | W 依据 | 本地阻塞点 |
+| --- | --- | --- |
+| `FetchPinnedOpenAIModelsList`/`ApplyPinnedCodexModelsMapping`/`fetchPinnedOpenAIModels`/`fetchScheduledOpenAIModels`/`orderPinnedCodexModelsBySelection`（137 行） | `openai_models_list.go:278-418`、`openai_codex_models_pinned.go:114-236` | 依赖 `Group.CodexModelsManifestConfig`：本地无 `codex_models_manifest_config` 列（迁移缺失）、`service.Group` 无该字段、无 admin normalize/validate 接线。属上游独立特性 `1e28ef594`，`docs/UPSTREAM_SOURCE_SYNC_PLAN_20261123.md:111` 已标注不在本批次 |
+| OAuth manifest 与模型列表共享同一账号级缓存 | `openai_codex_models_service.go:1837-1861`（`fetchCachedOpenAIModels` 包裹 OAuth 闭包） | W 已把 `CodexModelsManifest` 并入单一 `OpenAIModelsResponse` + 单一 `openAIModelsCache`；本地 fork 仍是旧的两类型（`rawBody`/`apiKeyUpstream`）+ 两个缓存结构，统一前无法共享。当前后果：OAuth 的 `/backend-api/codex/models` 无缓存（每次刷新打上游），属本地既有行为，本次未改动 |
+| OAuth/Setup Token 透传跳过异族厂商模型 | `service/account.go:978-984` | 本地 `openai_oauth_model_support_test.go` 三例显式断言透传放行 `deepseek-v4` 等任意模型（含 #4936 注释），与 W 语义相反。改此项属独立路由策略变更，需同步改这三例 |
+
+**验证（2026-11-26 全量实测，含新增证据）**：
+
+| 验证项 | 命令 | 结果 |
+| --- | --- | --- |
+| 后端编译 | `go build ./...` | `BUILD=0` |
+| 后端单测（全仓） | `go test -tags=unit -count=1 ./internal/...` | 8 例失败，见下表；其余 60+ 包全 ok |
+| 后端单测（service 包，排除已登记例外） | `go test -tags=unit -count=1 -skip 'TestOpenAIUsageBackgroundHandshakeLimitAndNoObserverCap' ./internal/application/service/` | `ok`（249.65s） |
+| 后端集成（本次增强项） | `go test -tags=integration -count=1 -run 'TestDeleteCascadeIfEmpty_\|TestListBindableWithFilters_\|TestSelectAccountProxy_\|TestGroupRepository_DeleteCascade_PreservesApiKeyGroupID' ./internal/infrastructure/repository/` | 8/8 PASS（真实 `postgres:18.1-alpine3.23` + `redis:8.4-alpine` testcontainers） |
+| 后端集成（P0 前几轮） | `go test -tags=integration -count=1 -run 'TestScopedAdminGroupModels\|TestScopedAdminCodexCandidates\|TestScopedProxyOptions\|TestGroupRepository' ./internal/infrastructure/repository/` | `ok` |
+| 前端类型 | `pnpm run typecheck` | `EXIT=0` |
+| 前端单测 | `pnpm exec vitest run` | 2689 passed / 2696；5 文件 7 例失败，全部为**本次未触碰前端**的既有架构断言（`git status --porcelain frontend/` 为 0 行） |
+| 格式 | `gofmt -l`（本次改动文件） | 空 |
+| 文档 | `bash tools/check-docs.sh` | `Documentation checks passed` |
+
+后端 8 例失败逐条归类（均非本次改动引入，且前 7 例为 Windows 环境/既有断言）：
+
+| 包 | 用例 | 原因 |
+| --- | --- | --- |
+| `application/service` | `TestOpenAIUsageBackgroundHandshakeLimitAndNoObserverCap` | 要求 1000 并发握手峰值恰好 1000；本机 loopback 拒绝，本地独有（W 无 `openai_usage_sync*`） |
+| `infrastructure/repository` | `TestPgDumperHoldsMigrationLockThroughReaderClose` / `TestPgDumperReleasesMigrationLockWhenProcessFails` / `TestPgDumperReportsUnlockFailureAndDiscardsConnection` | `exec: "sh"` 不在 PATH |
+| `infrastructure/repository` | `TestCodexExperimentalDiagnosticIsRateLimitedAndRedacted` | 断言日志文件权限 `0600`，Windows 恒 `0666` |
+| `infrastructure/repository` | `TestCodexExperimentalTLSHandshakeConcurrentConnections1600` | 本机 loopback 拒绝 1600 并发连接 |
+| `shared/basispoints` | `TestImageRelayStoresPrivateFilesAndRemovesExpiredImages` | 同 `0600` vs `0666` 权限位语义 |
+| `shared/xai` | ~~`TestDefaultModelMappingIncludesGrokAliases`~~ | **已修**（见下） |
+
+**本轮顺手修复的既有断言错位（非生产逻辑）**：`shared/xai/oauth_test.go:350` 的 `TestDefaultModelMappingIncludesGrokAliases` 断言仍停留在上一轮 Grok 默认模型升级前的取值——`grok`/`grok-latest` 应为 `grok-4.6`（`DefaultTextModel`）、`grok-build-latest` 应为 `grok-build-0.1`、`grok-imagine`/`grok-imagine-edit` 应为 `grok-imagine-image-quality`。按 `xai/models.go` 现状改正后该包 `ok`。此项与第 128 行记录的「Grok 默认模型 14 处断言 grok-4.5→grok-4.6」属同一批遗漏。
+
+**本轮新增集成测试**（`internal/infrastructure/repository/p0_repository_guards_integration_test.go`，此前 P0 仓储改动只有单测桩、无真实库证据）：
+
+| 用例 | 断言要点 |
+| --- | --- |
+| `TestDeleteCascadeIfEmpty_EmptyGroupDeletes` | 空分组可按「空」删除，删后 `GetByID` 返回 `ErrGroupNotFound` |
+| `TestDeleteCascadeIfEmpty_RejectsGroupWithLiveAccount` | 有活跃账号时返回 `ErrGroupNotEmpty`，分组与 `account_groups` 绑定原样保留 |
+| `TestDeleteCascadeIfEmpty_IgnoresSoftDeletedAccount` | 只剩软删账号的分组视为空；证明 EXISTS 只看 `deleted_at IS NULL` |
+| `TestListBindableWithFilters_ExcludesCompositeFromItemsAndTotal` | 同一搜索条件下 `ListWithFilters` total=2、`ListBindableWithFilters` total=1，且返回项无 `PlatformComposite` |
+| `TestSelectAccountProxy_RandomReturnsEligibleProxy` | `random` 只挑 `status='active'` 且未过期的代理，`disabled` 不被选中 |
+| `TestSelectAccountProxy_LeastUsedPrefersFewestBindings` | `least_used` 绑定 2 个账号的代理让位于 0 绑定的代理 |
+| `TestSelectAccountProxy_RequiresTransaction` | 无写事务时 `random`/`least_used` 均报错（fail-closed），未知模式报错 |
+
+前端 5 个失败文件（均为架构/边界扫描型断言，与后端改动无关）：`src/__tests__/dynamicHtmlSecurity.spec.ts`（2）、`src/features/auth/__tests__/authProfileModularization.spec.ts`（2）、`src/core/networks/__tests__/client.spec.ts`（1，401 刷新并发）、`src/features/admin-accounts/__tests__/adminAccountsModularization.spec.ts`（1，模块体积目标）、`src/features/admin-orders/__tests__/adminOrdersModularization.spec.ts`（1，跨 feature 私有导出）。
+
+**验证**：`go build ./...` EXIT=0；`go test -tags=unit -run NONE ./internal/...` 编译 EXIT=0；`handler/admin`、`server`、`server/routes`、`server/middleware`、`shared/geminicli` 全 ok；`gofmt -l` 本次改动文件为空；`make check-docs` passed。repository 包 5 例失败均为环境：3 例 `TestPgDumper*`（`exec: "sh"` 不在 PATH）、2 例已登记的 Codex loopback/权限位例外。
 
 **P0 第一批（2026-11-25，安全字段裁剪）完成明细**：新增 `scoped_admin_{usage,subscription,content}_response.go`、`custom_admin_key_users.go`、`custom_admin_key_group_capacity.go`；接线 `usage_handler.go`、`subscription_handler.go`（含 `Assign`/`Extend` 幂等缓存的投影，新增 `executeAdminIdempotentJSONWithProjection`）、`promo_handler.go`、`announcement_handler.go`、`user_handler.go`（List/GetByID/UpdateBalance）、`group_capacity_service.go`（scoped 分支）。
 
