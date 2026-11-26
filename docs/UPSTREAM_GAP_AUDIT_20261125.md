@@ -63,6 +63,19 @@
 
 ## 5. 真实缺口（REAL_GAP，43 个）按功能族分组
 
+> **状态更新（2026-11-26）**：本节的甄别结论保留为历史记录（判定依据仍是当时的源码比对）。下列文件已随 P0–P4 落地，不再视为缺口，处置记录见 [PORT_PROGRESS](../PORT_PROGRESS.md) 第 3 节：
+>
+> | 已关闭 | 关单批次 |
+> | --- | --- |
+> | §5.1 全 11 个（Scoped 管理端受限密钥族） | P0（`custom_admin_key_{proxies,codex_import,group_models,users}.go`、`scoped_admin_*_response.go`、`custom_proxy_{options,search}.go`、`custom_account_proxy_selection.go` 等） |
+> | §5.2 `ollama_cloud_messages_max_tokens.go`、`openai_gateway_ollama_cloud_max_tokens.go` | P2 |
+> | §5.2 `openai_gateway_ollama_cloud_cc_reasoning.go` | P2（账号判定）+ P4 D-4（归一化） |
+> | §5.4 `grok_search_count.go` | P1-2 |
+> | §5.6 两个（`gateway_upstream_transport_error.go`、`http_upstream_keepalive_linux.go`） | P3 |
+> | §5.7 `billing_inflight_cache.go` | P1-1 |
+>
+> 仍未关闭：§5.2 的 `ratelimit_service_ollama_429.go` / `ollama_cloud_usage_reset.go`（随 probe 整体，未排期）、§5.3 OpenCode Go usage 族、§5.4 `grok_team_rate_limit.go` / `account_repo_grok_models.go`、§5.5 OpenAI Codex/Responses 族 9 个、§5.8 健康熔断、§5.9 其余单点。
+
 ### 5.1 Scoped 管理端受限密钥族（11 个，**安全优先**）
 
 本地已移植 F6/F7 的 scoped 链路主体（commit `a0e7cd4ba`），但以下文件未覆盖。**共性问题：`adminaccess` 权限目录已向受限密钥广告这些能力，后端却无实现或未做字段裁剪，形成越权/凭证泄露面。**
@@ -148,7 +161,7 @@
 | W 文件 | 关键点 / 阻塞 |
 | --- | --- |
 | `service/anthropic_models_list.go` | Anthropic 长上下文列表扩展；用 `modelcatalog.Descriptor.context_window` 替代 W 的 `GetUpstreamModelMetadata` |
-| `service/chat_completions_metadata.go` | 单 helper，依赖齐备；在 marshal 后、mimicry 前调用，保持原始字节 token |
+| `service/chat_completions_metadata.go` | 单 helper，依赖齐备；在 marshal 后、mimicry 前调用，保持原始字节 token。**已处置（2026-11-26，P4）**：`withChatCompletionsMetadataUserID` 已移植并接入两条 CC 转发路径（Anthropic 平台 + native Anthropic 端点） |
 | `service/gemini_compat_response_format.go` | 单 helper；在 `forwardClaudeBodyAsChatCompletions` 后以原始 CC body 的 `response_format` 调用 |
 | `service/openai_gateway_deepseek_anthropic_thinking.go` | DeepSeek Anthropic 原生思考占位补位；需先补 `targetsDeepSeekAPIHost` |
 | `service/account_test_service_cn_adaptive.go` | 国产平台连通性自适应测试；需先补 `providerDefaultTestModel`/`providerSupportsProtocol`/`applyOpenCodeUpstreamUserAgent` 三个依赖 |
@@ -160,6 +173,8 @@
 ---
 
 ## 6. 安全类缺口专项（必须优先处理）
+
+> **状态更新（2026-11-26）**：下表 11 项**已全部收口**（P0 安全止血），相关文件在本地均已存在并通过测试：`custom_admin_key_proxies.go`、`custom_admin_key_codex_import.go`、`custom_admin_key_group_models.go`（handler+service+repo）、`scoped_admin_{usage,subscription,content}_response.go`、`custom_admin_key_users.go`、`custom_admin_key_group_capacity.go`、`custom_proxy_{options,search}.go`、`custom_account_proxy_selection.go`。本表保留为历史风险记录；收口细节见 [PORT_PROGRESS](../PORT_PROGRESS.md) 第 3 节 P0。
 
 以下缺口不是「功能少了」，而是**受限管理密钥越权或凭证泄露**，权限目录已放行、后端未裁剪：
 
@@ -180,6 +195,8 @@
 建议动作：**先做 1/4/5/6/7/8 六个低成本的 handler 字段裁剪，再补 2/3/10 的端口与拦截，最后收口 11。**
 
 ## 7. 部分缺口（PARTIAL，33 个）
+
+> **状态更新（2026-11-26）**：已关闭的 PARTIAL 项——`gemini_upstream_transport_error.go`（P3）、`usage_billing_batch_repo.go`（P1-3 + P1 收尾，见 7.2）、`openai_json_object_field_edit.go`（P4 D-4）、`custom_admin_key_users.go` / `custom_admin_key_group_capacity.go` / `custom_proxy_search.go`（P0，见下 7.3）。其余仍按原建议排期。
 
 格式：`W 文件` — 缺失率 — 关键缺失点 — 建议。
 

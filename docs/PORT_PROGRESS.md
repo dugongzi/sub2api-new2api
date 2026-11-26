@@ -6,7 +6,7 @@
 > - 本地 L：分支 `sync/from-source-20261123`
 > - 详细方案：[源仓库全量移植计划](UPSTREAM_FULL_PORT_PLAN_20261123.md)
 > - 缺口甄别：[上游能力缺口逐文件甄别](UPSTREAM_GAP_AUDIT_20261125.md)
-> - 最后更新：2026-11-26（P0–P3 全部收口；P4 起步：D-4 Ollama Cloud reasoning 归一化已完成，D-1/D-2/D-3 待处理）
+> - 最后更新：2026-11-26（P0–P3 全部收口；P4：D-4 Ollama Cloud reasoning 归一化、`chat_completions_metadata` 已完成，D-1/D-2/D-3 待处理，其余附录 D 缺口按第 7 节排期）
 
 ## 1. 总量与当前状态
 
@@ -375,6 +375,14 @@ PARTIAL 33 个按缺失率降序；REAL_GAP 剩余按功能族成组（成组约
 | 调用点接线 | `openai_gateway_chat_completions_raw.go` 三处：出站前 `applyOllamaCloudRawChatCompletionsRequest`（在 `clampOllamaCloudUpstreamMaxTokens` 之前，与 W 同序）、流式逐行 `applyOllamaCloudRawChatCompletionsSSELine`（在 `stripEmptyChatToolCallIdentityFromSSELine` 之前）、非流式 `applyOllamaCloudRawChatCompletionsResponse` | W 同名文件 `:186` / `:385` / `:552` |
 | 测试 | 新增 `openai_gateway_ollama_cloud_cc_reasoning_test.go`（W 6 组：账号判定 6 子例、响应 JSON 6 子例、请求归一化、异族账号字节级不变、SSE 行归一化、流式端到端、非流式端到端）；补 `TestApplyOllamaCloudRawChatCompletionsRequestClampsMaxTokens`（P2 遗留，验证 reasoning 钩子与 token clamp 解耦）；同步把 P2 临时命名的 `ollamaRawCCAccountForClampTest` 收回 W 原名 `ollamaCloudRawChatCompletionsTestAccount` | 同名文件 |
 
+**P4 chat_completions_metadata：CC 请求的 `metadata.user_id` 透传到 Anthropic 体（2026-11-26 已完成）**：`ChatCompletionsRequest`/`ResponsesRequest` 都没有 `metadata` 字段，CC → Responses → Anthropic 的转换链因此永远不设 `AnthropicRequest.Metadata`；客户端在 Chat Completions 请求里发的 `metadata.user_id` 到不了上游，Anthropic 侧会话归因随之丢失。
+
+| 层 | 内容 | W 依据 |
+| --- | --- | --- |
+| 实现 | 新增 `service/chat_completions_metadata.go`（逐字）：`withChatCompletionsMetadataUserID(chatBody, anthropicBody)` —— 只接受 `ParseMetadataUserID` 认可且 `SessionID` 非空的字符串 `user_id`，以**原始 JSON 字符串 token** 写回（字节不变，`device_id` 里的非 ASCII/转义保持客户端原样），其余 metadata 键全部丢弃；任何不满足条件的情况原样返回 | 同名文件全文 |
+| 调用点 | 两处，与 W 一致：`gateway_forward_as_chat_completions.go`（仅非 OAuth 账号；OAuth 由下方 mimicry 合成 id）、`openai_gateway_chat_completions_anthropic_native.go`（native Anthropic 端点，无条件） | W `:99` / `:97` |
+| 测试 | 新增 `chat_completions_metadata_test.go`，完整移植 W 6 组：纯函数 3 组（携带 JSON/legacy、保留转义且剔除其它键、19 个不改写反例）+ 端到端 3 组（`ForwardAsChatCompletions` 携带、OAuth 账号保留 mimicry 合成 id、`forwardChatCompletionsViaNativeAnthropic` 携带） | 同名文件 |
+
 **P4 D-4 验证（2026-11-26 实测）**：
 
 | 验证项 | 命令 | 结果 |
@@ -384,6 +392,15 @@ PARTIAL 33 个按缺失率降序；REAL_GAP 剩余按功能族成组（成组约
 | Ollama 定向（含新增 8 组） | `go test -tags=unit -run 'TestOllamaCloud\|TestClampOllamaCloud\|TestApplyOllamaCloud\|TestIsOllamaCloudRawChatCompletionsAccount\|TestNormalizeOllamaCloudChatCompletions\|TestForwardAsRawChatCompletions_OllamaCloud\|TestForwardResponsesClamp' ./internal/application/service/` | `ok 4.352s` |
 | service 全量 | `go test -tags=unit -count=1 ./internal/application/service/` | `263.795s`；仅剩已登记例外 `TestOpenAIUsageBackgroundHandshakeLimitAndNoObserverCap` 与既有 flaky `TestCancelledPaymentRecoveryUsesOrderDeadline` |
 | handler 全量 | `go test -tags=unit -count=1 ./internal/transport/http/handler/` | `ok 78.074s` |
+
+**P4 chat_completions_metadata 验证（2026-11-26 实测）**：
+
+| 验证项 | 命令 | 结果 |
+| --- | --- | --- |
+| 后端编译 | `go build ./...` | `BUILD_EXIT=0` |
+| vet | `go vet ./internal/application/service/` | `VET_EXIT=0` |
+| gofmt | `gofmt -l -w <4 个改动文件>` | `GOFMT_EXIT=0` |
+| 新增 6 组定向 | `go test -tags=unit -run 'TestWithChatCompletionsMetadataUserID\|TestForwardAsChatCompletions_CarriesMetadataUserID\|TestForwardAsChatCompletions_OAuthAccountKeepsSynthesized\|TestForwardChatCompletionsViaNativeAnthropic_CarriesMetadataUserID' ./internal/application/service/` | `ok 4.252s` |
 
 `openai_models_list.go` 子系统在 P0 收尾第三轮整块移植后，另余 3 项**非 P0** 差异（详见第 3 节 P0 收尾第三轮末尾的表）：
 
