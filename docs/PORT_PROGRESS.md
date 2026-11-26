@@ -208,7 +208,7 @@
 | 项 | 文件 | 状态 |
 | --- | --- | --- |
 | 余额在途预留（透支保护） | `repository/billing_inflight_cache.go` + 17 处 handler 入口 | ✅ 已完成（2026-11-26，见下） |
-| Grok 多次搜索计费 | `service/grok_search_count.go` | ⚪ 未开始 |
+| Grok 多次搜索计费 | `service/grok_search_count.go` + `shared/apicompat/responses_server_side_search.go` | ✅ 已完成（2026-11-26，见下） |
 | 用量计费批量落库 | `repository/usage_billing_batch_repo.go` | ⚪ 未开始 |
 
 **P1-1 余额在途预留（2026-11-26）**：此前 `billing_inflight_reservation.go`（application 侧 782 行）与 `gateway_inflight_reservation.go`（handler 侧辅助函数）均已存在，但 `BillingCache` 从未实现 `ReserveInflightBalance` 等接口，`reserveInflight` 恒走「缓存不支持 → fail-open」分支返回放行，且各 handler 入口从未调用预留 —— 而配置默认 `billing.inflight_reservation.enabled=true`，即**线上透支保护实际为 0**。本轮两端补齐：
@@ -221,13 +221,30 @@
 
 **P1-1 残留（fork 独有入口，未挂载预留，待评估）**：本地另有 4 个走余额计费的 fork 独有端点调用了 `CheckBillingEligibility` + `RecordUsage`，但 W 无对应文件，故无上游参照。本轮按「与 W 17 处调用点对齐」收口，这 4 处未自作主张挂载（缺估算口径参照，且属未测试路径）：`agnes_video.go:172`（RecordUsage `:408`）、`multimodal_media.go:169`（`:698`）、`openai_decisions.go:107`（`:278`）、`openai_forced_image_responses.go:622`（`:380`）。`gateway_handler_count_tokens.go`、`openai_gateway_count_tokens.go` 为免费计数端点（无 `RecordUsage`）无需预留，与 W 一致；`openai_live.go` 在 W 中亦不预留。上述 4 项是否补齐需单独决策。
 
-**验证（2026-11-26 实测）**：
+**P1-1 验证（2026-11-26 实测）**：
 
 | 验证项 | 命令 | 结果 |
 | --- | --- | --- |
 | 后端编译 | `go build ./...` | `BUILD_EXIT=0` |
 | 预留仓储单测 | `go test -tags=unit -run 'TestInflight|TestReserveFixedCharge' ./internal/infrastructure/repository/` | `ok 8.977s`，13/13 PASS |
 | handler 包单测（含顺序断言 `security_audit_order_test.go`/`count_tokens_admission_order_test.go`） | `go test -tags=unit -count=1 ./internal/transport/http/handler/` | `ok 66.946s` |
+
+**P1-2 Grok 多次搜索计费（2026-11-26）**：此前 `OpenAIForwardResult.SearchCount` 是死字段——所有 Responses 处理器从未统计原生搜索调用数，Grok 一轮多次 web/x/tool search 一律按 1 结算（`CalculateSearchCost` 全程吃 `SearchCount=0`，即**漏收**）。本轮移植 W 的计数子系统并在全部上游出口回填：
+
+| 层 | 内容 | W 依据 |
+| --- | --- | --- |
+| 判定原语 | 新增 `shared/apicompat/responses_server_side_search.go` 的 `IsServerSideSearchCall(itemType, callID)`：`custom_tool_call` 且 `call_id` 前缀 `xs_`（X Search）/`as_`（附件检索）即视为 xAI 服务端执行的搜索 | `pkg/apicompat/responses_server_side_search.go` |
+| 计数子系统 | 新增 `application/service/grok_search_count.go`（283 行，逐字一致）：`countGrokNativeSearchCallsFromJSONBytes`、`countGrokNativeSearchCallsFromSSEBody`、`grokSearchCountFromUsage`（优先取 `usage.server_side_tool_usage_details` 的 web/x/document_search_calls）、`grokSearchCountWithTerminalUsage`、`countGrokNativeSearchCallsInSSEData(Dedup)`、`collectGrokNativeSearchCallKeys`、`countGrokNativeSearchCallsInOutputArray`、`isGrokNativeSearchOutputItem`。dedup 用 call_id，缺 id 时用 `synth:{type}:{name}:{ordinal}` 指纹防 item.done + response.completed 双计费 | `service/grok_search_count.go` 全文 |
+| 出口回填 | 6 处 W 调用点：`openai_gateway_chat_completions.go`（buffered + SSE 累加）、`openai_gateway_messages.go`（buffered + SSE 累加）、`openai_gateway_response_handling.go`（SSE 循环累加 + 两条非流式构造 `searchCount:`）、`openai_gateway_forward.go`（`streamResult/nonStreamResult.searchCount` → `forwardResult.SearchCount`）、`openai_gateway_grok.go`（同上）。W 第 7 处 `account_test_service.go:1653` 位于本地不存在的「standalone web_search 探针」，N/A | `service/*` |
+| 测试 | 新增 `grok_search_count_test.go` 11 例（JSON/SSE 计数、嵌套优先、去重两条路径、无 id 指纹、多无 id 调用、usage 计数 8 组、terminal usage）、`responses_server_side_search_test.go` 8 例前缀表、`grok_search_billing_forward_test.go` 1 例（`forwardGrokResponses` stream/json 两路均回填 `SearchCount=2`） | — |
+
+**P1-2 验证（2026-11-26 实测）**：
+
+| 验证项 | 命令 | 结果 |
+| --- | --- | --- |
+| 后端编译 | `go build ./...` | `BUILD_EXIT=0` |
+| apicompat 全量 | `go test -tags=unit ./internal/shared/apicompat/` | `ok 2.580s` |
+| 计数 + 出口回填 | `go test -tags=unit -run 'TestCountGrokNativeSearch|TestGrokSearchCountFromUsage|TestGrokSearchCountWithTerminalUsage|TestForwardGrokResponsesPropagatesSearchCount' ./internal/application/service/` | `ok`（含 stream/json 各 2 例） |
 
 ### P2 — 上游 400 硬故障
 
