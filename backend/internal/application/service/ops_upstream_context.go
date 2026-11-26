@@ -15,6 +15,7 @@ const (
 	OpsUpstreamErrorMessageKey = "ops_upstream_error_message"
 	OpsUpstreamErrorDetailKey  = "ops_upstream_error_detail"
 	OpsUpstreamErrorsKey       = "ops_upstream_errors"
+	OpsUpstreamModelKey        = "ops_upstream_model"
 
 	// Optional stage latencies (milliseconds) for troubleshooting and alerting.
 	OpsAuthLatencyMsKey      = "ops_auth_latency_ms"
@@ -78,6 +79,26 @@ func SetOpsLatencyMs(c *gin.Context, key string, value int64) {
 		return
 	}
 	c.Set(key, value)
+}
+
+// SetOpsUpstreamModel stores only the effective model slug for final Ops
+// attribution. Call it immediately before an upstream attempt is dispatched.
+func SetOpsUpstreamModel(c *gin.Context, model string) {
+	if c == nil {
+		return
+	}
+	if model = strings.TrimSpace(model); model != "" {
+		c.Set(OpsUpstreamModelKey, model)
+	}
+}
+
+// ClearOpsUpstreamModel invalidates attempt-scoped model attribution before a
+// newly selected account starts credential resolution or upstream dispatch.
+func ClearOpsUpstreamModel(c *gin.Context) {
+	if c == nil {
+		return
+	}
+	c.Set(OpsUpstreamModelKey, "")
 }
 
 func MarkOpsClientBusinessLimited(c *gin.Context, reason string) {

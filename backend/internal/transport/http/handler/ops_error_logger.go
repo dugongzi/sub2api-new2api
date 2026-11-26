@@ -32,7 +32,9 @@ const (
 	opsAccountIDKey              = "ops_account_id"
 	opsRoutingCapacityLimitedKey = "ops_routing_capacity_limited"
 
-	opsUpstreamModelKey = "ops_upstream_model"
+	// 与 service 侧共用同一 key：服务在每次上游派发前用 SetOpsUpstreamModel 写入
+	// 本次 attempt 的实际模型，切换账号时用 ClearOpsUpstreamModel 清掉上一次的值。
+	opsUpstreamModelKey = service.OpsUpstreamModelKey
 	opsRequestTypeKey   = "ops_request_type"
 
 	// 错误过滤匹配常量 — shouldSkipOpsErrorLog 和错误分类共用
@@ -471,6 +473,8 @@ func setOpsSelectedAccount(c *gin.Context, accountID int64, platform ...string) 
 	if c == nil || accountID <= 0 {
 		return
 	}
+	// 新账号换号后，上一次 attempt 的上游模型不再适用：清掉，避免 ops 归因沿用旧模型。
+	service.ClearOpsUpstreamModel(c)
 	c.Set(opsAccountIDKey, accountID)
 	if c.Request != nil {
 		ctx := context.WithValue(c.Request.Context(), ctxkey.AccountID, accountID)

@@ -11,6 +11,7 @@ import (
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/modules/typesafe"
 	"github.com/gin-gonic/gin"
+	"github.com/tidwall/sjson"
 )
 
 type SystemOneForwardResult struct {
@@ -43,6 +44,15 @@ func (s *GatewayService) ForwardSystemOne(ctx context.Context, c *gin.Context, a
 	if err != nil {
 		return nil, err
 	}
+	mappedModel := firstNonEmpty(account.GetMappedModel(typesafe.JevLatestModel), typesafe.JevLatestModel)
+	var upstreamModel string
+	if mappedModel != typesafe.JevLatestModel {
+		body, err = sjson.SetBytes(body, "model", mappedModel)
+		if err != nil {
+			return nil, fmt.Errorf("apply TypeSafe account model mapping: %w", err)
+		}
+		upstreamModel = mappedModel
+	}
 	req, err := typesafe.NewSystemOneRequest(ctx, baseURL, key, body)
 	if err != nil {
 		return nil, err
@@ -53,6 +63,7 @@ func (s *GatewayService) ForwardSystemOne(ctx context.Context, c *gin.Context, a
 	if account.ProxyID != nil && account.Proxy != nil {
 		proxyURL = account.Proxy.URL()
 	}
+	SetOpsUpstreamModel(c, upstreamModel)
 	resp, err := doAccountHTTPUpstream(s.httpUpstream, req, proxyURL, account)
 	if err != nil {
 		return nil, s.handleUpstreamTransportError(ctx, c, account, err, OpsUpstreamErrorEvent{
@@ -73,6 +84,8 @@ func (s *GatewayService) ForwardSystemOne(ctx context.Context, c *gin.Context, a
 		setOpsUpstreamError(c, resp.StatusCode, err.Error(), "")
 		appendOpsUpstreamError(c, OpsUpstreamErrorEvent{
 			Passthrough:        true,
+			ProxyID:            opsUpstreamProxyID(account),
+			ProxyName:          opsUpstreamProxyName(account),
 			Platform:           account.Platform,
 			AccountID:          account.ID,
 			AccountName:        account.Name,
@@ -90,6 +103,7 @@ func (s *GatewayService) ForwardSystemOne(ctx context.Context, c *gin.Context, a
 			UpstreamHeaders:       resp.Header.Clone(),
 			Usage:                 ClaudeUsage{InputTokens: decoded.Usage.InputTokens, OutputTokens: decoded.Usage.OutputTokens},
 			Model:                 typesafe.JevLatestModel,
+			UpstreamModel:         upstreamModel,
 			UpstreamResponseModel: decoded.Model,
 			Duration:              time.Since(started),
 		},
@@ -118,12 +132,13 @@ func IsSystemOneRequestErrorStatus(status int) bool {
 // unschedulable rules, pool mode) and fails over when the status is retryable
 // or the policy took the account out of rotation.
 func (s *GatewayService) handleSystemOneErrorResponse(ctx context.Context, c *gin.Context, account *Account, resp *http.Response, upstreamURL string) error {
-	_, _ = s.readUpstreamErrorBody(resp)
-	upstreamMsg := fmt.Sprintf("TypeSafe upstream returned HTTP %d", resp.StatusCode)
-	policyBody := []byte(fmt.Sprintf(`{"error":{"message":"%s"}}`, upstreamMsg))
+	respBody, _ := s.readUpstreamErrorBody(resp)
+	upstreamMsg := sanitizeUpstreamErrorMessage(strings.TrimSpace(extractUpstreamErrorMessage(respBody)))
 	setOpsUpstreamError(c, resp.StatusCode, upstreamMsg, "")
 	event := OpsUpstreamErrorEvent{
 		Passthrough:        true,
+		ProxyID:            opsUpstreamProxyID(account),
+		ProxyName:          opsUpstreamProxyName(account),
 		Platform:           account.Platform,
 		AccountID:          account.ID,
 		AccountName:        account.Name,
@@ -141,7 +156,7 @@ func (s *GatewayService) handleSystemOneErrorResponse(ctx context.Context, c *gi
 
 	shouldDisable := false
 	if s.rateLimitService != nil {
-		shouldDisable = s.rateLimitService.HandleUpstreamError(ctx, account, resp.StatusCode, resp.Header, policyBody, typesafe.JevLatestModel)
+		shouldDisable = s.rateLimitService.HandleUpstreamError(ctx, account, resp.StatusCode, resp.Header, respBody, typesafe.JevLatestModel)
 	}
 	if !shouldDisable && !s.shouldFailoverUpstreamError(resp.StatusCode) {
 		appendOpsUpstreamError(c, event)
@@ -152,7 +167,7 @@ func (s *GatewayService) handleSystemOneErrorResponse(ctx context.Context, c *gi
 	appendOpsUpstreamError(c, event)
 	failoverErr := &UpstreamFailoverError{
 		StatusCode:             resp.StatusCode,
-		ResponseBody:           policyBody,
+		ResponseBody:           respBody,
 		ResponseHeaders:        resp.Header.Clone(),
 		RetryableOnSameAccount: !shouldDisable && account.IsPoolMode() && account.IsPoolModeRetryableStatus(resp.StatusCode),
 	}

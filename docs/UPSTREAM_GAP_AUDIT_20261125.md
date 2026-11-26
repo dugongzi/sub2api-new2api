@@ -200,12 +200,32 @@ git --no-pager diff --no-index --unified=0 <W文件> <本地文件> | grep -c '^
 | `openai_gateway_messages_anthropic_native.go` | 69 | 41 | 见下（已修 4 项，余 3 项） |
 | `openai_gateway_ollama_cloud_cc_reasoning.go` | 33 | 3 | W 的账号判定函数在本地另一文件（已逐字，属文件组织差异） |
 | `gateway_bedrock.go` | 25 | 5 | 待甄别 |
-| `gateway_systemone.go` | 22 | 8 | 待甄别 |
+| `gateway_systemone.go` | 22 | 8 | ✅ 已补（见下） |
 | `openai_upstream_transport_error.go` | 16 | 115 | 本地泛化命名导致，语义已对齐，待确认 |
 | `gateway_upstream_transport_error.go` | 1 | 1 | 注释/包路径级 |
 | `openai_gateway_deepseek_anthropic_thinking.go` | 2 | 23 | 注释指向 + 函数搬入 |
 
 新建文件（`anthropic_models_list.go`、`chat_completions_metadata.go`、`gemini_compat_response_format.go`、`gemini_upstream_transport_error.go`、`openai_json_object_field_edit.go`、`ollama_cloud_raw_chat_completions_account.go`）均为 **0/0**。
+
+**`gateway_systemone.go` 明细**（2026-11-26 已处置）：
+
+| 项 | 状态 |
+| --- | --- |
+| 账号模型映射（`GetMappedModel(jev-latest)` → `sjson` 改写 body）与 `upstreamModel` | ✅ 已补 |
+| `SetOpsUpstreamModel(c, upstreamModel)` | ✅ 已补（同时新增 `ops_upstream_context.go` 的 `OpsUpstreamModelKey` / `SetOpsUpstreamModel` / `ClearOpsUpstreamModel`，并让 `handler/ops_error_logger.go` 复用同一 key、换号时 `ClearOpsUpstreamModel`） |
+| Ops 事件补 `ProxyID` / `ProxyName`（3 处） | ✅ 已补 |
+| 非 2xx 分支改用上游真实错误体（`extractUpstreamErrorMessage` + `respBody` 交给 `HandleUpstreamError` 与 failover body），替换本地合成的 `TypeSafe upstream returned HTTP %d` | ✅ 已补（同时消除把未转义消息拼进 JSON 的隐患） |
+| 结果结构 `UpstreamModel` | ✅ 已补 |
+| `s.httpUpstream.Do` vs 本地 `doAccountHTTPUpstream` | ⛔ 保持本地：fork 的 `doAccountHTTPUpstream` 带账号级 TLS 指纹/egress 能力，换回裸 `Do` 会回退 fork 能力，属**有意保留的架构差异** |
+
+**`ops_upstream_context.go` 明细**（尚余，未在本轮做）：
+
+| 项 | 状态 |
+| --- | --- |
+| `OpsUpstreamModelKey` + `SetOpsUpstreamModel` / `ClearOpsUpstreamModel` | ✅ 已补 |
+| `OpsStreamError` 的 `Turn` / `SkipMonitoring` / `AccountID` / `UpstreamModel` / `UpstreamStatus(Message/Detail/Errors)` 字段 + `markOpsStreamError` 的上下文快照与 WS turn 去重 | ⬜ 未做：需同步改造 `handler/ops_error_logger.go` 的 `logOpsStreamError`（本地只有单数 `GetOpsStreamError`）、`BeginOpsStreamTurn`、`OpsStreamErrorsKey`、`maxOpsStreamErrorsPerRequest`、`GetOpsStreamErrors`，以及各 WS 调用点；属「WS 多轮带内错误采集」整体能力 |
+| `opsUpstreamWSProxyAttribution` | ⬜ 未做：依赖 WS 转发子系统调用点 |
+| `normalizeOpsUpstreamErrorsJSON` | ⬜ 未做：依赖 `ops_service` 明细读取路径 |
 
 **`openai_gateway_messages_anthropic_native.go` 明细**（2026-11-26 已处置 4 项）：
 

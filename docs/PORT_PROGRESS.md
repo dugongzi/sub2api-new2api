@@ -6,7 +6,7 @@
 > - 本地 L：分支 `sync/from-source-20261123`
 > - 详细方案：[源仓库全量移植计划](UPSTREAM_FULL_PORT_PLAN_20261123.md)
 > - 缺口甄别：[上游能力缺口逐文件甄别](UPSTREAM_GAP_AUDIT_20261125.md)
-> - 最后更新：2026-11-26（P0–P3 全部收口；P4：D-4 Ollama Cloud reasoning 归一化、`chat_completions_metadata`、Gemini `response_format`、Grok 媒体资格端点、Anthropic `[1m]` 列表扩展、DeepSeek Anthropic thinking 补位已完成，D-1/D-2/D-3 待处理，其余附录 D 缺口按第 7 节排期）
+> - 最后更新：2026-11-26（P0–P3 全部收口；P4：D-4 Ollama Cloud reasoning 归一化、`chat_completions_metadata`、Gemini `response_format`、Grok 媒体资格端点、Anthropic `[1m]` 列表扩展、DeepSeek Anthropic thinking 补位、native Anthropic 直通链内容级补漏、SystemOne 链 + Ops 上游模型归因补齐已完成，D-1/D-2/D-3 待处理，其余附录 D 缺口按第 7 节排期）
 
 ## 1. 总量与当前状态
 
@@ -492,6 +492,32 @@ PARTIAL 33 个按缺失率降序；REAL_GAP 剩余按功能族成组（成组约
 | handler 全量 | （同上命令一起跑）`./internal/transport/http/handler/` | `ok 73.109s` |
 
 **本节遗留（已登记 §5.10，非本轮）**：`UpstreamResponseServiceTier`（需连下游消费一起做）、`applyOpenCodeUpstreamUserAgent`（依赖 OpenCode session 子系统）、`newBoundedSSESplit`/`newSSEQueueBudget`（§7.1 已排期）、`nativeAnthropicMessagesURL` 抽取（纯重构，无行为差异）。
+
+**P4 SystemOne 链 + Ops 上游模型归因内容级补漏（2026-11-26 已完成）**：`gateway_systemone.go`、`ops_upstream_context.go` 同为本地已存在文件，同样是「文件存在」甄别会漏掉的内容级差异。本轮按 §5.10 方法逐行比对后补齐。
+
+| 文件 | 项 | 内容 | W 依据 |
+| --- | --- | --- | --- |
+| `gateway_systemone.go` | 模型映射 | 上游请求体 `model` 改为 `firstNonEmpty(account.GetMappedModel(typesafe.JevLatestModel), typesafe.JevLatestModel)`；映射非默认值时用 `sjson.SetBytes(body,"model",mapped)` 重写，并把 `upstreamModel` 记录到结果结构 | W `:47-54` |
+| `gateway_systemone.go` | Ops 上游模型归因 | 派发前 `SetOpsUpstreamModel(c, upstreamModel)`；结果结构新增 `UpstreamModel` 字段 | W `:65` / `:105` |
+| `gateway_systemone.go` | 上游错误事件归因 | 3 处 `OpsUpstreamErrorEvent` 补 `ProxyID` / `ProxyName` | W `:86-87` / `:139-140` |
+| `gateway_systemone.go` | 真实上游错误体 | `handleSystemOneErrorResponse` 改用 `readUpstreamErrorBody` + `extractUpstreamErrorMessage` 读真实上游错误体（删除原先合成的 `policyBody`），并把 `respBody` 传给 `HandleUpstreamError` 与 failover body | W `:134-135` |
+| `gateway_systemone.go` | ⛔ 有意保留 | 两处 fork 独有能力保留：① `doAccountHTTPUpstream`（含账号级 TLS 指纹/egress）替代裸 `s.httpUpstream.Do`；② 额外 `account.ApplyHeaderOverrides(req.Header)`（账号级自定义请求头）。二者均为 fork 独有，换回 W 写法会回退能力，**有意保留**（§5.10 已标注） | fork 独有 |
+| `ops_upstream_context.go` | key + 读写 | 补 `OpsUpstreamModelKey` 常量 + `SetOpsUpstreamModel` / `ClearOpsUpstreamModel`（派发前写、换号时清，attempt 作用域） | W 同名 |
+| `handler/ops_error_logger.go` | key 统一 | `opsUpstreamModelKey = service.OpsUpstreamModelKey`（消除 handler/service 双份字面量漂移）；`setOpsSelectedAccount` 里 `service.ClearOpsUpstreamModel(c)` | — |
+| `ops_upstream_model_test.go` | 测试 | 新建 3 组断言：Set/Clear 语义、handler 与 service 共享同一 key、Clear 后归因为空 | — |
+
+**P4 SystemOne + Ops model 验证（2026-11-26 实测）**：
+
+| 验证项 | 命令 | 结果 |
+| --- | --- | --- |
+| 后端编译 | `go build ./...` | `BUILD_EXIT=0` |
+| vet | `go vet ./internal/application/service/ ./internal/transport/http/handler/` | `VET_EXIT=0` |
+| gofmt（仅改动文件） | `gofmt -l -w <改动文件>` | 改动文件均不在 `gofmt -l` 清单内 |
+| 定向 | `go test -tags=unit -count=1 -run 'TestSetAndClearOpsUpstreamModel\|TestOpsUpstreamModelKeySharedWithHandler\|TestForwardSystemOne' -v ./internal/application/service/` | 15 例全 PASS，`ok 3.142s` |
+| service 全量 | `go test -tags=unit -count=1 ./internal/application/service/` | `278.927s`；仅剩已登记环境例外 `TestOpenAIUsageBackgroundHandshakeLimitAndNoObserverCap` |
+| handler 全量 | （同上命令一起跑）`./internal/transport/http/handler/` | `ok 68.093s` |
+
+**本节遗留（已登记 §5.10，非本轮）**：`ops_upstream_context.go` 的 `OpsStreamError` 扩展（`Turn`/`SkipMonitoring`/`AccountID`/`UpstreamModel`/`UpstreamStatus` 字段 + `markOpsStreamError` 快照 + WS turn 去重 + `BeginOpsStreamTurn` + `GetOpsStreamErrors` + 上限）、`opsUpstreamWSProxyAttribution`、`normalizeOpsUpstreamErrorsJSON`。
 
 `openai_models_list.go` 子系统在 P0 收尾第三轮整块移植后，另余 3 项**非 P0** 差异（详见第 3 节 P0 收尾第三轮末尾的表）：
 
