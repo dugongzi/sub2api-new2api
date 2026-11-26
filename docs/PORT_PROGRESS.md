@@ -6,7 +6,7 @@
 > - 本地 L：分支 `sync/from-source-20261123`
 > - 详细方案：[源仓库全量移植计划](UPSTREAM_FULL_PORT_PLAN_20261123.md)
 > - 缺口甄别：[上游能力缺口逐文件甄别](UPSTREAM_GAP_AUDIT_20261125.md)
-> - 最后更新：2026-11-26（P0 代理凭证脱敏、分组敏感字段完成；Usage Log 三字段与管理密钥 step-up 已闭环）
+> - 最后更新：2026-11-26（P0 代理凭证脱敏、分组敏感字段完成；Usage Log 三字段与管理密钥 step-up 已闭环；transport/http 全量测试转绿）
 
 ## 1. 总量与当前状态
 
@@ -152,6 +152,7 @@ PARTIAL 33 个按缺失率降序；REAL_GAP 剩余按功能族成组（成组约
 | `custom_admin_key_openai.go` 缺 32 行 | `scopedQuotaDTO` + `scopedOpenAIQuota` 端点未移植（对应路由未注册，故为能力缺失非泄露） |
 | ✅ **已关闭**：UsageLog 缺 3 个 W 字段 | 曾为观测性缺口（非安全）。W `service.UsageLog` 有 `NativeCompactionV2 bool`、`UpstreamRequestID *string`（内存字段，不入 ent schema）；W `dto.AdminUsageLog` 有 `UpstreamReasoningEffort *string`（由 `adminUpstreamReasoningEffort(l)` 派生）。已于 `6b0548601` 随迁移 276/277 与四条 INSERT 路径补齐，全权管理员与受限密钥均可按 W 语义看到对应字段（受限密钥经显式 allowlist） |
 | F5/F7 端到端验证 | 未做（需真实环境），见计划文档 §6 |
+| 既有测试失败复核（2026-11-26） | `go test ./internal/transport/http/...` **已全绿**：`api_contract_test.go` 的 3 例期待值按 W 补齐（`native_compaction_v2`、`plugin_management_enabled`、`default_platform_quotas` 补 `cline`/`command_code`、`account_scheduling_thresholds`）；`TestContentModerationRuntimeSnapshotRefreshFailureKeepsStaleConfig` 按 W `b42157a72` 取回 `Eventually` 闭包内的重复 `Check`。**仍余 1 例 Windows 环境例外**：`TestOpenAIUsageBackgroundHandshakeLimitAndNoObserverCap` 断言 1000 条并发握手峰值恰好为 1000，本机 loopback 15s 内达不到；该用例为本地独有（W 无 `openai_usage_sync*`），未改断言，需单独立项改为可配并发或加环境判定 |
 
 ## 6. 验证命令
 

@@ -3,6 +3,11 @@
   "data": {
     "account_quota_notify_emails": [],
     "account_quota_notify_enabled": false,
+    "account_scheduling_thresholds": {
+      "anthropic": 100,
+      "grok": 100,
+      "openai": 100
+    },
     "activity_center_enabled": false,
     "affiliate_admin_recharge_enabled": false,
     "affiliate_enabled": false,
@@ -111,6 +116,16 @@
         "weekly": null
       },
       "antigravity": {
+        "daily": null,
+        "monthly": null,
+        "weekly": null
+      },
+      "cline": {
+        "daily": null,
+        "monthly": null,
+        "weekly": null
+      },
+      "command_code": {
         "daily": null,
         "monthly": null,
         "weekly": null
@@ -370,6 +385,7 @@
     "payment_visible_method_alipay_source": "",
     "payment_visible_method_wxpay_enabled": false,
     "payment_visible_method_wxpay_source": "",
+    "plugin_management_enabled": false,
     "promo_code_enabled": true,
     "purchase_subscription_enabled": false,
     "purchase_subscription_url": "",
