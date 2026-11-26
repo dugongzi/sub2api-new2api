@@ -1,0 +1,151 @@
+package service
+
+import (
+	"strconv"
+	"strings"
+
+	"github.com/tidwall/gjson"
+	"github.com/tidwall/sjson"
+)
+
+// Ollama Cloud 的 OpenAI 兼容 /v1/chat/completions 把思维放在 reasoning / thinking，
+// 而 DeepSeek/OpenAI 客户端只认 reasoning_content。仅在 raw CC 直转路径上做 wire JSON
+// 双向补齐，不改 CC↔Responses / Anthropic / Grok 桥。
+//
+// 账号判定 isOllamaCloudRawChatCompletionsAccount 与 accountHasOllamaCloudUsageExtra
+// 见 ollama_cloud_raw_chat_completions_account.go（P2 为 max_tokens clamp 先行移植）。
+
+// applyOllamaCloudRawChatCompletionsRequest 只做 Ollama Cloud reasoning 归一化；
+// max_tokens clamp 已解耦到独立钩子 clampOllamaCloudUpstreamMaxTokens，由出站方依次调用。
+func applyOllamaCloudRawChatCompletionsRequest(account *Account, body []byte) []byte {
+	if !isOllamaCloudRawChatCompletionsAccount(account) || len(body) == 0 {
+		return body
+	}
+	return normalizeOllamaCloudChatCompletionsRequest(body)
+}
+
+func applyOllamaCloudRawChatCompletionsResponse(account *Account, body []byte) []byte {
+	if !isOllamaCloudRawChatCompletionsAccount(account) || len(body) == 0 {
+		return body
+	}
+	return normalizeOllamaCloudChatCompletionsResponseJSON(body)
+}
+
+func applyOllamaCloudRawChatCompletionsSSELine(account *Account, line string) string {
+	if !isOllamaCloudRawChatCompletionsAccount(account) || line == "" {
+		return line
+	}
+	return normalizeOllamaCloudChatCompletionsSSELine(line)
+}
+
+func normalizeOllamaCloudChatCompletionsRequest(body []byte) []byte {
+	if !gjson.ValidBytes(body) {
+		return body
+	}
+	messages := gjson.GetBytes(body, "messages")
+	if !messages.IsArray() {
+		return body
+	}
+	var edits []jsonObjectStringFieldEdit
+	var indexes []int
+	for i, msg := range messages.Array() {
+		if msg.Get("role").String() != "assistant" {
+			continue
+		}
+		reasoningContent, ok := jsonNonEmptyString(msg.Get("reasoning_content"))
+		if !ok {
+			continue
+		}
+		if _, has := jsonNonEmptyString(msg.Get("reasoning")); has {
+			continue
+		}
+		if _, has := jsonNonEmptyString(msg.Get("thinking")); has {
+			continue
+		}
+		edits = append(edits, jsonObjectStringFieldEdit{object: msg, value: reasoningContent})
+		indexes = append(indexes, i)
+	}
+	if len(edits) == 0 {
+		return body
+	}
+	if updated, ok := setStringFieldInJSONObjects(body, "reasoning", edits); ok {
+		return updated
+	}
+	// 无法可靠定位时逐条改写（输出相同，只是每条都复制一次请求体）。
+	updated := body
+	for k, i := range indexes {
+		next, err := sjson.SetBytes(updated, "messages."+strconv.Itoa(i)+".reasoning", edits[k].value)
+		if err != nil {
+			return body
+		}
+		updated = next
+	}
+	return updated
+}
+
+func normalizeOllamaCloudChatCompletionsResponseJSON(body []byte) []byte {
+	if !gjson.ValidBytes(body) {
+		return body
+	}
+	choices := gjson.GetBytes(body, "choices")
+	if !choices.IsArray() {
+		return body
+	}
+	updated := body
+	changed := false
+	for i, choice := range choices.Array() {
+		for _, container := range []string{"message", "delta"} {
+			obj := choice.Get(container)
+			if !obj.Exists() || !obj.IsObject() {
+				continue
+			}
+			if obj.Get("reasoning_content").Exists() {
+				continue
+			}
+			src, ok := jsonNonEmptyString(obj.Get("reasoning"))
+			if !ok {
+				src, ok = jsonNonEmptyString(obj.Get("thinking"))
+			}
+			if !ok {
+				continue
+			}
+			next, err := sjson.SetBytes(updated, "choices."+strconv.Itoa(i)+"."+container+".reasoning_content", src)
+			if err != nil {
+				return body
+			}
+			updated = next
+			changed = true
+		}
+	}
+	if !changed {
+		return body
+	}
+	return updated
+}
+
+func normalizeOllamaCloudChatCompletionsSSELine(line string) string {
+	payload, ok := extractOpenAISSEDataLine(line)
+	if !ok {
+		return line
+	}
+	trimmed := strings.TrimSpace(payload)
+	if trimmed == "" || trimmed == "[DONE]" {
+		return line
+	}
+	rewritten := normalizeOllamaCloudChatCompletionsResponseJSON([]byte(payload))
+	if string(rewritten) == payload {
+		return line
+	}
+	prefixLen := len(line) - len(payload)
+	if prefixLen < 0 {
+		return line
+	}
+	return line[:prefixLen] + string(rewritten)
+}
+
+func jsonNonEmptyString(v gjson.Result) (string, bool) {
+	if v.Type != gjson.String || v.Str == "" {
+		return "", false
+	}
+	return v.Str, true
+}

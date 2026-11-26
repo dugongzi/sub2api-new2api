@@ -24,28 +24,6 @@ func ollamaMaxTokensCapTestAccount(id int64, cap any) *Account {
 	return account
 }
 
-// ollamaRawCCAccountForClampTest 构造 openai 平台 + force_chat_completions +
-// ollama.com base_url 的 raw CC 账号。
-//
-// 来源：W 仓库 openai_gateway_ollama_cloud_cc_reasoning_test.go 的
-// ollamaCloudRawChatCompletionsTestAccount；本地为避免与后续 cc_reasoning 测试
-// 同名冲突而改名。
-func ollamaRawCCAccountForClampTest() *Account {
-	return &Account{
-		ID:       143,
-		Name:     "DeepSeek Ollama",
-		Platform: PlatformOpenAI,
-		Type:     AccountTypeAPIKey,
-		Credentials: map[string]any{
-			"api_key":  "sk-test",
-			"base_url": "https://ollama.com",
-		},
-		Extra: map[string]any{
-			openai_compat.ExtraKeyResponsesMode: string(openai_compat.ResponsesSupportModeForceChatCompletions),
-		},
-	}
-}
-
 // ollamaClampTestGinContext 构造带 JSON body 的测试 gin.Context。
 //
 // 来源：W 仓库 adaptive_api_protocol_test.go 的 adaptiveProtocolTestContext；
@@ -205,6 +183,42 @@ func officialDeepSeekTestAccount(id int64) *Account {
 	}
 }
 
+// TestApplyOllamaCloudRawChatCompletionsRequestClampsMaxTokens 验证 reasoning 钩子
+// 与 token clamp 已解耦：reasoning 钩子只做 reasoning 归一化，clamp 由独立 token
+// 钩子 clampOllamaCloudUpstreamMaxTokens 在出站时接续执行（两条 raw CC 出站路径
+// 均依次调用两者，端到端行为不变）。
+func TestApplyOllamaCloudRawChatCompletionsRequestClampsMaxTokens(t *testing.T) {
+	body := []byte(`{"model":"deepseek-chat","max_tokens":100000}`)
+
+	// Ollama Cloud 账号：reasoning 钩子不再 clamp，字节级原样。
+	ollama := ollamaCloudRawChatCompletionsTestAccount()
+	require.Equal(t, string(body), string(applyOllamaCloudRawChatCompletionsRequest(ollama, body)))
+	// 独立 token 钩子接续 clamp 到既有默认 cap。
+	require.JSONEq(t, `{"model":"deepseek-chat","max_tokens":65535}`,
+		string(clampOllamaCloudUpstreamMaxTokens(ollama, body)))
+
+	// 官方 DeepSeek（api.deepseek.com + force_chat_completions）→ 字节级不变。
+	official := rawChatCompletionsTestAccount()
+	official.Credentials["base_url"] = "https://api.deepseek.com"
+	official.Extra = map[string]any{
+		openai_compat.ExtraKeyResponsesMode: string(openai_compat.ResponsesSupportModeForceChatCompletions),
+	}
+	require.Equal(t, body, applyOllamaCloudRawChatCompletionsRequest(official, body))
+	require.Equal(t, string(body), string(clampOllamaCloudUpstreamMaxTokens(official, body)))
+
+	// ollama.com 但无 force_chat_completions：reasoning 钩子不生效；独立钩子按
+	// DeepSeek 系模型判定仍 clamp（DeepSeek 覆盖不依赖 responses_mode extra）。
+	noForce := ollamaCloudRawChatCompletionsTestAccount()
+	noForce.Extra = nil
+	require.Equal(t, body, applyOllamaCloudRawChatCompletionsRequest(noForce, body))
+	require.JSONEq(t, `{"model":"deepseek-chat","max_tokens":65535}`,
+		string(clampOllamaCloudUpstreamMaxTokens(noForce, body)))
+
+	// 空 body → 原样返回。
+	require.Equal(t, []byte(nil), applyOllamaCloudRawChatCompletionsRequest(ollama, nil))
+	require.Equal(t, []byte{}, applyOllamaCloudRawChatCompletionsRequest(ollama, []byte{}))
+}
+
 func TestClampOllamaCloudUpstreamMaxTokens(t *testing.T) {
 	t.Parallel()
 
@@ -253,7 +267,7 @@ func TestClampOllamaCloudUpstreamMaxTokens(t *testing.T) {
 			// 既有 openai 平台 Ollama（真实 ollama.com + force_chat_completions）对
 			// 非 DeepSeek 模型的 clamp 保留。
 			name:    "openai platform ollama.com non-deepseek model keeps legacy clamp",
-			account: ollamaRawCCAccountForClampTest(),
+			account: ollamaCloudRawChatCompletionsTestAccount(),
 			body:    `{"model":"gpt-oss:120b-cloud","max_tokens":70000}`,
 			want:    `{"model":"gpt-oss:120b-cloud","max_tokens":65535}`,
 		},
@@ -273,7 +287,7 @@ func TestClampOllamaCloudUpstreamMaxTokens(t *testing.T) {
 			// clamp 会命中该账号，解耦后已封堵）。
 			name: "openai platform non-ollama host with leftover usage extra untouched",
 			account: func() *Account {
-				account := ollamaRawCCAccountForClampTest()
+				account := ollamaCloudRawChatCompletionsTestAccount()
 				account.Credentials["base_url"] = "https://example.invalid/v1"
 				account.Extra[OllamaCloudUsageSnapshotExtraKey] = map[string]any{"status": "ok"}
 				return account

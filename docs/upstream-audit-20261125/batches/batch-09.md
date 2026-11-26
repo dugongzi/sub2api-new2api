@@ -96,7 +96,7 @@
   - 差异：本地为 reasoning_content 专用，未抽象通用 helper；W 的第二调用点（ollama cloud CC 的 `reasoning` 字段）落在本批 #7 缺失特性内。
 - 缺失率来源：N=4，M=1（`ensureDeepSeekChatReasoningPlaceholders` 覆盖主用例；通用 helper 与 `appendSJSONString` 无对应）
 - 依赖阻塞：#7 相关调用点随 ollama cloud 特性缺失而缺失。
-- 建议动作：无需单独移植（性能目标已由本地实现达成）；若后续移植 #7 或其它多字段批量改写，再考虑抽出通用 helper。
+- 建议动作：无需单独移植（性能目标已由本地实现达成）；若后续移植 #7 或其它多字段批量改写，再考虑抽出通用 helper。**（2026-11-26 已处置：随 P4 D-4 引入 ollama cloud reasoning 归一化，`openai_json_object_field_edit.go` 已按 W 逐字移植并被 `normalizeOllamaCloudChatCompletionsRequest` 使用；`ensureDeepSeekChatReasoningPlaceholders` 的内联实现保留不变）**
 - 置信度：high
 
 ---

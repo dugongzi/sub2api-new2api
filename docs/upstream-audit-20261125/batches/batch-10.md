@@ -91,7 +91,7 @@
 - 本地对应：REAL_GAP。实际检索词：`isOllamaCloudRawChatCompletionsAccount`、`applyOllamaCloudRawChatCompletionsRequest`、`normalizeOllamaCloudChatCompletionsRequest`、`OllamaCloudChatCompletions`、`reasoning_content`（非测试）→ 生产侧仅 `openai_gateway_cc_pipeline.go:219 ensureDeepSeekChatReasoningPlaceholders`（仅 DeepSeek 的 reasoning_content 占位，不含 Ollama 的 reasoning/thinking 双向映射），`openai_gateway_chat_completions_raw.go` 只处理 `reasoning_effort`。无 Ollama 专有的 reasoning↔reasoning_content 归一化。
 - 缺失率来源：N=9，M=9
 - 依赖阻塞：`openai_compat.ResponsesSupportModeForceChatCompletions` / `NormalizeResponsesSupportMode`（本地 `shared/openai_compat/upstream_capability.go` 存在）、`extractOpenAISSEDataLine`、`setStringFieldInJSONObjects` 需确认存在；`OllamaCloudUsage*ExtraKey` 本地存在（`service` 常量）。
-- 建议动作：若 Ollama Cloud（ForceChatCompletions）客户端需要 reasoning_content 兼容，按 W 移植并在 raw CC 请求/响应/SSE 三个挂钩点接入。
+- 建议动作：若 Ollama Cloud（ForceChatCompletions）客户端需要 reasoning_content 兼容，按 W 移植并在 raw CC 请求/响应/SSE 三个挂钩点接入。**（2026-11-26 已处置：随 P4 D-4 整文件移植 `openai_gateway_ollama_cloud_cc_reasoning.go`，raw CC 三处挂钩点已接入；账号判定辅助函数在 P2 已先行落地）**
 - 置信度：high
 
 ### backend/internal/service/openai_ws_execution_scope.go

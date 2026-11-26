@@ -6,7 +6,7 @@
 > - 本地 L：分支 `sync/from-source-20261123`
 > - 详细方案：[源仓库全量移植计划](UPSTREAM_FULL_PORT_PLAN_20261123.md)
 > - 缺口甄别：[上游能力缺口逐文件甄别](UPSTREAM_GAP_AUDIT_20261125.md)
-> - 最后更新：2026-11-26（P0–P3 全部收口：P0 安全止血 7 项；P1 余额在途预留 + Grok 搜索计费 + 持久队列确认；P2 Ollama Cloud `max_tokens` clamp；P3 上游 keep-alive/TCP_USER_TIMEOUT、Anthropic/Bedrock 与 Gemini 传输层错误 failover + 持久故障摘号）
+> - 最后更新：2026-11-26（P0–P3 全部收口；P4 起步：D-4 Ollama Cloud reasoning 归一化已完成，D-1/D-2/D-3 待处理）
 
 ## 1. 总量与当前状态
 
@@ -290,7 +290,7 @@
 | 同源依赖修正 | `openai_gateway_forward.go` 的 `!isCodexCLI` 平台 switch：`case PlatformOpenAI:` → `case PlatformOpenAI, PlatformDeepseek:`。W 同样保留 DeepSeek 的 `max_output_tokens`；不修则字段在 clamp 前已被删除，clamp 永不生效（`at cap` 会归零） | `openai_gateway_forward.go:617-620` |
 | 测试 | 新增 `openai_gateway_ollama_cloud_max_tokens_test.go`（8 组：cap 取值表、clamp 表、raw CC 端到端、Responses→CC 降级端到端、原生 Responses（5 子例）、Responses base URL 选择（2 子例）、Codex 客户端回归（5 子例））+ `ollama_cloud_messages_max_tokens_test.go`（4 组：builder A/B、builder C 原生 Anthropic、trailing '/' 两例、evil host 反例） | — |
 
-**P2 边界（明确未做）**：`openai_gateway_ollama_cloud_cc_reasoning.go` 的 **reasoning 归一化**（`reasoning`/`thinking` → `reasoning_content` 双向补齐）不在 P2 范围，本轮只移植其账号判定辅助函数；`applyOllamaCloudRawChatCompletionsRequest/Response/SSELine` 仍未移植，已登记至 P4。相应地，W 的 `openai_gateway_chat_completions_raw.go` 中 `applyOllamaCloudRawChatCompletionsRequest` 调用与 `TestApplyOllamaCloudRawChatCompletionsRequestClampsMaxTokens` 未移植。
+**P2 边界**：`openai_gateway_ollama_cloud_cc_reasoning.go` 的 **reasoning 归一化**（`reasoning`/`thinking` → `reasoning_content` 双向补齐）不在 P2 范围，P2 只移植其账号判定辅助函数与 max_tokens clamp。**该残留已由 P4 D-4 补齐（2026-11-26）**，见下节 P4。
 
 **P2 验证（2026-11-26 实测）**：
 
@@ -366,6 +366,25 @@
 
 PARTIAL 33 个按缺失率降序；REAL_GAP 剩余按功能族成组（成组约束见甄别文档第 8 节，26 个文件必须成组落地）。
 
+**P4 D-4 Ollama Cloud reasoning 双向归一化（2026-11-26 已完成）**：Ollama Cloud 的 OpenAI 兼容 `/v1/chat/completions` 把思维放在 `reasoning` / `thinking`，而 DeepSeek/OpenAI 客户端只认 `reasoning_content`；缺该归一化时客户端拿不到思维内容，回传历史也只有 `reasoning_content` 而 Ollama 侧不认。仅在 raw CC 直转路径做 wire JSON 双向补齐（不改 CC↔Responses / Anthropic / Grok 桥）。
+
+| 层 | 内容 | W 依据 |
+| --- | --- | --- |
+| 归一化实现 | 新增 `service/openai_gateway_ollama_cloud_cc_reasoning.go`（逐字）：`applyOllamaCloudRawChatCompletionsRequest/Response/SSELine` 三个账号门控钩子 + `normalizeOllamaCloudChatCompletionsRequest`（assistant 消息 `reasoning_content` → 补 `reasoning`）+ `normalizeOllamaCloudChatCompletionsResponseJSON`（`message`/`delta` 的 `reasoning`/`thinking` → 补 `reasoning_content`）+ `normalizeOllamaCloudChatCompletionsSSELine` + `jsonNonEmptyString` | `openai_gateway_ollama_cloud_cc_reasoning.go:50-183` |
+| 批量改写 helper | 新增 `service/openai_json_object_field_edit.go`（逐字）：`jsonObjectStringFieldEdit`、`setStringFieldInJSONObjects`（单次复制 + gjson 绝对 Index 定位，结果与逐个 `sjson.SetBytes` 逐字节一致，定位不可靠时 `ok=false` 回退）、`jsonObjectHasMembers`、`appendSJSONString`。避免 k 处修改 × body 长度 n 的 O(k·n) 复制（agent 长对话可达上百 MB） | 同名文件全文（含 batch-09 #5 结论） |
+| 调用点接线 | `openai_gateway_chat_completions_raw.go` 三处：出站前 `applyOllamaCloudRawChatCompletionsRequest`（在 `clampOllamaCloudUpstreamMaxTokens` 之前，与 W 同序）、流式逐行 `applyOllamaCloudRawChatCompletionsSSELine`（在 `stripEmptyChatToolCallIdentityFromSSELine` 之前）、非流式 `applyOllamaCloudRawChatCompletionsResponse` | W 同名文件 `:186` / `:385` / `:552` |
+| 测试 | 新增 `openai_gateway_ollama_cloud_cc_reasoning_test.go`（W 6 组：账号判定 6 子例、响应 JSON 6 子例、请求归一化、异族账号字节级不变、SSE 行归一化、流式端到端、非流式端到端）；补 `TestApplyOllamaCloudRawChatCompletionsRequestClampsMaxTokens`（P2 遗留，验证 reasoning 钩子与 token clamp 解耦）；同步把 P2 临时命名的 `ollamaRawCCAccountForClampTest` 收回 W 原名 `ollamaCloudRawChatCompletionsTestAccount` | 同名文件 |
+
+**P4 D-4 验证（2026-11-26 实测）**：
+
+| 验证项 | 命令 | 结果 |
+| --- | --- | --- |
+| 后端编译 | `go build ./...` | `BUILD_EXIT=0` |
+| gofmt | `gofmt -l -w <6 个改动文件>` | `GOFMT_EXIT=0` |
+| Ollama 定向（含新增 8 组） | `go test -tags=unit -run 'TestOllamaCloud\|TestClampOllamaCloud\|TestApplyOllamaCloud\|TestIsOllamaCloudRawChatCompletionsAccount\|TestNormalizeOllamaCloudChatCompletions\|TestForwardAsRawChatCompletions_OllamaCloud\|TestForwardResponsesClamp' ./internal/application/service/` | `ok 4.352s` |
+| service 全量 | `go test -tags=unit -count=1 ./internal/application/service/` | `263.795s`；仅剩已登记例外 `TestOpenAIUsageBackgroundHandshakeLimitAndNoObserverCap` 与既有 flaky `TestCancelledPaymentRecoveryUsesOrderDeadline` |
+| handler 全量 | `go test -tags=unit -count=1 ./internal/transport/http/handler/` | `ok 78.074s` |
+
 `openai_models_list.go` 子系统在 P0 收尾第三轮整块移植后，另余 3 项**非 P0** 差异（详见第 3 节 P0 收尾第三轮末尾的表）：
 
 | # | 项 | 性质 | 归属 |
@@ -373,7 +392,7 @@ PARTIAL 33 个按缺失率降序；REAL_GAP 剩余按功能族成组（成组约
 | D-1 | `FetchPinnedOpenAIModelsList` 等 5 个函数（137 行） | 功能缺失 | 需先落地 `Group.CodexModelsManifestConfig`（迁移 + Ent + repo + admin 接线） |
 | D-2 | OAuth manifest 与模型列表共享账号级缓存 | 性能差异 | 需先把 `CodexModelsManifest` 并入 `OpenAIModelsResponse`（约 10 个测试文件同步） |
 | D-3 | OAuth/Setup Token 透传跳过异族厂商模型 | 路由策略差异 | 需同步修改 `openai_oauth_model_support_test.go` 3 例断言 |
-| D-4 | `openai_gateway_ollama_cloud_cc_reasoning.go` 的 reasoning 归一化（`applyOllamaCloudRawChatCompletionsRequest/Response/SSELine` + `normalizeOllamaCloudChatCompletions*`，约 160 行） | 功能缺失（wire JSON 双向补齐 `reasoning`/`thinking` ↔ `reasoning_content`） | P2 已移植其账号判定辅助函数（`isOllamaCloudRawChatCompletionsAccount`）；剩余归一化需连带 W `openai_gateway_chat_completions_raw.go` 的调用点与 `openai_gateway_ollama_cloud_cc_reasoning_test.go` |
+| D-4 | ~~`openai_gateway_ollama_cloud_cc_reasoning.go` reasoning 归一化~~ | ✅ 已完成 | 见本节上文「P4 D-4」；连带 `openai_json_object_field_edit.go` 与 raw CC 三处调用点 |
 
 ## 4. 附录 D 缺口分布（76 个需动手）
 

@@ -8,10 +8,10 @@ import (
 // Ollama Cloud：openai 平台 + APIKey + openai_responses_mode 归一化后为
 // force_chat_completions，且带 Ollama Cloud usage extra 或 base_url 指向 ollama.com。
 //
-// 来源：W 仓库 openai_gateway_ollama_cloud_cc_reasoning.go:16-48。P2 仅移植
-// max_tokens clamp 所需的账号判定辅助函数；该文件里的 reasoning 归一化钩子
+// 来源：W 仓库 openai_gateway_ollama_cloud_cc_reasoning.go:16-48。reasoning 归一化钩子
 // （applyOllamaCloudRawChatCompletionsRequest/Response/SSELine 与
-// normalizeOllamaCloudChatCompletions*）仍未移植，见 docs/PORT_PROGRESS.md。
+// normalizeOllamaCloudChatCompletions*）在同名文件的本地版本中，见
+// openai_gateway_ollama_cloud_cc_reasoning.go。
 func isOllamaCloudRawChatCompletionsAccount(account *Account) bool {
 	if account == nil || account.Platform != PlatformOpenAI || account.Type != AccountTypeAPIKey {
 		return false
