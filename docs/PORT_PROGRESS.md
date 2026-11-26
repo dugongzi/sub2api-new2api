@@ -6,7 +6,7 @@
 > - 本地 L：分支 `sync/from-source-20261123`
 > - 详细方案：[源仓库全量移植计划](UPSTREAM_FULL_PORT_PLAN_20261123.md)
 > - 缺口甄别：[上游能力缺口逐文件甄别](UPSTREAM_GAP_AUDIT_20261125.md)
-> - 最后更新：2026-11-26（P0–P3 全部收口；P4：D-4 Ollama Cloud reasoning 归一化、`chat_completions_metadata`、Gemini `response_format`、Grok 媒体资格端点、Anthropic `[1m]` 列表扩展、DeepSeek Anthropic thinking 补位、native Anthropic 直通链内容级补漏、SystemOne 链 + Ops 上游模型归因补齐、Bedrock 链（含新建 `ratelimit_bedrock.go`）补齐、Anthropic passthrough + composite 模型回显（含 `claude55_thinking.go`）补齐、`gateway_forward.go` 8 处 Proxy 归因 + 401 轮换重试、Anthropic Fast mode 服务档位（`speed=fast` → 2x 计费 + 只降不升，含新建 `service_tier_billing.go`）、raw CC Ops 归因 + GPT-6 Sol/Luna 请求门已完成，D-1/D-2/D-3/D-5 待处理，其余附录 D 缺口按第 7 节排期）
+> - 最后更新：2026-11-26（P0–P3 全部收口；P4：D-4 Ollama Cloud reasoning 归一化、`chat_completions_metadata`、Gemini `response_format`、Grok 媒体资格端点、Anthropic `[1m]` 列表扩展、DeepSeek Anthropic thinking 补位、native Anthropic 直通链内容级补漏、SystemOne 链 + Ops 上游模型归因补齐、Bedrock 链（含新建 `ratelimit_bedrock.go`）补齐、Anthropic passthrough + composite 模型回显（含 `claude55_thinking.go`）补齐、`gateway_forward.go` 8 处 Proxy 归因 + 401 轮换重试、Anthropic Fast mode 服务档位（`speed=fast` → 2x 计费 + 只降不升，含新建 `service_tier_billing.go`）、raw CC Ops 归因 + GPT-6 Sol/Luna 请求门、Gemini chat compat（Vertex 计价倍数 + 自定义错误码 + 工具边界）已完成，D-1/D-2/D-3/D-5 待处理，其余附录 D 缺口按第 7 节排期）
 
 ## 1. 总量与当前状态
 
@@ -658,6 +658,26 @@ PARTIAL 33 个按缺失率降序；REAL_GAP 剩余按功能族成组（成组约
 | gofmt | `gofmt -l -w <3 个改动文件>` | 输出为空 |
 | 新增定向 | `go test -tags=unit -count=1 -run 'TestGPT6SolLunaChatOnlyToolGateWithReasoning\|TestIsOpenAIGPT6SolOrLunaModel' -v ./internal/application/service/` | 全 PASS，`ok 3.312s` |
 | 既有门回归 | `-run 'TestGPT61ChatOnlyToolGateUsesMappedModel\|TestForwardAsRawChatCompletions\|TestRawChatCompletions'` | `ok 3.492s` |
+
+**P4 Gemini chat compat 补 4 项（2026-11-26 已完成）**：`gemini_chat_completions_compat_service.go` 与 W 逐行比对，除结构性重构外有 4 项缺口，其中 Vertex 计价倍数属**计费**问题。
+
+| 项 | 内容 | W 依据 |
+| --- | --- | --- |
+| Proxy 归因 | 3 处 `OpsUpstreamErrorEvent` 补 `ProxyID` / `ProxyName` | W 同名 |
+| Vertex 计价倍数 | 结果补 `UpstreamPriceMultiplier: VertexUpstreamPriceMultiplier(account, mappedModel, "")`——此前 Vertex Gemini chat 请求丢失按实际端点计价的倍数 | W `gemini_chat_completions_compat_service.go` |
+| 池模式自定义错误码 | `ErrorPolicySkipped && IsCustomErrorCodesEnabled` → `recordGeminiCustomCodeSkippedError` + 统一 `geminiCustomCodeSkippedClientMessage`，与 messages 兼容层一致 | W `gemini_messages_compat_service.go:1799` |
+| Gemini 工具边界 | 新建 `gemini_tool_call_boundary.go`（逐字）：`geminiToolCallBoundary` / `geminiToolCallArgsJSON`，流式同名 tool call 按 id / 字符串参数 / JSON 快照区分「同一调用增量」与「独立调用」，替代本地仅按函数名切块（同名独立调用会被错误合并成一个 tool_use 块） | W `gemini_tool_call_boundary.go` 全文 |
+| 测试 | 新增 `gemini_tool_call_boundary_test.go`（6 + 4 子例） | — |
+
+**P4 Gemini chat compat 验证（2026-11-26 实测）**：
+
+| 验证项 | 命令 | 结果 |
+| --- | --- | --- |
+| 后端编译 | `go build ./...` | `BUILD_EXIT=0` |
+| vet | `go vet ./internal/application/service/` | `VET_EXIT=0` |
+| gofmt | `gofmt -l -w <3 个改动文件>` | 输出为空 |
+| 定向 | `go test -tags=unit -count=1 -run 'TestGeminiToolCallBoundary\|TestGeminiToolCallArgsJSON\|TestGeminiForwardAsChatCompletions\|TestGeminiChatCompletions' -v ./internal/application/service/` | 全 PASS，`ok 3.347s` |
+| service 全量 | `go test -tags=unit -count=1 ./internal/application/service/`（日志 `F:\go-tmp-sub2api\svc-full-geminichat.log`） | `277.644s`；仅剩已登记环境例外 `TestOpenAIUsageBackgroundHandshakeLimitAndNoObserverCap` |
 
 `openai_models_list.go` 子系统在 P0 收尾第三轮整块移植后，另余 3 项**非 P0** 差异（详见第 3 节 P0 收尾第三轮末尾的表）：
 

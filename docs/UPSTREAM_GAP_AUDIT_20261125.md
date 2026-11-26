@@ -195,7 +195,7 @@ git --no-pager diff --no-index --unified=0 <W文件> <本地文件> | grep -c '^
 | `gateway_forward_as_chat_completions.go` | 89 | 88 | 已补观测接线（2 处 observer + `ObserveAnthropic` + 结果字段）；余项待逐项甄别 |
 | `openai_gateway_chat_completions_raw.go` | 112 | 122 | 已补 `SetOpsUpstreamModel` 归因 + GPT-6 Sol/Luna tool+reasoning 门（见下）；结构性重构（`sendCCUpstreamRequest` / `streamRawChatCompletions`）属 fork 组织差异；GPT-6.2 族见 D-5 |
 | `gateway_anthropic_passthrough.go` | 113 | 64 | ✅ 已补 4 项（Proxy 归因 ×3、composite 模型回显 ×2）；余项为 fork 特性与 apicompat 依赖（见下） |
-| `gemini_chat_completions_compat_service.go` | 87 | 96 | 双向，待甄别 |
+| `gemini_chat_completions_compat_service.go` | 75 | 90 | 已补 3 处 Proxy 归因 + Vertex `UpstreamPriceMultiplier` + `ErrorPolicySkipped` 自定义错误码分支 + `geminiToolCallBoundary` 工具边界（见下）；余项为 import/结构差异 |
 | `openai_gateway_chat_completions_anthropic_native.go` | 70 | 60 | ✅ 已补 2 项（端点归因 + 强制回传 usage）；余项为 fork 独有特性与 apicompat 缓存明细依赖（见下） |
 | `openai_gateway_messages_anthropic_native.go` | 69 | 41 | 见下（已修 4 项，余 3 项） |
 | `openai_gateway_ollama_cloud_cc_reasoning.go` | 33 | 3 | W 的账号判定函数在本地另一文件（已逐字，属文件组织差异） |
@@ -253,6 +253,16 @@ git --no-pager diff --no-index --unified=0 <W文件> <本地文件> | grep -c '^
 | `UpstreamResponseServiceTier` + `resolvedOpenAIUpstreamServiceTier` | ⛔ 不移植：本地 `OpenAIForwardResult` 用 `Usage.ServiceTier` 走 `resolveOpenAIBillingServiceTier`（等价） |
 
 **D-5 专项：GPT-6.2 模型族（未开始，2026-11-26 识别）**：W 的 `shared/openai/constants.go` 含本地完全没有的 GPT-6.2 族——`GPT62ModelID` / `CodexGPT62SolMetadata` / `CodexGPT62AstraMetadata`（`codex_gpt62_sol.json` / `codex_gpt62_astra.json` 资源）/ `ValidateGPT62ReasoningEffort`，并把 `gpt-6.2-sol` / `gpt-6.2-astra` 加入默认模型列表、`RequiresResponsesForToolCalls`、instructions 模板选择。连带 W 中 9 处 `IsGPT6SolOrLunaModelSpelling` 使用点（cache-write premium 计费、prompt cache key、模型别名、请求校验）。本地 `isOpenAIGPT6Model` 已覆盖 gpt-6-sol/luna / 6.1-sol/terra / 6-astra（仅缺 6.2），故 6.0/6.1 语义已等价；6.2 需整体移植资源文件与模型目录。
+
+**`gemini_chat_completions_compat_service.go` 明细**（2026-11-26 已处置）：
+
+| 项 | 状态 |
+| --- | --- |
+| 3 处 `OpsUpstreamErrorEvent` 补 `ProxyID` / `ProxyName` | ✅ 已补 |
+| 结果补 `UpstreamPriceMultiplier: VertexUpstreamPriceMultiplier(account, mappedModel, "")` | ✅ 已补（**计费**：Vertex 按实际端点计价倍数此前丢失） |
+| `ErrorPolicySkipped && IsCustomErrorCodesEnabled` → `recordGeminiCustomCodeSkippedError` + 统一 `geminiCustomCodeSkippedClientMessage` 错误 | ✅ 已补（与 messages 兼容层一致） |
+| 新建 `gemini_tool_call_boundary.go`（逐字）：`geminiToolCallBoundary` / `geminiToolCallArgsJSON`，流式同名 tool call 按 id / 字符串参数 / JSON 快照区分独立调用，替代本地仅按函数名切块 | ✅ 已补 |
+| `ccReq.ResponseFormat` 传参、`s.httpUpstream.Do`、`checkErrorPolicyInLoop` 返回形态 | 本地签名/结构差异，功能等价 |
 
 **`openai_gateway_chat_completions_anthropic_native.go` 明细**（2026-11-26 已处置 2 项）：
 
