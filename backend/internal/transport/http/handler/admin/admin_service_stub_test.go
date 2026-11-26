@@ -407,6 +407,14 @@ func (s *stubAdminService) DeleteGroup(ctx context.Context, id int64) error {
 	return nil
 }
 
+func (s *stubAdminService) DeleteGroupIfEmpty(ctx context.Context, id int64) error {
+	return nil
+}
+
+func (s *stubAdminService) ValidateAccountGroupBindings(ctx context.Context, groupIDs []int64) error {
+	return nil
+}
+
 func (s *stubAdminService) GetGroupAPIKeys(ctx context.Context, groupID int64, page, pageSize int) ([]service.APIKey, int64, error) {
 	return s.apiKeys, int64(len(s.apiKeys)), nil
 }

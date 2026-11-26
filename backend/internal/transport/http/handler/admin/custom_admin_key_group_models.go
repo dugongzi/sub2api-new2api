@@ -17,12 +17,6 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// 本地适配说明：上游版本在本文件内还调用 GroupHandler.rejectUnsupportedSimpleModeOperation
-// 与 isSimpleMode，用于 simple 运行模式下的高级操作门控。本地 GroupHandler 尚未接入
-// RunMode 配置（RunModeSimple 只在 config 层定义，handler 未使用），属尚未移植的能力，
-// 已登记在 docs/PORT_PROGRESS.md「已知风险与技术债」。此处保留全部 scoped 权限语义，
-// 仅省略 simple mode 分支，不减少受限密钥的可见字段或授权范围。
-
 func scopedAdminGroupModelsDTO(g *service.Group) gin.H {
 	return gin.H{"id": g.ID, "name": g.Name, "platform": g.Platform, "status": g.Status, "model_allowlist": g.ModelAllowlist}
 }
@@ -44,11 +38,18 @@ func (h *GroupHandler) ScopedAdminKeyGroupModels(c *gin.Context) {
 		h.scopedAdminListGroupModels(c)
 		return
 	}
+	// 完整分组读取继续沿用原处理器的简易模式响应。
+	if fullRead && path == base && c.Request.Method == http.MethodGet && h.isSimpleMode() {
+		return
+	}
 	candidates := path == base+"/model-allowlist-candidates"
 	if !candidates && path != base {
 		return
 	}
 	c.Abort()
+	if h.rejectUnsupportedSimpleModeOperation(c, "advanced") {
+		return
+	}
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil || id < 0 || (id == 0 && !candidates) {
 		response.BadRequest(c, "分组 ID 无效")
@@ -127,6 +128,9 @@ func (h *GroupHandler) ScopedAdminKeyGroupModels(c *gin.Context) {
 }
 
 func (h *GroupHandler) scopedAdminListGroupModels(c *gin.Context) {
+	if h.rejectUnsupportedSimpleModeOperation(c, "advanced") {
+		return
+	}
 	api, ok := h.adminService.(interface {
 		ScopedAdminListGroupModels(context.Context, pagination.PaginationParams, bool, string, string, string) ([]service.Group, int64, error)
 	})

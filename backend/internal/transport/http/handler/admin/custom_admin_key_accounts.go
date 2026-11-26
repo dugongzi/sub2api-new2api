@@ -223,8 +223,11 @@ func (h *AccountHandler) ScopedAdminKeyAccounts(c *gin.Context) {
 		scopedAdminAccountError(c, err)
 		return
 	}
+	// 凭证写入必须在数据库提交成功后清理令牌缓存，回滚不能发布旧状态。
 	if id > 0 && fields["credentials"] != nil {
-		h.invalidateScopedAccountToken(ctx, a)
+		service.AfterAccountCommit(ctx, func(committed context.Context) {
+			h.invalidateScopedAccountToken(committed, a)
+		})
 	}
 	response.Success(c, gin.H{"id": a.ID, "status": a.Status})
 }

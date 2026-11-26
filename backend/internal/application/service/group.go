@@ -194,6 +194,11 @@ func (g *Group) modelPricingFor(model string) *ChannelModelPricing {
 	return nil
 }
 
+// IsGroupBindableInSimpleMode：simple 运行模式不支持 composite 分组。
+func IsGroupBindableInSimpleMode(group *Group) bool {
+	return group != nil && group.Platform != PlatformComposite
+}
+
 func (g *Group) IsActive() bool {
 	return g.Status == StatusActive
 }

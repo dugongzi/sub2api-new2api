@@ -8,12 +8,11 @@ import (
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/pagination"
 )
 
-// 本地适配说明：上游版本此处还调用 ValidateSimpleModeGroupOperation 做 simple 运行
-// 模式门控。本地 GroupHandler 未接入 RunMode，simple mode 属尚未移植的能力，
-// 见 docs/PORT_PROGRESS.md「已知风险与技术债」。本次保留全部受限权限语义。
-
 // ScopedAdminUpdateGroupModels 仅更新模型白名单；仓储在锁内重新验证分组和平台。
 func (s *adminServiceImpl) ScopedAdminUpdateGroupModels(ctx context.Context, id int64, cfg GroupModelAllowlist) (*Group, error) {
+	if err := s.ValidateSimpleModeGroupOperation(AdminGroupOperationCompositeRoute); err != nil {
+		return nil, err
+	}
 	if len(cfg.Models) > 1024 {
 		return nil, infraerrors.BadRequest("SCOPED_GROUP_MODELS_INVALID", "模型数量超过限制")
 	}
@@ -45,6 +44,9 @@ func (s *adminServiceImpl) ScopedAdminUpdateGroupModels(ctx context.Context, id 
 
 // ScopedAdminListGroupModels 只做权限转发，过滤与投影由仓储在数据库内完成。
 func (s *adminServiceImpl) ScopedAdminListGroupModels(ctx context.Context, params pagination.PaginationParams, all bool, platform, status, search string) ([]Group, int64, error) {
+	if err := s.ValidateSimpleModeGroupOperation(AdminGroupOperationCompositeRoute); err != nil {
+		return nil, 0, err
+	}
 	repo, ok := s.groupRepo.(interface {
 		ScopedAdminListGroupModels(context.Context, pagination.PaginationParams, bool, string, string, string) ([]Group, int64, error)
 	})
