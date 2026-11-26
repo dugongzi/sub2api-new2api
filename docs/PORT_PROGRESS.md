@@ -6,7 +6,7 @@
 > - 本地 L：分支 `sync/from-source-20261123`
 > - 详细方案：[源仓库全量移植计划](UPSTREAM_FULL_PORT_PLAN_20261123.md)
 > - 缺口甄别：[上游能力缺口逐文件甄别](UPSTREAM_GAP_AUDIT_20261125.md)
-> - 最后更新：2026-11-26（P0 代理凭证脱敏完成；Usage Log 三字段与管理密钥 step-up 已闭环）
+> - 最后更新：2026-11-26（P0 代理凭证脱敏、分组敏感字段完成；Usage Log 三字段与管理密钥 step-up 已闭环）
 
 ## 1. 总量与当前状态
 
@@ -45,7 +45,7 @@
 | --- | --- | --- |
 | 代理凭证脱敏 | `handler/admin/custom_admin_key_proxies.go`、`service/custom_proxy_options.go`、`repository/custom_proxy_options.go`、`repository/custom_proxy_search.go` | ✅ 已完成 |
 | 跨组导入收口 | `handler/admin/custom_admin_key_codex_import.go`（需先补 `service.ScopedAdminCodexAccounts`） | ⚪ 未开始 |
-| 分组敏感字段 | `handler/admin/custom_admin_key_group_models.go`、`service/custom_admin_key_group_models.go`、`repository/custom_admin_key_group_models.go` + `GET /groups/:id/model-allowlist-candidates` 路由 | ⚪ 未开始 |
+| 分组敏感字段 | `handler/admin/custom_admin_key_group_models.go`、`service/custom_admin_key_group_models.go`、`repository/custom_admin_key_group_models.go` + `GET /groups/:id/model-allowlist-candidates` 路由 | ✅ 已完成 |
 | 响应字段裁剪 | `handler/admin/scoped_admin_{usage,subscription,content}_response.go` | ✅ 已完成 |
 | 用户字段白名单 | `handler/admin/custom_admin_key_users.go` | ✅ 已完成 |
 | 分组容量过滤 | `repository/custom_admin_key_group_capacity.go` | ✅ 已完成 |
@@ -98,6 +98,19 @@
 | Repository | `custom_proxy_options.go`：`ListOptions` 用 ent `Select` 只投影 7 列；`SampleOptions` 过滤 active + 未过期后 `ORDER BY RANDOM() LIMIT 50`；`custom_proxy_search.go` 数字关键词同时匹配端口与 ID |
 
 验证：`go build ./...` EXIT=0；handler/admin 全量 unit ok；service 与 repository 的 Proxy 相关 unit ok；真实 PostgreSQL（testcontainers）集成测试 3 组全绿，其中断言库内已存 `secret-user`/`secret-password` 时投影结果仍为空串。
+
+**2026-11-26 补充（P0 分组敏感字段完成）**：补齐上游 3 个文件 + 路由接线，堵住受限管理密钥经 `GET /admin/groups`、`/groups/all`、`/groups/:id`、`PUT /groups/:id` 读取或改写分组备注、倍率等敏感配置。
+
+| 层 | 内容 |
+| --- | --- |
+| Handler | `custom_admin_key_group_models.go`：`ScopedAdminKeyGroupModels` 挂在 `/admin/groups` 组上，按 `c.FullPath()` 接管列表、详情、候选与 `PUT /:id`；列表/详情只投影 `id/name/platform/status`（+ 命中 `groups.models.read` 时附 `model_allowlist`）；写入口只接受唯一字段 `model_allowlist`（64KB 上限 + `DisallowUnknownFields`） |
+| Service | `custom_admin_key_group_models.go`：`ScopedAdminUpdateGroupModels` 先校验模型数量（≤1024）与单项（非空、≤512），再经仓储写库并失效分组鉴权缓存；`ScopedAdminListGroupModels` 仅做接口断言转发 |
+| Repository | `custom_admin_key_group_models.go`：更新走事务 + `FOR UPDATE` 行锁，锁内重新校验 `groups.models.write` 与平台，只 `SetModelAllowlist` 并写 `scheduler_outbox`；列表在 SQL 内按 `RulesFor(models.read)`∪`RulesFor(list.read)` 规则构造 predicate，白名单仅为命中 `models.read` 的行二次加载 |
+| 路由 | `routes/admin.go` 的 `registerGroupRoutes` 挂 `groups.Use(h.Admin.Group.ScopedAdminKeyGroupModels)`，新增 `GET /:id/model-allowlist-candidates`（旧 `models-list-candidates` 保留给现有前端，候选逻辑复用同一处理器） |
+
+本地适配（不减权限）：省略上游 `isSimpleMode` / `rejectUnsupportedSimpleModeOperation` / `ValidateSimpleModeGroupOperation` 分支 —— 本地 `GroupHandler` 未接入 `RunMode` 配置，simple mode 属尚未移植能力；`group.ByID()` 改成 `dbent.Asc(groupent.FieldID)`；`infraerrors` 走 `internal/shared/errors`。候选接口上游已将 `models-list-candidates` 从受限路径表移除，本地 `adminaccess.RouteAllowed` 同样未登记该旧路径，受限密钥无法经它绕过分组范围。
+
+验证：`go build ./...` EXIT=0；`go test -tags=unit ./internal/transport/http/handler/admin -run TestScopedAdminGroupModels` 5 组全绿；`go test -tags=unit ./internal/transport/http/server/routes -run TestScopedAdmin` 2 组全绿（含真实 `RegisterAdminRoutes` 接线断言）；真实 PostgreSQL（testcontainers）集成测试 4 组全绿（断言写入后备注/倍率不变、outbox 落一条、越权分组 404、列表总数只含授权分组且仅授权行带白名单）。
 
 
 ### P1 — 计费正确性
