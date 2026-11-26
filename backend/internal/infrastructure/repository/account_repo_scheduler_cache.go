@@ -10,6 +10,7 @@ import (
 	dbaccountgroup "github.com/DR-lin-eng/sub2api-no2api/ent/accountgroup"
 	dbgroup "github.com/DR-lin-eng/sub2api-no2api/ent/group"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/adminaccess"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/logger"
 )
 
@@ -155,6 +156,10 @@ func (r *accountRepository) GetGroups(ctx context.Context, accountID int64) ([]s
 func (r *accountRepository) BindGroups(ctx context.Context, accountID int64, groupIDs []int64) error {
 	if scoped := r.accountTransactionScope(ctx); scoped != r {
 		r = scoped
+	}
+	// 受限写入只增删变化的关联，保留调用者不可操作分组的优先级和创建时间。
+	if adminaccess.RestrictedFromContext(ctx) != nil {
+		return r.scopedAdminBindGroups(ctx, accountID, groupIDs)
 	}
 	existingGroupIDs, err := r.loadAccountGroupIDs(ctx, accountID)
 	if err != nil {

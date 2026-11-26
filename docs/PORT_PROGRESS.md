@@ -6,7 +6,7 @@
 > - 本地 L：分支 `sync/from-source-20261123`
 > - 详细方案：[源仓库全量移植计划](UPSTREAM_FULL_PORT_PLAN_20261123.md)
 > - 缺口甄别：[上游能力缺口逐文件甄别](UPSTREAM_GAP_AUDIT_20261125.md)
-> - 最后更新：2026-11-26（P0 代理凭证脱敏、分组敏感字段完成；Usage Log 三字段与管理密钥 step-up 已闭环；transport/http 全量测试转绿）
+> - 最后更新：2026-11-26（P0 代理凭证脱敏、分组敏感字段、跨组导入收口完成；Usage Log 三字段与管理密钥 step-up 已闭环）
 
 ## 1. 总量与当前状态
 
@@ -44,7 +44,7 @@
 | 项 | 文件 | 状态 |
 | --- | --- | --- |
 | 代理凭证脱敏 | `handler/admin/custom_admin_key_proxies.go`、`service/custom_proxy_options.go`、`repository/custom_proxy_options.go`、`repository/custom_proxy_search.go` | ✅ 已完成 |
-| 跨组导入收口 | `handler/admin/custom_admin_key_codex_import.go`（需先补 `service.ScopedAdminCodexAccounts`） | ⚪ 未开始 |
+| 跨组导入收口 | `handler/admin/custom_admin_key_codex_import.go`、`service/custom_admin_key_codex_import.go`、`repository/custom_admin_key_scope.go`（`ScopedAdminCodexCandidates`/`scopedAdminBindGroups`） | ✅ 已完成 |
 | 分组敏感字段 | `handler/admin/custom_admin_key_group_models.go`、`service/custom_admin_key_group_models.go`、`repository/custom_admin_key_group_models.go` + `GET /groups/:id/model-allowlist-candidates` 路由 | ✅ 已完成 |
 | 响应字段裁剪 | `handler/admin/scoped_admin_{usage,subscription,content}_response.go` | ✅ 已完成 |
 | 用户字段白名单 | `handler/admin/custom_admin_key_users.go` | ✅ 已完成 |
@@ -112,6 +112,19 @@
 
 验证：`go build ./...` EXIT=0；`go test -tags=unit ./internal/transport/http/handler/admin -run TestScopedAdminGroupModels` 5 组全绿；`go test -tags=unit ./internal/transport/http/server/routes -run TestScopedAdmin` 2 组全绿（含真实 `RegisterAdminRoutes` 接线断言）；真实 PostgreSQL（testcontainers）集成测试 4 组全绿（断言写入后备注/倍率不变、outbox 落一条、越权分组 404、列表总数只含授权分组且仅授权行带白名单）。
 
+**2026-11-26 补充（P0 跨组导入收口完成）**：受限管理密钥此前经 `POST /admin/accounts/import/codex-session` 直接落到完整导入器（`ImportCodexSession`），可用 `group_ids` 把账号写进未授权分组，也可借导入改倍率、跳过混合渠道检查。现改为独立受限导入链路。
+
+| 层 | 内容 |
+| --- | --- |
+| Handler | `custom_admin_key_codex_import.go`：`scopedAdminImportCodexSession` 强制 `group_ids` 非空、禁止 `confirm_mixed_channel_risk`、只放行 `credential_extras` 的 `base_url`/`model_mapping` 与 3 个具名 `extra`；幂等 scope 绑定 KeyID + 策略摘要；响应只回 `index/action/account_id`，不回候选名称或任何已有凭证 |
+| Handler 接入 | `custom_admin_key_accounts.go` 的拦截器由 `h.ImportCodexSession(c)` 改为 `h.scopedAdminImportCodexSession(c)`（**这就是越权入口本身**） |
+| Service | `custom_admin_key_codex_import.go`：`ScopedAdminCodexAccounts`（Candidates/Create/Update）；`scopedCodexPermissions` 把凭证键、extra 键逐项映射到 `accounts.credentials`/`accounts.schedule`/`accounts.network`；`ScopedAdminCreateCodex` 要求 OAuth + 明确分组 + `rate_multiplier == 1` + 不跳过风险检查，并逐个分组校验 `AllowsGroup`；`ScopedAdminUpdateCodex` 在锁内复查、只接受与现值相同的倍率、分组走 `scopedAdminMergeGroups` 合并 |
+| Repository | `custom_admin_key_scope.go` 补 `ScopedAdminCodexCandidates`（只投影 4 个身份字段，逐级匹配 account_user → user → email → access → account，且限定在 `accounts.credentials` 授权范围内）与 `scopedCodexIdentityPredicates`；`BindGroups` 在受限身份下改走 `scopedAdminBindGroups`，只增删变化关联以保留不可操作分组的优先级与创建时间 |
+
+本地适配：`CreateAccountInput` / `UpdateAccountInput` 补 `ProxyMode` 字段（与 W 一致，仅受限写入读取），`scopedAdminCreateTransaction` 随之改回 2 参；`dbaccount.ByID(entsql.OrderDesc())` 改为 `dbent.Desc(dbaccount.FieldID)`（本地 ent 无该 order option）。自动代理选择仍按 P0-4 未移植处理：`random`/`least_used` 返回 `PROXY_AUTO_SELECTION_UNAVAILABLE`，不会静默降级为直连。
+
+验证：`go build ./...` EXIT=0；`go test -tags=unit ./internal/application/service -run TestScopedCodex` 4 组全绿（每个缺失权限、越权/空分组、非 OAuth、非 1 倍率、跳过风险检查、非白名单 extra/凭证字段逐项断言）；`go test -tags=unit ./internal/transport/http/handler/admin -run TestScopedCodexImport` 3 组全绿（含「必须调用受限创建而非完整处理器」与「更新分支不泄露候选凭证」）；真实 PostgreSQL（testcontainers）`TestScopedAdminCodexCandidatesRespectGroupTypeAndPlatformScope` 通过（授权组内 openai oauth 命中、跨组/apikey/anthropic 均不命中、候选不含 refresh_token、无规则时返回空集）。
+
 
 ### P1 — 计费正确性
 
@@ -148,11 +161,11 @@ PARTIAL 33 个按缺失率降序；REAL_GAP 剩余按功能族成组（成组约
 | --- | --- |
 | F5/F7 已交付 135 文件未按 §4.1 回溯审计 | 已抽查 46 个 go 文件（A 级 34 / B 级 11 / C 级 1），见 `docs/upstream-audit-20261125/trace-report.csv`；其余待补 |
 | `validate_plugins.go`(18 行) | W 无对应文件，100% 本地自写（C 级），需人工审 |
-| `custom_admin_key_scope.go` 缺 82 行 | 未移植 `ScopedAdminCodexCandidates` / `scopedAdminBindGroups`，需确认是否等价替代 |
+| `custom_admin_key_scope.go` 缺 82 行 | ✅ 已关闭（2026-11-26）：`ScopedAdminCodexCandidates` / `scopedCodexIdentityPredicates` / `scopedAdminBindGroups` 已随「跨组导入收口」补齐，`BindGroups` 在受限身份下改走差分绑定 |
 | `custom_admin_key_openai.go` 缺 32 行 | `scopedQuotaDTO` + `scopedOpenAIQuota` 端点未移植（对应路由未注册，故为能力缺失非泄露） |
 | ✅ **已关闭**：UsageLog 缺 3 个 W 字段 | 曾为观测性缺口（非安全）。W `service.UsageLog` 有 `NativeCompactionV2 bool`、`UpstreamRequestID *string`（内存字段，不入 ent schema）；W `dto.AdminUsageLog` 有 `UpstreamReasoningEffort *string`（由 `adminUpstreamReasoningEffort(l)` 派生）。已于 `6b0548601` 随迁移 276/277 与四条 INSERT 路径补齐，全权管理员与受限密钥均可按 W 语义看到对应字段（受限密钥经显式 allowlist） |
 | F5/F7 端到端验证 | 未做（需真实环境），见计划文档 §6 |
-| 既有测试失败复核（2026-11-26） | `go test ./internal/transport/http/...` **已全绿**：`api_contract_test.go` 的 3 例期待值按 W 补齐（`native_compaction_v2`、`plugin_management_enabled`、`default_platform_quotas` 补 `cline`/`command_code`、`account_scheduling_thresholds`）；`TestContentModerationRuntimeSnapshotRefreshFailureKeepsStaleConfig` 按 W `b42157a72` 取回 `Eventually` 闭包内的重复 `Check`。**仍余 1 例 Windows 环境例外**：`TestOpenAIUsageBackgroundHandshakeLimitAndNoObserverCap` 断言 1000 条并发握手峰值恰好为 1000，本机 loopback 15s 内达不到；该用例为本地独有（W 无 `openai_usage_sync*`），未改断言，需单独立项改为可配并发或加环境判定 |
+| 既有测试失败复核（2026-11-26） | `go test ./internal/transport/http/...` **已全绿**：`api_contract_test.go` 的 3 例期待值按 W 补齐（`native_compaction_v2`、`plugin_management_enabled`、`default_platform_quotas` 补 `cline`/`command_code`、`account_scheduling_thresholds`）；`TestContentModerationRuntimeSnapshotRefreshFailureKeepsStaleConfig` 按 W `b42157a72` 取回 `Eventually` 闭包内的重复 `Check`。**余 3 例 Windows 环境例外，未改断言**：① `TestOpenAIUsageBackgroundHandshakeLimitAndNoObserverCap` 要求 1000 条并发握手峰值恰好 1000（本地独有，W 无 `openai_usage_sync*`）；② `TestCodexExperimentalTLSHandshakeConcurrentConnections1600` 本机 loopback 拒绝 1600 并发连接；③ `TestCodexExperimentalDiagnosticIsRateLimitedAndRedacted` 断言日志文件权限 `0600`，Windows 恒为 `0666`（`http_upstream_test.go:172`）。三者均需单独立项改为可配并发或按平台跳过 |
 
 ## 6. 验证命令
 

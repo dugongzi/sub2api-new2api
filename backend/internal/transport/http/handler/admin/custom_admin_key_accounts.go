@@ -99,7 +99,8 @@ func (h *AccountHandler) ScopedAdminKeyAccounts(c *gin.Context) {
 		return
 	}
 	if path == base+"/import/codex-session" && c.Request.Method == "POST" {
-		h.ImportCodexSession(c)
+		// 受限密钥必须走独立导入器：完整处理器不校验 group_ids 是否在授权范围内。
+		h.scopedAdminImportCodexSession(c)
 		return
 	}
 	if h.scopedAdminStatistics(c) {
