@@ -189,10 +189,10 @@ git --no-pager diff --no-index --unified=0 <W文件> <本地文件> | grep -c '^
 | `openai_gateway_passthrough.go` | 1227 | 1405 | 双向大分叉，待逐项甄别 |
 | `upstream_models.go` | 1177 | 212 | W 有 models.dev registry / Vertex 分页 / warnings 等本地未移植 |
 | `gemini_messages_compat_service.go` | 1092 | 367 | 双向，待甄别 |
-| `gateway_forward_as_responses.go` | 285 | 212 | 双向，待甄别 |
+| `gateway_forward_as_responses.go` | 235 | 185 | 已补观测接线（4 处 `beginUpstreamResponseModelObservation` / `ObserveAnthropic` / `Model`·`Conflict`·`ServiceTier`）；余项待逐项甄别 |
 | `ops_upstream_context.go` | 256 | 31 | 本地为 P3 精简版，待甄别 |
-| `gateway_forward.go` | 205 | 116 | 双向，待甄别 |
-| `gateway_forward_as_chat_completions.go` | 140 | 104 | 双向，待甄别 |
+| `gateway_forward.go` | 92 | 117 | ✅ 已补 8 处 Proxy 归因 + 401 轮换 token 重试 + Anthropic Fast 档位（见下）；余项为 fork 独有与等价实现 |
+| `gateway_forward_as_chat_completions.go` | 89 | 88 | 已补观测接线（2 处 observer + `ObserveAnthropic` + 结果字段）；余项待逐项甄别 |
 | `openai_gateway_chat_completions_raw.go` | 116 | 120 | 双向，待甄别 |
 | `gateway_anthropic_passthrough.go` | 113 | 64 | ✅ 已补 4 项（Proxy 归因 ×3、composite 模型回显 ×2）；余项为 fork 特性与 apicompat 依赖（见下） |
 | `gemini_chat_completions_compat_service.go` | 87 | 96 | 双向，待甄别 |
@@ -219,6 +219,28 @@ git --no-pager diff --no-index --unified=0 <W文件> <本地文件> | grep -c '^
 | `parseSSEUsagePassthrough` 的 Kimi/GLM/DeepSeek prompt 归一化（`normalizeAnthropicCompatiblePromptUsage` / `normalizeAnthropicPromptTotal` / `mergeRawAnthropicCacheCreationUsage`） | ⬜ **计费语义缺口，阻塞于 apicompat**：依赖 `AnthropicUsage.CacheCreationInputTokensPresent` / `CacheCreation{E5m,E1h}` / `HasCacheCreationInputTokens()`；本地 `shared/apicompat/types.go` 比 W 少 205 行（含 `AnthropicUsage` 自定义 JSON presence 机制）。单独列为「apicompat 共享层同步」工作流 |
 | 流式 Content-Type：W 回显上游值并 fallback `text/event-stream`，本地固定 `text/event-stream` | ⛔ 本地有意保留（注释说明：下游 wire protocol 由下游 stream 标志决定，上游可能错标） |
 | `setAnthropicAPIKeyAuthHeader` 4 参 vs 本地 3 参、`newBoundedSSESplit`/`newSSEQueueBudget` | ⛔ 本地签名/§7.1 排期 |
+
+**`gateway_forward.go` + 观测/Fast 档位明细**（2026-11-26 已处置）：
+
+| 项 | 状态 |
+| --- | --- |
+| 8 处 `OpsUpstreamErrorEvent` 补 `ProxyID` / `ProxyName` | ✅ 已补 |
+| `rotatedClaudeAccessToken` 401 轮换 token 重试（`Forward` 循环 + `forward_as_chat_completions` + `forward_as_responses` 三处接入） | ✅ 逐字（含 token 缓存失效；`GetByID` 重读最新账号、未轮换则保留常规 401 策略） |
+| `anthropicSpeedModel` / `anthropicSpeedServiceTier` / `modelSupportsAnthropicFastMode` | ✅ 逐字（Fable/Mythos 5.2、Opus 5 / 4.8；排除 Bedrock） |
+| `Forward` 签名改具名返回 + `defer` 落请求侧 `ServiceTier` | ✅ 逐字 |
+| `ParsedRequest.Speed` + `domain.PlatformAnthropic` 解析 + `clearGatewayRequestDerivedState` 重置 | ✅ 逐字语义（本地逐字段解析风格） |
+| `ThinkingEnabled` 判定补 `between_tools` + `(PlatformAnthropic && isClaude55SignedThinkingModel)` | ✅ 逐字（W `gateway_request.go:370`） |
+| `ForwardResult.UpstreamResponseServiceTier` / `.ServiceTier` 字段 | ✅ |
+| `upstreamResponseModelObserver` 的 tier 观测：`ObserveServiceTier` / `ServiceTier` / `normalizeObservedOpenAIServiceTier` / `normalizeObservedAnthropicSpeed` / `observedUpstreamResponseServiceTier` | ✅ 逐字（沿用本地 `firstValidTrimmedGJSONModel` helper） |
+| 新建 `service_tier_billing.go`：`ResolveBillingServiceTier` / `serviceTierCostRank` / `ApplyForwardServiceTierBillingResolution` / `logServiceTierBillingDowngrade` | ✅；`ResolveOpenAIServiceTierBilling` / `ApplyOpenAIServiceTierBillingResolution` **未移植**——本地 `resolveOpenAIBillingServiceTier`（`openai_gateway_usage.go`）已等价（rank 表逐项相同、只降不升、OAuth/Codex default 不可采信） |
+| 计费接线：`recordUsageCore` 调降档 + `UsageLog.ServiceTier` + `CalculateCostUnified(CostInput.ServiceTier)` | ✅ |
+| 观测结果字段接线：`gateway_anthropic_passthrough.go` / `gateway_upstream_response.go` / `gateway_forward_as_chat_completions.go`(2) / `gateway_forward_as_responses.go`(2) | ✅（后两者此前完全没接 observer，本轮补 `beginUpstreamResponseModelObservation` + `ObserveAnthropic` + 三个结果字段） |
+| `validationModel` 块 → 本地 `resolveClaudeForwardModel`（含 Bedrock / Vertex 归一化） | 等价且更全，保留 |
+| `systemHasBillingAttributionBlock` 判定 → 本地 `isProxiedClaudeCodeRequest`（要求 `metadata.user_id` 可解析） | 本地有意加严，保留 |
+| `sseStreamErrorEventFailover` helper → 本地 inline 展开（已含 Proxy 归因） | 等价 |
+| `s.httpUpstream.DoWithTLS` → `doAccountHTTPUpstreamWithTLS` | ⛔ fork 独有（账号级 TLS 指纹/egress），保留 |
+| distillation 包裹（`!distillation` 守卫 + `stripDistillationCacheFields`） | ⛔ fork 独有，保留 |
+| `gateway_upstream_response.go` 余 40+ 行 W 独有（`newBoundedSSESplit`、`parseSSEUsagePassthrough` prompt 归一化等） | ⬜ 逐项甄别 / 阻塞于 apicompat（见上） |
 
 **`openai_gateway_chat_completions_anthropic_native.go` 明细**（2026-11-26 已处置 2 项）：
 

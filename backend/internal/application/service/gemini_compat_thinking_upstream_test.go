@@ -365,10 +365,3 @@ func TestGeminiMessagesForward_SignatureRetryKeepsClientThinkingParams(t *testin
 	}
 	require.Equal(t, "low", optionalStringValue(result.ReasoningEffort))
 }
-
-func optionalStringValue(value *string) string {
-	if value == nil {
-		return ""
-	}
-	return *value
-}

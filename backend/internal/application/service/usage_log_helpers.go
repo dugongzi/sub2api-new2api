@@ -10,6 +10,13 @@ func optionalTrimmedStringPtr(raw string) *string {
 	return &trimmed
 }
 
+func optionalStringValue(value *string) string {
+	if value == nil {
+		return ""
+	}
+	return strings.TrimSpace(*value)
+}
+
 // optionalUsageUpstreamModel keeps the column sparse for ordinary requests
 // while preserving every mapping shape that cannot be reconstructed from model
 // alone. In particular, channel mappings can leave upstreamModel == model while

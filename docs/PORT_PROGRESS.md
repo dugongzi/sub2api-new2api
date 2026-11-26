@@ -6,7 +6,7 @@
 > - 本地 L：分支 `sync/from-source-20261123`
 > - 详细方案：[源仓库全量移植计划](UPSTREAM_FULL_PORT_PLAN_20261123.md)
 > - 缺口甄别：[上游能力缺口逐文件甄别](UPSTREAM_GAP_AUDIT_20261125.md)
-> - 最后更新：2026-11-26（P0–P3 全部收口；P4：D-4 Ollama Cloud reasoning 归一化、`chat_completions_metadata`、Gemini `response_format`、Grok 媒体资格端点、Anthropic `[1m]` 列表扩展、DeepSeek Anthropic thinking 补位、native Anthropic 直通链内容级补漏、SystemOne 链 + Ops 上游模型归因补齐、Bedrock 链（含新建 `ratelimit_bedrock.go`）补齐、Anthropic passthrough + composite 模型回显（含 `claude55_thinking.go`）补齐已完成，D-1/D-2/D-3 待处理，其余附录 D 缺口按第 7 节排期）
+> - 最后更新：2026-11-26（P0–P3 全部收口；P4：D-4 Ollama Cloud reasoning 归一化、`chat_completions_metadata`、Gemini `response_format`、Grok 媒体资格端点、Anthropic `[1m]` 列表扩展、DeepSeek Anthropic thinking 补位、native Anthropic 直通链内容级补漏、SystemOne 链 + Ops 上游模型归因补齐、Bedrock 链（含新建 `ratelimit_bedrock.go`）补齐、Anthropic passthrough + composite 模型回显（含 `claude55_thinking.go`）补齐、`gateway_forward.go` 8 处 Proxy 归因 + 401 轮换重试、Anthropic Fast mode 服务档位（`speed=fast` → 2x 计费 + 只降不升，含新建 `service_tier_billing.go`）已完成，D-1/D-2/D-3 待处理，其余附录 D 缺口按第 7 节排期）
 
 ## 1. 总量与当前状态
 
@@ -595,6 +595,50 @@ PARTIAL 33 个按缺失率降序；REAL_GAP 剩余按功能族成组（成组约
 | passthrough/messages 定向 | `go test -tags=unit -count=1 -run 'TestGatewayService_AnthropicPassthrough\|TestForwardMessages' ./internal/application/service/` | `ok 3.384s` |
 | routes 全量 | `go test -tags=unit -count=1 ./internal/transport/http/server/routes/` | `ok 10.684s` |
 | service 全量 | `go test -tags=unit -count=1 ./internal/application/service/`（日志 `F:\go-tmp-sub2api\svc-full-composite.log`） | `282.506s`；仅剩已登记环境例外 `TestOpenAIUsageBackgroundHandshakeLimitAndNoObserverCap` |
+
+**P4 `gateway_forward.go` 归因 + 401 轮换（2026-11-26 已完成）**：与 W 同名文件逐行比对，`gateway_forward.go` 的 205 行 W 独有差异里除既有判定项（validationModel / isClaudeCode / sseStreamErrorEventFailover / TLS 传输）外，还有两类真缺口：8 处运维事件的 Proxy 归因、以及 401 时的 token 轮换恢复重试。
+
+| 项 | 内容 | W 依据 |
+| --- | --- | --- |
+| Proxy 归因 | 8 处 `appendOpsUpstreamError(c, OpsUpstreamErrorEvent{...})` 补 `ProxyID` / `ProxyName` | W 同名 8 处 |
+| 401 轮换恢复 | 新增 `rotatedClaudeAccessToken(ctx, account, rejectedToken)`（逐字）：仅 Anthropic OAuth + 账号仓库可用 + 拒绝 token 非空 + ctx 未取消时，重读最新账号；只有最新账号仍 Active 且可调度、且快照里的 token 与本次发送的不同才返回；返回前失效本地 token 缓存。三处接入：`Forward` 重试循环（`retriedRotatedToken` 单次）、`forward_as_chat_completions`、`forward_as_responses`（后两者把单次发送包成 `for retriedRotatedToken := false; ; { ... break }`） | W `gateway_forward.go:56` / `gateway_forward_as_chat_completions.go:149` / `gateway_forward_as_responses.go:156` |
+| 测试 | 新增 `gateway_forward_rotated_token_test.go`（12 子例）：正常轮换 + 缓存失效、token 未变保留 401 策略、缓存失效失败仍返回、provider 为 nil、nil 账号/仓库、非 OAuth、空拒绝 token、仓库错误、最新账号缺失、ctx 取消不查库、最新账号不可调度 | — |
+
+**P4 `gateway_forward` 归因/401 轮换 验证（2026-11-26 实测）**：
+
+| 验证项 | 命令 | 结果 |
+| --- | --- | --- |
+| 后端编译 | `go build ./...` | `BUILD_EXIT=0` |
+| vet | `go vet ./internal/application/service/` | `VET_EXIT=0` |
+| 定向 | `go test -tags=unit -count=1 -run 'TestRotatedClaudeAccessToken' -v ./internal/application/service/` | 12 子例全 PASS，`ok 3.321s` |
+| 桥接回归 | `-run 'TestForwardAsChatCompletions\|TestForwardAsResponses\|TestGatewayService_AnthropicPassthrough'` | `ok 3.841s` |
+
+**P4 Anthropic Fast mode 服务档位（speed=fast → 2x 计费 + 只降不升）（2026-11-26 已完成）**：此前本地 `ParsedRequest` 不解析 `speed`、`ForwardResult` 没有 `ServiceTier` / `UpstreamResponseServiceTier`、observer 不记 `usage.speed`、Anthropic 计费路径完全不看档位——客户端用 Anthropic fast mode 时按标准价结算（漏收）。本轮把请求侧档位、上游观测与计费降档整链补齐。
+
+| 层 | 内容 | W 依据 |
+| --- | --- | --- |
+| 请求解析 | `ParsedRequest.Speed`（`Anthropic speed（当前可计费值为 "fast"）`）；`parseGatewayRequestCurrentBody` 仅在 `domain.PlatformAnthropic` 下读 `speed`（小写 + trim）；`clearGatewayRequestDerivedState` 同步重置 | W `gateway_request.go:375` |
+| thinking 判定 | `ThinkingEnabled` 补 `between_tools` 模式与 `(PlatformAnthropic && isClaude55SignedThinkingModel(model))`——Sonnet 5.5 的 `between_tools` 与 Claude 5.5 签名思考模型即使未显式声明 thinking 也算启用 | W `gateway_request.go:370` |
+| 结果字段 | `ForwardResult.UpstreamResponseServiceTier`（上游 `usage.speed`）与 `ForwardResult.ServiceTier *string`（请求侧档位） | W `gateway_service.go:694/706` |
+| 请求侧档位 | `anthropicSpeedModel` / `anthropicSpeedServiceTier` / `modelSupportsAnthropicFastMode`（逐字）+ `Forward` 具名返回 + `defer` 落 `ServiceTier`；只有 Anthropic 平台、`speed=fast`、非 Bedrock、模型属于 Fable/Mythos 5.2 / Opus 5 / Opus 4.8 才标记 | W `gateway_forward.go:903-949` |
+| 上游观测 | `upstreamResponseModelObserver` 新增 `firstTier` / `firstTierConflict` / `terminalTier` + `ObserveServiceTier` / `ServiceTier` / `normalizeObservedOpenAIServiceTier` / `normalizeObservedAnthropicSpeed` / `observedUpstreamResponseServiceTier`；`ObserveOpenAI` / `ObserveAnthropic` 尾段记录档位（Anthropic 读 `message.usage.speed` / `usage.speed`） | W `upstream_response_model.go:28-160` |
+| 结算 | 新建 `service_tier_billing.go`：`ServiceTierBillingResolution` / `ResolveBillingServiceTier`（只降不升，rank flex0 / default1 / priority2 / ultrafast3，未知不采信）/ `serviceTierCostRank` / `ApplyForwardServiceTierBillingResolution` / `logServiceTierBillingDowngrade` | W `service_tier_billing.go`（OpenAI 专用 `ResolveOpenAIServiceTierBilling` 不移植，本地 `resolveOpenAIBillingServiceTier` 已等价） |
+| 计费接线 | `recordUsageCore`：`ApplyForwardImageBillingResolution` 之后 `logServiceTierBillingDowngrade(... ApplyForwardServiceTierBillingResolution(result))`；`buildRecordUsageLog` 写 `UsageLog.ServiceTier`；`calculateTokenCostWithPricing` 的 `CostInput.ServiceTier = optionalStringValue(result.ServiceTier)`（`fast` → `normalizeBillingServiceTier` → `priority` → 2.0x） | W `gateway_usage_billing.go:783/1313/1365` |
+| 观测接线 | `gateway_anthropic_passthrough.go`、`gateway_upstream_response.go` 补 `UpstreamResponseServiceTier`；`gateway_forward_as_chat_completions.go` / `gateway_forward_as_responses.go` 此前完全没接 observer，补 `beginUpstreamResponseModelObservation` + `ObserveAnthropic` + `UpstreamResponseModel`/`Conflict`/`ServiceTier` 三字段（各 2 处） | W 同名文件 |
+| helper | `usage_log_helpers.go` 新增生产版 `optionalStringValue`（此前仅测试文件里有一份，已删测试副本） | W `usage_log_helpers.go:13` |
+| 测试 | 新增 `service_tier_billing_test.go`（`ResolveBillingServiceTier` 15 子例 + `ApplyForwardServiceTierBillingResolution` 5 子例 + `TestAnthropicFastModeGating` 8 子例）、`gateway_request_speed_test.go`（speed 解析 4 子例 + thinking 判定 6 子例 + observer tier 8 子例） | — |
+| 遗留 | `CalculateCostWithLongContext` 分支（Gemini 专用）不带档位；OpenAI 链继续走本地 `resolveOpenAIBillingServiceTier`（读 `result.Usage.ServiceTier`），不改双轨 | 有意 |
+
+**P4 Anthropic Fast 档位 验证（2026-11-26 实测）**：
+
+| 验证项 | 命令 | 结果 |
+| --- | --- | --- |
+| 后端编译 | `go build ./...` | `BUILD_EXIT=0` |
+| vet | `go vet ./internal/application/service/` | `VET_EXIT=0` |
+| gofmt（改动文件） | `gofmt -l -w <改动文件>` | 均无输出 |
+| 新增定向 | `go test -tags=unit -count=1 -run 'TestResolveBillingServiceTier\|TestApplyForwardServiceTierBillingResolution\|TestAnthropicFastModeGating\|TestParseGatewayRequestAnthropicSpeed\|TestParseGatewayRequestThinkingEnabledModes\|TestObservedUpstreamResponseServiceTier' -v ./internal/application/service/` | 全 PASS，`ok 3.549s` |
+| 桥接 + 观测回归 | `-run 'TestForwardAsChatCompletions\|TestForwardAsResponses\|TestGatewayService_AnthropicPassthrough\|...'` | `ok 3.917s` |
+| service 全量 | `go test -tags=unit -count=1 ./internal/application/service/`（日志 `F:\go-tmp-sub2api\svc-full-fasttier2.log`） | `281.319s`；仅剩已登记环境例外 `TestOpenAIUsageBackgroundHandshakeLimitAndNoObserverCap` |
 
 `openai_models_list.go` 子系统在 P0 收尾第三轮整块移植后，另余 3 项**非 P0** 差异（详见第 3 节 P0 收尾第三轮末尾的表）：
 
