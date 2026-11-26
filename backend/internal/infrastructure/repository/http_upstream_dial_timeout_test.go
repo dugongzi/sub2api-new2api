@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"net"
 	"net/url"
 	"testing"
 	"time"
@@ -19,8 +20,14 @@ func TestBuildUpstreamTransportSetsDialTimeout(t *testing.T) {
 func TestNewUpstreamDialerHasBoundedTimeout(t *testing.T) {
 	dialer := newUpstreamDialer()
 	require.Equal(t, defaultUpstreamDialTimeout, dialer.Timeout)
-	require.Equal(t, defaultUpstreamDialKeepAlive, dialer.KeepAlive)
 	require.Greater(t, dialer.Timeout, time.Duration(0))
+	// 死连接必须被有界地探测出来：空闲 15s + 3 次 5s 间隔探测。
+	require.Equal(t, net.KeepAliveConfig{
+		Enable:   true,
+		Idle:     15 * time.Second,
+		Interval: 5 * time.Second,
+		Count:    3,
+	}, dialer.KeepAliveConfig)
 }
 
 func TestBuildUpstreamTransportKeepsTimeoutAcrossProxies(t *testing.T) {

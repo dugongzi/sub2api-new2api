@@ -64,7 +64,6 @@ const (
 	// LLM 请求可能排队较久，需要较长超时
 	defaultResponseHeaderTimeout       = 300 * time.Second
 	defaultUpstreamDialTimeout         = 10 * time.Second
-	defaultUpstreamDialKeepAlive       = 30 * time.Second
 	defaultUpstreamTLSHandshakeTimeout = 10 * time.Second
 	// defaultMaxUpstreamClients: 默认最大客户端缓存数量
 	// 超出后会淘汰最久未使用的客户端
@@ -1662,10 +1661,23 @@ func defaultPoolSettings(cfg *config.Config) poolSettings {
 	}
 }
 
+// upstreamKeepAliveConfig 是上游所有拨号路径共用的有界 keep-alive 配置：
+// 空闲 15s 后每 5s 探测、连续 3 次无响应即断开。net.Dialer 零值的
+// KeepAlive 让内核按 interval 15s / count 9 探测，死连接要 165s 才释放。
+func upstreamKeepAliveConfig() net.KeepAliveConfig {
+	return net.KeepAliveConfig{
+		Enable:   true,
+		Idle:     upstreamKeepAliveIdle,
+		Interval: upstreamKeepAliveInterval,
+		Count:    upstreamKeepAliveCount,
+	}
+}
+
 func newUpstreamDialer() *net.Dialer {
 	return &net.Dialer{
-		Timeout:   defaultUpstreamDialTimeout,
-		KeepAlive: defaultUpstreamDialKeepAlive,
+		Timeout:         defaultUpstreamDialTimeout,
+		KeepAliveConfig: upstreamKeepAliveConfig(),
+		Control:         upstreamDialControl,
 	}
 }
 
@@ -1694,9 +1706,11 @@ func buildUpstreamTransportForRoute(settings poolSettings, proxyURL *url.URL, pr
 	dialContext := newUpstreamDialer().DialContext
 	if route.Mode == platformegress.ModeIPv6Pool {
 		var err error
+		keepAliveConfig := upstreamKeepAliveConfig()
 		dialContext, err = platformegress.NewDialContext(route, policy, platformegress.DialerOptions{
-			Timeout:   defaultUpstreamDialTimeout,
-			KeepAlive: defaultUpstreamDialKeepAlive,
+			Timeout:         defaultUpstreamDialTimeout,
+			KeepAliveConfig: &keepAliveConfig,
+			Control:         upstreamDialControl,
 		})
 		if err != nil {
 			return nil, err
@@ -1799,12 +1813,14 @@ func buildUpstreamTransportWithTLSFingerprintForRoute(settings poolSettings, pro
 	if proxyURL == nil {
 		// 直连：使用 TLSFingerprintDialer
 		slog.Debug("tls_fingerprint_transport_direct")
-		var baseDialer func(context.Context, string, string) (net.Conn, error)
+		var baseDialer func(context.Context, string, string) (net.Conn, error) = newUpstreamDialer().DialContext
 		if route.Mode == platformegress.ModeIPv6Pool {
 			var err error
+			keepAliveConfig := upstreamKeepAliveConfig()
 			baseDialer, err = platformegress.NewDialContext(route, policy, platformegress.DialerOptions{
-				Timeout:   defaultUpstreamDialTimeout,
-				KeepAlive: defaultUpstreamDialKeepAlive,
+				Timeout:         defaultUpstreamDialTimeout,
+				KeepAliveConfig: &keepAliveConfig,
+				Control:         upstreamDialControl,
 			})
 			if err != nil {
 				return nil, err

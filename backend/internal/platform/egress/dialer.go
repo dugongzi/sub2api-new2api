@@ -24,7 +24,14 @@ type IPResolver interface {
 type DialerOptions struct {
 	Timeout   time.Duration
 	KeepAlive time.Duration
-	Resolver  IPResolver
+	// KeepAliveConfig, when set, replaces KeepAlive with an explicit idle
+	// timeout, probe interval and probe count so a silent peer is detected in
+	// bounded time instead of the kernel defaults.
+	KeepAliveConfig *net.KeepAliveConfig
+	// Control, when set, runs on each socket before connect in addition to the
+	// free-bind control applied for non-direct routes (e.g. TCP_USER_TIMEOUT).
+	Control  func(network, address string, c syscall.RawConn) error
+	Resolver IPResolver
 }
 
 func NewDialContext(route Route, policy Policy, opts DialerOptions) (func(context.Context, string, string) (net.Conn, error), error) {
@@ -36,16 +43,13 @@ func NewDialContext(route Route, policy Policy, opts DialerOptions) (func(contex
 		return nil, fmt.Errorf("%w: proxy routes must be configured by the proxy transport", ErrInvalidRoute)
 	}
 
-	timeout := opts.Timeout
-	if timeout <= 0 {
-		timeout = DefaultDialTimeout
+	base := newBaseDialer(opts)
+	controls := make([]func(network, address string, c syscall.RawConn) error, 0, 2)
+	if opts.Control != nil {
+		controls = append(controls, opts.Control)
 	}
-	keepAlive := opts.KeepAlive
-	if keepAlive <= 0 {
-		keepAlive = DefaultDialKeepAlive
-	}
-	base := &net.Dialer{Timeout: timeout, KeepAlive: keepAlive}
 	if effective.Mode == ModeDirect {
+		applyDialControls(base, controls)
 		return base.DialContext, nil
 	}
 	if runtime.GOOS != "linux" {
@@ -58,10 +62,11 @@ func NewDialContext(route Route, policy Policy, opts DialerOptions) (func(contex
 	}
 	base.LocalAddr = &net.TCPAddr{IP: net.IP(source.AsSlice())}
 	if policy.FreeBind {
-		base.Control = func(_, _ string, raw syscall.RawConn) error {
+		controls = append(controls, func(_, _ string, raw syscall.RawConn) error {
 			return enableIPv6FreeBind(raw)
-		}
+		})
 	}
+	applyDialControls(base, controls)
 	resolver := opts.Resolver
 	if resolver == nil {
 		resolver = net.DefaultResolver
@@ -86,6 +91,47 @@ func NewDialContext(route Route, policy Policy, opts DialerOptions) (func(contex
 		}
 		return nil, fmt.Errorf("%w for %s: %v", ErrIPv6Destination, host, errors.Join(dialErrors...))
 	}, nil
+}
+
+// newBaseDialer builds the TCP dialer. KeepAliveConfig, when given, wins over
+// KeepAlive so callers can bound the idle probe window instead of relying on
+// the kernel/libc defaults.
+func newBaseDialer(opts DialerOptions) *net.Dialer {
+	timeout := opts.Timeout
+	if timeout <= 0 {
+		timeout = DefaultDialTimeout
+	}
+	keepAlive := opts.KeepAlive
+	if keepAlive <= 0 {
+		keepAlive = DefaultDialKeepAlive
+	}
+	base := &net.Dialer{Timeout: timeout}
+	if opts.KeepAliveConfig != nil {
+		base.KeepAliveConfig = *opts.KeepAliveConfig
+	} else {
+		base.KeepAlive = keepAlive
+	}
+	return base
+}
+
+// applyDialControls installs the socket controls on the dialer. Multiple
+// controls are chained so the free-bind option and extra options such as
+// TCP_USER_TIMEOUT can coexist on the same socket.
+func applyDialControls(dialer *net.Dialer, controls []func(network, address string, c syscall.RawConn) error) {
+	switch len(controls) {
+	case 0:
+	case 1:
+		dialer.Control = controls[0]
+	default:
+		dialer.Control = func(network, address string, raw syscall.RawConn) error {
+			for _, control := range controls {
+				if err := control(network, address, raw); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}
 }
 
 func resolveIPv6(ctx context.Context, resolver IPResolver, host string) ([]netip.Addr, error) {
