@@ -96,3 +96,37 @@ func filterRetiredOpenAIModelIDs(accounts []Account, models []string) []string {
 	}
 	return filtered
 }
+
+// filterRetiredOpenAIPublicModelsBody 要求条目已使用客户端可见名称而非原始
+// 上游 ID。对每个公开名称按路由同样规则解析，完成投影后、计算最终客户端
+// ETag 之前调用；保留未知字段。
+func filterRetiredOpenAIPublicModelsBody(body []byte, accounts []Account, codex bool) ([]byte, bool, error) {
+	field, idField := "data", "id"
+	if codex {
+		field, idField = "models", "slug"
+	}
+	envelope, entries, err := modelCatalogEntries(body, field)
+	if err != nil {
+		return nil, false, err
+	}
+	filtered := make([]json.RawMessage, 0, len(entries))
+	for _, raw := range entries {
+		var entry map[string]json.RawMessage
+		var id string
+		if json.Unmarshal(raw, &entry) == nil {
+			_ = json.Unmarshal(entry[idField], &id)
+		}
+		if !openAIModelRetiredForAccounts(accounts, id) {
+			filtered = append(filtered, raw)
+		}
+	}
+	if len(filtered) == len(entries) {
+		return body, false, nil
+	}
+	envelope[field], err = json.Marshal(filtered)
+	if err != nil {
+		return nil, false, err
+	}
+	encoded, err := json.Marshal(envelope)
+	return encoded, true, err
+}

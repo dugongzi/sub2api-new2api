@@ -154,7 +154,7 @@ func (h *AccountHandler) ScopedAdminKeyAccounts(c *gin.Context) {
 			return
 		}
 		if path == base+"/:id/models" {
-			h.GetAvailableModels(c)
+			h.respondAvailableModels(c, a)
 			return
 		}
 		response.Success(c, scopedAdminAccountDTO(a, principal.Policy))

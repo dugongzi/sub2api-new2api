@@ -321,6 +321,7 @@ func ProvideAccountTestService(
 	)
 	service.agentIdentityWS = openAIGatewayService
 	service.oauthGatewayLimiter = openAIGatewayService
+	service.SetOpenAIGatewayService(openAIGatewayService)
 	if openAIGatewayService != nil {
 		service.SetSettingService(openAIGatewayService.settingService)
 	}

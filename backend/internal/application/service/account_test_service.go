@@ -94,6 +94,7 @@ type AccountTestService struct {
 	agentIdentityTaskMu       sync.Mutex
 	agentIdentityWS           agentIdentityWSConnectionInvalidator
 	oauthGatewayLimiter       *OpenAIGatewayService
+	openaiGatewayService      *OpenAIGatewayService
 	settingService            *SettingService
 	pluginManager             *PluginManager
 }
@@ -112,6 +113,89 @@ func (s *AccountTestService) SetPluginManager(pluginManager *PluginManager) {
 	if s != nil {
 		s.pluginManager = pluginManager
 	}
+}
+
+// SetOpenAIGatewayService 注入共享的 OpenAI 模型目录发现服务。
+// 保留 setter 形式，避免既有聚焦测试构造器需要同步变更。
+func (s *AccountTestService) SetOpenAIGatewayService(gateway *OpenAIGatewayService) {
+	if s != nil {
+		s.openaiGatewayService = gateway
+	}
+}
+
+// FetchOpenAIAccountModels 使用共享的缓存发现路径为测试选择器取模型。
+// 仅在自身副本上补齐选择器专属缺口（本地 display-name 回落、OAuth 图片选项），
+// 共享目录及其缓存保持原样。
+func (s *AccountTestService) FetchOpenAIAccountModels(ctx context.Context, account *Account) ([]openai.Model, error) {
+	if s == nil || s.openaiGatewayService == nil {
+		return nil, errors.New("OpenAI model discovery service is unavailable")
+	}
+	response, err := s.openaiGatewayService.FetchOpenAIModelsList(ctx, account)
+	if err != nil {
+		return nil, err
+	}
+	// 共享发现响应是原始上游目录，在管理员选择器暴露前先经账号映射投影，
+	// 使已配置别名保持为公开名称，未配置模型不出现。
+	projectedBody, err := projectAccountModelsBody(response.Body, account, nil, false)
+	if err != nil {
+		return nil, fmt.Errorf("project OpenAI account models: %w", err)
+	}
+	var payload struct {
+		Data []openai.Model `json:"data"`
+	}
+	if err := json.Unmarshal(projectedBody, &payload); err != nil {
+		return nil, fmt.Errorf("decode OpenAI account models: %w", err)
+	}
+	// 选择器每条记录按同一规则打标签：目录有上游 display name 时用它，
+	// 否则用该模型 ID 的本地目录名，再否则用原始 ID。缺此规则会让同一目录
+	// 内混用「GPT-5.6 Sol」与「gpt-5.6-sol」两种写法。
+	for i := range payload.Data {
+		model := &payload.Data[i]
+		if strings.TrimSpace(model.DisplayName) == "" {
+			model.DisplayName = openaiCodexDisplayName(model.ID)
+		}
+		if strings.TrimSpace(model.Type) == "" {
+			model.Type = "model"
+		}
+	}
+	// Codex 发现列出 Responses 驱动，不含 image_generation 工具模型。
+	// 仅为 OAuth 测试选择器补充本地支持的图片选项；共享上游目录与
+	// API-Key 发现保持权威。
+	if account != nil && account.IsOpenAIOAuthLike() {
+		passthrough := account.IsOpenAIPassthroughEnabled()
+		seen := make(map[string]bool, len(payload.Data))
+		for _, model := range payload.Data {
+			seen[model.ID] = true
+		}
+		for _, model := range openai.DefaultModels {
+			if IsGPTImageGenerationModel(model.ID) && account.IsModelSupported(model.ID) && !seen[model.ID] {
+				if !passthrough && !IsGPTImageGenerationModel(account.GetMappedModel(model.ID)) {
+					continue
+				}
+				payload.Data = append(payload.Data, model)
+				seen[model.ID] = true
+			}
+		}
+		// 已配置别名指向的图片模型不在 Codex manifest 中，仅靠投影无法浮现。
+		// 逐个公开名解析到目标，目标是图片模型时保留该条目。按目标而非
+		// 公开名判定，可避免把形似图片名的别名（如指向文本模型的「gpt-image-*」）
+		// 误合成进选择器。透传模式下保留原生图片名，不施加映射目标。
+		for publicID := range account.GetModelMapping() {
+			if strings.Contains(publicID, "*") || seen[publicID] {
+				continue
+			}
+			target := publicID
+			if !passthrough {
+				target = account.GetMappedModel(publicID)
+			}
+			if !IsGPTImageGenerationModel(target) {
+				continue
+			}
+			payload.Data = append(payload.Data, openai.Model{ID: publicID, Object: "model", Type: "model", OwnedBy: "openai", DisplayName: openaiCodexDisplayName(publicID)})
+			seen[publicID] = true
+		}
+	}
+	return payload.Data, nil
 }
 
 func (s *AccountTestService) doAccountTestHTTPUpstreamWithTLS(req *http.Request, proxyURL string, account *Account, profile *tlsfingerprint.Profile) (*http.Response, error) {

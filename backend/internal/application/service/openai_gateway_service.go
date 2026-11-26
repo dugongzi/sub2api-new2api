@@ -556,6 +556,7 @@ type OpenAIGatewayService struct {
 	codexSnapshotThrottle               *accountWriteThrottle
 	tlsFPProfileService                 *TLSFingerprintProfileService
 	codexModelsManifestCache            codexModelsManifestCache
+	openAIModelsCache                   openAIModelsCache
 	openaiCompatSessionResponses        boundedOpenAICompatSessionCache
 	openaiCompatAnthropicDigestSessions boundedOpenAICompatSessionCache
 	// Tracks the account that minted the latest turn-state for each downstream

@@ -482,6 +482,12 @@ func (a *Account) GeminiTierID() string {
 	return tierID
 }
 
+// IsGeminiGoogleOne reports whether this account uses the legacy consumer
+// Gemini CLI / Code Assist OAuth channel.
+func (a *Account) IsGeminiGoogleOne() bool {
+	return a.Platform == PlatformGemini && a.Type == AccountTypeOAuth && a.GeminiOAuthType() == "google_one"
+}
+
 func (a *Account) IsGeminiCodeAssist() bool {
 	if a.Platform != PlatformGemini || a.Type != AccountTypeOAuth {
 		return false
@@ -1080,7 +1086,13 @@ func (a *Account) isModelMappingSupportedForRequest(requestedModel, routedModel 
 	// credentials 里常残留旧的非空 model_mapping，若不在此放行，透传账号会被
 	// model_mapping 白名单错误排除出候选集，导致 no available accounts / 404（issue #4936）。
 	if a.IsOpenAIPassthroughEnabled() {
-		return true
+		if !a.IsOpenAIPassthroughModelFilterEnabled() {
+			return true
+		}
+		// 显式开启过滤后，仅按来源键收敛候选集。真实转发仍忽略映射目标，
+		// 且原样保留透传请求体。
+		mapping := a.GetModelMapping()
+		return len(mapping) == 0 || mappingSupportsRequestedModel(mapping, strings.TrimSpace(requestedModel))
 	}
 	// OAuth accounts with no administrator-provided mapping may have a
 	// periodically refreshed upstream capability snapshot. Check it before
@@ -2499,6 +2511,11 @@ func (a *Account) IsOpenAIPassthroughEnabled() bool {
 		return enabled
 	}
 	return false
+}
+
+// IsOpenAIPassthroughModelFilterEnabled 表示自动透传是否同时按允许清单过滤模型。
+func (a *Account) IsOpenAIPassthroughModelFilterEnabled() bool {
+	return a.IsOpenAIPassthroughEnabled() && a.Extra["openai_passthrough_model_filter"] == true
 }
 
 // IsOpenAIResponsesWebSocketV2Enabled 返回 OpenAI 账号是否开启 Responses WebSocket v2。
