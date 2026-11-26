@@ -6,7 +6,7 @@
 > - 本地 L：分支 `sync/from-source-20261123`
 > - 详细方案：[源仓库全量移植计划](UPSTREAM_FULL_PORT_PLAN_20261123.md)
 > - 缺口甄别：[上游能力缺口逐文件甄别](UPSTREAM_GAP_AUDIT_20261125.md)
-> - 最后更新：2026-11-26（P0–P3 全部收口；P4：D-4 Ollama Cloud reasoning 归一化、`chat_completions_metadata`、Gemini `response_format`、Grok 媒体资格端点已完成，D-1/D-2/D-3 待处理，其余附录 D 缺口按第 7 节排期）
+> - 最后更新：2026-11-26（P0–P3 全部收口；P4：D-4 Ollama Cloud reasoning 归一化、`chat_completions_metadata`、Gemini `response_format`、Grok 媒体资格端点、Anthropic `[1m]` 列表扩展、DeepSeek Anthropic thinking 补位已完成，D-1/D-2/D-3 待处理，其余附录 D 缺口按第 7 节排期）
 
 ## 1. 总量与当前状态
 
@@ -439,6 +439,35 @@ PARTIAL 33 个按缺失率降序；REAL_GAP 剩余按功能族成组（成组约
 | vet | `go vet ./internal/transport/http/...` | `VET_EXIT=0` |
 | 新增 3 组定向 | `go test -tags=unit -count=1 -run 'TestGrokMediaEligibility' ./internal/transport/http/handler/admin/` | `ok 3.013s` |
 | HTTP 全量 | `go test -tags=unit -count=1 ./internal/transport/http/handler/... ./internal/transport/http/server/...` | 全绿：handler `69.910s`、admin `6.739s`、server `4.526s`、routes `12.051s` |
+
+**P4 Anthropic 模型列表补齐 `[1m]` 长上下文变体（2026-11-26 已完成）**：`GET /v1/models` 的 Anthropic 列表只有基础模型名，客户端无法发现 1M 上下文变体（`<model>[1m]`）。W 的做法是遍历该分组的可调度 Anthropic 账号，只有某账号**在上游确实报告 ≥900k 上下文**时才追加变体。
+
+| 层 | 内容 | W 依据 |
+| --- | --- | --- |
+| 实现 | 新增 `service/anthropic_models_list.go`：`ExpandAnthropicLongContextModels(ctx, group, models)` —— 已含 `[1m]` 或 `*` 的模型跳过；分组有路由规则时只认路由到的账号；`IsAnthropic` + `IsModelSupported` 双重过滤；变体去重。**元数据源替换**：W 用 `Account.GetUpstreamModelMetadata`，本地改用 `modelcatalog.ReadSnapshot(account.Extra)` 的 `context_window`（同一个 extra key `upstream_model_metadata`），不做内置目录回退——没有上游事实就不宣称长上下文 | 同名文件全文 + `upstream_models.go:118-144` |
+| 接线 | `gateway_handler_models.go` 的 `Models`：`GetAvailableModels` 之后、allowlist/custom-list 分支之前插入 W 同序的 Anthropic 扩展块（allowlist 开启时 source 用 `modelListingSource` 合并默认目录，与 W 一致） | W `handler/gateway_handler.go:1198-1213` |
+| 测试 | 新增 `handler/gateway_models_anthropic_long_context_test.go`（W 12 子例表驱动）：阈值 900_000/899_999 边界、映射目标优先于源模型、`max_context_window` 不参与、已有 `[1m]`/`[1M]` 不重复、allowlist 过滤/选中变体、model routing 命中与排除、非 Anthropic 平台、未映射走默认目录、跨平台账号元数据不生效、`IsModelSupported` 拦截 | 同名文件 |
+
+**P4 DeepSeek Anthropic 原生端点 thinking 占位补位（2026-11-26 已完成）**：DeepSeek thinking 模式下，工具续接请求必须把 assistant 历史里的 thinking 块回传；会话里由别家后端生成的 `tool_use` 轮没有 thinking 块，固定到 DeepSeek 官方账号后会被 400 拒绝（`content[].thinking in the thinking mode must be passed back`）。
+
+| 层 | 内容 | W 依据 |
+| --- | --- | --- |
+| 实现 | 新增 `service/openai_gateway_deepseek_anthropic_thinking.go`（逐字）：`deepSeekAnthropicThinkingPlaceholderBlock`（thinking 填单个空格，signature 省略）、`anthropicBodyThinkingEnabled`（enabled/adaptive 开、disabled 关，缺省看 `output_config.effort` 是否 none）、`ensureDeepSeekAnthropicThinkingBlocks`（gjson 定位 + `sjson.SetRawBytes` 单点重写 `messages.<i>.content`，非法/非数组/无需改动都原样返回同一份 body）、`shouldRepairDeepSeekAnthropicThinking` | 同名文件全文 |
+| 局部实现差异 | `targetsDeepSeekAPIHost` 用 `PlatformDeepseek \|\| isDeepSeekAPIHost(GetOpenAIBaseURL())` 组合。本地 `isDeepSeekAPIHost` 额外要求 scheme 为 http/https，比 W 的纯 hostname 比较略严（更安全），已在文件注释说明 | W `openai_gateway_responses_chat_fallback.go:437` |
+| 接线 | `openai_gateway_messages_anthropic_native.go`：在 `StripEmptyTextBlocks` / `FilterWebSearchHistoryBlocks` 之后、日志与上游请求构建之前调用（与 W 相对位置一致） | W `:81-85` |
+| 测试 | 新增 `openai_gateway_deepseek_anthropic_thinking_test.go`（W 3 组 19 子例）：占位块插入位置与内容、已有 thinking/仅文本/字符串 content/非数组/非法 JSON/空 body 全部原样返回且同一底层数组、thinking 判定 6 例、账号判定 4 例 | 同名文件 |
+
+**P4 上述两项 验证（2026-11-26 实测）**：
+
+| 验证项 | 命令 | 结果 |
+| --- | --- | --- |
+| 后端编译 | `go build ./...` | `BUILD_EXIT=0` |
+| gofmt（仅改动文件） | `gofmt -l -w <5 个改动文件>` | 改动文件均不在 `gofmt -l` 清单内（清单中的 8 个是既有未格式化文件，未动） |
+| vet | `go vet ./internal/application/service/ ./internal/transport/http/handler/` | `VET_EXIT=0` |
+| Anthropic 列表定向 | `go test -tags=unit -count=1 -run 'TestGatewayModelsAnthropicLongContextVariants' ./internal/transport/http/handler/` | `ok 3.151s`（12 子例） |
+| DeepSeek thinking 定向 | `go test -tags=unit -count=1 -run 'TestEnsureDeepSeekAnthropicThinkingBlocks\|TestAnthropicBodyThinkingEnabled\|TestShouldRepairDeepSeekAnthropicThinking' ./internal/application/service/` | `ok 3.597s`（19 子例） |
+| service 全量 | `go test -tags=unit -count=1 ./internal/application/service/` | `269.527s`；仅剩已登记环境例外 `TestOpenAIUsageBackgroundHandshakeLimitAndNoObserverCap` |
+| handler 全量 | （同上命令一起跑）`./internal/transport/http/handler/` | `ok 70.281s` |
 
 `openai_models_list.go` 子系统在 P0 收尾第三轮整块移植后，另余 3 项**非 P0** 差异（详见第 3 节 P0 收尾第三轮末尾的表）：
 
