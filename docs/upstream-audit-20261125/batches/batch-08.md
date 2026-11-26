@@ -24,7 +24,7 @@ L 根：`f:\Programming_projects\IdeaProjects\sub2api-new2api`
     - `application/service/gateway_anthropic_passthrough.go:112-139`（同上，含 `Passthrough: true`）
 - 缺失率来源：N=5，M=5（3 个函数 + 1 const + 1 var 全部缺失）
 - 依赖阻塞：`AccountRepository.SetTempUnschedulable` 本地已存在（`account_service.go:283`），`UpstreamFailoverError` 已存在；但 W 版依赖的通用分类 `classifyUpstreamTransportError` / `isClientCanceledTransportError`（在 W `openai_upstream_transport_error.go`）本地无同名实现（与 batch-04 结论一致），需一并提供或复用本地 `classifyOpenAITransportError` 的语义泛化。另 `openaiAccountStateUpdateTimeout`、`sanitizeUpstreamErrorMessage`、`setOpsUpstreamError`、`appendOpsUpstreamError`、`opsUpstreamProxyAttribution`、`scheduleOllamaCloudUsageActivity`、`s.deferredService` 本地均存在。
-- 建议动作：整文件移植（改名以避与 OpenAI 版混淆），并把 `gateway_forward.go` / `gateway_bedrock.go` / `gateway_anthropic_passthrough.go` 三处内联 502 替换为该 helper；`tempUnscheduleAccountForTransportError` 设计为 repo 级共享函数供 Gemini 复用（与 batch-04 的 gemini 缺口对齐）。
+- 建议动作：整文件移植（改名以避与 OpenAI 版混淆），并把 `gateway_forward.go` / `gateway_bedrock.go` / `gateway_anthropic_passthrough.go` 三处内联 502 替换为该 helper；`tempUnscheduleAccountForTransportError` 设计为 repo 级共享函数供 Gemini 复用（与 batch-04 的 gemini 缺口对齐）。**（2026-11-26 已处置：随 P3 移植 `gateway_upstream_transport_error.go`，6 处调用点已替换，分类器泛化为 `classifyUpstreamTransportError`，Ops 代理归因一并落地；Gemini 三路径仍属 batch-04 独立缺口）**
 - 置信度：high
 
 ---

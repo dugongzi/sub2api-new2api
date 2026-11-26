@@ -6,7 +6,7 @@
 > - 本地 L：分支 `sync/from-source-20261123`
 > - 详细方案：[源仓库全量移植计划](UPSTREAM_FULL_PORT_PLAN_20261123.md)
 > - 缺口甄别：[上游能力缺口逐文件甄别](UPSTREAM_GAP_AUDIT_20261125.md)
-> - 最后更新：2026-11-26（P0 全部收口：代理凭证脱敏、分组敏感字段、跨组导入、代理自动选择、simple 门控、`openai_models_list.go` 子系统整块移植）
+> - 最后更新：2026-11-26（P0–P3 全部收口：P0 安全止血 7 项；P1 余额在途预留 + Grok 搜索计费 + 持久队列确认；P2 Ollama Cloud `max_tokens` clamp；P3 上游 keep-alive/TCP_USER_TIMEOUT 与 Anthropic/Bedrock 传输层错误 failover + 持久故障摘号）
 
 ## 1. 总量与当前状态
 
@@ -310,7 +310,47 @@
 
 ### P3 — 传输可靠性
 
-`repository/http_upstream_keepalive{,_linux,_other}.go`（三文件 + `newUpstreamDialer` 接线）、`service/gateway_upstream_transport_error.go`
+**P3 TCP keep-alive + TCP_USER_TIMEOUT（2026-11-26 已完成）**：上游死连接探测从内核默认（interval 15s / count 9 → 最坏 165s）收敛到「空闲 15s + 3 次 5s 探测 = 30s」，Linux 上另设 `TCP_USER_TIMEOUT=30s`，覆盖 keep-alive 管不到的「对端收包不 ACK」场景。
+
+| 层 | 内容 | W 依据 |
+| --- | --- | --- |
+| 常量 | 新增 `repository/http_upstream_keepalive.go`（逐字）：`upstreamKeepAliveIdle=15s`、`upstreamKeepAliveInterval=5s`、`upstreamKeepAliveCount=3`、`upstreamTCPUserTimeout=idle+interval*count=30s` | 同名文件 |
+| Linux 选项 | 新增 `repository/http_upstream_keepalive_linux.go`（逐字）：`tcpUserTimeout=0x12`（`include/uapi/linux/tcp.h`）+ `upstreamDialControl`；设置失败只 `slog.Warn("upstream_tcp_user_timeout_not_set")`，不阻断拨号 | 同名文件 |
+| 非 Linux 桩 | 新增 `repository/http_upstream_keepalive_other.go`（逐字）：`var upstreamDialControl func(...)` 为 nil | 同名文件 |
+| 接线 | `newUpstreamDialer` 由 `KeepAlive: 30s` 改为 `KeepAliveConfig{Enable:true, Idle:15s, Interval:5s, Count:3}` + `Control: upstreamDialControl`；`defaultUpstreamDialKeepAlive` 常量不再有引用而删除 | `http_upstream.go:1364-1375` |
+| fork 独有分支 | 本地多出的 IPv6 pool 路由（`buildUpstreamTransportForRoute`）与 TLS 指纹路由（`buildUpstreamTransportWithTLSFingerprintForRoute`）原本各自 `KeepAlive: 30s`，W 无对应代码；为避免「只修真链路、fork 路径仍 165s」，同一配置经 `platformegress.DialerOptions` 传入，TLS 指纹直连路径默认改用 `newUpstreamDialer().DialContext` | — |
+| platformegress | `DialerOptions` 新增 `KeepAliveConfig *net.KeepAliveConfig` 与 `Control`；`newBaseDialer` 优先用 KeepAliveConfig，`applyDialControls` 串接 FreeBind 与 TCP_USER_TIMEOUT 两个 socket 选项 | — |
+| 测试 | 新增 `repository/http_upstream_keepalive_linux_test.go`（W 2 例：从内核读回 SO_KEEPALIVE=1 / TCP_KEEPIDLE=15 / TCP_KEEPINTVL=5 / TCP_KEEPCNT=3 / TCP_USER_TIMEOUT=30000；UDP 上设置失败不得让拨号失败）、`platform/egress/dialer_keepalive_test.go`（4 例：KeepAliveConfig 优先、旧 KeepAlive 回退、control 串行顺序与错误传播、空 control 保持 nil）；`http_upstream_dial_timeout_test.go` 断言改为 `net.KeepAliveConfig` | 同名文件 |
+
+**P3 Anthropic/Bedrock 传输层错误转 failover + 持久故障摘号（2026-11-26 已完成）**：上游 `Do/DoWithTLS` 返回非 HTTP 错误（代理 / DNS / TCP / TLS）时，五条 Anthropic 转发路径与 TypeSafe 路径原先由 service 直接写 502 且不换号，单账号网络故障期间该账号仍被持续调度。
+
+| 层 | 内容 | W 依据 |
+| --- | --- | --- |
+| 共享 helper | 新增 `service/gateway_upstream_transport_error.go`（逐字）：`gatewayTransportErrorTempUnschedDuration=10m`、`gatewayTransportFailoverBody`（Anthropic 格式 502 体）、`handleUpstreamTransportError`（客户端取消不记 Ops 事件；持久故障调 `tempUnscheduleTransportError`；其余一律返回 `*UpstreamFailoverError`，service 不写响应）、`tempUnscheduleTransportError`、`tempUnscheduleAccountForTransportError`（repo 级共享，供 Gemini 后续复用） | 同名文件全文 |
+| 分类器平台无关化 | `openai_upstream_transport_error.go`：`openAITransportErrorClass`→`upstreamTransportErrorClass`、`classifyOpenAITransportError`→`classifyUpstreamTransportError`、`openAIPersistentTransportErrorMarkers`→`persistentUpstreamTransportErrorMarkers`；新增 `isClientCanceledTransportError` 并接在 `handleOpenAIUpstreamTransportError` 首位；同步 `openai_gateway_passthrough.go` 3 处调用点与 2 个测试文件 | 同名文件 |
+| Ops 代理归因 | `ops_upstream_context.go` 新增 `ProxyID`/`ProxyName` 字段、`opsProxyNameDirect`/`opsProxyNameUnknown`/`opsProxyNameUnnamed` 哨兵、`opsUpstreamProxyAttribution`/`opsUpstreamProxyID`/`opsUpstreamProxyName`/`setUnknownOpsUpstreamProxy`/`normalizeOpsUpstreamProxyAttribution`，`appendOpsUpstreamError` 内归一化（`proxy_id` 为 null 时 `proxy_name` 必为哨兵）；OpenAI 侧事件同步填这两个字段 | 同名文件（W 独立提交 `e9e3c46cb` / `4c1f920d5`） |
+| 调用点替换 | 6 处内联 502 / 本地构造 failover 统一改写：`gateway_forward.go`、`gateway_bedrock.go`、`gateway_anthropic_passthrough.go`（`Passthrough: true`）、`gateway_forward_as_responses.go`、`gateway_forward_as_chat_completions.go`、`gateway_systemone.go`（原 `Kind: "transport_error"` + 自定义 `TypeSafe transport unavailable` 体改为统一 helper） | W 同名 5 处 + systemone |
+| 测试 | 新增 `gateway_upstream_transport_error_test.go`（W 5 例：瞬态错误换号不摘号且不写响应、代理归因与调用方字段保留、持久故障摘号 10 分钟、客户端取消不换号不摘号、上游超时仍换号）；`gateway_anthropic_apikey_passthrough_test.go` 断言按 W 改为 `*UpstreamFailoverError` + `c.Writer.Written()==false` | 同名文件 |
+
+**P3 边界（明确未做）**：
+
+- Gemini 三条转发路径（`gemini_chat_completions_compat_service.go` 与 `gemini_messages_compat_service.go` 两处）仍走本地内联逻辑；W 的 `gemini_upstream_transport_error.go` 在甄别台账中是独立 PARTIAL 项（batch-04 #6），本次只把 `tempUnscheduleAccountForTransportError` 做成 repo 级共享函数供其后续复用，未改 Gemini 路径。
+- `f4f8ff04d` 的「客户端断开统一标 499」全链路（handler `ensureForwardErrorResponse`、`ops_error_logger` 的 `IgnoreContextCanceled`、`googleapi` 499→CANCELLED 等）属独立改动，本次未移植；只移植了 service 侧 `isClientCanceledTransportError` 的「不记 Ops 事件」语义。
+- 其它 `upstream request failed` 出口（`openai_embeddings`、`openai_decisions`、count_tokens 等）未被 W 纳入该 helper，保持原样。
+
+**P3 验证（2026-11-26 实测）**：
+
+| 验证项 | 命令 | 结果 |
+| --- | --- | --- |
+| 后端编译 | `go build ./...` | `BUILD_EXIT=0` |
+| gofmt | `gofmt -l -w <22 个改动文件>` | `GOFMT_EXIT=0` |
+| vet（Windows） | `go vet ./internal/application/service/ ./internal/infrastructure/repository/ ./internal/platform/egress/` | exit 0 |
+| vet（linux/amd64 交叉） | `GOOS=linux CGO_ENABLED=0 go vet ./internal/infrastructure/repository/ ./internal/platform/egress/` | `LINUX_VET_EXIT=0`（覆盖 build tag 文件与 linux-only 测试） |
+| repository 单测 | `go test -tags=unit -count=1 ./internal/infrastructure/repository/` | `19.752s`；仅 2 个已登记 Windows 环境例外（`TestCodexExperimentalDiagnosticIsRateLimitedAndRedacted` 0600/0666、`TestCodexExperimentalTLSHandshakeConcurrentConnections1600` 1600 并发 loopback） |
+| egress 单测 | `go test -tags=unit -count=1 ./internal/platform/egress/` | `ok 1.146s` |
+| service 定向 | `go test -tags=unit -run 'TestHandleUpstreamTransportError\|TestClassifyUpstreamTransportError\|TestForwardSystemOne\|TestGatewayService_AnthropicAPIKeyPassthrough_ForwardDirect\|TestGatewayService_AnthropicPassthrough\|TestOpenAIUpstreamTransportError' ./internal/application/service/` | `ok 4.238s` |
+| service 全量 | `go test -tags=unit -count=1 ./internal/application/service/` | `274.998s`；仅剩已登记环境例外 `TestOpenAIUsageBackgroundHandshakeLimitAndNoObserverCap` 与既有 flaky `TestCancelledPaymentRecoveryUsesOrderDeadline` |
+| handler + apicompat | `go test -tags=unit -count=1 ./internal/transport/http/handler/ ./internal/shared/apicompat/` | `ok 78.262s` / `ok 0.619s` |
 
 ### P4 — 其余附录 D 缺口
 

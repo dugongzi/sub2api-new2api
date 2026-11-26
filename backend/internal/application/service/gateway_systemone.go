@@ -55,11 +55,10 @@ func (s *GatewayService) ForwardSystemOne(ctx context.Context, c *gin.Context, a
 	}
 	resp, err := doAccountHTTPUpstream(s.httpUpstream, req, proxyURL, account)
 	if err != nil {
-		if ctx.Err() != nil {
-			return nil, ctx.Err()
-		}
-		appendOpsUpstreamError(c, OpsUpstreamErrorEvent{Platform: account.Platform, AccountID: account.ID, AccountName: account.Name, UpstreamURL: upstreamURL, Kind: "transport_error", Message: "TypeSafe transport unavailable"})
-		return nil, &UpstreamFailoverError{StatusCode: http.StatusBadGateway, ResponseBody: []byte(`{"error":{"message":"TypeSafe transport unavailable"}}`), Scope: GatewayFailureScopeAccount}
+		return nil, s.handleUpstreamTransportError(ctx, c, account, err, OpsUpstreamErrorEvent{
+			Passthrough: true,
+			UpstreamURL: upstreamURL,
+		})
 	}
 	defer func() { _ = resp.Body.Close() }()
 
