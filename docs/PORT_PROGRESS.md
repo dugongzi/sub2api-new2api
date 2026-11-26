@@ -29,7 +29,7 @@
 | F3 Gemini 缓存 | ✅ 完成 | `062b6078e` |
 | F4 Grok 扩展 | 🟡 部分 | `062b6078e`；`grok_model_catalog_store`、`grok_model_diagnostics` 冻结 |
 | F5 插件系统 | ✅ 完成 | `38a05f71b`（97 文件；迁移 274/275） |
-| F6 自定义管理员密钥 | 🟡 主链完成 | `062b6078e` + F7 补 scoped 链路；**step-up 2FA 全链路已闭合**（`f9a204d09` 后端门控、`67c813950` 前端接入）；**剩 4 个 scoped handler 待补**（见第 3 节安全止血） |
+| F6 自定义管理员密钥 | ✅ 后端完成 | `062b6078e` + F7 补 scoped 链路；**step-up 2FA 全链路已闭合**（`f9a204d09` 后端门控、`67c813950` 前端接入）；**P0 安全止血 7 项全部收口**（见第 3 节），含代理凭证脱敏、跨组导入、分组敏感字段、代理自动选择（`e30737c16`）、simple 门控（`15d4d0e5f`） |
 | F7 配额自动重置与推荐返利 | ✅ 后端完成 | `a0e7cd4ba`（38 文件）；前端组件留阶段 8 |
 | F8 平台目录与调度阈值 | 🟡 大部分 | `707c42c51`/`951ba6ec3`/`be6ec6a9e`/`53b1619af`/`0ebbad1b0`；`platform_catalog` 冻结 |
 | F9 其余单点 | ⚪ 未开始 | 约 18 个文件 |
@@ -185,7 +185,7 @@
 | Repository | `custom_admin_key_group_models.go`：更新走事务 + `FOR UPDATE` 行锁，锁内重新校验 `groups.models.write` 与平台，只 `SetModelAllowlist` 并写 `scheduler_outbox`；列表在 SQL 内按 `RulesFor(models.read)`∪`RulesFor(list.read)` 规则构造 predicate，白名单仅为命中 `models.read` 的行二次加载 |
 | 路由 | `routes/admin.go` 的 `registerGroupRoutes` 挂 `groups.Use(h.Admin.Group.ScopedAdminKeyGroupModels)`，新增 `GET /:id/model-allowlist-candidates`（旧 `models-list-candidates` 保留给现有前端，候选逻辑复用同一处理器） |
 
-本地适配（不减权限）：省略上游 `isSimpleMode` / `rejectUnsupportedSimpleModeOperation` / `ValidateSimpleModeGroupOperation` 分支 —— 本地 `GroupHandler` 未接入 `RunMode` 配置，simple mode 属尚未移植能力；`group.ByID()` 改成 `dbent.Asc(groupent.FieldID)`；`infraerrors` 走 `internal/shared/errors`。候选接口上游已将 `models-list-candidates` 从受限路径表移除，本地 `adminaccess.RouteAllowed` 同样未登记该旧路径，受限密钥无法经它绕过分组范围。
+本地适配（不减权限）：本段最初落库时省略了上游 `isSimpleMode` / `rejectUnsupportedSimpleModeOperation` / `ValidateSimpleModeGroupOperation` 分支（当时 `GroupHandler` 未接入 `RunMode`）；该缺口已在 `15d4d0e5f` 补齐，simple 门控现为 handler + service 双层，本文件 `ScopedAdminKeyGroupModels` 亦已挂上同样的操作校验。`group.ByID()` 改成 `dbent.Asc(groupent.FieldID)`；`infraerrors` 走 `internal/shared/errors`。候选接口上游已将 `models-list-candidates` 从受限路径表移除，本地 `adminaccess.RouteAllowed` 同样未登记该旧路径，受限密钥无法经它绕过分组范围。
 
 验证：`go build ./...` EXIT=0；`go test -tags=unit ./internal/transport/http/handler/admin -run TestScopedAdminGroupModels` 5 组全绿；`go test -tags=unit ./internal/transport/http/server/routes -run TestScopedAdmin` 2 组全绿（含真实 `RegisterAdminRoutes` 接线断言）；真实 PostgreSQL（testcontainers）集成测试 4 组全绿（断言写入后备注/倍率不变、outbox 落一条、越权分组 404、列表总数只含授权分组且仅授权行带白名单）。
 
@@ -198,7 +198,7 @@
 | Service | `custom_admin_key_codex_import.go`：`ScopedAdminCodexAccounts`（Candidates/Create/Update）；`scopedCodexPermissions` 把凭证键、extra 键逐项映射到 `accounts.credentials`/`accounts.schedule`/`accounts.network`；`ScopedAdminCreateCodex` 要求 OAuth + 明确分组 + `rate_multiplier == 1` + 不跳过风险检查，并逐个分组校验 `AllowsGroup`；`ScopedAdminUpdateCodex` 在锁内复查、只接受与现值相同的倍率、分组走 `scopedAdminMergeGroups` 合并 |
 | Repository | `custom_admin_key_scope.go` 补 `ScopedAdminCodexCandidates`（只投影 4 个身份字段，逐级匹配 account_user → user → email → access → account，且限定在 `accounts.credentials` 授权范围内）与 `scopedCodexIdentityPredicates`；`BindGroups` 在受限身份下改走 `scopedAdminBindGroups`，只增删变化关联以保留不可操作分组的优先级与创建时间 |
 
-本地适配：`CreateAccountInput` / `UpdateAccountInput` 补 `ProxyMode` 字段（与 W 一致，仅受限写入读取），`scopedAdminCreateTransaction` 随之改回 2 参；`dbaccount.ByID(entsql.OrderDesc())` 改为 `dbent.Desc(dbaccount.FieldID)`（本地 ent 无该 order option）。自动代理选择仍按 P0-4 未移植处理：`random`/`least_used` 返回 `PROXY_AUTO_SELECTION_UNAVAILABLE`，不会静默降级为直连。
+本地适配：`CreateAccountInput` / `UpdateAccountInput` 补 `ProxyMode` 字段（与 W 一致，仅受限写入读取），`scopedAdminCreateTransaction` 随之改回 2 参；`dbaccount.ByID(entsql.OrderDesc())` 改为 `dbent.Desc(dbaccount.FieldID)`（本地 ent 无该 order option）。自动代理选择当时按 P0-4 未移植处理（返回 `PROXY_AUTO_SELECTION_UNAVAILABLE`）；该缺口已在 `e30737c16` 补齐，现改为在账户写事务内调用真实 `SelectAccountProxy`。
 
 验证：`go build ./...` EXIT=0；`go test -tags=unit ./internal/application/service -run TestScopedCodex` 4 组全绿（每个缺失权限、越权/空分组、非 OAuth、非 1 倍率、跳过风险检查、非白名单 extra/凭证字段逐项断言）；`go test -tags=unit ./internal/transport/http/handler/admin -run TestScopedCodexImport` 3 组全绿（含「必须调用受限创建而非完整处理器」与「更新分支不泄露候选凭证」）；真实 PostgreSQL（testcontainers）`TestScopedAdminCodexCandidatesRespectGroupTypeAndPlatformScope` 通过（授权组内 openai oauth 命中、跨组/apikey/anthropic 均不命中、候选不含 refresh_token、无规则时返回空集）。
 
