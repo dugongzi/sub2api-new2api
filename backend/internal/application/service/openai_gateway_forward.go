@@ -35,6 +35,7 @@ func (s *OpenAIGatewayService) Forward(ctx context.Context, c *gin.Context, acco
 		SetActualOpenAIUpstreamEndpoint(c, "/v1/chat/completions")
 	}
 	clearGrokResponsesClientToolMapping(c)
+	clearOpenAIResponsesClientToolMapping(c)
 	clearOpenAIResponsesNamespaceNames(c)
 	startTime := time.Now()
 	if normalizedBody, _, changed := apicompat.NormalizeCodexCallOutputBootstrap(body); changed {
@@ -125,6 +126,18 @@ func (s *OpenAIGatewayService) Forward(ctx context.Context, c *gin.Context, acco
 		if err != nil {
 			return nil, err
 		}
+	}
+	// CN 原生 Responses 需要在请求侧把 custom / tool_search 客户端工具改写成上游
+	// 可接受形态，并在响应侧还原（W 同名条件：native CN + APIKey）。OpenAI 平台
+	// 透传刻意保留客户端原生 custom 工具（本地 compat 层支持），不在此降级。
+	if !compactPath && account.Type == AccountTypeAPIKey && account.UsesNativeCNResponses() &&
+		needsOpenAIResponsesClientToolAdaptation(body) {
+		adaptedBody, mapping, adaptErr := adaptOpenAIResponsesClientTools(body)
+		if adaptErr != nil {
+			return nil, adaptErr
+		}
+		body = adaptedBody
+		setOpenAIResponsesClientToolMapping(c, mapping)
 	}
 
 	originalBody := body
@@ -1150,6 +1163,15 @@ func (s *OpenAIGatewayService) Forward(ctx context.Context, c *gin.Context, acco
 		var imageOutputSizes []string
 		var responseErr error
 		if reqStream {
+			// client tool 映射存在时，先在字节流层还原 custom / tool_search 事件，
+			// 后续解析、TTFT 与写出都基于还原后的帧。
+			if mapping, ok := openAIResponsesClientToolMapping(c); ok && isEventStreamResponse(resp.Header) {
+				maxLineSize := defaultMaxLineSize
+				if s.cfg != nil && s.cfg.Gateway.MaxLineSize > 0 {
+					maxLineSize = s.cfg.Gateway.MaxLineSize
+				}
+				resp.Body = newGrokResponsesClientToolStreamBody(resp.Body, mapping, maxLineSize)
+			}
 			// Keep the replay decision with this request so a body-read timeout
 			// from the experimental client cannot be mistaken for a downstream
 			// disconnect or replay an unsafe tool request.

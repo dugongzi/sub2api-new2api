@@ -259,7 +259,7 @@ git --no-pager diff --no-index --unified=0 <W文件> <本地文件> | grep -c '^
 | `handleOpenAIAccountUpstreamError` 的 access-state 快路径（`handleAuthError` + `BlockAccountScheduling`） | ✅ 已补（`openai_account_runtime_block_fastpath.go`） |
 | `newOpenAIAccountFailoverErrorWithClassificationHeaders` / `SameAccountRetryDeadline` / `RequestScopedTransient` | ⛔ 有意偏离：本地 fork 无该 OAuth-429 同账号重试截止时间体系，以 `Scope` 判据等价 |
 | `nonStreamingTerminalFailureFailover` | ⛔ 等价覆盖：本地 `handleOpenAIResponseFailedBeforeOutput` 已承担 stream=false 但上游回 SSE 的终态判定 |
-| `openAIResponsesClientToolMapping` 家族（7 个函数：client tool 映射保存/恢复/适配） | ⬜ 未移植：本地仅有 grok 专用 `restoreGrokResponsesClientToolPayload` 与 anthropic 变体；通用 OpenAI 版需连带 responses 命名空间改写链，单独列项 |
+| `openAIResponsesClientToolMapping` 家族（7 个函数：client tool 映射保存/恢复/适配） | ✅ 已补（2026-11-27）：新建 `openai_responses_client_tools.go`（`adaptOpenAIResponsesClientTools` / `needsOpenAIResponsesClientToolAdaptation` / `get·set·clear` / `restoreOpenAIResponsesClientToolPayload`，逐字 W）；接入 CN 原生 Responses（APIKey）请求改写、原生流式字节层还原、以及透传流式/非流式与原生缓冲响应还原。**有意分歧**：W 还会对 OpenAI API-key 透传降级 custom 工具，本地 fork 既有用例 `TestOpenAIResponsesPassthroughPreservesNativeCustomTools` 明确要求透传保留原生 custom 工具（本地 compat 层支持），故保留本地行为并在文档标注 |
 | 测试 | ✅ 新增 `openai_stream_terminal_classification_test.go`（14 函数）；`go test ./internal/transport/http/handler/...` 5 包全绿；service 全量仅余既有环境例外 |
 
 **`openai_gateway_chat_completions_raw.go` + GPT-6 Sol/Luna 明细**（2026-11-26 已处置）：

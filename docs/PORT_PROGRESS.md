@@ -708,6 +708,25 @@ PARTIAL 33 个按缺失率降序；REAL_GAP 剩余按功能族成组（成组约
 | handler 全量 | `go test -count=1 ./internal/transport/http/handler/...` | 5 包全 `ok`（37.842s / 3.323s / 0.170s / 0.200s / 0.163s） |
 | service 全量 | `go test -count=1 ./internal/application/service/`（日志 `F:\go-tmp-sub2api\svc-full-p4-passthrough.log`） | `178.755s`；仅剩已登记环境例外 `TestOpenAIUsageBackgroundHandshakeLimitAndNoObserverCap` |
 
+**P4 Responses client tool 映射（custom / tool_search）补漏（2026-11-27 已完成）**：W 的 `openAIResponsesClientToolMapping` 家族（7 个函数）本地完全缺失，导致 CN 原生 Responses 与透传链无法把客户端 `custom` / `tool_search` 工具降级为上游可接受的 `function`，也无法在响应侧还原成 `custom_tool_call`。
+
+| 项 | 内容 |
+| --- | --- |
+| 新建 `openai_responses_client_tools.go` | `adaptOpenAIResponsesClientTools` / `needsOpenAIResponsesClientToolAdaptation`（深度扫描工具类型）/ `openAIResponsesClientToolMapping` / `set·clearOpenAIResponsesClientToolMapping` / `restoreOpenAIResponsesClientToolPayload`，逐字 W；复用本地 `apicompat.AdaptResponsesClientTools` / `RestoreResponsesClientToolPayload` |
+| 请求侧改写 | `Forward`：CN 原生 Responses（`UsesNativeCNResponses` + APIKey + 非 compact）改写；`forwardOpenAIPassthrough` 顶部 `clear` 复位（failover 换号防脏状态） |
+| 响应侧还原 | 原生流式：`resp.Body` 经 `newGrokResponsesClientToolStreamBody` 字节层还原（`response.function_call_arguments.done` → `response.custom_tool_call_input.done` 等）；原生缓冲 / 透传流式 / 透传非流式：`restoreOpenAIResponsesClientToolPayload` 与既有 grok/namespace 还原串联 |
+| 有意分歧 | W 还会对 OpenAI API-key **透传**降级 custom 工具；本地 fork 既有用例 `TestOpenAIResponsesPassthroughPreservesNativeCustomTools` 明确要求透传保留原生 custom 工具（本地 `openai_compat` 支持 `custom`），因此保留本地行为并在审计文档标注 |
+| 测试 | 新增 `openai_responses_client_tools_test.go`（8 函数）：adapt 语义 / trailing data / tool_search 降级 / mapping 复位 / DeepSeek native 流式与非流式还原 |
+
+**P4 Responses client tool 映射验证（2026-11-27 实测）**：
+
+| 验证项 | 命令 | 结果 |
+| --- | --- | --- |
+| 后端编译 | `go build ./...` | `BUILD_EXIT=0` |
+| vet | `go vet ./internal/application/service/` | `VET_EXIT=0` |
+| 定向 | `go test -count=1 -run 'TestAdaptOpenAIResponsesClientTools\|TestNeedsOpenAIResponsesClientToolAdaptation\|TestResponsesFunctionUpstreamsLowerToolSearchDiscoveryOutput\|TestClearOpenAIResponsesClientToolMapping\|TestDeepSeek\|TestOpenAIResponsesPassthroughPreservesNativeCustomTools\|TestResponsesCustomInputHTTPBeforeUpstreamDone'` | 全 PASS，`ok 3.246s` |
+| service 全量 | `go test -count=1 ./internal/application/service/`（日志 `F:\go-tmp-sub2api\svc-full-clienttools.log`） | `178.158s`；仅剩已登记环境例外 `TestOpenAIUsageBackgroundHandshakeLimitAndNoObserverCap` |
+
 `openai_models_list.go` 子系统在 P0 收尾第三轮整块移植后，另余 3 项**非 P0** 差异（详见第 3 节 P0 收尾第三轮末尾的表）：
 
 | # | 项 | 性质 | 归属 |
