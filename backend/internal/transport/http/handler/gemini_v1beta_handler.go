@@ -547,7 +547,7 @@ func (h *GatewayHandler) GeminiV1BetaModels(c *gin.Context) {
 				failoverClientGone(c)
 				return
 			default: // FailoverExhausted
-				h.handleGeminiFailoverExhausted(c, fs.LastFailoverErr)
+				h.handleGeminiCachedContentFailoverExhausted(c, fs.LastFailoverErr)
 				return
 			}
 		}
@@ -717,7 +717,7 @@ func (h *GatewayHandler) GeminiV1BetaModels(c *gin.Context) {
 				case FailoverContinue:
 					continue
 				case FailoverExhausted:
-					h.handleGeminiFailoverExhausted(c, fs.LastFailoverErr)
+					h.handleGeminiCachedContentFailoverExhausted(c, fs.LastFailoverErr)
 					return
 				case FailoverCanceled:
 					failoverClientGone(c)

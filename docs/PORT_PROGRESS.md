@@ -6,7 +6,7 @@
 > - 本地 L：分支 `sync/from-source-20261123`
 > - 详细方案：[源仓库全量移植计划](UPSTREAM_FULL_PORT_PLAN_20261123.md)
 > - 缺口甄别：[上游能力缺口逐文件甄别](UPSTREAM_GAP_AUDIT_20261125.md)
-> - 最后更新：2026-11-27（P0–P3 全部收口；P4：`openai_gateway_passthrough.go` 流式终态状态码/账号副作用/耗尽帧透传、Responses client tool 映射、`upstream_models.go` Vertex SA 模型同步与列表端点回退 已完成；D-4 Ollama Cloud reasoning 归一化、`chat_completions_metadata`、Gemini `response_format`、Grok 媒体资格端点、Anthropic `[1m]` 列表扩展、DeepSeek Anthropic thinking 补位、native Anthropic 直通链内容级补漏、SystemOne 链 + Ops 上游模型归因补齐、Bedrock 链（含新建 `ratelimit_bedrock.go`）补齐、Anthropic passthrough + composite 模型回显（含 `claude55_thinking.go`）补齐、`gateway_forward.go` 8 处 Proxy 归因 + 401 轮换重试、Anthropic Fast mode 服务档位（`speed=fast` → 2x 计费 + 只降不升，含新建 `service_tier_billing.go`）、raw CC Ops 归因 + GPT-6 Sol/Luna 请求门、Gemini chat compat（Vertex 计价倍数 + 自定义错误码 + 工具边界）已完成，D-1/D-2/D-3/D-5 待处理，其余附录 D 缺口按第 7 节排期）
+> - 最后更新：2026-11-27（P0–P3 全部收口；P4：`gemini_messages_compat_service.go` 内容级补漏（Vertex API Key/Express 端点与缓存区域路由、缓存不存在 403、绑定缓存透传契约、ForwardResult 计费字段、第三方上游 429、Vertex 冷却、配额等级短路、尾部 functionResponse 拆轮）、`openai_gateway_passthrough.go` 流式终态状态码/账号副作用/耗尽帧透传、Responses client tool 映射、`upstream_models.go` Vertex SA 模型同步与列表端点回退 已完成；D-4 Ollama Cloud reasoning 归一化、`chat_completions_metadata`、Gemini `response_format`、Grok 媒体资格端点、Anthropic `[1m]` 列表扩展、DeepSeek Anthropic thinking 补位、native Anthropic 直通链内容级补漏、SystemOne 链 + Ops 上游模型归因补齐、Bedrock 链（含新建 `ratelimit_bedrock.go`）补齐、Anthropic passthrough + composite 模型回显（含 `claude55_thinking.go`）补齐、`gateway_forward.go` 8 处 Proxy 归因 + 401 轮换重试、Anthropic Fast mode 服务档位（`speed=fast` → 2x 计费 + 只降不升，含新建 `service_tier_billing.go`）、raw CC Ops 归因 + GPT-6 Sol/Luna 请求门、Gemini chat compat（Vertex 计价倍数 + 自定义错误码 + 工具边界）已完成，D-1/D-2/D-3/D-5 待处理，其余附录 D 缺口按第 7 节排期）
 
 ## 1. 总量与当前状态
 
@@ -767,6 +767,44 @@ PARTIAL 33 个按缺失率降序；REAL_GAP 剩余按功能族成组（成组约
 | D-3 | OAuth/Setup Token 透传跳过异族厂商模型 | 路由策略差异 | 需同步修改 `openai_oauth_model_support_test.go` 3 例断言 |
 | D-4 | ~~`openai_gateway_ollama_cloud_cc_reasoning.go` reasoning 归一化~~ | ✅ 已完成 | 见本节上文「P4 D-4」；连带 `openai_json_object_field_edit.go` 与 raw CC 三处调用点 |
 | D-5 | GPT-6.2 模型族（`GPT62ModelID` / `CodexGPT62{Sol,Astra}Metadata` / `ValidateGPT62ReasoningEffort` / 默认模型列表 / `RequiresResponsesForToolCalls` / instructions 模板）+ `validateGPT61CompatRequest` / `validateGPT61RawEffort` | 功能缺失（模型目录级） | 需移植 2 个 codex metadata JSON 资源 + `shared/openai/constants.go` 的 6.2 族 + 9 处 `IsGPT6SolOrLunaModelSpelling` 使用点；本地 `isOpenAIGPT6Model` 已覆盖 6.0/6.1，仅缺 6.2 |
+
+**P4 `gemini_messages_compat_service.go` 内容级补漏（2026-11-27 已完成 11 项，另 1 项待接线）**：该文件在本地已存在（3367 行，W 4144 行），因此不在任何「缺失文件清单」里；逐函数双向比对（W 97 函数 / 本地 84 函数）＋ `git diff --no-index --unified=0`（W 独有 1155 行 / 本地独有 378 行）后确认以下真实缺口并已逐字补齐：
+
+| 项 | 缺口 | W 依据 |
+| --- | --- | --- |
+| Vertex 请求构造 | 本地 `Forward`/`ForwardNative`/`ForwardChatCompletions` 三处 ServiceAccount 分支直接 `buildVertexGeminiURL(project_id, VertexLocation, …)` + 硬编码 Bearer：**Vertex API Key 账号（`auth_mode=apikey`）必然拼出 `projects//locations/…` 空项目地址**，且不支持 Express mode；引用显式缓存时也不会按缓存所在区域发送 | `buildVertexGeminiAccountURL` / `buildVertexGeminiExpressURL` / `validateVertexGeminiAction` / `setVertexGeminiAuth`（`vertex_service_account.go:341-398`）——本地此前整组缺失，已逐字补入并在三处接线 |
+| 缓存透传（循环内） | `cachedContentPassthroughInLoop` 缺失：引用不存在的缓存 / 绑定缓存的 429·5xx 会先被错误策略判成账号故障，写临时不可调度 | `:1502-1519` |
+| 缓存透传（错误分支） | `writeGeminiCachedContentNotFound` 缺失：缓存不存在被通用映射成 502，且污染账号健康归因 | `:1364-1375`、`:1432-1442` |
+| `boundCacheUpstreamPassthroughError` | 缺失 → `BoundUpstreamPassthrough` 永远不被设置，`handler/gemini_cached_contents_handler.go` 的 `handleGeminiCachedContentFailoverExhausted` 是**死代码** | `:1560-1586` |
+| `recordGeminiNativeUpstreamError` / `upstreamErrorDetail` | 缺失（本地内联了部分逻辑但无 ops 归因函数） | `:1524-1558` |
+| ForwardResult 计费字段 | `Forward` 与 `ForwardNative` 都漏赋值 `ImageEndpoint` / `UpstreamPriceMultiplier`；`ForwardNative` 另漏 `ReasoningEffort`（`Forward` 有）。Vertex 多区域端点计价倍数因此恒为 1，图片端点标记恒缺 | `:1080-1084`、`:1621-1625` |
+| 第三方上游 429 | `Account.IsGeminiThirdPartyAPIKey` + `handleGeminiThirdParty429` 缺失：第三方 API Key 被套用 AI Studio「PST 午夜重置」语义，冷却到次日 | `account.go:354-358`、`:3254-3268` |
+| Vertex 429 兜底冷却 | 本地裸用 `time.Minute`，且缺共享容量 429 的「保持可调度」日志与 `geminiVertexFallbackCooldown` 常量 | `:3198-3207` |
+| `geminiQuotaTierKeyForAccount` | 缺失 `IsGeminiThirdPartyAPIKey() || IsVertexServiceAccount()` 短路：第三方与 Vertex 按量付费被套用 Google 账号等级模拟配额 | `gemini_quota.go:373-376` |
+| 尾部 functionResponse turn 拆分 | 缺失：工具结果后紧跟用户文本时，合并后的末轮以 `functionResponse` 开头却还带其它 part，Gemini 报误导性 `Requests ending with a model turn are not supported.` | `:3683-3710` |
+| 429 显式重试解析 | 补 `parseGeminiRetryDelayResetTime`（quotaResetDelay 优先、RetryInfo 15min 上限、regex 回退），供第三方 429 使用 | `:3281-3324` |
+| 测试 | 新增 `gemini_upstream_gaps_test.go`（6 组）：Express mode URL / cachedContentLocation 区域路由 / `IsGeminiThirdPartyAPIKey` / 缓存不存在透传重建 / 普通 5xx 不透传 / `BoundUpstreamPassthrough` 契约 / 尾部 functionResponse 拆轮 | 同上 |
+
+**有意保留 / 待接线的差异（明确记录，非等价替代）**：
+
+| 项 | 现状与判定依据 |
+| --- | --- |
+| `RequestScopedTransient` | 本地无该字段；`boundCacheUpstreamPassthroughError` 以 `Scope = GatewayFailureScopeRequest` 表达同一语义（与 `openai_gateway_upstream_errors.go` 的既有映射一致），已由 `TestBoundCacheUpstreamPassthroughErrorContract` 断言 |
+| `AntigravityGeminiModelIDs` | 未移植。本地 fork 以 `PrepareGeminiModelsMetadata`（`gemini_declared_models.go`）在同一端点收集「分组内 Gemini + 混合调度 Antigravity 账号」的 gemini-* 映射键，覆盖同一能力；W 的该函数只服务其 `gemini_models_endpoints.go` 列表实现，本地 handler 用另一套（`customGeminiModelsList` / 优先级准入 / 静态回退）结构。移植会引入死代码 |
+| 绑定缓存请求的转发接线 | **未接线（已知缺口）**：本地 `handler` 已有 `resolveGeminiCachedContentBinding` / `acquireGeminiCachedContentAccountSlot` / `handleGeminiCachedContentFailoverExhausted`，但 v1beta 转发循环尚未调用前两者、也不设置 `WithGeminiCachedContentBound`，因此 `isGeminiBoundCacheUpstreamPassthrough` 分支当前不可达；本次已把两处 `FailoverExhausted` 改调 `handleGeminiCachedContentFailoverExhausted`（未绑定缓存时自动回落原路径）。完整接线需在 fork 的 v1beta 循环里补「body 改写 + 账号硬绑定 + 排除集 + 用量归因」，列为后续独立项 |
+| `writeGeminiCustomCodeSkippedError` / `writeGeminiNativeUpstreamError` | 本地以 `recordGeminiCustomCodeSkippedError` + 内联写出覆盖同一行为（调用点语义等价，仅函数切分不同），未再拆函数 |
+
+**P4 `gemini_messages_compat_service.go` 验证（2026-11-27 实测）**：
+
+| 验证项 | 命令 | 结果 |
+| --- | --- | --- |
+| 后端编译 | `go build ./...` | `BUILD_EXIT=0` |
+| vet | `go vet ./internal/application/service/... ./internal/transport/http/handler/...` | `VET_EXIT=0` |
+| gofmt（仅改动文件） | `gofmt -l -w <7 个改动文件>` | 输出为空 |
+| 新增 6 组定向 | `go test ./internal/application/service/ -run 'TestBuildVertexGeminiAccountURL\|TestIsGeminiThirdPartyAPIKey\|TestCachedContentPassthroughInLoop\|TestBoundCacheUpstreamPassthroughErrorContract\|TestConvertClaudeMessagesSplitsTrailingFunctionResponseTurn'` | 全 PASS，`ok 3.052s` |
+| Gemini/Vertex 回归 | `go test ./internal/application/service/ -run 'Gemini\|Vertex'` | `ok 5.014s` |
+| handler 全量 | `go test ./internal/transport/http/handler/...` | 5 包全 `ok`（37.829s / 3.235s / 2.168s / 0.175s / 0.140s） |
+| service 全量 | `go test ./internal/application/service/... -count=1`（日志 `F:\go-tmp-sub2api\svc-full-gemini.log`） | `177.293s`；仅剩已登记环境例外 `TestOpenAIUsageBackgroundHandshakeLimitAndNoObserverCap` |
 
 ## 4. 附录 D 缺口分布（76 个需动手）
 

@@ -188,7 +188,7 @@ git --no-pager diff --no-index --unified=0 <W文件> <本地文件> | grep -c '^
 | --- | ---: | ---: | --- |
 | `openai_gateway_passthrough.go` | 1227 | 1405 | ✅ 已补流式终态分类整族（语义状态码 / 账号副作用 / 凭据判别 / access-state / 容量降载分类 / 耗尽帧透传，见下）；余项为 fork 独有特性与结构差异 |
 | `upstream_models.go` | 1177 | 212 | ✅ 已补 Vertex SA 发布方模型分页同步 + `UpstreamModelSyncError.StatusCode`/internal 类 + 404/405 配置模型回退（见下）；models.dev 注册表与 Grok 同步观察按 fork 架构有意保留差异 |
-| `gemini_messages_compat_service.go` | 1092 | 367 | 双向，待甄别 |
+| `gemini_messages_compat_service.go` | 1092 | 367 | ✅ 已补 11 项：Vertex API Key/Express 端点与缓存区域路由（含 `buildVertexGeminiAccountURL` 组）、缓存不存在 403 + 请求级归因、绑定缓存透传契约（`BoundUpstreamPassthrough` + `Scope=request`）、ForwardResult `ImageEndpoint`/`UpstreamPriceMultiplier`/`ReasoningEffort`、第三方上游 429、Vertex 429 冷却与共享容量保活、`geminiQuotaTierKeyForAccount` 短路、尾部 functionResponse 拆轮、`parseGeminiRetryDelayResetTime`（见下）；余项为 fork 结构差异与「绑定缓存转发未接线」（见下） |
 | `gateway_forward_as_responses.go` | 235 | 185 | 已补观测接线（4 处 `beginUpstreamResponseModelObservation` / `ObserveAnthropic` / `Model`·`Conflict`·`ServiceTier`）；余项待逐项甄别 |
 | `ops_upstream_context.go` | 256 | 31 | 本地为 P3 精简版，待甄别 |
 | `gateway_forward.go` | 92 | 117 | ✅ 已补 8 处 Proxy 归因 + 401 轮换 token 重试 + Anthropic Fast 档位（见下）；余项为 fork 独有与等价实现 |
@@ -274,6 +274,26 @@ git --no-pager diff --no-index --unified=0 <W文件> <本地文件> | grep -c '^
 | `fetchModelsDevRegistry` 系列 + 完整性判定 + `capabilitySyncModelIDs` | ⛔ 有意保留：本地以 `modules/modelcatalog`（编译期 `fallbacks.json` + 读取侧 `Fill`）替代在线 models.dev 注册表，元数据模型不同，需单独立项 |
 | `GrokCatalogObservation` / `PersistGrokCatalogObservation` / `buildGrokCatalogObservation` | ⛔ 有意保留：本地以 `grok_model_catalog.go` + `modelcatalog.EvaluateGrok` 提供诊断，无「上次尝试」落库；需新增存储字段与 admin DTO |
 | 测试 | ✅ `upstream_models_vertex_test.go` 12 函数全 PASS |
+
+**`gemini_messages_compat_service.go` 明细**（2026-11-27 已处置可移植部分）：
+
+| 项 | 状态 |
+| --- | --- |
+| `buildVertexGeminiAccountURL` / `buildVertexGeminiExpressURL` / `validateVertexGeminiAction` / `setVertexGeminiAuth`（`vertex_service_account.go`） | ✅ 逐字补入；`Forward`、`ForwardNative`、`forwardClaudeBodyAsChatCompletions` 三处 ServiceAccount 分支改用（此前 Vertex API Key 账号拼出空 `projects/` 地址、且不能走 Express 端点） |
+| `geminiCachedContentLocationInBody` 区域路由 | ✅ `ForwardNative` 采集 `cachedContentLocation` 并传入 URL 构造与 `VertexUpstreamPriceMultiplier` |
+| `cachedContentPassthroughInLoop` | ✅ 逐字移植并接入 `ForwardNative` 重试循环（先于错误策略） |
+| `writeGeminiCachedContentNotFound` + `recordGeminiNativeUpstreamError` + `upstreamErrorDetail` | ✅ 逐字移植；缓存不存在统一 403 + `MarkOpsRequestScopedError` |
+| `boundCacheUpstreamPassthroughError` | ✅ 逐字移植（`RequestScopedTransient` → `Scope=GatewayFailureScopeRequest`）；并让 v1beta handler 两处 `FailoverExhausted` 改调 `handleGeminiCachedContentFailoverExhausted` |
+| `ForwardResult` 计费字段 | ✅ `Forward` 补 `ImageEndpoint`/`UpstreamPriceMultiplier`；`ForwardNative` 补 `ReasoningEffort`/`ImageEndpoint`/`UpstreamPriceMultiplier` |
+| `Account.IsGeminiThirdPartyAPIKey` + `handleGeminiThirdParty429` + `parseGeminiRetryDelayResetTime` | ✅ 逐字移植；`handleGeminiUpstreamError` 增加第三方分支 |
+| `geminiVertexFallbackCooldown` + Vertex 共享容量 429 保活日志 | ✅ 已补（含 `geminiRetryInfoTypeURL` / `geminiRetryInfoMaxDelay`） |
+| `geminiQuotaTierKeyForAccount` 的第三方/Vertex 短路 | ✅ 已补（`gemini_quota.go`） |
+| 尾部 `functionResponse` turn 拆分（`convertClaudeMessagesToGeminiContents`） | ✅ 逐字移植 |
+| `AntigravityGeminiModelIDs` | ⛔ 有意保留：本地 `PrepareGeminiModelsMetadata` 在同一端点已覆盖分组内 Gemini + 混合调度 Antigravity 的 `gemini-*` 映射键；W 该函数只服务其 `gemini_models_endpoints.go` 列表实现，移植即为死代码 |
+| 绑定缓存请求的转发接线（`WithGeminiCachedContentBound` / `resolveGeminiCachedContentBinding` 在 v1beta 循环内的调用） | ⬜ **未接线（已知缺口）**：本地已存在 `resolveGeminiCachedContentBinding` / `acquireGeminiCachedContentAccountSlot` 但 v1beta 转发循环未调用，故 `isGeminiBoundCacheUpstreamPassthrough` 分支暂不可达。完整接线需补 body 改写 + 账号硬绑定 + 排除集 + 用量归因，列为后续独立项 |
+| `writeGeminiCustomCodeSkippedError` / `writeGeminiNativeUpstreamError` | ✅ 语义等价：本地以 `recordGeminiCustomCodeSkippedError` + 内联写出覆盖，调用点行为一致 |
+| `geminiTextDelta` / `cleanToolSchema(Node)` / `extractClaudeToolResultImageParts` | ✅ 已存在于 `gemini_text_delta.go` / `gemini_tool_schema.go` / `extractClaudeToolResultContent`（等价或超集） |
+| 测试 | ✅ `gemini_upstream_gaps_test.go` 6 组全 PASS；`-run 'Gemini\|Vertex'` 回归 `ok 5.014s` |
 
 **`openai_gateway_chat_completions_raw.go` + GPT-6 Sol/Luna 明细**（2026-11-26 已处置）：
 

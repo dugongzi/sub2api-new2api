@@ -503,6 +503,13 @@ func (a *Account) CanGetUsage() bool {
 	return a.Type == AccountTypeOAuth
 }
 
+// IsGeminiThirdPartyAPIKey reports whether a Gemini API Key account points at a
+// third-party (non-Google) upstream base URL.
+func (a *Account) IsGeminiThirdPartyAPIKey() bool {
+	return a != nil && a.Platform == PlatformGemini && a.Type == AccountTypeAPIKey &&
+		!isOfficialGeminiAPIBaseURL(a.GetCredential("base_url"))
+}
+
 func (a *Account) GetCredential(key string) string {
 	if a.Credentials == nil {
 		return ""
