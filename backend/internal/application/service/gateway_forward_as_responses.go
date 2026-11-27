@@ -567,10 +567,10 @@ func (s *GatewayService) handleResponsesStreamingResponse(
 			Model:                         originalModel,
 			UpstreamModel:                 mappedModel,
 			ReasoningEffort:               reasoningEffort,
-			Stream:                        true,
-			Duration:                      time.Since(startTime),
-			FirstTokenMs:                  firstTokenMs,
-			ClientDisconnect:              stream.clientDisconnected,
+			Stream:           true,
+			Duration:         time.Since(startTime),
+			FirstTokenMs:     firstTokenMs,
+			ClientDisconnect: stream.clientDisconnected,
 		}
 	}
 
