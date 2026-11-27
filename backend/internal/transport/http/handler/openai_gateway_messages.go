@@ -528,6 +528,19 @@ func (h *OpenAIGatewayHandler) handleAnthropicFailoverExhausted(c *gin.Context, 
 			h.anthropicStreamingAwareError(c, status, "api_error", message, streamStarted)
 			return
 		}
+		if failoverErr.IsOpenAICapacityShed() && strings.TrimSpace(failoverErr.ClientMessage) != "" {
+			status := failoverErr.ClientStatusCode
+			if status <= 0 {
+				status = http.StatusServiceUnavailable
+			}
+			h.anthropicStreamingAwareError(c, status, "api_error", failoverErr.ClientMessage, streamStarted)
+			return
+		}
+		// 触发 failover 的流内 failed/error 帧已不再下发，这里补做它的错误透传规则匹配。
+		if status, errType, msg, ok := service.ApplyOpenAIStreamFailedFrameRule(c, failoverErr); ok {
+			h.anthropicStreamingAwareError(c, status, errType, msg, streamStarted)
+			return
+		}
 		if status, errType, errMsg, ok := h.mapAnthropicFailoverBodyError(failoverErr); ok {
 			h.anthropicStreamingAwareError(c, status, errType, errMsg, streamStarted)
 			return

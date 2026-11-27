@@ -74,6 +74,23 @@ func (s *OpenAIGatewayService) handleOpenAIAccountUpstreamError(ctx context.Cont
 	if account != nil && account.Platform == PlatformOpenAI && isOpenAIRequestScopedCapacityShed("", responseBody) {
 		return s.applyOpenAICapacityModelCooldown(ctx, account, statusCode, responseBody, firstRequestedModel(canonicalModel))
 	}
+	// 结构化上游 code 明确表示账号/工作区/组织不可用：按凭据状态故障处理，
+	// 持久化错误并立即阻断调度，避免同一死凭据继续被选中。
+	if account != nil && account.Platform == PlatformOpenAI && isOpenAIHTTPUpstreamAccessStateError(statusCode, "", responseBody) {
+		message := "OpenAI upstream account or workspace is unavailable"
+		if upstreamMsg := strings.TrimSpace(extractUpstreamErrorMessage(responseBody)); upstreamMsg != "" {
+			message = upstreamMsg
+		}
+		stateCtx, cancel := openAIAccountStateContext(ctx)
+		defer cancel()
+		if s != nil && s.rateLimitService != nil {
+			s.rateLimitService.handleAuthError(stateCtx, account, message)
+		}
+		if s != nil {
+			s.BlockAccountScheduling(account, time.Time{}, "openai_access_state")
+		}
+		return true
+	}
 	if statusCode == http.StatusForbidden && s.disableOpenAIAgentIdentityOnForbidden(ctx, account, responseBody) {
 		return true
 	}

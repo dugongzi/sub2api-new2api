@@ -590,18 +590,23 @@ func (s *OpenAIGatewayService) handleStreamingResponseWithReasoning(ctx context.
 						streamEarlyErr = handledErr
 						return
 					}
-				} else if openAIStreamFailureIsExplicitlyRetryable(dataBytes, failedMessage) {
-					s.applyOpenAICapacityModelCooldownForRequest(c, account, dataBytes, mappedModel)
-					s.recordOpenAIStreamUpstreamError(c, account, false, upstreamRequestID, "http_error", dataBytes, failedMessage)
-					if !capacityFailoverSuppressedLogged && isOpenAIUpstreamCapacityShedEvent(dataBytes) {
-						logOpenAICapacityFailoverSuppressed(ctx, account, "native_sse", upstreamRequestID, eventType)
-						capacityFailoverSuppressedLogged = true
+				} else {
+					// 已有语义输出时不能换号，但仍要按语义状态更新账号健康
+					// （401/403 凭据信号/429/503/529）。
+					s.handleOpenAIStreamTerminalAccountSideEffects(c, account, dataBytes, failedMessage, resp.Header, mappedModel)
+					if openAIStreamFailureIsExplicitlyRetryable(dataBytes, failedMessage) {
+						s.applyOpenAICapacityModelCooldownForRequest(c, account, dataBytes, mappedModel)
+						s.recordOpenAIStreamUpstreamError(c, account, false, upstreamRequestID, "http_error", dataBytes, failedMessage)
+						if !capacityFailoverSuppressedLogged && isOpenAIUpstreamCapacityShedEvent(dataBytes) {
+							logOpenAICapacityFailoverSuppressed(ctx, account, "native_sse", upstreamRequestID, eventType)
+							capacityFailoverSuppressedLogged = true
+						}
+						accountID := int64(0)
+						if account != nil {
+							accountID = account.ID
+						}
+						logger.LegacyPrintf("service.openai_gateway", "OpenAI response.failed after semantic output; failover skipped: response already committed account=%d request_id=%s", accountID, upstreamRequestID)
 					}
-					accountID := int64(0)
-					if account != nil {
-						accountID = account.ID
-					}
-					logger.LegacyPrintf("service.openai_gateway", "OpenAI response.failed after semantic output; failover skipped: response already committed account=%d request_id=%s", accountID, upstreamRequestID)
 				}
 				forceFlushFailedEvent = true
 				sawFailedEvent = true

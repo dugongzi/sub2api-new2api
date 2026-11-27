@@ -6,7 +6,7 @@
 > - 本地 L：分支 `sync/from-source-20261123`
 > - 详细方案：[源仓库全量移植计划](UPSTREAM_FULL_PORT_PLAN_20261123.md)
 > - 缺口甄别：[上游能力缺口逐文件甄别](UPSTREAM_GAP_AUDIT_20261125.md)
-> - 最后更新：2026-11-26（P0–P3 全部收口；P4：D-4 Ollama Cloud reasoning 归一化、`chat_completions_metadata`、Gemini `response_format`、Grok 媒体资格端点、Anthropic `[1m]` 列表扩展、DeepSeek Anthropic thinking 补位、native Anthropic 直通链内容级补漏、SystemOne 链 + Ops 上游模型归因补齐、Bedrock 链（含新建 `ratelimit_bedrock.go`）补齐、Anthropic passthrough + composite 模型回显（含 `claude55_thinking.go`）补齐、`gateway_forward.go` 8 处 Proxy 归因 + 401 轮换重试、Anthropic Fast mode 服务档位（`speed=fast` → 2x 计费 + 只降不升，含新建 `service_tier_billing.go`）、raw CC Ops 归因 + GPT-6 Sol/Luna 请求门、Gemini chat compat（Vertex 计价倍数 + 自定义错误码 + 工具边界）已完成，D-1/D-2/D-3/D-5 待处理，其余附录 D 缺口按第 7 节排期）
+> - 最后更新：2026-11-27（P0–P3 全部收口；P4：`openai_gateway_passthrough.go` 流式终态状态码/账号副作用/耗尽帧透传补齐；D-4 Ollama Cloud reasoning 归一化、`chat_completions_metadata`、Gemini `response_format`、Grok 媒体资格端点、Anthropic `[1m]` 列表扩展、DeepSeek Anthropic thinking 补位、native Anthropic 直通链内容级补漏、SystemOne 链 + Ops 上游模型归因补齐、Bedrock 链（含新建 `ratelimit_bedrock.go`）补齐、Anthropic passthrough + composite 模型回显（含 `claude55_thinking.go`）补齐、`gateway_forward.go` 8 处 Proxy 归因 + 401 轮换重试、Anthropic Fast mode 服务档位（`speed=fast` → 2x 计费 + 只降不升，含新建 `service_tier_billing.go`）、raw CC Ops 归因 + GPT-6 Sol/Luna 请求门、Gemini chat compat（Vertex 计价倍数 + 自定义错误码 + 工具边界）已完成，D-1/D-2/D-3/D-5 待处理，其余附录 D 缺口按第 7 节排期）
 
 ## 1. 总量与当前状态
 
@@ -678,6 +678,35 @@ PARTIAL 33 个按缺失率降序；REAL_GAP 剩余按功能族成组（成组约
 | gofmt | `gofmt -l -w <3 个改动文件>` | 输出为空 |
 | 定向 | `go test -tags=unit -count=1 -run 'TestGeminiToolCallBoundary\|TestGeminiToolCallArgsJSON\|TestGeminiForwardAsChatCompletions\|TestGeminiChatCompletions' -v ./internal/application/service/` | 全 PASS，`ok 3.347s` |
 | service 全量 | `go test -tags=unit -count=1 ./internal/application/service/`（日志 `F:\go-tmp-sub2api\svc-full-geminichat.log`） | `277.644s`；仅剩已登记环境例外 `TestOpenAIUsageBackgroundHandshakeLimitAndNoObserverCap` |
+
+**P4 `openai_gateway_passthrough.go` 流式终态分类（2026-11-27 已完成）**：与 W 逐函数比对后确认，本地流式终态错误的**状态码语义塌陷**是影响面最大的一处：
+
+| 项 | 本地此前行为 | W 语义（已补齐） |
+| --- | --- | --- |
+| `openAIStreamFailureStatus` | 仅保留 429，其余（401/403/529/503-capacity）全部塌成 502 | 保留 401/403/429/529；503 仅在 capacity shed 时保留；其余 502 |
+| `openAIStreamFailedEventSemanticStatus` | 缺少结构化 access-state → 403 分支 | 补 `isOpenAIUpstreamAccessStateError` → 403 |
+| `openAIStreamErrorEventShouldFailover` | 整块缺失（裸 `type:error` 事件无专用判定） | 逐字新建：cyber/context-window 不换号；access-state 换号；401/403(凭据信号)/429/529 换号；transient 换号；其余按 temporary/try again/please retry |
+| `handleOpenAIStreamTerminalAccountSideEffects` | 整块缺失 → 流内终态失败**从不**驱动账号健康 | 逐字新建：作为 401/403/429/503/529 流内终态的唯一账号副作用入口，403 仅在有结构化凭据信号时才动账号；429 经 `openAIWSSemantic429Headers` 只在 Spark 配额场景保留外层 headers |
+| `openAIStreamCredentialAuthFailure` / `openAIStream403AccountFailure` | 缺失 | 逐字新建（凭据失败 vs 请求级 permission 拒绝的判别） |
+| `openAIStreamErrorStatusPaths` | 内联匿名数组 | 提为包级变量，供语义状态/凭据判定/access-state 排序复用 |
+| `newOpenAIStreamFailoverError` 分类 | 手工构造，丢失 `ClientStatusCode`/`ClientMessage`/`Stage`（容量降载与 access-state 耗尽时回写不出上游消息） | 复用 `applyOpenAIUpstreamAccessAndCapacityClassification`；类型化故障保留原始 payload，其余用通用信封；新增 `StreamFailedFrame` |
+| `IsOpenAICapacityShed` | 缺失 | 新建（`Scope==Request && capacity shed`），供 handler 耗尽路径回写上游重载消息 |
+| `ApplyOpenAIStreamFailedFrameRule` / `OpenAIStreamFailedFrame` | 缺失 | 逐字新建；CC / Responses / Messages / 通用 failover 耗尽路径接入，使触发 failover 的流内帧在耗尽后仍能命中错误透传规则 |
+| 依赖 helper | `isOpenAIUpstreamAccessStateError` / `isOpenAIUpstreamAccessStateCode` / `isOpenAIHTTPUpstreamAccessStateError` / `openAIUpstreamAccessUnavailableClientMessage` / `OpenAIUpstreamAccessStateReason` / `OpenAIHTTPContinuationUnsupportedReason` / `openAICapacityShedClientMessage` / `openAIWSSemantic429Headers` 全部缺失 | 全部按 W 逐字补入 `openai_gateway_upstream_errors.go` 与 `openai_ws_forwarder_support.go`；`handleOpenAIAccountUpstreamError` 增加 access-state 快路径（`handleAuthError` + `BlockAccountScheduling`） |
+| 测试 | — | 新增 `openai_stream_terminal_classification_test.go`（14 个测试函数，含多组子例） |
+
+**有意保留的架构差异**：W 的 `newOpenAIAccountFailoverErrorWithClassificationHeaders` 依赖 `RequestScopedTransient` 字段与 `SameAccountRetryDeadline`（OAuth 429 同账号重试截止时间）体系，本地 fork 无该体系；本次以 `Scope == GatewayFailureScopeRequest` 作为等价判据，未引入 W 的 `RequestScopedTransient` 字段。W 的 `nonStreamingTerminalFailureFailover` 在本地由既有 `handleOpenAIResponseFailedBeforeOutput` 等价覆盖（本地该函数还额外做了 capacity 冷却与透传规则顺序判定），故不重复移植。
+
+**P4 `openai_gateway_passthrough.go` 流式终态分类验证（2026-11-27 实测）**：
+
+| 验证项 | 命令 | 结果 |
+| --- | --- | --- |
+| 后端编译 | `go build ./...` | `BUILD_EXIT=0` |
+| vet | `go vet ./internal/application/service/... ./internal/transport/http/handler/...` | `VET_EXIT=0` |
+| gofmt | `gofmt -l -w internal/application/service internal/transport/http/handler` | 输出为空 |
+| 新增定向 | `go test -count=1 -run 'TestOpenAIUpstreamAccessState\|TestOpenAIHTTPAccessState\|TestOpenAIStreamSemanticStatus\|TestOpenAIStreamCredentialAuthFailure\|TestOpenAIStreamErrorStatusAlias\|TestOpenAIStreamBareError\|TestOpenAIStream403\|TestOpenAIStreamTerminal\|TestOpenAIStreamFailover\|TestApplyOpenAIStreamFailedFrameRule\|TestOpenAIStreamStatusAliases' ./internal/application/service/` | 全 PASS，`ok 3.421s` |
+| handler 全量 | `go test -count=1 ./internal/transport/http/handler/...` | 5 包全 `ok`（37.842s / 3.323s / 0.170s / 0.200s / 0.163s） |
+| service 全量 | `go test -count=1 ./internal/application/service/`（日志 `F:\go-tmp-sub2api\svc-full-p4-passthrough.log`） | `178.755s`；仅剩已登记环境例外 `TestOpenAIUsageBackgroundHandshakeLimitAndNoObserverCap` |
 
 `openai_models_list.go` 子系统在 P0 收尾第三轮整块移植后，另余 3 项**非 P0** 差异（详见第 3 节 P0 收尾第三轮末尾的表）：
 

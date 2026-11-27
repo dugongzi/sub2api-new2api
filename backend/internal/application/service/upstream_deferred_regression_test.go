@@ -68,16 +68,14 @@ func TestOpenAIStreamStatusAliasesPreserveSemanticAndOutwardContracts(t *testing
 					case "error":
 						payload = `{"type":"error","error":` + errJSON + `}`
 					}
-					wantSemantic := status
+					wantStatus := status
 					if status == 500 {
-						wantSemantic = http.StatusBadGateway
+						wantStatus = http.StatusBadGateway
 					}
-					require.Equal(t, wantSemantic, openAIStreamFailedEventSemanticStatus([]byte(payload), ""))
-					wantOutward := http.StatusBadGateway
-					if status == 429 {
-						wantOutward = http.StatusTooManyRequests
-					}
-					require.Equal(t, wantOutward, openAIStreamFailureStatus([]byte(payload), ""))
+					require.Equal(t, wantStatus, openAIStreamFailedEventSemanticStatus([]byte(payload), ""))
+					// 对外状态必须与语义状态一致：只保留 429 会把流内 401/403/529
+					// 塌成 502，使账号健康与 failover 判定失效。
+					require.Equal(t, wantStatus, openAIStreamFailureStatus([]byte(payload), ""))
 				})
 			}
 		}

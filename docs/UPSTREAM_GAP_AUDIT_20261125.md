@@ -186,7 +186,7 @@ git --no-pager diff --no-index --unified=0 <W文件> <本地文件> | grep -c '^
 
 | 本地文件 | W 独有行 | 本地独有行 | 性质 |
 | --- | ---: | ---: | --- |
-| `openai_gateway_passthrough.go` | 1227 | 1405 | 双向大分叉，待逐项甄别 |
+| `openai_gateway_passthrough.go` | 1227 | 1405 | ✅ 已补流式终态分类整族（语义状态码 / 账号副作用 / 凭据判别 / access-state / 容量降载分类 / 耗尽帧透传，见下）；余项为 fork 独有特性与结构差异 |
 | `upstream_models.go` | 1177 | 212 | W 有 models.dev registry / Vertex 分页 / warnings 等本地未移植 |
 | `gemini_messages_compat_service.go` | 1092 | 367 | 双向，待甄别 |
 | `gateway_forward_as_responses.go` | 235 | 185 | 已补观测接线（4 处 `beginUpstreamResponseModelObservation` / `ObserveAnthropic` / `Model`·`Conflict`·`ServiceTier`）；余项待逐项甄别 |
@@ -241,6 +241,26 @@ git --no-pager diff --no-index --unified=0 <W文件> <本地文件> | grep -c '^
 | `s.httpUpstream.DoWithTLS` → `doAccountHTTPUpstreamWithTLS` | ⛔ fork 独有（账号级 TLS 指纹/egress），保留 |
 | distillation 包裹（`!distillation` 守卫 + `stripDistillationCacheFields`） | ⛔ fork 独有，保留 |
 | `gateway_upstream_response.go` 余 40+ 行 W 独有（`newBoundedSSESplit`、`parseSSEUsagePassthrough` prompt 归一化等） | ⬜ 逐项甄别 / 阻塞于 apicompat（见上） |
+
+**`openai_gateway_passthrough.go` 流式终态分类明细**（2026-11-27 已处置）：
+
+| 项 | 状态 |
+| --- | --- |
+| `openAIStreamFailureStatus` 语义塌陷（本地仅保留 429，401/403/529/503 全成 502） | ✅ 改为 W 语义：保留 401/403/429/529，503 仅 capacity shed 时保留 |
+| `openAIStreamFailedEventSemanticStatus` 缺结构化 access-state → 403 | ✅ 已补 |
+| `openAIStreamErrorEventShouldFailover`（裸 `type:error` 专用判定） | ✅ 逐字新建（`openai_stream_failure.go`） |
+| `handleOpenAIStreamTerminalAccountSideEffects`（流内终态账号副作用唯一入口） | ✅ 逐字新建；403 仅在有结构化凭据信号时动账号；429 走 `openAIWSSemantic429Headers` |
+| `openAIStreamCredentialAuthFailure` / `openAIStream403AccountFailure` / `openAIStreamErrorStatusPaths` | ✅ 逐字新建/提升为包级 |
+| `newOpenAIStreamFailoverError` 丢失 `ClientStatusCode`/`ClientMessage`/`Stage` | ✅ 复用 `applyOpenAIUpstreamAccessAndCapacityClassification`；类型化故障保留原 payload |
+| `IsOpenAICapacityShed` / `openAICapacityShedClientMessage` | ✅ 新建（以 `Scope==Request` 替代 W 的 `RequestScopedTransient`） |
+| `OpenAIStreamFailedFrame` + `ApplyOpenAIStreamFailedFrameRule` + `UpstreamFailoverError.StreamFailedFrame` | ✅ 逐字新建；CC / Responses / Messages / 通用 `handleFailoverExhausted` 四处耗尽路径接入 |
+| `isOpenAIUpstreamAccessStateError` / `isOpenAIUpstreamAccessStateCode` / `isOpenAIHTTPUpstreamAccessStateError` / `openAIUpstreamAccessUnavailableClientMessage` / `OpenAIUpstreamAccessStateReason` / `OpenAIHTTPContinuationUnsupportedReason` | ✅ 逐字补入 `openai_gateway_upstream_errors.go` |
+| `openAIWSSemantic429Headers`（Spark 配额 429 才保留握手 headers） | ✅ 逐字补入 `openai_ws_forwarder_support.go`，并修正 `persistOpenAIWSRateLimitSignal` 的 headers/model 选取 |
+| `handleOpenAIAccountUpstreamError` 的 access-state 快路径（`handleAuthError` + `BlockAccountScheduling`） | ✅ 已补（`openai_account_runtime_block_fastpath.go`） |
+| `newOpenAIAccountFailoverErrorWithClassificationHeaders` / `SameAccountRetryDeadline` / `RequestScopedTransient` | ⛔ 有意偏离：本地 fork 无该 OAuth-429 同账号重试截止时间体系，以 `Scope` 判据等价 |
+| `nonStreamingTerminalFailureFailover` | ⛔ 等价覆盖：本地 `handleOpenAIResponseFailedBeforeOutput` 已承担 stream=false 但上游回 SSE 的终态判定 |
+| `openAIResponsesClientToolMapping` 家族（7 个函数：client tool 映射保存/恢复/适配） | ⬜ 未移植：本地仅有 grok 专用 `restoreGrokResponsesClientToolPayload` 与 anthropic 变体；通用 OpenAI 版需连带 responses 命名空间改写链，单独列项 |
+| 测试 | ✅ 新增 `openai_stream_terminal_classification_test.go`（14 函数）；`go test ./internal/transport/http/handler/...` 5 包全绿；service 全量仅余既有环境例外 |
 
 **`openai_gateway_chat_completions_raw.go` + GPT-6 Sol/Luna 明细**（2026-11-26 已处置）：
 

@@ -1598,6 +1598,76 @@ func sanitizeOpenAICapacityShedErrorCodeForClient(payload []byte) ([]byte, bool)
 	return updated, changed
 }
 
+// OpenAIStreamFailedFrame is the in-stream failed or error frame behind a
+// failover, kept so an exhausted failover can still apply the error
+// passthrough rules that would have matched the frame.
+type OpenAIStreamFailedFrame struct {
+	Platform string
+	Payload  []byte
+	Message  string
+}
+
+// ApplyOpenAIStreamFailedFrameRule applies the error passthrough rules to the
+// frame that triggered an exhausted failover, matching it the way
+// applyOpenAIStreamFailedErrorPassthroughRule does for an in-band frame.
+func ApplyOpenAIStreamFailedFrameRule(c *gin.Context, failoverErr *UpstreamFailoverError) (status int, errType string, errMsg string, matched bool) {
+	if failoverErr == nil || failoverErr.StreamFailedFrame == nil {
+		return 0, "", "", false
+	}
+	frame := failoverErr.StreamFailedFrame
+	status, errType, errMsg, matched = applyOpenAIStreamFailedErrorPassthroughRule(c, frame.Platform, frame.Payload, frame.Message)
+	if !matched {
+		return 0, "", "", false
+	}
+	if errMsg == "" {
+		errMsg = frame.Message
+	}
+	return status, errType, errMsg, true
+}
+
+// handleOpenAIStreamTerminalAccountSideEffects 把流内终态失败（HTTP 200 承载的
+// response.failed / error 事件）映射到账号健康，返回语义状态码与是否已置为不可调度。
+// 这是流式终态驱动账号状态（401/403/429/503/529）的唯一入口：403 只有在存在
+// 结构化凭据信号时才动账号，请求级 permission 拒绝不得误伤账号。
+func (s *OpenAIGatewayService) handleOpenAIStreamTerminalAccountSideEffects(
+	c *gin.Context,
+	account *Account,
+	payload []byte,
+	message string,
+	headers http.Header,
+	canonicalModel ...string,
+) (int, bool) {
+	statusCode := openAIStreamFailureStatus(payload, message)
+	if statusCode == http.StatusServiceUnavailable && (account == nil || account.Platform != PlatformOpenAI) {
+		return statusCode, false
+	}
+	switch statusCode {
+	case http.StatusForbidden:
+		if !openAIStream403AccountFailure(payload, message) {
+			return statusCode, false
+		}
+		fallthrough
+	case http.StatusUnauthorized, http.StatusTooManyRequests, http.StatusServiceUnavailable, 529:
+		ctx := context.Background()
+		if c != nil && c.Request != nil {
+			ctx = c.Request.Context()
+		}
+		model := firstNonEmpty(canonicalModel...)
+		if model == "" {
+			model = firstNonEmpty(gjson.GetBytes(payload, "model").String(), gjson.GetBytes(payload, "response.model").String())
+		}
+		accountHeaders := headers
+		if statusCode == http.StatusTooManyRequests {
+			// 普通模型的流式 429 不能继承外层 HTTP 200 的全局 quota 快照；
+			// 只有 OAuth/SetupToken 的 Spark 配额 429 才需要保留 headers 读取明确的 5h/7d reset。
+			accountHeaders = openAIWSSemantic429Headers(account, model, headers)
+		}
+		return statusCode, s.handleOpenAIAccountUpstreamError(ctx, account, statusCode, accountHeaders, payload, model)
+	default:
+		return statusCode, false
+	}
+}
+
 func (s *OpenAIGatewayService) recordOpenAIStreamUpstreamError(
 	c *gin.Context,
 	account *Account,
@@ -1661,11 +1731,13 @@ func (s *OpenAIGatewayService) newOpenAIStreamFailoverError(
 	if message == "" {
 		message = "OpenAI stream disconnected before completion"
 	}
-	statusCode := openAIStreamFailureStatus(payload, message)
 	var headers http.Header
 	if len(responseHeaders) > 0 && responseHeaders[0] != nil {
 		headers = responseHeaders[0].Clone()
 	}
+	// 流内 failed 事件承载于 HTTP 200；使用事件的语义状态更新账号健康，
+	// 再由 failover 引擎按 StatusCode/RetryableOnSameAccount 决定恢复策略。
+	statusCode, _ := s.handleOpenAIStreamTerminalAccountSideEffects(c, account, payload, message, headers)
 	message = s.recordOpenAIStreamUpstreamError(c, account, passthrough, upstreamRequestID, "failover", payload, message)
 	errType := "upstream_error"
 	if statusCode == http.StatusTooManyRequests {
@@ -1679,16 +1751,25 @@ func (s *OpenAIGatewayService) newOpenAIStreamFailoverError(
 	})
 	failoverErr := &UpstreamFailoverError{
 		StatusCode:             statusCode,
-		ResponseBody:           body,
+		ResponseBody:           payload,
 		ResponseHeaders:        headers,
 		RetryableOnSameAccount: openAIStreamFailedEventRetryableOnSameAccount(account, payload, message),
+	}
+	// 与 HTTP 错误共用同一套分类：结构化 access-state 视为凭据故障，
+	// 请求级容量降载保留上游可执行的重载消息，供耗尽失败后回写给客户端。
+	applyOpenAIUpstreamAccessAndCapacityClassification(failoverErr, statusCode, message, payload)
+	if len(payload) > 0 && account != nil {
+		// 保留触发本次 failover 的帧，耗尽后可继续套用错误透传规则。
+		failoverErr.StreamFailedFrame = &OpenAIStreamFailedFrame{Platform: account.Platform, Payload: payload, Message: message}
 	}
 	if IsOpenAIGenericUpstreamFailureBody(payload) && !openAIResponseFailureReportsUsage(payload) {
 		failoverErr.Reason = openAIHTTP200GenericFailureReason
 	}
 	requestScopedCapacity := isOpenAIUpstreamCapacityShedEvent(payload)
 	if requestScopedCapacity {
-		failoverErr.Scope = GatewayFailureScopeRequest
+		if failoverErr.Scope == "" {
+			failoverErr.Scope = GatewayFailureScopeRequest
+		}
 		failoverErr.SameAccountRetryDelay = openAIRequestScopedRetryDelay(headers, payload)
 	} else if statusCode == http.StatusBadGateway && shouldCountOpenAIStreamBadGatewayFailure(payload, message) &&
 		s != nil && s.rateLimitService != nil && account != nil {
@@ -1698,6 +1779,12 @@ func (s *OpenAIGatewayService) newOpenAIStreamFailoverError(
 		}
 		s.rateLimitService.maybeAutoDisableOpenAIAccountOnFailure(failureCtx, account, statusCode, headers, payload)
 	}
+	// 类型化故障（凭据不可用 / 请求级容量降载）需要保留原始 payload 供下游
+	// 分类与透传；其余未分类的流失败沿用通用信封。
+	if failoverErr.IsCredentialFailure() || failoverErr.Scope == GatewayFailureScopeRequest {
+		return failoverErr
+	}
+	failoverErr.ResponseBody = body
 	return failoverErr
 }
 
@@ -2185,18 +2272,23 @@ func (s *OpenAIGatewayService) handleStreamingResponsePassthrough(
 						}
 						return resultWithUsage(), fmt.Errorf("upstream response failed")
 					}
-				} else if openAIStreamFailureIsExplicitlyRetryable(dataBytes, failedMessage) {
-					s.applyOpenAICapacityModelCooldownForRequest(c, account, dataBytes, mappedModel)
-					s.recordOpenAIStreamUpstreamError(c, account, true, upstreamRequestID, "http_error", dataBytes, failedMessage)
-					if !capacityFailoverSuppressedLogged && isOpenAIUpstreamCapacityShedEvent(dataBytes) {
-						logOpenAICapacityFailoverSuppressed(ctx, account, "passthrough_sse", upstreamRequestID, eventType)
-						capacityFailoverSuppressedLogged = true
+				} else {
+					// 已有语义输出时不能换号，但仍要按语义状态更新账号健康
+					// （401/403 凭据信号/429/503/529）。
+					s.handleOpenAIStreamTerminalAccountSideEffects(c, account, dataBytes, failedMessage, resp.Header, mappedModel)
+					if openAIStreamFailureIsExplicitlyRetryable(dataBytes, failedMessage) {
+						s.applyOpenAICapacityModelCooldownForRequest(c, account, dataBytes, mappedModel)
+						s.recordOpenAIStreamUpstreamError(c, account, true, upstreamRequestID, "http_error", dataBytes, failedMessage)
+						if !capacityFailoverSuppressedLogged && isOpenAIUpstreamCapacityShedEvent(dataBytes) {
+							logOpenAICapacityFailoverSuppressed(ctx, account, "passthrough_sse", upstreamRequestID, eventType)
+							capacityFailoverSuppressedLogged = true
+						}
+						accountID := int64(0)
+						if account != nil {
+							accountID = account.ID
+						}
+						logger.LegacyPrintf("service.openai_gateway", "OpenAI passthrough response.failed after semantic output; failover skipped: response already committed account=%d request_id=%s", accountID, upstreamRequestID)
 					}
-					accountID := int64(0)
-					if account != nil {
-						accountID = account.ID
-					}
-					logger.LegacyPrintf("service.openai_gateway", "OpenAI passthrough response.failed after semantic output; failover skipped: response already committed account=%d request_id=%s", accountID, upstreamRequestID)
 				}
 				forceFlushFailedEvent = true
 				sawFailedEvent = true

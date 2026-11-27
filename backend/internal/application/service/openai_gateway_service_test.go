@@ -1992,8 +1992,11 @@ func TestOpenAIStreamingResponseFailedBeforeOutputServerOverloadedCodeReturnsFai
 	require.Error(t, err)
 	var failoverErr *UpstreamFailoverError
 	require.ErrorAs(t, err, &failoverErr)
-	require.Equal(t, http.StatusBadGateway, failoverErr.StatusCode)
+	// 容量降载是请求级信号：语义状态保留 503，且必须先在同一账号上有界重试。
+	require.Equal(t, http.StatusServiceUnavailable, failoverErr.StatusCode)
 	require.Contains(t, string(failoverErr.ResponseBody), "Please retry later")
+	require.True(t, failoverErr.RetryableOnSameAccount)
+	require.Equal(t, GatewayFailureScopeRequest, failoverErr.Scope)
 	require.False(t, c.Writer.Written())
 	require.Empty(t, rec.Body.String())
 }
