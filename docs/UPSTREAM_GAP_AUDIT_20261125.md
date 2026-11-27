@@ -187,7 +187,7 @@ git --no-pager diff --no-index --unified=0 <W文件> <本地文件> | grep -c '^
 | 本地文件 | W 独有行 | 本地独有行 | 性质 |
 | --- | ---: | ---: | --- |
 | `openai_gateway_passthrough.go` | 1227 | 1405 | ✅ 已补流式终态分类整族（语义状态码 / 账号副作用 / 凭据判别 / access-state / 容量降载分类 / 耗尽帧透传，见下）；余项为 fork 独有特性与结构差异 |
-| `upstream_models.go` | 1177 | 212 | W 有 models.dev registry / Vertex 分页 / warnings 等本地未移植 |
+| `upstream_models.go` | 1177 | 212 | ✅ 已补 Vertex SA 发布方模型分页同步 + `UpstreamModelSyncError.StatusCode`/internal 类 + 404/405 配置模型回退（见下）；models.dev 注册表与 Grok 同步观察按 fork 架构有意保留差异 |
 | `gemini_messages_compat_service.go` | 1092 | 367 | 双向，待甄别 |
 | `gateway_forward_as_responses.go` | 235 | 185 | 已补观测接线（4 处 `beginUpstreamResponseModelObservation` / `ObserveAnthropic` / `Model`·`Conflict`·`ServiceTier`）；余项待逐项甄别 |
 | `ops_upstream_context.go` | 256 | 31 | 本地为 P3 精简版，待甄别 |
@@ -261,6 +261,19 @@ git --no-pager diff --no-index --unified=0 <W文件> <本地文件> | grep -c '^
 | `nonStreamingTerminalFailureFailover` | ⛔ 等价覆盖：本地 `handleOpenAIResponseFailedBeforeOutput` 已承担 stream=false 但上游回 SSE 的终态判定 |
 | `openAIResponsesClientToolMapping` 家族（7 个函数：client tool 映射保存/恢复/适配） | ✅ 已补（2026-11-27）：新建 `openai_responses_client_tools.go`（`adaptOpenAIResponsesClientTools` / `needsOpenAIResponsesClientToolAdaptation` / `get·set·clear` / `restoreOpenAIResponsesClientToolPayload`，逐字 W）；接入 CN 原生 Responses（APIKey）请求改写、原生流式字节层还原、以及透传流式/非流式与原生缓冲响应还原。**有意分歧**：W 还会对 OpenAI API-key 透传降级 custom 工具，本地 fork 既有用例 `TestOpenAIResponsesPassthroughPreservesNativeCustomTools` 明确要求透传保留原生 custom 工具（本地 compat 层支持），故保留本地行为并在文档标注 |
 | 测试 | ✅ 新增 `openai_stream_terminal_classification_test.go`（14 函数）；`go test ./internal/transport/http/handler/...` 5 包全绿；service 全量仅余既有环境例外 |
+
+**`upstream_models.go` 明细**（2026-11-27 已处置可移植部分）：
+
+| 项 | 状态 |
+| --- | --- |
+| `fetchVertexGeminiUpstreamModels` / `listVertexGeminiPublisherModels` / `buildVertexPublisherModelsURL` + `vertexPublisherModelsPageSize` / `MaxPages` / `publishers/google/models/` | ✅ 逐字移植；`fetchUpstreamSupportedModels` 按 `IsGemini() && IsVertexServiceAccount()` 分发（此前带 `project_id` 的 Vertex 账号直接报「不支持」） |
+| `UpstreamModelSyncError.StatusCode` + `UpstreamModelSyncErrorInternal` + `newUpstreamModelSyncInternalError` | ✅ 已补，两处 HTTP 错误构造处填充状态码 |
+| `upstreamModelSyncStatusCode` / `upstreamModelListEndpointUnsupported` / `configuredUpstreamModelsForCapabilitySync` | ✅ 已补 |
+| 404/405 配置模型回退（`SyncUpstreamModelCatalog`） | ✅ 已补：返回仅 ID 的 catalog，不覆盖既有 snapshot；翻页中途失败清零状态码 |
+| `readUpstreamModelsResponse` | ✅ 已补（Vertex 分页复用；主列表路径保持本地原有分页实现） |
+| `fetchModelsDevRegistry` 系列 + 完整性判定 + `capabilitySyncModelIDs` | ⛔ 有意保留：本地以 `modules/modelcatalog`（编译期 `fallbacks.json` + 读取侧 `Fill`）替代在线 models.dev 注册表，元数据模型不同，需单独立项 |
+| `GrokCatalogObservation` / `PersistGrokCatalogObservation` / `buildGrokCatalogObservation` | ⛔ 有意保留：本地以 `grok_model_catalog.go` + `modelcatalog.EvaluateGrok` 提供诊断，无「上次尝试」落库；需新增存储字段与 admin DTO |
+| 测试 | ✅ `upstream_models_vertex_test.go` 12 函数全 PASS |
 
 **`openai_gateway_chat_completions_raw.go` + GPT-6 Sol/Luna 明细**（2026-11-26 已处置）：
 

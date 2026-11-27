@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/modules/modelcatalog"
@@ -77,7 +78,22 @@ func (s *AccountTestService) SyncUpstreamModelCatalog(ctx context.Context, accou
 	started := time.Now()
 	catalog, err := s.FetchUpstreamModelCatalog(ctx, account)
 	if err != nil {
-		return nil, err
+		// 上游列表端点不存在（404/405）时，管理员配置的 model_mapping 目标仍是有效清单：
+		// 用它回退，让同步按钮至少能把 ID 列表展示出来；不写入 snapshot，避免用无能力
+		// 元数据的记录覆盖既有快照。
+		configured := configuredUpstreamModelsForCapabilitySync(account)
+		if !upstreamModelListEndpointUnsupported(err) || len(configured) == 0 {
+			return nil, err
+		}
+		slog.Info("upstream model list endpoint unavailable; using configured models",
+			"account_id", upstreamModelSyncAccountID(account),
+			"status_code", upstreamModelSyncStatusCode(err),
+			"model_count", len(configured),
+		)
+		return &modelcatalog.Catalog{
+			Models:   configured,
+			Metadata: map[string]modelcatalog.Descriptor{},
+		}, nil
 	}
 	if account.ID > 0 && s.accountRepo != nil {
 		repo, ok := s.accountRepo.(upstreamModelCatalogRepository)

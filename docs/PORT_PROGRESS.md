@@ -6,7 +6,7 @@
 > - 本地 L：分支 `sync/from-source-20261123`
 > - 详细方案：[源仓库全量移植计划](UPSTREAM_FULL_PORT_PLAN_20261123.md)
 > - 缺口甄别：[上游能力缺口逐文件甄别](UPSTREAM_GAP_AUDIT_20261125.md)
-> - 最后更新：2026-11-27（P0–P3 全部收口；P4：`openai_gateway_passthrough.go` 流式终态状态码/账号副作用/耗尽帧透传补齐；D-4 Ollama Cloud reasoning 归一化、`chat_completions_metadata`、Gemini `response_format`、Grok 媒体资格端点、Anthropic `[1m]` 列表扩展、DeepSeek Anthropic thinking 补位、native Anthropic 直通链内容级补漏、SystemOne 链 + Ops 上游模型归因补齐、Bedrock 链（含新建 `ratelimit_bedrock.go`）补齐、Anthropic passthrough + composite 模型回显（含 `claude55_thinking.go`）补齐、`gateway_forward.go` 8 处 Proxy 归因 + 401 轮换重试、Anthropic Fast mode 服务档位（`speed=fast` → 2x 计费 + 只降不升，含新建 `service_tier_billing.go`）、raw CC Ops 归因 + GPT-6 Sol/Luna 请求门、Gemini chat compat（Vertex 计价倍数 + 自定义错误码 + 工具边界）已完成，D-1/D-2/D-3/D-5 待处理，其余附录 D 缺口按第 7 节排期）
+> - 最后更新：2026-11-27（P0–P3 全部收口；P4：`openai_gateway_passthrough.go` 流式终态状态码/账号副作用/耗尽帧透传、Responses client tool 映射、`upstream_models.go` Vertex SA 模型同步与列表端点回退 已完成；D-4 Ollama Cloud reasoning 归一化、`chat_completions_metadata`、Gemini `response_format`、Grok 媒体资格端点、Anthropic `[1m]` 列表扩展、DeepSeek Anthropic thinking 补位、native Anthropic 直通链内容级补漏、SystemOne 链 + Ops 上游模型归因补齐、Bedrock 链（含新建 `ratelimit_bedrock.go`）补齐、Anthropic passthrough + composite 模型回显（含 `claude55_thinking.go`）补齐、`gateway_forward.go` 8 处 Proxy 归因 + 401 轮换重试、Anthropic Fast mode 服务档位（`speed=fast` → 2x 计费 + 只降不升，含新建 `service_tier_billing.go`）、raw CC Ops 归因 + GPT-6 Sol/Luna 请求门、Gemini chat compat（Vertex 计价倍数 + 自定义错误码 + 工具边界）已完成，D-1/D-2/D-3/D-5 待处理，其余附录 D 缺口按第 7 节排期）
 
 ## 1. 总量与当前状态
 
@@ -726,6 +726,37 @@ PARTIAL 33 个按缺失率降序；REAL_GAP 剩余按功能族成组（成组约
 | vet | `go vet ./internal/application/service/` | `VET_EXIT=0` |
 | 定向 | `go test -count=1 -run 'TestAdaptOpenAIResponsesClientTools\|TestNeedsOpenAIResponsesClientToolAdaptation\|TestResponsesFunctionUpstreamsLowerToolSearchDiscoveryOutput\|TestClearOpenAIResponsesClientToolMapping\|TestDeepSeek\|TestOpenAIResponsesPassthroughPreservesNativeCustomTools\|TestResponsesCustomInputHTTPBeforeUpstreamDone'` | 全 PASS，`ok 3.246s` |
 | service 全量 | `go test -count=1 ./internal/application/service/`（日志 `F:\go-tmp-sub2api\svc-full-clienttools.log`） | `178.158s`；仅剩已登记环境例外 `TestOpenAIUsageBackgroundHandshakeLimitAndNoObserverCap` |
+
+**P4 `upstream_models.go`（2026-11-27 已完成前两项，余两项有意保留差异）**：与 W 逐函数比对（W 66 函数 / 本地 28 函数），确认以下真实缺口并已补齐：
+
+| 项 | 缺口 | 处理 |
+| --- | --- | --- |
+| Vertex 服务账号模型同步 | 本地 `buildGeminiUpstreamModelsRequest` 对带 `project_id` 的 OAuth/SA 账号直接返回「Gemini Code Assist model listing is not supported」，**Vertex 账号完全无法同步模型** | 逐字移植 `fetchVertexGeminiUpstreamModels` / `listVertexGeminiPublisherModels` / `buildVertexPublisherModelsURL` + 常量 `vertexPublisherModelsPageSize=300` / `MaxPages=20` / `publishers/google/models/`；在 `fetchUpstreamSupportedModels` 里按 `IsGemini() && IsVertexServiceAccount()` 分发；只保留 `publishers/google/models/gemini-*`，区域端点过滤掉 gemma/veo/automl |
+| `UpstreamModelSyncError.StatusCode` | 本地错误不带上游状态码，无法区分「列表端点不存在」与真实故障 | ✅ 加字段并在两处 HTTP 错误构造处填充 |
+| `UpstreamModelSyncErrorInternal` | 本地只有 configuration / unsupported / upstream 三类 | ✅ 补 internal 类 + `newUpstreamModelSyncInternalError` |
+| `upstreamModelListEndpointUnsupported` / `upstreamModelSyncStatusCode` | 缺失 | ✅ 逐字补（404/405 才视为端点不可用） |
+| 配置模型回退 | 本地列表端点 404 时同步直接失败；W 会回退到 `model_mapping` 目标 | ✅ `SyncUpstreamModelCatalog` 增加回退：404/405 + 存在具体映射目标 → 返回仅含 ID 的 catalog（不写 snapshot，避免用无能力元数据覆盖既有快照）；并新增 `configuredUpstreamModelsForCapabilitySync` |
+| 翻页途中 404 误判 | — | ✅ 首页之后的状态码清零，避免中途失败触发配置回退（W 语义） |
+| 测试 | — | ✅ 新增 `upstream_models_vertex_test.go`（12 函数，含 2 个本地补充用例：配置回退成功 / 无配置时仍失败） |
+
+**有意保留的架构差异（未移植，原因如下）**：
+
+| W 能力 | 本地替代 | 判定依据 |
+| --- | --- | --- |
+| `fetchModelsDevRegistry` / `upstreamCatalogNeedsRegistry` / `mergeUpstreamModelMetadata` / 完整性判定（models.dev 在线注册表） | `modules/modelcatalog`：`fallbacks.json`（由仓库价格资源生成、`Never fetched on a request path`）+ `modelcatalog.Fill` 在读取侧回填（`openai_codex_known_metadata.go` / `openai_codex_models_metadata.go` / `openai_codex_models_service.go`） | 本地 fork 用编译期目录替代在线注册表；若要移植需同时替换 `Descriptor`↔`UpstreamModelMetadata` 两套元数据模型、snapshot 结构与 admin DTO，属独立工作流 |
+| `GrokCatalogObservation` / `PersistGrokCatalogObservation`（同步尝试历史：success/failed/configured_fallback） | `grok_model_catalog.go` + `modelcatalog.EvaluateGrok`（基于 snapshot + mapping + TTL 的 `GrokDiagnostics`） | 本地保留诊断能力但不落「上次尝试」；补此能力需新增存储字段与 admin DTO |
+| `capabilitySyncModelIDs`（媒体模型不参与完整性判定） | 本地无完整性判定概念，故无对应 | 随 models.dev 专项一起处理 |
+
+**P4 `upstream_models.go` 验证（2026-11-27 实测）**：
+
+| 验证项 | 命令 | 结果 |
+| --- | --- | --- |
+| 后端编译 | `go build ./...` | `BUILD_EXIT=0` |
+| gofmt | `gofmt -l -w <2 个改动文件>` | 输出为空 |
+| 新增定向 | `go test -count=1 -run 'TestBuildVertexPublisherModelsURL\|TestFetchUpstreamSupportedModelsVertex\|TestSyncUpstreamModelCatalogVertex'` | 12 例全 PASS，`ok 2.938s` |
+| 模型同步回归 | `-run 'TestFetchUpstreamSupportedModels\|TestSyncUpstreamModelCatalog\|TestUpstreamModel\|TestModelCatalog\|TestGrokCatalog'` | `ok 3.095s` |
+| handler 全量 | `go test ./internal/transport/http/handler/...` | 5 包全 `ok` |
+| service 全量 | `go test -count=1 ./internal/application/service/`（日志 `F:\go-tmp-sub2api\svc-full-upstream-models.log`） | `175.968s`；仅剩已登记环境例外 `TestOpenAIUsageBackgroundHandshakeLimitAndNoObserverCap` |
 
 `openai_models_list.go` 子系统在 P0 收尾第三轮整块移植后，另余 3 项**非 P0** 差异（详见第 3 节 P0 收尾第三轮末尾的表）：
 
