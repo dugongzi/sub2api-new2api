@@ -1,6 +1,10 @@
 package service
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/openai"
+)
 
 func lastOpenAIModelSegment(model string) string {
 	model = strings.TrimSpace(model)
@@ -62,6 +66,9 @@ func normalizeKnownOpenAICodexModel(model string) string {
 
 	if mapped := getNormalizedCodexModel(normalized); mapped != "" {
 		return mapped
+	}
+	if base := openai.ResponsesToolModelID(normalized); base != "" {
+		return base
 	}
 	if strings.HasSuffix(normalized, "-openai-compact") {
 		if mapped := getNormalizedCodexModel(strings.TrimSuffix(normalized, "-openai-compact")); mapped != "" {
@@ -136,6 +143,9 @@ func isOpenAIGPT61SolModel(model string) bool {
 func isOpenAIGPT6Model(model string) bool {
 	normalized := canonicalizeOpenAIModelAliasSpelling(model)
 	normalized = strings.TrimSuffix(normalized, "-openai-compact")
+	if openai.ResponsesToolModelID(normalized) != "" {
+		return true
+	}
 	for _, family := range []string{"gpt-6-astra", "gpt-6.1-sol", "gpt-6.1-terra", "gpt-6-sol", "gpt-6-luna"} {
 		if isOpenAIGPT6FamilyVariant(normalized, family) {
 			return true

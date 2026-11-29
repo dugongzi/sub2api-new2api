@@ -1,18 +1,21 @@
 package service
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/openai"
+)
 
 func gpt61CompatBase(model string) string {
-	if !strings.Contains(model, "6.1") {
-		return ""
-	}
-	switch base := normalizeKnownOpenAICodexModel(model); base {
-	case "gpt-6.1-sol", "gpt-6.1-terra":
+	if base := openai.GPT61ModelID(model); base != "" {
 		return base
 	}
-	return ""
+	return openai.GPT62ModelID(model)
 }
-func requiresResponsesForToolCalls(model string) bool { return gpt61CompatBase(model) != "" }
+
+func requiresResponsesForToolCalls(model string) bool {
+	return openai.ResponsesToolModelID(model) != ""
+}
 
 // isOpenAIGPT6SolOrLunaModel 识别 gpt-6-sol / gpt-6-luna 的官方 ID 与本地
 // effort / compact 后缀拼写（对应 W 的 openai.IsGPT6SolOrLunaModelSpelling）。

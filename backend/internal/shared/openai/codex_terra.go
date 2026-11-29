@@ -11,17 +11,29 @@ import (
 //go:embed codex_gpt61_terra.json
 var CodexGPT61TerraMetadata []byte
 
-var codexTerraInstructions = func() string {
+//go:embed codex_gpt62_sol.json
+var CodexGPT62SolMetadata []byte
+
+//go:embed codex_gpt62_astra.json
+var CodexGPT62AstraMetadata []byte
+
+var codexTerraInstructions = codexInstructionsTemplate(CodexGPT61TerraMetadata)
+var codexGPT62Instructions = map[string]string{
+	"gpt-6.2-sol":   codexInstructionsTemplate(CodexGPT62SolMetadata),
+	"gpt-6.2-astra": codexInstructionsTemplate(CodexGPT62AstraMetadata),
+}
+
+func codexInstructionsTemplate(raw []byte) string {
 	var descriptor struct {
 		ModelMessages struct {
 			InstructionsTemplate string `json:"instructions_template"`
 		} `json:"model_messages"`
 	}
-	if err := json.Unmarshal(CodexGPT61TerraMetadata, &descriptor); err != nil {
+	if err := json.Unmarshal(raw, &descriptor); err != nil {
 		panic(err)
 	}
 	return descriptor.ModelMessages.InstructionsTemplate
-}()
+}
 
 func IsGPT61TerraModelSpelling(model string) bool {
 	model = strings.ToLower(strings.TrimSpace(model))

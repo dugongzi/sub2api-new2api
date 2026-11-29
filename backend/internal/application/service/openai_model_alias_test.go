@@ -6,6 +6,21 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestNormalizeKnownOpenAICodexModel_GPT62Models(t *testing.T) {
+	for input, expected := range map[string]string{
+		"gpt-6.2-sol":                  "gpt-6.2-sol",
+		"gpt-6.2-astra":                "gpt-6.2-astra",
+		"gpt-6.2-sol-max":              "gpt-6.2-sol",
+		"gpt-6.2-astra-openai-compact": "gpt-6.2-astra",
+	} {
+		require.Equal(t, expected, normalizeKnownOpenAICodexModel(input))
+	}
+	require.True(t, isOpenAIGPT6Model("gpt-6.2-sol"))
+	require.True(t, isOpenAIGPT6Model("gpt-6.2-astra"))
+	require.Equal(t, "max", normalizeOpenAIReasoningEffortForModel("max", "gpt-6.2-sol"))
+	require.Equal(t, "max", normalizeOpenAIReasoningEffortForModel("max", "gpt-6.2-astra"))
+}
+
 func TestNormalizeKnownOpenAICodexModel_BareGPT56RoutesToSol(t *testing.T) {
 	tests := map[string]string{
 		"gpt-5.6":            "gpt-5.6-sol",
