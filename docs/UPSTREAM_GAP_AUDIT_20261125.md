@@ -4,8 +4,11 @@
 >
 > - 源仓库 W（唯一真源）：`Wei-Shaw/sub2api`，冻结 SHA `328db26f450edbdf9f8d4344a3ea903ac6396842`（VERSION 0.2.24）
 > - 本地仓库 L：`dugongzi/sub2api-new2api`，分支 `sync/from-source-20261123`
-> - 核查时间：2026-11-25；核查方式：10 个批次并行只读甄别，逐文件读取 W 原文 + 逐符号 Grep 本地
-> - 事实源：本表结论可复算，复算口径见「第 2 节」
+> - 基线核查时间：2026-11-25；原始核查方式：10 个批次并行只读甄别，逐文件读取 W 原文 + 逐符号 Grep 本地
+> - 本文后续状态更新截至 2026-11-28；基线审计表保留当时判断，当前处置见各节状态更新
+> - 事实源：基线结论可复算，复算口径见「第 2 节」
+>
+> 当前状态边界（2026-11-28）：下文附录 D 表格仍保留基线逐文件甄别结论；已关闭项以带日期的处置记录为准。迁移与 Ent 仅有冻结 Git 树静态映射，不代表 SQL 已部署或 Ent 已生成；详见[全局审计范围 §5](UPSTREAM_GLOBAL_AUDIT_SCOPE_20261123.md#5-迁移缺口-63-个-w-迁移在-l-无同名文件)及 §5.2。阶段 6 不按异名文件数推算待新增迁移数。
 
 ## 1. 结论摘要
 
@@ -78,7 +81,7 @@
 
 ### 5.1 Scoped 管理端受限密钥族（11 个，**安全优先**）
 
-本地已移植 F6/F7 的 scoped 链路主体（commit `a0e7cd4ba`），但以下文件未覆盖。**共性问题：`adminaccess` 权限目录已向受限密钥广告这些能力，后端却无实现或未做字段裁剪，形成越权/凭证泄露面。**
+下表为 2026-11-25 基线甄别时的缺口快照，不是当前缺口清单。P0 安全类 11 项已于 2026-11-26 收口，具体处置见 §6 状态更新及 [PORT_PROGRESS](PORT_PROGRESS.md) 第 3 节。F6 scoped 前端现已在 `SettingsSecurityTab.vue` 接入 `SettingsAdminAccessKeysPanel.vue`；四个测试文件覆盖面板行为、安全页签入口、datasource 与国际化。代理报告相关 11 个测试通过、`admin-settings` 165 个测试通过及 typecheck 退出码 0；均为代理运行结果，非浏览器 E2E。
 
 | W 文件 | 现状（L） | 关键点 |
 | --- | --- | --- |
@@ -188,9 +191,9 @@ git --no-pager diff --no-index --unified=0 <W文件> <本地文件> | grep -c '^
 | --- | ---: | ---: | --- |
 | `openai_gateway_passthrough.go` | 1227 | 1405 | ✅ 已补流式终态分类整族（语义状态码 / 账号副作用 / 凭据判别 / access-state / 容量降载分类 / 耗尽帧透传，见下）；余项为 fork 独有特性与结构差异 |
 | `upstream_models.go` | 1177 | 212 | ✅ 已补 Vertex SA 发布方模型分页同步 + `UpstreamModelSyncError.StatusCode`/internal 类 + 404/405 配置模型回退（见下）；models.dev 注册表与 Grok 同步观察按 fork 架构有意保留差异 |
-| `gemini_messages_compat_service.go` | 1092 | 367 | ✅ 已补 11 项：Vertex API Key/Express 端点与缓存区域路由（含 `buildVertexGeminiAccountURL` 组）、缓存不存在 403 + 请求级归因、绑定缓存透传契约（`BoundUpstreamPassthrough` + `Scope=request`）、ForwardResult `ImageEndpoint`/`UpstreamPriceMultiplier`/`ReasoningEffort`、第三方上游 429、Vertex 429 冷却与共享容量保活、`geminiQuotaTierKeyForAccount` 短路、尾部 functionResponse 拆轮、`parseGeminiRetryDelayResetTime`（见下）；余项为 fork 结构差异与「绑定缓存转发未接线」（见下） |
+| `gemini_messages_compat_service.go` | 1092 | 367 | ✅ 已补 11 项：Vertex API Key/Express 端点与缓存区域路由（含 `buildVertexGeminiAccountURL` 组）、缓存不存在 403 + 请求级归因、绑定缓存透传契约（`BoundUpstreamPassthrough` + `Scope=request`，仅在可重试时设置）、ForwardResult `ImageEndpoint`/`UpstreamPriceMultiplier`/`ReasoningEffort`、第三方上游 429、Vertex 429 冷却与共享容量保活、`geminiQuotaTierKeyForAccount` 短路、尾部 functionResponse 拆轮、`parseGeminiRetryDelayResetTime`（见下）；另完成绑定缓存转发接线与 `AntigravityGeminiModelIDs`（见下） |
 | `gateway_forward_as_responses.go` | 235 | 185 | 已补观测接线（4 处 `beginUpstreamResponseModelObservation` / `ObserveAnthropic` / `Model`·`Conflict`·`ServiceTier`）；余项待逐项甄别 |
-| `ops_upstream_context.go` | 256 | 31 | 本地为 P3 精简版，待甄别 |
+| `ops_upstream_context.go` | 256 | 31 | 已按本地现状复核；原始行数差异不再代表当前待办，当前能力边界见下方 Ops 状态更新 |
 | `gateway_forward.go` | 92 | 117 | ✅ 已补 8 处 Proxy 归因 + 401 轮换 token 重试 + Anthropic Fast 档位（见下）；余项为 fork 独有与等价实现 |
 | `gateway_forward_as_chat_completions.go` | 89 | 88 | 已补观测接线（2 处 observer + `ObserveAnthropic` + 结果字段）；余项待逐项甄别 |
 | `openai_gateway_chat_completions_raw.go` | 112 | 122 | 已补 `SetOpsUpstreamModel` 归因 + GPT-6 Sol/Luna tool+reasoning 门（见下）；结构性重构（`sendCCUpstreamRequest` / `streamRawChatCompletions`）属 fork 组织差异；GPT-6.2 族见 D-5 |
@@ -289,9 +292,10 @@ git --no-pager diff --no-index --unified=0 <W文件> <本地文件> | grep -c '^
 | `geminiVertexFallbackCooldown` + Vertex 共享容量 429 保活日志 | ✅ 已补（含 `geminiRetryInfoTypeURL` / `geminiRetryInfoMaxDelay`） |
 | `geminiQuotaTierKeyForAccount` 的第三方/Vertex 短路 | ✅ 已补（`gemini_quota.go`） |
 | 尾部 `functionResponse` turn 拆分（`convertClaudeMessagesToGeminiContents`） | ✅ 逐字移植 |
-| `AntigravityGeminiModelIDs` | 🟡 **真实窄面缺陷（非等价替代）**：本地 `PrepareGeminiModelsMetadata` 产出同一份数据但只在 ListModels 用、且受 `GroupBindings<=1 && Group.Platform==gemini && (!CustomModelsListEnabled \|\| ModelAllowlistEnabled)` 窄条件限制；GetModel 完全不走声明判定。后果：混合调度分组里 Antigravity 独有且 Gemini mapping 未声明的 `gemini-*`，实测可路由但 `/v1beta/models` 不出现、`/v1beta/models/{model}` 恒 404。纯 Antigravity 分组有静态回退，不受影响 |
-| 绑定缓存请求的转发接线（`WithGeminiCachedContentBound` / `resolveGeminiCachedContentBinding` 在 v1beta 循环内的调用 / `GeminiExplicitCacheExclusions`） | 🔴 **真实缺陷，整条引用链断开**：`resolveGeminiCachedContentBinding` 全仓零调用点、`WithGeminiCachedContentBound` 零调用点、`GeminiExplicitCacheExclusions` 不存在。① 建缓存返回 `cachedContents/{publicID}`，上游只认完整资源名，本地不改写 → 引用必然 400/404；② `GeminiCachedContent.AccountID` 存在但不参与路由 → 可能发到不持缓存的账号；③ 本次补的 `isGeminiBoundCacheUpstreamPassthrough` / `writeGeminiCachedContentNotFound` / `boundCacheUpstreamPassthroughError` 因此**不可达**。完整接线列为后续独立项（W `gemini_v1beta_handler.go:411/563-606/721/779`） |
-| `writeGeminiCustomCodeSkippedError` / `writeGeminiNativeUpstreamError` | ✅ 语义等价：本地以 `recordGeminiCustomCodeSkippedError` + 内联写出覆盖，调用点行为一致 |
+| `AntigravityGeminiModelIDs` + service 包 `isAntigravityGeminiModel` | ✅ 已逐字移植（`gemini_messages_compat_service.go` + `model_rate_limit.go`），并接入 ListModels（替换静态 `antigravity.FallbackGeminiModelsList()`，惰性加载）与 GetModel 声明判定 |
+| `mergeGeminiModelLists` / `appendUpstreamGeminiModels` / `filterUpstreamGeminiModelsBody` | ✅ 已逐字移植到 handler，上游回退与 200 合并、白名单过滤三条路径全部接线 |
+| 绑定缓存请求的转发接线（`resolveGeminiCachedContentBinding` / `WithGeminiCachedContentBound` / `GeminiExplicitCacheExclusions`） | ✅ 已接线：v1beta 循环补引用解析 + body 改写 + 账号硬绑定 + 排除集合并 + 三处耗尽分支。此前 `resolveGeminiCachedContentBinding` 零调用点，缓存引用必然 400/404 —— 该判断成立，现已修复 |
+| `writeGeminiCustomCodeSkippedError` / `writeGeminiNativeUpstreamError` | ✅ 已按冻结 W 直接移植至 `gemini_pool_failover.go` 并接入 `Forward`、`ForwardNative` 四个出口；原“语义等价”结论撤销。`recordGeminiCustomCodeSkippedError` 仍由 Chat Completions 调用而保留 |
 | `geminiTextDelta` / `cleanToolSchema(Node)` / `extractClaudeToolResultImageParts` | ✅ 已存在于 `gemini_text_delta.go` / `gemini_tool_schema.go` / `extractClaudeToolResultContent`（等价或超集） |
 | 测试 | ✅ `gemini_upstream_gaps_test.go` 6 组全 PASS；`-run 'Gemini\|Vertex'` 回归 `ok 5.014s` |
 
@@ -362,14 +366,15 @@ git --no-pager diff --no-index --unified=0 <W文件> <本地文件> | grep -c '^
 | 结果结构 `UpstreamModel` | ✅ 已补 |
 | `s.httpUpstream.Do` vs 本地 `doAccountHTTPUpstream` | ⛔ 保持本地：fork 的 `doAccountHTTPUpstream` 带账号级 TLS 指纹/egress 能力，换回裸 `Do` 会回退 fork 能力，属**有意保留的架构差异** |
 
-**`ops_upstream_context.go` 明细**（尚余，未在本轮做）：
+**`ops_upstream_context.go` 当前状态（2026-11-28；替代基线末尾旧的“尚余/未做”判断）**：
 
-| 项 | 状态 |
+| 能力 | 当前本地证据 / 边界 |
 | --- | --- |
-| `OpsUpstreamModelKey` + `SetOpsUpstreamModel` / `ClearOpsUpstreamModel` | ✅ 已补 |
-| `OpsStreamError` 的 `Turn` / `SkipMonitoring` / `AccountID` / `UpstreamModel` / `UpstreamStatus(Message/Detail/Errors)` 字段 + `markOpsStreamError` 的上下文快照与 WS turn 去重 | ⬜ 未做：需同步改造 `handler/ops_error_logger.go` 的 `logOpsStreamError`（本地只有单数 `GetOpsStreamError`）、`BeginOpsStreamTurn`、`OpsStreamErrorsKey`、`maxOpsStreamErrorsPerRequest`、`GetOpsStreamErrors`，以及各 WS 调用点；属「WS 多轮带内错误采集」整体能力 |
-| `opsUpstreamWSProxyAttribution` | ⬜ 未做：依赖 WS 转发子系统调用点 |
-| `normalizeOpsUpstreamErrorsJSON` | ⬜ 未做：依赖 `ops_service` 明细读取路径 |
+| `OpsUpstreamModelKey` + `SetOpsUpstreamModel` / `ClearOpsUpstreamModel` | ✅ 已接入；handler 与 service 共用 key，见上方 2026-11-26 处置记录 |
+| `OpsStreamError` 上下文快照、WS `Turn`/`SkipMonitoring` 去重、`BeginOpsStreamTurn`、`GetOpsStreamErrors` 与 64 条上限 | ✅ 当前实现已具备；`handler/ops_error_logger.go` 读取多条错误并逐条记录 Ops |
+| `opsUpstreamWSProxyAttribution` | ✅ 当前实现已存在，作为 OpenAI WS 代理归因变体；此项不是“缺实现” |
+| `normalizeOpsUpstreamErrorsJSON` | ✅ 当前实现已存在，`OpsService.GetErrorLogDetail` 在读取详情时调用；归一化失败时保留原值 |
+| 正式 OpenAI WS 成功故障转移/切换账号 | ⚠️ 未验证。代理报告的 `TestOpenAIWebSocketCredentialFailoverExhaustionSendsCloseAndQueuesOpsFailure` 仅断言故障转移耗尽后的 close 与 Ops 失败入队，不覆盖成功切换；该 WSL 测试与 `-run "Ops\|CaptureWriter"` 分组通过记录来自代理运行，未在此复跑。 |
 
 **`openai_gateway_messages_anthropic_native.go` 明细**（2026-11-26 已处置 4 项）：
 

@@ -133,6 +133,165 @@ git grep -h -E '^func [A-Z][A-Za-z0-9_]*\(|^type [A-Z][A-Za-z0-9_]* ' HEAD -- 'b
 
 注意：编号同名不等于内容相同。本地已有 267/268 对应 W 的 232/233（分组 Fast），所以上表 232/233 两行属「已覆盖」。逐个核对必须按 DDL 内容而非文件名。
 
+### 5.1 阶段 6：冻结端点复核（2026-11-28）
+
+上表保留为历史快照，不作为当前待搬数量。本节的 W 唯一指 `328db26f450edbdf9f8d4344a3ea903ac6396842`，L 指 `3df36816bdf33ba18db511d8911a86060940a178`。只比较 Git 树中的 `.sql`。文件身份为完整文件名；同编号不等于同一迁移。
+
+```text
+W_SQL=305 L_SQL=335 same_path_blob=236 same_path_diff=4 no_same_name=65 alias_blob=13 freeze_named=14
+```
+
+305 = 236 同名同 blob + 4 同名不同 blob + 65 无同名。65 = 13 异名同 blob + 14 具名冻结 + 38 需按行为比较。故 51 个非冻结无同名项不是 51 个待新增文件。65 项中有 59 项的编号段在 L 已占用；六个空号是 `217–221`、`238b`。L276、L277 已存在，若按最大整数编号续排，首个候选是 **278**。计划正文「276 起」已过时；正文统一重编与附录 C 允许复用空号是两种策略，本审计不替计划选择。阶段 6 所写的 13 项冻结少算 W226，F2 具名表实际为 14 项。
+
+**异名同 blob（13 对）**。下表省略共同后缀 `.sql`，两侧均为 `backend/migrations/` 下的精确文件 stem。
+
+| W | L |
+| --- | --- |
+| `194_add_usage_log_upstream_response_model` | `202_add_usage_log_upstream_response_model` |
+| `195_add_usage_log_upstream_model_mismatch_index_notx` | `203_add_usage_log_upstream_model_mismatch_index_notx` |
+| `228_channel_pricing_multipliers` | `266_channel_pricing_tier_multipliers` |
+| `229_plugins` | `274_plugins` |
+| `230_plugin_artifacts` | `275_plugin_artifacts` |
+| `233_add_usage_log_upstream_request_id_index_notx` | `277_add_usage_log_upstream_request_id_index_notx` |
+| `241_add_payment_order_bonus_amount` | `247_add_payment_order_bonus_amount` |
+| `242_group_i18n` | `248_group_i18n` |
+| `243_gemini_cached_contents` | `269_gemini_cached_contents` |
+| `244_gemini_cached_contents_channel_usage` | `270_gemini_cached_contents_channel_usage` |
+| `245_gemini_cached_contents_mutation_lease` | `271_gemini_cached_contents_mutation_lease` |
+| `246_enable_gemini_image_generation_groups` | `250_enable_gemini_image_generation_groups` |
+| `247_scoped_admin_api_keys` | `272_scoped_admin_api_keys` |
+
+**F2 冻结（14 项）**。只冻结以下文件，不冻结同号的 UsageLog 文件；冻结不表示能力已实现。
+
+```text
+194_channel_monitor_v2.sql
+195_channel_monitor_mode.sql
+196_channel_monitor_v2_ignored_error_categories.sql
+197_channel_monitor_v2_seed_popular_models.sql
+198_channel_monitor_v2_health_thresholds.sql
+199_channel_monitor_v2_fixed_rollups.sql
+200_channel_monitor_v2_rollup_permissions.sql
+201_channel_monitor_v2_refresh_5m.sql
+202_channel_monitor_v2_full_table_permissions.sql
+203_channel_monitor_v2_default_ignore_and_cache.sql
+204_channel_monitor_hide_throughput.sql
+205_channel_monitor_v2_reset_factory_cache_thresholds.sql
+206_channel_monitor_v2_privacy_defaults.sql
+226_channel_monitor_quota_mode.sql
+```
+
+**异名语义映射（38 项）**。W 列同样省略 `.sql`。L 以编号和对象定位；「未检出」仅指冻结 L 的迁移源码，不断言线上数据库没有对应对象。源码注释不执行，`COMMENT ON` 则会改变数据库元数据。
+
+| W | L 落点、缺口或差异 |
+| --- | --- |
+| `192_group_profit_control` | L198，仅源码注释不同。 |
+| `193_group_profit_control_auth_cache_invalidation` | L199，仅源码注释、空行不同。 |
+| `217_group_video_model_prices` | 未检出模型族和分辨率两级 `video_model_prices` JSONB；L170/172 只有旧分辨率价格。 |
+| `218_group_audio_voice_pricing` | 未检出 realtime、TTS、STT 三个 `DECIMAL(20,8)` 价格列。 |
+| `219_group_search_price_per_1k` | 未检出每千次价格；`web_search_price_per_call` 是每次价格。 |
+| `220_clear_non_grok_video_generation_config` | 未检出先备份至 `groups_video_price_backup_220` 再置空四档价格的行为；W 两步均排除 grok/composite 且要求至少一档非空。 |
+| `221_group_model_pricing` | L206 最终默认真、非空；W 的 `IS DISTINCT FROM TRUE` 会重写历史 FALSE，L 的 `IS NULL` 保留显式关闭。 |
+| `224_user_platform_quotas_add_cn_providers` | L243 合入配额 CHECK，支持 kimi/zhipu/deepseek，同批还加入 minimax。 |
+| `225_backfill_codex_fingerprint_seed` | 未定位 W 的回填：限未删除的 OpenAI OAuth 账户及 device/session/full 模式，保留有效的非零规范 UUID。 |
+| `225_channel_model_time_pricing` | L233，仅新增源码注释。 |
+| `226_add_usage_log_effective_model_indexes_notx` | L191 只有 requested 表达式，TRIM/BTRIM 均回退 model，后接 `created_at DESC, id DESC`，均无部分谓词。未检出 upstream 表达式索引；L076/078 时间列在前，L277 则索引请求 ID。 |
+| `227_composite_routes_add_cn_providers` | L243 合入复合路由目标平台 CHECK。 |
+| `231_add_usage_log_native_compaction_v2` | L276，`BOOLEAN NOT NULL DEFAULT FALSE`。 |
+| `231_add_usage_log_requested_reasoning_effort` | L276，可空 `VARCHAR(20)`。 |
+| `231_user_restrict_public_groups` | 未检出 `users.restrict_public_groups BOOLEAN NOT NULL DEFAULT false`。 |
+| `232_add_usage_log_upstream_request_id` | L276，可空 `VARCHAR(128)`；L277 并发索引限定 `upstream_request_id IS NOT NULL`。 |
+| `232_channel_cache_write_1h_pricing` | L264，仅源码注释不同。 |
+| `232_group_force_openai_fast` | L267 列定义相同，数据库列注释不同。 |
+| `232_group_reasoning_effort_over_limit` | 未检出 `max_reasoning_effort_over_limit VARCHAR(20) NOT NULL DEFAULT 'downgrade'`。 |
+| `233_group_free_openai_fast` | L268 列定义相同，数据库列注释不同。 |
+| `234_channel_max_reasoning_effort_multiplier` | 未检出可空 `NUMERIC(10,4)` 倍率及正值 CHECK。 |
+| `234_group_codex_models_manifest_config` | 未检出 `codex_models_manifest_config JSONB NOT NULL DEFAULT '{}'::jsonb`。 |
+| `236_group_model_allowlist_repair` | L235 只覆盖部分历史状态。W236 处理仅旧列、双列、均无、NULL、默认值及非空约束；L 保留展示列。 |
+| `237_add_minimax_platform` | L243 已加 minimax；W 有条件重建两项监控约束且含 antigravity，L 直接重建且两处均缺该值。 |
+| `238_opencode_go_platform` | L244 已加 opencode_go；两项监控约束的重建条件和值集差异同上。 |
+| `238_purge_unlimited_user_platform_quotas` | 未定位清理行为；W 只删除日、周、月三项限额全为 NULL 的行。 |
+| `238b_content_moderation_engine_meta` | 未检出对应可空 JSONB 元数据列。 |
+| `239_channel_reasoning_effort_multipliers` | 未检出渠道价、账户统计价和分组 model_pricing 的倍率迁移；W 首次引入列时才从旧倍率回填，以保留后续显式空映射。 |
+| `240_affiliate_ledger_operation_id` | 未检出 `user_affiliate_ledger.operation_id VARCHAR(64)` 及非空部分唯一索引；L181 的 `groups.duplicate_operation_id` 属于另一张表。 |
+| `241_add_typesafe_platform` | L246，SQL 语句一致，仅一行前置迁移路径的源码注释不同。 |
+| `242_drop_platform_check_constraints` | W 删除配额、复合路由两个 CHECK；L273 重建两个 CHECK，扩展至 multimodal/command_code/cline，仍限制值集。 |
+| `248_group_image_count_billing` | L251 列定义相同，排版及数据库列注释不同。 |
+| `249_add_usage_logs_api_key_cost_index_notx` | L257 键同为 `(api_key_id, created_at)`，INCLUDE 除 actual_cost 还含四个 token 列。 |
+| `249_mcp_oauth` | L252 保留 grants/codes/credentials 三表及索引，增加在用户状态、权限或凭据变化时撤销授权的函数和触发器。 |
+| `250_openai_cache_write_ttl` | L265，仅源码注释和空行不同。 |
+| `251_group_force_openai_ultrafast` | 未检出 `force_openai_ultrafast BOOLEAN NOT NULL DEFAULT FALSE`。 |
+| `251_group_usage_rollup_nonblocking_build` | 未检出 `expired_before`、`building_until`、`build_dirty_from`、`invalidate_group_usage_rollups_at`；L222/223 不能证明覆盖 W 的过期下界及重建期间记脏行为。 |
+| `252_channel_pricing_ultrafast_multiplier` | 未检出可空 `NUMERIC(12,6)` 倍率及正值 CHECK。 |
+
+**同名不同 blob（4 项）**：
+
+| 文件 | 核实的行为差异 |
+| --- | --- |
+| `188_allow_live_usage_request_type.sql` | 两端范围均为 0–5；L188 先 `NOT VALID`，L197 再验证，检查历史行的时点不同。 |
+| `222_group_usage_daily_rollups.sql` | W 使用状态行 `FOR UPDATE` / `FOR KEY SHARE`；L 当前日走 `pg_advisory_xact_lock_shared(1398096434, 1196576853)`，历史日有条件回退水位。 |
+| `223_group_usage_rollup_timezone.sql` | 两端均处理时区日桶；L 在配置时区下继续区分当前日 advisory lock 分支。并发等价性无法验证。 |
+| `235_group_model_allowlist.sql` | W 在只有旧列时重命名；L 新增 model_allowlist、保留 models_list_config，仅在新值为 `{}` 且旧值非空时回填；不能替代 W236 的全部历史修复。 |
+
+### 5.2 阶段 7：Ent 字段映射
+
+范围为 `backend/ent/schema/`，含 mixins，排除 `*_test.go`。W 的 41 个 Go 路径在 L 全部存在，L 共 53 个。按同路径字段构造器名全扫，W 有 L 缺 **12 个字段：9 个非冻结，3 个 F2**。
+
+| 文件 | W 有、L 缺的字段及约束 |
+| --- | --- |
+| `group.go` | `video_model_prices`：Optional JSONB，`map[string]map[string]float64`。`audio_realtime_price_per_min`、`audio_stt_price_per_hour`、`audio_tts_price_per_million_chars`、`search_price_per_1k`：Optional、Nillable、Min(0)、decimal(20,8)。`force_openai_ultrafast` 默认假；`codex_models_manifest_config` 是结构体零值默认的 JSONB；`max_reasoning_effort_over_limit` 最大长度 20、默认 downgrade。 |
+| `user.go` | `restrict_public_groups` 默认假。 |
+| `channel_monitor.go`（F2） | `account_id`、`check_mode`；后者默认 probe，最大长度 32。L 自有 monitor_mode、channel_id、group_id。 |
+| `channel_monitor_history.go`（F2） | `quota`：Optional JSON，`MonitorQuotaSnapshot`。 |
+
+同名字段只做定向核对，**不等于所有修饰器一致**。`PaymentOrder.pay_amount` 从 W `decimal(20,2)` 到 L `decimal(21,3)`，整数容量同为 18 位，L258 有显式类型转换。`UserPlatformQuota.platform` 从 W 的 `domain.IsConcretePlatform` 变为 L 的显式 switch；`CompositeModelRoute.target_platform` 在 L 字段链上没有 W 的 Validate，仍有 MaxLen(50) 和默认值。监控及请求模板 provider 枚举、监控 `api_key_encrypted.NotEmpty()` 存在冻结范围内差异，历史 status 在 L 多 unknown。UsageLog 两端均有 upstream_response_model 和三态 upstream_model_mismatch；L 另有 reasoning_tokens、openai_timing。L276 的三个 SQL 列在 W 也没有对应 Ent 字段，不计入 12 项。
+
+### 5.3 静态证据复跑
+
+在仓库根目录用 PowerShell 执行。第一段逐个输出完整文件名和 blob 分类，可由结果复算上述总数；第二段按 schema 路径重算字段名差集。均不连接数据库。
+
+```powershell
+$w = '328db26f450edbdf9f8d4344a3ea903ac6396842'
+$l = '3df36816bdf33ba18db511d8911a86060940a178'
+function SqlTree($ref) {
+  $t = @{}
+  git ls-tree -r "${ref}:backend/migrations" | ForEach-Object {
+    if ($_ -match '^\d+ blob (\w+)\t(.+\.sql)$') { $t[$Matches[2]] = $Matches[1] }
+  }
+  $t
+}
+$a = SqlTree $w; $b = SqlTree $l
+foreach ($n in ($a.Keys | Sort-Object)) {
+  if ($b.ContainsKey($n)) { $kind = if ($a[$n] -eq $b[$n]) { 'same_blob' } else { 'diff_blob' }; "$kind $n" }
+  else { $alias = $b.Keys | Where-Object { $b[$_] -eq $a[$n] }; "no_same_name $n alias=$alias" }
+}
+"W_SQL=$($a.Count) L_SQL=$($b.Count)"
+```
+
+```powershell
+function SchemaPaths($ref) { git ls-tree -r --name-only "${ref}:backend/ent/schema" | Where-Object { $_ -like '*.go' -and $_ -notlike '*_test.go' } }
+function Fields($ref,$p) {
+  $src = (git show "${ref}:backend/ent/schema/$p") -join "`n"
+  [regex]::Matches($src,'field\.\w+\("([A-Za-z0-9_]+)"') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique
+}
+foreach ($p in (SchemaPaths $w)) {
+  $local = @(Fields $l $p)
+  $missing = @(Fields $w $p | Where-Object { $_ -cnotin $local })
+  if ($missing.Count) { "$p :: $($missing -join ', ')" }
+}
+```
+
+关键语义可直接对照冻结 blob：
+
+```powershell
+git diff "${w}:backend/migrations/226_add_usage_log_effective_model_indexes_notx.sql" "${l}:backend/migrations/191_usage_requested_model_filter_index_notx.sql"
+git show "${w}:backend/migrations/251_group_usage_rollup_nonblocking_build.sql"
+git grep -n -E 'expired_before|building_until|build_dirty_from|invalidate_group_usage_rollups_at' $l -- backend/migrations
+git diff $w $l -- backend/ent/schema/payment_order.go
+git show "${l}:backend/migrations/258_payment_order_gateway_precision.sql"
+```
+
+其中 rollup 四个标识符在 W251 有定义，在 L 迁移搜索无输出。集成测试源码 `migrations_schema_integration_test.go` 有同号文件共存、Fast 两列、响应模型、三态 mismatch 和索引的断言；不据此推断全仓测试覆盖或测试通过。数据库实际执行水位、存量数据、查询执行计划及并发行为均**无法验证**：本次未执行迁移、数据库测试或 Ent 生成。
+
 ## 6. 前端缺口（210 个找不到同名文件）
 
 | 目录 | 数量 |
