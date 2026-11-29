@@ -22,6 +22,7 @@ const (
 	EndpointEmbeddings           = "/v1/embeddings"
 	EndpointDecisions            = "/v1/decisions"
 	EndpointAlphaSearch          = "/v1/alpha/search"
+	EndpointWebSearch            = "/v1/web_search"
 	EndpointResponses            = "/v1/responses"
 	EndpointResponsesInputTokens = "/v1/responses/input_tokens"
 	EndpointResponsesCompact     = "/v1/responses/compact"
@@ -95,6 +96,8 @@ func NormalizeInboundEndpoint(path string) string {
 		return EndpointModels
 	case strings.Contains(path, EndpointAlphaSearch) || isBareOrSubpathOf(strings.TrimRight(path, "/"), "/alpha/search") || isBareOrSubpathOf(strings.TrimRight(path, "/"), "/backend-api/codex/alpha/search"):
 		return EndpointAlphaSearch
+	case strings.Contains(path, EndpointWebSearch) || strings.TrimRight(path, "/") == "/web_search":
+		return EndpointWebSearch
 	case strings.Contains(path, EndpointChatCompletions):
 		return EndpointChatCompletions
 	case strings.Contains(path, EndpointMessages):
@@ -208,7 +211,7 @@ func DeriveUpstreamEndpoint(inbound, rawRequestPath, platform string) string {
 
 	switch platform {
 	case service.PlatformOpenAI, service.PlatformGrok, service.PlatformMultimodal:
-		if inbound == EndpointModels || inbound == EndpointEmbeddings || inbound == EndpointDecisions || inbound == EndpointAlphaSearch || inbound == EndpointResponsesInputTokens || inbound == EndpointImagesGenerations || inbound == EndpointImagesEdits || inbound == EndpointVideosGenerations || inbound == EndpointVideosEdits || inbound == EndpointVideosExtensions || inbound == EndpointVideos {
+		if inbound == EndpointModels || inbound == EndpointEmbeddings || inbound == EndpointDecisions || inbound == EndpointAlphaSearch || inbound == EndpointWebSearch || inbound == EndpointResponsesInputTokens || inbound == EndpointImagesGenerations || inbound == EndpointImagesEdits || inbound == EndpointVideosGenerations || inbound == EndpointVideosEdits || inbound == EndpointVideosExtensions || inbound == EndpointVideos {
 			return inbound
 		}
 		// Remaining OpenAI text compatibility routes forward to the Responses API.

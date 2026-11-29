@@ -29,6 +29,24 @@ type grokXSearchRequest struct {
 	EnableVideoUnderstanding *bool    `json:"enable_video_understanding"`
 }
 
+func buildGrokWebSearchResponsesBody(query, model string, maxResults int) ([]byte, error) {
+	return json.Marshal(map[string]any{
+		"model":   xai.ResolveGrokTextResponsesModelID(model),
+		"input":   buildGrokWebSearchPrompt(query, maxResults),
+		"tools":   []map[string]any{{"type": "web_search"}},
+		"include": []string{"web_search_call.action.sources"},
+		"store":   false,
+		"stream":  false,
+	})
+}
+
+func buildGrokWebSearchPrompt(query string, maxResults int) string {
+	return fmt.Sprintf(`Search the web for the user query below. Return ONLY valid JSON with this exact shape: {"results":[{"url":"https://...","title":"page title","snippet":"concise factual summary"}]}. Return at most %d unique results. Every URL must be an actual web_search source. Populate a non-empty title and snippet for every result. Do not wrap the JSON in markdown.
+
+User query:
+%s`, normalizeGrokXSearchMaxResults(maxResults), query)
+}
+
 func buildGrokXSearchResponsesBody(req grokXSearchRequest, model string, maxResults int) ([]byte, error) {
 	tool := map[string]any{"type": "x_search"}
 	if len(req.AllowedXHandles) > 0 {
@@ -107,7 +125,7 @@ func extractGrokSearchSources(body []byte, maxResults int) []websearch.SearchRes
 
 	output := gjson.GetBytes(body, "output")
 	output.ForEach(func(_, item gjson.Result) bool {
-		if item.Get("type").String() == "x_search_call" {
+		if item.Get("type").String() == "x_search_call" || item.Get("type").String() == "web_search_call" {
 			item.Get("action.sources").ForEach(func(_, src gjson.Result) bool {
 				addSource(src.Get("url").String(), src.Get("title").String(), src.Get("snippet").String())
 				return true
