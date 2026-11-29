@@ -1,85 +1,85 @@
 <template>
-  <section class="card space-y-4 p-6" :aria-label="t('adminAccessKeys.title')">
-    <h2 class="text-lg font-semibold">{{ t('adminAccessKeys.title') }}</h2>
-    <p class="text-sm text-gray-500">{{ t('adminAccessKeys.authorizationHint') }}</p>
-    <p class="rounded-lg bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-900/20 dark:text-amber-200">{{ t('adminAccessKeys.sharedAccountWarning') }}</p>
+  <section class="card space-y-4 p-6" :aria-label="t('admin.adminAccessKeys.title')">
+    <h2 class="text-lg font-semibold">{{ t('admin.adminAccessKeys.title') }}</h2>
+    <p class="text-sm text-gray-500">{{ t('admin.adminAccessKeys.authorizationHint') }}</p>
+    <p class="rounded-lg bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-900/20 dark:text-amber-200">{{ t('admin.adminAccessKeys.sharedAccountWarning') }}</p>
     <p v-if="error" role="alert" class="text-sm text-red-600">{{ error }}</p>
     <p v-if="notice" role="status" class="text-sm text-green-600">{{ notice }}</p>
     <div v-if="secret" class="space-y-2 rounded-lg border border-amber-300 p-4">
-      <p>{{ t('adminAccessKeys.secretWarning') }}</p>
+      <p>{{ t('admin.adminAccessKeys.secretWarning') }}</p>
       <code class="block select-all break-all">{{ secret }}</code>
-      <button type="button" class="btn btn-secondary btn-sm" @click="copySecret">{{ t('adminAccessKeys.copySecret') }}</button>
-      <button type="button" data-test="dismiss-secret" class="btn btn-secondary btn-sm" @click="secret = ''">{{ t('adminAccessKeys.dismissSecret') }}</button>
+      <button type="button" class="btn btn-secondary btn-sm" @click="copySecret">{{ t('admin.adminAccessKeys.copySecret') }}</button>
+      <button type="button" data-test="dismiss-secret" class="btn btn-secondary btn-sm" @click="secret = ''">{{ t('admin.adminAccessKeys.dismissSecret') }}</button>
     </div>
     <div class="flex gap-2">
-      <button type="button" data-test="create" class="btn btn-primary" :disabled="busy || loading || !loaded" @click="edit()">{{ t('adminAccessKeys.create') }}</button>
-      <button type="button" class="btn btn-secondary" :disabled="busy || loading" @click="load">{{ t('adminAccessKeys.refresh') }}</button>
+      <button type="button" data-test="create" class="btn btn-primary" :disabled="busy || loading || !loaded" @click="edit()">{{ t('admin.adminAccessKeys.create') }}</button>
+      <button type="button" class="btn btn-secondary" :disabled="busy || loading" @click="load">{{ t('admin.adminAccessKeys.refresh') }}</button>
     </div>
-    <p v-if="loading">{{ t('adminAccessKeys.loading') }}</p>
+    <p v-if="loading">{{ t('admin.adminAccessKeys.loading') }}</p>
     <div v-for="item in items" :key="item.id" class="space-y-2 rounded-lg border border-gray-200 p-4 dark:border-dark-700">
       <p class="font-medium">{{ item.name }} <code>{{ item.key_prefix }}…</code> · {{ status(item) }}</p>
-      <p class="text-sm text-gray-500">{{ item.description || t('adminAccessKeys.noDescription') }} · {{ t('adminAccessKeys.expires', { value: item.expires_at || t('adminAccessKeys.never') }) }}</p>
-      <p class="text-sm text-gray-500">{{ t('adminAccessKeys.lastUsed', { value: item.last_used_at || t('adminAccessKeys.neverUsed') }) }} {{ item.last_used_ip }}</p>
-      <div class="space-y-1 text-sm text-gray-500" :aria-label="t('adminAccessKeys.summaryLabel')">
-        <p v-if="item.policy.full_access" class="font-semibold text-red-600">{{ t('adminAccessKeys.fullAccessLabel') }}</p>
-        <p>{{ t('adminAccessKeys.summary', { globals: item.policy.global_permissions.length, rules: item.policy.rules.length }) }}</p>
-        <p v-for="(rule, index) in item.policy.rules" :key="index">{{ t('adminAccessKeys.ruleLine', { index: index + 1, summary: ruleSummary(rule) }) }}</p>
+      <p class="text-sm text-gray-500">{{ item.description || t('admin.adminAccessKeys.noDescription') }} · {{ t('admin.adminAccessKeys.expires', { value: item.expires_at || t('admin.adminAccessKeys.never') }) }}</p>
+      <p class="text-sm text-gray-500">{{ t('admin.adminAccessKeys.lastUsed', { value: item.last_used_at || t('admin.adminAccessKeys.neverUsed') }) }} {{ item.last_used_ip }}</p>
+      <div class="space-y-1 text-sm text-gray-500" :aria-label="t('admin.adminAccessKeys.summaryLabel')">
+        <p v-if="item.policy.full_access" class="font-semibold text-red-600">{{ t('admin.adminAccessKeys.fullAccessLabel') }}</p>
+        <p>{{ t('admin.adminAccessKeys.summary', { globals: item.policy.global_permissions.length, rules: item.policy.rules.length }) }}</p>
+        <p v-for="(rule, index) in item.policy.rules" :key="index">{{ t('admin.adminAccessKeys.ruleLine', { index: index + 1, summary: ruleSummary(rule) }) }}</p>
       </div>
       <div v-if="!item.revoked_at" class="flex flex-wrap gap-2">
-        <button type="button" class="btn btn-secondary btn-sm" :disabled="busy" @click="edit(item)">{{ t('adminAccessKeys.editPermissions') }}</button>
-        <button type="button" class="btn btn-secondary btn-sm" :disabled="busy" @click="toggle(item)">{{ item.enabled ? t('adminAccessKeys.disable') : t('adminAccessKeys.enable') }}</button>
-        <button type="button" class="btn btn-secondary btn-sm" :disabled="busy" @click="rotateKey(item)">{{ t('adminAccessKeys.rotate') }}</button>
-        <button type="button" class="btn btn-secondary btn-sm text-red-600" :disabled="busy" @click="revokeKey(item)">{{ t('adminAccessKeys.revoke') }}</button>
+        <button type="button" class="btn btn-secondary btn-sm" :disabled="busy" @click="edit(item)">{{ t('admin.adminAccessKeys.editPermissions') }}</button>
+        <button type="button" class="btn btn-secondary btn-sm" :disabled="busy" @click="toggle(item)">{{ item.enabled ? t('admin.adminAccessKeys.disable') : t('admin.adminAccessKeys.enable') }}</button>
+        <button type="button" class="btn btn-secondary btn-sm" :disabled="busy" @click="rotateKey(item)">{{ t('admin.adminAccessKeys.rotate') }}</button>
+        <button type="button" class="btn btn-secondary btn-sm text-red-600" :disabled="busy" @click="revokeKey(item)">{{ t('admin.adminAccessKeys.revoke') }}</button>
       </div>
       <div v-else>
-        <button type="button" class="btn btn-secondary btn-sm text-red-600" :disabled="busy" @click="deleteRecord(item)">{{ t('adminAccessKeys.deleteRecord') }}</button>
+        <button type="button" class="btn btn-secondary btn-sm text-red-600" :disabled="busy" @click="deleteRecord(item)">{{ t('admin.adminAccessKeys.deleteRecord') }}</button>
       </div>
     </div>
     <div v-if="draft" class="space-y-4 rounded-lg border border-gray-200 p-4 dark:border-dark-700">
-      <h3 class="font-semibold">{{ editingID ? t('adminAccessKeys.editTitle') : t('adminAccessKeys.createTitle') }}</h3>
-      <label class="block">{{ t('adminAccessKeys.name') }}<input v-model="draft.name" data-test="name" class="input mt-1" maxlength="100" /></label>
-      <label class="block">{{ t('adminAccessKeys.description') }}<textarea v-model="draft.description" class="input mt-1" maxlength="1000" /></label>
-      <label class="block">{{ t('adminAccessKeys.expiration') }}<input v-model="expiration" type="datetime-local" class="input mt-1" /></label>
-      <label class="block">{{ t('adminAccessKeys.allowedIps') }}<textarea v-model="ips" class="input mt-1" placeholder="192.0.2.1&#10;2001:db8::/32" /></label>
-      <label class="flex gap-2"><input v-model="draft.enabled" type="checkbox" />{{ t('adminAccessKeys.enabled') }}</label>
+      <h3 class="font-semibold">{{ editingID ? t('admin.adminAccessKeys.editTitle') : t('admin.adminAccessKeys.createTitle') }}</h3>
+      <label class="block">{{ t('admin.adminAccessKeys.name') }}<input v-model="draft.name" data-test="name" class="input mt-1" maxlength="100" /></label>
+      <label class="block">{{ t('admin.adminAccessKeys.description') }}<textarea v-model="draft.description" class="input mt-1" maxlength="1000" /></label>
+      <label class="block">{{ t('admin.adminAccessKeys.expiration') }}<input v-model="expiration" type="datetime-local" class="input mt-1" /></label>
+      <label class="block">{{ t('admin.adminAccessKeys.allowedIps') }}<textarea v-model="ips" class="input mt-1" placeholder="192.0.2.1&#10;2001:db8::/32" /></label>
+      <label class="flex gap-2"><input v-model="draft.enabled" type="checkbox" />{{ t('admin.adminAccessKeys.enabled') }}</label>
       <div class="space-y-2 rounded-lg border border-red-300 p-3">
-        <label class="flex gap-2"><input data-test="full-access" type="checkbox" :checked="draft.policy.full_access || fullAccessPrompt" :disabled="busy" @change="changeFullAccess" />{{ t('adminAccessKeys.fullAccessLabel') }}</label>
-        <p class="text-sm text-red-700 dark:text-red-300">{{ t('adminAccessKeys.fullAccessWarning') }}</p>
-        <p v-if="draft.policy.full_access" class="text-sm">{{ t('adminAccessKeys.rulesSuspended') }}</p>
+        <label class="flex gap-2"><input data-test="full-access" type="checkbox" :checked="draft.policy.full_access || fullAccessPrompt" :disabled="busy" @change="changeFullAccess" />{{ t('admin.adminAccessKeys.fullAccessLabel') }}</label>
+        <p class="text-sm text-red-700 dark:text-red-300">{{ t('admin.adminAccessKeys.fullAccessWarning') }}</p>
+        <p v-if="draft.policy.full_access" class="text-sm">{{ t('admin.adminAccessKeys.rulesSuspended') }}</p>
       </div>
       <fieldset :disabled="busy || !!draft.policy.full_access" class="space-y-4">
       <fieldset v-for="(rule, index) in draft.policy.rules" :key="index" class="space-y-3 rounded-lg border border-gray-200 p-3 dark:border-dark-700">
-        <legend>{{ t('adminAccessKeys.ruleLegend', { index: index + 1 }) }}</legend>
-        <label class="flex gap-2"><input v-model="rule.all_groups" type="checkbox" />{{ t('adminAccessKeys.allGroups') }}</label>
-        <label class="block">{{ t('adminAccessKeys.groups') }}<select v-model="rule.group_ids" :data-test="`groups-${index}`" multiple class="input mt-1" :disabled="rule.all_groups"><option v-for="group in groups" :key="group.id" :value="group.id">{{ group.name }}</option></select></label>
-        <label class="flex gap-2"><input v-model="rule.include_ungrouped" type="checkbox" />{{ t('adminAccessKeys.includeUngrouped') }}</label>
-        <div>{{ t('adminAccessKeys.accountTypes') }}<div class="flex flex-wrap gap-4"><label v-for="type in accountTypes" :key="type" class="flex gap-2"><input v-model="rule.account_types" type="checkbox" :value="type" />{{ type }}</label></div></div>
-        <label class="block">{{ t('adminAccessKeys.platforms') }}<select v-model="rule.platforms" multiple class="input mt-1"><option v-for="platform in CONCRETE_PLATFORM_OPTIONS" :key="platform.value" :value="platform.value">{{ platform.label }}</option></select></label>
-        <div>{{ t('adminAccessKeys.accountOperations') }}<div class="grid gap-2 sm:grid-cols-2"><label v-for="permission in accountPermissions" :key="permission.id" class="flex gap-2"><input v-model="rule.permissions" type="checkbox" :value="permission.id" />{{ permissionLabel(permission) }} <span class="text-xs text-gray-500">{{ permission.id }}</span></label></div></div>
+        <legend>{{ t('admin.adminAccessKeys.ruleLegend', { index: index + 1 }) }}</legend>
+        <label class="flex gap-2"><input v-model="rule.all_groups" type="checkbox" />{{ t('admin.adminAccessKeys.allGroups') }}</label>
+        <label class="block">{{ t('admin.adminAccessKeys.groups') }}<select v-model="rule.group_ids" :data-test="`groups-${index}`" multiple class="input mt-1" :disabled="rule.all_groups"><option v-for="group in groups" :key="group.id" :value="group.id">{{ group.name }}</option></select></label>
+        <label class="flex gap-2"><input v-model="rule.include_ungrouped" type="checkbox" />{{ t('admin.adminAccessKeys.includeUngrouped') }}</label>
+        <div>{{ t('admin.adminAccessKeys.accountTypes') }}<div class="flex flex-wrap gap-4"><label v-for="type in accountTypes" :key="type" class="flex gap-2"><input v-model="rule.account_types" type="checkbox" :value="type" />{{ type }}</label></div></div>
+        <label class="block">{{ t('admin.adminAccessKeys.platforms') }}<select v-model="rule.platforms" multiple class="input mt-1"><option v-for="platform in CONCRETE_PLATFORM_OPTIONS" :key="platform.value" :value="platform.value">{{ platform.label }}</option></select></label>
+        <div>{{ t('admin.adminAccessKeys.accountOperations') }}<div class="grid gap-2 sm:grid-cols-2"><label v-for="permission in accountPermissions" :key="permission.id" class="flex gap-2"><input v-model="rule.permissions" type="checkbox" :value="permission.id" />{{ permissionLabel(permission) }} <span class="text-xs text-gray-500">{{ permission.id }}</span></label></div></div>
         <div v-if="groupPermissions.length" class="space-y-2 rounded border border-amber-300 p-3">
-          <p>{{ t('adminAccessKeys.groupOperations') }}</p>
-          <p class="text-sm text-amber-700 dark:text-amber-300">{{ t('adminAccessKeys.modelAllowlistHint') }}</p>
+          <p>{{ t('admin.adminAccessKeys.groupOperations') }}</p>
+          <p class="text-sm text-amber-700 dark:text-amber-300">{{ t('admin.adminAccessKeys.modelAllowlistHint') }}</p>
           <div class="grid gap-2 sm:grid-cols-2"><label v-for="permission in groupPermissions" :key="permission.id" class="flex gap-2"><input v-model="rule.permissions" type="checkbox" :value="permission.id" />{{ permissionLabel(permission) }} <span class="text-xs text-gray-500">{{ permission.id }}</span></label></div>
         </div>
-        <button type="button" class="btn btn-secondary btn-sm" @click="draft.policy.rules.splice(index, 1)">{{ t('adminAccessKeys.removeRule') }}</button>
+        <button type="button" class="btn btn-secondary btn-sm" @click="draft.policy.rules.splice(index, 1)">{{ t('admin.adminAccessKeys.removeRule') }}</button>
       </fieldset>
-      <button type="button" data-test="add-rule" class="btn btn-secondary btn-sm" @click="draft.policy.rules.push(emptyRule())">{{ t('adminAccessKeys.addRule') }}</button>
+      <button type="button" data-test="add-rule" class="btn btn-secondary btn-sm" @click="draft.policy.rules.push(emptyRule())">{{ t('admin.adminAccessKeys.addRule') }}</button>
       <fieldset class="space-y-3 rounded-lg border border-amber-300 p-3">
-        <legend>{{ t('adminAccessKeys.globalPermissions') }}</legend>
+        <legend>{{ t('admin.adminAccessKeys.globalPermissions') }}</legend>
         <fieldset v-for="category in globalCategories" :key="category.name" class="space-y-2 rounded border border-gray-200 p-3 dark:border-dark-700">
           <legend class="text-sm font-medium">{{ category.name }}</legend>
           <label v-for="permission in category.permissions" :key="permission.id" class="flex gap-2"><input v-model="draft.policy.global_permissions" type="checkbox" :value="permission.id" />{{ permissionLabel(permission) }} <span class="text-xs text-gray-500">{{ permission.id }}</span></label>
         </fieldset>
       </fieldset>
       </fieldset>
-      <div class="flex gap-2"><button type="button" data-test="save" class="btn btn-primary" :disabled="busy || fullAccessPrompt" @click="save">{{ busy ? t('adminAccessKeys.processing') : t('adminAccessKeys.save') }}</button><button type="button" class="btn btn-secondary" :disabled="busy" @click="draft = null">{{ t('adminAccessKeys.cancel') }}</button></div>
+      <div class="flex gap-2"><button type="button" data-test="save" class="btn btn-primary" :disabled="busy || fullAccessPrompt" @click="save">{{ busy ? t('admin.adminAccessKeys.processing') : t('admin.adminAccessKeys.save') }}</button><button type="button" class="btn btn-secondary" :disabled="busy" @click="draft = null">{{ t('admin.adminAccessKeys.cancel') }}</button></div>
     </div>
-    <BaseDialog :show="fullAccessPrompt" :title="t('adminAccessKeys.fullAccessConfirmTitle')" width="normal" @close="cancelFullAccess">
-      <p class="text-red-700 dark:text-red-300">{{ t('adminAccessKeys.fullAccessWarning') }}</p>
-      <label class="mt-4 block">{{ t('adminAccessKeys.fullAccessPhraseHint', { phrase: t('adminAccessKeys.fullAccessPhrase') }) }}<input v-model="fullAccessPhrase" data-test="full-access-phrase" class="input mt-1" autocomplete="off" /></label>
+    <BaseDialog :show="fullAccessPrompt" :title="t('admin.adminAccessKeys.fullAccessConfirmTitle')" width="normal" @close="cancelFullAccess">
+      <p class="text-red-700 dark:text-red-300">{{ t('admin.adminAccessKeys.fullAccessWarning') }}</p>
+      <label class="mt-4 block">{{ t('admin.adminAccessKeys.fullAccessPhraseHint', { phrase: t('admin.adminAccessKeys.fullAccessPhrase') }) }}<input v-model="fullAccessPhrase" data-test="full-access-phrase" class="input mt-1" autocomplete="off" /></label>
       <template #footer>
-        <button type="button" data-test="full-access-cancel" class="btn btn-secondary" @click="cancelFullAccess">{{ t('adminAccessKeys.cancel') }}</button>
-        <button type="button" data-test="full-access-confirm" class="btn btn-danger" :disabled="fullAccessPhrase !== t('adminAccessKeys.fullAccessPhrase')" @click="confirmFullAccess">{{ t('adminAccessKeys.fullAccessConfirmTitle') }}</button>
+        <button type="button" data-test="full-access-cancel" class="btn btn-secondary" @click="cancelFullAccess">{{ t('admin.adminAccessKeys.cancel') }}</button>
+        <button type="button" data-test="full-access-confirm" class="btn btn-danger" :disabled="fullAccessPhrase !== t('admin.adminAccessKeys.fullAccessPhrase')" @click="confirmFullAccess">{{ t('admin.adminAccessKeys.fullAccessConfirmTitle') }}</button>
       </template>
     </BaseDialog>
   </section>
@@ -99,8 +99,7 @@ import type { AccessRule, AdminKey, AdminKeyInput, Permission } from '@/features
 import { useAdminAccessKeyPermissions } from '@/features/admin-settings/presentation/composables/useAdminAccessKeyPermissions'
 
 const props = defineProps<{ stepUp: StepUpController }>()
-const { t: translate, locale } = useI18n()
-const t = (key: string, params?: Record<string, string | number>) => translate(`admin.adminAccessKeys.${key.replace(/^adminAccessKeys\./, '')}`, params ?? {})
+const { t, locale } = useI18n()
 const { permissionLabel, permissionCategory } = useAdminAccessKeyPermissions()
 const stepUp = props.stepUp
 const CONCRETE_PLATFORM_OPTIONS = (['anthropic', 'openai', 'gemini', 'antigravity', 'grok', 'kimi', 'zhipu', 'deepseek', 'minimax', 'opencode_go', 'typesafe', 'multimodal', 'command_code', 'cline'] as AccountPlatform[]).map(value => ({ value, label: platformLabel(value) }))
@@ -150,14 +149,14 @@ function normalizeItem(item: AdminKey): AdminKey {
   } }
 }
 function ruleSummary(rule: AccessRule): string {
-  const selectedGroups = rule.all_groups ? t('adminAccessKeys.allGroupsSummary') : rule.group_ids.map(id => groups.value.find(group => group.id === id)?.name || t('adminAccessKeys.groupFallback', { id })).join(t('adminAccessKeys.listSeparator')) || t('adminAccessKeys.noGroups')
-  const groupLabel = selectedGroups + (rule.include_ungrouped ? t('adminAccessKeys.ungroupedSummary') : '')
-  const types = rule.account_types.join(t('adminAccessKeys.listSeparator')) || t('adminAccessKeys.noAccountTypes')
-  const platforms = rule.platforms.join(t('adminAccessKeys.listSeparator')) || t('adminAccessKeys.anyPlatform')
-  return t('adminAccessKeys.ruleSummary', { groups: groupLabel, types, platforms, count: rule.permissions.length })
+  const selectedGroups = rule.all_groups ? t('admin.adminAccessKeys.allGroupsSummary') : rule.group_ids.map(id => groups.value.find(group => group.id === id)?.name || t('admin.adminAccessKeys.groupFallback', { id })).join(t('admin.adminAccessKeys.listSeparator')) || t('admin.adminAccessKeys.noGroups')
+  const groupLabel = selectedGroups + (rule.include_ungrouped ? t('admin.adminAccessKeys.ungroupedSummary') : '')
+  const types = rule.account_types.join(t('admin.adminAccessKeys.listSeparator')) || t('admin.adminAccessKeys.noAccountTypes')
+  const platforms = rule.platforms.join(t('admin.adminAccessKeys.listSeparator')) || t('admin.adminAccessKeys.anyPlatform')
+  return t('admin.adminAccessKeys.ruleSummary', { groups: groupLabel, types, platforms, count: rule.permissions.length })
 }
 function emptyRule(): AccessRule { return { permissions: [], group_ids: [], all_groups: false, include_ungrouped: false, account_types: [], platforms: [] } }
-function report(e: unknown) { if (!isStepUpCancelled(e)) error.value = (e as { message?: string })?.message || t('adminAccessKeys.operationFailed') }
+function report(e: unknown) { if (!isStepUpCancelled(e)) error.value = (e as { message?: string })?.message || t('admin.adminAccessKeys.operationFailed') }
 async function load() {
   loading.value = true
   error.value = ''
@@ -195,7 +194,7 @@ function cancelFullAccess() {
   fullAccessPhrase.value = ''
 }
 function confirmFullAccess() {
-  if (!draft.value || fullAccessPhrase.value !== t('adminAccessKeys.fullAccessPhrase')) return
+  if (!draft.value || fullAccessPhrase.value !== t('admin.adminAccessKeys.fullAccessPhrase')) return
   draft.value.policy.full_access = true
   fullAccessConfirmed.value = true
   cancelFullAccess()
@@ -207,9 +206,9 @@ async function mutate(action: () => Promise<void>) {
 function replace(item: AdminKey) { items.value = [normalizeItem(item), ...items.value.filter(key => key.id !== item.id)] }
 async function save() {
   if (!draft.value || busy.value || fullAccessPrompt.value) return
-  if (!draft.value.name.trim()) { error.value = t('adminAccessKeys.nameRequired'); return }
+  if (!draft.value.name.trim()) { error.value = t('admin.adminAccessKeys.nameRequired'); return }
   const date = expiration.value ? new Date(expiration.value) : null
-  if (date && !Number.isFinite(date.getTime())) { error.value = t('adminAccessKeys.expirationInvalid'); return }
+  if (date && !Number.isFinite(date.getTime())) { error.value = t('admin.adminAccessKeys.expirationInvalid'); return }
   const input: AdminKeyInput = JSON.parse(JSON.stringify(draft.value))
   input.confirm_full_access = !!input.policy.full_access && fullAccessConfirmed.value
   input.name = input.name.trim()
@@ -220,29 +219,29 @@ async function save() {
     if (editingID.value) replace(await api.update(editingID.value, input))
     else { const result = await api.create(input); replace(result.item); secret.value = result.key }
     draft.value = null
-    notice.value = t('adminAccessKeys.saved')
+    notice.value = t('admin.adminAccessKeys.saved')
   })
 }
-async function toggle(item: AdminKey) { await mutate(async () => { replace(await api.update(item.id, { name: item.name, description: item.description, enabled: !item.enabled, expires_at: item.expires_at, allowed_ips: item.allowed_ips, policy: item.policy })); notice.value = t('adminAccessKeys.statusUpdated') }) }
+async function toggle(item: AdminKey) { await mutate(async () => { replace(await api.update(item.id, { name: item.name, description: item.description, enabled: !item.enabled, expires_at: item.expires_at, allowed_ips: item.allowed_ips, policy: item.policy })); notice.value = t('admin.adminAccessKeys.statusUpdated') }) }
 async function rotateKey(item: AdminKey) {
-  if (!confirm(t('adminAccessKeys.rotateConfirm', { name: item.name }))) return
-  await mutate(async () => { const result = await api.rotate(item.id); replace(result.item); secret.value = result.key; notice.value = t('adminAccessKeys.rotated') })
+  if (!confirm(t('admin.adminAccessKeys.rotateConfirm', { name: item.name }))) return
+  await mutate(async () => { const result = await api.rotate(item.id); replace(result.item); secret.value = result.key; notice.value = t('admin.adminAccessKeys.rotated') })
 }
 async function revokeKey(item: AdminKey) {
-  if (!confirm(t('adminAccessKeys.revokeConfirm', { name: item.name }))) return
-  await mutate(async () => { await api.revoke(item.id); replace({ ...item, enabled: false, revoked_at: new Date().toISOString() }); if (editingID.value === item.id) draft.value = null; notice.value = t('adminAccessKeys.revoked') })
+  if (!confirm(t('admin.adminAccessKeys.revokeConfirm', { name: item.name }))) return
+  await mutate(async () => { await api.revoke(item.id); replace({ ...item, enabled: false, revoked_at: new Date().toISOString() }); if (editingID.value === item.id) draft.value = null; notice.value = t('admin.adminAccessKeys.revoked') })
 }
 async function deleteRecord(item: AdminKey) {
   if (busy.value || !item.revoked_at) return
-  if (!confirm(t('adminAccessKeys.deleteConfirm', { name: item.name }))) return
+  if (!confirm(t('admin.adminAccessKeys.deleteConfirm', { name: item.name }))) return
   await mutate(async () => {
     await api.deleteRecord(item.id)
     items.value = items.value.filter(key => key.id !== item.id)
     if (editingID.value === item.id) draft.value = null
-    notice.value = t('adminAccessKeys.removed')
+    notice.value = t('admin.adminAccessKeys.removed')
   })
 }
-async function copySecret() { try { await navigator.clipboard.writeText(secret.value); notice.value = t('adminAccessKeys.copied') } catch { error.value = t('adminAccessKeys.copyFailed') } }
-function status(item: AdminKey) { return item.revoked_at ? t('adminAccessKeys.statusRevoked') : !item.enabled ? t('adminAccessKeys.statusDisabled') : item.expires_at && new Date(item.expires_at).getTime() <= Date.now() ? t('adminAccessKeys.statusExpired') : t('adminAccessKeys.statusEnabled') }
+async function copySecret() { try { await navigator.clipboard.writeText(secret.value); notice.value = t('admin.adminAccessKeys.copied') } catch { error.value = t('admin.adminAccessKeys.copyFailed') } }
+function status(item: AdminKey) { return item.revoked_at ? t('admin.adminAccessKeys.statusRevoked') : !item.enabled ? t('admin.adminAccessKeys.statusDisabled') : item.expires_at && new Date(item.expires_at).getTime() <= Date.now() ? t('admin.adminAccessKeys.statusExpired') : t('admin.adminAccessKeys.statusEnabled') }
 onMounted(load)
 </script>

@@ -21,7 +21,7 @@ const collectRuntimeSources = (directory: string): Array<{ path: string; source:
     }
     if (extname(entry.name) !== '.ts' && extname(entry.name) !== '.vue') continue
     sources.push({
-      path: relative(featureDir, absolutePath),
+      path: relative(featureDir, absolutePath).replace(/\\/g, '/'),
       source: readFileSync(absolutePath, 'utf8')
     })
   }

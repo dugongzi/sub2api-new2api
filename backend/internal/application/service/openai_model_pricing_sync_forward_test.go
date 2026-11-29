@@ -28,8 +28,13 @@ func TestOpenAIModelPricingSyncForwardAndSettlement(t *testing.T) {
 	} {
 		for _, stream := range []bool{false, true} {
 			t.Run(fmt.Sprintf("%s/%s/%s/stream=%t", tc.model, tc.requested, tc.actual, stream), func(t *testing.T) {
+				// 只有 gpt-6.1-terra 接受 effort=none；sol 会在转发前被拒绝。
+				effort := "low"
+				if tc.model == "gpt-6.1-terra" {
+					effort = "none"
+				}
 				body, err := json.Marshal(map[string]any{"model": tc.model, "input": "hello", "stream": stream, "service_tier": tc.requested,
-					"reasoning": map[string]any{"effort": "none"}})
+					"reasoning": map[string]any{"effort": effort}})
 				require.NoError(t, err)
 				rec := httptest.NewRecorder()
 				c, _ := gin.CreateTestContext(rec)

@@ -2853,6 +2853,28 @@ func runOpenAIResponsesWebSocketUsageLogCase(t *testing.T, tc openAIResponsesWSU
 		require.Equal(t, "response.completed", gjson.GetBytes(event, "type").String())
 		clientEvents = append(clientEvents, append([]byte(nil), event...))
 	}
+	if tc.firstTurnCloseExpected {
+		readCtx, cancelRead := context.WithTimeout(context.Background(), 3*time.Second)
+		_, _, closeErr := clientConn.Read(readCtx)
+		cancelRead()
+		require.Error(t, closeErr)
+		require.Equal(t, tc.closeStatus, coderws.CloseStatus(closeErr))
+		// closeErr.Error() 会把 reason 按 %q 转义，含引号的原因需取结构化字段比较。
+		var closeFrame coderws.CloseError
+		require.ErrorAs(t, closeErr, &closeFrame)
+		require.Contains(t, closeFrame.Reason, tc.closeReason)
+
+		// 首轮即被拒绝：上游不应收到任何数据帧，也不应产生用量日志。
+		result := openAIResponsesWSUsageLogResult{clientEvents: clientEvents}
+		select {
+		case payload := <-upstreamPayloadCh:
+			result.upstreamPayloads = append(result.upstreamPayloads, payload)
+		case usageLog := <-usageRepo.created:
+			result.logs = append(result.logs, usageLog)
+		case <-time.After(300 * time.Millisecond):
+		}
+		return result
+	}
 	readCompleted()
 	if turnCount == 2 {
 		writeCtx, cancelWrite = context.WithTimeout(context.Background(), 3*time.Second)

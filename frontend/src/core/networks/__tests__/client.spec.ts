@@ -328,6 +328,8 @@ describe('API Client', () => {
     it('刷新服务临时不可用时 401 保留内存 token 以便重试', async () => {
       tokenStore.setAccessToken('expired-token')
       // 不设置 refresh_token
+      // 刷新请求显式模拟传输失败，避免结果取决于本机是否有服务应答。
+      vi.spyOn(axios, 'post').mockRejectedValue(new axios.AxiosError('Network Error', 'ERR_NETWORK'))
 
       // Mock window.location
       const originalLocation = window.location

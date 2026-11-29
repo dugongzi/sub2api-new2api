@@ -21,7 +21,7 @@ function collectRuntimeSources(
     }
     if (!new Set([".ts", ".vue"]).has(extname(entry.name))) continue;
     sources.push({
-      path: relative(featureDir, absolutePath),
+      path: relative(featureDir, absolutePath).replace(/\\/g, '/'),
       source: readFileSync(absolutePath, "utf8"),
     });
   }

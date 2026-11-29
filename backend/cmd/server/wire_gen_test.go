@@ -81,6 +81,7 @@ func TestProvideCleanup_WithMinimalDependencies_NoPanic(t *testing.T) {
 		subscriptionExpirySvc,
 		&service.UsageCleanupService{},
 		idempotencyCleanupSvc,
+		nil, // geminiCachedContent
 		nil, // supportChatRetention
 		&service.BatchImageCleanupService{},
 		nil, // batchImageWorker
@@ -122,6 +123,8 @@ func TestProvideCleanup_WithMinimalDependencies_NoPanic(t *testing.T) {
 		nil, // cluster
 		nil, // clientIPResolver
 		nil, // egressService
+		nil, // pluginManager
+		nil, // openAIQuotaAutoReset
 	)
 
 	require.NotPanics(t, func() {

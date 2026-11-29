@@ -71,7 +71,6 @@ func TestGatewayServiceAcceptEncodingOnWire(t *testing.T) {
 					// buildUpstreamRequest validates and sets the account URL; use the
 					// test server's TLS transport while retaining the generated path.
 					req.URL.Scheme = "https"
-					req.URL.Host = req.URL.Host
 					// The account URL is already the test server URL. The client from
 					// httptest trusts its ephemeral certificate.
 					resp, err := client.Do(req)
