@@ -2,10 +2,15 @@ package service
 
 import (
 	"encoding/json"
+	"errors"
+	"strconv"
 	"strings"
 	"time"
 
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/ctxkey"
 	"github.com/gin-gonic/gin"
+	"github.com/tidwall/gjson"
+	"github.com/tidwall/sjson"
 )
 
 // Gin context keys used by Ops error logger for capturing upstream error details.
@@ -36,7 +41,9 @@ const (
 	// OpsStreamErrorKey 保存响应状态已固化为 2xx 后的带内错误。它既覆盖 handler
 	// 追加的 SSE 失败帧，也覆盖 Gemini 等上游在 2xx 正文/事件里携带的请求级错误信号；
 	// ops_error_logger 在 status<400 分支消费它并补记错误日志。
-	OpsStreamErrorKey = "ops_stream_error"
+	OpsStreamErrorKey  = "ops_stream_error"
+	OpsStreamErrorsKey = "ops_stream_errors"
+	OpsStreamTurnKey   = "ops_stream_turn"
 
 	// OpsLocalErrorTypeKey / OpsLocalErrorCodeKey 记录网关以 Google 错误格式回写的错误类型与错误码：
 	// Google 错误体没有 type 字段，ops_error_logger 据此按与 Claude / OpenAI 格式错误相同的口径分类。
@@ -188,6 +195,16 @@ type OpsStreamError struct {
 	// CountTowardsSLA 表示虽然 wire 状态已固化为 200，请求在应用语义上仍然失败，
 	// Ops 应使用 IntendedStatus 计入错误率/SLA。
 	CountTowardsSLA bool
+	// Turn identifies a WebSocket turn. HTTP/SSE requests leave it at zero.
+	Turn int
+	// SkipMonitoring snapshots the rule decision for this visible failure.
+	SkipMonitoring  bool
+	AccountID       int64
+	UpstreamModel   string
+	UpstreamStatus  int
+	UpstreamMessage string
+	UpstreamDetail  string
+	UpstreamErrors  []*OpsUpstreamErrorEvent
 	// RequestScoped marks an in-band result that belongs to the request rather
 	// than to a provider attempt (for example Gemini content filtering). Such a
 	// result must not inherit stale upstream attribution or skip-monitoring rules.
@@ -196,6 +213,22 @@ type OpsStreamError struct {
 	// It lets Ops retain the actual request shape instead of labeling every
 	// in-band signal as an SSE stream.
 	NonStream bool
+}
+
+const maxOpsStreamErrorsPerRequest = 64
+
+// BeginOpsStreamTurn scopes first-wins deduplication to one WebSocket turn.
+func BeginOpsStreamTurn(c *gin.Context, turn int) {
+	if c == nil || turn <= 0 {
+		return
+	}
+	c.Set(OpsStreamTurnKey, turn)
+	// Rule and attempt state is turn-scoped on a long-lived WS connection.
+	c.Set(OpsSkipPassthroughKey, false)
+	c.Set(OpsUpstreamErrorsKey, []*OpsUpstreamErrorEvent{})
+	c.Set(OpsUpstreamStatusCodeKey, 0)
+	c.Set(OpsUpstreamErrorMessageKey, "")
+	c.Set(OpsUpstreamErrorDetailKey, "")
 }
 
 // MarkOpsStreamError 记录一次就地 SSE 错误，供 ops 日志采集。
@@ -232,13 +265,104 @@ func markOpsStreamError(c *gin.Context, streamErr OpsStreamError) {
 	if c == nil {
 		return
 	}
-	if _, exists := c.Get(OpsStreamErrorKey); exists {
-		return
-	}
 	streamErr.ErrType = strings.TrimSpace(streamErr.ErrType)
 	streamErr.Code = strings.TrimSpace(streamErr.Code)
 	streamErr.Message = strings.TrimSpace(streamErr.Message)
+	if !streamErr.RequestScoped {
+		streamErr.SkipMonitoring = currentOpsFailureSkipMonitoring(c)
+	}
+	snapshotOpsStreamErrorContext(c, &streamErr)
+	if GetOpenAIClientTransport(c) == OpenAIClientTransportWS {
+		if value, ok := c.Get(OpsStreamTurnKey); ok {
+			streamErr.Turn, _ = value.(int)
+		}
+		var errorsForRequest []OpsStreamError
+		if value, ok := c.Get(OpsStreamErrorsKey); ok {
+			errorsForRequest, _ = value.([]OpsStreamError)
+		}
+		if len(errorsForRequest) > 0 && errorsForRequest[len(errorsForRequest)-1].Turn == streamErr.Turn {
+			return
+		}
+		errorsForRequest = append(errorsForRequest, streamErr)
+		if len(errorsForRequest) > maxOpsStreamErrorsPerRequest {
+			errorsForRequest = append([]OpsStreamError(nil), errorsForRequest[len(errorsForRequest)-maxOpsStreamErrorsPerRequest:]...)
+		}
+		c.Set(OpsStreamErrorsKey, errorsForRequest)
+		c.Set(OpsStreamErrorKey, streamErr)
+		return
+	}
+	if _, exists := c.Get(OpsStreamErrorKey); exists {
+		return
+	}
 	c.Set(OpsStreamErrorKey, streamErr)
+}
+
+func snapshotOpsStreamErrorContext(c *gin.Context, streamErr *OpsStreamError) {
+	if c == nil || streamErr == nil {
+		return
+	}
+	if c.Request != nil {
+		if accountID, ok := c.Request.Context().Value(ctxkey.AccountID).(int64); ok && accountID > 0 {
+			streamErr.AccountID = accountID
+		}
+	}
+	if value, ok := c.Get(OpsUpstreamModelKey); ok {
+		streamErr.UpstreamModel, _ = value.(string)
+		streamErr.UpstreamModel = strings.TrimSpace(streamErr.UpstreamModel)
+	}
+	if streamErr.RequestScoped {
+		return
+	}
+	if value, ok := c.Get(OpsUpstreamStatusCodeKey); ok {
+		switch status := value.(type) {
+		case int:
+			streamErr.UpstreamStatus = status
+		case int64:
+			streamErr.UpstreamStatus = int(status)
+		}
+	}
+	if value, ok := c.Get(OpsUpstreamErrorMessageKey); ok {
+		streamErr.UpstreamMessage, _ = value.(string)
+		streamErr.UpstreamMessage = strings.TrimSpace(streamErr.UpstreamMessage)
+	}
+	if value, ok := c.Get(OpsUpstreamErrorDetailKey); ok {
+		streamErr.UpstreamDetail, _ = value.(string)
+		streamErr.UpstreamDetail = strings.TrimSpace(streamErr.UpstreamDetail)
+	}
+	if value, ok := c.Get(OpsUpstreamErrorsKey); ok {
+		if events, ok := value.([]*OpsUpstreamErrorEvent); ok {
+			streamErr.UpstreamErrors = make([]*OpsUpstreamErrorEvent, 0, len(events))
+			for _, event := range events {
+				if event == nil {
+					streamErr.UpstreamErrors = append(streamErr.UpstreamErrors, nil)
+					continue
+				}
+				copyOfEvent := *event
+				streamErr.UpstreamErrors = append(streamErr.UpstreamErrors, &copyOfEvent)
+			}
+		}
+	}
+}
+
+func currentOpsFailureSkipMonitoring(c *gin.Context) bool {
+	if c == nil {
+		return false
+	}
+	if value, ok := c.Get(OpsSkipPassthroughKey); ok {
+		if skip, _ := value.(bool); skip {
+			return true
+		}
+	}
+	if value, ok := c.Get(OpsUpstreamErrorsKey); ok {
+		if events, ok := value.([]*OpsUpstreamErrorEvent); ok {
+			for i := len(events) - 1; i >= 0; i-- {
+				if events[i] != nil {
+					return events[i].SkipMonitoring
+				}
+			}
+		}
+	}
+	return false
 }
 
 // GetOpsStreamError 返回本请求记录的就地 SSE 错误（若有）。
@@ -252,6 +376,21 @@ func GetOpsStreamError(c *gin.Context) (OpsStreamError, bool) {
 	}
 	se, ok := v.(OpsStreamError)
 	return se, ok
+}
+
+func GetOpsStreamErrors(c *gin.Context) []OpsStreamError {
+	if c == nil {
+		return nil
+	}
+	if value, ok := c.Get(OpsStreamErrorsKey); ok {
+		if errorsForRequest, ok := value.([]OpsStreamError); ok && len(errorsForRequest) > 0 {
+			return append([]OpsStreamError(nil), errorsForRequest...)
+		}
+	}
+	if streamErr, ok := GetOpsStreamError(c); ok {
+		return []OpsStreamError{streamErr}
+	}
+	return nil
 }
 
 // SetOpsUpstreamError is the exported wrapper for setOpsUpstreamError, used by
@@ -318,6 +457,9 @@ type OpsUpstreamErrorEvent struct {
 
 	Message string `json:"message,omitempty"`
 	Detail  string `json:"detail,omitempty"`
+
+	// SkipMonitoring is request-local rule state and is not persisted.
+	SkipMonitoring bool `json:"-"`
 }
 
 const (
@@ -461,7 +603,7 @@ func checkSkipMonitoringForUpstreamEvent(c *gin.Context, ev *OpsUpstreamErrorEve
 
 	rule := svc.MatchRule(ev.Platform, ev.UpstreamStatusCode, []byte(body))
 	if rule != nil && rule.SkipMonitoring {
-		c.Set(OpsSkipPassthroughKey, true)
+		ev.SkipMonitoring = true
 	}
 }
 
@@ -486,6 +628,67 @@ func ParseOpsUpstreamErrors(raw string) ([]*OpsUpstreamErrorEvent, error) {
 	var out []*OpsUpstreamErrorEvent
 	if err := json.Unmarshal([]byte(raw), &out); err != nil {
 		return nil, err
+	}
+	for _, ev := range out {
+		normalizeOpsUpstreamProxyAttribution(ev)
+	}
+	return out, nil
+}
+
+// opsUpstreamWSProxyAttribution is the OpenAI WebSocket variant. The WS dialer
+// sets an explicit proxy client only when the account has a usable managed
+// proxy; otherwise coder/websocket falls back to http.DefaultClient, which
+// honors HTTP_PROXY/HTTPS_PROXY/NO_PROXY. A missing managed proxy is therefore
+// unknown, not direct.
+func opsUpstreamWSProxyAttribution(account *Account) (*int64, string) {
+	proxyID, name := opsUpstreamProxyAttribution(account)
+	if proxyID == nil {
+		return nil, opsProxyNameUnknown
+	}
+	return proxyID, name
+}
+
+// normalizeOpsUpstreamErrorsJSON materializes missing proxy attribution in
+// stored JSON for detail reads while preserving unknown fields and key order.
+func normalizeOpsUpstreamErrorsJSON(raw string) (string, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return raw, nil
+	}
+	if !gjson.Valid(raw) {
+		return "", errors.New("upstream_errors is not valid JSON")
+	}
+	parsed := gjson.Parse(raw)
+	if !parsed.IsArray() {
+		return "", errors.New("upstream_errors is not a JSON array")
+	}
+	out := raw
+	for i, event := range parsed.Array() {
+		if !event.IsObject() {
+			continue
+		}
+		prefix := strconv.Itoa(i) + "."
+		proxyID := event.Get("proxy_id")
+		proxyName := strings.TrimSpace(event.Get("proxy_name").String())
+		hasValidID := proxyID.Exists() && proxyID.Type == gjson.Number && proxyID.Int() > 0
+		var err error
+		switch {
+		case hasValidID:
+			if proxyName == "" {
+				out, err = sjson.Set(out, prefix+"proxy_name", opsProxyNameUnnamed)
+			}
+		case proxyName == opsProxyNameDirect:
+			if !proxyID.Exists() || proxyID.Type != gjson.Null {
+				out, err = sjson.Set(out, prefix+"proxy_id", nil)
+			}
+		default:
+			if out, err = sjson.Set(out, prefix+"proxy_id", nil); err == nil {
+				out, err = sjson.Set(out, prefix+"proxy_name", opsProxyNameUnknown)
+			}
+		}
+		if err != nil {
+			return "", err
+		}
 	}
 	return out, nil
 }

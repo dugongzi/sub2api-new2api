@@ -406,7 +406,8 @@ func (s *OpenAIGatewayService) forwardOpenAIPassthroughOnce(
 			}
 			headerGuard.close()
 			return nil, s.newOpenAIFirstOutputTimeoutError(
-				ctx, c, account, startTime, reqModel, reasoningEffortValue,
+				ctx, c, account, opsUpstreamProxyID(account), opsUpstreamProxyName(account),
+				startTime, reqModel, reasoningEffortValue,
 				firstOutputTimeout, "passthrough_response_headers", nil,
 			)
 		}
@@ -2164,7 +2165,8 @@ func (s *OpenAIGatewayService) handleStreamingResponsePassthrough(
 			_ = resp.Body.Close()
 			cancelScan()
 			return resultWithUsage(), s.newOpenAIFirstOutputTimeoutError(
-				ctx, c, account, startTime, originalModel, reasoningEffort,
+				ctx, c, account, opsUpstreamProxyID(account), opsUpstreamProxyName(account),
+				startTime, originalModel, reasoningEffort,
 				firstOutputTimeout, "passthrough_semantic_output", resp.Header,
 			)
 		case <-keepaliveCh:

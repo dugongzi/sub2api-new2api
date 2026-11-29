@@ -585,8 +585,9 @@ func (s *OpenAIGatewayService) forwardOpenAIWSV2(
 			}
 			if readErr != nil && firstOutputTimeout > 0 && !firstOutputComplete && ctx.Err() == nil && !time.Now().Before(firstOutputDeadline) {
 				lease.MarkBroken()
+				wsProxyID, wsProxyName := opsUpstreamWSProxyAttribution(account)
 				return nil, s.newOpenAIFirstOutputTimeoutError(
-					ctx, c, account, startTime, originalModel, reasoningEffort,
+					ctx, c, account, wsProxyID, wsProxyName, startTime, originalModel, reasoningEffort,
 					firstOutputTimeout, "websocket_semantic_output", lease.HandshakeHeaders(),
 				)
 			}

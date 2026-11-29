@@ -384,6 +384,51 @@ func TestOpenAINativeEmptyReasoningMetadataDoesNotDisarmFirstOutputTimeout(t *te
 	}
 }
 
+func TestNewOpenAIFirstOutputTimeoutErrorRecordsCallerProxyAttribution(t *testing.T) {
+	recordTimeoutEvent := func(t *testing.T, account *Account, proxyID *int64, proxyName string) *OpsUpstreamErrorEvent {
+		t.Helper()
+		c, _ := gin.CreateTestContext(httptest.NewRecorder())
+		service := &OpenAIGatewayService{}
+		service.newOpenAIFirstOutputTimeoutError(
+			context.Background(), c, account, proxyID, proxyName,
+			time.Now(), "gpt-5.5", "low", time.Second, "response_headers", http.Header{},
+		)
+
+		raw, ok := c.Get(OpsUpstreamErrorsKey)
+		require.True(t, ok)
+		events, ok := raw.([]*OpsUpstreamErrorEvent)
+		require.True(t, ok)
+		require.Len(t, events, 1)
+		return events[0]
+	}
+
+	t.Run("WS caller without managed account proxy", func(t *testing.T) {
+		account := &Account{ID: 1, Name: "ws-caller", Platform: PlatformOpenAI}
+		proxyID, proxyName := opsUpstreamWSProxyAttribution(account)
+
+		event := recordTimeoutEvent(t, account, proxyID, proxyName)
+
+		require.Equal(t, "first_output_timeout", event.Kind)
+		require.Nil(t, event.ProxyID)
+		require.Equal(t, opsProxyNameUnknown, event.ProxyName)
+	})
+
+	t.Run("managed HTTP account proxy", func(t *testing.T) {
+		proxyID := int64(10060)
+		account := &Account{
+			ID: 2, Name: "http-caller", Platform: PlatformOpenAI,
+			ProxyID: &proxyID, Proxy: &Proxy{ID: proxyID, Name: "ws-proxy"},
+		}
+
+		event := recordTimeoutEvent(t, account, opsUpstreamProxyID(account), opsUpstreamProxyName(account))
+
+		require.Equal(t, "first_output_timeout", event.Kind)
+		require.NotNil(t, event.ProxyID)
+		require.EqualValues(t, proxyID, *event.ProxyID)
+		require.Equal(t, "ws-proxy", event.ProxyName)
+	})
+}
+
 func TestOpenAIFirstOutputTimeoutForReasoningEffort(t *testing.T) {
 	svc := &OpenAIGatewayService{cfg: &config.Config{Gateway: config.GatewayConfig{
 		OpenAIFirstOutputTimeoutSeconds:           120,

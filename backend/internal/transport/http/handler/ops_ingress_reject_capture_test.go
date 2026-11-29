@@ -15,13 +15,13 @@ func TestOpsCaptureWriterDoesNotCopyIngressRejectBody(t *testing.T) {
 	context, _ := gin.CreateTestContext(httptest.NewRecorder())
 	writer := acquireOpsCaptureWriter(context.Writer)
 	defer releaseOpsCaptureWriter(writer)
-	writer.ctx = context
+	writer.setContext(context, nil)
 	context.Writer = writer
 	middleware2.MarkIngressRejected(context, middleware2.IngressRejectInvalidAPIKey)
 	context.Status(http.StatusUnauthorized)
 	_, err := context.Writer.WriteString(`{"code":"INVALID_API_KEY","message":"Invalid API key"}`)
 	require.NoError(t, err)
-	require.Zero(t, writer.buf.Len())
+	require.Empty(t, writer.capturedBytes())
 }
 
 func BenchmarkOpsCaptureWriterSuccessWrite(b *testing.B) {
@@ -30,7 +30,7 @@ func BenchmarkOpsCaptureWriterSuccessWrite(b *testing.B) {
 	context, _ := gin.CreateTestContext(recorder)
 	writer := acquireOpsCaptureWriter(context.Writer)
 	defer releaseOpsCaptureWriter(writer)
-	writer.ctx = context
+	writer.setContext(context, nil)
 	context.Writer = writer
 	context.Status(http.StatusOK)
 	b.ReportAllocs()

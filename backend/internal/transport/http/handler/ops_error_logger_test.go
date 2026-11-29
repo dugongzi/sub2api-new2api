@@ -188,7 +188,7 @@ func TestOpsCaptureWriterPool_ResetOnRelease(t *testing.T) {
 
 	writer := acquireOpsCaptureWriter(c.Writer)
 	require.NotNil(t, writer)
-	_, err := writer.buf.WriteString("temp-error-body")
+	_, err := writer.state.buf.WriteString("temp-error-body")
 	require.NoError(t, err)
 
 	releaseOpsCaptureWriter(writer)
@@ -196,13 +196,13 @@ func TestOpsCaptureWriterPool_ResetOnRelease(t *testing.T) {
 	reused := acquireOpsCaptureWriter(c.Writer)
 	defer releaseOpsCaptureWriter(reused)
 
-	require.Zero(t, reused.buf.Len(), "writer should be reset before reuse")
+	require.Zero(t, reused.state.buf.Len(), "writer should be reset before reuse")
 }
 
 func TestOpsCaptureWriterPool_DropsLargeBuffers(t *testing.T) {
-	w := &opsCaptureWriter{}
-	w.buf.Grow(opsCaptureWriterPoolMaxRetainedCapacity + 1)
-	require.False(t, shouldPoolOpsCaptureWriter(w))
+	state := &opsCaptureWriterState{limit: opsCaptureWriterLimit}
+	state.buf.Grow(opsCaptureWriterPoolMaxRetainedCapacity + 1)
+	require.False(t, shouldPoolOpsCaptureWriterState(state))
 }
 
 func opsServiceWithBusinessLimited429Disabled(t *testing.T) *service.OpsService {
@@ -224,14 +224,13 @@ func TestOpsCaptureWriterSkipsLocalBusinessLimited429Body(t *testing.T) {
 	c.Request = httptest.NewRequest(http.MethodPost, "/v1/messages", nil)
 
 	w := acquireOpsCaptureWriter(c.Writer)
-	w.ctx = c
-	w.ops = opsServiceWithBusinessLimited429Disabled(t)
+	w.setContext(c, opsServiceWithBusinessLimited429Disabled(t))
 	defer releaseOpsCaptureWriter(w)
 	service.MarkOpsClientBusinessLimited(c, service.OpsClientBusinessLimitedReasonLocalRateLimit)
 	w.WriteHeader(http.StatusTooManyRequests)
 	_, err := w.WriteString(`{"type":"error","error":{"type":"rate_limit_error","message":"Concurrency limit exceeded"}}`)
 	require.NoError(t, err)
-	require.Zero(t, w.buf.Len())
+	require.Empty(t, w.capturedBytes())
 	require.Contains(t, rec.Body.String(), "Concurrency limit exceeded")
 }
 
@@ -401,6 +400,470 @@ func TestOpsErrorLoggerMiddleware_RetainsUpstream429WhenBusinessLoggingDisabled(
 	require.Contains(t, job.entry.ErrorBody, "upstream rate limit")
 }
 
+func TestOpsErrorLoggerMiddleware_LogsVisibleAttemptOnRecoveredSuccess(t *testing.T) {
+	setupOpsErrorLogTestQueue(t, 4)
+	gin.SetMode(gin.TestMode)
+	ops := opsServiceWithBusinessLimited429Disabled(t)
+
+	attempts := []*service.OpsUpstreamErrorEvent{
+		{UpstreamStatusCode: http.StatusTooManyRequests, AccountID: 71, Message: "visible upstream rate limit", Detail: "visible detail"},
+		{Stage: string(service.GatewayFailureStageAccountAuth), AccountID: 82, Message: "hidden retry failure", SkipMonitoring: true},
+		nil,
+	}
+	var observedAttempts []*service.OpsUpstreamErrorEvent
+	router := gin.New()
+	router.Use(func(c *gin.Context) {
+		c.Next()
+		value, _ := c.Get(service.OpsUpstreamErrorsKey)
+		observedAttempts, _ = value.([]*service.OpsUpstreamErrorEvent)
+	})
+	router.Use(OpsErrorLoggerMiddleware(ops))
+	router.POST("/v1/chat/completions", func(c *gin.Context) {
+		c.Set(service.OpsUpstreamStatusCodeKey, http.StatusForbidden)
+		c.Set(service.OpsUpstreamErrorMessageKey, "stale upstream message")
+		c.Set(service.OpsUpstreamErrorDetailKey, "stale upstream detail")
+		c.Set(service.OpsUpstreamErrorsKey, attempts)
+		c.JSON(http.StatusOK, gin.H{"ok": true})
+	})
+
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/v1/chat/completions", nil))
+
+	require.Equal(t, http.StatusOK, rec.Code)
+	require.Equal(t, attempts, observedAttempts)
+	require.Same(t, &attempts[0], &observedAttempts[0])
+	require.Same(t, attempts[0], observedAttempts[0])
+	require.Same(t, attempts[1], observedAttempts[1])
+	require.Nil(t, observedAttempts[2])
+	require.Equal(t, int64(1), OpsErrorLogEnqueuedTotal())
+	job := <-opsErrorLogQueue
+	require.Equal(t, http.StatusOK, job.entry.StatusCode)
+	require.NotNil(t, job.entry.UpstreamStatusCode)
+	require.Equal(t, http.StatusTooManyRequests, *job.entry.UpstreamStatusCode)
+	require.Equal(t, "visible upstream rate limit", *job.entry.UpstreamErrorMessage)
+	require.Equal(t, "visible detail", *job.entry.UpstreamErrorDetail)
+	require.Equal(t, int64(71), *job.entry.AccountID)
+	require.Equal(t, "upstream", job.entry.ErrorPhase)
+	require.Equal(t, "provider", job.entry.ErrorOwner)
+	require.Equal(t, "upstream_http", job.entry.ErrorSource)
+	require.Contains(t, job.entry.ErrorMessage, "429: visible upstream rate limit")
+	require.NotContains(t, job.entry.ErrorMessage, "hidden retry failure")
+	require.NotNil(t, job.entry.UpstreamErrorsJSON)
+	events, err := service.ParseOpsUpstreamErrors(*job.entry.UpstreamErrorsJSON)
+	require.NoError(t, err)
+	require.Len(t, events, 1)
+	require.Equal(t, http.StatusTooManyRequests, events[0].UpstreamStatusCode)
+	require.Equal(t, "visible upstream rate limit", events[0].Message)
+}
+
+func TestOpsErrorLoggerMiddleware_LogsRecoveredAccountAuthAttempt(t *testing.T) {
+	setupOpsErrorLogTestQueue(t, 2)
+	gin.SetMode(gin.TestMode)
+	ops := opsServiceWithBusinessLimited429Disabled(t)
+
+	router := gin.New()
+	router.Use(OpsErrorLoggerMiddleware(ops))
+	router.POST("/v1/chat/completions", func(c *gin.Context) {
+		c.Set(opsAccountIDKey, int64(91))
+		c.Set(service.OpsUpstreamErrorsKey, []*service.OpsUpstreamErrorEvent{{
+			Stage:     string(service.GatewayFailureStageAccountAuth),
+			AccountID: 82,
+			Message:   "credential refresh failed",
+		}})
+		c.JSON(http.StatusOK, gin.H{"ok": true})
+	})
+
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/v1/chat/completions", nil))
+
+	require.Equal(t, http.StatusOK, rec.Code)
+	require.Equal(t, int64(1), OpsErrorLogQueueLength())
+	job := <-opsErrorLogQueue
+	require.NotNil(t, job.entry.UpstreamStatusCode)
+	require.Zero(t, *job.entry.UpstreamStatusCode)
+	require.Equal(t, "account_auth", job.entry.ErrorPhase)
+	require.Equal(t, "provider", job.entry.ErrorOwner)
+	require.Equal(t, "gateway", job.entry.ErrorSource)
+	require.Equal(t, "Recovered account authentication failure: credential refresh failed", job.entry.ErrorMessage)
+	require.Equal(t, int64(82), *job.entry.AccountID)
+}
+
+func TestOpsErrorLoggerMiddleware_SkipsRecoveredSuccessWhenAllAttemptsHidden(t *testing.T) {
+	setupOpsErrorLogTestQueue(t, 4)
+	gin.SetMode(gin.TestMode)
+	ops := opsServiceWithBusinessLimited429Disabled(t)
+
+	router := gin.New()
+	router.Use(OpsErrorLoggerMiddleware(ops))
+	router.POST("/v1/chat/completions", func(c *gin.Context) {
+		c.Set(service.OpsUpstreamErrorsKey, []*service.OpsUpstreamErrorEvent{
+			{UpstreamStatusCode: http.StatusTooManyRequests, Message: "hidden first failure", SkipMonitoring: true},
+			{UpstreamStatusCode: http.StatusBadGateway, Message: "hidden final failure", SkipMonitoring: true},
+		})
+		c.JSON(http.StatusOK, gin.H{"ok": true})
+	})
+
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/v1/chat/completions", nil))
+
+	require.Equal(t, http.StatusOK, rec.Code)
+	require.Zero(t, OpsErrorLogEnqueuedTotal())
+	require.Zero(t, OpsErrorLogQueueLength())
+}
+
+func TestOpsErrorLoggerMiddleware_LogsVisibleTerminalAttemptAfterHiddenIntermediate(t *testing.T) {
+	setupOpsErrorLogTestQueue(t, 4)
+	gin.SetMode(gin.TestMode)
+	ops := opsServiceWithBusinessLimited429Disabled(t)
+
+	router := gin.New()
+	router.Use(OpsErrorLoggerMiddleware(ops))
+	router.POST("/v1/chat/completions", func(c *gin.Context) {
+		c.Set(service.OpsUpstreamErrorsKey, []*service.OpsUpstreamErrorEvent{
+			{UpstreamStatusCode: http.StatusBadGateway, Message: "hidden intermediate failure", SkipMonitoring: true},
+			{UpstreamStatusCode: http.StatusServiceUnavailable, Message: "visible terminal failure"},
+		})
+		c.JSON(http.StatusServiceUnavailable, gin.H{"error": gin.H{
+			"type": "api_error", "message": "visible terminal failure",
+		}})
+	})
+
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/v1/chat/completions", nil))
+
+	require.Equal(t, http.StatusServiceUnavailable, rec.Code)
+	require.Equal(t, int64(1), OpsErrorLogEnqueuedTotal())
+	job := <-opsErrorLogQueue
+	require.Equal(t, http.StatusServiceUnavailable, job.entry.StatusCode)
+	require.NotNil(t, job.entry.UpstreamStatusCode)
+	require.Equal(t, http.StatusServiceUnavailable, *job.entry.UpstreamStatusCode)
+	require.Equal(t, "visible terminal failure", *job.entry.UpstreamErrorMessage)
+	require.Contains(t, job.entry.ErrorMessage, "visible terminal failure")
+	require.NotContains(t, job.entry.ErrorMessage, "hidden intermediate failure")
+	require.NotNil(t, job.entry.UpstreamErrorsJSON)
+	events, err := service.ParseOpsUpstreamErrors(*job.entry.UpstreamErrorsJSON)
+	require.NoError(t, err)
+	require.Len(t, events, 1)
+	require.Equal(t, "visible terminal failure", events[0].Message)
+}
+
+func TestOpsErrorLoggerMiddleware_SkipsHiddenTerminalHTTPFailure(t *testing.T) {
+	setupOpsErrorLogTestQueue(t, 4)
+	gin.SetMode(gin.TestMode)
+	ops := opsServiceWithBusinessLimited429Disabled(t)
+
+	router := gin.New()
+	router.Use(OpsErrorLoggerMiddleware(ops))
+	router.POST("/v1/chat/completions", func(c *gin.Context) {
+		c.Set(service.OpsUpstreamErrorsKey, []*service.OpsUpstreamErrorEvent{
+			{UpstreamStatusCode: http.StatusTooManyRequests, Message: "visible intermediate failure"},
+			{UpstreamStatusCode: http.StatusBadGateway, Message: "hidden terminal failure", SkipMonitoring: true},
+		})
+		c.JSON(http.StatusBadGateway, gin.H{"error": gin.H{
+			"type": "api_error", "message": "hidden terminal failure",
+		}})
+	})
+
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/v1/chat/completions", nil))
+
+	require.Equal(t, http.StatusBadGateway, rec.Code)
+	require.Zero(t, OpsErrorLogEnqueuedTotal())
+	require.Zero(t, OpsErrorLogQueueLength())
+}
+
+func TestApplyOpsUpstreamFieldsFromContext_ClearsStaleFieldsForStatuslessFinalAttempt(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	c, _ := gin.CreateTestContext(httptest.NewRecorder())
+	c.Request = httptest.NewRequest(http.MethodPost, "/v1/chat/completions", nil)
+	c.Set(service.OpsUpstreamStatusCodeKey, http.StatusBadGateway)
+	c.Set(service.OpsUpstreamErrorMessageKey, "stale upstream message")
+	c.Set(service.OpsUpstreamErrorDetailKey, "stale upstream detail")
+
+	attempts := []*service.OpsUpstreamErrorEvent{
+		{UpstreamStatusCode: http.StatusTooManyRequests, Message: "earlier retry failure"},
+		{Message: "final statusless attempt", Detail: "final attempt detail"},
+		nil,
+	}
+	c.Set(service.OpsUpstreamErrorsKey, attempts)
+	entry := &service.OpsInsertErrorLogInput{}
+
+	applyOpsUpstreamFieldsFromContext(c, entry)
+
+	require.Nil(t, entry.UpstreamStatusCode)
+	require.NotNil(t, entry.UpstreamErrorMessage)
+	require.Equal(t, "final statusless attempt", *entry.UpstreamErrorMessage)
+	require.NotNil(t, entry.UpstreamErrorDetail)
+	require.Equal(t, "final attempt detail", *entry.UpstreamErrorDetail)
+	require.Equal(t, attempts, entry.UpstreamErrors)
+	require.Len(t, entry.UpstreamErrors, 3)
+	require.Nil(t, entry.UpstreamErrors[2])
+}
+
+func TestApplyOpsStreamErrorSnapshotDistinguishesCredentialZeroFromStatuslessAttempt(t *testing.T) {
+	credentialEntry := &service.OpsInsertErrorLogInput{}
+	applyOpsStreamErrorSnapshot(credentialEntry, service.OpsStreamError{
+		UpstreamErrors: []*service.OpsUpstreamErrorEvent{{
+			Stage:   string(service.GatewayFailureStageAccountAuth),
+			Message: "credentials unavailable",
+		}},
+	})
+	require.NotNil(t, credentialEntry.UpstreamStatusCode)
+	require.Zero(t, *credentialEntry.UpstreamStatusCode)
+	require.Equal(t, string(service.GatewayFailureStageAccountAuth), credentialEntry.ErrorPhase)
+
+	statuslessEntry := &service.OpsInsertErrorLogInput{}
+	applyOpsStreamErrorSnapshot(statuslessEntry, service.OpsStreamError{
+		UpstreamMessage: "statusless upstream failure",
+		UpstreamDetail:  "no HTTP response was received",
+	})
+	require.Nil(t, statuslessEntry.UpstreamStatusCode)
+	require.NotNil(t, statuslessEntry.UpstreamErrorMessage)
+	require.Equal(t, "statusless upstream failure", *statuslessEntry.UpstreamErrorMessage)
+
+	hiddenEntry := &service.OpsInsertErrorLogInput{ErrorPhase: "request"}
+	applyOpsStreamErrorSnapshot(hiddenEntry, service.OpsStreamError{
+		UpstreamStatus:  http.StatusBadGateway,
+		UpstreamMessage: "hidden failure",
+		UpstreamErrors: []*service.OpsUpstreamErrorEvent{{
+			UpstreamStatusCode: http.StatusBadGateway,
+			Message:            "hidden failure",
+			SkipMonitoring:     true,
+		}},
+	})
+	require.Nil(t, hiddenEntry.UpstreamStatusCode)
+	require.Equal(t, "request", hiddenEntry.ErrorPhase)
+	require.Empty(t, hiddenEntry.UpstreamErrors)
+
+	nilAttemptEntry := &service.OpsInsertErrorLogInput{}
+	applyOpsStreamErrorSnapshot(nilAttemptEntry, service.OpsStreamError{
+		UpstreamStatus: http.StatusBadGateway,
+		UpstreamErrors: []*service.OpsUpstreamErrorEvent{nil},
+	})
+	require.NotNil(t, nilAttemptEntry.UpstreamStatusCode)
+	require.Equal(t, http.StatusBadGateway, *nilAttemptEntry.UpstreamStatusCode)
+	require.Equal(t, "upstream", nilAttemptEntry.ErrorPhase)
+}
+
+func queuedOpsSSEFailure(t *testing.T, write func(*gin.Context)) *service.OpsInsertErrorLogInput {
+	t.Helper()
+	setupOpsErrorLogTestQueue(t, 2)
+	gin.SetMode(gin.TestMode)
+	router := gin.New()
+	router.Use(OpsErrorLoggerMiddleware(service.NewOpsService(nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)))
+	router.POST("/v1/responses", func(c *gin.Context) {
+		c.Status(http.StatusOK)
+		write(c)
+	})
+	recorder := httptest.NewRecorder()
+	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodPost, "/v1/responses", nil))
+	require.Equal(t, http.StatusOK, recorder.Code)
+	require.Equal(t, int64(1), OpsErrorLogQueueLength())
+	return (<-opsErrorLogQueue).entry
+}
+
+func TestOpsErrorLoggerMiddleware_CapturesSplitResponsesFailedSSE(t *testing.T) {
+	entry := queuedOpsSSEFailure(t, func(c *gin.Context) {
+		setOpsRequestContext(c, "gpt-5.5", true)
+		for _, chunk := range []string{"event: response.", "failed\n", `data: {"type":"response.failed","authorization":"Bearer must-not-persist","response":{"error":{"code":"rate_limit_exceeded","message":"Too many pending requests"}}}`, "\n\n"} {
+			_, _ = c.Writer.Write([]byte(chunk))
+		}
+	})
+	require.Equal(t, http.StatusTooManyRequests, entry.StatusCode)
+	require.Equal(t, "rate_limit_error", entry.ErrorType)
+	require.Contains(t, entry.ErrorMessage, "Too many pending requests")
+	require.NotContains(t, entry.ErrorBody, "must-not-persist")
+	require.Contains(t, entry.ErrorBody, `"authorization":"[REDACTED]"`)
+}
+
+func TestOpsErrorLoggerMiddleware_StreamFailureUsesTerminalErrorOverAttemptContext(t *testing.T) {
+	entry := queuedOpsSSEFailure(t, func(c *gin.Context) {
+		service.SetOpsUpstreamError(c, http.StatusBadGateway, "Upstream transport error", "earlier attempt failed")
+		for _, chunk := range []string{"event: er", "ror\n", `data: {"type":"error","error":{"type":"invalid_request_error","code":"context_length_exceeded","message":"input exceeds the context window"}}`, "\n\n"} {
+			_, _ = c.Writer.WriteString(chunk)
+		}
+	})
+	require.Equal(t, http.StatusBadRequest, entry.StatusCode)
+	require.Equal(t, "invalid_request_error", entry.ErrorType)
+	require.NotNil(t, entry.UpstreamStatusCode)
+	require.Equal(t, http.StatusBadRequest, *entry.UpstreamStatusCode)
+	require.NotNil(t, entry.UpstreamErrorMessage)
+	require.Equal(t, "input exceeds the context window", *entry.UpstreamErrorMessage)
+}
+
+func TestOpsErrorLoggerMiddleware_DetectsTerminalDataAtEOFWithoutBlankLine(t *testing.T) {
+	entry := queuedOpsSSEFailure(t, func(c *gin.Context) {
+		_, _ = c.Writer.WriteString(`data: {"message":"denied","code":"permission_denied","type":"error"}`)
+	})
+	require.Equal(t, http.StatusForbidden, entry.StatusCode)
+	require.Equal(t, "api_error", entry.ErrorType)
+	require.Equal(t, "denied", entry.ErrorMessage)
+}
+
+func TestOpsErrorLoggerMiddleware_LargeTerminalFrameUsesEventFallback(t *testing.T) {
+	entry := queuedOpsSSEFailure(t, func(c *gin.Context) {
+		_, _ = c.Writer.WriteString("event: response.failed\n")
+		_, _ = c.Writer.WriteString(`data: {"authorization":"Bearer must-not-persist","padding":"` + strings.Repeat("x", opsTerminalSSEFrameProbeLimit*2) + `"}`)
+	})
+	require.Equal(t, http.StatusBadGateway, entry.StatusCode)
+	require.Equal(t, "upstream_error", entry.ErrorType)
+	require.Equal(t, "upstream stream failed", entry.ErrorMessage)
+	require.NotContains(t, entry.ErrorMessage, "must-not-persist")
+	require.NotContains(t, entry.ErrorBody, "must-not-persist")
+	require.Contains(t, entry.ErrorBody, `"payload_truncated":true`)
+}
+
+func TestOpsErrorLoggerMiddleware_QueuesTerminalMetadataAfterBodyTruncation(t *testing.T) {
+	entry := queuedOpsSSEFailure(t, func(c *gin.Context) {
+		_, _ = c.Writer.WriteString("event: response.failed\n" + `data: {"authorization":"Bearer must-not-persist","padding":"` + strings.Repeat("x", opsCaptureWriterLimit) + `","type":"response.failed","error":{"code":"service_unavailable","message":"busy"}}` + "\n\n")
+	})
+	require.Equal(t, http.StatusServiceUnavailable, entry.StatusCode)
+	require.Equal(t, "api_error", entry.ErrorType)
+	require.Equal(t, "busy", entry.ErrorMessage)
+	require.NotNil(t, entry.UpstreamStatusCode)
+	require.Equal(t, http.StatusServiceUnavailable, *entry.UpstreamStatusCode)
+	require.NotNil(t, entry.UpstreamErrorMessage)
+	require.Equal(t, "busy", *entry.UpstreamErrorMessage)
+	require.NotContains(t, entry.ErrorBody, "must-not-persist")
+	require.Contains(t, entry.ErrorBody, `data: {"payload_truncated":true}`)
+}
+
+func TestOpsCaptureWriter_CapturesSplitDataOnlyTerminalMarkers(t *testing.T) {
+	for _, tt := range []struct{ name, prefix, suffix, typ, code, message string }{
+		{"response failed with space", `data: {"type":"response.`, `failed","response":{"error":{"code":"server_is_overloaded","message":"busy"}}}`, "overloaded_error", "server_is_overloaded", "busy"},
+		{"response failed without space", `data:{"type":"response.`, `failed","error":{"code":"rate_limit_exceeded","message":"slow down"}}`, "rate_limit_error", "rate_limit_exceeded", "slow down"},
+		{"error with space", `data: {"type":"er`, `ror","error":{"type":"invalid_request_error","code":"invalid_request","message":"bad input"}}`, "invalid_request_error", "invalid_request", "bad input"},
+		{"error without space", `data:{"type":"er`, `ror","error":{"type":"authentication_error","code":"authentication_failed","message":"sign in"}}`, "authentication_error", "authentication_failed", "sign in"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			state := &opsCaptureWriterState{limit: opsCaptureWriterLimit}
+			state.captureResponseChunk([]byte(tt.prefix), http.StatusOK)
+			require.Empty(t, state.buf.Bytes(), "partial frame must remain in the bounded probe")
+			state.captureResponseChunk([]byte(tt.suffix+"\n\n"), http.StatusOK)
+			parsed := parseOpsErrorResponse(state.buf.Bytes())
+			require.True(t, state.sseCapturing)
+			require.True(t, parsed.StreamFailure)
+			require.Equal(t, tt.typ, parsed.ErrorType)
+			require.Equal(t, tt.code, parsed.Code)
+			require.Equal(t, tt.message, parsed.Message)
+			require.LessOrEqual(t, len(state.probe), opsTerminalSSEFrameProbeLimit)
+		})
+	}
+}
+
+func TestOpsCaptureWriter_DetectsCROnlySSEFrame(t *testing.T) {
+	state := &opsCaptureWriterState{limit: opsCaptureWriterLimit}
+	state.captureResponseChunk([]byte(`data: {"type":"error","code":"service_unavailable","message":"busy"}`+"\r\r"), http.StatusOK)
+	require.True(t, state.sseCapturing)
+	parsed := parseOpsErrorResponse(state.buf.Bytes())
+	require.True(t, parsed.StreamFailure)
+	require.Equal(t, "service_unavailable_error", parsed.ErrorType)
+}
+
+func TestOpsCaptureWriter_ProtocolLevelTerminalFrameDetection(t *testing.T) {
+	state := &opsCaptureWriterState{limit: opsCaptureWriterLimit}
+	chunks := []string{
+		"event : response.failed\r\n",
+		"data: { \"response\" : { \"error\" : { \"message\" : \"busy\", \"code\" : \"service_unavailable\" } },",
+		" \"type\" : \"response.failed\" }\r\n\r\n",
+	}
+	for _, chunk := range chunks {
+		state.captureResponseChunk([]byte(chunk), http.StatusOK)
+	}
+
+	parsed := parseOpsErrorResponse(state.buf.Bytes())
+	require.True(t, state.sseCapturing)
+	require.True(t, parsed.StreamFailure)
+	require.Equal(t, "service_unavailable_error", parsed.ErrorType)
+	require.Equal(t, "service_unavailable", parsed.Code)
+	require.Equal(t, "busy", parsed.Message)
+	require.Equal(t, http.StatusServiceUnavailable, inferStreamFailureStatus(nil, parsed))
+}
+
+func TestParseOpsSSEFailure_TopLevelErrorsAndUnknownStatus(t *testing.T) {
+	tests := []struct {
+		name       string
+		body       string
+		wantType   string
+		wantStatus int
+	}{
+		{
+			name:       "top-level permission",
+			body:       "event: error\ndata: {\"message\":\"denied\",\"code\":\"permission_denied\",\"type\":\"error\"}\n\n",
+			wantType:   "permission_error",
+			wantStatus: http.StatusForbidden,
+		},
+		{
+			name:       "top-level unavailable",
+			body:       "data: {\"message\":\"busy\",\"type\":\"error\",\"code\":\"service_unavailable\"}\n\n",
+			wantType:   "service_unavailable_error",
+			wantStatus: http.StatusServiceUnavailable,
+		},
+		{
+			name:       "unknown terminal",
+			body:       "event: response.failed\ndata: {\"type\":\"response.failed\",\"error\":{\"code\":\"new_provider_code\",\"message\":\"failed\"}}\n\n",
+			wantType:   "upstream_error",
+			wantStatus: http.StatusBadGateway,
+		},
+		{
+			name:       "explicit terminal status",
+			body:       "event: error\ndata: {\"type\":\"error\",\"status_code\":429,\"code\":\"new_rate_code\",\"message\":\"slow down\"}\n\n",
+			wantType:   "api_error",
+			wantStatus: http.StatusTooManyRequests,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			parsed := parseOpsErrorResponse([]byte(tt.body))
+			require.True(t, parsed.StreamFailure)
+			require.Equal(t, tt.wantType, parsed.ErrorType)
+			gin.SetMode(gin.TestMode)
+			c, _ := gin.CreateTestContext(httptest.NewRecorder())
+			service.SetOpsUpstreamError(c, http.StatusUnauthorized, "old attempt", "")
+			require.Equal(t, tt.wantStatus, inferStreamFailureStatus(c, parsed), "terminal status must not inherit an earlier attempt")
+		})
+	}
+}
+
+func TestOpsCaptureWriter_OversizedNonTerminalFrameRemainsBounded(t *testing.T) {
+	state := &opsCaptureWriterState{limit: opsCaptureWriterLimit}
+	state.captureResponseChunk([]byte("data: "+strings.Repeat("x", opsTerminalSSEFrameProbeLimit*2)+"\n\n"), http.StatusOK)
+	require.Empty(t, state.buf.Bytes())
+	require.LessOrEqual(t, cap(state.probe), opsTerminalSSEFrameProbeLimit)
+	require.LessOrEqual(t, cap(state.lineProbe), 256)
+	state.captureResponseChunk([]byte("event: error\n"+`data: {"type":"error","code":"permission_denied","message":"denied"}`+"\n\n"), http.StatusOK)
+	require.True(t, state.sseCapturing)
+	require.NotEmpty(t, state.buf.Bytes())
+}
+
+func TestOpsCaptureWriter_TerminalMetadataSurvivesBodyCaptureTruncation(t *testing.T) {
+	state := &opsCaptureWriterState{limit: opsCaptureWriterLimit}
+	frame := "event: response.failed\n" + `data: {"padding":"` + strings.Repeat("x", opsCaptureWriterLimit) + `","type":"response.failed","error":{"code":"service_unavailable","message":"busy"}}` + "\n\n"
+	state.captureResponseChunk([]byte(frame), http.StatusOK)
+	state.finalizeResponseCapture()
+	require.Len(t, state.buf.Bytes(), opsCaptureWriterLimit)
+	require.True(t, parseOpsErrorResponse(state.buf.Bytes()).StreamFailure)
+	require.True(t, state.terminalFound)
+	require.Equal(t, "service_unavailable_error", state.terminalError.ErrorType)
+	require.Equal(t, "service_unavailable", state.terminalError.Code)
+	require.Equal(t, "busy", state.terminalError.Message)
+}
+
+func TestSanitizeOpsSSEDataForPersistence_RedactsJSONFields(t *testing.T) {
+	body := []byte("event: error\n" + `data: {"type":"error","authorization":"Bearer secret",` + "\n" + `data: "nested":{"api_key":"sk-secret"}}` + "\n\n")
+	sanitized := sanitizeOpsSSEDataForPersistence(body)
+	require.NotContains(t, sanitized, "Bearer secret")
+	require.NotContains(t, sanitized, "sk-secret")
+	require.Contains(t, sanitized, `"authorization":"[REDACTED]"`)
+	require.Contains(t, sanitized, `"api_key":"[REDACTED]"`)
+}
+
+func TestSanitizeOpsSSEDataForPersistence_DropsTruncatedJSONFragment(t *testing.T) {
+	sanitized := sanitizeOpsSSEDataForPersistence([]byte("event: error\n" + `data: {"type":"error","authorization":"Bearer leaked`))
+	require.NotContains(t, sanitized, "Bearer leaked")
+	require.Contains(t, sanitized, `data: {"payload_truncated":true}`)
+}
+
 func TestNormalizeOpsPersistentUserAgentBoundsAndPreservesUTF8(t *testing.T) {
 	value := strings.Repeat("a", opsErrorLogMaxUserAgentBytes-1) + "你" + strings.Repeat("b", 32)
 	got := normalizeOpsPersistentUserAgent("  " + value + "  ")
@@ -440,6 +903,35 @@ func TestLogOpsStreamError_RecordsInBandConcurrencyLimit(t *testing.T) {
 	require.Equal(t, "P1", job.entry.Severity)            // 用 IntendedStatus 429 分级
 	require.Equal(t, "test-model", job.entry.Model)
 	require.Equal(t, "Concurrency limit exceeded for account, please retry later", job.entry.ErrorMessage)
+}
+
+func TestLogOpsStreamError_RecordsOneFailurePerWebSocketTurn(t *testing.T) {
+	setupOpsErrorLogTestQueue(t, 4)
+	gin.SetMode(gin.TestMode)
+	c, _ := gin.CreateTestContext(httptest.NewRecorder())
+	c.Request = httptest.NewRequest(http.MethodGet, "/v1/responses", nil)
+	service.SetOpenAIClientTransport(c, service.OpenAIClientTransportWS)
+
+	service.BeginOpsStreamTurn(c, 1)
+	service.MarkOpsStreamFailure(c, "rate_limit_error", "rate_limit_exceeded", "turn one failed", http.StatusTooManyRequests)
+	service.MarkOpsStreamError(c, "upstream_error", "generic duplicate for turn one", http.StatusBadGateway)
+	service.BeginOpsStreamTurn(c, 2)
+	service.MarkOpsStreamFailure(c, "permission_error", "permission_denied", "turn two failed", http.StatusForbidden)
+
+	streamErrors := service.GetOpsStreamErrors(c)
+	require.Len(t, streamErrors, 2)
+	require.Equal(t, 1, streamErrors[0].Turn)
+	require.Equal(t, 2, streamErrors[1].Turn)
+	ops := service.NewOpsService(nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
+	logOpsStreamError(c, ops, http.StatusSwitchingProtocols)
+
+	require.Equal(t, int64(2), OpsErrorLogQueueLength())
+	first := <-opsErrorLogQueue
+	second := <-opsErrorLogQueue
+	require.Equal(t, "turn one failed", first.entry.ErrorMessage)
+	require.Equal(t, http.StatusTooManyRequests, first.entry.StatusCode)
+	require.Equal(t, "turn two failed", second.entry.ErrorMessage)
+	require.Equal(t, http.StatusForbidden, second.entry.StatusCode)
 }
 
 func TestLogOpsStreamError_SkipsBusinessLimited429WhenDisabled(t *testing.T) {

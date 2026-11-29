@@ -160,8 +160,9 @@ func (s *OpenAIGatewayService) performOpenAIWSGeneratePrewarm(
 			remaining := time.Until(firstOutputDeadline)
 			if remaining <= 0 {
 				lease.MarkBroken()
+				wsProxyID, wsProxyName := opsUpstreamWSProxyAttribution(account)
 				return s.newOpenAIFirstOutputTimeoutError(
-					ctx, firstOutputGuard.c, account, firstOutputGuard.startedAt,
+					ctx, firstOutputGuard.c, account, wsProxyID, wsProxyName, firstOutputGuard.startedAt,
 					firstOutputGuard.originalModel, firstOutputGuard.reasoningEffort,
 					firstOutputGuard.timeout, "websocket_prewarm", lease.HandshakeHeaders(),
 				)
@@ -174,8 +175,9 @@ func (s *OpenAIGatewayService) performOpenAIWSGeneratePrewarm(
 		}
 		if readErr != nil && !firstOutputDeadline.IsZero() && ctx.Err() == nil && !time.Now().Before(firstOutputDeadline) {
 			lease.MarkBroken()
+			wsProxyID, wsProxyName := opsUpstreamWSProxyAttribution(account)
 			return s.newOpenAIFirstOutputTimeoutError(
-				ctx, firstOutputGuard.c, account, firstOutputGuard.startedAt,
+				ctx, firstOutputGuard.c, account, wsProxyID, wsProxyName, firstOutputGuard.startedAt,
 				firstOutputGuard.originalModel, firstOutputGuard.reasoningEffort,
 				firstOutputGuard.timeout, "websocket_prewarm", lease.HandshakeHeaders(),
 			)
