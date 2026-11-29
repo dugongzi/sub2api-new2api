@@ -676,6 +676,9 @@ type UpstreamFailoverError struct {
 	ResponseBody             []byte        // 上游响应体，用于错误透传规则匹配
 	ResponseHeaders          http.Header   // 上游响应头，用于透传 cf-ray/cf-mitigated/content-type 等诊断信息
 	SameAccountRetryDelay    time.Duration // 请求级容量错误的上游等待提示，不改变重试次数
+	SameAccountRetryMax      int           // Optional per-error cap on same-account replays.
+	SameAccountRetryDeadline time.Time     // Optional deadline for same-account retries.
+	RequestScopedTransient   bool          // The failure is specific to this request, not account health.
 	ForceCacheBilling        bool          // Antigravity 粘性会话切换时设为 true
 	RetryableOnSameAccount   bool          // 临时性错误（如 Google 间歇性 400、空响应），应在同一账号上重试 N 次再切换
 	PreserveUpstreamResponse bool          // 切号耗尽后返回最终状态码、已净化正文及安全响应头；仅由明确的 passthrough 路径设置
@@ -715,7 +718,7 @@ func (e *UpstreamFailoverError) ShouldReportAccountScheduleFailure() bool {
 	if e.IsOpenAIOAuthGatewayRateLimit() {
 		return false
 	}
-	if e.Scope == GatewayFailureScopeRequest {
+	if e.RequestScopedTransient || e.Scope == GatewayFailureScopeRequest {
 		return false
 	}
 	return !e.IsCredentialFailure() || e.Scope == GatewayFailureScopeAccount

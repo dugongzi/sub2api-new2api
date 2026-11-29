@@ -70,6 +70,9 @@ var (
 //
 // Content-policy 403s must be filtered by the caller before invoking this.
 func classifyGrokUpstreamFailure(statusCode int, responseBody []byte, requestedModel string) GrokUpstreamFailureDecision {
+	if isGrokDecoderCompatibilityError(statusCode, responseBody) {
+		return GrokUpstreamFailureDecision{ShouldFailover: true, ShouldCooldown: false, Reason: "grok response compatibility error"}
+	}
 	text, code, low := grokUpstreamErrorCorpus(statusCode, responseBody)
 	model := extractGrokFailureModel(text, responseBody, requestedModel)
 	actual, limit, hasTokens := parseGrokTokenPair(text)
@@ -437,6 +440,9 @@ func shouldMarkGrokTeamModelRateLimit(statusCode int, responseBody []byte) bool 
 func isGrokCompatibilityError(statusCode int, low, code string) bool {
 	if statusCode != http.StatusBadRequest && statusCode != http.StatusUnprocessableEntity {
 		return false
+	}
+	if statusCode == http.StatusUnprocessableEntity && isGrokDecoderCompatibilityError(statusCode, []byte(low+" "+code)) {
+		return true
 	}
 	combined := strings.ToLower(strings.TrimSpace(low + " " + code))
 	// Compaction blobs are account/session-bound and frequently fail with 400
