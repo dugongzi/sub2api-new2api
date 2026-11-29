@@ -613,6 +613,9 @@ func mergeCollectedPartsToResponse(response map[string]any, collectedParts []map
 	return result
 }
 
+// antigravityStatusClientClosed 是客户端在上游响应前断开时回写的状态码（499 client closed request）。
+const antigravityStatusClientClosed = 499
+
 func (s *AntigravityGatewayService) writeClaudeError(c *gin.Context, status int, errType, message string) error {
 	MarkResponseCommitted(c)
 	c.JSON(status, gin.H{
@@ -719,6 +722,8 @@ func (s *AntigravityGatewayService) writeGoogleError(c *gin.Context, status int,
 		statusStr = "INTERNAL"
 	case 502, 503:
 		statusStr = "UNAVAILABLE"
+	case antigravityStatusClientClosed:
+		statusStr = "CANCELLED"
 	}
 
 	c.JSON(status, gin.H{
