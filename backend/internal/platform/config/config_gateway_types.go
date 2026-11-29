@@ -121,6 +121,12 @@ type GatewayConfig struct {
 	ImageNonstreamKeepaliveInterval int `mapstructure:"image_nonstream_keepalive_interval"`
 	// MaxLineSize: 上游 SSE 单行最大字节数（0使用默认值）
 	MaxLineSize int `mapstructure:"max_line_size"`
+	// SSEQueueMaxBytes bounds queued SSE payload bytes per stream (0 uses 8 MiB).
+	SSEQueueMaxBytes int64 `mapstructure:"sse_queue_max_bytes"`
+	// SSEEventMaxBytes bounds one complete or incomplete SSE event (0 uses MaxLineSize).
+	SSEEventMaxBytes int64 `mapstructure:"sse_event_max_bytes"`
+	// SSEEventMaxLines bounds lines in one SSE event (0 uses 4096).
+	SSEEventMaxLines int `mapstructure:"sse_event_max_lines"`
 
 	// 是否记录上游错误响应体摘要（避免输出请求内容）
 	LogUpstreamErrorBody bool `mapstructure:"log_upstream_error_body"`
