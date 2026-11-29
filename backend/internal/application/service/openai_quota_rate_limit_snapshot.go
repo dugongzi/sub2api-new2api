@@ -50,6 +50,9 @@ func (s *OpenAIQuotaService) CacheRateLimitSnapshot(ctx context.Context, account
 			"openai quota account repository is not configured",
 		)
 	}
+	if err := scopedAccountIDAccess(ctx, s.accountRepo, accountID, scopedAccountOperation(ctx, "openai.quota.read"), true); err != nil {
+		return err
+	}
 
 	snapshot := rateLimitSnapshotFromUsage(usage)
 	if snapshot != nil {

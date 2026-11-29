@@ -18,6 +18,9 @@ const openAIQuotaResetCreditsKey = "codex_reset_credit_snapshot"
 // explicit admin refresh. Positive counts without expiration details are not
 // cacheable because readers would have no safe way to expire them.
 func (s *OpenAIQuotaService) CacheResetCreditsSnapshot(ctx context.Context, accountID int64, credits *OpenAIRateLimitResetCredits) error {
+	if err := scopedAccountIDAccess(ctx, s.accountRepo, accountID, scopedAccountOperation(ctx, "openai.quota.read"), true); err != nil {
+		return err
+	}
 	if credits == nil || (credits.AvailableCount > 0 && len(credits.Credits) == 0) {
 		return infraerrors.New(
 			http.StatusBadGateway,
@@ -40,8 +43,14 @@ func (s *OpenAIQuotaService) CacheResetCreditsSnapshot(ctx context.Context, acco
 // CachePostResetSnapshot 持久化消费后观测到的额度窗口与重置卡快照。手动与自动
 // 用卡共用该入口，避免两条路径在失败语义上逐渐分叉。
 func (s *OpenAIQuotaService) CachePostResetSnapshot(ctx context.Context, accountID int64, usage *OpenAIQuotaUsage) error {
+	if err := scopedAccountIDAccess(ctx, s.accountRepo, accountID, scopedAccountOperation(ctx, "openai.quota.reset"), true); err != nil {
+		return err
+	}
 	if usage == nil {
 		return s.CacheResetCreditsSnapshot(ctx, accountID, nil)
+	}
+	if err := scopedAccountIDAccess(ctx, s.accountRepo, accountID, scopedAccountOperation(ctx, "openai.quota.read"), true); err != nil {
+		return err
 	}
 	credits := usage.RateLimitResetCredits
 	if credits == nil || (credits.AvailableCount > 0 && len(credits.Credits) == 0) {

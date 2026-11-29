@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/adminaccess"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/response"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/transport/http/handler/dto"
 	"github.com/gin-gonic/gin"
@@ -152,6 +153,10 @@ func (h *OpenAIOAuthHandler) refreshOpenAIQuota(ctx context.Context, accountID i
 // marked by the OAuth failure circuit when the corresponding setting is enabled.
 // GET /api/v1/admin/openai/accounts/:id/quota
 func (h *OpenAIOAuthHandler) QueryQuota(c *gin.Context) {
+	if adminaccess.RestrictedFromContext(c.Request.Context()) != nil {
+		h.scopedOpenAIQuota(c, false)
+		return
+	}
 	accountID, ok := openAIQuotaAccountID(c)
 	if !ok {
 		return
@@ -176,6 +181,10 @@ func (h *OpenAIOAuthHandler) QueryQuota(c *gin.Context) {
 // RefreshQuota queries the latest quota and persists reset-credit expiration data.
 // POST /api/v1/admin/openai/accounts/:id/quota/refresh
 func (h *OpenAIOAuthHandler) RefreshQuota(c *gin.Context) {
+	if adminaccess.RestrictedFromContext(c.Request.Context()) != nil {
+		h.scopedOpenAIQuota(c, true)
+		return
+	}
 	accountID, ok := openAIQuotaAccountID(c)
 	if !ok {
 		return
@@ -380,14 +389,28 @@ func (h *OpenAIOAuthHandler) ResetQuota(c *gin.Context) {
 	if !ok {
 		return
 	}
+	if !h.scopedOpenAIAllowed(c, accountID, "openai.quota.reset", false) {
+		return
+	}
 	if h.quotaService == nil {
 		response.BadRequest(c, "openai quota service is not enabled")
 		return
 	}
+	if adminaccess.RestrictedFromContext(c.Request.Context()) != nil {
+		c.Request = c.Request.WithContext(service.WithScopedAdminAccountOperation(c.Request.Context(), "openai.quota.reset"))
+	}
 	resetResponse, err := h.resetOpenAIQuota(c.Request.Context(), accountID)
 	if err != nil {
-		response.ErrorFrom(c, err)
+		scopedOpenAIError(c, err)
 		return
+	}
+	if adminaccess.RestrictedFromContext(c.Request.Context()) != nil {
+		if h.scopedOpenAIHasPermission(c, accountID, "openai.quota.read", true) {
+			resetResponse.Quota = h.scopedQuotaDTO(c, accountID, resetResponse.Quota)
+		} else {
+			resetResponse.Quota = nil
+		}
+		resetResponse.Account = nil
 	}
 	response.Success(c, resetResponse)
 }

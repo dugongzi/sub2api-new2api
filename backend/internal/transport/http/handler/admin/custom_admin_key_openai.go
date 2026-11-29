@@ -1,6 +1,8 @@
 package admin
 
 import (
+	"strconv"
+
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/adminaccess"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/response"
@@ -44,6 +46,59 @@ func scopedOpenAIError(c *gin.Context, err error) {
 		return
 	}
 	response.ErrorFrom(c, err)
+}
+
+func (h *OpenAIOAuthHandler) scopedQuotaDTO(c *gin.Context, id int64, u *service.OpenAIQuotaUsage) *service.OpenAIQuotaUsage {
+	if u == nil {
+		return nil
+	}
+	safe := *u
+	p := adminaccess.RestrictedFromContext(c.Request.Context())
+	if p == nil {
+		return &safe
+	}
+	identity := h.scopedOpenAIHasPermission(c, id, "accounts.identity.read", true)
+	if !identity {
+		safe.UserID = ""
+		safe.AccountID = ""
+		safe.Email = ""
+		safe.PlanType = ""
+	}
+	return &safe
+}
+
+func (h *OpenAIOAuthHandler) scopedOpenAIQuota(c *gin.Context, refresh bool) {
+	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil || id <= 0 {
+		response.BadRequest(c, "账户 ID 无效")
+		return
+	}
+	if !h.scopedOpenAIAllowed(c, id, "openai.quota.read", true) {
+		return
+	}
+	if h.quotaService == nil {
+		response.Error(c, 503, "账户额度服务不可用")
+		return
+	}
+	u, err := h.quotaService.QueryUsage(c.Request.Context(), id)
+	if err != nil {
+		scopedOpenAIError(c, err)
+		return
+	}
+	if u == nil {
+		response.Error(c, 502, "账户额度查询失败")
+		return
+	}
+	safe := h.scopedQuotaDTO(c, id, u)
+	// 读取只更新展示快照，绝不通知可能消耗重置次数的自动任务。
+	if !refresh {
+		response.Success(c, safe)
+		return
+	}
+	result := openAIQuotaRefreshResponse{OpenAIQuotaUsage: *safe}
+	// 本仓库额度服务没有上游的 CacheCreditsSnapshot 与 credits_cache_persisted，这里只写重置次数快照。
+	result.CachePersisted = h.quotaService.CacheResetCreditsSnapshot(c.Request.Context(), id, safe.RateLimitResetCredits) == nil
+	response.Success(c, result)
 }
 
 func (h *OpenAIOAuthHandler) scopedReferralDTO(c *gin.Context, e *service.OpenAIReferralEligibility) *service.OpenAIReferralEligibility {
