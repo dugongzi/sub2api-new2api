@@ -1663,6 +1663,21 @@ func TestOpenAIResponsesWebSocket_CtxPoolAppliesPerTurnMappingAndPreservesReques
 		"BillingModelSourceRequested must use the client model before channel mapping")
 }
 
+func TestOpenAIResponsesWS_GPT61MappedEffortNoneRejectedBeforeUpstreamFrame(t *testing.T) {
+	got := runOpenAIResponsesWebSocketUsageLogCase(t, openAIResponsesWSUsageLogCase{
+		firstPayload:           `{"type":"response.create","model":"client-alias","reasoning":{"effort":"none"}}`,
+		channelMapping:         map[string]string{"client-alias": "channel-alias"},
+		accountModelMapping:    map[string]any{"client-alias": "gpt-6.1-sol", "channel-alias": "gpt-6.1-sol"},
+		firstTurnCloseExpected: true,
+		closeStatus:            coderws.StatusPolicyViolation,
+		closeReason:            `gpt-6.1-sol does not support reasoning effort "none"`,
+	})
+
+	require.Empty(t, got.upstreamPayloads, "no data frame may reach the upstream websocket")
+	require.Empty(t, got.clientEvents)
+	require.Empty(t, got.logs)
+}
+
 func TestOpenAIWSTurnBillingModelPreservesImagePricingModel(t *testing.T) {
 	tests := []struct {
 		name             string
@@ -1896,6 +1911,7 @@ type openAIResponsesWSUsageLogCase struct {
 	firstPayload              string
 	secondPayload             string
 	userAgent                 *string
+	firstTurnCloseExpected    bool
 	ingressMode               string
 	channelMapping            map[string]string
 	billingModelSource        string
@@ -2174,11 +2190,11 @@ func TestOpenAIResponses_APIKeyPassthroughPool429RetriesThenExhaustsMaxSwitches(
 	require.Equal(t, "Upstream request failed", gjson.GetBytes(rec.Body.Bytes(), "error.message").String())
 }
 
-func TestOpenAIResponsesWebSocket_FailoverOnUpstreamUsageLimitEvent(t *testing.T) {
+func TestOpenAIResponsesWebSocket_FailoverPreservesPerTurnUsageAttribution(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
 	firstHitCh := make(chan []byte, 1)
-	secondHitCh := make(chan []byte, 1)
+	secondHitCh := make(chan []byte, 2)
 
 	firstUpstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		conn, err := coderws.Accept(w, r, &coderws.AcceptOptions{CompressionMode: coderws.CompressionContextTakeover})
@@ -2207,16 +2223,19 @@ func TestOpenAIResponsesWebSocket_FailoverOnUpstreamUsageLimitEvent(t *testing.T
 		}
 		defer func() { _ = conn.CloseNow() }()
 
-		readCtx, cancelRead := context.WithTimeout(r.Context(), 3*time.Second)
-		_, payload, readErr := conn.Read(readCtx)
-		cancelRead()
-		if readErr == nil {
-			secondHitCh <- payload
+		for turn := 1; turn <= 2; turn++ {
+			ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+			_, payload, err := conn.Read(ctx)
+			if err == nil {
+				secondHitCh <- payload
+				response := fmt.Sprintf(`{"type":"response.completed","response":{"id":"resp_ws_failover_%d","model":%q,"usage":{"input_tokens":1,"output_tokens":1}}}`, turn, gjson.GetBytes(payload, "model").String())
+				err = conn.Write(ctx, coderws.MessageText, []byte(response))
+			}
+			cancel()
+			if err != nil {
+				return
+			}
 		}
-
-		writeCtx, cancelWrite := context.WithTimeout(r.Context(), 3*time.Second)
-		_ = conn.Write(writeCtx, coderws.MessageText, []byte(`{"type":"response.completed","response":{"id":"resp_ws_failover_ok","model":"gpt-5.1","usage":{"input_tokens":1,"output_tokens":1}}}`))
-		cancelWrite()
 		_ = conn.Close(coderws.StatusNormalClosure, "done")
 	}))
 	defer secondUpstream.Close()
@@ -2251,8 +2270,9 @@ func TestOpenAIResponsesWebSocket_FailoverOnUpstreamUsageLimitEvent(t *testing.T
 			Concurrency: 1,
 			Priority:    2,
 			Credentials: map[string]any{
-				"api_key":  "sk-second",
-				"base_url": secondUpstream.URL,
+				"api_key":       "sk-second",
+				"base_url":      secondUpstream.URL,
+				"model_mapping": map[string]any{"gpt-5.1": "gpt-5.6-sol", "gpt-5.2": "gpt-5.6-terra"},
 			},
 			Extra: map[string]any{
 				"openai_apikey_responses_websockets_v2_enabled": true,
@@ -2278,9 +2298,10 @@ func TestOpenAIResponsesWebSocket_FailoverOnUpstreamUsageLimitEvent(t *testing.T
 	accountRepo := &openAIWSFailoverHandlerAccountRepoStub{accounts: accounts}
 	rateLimitSvc := service.NewRateLimitService(accountRepo, nil, cfg, nil, nil)
 	billingCacheSvc := service.NewBillingCacheService(nil, nil, nil, nil, nil, nil, cfg, nil)
+	usageRepo := &openAIWSUsageHandlerUsageLogRepoStub{created: make(chan *service.UsageLog, 2)}
 	gatewaySvc := service.NewOpenAIGatewayService(
 		accountRepo,
-		nil,
+		usageRepo,
 		nil,
 		nil,
 		nil,
@@ -2345,29 +2366,70 @@ func TestOpenAIResponsesWebSocket_FailoverOnUpstreamUsageLimitEvent(t *testing.T
 	require.NoError(t, err)
 	defer func() { _ = clientConn.CloseNow() }()
 
-	writeCtx, cancelWrite := context.WithTimeout(context.Background(), 3*time.Second)
-	err = clientConn.Write(writeCtx, coderws.MessageText, []byte(`{"type":"response.create","model":"gpt-5.1","stream":false}`))
-	cancelWrite()
-	require.NoError(t, err)
-
-	readCtx, cancelRead := context.WithTimeout(context.Background(), 5*time.Second)
-	_, event, err := clientConn.Read(readCtx)
-	cancelRead()
-	require.NoError(t, err)
-	require.Equal(t, "response.completed", gjson.GetBytes(event, "type").String())
-	require.Equal(t, "resp_ws_failover_ok", gjson.GetBytes(event, "response.id").String())
-
-	select {
-	case <-firstHitCh:
-	case <-time.After(3 * time.Second):
-		t.Fatal("等待第一个上游收到首帧超时")
+	writeTurn := func(model string) {
+		writeCtx, cancelWrite := context.WithTimeout(context.Background(), 3*time.Second)
+		writeErr := clientConn.Write(writeCtx, coderws.MessageText, []byte(fmt.Sprintf(`{"type":"response.create","model":%q,"stream":false}`, model)))
+		cancelWrite()
+		require.NoError(t, writeErr)
 	}
+	readTurn := func(responseID, model string) []byte {
+		readCtx, cancelRead := context.WithTimeout(context.Background(), 5*time.Second)
+		_, event, readErr := clientConn.Read(readCtx)
+		cancelRead()
+		require.NoError(t, readErr)
+		require.Equal(t, "response.completed", gjson.GetBytes(event, "type").String())
+		require.Equal(t, responseID, gjson.GetBytes(event, "response.id").String())
+		require.Equal(t, model, gjson.GetBytes(event, "response.model").String())
+		return event
+	}
+	writeTurn("gpt-5.1")
+	firstEvent := readTurn("resp_ws_failover_1", "gpt-5.1")
+	writeTurn("gpt-5.2")
+	secondEvent := readTurn("resp_ws_failover_2", "gpt-5.2")
+
 	select {
-	case <-secondHitCh:
+	case payload := <-firstHitCh:
+		require.Equal(t, "gpt-5.1", gjson.GetBytes(payload, "model").String())
 	case <-time.After(3 * time.Second):
-		t.Fatal("等待第二个上游收到重放首帧超时")
+		t.Fatal("等待首选上游收到首轮请求超时")
+	}
+	var replayPayload, secondTurnPayload []byte
+	for range 2 {
+		select {
+		case payload := <-secondHitCh:
+			if replayPayload == nil {
+				replayPayload = payload
+			} else {
+				secondTurnPayload = payload
+			}
+		case <-time.After(3 * time.Second):
+			t.Fatal("等待备用上游收到两轮请求超时")
+		}
+	}
+	require.Equal(t, "gpt-5.6-sol", gjson.GetBytes(replayPayload, "model").String())
+	require.Equal(t, "gpt-5.6-terra", gjson.GetBytes(secondTurnPayload, "model").String())
+	require.Equal(t, "resp_ws_failover_1", gjson.GetBytes(firstEvent, "response.id").String())
+	require.Equal(t, "resp_ws_failover_2", gjson.GetBytes(secondEvent, "response.id").String())
+
+	logs := make([]*service.UsageLog, 0, 2)
+	for range 2 {
+		select {
+		case log := <-usageRepo.created:
+			logs = append(logs, log)
+		case <-time.After(3 * time.Second):
+			t.Fatal("等待 WebSocket usage log 写入超时")
+		}
 	}
 	require.Equal(t, []int64{int64(9902)}, accountRepo.rateLimitedIDs)
+	require.Len(t, logs, 2)
+	require.Equal(t, int64(9903), logs[0].AccountID)
+	require.Equal(t, "gpt-5.1", logs[0].RequestedModel)
+	require.NotNil(t, logs[0].UpstreamModel)
+	require.Equal(t, "gpt-5.6-sol", *logs[0].UpstreamModel)
+	require.Equal(t, int64(9903), logs[1].AccountID)
+	require.Equal(t, "gpt-5.2", logs[1].RequestedModel)
+	require.NotNil(t, logs[1].UpstreamModel)
+	require.Equal(t, "gpt-5.6-terra", *logs[1].UpstreamModel)
 }
 
 func TestOpenAIResponsesWebSocket_FirstOutputTimeoutWithoutDownstreamReusesClientForOneFailover(t *testing.T) {
@@ -2586,8 +2648,13 @@ func runOpenAIResponsesWebSocketUsageLogCase(t *testing.T, tc openAIResponsesWSU
 	}
 	upstreamPayloadCh := make(chan []byte, turnCount)
 	upstreamErrCh := make(chan error, 1)
+	upstreamHandlerDone := make(chan struct{})
+	var upstreamFrameCount atomic.Int32
+	var upstreamConnectionCount atomic.Int32
 	var channelSvc *service.ChannelService
 	upstreamServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		defer close(upstreamHandlerDone)
+		upstreamConnectionCount.Add(1)
 		conn, err := coderws.Accept(w, r, &coderws.AcceptOptions{
 			CompressionMode: coderws.CompressionContextTakeover,
 		})
@@ -2607,6 +2674,7 @@ func runOpenAIResponsesWebSocketUsageLogCase(t *testing.T, tc openAIResponsesWSU
 				upstreamErrCh <- readErr
 				return
 			}
+			upstreamFrameCount.Add(1)
 			if msgType != coderws.MessageText && msgType != coderws.MessageBinary {
 				upstreamErrCh <- errors.New("unexpected upstream websocket message type")
 				return
