@@ -85,16 +85,14 @@ func ResponsesToAnthropic(resp *ResponsesResponse, model string) *AnthropicRespo
 
 	out.StopReason = AnthropicStopReasonPtr(responsesStatusToAnthropicStopReason(resp.Status, resp.IncompleteDetails, blocks))
 
-	if resp.Usage != nil {
-		out.Usage = anthropicUsageFromResponsesUsage(resp.Usage)
-	}
+	out.Usage = anthropicUsageFromResponsesUsage(resp.Usage)
 
 	return out
 }
 
 func anthropicUsageFromResponsesUsage(usage *ResponsesUsage) AnthropicUsage {
 	if usage == nil {
-		return AnthropicUsage{}
+		return syntheticAnthropicUsage(0, 0, 0, 0)
 	}
 
 	cachedTokens := 0
@@ -108,10 +106,12 @@ func anthropicUsageFromResponsesUsage(usage *ResponsesUsage) AnthropicUsage {
 	}
 
 	return AnthropicUsage{
-		InputTokens:              inputTokens,
-		OutputTokens:             usage.OutputTokens,
-		CacheReadInputTokens:     cachedTokens,
-		CacheCreationInputTokens: usage.CacheCreationInputTokens,
+		InputTokens:                     inputTokens,
+		OutputTokens:                    usage.OutputTokens,
+		CacheReadInputTokens:            cachedTokens,
+		CacheCreationInputTokens:        usage.CacheCreationInputTokens,
+		CacheCreationInputTokensPresent: true,
+		CacheReadInputTokensPresent:     true,
 	}
 }
 
@@ -322,12 +322,7 @@ func FinalizeResponsesAnthropicStream(state *ResponsesEventToAnthropicState) []A
 			Delta: &AnthropicDelta{
 				StopReason: stopReason,
 			},
-			Usage: &AnthropicUsage{
-				InputTokens:              state.InputTokens,
-				OutputTokens:             state.OutputTokens,
-				CacheReadInputTokens:     state.CacheReadInputTokens,
-				CacheCreationInputTokens: state.CacheCreationInputTokens,
-			},
+			Usage: new(syntheticAnthropicUsage(state.InputTokens, state.OutputTokens, state.CacheReadInputTokens, state.CacheCreationInputTokens)),
 		},
 		AnthropicStreamEvent{Type: "message_stop"},
 	)
@@ -373,10 +368,7 @@ func resToAnthHandleCreated(evt *ResponsesStreamEvent, state *ResponsesEventToAn
 			Content:    []AnthropicContentBlock{},
 			Model:      state.Model,
 			StopReason: nil,
-			Usage: AnthropicUsage{
-				InputTokens:  state.InputTokens,
-				OutputTokens: 0,
-			},
+			Usage:      syntheticAnthropicUsage(state.InputTokens, 0, 0, 0),
 		},
 	}}
 }
@@ -816,12 +808,7 @@ func resToAnthHandleCompleted(evt *ResponsesStreamEvent, state *ResponsesEventTo
 			Delta: &AnthropicDelta{
 				StopReason: stopReason,
 			},
-			Usage: &AnthropicUsage{
-				InputTokens:              state.InputTokens,
-				OutputTokens:             state.OutputTokens,
-				CacheReadInputTokens:     state.CacheReadInputTokens,
-				CacheCreationInputTokens: state.CacheCreationInputTokens,
-			},
+			Usage: new(syntheticAnthropicUsage(state.InputTokens, state.OutputTokens, state.CacheReadInputTokens, state.CacheCreationInputTokens)),
 		},
 		AnthropicStreamEvent{Type: "message_stop"},
 	)
@@ -864,10 +851,7 @@ func resToAnthHandleTerminalOutput(resp *ResponsesResponse, state *ResponsesEven
 				Role:    "assistant",
 				Content: []AnthropicContentBlock{},
 				Model:   state.Model,
-				Usage: AnthropicUsage{
-					InputTokens:  state.InputTokens,
-					OutputTokens: 0,
-				},
+				Usage:   syntheticAnthropicUsage(state.InputTokens, 0, 0, 0),
 			},
 		})
 	}

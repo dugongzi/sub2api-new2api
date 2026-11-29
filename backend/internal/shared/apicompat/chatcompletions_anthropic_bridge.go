@@ -395,9 +395,9 @@ func ChatCompletionsResponseToAnthropic(resp *ChatCompletionsResponse, model str
 			// "length" → "max_tokens" is handled by chatFinishReasonToAnthropicStopReason;
 			// Anthropic conveys max-tokens via stop_reason only, no incomplete_details field.
 		}
-		if resp.Usage != nil {
-			out.Usage = chatUsageToAnthropicUsage(resp.Usage)
-		}
+		out.Usage = chatUsageToAnthropicUsage(resp.Usage)
+	} else {
+		out.Usage = chatUsageToAnthropicUsage(nil)
 	}
 
 	if len(out.Content) == 0 {
@@ -486,34 +486,14 @@ func chatFinishReasonToAnthropicStopReason(reason string, blocks []AnthropicCont
 // usage shape. Mirrors ChatUsageToResponsesUsage + anthropicUsageFromResponsesUsage.
 func chatUsageToAnthropicUsage(usage *ChatUsage) AnthropicUsage {
 	if usage == nil {
-		return AnthropicUsage{}
+		return syntheticAnthropicUsage(0, 0, 0, 0)
 	}
-
 	cachedTokens := 0
-	cacheCreationTokens := 0
 	if usage.PromptTokensDetails != nil {
 		cachedTokens = usage.PromptTokensDetails.CachedTokens
-		// cache_write_tokens and cache_creation_tokens are alternate spellings of
-		// the same quantity, not additive; the double-conversion path
-		// (ChatUsageToResponsesUsage) prefers write and falls back to creation.
-		if usage.PromptTokensDetails.CacheWriteTokens > 0 {
-			cacheCreationTokens = usage.PromptTokensDetails.CacheWriteTokens
-		} else {
-			cacheCreationTokens = usage.PromptTokensDetails.CacheCreationTokens
-		}
 	}
-
-	inputTokens := usage.PromptTokens - cachedTokens - cacheCreationTokens
-	if inputTokens < 0 {
-		inputTokens = 0
-	}
-
-	return AnthropicUsage{
-		InputTokens:              inputTokens,
-		OutputTokens:             usage.CompletionTokens,
-		CacheReadInputTokens:     cachedTokens,
-		CacheCreationInputTokens: cacheCreationTokens,
-	}
+	writes := usage.PromptTokensDetails.cacheCreationInputTokens()
+	return syntheticAnthropicUsage(max(usage.PromptTokens-cachedTokens-writes, 0), usage.CompletionTokens, cachedTokens, writes)
 }
 
 // ---------------------------------------------------------------------------
@@ -681,12 +661,7 @@ func FinalizeChatCompletionsAnthropicStream(state *ChatCompletionsToAnthropicStr
 			Delta: &AnthropicDelta{
 				StopReason: stopReason,
 			},
-			Usage: &AnthropicUsage{
-				InputTokens:              state.InputTokens,
-				OutputTokens:             state.OutputTokens,
-				CacheReadInputTokens:     state.CacheReadInputTokens,
-				CacheCreationInputTokens: state.CacheCreationInputTokens,
-			},
+			Usage: new(syntheticAnthropicUsage(state.InputTokens, state.OutputTokens, state.CacheReadInputTokens, state.CacheCreationInputTokens)),
 		},
 		AnthropicStreamEvent{Type: "message_stop"},
 	)
@@ -709,7 +684,7 @@ func ensureCCAnthropicMessageStart(state *ChatCompletionsToAnthropicStreamState)
 			Content:    []AnthropicContentBlock{},
 			Model:      state.Model,
 			StopReason: nil, // JSON null; never ""
-			Usage:      AnthropicUsage{InputTokens: 0, OutputTokens: 0},
+			Usage:      syntheticAnthropicUsage(0, 0, 0, 0),
 		},
 	}}
 }

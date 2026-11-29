@@ -169,12 +169,179 @@ func AnthropicStopReasonString(p *string) string {
 	return *p
 }
 
+// AnthropicPromptTokensDetails holds OpenAI-compatible cached prompt token details.
+type AnthropicPromptTokensDetails struct {
+	CachedTokens        int  `json:"cached_tokens,omitempty"`
+	CachedTokensPresent bool `json:"-"`
+}
+
+func (details *AnthropicPromptTokensDetails) UnmarshalJSON(data []byte) error {
+	var decoded struct {
+		CachedTokens *int `json:"cached_tokens"`
+	}
+	if err := json.Unmarshal(data, &decoded); err != nil {
+		return err
+	}
+	*details = AnthropicPromptTokensDetails{}
+	if decoded.CachedTokens != nil {
+		details.CachedTokens = *decoded.CachedTokens
+		details.CachedTokensPresent = true
+	}
+	return nil
+}
+
+func (details AnthropicPromptTokensDetails) MarshalJSON() ([]byte, error) {
+	var cachedTokens *int
+	if details.CachedTokensPresent || details.CachedTokens != 0 {
+		cachedTokens = &details.CachedTokens
+	}
+	return json.Marshal(struct {
+		CachedTokens *int `json:"cached_tokens,omitempty"`
+	}{CachedTokens: cachedTokens})
+}
+
+// AnthropicCacheCreation holds Anthropic's raw cache creation TTL breakdown.
+type AnthropicCacheCreation struct {
+	Ephemeral5mInputTokens        *int `json:"ephemeral_5m_input_tokens,omitempty"`
+	Ephemeral1hInputTokens        *int `json:"ephemeral_1h_input_tokens,omitempty"`
+	ephemeral5mInputTokensPresent bool
+	ephemeral1hInputTokensPresent bool
+}
+
+func (creation *AnthropicCacheCreation) UnmarshalJSON(data []byte) error {
+	var decoded map[string]json.RawMessage
+	if err := json.Unmarshal(data, &decoded); err != nil {
+		return err
+	}
+	*creation = AnthropicCacheCreation{}
+	if raw, ok := decoded["ephemeral_5m_input_tokens"]; ok {
+		creation.ephemeral5mInputTokensPresent = true
+		if string(raw) != "null" {
+			if err := json.Unmarshal(raw, &creation.Ephemeral5mInputTokens); err != nil {
+				return err
+			}
+		}
+	}
+	if raw, ok := decoded["ephemeral_1h_input_tokens"]; ok {
+		creation.ephemeral1hInputTokensPresent = true
+		if string(raw) != "null" {
+			if err := json.Unmarshal(raw, &creation.Ephemeral1hInputTokens); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func (creation AnthropicCacheCreation) MarshalJSON() ([]byte, error) {
+	fields := make(map[string]json.RawMessage, 2)
+	for _, field := range []struct {
+		name    string
+		value   *int
+		present bool
+	}{
+		{"ephemeral_5m_input_tokens", creation.Ephemeral5mInputTokens, creation.ephemeral5mInputTokensPresent},
+		{"ephemeral_1h_input_tokens", creation.Ephemeral1hInputTokens, creation.ephemeral1hInputTokensPresent},
+	} {
+		if !field.present && field.value == nil {
+			continue
+		}
+		if field.value == nil {
+			fields[field.name] = json.RawMessage("null")
+			continue
+		}
+		encoded, err := json.Marshal(*field.value)
+		if err != nil {
+			return nil, err
+		}
+		fields[field.name] = encoded
+	}
+	return json.Marshal(fields)
+}
+
 // AnthropicUsage holds token counts in Anthropic format.
 type AnthropicUsage struct {
-	InputTokens              int `json:"input_tokens"`
-	OutputTokens             int `json:"output_tokens"`
-	CacheCreationInputTokens int `json:"cache_creation_input_tokens"`
-	CacheReadInputTokens     int `json:"cache_read_input_tokens"`
+	InputTokens              int                           `json:"input_tokens"`
+	OutputTokens             int                           `json:"output_tokens"`
+	CacheCreationInputTokens int                           `json:"cache_creation_input_tokens"`
+	CacheReadInputTokens     int                           `json:"cache_read_input_tokens"`
+	CacheCreation            *AnthropicCacheCreation       `json:"cache_creation,omitempty"`
+	PromptTokens             int                           `json:"prompt_tokens,omitempty"`
+	CachedTokens             int                           `json:"cached_tokens,omitempty"`
+	PromptTokensDetails      *AnthropicPromptTokensDetails `json:"prompt_tokens_details,omitempty"`
+	PromptCacheHitTokens     *int                          `json:"prompt_cache_hit_tokens,omitempty"`
+	PromptCacheMissTokens    *int                          `json:"prompt_cache_miss_tokens,omitempty"`
+
+	CacheCreationInputTokensPresent bool `json:"-"`
+	CacheReadInputTokensPresent     bool `json:"-"`
+	CachedTokensPresent             bool `json:"-"`
+}
+
+// Synthetic adapter messages include both cache counters even when zero.
+func syntheticAnthropicUsage(input, output, read, write int) AnthropicUsage {
+	return AnthropicUsage{InputTokens: input, OutputTokens: output, CacheReadInputTokens: read, CacheCreationInputTokens: write, CacheReadInputTokensPresent: true, CacheCreationInputTokensPresent: true}
+}
+
+func (usage *AnthropicUsage) UnmarshalJSON(data []byte) error {
+	type usageAlias AnthropicUsage
+	var decoded struct {
+		usageAlias
+		CacheCreationInputTokens *int `json:"cache_creation_input_tokens"`
+		CacheReadInputTokens     *int `json:"cache_read_input_tokens"`
+		CachedTokens             *int `json:"cached_tokens"`
+	}
+	if err := json.Unmarshal(data, &decoded); err != nil {
+		return err
+	}
+	*usage = AnthropicUsage(decoded.usageAlias)
+	if decoded.CacheCreationInputTokens != nil {
+		usage.CacheCreationInputTokens = *decoded.CacheCreationInputTokens
+		usage.CacheCreationInputTokensPresent = true
+	}
+	if decoded.CacheReadInputTokens != nil {
+		usage.CacheReadInputTokens = *decoded.CacheReadInputTokens
+		usage.CacheReadInputTokensPresent = true
+	}
+	if decoded.CachedTokens != nil {
+		usage.CachedTokens = *decoded.CachedTokens
+		usage.CachedTokensPresent = true
+	}
+	return nil
+}
+
+func (usage AnthropicUsage) HasCacheCreationInputTokens() bool {
+	return usage.CacheCreationInputTokensPresent || usage.CacheCreationInputTokens != 0
+}
+
+func (usage AnthropicUsage) MarshalJSON() ([]byte, error) {
+	var cacheCreationTokens, cacheReadTokens, cachedTokens *int
+	if usage.HasCacheCreationInputTokens() {
+		cacheCreationTokens = &usage.CacheCreationInputTokens
+	}
+	if usage.CacheReadInputTokensPresent || usage.CacheReadInputTokens != 0 {
+		cacheReadTokens = &usage.CacheReadInputTokens
+	}
+	if usage.CachedTokensPresent || usage.CachedTokens != 0 {
+		cachedTokens = &usage.CachedTokens
+	}
+	return json.Marshal(struct {
+		InputTokens              int                           `json:"input_tokens"`
+		OutputTokens             int                           `json:"output_tokens"`
+		CacheCreationInputTokens *int                          `json:"cache_creation_input_tokens,omitempty"`
+		CacheReadInputTokens     *int                          `json:"cache_read_input_tokens,omitempty"`
+		CacheCreation            *AnthropicCacheCreation       `json:"cache_creation,omitempty"`
+		PromptTokens             int                           `json:"prompt_tokens,omitempty"`
+		CachedTokens             *int                          `json:"cached_tokens,omitempty"`
+		PromptTokensDetails      *AnthropicPromptTokensDetails `json:"prompt_tokens_details,omitempty"`
+		PromptCacheHitTokens     *int                          `json:"prompt_cache_hit_tokens,omitempty"`
+		PromptCacheMissTokens    *int                          `json:"prompt_cache_miss_tokens,omitempty"`
+	}{
+		InputTokens: usage.InputTokens, OutputTokens: usage.OutputTokens,
+		CacheCreationInputTokens: cacheCreationTokens, CacheReadInputTokens: cacheReadTokens,
+		CacheCreation: usage.CacheCreation, PromptTokens: usage.PromptTokens, CachedTokens: cachedTokens,
+		PromptTokensDetails: usage.PromptTokensDetails, PromptCacheHitTokens: usage.PromptCacheHitTokens,
+		PromptCacheMissTokens: usage.PromptCacheMissTokens,
+	})
 }
 
 // ---------------------------------------------------------------------------
@@ -790,6 +957,48 @@ type ChatTokenDetails struct {
 	ReasoningTokens          int `json:"reasoning_tokens,omitempty"`
 	AcceptedPredictionTokens int `json:"accepted_prediction_tokens,omitempty"`
 	RejectedPredictionTokens int `json:"rejected_prediction_tokens,omitempty"`
+	cacheWriteTokensPresent  bool
+}
+
+func (details *ChatTokenDetails) UnmarshalJSON(data []byte) error {
+	type detailsAlias ChatTokenDetails
+	var decoded struct {
+		detailsAlias
+		CacheWriteTokens json.RawMessage `json:"cache_write_tokens"`
+	}
+	if err := json.Unmarshal(data, &decoded); err != nil {
+		return err
+	}
+	*details = ChatTokenDetails(decoded.detailsAlias)
+	if len(decoded.CacheWriteTokens) != 0 {
+		if err := json.Unmarshal(decoded.CacheWriteTokens, &details.CacheWriteTokens); err != nil {
+			return err
+		}
+		details.cacheWriteTokensPresent = true
+	}
+	return nil
+}
+
+func (details ChatTokenDetails) MarshalJSON() ([]byte, error) {
+	type detailsAlias ChatTokenDetails
+	var cacheWriteTokens *int
+	if details.cacheWriteTokensPresent || details.CacheWriteTokens != 0 {
+		cacheWriteTokens = &details.CacheWriteTokens
+	}
+	return json.Marshal(struct {
+		detailsAlias
+		CacheWriteTokens *int `json:"cache_write_tokens,omitempty"`
+	}{detailsAlias: detailsAlias(details), CacheWriteTokens: cacheWriteTokens})
+}
+
+func (details *ChatTokenDetails) cacheCreationInputTokens() int {
+	if details == nil {
+		return 0
+	}
+	if details.cacheWriteTokensPresent || details.CacheWriteTokens > 0 {
+		return max(details.CacheWriteTokens, 0)
+	}
+	return max(details.CacheCreationTokens, 0)
 }
 
 // ChatCompletionsChunk is a single streaming chunk from POST /v1/chat/completions.
