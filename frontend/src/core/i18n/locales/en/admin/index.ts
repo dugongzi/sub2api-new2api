@@ -14,8 +14,10 @@ import plugins from './plugins'
 import accountInspection from './accountInspection'
 import stateDiagnostics from './stateDiagnostics'
 import routingSchemes from './routingSchemes'
+import adminAccessKeys from './adminAccessKeys'
 
 export default {
+  adminAccessKeys,
   ...overview,
   ...channels,
   ...accounts,

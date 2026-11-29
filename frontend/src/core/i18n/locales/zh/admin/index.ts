@@ -14,8 +14,10 @@ import stateDiagnostics from './stateDiagnostics'
 import customModelConfig from './customModelConfig'
 import plugins from './plugins'
 import routingSchemes from './routingSchemes'
+import adminAccessKeys from './adminAccessKeys'
 
 export default {
+  adminAccessKeys,
   ...overview,
   ...channels,
   ...accounts,
