@@ -179,6 +179,30 @@ func (h *OpenAIGatewayHandler) handleAgnesVideo(c *gin.Context, endpoint service
 		return
 	}
 
+	// 余额模式在途预留（与计费同口径估算；计费任务扣减余额缓存后才释放）。
+	// 状态/内容查询不计费，估算请求为空（同 grokMediaInflightEstimate 对查询的处理）。
+	inflightEstimate := service.InflightEstimateRequest{}
+	if endpoint == service.AgnesVideoEndpointGenerations {
+		inflightEstimate = service.InflightEstimateRequest{
+			Model:                requestModel,
+			BodyBytes:            len(body),
+			Kind:                 service.InflightEstimateVideo,
+			Units:                1,
+			VideoResolution:      requestInfo.Resolution,
+			VideoDurationSeconds: requestInfo.Duration,
+		}
+	}
+	inflightDone, inflightErr := reserveInflightBalance(c, h.billingCacheService, h.gatewayService, apiKey, subscription, inflightEstimate)
+	if inflightErr != nil {
+		status, code, message, retryAfter := billingErrorDetails(inflightErr)
+		if retryAfter > 0 {
+			c.Header("Retry-After", strconv.Itoa(retryAfter))
+		}
+		h.errorResponse(c, status, code, message)
+		return
+	}
+	defer inflightDone()
+
 	sessionSeed := body
 	if len(sessionSeed) == 0 && strings.TrimSpace(taskID) != "" {
 		sessionSeed = []byte(taskID)
