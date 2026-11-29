@@ -73,6 +73,7 @@
         </svg>
         {{ t('admin.accounts.openaiQuotaReset.reset') }}
       </button>
+      <OpenAIReferralCell :account="account" />
     </div>
 
     <!--
@@ -261,6 +262,7 @@ import type { OpenAIUsageLiveTransport } from '../composables/useAccountsOpenAIU
 import ConfirmDialog from '@/common/widgets/feedback/ConfirmDialog.vue'
 import { formatCompactNumber } from '@/core/utils/format'
 import UsageProgressBar from './UsageProgressBar.vue'
+import OpenAIReferralCell from './OpenAIReferralCell.vue'
 import { useOpenAIUsagePush } from '../composables/useOpenAIUsagePush'
 
 // Account rows are replaced by the admin auto-refresh list. Keep the last
