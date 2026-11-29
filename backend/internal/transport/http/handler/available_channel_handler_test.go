@@ -114,12 +114,20 @@ func TestUserAvailableChannel_FieldWhitelist(t *testing.T) {
 
 	// pricing interval 白名单：不应暴露 id / sort_order。
 	pricing := toUserPricing(&service.ChannelModelPricing{
-		BillingMode: service.BillingModeToken,
+		BillingMode:                service.BillingModeToken,
+		ReasoningEffortMultipliers: map[string]float64{"high": 1.5, "max": 3},
 		Intervals: []service.PricingInterval{
 			{ID: 7, MinTokens: 0, MaxTokens: nil, SortOrder: 3},
 		},
 	})
 	require.NotNil(t, pricing)
+	require.Equal(t, map[string]float64{"high": 1.5, "max": 3}, pricing.ReasoningEffortMultipliers)
+	rawPricing, err := json.Marshal(pricing)
+	require.NoError(t, err)
+	require.Contains(t, string(rawPricing), `"reasoning_effort_multipliers":{"high":1.5,"max":3}`)
+	noMultipliers, err := json.Marshal(toUserPricing(&service.ChannelModelPricing{BillingMode: service.BillingModeToken}))
+	require.NoError(t, err)
+	require.NotContains(t, string(noMultipliers), "reasoning_effort_multipliers")
 	require.Len(t, pricing.Intervals, 1)
 	rawIv, err := json.Marshal(pricing.Intervals[0])
 	require.NoError(t, err)

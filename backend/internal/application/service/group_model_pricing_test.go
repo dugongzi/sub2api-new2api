@@ -83,6 +83,45 @@ func TestResolveGroupPricingOverridesChannelBaseAndKeepsHigherTier(t *testing.T)
 	require.InDelta(t, 16e-6, higher.OutputPricePerToken, 1e-12)
 }
 
+func TestResolveGroupReasoningEffortMultipliersReplaceChannelTableForBilling(t *testing.T) {
+	r := newResolverWithChannel(t, []ChannelModelPricing{{
+		Platform:    PlatformAnthropic,
+		Models:      []string{"claude-sonnet-4"},
+		BillingMode: BillingModeToken,
+		InputPrice:  testPtrFloat64(1e-6),
+		OutputPrice: testPtrFloat64(2e-6),
+		ReasoningEffortMultipliers: map[string]float64{
+			"high": 1.25,
+			"max":  3,
+		},
+	}})
+	group := &Group{ID: 100, LongContextPricingEnabled: true, ModelPricing: []ChannelModelPricing{
+		testGroupPricing(1e-6, 2e-6, "claude-sonnet-4"),
+	}}
+	group.ModelPricing[0].ReasoningEffortMultipliers = map[string]float64{"high": 1.5}
+	group.compileModelPricingIndex()
+
+	bs := newTestBillingServiceForResolver()
+	for _, tc := range []struct {
+		effort string
+		factor float64
+	}{
+		{effort: "high", factor: 1.5},
+		{effort: "max", factor: 1},
+	} {
+		cost, err := bs.CalculateCostUnified(CostInput{
+			Ctx: context.Background(), Model: "claude-sonnet-4", GroupID: groupIDPtr(), Group: group,
+			Tokens: UsageTokens{InputTokens: 1000, OutputTokens: 200}, RateMultiplier: 1,
+			Resolver: r, ReasoningEffort: tc.effort,
+		})
+		require.NoError(t, err)
+		require.InDelta(t, 0.001*tc.factor, cost.InputCost, 1e-12)
+		require.InDelta(t, 0.0004*tc.factor, cost.OutputCost, 1e-12)
+		require.InDelta(t, 0.0014*tc.factor, cost.TotalCost, 1e-12)
+		require.InDelta(t, 0.0014*tc.factor, cost.ActualCost, 1e-12)
+	}
+}
+
 func TestResolveGroupPricingDisabledLongContextFlattensChannelTiers(t *testing.T) {
 	r := newResolverWithChannel(t, []ChannelModelPricing{{
 		Platform:    PlatformAnthropic,

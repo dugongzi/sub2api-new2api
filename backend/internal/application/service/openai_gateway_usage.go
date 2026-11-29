@@ -371,6 +371,7 @@ func (s *OpenAIGatewayService) RecordUsage(ctx context.Context, input *OpenAIRec
 					nil,
 					tokens,
 					serviceTier,
+					optionalStringValue(result.ReasoningEffort),
 					longContextBillingEnabled,
 					modelLongContextExempt,
 					responsePricing,
@@ -674,6 +675,10 @@ func (s *OpenAIGatewayService) calculateOpenAIRecordUsageCostWithResolution(
 	}
 	var lastErr error
 	var tokenImageMultiplier *float64
+	reasoningEffort := ""
+	if result != nil {
+		reasoningEffort = optionalStringValue(result.ReasoningEffort)
+	}
 	if result != nil && result.ImageCount > 0 && !isVideoUsageResult(result) {
 		tokenImageMultiplier = tokenImageRateMultiplier(apiKey, imageMultiplier)
 	}
@@ -691,6 +696,7 @@ func (s *OpenAIGatewayService) calculateOpenAIRecordUsageCostWithResolution(
 			tokenImageMultiplier,
 			tokens,
 			serviceTier,
+			reasoningEffort,
 			longContextBillingEnabled,
 			modelLongContextExempt,
 			nil,
@@ -744,6 +750,7 @@ func (s *OpenAIGatewayService) calculateOpenAIRecordUsageTokenCost(
 	imageMultiplier *float64,
 	tokens UsageTokens,
 	serviceTier string,
+	reasoningEffort string,
 	longContextBillingEnabled bool,
 	modelLongContextExempt bool,
 	resolved *ResolvedPricing,
@@ -764,6 +771,7 @@ func (s *OpenAIGatewayService) calculateOpenAIRecordUsageTokenCost(
 			ImageRateMultiplier:            imageMultiplier,
 			PricingAt:                      pricingAt,
 			ServiceTier:                    serviceTier,
+			ReasoningEffort:                reasoningEffort,
 			Resolver:                       s.resolver,
 			Resolved:                       resolved,
 			LongContextBillingEnabled:      &longContextBillingEnabled,

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"math"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -668,6 +669,16 @@ func validatePricingEntries(pricing []ChannelModelPricing) error {
 		return err
 	}
 	for _, entry := range pricing {
+		for effort, factor := range entry.ReasoningEffortMultipliers {
+			switch effort {
+			case "none", "minimal", "low", "medium", "high", "xhigh", "max":
+			default:
+				return infraerrors.BadRequest("INVALID_REASONING_EFFORT_MULTIPLIER", fmt.Sprintf("unknown effort key %q for models %v", effort, entry.Models))
+			}
+			if factor <= 0 || math.IsNaN(factor) || math.IsInf(factor, 0) {
+				return infraerrors.BadRequest("INVALID_REASONING_EFFORT_MULTIPLIER", fmt.Sprintf("multiplier for %q must be finite and positive", effort))
+			}
+		}
 		if err := ValidateChannelTimePricing(entry.TimePricing); err != nil {
 			return infraerrors.BadRequest(
 				"INVALID_CHANNEL_TIME_PRICING",

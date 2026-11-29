@@ -1022,10 +1022,18 @@ func TestExtractOpenAIReasoningEffortFromBody(t *testing.T) {
 			wantValue: "max",
 		},
 		{
-			name:    "minimal 归一化为空",
-			body:    []byte(`{"reasoning":{"effort":"minimal"}}`),
-			model:   "gpt-5-high",
-			wantNil: true,
+			name:      "minimal 保留用于计费",
+			body:      []byte(`{"reasoning":{"effort":"minimal"}}`),
+			model:     "gpt-5-high",
+			wantNil:   false,
+			wantValue: "minimal",
+		},
+		{
+			name:      "none 保留用于计费",
+			body:      []byte(`{"reasoning":{"effort":"none"}}`),
+			model:     "gpt-5.2",
+			wantNil:   false,
+			wantValue: "none",
 		},
 		{
 			name:      "缺失字段时从模型后缀推导",

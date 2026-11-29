@@ -478,6 +478,56 @@ func TestPricingRequestToService_NilPriceFields(t *testing.T) {
 	require.Nil(t, r.PerRequestPrice)
 }
 
+// Fast/Flex 只用于渠道售价；思考等级倍率可在账号统计规则中独立配置。
+func TestPricingRequestToService_ReasoningEffortMultipliersNotGatedByFlag(t *testing.T) {
+	req := channelModelPricingRequest{
+		Models:                     []string{"gpt-5"},
+		BillingMode:                "token",
+		FastMultiplier:             float64Ptr(2.5),
+		FlexMultiplier:             float64Ptr(0.5),
+		ReasoningEffortMultipliers: map[string]float64{"high": 1.5, "max": 3},
+	}
+
+	allowed := pricingRequestToService([]channelModelPricingRequest{req}, true)
+	require.Equal(t, float64Ptr(2.5), allowed[0].FastMultiplier)
+	require.Equal(t, float64Ptr(0.5), allowed[0].FlexMultiplier)
+	require.Equal(t, req.ReasoningEffortMultipliers, allowed[0].ReasoningEffortMultipliers)
+
+	dropped := pricingRequestToService([]channelModelPricingRequest{req}, false)
+	require.Nil(t, dropped[0].FastMultiplier)
+	require.Nil(t, dropped[0].FlexMultiplier)
+	require.Equal(t, req.ReasoningEffortMultipliers, dropped[0].ReasoningEffortMultipliers)
+}
+
+func TestPricingRequestAndResponse_ReasoningEffortMultipliers(t *testing.T) {
+	var req channelModelPricingRequest
+	require.NoError(t, json.Unmarshal([]byte(`{"models":["custom-model"],"reasoning_effort_multipliers":{"none":0.5,"high":1.5,"max":3}}`), &req))
+	pricing := pricingRequestToService([]channelModelPricingRequest{req}, true)
+	got := pricingToResponse(&pricing[0])
+	require.Equal(t, map[string]float64{"none": 0.5, "high": 1.5, "max": 3}, got.ReasoningEffortMultipliers)
+	data, err := json.Marshal(got)
+	require.NoError(t, err)
+	require.Contains(t, string(data), `"reasoning_effort_multipliers":{"high":1.5,"max":3,"none":0.5}`)
+	require.NotContains(t, string(data), "max_reasoning_effort_multiplier")
+
+	req = channelModelPricingRequest{}
+	require.NoError(t, json.Unmarshal([]byte(`{"models":["custom-model"],"reasoning_effort_multipliers":{}}`), &req))
+	pricing = pricingRequestToService([]channelModelPricingRequest{req}, true)
+	require.Empty(t, pricing[0].ReasoningEffortMultipliers)
+}
+
+func TestChannelRequests_ReasoningEffortMultipliersInRulesAndUpdate(t *testing.T) {
+	var create createChannelRequest
+	require.NoError(t, json.Unmarshal([]byte(`{"name":"c","model_pricing":[{"models":["m"],"reasoning_effort_multipliers":{"low":0.8}}],"account_stats_pricing_rules":[{"pricing":[{"models":["m"],"reasoning_effort_multipliers":{"xhigh":2}}]}]}`), &create))
+	require.Equal(t, map[string]float64{"low": 0.8}, create.ModelPricing[0].ReasoningEffortMultipliers)
+	require.Equal(t, map[string]float64{"xhigh": 2}, pricingRequestToService(create.AccountStatsPricingRules[0].Pricing, false)[0].ReasoningEffortMultipliers)
+
+	var update updateChannelRequest
+	require.NoError(t, json.Unmarshal([]byte(`{"model_pricing":[{"models":["m"],"reasoning_effort_multipliers":{"minimal":0.5}}]}`), &update))
+	require.NotNil(t, update.ModelPricing)
+	require.Equal(t, map[string]float64{"minimal": 0.5}, pricingRequestToService(*update.ModelPricing, true)[0].ReasoningEffortMultipliers)
+}
+
 func TestPricingToResponse_TimePricing(t *testing.T) {
 	require.Nil(t, timePricingToResponse(nil))
 
@@ -614,9 +664,10 @@ func TestGetModelDefaultPricing_ReturnsFable51CacheTTLs(t *testing.T) {
 	require.Equal(t, http.StatusOK, w.Code)
 	var body struct {
 		Data struct {
-			Found             bool     `json:"found"`
-			CacheWritePrice   float64  `json:"cache_write_price"`
-			CacheWrite1hPrice *float64 `json:"cache_write_1h_price"`
+			Found                      bool               `json:"found"`
+			CacheWritePrice            float64            `json:"cache_write_price"`
+			CacheWrite1hPrice          *float64           `json:"cache_write_1h_price"`
+			ReasoningEffortMultipliers map[string]float64 `json:"reasoning_effort_multipliers"`
 		} `json:"data"`
 	}
 	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &body))
@@ -624,6 +675,7 @@ func TestGetModelDefaultPricing_ReturnsFable51CacheTTLs(t *testing.T) {
 	require.InDelta(t, 12.5e-6, body.Data.CacheWritePrice, 1e-12)
 	require.NotNil(t, body.Data.CacheWrite1hPrice)
 	require.InDelta(t, 20e-6, *body.Data.CacheWrite1hPrice, 1e-12)
+	require.Empty(t, body.Data.ReasoningEffortMultipliers)
 }
 
 func TestGetModelDefaultPricing_OmitsUnsupportedCache1hPrice(t *testing.T) {
