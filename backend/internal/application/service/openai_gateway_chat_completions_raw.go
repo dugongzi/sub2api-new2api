@@ -102,9 +102,6 @@ func (s *OpenAIGatewayService) forwardAsRawChatCompletionsWithStartTime(ctx cont
 		return nil, err
 	}
 	SetOpsUpstreamModel(c, upstreamModel)
-	reasoningEffort := extractOpenAIReasoningEffortFromBody(body, upstreamModel, billingModel, originalModel)
-	// 国产模型默认 effort 补充：需要 mappedModel 判定，推迟到 billingModel 算出之后。
-	reasoningEffort = ApplyThinkingEnabledFallback(reasoningEffort, body, billingModel)
 
 	// 3. Rewrite model in body (no protocol conversion)
 	upstreamBody := body
@@ -221,6 +218,10 @@ func (s *OpenAIGatewayService) forwardAsRawChatCompletionsWithStartTime(ctx cont
 	if customUA == "" && account.IsGrokOAuth() {
 		customUA = grokUpstreamUserAgent
 	}
+	// Record the final provider-normalized effort, so usage and pricing match
+	// the outbound request (for example GLM xhigh is forwarded as max).
+	reasoningEffort := extractOpenAIReasoningEffortFromBody(upstreamBody, upstreamModel, billingModel, originalModel)
+	reasoningEffort = ApplyThinkingEnabledFallback(reasoningEffort, upstreamBody, upstreamModel)
 	resp, err := s.sendCCUpstreamRequest(modelCtx, c, account, targetURL, upstreamBody, clientStream, token, customUA, grokCacheIdentity)
 	if err != nil {
 		return nil, err

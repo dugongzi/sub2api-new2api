@@ -200,6 +200,36 @@ func (s *GroupRepoSuite) TestUpdate() {
 	s.Require().Equal("updated", got.Name)
 }
 
+func (s *GroupRepoSuite) TestReasoningEffortOverLimitPolicyRoundTrip() {
+	group := &service.Group{
+		Name:                        "openai-effort-policy",
+		Platform:                    service.PlatformOpenAI,
+		RateMultiplier:              1.0,
+		Status:                      service.StatusActive,
+		SubscriptionType:            service.SubscriptionTypeStandard,
+		MaxReasoningEffort:          "medium",
+		MaxReasoningEffortOverLimit: service.ReasoningEffortOverLimitDeny,
+		ReasoningEffortMappings: []service.ReasoningEffortMapping{
+			{From: "low", To: service.ReasoningEffortMappingDeny},
+		},
+	}
+	s.Require().NoError(s.repo.Create(s.ctx, group))
+
+	got, err := s.repo.GetByID(s.ctx, group.ID)
+	s.Require().NoError(err)
+	s.Require().Equal("medium", got.MaxReasoningEffort)
+	s.Require().Equal(service.ReasoningEffortOverLimitDeny, got.MaxReasoningEffortOverLimit)
+	s.Require().Equal(group.ReasoningEffortMappings, got.ReasoningEffortMappings)
+
+	got.MaxReasoningEffortOverLimit = service.ReasoningEffortOverLimitDowngrade
+	s.Require().NoError(s.repo.Update(s.ctx, got))
+
+	updated, err := s.repo.GetByID(s.ctx, group.ID)
+	s.Require().NoError(err)
+	s.Require().Equal(service.ReasoningEffortOverLimitDowngrade, updated.MaxReasoningEffortOverLimit)
+	s.Require().Equal("medium", updated.MaxReasoningEffort)
+}
+
 func (s *GroupRepoSuite) TestGetByID_PreservesMessagesDispatchModelConfig() {
 	group := &service.Group{
 		Name:                  "openai-dispatch",

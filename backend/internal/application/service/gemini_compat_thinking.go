@@ -203,23 +203,29 @@ func applyGeminiCompatThinkingConfig(geminiReq, claudeBody []byte, upstreamModel
 	return updated
 }
 
+// extractGeminiReasoningEffortFromBody reads only an explicit level from the
+// forwarded Gemini request. A budget or an omitted level does not define a
+// billing level, even when the upstream model enables thinking by default.
 func extractGeminiReasoningEffortFromBody(body []byte) *string {
-	if level := strings.TrimSpace(gjson.GetBytes(body, "generationConfig.thinkingConfig.thinkingLevel").String()); level != "" {
-		return &level
+	config := gjson.GetBytes(body, "generationConfig")
+	if !config.Exists() {
+		config = gjson.GetBytes(body, "generation_config")
 	}
-	if budget := gjson.GetBytes(body, "generationConfig.thinkingConfig.thinkingBudget"); budget.Exists() {
-		value := "high"
-		switch {
-		case budget.Int() <= 0:
-			value = "none"
-		case budget.Int() <= 1024:
-			value = "low"
-		case budget.Int() <= 8192:
-			value = "medium"
-		}
-		return &value
+	thinking := config.Get("thinkingConfig")
+	if !thinking.Exists() {
+		thinking = config.Get("thinking_config")
 	}
-	return nil
+	level := thinking.Get("thinkingLevel")
+	if !level.Exists() {
+		level = thinking.Get("thinking_level")
+	}
+	effort := strings.ToLower(strings.TrimSpace(level.String()))
+	switch effort {
+	case "minimal", "low", "medium", "high":
+		return &effort
+	default:
+		return nil
+	}
 }
 
 func isGeminiThoughtPart(part map[string]any) bool {

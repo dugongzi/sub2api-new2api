@@ -89,16 +89,105 @@ func TestNormalizeMaxReasoningEffortForPlatform(t *testing.T) {
 func TestOpenAIReasoningEffortPolicyContext(t *testing.T) {
 	body := []byte(`{"reasoning":{"effort":"max"}}`)
 
-	unbound, changed := ApplyOpenAIReasoningEffortPolicyFromContext(context.Background(), body)
+	unbound, changed, err := ApplyOpenAIReasoningEffortPolicyFromContext(context.Background(), body)
+	require.NoError(t, err)
 	require.False(t, changed)
 	require.Equal(t, body, unbound)
 
 	mappings := []ReasoningEffortMapping{{From: "max", To: "xhigh"}}
-	ctx := WithOpenAIReasoningEffortPolicy(context.Background(), "medium", mappings)
+	ctx := WithOpenAIReasoningEffortPolicy(context.Background(), "medium", mappings, "")
 	mappings[0].To = "low"
-	got, changed := ApplyOpenAIReasoningEffortPolicyFromContext(ctx, body)
+	got, changed, err := ApplyOpenAIReasoningEffortPolicyFromContext(ctx, body)
+	require.NoError(t, err)
 	require.True(t, changed)
 	require.Equal(t, "medium", gjson.GetBytes(got, "reasoning.effort").String())
+
+	denyCtx := WithOpenAIReasoningEffortPolicy(context.Background(), "medium", nil, ReasoningEffortOverLimitDeny)
+	_, _, err = ApplyOpenAIReasoningEffortPolicyFromContext(denyCtx, body)
+	require.Error(t, err)
+	var overLimit *ReasoningEffortOverLimitError
+	require.ErrorAs(t, err, &overLimit)
+	require.Equal(t, "max", overLimit.Requested)
+	require.Equal(t, "medium", overLimit.Max)
+}
+
+func TestNormalizeMaxReasoningEffortOverLimit(t *testing.T) {
+	require.Equal(t, ReasoningEffortOverLimitDowngrade, NormalizeMaxReasoningEffortOverLimit(""))
+	require.Equal(t, ReasoningEffortOverLimitDowngrade, NormalizeMaxReasoningEffortOverLimit(" downgrade "))
+	require.Equal(t, ReasoningEffortOverLimitDeny, NormalizeMaxReasoningEffortOverLimit("DENY"))
+	require.Empty(t, NormalizeMaxReasoningEffortOverLimit("block"))
+}
+
+func TestNormalizeMaxReasoningEffortOverLimitForPlatform(t *testing.T) {
+	value, err := normalizeMaxReasoningEffortOverLimitForPlatform(PlatformOpenAI, "")
+	require.NoError(t, err)
+	require.Equal(t, ReasoningEffortOverLimitDowngrade, value)
+
+	value, err = normalizeMaxReasoningEffortOverLimitForPlatform(PlatformComposite, "deny")
+	require.NoError(t, err)
+	require.Equal(t, ReasoningEffortOverLimitDeny, value)
+
+	value, err = normalizeMaxReasoningEffortOverLimitForPlatform(PlatformGemini, "")
+	require.NoError(t, err)
+	require.Equal(t, ReasoningEffortOverLimitDowngrade, value)
+
+	_, err = normalizeMaxReasoningEffortOverLimitForPlatform(PlatformGemini, "deny")
+	require.ErrorContains(t, err, "only supported for platforms")
+
+	_, err = normalizeMaxReasoningEffortOverLimitForPlatform(PlatformOpenAI, "block")
+	require.ErrorContains(t, err, "not supported")
+}
+
+func TestNormalizeReasoningEffortMappingsAllowsDenyTarget(t *testing.T) {
+	for _, platform := range []string{PlatformOpenAI, PlatformComposite} {
+		got, err := NormalizeReasoningEffortMappings(platform, []ReasoningEffortMapping{{From: " XHIGH ", To: " DENY "}})
+		require.NoError(t, err)
+		require.Equal(t, []ReasoningEffortMapping{{From: "xhigh", To: ReasoningEffortMappingDeny}}, got)
+	}
+	_, err := NormalizeReasoningEffortMappings(PlatformGemini, []ReasoningEffortMapping{{From: "high", To: "deny"}})
+	require.Error(t, err)
+	_, err = NormalizeReasoningEffortMappings(PlatformOpenAI, []ReasoningEffortMapping{{From: "deny", To: "low"}})
+	require.Error(t, err)
+}
+
+func TestSanitizeGroupReasoningEffortPolicyOverLimit(t *testing.T) {
+	group := &Group{Platform: PlatformOpenAI, MaxReasoningEffort: "medium", MaxReasoningEffortOverLimit: "DENY"}
+	sanitizeGroupReasoningEffortPolicy(group)
+	require.Equal(t, ReasoningEffortOverLimitDeny, group.MaxReasoningEffortOverLimit)
+
+	group = &Group{Platform: PlatformOpenAI, MaxReasoningEffortOverLimit: "block"}
+	sanitizeGroupReasoningEffortPolicy(group)
+	require.Equal(t, ReasoningEffortOverLimitDowngrade, group.MaxReasoningEffortOverLimit)
+
+	group = &Group{Platform: PlatformGemini, MaxReasoningEffortOverLimit: "deny"}
+	sanitizeGroupReasoningEffortPolicy(group)
+	require.Equal(t, ReasoningEffortOverLimitDowngrade, group.MaxReasoningEffortOverLimit)
+}
+
+func TestWithOpenAIReasoningEffortPolicyForMessages(t *testing.T) {
+	explicit := []byte(`{"output_config":{"effort":"max"}}`)
+	ctx := WithOpenAIReasoningEffortPolicyForMessages(context.Background(), explicit, "medium", nil, ReasoningEffortOverLimitDeny)
+	_, _, err := ApplyOpenAIReasoningEffortPolicyFromContext(ctx, []byte(`{"reasoning":{"effort":"max"}}`))
+	require.True(t, IsReasoningEffortPolicyDenied(err))
+
+	omitted := []byte(`{"model":"claude"}`)
+	ctx = WithOpenAIReasoningEffortPolicyForMessages(context.Background(), omitted, "medium", []ReasoningEffortMapping{{From: "high", To: "low"}}, ReasoningEffortOverLimitDeny)
+	got, changed, err := ApplyOpenAIReasoningEffortPolicyFromContext(ctx, []byte(`{"reasoning":{"effort":"high"}}`))
+	require.NoError(t, err)
+	require.False(t, changed)
+	require.Equal(t, "high", gjson.GetBytes(got, "reasoning.effort").String())
+}
+
+func TestReasoningEffortMappingDeniedError(t *testing.T) {
+	t.Parallel()
+
+	err := &ReasoningEffortMappingDeniedError{Requested: "xhigh"}
+	require.Equal(t, `reasoning effort "xhigh" is denied by this group's mapping policy`, err.Error())
+	require.True(t, IsReasoningEffortPolicyDenied(err))
+	require.True(t, IsReasoningEffortPolicyDenied(&ReasoningEffortOverLimitError{Requested: "max", Max: "low"}))
+	require.Equal(t, `reasoning effort "max" exceeds this group's limit of "low"`, (&ReasoningEffortOverLimitError{Requested: "max", Max: "low"}).Error())
+	require.False(t, IsReasoningEffortPolicyDenied(nil))
+	require.False(t, IsReasoningEffortPolicyDenied(context.Canceled))
 }
 
 func TestApplyOpenAIReasoningEffortPolicy(t *testing.T) {
@@ -110,6 +199,10 @@ func TestApplyOpenAIReasoningEffortPolicy(t *testing.T) {
 		path     string
 		want     string
 		changed  bool
+
+		overLimit   string
+		deny        bool
+		mappingDeny bool
 	}{
 		{name: "nested caps high", body: `{"reasoning":{"effort":"xhigh"}}`, max: "medium", path: "reasoning.effort", want: "medium", changed: true},
 		{name: "flat caps high", body: `{"reasoning_effort":"high"}`, max: "low", path: "reasoning_effort", want: "low", changed: true},
@@ -124,10 +217,38 @@ func TestApplyOpenAIReasoningEffortPolicy(t *testing.T) {
 		{name: "does not chain mappings", body: `{"reasoning_effort":"max"}`, mappings: []ReasoningEffortMapping{{From: "max", To: "xhigh"}, {From: "xhigh", To: "low"}}, path: "reasoning_effort", want: "xhigh", changed: true},
 		{name: "keeps unknown without mapping", body: `{"reasoning_effort":"future"}`, max: "low", path: "reasoning_effort", want: "future", changed: false},
 		{name: "keeps non string value", body: `{"reasoning_effort":{"level":"high"}}`, max: "low", path: "reasoning_effort.level", want: "high", changed: false},
+		{name: "deny rejects over ceiling", body: `{"reasoning_effort":"high"}`, max: "low", overLimit: ReasoningEffortOverLimitDeny, path: "reasoning_effort", want: "high", deny: true},
+		{name: "deny keeps value at ceiling", body: `{"reasoning_effort":"low"}`, max: "low", overLimit: ReasoningEffortOverLimitDeny, path: "reasoning_effort", want: "low"},
+		{name: "deny after mapping still over ceiling", body: `{"reasoning":{"effort":"max"}}`, max: "medium", overLimit: ReasoningEffortOverLimitDeny, mappings: []ReasoningEffortMapping{{From: "max", To: "xhigh"}}, path: "reasoning.effort", want: "max", deny: true},
+		{name: "deny allows mapping under ceiling", body: `{"reasoning":{"effort":"max"}}`, max: "medium", overLimit: ReasoningEffortOverLimitDeny, mappings: []ReasoningEffortMapping{{From: "max", To: "low"}}, path: "reasoning.effort", want: "low", changed: true},
+		{name: "deny ignored without ceiling", body: `{"reasoning_effort":"high"}`, overLimit: ReasoningEffortOverLimitDeny, path: "reasoning_effort", want: "high"},
+		{name: "mapping deny rejects matching nested effort", body: `{"reasoning":{"effort":"xhigh"}}`, mappings: []ReasoningEffortMapping{{From: "xhigh", To: ReasoningEffortMappingDeny}}, path: "reasoning.effort", want: "xhigh", mappingDeny: true},
+		{name: "mapping deny rejects matching flat effort", body: `{"reasoning_effort":"X-HIGH"}`, mappings: []ReasoningEffortMapping{{From: "xhigh", To: " DENY "}}, path: "reasoning_effort", want: "X-HIGH", mappingDeny: true},
+		{name: "mapping deny rejects output config", body: `{"output_config":{"effort":"max"}}`, mappings: []ReasoningEffortMapping{{From: "max", To: ReasoningEffortMappingDeny}}, path: "output_config.effort", want: "max", mappingDeny: true},
+		{name: "mapping deny leaves other efforts unchanged", body: `{"reasoning_effort":"high"}`, mappings: []ReasoningEffortMapping{{From: "xhigh", To: ReasoningEffortMappingDeny}}, path: "reasoning_effort", want: "high"},
+		{name: "mapping deny takes precedence over ceiling rewrite", body: `{"reasoning":{"effort":"xhigh"}}`, max: "medium", mappings: []ReasoningEffortMapping{{From: "xhigh", To: ReasoningEffortMappingDeny}}, path: "reasoning.effort", want: "xhigh", mappingDeny: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, changed := ApplyOpenAIReasoningEffortPolicy([]byte(tt.body), tt.max, tt.mappings)
+			got, changed, err := ApplyOpenAIReasoningEffortPolicy([]byte(tt.body), tt.max, tt.mappings, tt.overLimit)
+			if tt.deny {
+				var overLimit *ReasoningEffortOverLimitError
+				require.ErrorAs(t, err, &overLimit)
+				require.True(t, IsReasoningEffortPolicyDenied(err))
+				require.False(t, changed)
+				require.Equal(t, tt.body, string(got))
+				return
+			}
+			if tt.mappingDeny {
+				var mappingDenied *ReasoningEffortMappingDeniedError
+				require.ErrorAs(t, err, &mappingDenied)
+				require.True(t, IsReasoningEffortPolicyDenied(err))
+				require.Equal(t, NormalizeMaxReasoningEffort(tt.want), mappingDenied.Requested)
+				require.False(t, changed)
+				require.Equal(t, tt.body, string(got))
+				return
+			}
+			require.NoError(t, err)
 			require.Equal(t, tt.changed, changed)
 			if tt.path != "" {
 				require.Equal(t, tt.want, gjson.GetBytes(got, tt.path).String())
@@ -146,20 +267,20 @@ func BenchmarkApplyOpenAIReasoningEffortPolicy(b *testing.B) {
 	b.Run("disabled", func(b *testing.B) {
 		b.ReportAllocs()
 		for range b.N {
-			reasoningEffortPolicyBenchmarkBody, reasoningEffortPolicyBenchmarkChanged = ApplyOpenAIReasoningEffortPolicy(body, "", nil)
+			reasoningEffortPolicyBenchmarkBody, reasoningEffortPolicyBenchmarkChanged, _ = ApplyOpenAIReasoningEffortPolicy(body, "", nil, "")
 		}
 	})
 	b.Run("enabled_without_request_field", func(b *testing.B) {
 		b.ReportAllocs()
 		for range b.N {
-			reasoningEffortPolicyBenchmarkBody, reasoningEffortPolicyBenchmarkChanged = ApplyOpenAIReasoningEffortPolicy(body, "medium", nil)
+			reasoningEffortPolicyBenchmarkBody, reasoningEffortPolicyBenchmarkChanged, _ = ApplyOpenAIReasoningEffortPolicy(body, "medium", nil, "")
 		}
 	})
 	b.Run("enabled_with_cap", func(b *testing.B) {
 		bodyWithEffort := []byte(`{"model":"gpt-5.6","reasoning":{"effort":"xhigh"}}`)
 		b.ReportAllocs()
 		for range b.N {
-			reasoningEffortPolicyBenchmarkBody, reasoningEffortPolicyBenchmarkChanged = ApplyOpenAIReasoningEffortPolicy(bodyWithEffort, "medium", nil)
+			reasoningEffortPolicyBenchmarkBody, reasoningEffortPolicyBenchmarkChanged, _ = ApplyOpenAIReasoningEffortPolicy(bodyWithEffort, "medium", nil, "")
 		}
 	})
 }

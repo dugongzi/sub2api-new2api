@@ -131,7 +131,7 @@ func TestD5MessagesMappedEffort(t *testing.T) {
 					c.Request = httptest.NewRequest(http.MethodPost, "/v1/messages", bytes.NewReader(body))
 					ctx := context.Background()
 					if tc.from != "" {
-						ctx = WithOpenAIReasoningEffortPolicy(ctx, "", []ReasoningEffortMapping{{From: tc.from, To: tc.to}})
+						ctx = WithOpenAIReasoningEffortPolicy(ctx, "", []ReasoningEffortMapping{{From: tc.from, To: tc.to}}, "")
 					}
 					_, err := svc.ForwardAsAnthropic(ctx, c, account, body, "", "")
 					if tc.want == "" {

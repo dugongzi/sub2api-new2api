@@ -23,7 +23,7 @@ func TestBindRequestedReasoningEffortCapturesValueBeforePolicyRewrite(t *testing
 	c.Request = c.Request.WithContext(service.WithResolvedTargetPlatform(c.Request.Context(), service.PlatformOpenAI))
 	body := []byte(`{"model":"gpt-5.6","reasoning":{"effort":"max"}}`)
 
-	forwarded, changed := applyOpenAIReasoningEffortPolicyForRequest(c, &service.APIKey{Group: group}, body)
+	forwarded, changed, _ := applyOpenAIReasoningEffortPolicyForRequest(c, &service.APIKey{Group: group}, body)
 	require.True(t, changed)
 	require.JSONEq(t, `{"model":"gpt-5.6","reasoning":{"effort":"medium"}}`, string(forwarded))
 	got := service.RequestedReasoningEffortFromContext(c.Request.Context())
