@@ -573,14 +573,3 @@ func collapseGrokAssistantOutputText(content any) (string, bool) {
 	}
 	return text.String(), true
 }
-
-// shouldStripOpenAIResponsesNonPairCallID follows the Responses pairing contract:
-// only function/tool call items own call IDs; ordinary messages do not.
-func shouldStripOpenAIResponsesNonPairCallID(itemType string) bool {
-	switch strings.TrimSpace(itemType) {
-	case "message", "reasoning", "image_generation_call":
-		return true
-	default:
-		return false
-	}
-}
