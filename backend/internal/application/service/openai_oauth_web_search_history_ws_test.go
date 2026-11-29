@@ -24,6 +24,61 @@ func (c *webSearchStagedWSConn) WriteJSON(ctx context.Context, value any) error 
 	return c.WriteFrame(ctx, coderws.MessageText, data)
 }
 
+func TestWSIngressGPT61EffortUsesDispatchModel(t *testing.T) {
+	terra := []byte(`{"type":"response.create","model":"gpt-6.1-sol","reasoning":{"effort":"none"},"input":"hello"}`)
+	sol := []byte(`{"type":"response.create","model":"gpt-6.1-terra","reasoning":{"effort":"none"},"input":"hello"}`)
+	for _, mode := range []string{OpenAIWSIngressModeCtxPool, OpenAIWSIngressModePassthrough} {
+		for _, position := range []string{"first", "after_terra"} {
+			t.Run(mode+"/"+position, func(t *testing.T) {
+				cfg := passthroughLifecycleConfig()
+				cfg.Gateway.OpenAIWS.ReadTimeoutSeconds = 10
+				cfg.Gateway.OpenAIWS.IngressInterTurnIdleTimeoutSeconds = 10
+				staged := newStagedPassthroughConn()
+				dialer := &stagedPassthroughDialer{conn: &webSearchStagedWSConn{staged}}
+				svc := newPassthroughLifecycleService(cfg, staged)
+				svc.openaiWSPassthroughDialer = dialer
+				pool := newOpenAIWSConnPool(cfg)
+				defer pool.Close()
+				pool.setClientDialerForTest(dialer)
+				svc.openaiWSPool = pool
+				account := passthroughLifecycleAccount()
+				account.Extra["openai_apikey_responses_websockets_v2_mode"] = mode
+				account.Credentials["model_mapping"] = map[string]any{"gpt-6.1-sol": "gpt-6.1-terra", "gpt-6.1-terra": "gpt-6.1-sol"}
+				ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+				server, result := startPassthroughLifecycleServer(t, ctx, svc, account)
+				defer server.Close()
+				defer cancel()
+				first := sol
+				if position == "after_terra" {
+					first = terra
+				}
+				client := dialPassthroughLifecycleClientWithPayload(t, server, first)
+				defer client.CloseNow()
+				if position == "after_terra" {
+					frame := requirePassthroughUpstreamWrite(t, staged, 3*time.Second)
+					require.Equal(t, "gpt-6.1-terra", gjson.GetBytes(frame, "model").String())
+					require.Equal(t, "none", gjson.GetBytes(frame, "reasoning.effort").String())
+					staged.Send(`{"type":"response.completed","response":{"id":"resp_terra","status":"completed","model":"gpt-6.1-terra"}}`)
+					completed, err := readPassthroughLifecycleFrame(t, client, 3*time.Second)
+					require.NoError(t, err)
+					require.Equal(t, "resp_terra", gjson.GetBytes(completed, "response.id").String())
+					require.NoError(t, client.Write(ctx, coderws.MessageText, sol))
+				}
+				select {
+				case frame := <-staged.writes:
+					t.Fatalf("invalid Sol effort reached upstream: %s", frame)
+				case err := <-result:
+					require.ErrorContains(t, err, "gpt-6.1-sol")
+					require.ErrorContains(t, err, "effort")
+					require.Empty(t, staged.writes)
+				case <-ctx.Done():
+					t.Fatal("no rejection observed for invalid Sol effort")
+				}
+			})
+		}
+	}
+}
+
 func TestOAuthWebSearchHistoryWebSocketAllTurns20261009(t *testing.T) {
 	for _, mode := range []string{OpenAIWSIngressModeCtxPool, OpenAIWSIngressModePassthrough} {
 		for _, lite := range []bool{false, true} {

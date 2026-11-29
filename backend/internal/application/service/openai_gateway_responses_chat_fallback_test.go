@@ -392,6 +392,60 @@ func TestForwardResponses_AutoSupportedAccountStillUsesResponsesEndpoint(t *test
 	require.Equal(t, "ok", gjson.Get(rec.Body.String(), "output.0.content.0.text").String())
 }
 
+func TestForwardMappedGPT61Effort(t *testing.T) {
+	for _, path := range []string{"/v1/chat/completions", "/v1/responses"} {
+		for _, model := range []string{"gpt-6.1-sol", "gpt-6.1-terra"} {
+			t.Run(path[4:]+"/"+model, func(t *testing.T) {
+				chat := path == "/v1/chat/completions"
+				body := []byte(`{"model":"client-alias","input":"hello","reasoning":{"effort":"none"}}`)
+				response := `{"id":"resp_1","object":"response","model":"gpt-6.1-terra","status":"completed","output":[{"type":"message","id":"msg_1","role":"assistant","content":[{"type":"output_text","text":"ok"}],"status":"completed"}],"usage":{"input_tokens":1,"output_tokens":1,"total_tokens":2}}`
+				contentType := "application/json"
+				if chat {
+					body = []byte(`{"model":"client-alias","messages":[{"role":"user","content":"hello"}],"reasoning_effort":"none","stream":true}`)
+					response = `data: {"type":"response.completed","response":` + response + "}\n\ndata: [DONE]\n\n"
+					contentType = "text/event-stream"
+				}
+				rec := httptest.NewRecorder()
+				c, _ := gin.CreateTestContext(rec)
+				c.Request = httptest.NewRequest(http.MethodPost, path, bytes.NewReader(body))
+				c.Request.Header.Set("Content-Type", "application/json")
+				upstream := &httpUpstreamRecorder{resp: &http.Response{
+					StatusCode: http.StatusOK, Header: http.Header{"Content-Type": {contentType}}, Body: io.NopCloser(strings.NewReader(response)),
+				}}
+				svc := &OpenAIGatewayService{cfg: rawChatCompletionsTestConfig(), httpUpstream: upstream}
+				account := rawChatCompletionsTestAccount()
+				account.Extra = map[string]any{openai_compat.ExtraKeyResponsesSupported: true}
+				account.Credentials["model_mapping"] = map[string]any{"client-alias": model}
+				var err error
+				if chat {
+					_, err = svc.ForwardAsChatCompletions(context.Background(), c, account, body, "", "")
+				} else {
+					_, err = svc.Forward(context.Background(), c, account, body)
+				}
+				if model == "gpt-6.1-sol" {
+					require.Len(t, upstream.requests, 0)
+					require.ErrorContains(t, err, `gpt-6.1-sol does not support reasoning effort "none"`)
+					require.Equal(t, http.StatusBadRequest, rec.Code)
+					require.Equal(t, "invalid_request_error", gjson.Get(rec.Body.String(), "error.type").String())
+					return
+				}
+				require.NoError(t, err)
+				require.Len(t, upstream.requests, 1)
+				require.Equal(t, "/v1/responses", upstream.lastReq.URL.Path)
+				require.Equal(t, model, gjson.GetBytes(upstream.lastBody, "model").String())
+				require.False(t, gjson.GetBytes(upstream.lastBody, "messages").Exists())
+				input := gjson.GetBytes(upstream.lastBody, "input")
+				if chat {
+					require.Equal(t, "user", input.Get("0.role").String())
+					require.Contains(t, input.Get("0.content").String(), "hello")
+				} else {
+					require.Equal(t, "hello", input.String())
+				}
+			})
+		}
+	}
+}
+
 func forceChatResponsesFallbackAccount() *Account {
 	account := rawChatCompletionsTestAccount()
 	account.Extra = map[string]any{

@@ -281,6 +281,92 @@ func requirePassthroughUpstreamWrite(t *testing.T, upstream *stagedPassthroughCo
 	}
 }
 
+func TestPassthroughLifecycle_RejectsMappedGPT61EffortBeforePolicyRewrite(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	controlCtx, cancelControl := context.WithCancelCause(context.Background())
+	defer cancelControl(context.Canceled)
+	upstream := newStagedPassthroughConn()
+	account := passthroughLifecycleAccount()
+	account.Credentials["model_mapping"] = map[string]any{"client-alias": "gpt-6.1-sol"}
+	hooks := &OpenAIWSIngressHooks{
+		ReasoningEffortMappings: []ReasoningEffortMapping{{From: "minimal", To: "high"}},
+	}
+	server, serverErr := startPassthroughLifecycleServer(
+		t,
+		controlCtx,
+		newPassthroughLifecycleService(passthroughLifecycleConfig(), upstream),
+		account,
+		hooks,
+	)
+	defer server.Close()
+	clientConn := dialPassthroughLifecycleClientWithPayload(t, server, []byte(`{"type":"response.create","model":"client-alias","reasoning":{"effort":"minimal"}}`))
+	defer func() { _ = clientConn.CloseNow() }()
+
+	select {
+	case err := <-serverErr:
+		var closeErr *OpenAIWSClientCloseError
+		require.ErrorAs(t, err, &closeErr)
+		require.Equal(t, coderws.StatusPolicyViolation, closeErr.StatusCode())
+		require.ErrorContains(t, err, "does not support reasoning effort")
+	case <-time.After(3 * time.Second):
+		t.Fatal("mapped unsupported effort did not reject the passthrough request")
+	}
+	select {
+	case payload := <-upstream.writes:
+		t.Fatalf("rejected first frame reached upstream: %s", payload)
+	default:
+	}
+}
+
+func TestPassthroughLifecycle_RejectsMappedGPT61EffortOnFollowUpTurn(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	controlCtx, cancelControl := context.WithCancelCause(context.Background())
+	defer cancelControl(context.Canceled)
+	upstream := newStagedPassthroughConn()
+	upstream.Send(`{"type":"response.completed","response":{"id":"resp_first","model":"gpt-6.1-sol","usage":{"input_tokens":1,"output_tokens":1}}}`)
+	account := passthroughLifecycleAccount()
+	account.Credentials["model_mapping"] = map[string]any{"client-alias": "gpt-6.1-sol"}
+	hooks := &OpenAIWSIngressHooks{
+		ReasoningEffortMappings: []ReasoningEffortMapping{{From: "minimal", To: "high"}},
+	}
+	server, serverErr := startPassthroughLifecycleServer(
+		t,
+		controlCtx,
+		newPassthroughLifecycleService(passthroughLifecycleConfig(), upstream),
+		account,
+		hooks,
+	)
+	defer server.Close()
+	clientConn := dialPassthroughLifecycleClientWithPayload(t, server, []byte(`{"type":"response.create","model":"client-alias","reasoning":{"effort":"high"},"stream":false}`))
+	defer func() { _ = clientConn.CloseNow() }()
+
+	completed, err := readPassthroughLifecycleFrame(t, clientConn, 3*time.Second)
+	require.NoError(t, err)
+	require.Equal(t, "resp_first", gjson.GetBytes(completed, "response.id").String())
+	firstWrite := requirePassthroughUpstreamWrite(t, upstream, time.Second)
+	require.Equal(t, "gpt-6.1-sol", gjson.GetBytes(firstWrite, "model").String())
+
+	writeCtx, cancelWrite := context.WithTimeout(context.Background(), 3*time.Second)
+	err = clientConn.Write(writeCtx, coderws.MessageText, []byte(`{"type":"response.create","reasoning":{"effort":"minimal"},"previous_response_id":"resp_first"}`))
+	cancelWrite()
+	require.NoError(t, err)
+	_, err = readPassthroughLifecycleFrame(t, clientConn, 3*time.Second)
+	require.Error(t, err)
+	select {
+	case payload := <-upstream.writes:
+		t.Fatalf("rejected follow-up frame reached upstream: %s", payload)
+	default:
+	}
+	select {
+	case err := <-serverErr:
+		var closeErr *OpenAIWSClientCloseError
+		require.ErrorAs(t, err, &closeErr)
+		require.Equal(t, coderws.StatusPolicyViolation, closeErr.StatusCode())
+	case <-time.After(3 * time.Second):
+		t.Fatal("mapped unsupported follow-up effort did not terminate the passthrough request")
+	}
+}
+
 func TestPassthroughLifecycle_NormalizesCalllessCodexBootstrap(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	controlCtx, cancelControl := context.WithCancelCause(context.Background())

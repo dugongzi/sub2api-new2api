@@ -397,6 +397,11 @@ func (s *OpenAIGatewayService) Forward(ctx context.Context, c *gin.Context, acco
 			markPatchSet("model", upstreamModel)
 		}
 	}
+	if err := validateGPT61CompatRequest(body, upstreamModel); err != nil {
+		setOpsUpstreamError(c, http.StatusBadRequest, err.Error(), "")
+		c.JSON(http.StatusBadRequest, gin.H{"error": gin.H{"type": "invalid_request_error", "message": err.Error()}})
+		return nil, err
+	}
 	// Select the Codex base prompt only after the final upstream model is
 	// known. This matters for aliases such as gpt-5.6, which normalize to Sol.
 	if account.IsOpenAIOAuth() && !compatMessagesBridge {
