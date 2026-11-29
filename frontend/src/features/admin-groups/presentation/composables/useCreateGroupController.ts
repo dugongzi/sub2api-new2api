@@ -31,8 +31,10 @@ import {
 } from "../groupsProfitControl";
 import {
   normalizeReasoningEffortForPlatform,
+  normalizeReasoningEffortOverLimit,
   reasoningEffortMappingsToAPI,
   reasoningEffortMappingsToRows,
+  reasoningEffortOverLimitDowngrade,
   supportsReasoningEffortPolicyPlatform,
 } from "../groupsReasoningEffort";
 import type {
@@ -282,6 +284,7 @@ export function useCreateGroupController({
     createForm.copy_accounts_from_group_ids = [];
     createForm.rpm_limit = 0;
     createForm.max_reasoning_effort = "";
+    createForm.max_reasoning_effort_over_limit = reasoningEffortOverLimitDowngrade;
     createForm.reasoning_effort_mappings = [];
     reasoningEffortPolicyRef.value?.resetValidation();
     resetModelsListState(modelsListState);
@@ -468,6 +471,11 @@ export function useCreateGroupController({
         newValue,
         createForm.max_reasoning_effort,
       );
+      createForm.max_reasoning_effort_over_limit = supportsReasoningEffortPolicyPlatform(
+        newValue,
+      )
+        ? normalizeReasoningEffortOverLimit(createForm.max_reasoning_effort_over_limit)
+        : reasoningEffortOverLimitDowngrade;
       createForm.reasoning_effort_mappings = reasoningEffortMappingsToRows(
         reasoningEffortMappingsToAPI(createForm.reasoning_effort_mappings),
         newValue,

@@ -28,8 +28,10 @@ import {
 } from "../groupsProfitControl";
 import {
   normalizeReasoningEffortForPlatform,
+  normalizeReasoningEffortOverLimit,
   reasoningEffortMappingsToAPI,
   reasoningEffortMappingsToRows,
+  reasoningEffortOverLimitDowngrade,
   supportsReasoningEffortPolicyPlatform,
 } from "../groupsReasoningEffort";
 import type {
@@ -303,6 +305,9 @@ export function useEditGroupController({
       group.platform,
       group.max_reasoning_effort,
     );
+    editForm.max_reasoning_effort_over_limit = normalizeReasoningEffortOverLimit(
+      group.max_reasoning_effort_over_limit,
+    );
     editForm.reasoning_effort_mappings = reasoningEffortMappingsToRows(
       group.reasoning_effort_mappings,
       group.platform,
@@ -323,6 +328,7 @@ export function useEditGroupController({
     showEditModal.value = false;
     editingGroup.value = null;
     editForm.max_reasoning_effort = "";
+    editForm.max_reasoning_effort_over_limit = reasoningEffortOverLimitDowngrade;
     editForm.reasoning_effort_mappings = [];
     reasoningEffortPolicyRef.value?.resetValidation();
     modelRoutingRules.value = [];
@@ -531,6 +537,11 @@ export function useEditGroupController({
         newValue,
         editForm.max_reasoning_effort,
       );
+      editForm.max_reasoning_effort_over_limit = supportsReasoningEffortPolicyPlatform(
+        newValue,
+      )
+        ? normalizeReasoningEffortOverLimit(editForm.max_reasoning_effort_over_limit)
+        : reasoningEffortOverLimitDowngrade;
       editForm.reasoning_effort_mappings = reasoningEffortMappingsToRows(
         reasoningEffortMappingsToAPI(editForm.reasoning_effort_mappings),
         newValue,

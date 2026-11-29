@@ -3,6 +3,12 @@ import { describe, expect, it } from "vitest";
 import {
   createReasoningEffortMappingRow,
   normalizeReasoningEffortForPlatform,
+  normalizeReasoningEffortOverLimit,
+  normalizeReasoningEffortTargetForPlatform,
+  reasoningEffortMappingDeny,
+  reasoningEffortOverLimitDeny,
+  reasoningEffortOverLimitDowngrade,
+  reasoningEffortTargetOptionsForPlatform,
   reasoningEffortMappingsToAPI,
   reasoningEffortMappingsToRows,
   reasoningEffortOptionsForPlatform,
@@ -88,5 +94,52 @@ describe("groupsReasoningEffort", () => {
     expect(validateReasoningEffortMappings([row], "openai")).toEqual({
       [row.id]: { from: "unsupportedFrom" },
     });
+  });
+
+  it("hydrates and validates deny only as a mapping target", () => {
+    expect(
+      reasoningEffortTargetOptionsForPlatform("openai").map((o) => o.value),
+    ).toContain(reasoningEffortMappingDeny);
+    expect(reasoningEffortTargetOptionsForPlatform("grok")).toEqual([]);
+    expect(normalizeReasoningEffortTargetForPlatform("openai", " DENY ")).toBe(
+      reasoningEffortMappingDeny,
+    );
+    expect(normalizeReasoningEffortTargetForPlatform("grok", "deny")).toBe("");
+    expect(normalizeReasoningEffortForPlatform("openai", "deny")).toBe("");
+
+    const rows = reasoningEffortMappingsToRows(
+      [{ from: "xhigh", to: "DENY" }],
+      "openai",
+    );
+    expect(reasoningEffortMappingsToAPI(rows)).toEqual([
+      { from: "xhigh", to: "deny" },
+    ]);
+    expect(validateReasoningEffortMappings(rows, "openai")).toEqual({});
+
+    const denySource = createReasoningEffortMappingRow({
+      from: "deny",
+      to: "low",
+    });
+    expect(validateReasoningEffortMappings([denySource], "openai")).toEqual({
+      [denySource.id]: { from: "unsupportedFrom" },
+    });
+  });
+
+  it("normalizes over-limit access control to downgrade or deny", () => {
+    expect(normalizeReasoningEffortOverLimit(undefined)).toBe(
+      reasoningEffortOverLimitDowngrade,
+    );
+    expect(normalizeReasoningEffortOverLimit("")).toBe(
+      reasoningEffortOverLimitDowngrade,
+    );
+    expect(normalizeReasoningEffortOverLimit(" downgrade ")).toBe(
+      reasoningEffortOverLimitDowngrade,
+    );
+    expect(normalizeReasoningEffortOverLimit("DENY")).toBe(
+      reasoningEffortOverLimitDeny,
+    );
+    expect(normalizeReasoningEffortOverLimit("block")).toBe(
+      reasoningEffortOverLimitDowngrade,
+    );
   });
 });

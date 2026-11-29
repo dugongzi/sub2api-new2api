@@ -97,6 +97,7 @@ export interface GroupEditorFormState {
   copy_accounts_from_group_ids: number[];
   rpm_limit: number | string;
   max_reasoning_effort: string;
+  max_reasoning_effort_over_limit: string;
   reasoning_effort_mappings: ReasoningEffortMappingRow[];
 }
 

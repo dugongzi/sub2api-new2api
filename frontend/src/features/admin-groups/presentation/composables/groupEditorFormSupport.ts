@@ -75,6 +75,7 @@ const baseGroupFormState = () => {
     copy_accounts_from_group_ids: [] as number[],
     rpm_limit: 0,
     max_reasoning_effort: "",
+    max_reasoning_effort_over_limit: "downgrade",
     reasoning_effort_mappings: [] as ReasoningEffortMappingRow[],
   };
 };

@@ -9,6 +9,10 @@ const openAIReasoningEffortValues = [
   "max",
 ] as const;
 
+export const reasoningEffortOverLimitDowngrade = "downgrade";
+export const reasoningEffortOverLimitDeny = "deny";
+export const reasoningEffortMappingDeny = "deny";
+
 const reasoningEffortValuesForPlatform = (
   platform: GroupPlatform,
 ): readonly string[] =>
@@ -27,6 +31,36 @@ export function reasoningEffortOptionsForPlatform(platform: GroupPlatform) {
     value,
     label: value,
   }));
+}
+
+export function reasoningEffortTargetOptionsForPlatform(
+  platform: GroupPlatform,
+) {
+  const options = reasoningEffortOptionsForPlatform(platform);
+  if (options.length === 0) return options;
+  return [
+    ...options,
+    { value: reasoningEffortMappingDeny, label: reasoningEffortMappingDeny },
+  ];
+}
+
+export function normalizeReasoningEffortTargetForPlatform(
+  platform: GroupPlatform,
+  value: string | null | undefined,
+): string {
+  const normalized = value?.trim().toLowerCase() ?? "";
+  return supportsReasoningEffortPolicyPlatform(platform) &&
+    normalized === reasoningEffortMappingDeny
+    ? reasoningEffortMappingDeny
+    : normalizeReasoningEffortForPlatform(platform, value);
+}
+
+export function normalizeReasoningEffortOverLimit(
+  value: string | null | undefined,
+): string {
+  return value?.trim().toLowerCase() === reasoningEffortOverLimitDeny
+    ? reasoningEffortOverLimitDeny
+    : reasoningEffortOverLimitDowngrade;
 }
 
 export function normalizeReasoningEffortForPlatform(
@@ -76,7 +110,7 @@ export function reasoningEffortMappingsToRows(
 ): ReasoningEffortMappingRow[] {
   return (mappings ?? []).flatMap((mapping) => {
     const from = normalizeReasoningEffortForPlatform(platform, mapping.from);
-    const to = normalizeReasoningEffortForPlatform(platform, mapping.to);
+    const to = normalizeReasoningEffortTargetForPlatform(platform, mapping.to);
     return from && to
       ? [createReasoningEffortMappingRow({ from, to })]
       : [];
@@ -112,7 +146,7 @@ export function validateReasoningEffortMappings(
     }
     if (!to) {
       errors[row.id] = { ...errors[row.id], to: "toRequired" };
-    } else if (!normalizeReasoningEffortForPlatform(platform, to)) {
+    } else if (!normalizeReasoningEffortTargetForPlatform(platform, to)) {
       errors[row.id] = { ...errors[row.id], to: "unsupportedTo" };
     }
   });

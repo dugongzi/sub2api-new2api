@@ -17,6 +17,22 @@
       <p class="input-hint">{{ t("admin.groups.form.maxReasoningEffortHint") }}</p>
     </div>
 
+    <div>
+      <label :for="`${idPrefix}-over-limit`" class="input-label">
+        {{ t("admin.groups.form.maxReasoningEffortOverLimit") }}
+      </label>
+      <Select
+        :id="`${idPrefix}-over-limit`"
+        :model-value="overLimit"
+        :options="overLimitOptions"
+        :aria-label="t('admin.groups.form.maxReasoningEffortOverLimit')"
+        :searchable="false"
+        :disabled="!maxEffort"
+        @update:model-value="updateOverLimit"
+      />
+      <p class="input-hint">{{ t("admin.groups.form.maxReasoningEffortOverLimitHint") }}</p>
+    </div>
+
     <div class="border-t border-gray-200 pt-4 dark:border-dark-600">
       <div class="mb-3 flex items-center justify-between gap-3">
         <label class="input-label mb-0">
@@ -76,7 +92,7 @@
               <Select
                 :id="`${idPrefix}-${row.id}-to`"
                 :model-value="row.to"
-                :options="reasoningEffortOptions"
+                :options="reasoningEffortTargetOptions"
                 :placeholder="t('admin.groups.form.reasoningEffortToPlaceholder')"
                 :error="showValidation && !!validationErrors[row.id]?.to"
                 :aria-label="t('admin.groups.form.reasoningEffortTo')"
@@ -119,7 +135,11 @@ import Icon from "@/common/widgets/icons/Icon.vue";
 import Select from "@/common/widgets/forms/Select.vue";
 import {
   createReasoningEffortMappingRow,
+  reasoningEffortMappingDeny,
   reasoningEffortOptionsForPlatform,
+  reasoningEffortOverLimitDeny,
+  reasoningEffortOverLimitDowngrade,
+  reasoningEffortTargetOptionsForPlatform,
   validateReasoningEffortMappings,
   type ReasoningEffortMappingErrorCode,
   type ReasoningEffortMappingRow,
@@ -129,11 +149,13 @@ const props = defineProps<{
   idPrefix: string;
   platform: GroupPlatform;
   maxEffort: string;
+  overLimit: string;
   mappings: ReasoningEffortMappingRow[];
 }>();
 
 const emit = defineEmits<{
   (event: "update:maxEffort", value: string): void;
+  (event: "update:overLimit", value: string): void;
   (event: "update:mappings", value: ReasoningEffortMappingRow[]): void;
 }>();
 
@@ -142,6 +164,23 @@ const showValidation = ref(false);
 const reasoningEffortOptions = computed(() =>
   reasoningEffortOptionsForPlatform(props.platform),
 );
+const reasoningEffortTargetOptions = computed(() =>
+  reasoningEffortTargetOptionsForPlatform(props.platform).map((option) =>
+    option.value === reasoningEffortMappingDeny
+      ? { ...option, label: t("admin.groups.form.reasoningEffortToDeny") }
+      : option,
+  ),
+);
+const overLimitOptions = computed(() => [
+  {
+    value: reasoningEffortOverLimitDowngrade,
+    label: t("admin.groups.form.maxReasoningEffortOverLimitDowngrade"),
+  },
+  {
+    value: reasoningEffortOverLimitDeny,
+    label: t("admin.groups.form.maxReasoningEffortOverLimitDeny"),
+  },
+]);
 const validationErrors = computed(() =>
   validateReasoningEffortMappings(props.mappings, props.platform),
 );
@@ -151,6 +190,10 @@ const asString = (value: string | number | boolean | null): string =>
 
 const updateMaxEffort = (value: string | number | boolean | null) => {
   emit("update:maxEffort", asString(value));
+};
+
+const updateOverLimit = (value: string | number | boolean | null) => {
+  emit("update:overLimit", asString(value) || reasoningEffortOverLimitDowngrade);
 };
 
 const updateMapping = (

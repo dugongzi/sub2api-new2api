@@ -213,6 +213,7 @@ const {
       :id-prefix="isEdit ? 'edit-group-reasoning' : 'create-group-reasoning'"
       :platform="form.platform"
       v-model:max-effort="form.max_reasoning_effort"
+      v-model:over-limit="form.max_reasoning_effort_over_limit"
       v-model:mappings="form.reasoning_effort_mappings"
     />
     <div
