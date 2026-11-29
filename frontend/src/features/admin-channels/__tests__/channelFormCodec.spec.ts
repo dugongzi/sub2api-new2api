@@ -173,6 +173,7 @@ describe('channel form codec', () => {
       'cache_read_price',
       'fast_multiplier',
       'flex_multiplier',
+      'reasoning_effort_multipliers',
       'image_input_price',
       'image_output_price',
       'per_request_price',
@@ -431,5 +432,39 @@ describe('channel form codec', () => {
     expect(api.cache_write_12h_price).toBe(3e-6)
     expect(api.intervals[0].cache_write_1h_price).toBe(5e-6)
     expect(api.intervals[0].cache_write_12h_price).toBe(6e-6)
+  })
+
+  it('round-trips reasoning effort multipliers and clears empty overrides with null', () => {
+    const channel = makeChannel({
+      model_pricing: [makeAPIpricing('openai', {
+        models: ['gpt-effort'],
+        reasoning_effort_multipliers: { none: 0.5, high: 1.5, max: 3 },
+      })],
+    })
+
+    const sections = channelToPlatformSections(channel, [makeGroup(1, 'openai')])
+    const entry = sections[0].model_pricing[0]
+    expect(entry.reasoning_effort_multipliers).toEqual({ none: 0.5, high: 1.5, max: 3 })
+    // Hydration clones so editing the form never mutates the loaded channel.
+    expect(entry.reasoning_effort_multipliers).not.toBe(channel.model_pricing[0].reasoning_effort_multipliers)
+
+    entry.reasoning_effort_multipliers = { none: '0.25', high: 1.5, max: '' }
+    const api = buildChannelAPIFields(sections).model_pricing[0]
+    expect(api.reasoning_effort_multipliers).toEqual({ none: 0.25, high: 1.5 })
+
+    entry.reasoning_effort_multipliers = { max: '' }
+    expect(buildChannelAPIFields(sections).model_pricing[0].reasoning_effort_multipliers).toBeNull()
+  })
+
+  it('serializes reasoning effort multipliers for account statistics pricing rules', () => {
+    const rules = buildAccountStatsPricingRules([makeSection('openai', {
+      account_stats_pricing_rules: [{
+        name: 'rule',
+        group_ids: [],
+        account_ids: [],
+        pricing: [makePricing({ reasoning_effort_multipliers: { xhigh: '2' } })],
+      }],
+    })])
+    expect(rules[0].pricing[0].reasoning_effort_multipliers).toEqual({ xhigh: 2 })
   })
 })

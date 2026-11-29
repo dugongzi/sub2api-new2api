@@ -46,6 +46,7 @@ export interface UserSupportedModelPricing {
   image_input_price: number | null
   image_output_price: number | null
   per_request_price: number | null
+  reasoning_effort_multipliers?: Record<string, number> | null
   intervals: UserPricingInterval[]
 }
 

@@ -1,4 +1,7 @@
-import type { BillingMode } from "@/core/constants/channel";
+import {
+  REASONING_EFFORT_LEVELS,
+  type BillingMode,
+} from "@/core/constants/channel";
 import type {
   ChannelModelPricing,
   GroupPlatform,
@@ -32,8 +35,11 @@ export interface GroupPricingFormEntry {
   image_input_price: number | string | null;
   image_output_price: number | string | null;
   per_request_price: number | string | null;
+  reasoning_effort_multipliers: Record<string, number | string> | null;
   intervals: GroupPricingIntervalFormEntry[];
 }
+
+type TranslateFn = (key: string, params?: Record<string, unknown>) => string;
 
 const MTOK = 1_000_000;
 
@@ -55,6 +61,62 @@ const mTokToPerToken = (
 const perTokenToMTok = (value: number | null | undefined): number | null => {
   if (value === null || value === undefined) return null;
   return Number((value * MTOK).toPrecision(10));
+};
+
+const isValidPositiveMultiplier = (
+  value: number | string | null | undefined,
+): boolean => {
+  if (value === null || value === undefined || value === "") return true;
+  const multiplier = Number(value);
+  return Number.isFinite(multiplier) && multiplier > 0;
+};
+
+/** 思考等级倍率：丢弃留空的等级；全部留空时返回 null 表示清空覆盖、恢复 1 倍计费。 */
+export const formReasoningEffortMultipliersToAPI = (
+  value: GroupPricingFormEntry["reasoning_effort_multipliers"] | undefined,
+): Record<string, number> | null => {
+  const entries = Object.entries(value || {})
+    .filter(
+      ([, multiplier]) =>
+        multiplier !== "" && multiplier !== null && multiplier !== undefined,
+    )
+    .map(([effort, multiplier]) => [effort, Number(multiplier)]);
+  return entries.length ? Object.fromEntries(entries) : null;
+};
+
+/** 校验单个条目的思考等级倍率；通过返回 null。 */
+export const validateReasoningEffortMultipliers = (
+  value: GroupPricingFormEntry["reasoning_effort_multipliers"] | undefined,
+  t: TranslateFn,
+): string | null => {
+  for (const [effort, multiplier] of Object.entries(value || {})) {
+    if (!REASONING_EFFORT_LEVELS.some((level) => level === effort)) {
+      return t("admin.channels.form.reasoningEffortLevelInvalid", { effort });
+    }
+    if (multiplier !== "" && !isValidPositiveMultiplier(multiplier)) {
+      return t("admin.channels.form.reasoningEffortMultiplierPositive", {
+        effort,
+      });
+    }
+  }
+  return null;
+};
+
+/** 校验分组全部定价条目的思考等级倍率，错误信息带上条目模型名便于定位。 */
+export const validateGroupPricingReasoningMultipliers = (
+  pricing: GroupPricingFormEntry[],
+  t: TranslateFn,
+): string | null => {
+  for (const entry of pricing) {
+    const error = validateReasoningEffortMultipliers(
+      entry.reasoning_effort_multipliers,
+      t,
+    );
+    if (error) {
+      return `${entry.models.join(", ") || t("admin.channels.form.unnamed")}: ${error}`;
+    }
+  }
+  return null;
 };
 
 const intervalFromAPI = (
@@ -101,6 +163,7 @@ export const createGroupPricingEntry = (): GroupPricingFormEntry => ({
   image_input_price: null,
   image_output_price: null,
   per_request_price: null,
+  reasoning_effort_multipliers: null,
   intervals: [],
 });
 
@@ -119,6 +182,9 @@ export const groupPricingFromAPI = (
     image_input_price: perTokenToMTok(entry.image_input_price),
     image_output_price: perTokenToMTok(entry.image_output_price),
     per_request_price: entry.per_request_price,
+    reasoning_effort_multipliers: entry.reasoning_effort_multipliers
+      ? { ...entry.reasoning_effort_multipliers }
+      : null,
     intervals: (entry.intervals || []).map(intervalFromAPI),
   }));
 
@@ -150,6 +216,9 @@ export const groupPricingToAPI = (
         platform === "multimodal" && entry.billing_mode !== "token"
           ? null
           : toNullableNumber(entry.per_request_price),
+      reasoning_effort_multipliers: formReasoningEffortMultipliersToAPI(
+        entry.reasoning_effort_multipliers,
+      ),
       intervals:
         entry.billing_mode === "token"
           ? []
@@ -207,6 +276,9 @@ export const updateGroupPricingModels = async (
       cache_read_price: perTokenToMTok(defaults.cache_read_price),
       image_input_price: perTokenToMTok(defaults.image_input_price),
       image_output_price: perTokenToMTok(defaults.image_output_price),
+      reasoning_effort_multipliers:
+        latest.reasoning_effort_multipliers ??
+        (defaults.reasoning_effort_multipliers ? { ...defaults.reasoning_effort_multipliers } : null),
     };
   } catch {
     // Default lookup is optional; manual pricing remains available.

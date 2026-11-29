@@ -7,9 +7,11 @@ import {
   apiIntervalsToForm,
   apiTimePricingToForm,
   formIntervalsToAPI,
+  formReasoningEffortMultipliersToAPI,
   formTimePricingToAPI,
   mTokToPerToken,
   perTokenToMTok,
+  validateReasoningEffortMultipliers,
   type PricingFormEntry,
 } from '@/features/admin-channels/presentation/adminChannelSignals'
 import type { AdminGroup, GroupPlatform } from '@/types'
@@ -87,6 +89,9 @@ function pricingFormEntryToAPI(
       entry.flex_multiplier != null && entry.flex_multiplier !== ''
         ? Number(entry.flex_multiplier)
         : null,
+    reasoning_effort_multipliers: formReasoningEffortMultipliersToAPI(
+      entry.reasoning_effort_multipliers,
+    ),
     image_input_price: mTokToPerToken(entry.image_input_price),
     image_output_price: mTokToPerToken(entry.image_output_price),
     per_request_price:
@@ -113,6 +118,9 @@ function pricingAPIEntryToForm(
     cache_read_price: perTokenToMTok(entry.cache_read_price),
     fast_multiplier: entry.fast_multiplier,
     flex_multiplier: entry.flex_multiplier,
+    reasoning_effort_multipliers: entry.reasoning_effort_multipliers
+      ? { ...entry.reasoning_effort_multipliers }
+      : null,
     image_input_price: perTokenToMTok(entry.image_input_price),
     image_output_price: perTokenToMTok(entry.image_output_price),
     per_request_price: entry.per_request_price,
@@ -306,4 +314,32 @@ export function distributeAccountStatsPricingRules(
       pricing: (apiRule.pricing || []).map(entry => pricingAPIEntryToForm(entry, true)),
     })
   }
+}
+
+export interface ReasoningEffortMultiplierIssue {
+  platform: GroupPlatform
+  models: string[]
+  error: string
+}
+
+/**
+ * 找出启用平台中第一个非法的思考等级倍率。倍率同时适用于渠道计价和
+ * 独立的账号统计计价规则，因此两类条目都要校验。
+ */
+export function findReasoningEffortMultiplierError(
+  sections: PlatformSection[],
+  t: (key: string, params?: Record<string, unknown>) => string,
+): ReasoningEffortMultiplierIssue | null {
+  for (const section of sections) {
+    if (!section.enabled) continue
+    const entries = [
+      ...section.model_pricing,
+      ...section.account_stats_pricing_rules.flatMap(rule => rule.pricing),
+    ]
+    for (const entry of entries) {
+      const error = validateReasoningEffortMultipliers(entry.reasoning_effort_multipliers, t)
+      if (error) return { platform: section.platform, models: entry.models, error }
+    }
+  }
+  return null
 }

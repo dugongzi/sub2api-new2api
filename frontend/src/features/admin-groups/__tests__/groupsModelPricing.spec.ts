@@ -4,7 +4,61 @@ import {
   groupPricingFromAPI,
   groupPricingToAPI,
   updateGroupPricingModels,
+  validateGroupPricingReasoningMultipliers,
 } from "../presentation/groupsModelPricing";
+
+describe("group model pricing reasoning effort multipliers", () => {
+  const t = (key: string) => key;
+
+  it("round-trips multipliers, dropping blank levels and clearing empty maps with null", () => {
+    const [form] = groupPricingFromAPI([
+      {
+        platform: "openai",
+        models: ["example-model"],
+        billing_mode: "token",
+        input_price: null,
+        output_price: null,
+        cache_write_price: null,
+        cache_write_1h_price: null,
+        cache_write_12h_price: null,
+        cache_read_price: null,
+        image_input_price: null,
+        image_output_price: null,
+        per_request_price: null,
+        reasoning_effort_multipliers: { none: 0.5, max: 3 },
+        intervals: [],
+      },
+    ]);
+    expect(form.reasoning_effort_multipliers).toEqual({ none: 0.5, max: 3 });
+
+    form.reasoning_effort_multipliers = { none: "0.25", max: "" };
+    expect(groupPricingToAPI([form], "openai")[0].reasoning_effort_multipliers).toEqual({
+      none: 0.25,
+    });
+
+    form.reasoning_effort_multipliers = { max: "" };
+    expect(groupPricingToAPI([form], "openai")[0].reasoning_effort_multipliers).toBeNull();
+    expect(createGroupPricingEntry().reasoning_effort_multipliers).toBeNull();
+  });
+
+  it("reports the first invalid entry with its models", () => {
+    const valid = createGroupPricingEntry();
+    valid.reasoning_effort_multipliers = { minimal: 0.5, xhigh: "2" };
+    const invalid = createGroupPricingEntry();
+    invalid.models = ["model-a", "model-b"];
+    invalid.reasoning_effort_multipliers = { high: -1 };
+
+    expect(validateGroupPricingReasoningMultipliers([valid], t)).toBeNull();
+    expect(validateGroupPricingReasoningMultipliers([valid, invalid], t)).toBe(
+      "model-a, model-b: admin.channels.form.reasoningEffortMultiplierPositive",
+    );
+    const unknown = createGroupPricingEntry();
+    unknown.reasoning_effort_multipliers = { turbo: 2 };
+    expect(validateGroupPricingReasoningMultipliers([unknown], t)).toBe(
+      "admin.channels.form.unnamed: admin.channels.form.reasoningEffortLevelInvalid",
+    );
+  });
+});
 
 describe("group model pricing codec", () => {
   it("keeps token cards on the base tier and converts MTok prices", () => {
@@ -138,5 +192,23 @@ describe("group model pricing codec", () => {
 
     expect(loadDefaultPricing).not.toHaveBeenCalled();
     expect(pricing[0].input_price).toBe(1.25);
+  });
+
+  it("copies default reasoning effort multipliers on auto-fill without overwriting configured ones", async () => {
+    const defaults = {
+      found: true,
+      input_price: 3e-6,
+      output_price: 15e-6,
+      reasoning_effort_multipliers: { high: 1.5, max: 3 },
+    };
+
+    const empty = [createGroupPricingEntry()];
+    await updateGroupPricingModels(empty, 0, ["gpt-5.6"], vi.fn().mockResolvedValue(defaults));
+    expect(empty[0].reasoning_effort_multipliers).toEqual({ high: 1.5, max: 3 });
+    expect(empty[0].reasoning_effort_multipliers).not.toBe(defaults.reasoning_effort_multipliers);
+
+    const configured = [{ ...createGroupPricingEntry(), reasoning_effort_multipliers: { none: 0.5 } }];
+    await updateGroupPricingModels(configured, 0, ["gpt-5.6"], vi.fn().mockResolvedValue(defaults));
+    expect(configured[0].reasoning_effort_multipliers).toEqual({ none: 0.5 });
   });
 });

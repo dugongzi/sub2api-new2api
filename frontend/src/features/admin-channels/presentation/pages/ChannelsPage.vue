@@ -637,7 +637,7 @@ import { getAll as getAllAdminGroups } from '@/features/admin-groups/data/dataso
 import { groupPlatformLabel } from '@/features/admin-groups/groupsLocale'
 import type { Channel, CreateChannelRequest, UpdateChannelRequest, AccountStatsPricingRule } from '@/features/admin-channels/data/datasources/adminChannelsDatasource'
 import type { PricingFormEntry } from '@/features/admin-channels/presentation/adminChannelSignals'
-import { createDefaultTimePricingForm, findModelConflict, isValidPositiveMultiplier, validateIntervals, validateTimePricing } from '@/features/admin-channels/presentation/adminChannelSignals'
+import { createPricingFormEntry, findModelConflict, isValidPositiveMultiplier, validateIntervals, validateTimePricing } from '@/features/admin-channels/presentation/adminChannelSignals'
 import type { PlatformSection } from '@/features/admin-channels/presentation/channelFormCodec'
 import {
   buildAccountStatsPricingRules,
@@ -646,6 +646,7 @@ import {
   channelPlatformOrder,
   channelToPlatformSections,
   distributeAccountStatsPricingRules,
+  findReasoningEffortMultiplierError,
 } from '@/features/admin-channels/presentation/channelFormCodec'
 import type { AdminGroup, GroupPlatform } from '@/types'
 import type { Column } from '@/common/types/uiTypes'
@@ -841,21 +842,7 @@ function toggleGroupInSection(sectionIdx: number, groupId: number) {
 
 // ── Pricing helpers ──
 function addPricingEntry(sectionIdx: number) {
-  form.platforms[sectionIdx].model_pricing.push({
-    models: [],
-    billing_mode: 'token',
-    input_price: null,
-    output_price: null,
-    cache_write_price: null,
-    cache_write_1h_price: null,
-    cache_write_12h_price: null,
-    cache_read_price: null,
-    image_input_price: null,
-    image_output_price: null,
-    per_request_price: null,
-    intervals: [],
-    time_pricing: createDefaultTimePricingForm()
-  })
+  form.platforms[sectionIdx].model_pricing.push(createPricingFormEntry())
 }
 
 const syncingPlatform = ref<string | null>(null)
@@ -877,21 +864,7 @@ async function syncLatestModels(sectionIdx: number) {
       return
     }
     // Add new models as a single new pricing entry (user fills in prices)
-    form.platforms[sectionIdx].model_pricing.push({
-      models: newModels,
-      billing_mode: 'token',
-      input_price: null,
-      output_price: null,
-      cache_write_price: null,
-      cache_write_1h_price: null,
-      cache_write_12h_price: null,
-      cache_read_price: null,
-      image_input_price: null,
-      image_output_price: null,
-      per_request_price: null,
-      intervals: [],
-      time_pricing: createDefaultTimePricingForm()
-    })
+    form.platforms[sectionIdx].model_pricing.push(createPricingFormEntry(newModels))
     appStore.showSuccess(t('admin.channels.form.syncModelsSuccess', { count: newModels.length }))
   } catch (error) {
     appStore.showError(extractApiErrorMessage(error, t('admin.channels.form.syncModelsError')))
@@ -945,21 +918,7 @@ function addAccountStatsRule(sectionIdx: number) {
 }
 
 function addRulePricingEntry(sectionIdx: number, ruleIndex: number) {
-  form.platforms[sectionIdx].account_stats_pricing_rules[ruleIndex].pricing.push({
-    models: [],
-    billing_mode: 'token',
-    input_price: null,
-    output_price: null,
-    cache_write_price: null,
-    cache_write_1h_price: null,
-    cache_write_12h_price: null,
-    cache_read_price: null,
-    image_input_price: null,
-    image_output_price: null,
-    per_request_price: null,
-    intervals: [],
-    time_pricing: createDefaultTimePricingForm()
-  })
+  form.platforms[sectionIdx].account_stats_pricing_rules[ruleIndex].pricing.push(createPricingFormEntry())
 }
 
 function removeAccountStatsRule(sectionIdx: number, ruleIndex: number) {
@@ -1283,6 +1242,16 @@ async function handleSubmit() {
         return
       }
     }
+  }
+
+  // 思考等级倍率同时适用于渠道计价和独立的账号统计计价规则
+  const reasoningIssue = findReasoningEffortMultiplierError(form.platforms, t)
+  if (reasoningIssue) {
+    const platformLabel = groupPlatformLabel(t, reasoningIssue.platform)
+    const modelLabel = reasoningIssue.models.join(', ') || t('admin.channels.form.unnamed')
+    appStore.showError(`${platformLabel} - ${modelLabel}: ${reasoningIssue.error}`)
+    activeTab.value = reasoningIssue.platform
+    return
   }
 
   // 校验区间合法性（范围、重叠等）

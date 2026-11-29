@@ -346,4 +346,116 @@ describe("group editor controllers", () => {
       cache_write_12h_price: 30,
     });
   });
+
+  const groupWithReasoningMultipliers = (
+    multipliers: Record<string, number>,
+  ): AdminGroup => ({
+    ...sourceGroup,
+    model_pricing: [
+      {
+        ...sourceGroup.model_pricing![0],
+        reasoning_effort_multipliers: multipliers,
+      },
+    ],
+  });
+
+  it("loads, edits, and saves custom reasoning multipliers for group pricing", async () => {
+    const group = groupWithReasoningMultipliers({ high: 1.5, max: 3 });
+    const groups = ref<AdminGroup[]>([group]);
+    const { controller } = scope.run(() => {
+      const runtime = useGroupEditorRuntime();
+      return {
+        controller: useEditGroupController({
+          groups,
+          loadGroups: vi.fn(),
+          runtime,
+        }),
+      };
+    })!;
+    await controller.handleEdit(group);
+    expect(controller.form.model_pricing[0].reasoning_effort_multipliers).toEqual({
+      high: 1.5,
+      max: 3,
+    });
+    // 表单持有副本，编辑不应回写到列表里的分组对象。
+    expect(controller.form.model_pricing[0].reasoning_effort_multipliers).not.toBe(
+      group.model_pricing![0].reasoning_effort_multipliers,
+    );
+
+    controller.form.model_pricing[0].reasoning_effort_multipliers = {
+      high: "0.5",
+      max: "",
+    };
+    updateGroup.mockResolvedValueOnce(group);
+    await controller.dialogContext.submit();
+
+    expect(updateGroup).toHaveBeenCalledWith(
+      42,
+      expect.objectContaining({
+        model_pricing: [
+          expect.objectContaining({ reasoning_effort_multipliers: { high: 0.5 } }),
+        ],
+      }),
+    );
+  });
+
+  it("blocks saving an invalid group reasoning multiplier and allows clearing it", async () => {
+    const group = groupWithReasoningMultipliers({ high: 1.5 });
+    const groups = ref<AdminGroup[]>([group]);
+    const { controller } = scope.run(() => {
+      const runtime = useGroupEditorRuntime();
+      return {
+        controller: useEditGroupController({
+          groups,
+          loadGroups: vi.fn(),
+          runtime,
+        }),
+      };
+    })!;
+    await controller.handleEdit(group);
+
+    controller.form.model_pricing[0].reasoning_effort_multipliers = { high: "0" };
+    await controller.dialogContext.submit();
+    expect(updateGroup).not.toHaveBeenCalled();
+    expect(showError).toHaveBeenCalledWith(
+      expect.stringContaining("reasoningEffortMultiplierPositive"),
+    );
+
+    controller.form.model_pricing[0].reasoning_effort_multipliers = null;
+    updateGroup.mockResolvedValueOnce(group);
+    await controller.dialogContext.submit();
+    expect(updateGroup).toHaveBeenCalledWith(
+      42,
+      expect.objectContaining({
+        model_pricing: [
+          expect.objectContaining({ reasoning_effort_multipliers: null }),
+        ],
+      }),
+    );
+  });
+
+  it("blocks creating a group with an unsupported reasoning effort key", async () => {
+    const groups = ref<AdminGroup[]>([]);
+    const { controller } = scope.run(() => {
+      const runtime = useGroupEditorRuntime();
+      return {
+        controller: useCreateGroupController({
+          groups,
+          loadGroups: vi.fn(),
+          runtime,
+        }),
+      };
+    })!;
+    const form = controller.dialogContext.form;
+    form.name = "Effort";
+    controller.dialogContext.addModelPricing();
+    form.model_pricing[0].models = ["example-model"];
+    form.model_pricing[0].reasoning_effort_multipliers = { ultra: 2 };
+
+    await controller.dialogContext.submit();
+    expect(createGroup).not.toHaveBeenCalled();
+    expect(showError).toHaveBeenCalledWith(
+      expect.stringContaining("reasoningEffortLevelInvalid"),
+    );
+  });
 });

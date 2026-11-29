@@ -42,6 +42,7 @@ import {
   groupPricingFromAPI,
   groupPricingToAPI,
   updateGroupPricingModels,
+  validateGroupPricingReasoningMultipliers,
   type GroupPricingFormEntry,
 } from "../groupsModelPricing";
 import {
@@ -359,6 +360,14 @@ export function useEditGroupController({
       appStore.showError(
         t(`admin.groups.profitControl.${profitControlError}`),
       );
+      return;
+    }
+    const reasoningMultiplierError = validateGroupPricingReasoningMultipliers(
+      editForm.model_pricing,
+      t,
+    );
+    if (reasoningMultiplierError) {
+      appStore.showError(reasoningMultiplierError);
       return;
     }
     if (

@@ -3,9 +3,16 @@ import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import Select from "@/common/widgets/forms/Select.vue";
 import Icon from "@/common/widgets/icons/Icon.vue";
-import type { BillingMode } from "@/core/constants/channel";
+import {
+  REASONING_EFFORT_LEVELS,
+  type BillingMode,
+  type ReasoningEffortLevel,
+} from "@/core/constants/channel";
 import type { GroupPlatform } from "@/types/group";
-import type { GroupPricingFormEntry } from "../groupsModelPricing";
+import {
+  validateReasoningEffortMultipliers,
+  type GroupPricingFormEntry,
+} from "../groupsModelPricing";
 import GroupModelTagInput from "./GroupModelTagInput.vue";
 
 type GroupPricingPriceField =
@@ -143,6 +150,37 @@ const updateTier = (
     [field]: value === "" ? null : value,
   };
   emit("update", { ...props.entry, intervals });
+};
+
+const reasoningEffortMultiplierError = computed(() =>
+  validateReasoningEffortMultipliers(props.entry.reasoning_effort_multipliers, t),
+);
+
+const isInvalidReasoningMultiplier = (
+  value: number | string | null | undefined,
+): boolean => {
+  if (value === null || value === undefined || value === "") return false;
+  const multiplier = Number(value);
+  return !(Number.isFinite(multiplier) && multiplier > 0);
+};
+
+const updateReasoningEffortMultiplier = (
+  effort: ReasoningEffortLevel,
+  value: string,
+) => {
+  const multipliers = { ...props.entry.reasoning_effort_multipliers };
+  if (value === "") delete multipliers[effort];
+  else multipliers[effort] = value;
+  emit("update", {
+    ...props.entry,
+    reasoning_effort_multipliers: Object.keys(multipliers).length
+      ? multipliers
+      : null,
+  });
+};
+
+const clearReasoningEffortMultipliers = () => {
+  emit("update", { ...props.entry, reasoning_effort_multipliers: null });
 };
 
 const removeTier = (index: number) => {
@@ -352,6 +390,56 @@ const removeTier = (index: number) => {
           class="mt-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-700 dark:bg-amber-900/30 dark:text-amber-200"
         >
           {{ $t("admin.channels.form.multimodalVideoPriceHint") }}
+        </p>
+      </div>
+
+      <div
+        class="border-t border-gray-200 pt-3 dark:border-dark-600"
+        data-testid="reasoning-effort-multipliers"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-medium text-gray-500 dark:text-gray-400">
+            {{ $t("admin.channels.form.reasoningEffortMultipliers") }}
+          </span>
+          <button
+            v-if="Object.keys(entry.reasoning_effort_multipliers || {}).length"
+            type="button"
+            class="text-xs text-gray-500 hover:text-red-500"
+            @click="clearReasoningEffortMultipliers"
+          >
+            {{ $t("admin.channels.form.clearReasoningEffortMultipliers") }}
+          </button>
+        </div>
+        <p class="mt-1 text-xs text-gray-400">
+          {{ $t("admin.channels.form.reasoningEffortMultipliersHint") }}
+        </p>
+        <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+          <label
+            v-for="effort in REASONING_EFFORT_LEVELS"
+            :key="effort"
+            class="text-xs text-gray-500 dark:text-gray-400"
+          >
+            {{ effort }}
+            <input
+              :value="entry.reasoning_effort_multipliers?.[effort]"
+              :aria-label="t('admin.channels.form.reasoningEffortMultiplierLabel', { effort })"
+              :aria-invalid="isInvalidReasoningMultiplier(entry.reasoning_effort_multipliers?.[effort])"
+              :data-reasoning-effort="effort"
+              type="number"
+              step="any"
+              min="0"
+              class="input mt-1 text-sm"
+              :placeholder="$t('admin.channels.form.reasoningEffortMultiplierDefault')"
+              @input="updateReasoningEffortMultiplier(effort, ($event.target as HTMLInputElement).value)"
+            />
+          </label>
+        </div>
+        <p
+          v-if="reasoningEffortMultiplierError"
+          role="alert"
+          class="mt-1 text-xs text-red-500"
+        >
+          {{ reasoningEffortMultiplierError }}
         </p>
       </div>
     </div>
