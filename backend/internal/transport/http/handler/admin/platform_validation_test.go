@@ -21,6 +21,7 @@ func TestPlatformValidationTagsRegistered(t *testing.T) {
 	require.Error(t, binding.Validator.ValidateStruct(&groupReq{Platform: "unknown"}))
 
 	require.NoError(t, binding.Validator.ValidateStruct(&concreteReq{Platform: "openai"}))
+	require.NoError(t, binding.Validator.ValidateStruct(&concreteReq{Platform: "multimodal"}))
 	require.Error(t, binding.Validator.ValidateStruct(&concreteReq{Platform: "composite"}))
 	require.Error(t, binding.Validator.ValidateStruct(&concreteReq{Platform: "unknown"}))
 }
