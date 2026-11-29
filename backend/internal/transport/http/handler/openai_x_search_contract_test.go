@@ -86,3 +86,23 @@ func TestNormalizeGrokXSearchMaxResults(t *testing.T) {
 	require.Equal(t, 7, normalizeGrokXSearchMaxResults(7))
 	require.Equal(t, maxGrokXSearchResults, normalizeGrokXSearchMaxResults(21))
 }
+func TestBuildGrokWebSearchResponsesBody(t *testing.T) {
+	body, err := buildGrokWebSearchResponsesBody("latest news", "grok-4.6-latest", 99)
+	require.NoError(t, err)
+	require.Equal(t, "grok-4.6", gjson.GetBytes(body, "model").String())
+	require.Equal(t, "web_search", gjson.GetBytes(body, "tools.0.type").String())
+	require.Equal(t, "web_search_call.action.sources", gjson.GetBytes(body, "include.0").String())
+	require.Contains(t, gjson.GetBytes(body, "input").String(), "latest news")
+	require.Contains(t, gjson.GetBytes(body, "input").String(), "at most 20 unique results")
+	require.False(t, gjson.GetBytes(body, "store").Bool())
+	require.False(t, gjson.GetBytes(body, "stream").Bool())
+}
+
+func TestExtractGrokSearchSourcesAcceptsWebSearchCall(t *testing.T) {
+	body := []byte(`{"output":[{"type":"web_search_call","action":{"sources":[{"url":"https://example.com/article","title":"Example","snippet":"Source snippet"}]}},{"type":"message","content":[{"type":"output_text","text":"{\"results\":[{\"url\":\"https://example.com/article\",\"title\":\"Enriched\",\"snippet\":\"Model summary\"}]}"}]}]}`)
+	results := extractGrokSearchSources(body, 5)
+	require.Len(t, results, 1)
+	require.Equal(t, "https://example.com/article", results[0].URL)
+	require.Equal(t, "Enriched", results[0].Title)
+	require.Equal(t, "Model summary", results[0].Snippet)
+}

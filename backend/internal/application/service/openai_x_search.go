@@ -38,10 +38,13 @@ func (s *OpenAIGatewayService) ForwardGrokXSearch(
 	if account == nil || !account.IsGrok() {
 		return nil, errors.New("grok account required")
 	}
-	if account.Type != AccountTypeOAuth && account.Type != AccountTypeAPIKey {
-		return nil, fmt.Errorf("grok account type %s is not supported by x_search", account.Type)
+	searchName := "x_search"
+	if gjson.GetBytes(body, "tools.0.type").String() == "web_search" {
+		searchName = "web_search"
 	}
-
+	if account.Type != AccountTypeOAuth && account.Type != AccountTypeAPIKey {
+		return nil, fmt.Errorf("grok account type %s is not supported by %s", account.Type, searchName)
+	}
 	requestedModel := strings.TrimSpace(gjson.GetBytes(body, "model").String())
 	if requestedModel == "" {
 		requestedModel = xai.DefaultTextModel
@@ -52,7 +55,7 @@ func (s *OpenAIGatewayService) ForwardGrokXSearch(
 	}
 	patchedBody, err := patchGrokResponsesBody(body, upstreamModel)
 	if err != nil {
-		return nil, fmt.Errorf("prepare Grok x_search request: %w", err)
+		return nil, fmt.Errorf("prepare Grok %s request: %w", searchName, err)
 	}
 	modelCtx := withGrokTeamRateLimitModel(ctx, upstreamModel)
 
@@ -64,7 +67,7 @@ func (s *OpenAIGatewayService) ForwardGrokXSearch(
 	defer releaseUpstreamCtx()
 	upstreamReq, err := buildGrokResponsesRequest(upstreamCtx, c, account, patchedBody, token, "", s.cfg)
 	if err != nil {
-		return nil, fmt.Errorf("build Grok x_search request: %w", err)
+		return nil, fmt.Errorf("build Grok %s request: %w", searchName, err)
 	}
 	SetActualOpenAIUpstreamEndpoint(c, grokChatResponsesEndpoint)
 
@@ -111,7 +114,7 @@ func (s *OpenAIGatewayService) ForwardGrokXSearch(
 				RetryableOnSameAccount: account.IsPoolMode() && account.IsPoolModeRetryableStatus(resp.StatusCode),
 			}
 		}
-		return nil, fmt.Errorf("grok x_search upstream error: %s", upstreamMsg)
+		return nil, fmt.Errorf("grok %s upstream error: %s", searchName, upstreamMsg)
 	}
 
 	var response struct {
@@ -126,11 +129,11 @@ func (s *OpenAIGatewayService) ForwardGrokXSearch(
 			UpstreamStatusCode: resp.StatusCode,
 			UpstreamRequestID:  firstNonEmpty(resp.Header.Get("x-request-id"), resp.Header.Get("xai-request-id")),
 			Kind:               "protocol_error",
-			Message:            "invalid JSON in Grok x_search response",
+			Message:            "invalid JSON in Grok " + searchName + " response",
 		})
 		return nil, &UpstreamFailoverError{
 			StatusCode:   http.StatusBadGateway,
-			ResponseBody: []byte(`{"error":{"type":"upstream_error","message":"Invalid Grok x_search response"}}`),
+			ResponseBody: []byte(`{"error":{"type":"upstream_error","message":"Invalid Grok ` + searchName + ` response"}}`),
 		}
 	}
 	s.updateGrokUsageFromResponse(modelCtx, account, resp.Header, resp.StatusCode)
@@ -138,7 +141,7 @@ func (s *OpenAIGatewayService) ForwardGrokXSearch(
 	result := &OpenAIForwardResult{
 		RequestID:        strings.TrimSpace(requestID),
 		ResponseID:       strings.TrimSpace(response.ID),
-		Model:            "grok-x-search",
+		Model:            "grok-" + strings.ReplaceAll(searchName, "_", "-"),
 		UpstreamModel:    upstreamModel,
 		UpstreamEndpoint: grokChatResponsesEndpoint,
 		ResponseHeaders:  resp.Header.Clone(),

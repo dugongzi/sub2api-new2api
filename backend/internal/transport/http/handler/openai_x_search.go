@@ -21,9 +21,23 @@ import (
 	"go.uber.org/zap"
 )
 
+// WebSearch exposes xAI's native web_search tool as a bounded, non-streaming
+// endpoint while retaining the normal gateway scheduling and billing contract.
+func (h *OpenAIGatewayHandler) WebSearch(c *gin.Context) {
+	c.Set("grok_web_search_endpoint", true)
+	h.XSearch(c)
+}
+
 // XSearch exposes xAI's native x_search tool as a bounded, non-streaming
 // endpoint while retaining the normal gateway scheduling and billing contract.
 func (h *OpenAIGatewayHandler) XSearch(c *gin.Context) {
+	isWebSearch := c.GetBool("grok_web_search_endpoint")
+	searchName := "x_search"
+	searchTitle := "X"
+	if isWebSearch {
+		searchName = "web_search"
+		searchTitle = "Web"
+	}
 	streamStarted := false
 	defer h.recoverResponsesPanic(c, &streamStarted)
 	setOpenAIClientTransportHTTP(c)
@@ -36,7 +50,7 @@ func (h *OpenAIGatewayHandler) XSearch(c *gin.Context) {
 	}
 	if apiKey.Group.Platform != service.PlatformGrok {
 		service.MarkOpsClientBusinessLimited(c, service.OpsClientBusinessLimitedReasonLocalFeatureGate)
-		h.errorResponse(c, http.StatusNotFound, "not_found_error", "X Search API is only available for Grok groups")
+		h.errorResponse(c, http.StatusNotFound, "not_found_error", searchTitle+" Search API is only available for Grok groups")
 		return
 	}
 	subject, ok := middleware2.GetAuthSubjectFromContext(c)
@@ -46,7 +60,7 @@ func (h *OpenAIGatewayHandler) XSearch(c *gin.Context) {
 	}
 	reqLog := requestLogger(
 		c,
-		"handler.openai_gateway.x_search",
+		"handler.openai_gateway."+searchName,
 		zap.Int64("user_id", subject.UserID),
 		zap.Int64("api_key_id", apiKey.ID),
 		zap.Any("group_id", apiKey.GroupID),
@@ -106,9 +120,14 @@ func (h *OpenAIGatewayHandler) XSearch(c *gin.Context) {
 		return
 	}
 
-	searchBody, err := buildGrokXSearchResponsesBody(req, requestedModel, maxResults)
+	var searchBody []byte
+	if isWebSearch {
+		searchBody, err = buildGrokWebSearchResponsesBody(req.Query, requestedModel, maxResults)
+	} else {
+		searchBody, err = buildGrokXSearchResponsesBody(req, requestedModel, maxResults)
+	}
 	if err != nil {
-		h.errorResponse(c, http.StatusBadRequest, "invalid_request_error", "Failed to build x_search request")
+		h.errorResponse(c, http.StatusBadRequest, "invalid_request_error", "Failed to build "+searchName+" request")
 		return
 	}
 	channelMapping, _ := h.gatewayService.ResolveChannelMappingAndRestrict(c.Request.Context(), apiKey.GroupID, requestedModel)
@@ -144,7 +163,7 @@ func (h *OpenAIGatewayHandler) XSearch(c *gin.Context) {
 	}
 	defer inflightDone()
 
-	requestID := "x_search:" + uuid.NewString()
+	requestID := searchName + ":" + uuid.NewString()
 	sessionHash := h.gatewayService.GenerateSessionHashWithFallbackForRequest(c, apiKey.GroupID, forwardBody, requestID)
 	defer h.gatewayService.ReleaseOpenAIContentSessionRequest(c.Request.Context(), apiKey.GroupID, sessionHash)
 	routingStart := time.Now()

@@ -197,6 +197,28 @@ func TestGatewayRoutesGrokXSearchPathsAreRegistered(t *testing.T) {
 	}
 }
 
+func TestGatewayRoutesGrokWebSearchPathsAreRegistered(t *testing.T) {
+	router := newGatewayRoutesTestRouter(service.PlatformGrok)
+	registered := make(map[string]bool)
+	for _, route := range router.Routes() {
+		registered[route.Method+" "+route.Path] = true
+	}
+	require.True(t, registered["POST /v1/web_search"])
+	require.True(t, registered["POST /web_search"])
+}
+
+func TestGatewayRoutesWebSearchRejectsNonGrokGroup(t *testing.T) {
+	router := newGatewayRoutesTestRouter(service.PlatformOpenAI)
+	for _, path := range []string{"/v1/web_search", "/web_search"} {
+		req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(`{"query":"latest news"}`))
+		req.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, req)
+		require.Equal(t, http.StatusNotFound, w.Code, "path=%s", path)
+		require.Contains(t, w.Body.String(), "Web Search API is not supported", "path=%s", path)
+	}
+}
+
 func TestGatewayRoutesXSearchRejectsNonGrokGroup(t *testing.T) {
 	router := newGatewayRoutesTestRouter(service.PlatformOpenAI)
 	for _, path := range []string{"/v1/x_search", "/x_search"} {

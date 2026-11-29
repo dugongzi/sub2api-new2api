@@ -52,3 +52,31 @@ func TestHandleFailoverError_CapacityRetryHintCanceled(t *testing.T) {
 	require.Zero(t, fs.SwitchCount)
 	require.Empty(t, mock.calls)
 }
+func TestHandleFailoverErrorGrokIdleRetryContract(t *testing.T) {
+	fs := NewFailoverState(3, false)
+	fs.SameAccountRetryCount = map[int64]int{100: 1}
+	failure := &service.UpstreamFailoverError{
+		StatusCode: 502, RetryableOnSameAccount: true,
+		SameAccountRetryMax: 1, SameAccountRetryDeadline: time.Now().Add(time.Minute),
+		RequestScopedTransient: true, Scope: service.GatewayFailureScopeRequest,
+	}
+	action := fs.HandleFailoverError(context.Background(), &mockTempUnscheduler{}, 100, service.PlatformGrok, 3, failure)
+	require.Equal(t, FailoverContinue, action)
+	require.Equal(t, 1, fs.SameAccountRetryCount[100], "max=1 must bypass another same-account replay")
+	require.Contains(t, fs.FailedAccountIDs, int64(100))
+	require.Equal(t, 1, fs.SwitchCount)
+}
+
+func TestHandleFailoverErrorGrokIdleRetryDeadline(t *testing.T) {
+	fs := NewFailoverState(3, false)
+	failure := &service.UpstreamFailoverError{
+		StatusCode: 502, RetryableOnSameAccount: true,
+		SameAccountRetryMax: 1, SameAccountRetryDeadline: time.Now().Add(-time.Second),
+		RequestScopedTransient: true, Scope: service.GatewayFailureScopeRequest,
+	}
+	action := fs.HandleFailoverError(context.Background(), &mockTempUnscheduler{}, 101, service.PlatformGrok, 3, failure)
+	require.Equal(t, FailoverContinue, action)
+	require.Empty(t, fs.SameAccountRetryCount)
+	require.Contains(t, fs.FailedAccountIDs, int64(101))
+	require.Equal(t, 1, fs.SwitchCount)
+}
