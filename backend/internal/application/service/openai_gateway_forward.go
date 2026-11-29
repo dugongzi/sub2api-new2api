@@ -590,6 +590,34 @@ func (s *OpenAIGatewayService) Forward(ctx context.Context, c *gin.Context, acco
 		gjson.GetBytes(body, "previous_response_id").Exists() && !codexContinuationRecoveryForbidden(c) {
 		markPatchDelete("previous_response_id")
 	}
+	dropPreviousResponseID := wsDecision.Transport != OpenAIUpstreamTransportResponsesWebsocketV2 && !codexContinuationRecoveryForbidden(c)
+	needsOrphanCleanup := openAIResponsesInputMayNeedOrphanCleanup(body)
+	// The precheck intentionally skips bodies that still carry a continuation
+	// anchor. When this HTTP path is about to remove that anchor, inspect the
+	// input anyway so orphan outputs do not survive the final rewrite.
+	if !needsOrphanCleanup && dropPreviousResponseID && gjson.GetBytes(body, "input").IsArray() {
+		needsOrphanCleanup = true
+	}
+	if account.IsOpenAIOAuthLike() && needsOrphanCleanup {
+		decoded, decodeErr := ensureReqBody()
+		if decodeErr != nil {
+			return nil, decodeErr
+		}
+		hasPreviousResponseID := strings.TrimSpace(firstNonEmptyString(decoded["previous_response_id"])) != ""
+		// The patch above is delayed until all request rewrites are applied. If
+		// this HTTP path will drop the continuation anchor, orphan outputs must
+		// be evaluated against that final shape rather than the raw input.
+		if dropPreviousResponseID {
+			hasPreviousResponseID = false
+		}
+		if input, ok := decoded["input"].([]any); ok && sanitizeOpenAIResponsesOrphanToolOutputs(
+			decoded,
+			input,
+			hasPreviousResponseID,
+		) {
+			markDecodedModified()
+		}
+	}
 	if openAIRequestBodyMayContainEmptyBase64InputImage(body) {
 		decoded, decodeErr := ensureReqBody()
 		if decodeErr != nil {
