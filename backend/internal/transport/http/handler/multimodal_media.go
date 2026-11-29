@@ -165,6 +165,7 @@ func (h *OpenAIGatewayHandler) handleMultimodalMedia(c *gin.Context, endpoint se
 	// Lookup/delivery verifies task ownership and the existing hold below. A
 	// reservation can consume the last available dollar without invalidating the
 	// accepted task; only new generation needs another billing admission check.
+	inflightDone := func() {}
 	if endpoint.IsGenerationRequest() {
 		if err := h.billingCacheService.CheckBillingEligibility(c.Request.Context(), apiKey.User, apiKey, apiKey.Group, subscription, service.QuotaPlatform(c.Request.Context(), apiKey)); err != nil {
 			reqLog.Info("multimodal_media.billing_eligibility_check_failed", zap.Error(err))
@@ -175,7 +176,26 @@ func (h *OpenAIGatewayHandler) handleMultimodalMedia(c *gin.Context, endpoint se
 			h.errorResponse(c, status, code, message)
 			return
 		}
+
+		// 余额模式在途预留（与计费同口径估算；计费任务扣减余额缓存后才释放）。
+		// 视频生成已有两段式余额冻结（下方 ReserveMultimodalVideoBalance）时不再叠加预留，
+		// 否则同一笔金额在 handler 存活期间会被计两次。
+		inflightEstimate := grokMediaInflightEstimate(service.GrokMediaEndpoint(endpoint), routingModel, requestInfo, body)
+		if endpoint.IsVideoGenerationRequest() && h.gatewayService.MultimodalVideoBalanceHoldEnabled(apiKey) {
+			inflightEstimate = service.InflightEstimateRequest{}
+		}
+		var inflightErr error
+		inflightDone, inflightErr = reserveInflightBalance(c, h.billingCacheService, h.gatewayService, apiKey, subscription, inflightEstimate)
+		if inflightErr != nil {
+			status, code, message, retryAfter := billingErrorDetails(inflightErr)
+			if retryAfter > 0 {
+				c.Header("Retry-After", strconv.Itoa(retryAfter))
+			}
+			h.errorResponse(c, status, code, message)
+			return
+		}
 	}
+	defer inflightDone()
 
 	sessionSeed := body
 	if len(sessionSeed) == 0 && strings.TrimSpace(requestID) != "" {
