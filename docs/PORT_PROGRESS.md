@@ -247,7 +247,7 @@
 | handler 接线 | 在 14 个 handler 文件的 `CheckBillingEligibility` 通过之后插入 `reserveInflightBalance(...)` + `defer release()`，与 W 的 17 处调用点一一对应（`gateway_handler.go:277` → 本地 `gateway_handler_messages.go`；`openai_gateway_handler.go:635/1304/2777` → 本地 `openai_gateway_responses.go`/`openai_gateway_messages.go`/`openai_gateway_websocket.go`；`gateway_web_search.go:92` → 本地 `openai_x_search.go`；`gemini_cached_contents_handler.go`/`grok_audio.go` 两处此前已就位） | `handler/*` 17 处 |
 | 测试 | 新增 `billing_inflight_cache_test.go` 13 例（并发只放行余额可覆盖者、首请求放行、TTL 到期释放泄漏、开关关闭保持旧行为、订阅不受影响、零估算跳过、Redis 宕机 fail-open、脚本错误上抛、窗口内串行、流式续期、续期不复活过期成员、scope 预留与释放、`ReserveFixedCharge` 并发） | — |
 
-**P1-1 残留（fork 独有入口，未挂载预留，待评估）**：本地另有 4 个走余额计费的 fork 独有端点调用了 `CheckBillingEligibility` + `RecordUsage`，但 W 无对应文件，故无上游参照。本轮按「与 W 17 处调用点对齐」收口，这 4 处未自作主张挂载（缺估算口径参照，且属未测试路径）：`agnes_video.go:172`（RecordUsage `:408`）、`multimodal_media.go:169`（`:698`）、`openai_decisions.go:107`（`:278`）、`openai_forced_image_responses.go:622`（`:380`）。`gateway_handler_count_tokens.go`、`openai_gateway_count_tokens.go` 为免费计数端点（无 `RecordUsage`）无需预留，与 W 一致；`openai_live.go` 在 W 中亦不预留。上述 4 项是否补齐需单独决策。
+**P1-1 残留（fork 独有入口）— 2026-11-30 已收口**：`openai_decisions.go`（`tokenInflightEstimate`，形状照 W `openai_embeddings.go:111-121`）、`agnes_video.go`（视频口径，内联照 `grokMediaInflightEstimate` 视频分支；状态/内容查询不预留）、`multimodal_media.go`（复用 `grokMediaInflightEstimate`；视频生成已有两段式余额冻结时不叠加预留）已挂载在途预留并各带测试。`openai_forced_image_responses.go` 不改：HTTP 与 WS 两条调用链在其上层已有 W 移植的预留，再挂会重复预留。同轮补齐计费任务接管预留（`wrapUsageRecordTaskContext` 返回 `(task, abandon)` 并 `Acquire`），此前所有预留在 handler 返回时即释放。`gateway_handler_count_tokens.go`、`openai_gateway_count_tokens.go` 为免费计数端点（无 `RecordUsage`）无需预留，与 W 一致；`openai_live.go` 在 W 中亦不预留。
 
 **P1-1 验证（2026-11-26 实测）**：
 
@@ -334,7 +334,7 @@
 | 项 | 说明 |
 | --- | --- |
 | 既有断言修正 | `gateway_anthropic_base_url_test.go:95` 原断言 `max_tokens` 保持 `256000`（修复前旧行为），按 W 同名文件改为 `65535`；该测试其余认证头断言（本地 `X-Api-Key` vs W `Bearer`）是 fork 既有差异，未改动 |
-| 既有 flaky（非 P2 引入） | `TestCancelledPaymentRecoveryUsesOrderDeadline` 偶发失败于 `UNIQUE constraint failed: payment_orders.out_trade_no`（`payment_fulfillment_test.go:975` 用 `time.Now().UnixNano()` 生成 out_trade_no，Windows 时钟精度下同 tick 撞号）。`-count=3` 复现 1/3 失败，全量单次通过；与 P2 clamp 路径无交集，未修改 |
+| 既有 flaky（非 P2 引入）— 2026-11-30 已修 | `TestCancelledPaymentRecoveryUsesOrderDeadline` 偶发 `UNIQUE constraint failed: payment_orders.out_trade_no`：首单 out_trade_no 由时间戳生成，Windows 时钟粒度下与恢复单同 tick 撞号。已给首单固定单号（b57474af9） |
 
 ### P3 — 传输可靠性
 
@@ -372,7 +372,7 @@
 
 **P3 边界（明确未做）**：
 
-- `f4f8ff04d` 的「客户端断开统一标 499」其余部分仍属独立改动未移植：handler `ensureForwardErrorResponse` 的断开检查、`ops_error_logger` 的 `IgnoreContextCanceled` 过滤规则、`googleapi`/Antigravity 的 499→CANCELLED 映射。本次只移植了 service 侧 `isClientCanceledTransportError`（不记 Ops 事件）与 Gemini 原生入口的 `failoverClientGone(c)`（避免断开落成 200）。
+- `f4f8ff04d` 的「客户端断开统一标 499」其余部分 2026-11-30 已移植（607e3915a）：`ensureForwardErrorResponse` 断开检查、ops 中间件 `shouldSkipOpsClientClosed`（按 `IgnoreContextCanceled`）、gemini 账号槽 `googleConcurrencyError`、Messages 两处选号与 Responses/ChatCompletions 选号前的 `failoverClientGone`、Antigravity 三处 499 与 `writeGoogleError` 的 CANCELLED 映射，及 W 对应测试。`googleapi` 499→CANCELLED 本地此前已有。
 - 其它 `upstream request failed` 出口（`openai_embeddings`、`openai_decisions`、count_tokens 等）未被 W 纳入该 helper，保持原样。
 
 **P3 验证（2026-11-26 实测）**：
@@ -418,7 +418,7 @@ PARTIAL 33 个按缺失率降序；REAL_GAP 剩余按功能族成组（成组约
 | 后端编译 | `go build ./...` | `BUILD_EXIT=0` |
 | gofmt | `gofmt -l -w <6 个改动文件>` | `GOFMT_EXIT=0` |
 | Ollama 定向（含新增 8 组） | `go test -tags=unit -run 'TestOllamaCloud\|TestClampOllamaCloud\|TestApplyOllamaCloud\|TestIsOllamaCloudRawChatCompletionsAccount\|TestNormalizeOllamaCloudChatCompletions\|TestForwardAsRawChatCompletions_OllamaCloud\|TestForwardResponsesClamp' ./internal/application/service/` | `ok 4.352s` |
-| service 全量 | `go test -tags=unit -count=1 ./internal/application/service/` | `263.795s`；仅剩已登记例外 `TestOpenAIUsageBackgroundHandshakeLimitAndNoObserverCap` 与既有 flaky `TestCancelledPaymentRecoveryUsesOrderDeadline` |
+| service 全量 | `go test -tags=unit -count=1 ./internal/application/service/` | `263.795s`；仅剩已登记例外 `TestOpenAIUsageBackgroundHandshakeLimitAndNoObserverCap` 与既有 flaky `TestCancelledPaymentRecoveryUsesOrderDeadline`（后者 2026-11-30 已修，见 §5） |
 | handler 全量 | `go test -tags=unit -count=1 ./internal/transport/http/handler/` | `ok 78.074s` |
 
 **P4 chat_completions_metadata 验证（2026-11-26 实测）**：
@@ -571,7 +571,7 @@ PARTIAL 33 个按缺失率降序；REAL_GAP 剩余按功能族成组（成组约
 | gofmt（改动文件） | `gofmt -l -w <5 个文件>` | 输出为空 |
 | Bedrock 定向 | `go test -tags=unit -count=1 -run 'TestBedrock\|TestHandleBedrockUpstreamErrorDecisionTable' -v ./internal/application/service/` | 全 PASS，`ok 9.683s` |
 | CC 兼容模型解析 | `-run 'TestApplyBedrockCCCompatResolvesModelIDBeforeSanitize' -v` | PASS，`ok 3.173s` |
-| service 全量 | `go test -tags=unit -count=1 ./internal/application/service/`（完整日志 `F:\go-tmp-sub2api\svc-full-bedrock.log`） | `281.677s`；2 例失败且均与本次改动无关：已登记环境例外 `TestOpenAIUsageBackgroundHandshakeLimitAndNoObserverCap`、新观测 fixture 竞态 `TestCancelledPaymentRecoveryUsesOrderDeadline`（见 §5） |
+| service 全量 | `go test -tags=unit -count=1 ./internal/application/service/`（完整日志 `F:\go-tmp-sub2api\svc-full-bedrock.log`） | `281.677s`；2 例失败且均与本次改动无关：已登记环境例外 `TestOpenAIUsageBackgroundHandshakeLimitAndNoObserverCap`、新观测 fixture 竞态 `TestCancelledPaymentRecoveryUsesOrderDeadline`（见 §5）（2026-11-30 已修） |
 | handler 全量 | `go test -tags=unit -count=1 ./internal/transport/http/handler/` | `ok 75.103s` |
 | 逐字比对 | `git diff --no-index` W↔本地 | `ratelimit_bedrock.go` **0/0**；`gateway_bedrock.go` 仅 2 行（import 路径 + fork 独有 TLS 传输） |
 
@@ -878,12 +878,12 @@ PARTIAL 33 个按缺失率降序；REAL_GAP 剩余按功能族成组（成组约
 | F5/F7 已交付 135 文件未按 §4.1 回溯审计 | 已抽查 46 个 go 文件（A 级 34 / B 级 11 / C 级 1），见 `docs/upstream-audit-20261125/trace-report.csv`；其余待补 |
 | `validate_plugins.go`(18 行) | W 无对应文件，100% 本地自写（C 级），需人工审 |
 | `custom_admin_key_scope.go` 缺 82 行 | ✅ 已关闭（2026-11-26）：`ScopedAdminCodexCandidates` / `scopedCodexIdentityPredicates` / `scopedAdminBindGroups` 已随「跨组导入收口」补齐，`BindGroups` 在受限身份下改走差分绑定 |
-| `custom_admin_key_openai.go` 缺 32 行 | `scopedQuotaDTO` + `scopedOpenAIQuota` 端点未移植（对应路由未注册，故为能力缺失非泄露） |
+| `custom_admin_key_openai.go` 缺 32 行 — 2026-11-30 已修 | 原记「路由未注册，属能力缺失非泄露」有误：路由已注册且受限密钥可越权访问配额/用量。已按 W 补齐范围复查与 `scopedQuotaDTO`（65f357c6c） |
 | ✅ **已关闭**：UsageLog 缺 3 个 W 字段 | 曾为观测性缺口（非安全）。W `service.UsageLog` 有 `NativeCompactionV2 bool`、`UpstreamRequestID *string`（内存字段，不入 ent schema）；W `dto.AdminUsageLog` 有 `UpstreamReasoningEffort *string`（由 `adminUpstreamReasoningEffort(l)` 派生）。已于 `6b0548601` 随迁移 276/277 与四条 INSERT 路径补齐，全权管理员与受限密钥均可按 W 语义看到对应字段（受限密钥经显式 allowlist） |
 | F5/F7 端到端验证 | 未做（需真实环境），见计划文档 §6 |
 | 测试与门禁修复（2026-11-29，`344d13b29`） | 均为测试代码或门禁问题，产品行为未变：① `cmd/server/wire_gen_test.go` 调 `provideCleanup` 少 3 个参数，`cmd/server` 测试包无法编译；② `TestOpenAIModelPricingSyncForwardAndSettlement` 给只接受 low 及以上的 gpt-6.1-sol 发 `none`；③ `TestOpenAIResponsesWS_GPT61MappedEffortNoneRejectedBeforeUpstreamFrame` 的辅助函数未实现 `firstTurnCloseExpected`；④ `gateway_accept_encoding_test.go` 自赋值（vet）；⑤ 前端 9 个模块化门禁 spec 用系统路径分隔符比较，Windows 下必然失败；⑥ `client.spec.ts` 的 401 用例向本机发真实刷新请求；⑦ F6 密钥面板运行时拼接文案键前缀，静态覆盖门禁无法识别，改为完整键；⑧ F7 `OpenAIReferralCell.vue` 的动态文案键未登记审计清单 |
-| 前端 `lint:check` 依赖未声明 | `eslint.config.cjs` 直接 `require('vue-eslint-parser')`，但 `package.json` 未声明该依赖；pnpm 不提升时 `eslint .` 报找不到模块。2026-11-29 把解析器目录加入 `NODE_PATH` 后 lint 通过，依赖声明未改 |
-| `TestCancelledPaymentRecoveryUsesOrderDeadline` 偶发失败（既有 flaky，2026-11-26 复现并定位） | 支付域 fixture 竞态：`-count=10` 复跑时命中 `UNIQUE constraint failed: payment_orders.out_trade_no`（固定 `racing-payment` 单号重复插入）；单跑与 `-count=1` 恒 PASS，与网关/Bedrock 改动无关。需另立项改为每轮唯一单号或每次重建 fixture |
+| 前端 `lint:check` 依赖未声明 — 2026-11-30 已修 | `package.json` 已声明 `vue-eslint-parser` 10.4.1；`corepack pnpm@11.17.0 run lint:check` 不需 `NODE_PATH` 即通过 |
+| `TestCancelledPaymentRecoveryUsesOrderDeadline` 偶发失败 — 2026-11-30 已修 | 原因是首单 out_trade_no 由时间戳生成，与恢复单同 tick 撞号（原记「固定 `racing-payment` 单号」有误）。已给首单固定单号（b57474af9），后端全量单测通过 |
 | 既有测试失败复核（2026-11-26） | `go test ./internal/transport/http/...` **已全绿**：`api_contract_test.go` 的 3 例期待值按 W 补齐（`native_compaction_v2`、`plugin_management_enabled`、`default_platform_quotas` 补 `cline`/`command_code`、`account_scheduling_thresholds`）；`TestContentModerationRuntimeSnapshotRefreshFailureKeepsStaleConfig` 按 W `b42157a72` 取回 `Eventually` 闭包内的重复 `Check`。**余 3 例 Windows 环境例外，未改断言**：① `TestOpenAIUsageBackgroundHandshakeLimitAndNoObserverCap` 要求 1000 条并发握手峰值恰好 1000（本地独有，W 无 `openai_usage_sync*`）；② `TestCodexExperimentalTLSHandshakeConcurrentConnections1600` 本机 loopback 拒绝 1600 并发连接；③ `TestCodexExperimentalDiagnosticIsRateLimitedAndRedacted` 断言日志文件权限 `0600`，Windows 恒为 `0666`（`http_upstream_test.go:172`）。三者均需单独立项改为可配并发或按平台跳过 |
 
 ## 6. 验证命令
