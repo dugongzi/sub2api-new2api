@@ -202,6 +202,8 @@ func TestLoadHTTPIngressSafetyDefaults(t *testing.T) {
 	require.Empty(t, cfg.Server.TrustedProxies)
 	require.False(t, cfg.TrustForwardedIPForAPIKeyACL())
 	require.Equal(t, int64(32*1024*1024), cfg.Gateway.TextMaxBodySize)
+	require.Equal(t, int64(8<<20), cfg.Gateway.SSEQueueMaxBytes)
+	require.Equal(t, 4096, cfg.Gateway.SSEEventMaxLines)
 	require.True(t, cfg.APIKeyAuth.InvalidAbuse.Enabled)
 	require.Equal(t, 120, cfg.APIKeyAuth.InvalidAbuse.Threshold)
 	require.Equal(t, 16384, cfg.APIKeyAuth.InvalidAbuse.Capacity)
@@ -1982,6 +1984,11 @@ func TestValidateConfigErrors(t *testing.T) {
 			name:    "gateway max line size negative",
 			mutate:  func(c *Config) { c.Gateway.MaxLineSize = -1 },
 			wantErr: "gateway.max_line_size must be non-negative",
+		},
+		{
+			name:    "gateway SSE transport limits negative",
+			mutate:  func(c *Config) { c.Gateway.SSEEventMaxLines = -1 },
+			wantErr: "gateway.sse_queue_max_bytes, sse_event_max_bytes and sse_event_max_lines must be non-negative",
 		},
 		{
 			name:    "gateway usage record worker count",

@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"math"
 	"testing"
 	"time"
@@ -131,10 +132,11 @@ func float64Pointer(value float64) *float64 {
 type profitControlSnapshotCache struct {
 	SchedulerCache
 	account *Account
+	err     error
 }
 
 func (c *profitControlSnapshotCache) GetAccount(context.Context, int64) (*Account, error) {
-	return c.account, nil
+	return c.account, c.err
 }
 
 func TestProfitControlLatestSnapshotVetoAndSelectionGateReplay(t *testing.T) {
@@ -207,4 +209,36 @@ func TestGatewayProfitControlDelaysStickyBindingUntilAdmission(t *testing.T) {
 	plainService := &GatewayService{cache: plainCache}
 	require.NoError(t, plainService.bindGatewayStickySessionDuringSelection(context.Background(), &groupID, "plain", 3))
 	require.Equal(t, int64(3), plainCache.bindings["plain"])
+}
+
+// profitControlRefreshFailureRepository is the database fallback used when the scheduler cache is unavailable.
+type profitControlRefreshFailureRepository struct {
+	AccountRepository
+	err error
+}
+
+func (r profitControlRefreshFailureRepository) GetByID(context.Context, int64) (*Account, error) {
+	return nil, r.err
+}
+
+func TestGatewayProfitControlTerminalRefreshFailureFallsBackToSelectedObject(t *testing.T) {
+	rate := 0.2
+	selected := &Account{ID: 151, RateMultiplier: &rate, UpdatedAt: time.Unix(1, 0)}
+	snapshot := NewSchedulerSnapshotService(
+		&profitControlSnapshotCache{err: errors.New("cache unavailable")},
+		nil,
+		profitControlRefreshFailureRepository{err: errors.New("database unavailable")},
+		nil,
+		nil,
+	)
+	ctx := context.WithValue(context.Background(), profitControlGateCtxKey{}, &profitControlGate{
+		groupID:   1,
+		platform:  PlatformAntigravity,
+		threshold: 0.5,
+	})
+
+	latest, vetoed, reason := profitControlVetoLatest(ctx, selected, snapshot)
+	require.Same(t, selected, latest)
+	require.False(t, vetoed)
+	require.Empty(t, reason)
 }

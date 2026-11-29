@@ -3,8 +3,11 @@ package service
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"math"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/ctxkey"
@@ -15,6 +18,9 @@ const (
 	profitControlRateEpsilon             = 1e-9
 	profitControlFilterReasonThreshold   = "profit_threshold"
 	profitControlFilterReasonInvalidRate = "profit_invalid_account_rate"
+
+	// profitControlActivityLogInterval 是按分组采样输出累计计数的最小间隔。
+	profitControlActivityLogInterval = 5 * time.Minute
 )
 
 type profitControlGateCtxKey struct{}
@@ -164,6 +170,7 @@ func installProfitControlGate(ctx context.Context, groupID *int64, gate *profitC
 	if existing != nil && existing.groupID == gate.groupID {
 		return ctx
 	}
+	openAIProfitControlObserverInstance.recordInstall(gate.groupID, gate.platform, gate.threshold)
 	return context.WithValue(ctx, profitControlGateCtxKey{}, gate)
 }
 
@@ -238,9 +245,11 @@ func profitControlVetoReason(ctx context.Context, account *Account) (bool, strin
 	}
 	if account.RateMultiplier == nil || math.IsNaN(*account.RateMultiplier) ||
 		math.IsInf(*account.RateMultiplier, 0) || *account.RateMultiplier < 0 {
+		openAIProfitControlObserverInstance.recordVeto(gate.groupID, gate.platform, gate.threshold, profitControlFilterReasonInvalidRate)
 		return true, profitControlFilterReasonInvalidRate
 	}
 	if profitControlOverThreshold(*account.RateMultiplier, gate.threshold) {
+		openAIProfitControlObserverInstance.recordVeto(gate.groupID, gate.platform, gate.threshold, profitControlFilterReasonThreshold)
 		return true, profitControlFilterReasonThreshold
 	}
 	return false, ""
@@ -258,9 +267,10 @@ func profitControlVetoLatest(ctx context.Context, selected *Account, snapshot *S
 	latest := selected
 	if snapshot != nil {
 		refreshed, err := snapshot.GetAccount(ctx, selected.ID)
-		if err != nil {
-			slog.Warn("profit_control_account_refresh_failed", "account_id", selected.ID, "error", err)
-		} else if refreshed != nil && !refreshed.UpdatedAt.Before(selected.UpdatedAt) {
+		if err != nil || refreshed == nil {
+			slog.Warn("profit_control_account_refresh_failed", "group_id", gate.groupID, "platform", gate.platform, "account_id", selected.ID, "error", err)
+			openAIProfitControlObserverInstance.recordRefreshFailure(gate.groupID, gate.platform, gate.threshold)
+		} else if !refreshed.UpdatedAt.Before(selected.UpdatedAt) {
 			latest = refreshed
 		}
 	}
@@ -349,4 +359,88 @@ func (s *OpenAIGatewayService) BindStickySessionAfterProfitAdmission(ctx context
 		return nil
 	}
 	return s.BindStickySession(ctx, groupID, sessionHash, accountID)
+}
+
+// ---- 可观测性：按分组累计计数 + 采样日志（无逐请求输出） ----
+//
+// 计数按"每次准入评估"累计，而非每请求：粘性层校验与候选池过滤可能对同一账号
+// 各评估一次，failover 重入也会再次计数。计数用于确认门在真实流量上生效及否决
+// 构成，不能当作精确的请求数或账号数。
+
+type openAIProfitControlGroupStats struct {
+	installs         atomic.Int64
+	vetoThreshold    atomic.Int64
+	vetoInvalidRate  atomic.Int64
+	refreshFailures  atomic.Int64
+	lastLogUnixMilli atomic.Int64
+}
+
+type openAIProfitControlObserver struct {
+	groups sync.Map // "platform:groupID" -> *openAIProfitControlGroupStats
+}
+
+var openAIProfitControlObserverInstance = &openAIProfitControlObserver{}
+
+func profitControlObserverKey(groupID int64, platform string) string {
+	return platform + ":" + fmt.Sprintf("%d", groupID)
+}
+
+func (o *openAIProfitControlObserver) stats(groupID int64, platform string) *openAIProfitControlGroupStats {
+	key := profitControlObserverKey(groupID, platform)
+	if v, ok := o.groups.Load(key); ok {
+		if s, ok := v.(*openAIProfitControlGroupStats); ok {
+			return s
+		}
+	}
+	v, _ := o.groups.LoadOrStore(key, &openAIProfitControlGroupStats{})
+	if s, ok := v.(*openAIProfitControlGroupStats); ok {
+		return s
+	}
+	// 不可达：map 中只存 *openAIProfitControlGroupStats；兜底返回独立实例避免 panic。
+	return &openAIProfitControlGroupStats{}
+}
+
+func (o *openAIProfitControlObserver) recordInstall(groupID int64, platform string, threshold float64) {
+	s := o.stats(groupID, platform)
+	s.installs.Add(1)
+	o.maybeLog(groupID, platform, threshold, s)
+}
+
+func (o *openAIProfitControlObserver) recordVeto(groupID int64, platform string, threshold float64, reason string) {
+	s := o.stats(groupID, platform)
+	switch reason {
+	case profitControlFilterReasonThreshold:
+		s.vetoThreshold.Add(1)
+	case profitControlFilterReasonInvalidRate:
+		s.vetoInvalidRate.Add(1)
+	}
+	o.maybeLog(groupID, platform, threshold, s)
+}
+
+func (o *openAIProfitControlObserver) recordRefreshFailure(groupID int64, platform string, threshold float64) {
+	s := o.stats(groupID, platform)
+	s.refreshFailures.Add(1)
+	o.maybeLog(groupID, platform, threshold, s)
+}
+
+// maybeLog 以 CAS 保证同分组 ≥ profitControlActivityLogInterval 才输出一条
+// 累计计数 Info；计数为进程内累计值，用于确认门在真实流量上生效及否决构成。
+func (o *openAIProfitControlObserver) maybeLog(groupID int64, platform string, threshold float64, s *openAIProfitControlGroupStats) {
+	now := time.Now().UnixMilli()
+	last := s.lastLogUnixMilli.Load()
+	if last != 0 && now-last < profitControlActivityLogInterval.Milliseconds() {
+		return
+	}
+	if !s.lastLogUnixMilli.CompareAndSwap(last, now) {
+		return
+	}
+	slog.Info("profit_control_activity",
+		"group_id", groupID,
+		"platform", platform,
+		"threshold", threshold,
+		"installs_total", s.installs.Load(),
+		"veto_threshold_total", s.vetoThreshold.Load(),
+		"veto_invalid_account_rate_total", s.vetoInvalidRate.Load(),
+		"refresh_failure_total", s.refreshFailures.Load(),
+	)
 }
