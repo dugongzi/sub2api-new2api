@@ -102,6 +102,34 @@ func geminiAccountScoped401Rule() map[string]any {
 	}
 }
 
+func TestGeminiForward_RetryEventUsesAttemptProxy(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	for _, fw := range geminiSingleCheckForwarders {
+		t.Run(fw.name, func(t *testing.T) {
+			svc, upstream, _ := newGeminiSingleCheckService(
+				geminiSequenceUpstreamResponse{status: http.StatusServiceUnavailable, body: `{"error":{"code":503,"message":"backend busy","status":"UNAVAILABLE"}}`},
+				geminiSequenceUpstreamResponse{status: http.StatusBadRequest, body: `{"error":{"code":400,"message":"bad request","status":"INVALID_ARGUMENT"}}`},
+			)
+			svc.cfg.Gateway.MaxSameAccountRetriesGemini = 1
+			proxy := &Proxy{ID: 1830, Name: "gemini retry proxy"}
+			account := geminiAPIKeyAccountWithTempRule(nil)
+			account.ProxyID = &proxy.ID
+			account.Proxy = proxy
+
+			_, c := fw.forward(t, svc, account)
+
+			require.Equal(t, 2, upstream.calls)
+			events := c.MustGet(OpsUpstreamErrorsKey).([]*OpsUpstreamErrorEvent)
+			require.NotEmpty(t, events)
+			require.Equal(t, "retry", events[0].Kind)
+			require.Equal(t, account.ID, events[0].AccountID)
+			require.NotNil(t, events[0].ProxyID)
+			require.Equal(t, proxy.ID, *events[0].ProxyID)
+			require.Equal(t, proxy.Name, events[0].ProxyName)
+		})
+	}
+}
+
 // geminiSingleCheckForwarders 以三条转发路径各发一次请求，返回转发错误与 gin.Context。
 var geminiSingleCheckForwarders = []struct {
 	name    string

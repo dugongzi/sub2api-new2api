@@ -51,5 +51,7 @@ func TestGeminiNativeDeclaredMetadataAvoidsUpstreamAndFiltersAllowlist(t *testin
 			require.Equal(t, http.StatusOK, rec.Code)
 		}
 	}
+	// ListModels 与两个 GetModel 各查一次账号；Antigravity 声明查询复用
+	// PrepareGeminiModelsMetadata 写入上下文的快照，不额外打 repository。
 	require.Equal(t, 3, repo.calls)
 }

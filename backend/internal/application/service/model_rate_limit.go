@@ -246,6 +246,10 @@ func setAccountModelRateLimitSnapshot(account *Account, scope string, resetAt ti
 	account.Extra = extra
 }
 
+func isAntigravityGeminiModel(model string) bool {
+	return strings.HasPrefix(normalizeAntigravityModelName(model), "gemini-")
+}
+
 func isAntigravityGeminiTextModel(model string) bool {
 	normalized := normalizeAntigravityModelName(model)
 	return strings.HasPrefix(normalized, "gemini-") && !strings.Contains(normalized, "-image")

@@ -358,6 +358,29 @@ func TestGeminiErrorPolicyIntegration(t *testing.T) {
 // instead of passing the upstream error through to the client.
 // ---------------------------------------------------------------------------
 
+func TestGeminiSkippedPolicyProxyPerAttempt(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	c, _ := gin.CreateTestContext(httptest.NewRecorder())
+	c.Request = httptest.NewRequest(http.MethodPost, "/v1/chat/completions", nil)
+	svc := &GeminiMessagesCompatService{}
+	poolProxy := &Proxy{ID: 71, Name: "pool proxy"}
+	customProxy := &Proxy{ID: 82, Name: "custom proxy"}
+	pool := &Account{ID: 1, Type: AccountTypeAPIKey, ProxyID: &poolProxy.ID, Proxy: poolProxy, Credentials: map[string]any{"pool_mode": true}}
+	custom := &Account{ID: 2, Type: AccountTypeAPIKey, ProxyID: &customProxy.ID, Proxy: customProxy, Credentials: map[string]any{"custom_error_codes_enabled": true}}
+	require.NotNil(t, svc.skippedErrorPolicyFailoverError(c, pool, 429, nil, "pool"))
+	require.NotNil(t, svc.skippedErrorPolicyFailoverError(c, custom, 503, nil, "custom"))
+	require.Error(t, svc.recordGeminiCustomCodeSkippedError(c, custom, 400, "chat", nil))
+
+	events := c.MustGet(OpsUpstreamErrorsKey).([]*OpsUpstreamErrorEvent)
+	require.Len(t, events, 3)
+	for i, account := range []*Account{pool, custom, custom} {
+		require.Equal(t, account.ID, events[i].AccountID)
+		require.NotNil(t, events[i].ProxyID)
+		require.Equal(t, *account.ProxyID, *events[i].ProxyID)
+		require.Equal(t, account.Proxy.Name, events[i].ProxyName)
+	}
+}
+
 func TestPoolModeSkippedFailoverError(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	svc := &GeminiMessagesCompatService{}

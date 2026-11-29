@@ -112,7 +112,9 @@ func TestBoundCacheUpstreamPassthroughErrorContract(t *testing.T) {
 	require.NotNil(t, failoverErr)
 	require.True(t, failoverErr.BoundUpstreamPassthrough)
 	require.Equal(t, http.StatusServiceUnavailable, failoverErr.StatusCode)
-	require.Equal(t, GatewayFailureScopeRequest, failoverErr.Scope)
+	// 非池模式账号不可同号重试，因此不带请求级瞬时标记（与 W 的 RequestScopedTransient: retryable 一致）。
+	require.False(t, failoverErr.RetryableOnSameAccount)
+	require.Equal(t, GatewayFailureScope(""), failoverErr.Scope)
 }
 
 // Gemini 拒收「以 functionResponse 开头、后面还跟着其它 part」的最后一个 turn，

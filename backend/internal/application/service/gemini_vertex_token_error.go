@@ -41,6 +41,8 @@ func (s *GeminiMessagesCompatService) handleVertexServiceAccountNotFound(ctx con
 	}
 
 	event := OpsUpstreamErrorEvent{
+		ProxyID:     opsUpstreamProxyID(account),
+		ProxyName:   opsUpstreamProxyName(account),
 		Platform:    account.Platform,
 		AccountID:   account.ID,
 		AccountName: account.Name,

@@ -360,6 +360,7 @@ func (s *GeminiMessagesCompatService) markGeminiResponseSignal(c *gin.Context, a
 		Detail:             detail,
 	}
 	if account != nil {
+		event.ProxyID, event.ProxyName = opsUpstreamProxyAttribution(account)
 		event.Platform = account.Platform
 		event.AccountID = account.ID
 		event.AccountName = account.Name

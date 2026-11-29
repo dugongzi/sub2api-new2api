@@ -74,7 +74,9 @@ func TestConvertClaudeMessagesToGeminiGenerateContent_ExtractsToolResultImages(t
 	require.True(t, ok)
 	parts, ok := content["parts"].([]any)
 	require.True(t, ok)
-	require.Len(t, parts, 4)
+	// 末轮以 functionResponse 开头却还带图片时会被拆成独立的 user 轮：
+	// Gemini 拒收「以 functionResponse 开头、后面还跟着其它 part」的最后一个 turn。
+	require.Len(t, parts, 2)
 
 	firstPart, ok := parts[0].(map[string]any)
 	require.True(t, ok)
@@ -93,13 +95,20 @@ func TestConvertClaudeMessagesToGeminiGenerateContent_ExtractsToolResultImages(t
 	require.True(t, ok)
 	require.Equal(t, "[image attached below]", secondResponseBody["content"])
 
-	firstImagePart, ok := parts[2].(map[string]any)
+	trailing, ok := contents[2].(map[string]any)
+	require.True(t, ok)
+	require.Equal(t, "user", trailing["role"])
+	trailingParts, ok := trailing["parts"].([]any)
+	require.True(t, ok)
+	require.Len(t, trailingParts, 2)
+
+	firstImagePart, ok := trailingParts[0].(map[string]any)
 	require.True(t, ok)
 	firstImage, ok := firstImagePart["inlineData"].(map[string]any)
 	require.True(t, ok)
 	require.Equal(t, "image/png", firstImage["mimeType"])
 	require.Equal(t, "aGVsbG8=", firstImage["data"])
-	secondImagePart, ok := parts[3].(map[string]any)
+	secondImagePart, ok := trailingParts[1].(map[string]any)
 	require.True(t, ok)
 	secondImage, ok := secondImagePart["inlineData"].(map[string]any)
 	require.True(t, ok)
