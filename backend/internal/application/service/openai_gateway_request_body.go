@@ -231,15 +231,8 @@ func shouldStripOpenAIResponsesInputItemID(itemType, id string, idIsString, stri
 		return true
 	}
 
-	expectedPrefix := ""
-	switch {
-	case itemType == "reasoning":
-		expectedPrefix = "rs"
-	case itemType == "message":
-		expectedPrefix = "msg"
-	case isOpenAIResponsesCallInputItemType(itemType):
-		expectedPrefix = "fc"
-	default:
+	expectedPrefix, constrained := openAIResponsesInputItemIDPrefix(itemType)
+	if !constrained {
 		return false
 	}
 	return !idIsString || !strings.HasPrefix(id, expectedPrefix)
@@ -344,6 +337,9 @@ func rawOpenAIResponsesInputItemNeedsSanitization(item gjson.Result, stripAllRea
 	if rawOpenAIResponsesInputItemIDShouldBeStripped(item, itemType, stripAllReasoningIDs) {
 		return true
 	}
+	if item.Get("call_id").Exists() && shouldStripOpenAIResponsesNonPairCallID(itemType) {
+		return true
+	}
 	_, compactCallID := rawOpenAIResponsesInputItemCallID(item)
 	return compactCallID
 }
@@ -374,7 +370,14 @@ func sanitizeRawOpenAIResponsesInputItem(item gjson.Result, stripAllReasoningIDs
 		}
 		changed = true
 	}
-	if compactedCallID, compact := rawOpenAIResponsesInputItemCallID(item); compact {
+	if item.Get("call_id").Exists() && shouldStripOpenAIResponsesNonPairCallID(itemType) {
+		var err error
+		itemRaw, err = sjson.Delete(itemRaw, "call_id")
+		if err != nil {
+			return item.Raw, false, true, err
+		}
+		changed = true
+	} else if compactedCallID, compact := rawOpenAIResponsesInputItemCallID(item); compact {
 		var err error
 		itemRaw, err = sjson.Set(itemRaw, "call_id", compactedCallID)
 		if err != nil {
