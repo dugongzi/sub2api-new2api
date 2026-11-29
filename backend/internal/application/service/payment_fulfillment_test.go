@@ -1179,7 +1179,9 @@ func TestCancelledPaymentRecoveryUsesOrderDeadline(t *testing.T) {
 	client := newPaymentConfigServiceTestClient(t)
 	svc := &PaymentService{entClient: client, groupRepo: &subscriptionGroupRepoStub{group: &Group{ID: 7, Status: "inactive"}}}
 	old := createPaymentFulfillmentSubscriptionOrder(t, ctx, client, OrderStatusCancelled, time.Now().Add(-24*time.Hour))
-	_, err := client.PaymentOrder.UpdateOneID(old.ID).SetExpiresAt(time.Now().Add(-24 * time.Hour)).Save(ctx)
+	// The fixture derives out_trade_no from the wall clock. Pin this order's number so
+	// the second fixture order below cannot reuse it when both land on one clock tick.
+	_, err := client.PaymentOrder.UpdateOneID(old.ID).SetOutTradeNo("sub2_recovery_late_payment").SetExpiresAt(time.Now().Add(-24 * time.Hour)).Save(ctx)
 	require.NoError(t, err)
 	require.ErrorIs(t, svc.toPaid(ctx, old, "late-payment", 80, payment.TypeAlipay), ErrPaymentAfterRecoveryWindow)
 	stored, err := client.PaymentOrder.Get(ctx, old.ID)
