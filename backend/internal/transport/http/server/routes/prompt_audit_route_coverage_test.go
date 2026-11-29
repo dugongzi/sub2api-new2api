@@ -37,6 +37,7 @@ func TestEveryGatewayPOSTRouteIsClassifiedForPromptAuditCoverage(t *testing.T) {
 		"/decisions":                {"openai_decisions.go"},
 		"/alpha/search":             {"openai_alpha_search.go"},
 		"/x_search":                 {"openai_x_search.go"},
+		"/web_search":               {"openai_x_search.go"},
 		"/live":                     {"openai_live.go"},
 		"/realtime/calls":           {"openai_live.go"},
 		"/images/generations":       {"openai_images.go", "grok_media.go"},
