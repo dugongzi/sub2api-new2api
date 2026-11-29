@@ -83,7 +83,7 @@ func TestQueuedUsageTaskRetainsBillingIdentityAfterGinReuse(t *testing.T) {
 	original = context.WithValue(original, ctxkey.ClientRequestID, "original-client")
 	c.Request = httptest.NewRequest("POST", "/v1/responses", nil).WithContext(original)
 	var billingID, clientID any
-	task := wrapUsageRecordTaskContext(c, func(ctx context.Context) {
+	task, _ := wrapUsageRecordTaskContext(c, func(ctx context.Context) {
 		billingID = ctx.Value(ctxkey.UsageBillingRequestID)
 		clientID = ctx.Value(ctxkey.ClientRequestID)
 	})
