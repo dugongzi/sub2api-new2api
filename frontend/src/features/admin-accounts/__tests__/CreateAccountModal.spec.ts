@@ -496,6 +496,7 @@ describe('CreateAccountModal OpenAI long-context billing', () => {
     await wrapper.get('[data-testid="opencode-account-mode"]').setValue('zen')
     expect((wrapper.get('[data-testid="cn-adaptive-base-url-chat-completions"]').element as HTMLInputElement).value)
       .toBe('https://opencode.ai/zen/v1')
+    await wrapper.get('[data-testid="opencode-protocol-extra-0-chat_completions"]').trigger('click')
     expect((wrapper.get('[data-testid="opencode-protocol-pattern-3"]').element as HTMLInputElement).value)
       .toBe('claude-*')
 
@@ -519,6 +520,7 @@ describe('CreateAccountModal OpenAI long-context billing', () => {
         protocol_rules: expect.arrayContaining([
           { pattern: 'claude-*', protocol: 'anthropic' },
           { pattern: 'gpt-*', protocol: 'responses' },
+          { pattern: 'grok-*', protocol: 'responses', protocols: ['responses', 'chat_completions'] },
         ]),
       },
     })

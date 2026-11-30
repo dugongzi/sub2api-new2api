@@ -381,7 +381,11 @@ describe('EditAccountModal', () => {
           anthropic: 'https://anthropic.example',
           responses: 'https://responses.example/v1',
         },
-        protocol_rules: [{ pattern: 'private-*', protocol: 'responses' }],
+        protocol_rules: [{
+          pattern: 'private-*',
+          protocol: 'responses',
+          protocols: ['responses', 'chat_completions', 'anthropic'],
+        }],
       },
     } as any
     updateAccountMock.mockReset().mockResolvedValue(account)
@@ -401,7 +405,11 @@ describe('EditAccountModal', () => {
         anthropic: 'https://anthropic.example',
         responses: 'https://responses.example/v1',
       },
-      protocol_rules: [{ pattern: 'custom-*', protocol: 'responses' }],
+      protocol_rules: [{
+        pattern: 'custom-*',
+        protocol: 'responses',
+        protocols: ['responses', 'chat_completions', 'anthropic'],
+      }],
     })
   })
 
