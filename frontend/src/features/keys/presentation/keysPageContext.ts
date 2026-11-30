@@ -92,6 +92,9 @@ export interface KeysTableContext {
   editKey: (key: ApiKey) => void
   confirmDelete: (key: ApiKey) => void
   showCreateModal: Ref<boolean>
+  selectedKeys: Ref<number[]>
+  selectionLabel: (key: ApiKey) => string
+  handleSelectionChange: (keys: Array<string | number>) => void
   handleSort: (key: string, order: 'asc' | 'desc') => void
 }
 
