@@ -297,6 +297,10 @@ func (h *OpenAIGatewayHandler) Responses(c *gin.Context) {
 	if h.rejectIfCyberSessionBlocked(c, apiKey, sessionHashBody, reqModel, cyberBlockFormatResponses) {
 		return
 	}
+	// 移植自 W backend/internal/handler/openai_gateway_handler.go:652-654（328db26f4）。
+	c.Request = c.Request.WithContext(service.WithOpenAIGuardianParentAffinity(
+		c.Request.Context(), c, sessionHashBody, reqModel,
+	))
 	if forceImageTool {
 		stopForcedImagePreKeepalive()
 		stopForcedImagePreKeepalive = func() {}

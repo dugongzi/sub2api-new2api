@@ -21,10 +21,12 @@ import (
 
 const (
 	openAIAccountScheduleLayerPreviousResponse = "previous_response_id"
-	openAIAccountScheduleLayerSessionSticky    = "session_hash"
-	openAIAccountScheduleLayerContentBurst     = "content_session_burst"
-	openAIAccountScheduleLayerLoadBalance      = "load_balance"
-	openAIAdvancedSchedulerSettingKey          = "openai_advanced_scheduler_enabled"
+	// 移植自 W backend/internal/service/openai_account_scheduler.go:25（328db26f4）。
+	openAIAccountScheduleLayerGuardianParent = "guardian_parent"
+	openAIAccountScheduleLayerSessionSticky  = "session_hash"
+	openAIAccountScheduleLayerContentBurst   = "content_session_burst"
+	openAIAccountScheduleLayerLoadBalance    = "load_balance"
+	openAIAdvancedSchedulerSettingKey        = "openai_advanced_scheduler_enabled"
 )
 
 const (
@@ -89,11 +91,13 @@ var openAIAdvancedSchedulerSettingCache atomic.Value // *cachedOpenAIAdvancedSch
 var openAIAdvancedSchedulerSettingSF singleflight.Group
 
 type OpenAIAccountScheduleRequest struct {
-	RequirePrivacySet       bool
-	GroupID                 *int64
-	Platform                string
-	SessionHash             string
-	StickyAccountID         int64
+	RequirePrivacySet bool
+	GroupID           *int64
+	Platform          string
+	SessionHash       string
+	StickyAccountID   int64
+	// 移植自 W backend/internal/service/openai_account_scheduler.go:76（328db26f4）。
+	GuardianParentAccountID int64
 	EphemeralStickyAccount  bool
 	StickyPreviousAccountID int64
 	StickyWeighted          bool
@@ -547,6 +551,25 @@ func (s *defaultOpenAIAccountScheduler) Select(
 		}
 	}
 
+	// 移植自 W backend/internal/service/openai_account_scheduler.go:440-455（328db26f4）：
+	// Codex review 子请求优先回到父线程账号；父账号不可用时继续常规调度。
+	if req.GuardianParentAccountID > 0 {
+		parentReq := req
+		parentReq.StickyAccountID = req.GuardianParentAccountID
+		parentReq.PreserveStickyBinding = true
+		selection, _, err := s.selectBySessionHash(ctx, parentReq)
+		if err != nil {
+			return nil, decision, err
+		}
+		if selection != nil && selection.Account != nil {
+			decision.Layer = openAIAccountScheduleLayerGuardianParent
+			decision.StickySessionHit = true
+			decision.SelectedAccountID = selection.Account.ID
+			decision.SelectedAccountType = selection.Account.Type
+			return selection, decision, nil
+		}
+	}
+
 	contentSessionOverflow := openAIContentSessionRequestOverflow(ctx)
 	if !req.StickyWeighted && !req.ContentSessionConcurrent && !contentSessionOverflow {
 		selection, escapedStickyAccountID, err := s.selectBySessionHash(ctx, req)
@@ -654,6 +677,16 @@ func (s *defaultOpenAIAccountScheduler) selectBySessionHash(
 	}
 
 	accountID := req.StickyAccountID
+	// 移植自 W backend/internal/service/openai_account_scheduler.go:507-511（328db26f4）的 clearBinding。
+	// 偏差：W 以 req.PreserveStickyBinding 统一跳过删除；L 的 PreserveStickyBinding 还承载故障转移保留等
+	// L 自有语义且 L 原本在这些场景仍删除失效绑定，故仅在 guardian 父账号查找或父线程哈希命中时跳过删除。
+	guardianPreserveBinding := preserveOpenAIGuardianParentBinding(ctx, sessionHash) ||
+		(req.GuardianParentAccountID > 0 && req.StickyAccountID == req.GuardianParentAccountID)
+	clearBinding := func() {
+		if !guardianPreserveBinding {
+			_ = s.service.deleteStickySessionAccountID(ctx, req.GroupID, sessionHash)
+		}
+	}
 	if accountID <= 0 {
 		if s.service.cache == nil {
 			return nil, 0, nil
@@ -683,7 +716,7 @@ func (s *defaultOpenAIAccountScheduler) selectBySessionHash(
 		if req.EphemeralStickyAccount {
 			s.service.dropOpenAIContentSessionCandidate(ctx, req.GroupID, sessionHash, accountID)
 		} else {
-			_ = s.service.deleteStickySessionAccountID(ctx, req.GroupID, sessionHash)
+			clearBinding()
 		}
 		return nil, 0, nil
 	}
@@ -691,7 +724,7 @@ func (s *defaultOpenAIAccountScheduler) selectBySessionHash(
 		if req.EphemeralStickyAccount {
 			s.service.dropOpenAIContentSessionCandidate(ctx, req.GroupID, sessionHash, accountID)
 		} else {
-			_ = s.service.deleteStickySessionAccountID(ctx, req.GroupID, sessionHash)
+			clearBinding()
 		}
 		return nil, 0, nil
 	}
@@ -701,7 +734,7 @@ func (s *defaultOpenAIAccountScheduler) selectBySessionHash(
 	}
 	if !s.isAccountTransportCompatible(account, req.RequiredTransport) {
 		if !req.EphemeralStickyAccount {
-			_ = s.service.deleteStickySessionAccountID(ctx, req.GroupID, sessionHash)
+			clearBinding()
 		}
 		return nil, 0, nil
 	}
@@ -710,14 +743,14 @@ func (s *defaultOpenAIAccountScheduler) selectBySessionHash(
 		if req.EphemeralStickyAccount {
 			s.service.dropOpenAIContentSessionCandidate(ctx, req.GroupID, sessionHash, accountID)
 		} else {
-			_ = s.service.deleteStickySessionAccountID(ctx, req.GroupID, sessionHash)
+			clearBinding()
 		}
 		return nil, 0, nil
 	}
 	if !s.isAccountTransportCompatible(account, req.RequiredTransport) ||
 		!accountSupportsOpenAICapabilities(account, req.RequiredCapability, req.RequiredImageCapability) {
 		if !req.EphemeralStickyAccount {
-			_ = s.service.deleteStickySessionAccountID(ctx, req.GroupID, sessionHash)
+			clearBinding()
 		}
 		return nil, 0, nil
 	}
@@ -2828,11 +2861,58 @@ func (s *OpenAIGatewayService) selectAccountWithSchedulerOnce(
 	contentSessionConcurrent := openAIContentSessionRequestConcurrent(ctx)
 	contentSessionOverflow := openAIContentSessionRequestOverflow(ctx)
 	contentSessionBurst := contentSessionConcurrent || contentSessionOverflow
-	preserveStickyBinding := contentSessionBurst || openAIStickyFailoverPreservationEnabled(ctx) || openAIImageSizeSpilloverPass(ctx)
+	// 移植自 W backend/internal/service/openai_account_scheduler.go:2369-2373（328db26f4）：
+	// guardian 子请求命中父线程会话哈希时不得改写父线程绑定。
+	guardianPreserveBinding := preserveOpenAIGuardianParentBinding(ctx, sessionHash)
+	preserveStickyBinding := guardianPreserveBinding || contentSessionBurst || openAIStickyFailoverPreservationEnabled(ctx) || openAIImageSizeSpilloverPass(ctx)
+	guardianParentAccountID := int64(0)
+	if strings.TrimSpace(previousResponseID) == "" {
+		guardianParentAccountID = s.resolveOpenAIGuardianParentAccountID(ctx, groupID)
+	}
 	decision := OpenAIAccountScheduleDecision{}
 	scheduler := s.getOpenAIAccountScheduler(ctx)
 	if scheduler == nil {
 		decision.Layer = openAIAccountScheduleLayerLoadBalance
+		// 移植自 W backend/internal/service/openai_account_scheduler.go:2386-2415（328db26f4）。
+		// 偏差：L 的 legacy 分支没有 W 的 previous_response 预选，故放在 legacy 分支开头；
+		// L 无 W 的 openAIGroupRequiresPrivacySet，未设置 RequirePrivacySet（与 L 的 scheduler.Select 请求一致）。
+		if guardianParentAccountID > 0 {
+			if s.checkChannelPricingRestriction(ctx, groupID, requestedModel) {
+				return nil, decision, fmt.Errorf("%w supporting model: %s (channel pricing restriction)", ErrNoAvailableAccounts, requestedModel)
+			}
+			fallbackScheduler := &defaultOpenAIAccountScheduler{service: s, stats: newOpenAIAccountRuntimeStats()}
+			selection, _, err := fallbackScheduler.selectBySessionHash(ctx, OpenAIAccountScheduleRequest{
+				GroupID:                 groupID,
+				Platform:                platform,
+				SessionHash:             sessionHash,
+				StickyAccountID:         guardianParentAccountID,
+				GuardianParentAccountID: guardianParentAccountID, // 偏差：L 用于在 selectBySessionHash 内识别父账号查找、跳过删除绑定
+				PreserveStickyBinding:   true,
+				RequestedModel:          requestedModel,
+				RequiredTransport:       requiredTransport,
+				RequiredCapability:      requiredCapability,
+				RequiredImageCapability: requiredImageCapability,
+				RequireCompact:          requireCompact,
+				ExcludedIDs:             excludedIDs,
+			})
+			if err != nil {
+				return nil, decision, err
+			}
+			if selection != nil && selection.Account != nil {
+				decision.Layer = openAIAccountScheduleLayerGuardianParent
+				decision.StickySessionHit = true
+				decision.SelectedAccountID = selection.Account.ID
+				decision.SelectedAccountType = selection.Account.Type
+				return selection, decision, nil
+			}
+		}
+		// 移植自 W backend/internal/service/openai_account_scheduler.go:2416-2419（328db26f4）。
+		// 偏差：W 在 preserveStickyBinding 为真时清空 legacy 会话哈希；L 的 preserveStickyBinding
+		// 还包含内容会话突发等 L 自有语义，故只对 guardian 父哈希命中清空，避免改写父线程绑定。
+		legacySessionHash := sessionHash
+		if guardianPreserveBinding {
+			legacySessionHash = ""
+		}
 		if contentSessionOverflow {
 			selection, candidateErr := s.selectOpenAIContentSessionBurstCandidates(
 				ctx, groupID, platform, sessionHash, requestedModel, excludedIDs, requireCompact,
@@ -2851,7 +2931,7 @@ func (s *OpenAIGatewayService) selectAccountWithSchedulerOnce(
 		if requiredTransport == OpenAIUpstreamTransportAny || requiredTransport == OpenAIUpstreamTransportHTTPSSE {
 			effectiveExcludedIDs := cloneExcludedAccountIDs(excludedIDs)
 			for {
-				selection, err := s.selectAccountWithLoadAwareness(ctx, groupID, platform, sessionHash, requestedModel, effectiveExcludedIDs, requireCompact, requiredCapability, useUpstreamTokenCost, contentSessionBurst)
+				selection, err := s.selectAccountWithLoadAwareness(ctx, groupID, platform, legacySessionHash, requestedModel, effectiveExcludedIDs, requireCompact, requiredCapability, useUpstreamTokenCost, contentSessionBurst)
 				if err != nil {
 					return nil, decision, err
 				}
@@ -2876,7 +2956,7 @@ func (s *OpenAIGatewayService) selectAccountWithSchedulerOnce(
 
 		effectiveExcludedIDs := cloneExcludedAccountIDs(excludedIDs)
 		for {
-			selection, err := s.selectAccountWithLoadAwareness(ctx, groupID, platform, sessionHash, requestedModel, effectiveExcludedIDs, requireCompact, requiredCapability, useUpstreamTokenCost, contentSessionBurst)
+			selection, err := s.selectAccountWithLoadAwareness(ctx, groupID, platform, legacySessionHash, requestedModel, effectiveExcludedIDs, requireCompact, requiredCapability, useUpstreamTokenCost, contentSessionBurst)
 			if err != nil {
 				return nil, decision, err
 			}
@@ -2927,6 +3007,7 @@ func (s *OpenAIGatewayService) selectAccountWithSchedulerOnce(
 		Platform:                 platform,
 		SessionHash:              sessionHash,
 		StickyAccountID:          stickyAccountID,
+		GuardianParentAccountID:  guardianParentAccountID, // 移植自 W openai_account_scheduler.go:2499（328db26f4）
 		StickyPreviousAccountID:  stickyPreviousAccountID,
 		StickyWeighted:           stickyWeighted,
 		SubscriptionPriority:     subscriptionPriority,

@@ -341,13 +341,18 @@ func (s *GatewayService) BindStickySessionAfterProfitAdmission(ctx context.Conte
 }
 
 func (s *OpenAIGatewayService) bindOpenAIStickySessionDuringSelection(ctx context.Context, groupID *int64, sessionHash string, accountID int64) error {
-	if gatewayProfitControlGateActive(ctx) || openAIImageSizeSpilloverPass(ctx) {
+	// 移植自 W backend/internal/service/openai_profit_control.go:345（328db26f4）：guardian 子请求不改写父线程绑定。
+	if gatewayProfitControlGateActive(ctx) || openAIImageSizeSpilloverPass(ctx) || preserveOpenAIGuardianParentBinding(ctx, sessionHash) {
 		return nil
 	}
 	return s.BindStickySession(ctx, groupID, sessionHash, accountID)
 }
 
 func (s *OpenAIGatewayService) BindStickySessionAfterProfitAdmission(ctx context.Context, groupID *int64, sessionHash string, accountID int64) error {
+	// 移植自 W backend/internal/service/openai_profit_control.go:361-363（328db26f4）。
+	if preserveOpenAIGuardianParentBinding(ctx, sessionHash) {
+		return nil
+	}
 	if !gatewayProfitControlGateActive(ctx) {
 		return s.BindStickySession(ctx, groupID, sessionHash, accountID)
 	}

@@ -241,7 +241,8 @@ func (s *OpenAIGatewayService) bindOpenAIImageSizeSpilloverAccount(ctx context.C
 	if strings.TrimSpace(sessionHash) == "" || selection == nil || selection.Account == nil || selection.Account.ID <= 0 {
 		return
 	}
-	if selection.ProfitGateActive() || gatewayProfitControlGateActive(ctx) || openAIStickyFailoverPreservationEnabled(ctx) {
+	// 移植自 W backend/internal/service/openai_image_size_routing.go:225（328db26f4）：补 guardian 父绑定保留判定。
+	if selection.ProfitGateActive() || gatewayProfitControlGateActive(ctx) || openAIStickyFailoverPreservationEnabled(ctx) || preserveOpenAIGuardianParentBinding(ctx, sessionHash) {
 		return
 	}
 	if initialAccountID > 0 {
