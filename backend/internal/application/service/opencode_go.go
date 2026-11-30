@@ -379,19 +379,8 @@ func (a *Account) IsOpenCodeGoPlan() bool {
 	return a.GetOpenCodeAccountMode() == AccountModeGo
 }
 
-func (a *Account) openCodeDefaultChatBaseURL() string {
-	if a.IsOpenCodeZen() {
-		return DefaultOpenCodeZenBaseURL
-	}
-	return DefaultOpenCodeGoBaseURL
-}
-
-func (a *Account) openCodeDefaultAnthropicBaseURL() string {
-	if a.IsOpenCodeZen() {
-		return DefaultOpenCodeZenAnthropicBaseURL
-	}
-	return DefaultOpenCodeGoAnthropicBaseURL
-}
+// OpenCode Go/Zen 默认端点按 W(328db26f4) 改由 provider_profile.go 的 profile 提供，
+// 原 openCodeDefaultChatBaseURL / openCodeDefaultAnthropicBaseURL 已无调用方并移除（W 亦无）。
 
 func (a *Account) IsMultiProtocolAPIKey() bool {
 	return a != nil && IsMultiProtocolAPIKeyProvider(a.Platform)

@@ -1773,28 +1773,16 @@ func (a *Account) GetOpenAIBaseURL() string {
 			return baseURL
 		}
 	}
-	switch a.Platform {
-	case PlatformKimi:
-		if a.GetAccountMode() == AccountModeCoding {
-			return DefaultKimiCodingBaseURL
-		}
-		return DefaultKimiPayGBaseURL
-	case PlatformZhipu:
-		if a.GetAccountMode() == AccountModeCoding {
-			return DefaultZhipuCodingBaseURL
-		}
-		return DefaultZhipuPayGBaseURL
-	case PlatformDeepseek:
-		return DefaultDeepseekBaseURL
-	case PlatformMiniMax:
-		return DefaultMiniMaxBaseURL
-	case PlatformOpenCodeGo:
-		return a.openCodeDefaultChatBaseURL()
-	case PlatformMultimodal:
-		return a.GetMultimodalBaseURL()
-	default:
-		return "https://api.openai.com"
+	// 移植自 W(328db26f4) service/account.go:1542-1546：平台默认 base_url 由多协议供应商
+	// 按 account_mode 查 provider profile（取代逐平台 switch）。
+	if baseURL := a.defaultProviderBaseURL(APIProtocolChatCompletions); baseURL != "" {
+		return baseURL
 	}
+	// 偏差（L 本地）：W 无 multimodal 平台，保留 L 原有 multimodal 默认地址分支。
+	if a.Platform == PlatformMultimodal {
+		return a.GetMultimodalBaseURL()
+	}
+	return "https://api.openai.com"
 }
 
 func (a *Account) GetAccountMode() string {
@@ -1838,16 +1826,11 @@ func (a *Account) GetAPIProtocol() string {
 	return APIProtocolChatCompletions
 }
 
+// SupportsNativeCNResponses 报告该多协议供应商是否提供原生 Responses 端点。
+// 移植自 W(328db26f4) service/account.go:1594-1599：以 provider profile 是否登记
+// responses 端点为准。
 func (a *Account) SupportsNativeCNResponses() bool {
-	if a == nil || a.Type != AccountTypeAPIKey {
-		return false
-	}
-	switch a.Platform {
-	case PlatformDeepseek, PlatformKimi, PlatformMiniMax, PlatformOpenCodeGo:
-		return true
-	default:
-		return false
-	}
+	return a.providerSupportsProtocol(APIProtocolResponses)
 }
 
 func (a *Account) UsesNativeCNResponses() bool {
@@ -1886,55 +1869,8 @@ func (a *Account) GetCNProtocolBaseURL(protocol string) string {
 			}
 		}
 	}
-	return a.defaultCNProtocolBaseURL(protocol)
-}
-
-func (a *Account) defaultCNProtocolBaseURL(protocol string) string {
-	switch protocol {
-	case APIProtocolAnthropic:
-		switch a.Platform {
-		case PlatformKimi:
-			if a.GetAccountMode() == AccountModeCoding {
-				return DefaultKimiCodingAnthropicBaseURL
-			}
-			return DefaultKimiPayGAnthropicBaseURL
-		case PlatformZhipu:
-			return DefaultZhipuAnthropicBaseURL
-		case PlatformDeepseek:
-			return DefaultDeepseekAnthropicBaseURL
-		case PlatformMiniMax:
-			return DefaultMiniMaxAnthropicBaseURL
-		case PlatformOpenCodeGo:
-			return a.openCodeDefaultAnthropicBaseURL()
-		case PlatformCommandCode:
-			return DefaultCommandCodeAnthropicBaseURL
-		}
-	case APIProtocolChatCompletions, APIProtocolResponses:
-		switch a.Platform {
-		case PlatformKimi:
-			if a.GetAccountMode() == AccountModeCoding {
-				return DefaultKimiCodingBaseURL
-			}
-			return DefaultKimiPayGBaseURL
-		case PlatformZhipu:
-			if a.GetAccountMode() == AccountModeCoding {
-				return DefaultZhipuCodingBaseURL
-			}
-			return DefaultZhipuPayGBaseURL
-		case PlatformDeepseek:
-			return DefaultDeepseekBaseURL
-		case PlatformMiniMax:
-			return DefaultMiniMaxBaseURL
-		case PlatformOpenCodeGo:
-			return a.openCodeDefaultChatBaseURL()
-		case PlatformCommandCode:
-			return DefaultCommandCodeBaseURL
-		case PlatformCline:
-			// Cline 只提供 Chat Completions（{base}/chat/completions）。
-			return DefaultClineBaseURL
-		}
-	}
-	return ""
+	// 移植自 W(328db26f4) service/account.go:1639：默认端点改查 provider profile。
+	return a.defaultProviderBaseURL(protocol)
 }
 
 func (a *Account) GetAnthropicProtocolBaseURL() string {
@@ -1949,14 +1885,19 @@ func (a *Account) GetAnthropicProtocolBaseURL() string {
 			return base
 		}
 	}
-	return a.defaultCNProtocolBaseURL(APIProtocolAnthropic)
+	// 移植自 W(328db26f4) service/account.go:1663：默认端点改查 provider profile。
+	return a.defaultProviderBaseURL(APIProtocolAnthropic)
 }
 
 func (a *Account) GetOpenAIFormatBaseURL() string {
 	if a == nil || !a.IsAnthropicProtocol() {
 		return a.GetOpenAIBaseURL()
 	}
-	return a.defaultCNProtocolBaseURL(APIProtocolChatCompletions)
+	// 移植自 W(328db26f4) service/account.go:1675-1678。
+	if baseURL := a.defaultProviderBaseURL(APIProtocolChatCompletions); baseURL != "" {
+		return baseURL
+	}
+	return a.GetOpenAIBaseURL()
 }
 
 func (a *Account) GetCNAPIKey() string {
