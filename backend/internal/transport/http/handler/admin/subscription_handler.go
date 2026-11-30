@@ -3,6 +3,7 @@ package admin
 import (
 	"context"
 	"strconv"
+	"time"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/pagination"
@@ -195,6 +196,28 @@ func (h *SubscriptionHandler) BulkAssign(c *gin.Context) {
 	}
 
 	response.Success(c, adminSubscriptionResponse(c, dto.BulkAssignResultFromService(result)))
+}
+
+// BulkAction applies one operation to selected subscriptions, returning each outcome.
+// W backend/internal/handler/admin/subscription_handler.go:191-207.
+// POST /api/v1/admin/subscriptions/bulk-action
+func (h *SubscriptionHandler) BulkAction(c *gin.Context) {
+	var req service.BulkSubscriptionActionInput
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "Invalid request: "+err.Error())
+		return
+	}
+	if err := req.Validate(); err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	executeAdminIdempotentJSON(c, "admin.subscriptions.bulk-action", req, service.DefaultWriteIdempotencyTTL(), func(ctx context.Context) (any, error) {
+		// W uses a two-minute detached execution budget. Keep the same bound
+		// locally without adding another idempotency helper variant.
+		workCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+		defer cancel()
+		return h.subscriptionService.BulkSubscriptionAction(workCtx, &req)
+	})
 }
 
 // Extend handles adjusting a subscription (extend or shorten)
