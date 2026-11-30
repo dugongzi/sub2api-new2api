@@ -872,6 +872,11 @@ PARTIAL 33 个按缺失率降序；REAL_GAP 剩余按功能族成组（成组约
 | G5 | `bfb6241d5` | `8ee2a6ea0`、`ebc7df799`、`c68f73385` | SSE 传输限额跨路径接线、SSE usage 渐进合并、终止事件全零 usage 守卫 | `d1ef50f02`：测试适配 G1 新增 account 参数 |
 | G6 | `9447a1cf6` | `4ec1dced2`、`763ccda1e`、`fc4badbe2` | provider profile 与默认端点判定；账号统计定价拒绝分时定价；concrete_platform 兼容 multimodal | `00ae40a72`：删除 G4 的 L 适配，统一用 provider profile 判定 |
 | model_protocol_catalog | `876d73465` | 同左 | 逐字移植 W `model_protocol_catalog.go`；三处按模型分流改用 `resolveUpstreamProtocolFor`；`IsHeaderOverrideEligible`、`GetOpenAIBaseURL` 按 W 改为多协议供应商判定（保留 L 独有 TypeSafe/Multimodal） | 偏差：W `account_test_service.go:456` 未接入（L 无 `testModelRoutedAccountConnection`） |
+| 分组模型白名单 | — | `225eeed08` | 逐字移植 W `group_model_allowlist.go` 与测试：`*` 可出现在条目任意位置（G8 白名单编辑依赖） | 偏差：测试用例 `gpt-5.5-codex-high` 改为 `gpt-5.5-high`（L 严格变体匹配把 gpt-5.5-codex 归到 gpt-5.3-codex） |
+| G7（已提交子集） | `56656f271` | `7b261f0dc`、`cd6da16c4`、`f79b3fb70`、`cd6da351a` | 分组视频/语音/搜索计价与 `force_openai_ultrafast` 字段（迁移 281–283、294）、`restrict_public_groups`（迁移 288）与鉴权缓存 v33 | 丢弃 G7 `289_group_codex_models_manifest_config.sql`（与 G2 的 285 同一 DDL）；Ent 按合并后 schema 重新生成 |
+| G8 | `f3101f8a3` | `783c86029`、`64c122989`、`c08cdf01d`、`572c4c538` | 系统日志保留周期选择器、分组手工模型白名单编辑 | 无冲突 |
+| G9 | `26754e9f4` | `9cb799ab2`、`ad7b01b1d`、`bdcff7302`、`9a0f4c85e`、`f1bffa28b`、`ad4b1942b`、`800c75ebd`、`2fc995c5f` | 上游请求 ID、国产平台地址预设、API 密钥批量编辑、MCP 登录回跳、Gemini 第三方显式缓存、OpenCode 多协议规则保留、过期用量请求忽略 | 无冲突 |
+| 合入后修正 | — | `cd12ec07b` | 按 W 补齐 `restrict_public_groups` 管理端 Create/Update、AdminUser DTO、受限密钥 `groups.read` 投影与前端类型/文案（字段并入 L 委派权限检查）；G9 lint（prop 修改）；`AccountUsageCell` 用量加载抽到 `useAccountUsageLoader`；`EditAccountDialog` 合并导入；动态文案键登记；P6 改动且引用 unit 辅助的 service 测试加 unit 构建标签 | — |
 
 **验证**：`876d73465` 上容器内 `go build ./...`、`go vet -tags unit ./...` 通过；`go test -tags unit -count=1 -p 1 ./...` 78 包 ok，唯一失败为 `ent/schema` `TestAuthIdentityFoundationSchemas`（只读挂载 `mkdir .entc: read-only file system`，P6 未改 `backend/ent`）。
 
@@ -882,7 +887,11 @@ PARTIAL 33 个按缺失率降序；REAL_GAP 剩余按功能族成组（成组约
 
 按同一映射仍无同名文件的 REAL_GAP/PARTIAL 有 12 个：`content_moderation_typesafe.go`、`backup_restore_state.go`、handler `openai_cyber_allowlist.go`、repository `account_repo_grok_models.go`（REAL_GAP）；`gemini_reasoning_effort.go`、`gateway_profit_control.go`、handler `openai_page_context.go`、repository `custom_group_usage_rollup_repo.go`、`usage_billing_batch_repo.go`、handler `gateway_web_search.go`、`grok_observed_models.go`、handler `seedance.go`（PARTIAL）。其中 `usage_billing_batch_repo.go` 已以本地等价实现关闭，`openai_page_context.go` 的 untrusted context 已移入 `shared/apicompat/codex_page_context.go`。
 
-**待办**：I1（含 G5 group usage rollup 迁移编号分配：W `251_group_usage_rollup_nonblocking_build.sql`，L 已有两个 251、当前最大 285）；G7–G9 基于新目标分支重新合入并验证；I2。
+**验证（G7/G8/G9 合入后）**：`cd12ec07b` 上容器内 `go build ./...`、`go vet -tags unit ./...`、`go vet -tags integration ./...` 通过；`go test -tags unit -count=1 -p 1 ./...` 78 包 ok，`ent/schema` 只读挂载失败，在 `git archive` 可写副本上 `ok`。前端 `typecheck`、`lint:check` 通过，vitest 453 文件 / 2839 例全部通过。
+
+**迁移编号**：当前已合入 281、282、283、285（G2 manifest）、288、294；284、286、287、289–293、295、296 为空位。G7 工作树另有 10 个未提交迁移候选（284 `clear_non_grok_video_generation_config`、285→需改号 `group_model_pricing`、286 `backfill_codex_fingerprint_seed`、287 `usage_log_effective_model_indexes_notx`、290 `group_model_allowlist_repair`、291 `purge_unlimited_user_platform_quotas`、292 `content_moderation_engine_meta`、293 `affiliate_ledger_operation_id`、295 `group_usage_rollup_nonblocking_build`、296 `channel_pricing_ultrafast_multiplier`），未合入。其中 284、285、291 会清除或回填存量数据，待决策；迁移均未对任何数据库执行。
+
+**未合入**：G7 工作树未提交的受限分组管理 API/UI 改动（已提交部分与 `cd12ec07b` 已覆盖管理端读写链路）；G1/G4/G5/G6 工作树残留；`openai_guardian_affinity.go`（G6 工作树未跟踪）；G5 的 content_moderation_typesafe、backup_restore_state、openai_cyber_allowlist；F2 冻结项。
 
 ## 4. 附录 D 缺口分布（76 个需动手）
 
