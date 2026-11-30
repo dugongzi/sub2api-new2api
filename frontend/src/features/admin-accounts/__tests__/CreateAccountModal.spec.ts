@@ -135,7 +135,8 @@ async function submitApiKeyAccount(
   platform: 'openai' | 'anthropic',
   enableLongContextBilling = false,
   disableUpstreamBillingProbe = false,
-  autoDisableOnInsufficientBalance = false
+  autoDisableOnInsufficientBalance = false,
+  requestIdHeader?: string
 ) {
   const wrapper = mountModal()
   await selectButtonByText(wrapper, platform === 'openai' ? 'OpenAI' : 'admin.accounts.claudeConsole')
@@ -153,6 +154,9 @@ async function submitApiKeyAccount(
   if (autoDisableOnInsufficientBalance) {
     await wrapper.get('[data-testid="auto-disable-on-insufficient-balance"]').trigger('click')
   }
+  if (requestIdHeader !== undefined) {
+    await wrapper.get('[data-testid="upstream-request-id-header"]').setValue(requestIdHeader)
+  }
   await wrapper.get('form#create-account-form').trigger('submit.prevent')
   await flushPromises()
   return wrapper
@@ -168,6 +172,40 @@ async function openCodexImportStep(toggleClicks = 0) {
   await wrapper.get('form#create-account-form').trigger('submit.prevent')
   return wrapper
 }
+
+describe('CreateAccountModal Gemini explicit cache upstream', () => {
+  beforeEach(() => {
+    createAccountMock.mockReset().mockResolvedValue({ id: 43, platform: 'gemini', type: 'apikey' })
+    probeUpstreamBillingMock.mockReset().mockResolvedValue({})
+  })
+
+  it('only offers the switch for a custom base URL and sends the enabled TTL', async () => {
+    const wrapper = mountModal()
+    await wrapper.get('[data-testid="account-platform-gemini"]').trigger('click')
+    await selectButtonByText(wrapper, 'admin.accounts.gemini.accountType.apiKeyTitle')
+    expect(wrapper.find('[data-testid="explicit-cache-upstream-section"]').exists()).toBe(false)
+
+    const baseUrlInput = wrapper
+      .findAll('form#create-account-form input[type="text"]')
+      .find((input) => (input.element as HTMLInputElement).value === 'https://generativelanguage.googleapis.com')
+    expect(baseUrlInput).toBeDefined()
+    await baseUrlInput!.setValue('https://upstream.example.com')
+    expect(wrapper.find('[data-testid="explicit-cache-upstream-section"]').exists()).toBe(true)
+
+    await wrapper.get('[data-testid="explicit-cache-upstream-toggle"]').trigger('click')
+    await wrapper.get('[data-testid="explicit-cache-upstream-max-ttl"]').setValue('1800')
+    await wrapper.get('form#create-account-form input[type="text"]').setValue('gemini upstream gateway')
+    await wrapper.get('form#create-account-form input[type="password"]').setValue('sk-upstream')
+    await wrapper.get('form#create-account-form').trigger('submit.prevent')
+    await flushPromises()
+
+    expect(createAccountMock.mock.calls[0]?.[0]?.credentials).toMatchObject({
+      base_url: 'https://upstream.example.com',
+      explicit_cache_upstream: true,
+      explicit_cache_upstream_max_ttl_seconds: 1800,
+    })
+  })
+})
 
 describe('CreateAccountModal OpenAI long-context billing', () => {
   beforeEach(() => {
@@ -189,6 +227,33 @@ describe('CreateAccountModal OpenAI long-context billing', () => {
 
     expect(createAccountMock).toHaveBeenCalledTimes(1)
     expect(createAccountMock.mock.calls[0]?.[0]?.extra?.openai_long_context_billing_enabled).toBe(false)
+    expect(createAccountMock.mock.calls[0]?.[0]?.extra).not.toHaveProperty('upstream_request_id_header')
+  })
+
+  it('selects a Kimi coding endpoint preset and submits the matching mode and protocol', async () => {
+    const wrapper = mountModal()
+    await wrapper.get('[data-testid="account-platform-kimi"]').trigger('click')
+    await wrapper.get('[data-testid="cn-api-protocol"]').setValue('chat_completions')
+    const preset = wrapper.findAll('[data-testid="cn-base-url-preset"]')
+      .find((button) => button.text().includes('Kimi For Coding'))
+    expect(preset).toBeDefined()
+    await preset!.trigger('click')
+    await wrapper.get('form#create-account-form input[type="text"]').setValue('Kimi coding')
+    await wrapper.get('form#create-account-form input[type="password"]').setValue('test-api-key')
+    await wrapper.get('form#create-account-form').trigger('submit.prevent')
+    await flushPromises()
+
+    expect(createAccountMock.mock.calls[0]?.[0]?.credentials).toMatchObject({
+      account_mode: 'coding',
+      api_protocol: 'chat_completions',
+      base_url: 'https://api.kimi.com/coding/v1',
+    })
+  })
+
+  it('persists a configured upstream request ID response header', async () => {
+    await submitApiKeyAccount('openai', false, false, false, 'X-Oneapi-Request-Id')
+
+    expect(createAccountMock.mock.calls[0]?.[0]?.extra?.upstream_request_id_header).toBe('X-Oneapi-Request-Id')
   })
 
     it('shows namespace flattening only for OpenAI OAuth accounts', async () => {
@@ -431,6 +496,7 @@ describe('CreateAccountModal OpenAI long-context billing', () => {
     await wrapper.get('[data-testid="opencode-account-mode"]').setValue('zen')
     expect((wrapper.get('[data-testid="cn-adaptive-base-url-chat-completions"]').element as HTMLInputElement).value)
       .toBe('https://opencode.ai/zen/v1')
+    await wrapper.get('[data-testid="opencode-protocol-extra-0-chat_completions"]').trigger('click')
     expect((wrapper.get('[data-testid="opencode-protocol-pattern-3"]').element as HTMLInputElement).value)
       .toBe('claude-*')
 
@@ -454,6 +520,7 @@ describe('CreateAccountModal OpenAI long-context billing', () => {
         protocol_rules: expect.arrayContaining([
           { pattern: 'claude-*', protocol: 'anthropic' },
           { pattern: 'gpt-*', protocol: 'responses' },
+          { pattern: 'grok-*', protocol: 'responses', protocols: ['responses', 'chat_completions'] },
         ]),
       },
     })

@@ -1,13 +1,14 @@
 import { applyOpenAIImageSizeTiersToExtra, type OpenAIImageSizeTier } from './openaiImageSizeTiers'
 import { supportsAccountQuota } from '@/features/admin-accounts/presentation/accountQuota'
+import { applyExplicitCacheUpstreamCredentials, isOfficialGeminiBaseUrl } from './geminiExplicitCache'
 import type { ComputedRef, Ref } from 'vue'
 import type { useI18n } from 'vue-i18n'
 import type { Account } from '@/types'
 import {
   cnSupportsNativeResponses,
   defaultCNAdaptiveBaseURLs,
-  normalizeOpenCodeProtocolRules,
 } from '@/core/constants/account'
+import { normalizeOpenCodeProtocolRules } from './openCodeProtocolRules'
 import type { OpenAIWSMode } from '@/core/utils/openaiWsMode'
 import { isOpenAIWSModeEnabled } from '@/core/utils/openaiWsMode'
 import {
@@ -48,6 +49,8 @@ type EditorFields =
     | 'customErrorCodesEnabled'
     | 'editApiKey'
     | 'editBaseUrl'
+    | 'explicitCacheUpstreamEnabled'
+    | 'explicitCacheUpstreamMaxTTL'
     | 'editCNAccountMode'
     | 'editCNAPIProtocol'
     | 'editCNAdaptiveBaseURLs'
@@ -105,6 +108,7 @@ type EditorFields =
     | 'openaiPassthroughEnabled'
     | 'upstreamBillingAutoProbeEnabled'
     | 'upstreamBillingRateSyncEnabled'
+    | 'upstreamRequestIdHeader'
     | 'webSearchEmulationMode'
   > &
   Pick<
@@ -269,6 +273,14 @@ function buildAPIKeyCredentials(
     applyModelRestriction(credentials, context)
   } else if (currentCredentials.model_mapping) {
     credentials.model_mapping = currentCredentials.model_mapping
+  }
+
+  if (account.platform === 'gemini') {
+    applyExplicitCacheUpstreamCredentials(
+      credentials,
+      !isOfficialGeminiBaseUrl(context.editBaseUrl.value) && context.explicitCacheUpstreamEnabled.value,
+      context.explicitCacheUpstreamMaxTTL.value
+    )
   }
 
   if (account.platform === 'openai') {
@@ -1144,5 +1156,19 @@ export function buildEditAccountUpdatePayload(
   }
   applyQuotaExtra(payload, account, context)
   applyAPIKeyBalanceExtra(payload, account, context)
+
+  const requestIdHeader = context.upstreamRequestIdHeader.value.trim()
+  const storedRequestIdHeader = typeof account.extra?.upstream_request_id_header === 'string'
+    ? account.extra.upstream_request_id_header
+    : ''
+  if (requestIdHeader !== storedRequestIdHeader) {
+    const extra: UpdatePayload = {
+      ...((payload.extra as UpdatePayload | undefined) || account.extra || {}),
+    }
+    if (requestIdHeader) extra.upstream_request_id_header = requestIdHeader
+    else delete extra.upstream_request_id_header
+    payload.extra = extra
+  }
+
   return payload
 }

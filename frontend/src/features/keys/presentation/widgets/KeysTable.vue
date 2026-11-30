@@ -36,6 +36,9 @@ const {
   publicSettings,
   quotaUsedWithPending,
   showCreateModal,
+  selectedKeys,
+  selectionLabel,
+  handleSelectionChange,
   toggleKeyStatus,
   usageCost,
 } = props.context
@@ -46,6 +49,11 @@ const {
           :columns="columns"
           :data="apiKeys"
           :loading="loading"
+          selectable
+          row-key="id"
+          :selected-keys="selectedKeys"
+          :selection-label="selectionLabel"
+          @update:selected-keys="handleSelectionChange"
           :server-side-sort="true"
           default-sort-key="created_at"
           default-sort-order="desc"

@@ -77,6 +77,7 @@
 <script setup lang="ts">
 import GrokModelDiagnosticsPanel from './GrokModelDiagnosticsPanel.vue'
 import { supportsAccountQuota } from '@/features/admin-accounts/presentation/accountQuota'
+import { normalizeExplicitCacheUpstreamMaxTTL } from '@/features/admin-accounts/presentation/geminiExplicitCache'
 
 import { ref, reactive, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -117,12 +118,14 @@ import {
   CN_ACCOUNT_PLATFORM_LABELS,
   VERTEX_LOCATION_OPTIONS,
   defaultCNAdaptiveBaseURLs,
-  defaultOpenCodeProtocolRules,
   defaultAPIKeyBaseURL,
   isCNAccountPlatform,
   type CNAdaptiveBaseURLs,
-  type OpenCodeProtocolRule,
 } from '@/core/constants/account'
+import {
+  defaultOpenCodeProtocolRules,
+  type OpenCodeProtocolRule,
+} from '@/features/admin-accounts/presentation/openCodeProtocolRules'
 import {
   OPENAI_WS_MODE_CTX_POOL,
   OPENAI_WS_MODE_OFF,
@@ -300,6 +303,9 @@ const autoPause7dDisabled = ref(false)
 const upstreamBillingAutoProbeEnabled = ref(false)
 const upstreamBillingRateSyncEnabled = ref(false)
 const autoDisableOnUpstreamInsufficientBalance = ref(false)
+const explicitCacheUpstreamEnabled = ref(false)
+const explicitCacheUpstreamMaxTTL = ref<string | number>('')
+const upstreamRequestIdHeader = ref('')
 
 watch(upstreamBillingRateSyncEnabled, (enabled) => {
   if (enabled) upstreamBillingAutoProbeEnabled.value = true
@@ -748,6 +754,10 @@ const syncFormFromAccount = (newAccount: Account | null) => {
 
   // Load intercept warmup requests setting (applies to all account types)
   const credentials = newAccount.credentials as Record<string, unknown> | undefined
+  explicitCacheUpstreamEnabled.value = credentials?.explicit_cache_upstream === true
+  explicitCacheUpstreamMaxTTL.value = normalizeExplicitCacheUpstreamMaxTTL(
+    credentials?.explicit_cache_upstream_max_ttl_seconds
+  ) ?? ''
   interceptWarmupRequests.value = credentials?.intercept_warmup_requests === true
   autoPauseOnExpired.value = newAccount.auto_pause_on_expired === true
   editVertexProjectId.value = ''
@@ -767,6 +777,7 @@ const syncFormFromAccount = (newAccount: Account | null) => {
   mixedScheduling.value = false
   allowOverages.value = false
 	const extra = newAccount.extra as Record<string, unknown> | undefined
+	upstreamRequestIdHeader.value = typeof extra?.upstream_request_id_header === 'string' ? extra.upstream_request_id_header : ''
 	excelBpsEnabled.value = false
 	mixedScheduling.value = extra?.mixed_scheduling === true
 	allowOverages.value = extra?.allow_overages === true
@@ -1406,7 +1417,7 @@ const {
   cpaConcurrencyPerCredential, cpaExcludeAbnormalCredentials, cpaManagementKey, cpaManagementUrl, cpaModeEnabled,
   cpaUseBaseUrl,
   customBaseUrl, customBaseUrlEnabled, customErrorCodesEnabled, defaultBaseUrl,
-  editApiKey, editBaseUrl, editCNAccountMode, editCNAPIProtocol, editCNAdaptiveBaseURLs, editOpenCodeAccountMode, editOpenCodeProtocolRules, editZhipuOrganization, editZhipuProject, editBedrockAccessKeyId, editBedrockApiKeyValue,
+  editApiKey, editBaseUrl, explicitCacheUpstreamEnabled, explicitCacheUpstreamMaxTTL, editCNAccountMode, editCNAPIProtocol, editCNAdaptiveBaseURLs, editOpenCodeAccountMode, editOpenCodeProtocolRules, editZhipuOrganization, editZhipuProject, editBedrockAccessKeyId, editBedrockApiKeyValue,
   editBedrockForceGlobal, editBedrockRegion, editBedrockSecretAccessKey,
   editBedrockSessionToken, editDailyResetHour, editDailyResetMode, editPlanType,
   editQuotaDailyLimit, editQuotaLimit, editQuotaWeeklyLimit, editResetTimezone,
@@ -1428,7 +1439,7 @@ const {
   rpmStrategy, selectedErrorCodes, sessionIdMaskingEnabled, sessionIdleTimeout,
   sessionLimitEnabled, showMixedChannelWarning, submitting, t, tlsFingerprintEnabled,
   tlsFingerprintProfileId, upstreamBillingAutoProbeEnabled, userMsgQueueMode,
-  upstreamBillingRateSyncEnabled,
+  upstreamBillingRateSyncEnabled, upstreamRequestIdHeader,
   webSearchEmulationMode, windowCostEnabled, windowCostLimit, windowCostStickyReserve,
   writeQuotaNotifyToExtra,
 })
@@ -1437,7 +1448,8 @@ const editAccountCredentialContext = {
   CPA_SNAPSHOT_INTERVAL_SECONDS, DEFAULT_POOL_MODE_RETRY_COUNT, DEFAULT_POOL_MODE_RETRY_STATUS_CODES,
   MAX_CPA_CONCURRENCY_PER_CREDENTIAL, MAX_POOL_MODE_RETRY_COUNT, VERTEX_LOCATION_OPTIONS,
   account: activeAccount, addAntigravityModelMapping, addAntigravityPresetMapping, addCustomErrorCode,
-  addModelMapping, addPresetMapping, allowedModels, antigravityModelMappings,
+  addModelMapping, addPresetMapping, allowedModels, explicitCacheUpstreamEnabled,
+  explicitCacheUpstreamMaxTTL, antigravityModelMappings,
   antigravityPresetMappings, antigravityProjectId, autoDisableOnUpstreamInsufficientBalance,
   baseUrlHint, bedrockPresets, commonErrorCodes, cpaConcurrencyPerCredential, cpaExcludeAbnormalCredentials, cpaManagementKey,
   cpaManagementUrl, cpaModeEnabled, cpaUseBaseUrl, customErrorCodeInput, customErrorCodesEnabled, editApiKey,
@@ -1454,7 +1466,7 @@ const editAccountCredentialContext = {
 } satisfies EditAccountCredentialContext
 
 const editAccountAdvancedContext = {
-  account: activeAccount, addTempUnschedRule, anthropicAPIKeyAuthScheme,
+  account: activeAccount, upstreamRequestIdHeader, addTempUnschedRule, anthropicAPIKeyAuthScheme,
   anthropicPassthroughEnabled, codexFingerprintMode, codexFingerprintModeOptions,
   codexPrewarmContinuationEnabled, codexThinkingTagNormalizationEnabled, codexCLIOnlyAppServerEnabled, codexCLIOnlyEnabled,
   codexImageToolBadgeClass, codexImageToolBadgeLabel, codexImageToolMode, codexImageToolOptions,

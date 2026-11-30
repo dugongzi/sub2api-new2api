@@ -3,11 +3,13 @@ import {
   cnSupportsNativeResponses,
   defaultCNAdaptiveBaseURLs,
   isCNAccountPlatform,
-  normalizeOpenCodeProtocolRules,
   type CNAPIProtocol,
   type CNAdaptiveBaseURLs,
-  type OpenCodeProtocolRule,
 } from '@/core/constants/account'
+import {
+  normalizeOpenCodeProtocolRules,
+  type OpenCodeProtocolRule,
+} from './openCodeProtocolRules'
 
 interface CreateCNProviderCredentialInput {
   platform: AccountPlatform

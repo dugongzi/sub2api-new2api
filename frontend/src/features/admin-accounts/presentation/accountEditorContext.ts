@@ -13,9 +13,9 @@ import type {
 } from '@/types'
 import type {
   CNAdaptiveBaseURLs,
-  OpenCodeProtocolRule,
   QuotaThresholdType,
 } from '@/core/constants/account'
+import type { OpenCodeProtocolRule } from './openCodeProtocolRules'
 import type { OpenAIWSMode } from '@/core/utils/openaiWsMode'
 import type { HeaderOverrideRow } from './credentialsBuilder'
 import type {
@@ -148,6 +148,8 @@ export interface CreateAccountCredentialContext extends SharedMappingActions {
   apiKeyBaseUrl: Ref<string>
   apiKeyHint: ComputedRef<string>
   apiKeyValue: Ref<string>
+  explicitCacheUpstreamEnabled: Ref<boolean>
+  explicitCacheUpstreamMaxTTL: Ref<string | number>
   autoDisableOnUpstreamInsufficientBalance: Ref<boolean>
   baseUrlHint: ComputedRef<string>
   bedrockAccessKeyId: Ref<string>
@@ -229,6 +231,7 @@ export interface CreateAccountAdvancedContext
   customBaseUrlEnabled: Ref<boolean>
   expiresAtInput: WritableComputedRef<string>
   form: CreateAccountFormState
+  upstreamRequestIdHeader: Ref<string>
   groups: ComputedRef<AdminGroup[]>
   interceptWarmupRequests: Ref<boolean>
   maxSessions: Ref<number | null>
@@ -325,6 +328,8 @@ export interface EditAccountCredentialContext extends SharedMappingActions {
   customErrorCodesEnabled: Ref<boolean>
   editApiKey: Ref<string>
   editBaseUrl: Ref<string>
+  explicitCacheUpstreamEnabled: Ref<boolean>
+  explicitCacheUpstreamMaxTTL: Ref<string | number>
   editBedrockAccessKeyId: Ref<string>
   editBedrockApiKeyValue: Ref<string>
   editBedrockForceGlobal: Ref<boolean>
@@ -381,6 +386,7 @@ export interface EditAccountAdvancedContext
       | 'removeOpenAICompactModelMapping'
     > {
   account: ComputedRef<Account>
+  upstreamRequestIdHeader: Ref<string>
   anthropicAPIKeyAuthScheme: Ref<'x_api_key' | 'authorization_bearer'>
   anthropicPassthroughEnabled: Ref<boolean>
   codexCLIOnlyAppServerEnabled: Ref<boolean>

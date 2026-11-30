@@ -190,6 +190,7 @@ import type {
 } from '@/features/admin-accounts/presentation/accountEditorContext'
 import { isUpstreamBillingProbeEligible } from '@/features/admin-accounts/presentation/upstreamBillingProbeEligibility'
 import { applyCreateCNProviderCredentials } from '@/features/admin-accounts/presentation/createCNProviderCredentials'
+import { applyExplicitCacheUpstreamCredentials, isOfficialGeminiBaseUrl } from '@/features/admin-accounts/presentation/geminiExplicitCache'
 import { useCNAccountEditorState } from '@/features/admin-accounts/presentation/composables/useCNAccountEditorState'
 
 const { t } = useI18n()
@@ -279,6 +280,9 @@ const submitting = ref(false)
 const accountCategory = ref<'oauth-based' | 'apikey' | 'bedrock' | 'service_account'>('oauth-based') // UI selection for account category
 const addMethod = ref<AddMethod>('oauth') // For oauth-based: 'oauth' or 'setup-token'
 const apiKeyBaseUrl = ref('https://api.anthropic.com')
+const explicitCacheUpstreamEnabled = ref(false)
+const explicitCacheUpstreamMaxTTL = ref<string | number>('')
+const upstreamRequestIdHeader = ref('')
 const apiKeyValue = ref('')
 const upstreamBillingAutoProbeEnabled = ref(true)
 const autoDisableOnUpstreamInsufficientBalance = ref(false)
@@ -818,7 +822,11 @@ const ensureAntigravityMixedChannelConfirmed = async (onConfirm: () => Promise<v
 const submitCreateAccount = async (payload: CreateAccountRequest) => {
   submitting.value = true
   try {
-    const account = await createAccount(withAntigravityConfirmFlag(payload))
+    const requestIdHeader = upstreamRequestIdHeader.value.trim()
+    const requestPayload = requestIdHeader
+      ? { ...payload, extra: { ...(payload.extra ?? {}), upstream_request_id_header: requestIdHeader } }
+      : payload
+    const account = await createAccount(withAntigravityConfirmFlag(requestPayload))
     if (
       isUpstreamBillingProbeEligible(payload.platform, payload.type) &&
       payload.upstream_billing_probe_enabled === true
@@ -864,9 +872,12 @@ const resetForm = () => {
   form.rate_multiplier = 1
   form.group_ids = []
   form.expires_at = null
+  upstreamRequestIdHeader.value = ''
   accountCategory.value = 'oauth-based'
   addMethod.value = 'oauth'
   apiKeyBaseUrl.value = 'https://api.anthropic.com'
+  explicitCacheUpstreamEnabled.value = false
+  explicitCacheUpstreamMaxTTL.value = ''
   apiKeyValue.value = ''
   resetCNAccountEditorState()
   upstreamBillingAutoProbeEnabled.value = true
@@ -1256,6 +1267,11 @@ const handleSubmit = async () => {
   })
   if (form.platform === 'gemini') {
     credentials.tier_id = geminiTierAIStudio.value
+    applyExplicitCacheUpstreamCredentials(
+      credentials,
+      !isOfficialGeminiBaseUrl(apiKeyBaseUrl.value) && explicitCacheUpstreamEnabled.value,
+      explicitCacheUpstreamMaxTTL.value
+    )
   }
 
   // Add model mapping if configured（OpenAI 开启自动透传时不应用）
@@ -1365,7 +1381,7 @@ const createAccountPlatformContext = {
 const createAccountCredentialContext = {
   DEFAULT_POOL_MODE_RETRY_COUNT, DEFAULT_POOL_MODE_RETRY_STATUS_CODES, MAX_POOL_MODE_RETRY_COUNT,
   accountCategory, addCustomErrorCode, addMethod, addModelMapping, addPresetMapping, allowedModels,
-  apiKeyBaseUrl, apiKeyHint, apiKeyValue, autoDisableOnUpstreamInsufficientBalance, baseUrlHint,
+  apiKeyBaseUrl, apiKeyHint, apiKeyValue, autoDisableOnUpstreamInsufficientBalance, explicitCacheUpstreamEnabled, explicitCacheUpstreamMaxTTL, baseUrlHint,
   cnAccountMode, cnAPIProtocol, cnAdaptiveBaseURLs,
   bedrockAccessKeyId, bedrockApiKeyValue, bedrockAuthMode, bedrockForceGlobal, bedrockPresets,
   bedrockRegion, bedrockSecretAccessKey, bedrockSessionToken, commonErrorCodes,
@@ -1381,7 +1397,7 @@ const createAccountCredentialContext = {
 } satisfies CreateAccountCredentialContext
 
 const createAccountAdvancedContext = {
-  accountCategory, addOpenAICompactModelMapping, addTempUnschedRule, allowOverages,
+  accountCategory, upstreamRequestIdHeader, addOpenAICompactModelMapping, addTempUnschedRule, allowOverages,
   anthropicAPIKeyAuthScheme, anthropicPassthroughEnabled, isSimpleMode, autoPauseOnExpired, baseRpm,
     cacheTTLOverrideEnabled, cacheTTLOverrideTarget, codexFingerprintMode,
     codexFingerprintModeOptions, codexPrewarmContinuationEnabled, codexThinkingTagNormalizationEnabled,

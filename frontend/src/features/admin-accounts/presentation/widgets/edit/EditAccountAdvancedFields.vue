@@ -843,6 +843,11 @@
           </button>
         </div>
       </div>
+  <UpstreamRequestIdHeaderField
+    v-model="context.upstreamRequestIdHeader.value"
+    :platform="context.account.value.platform"
+    :type="context.account.value.type"
+  />
 </template>
 
 <script setup lang="ts">
@@ -850,6 +855,7 @@ import { computed } from 'vue'
 
 import { supportsAccountQuota } from '@/features/admin-accounts/presentation/accountQuota'
 
+import UpstreamRequestIdHeaderField from '../UpstreamRequestIdHeaderField.vue'
 import Icon from '@/common/widgets/icons/Icon.vue'
 import OllamaCloudUsageSettings from '../OllamaCloudUsageSettings.vue'
 import ProxyAdBanner from '@/common/widgets/data/ProxyAdBanner.vue'

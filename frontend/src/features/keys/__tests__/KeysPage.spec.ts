@@ -13,6 +13,7 @@ const {
   getAvailableGroups,
   getUserGroupRates,
   updateKey,
+  bulkUpdateKeys,
   showError,
   showSuccess,
   copyToClipboard,
@@ -26,6 +27,7 @@ const {
   getAvailableGroups: vi.fn(),
   getUserGroupRates: vi.fn(),
   updateKey: vi.fn(),
+  bulkUpdateKeys: vi.fn(),
   showError: vi.fn(),
   showSuccess: vi.fn(),
   copyToClipboard: vi.fn(),
@@ -91,6 +93,7 @@ vi.mock('@/features/keys/data/datasources/keysDatasource', () => ({
     list: listKeys,
     create: vi.fn(),
     update: updateKey,
+    bulkUpdate: bulkUpdateKeys,
     delete: vi.fn(),
     toggleStatus: vi.fn(),
   },
@@ -200,8 +203,8 @@ const TablePageLayoutStub = {
 
 const DataTableStub = {
   name: 'DataTable',
-  props: ['columns', 'data', 'loading'],
-  emits: ['sort'],
+  props: { columns: Array, data: Array, loading: Boolean, selectable: Boolean, rowKey: String, selectedKeys: Array, selectionLabel: Function },
+  emits: ['sort', 'update:selected-keys'],
   template: `
     <div>
       <div data-test="columns">{{ columns.map((col) => col.key).join(',') }}</div>
@@ -245,7 +248,11 @@ const SelectStub = {
   name: 'Select',
   props: ['modelValue', 'options'],
   emits: ['update:modelValue'],
-  template: '<select :value="modelValue" @change="$emit(\'update:modelValue\', $event.target.value)"></select>',
+  template: `
+    <select v-bind="$attrs" :value="modelValue" @change="$emit('update:modelValue', $event.target.value)">
+      <option v-for="option in options" :key="option.value" :value="option.value">{{ option.label }}</option>
+    </select>
+  `,
 }
 
 const SearchInputStub = {
@@ -320,6 +327,40 @@ const getButtonByText = (wrapper: VueWrapper, text: string) => {
   return button
 }
 
+describe('user KeysView bulk API key editing', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    listKeys.mockReset().mockResolvedValue({ items: [createApiKey()], total: 1, page: 1, page_size: 20, pages: 1 })
+    getPublicSettings.mockReset().mockResolvedValue({})
+    getDashboardApiKeysUsage.mockReset().mockResolvedValue({ stats: {} })
+    getDashboardApiKeysPendingUsage.mockReset().mockResolvedValue({ pending_actual_costs: {}, pending_usage_available: true })
+    getAvailableGroups.mockReset().mockResolvedValue([])
+    getUserGroupRates.mockReset().mockResolvedValue({})
+    bulkUpdateKeys.mockReset().mockResolvedValue({ succeededIds: [1], failures: [] })
+  })
+
+  it('selects visible rows, opens bulk edit, applies only checked fields and clears successful selections', async () => {
+    const wrapper = await mountView()
+    const table = wrapper.findComponent({ name: 'DataTable' })
+    expect(table.props('selectable')).toBe(true)
+    expect(table.props('rowKey')).toBe('id')
+
+    table.vm.$emit('update:selected-keys', [1])
+    await nextTick()
+    expect(wrapper.get('[data-test="bulk-edit-keys"]').exists()).toBe(true)
+    await wrapper.get('[data-test="bulk-edit-keys"]').trigger('click')
+    await nextTick()
+    await wrapper.get('[data-test="enable-status"]').setValue(true)
+    await wrapper.get('[data-test="status-input"]').setValue('inactive')
+    await wrapper.get('form#bulk-edit-keys-form').trigger('submit')
+    await flushPromises()
+
+    expect(bulkUpdateKeys).toHaveBeenCalledWith([1], { status: 'inactive' })
+    expect(wrapper.find('[data-test="bulk-edit-keys"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+})
+
 describe('user KeysView column settings', () => {
   beforeEach(() => {
     localStorage.clear()
@@ -331,6 +372,7 @@ describe('user KeysView column settings', () => {
     getAvailableGroups.mockReset()
     getUserGroupRates.mockReset()
     updateKey.mockReset()
+    bulkUpdateKeys.mockReset().mockResolvedValue({ succeededIds: [1], failures: [] })
     showError.mockReset()
     showSuccess.mockReset()
     copyToClipboard.mockReset()

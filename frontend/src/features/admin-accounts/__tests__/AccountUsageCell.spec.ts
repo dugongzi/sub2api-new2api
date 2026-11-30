@@ -53,6 +53,16 @@ function makeAccount(overrides: Partial<Account>): Account {
   }
 }
 
+function createDeferred<T = unknown>() {
+  let resolve!: (value: T | PromiseLike<T>) => void
+  let reject!: (reason?: unknown) => void
+  const promise = new Promise<T>((resolvePromise, rejectPromise) => {
+    resolve = resolvePromise
+    reject = rejectPromise
+  })
+  return { promise, resolve, reject }
+}
+
 describe('AccountUsageCell', () => {
   beforeEach(() => {
     getUsage.mockReset()
@@ -154,6 +164,85 @@ describe('AccountUsageCell', () => {
     await flushPromises()
 
     expect(wrapper.text()).toContain('admin.accounts.usageWindow.gemini3Image|70|2026-03-01T09:00:00Z')
+  })
+
+  it('ignores a late usage response after switching accounts', async () => {
+    const oldAccountRequest = createDeferred<Record<string, unknown>>()
+    const newAccountRequest = createDeferred<Record<string, unknown>>()
+    getUsage.mockImplementation((accountId: number) =>
+      accountId === 5101 ? oldAccountRequest.promise : newAccountRequest.promise
+    )
+
+    const wrapper = mount(AccountUsageCell, {
+      props: {
+        account: makeAccount({ id: 5101, platform: 'antigravity', type: 'oauth', extra: {} })
+      },
+      global: {
+        stubs: {
+          UsageProgressBar: {
+            props: ['label', 'utilization', 'resetsAt'],
+            template: '<div class="usage-bar">{{ label }}|{{ utilization }}|{{ resetsAt }}</div>'
+          },
+          AccountQuotaInfo: true
+        }
+      }
+    })
+
+    await wrapper.setProps({
+      account: makeAccount({ id: 5102, platform: 'antigravity', type: 'oauth', extra: {} })
+    })
+    expect(getUsage).toHaveBeenNthCalledWith(1, 5101)
+    expect(getUsage).toHaveBeenNthCalledWith(2, 5102)
+
+    newAccountRequest.resolve({
+      antigravity_quota: { 'gemini-3-flash': { utilization: 22, reset_time: null } }
+    })
+    await flushPromises()
+    expect(wrapper.text()).toContain('admin.accounts.usageWindow.gemini3Flash|22|')
+
+    oldAccountRequest.resolve({
+      antigravity_quota: { 'gemini-3-flash': { utilization: 11, reset_time: null } }
+    })
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('admin.accounts.usageWindow.gemini3Flash|22|')
+    expect(wrapper.text()).not.toContain('gemini3Flash|11|')
+    expect(wrapper.get('[aria-busy="false"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('keeps loading and error state owned by the latest refresh request', async () => {
+    const initialRequest = createDeferred<Record<string, unknown>>()
+    const refreshRequest = createDeferred<Record<string, unknown>>()
+    getUsage.mockReturnValueOnce(initialRequest.promise).mockReturnValueOnce(refreshRequest.promise)
+
+    const wrapper = mount(AccountUsageCell, {
+      props: {
+        account: makeAccount({ id: 5103, platform: 'antigravity', type: 'oauth', extra: {} }),
+        manualRefreshToken: 0
+      },
+      global: {
+        stubs: {
+          UsageProgressBar: true,
+          AccountQuotaInfo: true
+        }
+      }
+    })
+
+    await wrapper.setProps({ manualRefreshToken: 1 })
+    expect(getUsage).toHaveBeenCalledTimes(2)
+    expect(wrapper.get('[aria-busy="true"]').exists()).toBe(true)
+
+    initialRequest.reject(new Error('stale request failed'))
+    await flushPromises()
+    expect(wrapper.get('[aria-busy="true"]').exists()).toBe(true)
+    expect(wrapper.text()).not.toContain('common.error')
+
+    refreshRequest.reject(new Error('current request failed'))
+    await flushPromises()
+    expect(wrapper.get('[aria-busy="false"]').exists()).toBe(true)
+    expect(wrapper.text()).toContain('common.error')
+    wrapper.unmount()
   })
 
   it('Antigravity shows the 5-hour and weekly window of each quota group when the summary is present', async () => {
@@ -1493,6 +1582,40 @@ describe('AccountUsageCell', () => {
 		await flushPromises()
 
 		expect(wrapper.text().trim()).toBe('-')
+  })
+
+  it('Gemini third-party API keys use key usage details instead of simulated AI Studio quota', async () => {
+    const wrapper = mount(AccountUsageCell, {
+      props: {
+        account: makeAccount({
+          id: 4002,
+          platform: 'gemini',
+          type: 'apikey',
+          credentials: { api_key: 'upstream-key', base_url: 'https://upstream.example.com' },
+          extra: {},
+        }),
+        todayStats: {
+          requests: 3,
+          tokens: 9,
+          cost: 0.02,
+          standard_cost: 0.02,
+          user_cost: 0.03,
+        },
+      },
+      global: {
+        stubs: {
+          UsageProgressBar: true,
+          AccountQuotaInfo: { template: '<div data-testid="simulated-gemini-quota" />' },
+          AccountKeyUsageDetails: { template: '<div data-testid="account-key-usage" />' },
+        },
+      },
+    })
+
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="simulated-gemini-quota"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="account-key-usage"]').exists()).toBe(true)
+    expect(getUsage).not.toHaveBeenCalled()
   })
 
   it('Vertex 账号会在 Gemini 用量窗口里展示 today stats 徽章', async () => {

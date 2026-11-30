@@ -4,6 +4,7 @@
  */
 
 import { apiClient } from '@/core/networks/client'
+import type { ApiKeyBulkChanges } from '../../domain/entities/apiKeyBulkChanges'
 import type {
   ApiKey,
   ApiKeyGroupBinding,
@@ -147,11 +148,36 @@ export async function toggleStatus(id: number, status: 'active' | 'inactive'): P
   return update(id, { status })
 }
 
+export interface BulkUpdateApiKeysResult {
+  succeededIds: number[]
+  failures: Array<{ id: number; error: unknown }>
+}
+
+/** Reuses per-key update authorization/validation with a bounded five-request fan-out. */
+export async function bulkUpdate(
+  ids: number[],
+  changes: ApiKeyBulkChanges,
+): Promise<BulkUpdateApiKeysResult> {
+  const uniqueIds = [...new Set(ids)]
+  const result: BulkUpdateApiKeysResult = { succeededIds: [], failures: [] }
+  for (let offset = 0; offset < uniqueIds.length; offset += 5) {
+    const batch = uniqueIds.slice(offset, offset + 5)
+    const responses = await Promise.allSettled(batch.map((id) => update(id, changes)))
+    responses.forEach((response, index) => {
+      const id = batch[index]!
+      if (response.status === 'fulfilled') result.succeededIds.push(id)
+      else result.failures.push({ id, error: response.reason })
+    })
+  }
+  return result
+}
+
 export const keysAPI = {
   list,
   getById,
   create,
   update,
+  bulkUpdate,
   delete: deleteKey,
   toggleStatus
 }

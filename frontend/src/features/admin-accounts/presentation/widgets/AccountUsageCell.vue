@@ -559,7 +559,7 @@
   <!-- Non-OAuth/Setup-Token accounts -->
   <div ref="rootRef" v-else>
     <!-- Gemini API Key accounts: show quota info -->
-    <AccountQuotaInfo v-if="account.platform === 'gemini'" :account="account" />
+    <AccountQuotaInfo v-if="account.platform === 'gemini' && !isGeminiThirdPartyApiKey" :account="account" />
     <AccountKeyUsageDetails
       v-else
       :account="account"
@@ -590,6 +590,7 @@ import type {
 import { buildOpenAIUsageRefreshKey } from '@/core/utils/accountUsageRefresh'
 import { enqueueUsageRequest } from '@/core/utils/usageLoadQueue'
 import { formatCompactNumber, formatRelativeTime } from '@/core/utils/format'
+import { isOfficialGeminiBaseUrl } from '../geminiExplicitCache'
 import { useOpenAIQuotaDisplayState } from '@/features/admin-accounts/presentation/composables/useOpenAIQuotaDisplayState'
 import type { OpenAIQuotaRefreshResult, OpenAIQuotaUsage } from '@/features/admin-accounts/data/dtos/openAIQuotaDtos'
 import type { OpenAIUsageLiveTransport } from '../composables/useAccountsOpenAIUsagePush'
@@ -656,10 +657,21 @@ const pendingAutoLoadSource = ref<'passive' | 'active' | undefined>(undefined)
 let desktopViewportMediaQuery: MediaQueryList | null = null
 let desktopViewportListener: ((event: MediaQueryListEvent) => void) | null = null
 let visibilityObserver: IntersectionObserver | null = null
+let accountGeneration = 0
+let usageRequestGeneration = 0
+let usageLoadingRequestIdentity = 0
+let activeUsageRequestIdentity = 0
+
+const isGeminiThirdPartyApiKey = computed(() => {
+  if (props.account.platform !== 'gemini' || props.account.type !== 'apikey') return false
+  const credentials = props.account.credentials as Record<string, unknown> | undefined
+  const baseURL = typeof credentials?.base_url === 'string' ? credentials.base_url : undefined
+  return !isOfficialGeminiBaseUrl(baseURL)
+})
 
 const showUsageWindows = computed(() => {
-  // Gemini: we can always compute local usage windows from DB logs (simulated quotas).
-  if (props.account.platform === 'gemini') return true
+  // Gemini third-party API keys use upstream key limits, not simulated AI Studio quotas.
+  if (props.account.platform === 'gemini') return !isGeminiThirdPartyApiKey.value
   if (['kimi', 'zhipu', 'deepseek', 'minimax', 'opencode_go', 'command_code', 'cline'].includes(props.account.platform)) return true
   return props.account.type === 'oauth' || props.account.type === 'setup-token'
 })
@@ -669,7 +681,7 @@ const shouldFetchUsage = computed(() => {
     return props.account.type === 'oauth' || props.account.type === 'setup-token'
   }
   if (props.account.platform === 'gemini') {
-    return true
+    return !isGeminiThirdPartyApiKey.value && props.account.type !== 'service_account'
   }
   if (props.account.platform === 'antigravity') {
     return props.account.type === 'oauth'
@@ -1213,9 +1225,22 @@ const shouldLoadPassiveUsage = computed(() =>
 const loadUsage = async (options?: { source?: 'passive' | 'active'; bypassCache?: boolean }) => {
   if (!shouldFetchUsage.value) return
 
+  const account = props.account
+  const currentAccountGeneration = accountGeneration
+  const requestIdentity = ++usageRequestGeneration
+  const loadingRequestIdentity = ++usageLoadingRequestIdentity
+  const isCurrentAccount = () =>
+    !unmounted.value &&
+    currentAccountGeneration === accountGeneration &&
+    props.account.id === account.id &&
+    props.account.platform === account.platform &&
+    props.account.type === account.type
+  const isCurrentRequest = () =>
+    requestIdentity === usageRequestGeneration && isCurrentAccount()
+
   // Check cache
   if (!options?.bypassCache) {
-    const cached = _usageCache.get(props.account.id)
+    const cached = _usageCache.get(account.id)
     if (cached && Date.now() - cached.ts < USAGE_CACHE_TTL) {
       usageInfo.value = cached.data
       loading.value = false
@@ -1228,20 +1253,22 @@ const loadUsage = async (options?: { source?: 'passive' | 'active'; bypassCache?
 
   try {
     const fetchFn = () => options?.source
-      ? getUsage(props.account.id, options.source)
-      : getUsage(props.account.id)
-    const result = await enqueueUsageRequest(props.account, fetchFn)
-    if (!unmounted.value) {
+      ? getUsage(account.id, options.source)
+      : getUsage(account.id)
+    const result = await enqueueUsageRequest(account, fetchFn)
+    if (isCurrentRequest()) {
       usageInfo.value = result
-      _usageCache.set(props.account.id, { data: result, ts: Date.now() })
+      _usageCache.set(account.id, { data: result, ts: Date.now() })
     }
   } catch (e: any) {
-    if (!unmounted.value) {
+    if (isCurrentRequest()) {
       error.value = t('common.error')
       console.error('Failed to load usage:', e)
     }
   } finally {
-    if (!unmounted.value) loading.value = false
+    if (isCurrentAccount() && loadingRequestIdentity === usageLoadingRequestIdentity) {
+      loading.value = false
+    }
   }
 }
 
@@ -1296,14 +1323,32 @@ const attachVisibilityObserver = () => {
 }
 
 const loadActiveUsage = async () => {
+  const account = props.account
+  const currentAccountGeneration = accountGeneration
+  const requestIdentity = ++usageRequestGeneration
+  const activeRequestIdentity = ++activeUsageRequestIdentity
+  const isCurrentAccount = () =>
+    !unmounted.value &&
+    currentAccountGeneration === accountGeneration &&
+    props.account.id === account.id &&
+    props.account.platform === account.platform &&
+    props.account.type === account.type
+
   activeQueryLoading.value = true
   try {
-    usageInfo.value = await getUsage(props.account.id, 'active', true)
-    error.value = null
+    const result = await getUsage(account.id, 'active', true)
+    if (requestIdentity === usageRequestGeneration && isCurrentAccount()) {
+      usageInfo.value = result
+      error.value = null
+    }
   } catch (e: any) {
-    console.error('Failed to load active usage:', e)
+    if (requestIdentity === usageRequestGeneration && isCurrentAccount()) {
+      console.error('Failed to load active usage:', e)
+    }
   } finally {
-    activeQueryLoading.value = false
+    if (activeRequestIdentity === activeUsageRequestIdentity && isCurrentAccount()) {
+      activeQueryLoading.value = false
+    }
   }
 }
 
@@ -1412,7 +1457,36 @@ onMounted(() => {
   requestAutoLoad(source)
 })
 
-watch(openAIUsageRefreshKey, (nextKey, prevKey) => {
+watch(
+  () => [props.account.id, props.account.platform, props.account.type] as const,
+  ([accountId, platform, type], [previousAccountId, previousPlatform, previousType]) => {
+    if (
+      accountId === previousAccountId &&
+      platform === previousPlatform &&
+      type === previousType
+    ) return
+
+    accountGeneration += 1
+    usageRequestGeneration += 1
+    usageLoadingRequestIdentity += 1
+    activeUsageRequestIdentity += 1
+    usageInfo.value = null
+    error.value = null
+    loading.value = false
+    activeQueryLoading.value = false
+    pendingAutoLoad.value = false
+    pendingAutoLoadSource.value = undefined
+    clearOpenAIQuotaUsage()
+    openAIQuotaResetRef.value?.clear?.()
+
+    if (!shouldAutoLoadUsageOnMount.value) return
+    const source = shouldLoadPassiveUsage.value ? 'passive' : undefined
+    requestAutoLoad(source)
+  }
+)
+
+watch([() => props.account.id, openAIUsageRefreshKey], ([accountId, nextKey], [previousAccountId, prevKey]) => {
+  if (accountId !== previousAccountId) return
   if (!prevKey || nextKey === prevKey) return
   if (props.account.platform !== 'openai' || props.account.type !== 'oauth') return
   if (Date.now() < suppressOpenAIUsageRefreshUntil.value) {

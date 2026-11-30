@@ -3,12 +3,14 @@ import {
   defaultCNAdaptiveBaseURLs,
   defaultCNBaseURL,
   isCNAccountPlatform,
-  parseOpenCodeProtocolRules,
   type CNAPIProtocol,
   type CNAdaptiveBaseURLs,
   type OpenCodeAccountMode,
-  type OpenCodeProtocolRule,
 } from '@/core/constants/account'
+import {
+  parseOpenCodeProtocolRules,
+  type OpenCodeProtocolRule,
+} from './openCodeProtocolRules'
 
 interface HydratedCNAccountEditor {
   accountMode: 'payg' | 'coding'

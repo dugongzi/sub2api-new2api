@@ -79,6 +79,15 @@
             class="mt-2"
             @select="apiKeyBaseUrl = $event"
           />
+          <CNBaseUrlPresets
+            v-if="isCNAccountPlatform(form.platform)"
+            class="mt-2"
+            :platform="cnPresetPlatform()"
+            :mode="cnAccountMode"
+            :protocol="cnAPIProtocol"
+            :current-url="apiKeyBaseUrl"
+            @select="onCnPresetSelect"
+          />
         </div>
         <div v-else class="space-y-3" data-testid="cn-adaptive-base-urls">
           <label class="input-label">{{ t('admin.accounts.cnProvider.protocolEndpoints') }}</label>
@@ -110,6 +119,28 @@
             :placeholder="defaultAPIKeyPlaceholder(form.platform)"
           />
           <p v-if="apiKeyHint" class="input-hint">{{ apiKeyHint }}</p>
+        </div>
+
+        <div
+          v-if="form.platform === 'gemini' && !isOfficialGeminiBaseUrl(apiKeyBaseUrl)"
+          class="border-t border-gray-200 pt-4 dark:border-dark-600"
+          data-testid="explicit-cache-upstream-section"
+        >
+          <div class="flex items-center justify-between gap-4">
+            <div>
+              <label class="input-label mb-0">{{ t('admin.accounts.explicitCacheUpstream') }}</label>
+              <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ t('admin.accounts.explicitCacheUpstreamHint') }}</p>
+            </div>
+            <Toggle v-model="explicitCacheUpstreamEnabled" data-testid="explicit-cache-upstream-toggle" :aria-label="t('admin.accounts.explicitCacheUpstream')" />
+          </div>
+          <div v-if="explicitCacheUpstreamEnabled" class="mt-3 rounded-lg bg-blue-50 p-3 dark:bg-blue-900/20">
+            <p class="text-xs text-blue-700 dark:text-blue-400">{{ t('admin.accounts.explicitCacheUpstreamInfo') }}</p>
+          </div>
+          <div v-if="explicitCacheUpstreamEnabled" class="mt-3">
+            <label class="input-label">{{ t('admin.accounts.explicitCacheUpstreamMaxTTL') }}</label>
+            <input v-model="explicitCacheUpstreamMaxTTL" data-testid="explicit-cache-upstream-max-ttl" type="number" min="1" step="1" class="input" placeholder="86400" />
+            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ t('admin.accounts.explicitCacheUpstreamMaxTTLHint') }}</p>
+          </div>
         </div>
 
         <div class="flex items-center justify-between gap-4 border-t border-gray-200 pt-4 dark:border-dark-600">
@@ -1136,6 +1167,7 @@
 <script setup lang="ts">
 import { supportsAccountQuota } from '@/features/admin-accounts/presentation/accountQuota'
 
+import CNBaseUrlPresets from '../CNBaseUrlPresets.vue'
 import GrokBaseUrlPresets from '../GrokBaseUrlPresets.vue'
 import HeaderOverrideEditor from '../HeaderOverrideEditor.vue'
 import Icon from '@/common/widgets/icons/Icon.vue'
@@ -1150,14 +1182,26 @@ import {
   defaultCNBaseURL,
   isCNAccountPlatform,
   updateCNAdaptiveDefaults,
-  updateOpenCodeProtocolRuleDefaults,
+  type CNAccountPlatform,
   type CNNativeAPIProtocol,
 } from '@/core/constants/account'
 import type { CreateAccountCredentialContext } from '../../accountEditorContext'
+import type { CnBaseUrlPreset } from '../../cnBaseUrlPresets'
+import { updateOpenCodeProtocolRuleDefaults } from '../../openCodeProtocolRules'
+import { isOfficialGeminiBaseUrl } from '../../geminiExplicitCache'
 import { isUpstreamBillingProbeEligible } from '../../upstreamBillingProbeEligibility'
 
 const props = defineProps<{ context: CreateAccountCredentialContext }>()
-const { DEFAULT_POOL_MODE_RETRY_COUNT, DEFAULT_POOL_MODE_RETRY_STATUS_CODES, MAX_POOL_MODE_RETRY_COUNT, accountCategory, addCustomErrorCode, addMethod, addModelMapping, addPresetMapping, allowedModels, apiKeyBaseUrl, apiKeyHint, apiKeyValue, autoDisableOnUpstreamInsufficientBalance, baseUrlHint, bedrockAccessKeyId, bedrockApiKeyValue, bedrockAuthMode, bedrockForceGlobal, bedrockPresets, bedrockRegion, bedrockSecretAccessKey, bedrockSessionToken, cnAccountMode, cnAPIProtocol, cnAdaptiveBaseURLs, commonErrorCodes, customErrorCodeInput, customErrorCodesEnabled, editDailyResetHour, editDailyResetMode, editQuotaDailyLimit, editQuotaLimit, editQuotaWeeklyLimit, editResetTimezone, editWeeklyResetDay, editWeeklyResetHour, editWeeklyResetMode, form, geminiTierAIStudio, getModelMappingKey, grokOAuthBaseUrl, grokOAuthCustomBaseUrlEnabled, headerOverrideEnabled, headerOverrideRows, isHeaderOverrideCapable, isOAuthFlow, isOpenAIModelRestrictionDisabled, modelMappings, modelRestrictionMode, openCodeAccountMode, openCodeProtocolRules, poolModeEnabled, poolModeRetryCount, poolModeRetryStatusCodesInput, presetMappings, quotaNotifyGlobalEnabled, quotaNotifyState, removeErrorCode, removeModelMapping, selectedErrorCodes, syncPreviewCredentials, t, toggleErrorCode, upstreamBillingAutoProbeEnabled, zhipuOrganization, zhipuProject } = props.context
+const { DEFAULT_POOL_MODE_RETRY_COUNT, DEFAULT_POOL_MODE_RETRY_STATUS_CODES, MAX_POOL_MODE_RETRY_COUNT, accountCategory, addCustomErrorCode, addMethod, addModelMapping, addPresetMapping, allowedModels, apiKeyBaseUrl, apiKeyHint, apiKeyValue, autoDisableOnUpstreamInsufficientBalance, explicitCacheUpstreamEnabled, explicitCacheUpstreamMaxTTL, baseUrlHint, bedrockAccessKeyId, bedrockApiKeyValue, bedrockAuthMode, bedrockForceGlobal, bedrockPresets, bedrockRegion, bedrockSecretAccessKey, bedrockSessionToken, cnAccountMode, cnAPIProtocol, cnAdaptiveBaseURLs, commonErrorCodes, customErrorCodeInput, customErrorCodesEnabled, editDailyResetHour, editDailyResetMode, editQuotaDailyLimit, editQuotaLimit, editQuotaWeeklyLimit, editResetTimezone, editWeeklyResetDay, editWeeklyResetHour, editWeeklyResetMode, form, geminiTierAIStudio, getModelMappingKey, grokOAuthBaseUrl, grokOAuthCustomBaseUrlEnabled, headerOverrideEnabled, headerOverrideRows, isHeaderOverrideCapable, isOAuthFlow, isOpenAIModelRestrictionDisabled, modelMappings, modelRestrictionMode, openCodeAccountMode, openCodeProtocolRules, poolModeEnabled, poolModeRetryCount, poolModeRetryStatusCodesInput, presetMappings, quotaNotifyGlobalEnabled, quotaNotifyState, removeErrorCode, removeModelMapping, selectedErrorCodes, syncPreviewCredentials, t, toggleErrorCode, upstreamBillingAutoProbeEnabled, zhipuOrganization, zhipuProject } = props.context
+
+const cnPresetPlatform = (): CNAccountPlatform =>
+  isCNAccountPlatform(form.platform) ? form.platform : 'kimi'
+
+const onCnPresetSelect = (preset: CnBaseUrlPreset) => {
+  cnAccountMode.value = preset.mode
+  cnAPIProtocol.value = preset.protocol
+  apiKeyBaseUrl.value = preset.url
+}
 
 const selectCNAccountMode = (event: Event) => {
   const mode = (event.target as HTMLSelectElement).value === 'coding' ? 'coding' : 'payg'

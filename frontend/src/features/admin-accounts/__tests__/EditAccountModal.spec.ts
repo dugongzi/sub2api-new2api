@@ -381,7 +381,11 @@ describe('EditAccountModal', () => {
           anthropic: 'https://anthropic.example',
           responses: 'https://responses.example/v1',
         },
-        protocol_rules: [{ pattern: 'private-*', protocol: 'responses' }],
+        protocol_rules: [{
+          pattern: 'private-*',
+          protocol: 'responses',
+          protocols: ['responses', 'chat_completions', 'anthropic'],
+        }],
       },
     } as any
     updateAccountMock.mockReset().mockResolvedValue(account)
@@ -401,7 +405,11 @@ describe('EditAccountModal', () => {
         anthropic: 'https://anthropic.example',
         responses: 'https://responses.example/v1',
       },
-      protocol_rules: [{ pattern: 'custom-*', protocol: 'responses' }],
+      protocol_rules: [{
+        pattern: 'custom-*',
+        protocol: 'responses',
+        protocols: ['responses', 'chat_completions', 'anthropic'],
+      }],
     })
   })
 
@@ -508,6 +516,107 @@ describe('EditAccountModal', () => {
     expect(updateAccountMock.mock.calls[0]?.[1]?.credentials?.compact_model_mapping).toEqual({
       'gpt-5.4': 'gpt-5.4-openai-compact'
     })
+  })
+
+  it('loads, updates, and clears the upstream request ID header without dropping unrelated extra fields', async () => {
+    const account = buildAccount()
+    account.extra = { upstream_request_id_header: 'X-Request-ID', custom_setting: 'keep-me' }
+    updateAccountMock.mockReset().mockResolvedValue(account)
+    checkMixedChannelRiskMock.mockReset().mockResolvedValue({ has_risk: false })
+
+    const wrapper = mountModal(account)
+    const input = wrapper.get('[data-testid="upstream-request-id-header"]')
+    expect((input.element as HTMLInputElement).value).toBe('X-Request-ID')
+    await input.setValue('X-Oneapi-Request-Id')
+    await wrapper.get('form#edit-account-form').trigger('submit.prevent')
+
+    expect(updateAccountMock.mock.calls[0]?.[1]?.extra?.upstream_request_id_header).toBe('X-Oneapi-Request-Id')
+    expect(updateAccountMock.mock.calls[0]?.[1]?.extra?.custom_setting).toBe('keep-me')
+
+    updateAccountMock.mockReset().mockResolvedValue(account)
+    const clearWrapper = mountModal(account)
+    await clearWrapper.get('[data-testid="upstream-request-id-header"]').setValue('')
+    await clearWrapper.get('form#edit-account-form').trigger('submit.prevent')
+
+    expect(updateAccountMock.mock.calls[0]?.[1]?.extra).not.toHaveProperty('upstream_request_id_header')
+    expect(updateAccountMock.mock.calls[0]?.[1]?.extra?.custom_setting).toBe('keep-me')
+  })
+
+  it('selects a MiniMax international endpoint preset and submits its endpoint mode and protocol', async () => {
+    const account = buildAccount()
+    account.platform = 'minimax'
+    account.credentials = {
+      api_key: 'sk-test',
+      base_url: 'https://api.minimaxi.com/v1',
+      account_mode: 'payg',
+      api_protocol: 'chat_completions',
+    }
+    updateAccountMock.mockReset().mockResolvedValue(account)
+    checkMixedChannelRiskMock.mockReset().mockResolvedValue({ has_risk: false })
+
+    const wrapper = mountModal(account)
+    const preset = wrapper.findAll('[data-testid="cn-base-url-preset"]')
+      .find((button) => button.text().includes('MiniMax Coding Intl'))
+    expect(preset).toBeDefined()
+    await preset!.trigger('click')
+    await wrapper.get('form#edit-account-form').trigger('submit.prevent')
+
+    expect(updateAccountMock.mock.calls[0]?.[1]?.credentials).toMatchObject({
+      account_mode: 'coding',
+      api_protocol: 'chat_completions',
+      base_url: 'https://api.minimax.io/v1',
+    })
+  })
+
+  it('shows and saves explicit cache only for a custom Gemini API-key upstream', async () => {
+    const account = buildAccount()
+    account.platform = 'gemini'
+    account.credentials = {
+      api_key: 'upstream-key',
+      base_url: 'https://generativelanguage.googleapis.com',
+      tier_id: 'aistudio_free',
+    }
+    account.extra = {}
+    updateAccountMock.mockReset().mockResolvedValue(account)
+    checkMixedChannelRiskMock.mockReset().mockResolvedValue({ has_risk: false })
+
+    const wrapper = mountModal(account)
+    expect(wrapper.find('[data-testid="explicit-cache-upstream-section"]').exists()).toBe(false)
+    const baseUrlInput = wrapper
+      .findAll('form#edit-account-form input[type="text"]')
+      .find((input) => (input.element as HTMLInputElement).value === 'https://generativelanguage.googleapis.com')
+    expect(baseUrlInput).toBeDefined()
+    await baseUrlInput!.setValue('https://upstream.example.com')
+    expect(wrapper.find('[data-testid="explicit-cache-upstream-section"]').exists()).toBe(true)
+    await wrapper.get('[data-testid="explicit-cache-upstream-toggle"]').trigger('click')
+    await wrapper.get('[data-testid="explicit-cache-upstream-max-ttl"]').setValue('3600')
+    await wrapper.get('form#edit-account-form').trigger('submit.prevent')
+
+    expect(updateAccountMock.mock.calls[0]?.[1]?.credentials).toMatchObject({
+      explicit_cache_upstream: true,
+      explicit_cache_upstream_max_ttl_seconds: 3600,
+    })
+  })
+
+  it('removes explicit cache fields when disabled on a custom Gemini API-key upstream', async () => {
+    const account = buildAccount()
+    account.platform = 'gemini'
+    account.credentials = {
+      api_key: 'upstream-key',
+      base_url: 'https://upstream.example.com',
+      explicit_cache_upstream: true,
+      explicit_cache_upstream_max_ttl_seconds: 1800,
+    }
+    updateAccountMock.mockReset().mockResolvedValue(account)
+    checkMixedChannelRiskMock.mockReset().mockResolvedValue({ has_risk: false })
+
+    const wrapper = mountModal(account)
+    expect(wrapper.get('[data-testid="explicit-cache-upstream-toggle"]').attributes('aria-checked')).toBe('true')
+    await wrapper.get('[data-testid="explicit-cache-upstream-toggle"]').trigger('click')
+    await wrapper.get('form#edit-account-form').trigger('submit.prevent')
+    const credentials = updateAccountMock.mock.calls[0]?.[1]?.credentials
+    expect(credentials).not.toHaveProperty('explicit_cache_upstream')
+    expect(credentials).not.toHaveProperty('explicit_cache_upstream_max_ttl_seconds')
   })
 
   it('loads and submits the per-account OpenAI long-context billing toggle', async () => {
