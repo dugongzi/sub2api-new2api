@@ -657,7 +657,13 @@ func (s *OpenAIGatewayService) ProxyResponsesWebSocketFromClient(
 	preferredConnID := ""
 	storeDisabled := false
 	refreshIngressRouteState := func(payload openAIWSClientPayload) error {
+		// 移植自 W openai_ws_forwarder_ingress.go:542-547：会话级状态按执行作用域隔离：codex 多智能体共用 session-id，
+		// 只有线程标识能把父线程与子智能体区分开；没有声明身份时沿用原会话哈希。
+		// 偏差：W 预先取 apiKeyID 局部变量，L 在此处直接调用 getAPIKeyIDFromContext(c)，结果等价。
 		sessionHash = s.GenerateSessionHash(c, payload.rawForHash)
+		if scope, _ := resolveOpenAIWSExecutionScope(c, payload.rawForHash, getAPIKeyIDFromContext(c)); scope != "" {
+			sessionHash = scope
+		}
 		preferredConnID = ""
 		storeDisabled = s.isOpenAIWSStoreDisabledInRequestRaw(payload.payloadRaw, account)
 		// Independent HTTP bridges must not inherit another socket's turn state.
