@@ -1137,7 +1137,11 @@ func TestOpenAIGatewayService_Forward_WSv2_TurnStateAndMetadataReplayOnReconnect
 	require.NoError(t, err)
 	require.NotNil(t, result1)
 
-	sessionHash := svc.GenerateSessionHash(c1, reqBody)
+	// 移植自 W openai_ws_forwarder_success_test.go:1406-1408：
+	// 会话级状态按执行作用域取键（显式 session_id 也在其中），不再是原会话哈希。
+	// 偏差：L 的 GetSessionTurnState 带 ctx 并返回 error，签名按 L 保留。
+	sessionHash, _ := resolveOpenAIWSExecutionScope(c1, reqBody, getAPIKeyIDFromContext(c1))
+	require.NotEmpty(t, sessionHash)
 	store := svc.getOpenAIWSStateStore()
 	turnState, ok, stateErr := store.GetSessionTurnState(context.Background(), 0, sessionHash)
 	require.NoError(t, stateErr)

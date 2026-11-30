@@ -611,9 +611,10 @@ func (s *OpenAIGatewayService) Forward(ctx context.Context, c *gin.Context, acco
 		markPatchDelete("previous_response_id")
 	}
 	// 移植自 W openai_gateway_forward.go:715-727：清理无对应调用的孤立工具输出。
-	// 偏差：W 以 account.UsesOpenAICodexProtocol() 为门控；L 无该方法，使用等价的 IsOpenAIOAuthLike()，
-	// 并以 openAIResponsesInputMayNeedOrphanCleanup 字节级预检避免无谓解码。
-	if account.IsOpenAIOAuthLike() && openAIResponsesInputMayNeedOrphanCleanup(body) {
+	// 偏差：W 以 account.UsesOpenAICodexProtocol() 为门控；L 无该方法，使用等价的 IsOpenAIOAuthLike()。
+	// 与 W 一致不做字节级预检：previous_response_id 的删除仍是待 flush 的 patch，
+	// 只有 ensureReqBody 应用 patch 后的 decoded 才反映真实的 previous_response_id。
+	if account.IsOpenAIOAuthLike() {
 		decoded, decodeErr := ensureReqBody()
 		if decodeErr != nil {
 			return nil, decodeErr

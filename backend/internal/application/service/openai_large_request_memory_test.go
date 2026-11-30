@@ -15,7 +15,9 @@ func largeNativeResponsesBody(imageBytes int, invalidID bool) []byte {
 	if invalidID {
 		id = "item_invalid"
 	}
-	prefix := `{"model":"gpt-5.6-sol","store":false,"stream":true,"input":[{"type":"custom_tool_call","id":"` + id + `","call_id":"call_valid","output":[{"type":"input_image","image_url":"data:image/png;base64,`
+	// 偏差适配 W openai_large_request_memory_test.go:13：W 为 custom_tool_call 引入 ctc 前缀约束，fc_* 合法 ID
+	// 仅对 custom_tool_call_output 成立，故夹具类型按 W 改为 custom_tool_call_output。
+	prefix := `{"model":"gpt-5.6-sol","store":false,"stream":true,"input":[{"type":"custom_tool_call_output","id":"` + id + `","call_id":"call_valid","output":[{"type":"input_image","image_url":"data:image/png;base64,`
 	suffix := `"}]}],"opaque":9007199254740993}`
 	return []byte(prefix + strings.Repeat("A", imageBytes) + suffix)
 }
