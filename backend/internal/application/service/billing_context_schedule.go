@@ -74,7 +74,7 @@ const contextProbeDelta = 1000
 // ResolveContextPricingSchedule 解析分组+模型的上下文阶梯单价表。
 //
 // 解析链与扣费完全一致：Resolver.Resolve（分组卡 → 渠道 → 目录 → 策略）给出定价，
-// CalculateCostUnified 给出路径（分组/渠道定价 → 内置目录）。
+// CalculateTokenCostForRequest 给出路径（W backend/internal/service/billing_context_schedule.go:77-118）。
 // 断点只取自计费自身的规则输入（渠道区间边界、目录阶梯阈值），
 // 每一段的单价由真实计费函数在该段内两点探针的差商得到，因此倍率、策略等
 // 规则变更无需同步到这里；相邻同价段会合并。
@@ -104,7 +104,7 @@ func (s *BillingService) ResolveContextPricingSchedule(ctx context.Context, reso
 		return nil, nil
 	}
 
-	req := CostInput{
+	req := TokenCostRequest{
 		Ctx:            ctx,
 		Model:          in.Model,
 		Group:          in.Group,
@@ -115,7 +115,7 @@ func (s *BillingService) ResolveContextPricingSchedule(ctx context.Context, reso
 	probe := func(tokens UsageTokens) (*CostBreakdown, error) {
 		r := req
 		r.Tokens = tokens
-		return s.CalculateCostUnified(r)
+		return s.CalculateTokenCostForRequest(r)
 	}
 
 	plan := s.contextPricingBreakpoints(resolver, resolved, in.Model)

@@ -774,40 +774,22 @@ func (s *OpenAIGatewayService) calculateOpenAIRecordUsageTokenCost(
 	modelLongContextExempt bool,
 	resolved *ResolvedPricing,
 ) (*CostBreakdown, *ResolvedPricing, error) {
-	if s.resolver != nil && apiKey.Group != nil {
-		gid := apiKey.Group.ID
+	// W backend/internal/service/openai_gateway_usage.go:747-770. Keep the selected card for response-model billing.
+	var group *Group
+	var resolver *ModelPricingResolver
+	if s.resolver != nil && apiKey != nil && apiKey.Group != nil {
+		group, resolver = apiKey.Group, s.resolver
 		if resolved == nil {
-			resolved = s.resolver.Resolve(ctx, PricingInput{Model: billingModel, GroupID: &gid, Group: apiKey.Group})
+			resolved = resolver.Resolve(ctx, PricingInput{Model: billingModel, GroupID: &group.ID, Group: group})
 		}
-		cost, err := s.billingService.CalculateCostUnified(CostInput{
-			Ctx:                            ctx,
-			Model:                          billingModel,
-			GroupID:                        &gid,
-			Group:                          apiKey.Group,
-			Tokens:                         tokens,
-			RequestCount:                   1,
-			RateMultiplier:                 multiplier,
-			ImageRateMultiplier:            imageMultiplier,
-			PricingAt:                      pricingAt,
-			ServiceTier:                    serviceTier,
-			ReasoningEffort:                reasoningEffort,
-			Resolver:                       s.resolver,
-			Resolved:                       resolved,
-			LongContextBillingEnabled:      &longContextBillingEnabled,
-			DisableModelLongContextPricing: modelLongContextExempt,
-		})
-		return cost, resolved, err
 	}
-	cost, err := s.billingService.calculateCostInternalWithPolicy(
-		billingModel,
-		tokens,
-		multiplier,
-		imageMultiplier,
-		serviceTier,
-		nil,
-		longContextBillingEnabled && !modelLongContextExempt,
-	)
-	return cost, nil, err
+	cost, err := s.billingService.CalculateTokenCostForRequest(TokenCostRequest{
+		Ctx: ctx, Model: billingModel, Group: group, Tokens: tokens, RateMultiplier: multiplier,
+		PricingAt: pricingAt, ServiceTier: serviceTier, ReasoningEffort: reasoningEffort,
+		Resolver: resolver, Resolved: resolved, ImageRateMultiplier: imageMultiplier,
+		LongContextBillingEnabled: &longContextBillingEnabled, DisableModelLongContextPricing: modelLongContextExempt,
+	})
+	return cost, resolved, err
 }
 
 func (s *OpenAIGatewayService) calculateOpenAIImageCost(
