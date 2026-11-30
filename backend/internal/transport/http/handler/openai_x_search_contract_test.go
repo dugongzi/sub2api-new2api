@@ -106,3 +106,16 @@ func TestExtractGrokSearchSourcesAcceptsWebSearchCall(t *testing.T) {
 	require.Equal(t, "Enriched", results[0].Title)
 	require.Equal(t, "Model summary", results[0].Snippet)
 }
+
+// 移植自上游 W handler/gateway_web_search.go:436-442 的 action.sources 数组守卫：
+// 对象形态的 action.sources 不得被展开成来源，数组形态照常收录。
+func TestExtractGrokSearchSources_IgnoresNonArrayActionSources(t *testing.T) {
+	objectSources := []byte(`{"output":[{"type":"web_search_call","action":{"sources":{"url":"https://example.com/a","title":"A"}}}]}`)
+	require.Empty(t, extractGrokSearchSources(objectSources, 5))
+
+	arraySources := []byte(`{"output":[{"type":"web_search_call","action":{"sources":[{"url":"https://example.com/a","title":"A"}]}}]}`)
+	got := extractGrokSearchSources(arraySources, 5)
+	require.Len(t, got, 1)
+	require.Equal(t, "https://example.com/a", got[0].URL)
+	require.Equal(t, "A", got[0].Title)
+}

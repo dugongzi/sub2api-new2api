@@ -12,6 +12,16 @@
           <button class="btn btn-secondary px-2 md:px-3" :disabled="loading" :title="t('common.refresh')" @click="loadRecords">
             <Icon name="refresh" size="md" :class="loading ? 'animate-spin' : ''" />
           </button>
+          <!-- 上游 W views/admin/affiliates/AdminAffiliateRecordsTable.vue:15-23 -->
+          <button
+            v-if="props.type === 'transfers'"
+            type="button"
+            class="btn btn-primary ml-auto"
+            data-test="affiliate-withdraw-open"
+            @click="withdrawDialog = true"
+          >
+            {{ t('admin.affiliates.withdraw.button') }}
+          </button>
         </div>
       </template>
 
@@ -95,6 +105,12 @@
           <template #cell-history_quota_after="{ row }">
             <NullableAmountText :value="row.history_quota_after" />
           </template>
+          <!-- 上游 W views/admin/affiliates/AdminAffiliateRecordsTable.vue:98-102 -->
+          <template #cell-action="{ row }">
+            <span :class="['badge whitespace-nowrap', row.action === 'withdraw' ? 'badge-warning' : 'badge-primary']">
+              {{ outflowTypeLabel(row.action) }}
+            </span>
+          </template>
           <template #cell-created_at="{ row }">
             <span class="text-sm text-gray-700 dark:text-gray-300">{{ formatDateTime(row.created_at) }}</span>
           </template>
@@ -112,6 +128,14 @@
         />
       </template>
     </TablePageLayout>
+
+    <!-- 上游 W views/admin/affiliates/AdminAffiliateRecordsTable.vue:136-141 -->
+    <AffiliateOfflineWithdrawDialog
+      v-if="props.type === 'transfers'"
+      :show="withdrawDialog"
+      @close="withdrawDialog = false"
+      @success="handleWithdrawSuccess"
+    />
 
     <BaseDialog
       :show="overviewDialog"
@@ -152,6 +176,7 @@ import Pagination from '@/common/widgets/data/Pagination.vue'
 import BaseDialog from '@/common/widgets/feedback/BaseDialog.vue'
 import Icon from '@/common/widgets/icons/Icon.vue'
 import OrderStatusBadge from '@/features/billing/orderStatusBadge'
+import AffiliateOfflineWithdrawDialog from './AffiliateOfflineWithdrawDialog.vue'
 import type { Column } from '@/common/types/uiTypes'
 import { useAppStore } from '@/core/stores/appStore'
 import { affiliatesAPI, type AffiliateInviteRecord, type AffiliateRebateRecord, type AffiliateTransferRecord, type AffiliateUserOverview, type ListAffiliateRecordsParams } from '@/features/affiliate/data/datasources/adminAffiliatesDatasource'
@@ -173,6 +198,7 @@ const records = ref<AffiliateRecord[]>([])
 const filters = reactive({ search: '', start_at: '', end_at: '' })
 const pagination = reactive({ page: 1, page_size: 20, total: 0 })
 const overviewDialog = ref(false)
+const withdrawDialog = ref(false) // 上游 W AdminAffiliateRecordsTable.vue:205
 const overviewLoading = ref(false)
 const selectedOverview = ref<AffiliateUserOverview | null>(null)
 let debounceTimer: ReturnType<typeof setTimeout> | null = null
@@ -202,6 +228,7 @@ const columns = computed<Column[]>(() => {
   }
   return [
     { key: 'user', label: t('admin.affiliates.records.user'), sortable: true },
+    { key: 'action', label: t('admin.affiliates.records.outflowType'), sortable: true }, // 上游 W AdminAffiliateRecordsTable.vue:233
     { key: 'amount', label: t('admin.affiliates.records.transferAmount'), sortable: true },
     { key: 'balance_after', label: t('admin.affiliates.records.balanceAfter'), sortable: true },
     { key: 'available_quota_after', label: t('admin.affiliates.records.availableQuotaAfter'), sortable: true },
@@ -284,6 +311,18 @@ function debounceLoad() {
 function reloadFromFirstPage() {
   pagination.page = 1
   void loadRecords()
+}
+
+// 上游 W AdminAffiliateRecordsTable.vue:336-345
+function handleWithdrawSuccess() {
+  withdrawDialog.value = false
+  reloadFromFirstPage()
+}
+
+function outflowTypeLabel(action: string | null | undefined): string {
+  return action === 'withdraw'
+    ? t('admin.affiliates.outflowTypes.withdraw')
+    : t('admin.affiliates.outflowTypes.transfer')
 }
 
 function handlePageChange(page: number) {

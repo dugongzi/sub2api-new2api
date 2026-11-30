@@ -1257,7 +1257,9 @@ async function handleSubmit() {
   // 校验区间合法性（范围、重叠等）
   for (const section of form.platforms.filter(s => s.enabled)) {
     for (const entry of section.model_pricing) {
-      if (!isValidPositiveMultiplier(entry.fast_multiplier) || !isValidPositiveMultiplier(entry.flex_multiplier)) {
+      // 上游 W frontend/src/views/admin/ChannelsView.vue:1584-1587：ultrafast 倍率同样必须为正数。
+      if (!isValidPositiveMultiplier(entry.fast_multiplier) || !isValidPositiveMultiplier(entry.flex_multiplier) ||
+        !isValidPositiveMultiplier(entry.ultrafast_multiplier)) {
         const platformLabel = groupPlatformLabel(t, section.platform)
         const modelLabel = entry.models.join(', ') || t('admin.channels.form.unnamed')
         appStore.showError(`${platformLabel} - ${modelLabel}: ${t('admin.channels.form.multiplierPositive')}`)
