@@ -16,7 +16,7 @@ W `328db26f4`，L 基线 `a2f8b7f9a`。下表是基线判断，不是完成声�
 | `seedance.go` | 同名 | 文件一致，链路 PARTIAL | 文件逐字相同；新公共端点和视频结算属任务 6（W `aba34524f`）。 |
 | `json_escape_probe.go` | 同名 | 文件一致 | JSON 转义探针逐字相同；不能据此推断每个消费者一致。 |
 | `content_moderation_engines.go` | `content_moderation*.go` | REAL_GAP，任务 6 | 独立引擎档案与迁移 292 一并交付（W `783a0a983`）。 |
-| `credentials_sanitize.go` | 同名 | PARTIAL | helper 相同，W 创建、编辑、批改和 OAuth 导入调用处需接入并验证落库数据。 |
+| `credentials_sanitize.go` | 同名 + `account_service.go` | ✅ 核心落库路径已补 | `b26e63265`：`AccountService.Create/Update` 接入 W 清洗；admin create/update/bulk 与 Grok OAuth 路径已有清洗。新增创建/更新落库测试通过。 |
 | `command_code.go` | 同名、`command_code_routing.go` | F8 | 本地按分层注册 Command Code；平台和路由归 F8。 |
 | `cyber_policy_allowlist.go` | `openai_cyber_policy.go` 等 | REAL_GAP，任务 6 | 新管理设置与 log-only 会改变封禁语义，不是单点（W `6a69dd051`）。 |
 | `backup_retention.go` | 同名 | PARTIAL | `052319b2a` 仅移植记录锁，未启用月度归档；月度归档需要新保留策略及配置，W `a9ff66338`。 |
