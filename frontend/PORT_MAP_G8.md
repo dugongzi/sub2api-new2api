@@ -339,4 +339,3 @@
 | `frontend/src/composables/useQuotaNotifyState.ts` | `features/admin-accounts/presentation/composables/useQuotaNotifyState.ts` | L 同名候选（需差异核对） | 未核对 |
 | `frontend/src/types/openaiReferrals.ts` | `features/admin-accounts/data/dtos/openAIReferralDtos.ts` | W/L 行数 25/25；逐行未变 25；逐行一致。 | 完成 |
 | `frontend/src/utils/accountQuota.ts` | `features/admin-accounts/presentation/accountQuota.ts` | L 已有同名语义 helper；类型签名按本地 AccountType 约定收敛 | 完成 |
-
