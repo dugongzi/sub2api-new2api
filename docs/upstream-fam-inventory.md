@@ -79,3 +79,52 @@ F7 的配额自动重置、推荐返利、仓储、路由和调度热路径在 L
 2. 最小真实缺口优先处理 F4 `grok_observed_models` 的 L modelcatalog 兼容接线，避免引入 W 冻结的第二套 catalog 状态机；
 3. 再补 F4/F8 调度定向测试与必要代码缺口；
 4. 最后跑 service、transport/http unit；涉及 repository 时使用一次性数据库集成测试。
+## 最终验收结论（2026-12-01）
+
+- 收口基线：`32179f55a`（本任务唯一新增生产代码提交）；`64e046987` 为清单提交。本次只追加本节证据，不修改 `docs/PORT_PROGRESS.md`。
+- F4：除冻结的 `grok_model_catalog_store`、`grok_model_diagnostics` 外，媒体、额度门控、搜索计数、上游失败分类、Team+Model 限流、流空闲、上游头部及模型观测能力均已由 L 现有实现覆盖。`grok_observed_models` 使用 L `OAuthModelSyncService` + `modules/modelcatalog` 等价替代，不引入冻结的第二套 catalog/diagnostics 状态机。
+- F8：平台目录 `platform_catalog` 严格冻结；Command Code/Cline 协议、用量/余额、冷却和账号用量阈值停调已落地。`32179f55a` 补齐 Grok team+model/account+model 门控，并在 legacy/advanced 两条路径共享 eligibility。
+- F6：`codex_import`、`group_models`、`proxies`、`users` handler，以及 `custom_admin_key_group_models`、`custom_account_proxy_selection` 和相关 repository 均已存在并接入 scoped 权限、事务重校验、敏感字段投影和一次性事务 DB 选择；未发现其它后端接口缺口。
+- F7：配额自动重置、目标 credit 消费、恢复调度、referral client/service/repository、handler/routes 和调度热路径均已存在；`OpenAIReferralCell` 属前端阶段 8，不是本任务后端缺口。
+- 调度验收：账号筛选、模型映射、阈值/临时冷却、并发槽位、请求级 `ExcludedIDs`、sticky 命中失效清理/重绑、等待计划和 `ReleaseFunc` 均有现有实现或本任务回归测试覆盖。
+- 最终判断：除上述明确冻结项及 L 有意等价分叉外，没有其它非冻结 F4/F8/F6/F7 生产缺口。
+
+### 最终测试证据
+
+当前 `p7/fam`（`32179f55a`）定向 unit 原始输出：
+
+```text
+$ go test -tags=unit -count=1 -p 1 ./internal/application/service -run "Test(GrokTeamModelRateLimit|EvaluateAccountSchedulingThreshold|EvaluateAnthropicFableSchedulingThreshold|IsAccountSchedulingThresholdReason|RateLimitService_ApplyAccountSchedulingThreshold|ScopedCodex|ScopedAdminKey|ScopedAdminQuota|ScopedAdminOpenAI|ScopedAdminUsage|ScopedAdminReferral|ScopedAdminGrok|NormalizeAccountProxySelection)"
+ok   github.com/DR-lin-eng/sub2api-no2api/internal/application/service 0.142s
+$ go test -tags=unit -count=1 -p 1 ./internal/transport/http/handler/admin -run "Test(Scoped|OpenAIReferral)"
+ok   github.com/DR-lin-eng/sub2api-no2api/internal/transport/http/handler/admin 0.104s
+```
+
+一次性 PostgreSQL/Redis 上的 repository 定向原始输出：
+
+```text
+$ go test -tags integration -count=1 -p 1 ./internal/infrastructure/repository/ -run "Test(ScopedAdminUpdateGroupModels|ScopedAdminListGroupModels|ScopedAdminCodexCandidates|ProxyOptions|SelectAccountProxy)"
+ok   github.com/DR-lin-eng/sub2api-no2api/internal/infrastructure/repository 4.991s
+$ go test -tags integration -count=1 -p 1 ./internal/infrastructure/repository/ -run "TestAccountRepoSuite/TestAutoEnableOpenAIOAuthAccountsAfterQuotaResetIsScoped"
+ok   github.com/DR-lin-eng/sub2api-no2api/internal/infrastructure/repository 0.315s
+```
+
+本工作树在 `32179f55a` 上已有的 service/transport 全量 unit 证据：
+
+```text
+$ go test -tags=unit -count=1 -p 1 ./internal/application/service/...
+ok .../internal/application/service 297.229s
+ok .../internal/application/service/openai_ws_v2 3.022s
+$ go test -tags=unit -count=1 -p 1 ./internal/transport/http/...
+ok .../internal/transport/http/handler 73.655s
+ok .../internal/transport/http/handler/admin 0.666s
+ok .../internal/transport/http/dto 0.038s
+ok .../internal/transport/http/quotaview 0.036s
+ok .../internal/transport/http/supportchatasset 0.016s
+ok .../internal/transport/http/managementmcp 0.311s
+ok .../internal/transport/http/server 1.808s
+ok .../internal/transport/http/middleware 0.153s
+ok .../internal/transport/http/routes 7.830s
+```
+
+本轮再次启动 service 全量命令后被用户中断，未将中断计为新的通过；上面的全量结果是同一工作树、同一生产代码提交 `32179f55a` 的既有通过记录。`git diff --check` 通过，`PORT_PROGRESS` 未修改。
