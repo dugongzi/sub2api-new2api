@@ -65,6 +65,14 @@ func (s *OpenAIGatewayService) Forward(ctx context.Context, c *gin.Context, acco
 		return nil, errors.New("codex_cli_only restriction: only codex official clients are allowed")
 	}
 
+	// 移植自 W openai_gateway_forward.go:70-76：legacy Responses 入参在进入 HTTP 转发前归一化。
+	legacyIngressBody, legacyIngressChanged, legacyIngressErr := normalizeOpenAIResponsesLegacyIngressWithConfig(s.cfg, body)
+	if legacyIngressErr != nil {
+		return nil, legacyIngressErr
+	}
+	if legacyIngressChanged {
+		body = legacyIngressBody
+	}
 	normalizedBody, normalized, err := normalizeOpenAICodexCompactReasoningEffortForAccount(c, account, body)
 	if err != nil {
 		return nil, err
@@ -589,6 +597,32 @@ func (s *OpenAIGatewayService) Forward(ctx context.Context, c *gin.Context, acco
 	if wsDecision.Transport != OpenAIUpstreamTransportResponsesWebsocketV2 &&
 		gjson.GetBytes(body, "previous_response_id").Exists() && !codexContinuationRecoveryForbidden(c) {
 		markPatchDelete("previous_response_id")
+	}
+	// 移植自 W openai_gateway_forward.go:715-727：清理无对应调用的孤立工具输出。
+	// 偏差：W 以 account.UsesOpenAICodexProtocol() 为门控；L 无该方法，使用等价的 IsOpenAIOAuthLike()，
+	// 并以 openAIResponsesInputMayNeedOrphanCleanup 字节级预检避免无谓解码。
+	if account.IsOpenAIOAuthLike() && openAIResponsesInputMayNeedOrphanCleanup(body) {
+		decoded, decodeErr := ensureReqBody()
+		if decodeErr != nil {
+			return nil, decodeErr
+		}
+		if input, ok := decoded["input"].([]any); ok && sanitizeOpenAIResponsesOrphanToolOutputs(
+			decoded,
+			input,
+			strings.TrimSpace(firstNonEmptyString(decoded["previous_response_id"])) != "",
+		) {
+			markDecodedModified()
+		}
+	}
+	// 移植自 W openai_gateway_forward.go:728-736：输入文本截断（no-op shell 与 W 一致）。
+	if reqBody != nil || openAIResponsesInputMayNeedTruncation(body) {
+		decoded, decodeErr := ensureReqBody()
+		if decodeErr != nil {
+			return nil, decodeErr
+		}
+		if truncateOpenAIResponsesInputText(decoded) {
+			markDecodedModified()
+		}
 	}
 	if openAIRequestBodyMayContainEmptyBase64InputImage(body) {
 		decoded, decodeErr := ensureReqBody()

@@ -400,6 +400,15 @@ func (s *OpenAIGatewayService) ProxyResponsesWebSocketFromClient(
 			normalized = litePayload
 		}
 		responsesLite := isOpenAIResponsesLiteHeader(c.GetHeader(responsesLiteHeader)) || isOpenAIResponsesLiteWebSocketPayload(normalized)
+		// 移植自 W openai_ws_forwarder_ingress.go:278-282：WS 入参兼容归一化。
+		// 偏差：W 的 responsesLite 只看 payload；L 沿用既有的 header 或 payload 判定。
+		compatibilityPayload, compatibilityChanged, compatibilityErr := normalizeOpenAIResponsesWebSocketCompatibilityBodyWithConfig(s.cfg, normalized, account, responsesLite)
+		if compatibilityErr != nil {
+			return openAIWSClientPayload{}, NewOpenAIWSClientCloseError(coderws.StatusPolicyViolation, "invalid websocket request payload", compatibilityErr)
+		}
+		if compatibilityChanged {
+			normalized = compatibilityPayload
+		}
 		replayPayload, _, replayErr := normalizeOpenAIOAuthReplayHistoryForAccount(normalized, account, false, responsesLite)
 		if replayErr != nil {
 			return openAIWSClientPayload{}, NewOpenAIWSClientCloseError(coderws.StatusPolicyViolation, "invalid websocket request payload", replayErr)
