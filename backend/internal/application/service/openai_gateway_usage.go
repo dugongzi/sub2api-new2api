@@ -689,10 +689,13 @@ func (s *OpenAIGatewayService) calculateOpenAIRecordUsageCostWithResolution(
 			}, nil
 		}
 	}
-	if len(billingModels) == 0 || billingModel == "" {
+	if (len(billingModels) == 0 || billingModel == "") && (result == nil || result.SearchCount <= 0) {
 		return openAIRecordUsageCostResolution{}, errors.New("openai usage billing model is empty")
 	}
 	var lastErr error
+	var tokenCost *CostBreakdown
+	var tokenPricing *ResolvedPricing
+	tokenBillingModel := ""
 	var tokenImageMultiplier *float64
 	reasoningEffort := ""
 	if result != nil {
@@ -721,18 +724,54 @@ func (s *OpenAIGatewayService) calculateOpenAIRecordUsageCostWithResolution(
 			nil,
 		)
 		if err == nil {
-			return openAIRecordUsageCostResolution{
-				Cost:         cost,
-				BillingModel: candidate,
-				Pricing:      resolved,
-			}, nil
+			tokenCost = cost
+			tokenPricing = resolved
+			tokenBillingModel = candidate
+			break
 		}
 		lastErr = err
 	}
-	if lastErr == nil {
-		lastErr = errors.New("no non-empty billing model candidates")
+
+	// W backend/internal/service/openai_gateway_usage.go:671-713: search calls are additive, but cannot replace a failed token price.
+	var searchCost *CostBreakdown
+	if result != nil && result.SearchCount > 0 {
+		price := groupSearchPricePer1kFromAPIKey(apiKey)
+		if price != nil && *price == 0 {
+			logger.L().Info("openai_usage.search_price_per_1k_explicit_free",
+				zap.Int("search_count", result.SearchCount),
+				zap.String("model", billingModel),
+				zap.Int64("api_key_id", apiKey.ID),
+				zap.Any("group_id", apiKey.GroupID),
+			)
+		}
+		searchCost = s.billingService.CalculateSearchCost(result.SearchCount, price, webSearchMultiplier)
 	}
-	return openAIRecordUsageCostResolution{}, fmt.Errorf("calculate OpenAI usage cost failed for billing models %s: %w", strings.Join(billingModels, ","), lastErr)
+	tokenBillingAttempted := len(billingModels) > 0 && billingModel != ""
+	if tokenCost == nil {
+		if tokenBillingAttempted {
+			if lastErr == nil {
+				lastErr = fmt.Errorf("%w: no non-empty billing model candidates", ErrModelPricingUnavailable)
+			}
+			return openAIRecordUsageCostResolution{}, fmt.Errorf("calculate OpenAI usage cost failed for billing models %s: %w", strings.Join(billingModels, ","), lastErr)
+		}
+		// Search-only requests without a billable model may still charge the search calls.
+		if searchCost != nil {
+			return openAIRecordUsageCostResolution{Cost: searchCost, BillingModel: billingModel}, nil
+		}
+		if lastErr == nil {
+			lastErr = fmt.Errorf("%w: openai usage billing model is empty", ErrModelPricingUnavailable)
+		}
+		return openAIRecordUsageCostResolution{}, fmt.Errorf("calculate OpenAI usage cost failed for billing models %s: %w", strings.Join(billingModels, ","), lastErr)
+	}
+	if searchCost != nil && (searchCost.TotalCost > 0 || searchCost.ActualCost > 0) {
+		tokenCost.TotalCost += searchCost.TotalCost
+		tokenCost.ActualCost += searchCost.ActualCost
+	}
+	return openAIRecordUsageCostResolution{
+		Cost:         tokenCost,
+		BillingModel: tokenBillingModel,
+		Pricing:      tokenPricing,
+	}, nil
 }
 
 // isVideoUsageResult reports whether the forward result describes a video

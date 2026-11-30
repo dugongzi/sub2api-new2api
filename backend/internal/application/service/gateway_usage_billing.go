@@ -1050,6 +1050,21 @@ func (s *GatewayService) calculateRecordUsageCostWithPricing(
 			applyUpstreamPriceFactor(tokenCost, result)
 		}
 	}
+	// W backend/internal/service/gateway_usage_billing.go:1079-1091: search calls add a per-1k surcharge to token cost.
+	if result.SearchCount > 0 {
+		price := groupSearchPricePer1kFromAPIKey(apiKey)
+		if price != nil && *price == 0 {
+			logger.LegacyPrintf("service.gateway", "[Billing] search_price_per_1k explicit 0; search free group_model=%s count=%d", billingModel, result.SearchCount)
+		}
+		searchCost := s.billingService.CalculateSearchCost(result.SearchCount, price, multiplier)
+		if searchCost != nil && (searchCost.TotalCost > 0 || searchCost.ActualCost > 0) {
+			if tokenCost == nil {
+				return searchCost
+			}
+			tokenCost.TotalCost += searchCost.TotalCost
+			tokenCost.ActualCost += searchCost.ActualCost
+		}
+	}
 	// 显式缓存存储费同为叠加 surcharge，与 token 费用使用同一计费模型与倍率。
 	if storageCost := s.cacheStorageCost(result, billingModel); storageCost > 0 {
 		if tokenCost == nil {
