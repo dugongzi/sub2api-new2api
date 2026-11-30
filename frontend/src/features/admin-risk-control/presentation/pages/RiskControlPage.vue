@@ -10,6 +10,8 @@
           <div>
             <h1 class="text-2xl font-semibold text-gray-900 dark:text-white">{{ t('admin.riskControl.title') }}</h1>
             <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ t('admin.riskControl.description') }}</p>
+            <p class="mt-1 text-sm text-gray-600 dark:text-gray-300" data-test="active-audit-engine">{{ t('admin.riskControl.activeEngine', { engine: engineLabel(status?.engine ?? savedEngine) }) }}</p>
+            <p v-if="status?.enabled && status.risk_control_enabled && status.mode !== 'off' && status.pre_block_api_key_available_count === 0" class="text-sm text-amber-700 dark:text-amber-300" role="status">{{ t('admin.riskControl.engineUnavailable') }}</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" class="btn btn-secondary inline-flex items-center gap-2" :disabled="statusLoading" @click="loadStatus(false)">
@@ -69,6 +71,11 @@
 
           <div v-if="activeSettingsTab === 'basic'" class="space-y-5">
             <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+              <div>
+                <label class="input-label">{{ t('admin.riskControl.engine') }}</label>
+                <Select data-test="audit-engine-select" :model-value="configForm.engine" :options="engineOptions" :disabled="apiKeyTesting || saving" @update:model-value="switchEngine" />
+              </div>
+              <div v-if="configForm.engine === 'typesafe'" class="lg:col-span-2 text-sm text-amber-700 dark:text-amber-300" role="status">{{ t('admin.riskControl.typeSafeNotice') }}</div>
               <div class="flex items-center justify-between rounded-lg border border-gray-100 p-4 dark:border-dark-700">
                 <div>
                   <p class="text-sm font-medium text-gray-900 dark:text-white">{{ t('admin.riskControl.enabled') }}</p>
@@ -83,11 +90,11 @@
               </div>
               <div>
                 <label class="input-label">{{ t('admin.riskControl.baseUrl') }}</label>
-                <input v-model.trim="configForm.base_url" type="url" class="input" placeholder="https://api.openai.com" />
+                <input v-model.trim="configForm.base_url" data-test="audit-base-url" type="url" class="input" :placeholder="configForm.engine === 'typesafe' ? 'https://api.typesafe.ai' : 'https://api.openai.com'" />
               </div>
               <div>
                 <label class="input-label">{{ t('admin.riskControl.model') }}</label>
-                <input v-model.trim="configForm.model" type="text" class="input" placeholder="omni-moderation-latest" />
+                <input v-model.trim="configForm.model" data-test="audit-model" type="text" class="input" :placeholder="configForm.engine === 'typesafe' ? 'jev-latest' : 'omni-moderation-latest'" />
               </div>
               <div>
                 <label class="input-label">{{ t('admin.riskControl.proxy') }}</label>
@@ -342,6 +349,7 @@
                   </div>
 
                   <div v-if="moderationTestResult" class="mt-4 rounded-lg border border-gray-100 bg-white p-3 dark:border-dark-700 dark:bg-dark-800">
+                    <p v-if="moderationTestResult.engine_meta" class="mb-2 break-words text-xs text-gray-500">{{ engineLabel(moderationTestResult.engine_meta.engine) }} · {{ moderationTestResult.engine_meta.model }} · {{ moderationTestResult.engine_meta.rules_version }}<span v-if="moderationTestResult.engine_meta.skipped_images"> · {{ t('admin.riskControl.skippedImages', { count: moderationTestResult.engine_meta.skipped_images }) }}</span></p>
                     <div class="flex items-start justify-between gap-3">
                       <div>
                         <p class="text-sm font-semibold text-gray-900 dark:text-white">{{ t('admin.riskControl.auditTestResult') }}</p>
@@ -756,6 +764,16 @@ import RiskControlOverviewCards from '@/features/admin-risk-control/presentation
 import RiskControlRuntimeCards from '@/features/admin-risk-control/presentation/widgets/RiskControlRuntimeCards.vue'
 import RiskControlRecordsPanel from '@/features/admin-risk-control/presentation/widgets/RiskControlRecordsPanel.vue'
 import { useRiskControlPolling } from '@/features/admin-risk-control/presentation/composables/useRiskControlPolling'
+import { useRiskControlAPIKeyState } from '@/features/admin-risk-control/presentation/composables/useRiskControlAPIKeyState'
+import {
+  buildModerationEngineDraftPayload,
+  captureModerationEngineDraft,
+  cloneModerationEngineDraft,
+  moderationEngineLabel,
+  moderationEngineOptions,
+  createModerationEngineDraft,
+  type ModerationEngineDraft,
+} from '@/features/admin-risk-control/presentation/composables/riskControlEngineProfiles'
 import {
   useRiskControlOptions,
   type RiskControlSettingsTab,
@@ -781,6 +799,7 @@ import type {
   ContentModerationLog,
   ContentModerationModelFilterType,
   ContentModerationRuntimeStatus,
+  ModerationEngine,
   ContentModerationTestAuditResult,
   KeywordBlockingMode,
   ModerationMode,
@@ -817,7 +836,6 @@ type RiskThresholdRow = {
 
 const maxModerationTestImages = 1
 const maxModerationTestImageSize = 8 * 1024 * 1024
-const maxVisibleApiKeyRows: number = 3
 const blockedKeywordMax = 10000
 
 const { t } = useI18n()
@@ -845,8 +863,12 @@ const apiKeyRowsExpanded = ref<boolean>(false)
 const moderationTestPrompt = ref('')
 const moderationTestImages = ref<string[]>([])
 const moderationTestResult = ref<ContentModerationTestAuditResult | null>(null)
+const savedEngine = ref<ModerationEngine>('openai')
+const engineOptions = moderationEngineOptions
+const engineLabel = moderationEngineLabel
 
 const configForm = reactive({
+  engine: 'openai' as ModerationEngine,
   enabled: false,
   mode: 'pre_block' as ModerationMode,
   base_url: 'https://api.openai.com',
@@ -884,6 +906,20 @@ const configForm = reactive({
   model_filter_type: 'all' as ContentModerationModelFilterType,
   model_filter_models: [] as string[],
 })
+
+const engineDrafts = ref<Partial<Record<ModerationEngine, ModerationEngineDraft>>>({})
+
+function switchEngine(value: string | number | boolean | null) {
+  if ((value !== 'openai' && value !== 'typesafe') || apiKeyTesting.value || saving.value) return
+  engineDrafts.value[configForm.engine] = captureModerationEngineDraft(configForm, pendingDeleteApiKeyHashes.value)
+  configForm.engine = value
+  const draft = engineDrafts.value[value] ?? createModerationEngineDraft(undefined, value)
+  const { pendingDeletes, ...fields } = cloneModerationEngineDraft(draft)
+  Object.assign(configForm, fields)
+  pendingDeleteApiKeyHashes.value = [...pendingDeletes]
+  testedApiKeyStatuses.value = []
+  moderationTestResult.value = null
+}
 
 const pagination = reactive({
   page: 1,
@@ -938,27 +974,10 @@ const filteredGroups = computed(() => {
   })
 })
 
-const inputApiKeyCount = computed(() => parseApiKeys(configForm.api_keys_text).length)
-
 const blockedKeywordList = computed(() => parseBlockedKeywords(configForm.blocked_keywords_text))
 
 const blockedKeywordCount = computed(() => blockedKeywordList.value.length)
 
-const pendingDeletedApiKeyCount = computed(() => pendingDeleteApiKeyHashes.value.length)
-
-const effectiveStoredApiKeyCount = computed(() => Math.max(0, configForm.api_key_count - pendingDeletedApiKeyCount.value))
-
-const apiKeysPlaceholder = computed(() => (
-  configForm.api_keys_mode === 'replace'
-    ? t('admin.riskControl.apiKeysPlaceholderReplace')
-    : t('admin.riskControl.apiKeysPlaceholder')
-))
-
-const apiKeysModeHint = computed(() => (
-  configForm.api_keys_mode === 'replace'
-    ? t('admin.riskControl.apiKeysModeReplaceHint')
-    : t('admin.riskControl.apiKeysModeAppendHint')
-))
 
 const hasModerationAuditInput = computed(() => {
   return moderationTestPrompt.value.trim() !== '' || moderationTestImages.value.length > 0
@@ -966,61 +985,28 @@ const hasModerationAuditInput = computed(() => {
 
 const isFlaggedHashInputValid = computed(() => /^[a-fA-F0-9]{64}$/.test(flaggedHashInput.value.trim()))
 
-const storedApiKeyTestButtonText = computed(() => {
-  if (apiKeyTesting.value) return t('admin.riskControl.testingApiKeys')
-  if (hasModerationAuditInput.value) return t('admin.riskControl.testContentWithStoredApiKey')
-  return t('admin.riskControl.testStoredApiKeys')
-})
-
-const savedApiKeyRows = computed<ContentModerationAPIKeyStatus[]>(() => {
-  const rows = status.value?.api_key_statuses?.length
-    ? status.value.api_key_statuses
-    : configForm.api_key_statuses
-  return Array.isArray(rows) ? rows : []
-})
-
-const apiKeyRows = computed<ContentModerationAPIKeyStatus[]>(() => [
-  ...savedApiKeyRows.value,
-  ...testedApiKeyStatuses.value,
-])
-
-const visibleApiKeyRows = computed<ContentModerationAPIKeyStatus[]>(() => {
-  if (apiKeyRowsExpanded.value) return apiKeyRows.value
-  return apiKeyRows.value.slice(0, maxVisibleApiKeyRows)
-})
-
-const hiddenApiKeyRowCount = computed<number>(() => Math.max(0, apiKeyRows.value.length - visibleApiKeyRows.value.length))
-
-const canToggleApiKeyRows = computed<boolean>(() => apiKeyRows.value.length > maxVisibleApiKeyRows)
-
-const activeSavedApiKeyRows = computed<ContentModerationAPIKeyStatus[]>(() => (
-  savedApiKeyRows.value.filter((row) => !isStoredApiKeyPendingDelete(row))
-))
-
-const apiKeyHealthBadges = computed<Array<{ status: ContentModerationAPIKeyStatus['status']; count: number }>>(() => {
-  const counts: Record<ContentModerationAPIKeyStatus['status'], number> = {
-    ok: 0,
-    error: 0,
-    frozen: 0,
-    unknown: 0,
-  }
-  for (const row of activeSavedApiKeyRows.value) {
-    counts[row.status] = (counts[row.status] ?? 0) + 1
-  }
-  if (activeSavedApiKeyRows.value.length === 0 && effectiveStoredApiKeyCount.value > 0) {
-    counts.unknown = effectiveStoredApiKeyCount.value
-  }
-  return (['ok', 'frozen', 'error', 'unknown'] as Array<ContentModerationAPIKeyStatus['status']>)
-    .map((item) => ({ status: item, count: counts[item] }))
-    .filter((item) => item.count > 0)
-})
-
-const apiKeyHealthSummary = computed(() => {
-  if (!configForm.api_key_configured) return ''
-  if (apiKeyHealthBadges.value.length === 0) return t('admin.riskControl.apiKeyStatusUnknown')
-  return apiKeyHealthBadges.value
-    .map((badge) => `${apiKeyStatusLabel(badge.status)} ${badge.count}`)
-    .join(' · ')
+const {
+  apiKeyHealthSummary,
+  apiKeysModeHint,
+  apiKeysPlaceholder,
+  apiKeyRows,
+  storedApiKeyTestButtonText,
+  canToggleApiKeyRows,
+  effectiveStoredApiKeyCount,
+  hiddenApiKeyRowCount,
+  inputApiKeyCount,
+  pendingDeletedApiKeyCount,
+  savedApiKeyRows,
+  visibleApiKeyRows,
+} = useRiskControlAPIKeyState({
+  config: configForm,
+  status,
+  testedStatuses: testedApiKeyStatuses,
+  pendingDeleteHashes: pendingDeleteApiKeyHashes,
+  expanded: apiKeyRowsExpanded,
+  testing: apiKeyTesting,
+  hasAuditInput: hasModerationAuditInput,
+  translate: (key, params) => t(key, params ?? {}),
 })
 
 const overviewItems = computed<OverviewItem[]>(() => [
@@ -1081,8 +1067,8 @@ const moderationScoreRows = computed<ModerationScoreRow[]>(() => {
 const riskThresholdRows = computed<RiskThresholdRow[]>(() => (
   riskThresholdCategories.map((category) => ({
     category,
-    value: configForm.thresholds[category] ?? riskThresholdDefaults[category],
-    defaultValue: riskThresholdDefaults[category],
+    value: configForm.thresholds[category] ?? (configForm.engine === 'typesafe' ? 80 : riskThresholdDefaults[category]),
+    defaultValue: configForm.engine === 'typesafe' ? 80 : riskThresholdDefaults[category],
   }))
 ))
 
@@ -1100,6 +1086,8 @@ const runtimeBadgeClass = computed(() => {
 })
 
 function applyConfig(config: ContentModerationConfig) {
+  savedEngine.value = config.engine ?? 'openai'
+  configForm.engine = savedEngine.value
   configForm.enabled = config.enabled
   configForm.mode = config.mode
   configForm.base_url = config.base_url || 'https://api.openai.com'
@@ -1135,6 +1123,14 @@ function applyConfig(config: ContentModerationConfig) {
   configForm.non_hit_retention_days = Math.min(Math.max(config.non_hit_retention_days || 3, 1), 3)
   configForm.pre_hash_check_enabled = config.pre_hash_check_enabled ?? false
   configForm.thresholds = riskThresholdsFromConfig(config.thresholds)
+  engineDrafts.value = {
+    openai: createModerationEngineDraft(config.engine_configs?.openai ?? (savedEngine.value === 'openai' ? config : undefined), 'openai'),
+    typesafe: createModerationEngineDraft(config.engine_configs?.typesafe ?? (savedEngine.value === 'typesafe' ? config : undefined), 'typesafe'),
+  }
+  const selectedDraft = engineDrafts.value[configForm.engine]!
+  const { pendingDeletes, ...selectedFields } = cloneModerationEngineDraft(selectedDraft)
+  Object.assign(configForm, selectedFields)
+  pendingDeleteApiKeyHashes.value = [...pendingDeletes]
   configForm.blocked_keywords_text = Array.isArray(config.blocked_keywords) ? config.blocked_keywords.join('\n') : ''
   configForm.keyword_blocking_mode = normalizeKeywordBlockingMode(config.keyword_blocking_mode)
   const modelFilter = normalizeModelFilter(config.model_filter)
@@ -1155,7 +1151,7 @@ async function loadAll() {
     groups.value = groupItems
     proxies.value = proxyItems
     status.value = runtimeStatus
-    if (Array.isArray(runtimeStatus.api_key_statuses)) {
+    if ((runtimeStatus.engine ?? 'openai') === configForm.engine && Array.isArray(runtimeStatus.api_key_statuses)) {
       configForm.api_key_statuses = [...runtimeStatus.api_key_statuses]
       prunePendingDeleteAPIKeyHashes()
     }
@@ -1172,7 +1168,7 @@ async function loadStatus(silent = true) {
   try {
     const runtimeStatus = await adminAPI.riskControl.getStatus()
     status.value = runtimeStatus
-    if (Array.isArray(runtimeStatus.api_key_statuses)) {
+    if ((runtimeStatus.engine ?? 'openai') === configForm.engine && Array.isArray(runtimeStatus.api_key_statuses)) {
       configForm.api_key_statuses = [...runtimeStatus.api_key_statuses]
       prunePendingDeleteAPIKeyHashes()
     }
@@ -1196,14 +1192,23 @@ async function saveConfig() {
       appStore.showError(t('admin.riskControl.modelFilterModelsRequired'))
       return
     }
+    engineDrafts.value[configForm.engine] = captureModerationEngineDraft(configForm, pendingDeleteApiKeyHashes.value)
+    const engineConfigs: Partial<Record<ModerationEngine, ReturnType<typeof buildModerationEngineDraftPayload>>> = {}
+    for (const engine of ['openai', 'typesafe'] as const) {
+      const draft = engineDrafts.value[engine] ?? createModerationEngineDraft(undefined, engine)
+      try {
+        engineConfigs[engine] = buildModerationEngineDraftPayload(draft, engine !== configForm.engine)
+      } catch {
+        appStore.showError(t('admin.riskControl.apiKeysReplaceNoInput'))
+        return
+      }
+      engineDrafts.value[engine] = draft
+    }
     const payload: UpdateContentModerationConfig = {
+      engine: configForm.engine,
+      engine_configs: engineConfigs,
       enabled: configForm.enabled,
       mode: configForm.mode,
-      base_url: configForm.base_url,
-      model: configForm.model,
-      proxy_id: configForm.proxy_id ?? 0,
-      timeout_ms: Number(configForm.timeout_ms) || 3000,
-      retry_count: Number(configForm.retry_count) || 0,
       sample_rate: Number(configForm.sample_rate) || 0,
       all_groups: configForm.all_groups,
       group_ids: configForm.all_groups ? [] : [...configForm.group_ids],
@@ -1221,25 +1226,10 @@ async function saveConfig() {
       hit_retention_days: Number(configForm.hit_retention_days) || 180,
       non_hit_retention_days: Math.min(Math.max(Number(configForm.non_hit_retention_days) || 3, 1), 3),
       pre_hash_check_enabled: configForm.pre_hash_check_enabled,
-      thresholds: buildRiskThresholdPayload(configForm.thresholds),
       blocked_keywords: blockedKeywordList.value,
       keyword_blocking_mode: configForm.keyword_blocking_mode,
       model_filter: modelFilterPayload,
     }
-    const keys = parseApiKeys(configForm.api_keys_text)
-    if (!payload.clear_api_key && configForm.api_keys_mode === 'replace' && keys.length === 0) {
-      appStore.showError(t('admin.riskControl.apiKeysReplaceNoInput'))
-      return
-    }
-    if (keys.length > 0) {
-      payload.api_keys = keys
-      payload.api_keys_mode = configForm.api_keys_mode
-      payload.clear_api_key = false
-    }
-    if (!payload.clear_api_key && configForm.api_keys_mode !== 'replace' && pendingDeleteApiKeyHashes.value.length > 0) {
-      payload.delete_api_key_hashes = [...pendingDeleteApiKeyHashes.value]
-    }
-
     const updated = await adminAPI.riskControl.updateConfig(payload)
     applyConfig(updated)
     settingsOpen.value = false
@@ -1388,6 +1378,8 @@ async function testApiKeys(useInputKeys: boolean) {
   apiKeyTesting.value = true
   try {
     const result = await adminAPI.riskControl.testAPIKeys({
+      engine: configForm.engine,
+      thresholds: buildRiskThresholdPayload(configForm.thresholds),
       api_keys: keys,
       base_url: configForm.base_url,
       model: configForm.model,
@@ -1587,7 +1579,9 @@ function apiKeyStatusMeta(row: ContentModerationAPIKeyStatus): string {
 }
 
 function resetRiskThresholds() {
-  configForm.thresholds = { ...riskThresholdDefaults }
+  configForm.thresholds = configForm.engine === 'typesafe'
+    ? Object.fromEntries(riskThresholdCategories.map((category) => [category, 80]))
+    : { ...riskThresholdDefaults }
 }
 
 function formatDateTime(value: string): string {
