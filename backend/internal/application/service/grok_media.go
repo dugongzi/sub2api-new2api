@@ -37,10 +37,14 @@ func (e GrokMediaEndpoint) RequiresRequestBody() bool {
 }
 
 func (e GrokMediaEndpoint) IsVideoLookupRequest() bool {
-	return e == GrokMediaEndpointVideoStatus || e == GrokMediaEndpointVideoContent
+	return e == GrokMediaEndpointVideoStatus || e == GrokMediaEndpointVideoContent ||
+		e == SeedanceEndpointStatus || e == SeedanceEndpointDelete
 }
 
 func (e GrokMediaEndpoint) IsGenerationRequest() bool {
+	if e == SeedanceEndpointCreate {
+		return true
+	}
 	switch e {
 	case GrokMediaEndpointImagesGenerations, GrokMediaEndpointImagesEdits, GrokMediaEndpointVideosGenerations, GrokMediaEndpointVideosEdits, GrokMediaEndpointVideosExtensions:
 		return true
@@ -352,6 +356,18 @@ func (s *OpenAIGatewayService) SelectGrokMediaVideoRequestAccount(
 	accountID int64,
 	requestedModel string,
 ) (*AccountSelectionResult, OpenAIAccountScheduleDecision, error) {
+	return s.SelectMediaVideoRequestAccount(ctx, groupID, sessionHash, accountID, requestedModel, PlatformGrok)
+}
+
+// SelectMediaVideoRequestAccount keeps a task lookup pinned to the account that
+// created it while allowing native video providers to use their own platform.
+func (s *OpenAIGatewayService) SelectMediaVideoRequestAccount(
+	ctx context.Context,
+	groupID *int64,
+	sessionHash string,
+	accountID int64,
+	requestedModel, platform string,
+) (*AccountSelectionResult, OpenAIAccountScheduleDecision, error) {
 	decision := OpenAIAccountScheduleDecision{Layer: openAIAccountScheduleLayerSessionSticky}
 	if s == nil || accountID <= 0 || strings.TrimSpace(sessionHash) == "" {
 		return nil, decision, ErrNoAvailableAccounts
@@ -363,7 +379,7 @@ func (s *OpenAIGatewayService) SelectGrokMediaVideoRequestAccount(
 	scheduler := &defaultOpenAIAccountScheduler{service: s}
 	selection, _, err := scheduler.selectBySessionHash(ctx, OpenAIAccountScheduleRequest{
 		GroupID:               groupID,
-		Platform:              PlatformGrok,
+		Platform:              platform,
 		SessionHash:           sessionHash,
 		StickyAccountID:       accountID,
 		PreserveStickyBinding: true,

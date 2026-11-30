@@ -423,6 +423,19 @@ func RegisterGatewayRoutes(
 		gateway.GET("/videos/:request_id/content", videoContentHandler)
 	}
 
+	// Native Seedance Ark task API. Register the same authenticated handler on
+	// the documented and common OpenAI-compatible URL prefixes.
+	for _, prefix := range []string{"/api/v3", "/v3", "/v1", ""} {
+		seedance := func(method, path string) {
+			r.Handle(method, prefix+path, bodyLimit, clientRequestID, opsErrorLogger, endpointNorm,
+				gin.HandlerFunc(apiKeyAuth), groupModelAllowlist, compositeTarget, requireGroupAnthropic,
+				h.OpenAIGateway.SeedanceTasks)
+		}
+		seedance(http.MethodPost, "/contents/generations/tasks")
+		seedance(http.MethodGet, "/contents/generations/tasks/:task_id")
+		seedance(http.MethodDelete, "/contents/generations/tasks/:task_id")
+	}
+
 	// Gemini 原生 API 兼容层（Gemini SDK/CLI 直连）
 	gemini := r.Group("/v1beta")
 	gemini.Use(bodyLimit)
