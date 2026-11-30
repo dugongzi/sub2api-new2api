@@ -59,6 +59,9 @@ func ProvideAdminHandlers(
 	upstreamBillingProbe *service.UpstreamBillingProbeService,
 	clusterHandler *admin.ClusterHandler,
 	ollamaCloudUsage *service.OllamaCloudUsageService,
+	// 移植自 W backend/internal/handler/wire.go:52-53,57-58。
+	opencodeGoUsage *service.OpenCodeGoUsageService,
+	claudeResetCredits *service.ClaudeResetCreditService,
 	cnProviderQuota *service.CNProviderQuotaService,
 	cnProviderBalance *service.CNProviderBalanceService,
 	chatHandler *admin.ChatHandler,
@@ -68,6 +71,8 @@ func ProvideAdminHandlers(
 ) *AdminHandlers {
 	accountHandler.SetUpstreamBillingProbeService(upstreamBillingProbe)
 	accountHandler.SetOllamaCloudUsageService(ollamaCloudUsage)
+	accountHandler.SetOpenCodeGoUsageService(opencodeGoUsage)
+	accountHandler.SetClaudeResetCreditService(claudeResetCredits)
 	accountHandler.SetCNProviderServices(cnProviderQuota, cnProviderBalance)
 	return &AdminHandlers{
 		Dashboard:              dashboardHandler,

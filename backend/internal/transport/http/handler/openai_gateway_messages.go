@@ -312,6 +312,8 @@ func (h *OpenAIGatewayHandler) Messages(c *gin.Context) {
 					}
 					writerSizeAfterForward := c.Writer.Size()
 					if writerSizeAfterForward != writerSizeBeforeForward && result != nil && result.ClientOutputStarted {
+						// 移植自 W backend/internal/handler/openai_gateway_handler.go:1508。
+						h.gatewayService.ObserveOpenAIAccountHealthFailure(c.Request.Context(), account, err)
 						h.handleAnthropicFailoverExhausted(c, failoverErr, true)
 						return
 					}
@@ -330,7 +332,7 @@ func (h *OpenAIGatewayHandler) Messages(c *gin.Context) {
 						)
 					}
 					if failoverErr.ShouldReportAccountScheduleFailure() {
-						h.gatewayService.ReportOpenAIAccountStreamScheduleResult(account.ID, account.GetMappedModel(currentRoutingModel), false, nil, reqStream)
+						h.gatewayService.ReportOpenAIAccountStreamScheduleResult(account, account.GetMappedModel(currentRoutingModel), false, nil, reqStream, err)
 					}
 					if !failoverErr.ShouldRetryNextAccount() {
 						h.handleAnthropicFailoverExhausted(c, failoverErr, streamStarted)
@@ -385,7 +387,7 @@ func (h *OpenAIGatewayHandler) Messages(c *gin.Context) {
 					)
 					return
 				}
-				h.gatewayService.ReportOpenAIAccountStreamScheduleResult(account.ID, account.GetMappedModel(currentRoutingModel), false, nil, reqStream)
+				h.gatewayService.ReportOpenAIAccountStreamScheduleResult(account, account.GetMappedModel(currentRoutingModel), false, nil, reqStream, err)
 				wroteFallback := h.ensureAnthropicErrorResponse(c, streamStarted)
 				reqLog.Warn("openai_messages.forward_failed",
 					zap.Int64("account_id", account.ID),
@@ -396,9 +398,9 @@ func (h *OpenAIGatewayHandler) Messages(c *gin.Context) {
 			}
 		}
 		if result != nil {
-			h.gatewayService.ReportOpenAIAccountStreamScheduleResult(account.ID, account.GetMappedModel(currentRoutingModel), true, openAIFirstTokenForTTFT(result, false), reqStream)
+			h.gatewayService.ReportOpenAIAccountStreamScheduleResult(account, account.GetMappedModel(currentRoutingModel), true, openAIFirstTokenForTTFT(result, false), reqStream)
 		} else {
-			h.gatewayService.ReportOpenAIAccountStreamScheduleResult(account.ID, account.GetMappedModel(currentRoutingModel), true, nil, reqStream)
+			h.gatewayService.ReportOpenAIAccountStreamScheduleResult(account, account.GetMappedModel(currentRoutingModel), true, nil, reqStream)
 		}
 
 		userAgent := c.GetHeader("User-Agent")

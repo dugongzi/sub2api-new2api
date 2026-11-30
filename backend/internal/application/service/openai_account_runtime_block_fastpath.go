@@ -65,6 +65,8 @@ func (s *OpenAIGatewayService) handleOpenAIAccountUpstreamError(ctx context.Cont
 	// Any non-2xx upstream HTTP response means the model request was actually sent.
 	if s != nil {
 		scheduleOllamaCloudUsageActivity(s.deferredService, account)
+		// 移植自 W backend/internal/service/openai_account_runtime_block_fastpath.go:102。
+		scheduleOpenCodeGoUsageActivity(s.deferredService, account)
 	}
 	if account != nil && account.Platform == PlatformOpenAI && isOpenAIInvalidPromptPolicyError("", responseBody) {
 		return false

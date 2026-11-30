@@ -2989,7 +2989,24 @@ func (s *OpenAIGatewayService) isOpenAIAccountTransportCompatible(account *Accou
 	return s.getOpenAIWSProtocolResolver().Resolve(account).Transport == requiredTransport
 }
 
-func (s *OpenAIGatewayService) ReportOpenAIAccountScheduleResult(accountID int64, model string, success bool, firstTokenMs *int) {
+// ReportOpenAIAccountScheduleResult 的签名与 API-key 健康熔断观测移植自 W
+// backend/internal/service/openai_account_scheduler.go:2558-2580（入参由 accountID 改为
+// *Account，新增可选 observedErr，返回熔断是否触发）。
+// L 保留：成功时重置 OpenAI 失败计数（resetOpenAIFailureCounterAfterSuccess）。
+// 偏差：W 成功时同时清理 openaiOAuth429RetryStartedAt；L 无该字段，未引入。
+func (s *OpenAIGatewayService) ReportOpenAIAccountScheduleResult(account *Account, model string, success bool, firstTokenMs *int, observedErr ...error) bool {
+	if account == nil {
+		return false
+	}
+	accountID := account.ID
+	healthTripped := false
+	if s != nil && s.rateLimitService != nil {
+		if success {
+			s.rateLimitService.ObserveOpenAIAPIKeyHealthSuccess(context.Background(), account)
+		} else if len(observedErr) > 0 && observedErr[0] != nil {
+			healthTripped = s.rateLimitService.ObserveOpenAIAPIKeyHealthFailure(context.Background(), account, observedErr[0])
+		}
+	}
 	if success {
 		s.clearOpenAIAccountModelTransientState(accountID, normalizeOpenAIAccountModelTransientModel(model))
 		if s != nil && s.rateLimitService != nil {
@@ -2998,24 +3015,38 @@ func (s *OpenAIGatewayService) ReportOpenAIAccountScheduleResult(accountID int64
 	}
 	scheduler := s.getOpenAIAccountScheduler(context.Background())
 	if scheduler == nil {
-		return
+		return healthTripped
 	}
 	scheduler.ReportResult(accountID, success, firstTokenMs)
+	return healthTripped
+}
+
+// ObserveOpenAIAccountHealthFailure 逐字移植自 W
+// backend/internal/service/openai_account_scheduler.go:2583-2590。
+// ObserveOpenAIAccountHealthFailure records failures that cannot reach the
+// scheduler-result path, for example after semantic response bytes were sent.
+func (s *OpenAIGatewayService) ObserveOpenAIAccountHealthFailure(ctx context.Context, account *Account, observedErr error) bool {
+	if s == nil || s.rateLimitService == nil || account == nil || observedErr == nil {
+		return false
+	}
+	return s.rateLimitService.ObserveOpenAIAPIKeyHealthFailure(ctx, account, observedErr)
 }
 
 // ReportOpenAIAccountStreamScheduleResult adds stream degradation recovery to
 // the normal scheduler metrics hook. A successful stream clears degradation;
 // other results release any claimed recovery probe for the next backoff cycle.
-func (s *OpenAIGatewayService) ReportOpenAIAccountStreamScheduleResult(accountID int64, model string, success bool, firstTokenMs *int, stream bool) {
-	s.ReportOpenAIAccountScheduleResult(accountID, model, success, firstTokenMs)
-	if !stream {
-		return
+// L 独有；为贯通 W 的健康观测（见上），入参同步改为 *Account 并透传 observedErr。
+func (s *OpenAIGatewayService) ReportOpenAIAccountStreamScheduleResult(account *Account, model string, success bool, firstTokenMs *int, stream bool, observedErr ...error) bool {
+	healthTripped := s.ReportOpenAIAccountScheduleResult(account, model, success, firstTokenMs, observedErr...)
+	if !stream || account == nil {
+		return healthTripped
 	}
 	if success {
-		s.clearOpenAIStreamDegradation(accountID)
-		return
+		s.clearOpenAIStreamDegradation(account.ID)
+		return healthTripped
 	}
-	s.releaseOpenAIStreamRecoveryProbe(accountID)
+	s.releaseOpenAIStreamRecoveryProbe(account.ID)
+	return healthTripped
 }
 
 func (s *OpenAIGatewayService) RecordOpenAIAccountSwitch() {

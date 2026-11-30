@@ -68,8 +68,11 @@ type AccountHandler struct {
 	grokImportProber        grokImportProber
 	upstreamBillingProbe    *service.UpstreamBillingProbeService
 	ollamaCloudUsage        *service.OllamaCloudUsageService
-	cnProviderQuota         *service.CNProviderQuotaService
-	cnProviderBalance       *service.CNProviderBalanceService
+	// 移植自 W backend/internal/handler/admin/account_handler.go:71；claudeResetCredits 来自 W claude_reset_handler.go:12-18。
+	opencodeGoUsage    *service.OpenCodeGoUsageService
+	claudeResetCredits claudeResetReader
+	cnProviderQuota    *service.CNProviderQuotaService
+	cnProviderBalance  *service.CNProviderBalanceService
 }
 
 // SetUpstreamBillingProbeService attaches the optional remote billing probe service.
@@ -79,6 +82,14 @@ func (h *AccountHandler) SetUpstreamBillingProbeService(probe *service.UpstreamB
 
 func (h *AccountHandler) SetOllamaCloudUsageService(usage *service.OllamaCloudUsageService) {
 	h.ollamaCloudUsage = usage
+}
+
+func (h *AccountHandler) SetOpenCodeGoUsageService(usage *service.OpenCodeGoUsageService) {
+	h.opencodeGoUsage = usage
+}
+
+func (h *AccountHandler) SetClaudeResetCreditService(svc *service.ClaudeResetCreditService) {
+	h.claudeResetCredits = svc
 }
 
 func (h *AccountHandler) SetCNProviderServices(quota *service.CNProviderQuotaService, balance *service.CNProviderBalanceService) {
@@ -789,6 +800,18 @@ func (h *AccountHandler) List(c *gin.Context) {
 			return
 		}
 	}
+	// 移植自 W backend/internal/handler/admin/account_handler.go:695-700。
+	// 偏差：L 的列表分支只在 ollamaCloudUsage 非空时构造 accountPointers，故此处自建指针切片。
+	if h.opencodeGoUsage != nil {
+		accountPointers := make([]*service.Account, len(accounts))
+		for index := range accounts {
+			accountPointers[index] = &accounts[index]
+		}
+		if err := h.opencodeGoUsage.ResolveOpenCodeGoUsageAccounts(c.Request.Context(), accountPointers); err != nil {
+			response.ErrorFrom(c, err)
+			return
+		}
+	}
 
 	// Get current concurrency counts for all accounts
 	accountIDs := make([]int64, len(accounts))
@@ -1056,6 +1079,13 @@ func (h *AccountHandler) GetByID(c *gin.Context) {
 	}
 	if h.ollamaCloudUsage != nil {
 		if err := h.ollamaCloudUsage.ResolveAccounts(c.Request.Context(), []*service.Account{account}); err != nil {
+			response.ErrorFrom(c, err)
+			return
+		}
+	}
+	// 移植自 W backend/internal/handler/admin/account_handler.go:960-965。
+	if h.opencodeGoUsage != nil {
+		if err := h.opencodeGoUsage.ResolveOpenCodeGoUsageAccounts(c.Request.Context(), []*service.Account{account}); err != nil {
 			response.ErrorFrom(c, err)
 			return
 		}

@@ -265,6 +265,12 @@ type OllamaCloudUsageService struct {
 	lockCache              LeaderLockCache
 	db                     *sql.DB
 	instanceID             string
+
+	// 移植自 W backend/internal/service/ollama_cloud_usage.go:402-405（429 异步探测队列）。
+	probeMu     sync.Mutex
+	probeQueue  []ollamaCloudUsageProbeRequest
+	probeWake   chan struct{}
+	probeGroups map[string]ollamaCloudUsageProbeGroupEntry
 }
 
 func NewOllamaCloudUsageService(
@@ -286,6 +292,9 @@ func NewOllamaCloudUsageService(
 		refreshSlots:            make(chan struct{}, ollamaCloudUsageConcurrency),
 		now:                     time.Now,
 		instanceID:              uuid.NewString(),
+		// 移植自 W backend/internal/service/ollama_cloud_usage.go 构造函数（probeWake/probeGroups 初始化）。
+		probeWake:   make(chan struct{}, 1),
+		probeGroups: make(map[string]ollamaCloudUsageProbeGroupEntry),
 	}
 }
 
@@ -316,9 +325,11 @@ func (s *OllamaCloudUsageService) Start() {
 		return
 	}
 	s.started = true
-	s.wg.Add(1)
+	s.wg.Add(2)
 	s.mu.Unlock()
 	go s.runLoop()
+	// 移植自 W backend/internal/service/ollama_cloud_usage.go:462（wg 计数随之 +1）。
+	go s.probeLoop()
 }
 
 func (s *OllamaCloudUsageService) Stop() {
@@ -962,8 +973,18 @@ func OllamaCloudUsageStateFromAccount(account *Account) *OllamaCloudUsageState {
 	return state
 }
 
+// isOllamaCloudUsagePlatform 移植自 W backend/internal/service/ollama_cloud_usage.go:1028。
+func isOllamaCloudUsagePlatform(platform string) bool {
+	switch platform {
+	case PlatformOpenAI, PlatformAnthropic, PlatformKimi, PlatformZhipu, PlatformDeepseek, PlatformMiniMax:
+		return true
+	default:
+		return false
+	}
+}
+
 func IsOllamaCloudUsageAccount(account *Account) bool {
-	if account == nil || account.Type != AccountTypeAPIKey || (account.Platform != PlatformOpenAI && account.Platform != PlatformAnthropic) {
+	if account == nil || account.Type != AccountTypeAPIKey || !isOllamaCloudUsagePlatform(account.Platform) {
 		return false
 	}
 	baseURL, _ := account.Credentials["base_url"].(string)

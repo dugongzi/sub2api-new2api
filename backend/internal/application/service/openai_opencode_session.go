@@ -167,3 +167,48 @@ func existingOpenCodeSessionHeader(headers http.Header) string {
 	}
 	return ""
 }
+
+// 以下移植自 W backend/internal/service/openai_opencode_session.go:24（常量）、:108-145。
+const openCodeUpstreamUserAgent = "opencode/1.0.0"
+
+func isOfficialCommandCodeHost(targetURL string) bool {
+	parsed, err := url.Parse(targetURL)
+	if err != nil {
+		return false
+	}
+	return strings.EqualFold(parsed.Scheme, "https") && strings.EqualFold(parsed.Hostname(), "api.commandcode.ai")
+}
+
+// applyOpenCodeUpstreamUserAgent 将发往官方 OpenCode / Command Code 上游的出站
+// User-Agent 收敛为规范客户端身份，覆盖客户端透传值与平台默认 UA。判定规则与
+// x-opencode-session 同源：opencode 平台账号，或（任意平台账号）目标为官方主机。
+// 必须先于 Account.ApplyHeaderOverrides 调用——账号 header_overrides 中显式
+// 配置的 user-agent 仍拥有最终决定权。
+// 偏差：L 仅在 G4 移植的自适应连接测试（account_test_service_cn_adaptive.go）调用；
+// W 网关转发路径的调用点不在 G4 范围内。
+func applyOpenCodeUpstreamUserAgent(account *Account, targetURL string, headers http.Header) {
+	if headers == nil {
+		return
+	}
+
+	userAgent := ""
+	switch {
+	case isOfficialCommandCodeHost(targetURL):
+		userAgent = CodexCanonicalUserAgent()
+	case account != nil && account.IsOpenCodeGo(), isOfficialOpenCodeHost(targetURL):
+		userAgent = openCodeUpstreamUserAgent
+	default:
+		return
+	}
+	if userAgent == "" {
+		return
+	}
+
+	// 先删任意大小写变体再写入：透传链路与覆写直写 map 可能残留非 canonical 键。
+	for key := range headers {
+		if strings.EqualFold(key, "User-Agent") {
+			delete(headers, key)
+		}
+	}
+	headers.Set("User-Agent", userAgent)
+}

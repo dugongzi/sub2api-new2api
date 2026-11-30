@@ -607,6 +607,7 @@ func ProvideRateLimitService(
 	openAIFailureCounterCache OpenAIFailureCounterCache,
 	settingService *SettingService,
 	tokenCacheInvalidator TokenCacheInvalidator,
+	ollamaCloudUsage *OllamaCloudUsageService, // 移植自 W backend/internal/service/wire.go:515
 ) *RateLimitService {
 	svc := NewRateLimitService(accountRepo, usageRepo, cfg, geminiQuotaService, tempUnschedCache)
 	svc.SetTimeoutCounterCache(timeoutCounterCache)
@@ -614,6 +615,19 @@ func ProvideRateLimitService(
 	svc.SetOpenAIFailureCounterCache(openAIFailureCounterCache)
 	svc.SetSettingService(settingService)
 	svc.SetTokenCacheInvalidator(tokenCacheInvalidator)
+	// 移植自 W backend/internal/service/wire.go:518-525。
+	if healthCache, ok := tempUnschedCache.(OpenAIAPIKeyHealthCache); ok {
+		svc.SetOpenAIAPIKeyHealthCache(healthCache)
+	}
+	svc.SetOllamaCloudUsageProbeScheduler(ollamaCloudUsage)
+	return svc
+}
+
+// ProvideClaudeResetCreditService 移植自 W backend/internal/service/wire.go:1097-1102。
+// ProvideClaudeResetCreditService wires the Claude reset query and safe manual redemption.
+func ProvideClaudeResetCreditService(accounts AccountRepository, tokens *ClaudeTokenProvider, proxies ProxyRepository, settings *SettingService, idem *IdempotencyCoordinator, locks LeaderLockCache) *ClaudeResetCreditService {
+	svc := NewClaudeResetCreditService(accounts, tokens, proxies, settings)
+	svc.ConfigureRedemption(idem, locks)
 	return svc
 }
 
@@ -1078,6 +1092,9 @@ var ProviderSet = wire.NewSet(
 	ProvideOAuthModelSyncService,
 	ProvideUpstreamBillingProbeService,
 	ProvideOllamaCloudUsageService,
+	// 移植自 W backend/internal/service/wire.go:896,925。
+	ProvideOpenCodeGoUsageService,
+	ProvideClaudeResetCreditService,
 	ProvideSettingService,
 	ProvideMediaStudioService,
 	NewCloudflareIngressSettingService,

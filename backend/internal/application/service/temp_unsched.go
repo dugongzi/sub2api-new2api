@@ -19,9 +19,13 @@ type TempUnschedState struct {
 	StatusCode      int    `json:"status_code"`       // 触发的错误码
 	MatchedKeyword  string `json:"matched_keyword"`   // 匹配的关键词
 	RuleIndex       int    `json:"rule_index"`        // 触发的规则索引
-	ErrorMessage    string `json:"error_message"`     // 错误消息
-	Scope           string `json:"scope,omitempty"`
-	Model           string `json:"model,omitempty"`
+	ErrorMessage    string `json:"error_message"`
+	// TriggerCount/TriggerThreshold/TriggerWindowMinutes 移植自 W backend/internal/service/temp_unsched.go:16-18。
+	TriggerCount         int64  `json:"trigger_count,omitempty"`
+	TriggerThreshold     int    `json:"trigger_threshold,omitempty"`
+	TriggerWindowMinutes int    `json:"trigger_window_minutes,omitempty"` // 错误消息
+	Scope                string `json:"scope,omitempty"`
+	Model                string `json:"model,omitempty"`
 }
 
 func tempUnschedulableReasonHasStatusCode(reason string, statusCode int) bool {
@@ -92,6 +96,13 @@ func (c *GlobalTempUnschedulableCleaner) Clear(ctx context.Context) (int, error)
 		}
 	}
 	return len(accountIDs), cacheErr
+}
+
+// OpenAIAPIKeyHealthCache 移植自 W backend/internal/service/temp_unsched.go:30-34。
+// OpenAIAPIKeyHealthCache is an optional TempUnschedCache extension used to
+// count OpenAI pool API-key failures across instances.
+type OpenAIAPIKeyHealthCache interface {
+	RecordOpenAIAPIKeyHealthFailure(ctx context.Context, accountID int64, windowMinutes, threshold int) (count int64, tripped bool, err error)
 }
 
 // TimeoutCounterCache 超时计数器缓存接口

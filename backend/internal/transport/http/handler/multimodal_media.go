@@ -551,7 +551,7 @@ func (h *OpenAIGatewayHandler) handleMultimodalMedia(c *gin.Context, endpoint se
 				// A later stream read can fail after images were delivered. Keep
 				// their usage and never retry accepted work on another account.
 				recordMultimodalMediaUsage(c, h, reqLog, apiKey, subject, subscription, account, result, requestModel, body, requestID)
-				h.gatewayService.ReportOpenAIAccountScheduleResult(account.ID, multimodalMediaScheduleModel(account, routingModel, result), false, nil)
+				h.gatewayService.ReportOpenAIAccountScheduleResult(account, multimodalMediaScheduleModel(account, routingModel, result), false, nil)
 				return
 			}
 			var failoverErr *service.UpstreamFailoverError
@@ -564,7 +564,7 @@ func (h *OpenAIGatewayHandler) handleMultimodalMedia(c *gin.Context, endpoint se
 					return
 				}
 				if failoverErr.ShouldReportAccountScheduleFailure() {
-					h.gatewayService.ReportOpenAIAccountScheduleResult(account.ID, multimodalMediaScheduleModel(account, routingModel, nil), false, nil)
+					h.gatewayService.ReportOpenAIAccountScheduleResult(account, multimodalMediaScheduleModel(account, routingModel, nil), false, nil)
 				}
 				if c.Writer.Size() != writerSizeBeforeForward {
 					h.handleFailoverExhausted(c, failoverErr, true)
@@ -615,7 +615,7 @@ func (h *OpenAIGatewayHandler) handleMultimodalMedia(c *gin.Context, endpoint se
 				)
 				continue
 			}
-			h.gatewayService.ReportOpenAIAccountScheduleResult(account.ID, multimodalMediaScheduleModel(account, routingModel, nil), false, nil)
+			h.gatewayService.ReportOpenAIAccountScheduleResult(account, multimodalMediaScheduleModel(account, routingModel, nil), false, nil)
 			if !service.IsResponseCommitted(c) && c.Writer.Size() == writerSizeBeforeForward {
 				// 上游已成功但实际输出档位缺价：按计费错误返回，让客户端看到明确原因，
 				// 而不是被包装成上游故障。
@@ -638,7 +638,7 @@ func (h *OpenAIGatewayHandler) handleMultimodalMedia(c *gin.Context, endpoint se
 
 		// 上游已接受请求：冻结记录已绑定任务 id，后续由轮询结算，这里不再释放。
 		videoHoldBound = true
-		h.gatewayService.ReportOpenAIAccountScheduleResult(account.ID, multimodalMediaScheduleModel(account, routingModel, result), true, nil)
+		h.gatewayService.ReportOpenAIAccountScheduleResult(account, multimodalMediaScheduleModel(account, routingModel, result), true, nil)
 		// 两段式计费路径已在服务内、写响应前完成归属绑定（失败会直接返回错误）。
 		// 只有没有冻结记录的路径（订阅制、简单模式）才在这里补写，失败仅记录日志。
 		if videoHold == nil && endpoint.IsGenerationRequest() && strings.TrimSpace(result.ResponseID) != "" &&
