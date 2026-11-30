@@ -1,10 +1,69 @@
 package service
 
 import (
+	"context"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 )
+
+type credentialSanitizeAccountRepo struct {
+	AccountRepository
+	account *Account
+}
+
+func (r *credentialSanitizeAccountRepo) Create(_ context.Context, account *Account) error {
+	r.account = account
+	return nil
+}
+
+func (r *credentialSanitizeAccountRepo) GetByID(context.Context, int64) (*Account, error) {
+	return r.account, nil
+}
+
+func (r *credentialSanitizeAccountRepo) Update(_ context.Context, account *Account) error {
+	r.account = account
+	return nil
+}
+
+func TestAccountServiceCreateSanitizesStoredCredentials(t *testing.T) {
+	repo := &credentialSanitizeAccountRepo{}
+	svc := NewAccountService(repo, nil)
+	input := map[string]any{
+		"access_token": "issued-token",
+		"sso_token":    "one-time-sso-token",
+		"cookie":       "session-cookie",
+	}
+
+	created, err := svc.Create(context.Background(), CreateAccountRequest{
+		Platform:    PlatformGrok,
+		Type:        AccountTypeOAuth,
+		Credentials: input,
+	})
+	require.NoError(t, err)
+	require.Equal(t, "issued-token", created.Credentials["access_token"])
+	require.NotContains(t, created.Credentials, "sso_token")
+	require.NotContains(t, created.Credentials, "cookie")
+	require.Same(t, created, repo.account)
+}
+
+func TestAccountServiceUpdateSanitizesStoredCredentials(t *testing.T) {
+	existing := &Account{ID: 42, Platform: PlatformGrok, Type: AccountTypeOAuth}
+	repo := &credentialSanitizeAccountRepo{account: existing}
+	svc := NewAccountService(repo, nil)
+	input := map[string]any{
+		"access_token": "refreshed-token",
+		"password":     "exchange-password",
+		"cookie":       "session-cookie",
+	}
+
+	updated, err := svc.Update(context.Background(), existing.ID, UpdateAccountRequest{Credentials: &input})
+	require.NoError(t, err)
+	require.Equal(t, "refreshed-token", updated.Credentials["access_token"])
+	require.NotContains(t, updated.Credentials, "password")
+	require.NotContains(t, updated.Credentials, "cookie")
+	require.Same(t, updated, repo.account)
+}
 
 func TestSanitizeStoredCredentials_StripsEphemeralSSOSecrets(t *testing.T) {
 	creds := map[string]any{

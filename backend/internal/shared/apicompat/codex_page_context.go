@@ -21,11 +21,10 @@ var codexUntrustedContextNames = []string{
 // Keep them as untrusted user text, including on history replay and mixed bootstrap turns.
 //
 // 参照 W handler/openai_page_context.go normalizeCodexUntrustedContext：覆盖 page
-// context 之外的 untrusted context 输出。偏差：保留 L 的函数名（codex_bootstrap 调用）
-// 与字面量预检；W 的 mayContainCodexCallOutputCandidate 依赖 service 包，apicompat
-// 不能反向导入。
+// context 之外的 untrusted context 输出。保留 L 的函数名供 codex bootstrap 调用；
+// W 的候选预检在本 shared package 实现，避免反向依赖 application/service。
 func NormalizeCodexPageContext(body []byte) ([]byte, bool) {
-	if !containsCodexUntrustedContextLiteral(body) || !hasUniqueJSONMembers(body) {
+	if !mayContainCodexCallOutputCandidate(body, codexUntrustedContextNames...) || !hasUniqueJSONMembers(body) {
 		return body, false
 	}
 	var request map[string]json.RawMessage
@@ -93,18 +92,6 @@ func NormalizeCodexPageContext(body []byte) ([]byte, bool) {
 		return body, false
 	}
 	return encoded, true
-}
-
-func containsCodexUntrustedContextLiteral(body []byte) bool {
-	if !bytes.Contains(body, []byte("function_call_output")) {
-		return false
-	}
-	for _, name := range codexUntrustedContextNames {
-		if bytes.Contains(body, []byte(name)) {
-			return true
-		}
-	}
-	return false
 }
 
 // validCodexUntrustedContext 参照 W handler/openai_page_context.go:89-102。
