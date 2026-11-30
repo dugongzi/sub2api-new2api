@@ -6,14 +6,14 @@
 > - 本地 L：分支 `sync/from-source-20261123`
 > - 详细方案：[源仓库全量移植计划](UPSTREAM_FULL_PORT_PLAN_20261123.md)
 > - 缺口甄别：[上游能力缺口逐文件甄别](UPSTREAM_GAP_AUDIT_20261125.md)
-> - 最后更新：2026-11-30（P6 G1/G2/G4/G5/G6 与 model_protocol_catalog 已合入 `sync/from-source-20261123`，D-1/D-2/D-3 完成，见第 3 节「P6」；P0–P3 收口：F6 受限管理密钥的 OpenAI 配额/用量/Grok 探测按 W 补齐范围复查；计费任务接管在途预留；P1-1 的 fork 独有入口 decisions/agnes/multimodal 挂载预留，forced_image 判定无需；P3 `f4f8ff04d`「客户端断开统一标 499」剩余部分移植；支付 flaky 与前端 lint 依赖已修；后端全量单测 79 包、前端 vitest 441 文件 / 2764 例通过。2026-11-29：F10 推理强度分级定价验收完成，含分组超限访问控制；附录 D 计数更正为 31 已处置 / 45 未开始；在下述 2026-11-27 进度基础上，更新 Ops/F6 当前状态及迁移、Ent 静态映射边界；P4：`gemini_messages_compat_service.go` 内容级补漏（Vertex API Key/Express 端点与缓存区域路由、缓存不存在 403、绑定缓存透传契约、ForwardResult 计费字段、第三方上游 429、Vertex 冷却、配额等级短路、尾部 functionResponse 拆轮）、`openai_gateway_passthrough.go` 流式终态状态码/账号副作用/耗尽帧透传、Responses client tool 映射、`upstream_models.go` Vertex SA 模型同步与列表端点回退 已完成；D-4 Ollama Cloud reasoning 归一化、`chat_completions_metadata`、Gemini `response_format`、Grok 媒体资格端点、Anthropic `[1m]` 列表扩展、DeepSeek Anthropic thinking 补位、native Anthropic 直通链内容级补漏、SystemOne 链 + Ops 上游模型归因补齐、Bedrock 链（含新建 `ratelimit_bedrock.go`）补齐、Anthropic passthrough + composite 模型回显（含 `claude55_thinking.go`）补齐、`gateway_forward.go` 8 处 Proxy 归因 + 401 轮换重试、Anthropic Fast mode 服务档位（`speed=fast` → 2x 计费 + 只降不升，含新建 `service_tier_billing.go`）、raw CC Ops 归因 + GPT-6 Sol/Luna 请求门、Gemini chat compat（Vertex 计价倍数 + 自定义错误码 + 工具边界）已完成；D-5 已随 2026-11-29 全量单测通过，其余附录 D 缺口按缺口甄别文档 §7.1 排期）
+> - 最后更新：2026-12-01（P6 R1–R4 合入：备份恢复预留、guardian 父线程亲和、渠道 Ultra Fast 倍率、线下提现幂等、分组汇总过期下界，迁移 293/295/296；附录 D 无同名文件的 12 个全部处置，3 个转后期整功能移植，见第 3 节「P6」。2026-11-30：P6 G1/G2/G4/G5/G6 与 model_protocol_catalog 已合入 `sync/from-source-20261123`，D-1/D-2/D-3 完成；P0–P3 收口：F6 受限管理密钥的 OpenAI 配额/用量/Grok 探测按 W 补齐范围复查；计费任务接管在途预留；P1-1 的 fork 独有入口 decisions/agnes/multimodal 挂载预留，forced_image 判定无需；P3 `f4f8ff04d`「客户端断开统一标 499」剩余部分移植；支付 flaky 与前端 lint 依赖已修；后端全量单测 79 包、前端 vitest 441 文件 / 2764 例通过。2026-11-29：F10 推理强度分级定价验收完成，含分组超限访问控制；附录 D 计数更正为 31 已处置 / 45 未开始；在下述 2026-11-27 进度基础上，更新 Ops/F6 当前状态及迁移、Ent 静态映射边界；P4：`gemini_messages_compat_service.go` 内容级补漏（Vertex API Key/Express 端点与缓存区域路由、缓存不存在 403、绑定缓存透传契约、ForwardResult 计费字段、第三方上游 429、Vertex 冷却、配额等级短路、尾部 functionResponse 拆轮）、`openai_gateway_passthrough.go` 流式终态状态码/账号副作用/耗尽帧透传、Responses client tool 映射、`upstream_models.go` Vertex SA 模型同步与列表端点回退 已完成；D-4 Ollama Cloud reasoning 归一化、`chat_completions_metadata`、Gemini `response_format`、Grok 媒体资格端点、Anthropic `[1m]` 列表扩展、DeepSeek Anthropic thinking 补位、native Anthropic 直通链内容级补漏、SystemOne 链 + Ops 上游模型归因补齐、Bedrock 链（含新建 `ratelimit_bedrock.go`）补齐、Anthropic passthrough + composite 模型回显（含 `claude55_thinking.go`）补齐、`gateway_forward.go` 8 处 Proxy 归因 + 401 轮换重试、Anthropic Fast mode 服务档位（`speed=fast` → 2x 计费 + 只降不升，含新建 `service_tier_billing.go`）、raw CC Ops 归因 + GPT-6 Sol/Luna 请求门、Gemini chat compat（Vertex 计价倍数 + 自定义错误码 + 工具边界）已完成；D-5 已随 2026-11-29 全量单测通过，其余附录 D 缺口按缺口甄别文档 §7.1 排期）
 
 ## 1. 总量与当前状态
 
 | 工作块 | 规模 | 已完成 | 未开始 | 状态 |
 | --- | ---: | ---: | ---: | --- |
 | 功能族 F1–F10 | 10 族 | F3、F5、F10 完成；F6、F7 后端完成；F2 冻结 | F1 4/5、F4 与 F8 部分完成；F9 约 18 个单点 | 🟡 进行中 |
-| **附录 D 漏列缺口** | **76 个文件**（82 甄别完毕） | **31**（30 个本地已有同名文件且本看板有处置记录，1 个以本地等价实现关闭） | **45**（本地无同名文件） | 🟡 进行中 |
+| **附录 D 漏列缺口** | **76 个文件**（82 甄别完毕） | **73**（65 个本地已有同名文件，8 个以本地等价实现关闭；同名不等于与 W 逐行一致） | **3**（转后期整功能移植：TypeSafe、风控白名单、Seedance） | 🟡 待逐行复核 |
 | 阶段 6 迁移重编 | 65 个无同名项（静态映射，非待新增数） | 静态映射已完成 | SQL 部署未核验 | 🟡 静态审计完成 |
 | 阶段 7 Ent schema 差异 | W/L 静态字段映射 | 12 个缺失字段已盘点（9 个非冻结、3 个 F2） | schema 变更和代码生成未验证 | 🟡 静态映射 |
 | 阶段 8 前端 | 210 个原计划文件 | F6 scoped 管理密钥面板已落位 | 其余按阶段 8 清单跟踪 | 🟡 部分完成 |
@@ -877,6 +877,10 @@ PARTIAL 33 个按缺失率降序；REAL_GAP 剩余按功能族成组（成组约
 | G8 | `f3101f8a3` | `783c86029`、`64c122989`、`c08cdf01d`、`572c4c538` | 系统日志保留周期选择器、分组手工模型白名单编辑 | 无冲突 |
 | G9 | `26754e9f4` | `9cb799ab2`、`ad7b01b1d`、`bdcff7302`、`9a0f4c85e`、`f1bffa28b`、`ad4b1942b`、`800c75ebd`、`2fc995c5f` | 上游请求 ID、国产平台地址预设、API 密钥批量编辑、MCP 登录回跳、Gemini 第三方显式缓存、OpenCode 多协议规则保留、过期用量请求忽略 | 无冲突 |
 | 合入后修正 | — | `cd12ec07b` | 按 W 补齐 `restrict_public_groups` 管理端 Create/Update、AdminUser DTO、受限密钥 `groups.read` 投影与前端类型/文案（字段并入 L 委派权限检查）；G9 lint（prop 修改）；`AccountUsageCell` 用量加载抽到 `useAccountUsageLoader`；`EditAccountDialog` 合并导入；动态文案键登记；P6 改动且引用 unit 辅助的 service 测试加 unit 构建标签 | — |
+| R1 | `23832b908` | `052319b2a` | 逐字移植 W `backup_restore_state.go`：恢复开始即写 running 预留（`RestoreStartedAt`），迟到的恢复结果不得重建已删记录或释放新预留，恢复中禁止删除备份；最小依赖 `lockBackupRecordUpdates`（W `backup_retention.go:16-69`，Redis 优先、否则 PG advisory） | 偏差：未移植月度归档分支；写锁 TTL 用 W 的 35 分钟。`recoverStaleRecords` 仍按 L 原逻辑把启动时所有 running 恢复标为失败 |
+| R2 | `73e9d5de5` | `3fd5305c3`、`39644f0c5` | 逐字移植 W `openai_guardian_affinity.go`：Codex guardian/review 子请求优先调度到父线程账号，父账号不可用回落常规调度且不删父绑定；接线调度器、利润门与图片溢出绑定、HTTP/WS 入口。`gemini_reasoning_effort.go` 与 L `gemini_compat_thinking.go:206-229` 逐字一致，仅补测试 | 偏差：`selectBySessionHash` 仅在 guardian 父哈希命中或父账号查找时保留失效绑定（W 按 `PreserveStickyBinding` 统一保留），L 故障转移与图片溢出的删除行为不变 |
+| R4 | `0727604c9` | `78b2ecd67`、`c0b807685`、`395a47c95` | 渠道 Ultra Fast 倍率（迁移 296）：渠道定价 `ultrafast_multiplier` 覆盖模型默认值，legacy 与统一计费路径一致，管理端 OpenAI 渠道编辑项；管理员登记线下提现（迁移 293）：`Idempotency-Key` 必填、`operation_id` 部分唯一索引、按额度条件原子扣减、重放返回首次结果；`gateway_web_search.go` 对应 L `openai_x_search.go`，补 `action.sources` 非数组守卫 | 偏差：L 保留模型默认 `UltrafastCostMultiplier`，新增渠道覆盖字段 `UltrafastMultiplierOverride`；新列追加在 L 列常量末尾 |
+| R3 | `8c8d757b1` | `7bb4b9c2b`、`8004ff72e` | `gateway_profit_control.go` 对应 L `profit_control.go`，补 W `:17-19` 同分组门复用并移植 v2 测试；分组用量日汇总借用 W 251 的 `expired_before`（迁移 295）：保留期清理先推进过期下界再删除，不再把 `closed_before` 拉回导致全量重算，保留期内修改仍失效 | 有意不移植 W 251 的三段式重建、`building_until`/`build_dirty_from` 与触发器行锁：L 223 当天写入只取共享 advisory 锁、不读写状态行。偏差：清理 cutoff 归一到配置时区自然日零点；分区删除按分区内未过期最早记录失效；边界分区内早于 cutoff 的记录不删 |
 
 **验证**：`876d73465` 上容器内 `go build ./...`、`go vet -tags unit ./...` 通过；`go test -tags unit -count=1 -p 1 ./...` 78 包 ok，唯一失败为 `ent/schema` `TestAuthIdentityFoundationSchemas`（只读挂载 `mkdir .entc: read-only file system`，P6 未改 `backend/ent`）。
 
@@ -887,9 +891,19 @@ PARTIAL 33 个按缺失率降序；REAL_GAP 剩余按功能族成组（成组约
 
 按同一映射仍无同名文件的 REAL_GAP/PARTIAL 有 12 个：`content_moderation_typesafe.go`、`backup_restore_state.go`、handler `openai_cyber_allowlist.go`、repository `account_repo_grok_models.go`（REAL_GAP）；`gemini_reasoning_effort.go`、`gateway_profit_control.go`、handler `openai_page_context.go`、repository `custom_group_usage_rollup_repo.go`、`usage_billing_batch_repo.go`、handler `gateway_web_search.go`、`grok_observed_models.go`、handler `seedance.go`（PARTIAL）。其中 `usage_billing_batch_repo.go` 已以本地等价实现关闭，`openai_page_context.go` 的 untrusted context 已移入 `shared/apicompat/codex_page_context.go`。
 
+R1–R4 合入后这 12 个的处置：
+- 新增同名文件：`backup_restore_state.go`。
+- 以 L 等价实现关闭：`usage_billing_batch_repo.go`、`openai_page_context.go`、`gemini_reasoning_effort.go`（L `gemini_compat_thinking.go`）、`gateway_profit_control.go`（L `profit_control.go`，已补缺口）、handler `gateway_web_search.go`（L `openai_x_search.go`，已补缺口）、`custom_group_usage_rollup_repo.go`（L `group_usage_rollup_repo.go` + 迁移 295）、`grok_observed_models.go` 与 repository `account_repo_grok_models.go`（L `modules/modelcatalog` 的 `upstream_model_metadata` 快照，由 `OAuthModelSyncService` 定时与手动拉取刷新，诊断 `modelcatalog.EvaluateGrok`；与 W 差异：诊断不记录失败尝试，刷新不挂在 Grok 配额查询之后）。
+- 后期整功能移植：`content_moderation_typesafe.go`、handler `openai_cyber_allowlist.go`、handler `seedance.go`（见下方「后期移植」）。
+
+**验证（R1–R4 合入后）**：
+- `8c8d757b1` 上容器内 `go build ./...`、`go vet -tags unit ./...`、`go vet -tags integration ./...` 通过；`go test -tags unit -count=1 -p 1 ./...` 仅 `ent/schema` 只读挂载失败，在 `git archive` 可写副本上 `ok`。
+- 一次性 PostgreSQL 18 + Redis 8 容器上 `go test -tags integration -count=1 -p 1 ./internal/infrastructure/repository/` 失败 3 个：`TestGroupRepoSuite`、`TestProxyAutoAssignmentRebalancesParentsAndKeepsShadowsTogether`、`TestProxyHealthThresholdDeactivatesAndMigrates`（读到同库其他用例建的分组/代理）。`fc0fc101e` 上同命令同样失败这 3 个；`8c8d757b1` 上单独运行这 3 个 `ok`。属既有测试隔离问题。其余集成测试（含迁移运行器、线下提现、分组汇总过期下界、渠道定价）通过。容器用后删除。
+- 前端在 `0727604c9`（R3 未改前端）上 `typecheck`、`lint:check` 通过，vitest 455 文件 / 2850 例全部通过。
+
 **验证（G7/G8/G9 合入后）**：`cd12ec07b` 上容器内 `go build ./...`、`go vet -tags unit ./...`、`go vet -tags integration ./...` 通过；`go test -tags unit -count=1 -p 1 ./...` 78 包 ok，`ent/schema` 只读挂载失败，在 `git archive` 可写副本上 `ok`。前端 `typecheck`、`lint:check` 通过，vitest 453 文件 / 2839 例全部通过。
 
-**迁移编号**：已合入 281、282、283、284、285（G2 manifest）、286、287、288、290、291、294。本轮按 W 移植（`git log` 见「feat(migrations): 移植 W 迁移 220/225/226/236/238」）：
+**迁移编号**：已合入 281、282、283、284、285（G2 manifest）、286、287、288、290、291、293、294、295、296。本轮按 W 移植（`git log` 见「feat(migrations): 移植 W 迁移 220/225/226/236/238」）：
 
 | L 编号 | W 来源 | 内容 | 验证 |
 | --- | --- | --- | --- |
@@ -901,9 +915,9 @@ PARTIAL 33 个按缺失率降序；REAL_GAP 剩余按功能族成组（成组约
 
 `7d21f11e1` 上容器内 build、`vet -tags unit`、`vet -tags integration` 通过，unit 全量 78 包 ok（`ent/schema` 仅只读挂载失败，本轮未改 `backend/ent`）。一次性 PostgreSQL 18 + Redis 8 容器上 `go test -tags integration -run TestMigrationsRunner ./internal/infrastructure/repository/` 通过（空库全量迁移 + 幂等），容器用后删除；未连接任何共享数据库。
 
-**不移植**：W 221 `group_model_pricing`——L 206 已等价建列，W 221 只会把显式 FALSE 改回 TRUE。**随功能移植**：292 ← W 238b（内容审核 engine_meta，无 L 写入方）、293 ← W 240（线下提现幂等，L 无该功能）、295 ← W 251（替换 L 222/223 的汇总失效函数，需配套 rollup 仓库代码）、296 ← W 252（渠道 ultrafast 倍率，无 L 读取方）。289、292、293、295、296 为空位。
+**不移植**：W 221 `group_model_pricing`——L 206 已等价建列，W 221 只会把显式 FALSE 改回 TRUE。**随功能移植（R1–R4 已合入）**：293 ← W 240（线下提现 `operation_id`）、295 ← W 251 的 `expired_before` 子集（L 有意不采用其余部分）、296 ← W 252（渠道 ultrafast 倍率）。292 ← W 238b（内容审核 engine_meta）随 TypeSafe 后期移植。289 永久空位，292 预留。
 
-**未合入**：G7 工作树未提交的受限分组管理 API/UI 改动（已提交部分与 `cd12ec07b` 已覆盖管理端读写链路）；G1/G4/G5/G6 工作树残留；`openai_guardian_affinity.go`（G6 工作树未跟踪）；G5 的 content_moderation_typesafe、backup_restore_state、openai_cyber_allowlist；F2 冻结项。
+**未合入**：G7 工作树未提交的受限分组管理 API/UI 改动（已提交部分与 `cd12ec07b` 已覆盖管理端读写链路）；G1/G4/G5/G6 工作树残留；F2 冻结项。
 
 **后期移植（整功能，待排期）**：
 
