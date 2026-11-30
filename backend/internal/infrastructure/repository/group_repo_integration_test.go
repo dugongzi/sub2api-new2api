@@ -1121,3 +1121,58 @@ func (s *GroupRepoSuite) TestDelete_SoftDeletedGroup_lockForUpdate() {
 	s.Require().Error(err, "should fail to get soft-deleted group")
 	s.Require().ErrorIs(err, service.ErrGroupNotFound)
 }
+
+func (s *GroupRepoSuite) TestCreateAndUpdateNewPricingAndOpenAIFields() {
+	searchPrice := 2.5
+	realtimePrice := 0.75
+	ttsPrice := 3.25
+	sttPrice := 4.5
+	group := &service.Group{
+		Name:                         "new-pricing-fields",
+		Platform:                     service.PlatformOpenAI,
+		RateMultiplier:               1,
+		Status:                       service.StatusActive,
+		SubscriptionType:             service.SubscriptionTypeStandard,
+		VideoModelPrices:             map[string]map[string]float64{"grok-imagine-video": {"480p": 0.125}},
+		SearchPricePer1k:             &searchPrice,
+		AudioRealtimePricePerMin:     &realtimePrice,
+		AudioTTSPricePerMillionChars: &ttsPrice,
+		AudioSTTPricePerHour:         &sttPrice,
+		ForceOpenAIUltrafast:         true,
+		CodexModelsManifestConfig: service.GroupCodexModelsManifestConfig{
+			Enabled: true, AccountIDs: []int64{11, 22}, FallbackToScheduler: true,
+		},
+	}
+	s.Require().NoError(s.repo.Create(s.ctx, group))
+
+	got, err := s.repo.GetByID(s.ctx, group.ID)
+	s.Require().NoError(err)
+	s.Equal(group.VideoModelPrices, got.VideoModelPrices)
+	s.Require().NotNil(got.SearchPricePer1k)
+	s.Equal(searchPrice, *got.SearchPricePer1k)
+	s.Require().NotNil(got.AudioRealtimePricePerMin)
+	s.Equal(realtimePrice, *got.AudioRealtimePricePerMin)
+	s.Require().NotNil(got.AudioTTSPricePerMillionChars)
+	s.Equal(ttsPrice, *got.AudioTTSPricePerMillionChars)
+	s.Require().NotNil(got.AudioSTTPricePerHour)
+	s.Equal(sttPrice, *got.AudioSTTPricePerHour)
+	s.True(got.ForceOpenAIUltrafast)
+	s.Equal(group.CodexModelsManifestConfig, got.CodexModelsManifestConfig)
+
+	got.SearchPricePer1k = nil
+	got.AudioRealtimePricePerMin = nil
+	got.AudioTTSPricePerMillionChars = nil
+	got.AudioSTTPricePerHour = nil
+	got.VideoModelPrices = map[string]map[string]float64{}
+	got.ForceOpenAIUltrafast = false
+	got.CodexModelsManifestConfig = service.GroupCodexModelsManifestConfig{}
+	s.Require().NoError(s.repo.Update(s.ctx, got))
+	updated, err := s.repo.GetByID(s.ctx, group.ID)
+	s.Require().NoError(err)
+	s.Nil(updated.SearchPricePer1k)
+	s.Nil(updated.AudioRealtimePricePerMin)
+	s.Nil(updated.AudioTTSPricePerMillionChars)
+	s.Nil(updated.AudioSTTPricePerHour)
+	s.False(updated.ForceOpenAIUltrafast)
+	s.False(updated.CodexModelsManifestConfig.Enabled)
+}

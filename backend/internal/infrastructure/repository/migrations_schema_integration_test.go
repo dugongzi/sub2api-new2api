@@ -92,10 +92,24 @@ func TestMigrationsRunner_IsIdempotent_AndSchemaIsUpToDate(t *testing.T) {
 	requireForeignKeyOnDelete(t, tx, "account_egress_bindings", "account_id", "accounts", "CASCADE")
 	requireForeignKeyOnDelete(t, tx, "account_egress_bindings", "pool_id", "ipv6_egress_pools", "RESTRICT")
 
-	// groups: OpenAI Live 与分组级 Fast 策略默认关闭，管理员显式开启后才生效。
+	// groups: audited pricing, Codex manifest and OpenAI tier fields.
 	requireColumn(t, tx, "groups", "allow_live", "boolean", 0, false)
 	requireColumn(t, tx, "groups", "force_openai_fast", "boolean", 0, false)
+	requireColumn(t, tx, "groups", "force_openai_ultrafast", "boolean", 0, false)
+	requireColumnDefaultContains(t, tx, "groups", "force_openai_ultrafast", "false")
 	requireColumn(t, tx, "groups", "free_openai_fast", "boolean", 0, false)
+	requireColumn(t, tx, "groups", "video_model_prices", "jsonb", 0, true)
+	requireColumn(t, tx, "groups", "audio_realtime_price_per_min", "numeric", 0, true)
+	requireColumn(t, tx, "groups", "audio_tts_price_per_million_chars", "numeric", 0, true)
+	requireColumn(t, tx, "groups", "audio_stt_price_per_hour", "numeric", 0, true)
+	requireColumn(t, tx, "groups", "search_price_per_1k", "numeric", 0, true)
+	requireColumn(t, tx, "groups", "codex_models_manifest_config", "jsonb", 0, false)
+	requireColumnDefaultContains(t, tx, "groups", "codex_models_manifest_config", "{}")
+	requireColumn(t, tx, "groups", "max_reasoning_effort_over_limit", "character varying", 20, false)
+
+	// Per-user restriction is required by CanBindGroup and the API-key auth projection.
+	requireColumn(t, tx, "users", "restrict_public_groups", "boolean", 0, false)
+	requireColumnDefaultContains(t, tx, "users", "restrict_public_groups", "false")
 
 	// api_keys: key length should be 128
 	requireColumn(t, tx, "api_keys", "key", "character varying", 128, false)

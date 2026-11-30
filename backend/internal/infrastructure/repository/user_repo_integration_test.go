@@ -4,6 +4,7 @@ package repository
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"sync"
 	"testing"
@@ -807,4 +808,22 @@ func (s *UserRepoSuite) TestDeductBalance_NotFound() {
 	s.Require().Error(err, "expected error for non-existent user")
 	// DeductBalance 在用户不存在时返回 ErrUserNotFound
 	s.Require().ErrorIs(err, service.ErrUserNotFound)
+}
+
+func (s *UserRepoSuite) TestRestrictPublicGroupsCreateAndUpdate() {
+	user := s.mustCreateUser(&service.User{
+		Email:                fmt.Sprintf("restrict-public-groups-%d@example.com", time.Now().UnixNano()),
+		RestrictPublicGroups: true,
+	})
+	s.True(user.RestrictPublicGroups)
+
+	got, err := s.repo.GetByID(s.ctx, user.ID)
+	s.Require().NoError(err)
+	s.True(got.RestrictPublicGroups)
+
+	got.RestrictPublicGroups = false
+	s.Require().NoError(s.repo.Update(s.ctx, got, service.UserUpdateFields{RestrictPublicGroups: true}))
+	updated, err := s.repo.GetByID(s.ctx, user.ID)
+	s.Require().NoError(err)
+	s.False(updated.RestrictPublicGroups)
 }
