@@ -114,9 +114,11 @@ func IsMultimodal(platform string) bool {
 
 // IsMultiProtocolAPIKeyProvider 报告 platform 是否为多协议 API Key 网关
 // （国产供应商 + OpenCode + Command Code + Cline）：走 OpenAI 网关、支持协议分流。
+// 移植自 W(328db26f4) service/domain_constants.go:124-128：归属以 provider profile
+// 登记为准（见 provider_profile.go）；登记集合与原枚举（国产 4 家 + OpenCode +
+// Command Code + Cline）相同。
 func IsMultiProtocolAPIKeyProvider(platform string) bool {
-	return IsCNProvider(platform) || IsOpenCodeGo(platform) ||
-		platform == PlatformCommandCode || platform == PlatformCline
+	return LookupProviderProfile(platform) != nil
 }
 
 // AllowedQuotaPlatforms 是允许设置 user × platform quota 的平台列表（单一权威来源）。

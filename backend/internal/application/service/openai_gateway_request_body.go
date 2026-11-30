@@ -167,9 +167,11 @@ func buildOpenAIResponsesURL(base string) string {
 	return buildOpenAIEndpointURL(base, "/v1/responses")
 }
 
+// 移植自 W(328db26f4) service/openai_gateway_request_body.go:58-66：供应商 profile
+// 声明了 ResponsesPath 时按其拼接（如 DeepSeek 为 /responses）。
 func buildOpenAIResponsesURLForPlatform(platform, base string) string {
-	if platform == PlatformDeepseek {
-		return buildOpenAIEndpointURL(base, "/responses")
+	if profile := LookupProviderProfile(platform); profile != nil && profile.ResponsesPath != "" {
+		return buildOpenAIEndpointURL(base, profile.ResponsesPath)
 	}
 	return buildOpenAIResponsesURL(base)
 }
