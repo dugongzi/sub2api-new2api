@@ -67,7 +67,7 @@ func TestTerminalZeroUsageGuardBuffered(t *testing.T) {
 			t.Run(tc.name+"/"+tail.name, func(t *testing.T) {
 				c, _ := gin.CreateTestContext(httptest.NewRecorder())
 				svc := &OpenAIGatewayService{cfg: &config.Config{Gateway: config.GatewayConfig{MaxLineSize: defaultMaxLineSize}}}
-				final, usage, _, err := svc.readOpenAICompatBufferedTerminal(terminalGuardResponse(terminalGuardProgressiveFrame+tc.terminal+tail.suffix), "test", "test", c)
+				final, usage, _, err := svc.readOpenAICompatBufferedTerminal(terminalGuardResponse(terminalGuardProgressiveFrame+tc.terminal+tail.suffix), "test", "test", nil, c)
 				require.NoError(t, err)
 				require.NotNil(t, final)
 				require.Equal(t, tc.want, terminalGuardUsageTokens(usage))
