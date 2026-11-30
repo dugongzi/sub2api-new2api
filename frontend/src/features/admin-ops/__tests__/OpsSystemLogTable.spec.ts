@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
 import OpsSystemLogTable from '../presentation/widgets/OpsSystemLogTable.vue'
+import LogRetentionSelect from '../presentation/widgets/LogRetentionSelect.vue'
 import enLocale from '@/core/i18n/locales/en'
 import zhLocale from '@/core/i18n/locales/zh'
 
@@ -136,6 +137,24 @@ describe('OpsSystemLogTable host support', () => {
     expect(mockCleanupSystemLogs).toHaveBeenCalledWith(expect.objectContaining({ clear_all: false }))
   })
 
+
+  it('selects and saves the runtime log retention window', async () => {
+    const wrapper = mount(OpsSystemLogTable, {
+      global: { stubs: { Select: SelectStub, Pagination: PaginationStub } },
+    })
+    await flushPromises()
+
+    const field = wrapper.findComponent(LogRetentionSelect)
+    expect(field.props('modelValue')).toBe(30)
+    expect(field.props('disabled')).toBe(false)
+    field.vm.$emit('update:modelValue', 7)
+    await wrapper.findAll('button').find(button => button.text() === 'admin.ops.systemLogs.saveAndApply')!.trigger('click')
+    await flushPromises()
+
+    expect(mockUpdateRuntimeLogConfig).toHaveBeenCalledWith(expect.objectContaining({ retention_days: 7 }))
+    wrapper.unmount()
+  })
+
   it('shows clear-all action without explicit filters and sends an explicit safety flag', async () => {
     const wrapper = mount(OpsSystemLogTable, {
       global: {
@@ -167,5 +186,8 @@ describe('OpsSystemLogTable host support', () => {
     expect(locale.admin.ops.systemLogs.redisOnlyHint).toBeTruthy()
     expect(locale.admin.ops.systemLogs.cleanAll).toBeTruthy()
     expect(locale.admin.ops.systemLogs.cleanupAllConfirm).toBeTruthy()
+    expect(locale.admin.ops.systemLogs.retentionDaysOption).toBeTruthy()
+    expect(locale.admin.ops.systemLogs.retentionDaysCustom).toBeTruthy()
+    expect(locale.admin.ops.systemLogs.retentionForever).toBeTruthy()
   })
 })

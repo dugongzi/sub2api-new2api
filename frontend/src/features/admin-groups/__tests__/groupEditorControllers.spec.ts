@@ -10,6 +10,7 @@ const {
   createGroup,
   updateGroup,
   getModelsListCandidates,
+  getModelAllowlistCandidates,
   getModelDefaultPricing,
   getLiveCapability,
   listAccounts,
@@ -22,6 +23,7 @@ const {
   createGroup: vi.fn(),
   updateGroup: vi.fn(),
   getModelsListCandidates: vi.fn(),
+  getModelAllowlistCandidates: vi.fn(),
   getModelDefaultPricing: vi.fn(),
   getLiveCapability: vi.fn(),
   listAccounts: vi.fn(),
@@ -43,6 +45,7 @@ vi.mock(
   "@/features/admin-groups/data/datasources/adminGroupQueries",
   () => ({
     getModelsListCandidates,
+    getModelAllowlistCandidates,
     getModelDefaultPricing,
     getLiveCapability,
   }),
@@ -134,6 +137,7 @@ const sourceGroup: AdminGroup = {
   active_account_count: 1,
   rate_limited_account_count: 0,
   models_list_config: undefined,
+  model_allowlist: undefined,
   sort_order: 10,
 };
 
@@ -146,6 +150,7 @@ describe("group editor controllers", () => {
       createGroup,
       updateGroup,
       getModelsListCandidates,
+      getModelAllowlistCandidates,
       getModelDefaultPricing,
       getLiveCapability,
       listAccounts,
@@ -158,6 +163,7 @@ describe("group editor controllers", () => {
       mock.mockReset();
     }
     getModelsListCandidates.mockResolvedValue([]);
+    getModelAllowlistCandidates.mockResolvedValue([]);
     getModelDefaultPricing.mockResolvedValue({ found: false });
     getLiveCapability.mockResolvedValue({ supported: true });
     isCurrentStep.mockReturnValue(false);
@@ -239,6 +245,83 @@ describe("group editor controllers", () => {
     resolveCreate({ ...sourceGroup, id: 43, name: "Created" });
     await submit;
     expect(loadGroups).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps create model-list config separate from manually-added allowlist items", async () => {
+    const loadGroups = vi.fn();
+    const groups = ref<AdminGroup[]>([]);
+    const { controller } = scope.run(() => {
+      const runtime = useGroupEditorRuntime();
+      return { controller: useCreateGroupController({ groups, loadGroups, runtime }) };
+    })!;
+
+    controller.form.name = "Create allowlist";
+    controller.openCreateModal();
+    expect(getModelAllowlistCandidates).toHaveBeenCalledWith(0, "anthropic");
+    controller.dialogContext.modelsListState.enabled = true;
+    controller.dialogContext.modelsListState.savedModels = ["models-list-only"];
+    controller.dialogContext.modelAllowlistState.enabled = true;
+    controller.dialogContext.modelAllowlistCustomEntry.value = " manual-create-model ";
+    controller.dialogContext.addCustomModelAllowlistItem();
+    createGroup.mockResolvedValueOnce({ ...sourceGroup, id: 51, name: "Create allowlist" });
+
+    await controller.dialogContext.submit();
+
+    const payload = createGroup.mock.calls[0][0];
+    expect(payload.models_list_config).toEqual({
+      enabled: true,
+      models: ["models-list-only"],
+    });
+    expect(payload.model_allowlist).toEqual({
+      enabled: true,
+      models: ["manual-create-model"],
+    });
+  });
+
+  it("hydrates edit allowlist independently and submits its saved and custom entries", async () => {
+    const loadGroups = vi.fn();
+    const editGroup: AdminGroup = {
+      ...sourceGroup,
+      model_allowlist: { enabled: true, models: ["allowlist-saved"] },
+      models_list_config: { enabled: true, models: ["models-list-saved"] },
+    };
+    const groups = ref<AdminGroup[]>([editGroup]);
+    const { controller } = scope.run(() => {
+      const runtime = useGroupEditorRuntime();
+      return { controller: useEditGroupController({ groups, loadGroups, runtime }) };
+    })!;
+
+    await controller.handleEdit(editGroup);
+    await vi.waitFor(() =>
+      expect(controller.dialogContext.modelAllowlistState.items).toContainEqual({
+        id: "allowlist-saved",
+        selected: true,
+      }),
+    );
+    expect(controller.dialogContext.modelsListState.savedModels).toEqual([
+      "models-list-saved",
+    ]);
+
+    controller.dialogContext.modelAllowlistCustomEntry.value = "ALLOWLIST-SAVED";
+    controller.dialogContext.addCustomModelAllowlistItem();
+    expect(controller.dialogContext.modelAllowlistCustomError.value).toBe("duplicate");
+
+    controller.dialogContext.modelAllowlistCustomEntry.value = " manual-edit-model ";
+    controller.dialogContext.addCustomModelAllowlistItem();
+    updateGroup.mockResolvedValueOnce({ ...editGroup, name: "Edited allowlist" });
+
+    await controller.dialogContext.submit();
+
+    const payload = updateGroup.mock.calls[0][1];
+    expect(payload.models_list_config).toEqual({
+      enabled: true,
+      models: ["models-list-saved"],
+    });
+    expect(payload.model_allowlist).toEqual({
+      enabled: true,
+      models: ["allowlist-saved", "manual-edit-model"],
+    });
+    expect(getModelAllowlistCandidates).toHaveBeenCalledWith(42, "openai");
   });
 
   it("applies the non-OpenAI watcher before the update payload and refresh", async () => {

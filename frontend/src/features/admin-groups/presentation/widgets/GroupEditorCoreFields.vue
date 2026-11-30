@@ -4,6 +4,7 @@ import Select from "@/common/widgets/forms/Select.vue";
 import Icon from "@/common/widgets/icons/Icon.vue";
 import GroupI18nField from "./GroupI18nField.vue";
 import GroupEditorMediaPricingFields from "./GroupEditorMediaPricingFields.vue";
+import GroupModelAllowlistFields from "./GroupModelAllowlistFields.vue";
 import ReasoningEffortPolicyFields from "./ReasoningEffortPolicyFields.vue";
 import {
   invertModelsListSelection,
@@ -471,6 +472,8 @@ const {
         </div>
       </div>
     </div>
+
+    <GroupModelAllowlistFields :context="editorContext" />
 
     <GroupEditorMediaPricingFields
       :context="editorContext"
