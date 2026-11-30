@@ -417,6 +417,16 @@
               <Toggle v-model="form.risk_control_enabled" />
             </div>
 
+            <div>
+              <label class="input-label">
+                {{ t('admin.settings.features.riskControl.riskControlUserAllowlist') }}
+              </label>
+              <OpenAIFastPolicyUserSelector v-model="riskControlAllowlistedUserIds" />
+              <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                {{ t('admin.settings.features.riskControl.riskControlUserAllowlistHint') }}
+              </p>
+            </div>
+
             <div class="flex items-center justify-between">
               <div>
                 <label class="text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -860,9 +870,23 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import Toggle from '@/common/widgets/forms/Toggle.vue'
+import OpenAIFastPolicyUserSelector from '@/features/admin-settings/presentation/widgets/OpenAIFastPolicyUserSelector.vue'
 import { useSettingsPageContext } from '@/features/admin-settings/presentation/composables/settingsPageContext'
 
 const { affiliateBatchModal, affiliateModal, affiliateModalCanSubmit, affiliateState, askResetAffiliateUser, changeAffiliatePage, clearSelectedAffiliateUser, closeAffiliateModal, form, onAffiliateSearchInput, onAffiliateUserSearchInput, openAffiliateBatchModal, openAffiliateModal, selectAffiliateUser, submitAffiliateBatchModal, submitAffiliateModal, t, toggleAffiliateSelect, toggleAffiliateSelectAll } = useSettingsPageContext()
+
+const riskControlAllowlistedUserIds = computed<number[]>({
+  get: () => Array.from(new Set(
+    form.cyber_policy_user_allowlist
+      .split(/[,\s]+/)
+      .map(Number)
+      .filter((id) => Number.isSafeInteger(id) && id > 0),
+  )),
+  set: (ids) => {
+    form.cyber_policy_user_allowlist = ids.join(',')
+  },
+})
 </script>

@@ -130,6 +130,7 @@ export function createSettingsForm(localText: LocalText): SettingsForm {
     hide_ccs_import_button: false,
     payment_enabled: false,
     risk_control_enabled: false,
+    cyber_policy_user_allowlist: "",
     cyber_session_block_enabled: false,
     cyber_session_block_ttl_seconds: 3600,
     payment_min_amount: 1,

@@ -28,6 +28,10 @@ func TestParseCyberPolicyUserAllowlist(t *testing.T) {
 	require.Empty(t, ids)
 }
 
+func TestCyberPolicyLogOnlyNilSettingServiceIsFailOpen(t *testing.T) {
+	require.False(t, (&OpenAIGatewayService{}).CyberPolicyLogOnly(context.Background(), &APIKey{UserID: 12}))
+}
+
 func TestCyberPolicyLogOnlyAllowlistUsesPlatformUserID(t *testing.T) {
 	repo := &fakeSettingRepo{vals: map[string]string{SettingKeyCyberPolicyUserAllowlist: "12"}}
 	settings := &SettingService{settingRepo: repo}
