@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"unsafe"
 
 	"github.com/gin-gonic/gin"
 	"github.com/tidwall/gjson"
@@ -487,6 +488,11 @@ func cloneOpenAIWSPayloadBytes(payload []byte) []byte {
 	cloned := make([]byte, len(payload))
 	copy(cloned, payload)
 	return cloned
+}
+
+// openAIWSPayloadStringView returns a zero-copy string view over an immutable payload.
+func openAIWSPayloadStringView(payload []byte) string {
+	return unsafe.String(unsafe.SliceData(payload), len(payload))
 }
 
 func cloneOpenAIWSRawMessages(items []json.RawMessage) []json.RawMessage {
