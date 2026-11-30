@@ -59,10 +59,9 @@ export function normalizeReasoningEffortMappingSourceForPlatform(
 export function reasoningEffortMatchTypeOptions(t: (key: string) => string) {
   return [
     { value: reasoningEffortMappingGlobal, label: t("admin.groups.form.reasoningEffortMatchAllModels") },
-    ...reasoningEffortMatchTypes.map((value) => ({
-      value,
-      label: t(`admin.groups.form.reasoningEffortMatch${value[0].toUpperCase()}${value.slice(1)}`),
-    })),
+    { value: "exact", label: t("admin.groups.form.reasoningEffortMatchExact") },
+    { value: "prefix", label: t("admin.groups.form.reasoningEffortMatchPrefix") },
+    { value: "suffix", label: t("admin.groups.form.reasoningEffortMatchSuffix") },
   ];
 }
 
