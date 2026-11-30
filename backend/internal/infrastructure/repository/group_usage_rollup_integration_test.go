@@ -191,6 +191,7 @@ func createGroupUsageRollupTestSchema(t *testing.T, ctx context.Context, partiti
 	for _, migrationName := range []string{
 		"222_group_usage_daily_rollups.sql",
 		"223_group_usage_rollup_timezone.sql",
+		"295_group_usage_rollup_expired_before.sql",
 	} {
 		migrationSQL, readErr := dbmigrations.FS.ReadFile(migrationName)
 		require.NoError(t, readErr)

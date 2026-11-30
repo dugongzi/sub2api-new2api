@@ -165,7 +165,7 @@ func (r *dashboardAggregationRepository) RecomputeRange(ctx context.Context, sta
 		if err != nil {
 			return err
 		}
-		if err := lockGroupUsageRollupState(ctx, tx); err != nil {
+		if _, err := lockGroupUsageRollupState(ctx, tx); err != nil {
 			_ = tx.Rollback()
 			return err
 		}
@@ -259,7 +259,19 @@ func (r *dashboardAggregationRepository) CleanupAggregates(ctx context.Context, 
 	return nil
 }
 
+// CleanupUsageLogs 删除服务端配置时区内 cutoff 所在自然日零点之前的 usage_logs。
+// 借鉴 W dashboard_aggregation_repo.go:230-235：cutoff 先归一到自然日零点，删除前在同一事务中把
+// 分组日汇总的保留下界推进到该零点，被删除的记录不再拉回 closed_before。
+// 偏差：调用方传入的是 now-N 天（非零点），归一后最多多保留不足一天的记录；W 在服务端调用前归一，
+// L 在仓储入口归一，效果相同。
 func (r *dashboardAggregationRepository) CleanupUsageLogs(ctx context.Context, cutoff time.Time) error {
+	cutoff = service.GroupUsageTodayStart(cutoff)
+	if _, transactional := r.sql.(*sql.DB); !transactional {
+		// 非 *sql.DB（已在外层事务中）时，与随后删除共用同一事务推进保留下界。
+		if _, err := expireGroupUsageRollupsBefore(ctx, r.sql, cutoff); err != nil {
+			return err
+		}
+	}
 	isPartitioned, err := r.isUsageLogsPartitioned(ctx)
 	if err != nil {
 		return err
@@ -322,7 +334,12 @@ func cleanupUsageLogsBatchWithRollupInvalidation(ctx context.Context, db *sql.DB
 		return 0, cause
 	}
 
-	if err := lockGroupUsageRollupState(ctx, tx); err != nil {
+	if _, err := lockGroupUsageRollupState(ctx, tx); err != nil {
+		return rollback(err)
+	}
+	// 借鉴 W custom_group_usage_rollup_repo.go:529-541：删除前在同一事务中推进保留下界，
+	// 本批删除的记录全部早于 cutoff，触发器据此不再拉回 closed_before。
+	if _, err := expireGroupUsageRollupsBefore(ctx, tx, cutoff); err != nil {
 		return rollback(err)
 	}
 	rows, err := tx.QueryContext(ctx, `
@@ -342,17 +359,8 @@ func cleanupUsageLogsBatchWithRollupInvalidation(ctx context.Context, db *sql.DB
 	}
 
 	var affected int64
-	var earliestDeletedAt time.Time
 	for rows.Next() {
-		var deletedAt time.Time
-		if err := rows.Scan(&deletedAt); err != nil {
-			_ = rows.Close()
-			return rollback(err)
-		}
 		affected++
-		if earliestDeletedAt.IsZero() || deletedAt.Before(earliestDeletedAt) {
-			earliestDeletedAt = deletedAt
-		}
 	}
 	if err := rows.Err(); err != nil {
 		_ = rows.Close()
@@ -361,11 +369,7 @@ func cleanupUsageLogsBatchWithRollupInvalidation(ctx context.Context, db *sql.DB
 	if err := rows.Close(); err != nil {
 		return rollback(err)
 	}
-	if affected > 0 {
-		if err := invalidateGroupUsageRollupsAt(ctx, tx, earliestDeletedAt); err != nil {
-			return rollback(err)
-		}
-	}
+	// 偏差（相对 L 原实现）：被删记录均早于已推进的 expired_before，不再调用 invalidateGroupUsageRollupsAt。
 	if err := tx.Commit(); err != nil {
 		return 0, err
 	}
@@ -807,7 +811,7 @@ func (r *dashboardAggregationRepository) dropUsageLogsPartitions(ctx context.Con
 	})
 	if db, ok := r.sql.(*sql.DB); ok {
 		for _, partition := range partitions {
-			if err := dropUsageLogsPartitionWithRollupInvalidation(ctx, db, partition.name, partition.month); err != nil {
+			if err := dropUsageLogsPartitionWithRollupInvalidation(ctx, db, partition.name, cutoff); err != nil {
 				return err
 			}
 		}
@@ -821,7 +825,10 @@ func (r *dashboardAggregationRepository) dropUsageLogsPartitions(ctx context.Con
 	return nil
 }
 
-func dropUsageLogsPartitionWithRollupInvalidation(ctx context.Context, db *sql.DB, name string, monthStart time.Time) error {
+// dropUsageLogsPartitionWithRollupInvalidation 删除一个早于 cutoff 所在月的 usage_logs 月分区。
+// 借鉴 W dashboard_aggregation_repo.go:582-607：先推进保留下界，分区内只有不早于 expired_before 的
+// 记录才使日桶失效（按其中最早时刻），整月已过期时不拉回 closed_before。
+func dropUsageLogsPartitionWithRollupInvalidation(ctx context.Context, db *sql.DB, name string, cutoff time.Time) error {
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -831,14 +838,27 @@ func dropUsageLogsPartitionWithRollupInvalidation(ctx context.Context, db *sql.D
 		return cause
 	}
 
-	if err := lockGroupUsageRollupState(ctx, tx); err != nil {
+	if _, err := lockGroupUsageRollupState(ctx, tx); err != nil {
 		return rollback(err)
 	}
-	if err := invalidateGroupUsageRollupsAt(ctx, tx, monthStart); err != nil {
+	expiredBefore, err := expireGroupUsageRollupsBefore(ctx, tx, cutoff)
+	if err != nil {
+		return rollback(err)
+	}
+	var earliestRetained sql.NullTime
+	if err := tx.QueryRowContext(ctx,
+		fmt.Sprintf("SELECT MIN(created_at) FROM %s WHERE created_at >= $1", pq.QuoteIdentifier(name)),
+		expiredBefore,
+	).Scan(&earliestRetained); err != nil {
 		return rollback(err)
 	}
 	if _, err := tx.ExecContext(ctx, fmt.Sprintf("DROP TABLE IF EXISTS %s", pq.QuoteIdentifier(name))); err != nil {
 		return rollback(err)
+	}
+	if earliestRetained.Valid {
+		if err := invalidateGroupUsageRollupsAt(ctx, tx, earliestRetained.Time); err != nil {
+			return rollback(err)
+		}
 	}
 	return tx.Commit()
 }

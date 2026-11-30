@@ -17,20 +17,27 @@ type groupUsageRollupSnapshot struct {
 	tailStart    time.Time
 }
 
+// readGroupUsageRollupSnapshot 读一次汇总水位。
+// 借鉴 W custom_group_usage_rollup_repo.go:20-80：expired_before 之前的 usage_logs 已超出保留期，
+// 无论水位是否有效都不进入尾段，其所在日之前的日桶也不读取。
 func (r *usageLogRepository) readGroupUsageRollupSnapshot(ctx context.Context, timezoneName, todayDate string) (groupUsageRollupSnapshot, error) {
-	epoch := time.Unix(0, 0).UTC()
-	invalid := groupUsageRollupSnapshot{closedBefore: "1970-01-01", retainedDate: "1970-01-01", tailStart: epoch}
 	var rowCount int
 	var closedBefore sql.NullString
 	var retainedFrom sql.NullTime
 	var stateTimezone sql.NullString
+	var expiredBefore sql.NullTime
 	if err := scanSingleRow(ctx, r.sql, `
-		SELECT COUNT(*), MAX(closed_before)::text, MAX(retained_from), MAX(timezone_name)
+		SELECT COUNT(*), MAX(closed_before)::text, MAX(retained_from), MAX(timezone_name), MAX(expired_before)
 		FROM usage_group_rollup_state
 		WHERE id = 1
-	`, nil, &rowCount, &closedBefore, &retainedFrom, &stateTimezone); err != nil {
+	`, nil, &rowCount, &closedBefore, &retainedFrom, &stateTimezone, &expiredBefore); err != nil {
 		return groupUsageRollupSnapshot{}, fmt.Errorf("read group usage rollup watermark: %w", err)
 	}
+	tailFloor := time.Unix(0, 0).UTC()
+	if rowCount == 1 && expiredBefore.Valid && expiredBefore.Time.After(tailFloor) {
+		tailFloor = expiredBefore.Time.UTC()
+	}
+	invalid := groupUsageRollupSnapshot{closedBefore: "1970-01-01", retainedDate: "1970-01-01", tailStart: tailFloor}
 	if rowCount != 1 || !closedBefore.Valid || !retainedFrom.Valid || !stateTimezone.Valid ||
 		stateTimezone.String != timezoneName || closedBefore.String > todayDate {
 		return invalid, nil
@@ -39,11 +46,19 @@ func (r *usageLogRepository) readGroupUsageRollupSnapshot(ctx context.Context, t
 	if err != nil {
 		return invalid, nil
 	}
+	tailStart = tailStart.UTC()
+	if tailFloor.After(tailStart) {
+		tailStart = tailFloor
+	}
+	retainedDate := service.GroupUsageDate(retainedFrom.Time)
+	if expiredDate := service.GroupUsageDate(tailFloor); expiredDate > retainedDate {
+		retainedDate = expiredDate
+	}
 	return groupUsageRollupSnapshot{
 		valid:        true,
 		closedBefore: closedBefore.String,
-		retainedDate: service.GroupUsageDate(retainedFrom.Time),
-		tailStart:    tailStart.UTC(),
+		retainedDate: retainedDate,
+		tailStart:    tailStart,
 	}, nil
 }
 
