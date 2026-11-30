@@ -96,7 +96,7 @@ func (s *ContentModerationService) worker(workerCtx context.Context, id int) {
 			s.asyncErrors.Add(1)
 			continue
 		}
-		cfg := runtimeSnapshot.config
+		cfg := runtimeSnapshot.config.effectiveEngine(runtimeSnapshot.config.Engine)
 		func() {
 			defer cancel()
 			defer func() {
