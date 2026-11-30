@@ -6,13 +6,13 @@
 > - 本地 L：分支 `sync/from-source-20261123`
 > - 详细方案：[源仓库全量移植计划](UPSTREAM_FULL_PORT_PLAN_20261123.md)
 > - 缺口甄别：[上游能力缺口逐文件甄别](UPSTREAM_GAP_AUDIT_20261125.md)
-> - 最后更新：2026-12-01（P6 R1–R4 合入：备份恢复预留、guardian 父线程亲和、渠道 Ultra Fast 倍率、线下提现幂等、分组汇总过期下界，迁移 293/295/296；附录 D 无同名文件的 12 个全部处置，3 个转后期整功能移植，见第 3 节「P6」。2026-11-30：P6 G1/G2/G4/G5/G6 与 model_protocol_catalog 已合入 `sync/from-source-20261123`，D-1/D-2/D-3 完成；P0–P3 收口：F6 受限管理密钥的 OpenAI 配额/用量/Grok 探测按 W 补齐范围复查；计费任务接管在途预留；P1-1 的 fork 独有入口 decisions/agnes/multimodal 挂载预留，forced_image 判定无需；P3 `f4f8ff04d`「客户端断开统一标 499」剩余部分移植；支付 flaky 与前端 lint 依赖已修；后端全量单测 79 包、前端 vitest 441 文件 / 2764 例通过。2026-11-29：F10 推理强度分级定价验收完成，含分组超限访问控制；附录 D 计数更正为 31 已处置 / 45 未开始；在下述 2026-11-27 进度基础上，更新 Ops/F6 当前状态及迁移、Ent 静态映射边界；P4：`gemini_messages_compat_service.go` 内容级补漏（Vertex API Key/Express 端点与缓存区域路由、缓存不存在 403、绑定缓存透传契约、ForwardResult 计费字段、第三方上游 429、Vertex 冷却、配额等级短路、尾部 functionResponse 拆轮）、`openai_gateway_passthrough.go` 流式终态状态码/账号副作用/耗尽帧透传、Responses client tool 映射、`upstream_models.go` Vertex SA 模型同步与列表端点回退 已完成；D-4 Ollama Cloud reasoning 归一化、`chat_completions_metadata`、Gemini `response_format`、Grok 媒体资格端点、Anthropic `[1m]` 列表扩展、DeepSeek Anthropic thinking 补位、native Anthropic 直通链内容级补漏、SystemOne 链 + Ops 上游模型归因补齐、Bedrock 链（含新建 `ratelimit_bedrock.go`）补齐、Anthropic passthrough + composite 模型回显（含 `claude55_thinking.go`）补齐、`gateway_forward.go` 8 处 Proxy 归因 + 401 轮换重试、Anthropic Fast mode 服务档位（`speed=fast` → 2x 计费 + 只降不升，含新建 `service_tier_billing.go`）、raw CC Ops 归因 + GPT-6 Sol/Luna 请求门、Gemini chat compat（Vertex 计价倍数 + 自定义错误码 + 工具边界）已完成；D-5 已随 2026-11-29 全量单测通过，其余附录 D 缺口按缺口甄别文档 §7.1 排期）
+> - 最后更新：2026-12-01（P7 Task 1 F1 合入 `p7/int`，集成验证点 `45e0c8a31`：统一 token 主链、无 resolver PricingAt/reasoning effort、Anthropic effort policy、none source、按模型 exact/prefix/suffix、SearchCount 附加费、missing-usage 采样告警，以及 admin-groups en/zh 配置 UI；后端全量任务 unit 与前端 typecheck/lint/full vitest 通过；`ent/schema` 按已知只读挂载失败在可写 archive 复验通过。P6 R1–R4 合入：备份恢复预留、guardian 父线程亲和、渠道 Ultra Fast 倍率、线下提现幂等、分组汇总过期下界，迁移 293/295/296；附录 D 无同名文件的 12 个全部处置，3 个转后期整功能移植，见第 3 节「P6」。2026-11-30：P6 G1/G2/G4/G5/G6 与 model_protocol_catalog 已合入 `sync/from-source-20261123`，D-1/D-2/D-3 完成；P0–P3 收口：F6 受限管理密钥的 OpenAI 配额/用量/Grok 探测按 W 补齐范围复查；计费任务接管在途预留；P1-1 的 fork 独有入口 decisions/agnes/multimodal 挂载预留，forced_image 判定无需；P3 `f4f8ff04d`「客户端断开统一标 499」剩余部分移植；支付 flaky 与前端 lint 依赖已修；后端全量单测 79 包、前端 vitest 441 文件 / 2764 例通过。2026-11-29：F10 推理强度分级定价验收完成，含分组超限访问控制；附录 D 计数更正为 31 已处置 / 45 未开始；在下述 2026-11-27 进度基础上，更新 Ops/F6 当前状态及迁移、Ent 静态映射边界；P4：`gemini_messages_compat_service.go` 内容级补漏（Vertex API Key/Express 端点与缓存区域路由、缓存不存在 403、绑定缓存透传契约、ForwardResult 计费字段、第三方上游 429、Vertex 冷却、配额等级短路、尾部 functionResponse 拆轮）、`openai_gateway_passthrough.go` 流式终态状态码/账号副作用/耗尽帧透传、Responses client tool 映射、`upstream_models.go` Vertex SA 模型同步与列表端点回退 已完成；D-4 Ollama Cloud reasoning 归一化、`chat_completions_metadata`、Gemini `response_format`、Grok 媒体资格端点、Anthropic `[1m]` 列表扩展、DeepSeek Anthropic thinking 补位、native Anthropic 直通链内容级补漏、SystemOne 链 + Ops 上游模型归因补齐、Bedrock 链（含新建 `ratelimit_bedrock.go`）补齐、Anthropic passthrough + composite 模型回显（含 `claude55_thinking.go`）补齐、`gateway_forward.go` 8 处 Proxy 归因 + 401 轮换重试、Anthropic Fast mode 服务档位（`speed=fast` → 2x 计费 + 只降不升，含新建 `service_tier_billing.go`）、raw CC Ops 归因 + GPT-6 Sol/Luna 请求门、Gemini chat compat（Vertex 计价倍数 + 自定义错误码 + 工具边界）已完成；D-5 已随 2026-11-29 全量单测通过，其余附录 D 缺口按缺口甄别文档 §7.1 排期；P7 Task 1 F1 已按序合入集成分支 `p7/int`（合入点 `45e0c8a31`），完成 token 主链、F10 范围外 8 项处置及前端分组策略字段；验证结果见 P7 Task 1；目标分支快进待本轮验收后执行）
 
 ## 1. 总量与当前状态
 
 | 工作块 | 规模 | 已完成 | 未开始 | 状态 |
 | --- | ---: | ---: | ---: | --- |
-| 功能族 F1–F10 | 10 族 | F3、F5、F10 完成；F6、F7 后端完成；F2 冻结 | F1 4/5、F4 与 F8 部分完成；F9 约 18 个单点 | 🟡 进行中 |
+| 功能族 F1–F10 | 10 族 | F1、F3、F5、F10 完成；F6、F7 后端完成；F2 冻结 | F4 与 F8 部分完成；F9 单点清单已建立并处理中 | 🟡 进行中 |
 | **附录 D 漏列缺口** | **76 个文件**（82 甄别完毕） | **73**（65 个本地已有同名文件，8 个以本地等价实现关闭；同名不等于与 W 逐行一致） | **3**（转后期整功能移植：TypeSafe、风控白名单、Seedance） | 🟡 待逐行复核 |
 | 阶段 6 迁移重编 | 65 个无同名项（静态映射，非待新增数） | 静态映射已完成 | SQL 部署未核验 | 🟡 静态审计完成 |
 | 阶段 7 Ent schema 差异 | W/L 静态字段映射 | 12 个缺失字段已盘点（9 个非冻结、3 个 F2） | schema 变更和代码生成未验证 | 🟡 静态映射 |
@@ -26,7 +26,7 @@
 
 | 族 | 状态 | 说明 / 提交 |
 | --- | --- | --- |
-| F1 计费与结算 | 🟡 4/5 | `video_billing`(`433cbe673`)、`billing_inflight_reservation`(`807aa0162`)、`service_tier_billing`(`4551389d3`)、用量计费批量结算（`a6bc68717` 曾移植 W 内存合并器 `usage_billing_lane.go`，后因本地改用 PostgreSQL WAL 持久队列而在 P1 收尾提交中删除该死代码；本批次 P1 复核确认持久队列已覆盖全通道）。缺的第 5 项是 `billing_token_cost_request`：文件已落地，但 `CalculateTokenCostForRequest` 未接入计费主链（见 F10 范围外缺口） |
+| F1 计费与结算 | ✅ 5/5 | `video_billing`(`433cbe673`)、`billing_inflight_reservation`(`807aa0162`)、`service_tier_billing`(`4551389d3`)、批量结算由本地 PostgreSQL WAL 持久队列承接、`CalculateTokenCostForRequest` 已接入 Gateway/OpenAI token 主链与上下文阶梯查询（P7 commits：`9b11cffcc`、`89b9b6c2f`、`d59402e6f`、`b367b8a2c`、`e681cfe40`、`38fdd2a17`、`42c143f5d`、`e5ca03944`、`477cf5249`） |
 | F2 渠道监控 v2 | ⛔ 冻结 | 用户决策不迁移（见计划文档「F2 冻结记录」） |
 | F3 Gemini 缓存 | ✅ 完成 | `062b6078e` |
 | F4 Grok 扩展 | 🟡 部分 | `062b6078e`；`grok_model_catalog_store`、`grok_model_diagnostics` 冻结 |
@@ -50,18 +50,18 @@
 
 未验证：管理端 HTTP 接口对新字段的真实写入（登录需浏览器凭证流程，管理密钥需合规确认；由 handler/service 单测、API 契约测试与仓库集成测试覆盖）；真实上游；WebSocket 成功轮次（mock 不支持 WebSocket）。
 
-**F10 范围外缺口（已登记，未做）**：
+**F10 范围外缺口（P7 Task 1 已逐项处置）**：
 
-| 缺口 | 说明 |
+| 缺口 | 处置结果 |
 | --- | --- |
-| 目录阶梯与 `CalculateTokenCostForRequest` | `billing_token_cost_request.go` 已按 W 落地但未接入计费主链，目前只作测试对照 |
-| 无 resolver 路径的倍率 | 内置目录没有倍率数据，该路径当前不生效 |
-| Anthropic 平台分组策略 | 上限、映射、超限访问控制只对 `openai` / `composite` 分组生效 |
-| 映射源 `none` | 映射的源值不接受 `none` |
-| 按模型限定的映射 | 映射不按模型精确名、前缀或后缀限定 |
-| 账号统计定价的分时定价 | 规则校验未拒绝分时定价 |
-| 搜索次数附加费 | 网关与 OpenAI 的 `RecordUsage` 未计 `SearchCount` 附加费 |
-| `logOpenAISuccessMissingUsage` | 成功但缺 usage 的采样告警未移植；计费结果与 W 一致 |
+| 目录阶梯与 `CalculateTokenCostForRequest` | ✅ `9b11cffcc`：接入 Gateway/OpenAI token 主结算及上下文阶梯探针；W gateway 主链语义，流式/非流式金额测试通过。
+| 无 resolver 路径的倍率 | ✅ `89b9b6c2f`：无 resolver 回退也应用 PricingAt/service tier/reasoning effort 价卡规则；测试锁定倍率前后金额。
+| Anthropic 平台分组策略 | ✅ `b367b8a2c`：Anthropic 分组允许 effort 上限、映射及 downgrade/deny；Messages/Composite target 接线，管理端 en/zh 配置UI完成。
+| 映射源 `none` | ✅ `d59402e6f` + `e5ca03944`：后端支持 none 来源并保留为 Max effort 之外的独立映射项；管理端可选并往返序列化。
+| 按模型限定的映射 | ✅ `e681cfe40` + `e5ca03944`：exact/prefix/suffix、优先级、重复校验、前端编辑/回填/提交及测试已补齐。
+| 账号统计定价的分时定价 | ✅ 已由 P6 G6 commit `763ccda1e` 按 W 拒绝；`TestValidateAccountStatsPricingRulesRejectsTimePricing` 覆盖，P7 复核确认无需重复改动。
+| 搜索次数附加费 | ✅ `38fdd2a17`：Gateway/OpenAI token 费用上叠加 SearchCount；包含 search-only、token 价格错误不被掩盖及 stream/non-stream 金额测试。
+| `logOpenAISuccessMissingUsage` | ✅ `42c143f5d`：成功终态无 usage 按 W 一分钟采样告警；HTTP JSON/SSE/Chat/Messages/透传接线，计费金额不变。
 
 ## 3. 下一步任务队列（按优先级）
 
@@ -926,6 +926,34 @@ R1–R4 合入后这 12 个的处置：
 | 风控用户白名单与仅记录模式 | `6a69dd051` feat: add risk control user allowlist（26 文件，+598/-45） | handler `openai_cyber_allowlist.go` | `OpenAIGatewayService.CyberPolicyLogOnly`、`SettingService.IsCyberPolicyUserAllowlisted`、`findBlockedCyberSessionKey`；管理端设置 `cyber_policy_user_allowlist` 接口与设置页；`cyber_log_only` / `risk_control_log_only` 模式（改变自动封禁计数）；WebSocket 路径接线 | 无 |
 | Seedance Ark 原生视频任务 API | `aba34524f` feat: support native Seedance Ark video task API（19 文件，+631/-32） | handler `seedance.go` | L 仅有 service 层 `ForwardSeedance`；缺 handler、路由 `/api/v3/contents/generations/tasks` 与 `EndpointSeedanceTasks`、`grok_media.go` 约 10 处 seedance 分支；缺视频异步完成计费：`GrokVideoPendingBilling`、`LoadGrokVideoPendingBilling`、`ClaimGrokVideoBilling`、`StableGrokVideoBillingRequestID`、`GrokVideoE2EDuration`（W `service/grok_media.go:387-560`）及 Redis 前缀 `grok_video_pending:` 仓储（W `repository/gateway_cache.go`）；新增公共 API 且属计费关键路径 | 无 |
 | TypeSafe 独立审核引擎 | `783a0a983` feat(content-audit): add independent TypeSafe engine profiles（19 文件，+1206/-206） | `content_moderation_typesafe.go` | `pkg/typesafe` 客户端包、`content_moderation_engines.go` 引擎档案、`content_moderation.go` 配置与日志结构、repo 读写 `engine_meta`、前端 RiskControlView 与 i18n | 292 ← W 238b |
+
+### P7 — 按任务顺序集成记录（Task 1，2026-12-01）
+
+**任务 1/8：F1 计费主链接入与 F10 范围外缺口（已完成并集成）**。Task branch `p7/f1` 的提交按 `git merge --no-ff` 合入 `p7/int`，集成点 `45e0c8a31`；目标分支快进待本任务文档检查通过后执行。
+
+| 类别 | 调用点 / 处置 | W/L 旧行为与新行为 / 金额例 | 提交 |
+| --- | --- | --- | --- |
+| 统一 token 计价 | Gateway `calculateRecordUsageCostWithPricing`、OpenAI `calculateOpenAIRecordUsageTokenCost`、上下文阶梯探针 | Gateway 在正常 resolver+group 路径下的旧 bespoke calculator 已用统一 `CalculateCostUnified` 探测目录阶梯；W helper 接入后保持该行为（此调用点示例金额差 `$0`）。OpenAI 的 resolver 分支保持图像倍率、长上下文开关和响应模型定价上下文。无 resolver 或附加 service-tier/effort 的明确金额变化见上方“无 resolver 路径的倍率”。 | `9b11cffcc` |
+| 无 resolver 策略 | `CalculateTokenCostForRequest` 无 resolver fallback | 旧 fallback 不应用 reasoning effort；新按目录规则应用。例：GPT-6 Astra 输入 1,000，基价 `$2e-6/token`，high effort 2x，rate multiplier 0.5：Total `$0.002→$0.004`，Actual `$0.001→$0.002`，差 `$+0.002` / `$+0.001`。时点价卡亦按 W `PricingAt` 解析。 | `89b9b6c2f` |
+| 搜索附加费 | Gateway/OpenAI usage 结算 | 旧 SearchCount 不计费；新按每千次搜索价叠加。例：每千次 `$4`、3 次、Gateway multiplier 1.5：Total 增 `$0.012`、Actual 增 `$0.018`；OpenAI 搜索倍率 2.5 时 Actual 增 `$0.030`。token 模型无价仍返回原 pricing error，search-only 可单独结算。 | `38fdd2a17` |
+| Anthropic/none/模型范围策略 | 管理端分组验证、OpenAI/Anthropic 请求策略、Messages 与 Composite target | 旧 Anthropic policy 被过滤；旧 mapping 不识别 none 且所有来源全局作用。新支持 Anthropic 平台值、none 来源、exact/prefix/suffix，并保持无范围 mapping 的全局兼容；超限 deny/downgrade 行为沿用 W。无费用算法变化，属于请求转发/准入行为变化。 | `d59402e6f`、`b367b8a2c`、`e681cfe40`、`e5ca03944`、`477cf5249` |
+| 账号统计分时价校验 | `validateAccountStatsPricingRules` | P7 前已由 G6 `763ccda1e` 按 W 拒绝配置含 periods 的 time pricing；P7 复核其调用链与测试，无重复生产代码变更。 | `763ccda1e` |
+| 成功缺 usage 告警 | Responses/Chat/Messages/透传成功终态 | W/L 计费金额相同；新增加成功 HTTP 2xx / WebSocket 101 终态无 token usage 的限频告警，失败和非成功终态不采样。 | `42c143f5d` |
+
+**F1/P7 提交**：`9b11cffcc`、`89b9b6c2f`、`d59402e6f`、`b367b8a2c`、`e681cfe40`、`38fdd2a17`、`42c143f5d`、`e5ca03944`、`477cf5249`；集成点 `45e0c8a31`。
+
+**Task branch 验证**：
+
+| 命令 | 实际结果 |
+| --- | --- |
+| `docker run --rm -v "F:/p7wt/f1/backend:/src:ro" -v f10-gomod:/go/pkg/mod -v f10-gocache:/root/.cache/go-build -w /src -e GOFLAGS=-mod=readonly -e GOTOOLCHAIN=auto golang:1.26.10 sh -c "go test -tags unit -count=1 -p 1 ./internal/application/service/... ./internal/transport/http/..."` | PASS：service `291.284s`，ws_v2 `3.029s`；handler `73.118s`、admin `0.618s`、dto `0.049s`、quotaview `0.044s`、supportchatasset `0.019s`、managementmcp `0.297s`、server `1.840s`、middleware `0.148s`、routes `8.652s`。 |
+| `corepack pnpm@11.17.0 install --frozen-lockfile` (`frontend/`) | PASS：lockfile up to date，435 packages installed from cache。 |
+| `corepack pnpm@11.17.0 run typecheck` (`frontend/`) | PASS：`vue-tsc --noEmit` exit 0。 |
+| `corepack pnpm@11.17.0 run lint:check` (`frontend/`) | PASS：`eslint .` exit 0。 |
+| `corepack pnpm@11.17.0 exec vitest run` (`frontend/`) | PASS：455 files / 2853 tests。首次运行 454/455, 2852/2853 因 dynamic locale key gate 失败；静态化 key 后同命令重跑全 PASS。 |
+| `corepack pnpm@11.17.0 exec vitest run src/__tests__/dynamicLocaleMapping.spec.ts src/features/admin-groups/__tests__/groupsReasoningEffort.spec.ts` (`frontend/`) | PASS：2 files / 12 tests。 |
+
+**集成分支全量验证（`p7/int` 集成点 `45e0c8a31`，Docker `golang:1.26.10`，只读挂载）**：`go build ./...`、`go vet -tags unit ./...`、`go vet -tags integration ./...` 均通过；`go test -tags unit -count=1 -p 1 ./...` 各测试包通过，唯一 README 已知只读例外 `ent/schema/TestAuthIdentityFoundationSchemas` 报 `mkdir .entc: read-only file system`；按 README 从 `git archive HEAD backend` 解到可写副本后 `go test -tags unit -count=1 ./ent/schema/` 输出 `ok .../ent/schema 4.430s`。除此之外未出现其它失败。
 
 ## 4. 附录 D 缺口分布（76 个需动手）
 
