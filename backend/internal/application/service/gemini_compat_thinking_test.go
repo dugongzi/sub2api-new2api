@@ -41,3 +41,32 @@ func TestGeminiThinkingDropsHistoryAndKeepsDeltaSemantics(t *testing.T) {
 	require.Equal(t, "hello world", state.seen.String())
 	require.Equal(t, "high", *extractGeminiReasoningEffortFromBody([]byte(`{"generationConfig":{"thinkingConfig":{"thinkingLevel":"high"}}}`)))
 }
+
+// 依据 W backend/internal/service/gemini_reasoning_effort.go:9-32（328db26f4）补测：
+// 仅显式 thinkingLevel 定义计费档位；camelCase/snake_case 两种写法均识别；预算或缺省档位返回 nil。
+func TestExtractGeminiReasoningEffortFromBody_ExplicitLevelOnly(t *testing.T) {
+	cases := map[string]struct {
+		body string
+		want string
+	}{
+		"camel high":               {body: `{"generationConfig":{"thinkingConfig":{"thinkingLevel":"high"}}}`, want: "high"},
+		"snake config":             {body: `{"generation_config":{"thinking_config":{"thinking_level":"low"}}}`, want: "low"},
+		"camel config snake level": {body: `{"generationConfig":{"thinkingConfig":{"thinking_level":"medium"}}}`, want: "medium"},
+		"minimal trimmed upper":    {body: `{"generationConfig":{"thinkingConfig":{"thinkingLevel":"  MINIMAL "}}}`, want: "minimal"},
+		"budget only":              {body: `{"generationConfig":{"thinkingConfig":{"thinkingBudget":8192}}}`},
+		"unknown level":            {body: `{"generationConfig":{"thinkingConfig":{"thinkingLevel":"xhigh"}}}`},
+		"no generation config":     {body: `{"contents":[]}`},
+		"invalid json":             {body: `{`},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			got := extractGeminiReasoningEffortFromBody([]byte(tc.body))
+			if tc.want == "" {
+				require.Nil(t, got)
+				return
+			}
+			require.NotNil(t, got)
+			require.Equal(t, tc.want, *got)
+		})
+	}
+}
