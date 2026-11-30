@@ -454,6 +454,16 @@ var allowedHeaders = map[string]bool{
 // Provides sticky session storage, retrieval, refresh and deletion capabilities.
 var ErrStickySessionNotFound = errors.New("sticky session not found")
 
+// GrokVideoBillingCache stores deferred billing state for asynchronous video tasks.
+// It is an optional extension so caches that only provide sticky-session behavior
+// remain compatible with existing embeddings and test doubles.
+type GrokVideoBillingCache interface {
+	SetGrokVideoPendingBilling(ctx context.Context, key string, payload []byte, ttl time.Duration) error
+	GetGrokVideoPendingBilling(ctx context.Context, key string) ([]byte, error)
+	ClaimGrokVideoBilled(ctx context.Context, key string, ttl time.Duration) (bool, error)
+	ReleaseGrokVideoBilled(ctx context.Context, key string) error
+}
+
 type GatewayCache interface {
 	// GetSessionAccountID 获取粘性会话绑定的账号 ID
 	// Get the account ID bound to a sticky session
