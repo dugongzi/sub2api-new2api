@@ -40,27 +40,11 @@ func (a *Account) routesByModel() bool {
 	}
 }
 
-// modelRoutedProtocolRules 返回按模型分流账号的协议规则：账号显式配置的
-// credentials.protocol_rules 优先（Command Code / OpenCode 共用同一字段），
-// 否则用平台内置表。
-func (a *Account) modelRoutedProtocolRules() []OpenCodeGoProtocolRule {
-	if rules, configured := a.openCodeGoProtocolRules(); configured {
-		return rules
-	}
-	switch a.Platform {
-	case PlatformOpenCodeGo:
-		return defaultOpenCodeProtocolRules(a.GetOpenCodeAccountMode())
-	case PlatformCommandCode:
-		return DefaultCommandCodeProtocolRules()
-	default:
-		return nil
-	}
-}
-
-// resolveModelRoutedProtocolFor 按模型名解析按模型分流账号的上游协议：显式 pinned
-// 协议直接生效；否则取该模型支持的协议集合，入站协议在其中时同协议直通（省去一次
-// 协议转换），不在时走首选协议；规则未命中回落 Chat Completions。
-func (a *Account) resolveModelRoutedProtocolFor(model, inbound string) string {
+// resolveModelRoutedProtocolFor 逐字移植自 W backend/internal/service/upstream_protocol_routing.go:62-73：
+// 按模型名解析按模型分流账号的上游协议：显式 pinned 协议直接生效；否则取该模型支持的协议集合
+// （modelProtocolSet，含上游模型目录），入站协议在其中时同协议直通，不在时走首选协议。
+// 偏差：保留 L 的 nil 账号保护（返回 Chat Completions）。
+func (a *Account) resolveModelRoutedProtocolFor(model, inbound string, catalog []string) string {
 	if a == nil {
 		return APIProtocolChatCompletions
 	}
@@ -68,10 +52,7 @@ func (a *Account) resolveModelRoutedProtocolFor(model, inbound string) string {
 	case APIProtocolChatCompletions, APIProtocolAnthropic, APIProtocolResponses:
 		return proto
 	}
-	set, ok := matchOpenCodeGoProtocolRuleSet(model, a.modelRoutedProtocolRules())
-	if !ok {
-		return APIProtocolChatCompletions
-	}
+	set := a.modelProtocolSet(model, catalog)
 	if slices.Contains(set, inbound) {
 		return inbound
 	}
@@ -85,7 +66,7 @@ func resolveAccountUpstreamProtocol(account *Account, inbound, model string) str
 		return ""
 	}
 	if account.routesByModel() {
-		return account.resolveModelRoutedProtocolFor(model, inbound)
+		return account.resolveModelRoutedProtocolFor(model, inbound, nil)
 	}
 	if account.IsCline() {
 		return APIProtocolChatCompletions

@@ -1757,7 +1757,9 @@ func (a *Account) IsOpenAIApiKey() bool {
 }
 
 func (a *Account) GetOpenAIBaseURL() string {
-	if a == nil || (!a.IsOpenAI() && !a.IsCNProvider() && !a.IsOpenCodeGo() && !a.IsMultimodal()) {
+	// 参照 W account.go:1527：多协议 API-key 供应商（含 Command Code、Cline）统一按
+	// IsMultiProtocolAPIKey 判定。偏差：保留 L 独有的 Multimodal。
+	if a == nil || (!a.IsOpenAI() && !a.IsMultiProtocolAPIKey() && !a.IsMultimodal()) {
 		return ""
 	}
 	if a.IsMultiProtocolAPIKey() && a.IsAdaptiveAPIProtocol() {

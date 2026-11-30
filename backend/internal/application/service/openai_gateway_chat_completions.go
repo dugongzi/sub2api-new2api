@@ -127,7 +127,8 @@ func (s *OpenAIGatewayService) forwardAsChatCompletions(
 		if isResponsesShape {
 			inbound = APIProtocolResponses
 		}
-		proto := resolveAccountUpstreamProtocol(account, inbound, mapped)
+		// 参照 W openai_gateway_chat_completions.go:168：按模型分流时带上游模型目录（model_protocol_catalog）判定协议。
+		proto := s.resolveUpstreamProtocolFor(ctx, account, inbound, mapped)
 		if proto != APIProtocolResponses {
 			if isResponsesShape {
 				if proto == APIProtocolAnthropic {

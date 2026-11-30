@@ -83,10 +83,13 @@ func (a *Account) IsHeaderOverrideEligible() bool {
 	if a == nil {
 		return false
 	}
-	switch a.Platform {
-	case PlatformAnthropic, PlatformOpenAI, PlatformKimi, PlatformZhipu, PlatformDeepseek, PlatformMiniMax, PlatformOpenCodeGo, PlatformTypeSafe, PlatformMultimodal:
+	// 参照 W account_header_override.go:80-86：多协议 API-key 供应商统一按 provider profile 判定
+	// （含 Command Code、Cline）。偏差：保留 L 独有的 TypeSafe、Multimodal（不在 provider profile 中）。
+	switch {
+	case a.Platform == PlatformAnthropic, a.Platform == PlatformOpenAI, IsMultiProtocolAPIKeyProvider(a.Platform),
+		a.Platform == PlatformTypeSafe, a.Platform == PlatformMultimodal:
 		return a.Type == AccountTypeAPIKey
-	case PlatformGrok:
+	case a.Platform == PlatformGrok:
 		return a.Type == AccountTypeAPIKey || a.Type == AccountTypeOAuth
 	default:
 		return false

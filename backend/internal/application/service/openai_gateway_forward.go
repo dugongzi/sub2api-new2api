@@ -206,7 +206,8 @@ func (s *OpenAIGatewayService) Forward(ctx context.Context, c *gin.Context, acco
 		if account.IsOpenCodeGo() && IsOpenCodeUnsupportedModel(mapped) {
 			return nil, writeOpenCodeUnsupportedModelError(c, false, mapped)
 		}
-		switch resolveAccountUpstreamProtocol(account, APIProtocolResponses, mapped) {
+		// 参照 W openai_gateway_forward.go:188：按模型分流时带上游模型目录（model_protocol_catalog）判定协议。
+		switch s.resolveUpstreamProtocolFor(ctx, account, APIProtocolResponses, mapped) {
 		case APIProtocolAnthropic:
 			return s.forwardResponsesViaNativeAnthropic(ctx, c, account, body, "")
 		case APIProtocolResponses:
