@@ -50,12 +50,20 @@ func ResponsesToAnthropic(resp *ResponsesResponse, model string) *AnthropicRespo
 				}
 			}
 		case "function_call":
+			// 移植自 W responses_to_anthropic.go:56：非对象参数（max_output_tokens 截断或为空）输出 {}，
+			// 避免非法 JSON 的 RawMessage 让整个响应序列化失败。
 			blocks = append(blocks, AnthropicContentBlock{
 				Type:  "tool_use",
 				ID:    fromResponsesCallID(item.CallID),
 				Name:  item.Name,
-				Input: sanitizeAnthropicToolUseInput(item.Name, item.Arguments),
+				Input: anthropicToolUseInput(item.Type, item.Name, item.Arguments),
 			})
+		case "custom_tool_call":
+			// 移植自 W responses_to_anthropic.go:58-67。
+			if !resp.RenderCustomToolCalls || (resp.XAIServerSideSearch && IsServerSideSearchCall(item.Type, item.CallID)) {
+				continue
+			}
+			blocks = append(blocks, AnthropicContentBlock{Type: "tool_use", ID: fromResponsesCallID(item.CallID), Name: item.Name, Input: anthropicToolUseInput(item.Type, item.Name, item.Input)})
 		case "web_search_call":
 			toolUseID := "srvtoolu_" + item.ID
 			query := ""
@@ -139,6 +147,23 @@ func containsAnthropicToolUseBlock(blocks []AnthropicContentBlock) bool {
 		}
 	}
 	return false
+}
+
+// anthropicToolUseInput 逐字移植自 W responses_to_anthropic.go:159-177。
+// It returns the input of a non-streaming tool_use block, which must be a JSON object: an object is kept,
+// a function_call whose arguments are not an object gets {}, and a custom_tool_call's free-form input is
+// wrapped as {"input": ...}; an empty custom input is {}.
+func anthropicToolUseInput(itemType, name, raw string) json.RawMessage {
+	if trimmed := strings.TrimSpace(raw); strings.HasPrefix(trimmed, "{") && json.Valid([]byte(trimmed)) {
+		return sanitizeAnthropicToolUseInput(name, raw)
+	}
+	if itemType == "custom_tool_call" && raw != "" {
+		wrapped, err := json.Marshal(map[string]string{"input": raw})
+		if err == nil {
+			return wrapped
+		}
+	}
+	return json.RawMessage("{}")
 }
 
 func sanitizeAnthropicToolUseInput(name string, raw string) json.RawMessage {
