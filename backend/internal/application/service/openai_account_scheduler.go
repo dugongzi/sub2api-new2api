@@ -728,6 +728,14 @@ func (s *defaultOpenAIAccountScheduler) selectBySessionHash(
 		}
 		return nil, 0, nil
 	}
+	if reason := grokModelSchedulingBlockReason(account, req.RequestedModel, time.Now()); reason != "" {
+		if req.EphemeralStickyAccount {
+			s.service.dropOpenAIContentSessionCandidate(ctx, req.GroupID, sessionHash, accountID)
+		} else {
+			clearBinding()
+		}
+		return nil, 0, nil
+	}
 	if !s.isAccountRequestCompatible(ctx, account, req) ||
 		!accountSupportsOpenAICapabilities(account, req.RequiredCapability, req.RequiredImageCapability) {
 		return nil, 0, nil
@@ -2218,6 +2226,11 @@ func (s *defaultOpenAIAccountScheduler) isAccountRequestCompatibleReason(ctx con
 	}
 	if s != nil && s.service != nil && s.service.isOpenAIProxyStreamQuarantined(ctx, account) {
 		return false, "proxy_stream_quarantined"
+	}
+	// Keep model-scoped Grok cooling in the shared candidate predicate so
+	// Top-K cannot be filled by a 429'd team or exhausted account.
+	if reason := grokModelSchedulingBlockReason(account, req.RequestedModel, time.Now()); reason != "" {
+		return false, reason
 	}
 	// Quota auto-pause must be evaluated during the initial filter too. Without it the
 	// TopK candidate pool can be filled with paused accounts and the later fresh/DB

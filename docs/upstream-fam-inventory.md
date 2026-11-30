@@ -16,11 +16,11 @@
 | `service/grok_model_quota_block.go` | 同名 L 文件已有 | 行为主体一致；仅保留本地适配差异。 |
 | `service/grok_spending_reauth.go` | 同名 L 文件已有 | 规范化后与 W 一致。 |
 | `service/grok_search_count.go` | 同名 L 文件已接入 | W 搜索计数与出口回填已在 L 完成；不重复移植。 |
-| `service/grok_team_rate_limit.go` | 同名 L 文件已接入 | W team+model 内存冷却已存在；继续确认 legacy scheduler 与 sticky/失败排除路径。 |
+| `service/grok_team_rate_limit.go` | 同名 L 文件已接入 | 本批按 W `openai_account_scheduler.go:552-564,1314-1324` 将 team+model 与 account+model 临时门控接入共用 eligibility；legacy/advanced、sticky、请求级失败排除和 slot 释放均有回归测试。 |
 | `service/grok_stream_idle.go` | 同名 L 文件已有 | L 增加 `GatewayFailureScopeRequest`，属于本地故障作用域增强；保留。 |
 | `service/grok_upstream_headers.go` | 同名 L 文件已有 | `CLIUserAgent` → `CLIUserAgentForVersion` 是 L 共享 xai API 适配；行为目标相同。 |
-| `service/grok_observed_models.go` | L 无同名文件 | **非冻结真实缺口**：W 的失败落库、账号级单飞、请求路径 TTL 短路需接入 L 现有 `modules/modelcatalog` / OAuth model sync，不新建第二套快照。 |
-| `repository/account_repo_grok_models.go` | L 无同名文件 | 与 observed-model CAS 绑定；在 service 端口确定后补最小仓储能力或按 L modelcatalog 仓储等价实现关闭。 |
+| `service/grok_observed_models.go` | L 无同名文件；Grok OAuth 已由 `OAuthModelSyncService` 纳入周期同步，持久化到 `upstream_model_metadata` 并复用 `modules/modelcatalog` | **L 有意分叉/等价替代**：不引入 W `grok_observed_models` 第二套快照。W 的请求触发单飞/TTL/失败尝试状态只服务于冻结的 Grok diagnostics/catalog 状态机；L 明确选择现有 modelcatalog。 |
+| `repository/account_repo_grok_models.go` | L 无同名文件；catalog 持久化由 `account_repo_model_catalog.go` 提供身份/CAS 保护 | **L 有意分叉/等价替代**：复用 L `UpdateUpstreamModelCatalog`，不增加只服务于冻结 observed-model 状态机的 CAS 列。 |
 | `grok_model_catalog_store.go` | L 无同名文件 | **冻结，不做**；L 已采用 `internal/modules/modelcatalog`。 |
 | `grok_model_diagnostics.go` | L 无同名文件 | **冻结，不做**；L 已采用 `modelcatalog.EvaluateGrok`。 |
 | `handler/admin/grok_media_eligibility_handler.go` | L 已有 | P4 已补薄 handler/路由/测试；本批不重复。 |
@@ -55,6 +55,13 @@
 ## F7 后端残留复核
 
 F7 的配额自动重置、推荐返利、仓储、路由和调度热路径在 L 已存在；当前任务范围内未发现新的后端缺失接口。`OpenAIReferralCell` 等前端组件仍由阶段 8 负责，不在本工作树补前端。
+
+## 已实现与验证记录（本工作树）
+
+- F4 Grok scheduler：新增统一 `grokModelSchedulingBlockReason`，在 legacy 账号资格与 advanced scheduler 候选/sticky 判断中排除 team+model 429 和 account+model free-use block。`TestGrokTeamModelRateLimitAppliedToAdvancedSchedulerStickyAndSlots` 覆盖同 team 筛选、sticky 重绑、并发槽获取/释放、ExcludedIDs；`TestGrokTeamModelRateLimitAppliedToLegacySchedulerAndMappedModel` 覆盖 legacy 路径和 public→upstream 模型映射。
+- 命令原始结果：`go test -tags=unit -count=1 -run "TestGrokTeamModelRateLimit_(AppliedToAdvancedSchedulerStickyAndSlots|AppliedToLegacySchedulerAndMappedModel)|TestGrokTeamModelRateLimit" ./internal/application/service/ -v` → `PASS`；包 `ok .../internal/application/service 0.508s`。
+- 全量范围：`go test -tags=unit -count=1 -p 1 ./internal/application/service/...` → service `297.229s`、`openai_ws_v2 3.022s` 均 `ok`；`go test -tags=unit -count=1 -p 1 ./internal/transport/http/...` → handler `73.655s`、admin `0.666s`、dto `0.038s`、quotaview `0.036s`、supportchatasset `0.016s`、managementmcp `0.311s`、server `1.808s`、middleware `0.153s`、routes `7.830s` 均 `ok`。
+- 本次未改 repository；F6 repository 的既有单测/集成覆盖来自 P0 提交，后续继续核对和补测。
 
 ## 调度验收清单
 
