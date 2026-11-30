@@ -331,57 +331,8 @@ func cnAnthropicBaseURLMisconfigHint(baseURL string, versionAware bool) string {
 	)
 }
 
-// ---- 以下为 W provider_profile 依赖的 L 适配（G4 偏差）----
-// W 以 provider_profile.go 的 ProviderProfile 表承载多协议供应商静态数据，L 无此抽象
-// （provider_profile 重构不在 G4 范围）。下列三个方法保留 W 的方法名与语义，数据源改为
-// L 既有的等价物：IsMultiProtocolAPIKey、routesByModel（command_code_routing.go）、
-// defaultCNProtocolBaseURL / SupportsNativeCNResponses（account.go）。
-
-// providerDefaultTestModel 移植自 W backend/internal/service/provider_profile.go:52-63。
-// 偏差：W 读 profile.DefaultTestModel；L 无 profile，按 W providerProfiles 中登记了
-// DefaultTestModel 的三个平台（provider_profile.go:174/198/215：OpenCodeGo、CommandCode、
-// Cline）逐一映射到 L 已有常量，其余多协议平台在 W 中为空，L 同样返回空。
-func (a *Account) providerDefaultTestModel() string {
-	if a == nil || !a.IsMultiProtocolAPIKey() {
-		return ""
-	}
-	// Cline 订阅了 ClinePass 的账号用订阅模型测试，不消耗积分；ClinePass 钱包冷却中
-	// （窗口用满等）时改用按量模型，否则测试必然失败，而积分模型照常可用。
-	if a.IsCline() && a.clinePassSubscribed() && !a.isRateLimitActiveForKey(clinePassRateLimitKey) {
-		return DefaultClinePassTestModel
-	}
-	switch a.Platform {
-	case PlatformOpenCodeGo:
-		return DefaultOpenCodeGoTestModel
-	case PlatformCommandCode:
-		return DefaultCommandCodeTestModel
-	case PlatformCline:
-		return DefaultClineTestModel
-	}
-	return ""
-}
-
-// providerSupportsProtocol 移植自 W backend/internal/service/provider_profile.go:248-252
-// （W：profile.SupportsProtocol(mode, protocol)，即该 account_mode 下默认基址非空）。
-// 偏差：L 的 defaultCNProtocolBaseURL 已按 account_mode 给出 Chat/Anthropic 默认基址，
-// 但对 Responses 复用 Chat 基址（智谱会被误判支持），因此 Responses 改用 L 的
-// SupportsNativeCNResponses，与 W 中"有 responses 条目即支持"的平台集合一致。
-func (a *Account) providerSupportsProtocol(protocol string) bool {
-	if a == nil || !a.IsMultiProtocolAPIKey() {
-		return false
-	}
-	if protocol == APIProtocolResponses {
-		return a.SupportsNativeCNResponses()
-	}
-	return a.defaultCNProtocolBaseURL(protocol) != ""
-}
-
-// RoutesProtocolByInbound 移植自 W backend/internal/service/provider_profile.go:260-267。
-// 偏差：W 为 profile != nil && Routing != ProviderRoutingByModel；L 以
-// IsMultiProtocolAPIKey（与 W providerProfiles 平台集合相同）与 routesByModel 表达。
-func (a *Account) RoutesProtocolByInbound() bool {
-	return a.IsMultiProtocolAPIKey() && !a.routesByModel()
-}
+// providerDefaultTestModel / providerSupportsProtocol / RoutesProtocolByInbound 由
+// provider_profile.go（G6，W 原文）提供；G4 合入前的 L 适配已随 G6 合并删除。
 
 // testCNProviderChatCompletionsConnection 逐字移植自 W
 // backend/internal/service/account_test_service.go:482-503。

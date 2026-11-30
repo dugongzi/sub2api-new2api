@@ -11,9 +11,8 @@ package service
 //  4. shouldForwardOpenAIResponsesViaRawChatCompletions → Chat Completions；
 //  5. 其余 → Responses。
 //
-// 本地偏离：L 没有 W 的 provider_profile.go（归 G6，是否映射待定），因此
-//   - 第 2 级的“供应商是否提供原生端点”用 accountSupportsNativeUpstreamProtocol
-//     基于 L 既有的 SupportsNativeCNResponses / defaultCNProtocolBaseURL 判定；
+// 本地偏离：
+//   - 第 2 级按 W 调用 provider_profile.go 的 providerSupportsProtocol（G6 合入后替换原 L 等价判定）；
 //   - catalog（W model_protocol_catalog.go 的上游目录协议）暂未接入，参数保留以对齐 W 签名；
 //   - Cline 只有 Chat Completions，沿用 L resolveAccountUpstreamProtocol 的判定。
 //
@@ -28,7 +27,7 @@ func resolveUpstreamProtocol(account *Account, inbound, model string, catalog []
 		return APIProtocolChatCompletions
 	}
 	if account.IsAdaptiveAPIProtocol() {
-		if account.accountSupportsNativeUpstreamProtocol(inbound) {
+		if account.providerSupportsProtocol(inbound) {
 			return inbound
 		}
 		return APIProtocolChatCompletions
@@ -40,25 +39,6 @@ func resolveUpstreamProtocol(account *Account, inbound, model string, catalog []
 		return APIProtocolChatCompletions
 	}
 	return APIProtocolResponses
-}
-
-// accountSupportsNativeUpstreamProtocol 是 W providerSupportsProtocol 的本地等价判定
-// （W provider_profile.go:249）：Chat Completions 恒有；Responses 看
-// SupportsNativeCNResponses；Anthropic 看是否有配置或默认的 Anthropic 端点。
-func (a *Account) accountSupportsNativeUpstreamProtocol(protocol string) bool {
-	if a == nil {
-		return false
-	}
-	switch protocol {
-	case APIProtocolChatCompletions:
-		return true
-	case APIProtocolResponses:
-		return a.SupportsNativeCNResponses()
-	case APIProtocolAnthropic:
-		return a.GetCNProtocolBaseURL(APIProtocolAnthropic) != "" || a.defaultCNProtocolBaseURL(APIProtocolAnthropic) != ""
-	default:
-		return false
-	}
 }
 
 // resolveModelRoutedProtocol 返回按模型分流账号对该模型的首选上游协议（不考虑入站协议），
