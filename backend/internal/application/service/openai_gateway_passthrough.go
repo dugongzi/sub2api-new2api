@@ -162,9 +162,20 @@ func (s *OpenAIGatewayService) forwardOpenAIPassthroughOnce(
 	budget *openAIPassthroughRetryBudget,
 	replaySafe bool,
 ) (*OpenAIForwardResult, error) {
+	// W openai_gateway_passthrough.go:138 requestedModel := reqModel。
+	requestedModel := reqModel
+	// W openai_gateway_passthrough.go:352：compact 模型 fallback 同账号仅重试一次。
+	compactModelFallbackRetried := false
 	upstreamPassthroughModel := ""
 	if isOpenAIResponsesCompactPath(c) {
 		compactMappedModel := resolveOpenAICompactForwardModel(account, reqModel)
+		// W openai_gateway_passthrough.go:141 使用 resolveOpenAICompactFallbackModel（账号规则优先，其次全局）。
+		// 偏差：保留 L 既有账号规则解析，仅在其未改写时补全局 fallback。
+		if compactMappedModel == reqModel {
+			if globalCompactModel := s.resolveOpenAICompactFallbackModel(account, reqModel); globalCompactModel != "" {
+				compactMappedModel = globalCompactModel
+			}
+		}
 		if compactMappedModel != "" && compactMappedModel != reqModel {
 			nextBody, setErr := sjson.SetBytes(body, "model", compactMappedModel)
 			if setErr != nil {
@@ -353,6 +364,7 @@ func (s *OpenAIGatewayService) forwardOpenAIPassthroughOnce(
 		firstOutputTimeout = s.openAIFirstOutputTimeoutWithContext(ctx, reasoningEffortValue)
 	}
 	openAIAuthRecoveryTried := false
+compactFallbackRetry:
 	for {
 		upstreamCtx, releaseUpstreamCtx := detachUpstreamContext(ctx)
 		var headerGuard *openAIFirstOutputHeaderGuard
@@ -471,6 +483,25 @@ func (s *OpenAIGatewayService) forwardOpenAIPassthroughOnce(
 			}
 		}
 
+		// 逐字移植自 W openai_gateway_passthrough.go:403-419：显式 compact 模型失败同账号单次 fallback 重试。
+		upstreamMsg := sanitizeUpstreamErrorMessage(strings.TrimSpace(extractUpstreamErrorMessage(probeBody)))
+		if retryBody, fallbackModel, retry := s.prepareOpenAICompactFallbackRetry(
+			c, account, requestedModel, body, resp.StatusCode, upstreamMsg, probeBody, compactModelFallbackRetried,
+		); retry {
+			s.appendOpenAICompactFallbackRetryOps(c, account, resp, probeBody, upstreamMsg, true)
+			fromModel := strings.TrimSpace(gjson.GetBytes(body, "model").String())
+			body = retryBody
+			upstreamPassthroughModel = fallbackModel
+			compactModelFallbackRetried = true
+			SetOpsUpstreamModel(c, fallbackModel)
+			logger.LegacyPrintf(
+				"service.openai_gateway",
+				"[OpenAI passthrough] Retrying explicit compact request once with fallback model (account: %s, from: %s, to: %s, upstream_code: %s)",
+				account.Name, fromModel, fallbackModel, extractUpstreamErrorCode(probeBody),
+			)
+			continue
+		}
+
 		// Retry account failures before committing downstream output. Deterministic
 		// request errors are returned directly without exhausting the account pool.
 		if shouldFailoverOpenAIPassthroughResponse(account, resp.StatusCode, probeBody) {
@@ -495,6 +526,24 @@ func (s *OpenAIGatewayService) forwardOpenAIPassthroughOnce(
 			responseCtx, resp, c, account, startTime, reqModel, upstreamPassthroughModel, reasoningEffortValue,
 		)
 		if err != nil {
+			// 移植自 W openai_gateway_passthrough.go:446-464：compact fallback 信号 → 同账号单次重试，否则按标准错误路径收口。
+			// 偏差：L 在请求循环 break 之后才处理响应，W 的 continue 在此改为回跳 compactFallbackRetry 标签。
+			if retryBody, fallbackModel, retry := s.applyOpenAIPassthroughCompactFallbackFromSignal(
+				c, account, requestedModel, body, err, compactModelFallbackRetried, resp,
+			); retry {
+				body = retryBody
+				upstreamPassthroughModel = fallbackModel
+				compactModelFallbackRetried = true
+				goto compactFallbackRetry
+			}
+			if signal, ok := asOpenAICompactFallbackSignal(err); ok {
+				_ = resp.Body.Close()
+				compactResp, compactBody := openAICompactFallbackErrorResponse(resp, signal)
+				if shouldFailoverOpenAIPassthroughResponse(account, compactResp.StatusCode, compactBody) {
+					return nil, s.handleFailoverErrorResponsePassthrough(ctx, compactResp, c, account, body, compactBody)
+				}
+				return nil, s.handleErrorResponsePassthrough(ctx, compactResp, c, account, body, compactBody)
+			}
 			if result != nil && openAIResponseHasReportedUsage(result.usage) {
 				var failover *UpstreamFailoverError
 				if errors.As(err, &failover) && failover.Reason == openAIHTTP200GenericFailureReason {
@@ -511,6 +560,24 @@ func (s *OpenAIGatewayService) forwardOpenAIPassthroughOnce(
 	} else {
 		result, err := s.handleNonStreamingResponsePassthrough(responseCtx, resp, c, account, reqModel, upstreamPassthroughModel)
 		if err != nil {
+			// 移植自 W openai_gateway_passthrough.go:473-491：compact fallback 信号 → 同账号单次重试，否则按标准错误路径收口。
+			// 偏差：L 在请求循环 break 之后才处理响应，W 的 continue 在此改为回跳 compactFallbackRetry 标签。
+			if retryBody, fallbackModel, retry := s.applyOpenAIPassthroughCompactFallbackFromSignal(
+				c, account, requestedModel, body, err, compactModelFallbackRetried, resp,
+			); retry {
+				body = retryBody
+				upstreamPassthroughModel = fallbackModel
+				compactModelFallbackRetried = true
+				goto compactFallbackRetry
+			}
+			if signal, ok := asOpenAICompactFallbackSignal(err); ok {
+				_ = resp.Body.Close()
+				compactResp, compactBody := openAICompactFallbackErrorResponse(resp, signal)
+				if shouldFailoverOpenAIPassthroughResponse(account, compactResp.StatusCode, compactBody) {
+					return nil, s.handleFailoverErrorResponsePassthrough(ctx, compactResp, c, account, body, compactBody)
+				}
+				return nil, s.handleErrorResponsePassthrough(ctx, compactResp, c, account, body, compactBody)
+			}
 			return nil, err
 		}
 		usage = result.usage
@@ -987,6 +1054,9 @@ func (s *OpenAIGatewayService) handleFailoverErrorResponsePassthrough(
 		shouldDisable = s.handleOpenAIAccountUpstreamError(ctx, account, resp.StatusCode, resp.Header, body, canonicalModel)
 	}
 	appendOpsUpstreamError(c, OpsUpstreamErrorEvent{
+		// 移植自 W openai_gateway_passthrough.go handleFailoverErrorResponsePassthrough/handleErrorResponsePassthrough：ops 事件携带账号的代理归属（compact fallback 测试依赖）。
+		ProxyID:              opsUpstreamProxyID(account),
+		ProxyName:            opsUpstreamProxyName(account),
 		Platform:             account.Platform,
 		AccountID:            account.ID,
 		AccountName:          account.Name,
@@ -1061,6 +1131,9 @@ func (s *OpenAIGatewayService) handleErrorResponsePassthrough(
 		_ = s.handleOpenAIAccountUpstreamError(ctx, account, resp.StatusCode, resp.Header, body, canonicalModel)
 	}
 	appendOpsUpstreamError(c, OpsUpstreamErrorEvent{
+		// 移植自 W openai_gateway_passthrough.go handleFailoverErrorResponsePassthrough/handleErrorResponsePassthrough：ops 事件携带账号的代理归属（compact fallback 测试依赖）。
+		ProxyID:              opsUpstreamProxyID(account),
+		ProxyName:            opsUpstreamProxyName(account),
 		Platform:             account.Platform,
 		AccountID:            account.ID,
 		AccountName:          account.Name,
@@ -1701,6 +1774,9 @@ func (s *OpenAIGatewayService) recordOpenAIStreamUpstreamError(
 	if c != nil {
 		setOpsUpstreamError(c, statusCode, message, detail)
 		event := OpsUpstreamErrorEvent{
+			// 移植自 W openai_gateway_passthrough.go:1748-1749：ops 事件携带账号的代理归属（compact fallback 测试依赖）。
+			ProxyID:            opsUpstreamProxyID(account),
+			ProxyName:          opsUpstreamProxyName(account),
 			Platform:           PlatformOpenAI,
 			UpstreamStatusCode: statusCode,
 			UpstreamRequestID:  strings.TrimSpace(upstreamRequestID),
@@ -2262,7 +2338,9 @@ func (s *OpenAIGatewayService) handleStreamingResponsePassthrough(
 				// 再打 cyber 标记，否则 mark 记到的是解析前的 0，导致流式 cyber 按 0 token 计费
 				// 而漏记真实用量。对齐 WS V2 / Chat 流式路径（均先解析 usage 再 Mark）。
 				s.parseSSEUsageBytes(dataBytes, usage)
+				cyberHit := false
 				if hit, code, msg := detectOpenAICyberPolicy(dataBytes); hit {
+					cyberHit = true
 					MarkOpsCyberPolicy(c, CyberPolicyMark{
 						Code:            code,
 						Message:         msg,
@@ -2274,6 +2352,12 @@ func (s *OpenAIGatewayService) handleStreamingResponsePassthrough(
 					})
 				}
 				clientHadSemanticOutput := openAIStreamClientOutputStarted(c, clientOutputStarted)
+				// 移植自 W openai_gateway_passthrough.go:2140-2145。
+				if !clientHadSemanticOutput && !cyberHit {
+					if compactErr := newOpenAICompactFallbackSignal(c, dataBytes, failedMessage); compactErr != nil {
+						return resultWithUsage(), compactErr
+					}
+				}
 				if !clientHadSemanticOutput {
 					if handledErr, handled := s.handleOpenAIResponseFailedBeforeOutput(
 						c, account, true, upstreamRequestID, dataBytes, failedMessage, resp.Header, mappedModel,
@@ -2680,6 +2764,10 @@ func (s *OpenAIGatewayService) handlePassthroughSSEToJSONWithAccount(
 		failedMessage := extractOpenAISSEErrorMessage(failurePayload)
 		if failedMessage == "" {
 			failedMessage = "Upstream response failed"
+		}
+		// 移植自 W openai_gateway_passthrough.go:2434-2436。偏差：L 先处理 cyber/policy 错误（既有行为）。
+		if compactErr := newOpenAICompactFallbackSignal(c, failurePayload, failedMessage); compactErr != nil {
+			return nil, compactErr
 		}
 		if !openAIResponseFailureHasSemanticOutput(bodyText, failurePayload) {
 			if handledErr, handled := s.handleOpenAIResponseFailedBeforeOutput(

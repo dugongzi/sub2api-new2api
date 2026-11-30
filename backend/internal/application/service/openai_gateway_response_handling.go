@@ -567,7 +567,9 @@ func (s *OpenAIGatewayService) handleStreamingResponseWithReasoning(ctx context.
 				// 再打 cyber 标记，否则 mark 记到的是解析前的 0，导致流式 cyber 按 0 token 计费
 				// 而漏记真实用量。对齐 WS V2 / Chat 流式路径（均先解析 usage 再 Mark）。
 				s.parseSSEUsageBytes(dataBytes, usage)
+				cyberHit := false
 				if hit, code, msg := detectOpenAICyberPolicy(dataBytes); hit {
+					cyberHit = true
 					MarkOpsCyberPolicy(c, CyberPolicyMark{
 						Code:            code,
 						Message:         msg,
@@ -579,6 +581,16 @@ func (s *OpenAIGatewayService) handleStreamingResponseWithReasoning(ctx context.
 					})
 				}
 				clientHadSemanticOutput := openAIStreamClientOutputStarted(c, clientOutputStarted)
+				// 移植自 W openai_gateway_response_handling.go:595-601：客户端尚无输出且非 cyber 拦截时，
+				// 显式 compact 请求的失败终态改为 fallback 信号，由 Forward 同账号单次重试。
+				if !clientHadSemanticOutput && !cyberHit {
+					if compactErr := newOpenAICompactFallbackSignal(c, dataBytes, failedMessage); compactErr != nil {
+						sawFailedEvent = true
+						sawTerminalEvent = true
+						streamEarlyErr = compactErr
+						return
+					}
+				}
 				if !clientHadSemanticOutput {
 					if handledErr, handled := s.handleOpenAIResponseFailedBeforeOutput(
 						c, account, false, upstreamRequestID, dataBytes, failedMessage, resp.Header, mappedModel,
@@ -1611,6 +1623,11 @@ func (s *OpenAIGatewayService) handleSSEToJSONWithAccount(
 		failedMessage := extractOpenAISSEErrorMessage(failurePayload)
 		if failedMessage == "" {
 			failedMessage = "Upstream response failed"
+		}
+		// 移植自 W openai_gateway_response_handling.go:1839-1841：显式 compact 请求的终态失败先交给调用方做
+		// 同账号 fallback 重试。偏差：L 先处理 cyber/policy 错误（既有行为），W 此处无该分支。
+		if compactErr := newOpenAICompactFallbackSignal(c, failurePayload, failedMessage); compactErr != nil {
+			return nil, compactErr
 		}
 		if !openAIResponseFailureHasSemanticOutput(bodyText, failurePayload) {
 			if handledErr, handled := s.handleOpenAIResponseFailedBeforeOutput(
