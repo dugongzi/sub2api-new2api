@@ -2036,6 +2036,7 @@ func (s *OpenAIGatewayService) handleStreamingResponsePassthrough(
 	sawTerminalEvent := false
 	sawFailedEvent := false
 	successfulTerminalEvent := false
+	terminalEventType := ""
 	sawResponseFailedEvent := false
 	pendingErrorEvent := false
 	responsesSemanticOutputSeen := false
@@ -2428,6 +2429,10 @@ func (s *OpenAIGatewayService) handleStreamingResponsePassthrough(
 				sawTerminalEvent = true
 				if !isFailureEnvelope && (eventType == "response.completed" || eventType == "response.done" || trimmedData == "[DONE]") {
 					successfulTerminalEvent = true
+					terminalEventType = eventType
+					if trimmedData == "[DONE]" {
+						terminalEventType = "[DONE]"
+					}
 				}
 				stopFirstOutputWatchdog()
 			}
@@ -2600,6 +2605,10 @@ func (s *OpenAIGatewayService) handleStreamingResponsePassthrough(
 		err := scanErr
 		if (sawDone || sawTerminalEvent) && !sawFailedEvent {
 			s.clearOpenAIProxyStreamDisconnect(account, startTime)
+			if successfulTerminalEvent {
+				// W backend/internal/service/openai_gateway_passthrough.go:2336-2341.
+				logOpenAISuccessMissingUsage(ctx, c, account, resp, usage, terminalEventType, clientDisconnected)
+			}
 			return resultWithUsage(), nil
 		}
 		if sawFailedEvent {
@@ -2668,6 +2677,10 @@ func (s *OpenAIGatewayService) handleStreamingResponsePassthrough(
 		s.clearOpenAIProxyStreamDisconnect(account, startTime)
 		s.bindStagedOpenAICodexTurnState(c, account, resp.Header)
 	}
+	if successfulTerminalEvent {
+		// W backend/internal/service/openai_gateway_passthrough.go:2336-2341.
+		logOpenAISuccessMissingUsage(ctx, c, account, resp, usage, terminalEventType, clientDisconnected)
+	}
 
 	return resultWithUsage(), nil
 }
@@ -2735,6 +2748,8 @@ func (s *OpenAIGatewayService) handleNonStreamingResponsePassthrough(
 		// 兜底：尝试从 SSE 文本中解析 usage
 		usage = s.parseSSEUsageFromBody(string(body))
 	}
+	// W backend/internal/service/openai_gateway_passthrough.go:2385-2389.
+	logOpenAISuccessMissingUsage(ctx, c, account, resp, usage, "json", false)
 
 	stagedHeaders := stageOpenAIPassthroughResponseHeaders(resp.Header, s.responseHeaderFilter)
 	if c.Writer.Written() {
@@ -2861,6 +2876,9 @@ func (s *OpenAIGatewayService) handlePassthroughSSEToJSONWithAccount(
 		body = []byte(bodyText)
 	}
 
+	terminalType, _, _ := extractOpenAISSETerminalEvent(bodyText)
+	// W backend/internal/service/openai_gateway_passthrough.go:2482-2484.
+	logOpenAISuccessMissingUsage(c.Request.Context(), c, account, resp, usage, terminalType, false)
 	stagedHeaders := stageOpenAIPassthroughResponseHeaders(resp.Header, s.responseHeaderFilter)
 	if c.Writer.Written() {
 		setOpenAIStreamResponseMetadataTrailers(c, stagedHeaders)

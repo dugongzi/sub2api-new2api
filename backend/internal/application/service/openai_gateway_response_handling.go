@@ -20,6 +20,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
+	"go.uber.org/zap"
 	"golang.org/x/sync/semaphore"
 )
 
@@ -260,6 +261,7 @@ func (s *OpenAIGatewayService) handleStreamingResponseWithReasoning(ctx context.
 	sawTerminalEvent := false
 	sawFailedEvent := false
 	successfulTerminalEvent := false
+	terminalEventType := ""
 	sawResponseFailedEvent := false
 	pendingErrorEvent := false
 	responsesSemanticOutputSeen := false
@@ -442,6 +444,10 @@ func (s *OpenAIGatewayService) handleStreamingResponseWithReasoning(ctx context.
 		}
 		if sawFailedEvent {
 			return resultWithUsage(), fmt.Errorf("upstream response failed: %s", failedMessage)
+		}
+		if successfulTerminalEvent {
+			// W backend/internal/service/openai_gateway_response_handling.go:414-418.
+			logOpenAISuccessMissingUsage(ctx, c, account, resp, usage, terminalEventType, clientDisconnected)
 		}
 		return resultWithUsage(), nil
 	}
@@ -768,6 +774,10 @@ func (s *OpenAIGatewayService) handleStreamingResponseWithReasoning(ctx context.
 			if terminalEvent && !isFailureEnvelope &&
 				(eventType == "response.completed" || eventType == "response.done" || trimmedData == "[DONE]") {
 				successfulTerminalEvent = true
+				terminalEventType = eventType
+				if trimmedData == "[DONE]" {
+					terminalEventType = "[DONE]"
+				}
 			}
 			eventNeedsFlush := openAIStreamEventNeedsFlushKnownValidity(
 				trimmedData,
@@ -1364,6 +1374,70 @@ func openAIUsageHasTokens(usage *OpenAIUsage) bool {
 		usage.CacheReadInputTokens > 0 || usage.ImageOutputTokens > 0)
 }
 
+const openAIMissingUsageLogInterval = time.Minute
+
+type openAIMissingUsageLogSampler struct {
+	total      atomic.Uint64
+	suppressed atomic.Uint64
+	lastLog    atomic.Int64
+}
+
+var openAIMissingUsageSampler openAIMissingUsageLogSampler
+
+// sample is ported from W backend/internal/service/openai_gateway_response_handling.go:1369-1392.
+func (s *openAIMissingUsageLogSampler) sample(now time.Time) (logNow bool, total uint64, suppressed uint64) {
+	total = s.total.Add(1)
+	nowNanos := now.UnixNano()
+	for {
+		last := s.lastLog.Load()
+		if last != 0 && nowNanos-last < int64(openAIMissingUsageLogInterval) {
+			s.suppressed.Add(1)
+			return false, total, 0
+		}
+		if s.lastLog.CompareAndSwap(last, nowNanos) {
+			return true, total, s.suppressed.Swap(0)
+		}
+	}
+}
+
+// logOpenAISuccessMissingUsage samples successful OpenAI-compatible terminal responses
+// that contain no billable usage. W source: openai_gateway_response_handling.go:1394-1427.
+func logOpenAISuccessMissingUsage(ctx context.Context, c *gin.Context, account *Account, resp *http.Response, usage *OpenAIUsage, terminalEvent string, clientDisconnected bool) {
+	if resp == nil || resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices || openAIUsageHasTokens(usage) {
+		return
+	}
+	terminalEvent = strings.TrimSpace(terminalEvent)
+	if terminalEvent != "response.completed" && terminalEvent != "response.done" && terminalEvent != "[DONE]" && terminalEvent != "json" {
+		return
+	}
+	logNow, total, suppressed := openAIMissingUsageSampler.sample(time.Now())
+	if !logNow {
+		return
+	}
+	accountID := int64(0)
+	accountType := ""
+	if account != nil {
+		accountID = account.ID
+		accountType = string(account.Type)
+	}
+	inboundEndpoint := ""
+	if c != nil && c.Request != nil && c.Request.URL != nil {
+		inboundEndpoint = c.Request.URL.Path
+	}
+	logger.FromContext(ctx).With(
+		zap.String("component", "service.openai_gateway"),
+		zap.Int64("account_id", accountID),
+		zap.String("account_type", accountType),
+		zap.String("inbound_endpoint", inboundEndpoint),
+		zap.String("upstream_request_id", strings.TrimSpace(resp.Header.Get("x-request-id"))),
+		zap.Int("upstream_status_code", resp.StatusCode),
+		zap.String("terminal_event", terminalEvent),
+		zap.Bool("client_disconnected", clientDisconnected),
+		zap.Uint64("missing_usage_total", total),
+		zap.Uint64("suppressed_since_last", suppressed),
+	).Warn("openai_usage.success_missing_usage")
+}
+
 // Ported from W backend/internal/service/openai_gateway_response_handling.go:1172-1177.
 func effectiveOpenAISSEEventType(payload []byte, eventType string) string {
 	if payloadType := strings.TrimSpace(gjson.GetBytes(payload, "type").String()); payloadType != "" {
@@ -1635,6 +1709,8 @@ func (s *OpenAIGatewayService) handleNonStreamingResponse(ctx context.Context, r
 		return nil, s.handleOpenAINonStreamingFailureEnvelope(resp, c, account, failurePayload, body, false, mappedModel)
 	}
 	usage := &usageValue
+	// W backend/internal/service/openai_gateway_response_handling.go:1761-1764.
+	logOpenAISuccessMissingUsage(c.Request.Context(), c, account, resp, usage, "json", false)
 
 	// Replace model in response if needed
 	if originalModel != mappedModel {
@@ -1797,6 +1873,9 @@ func (s *OpenAIGatewayService) handleSSEToJSONWithAccount(
 		body = []byte(bodyText)
 	}
 
+	terminalType, _, _ := extractOpenAISSETerminalEvent(bodyText)
+	// W backend/internal/service/openai_gateway_response_handling.go:1897-1899.
+	logOpenAISuccessMissingUsage(c.Request.Context(), c, account, resp, usage, terminalType, false)
 	responseheaders.WriteFilteredHeaders(c.Writer.Header(), resp.Header, s.responseHeaderFilter)
 	s.relayOpenAICodexTurnState(c, account, resp.Header)
 
