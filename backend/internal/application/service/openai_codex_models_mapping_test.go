@@ -34,7 +34,7 @@ func TestCodexManifestIdentityMappingKeepsExactBytesAndETag(t *testing.T) {
 }
 
 func TestCodexManifestNullServiceTiersUsesEmptyArray(t *testing.T) {
-	out, err := adjustAPIKeyCodexModelsManifest([]byte(`{"models":[{"slug":"custom","service_tiers":null,"future":"kept"}]}`))
+	out, err := adjustAPIKeyCodexModelsManifest([]byte(`{"models":[{"slug":"custom","service_tiers":null,"future":"kept"}]}`), nil)
 	require.NoError(t, err)
 	var envelope struct {
 		Models []map[string]json.RawMessage `json:"models"`

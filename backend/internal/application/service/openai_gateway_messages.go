@@ -63,6 +63,7 @@ func (s *OpenAIGatewayService) ForwardAsAnthropic(
 	beginAccountUpstreamResponseModelObservation(c, account)
 	beginOpenAITimingObservation(c)
 	ClearActualOpenAIUpstreamEndpoint(c)
+	setCodexToolNameReverse(c, nil) // 参照 W openai_gateway_messages.go:61
 	// Chat Completions conversion drops Anthropic web_search tools. For an
 	// explicitly enabled OpenAI API-key account, satisfy a web-search-only
 	// /v1/messages request locally and keep OAuth/native search untouched.
@@ -286,6 +287,12 @@ func (s *OpenAIGatewayService) ForwardAsAnthropic(
 			SkipDefaultInstructions: true,
 			PreserveToolCallIDs:     true,
 		})
+		// 参照 W openai_gateway_messages.go:249-253。
+		if codexResult.Error != nil {
+			writeAnthropicError(c, http.StatusBadRequest, "invalid_request_error", codexResult.Error.Error())
+			return nil, codexResult.Error
+		}
+		setCodexToolNameReverse(c, codexResult.ToolNameReverse)
 		forcedTemplateText := ""
 		if s.cfg != nil {
 			forcedTemplateText = s.cfg.Gateway.ForcedCodexInstructionsTemplate
@@ -317,6 +324,8 @@ func (s *OpenAIGatewayService) ForwardAsAnthropic(
 		if codexResult.PromptCacheKey != "" {
 			promptCacheKey = codexResult.PromptCacheKey
 		}
+		// 参照 W openai_gateway_messages.go:285。
+		applyCodexAccountIdentityClientMetadataMap(reqBody, codexAccountIdentitySource(c, account), apiKeyID, codexClientSessionID(c))
 		delete(reqBody, "prompt_cache_key")
 		if shouldAutoInjectPromptCacheKeyForCompat(upstreamModel) {
 			compatTurnState = s.getOpenAICompatSessionTurnState(ctx, c, account, promptCacheKey)
@@ -443,7 +452,7 @@ func (s *OpenAIGatewayService) ForwardAsAnthropic(
 	// Override session_id with a deterministic UUID derived from the isolated
 	// session key, ensuring different API keys produce different upstream sessions.
 	if account.Platform != PlatformGrok && promptCacheKey != "" {
-		isolatedSessionID := generateSessionUUID(isolateOpenAISessionID(apiKeyID, promptCacheKey))
+		isolatedSessionID := generateSessionUUID(isolateOpenAIUpstreamSessionID(apiKeyID, codexAccountIdentitySource(c, account), promptCacheKey))
 		upstreamReq.Header.Set("session_id", isolatedSessionID)
 		if upstreamReq.Header.Get("conversation_id") != "" {
 			upstreamReq.Header.Set("conversation_id", isolatedSessionID)
@@ -1474,6 +1483,9 @@ func (s *OpenAIGatewayService) buildOpenAIAnthropicCompactFallbackResponsesBody(
 			SkipDefaultInstructions: true,
 			PreserveToolCallIDs:     true,
 		})
+		if codexResult.Error != nil {
+			return nil, requestModel, codexResult.Error
+		}
 		if codexResult.NormalizedModel != "" {
 			requestModel = codexResult.NormalizedModel
 		}
@@ -2131,6 +2143,7 @@ func (s *OpenAIGatewayService) readOpenAICompatBufferedTerminal(
 			if !ok {
 				if frame, ok := parser.Finish(); ok {
 					payload := openAICompatPayloadWithEventType(frame.Data, frame.EventType)
+					payload = string(restoreCodexToolNamesFromContext(timingContext, []byte(payload))) // W messages.go:942
 					captureOpenAICodexTurnStateMetadata(resp.Header, []byte(payload))
 					observeOpenAITiming(timingContext, []byte(payload), gjson.Get(payload, "type").String())
 					var event apicompat.ResponsesStreamEvent
@@ -2174,6 +2187,7 @@ func (s *OpenAIGatewayService) readOpenAICompatBufferedTerminal(
 				continue
 			}
 			payload := openAICompatPayloadWithEventType(frame.Data, frame.EventType)
+			payload = string(restoreCodexToolNamesFromContext(timingContext, []byte(payload))) // W messages.go:985
 			captureOpenAICodexTurnStateMetadata(resp.Header, []byte(payload))
 			observeOpenAITiming(timingContext, []byte(payload), gjson.Get(payload, "type").String())
 
@@ -2353,6 +2367,7 @@ func (s *OpenAIGatewayService) handleAnthropicStreamingResponse(
 
 	// processDataLine handles a single "data: ..." SSE line from upstream.
 	processDataLine := func(payload string) bool {
+		payload = string(restoreCodexToolNamesFromContext(c, []byte(payload))) // W messages.go:1133
 		captureOpenAICodexTurnStateMetadata(resp.Header, []byte(payload))
 		observer.ObserveOpenAI([]byte(payload), strings.TrimSpace(gjson.Get(payload, "type").String()))
 		observeOpenAITiming(c, []byte(payload), gjson.Get(payload, "type").String())

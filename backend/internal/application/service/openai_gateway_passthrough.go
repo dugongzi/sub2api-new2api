@@ -205,6 +205,15 @@ func (s *OpenAIGatewayService) forwardOpenAIPassthroughOnce(
 		if normalized {
 			body = normalizedBody
 		}
+		// 参照 W openai_gateway_passthrough.go:220-229：OAuth 透传同样避开 ChatGPT 保留工具名。
+		aliasedBody, reverse, aliased, aliasErr := aliasOpenAIOAuthReservedToolNamesBody(body)
+		if aliasErr != nil {
+			return nil, aliasErr
+		}
+		mergeCodexToolNameReverse(c, reverse)
+		if aliased {
+			body = aliasedBody
+		}
 		if account.IsOpenAIOAuth() {
 			responsesLite := isOpenAIResponsesLiteHeader(c.GetHeader(responsesLiteHeader)) || isOpenAIResponsesLiteWebSocketPayload(body)
 			replayBody, replayChanged, replayErr := normalizeOpenAIOAuthReplayHistoryForAccount(body, account, isOpenAIResponsesCompactPath(c), responsesLite)
@@ -214,6 +223,14 @@ func (s *OpenAIGatewayService) forwardOpenAIPassthroughOnce(
 			if replayChanged {
 				body = replayBody
 			}
+		}
+		// 参照 W openai_gateway_passthrough.go:176-182：账号隔离先于指纹收敛。
+		accountScopedBody, accountScoped, scopeErr := applyCodexAccountIdentityClientMetadataRaw(body, codexAccountIdentitySource(c, account), getAPIKeyIDFromContext(c), codexClientSessionID(c))
+		if scopeErr != nil {
+			return nil, scopeErr
+		}
+		if accountScoped {
+			body = accountScopedBody
 		}
 		if !isOpenAIResponsesCompactPath(c) || (fingerprintIDs != nil && fingerprintIDs.fullSimulation) {
 			fingerprintedBody, fingerprinted, fingerprintErr := applyCodexFingerprintClientMetadataToBody(body, fingerprintIDs, c)
@@ -705,6 +722,10 @@ func (s *OpenAIGatewayService) buildUpstreamRequestOpenAIPassthroughWithFingerpr
 		}
 	}
 
+	// 参照 W openai_gateway_passthrough.go:673。偏差：提前到透传头复制之后，L 的
+	// applyResolvedCodexOutboundSessionHeaders 随后以已隔离投影重写会话头，避免二次隔离。
+	applyCodexAccountIdentityHeaders(req.Header, codexAccountIdentitySource(c, account), getAPIKeyIDFromContext(c))
+
 	// OAuth 透传到 ChatGPT internal API 时补齐必要头。
 	if account.Type == AccountTypeOAuth {
 		// Current Codex OAuth HTTP no longer negotiates the legacy Responses
@@ -743,10 +764,10 @@ func (s *OpenAIGatewayService) buildUpstreamRequestOpenAIPassthroughWithFingerpr
 			clientConversationID = promptCacheKey
 		}
 		if clientSessionID != "" {
-			req.Header.Set("session_id", isolateOpenAISessionID(apiKeyID, clientSessionID))
+			req.Header.Set("session_id", isolateOpenAIUpstreamSessionID(apiKeyID, codexAccountIdentitySource(c, account), clientSessionID))
 		}
 		if clientConversationID != "" {
-			req.Header.Set("conversation_id", isolateOpenAISessionID(apiKeyID, clientConversationID))
+			req.Header.Set("conversation_id", isolateOpenAIUpstreamSessionID(apiKeyID, codexAccountIdentitySource(c, account), clientConversationID))
 		}
 		applyResolvedCodexOutboundSessionHeaders(c, account, req.Header, fingerprintIDs, codexSessionIDs)
 	} else if isOpenAIResponsesCompactPath(c) {
@@ -787,6 +808,9 @@ func (s *OpenAIGatewayService) buildUpstreamRequestOpenAIPassthroughWithFingerpr
 	s.applyOpenAILocationHeader(req.Context(), req.Header, account)
 	req = req.WithContext(withOpenAIProofIdentity(req.Context(), newOpenAIProofIdentityFromHeaders(account, fingerprintIDs, req.Header)))
 
+	if err := applyMappedGPT55LiteCompatibility(req, account, outboundBody); err != nil {
+		return nil, err
+	}
 	return req, nil
 }
 
@@ -2233,7 +2257,9 @@ func (s *OpenAIGatewayService) handleStreamingResponsePassthrough(
 				if restoreErr != nil {
 					return resultWithUsage(), fmt.Errorf("restore OpenAI passthrough namespace response: %w", restoreErr)
 				}
-				restoredData = restoreOpenAIResponsesInstructionsEchoInEvent(c, restoredData, gjson.GetBytes(dataBytes, "type").String())
+				rawEventType := gjson.GetBytes(dataBytes, "type").String()
+				restoredData = restoreCodexToolNamesFromSSEContext(c, restoredData, rawEventType) // W passthrough.go:2091
+				restoredData = restoreOpenAIResponsesInstructionsEchoInEvent(c, restoredData, rawEventType)
 				if !bytes.Equal(restoredData, dataBytes) {
 					dataBytes = restoredData
 					trimmedData = strings.TrimSpace(string(restoredData))
@@ -2647,6 +2673,7 @@ func (s *OpenAIGatewayService) handleNonStreamingResponsePassthrough(
 	if err != nil {
 		return nil, fmt.Errorf("restore OpenAI passthrough namespace response: %w", err)
 	}
+	body = restoreCodexToolNamesFromContext(c, body) // W passthrough.go:2404
 	body = restoreOpenAIResponsesInstructionsEchoInResponse(c, body)
 	if !writeOpenAICompactSSEBridge(c, resp.StatusCode, body) {
 		c.Data(resp.StatusCode, contentType, body)
@@ -2729,6 +2756,7 @@ func (s *OpenAIGatewayService) handlePassthroughSSEToJSONWithAccount(
 		if restoreErr != nil {
 			return nil, fmt.Errorf("restore OpenAI passthrough namespace response: %w", restoreErr)
 		}
+		restoredBody = restoreCodexToolNamesFromContext(c, restoredBody) // W passthrough.go:2472
 		body = restoreOpenAIResponsesInstructionsEchoInResponse(c, restoredBody)
 	} else {
 		usage = s.parseSSEUsageFromBody(bodyText)

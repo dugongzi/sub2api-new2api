@@ -109,8 +109,10 @@ func TestForwardOAuthClaudeMetadataMaterializesStablePromptCacheKey(t *testing.T
 	require.NoError(t, err)
 	require.NotNil(t, result)
 	key := deriveClaudeCodeOpenAIPromptCacheKey(body)
-	require.Equal(t, key, gjson.GetBytes(upstream.lastBody, "prompt_cache_key").String())
-	require.Equal(t, isolateOpenAISessionID(41, key), upstream.lastReq.Header.Get("session_id"))
+	// OAuth 上游的 prompt_cache_key 与 session_id 按 W 的账号 namespace 隔离
+	// （W openai_codex_account_identity.go:218-232；openai_gateway_forward.go:1501）。
+	require.Equal(t, scopeCodexAccountIdentityValue(account, 41, "prompt-cache", key), gjson.GetBytes(upstream.lastBody, "prompt_cache_key").String())
+	require.Equal(t, isolateOpenAIUpstreamSessionID(41, account, key), upstream.lastReq.Header.Get("session_id"))
 }
 
 func TestOpenAIRequestScopedFailoverKeepsOriginalStickyOwner(t *testing.T) {

@@ -81,6 +81,31 @@ func isOpenAIOAuthServableModel(requestedModel string) bool {
 	return known
 }
 
+// isOpenAIOAuthPassthroughServableModel 逐字取自 W backend/internal/service/openai_model_mapping.go:69-84
+// 的 isOpenAIOAuthServableModel。偏差：L 的 isOpenAIOAuthServableModel 对空映射账号额外要求
+// Codex 已知模型；透传模式需保留 W 语义（仅拒绝异族厂商前缀、放行未知别名），故单独命名。
+func isOpenAIOAuthPassthroughServableModel(requestedModel string) bool {
+	model := strings.ToLower(lastOpenAIModelSegment(requestedModel))
+	if model == "" {
+		return true // 空模型交由上层必填校验处理
+	}
+	// Kimi Code 官方 bare model ID：无厂商前缀，prefix 黑名单挡不住。
+	if model == "k3" || model == "k3-256k" {
+		return false
+	}
+	// W 的 openAIOAuthForeignModelPrefixes 首项为 "claude-"；L 的同名列表为允许空映射账号
+	// 归一化 Claude Messages 家族而去掉了它，透传模式在此补回。
+	if strings.HasPrefix(model, "claude-") {
+		return false
+	}
+	for _, prefix := range openAIOAuthForeignModelPrefixes {
+		if strings.HasPrefix(model, prefix) {
+			return false
+		}
+	}
+	return true
+}
+
 // deepseekServableModels is the built-in allowlist used when a DeepSeek
 // account has no explicit model_mapping. Unknown names are rejected before
 // they reach the provider and poison the account's per-model cooldown state.

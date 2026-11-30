@@ -1,5 +1,12 @@
 package service
 
+import (
+	"time"
+
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/openai"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/timezone"
+)
+
 // The official Ultrafast card is 6x Standard for Astra and GPT-6.1 Sol.
 // Attach the policy to a copy so dynamic/channel price snapshots stay immutable.
 // Other models keep their existing behavior until an official card is available.
@@ -10,4 +17,15 @@ func applyOpenAIUltrafastPricingPolicy(model string, pricing *ModelPricing) *Mod
 	cloned := *pricing
 	cloned.UltrafastCostMultiplier = 6
 	return &cloned
+}
+
+// openAIUltrafastMultiplier is ported from billing_service.go at W.
+func openAIUltrafastMultiplier(model string, at time.Time) float64 {
+	if at.IsZero() {
+		at = timezone.Now()
+	}
+	if openai.GPT62ModelID(model) != "" && at.Before(time.Date(2027, time.March, 1, 8, 0, 0, 0, time.UTC)) {
+		return 3
+	}
+	return 6
 }
