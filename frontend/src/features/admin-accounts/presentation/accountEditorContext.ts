@@ -13,9 +13,9 @@ import type {
 } from '@/types'
 import type {
   CNAdaptiveBaseURLs,
-  OpenCodeProtocolRule,
   QuotaThresholdType,
 } from '@/core/constants/account'
+import type { OpenCodeProtocolRule } from './openCodeProtocolRules'
 import type { OpenAIWSMode } from '@/core/utils/openaiWsMode'
 import type { HeaderOverrideRow } from './credentialsBuilder'
 import type {

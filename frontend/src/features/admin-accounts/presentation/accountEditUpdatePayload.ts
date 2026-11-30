@@ -7,8 +7,8 @@ import type { Account } from '@/types'
 import {
   cnSupportsNativeResponses,
   defaultCNAdaptiveBaseURLs,
-  normalizeOpenCodeProtocolRules,
 } from '@/core/constants/account'
+import { normalizeOpenCodeProtocolRules } from './openCodeProtocolRules'
 import type { OpenAIWSMode } from '@/core/utils/openaiWsMode'
 import { isOpenAIWSModeEnabled } from '@/core/utils/openaiWsMode'
 import {

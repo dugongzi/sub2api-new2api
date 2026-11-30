@@ -1320,12 +1320,12 @@ import {
   defaultCNBaseURL,
   isCNAccountPlatform,
   updateCNAdaptiveDefaults,
-  updateOpenCodeProtocolRuleDefaults,
   type CNAccountPlatform,
   type CNNativeAPIProtocol,
 } from '@/core/constants/account'
 import type { EditAccountCredentialContext } from '../../accountEditorContext'
 import type { CnBaseUrlPreset } from '../../cnBaseUrlPresets'
+import { updateOpenCodeProtocolRuleDefaults } from '../../openCodeProtocolRules'
 import { isOfficialGeminiBaseUrl } from '../../geminiExplicitCache'
 
 const props = defineProps<{ context: EditAccountCredentialContext }>()

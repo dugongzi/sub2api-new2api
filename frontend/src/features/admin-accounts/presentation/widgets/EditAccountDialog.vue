@@ -118,12 +118,14 @@ import {
   CN_ACCOUNT_PLATFORM_LABELS,
   VERTEX_LOCATION_OPTIONS,
   defaultCNAdaptiveBaseURLs,
-  defaultOpenCodeProtocolRules,
   defaultAPIKeyBaseURL,
   isCNAccountPlatform,
   type CNAdaptiveBaseURLs,
-  type OpenCodeProtocolRule,
 } from '@/core/constants/account'
+import {
+  defaultOpenCodeProtocolRules,
+  type OpenCodeProtocolRule,
+} from '@/features/admin-accounts/presentation/openCodeProtocolRules'
 import {
   OPENAI_WS_MODE_CTX_POOL,
   OPENAI_WS_MODE_OFF,
