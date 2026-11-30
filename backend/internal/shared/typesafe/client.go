@@ -35,6 +35,8 @@ type Usage struct {
 	OutputTokens int `json:"output_tokens"`
 }
 
+const maxResponseBytes = 1 << 20
+
 // Evaluate performs one attempt. The caller owns timeouts, retries and key rotation.
 func Evaluate(ctx context.Context, client *http.Client, baseURL, key string, input Request) (*Result, int, error) {
 	endpoint, err := url.JoinPath(strings.TrimRight(baseURL, "/"), "/v1/systemone")
@@ -71,7 +73,8 @@ func Evaluate(ctx context.Context, client *http.Client, baseURL, key string, inp
 			Noul *float64 `json:"noul"`
 		} `json:"answers"`
 	}
-	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&out); err != nil || strings.TrimSpace(out.Model) == "" {
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, maxResponseBytes+1))
+	if err != nil || len(raw) > maxResponseBytes || json.Unmarshal(raw, &out) != nil || strings.TrimSpace(out.Model) == "" {
 		return nil, resp.StatusCode, errors.New("typesafe invalid response")
 	}
 	result := &Result{Model: out.Model, Usage: out.Usage, Scores: make(map[string]float64, len(input.Questions))}

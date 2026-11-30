@@ -63,7 +63,7 @@
 | `scheduler*`, `concurrency*`, `priority_admission*` | 候选选择、槽位、优先级与背压 |
 | `billing*`, `usage*`, `pricing*`, `subscription*` | 价格、结算、用量、余额和订阅 |
 | `auth*`, `api_key*`, `oauth*`, `token*`, `totp*` | 用户身份、会话和各平台凭据 |
-| `ops*`, `audit*`, `content_moderation*` | 运维指标、审计和内容安全 |
+| `ops*`, `audit*`, `content_moderation*` | 运维指标、审计和内容安全；内容审核引擎配置/决策在 `application/service/content_moderation*`，日志元数据在 `repository/content_moderation_repo.go`，管理页面在 `features/admin-risk-control/` |
 | `setting*`, `notification*`, `backup*` | 持久设置、通知和维护任务 |
 | `cluster*` | 逻辑节点身份、心跳与负载采样、共享任务租约、版本就绪与滚动发布 |
 | `batch_image*`, `image_task*` | 异步和批量图片任务 |

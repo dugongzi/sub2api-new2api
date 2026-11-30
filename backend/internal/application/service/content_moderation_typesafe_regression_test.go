@@ -145,3 +145,83 @@ func TestContentModerationTypeSafeTestDoesNotSwitchActiveEngine(t *testing.T) {
 	require.Equal(t, "jev-test", result.AuditResult.EngineMeta.Model)
 	require.Equal(t, string(raw), repo.values[SettingKeyContentModerationConfig])
 }
+
+func TestContentModerationTypeSafeProfileStaysIsolatedDuringRuntimeSwitch(t *testing.T) {
+	cfg := defaultContentModerationConfig()
+	cfg.APIKeys = []string{"openai-key"}
+	cfg.BaseURL = "https://openai.example"
+	cfg.Model = "omni-legacy"
+	cfg.TypeSafe = moderationEngineDefaults(ContentModerationEngineTypeSafe)
+	cfg.TypeSafe.APIKeys = []string{"typesafe-key"}
+	cfg.TypeSafe.Thresholds["sexual"] = 0.91
+	raw, err := json.Marshal(cfg)
+	require.NoError(t, err)
+	repo := &contentModerationRuntimeSettingRepo{values: map[string]string{
+		SettingKeyRiskControlEnabled:      "true",
+		SettingKeyContentModerationConfig: string(raw),
+	}}
+	s := runtimeCacheTestService(repo, time.Hour)
+	old, err := s.loadRuntimeSnapshot(context.Background())
+	require.NoError(t, err)
+
+	engine := ContentModerationEngineTypeSafe
+	_, err = s.UpdateConfig(context.Background(), UpdateContentModerationConfigInput{Engine: &engine})
+	require.NoError(t, err)
+	current, err := s.loadRuntimeSnapshot(context.Background())
+	require.NoError(t, err)
+	require.Equal(t, ContentModerationEngineTypeSafe, current.config.Engine)
+	active := current.config.effectiveEngine(current.config.Engine)
+	require.Equal(t, []string{"typesafe-key"}, active.apiKeys())
+	require.Equal(t, 0.91, active.Thresholds["sexual"])
+	require.Equal(t, ContentModerationEngineOpenAI, old.config.Engine)
+	require.Equal(t, []string{"openai-key"}, old.config.apiKeys())
+	require.Equal(t, "https://openai.example", old.config.BaseURL)
+	require.Equal(t, "omni-legacy", old.config.Model)
+
+	status, err := s.GetStatus(context.Background())
+	require.NoError(t, err)
+	require.Equal(t, ContentModerationEngineTypeSafe, status.Engine)
+	require.Equal(t, scopedModerationKeyHash("typesafe-key", ContentModerationEngineTypeSafe), status.APIKeyStatuses[0].KeyHash)
+}
+
+func TestContentModerationUnconfiguredTypeSafeDoesNotCallOpenAIProvider(t *testing.T) {
+	var providerCalls atomic.Int32
+	openAIRequest := make(chan moderationAPIRequest, 1)
+	openAIServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		providerCalls.Add(1)
+		if r.URL.Path != "/v1/moderations" {
+			t.Errorf("legacy OpenAI path changed: %s", r.URL.Path)
+		}
+		if got := r.Header.Get("Authorization"); got != "Bearer legacy-openai-key" {
+			t.Errorf("legacy OpenAI authorization changed: %q", got)
+		}
+		var request moderationAPIRequest
+		if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+			t.Errorf("decode legacy OpenAI request: %v", err)
+		}
+		openAIRequest <- request
+		_, _ = w.Write([]byte(`{"model":"omni-legacy","results":[{"flagged":false,"category_scores":{"sexual":0.1}}]}`))
+	}))
+	defer openAIServer.Close()
+
+	cfg, err := parseContentModerationConfig(`{"enabled":true,"mode":"pre_block","api_key":"legacy-openai-key","base_url":"` + openAIServer.URL + `","model":"omni-legacy","thresholds":{"sexual":0.65}}`)
+	require.NoError(t, err)
+	require.NotNil(t, cfg.TypeSafe)
+	require.Empty(t, cfg.TypeSafe.APIKeys)
+	require.Equal(t, ContentModerationEngineOpenAI, cfg.Engine)
+	require.Equal(t, "omni-legacy", cfg.Model)
+
+	s := &ContentModerationService{httpClient: openAIServer.Client()}
+	result, err := s.callModerationOnceWithInput(context.Background(), cfg, "legacy-openai-key", "review legacy text", nil)
+	require.NoError(t, err)
+	require.False(t, result.Flagged)
+	require.Equal(t, &ContentModerationEngineMeta{Engine: ContentModerationEngineOpenAI, Model: "omni-legacy"}, result.EngineMeta)
+	require.Equal(t, moderationAPIRequest{Model: "omni-legacy", Input: "review legacy text"}, <-openAIRequest)
+	require.EqualValues(t, 1, providerCalls.Load())
+
+	typeSafeCfg := cfg.effectiveEngine(ContentModerationEngineTypeSafe)
+	typeSafeSvc := &ContentModerationService{httpClient: openAIServer.Client()}
+	_, err = typeSafeSvc.callModeration(context.Background(), typeSafeCfg, "review legacy text")
+	require.ErrorContains(t, err, "no moderation api key available")
+	require.EqualValues(t, 1, providerCalls.Load(), "unconfigured TypeSafe must not fall back to OpenAI")
+}

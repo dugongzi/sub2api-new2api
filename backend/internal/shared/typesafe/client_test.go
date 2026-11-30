@@ -53,6 +53,32 @@ func TestEvaluateContract(t *testing.T) {
 	}
 }
 
+func TestEvaluateRejectsTrailingAndOversizedResponses(t *testing.T) {
+	valid := `{"model":"jev-1.13.0","answers":{"sexual":{"type":"noul","noul":0}}}`
+	for _, tc := range []struct {
+		name string
+		body string
+	}{
+		{name: "trailing_data", body: valid + ` {"unexpected":true}`},
+		{name: "oversized", body: valid + strings.Repeat(" ", maxResponseBytes)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				_, err := w.Write([]byte(tc.body))
+				require.NoError(t, err)
+			}))
+			defer server.Close()
+
+			result, status, err := Evaluate(context.Background(), server.Client(), server.URL, "test-secret", Request{
+				Model: "jev-latest", Questions: map[string]Question{"sexual": {Type: "noul"}},
+			})
+			require.Equal(t, http.StatusOK, status)
+			require.ErrorContains(t, err, "invalid response")
+			require.Nil(t, result)
+		})
+	}
+}
+
 func TestEvaluateHTTPAndTimeoutDoNotExposePayload(t *testing.T) {
 	for _, status := range []int{401, 429, 500, 529} {
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

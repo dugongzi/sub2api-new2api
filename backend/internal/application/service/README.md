@@ -48,6 +48,7 @@
 | `content_moderation_runtime.go`, `content_moderation_cleanup.go`, `content_moderation_admin.go` | 运行快照、清理和管理查询 |
 | `content_moderation_client.go`, `content_moderation_key_health.go` | 上游审核 API 和密钥健康状态 |
 | `content_moderation_engines.go`, `content_moderation_typesafe.go` | 审核引擎档案与 TypeSafe 独立审核调用 |
+| 内容审核引擎档案 | 兼容旧 OpenAI 设置；OpenAI/TypeSafe 独立保存 endpoint、model、proxy、keys、timeout、retry、thresholds；TypeSafe 仅审文本且不上传图片；审计元数据保留实际来源，切换引擎不改变共享拦截、通知和封禁策略 |
 | `content_moderation_side_effects.go`, `content_moderation_cyber_policy.go` | 命中后的账户、通知和网络安全事件处理 |
 | `content_moderation_test_input.go` | 管理端测试输入和确定性评分辅助 |
 | `setting_parse.go`, `setting_parse_core.go` | 持久设置默认值、解析编排与基础站点设置 |
