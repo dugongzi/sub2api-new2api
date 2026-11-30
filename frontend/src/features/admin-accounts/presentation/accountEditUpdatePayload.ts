@@ -105,6 +105,7 @@ type EditorFields =
     | 'openaiPassthroughEnabled'
     | 'upstreamBillingAutoProbeEnabled'
     | 'upstreamBillingRateSyncEnabled'
+    | 'upstreamRequestIdHeader'
     | 'webSearchEmulationMode'
   > &
   Pick<
@@ -1144,5 +1145,19 @@ export function buildEditAccountUpdatePayload(
   }
   applyQuotaExtra(payload, account, context)
   applyAPIKeyBalanceExtra(payload, account, context)
+
+  const requestIdHeader = context.upstreamRequestIdHeader.value.trim()
+  const storedRequestIdHeader = typeof account.extra?.upstream_request_id_header === 'string'
+    ? account.extra.upstream_request_id_header
+    : ''
+  if (requestIdHeader !== storedRequestIdHeader) {
+    const extra: UpdatePayload = {
+      ...((payload.extra as UpdatePayload | undefined) || account.extra || {}),
+    }
+    if (requestIdHeader) extra.upstream_request_id_header = requestIdHeader
+    else delete extra.upstream_request_id_header
+    payload.extra = extra
+  }
+
   return payload
 }

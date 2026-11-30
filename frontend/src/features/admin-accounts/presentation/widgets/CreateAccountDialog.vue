@@ -279,6 +279,7 @@ const submitting = ref(false)
 const accountCategory = ref<'oauth-based' | 'apikey' | 'bedrock' | 'service_account'>('oauth-based') // UI selection for account category
 const addMethod = ref<AddMethod>('oauth') // For oauth-based: 'oauth' or 'setup-token'
 const apiKeyBaseUrl = ref('https://api.anthropic.com')
+const upstreamRequestIdHeader = ref('')
 const apiKeyValue = ref('')
 const upstreamBillingAutoProbeEnabled = ref(true)
 const autoDisableOnUpstreamInsufficientBalance = ref(false)
@@ -818,7 +819,11 @@ const ensureAntigravityMixedChannelConfirmed = async (onConfirm: () => Promise<v
 const submitCreateAccount = async (payload: CreateAccountRequest) => {
   submitting.value = true
   try {
-    const account = await createAccount(withAntigravityConfirmFlag(payload))
+    const requestIdHeader = upstreamRequestIdHeader.value.trim()
+    const requestPayload = requestIdHeader
+      ? { ...payload, extra: { ...(payload.extra ?? {}), upstream_request_id_header: requestIdHeader } }
+      : payload
+    const account = await createAccount(withAntigravityConfirmFlag(requestPayload))
     if (
       isUpstreamBillingProbeEligible(payload.platform, payload.type) &&
       payload.upstream_billing_probe_enabled === true
@@ -864,6 +869,7 @@ const resetForm = () => {
   form.rate_multiplier = 1
   form.group_ids = []
   form.expires_at = null
+  upstreamRequestIdHeader.value = ''
   accountCategory.value = 'oauth-based'
   addMethod.value = 'oauth'
   apiKeyBaseUrl.value = 'https://api.anthropic.com'
@@ -1381,7 +1387,7 @@ const createAccountCredentialContext = {
 } satisfies CreateAccountCredentialContext
 
 const createAccountAdvancedContext = {
-  accountCategory, addOpenAICompactModelMapping, addTempUnschedRule, allowOverages,
+  accountCategory, upstreamRequestIdHeader, addOpenAICompactModelMapping, addTempUnschedRule, allowOverages,
   anthropicAPIKeyAuthScheme, anthropicPassthroughEnabled, isSimpleMode, autoPauseOnExpired, baseRpm,
     cacheTTLOverrideEnabled, cacheTTLOverrideTarget, codexFingerprintMode,
     codexFingerprintModeOptions, codexPrewarmContinuationEnabled, codexThinkingTagNormalizationEnabled,

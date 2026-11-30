@@ -1196,11 +1196,17 @@
           data-tour="account-form-groups"
         />
       </div>
+  <UpstreamRequestIdHeaderField
+    v-model="context.upstreamRequestIdHeader.value"
+    :platform="context.form.platform"
+    :type="context.form.type"
+  />
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
 
+import UpstreamRequestIdHeaderField from '../UpstreamRequestIdHeaderField.vue'
 import GroupSelector from '@/common/widgets/data/GroupSelector.vue'
 import Icon from '@/common/widgets/icons/Icon.vue'
 import ProxyAdBanner from '@/common/widgets/data/ProxyAdBanner.vue'

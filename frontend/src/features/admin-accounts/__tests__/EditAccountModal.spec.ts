@@ -510,6 +510,30 @@ describe('EditAccountModal', () => {
     })
   })
 
+  it('loads, updates, and clears the upstream request ID header without dropping unrelated extra fields', async () => {
+    const account = buildAccount()
+    account.extra = { upstream_request_id_header: 'X-Request-ID', custom_setting: 'keep-me' }
+    updateAccountMock.mockReset().mockResolvedValue(account)
+    checkMixedChannelRiskMock.mockReset().mockResolvedValue({ has_risk: false })
+
+    const wrapper = mountModal(account)
+    const input = wrapper.get('[data-testid="upstream-request-id-header"]')
+    expect((input.element as HTMLInputElement).value).toBe('X-Request-ID')
+    await input.setValue('X-Oneapi-Request-Id')
+    await wrapper.get('form#edit-account-form').trigger('submit.prevent')
+
+    expect(updateAccountMock.mock.calls[0]?.[1]?.extra?.upstream_request_id_header).toBe('X-Oneapi-Request-Id')
+    expect(updateAccountMock.mock.calls[0]?.[1]?.extra?.custom_setting).toBe('keep-me')
+
+    updateAccountMock.mockReset().mockResolvedValue(account)
+    const clearWrapper = mountModal(account)
+    await clearWrapper.get('[data-testid="upstream-request-id-header"]').setValue('')
+    await clearWrapper.get('form#edit-account-form').trigger('submit.prevent')
+
+    expect(updateAccountMock.mock.calls[0]?.[1]?.extra).not.toHaveProperty('upstream_request_id_header')
+    expect(updateAccountMock.mock.calls[0]?.[1]?.extra?.custom_setting).toBe('keep-me')
+  })
+
   it('loads and submits the per-account OpenAI long-context billing toggle', async () => {
     const account = buildAccount()
     account.extra = {

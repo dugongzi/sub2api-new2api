@@ -229,6 +229,7 @@ export interface CreateAccountAdvancedContext
   customBaseUrlEnabled: Ref<boolean>
   expiresAtInput: WritableComputedRef<string>
   form: CreateAccountFormState
+  upstreamRequestIdHeader: Ref<string>
   groups: ComputedRef<AdminGroup[]>
   interceptWarmupRequests: Ref<boolean>
   maxSessions: Ref<number | null>
@@ -381,6 +382,7 @@ export interface EditAccountAdvancedContext
       | 'removeOpenAICompactModelMapping'
     > {
   account: ComputedRef<Account>
+  upstreamRequestIdHeader: Ref<string>
   anthropicAPIKeyAuthScheme: Ref<'x_api_key' | 'authorization_bearer'>
   anthropicPassthroughEnabled: Ref<boolean>
   codexCLIOnlyAppServerEnabled: Ref<boolean>

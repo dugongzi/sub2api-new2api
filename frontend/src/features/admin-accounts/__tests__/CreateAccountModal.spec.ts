@@ -135,7 +135,8 @@ async function submitApiKeyAccount(
   platform: 'openai' | 'anthropic',
   enableLongContextBilling = false,
   disableUpstreamBillingProbe = false,
-  autoDisableOnInsufficientBalance = false
+  autoDisableOnInsufficientBalance = false,
+  requestIdHeader?: string
 ) {
   const wrapper = mountModal()
   await selectButtonByText(wrapper, platform === 'openai' ? 'OpenAI' : 'admin.accounts.claudeConsole')
@@ -152,6 +153,9 @@ async function submitApiKeyAccount(
   }
   if (autoDisableOnInsufficientBalance) {
     await wrapper.get('[data-testid="auto-disable-on-insufficient-balance"]').trigger('click')
+  }
+  if (requestIdHeader !== undefined) {
+    await wrapper.get('[data-testid="upstream-request-id-header"]').setValue(requestIdHeader)
   }
   await wrapper.get('form#create-account-form').trigger('submit.prevent')
   await flushPromises()
@@ -189,6 +193,13 @@ describe('CreateAccountModal OpenAI long-context billing', () => {
 
     expect(createAccountMock).toHaveBeenCalledTimes(1)
     expect(createAccountMock.mock.calls[0]?.[0]?.extra?.openai_long_context_billing_enabled).toBe(false)
+    expect(createAccountMock.mock.calls[0]?.[0]?.extra).not.toHaveProperty('upstream_request_id_header')
+  })
+
+  it('persists a configured upstream request ID response header', async () => {
+    await submitApiKeyAccount('openai', false, false, false, 'X-Oneapi-Request-Id')
+
+    expect(createAccountMock.mock.calls[0]?.[0]?.extra?.upstream_request_id_header).toBe('X-Oneapi-Request-Id')
   })
 
     it('shows namespace flattening only for OpenAI OAuth accounts', async () => {

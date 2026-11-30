@@ -300,6 +300,7 @@ const autoPause7dDisabled = ref(false)
 const upstreamBillingAutoProbeEnabled = ref(false)
 const upstreamBillingRateSyncEnabled = ref(false)
 const autoDisableOnUpstreamInsufficientBalance = ref(false)
+const upstreamRequestIdHeader = ref('')
 
 watch(upstreamBillingRateSyncEnabled, (enabled) => {
   if (enabled) upstreamBillingAutoProbeEnabled.value = true
@@ -767,6 +768,7 @@ const syncFormFromAccount = (newAccount: Account | null) => {
   mixedScheduling.value = false
   allowOverages.value = false
 	const extra = newAccount.extra as Record<string, unknown> | undefined
+	upstreamRequestIdHeader.value = typeof extra?.upstream_request_id_header === 'string' ? extra.upstream_request_id_header : ''
 	excelBpsEnabled.value = false
 	mixedScheduling.value = extra?.mixed_scheduling === true
 	allowOverages.value = extra?.allow_overages === true
@@ -1428,7 +1430,7 @@ const {
   rpmStrategy, selectedErrorCodes, sessionIdMaskingEnabled, sessionIdleTimeout,
   sessionLimitEnabled, showMixedChannelWarning, submitting, t, tlsFingerprintEnabled,
   tlsFingerprintProfileId, upstreamBillingAutoProbeEnabled, userMsgQueueMode,
-  upstreamBillingRateSyncEnabled,
+  upstreamBillingRateSyncEnabled, upstreamRequestIdHeader,
   webSearchEmulationMode, windowCostEnabled, windowCostLimit, windowCostStickyReserve,
   writeQuotaNotifyToExtra,
 })
@@ -1454,7 +1456,7 @@ const editAccountCredentialContext = {
 } satisfies EditAccountCredentialContext
 
 const editAccountAdvancedContext = {
-  account: activeAccount, addTempUnschedRule, anthropicAPIKeyAuthScheme,
+  account: activeAccount, upstreamRequestIdHeader, addTempUnschedRule, anthropicAPIKeyAuthScheme,
   anthropicPassthroughEnabled, codexFingerprintMode, codexFingerprintModeOptions,
   codexPrewarmContinuationEnabled, codexThinkingTagNormalizationEnabled, codexCLIOnlyAppServerEnabled, codexCLIOnlyEnabled,
   codexImageToolBadgeClass, codexImageToolBadgeLabel, codexImageToolMode, codexImageToolOptions,
