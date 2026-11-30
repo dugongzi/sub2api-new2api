@@ -2145,6 +2145,8 @@ func (s *OpenAIGatewayService) readOpenAICompatBufferedTerminal(
 					observeOpenAITiming(timingContext, []byte(payload), gjson.Get(payload, "type").String())
 					var event apicompat.ResponsesStreamEvent
 					if err := json.Unmarshal([]byte(payload), &event); err == nil {
+						// Ported from W backend/internal/service/openai_gateway_messages.go:946.
+						s.parseSSEUsageBytesWithType([]byte(payload), event.Type, &usage)
 						acc.ProcessEvent(&event)
 						if observer != nil && event.Response != nil {
 							observer.Observe(event.Response.Model, isOpenAICompatResponsesTerminalEvent(event.Type))
@@ -2195,6 +2197,8 @@ func (s *OpenAIGatewayService) readOpenAICompatBufferedTerminal(
 				)
 				continue
 			}
+			// Ported from W backend/internal/service/openai_gateway_messages.go:996.
+			s.parseSSEUsageBytesWithType([]byte(payload), event.Type, &usage)
 
 			acc.ProcessEvent(&event)
 			if observer != nil && event.Response != nil {
@@ -2384,6 +2388,8 @@ func (s *OpenAIGatewayService) handleAnthropicStreamingResponse(
 			)
 			return false
 		}
+		// Ported from W backend/internal/service/openai_gateway_messages.go:1153.
+		s.parseSSEUsageBytesWithType([]byte(payload), event.Type, &usage)
 		streamDiag.Record(event)
 
 		eventType := strings.TrimSpace(event.Type)

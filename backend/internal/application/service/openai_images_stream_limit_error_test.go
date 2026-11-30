@@ -106,13 +106,7 @@ func TestImageStreamTransportLimitEmitsErrorAndPreservesUsage(t *testing.T) {
 					if route == "direct" || route == "passthrough" {
 						wantUsage.ImageOutputTokens = 7
 					}
-					// Deviation: W merges progressive usage from non-terminal events
-					// (W openai_gateway_response_handling.go:1306-1328); L's parseSSEUsageBytes
-					// only accepts terminal events, so the responses route has no usage here.
-					// That billing-parser change is outside G5 and is not ported.
-					if route != "responses" {
-						require.Equal(t, wantUsage, usage)
-					}
+					require.Equal(t, wantUsage, usage)
 					require.Zero(t, count, "pending image output must not be finalized on a failed stream")
 					require.NotContains(t, rec.Body.String(), ".completed")
 					require.NotContains(t, rec.Body.String(), "[DONE]")
@@ -228,12 +222,8 @@ func TestImageStreamTransportLimitDoesNotRetryFailedClientWriter(t *testing.T) {
 				}
 				require.ErrorIs(t, err, errSSETransportLimit)
 				require.True(t, body.closed.Load())
-				// Deviation: see TestImageStreamTransportLimitEmitsErrorAndPreservesUsage;
-				// L does not merge progressive usage on the responses route.
-				if route != "responses" {
-					require.Equal(t, 11, usage.InputTokens)
-					require.Equal(t, 7, usage.OutputTokens)
-				}
+				require.Equal(t, 11, usage.InputTokens)
+				require.Equal(t, 7, usage.OutputTokens)
 				require.Equal(t, 1, writer.attempts, "do not write a transport-limit error after the client writer has failed")
 			})
 		}
