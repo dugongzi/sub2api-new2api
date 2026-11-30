@@ -25,6 +25,9 @@ const (
 
 var openAIReasoningEffortValues = []string{"minimal", "low", "medium", "high", "xhigh", "max"}
 
+// W backend/internal/service/openai_reasoning_effort_policy.go:28-29.
+var anthropicReasoningEffortValues = []string{"low", "medium", "high", "xhigh", "max"}
+
 type openAIReasoningEffortPolicyContextKey struct{}
 type requestedReasoningEffortContextKey struct{}
 
@@ -171,10 +174,14 @@ func RequestedReasoningEffortFromContext(ctx context.Context) *string {
 }
 
 func reasoningEffortValuesForPlatform(platform string) []string {
-	if platform != PlatformOpenAI && platform != PlatformComposite {
+	switch platform {
+	case PlatformOpenAI, PlatformComposite:
+		return openAIReasoningEffortValues
+	case PlatformAnthropic:
+		return anthropicReasoningEffortValues
+	default:
 		return nil
 	}
-	return openAIReasoningEffortValues
 }
 
 func normalizeMaxReasoningEffortForPlatform(platform, raw string) (string, error) {
@@ -185,9 +192,8 @@ func normalizeMaxReasoningEffortForPlatform(platform, raw string) (string, error
 	allowedValues := reasoningEffortValuesForPlatform(platform)
 	if len(allowedValues) == 0 {
 		return "", fmt.Errorf(
-			"reasoning effort policy is only supported for platforms %q and %q",
-			PlatformOpenAI,
-			PlatformComposite,
+			"reasoning effort policy is only supported for platforms %q, %q, and %q",
+			PlatformAnthropic, PlatformOpenAI, PlatformComposite,
 		)
 	}
 
@@ -233,9 +239,8 @@ func normalizeMaxReasoningEffortOverLimitForPlatform(platform, raw string) (stri
 	}
 	if len(reasoningEffortValuesForPlatform(platform)) == 0 {
 		return "", fmt.Errorf(
-			"reasoning effort policy is only supported for platforms %q and %q",
-			PlatformOpenAI,
-			PlatformComposite,
+			"reasoning effort policy is only supported for platforms %q, %q, and %q",
+			PlatformAnthropic, PlatformOpenAI, PlatformComposite,
 		)
 	}
 	return value, nil

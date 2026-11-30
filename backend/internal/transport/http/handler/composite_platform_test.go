@@ -117,6 +117,43 @@ func TestOpenAIReasoningEffortPolicyForCompositeTarget(t *testing.T) {
 	require.Equal(t, body, got)
 }
 
+func TestAnthropicReasoningEffortPolicyForConcreteAndCompositeTargets(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	body := []byte(`{"model":"claude-sonnet-4","output_config":{"effort":"high"}}`)
+	policyGroup := func(platform string) *service.Group {
+		return &service.Group{
+			Platform:                    platform,
+			MaxReasoningEffort:          "minimal",
+			MaxReasoningEffortOverLimit: service.ReasoningEffortOverLimitDeny,
+			ReasoningEffortMappings:     []service.ReasoningEffortMapping{{From: "high", To: "low"}},
+		}
+	}
+
+	for _, tc := range []struct {
+		name     string
+		group    *service.Group
+		platform string
+	}{
+		{name: "native Anthropic group", group: policyGroup(service.PlatformAnthropic), platform: service.PlatformAnthropic},
+		{name: "composite group routed to Anthropic", group: policyGroup(service.PlatformComposite), platform: service.PlatformAnthropic},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c, _ := gin.CreateTestContext(httptest.NewRecorder())
+			c.Request = httptest.NewRequest("POST", "/v1/messages", nil)
+			c.Request = c.Request.WithContext(service.WithResolvedTargetPlatform(c.Request.Context(), tc.platform))
+			got, changed, err := applyAnthropicReasoningEffortPolicyForRequest(c, &service.APIKey{Group: tc.group}, body)
+			require.NoError(t, err)
+			require.True(t, changed)
+			require.JSONEq(t, `{"model":"claude-sonnet-4","output_config":{"effort":"low"}}`, string(got))
+
+			denyBody := []byte(`{"model":"claude-sonnet-4","output_config":{"effort":"max"}}`)
+			_, _, err = applyAnthropicReasoningEffortPolicyForRequest(c, &service.APIKey{Group: tc.group}, denyBody)
+			var overLimit *service.ReasoningEffortOverLimitError
+			require.ErrorAs(t, err, &overLimit)
+		})
+	}
+}
+
 func TestGroupForcesOpenAIImageToolUsesCompositeRequestTarget(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	apiKey := &service.APIKey{Group: &service.Group{
