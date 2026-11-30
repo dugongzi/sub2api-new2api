@@ -24,6 +24,7 @@ import Toggle from '@/common/widgets/forms/Toggle.vue'
 import { useAppStore } from '@/core/stores/appStore'
 import { extractApiErrorMessage } from '@/core/utils/apiError'
 import { formatCompactNumber, formatExactNumber } from '../opsFormatter'
+import LogRetentionSelect from './LogRetentionSelect.vue'
 
 const appStore = useAppStore()
 const { t } = useI18n()
@@ -462,7 +463,12 @@ onMounted(async () => {
         </label>
         <label class="text-xs text-gray-600 dark:text-gray-300">
           {{ t('admin.ops.systemLogs.retentionDays') }}
-          <input v-model.number="runtimeConfig.retention_days" type="number" min="1" max="3650" class="input mt-1" :disabled="runtimeConfig.redis_only" />
+          <LogRetentionSelect
+            v-model="runtimeConfig.retention_days"
+            :label="t('admin.ops.systemLogs.retentionDays')"
+            :disabled="runtimeConfig.redis_only"
+            class="mt-1"
+          />
         </label>
         <div class="md:col-span-2 xl:col-span-6">
           <div class="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
