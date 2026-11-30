@@ -830,10 +830,22 @@ func (s *OpenAIGatewayService) handleChatStreamingResponse(
 		isTerminalEvent := isOpenAICompatResponsesTerminalEvent(event.Type)
 		if isTerminalEvent {
 			if event.Usage != nil {
-				usage = copyOpenAIUsageFromResponsesUsage(event.Usage)
+				// Deviation: W does not enforce here the rule stated on mergeOpenAIUsageNonZero
+				// (W openai_gateway_response_handling.go:1330-1333): an all-zero terminal usage
+				// must not erase non-zero progressive usage. L adds the openAIUsageHasTokens
+				// guard; approved by the user on 2026-11-30.
+				if terminalUsage := copyOpenAIUsageFromResponsesUsage(event.Usage); openAIUsageHasTokens(&terminalUsage) {
+					usage = terminalUsage
+				}
 			}
 			if event.Response != nil && event.Response.Usage != nil {
-				usage = copyOpenAIUsageFromResponsesUsage(event.Response.Usage)
+				// Deviation: W does not enforce here the rule stated on mergeOpenAIUsageNonZero
+				// (W openai_gateway_response_handling.go:1330-1333): an all-zero terminal usage
+				// must not erase non-zero progressive usage. L adds the openAIUsageHasTokens
+				// guard; approved by the user on 2026-11-30.
+				if terminalUsage := copyOpenAIUsageFromResponsesUsage(event.Response.Usage); openAIUsageHasTokens(&terminalUsage) {
+					usage = terminalUsage
+				}
 			}
 		}
 		if strings.TrimSpace(event.Type) == "response.failed" {
