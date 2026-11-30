@@ -8,6 +8,8 @@ import (
 
 func defaultContentModerationConfig() *ContentModerationConfig {
 	return &ContentModerationConfig{
+		Engine:               ContentModerationEngineOpenAI,
+		TypeSafe:             moderationEngineDefaults(ContentModerationEngineTypeSafe),
 		Enabled:              false,
 		Mode:                 ContentModerationModePreBlock,
 		BaseURL:              defaultContentModerationBaseURL,
@@ -45,6 +47,13 @@ func cloneContentModerationConfig(cfg *ContentModerationConfig) *ContentModerati
 		return nil
 	}
 	clone := *cfg
+	if cfg.TypeSafe != nil {
+		profile := *cfg.TypeSafe
+		profile.ProxyID = cloneInt64Ptr(cfg.TypeSafe.ProxyID)
+		profile.APIKeys = append([]string(nil), cfg.TypeSafe.APIKeys...)
+		profile.Thresholds = cloneFloatMap(cfg.TypeSafe.Thresholds)
+		clone.TypeSafe = &profile
+	}
 	clone.ProxyID = cloneInt64Ptr(cfg.ProxyID)
 	clone.APIKeys = append([]string(nil), cfg.APIKeys...)
 	clone.GroupIDs = append([]int64(nil), cfg.GroupIDs...)
@@ -58,6 +67,10 @@ func cloneContentModerationConfig(cfg *ContentModerationConfig) *ContentModerati
 }
 
 func (cfg *ContentModerationConfig) normalize() {
+	cfg.Engine = moderationEngine(cfg.Engine)
+	if !validModerationEngine(cfg.Engine) {
+		cfg.Engine = ContentModerationEngineOpenAI
+	}
 	if cfg.APIKey != "" {
 		cfg.APIKeys = normalizeModerationAPIKeys(append(cfg.APIKeys, cfg.APIKey))
 		cfg.APIKey = ""
@@ -138,6 +151,9 @@ func (cfg *ContentModerationConfig) normalize() {
 	cfg.BlockedKeywords = normalizeBlockedKeywords(cfg.BlockedKeywords)
 	cfg.KeywordBlockingMode = normalizeKeywordBlockingMode(cfg.KeywordBlockingMode)
 	cfg.ModelFilter = normalizeContentModerationModelFilter(cfg.ModelFilter)
+	if cfg.TypeSafe != nil {
+		normalizeModerationEngineProfile(cfg.TypeSafe, ContentModerationEngineTypeSafe)
+	}
 }
 
 func (cfg *ContentModerationConfig) includesGroup(groupID *int64) bool {

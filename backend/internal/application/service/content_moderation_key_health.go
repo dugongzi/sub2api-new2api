@@ -156,6 +156,9 @@ func (s *ContentModerationService) pruneAPIKeyHealth(keys []string) {
 }
 
 func (s *ContentModerationService) configView(cfg *ContentModerationConfig) *ContentModerationConfigView {
+	if cfg == nil {
+		return &ContentModerationConfigView{}
+	}
 	keys := cfg.apiKeys()
 	masks := make([]string, 0, len(keys))
 	for _, key := range keys {
@@ -166,6 +169,7 @@ func (s *ContentModerationService) configView(cfg *ContentModerationConfig) *Con
 		apiKeyMasked = masks[0]
 	}
 	return &ContentModerationConfigView{
+		Engine:                         cfg.Engine,
 		Enabled:                        cfg.Enabled,
 		Mode:                           cfg.Mode,
 		BaseURL:                        cfg.BaseURL,
