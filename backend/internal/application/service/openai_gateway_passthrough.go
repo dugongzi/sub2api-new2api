@@ -1984,7 +1984,7 @@ func (s *OpenAIGatewayService) handleStreamingResponsePassthrough(
 		if s.cfg != nil && s.cfg.Gateway.MaxLineSize > 0 {
 			maxLineSize = s.cfg.Gateway.MaxLineSize
 		}
-		resp.Body = newGrokResponsesClientToolStreamBody(resp.Body, mapping, maxLineSize)
+		resp.Body = newGrokResponsesClientToolStreamBody(resp.Body, mapping, maxLineSize, s.cfg)
 	}
 	s.adaptOpenAIHTTP200JSONError(resp)
 	beginOpenAITimingObservation(c)
@@ -2199,6 +2199,8 @@ func (s *OpenAIGatewayService) handleStreamingResponsePassthrough(
 	}
 	scanBuf := getSSEScannerBuf64K()
 	scanner.Buffer(scanBuf[:0], maxLineSize)
+	// Ported from W backend/internal/service/openai_gateway_passthrough.go:2040.
+	scanner.Split(newBoundedSSESplit(s.cfg, maxLineSize, nil))
 	documentScanner := newOpenAISSEJSONDocumentScanner(scanner)
 	type passthroughScanEvent struct {
 		line      string
@@ -2363,7 +2365,9 @@ func (s *OpenAIGatewayService) handleStreamingResponsePassthrough(
 				// response.failed 自带上游已消耗的 usage（input token 通常已扣）；必须先解析
 				// 再打 cyber 标记，否则 mark 记到的是解析前的 0，导致流式 cyber 按 0 token 计费
 				// 而漏记真实用量。对齐 WS V2 / Chat 流式路径（均先解析 usage 再 Mark）。
-				s.parseSSEUsageBytes(dataBytes, usage)
+				// Ported from W backend/internal/service/openai_gateway_passthrough.go:2128.
+				// Deviation: L has no pending SSE "event:" line tracking here; eventType is the payload type.
+				s.parseSSEUsageBytesWithType(dataBytes, eventType, usage)
 				cyberHit := false
 				if hit, code, msg := detectOpenAICyberPolicy(dataBytes); hit {
 					cyberHit = true
@@ -2489,7 +2493,9 @@ func (s *OpenAIGatewayService) handleStreamingResponsePassthrough(
 			if lineStartsClientOutput {
 				stopFirstOutputWatchdog()
 			}
-			s.parseSSEUsageBytes(dataBytes, usage)
+			// Ported from W backend/internal/service/openai_gateway_passthrough.go:2234.
+			// Deviation: L has no pending SSE "event:" line tracking here; eventType is the payload type.
+			s.parseSSEUsageBytesWithType(dataBytes, eventType, usage)
 		}
 
 		if !clientDisconnected {

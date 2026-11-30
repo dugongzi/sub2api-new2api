@@ -181,6 +181,8 @@ func (s *OpenAIGatewayService) handleResponsesBufferedFromNativeAnthropic(
 	// 读间隔上限：上游挂住 SSE 时中止组装（缓冲路径尚未提交响应头，可回 502）。
 	streamInterval := s.anthropicNativeStreamInterval()
 	pump := newAnthropicNativeLinePump(scanner, streamInterval, s.cfg)
+	// Ported from W backend/internal/service/openai_gateway_responses_anthropic_native.go:178.
+	streamStatus := &anthropicCompatStream{body: resp.Body}
 	defer pump.stop()
 
 	logReadErr := func(err error) {
@@ -208,6 +210,7 @@ func (s *OpenAIGatewayService) handleResponsesBufferedFromNativeAnthropic(
 				return onIdle()
 			}
 			logReadErr(rerr)
+			streamStatus.readErr = rerr // Ported from W openai_gateway_responses_anthropic_native.go:206,220.
 			break
 		}
 		// SSE 规范允许 `event:xxx`（冒号后无空格）：Kimi 等上游返回紧凑格式。
@@ -221,6 +224,7 @@ func (s *OpenAIGatewayService) handleResponsesBufferedFromNativeAnthropic(
 				return onIdle()
 			}
 			logReadErr(rerr)
+			streamStatus.readErr = rerr // Ported from W openai_gateway_responses_anthropic_native.go:206,220.
 			break
 		}
 		payload, ok := extractOpenAISSEDataLine(dataLine)
@@ -231,6 +235,12 @@ func (s *OpenAIGatewayService) handleResponsesBufferedFromNativeAnthropic(
 		var event apicompat.AnthropicStreamEvent
 		if err := json.Unmarshal([]byte(payload), &event); err != nil {
 			continue
+		}
+
+		// Ported from W backend/internal/service/openai_gateway_responses_anthropic_native.go:233-236. Deviation: L's observe takes []byte.
+		streamStatus.observe(&event, []byte(payload))
+		if streamStatus.upstreamErrType != "" {
+			break
 		}
 
 		if event.Type == "message_start" && event.Message != nil {
@@ -268,6 +278,18 @@ func (s *OpenAIGatewayService) handleResponsesBufferedFromNativeAnthropic(
 				}
 			}
 		}
+	}
+
+	// Ported from W backend/internal/service/openai_gateway_responses_anthropic_native.go:270-277: never finalize success after a transport
+	// failure, upstream error event or missing terminal event; usage is returned.
+	if failure := streamStatus.failure(); failure != nil {
+		_ = resp.Body.Close()
+		writeResponsesError(c, http.StatusBadGateway, "server_error", failure.message)
+		return &OpenAIForwardResult{
+			RequestID: requestID, UpstreamHeaders: resp.Header, Usage: claudeUsageToOpenAIUsage(&usage),
+			Model: originalModel, BillingModel: billingModel, UpstreamModel: upstreamModel,
+			UpstreamEndpoint: "/v1/messages", ReasoningEffort: reasoningEffort, Duration: time.Since(startTime),
+		}, failure.err
 	}
 
 	if finalResp == nil {
@@ -393,6 +415,8 @@ func (s *OpenAIGatewayService) handleResponsesStreamingFromNativeAnthropic(
 	// 永久阻塞（见 anthropic native pump 文件注释）。
 	streamInterval := s.anthropicNativeStreamInterval()
 	pump := newAnthropicNativeLinePump(scanner, streamInterval, s.cfg)
+	// Ported from W backend/internal/service/openai_gateway_responses_anthropic_native.go:386.
+	streamStatus := &anthropicCompatStream{body: resp.Body}
 	defer pump.stop()
 
 	logReadErr := func(err error) {
@@ -464,6 +488,7 @@ func (s *OpenAIGatewayService) handleResponsesStreamingFromNativeAnthropic(
 				return onIdle()
 			}
 			logReadErr(rerr)
+			streamStatus.readErr = rerr // Ported from W openai_gateway_responses_anthropic_native.go:464,477.
 			break
 		}
 		if _, ok := extractOpenAISSEEventLine(line); !ok {
@@ -476,6 +501,7 @@ func (s *OpenAIGatewayService) handleResponsesStreamingFromNativeAnthropic(
 				return onIdle()
 			}
 			logReadErr(rerr)
+			streamStatus.readErr = rerr // Ported from W openai_gateway_responses_anthropic_native.go:464,477.
 			break
 		}
 		payload, ok := extractOpenAISSEDataLine(dataLine)
@@ -488,7 +514,23 @@ func (s *OpenAIGatewayService) handleResponsesStreamingFromNativeAnthropic(
 			continue
 		}
 
+		// Ported from W backend/internal/service/openai_gateway_responses_anthropic_native.go:490-493. Deviation: L's observe takes []byte.
+		streamStatus.observe(&event, []byte(payload))
+		if streamStatus.upstreamErrType != "" {
+			break
+		}
+
 		processAnthropicEvent(&event)
+	}
+
+	// Ported from W backend/internal/service/openai_gateway_responses_anthropic_native.go:498-504. Deviation: L keeps its existing
+	// finalize-after-disconnect behaviour (W returns early when the client is gone).
+	if failure := streamStatus.failure(); failure != nil {
+		_ = resp.Body.Close()
+		if !clientDisconnected {
+			writeAnthropicCompatResponsesStreamFailure(c, state, clientToolRestorer, failure)
+		}
+		return resultWithUsage(), failure.err
 	}
 
 	// Finalize state machine（客户端已断开时仍推进，保证 usage 汇总完整；仅在

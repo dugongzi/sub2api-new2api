@@ -2145,12 +2145,18 @@ func (s *OpenAIGatewayService) readOpenAICompatBufferedTerminal(
 	}
 	events := make(chan scanEvent, 16)
 	done := make(chan struct{})
+	// Ported from W backend/internal/service/openai_gateway_messages.go:909-922 (SSE queue budget).
+	queueBudget := newSSEQueueBudget(s.cfg)
 	go func() {
 		defer close(events)
 		for scanner.Scan() {
+			if !queueBudget.acquire(len(scanner.Bytes()), done) {
+				return
+			}
 			select {
 			case events <- scanEvent{line: scanner.Text()}:
 			case <-done:
+				queueBudget.release(len(scanner.Bytes()))
 				return
 			}
 		}
@@ -2167,6 +2173,10 @@ func (s *OpenAIGatewayService) readOpenAICompatBufferedTerminal(
 	for {
 		select {
 		case ev, ok := <-events:
+			// Ported from W openai_gateway_messages.go:936-938 (release on dequeue).
+			if ok {
+				queueBudget.release(len(ev.line))
+			}
 			if !ok {
 				if frame, ok := parser.Finish(); ok {
 					payload := openAICompatPayloadWithEventType(frame.Data, frame.EventType)
@@ -2176,6 +2186,8 @@ func (s *OpenAIGatewayService) readOpenAICompatBufferedTerminal(
 					observeOpenAITiming(timingContext, []byte(payload), gjson.Get(payload, "type").String())
 					var event apicompat.ResponsesStreamEvent
 					if err := json.Unmarshal([]byte(payload), &event); err == nil {
+						// Ported from W backend/internal/service/openai_gateway_messages.go:946.
+						s.parseSSEUsageBytesWithType([]byte(payload), event.Type, &usage)
 						acc.ProcessEvent(&event)
 						if observer != nil && event.Response != nil {
 							observer.Observe(event.Response.Model, isOpenAICompatResponsesTerminalEvent(event.Type))
@@ -2184,13 +2196,25 @@ func (s *OpenAIGatewayService) readOpenAICompatBufferedTerminal(
 						// 并在 usage 合并后再 fillTerminalOutput。
 						if response := openAICompatTerminalResponse(&event, []byte(payload)); isOpenAICompatResponsesTerminalEvent(event.Type) && response != nil {
 							if event.Usage != nil {
-								usage = copyOpenAIUsageFromResponsesUsage(event.Usage)
+								// Deviation: W does not enforce here the rule stated on mergeOpenAIUsageNonZero
+								// (W openai_gateway_response_handling.go:1330-1333): an all-zero terminal usage
+								// must not erase non-zero progressive usage. L adds the openAIUsageHasTokens
+								// guard; approved by the user on 2026-11-30.
+								if terminalUsage := copyOpenAIUsageFromResponsesUsage(event.Usage); openAIUsageHasTokens(&terminalUsage) {
+									usage = terminalUsage
+								}
 								if response.Usage == nil {
 									response.Usage = event.Usage
 								}
 							}
 							if response.Usage != nil {
-								usage = copyOpenAIUsageFromResponsesUsage(response.Usage)
+								// Deviation: W does not enforce here the rule stated on mergeOpenAIUsageNonZero
+								// (W openai_gateway_response_handling.go:1330-1333): an all-zero terminal usage
+								// must not erase non-zero progressive usage. L adds the openAIUsageHasTokens
+								// guard; approved by the user on 2026-11-30.
+								if terminalUsage := copyOpenAIUsageFromResponsesUsage(response.Usage); openAIUsageHasTokens(&terminalUsage) {
+									usage = terminalUsage
+								}
 							}
 							outputSlots.fillTerminalOutput(event.Type, response)
 							return response, usage, acc, nil
@@ -2231,6 +2255,8 @@ func (s *OpenAIGatewayService) readOpenAICompatBufferedTerminal(
 				)
 				continue
 			}
+			// Ported from W backend/internal/service/openai_gateway_messages.go:996.
+			s.parseSSEUsageBytesWithType([]byte(payload), event.Type, &usage)
 
 			acc.ProcessEvent(&event)
 			if observer != nil && event.Response != nil {
@@ -2241,13 +2267,25 @@ func (s *OpenAIGatewayService) readOpenAICompatBufferedTerminal(
 			// 并在 usage 合并后再 fillTerminalOutput。
 			if response := openAICompatTerminalResponse(&event, []byte(payload)); isOpenAICompatResponsesTerminalEvent(event.Type) && response != nil {
 				if event.Usage != nil {
-					usage = copyOpenAIUsageFromResponsesUsage(event.Usage)
+					// Deviation: W does not enforce here the rule stated on mergeOpenAIUsageNonZero
+					// (W openai_gateway_response_handling.go:1330-1333): an all-zero terminal usage
+					// must not erase non-zero progressive usage. L adds the openAIUsageHasTokens
+					// guard; approved by the user on 2026-11-30.
+					if terminalUsage := copyOpenAIUsageFromResponsesUsage(event.Usage); openAIUsageHasTokens(&terminalUsage) {
+						usage = terminalUsage
+					}
 					if response.Usage == nil {
 						response.Usage = event.Usage
 					}
 				}
 				if response.Usage != nil {
-					usage = copyOpenAIUsageFromResponsesUsage(response.Usage)
+					// Deviation: W does not enforce here the rule stated on mergeOpenAIUsageNonZero
+					// (W openai_gateway_response_handling.go:1330-1333): an all-zero terminal usage
+					// must not erase non-zero progressive usage. L adds the openAIUsageHasTokens
+					// guard; approved by the user on 2026-11-30.
+					if terminalUsage := copyOpenAIUsageFromResponsesUsage(response.Usage); openAIUsageHasTokens(&terminalUsage) {
+						usage = terminalUsage
+					}
 				}
 				outputSlots.fillTerminalOutput(event.Type, response)
 				return response, usage, acc, nil
@@ -2424,6 +2462,8 @@ func (s *OpenAIGatewayService) handleAnthropicStreamingResponse(
 			)
 			return false
 		}
+		// Ported from W backend/internal/service/openai_gateway_messages.go:1153.
+		s.parseSSEUsageBytesWithType([]byte(payload), event.Type, &usage)
 		streamDiag.Record(event)
 
 		eventType := strings.TrimSpace(event.Type)
@@ -2435,11 +2475,23 @@ func (s *OpenAIGatewayService) handleAnthropicStreamingResponse(
 					responseID = id
 				}
 				if event.Response.Usage != nil {
-					usage = copyOpenAIUsageFromResponsesUsage(event.Response.Usage)
+					// Deviation: W does not enforce here the rule stated on mergeOpenAIUsageNonZero
+					// (W openai_gateway_response_handling.go:1330-1333): an all-zero terminal usage
+					// must not erase non-zero progressive usage. L adds the openAIUsageHasTokens
+					// guard; approved by the user on 2026-11-30.
+					if terminalUsage := copyOpenAIUsageFromResponsesUsage(event.Response.Usage); openAIUsageHasTokens(&terminalUsage) {
+						usage = terminalUsage
+					}
 				}
 			}
 			if event.Usage != nil {
-				usage = copyOpenAIUsageFromResponsesUsage(event.Usage)
+				// Deviation: W does not enforce here the rule stated on mergeOpenAIUsageNonZero
+				// (W openai_gateway_response_handling.go:1330-1333): an all-zero terminal usage
+				// must not erase non-zero progressive usage. L adds the openAIUsageHasTokens
+				// guard; approved by the user on 2026-11-30.
+				if terminalUsage := copyOpenAIUsageFromResponsesUsage(event.Usage); openAIUsageHasTokens(&terminalUsage) {
+					usage = terminalUsage
+				}
 			}
 			// cyber_policy 致命不可重试：标记供 handler 事后记录；以 Anthropic SSE error 事件
 			// 回写让客户端感知并停止重试（F4），丢弃后续转换输出。
@@ -2703,11 +2755,17 @@ func (s *OpenAIGatewayService) handleAnthropicStreamingResponse(
 	done := make(chan struct{})
 	var lastReadAt int64
 	atomic.StoreInt64(&lastReadAt, time.Now().UnixNano())
+	// Ported from W openai_gateway_messages.go:1370-1382 (SSE queue budget).
+	queueBudget := newSSEQueueBudget(s.cfg)
 	sendEvent := func(ev scanEvent) bool {
+		if !queueBudget.acquire(len(ev.line), done) {
+			return false
+		}
 		select {
 		case events <- ev:
 			return true
 		case <-done:
+			queueBudget.release(len(ev.line))
 			return false
 		}
 	}
@@ -2740,6 +2798,10 @@ func (s *OpenAIGatewayService) handleAnthropicStreamingResponse(
 	for {
 		select {
 		case ev, ok := <-events:
+			// Ported from W openai_gateway_messages.go:1412-1414 (release on dequeue).
+			if ok {
+				queueBudget.release(len(ev.line))
+			}
 			if !ok {
 				// Upstream closed
 				if frame, ok := parser.Finish(); ok {

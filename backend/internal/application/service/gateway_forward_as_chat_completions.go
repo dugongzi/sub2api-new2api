@@ -258,11 +258,15 @@ func (s *GatewayService) handleCCBufferedFromAnthropic(
 		maxLineSize = s.cfg.Gateway.MaxLineSize
 	}
 	scanner.Buffer(make([]byte, 0, 64*1024), maxLineSize)
+	// Ported from W backend/internal/service/gateway_forward_as_chat_completions.go:265.
+	scanner.Split(newBoundedSSESplit(s.cfg, maxLineSize, nil))
 
 	var finalResp *apicompat.AnthropicResponse
 	var thinkingCollector apicompat.AnthropicSignedThinkingCollector
 	preserveSignedThinking := isClaude55SignedThinkingModel(mappedModel)
 	var usage ClaudeUsage
+	// Ported from W backend/internal/service/gateway_forward_as_chat_completions.go:269.
+	streamStatus := &anthropicCompatStream{body: resp.Body}
 
 	for scanner.Scan() {
 		line := scanner.Text()
@@ -287,6 +291,12 @@ func (s *GatewayService) handleCCBufferedFromAnthropic(
 
 		// message_start carries the initial response structure and cache usage
 		observer.ObserveAnthropic([]byte(payload))
+		// Ported from W backend/internal/service/gateway_forward_as_chat_completions.go:293-296. Deviation: L's
+		// anthropicCompatStream.observe takes []byte (W passes string).
+		streamStatus.observe(&event, []byte(payload))
+		if streamStatus.upstreamErrType != "" {
+			break
+		}
 		if event.Type == "message_start" && event.Message != nil {
 			finalResp = event.Message
 			mergeAnthropicUsage(&usage, event.Message.Usage)
@@ -333,6 +343,23 @@ func (s *GatewayService) handleCCBufferedFromAnthropic(
 				zap.String("request_id", requestID),
 			)
 		}
+	}
+
+	// Ported from W backend/internal/service/gateway_forward_as_chat_completions.go:340-350: transport failures,
+	// upstream error events and missing terminal events never finalize success;
+	// observed usage is still returned for settlement.
+	streamStatus.readErr = scanner.Err()
+	if failure := streamStatus.failure(); failure != nil {
+		_ = resp.Body.Close()
+		writeGatewayCCError(c, http.StatusBadGateway, "server_error", failure.message)
+		return &ForwardResult{
+			UpstreamResponseModel:         observer.Model(),
+			UpstreamResponseModelConflict: observer.Conflict(),
+			UpstreamResponseServiceTier:   observer.ServiceTier(),
+			RequestID:                     requestID, UpstreamHeaders: resp.Header, Usage: usage,
+			Model: originalModel, UpstreamModel: mappedModel, ReasoningEffort: reasoningEffort,
+			Duration: time.Since(startTime),
+		}, failure.err
 	}
 
 	if finalResp == nil {

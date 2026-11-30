@@ -75,7 +75,7 @@ func TestGrokResponsesCustomToolDeltaBeforeUpstreamDone(t *testing.T) {
 	source, writer := io.Pipe()
 	body := newGrokResponsesClientToolStreamBody(source, apicompat.ResponsesClientToolMapping{
 		CustomTools: map[string]bool{"exec": true},
-	}, defaultMaxLineSize)
+	}, defaultMaxLineSize, nil)
 	defer func() { _ = body.Close() }()
 	defer func() { _ = writer.Close() }()
 	frames := make(chan string, 16)

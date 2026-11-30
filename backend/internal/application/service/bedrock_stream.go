@@ -60,11 +60,17 @@ func (s *GatewayService) handleBedrockStreamingResponse(
 	}
 	events := make(chan decodeEvent, 16)
 	done := make(chan struct{})
+	// Ported from W backend/internal/service/bedrock_stream.go:63-75 (SSE queue budget).
+	queueBudget := newSSEQueueBudget(s.cfg)
 	sendEvent := func(ev decodeEvent) bool {
+		if !queueBudget.acquire(len(ev.payload), done) {
+			return false
+		}
 		select {
 		case events <- ev:
 			return true
 		case <-done:
+			queueBudget.release(len(ev.payload))
 			return false
 		}
 	}
@@ -107,6 +113,10 @@ func (s *GatewayService) handleBedrockStreamingResponse(
 	for {
 		select {
 		case ev, ok := <-events:
+			// Ported from W bedrock_stream.go:115-117 (release on dequeue).
+			if ok {
+				queueBudget.release(len(ev.payload))
+			}
 			if !ok {
 				if !clientDisconnected {
 					flusher.Flush()

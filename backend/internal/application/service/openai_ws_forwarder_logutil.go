@@ -215,12 +215,20 @@ func openAIWSMessageLikelyContainsToolCalls(message []byte) bool {
 		bytes.Contains(message, []byte(`"function_call"`))
 }
 
+// Ported from W backend/internal/service/openai_ws_forwarder_logutil.go:201-215.
 func parseOpenAIWSResponseUsageFromCompletedEvent(message []byte, usage *OpenAIUsage) {
-	if usage == nil || len(message) == 0 {
+	if usage == nil || len(message) == 0 || !bytes.Contains(message, []byte(`"usage"`)) {
 		return
 	}
 	if parsedUsage, ok := extractOpenAIUsageFromJSONBytes(message); ok {
-		*usage = parsedUsage
+		if openAIStreamEventTypeIsTerminal(effectiveOpenAISSEEventType(message, "")) {
+			if !openAIUsageHasTokens(&parsedUsage) && openAIUsageHasTokens(usage) {
+				return
+			}
+			*usage = parsedUsage
+		} else {
+			mergeOpenAIUsageNonZero(usage, parsedUsage)
+		}
 	}
 }
 

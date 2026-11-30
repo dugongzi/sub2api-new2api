@@ -834,14 +834,28 @@ func (s *OpenAIGatewayService) handleChatStreamingResponse(
 			return false
 		}
 		refusalDetector.ObservePayload([]byte(payload))
+		// Ported from W backend/internal/service/openai_gateway_chat_completions.go:966.
+		s.parseSSEUsageBytesWithType([]byte(payload), event.Type, &usage)
 
 		isTerminalEvent := isOpenAICompatResponsesTerminalEvent(event.Type)
 		if isTerminalEvent {
 			if event.Usage != nil {
-				usage = copyOpenAIUsageFromResponsesUsage(event.Usage)
+				// Deviation: W does not enforce here the rule stated on mergeOpenAIUsageNonZero
+				// (W openai_gateway_response_handling.go:1330-1333): an all-zero terminal usage
+				// must not erase non-zero progressive usage. L adds the openAIUsageHasTokens
+				// guard; approved by the user on 2026-11-30.
+				if terminalUsage := copyOpenAIUsageFromResponsesUsage(event.Usage); openAIUsageHasTokens(&terminalUsage) {
+					usage = terminalUsage
+				}
 			}
 			if event.Response != nil && event.Response.Usage != nil {
-				usage = copyOpenAIUsageFromResponsesUsage(event.Response.Usage)
+				// Deviation: W does not enforce here the rule stated on mergeOpenAIUsageNonZero
+				// (W openai_gateway_response_handling.go:1330-1333): an all-zero terminal usage
+				// must not erase non-zero progressive usage. L adds the openAIUsageHasTokens
+				// guard; approved by the user on 2026-11-30.
+				if terminalUsage := copyOpenAIUsageFromResponsesUsage(event.Response.Usage); openAIUsageHasTokens(&terminalUsage) {
+					usage = terminalUsage
+				}
 			}
 		}
 		if strings.TrimSpace(event.Type) == "response.failed" {
@@ -1063,11 +1077,17 @@ func (s *OpenAIGatewayService) handleChatStreamingResponse(
 	done := make(chan struct{})
 	var lastReadAt int64
 	atomic.StoreInt64(&lastReadAt, time.Now().UnixNano())
+	// Ported from W backend/internal/service/openai_gateway_chat_completions.go:1258-1270 (SSE queue budget).
+	queueBudget := newSSEQueueBudget(s.cfg)
 	sendEvent := func(ev scanEvent) bool {
+		if !queueBudget.acquire(len(ev.line), done) {
+			return false
+		}
 		select {
 		case events <- ev:
 			return true
 		case <-done:
+			queueBudget.release(len(ev.line))
 			return false
 		}
 	}
@@ -1100,6 +1120,10 @@ func (s *OpenAIGatewayService) handleChatStreamingResponse(
 	for {
 		select {
 		case ev, ok := <-events:
+			// Ported from W openai_gateway_chat_completions.go:1300-1302 (release on dequeue).
+			if ok {
+				queueBudget.release(len(ev.line))
+			}
 			if !ok {
 				if frame, ok := parser.Finish(); ok {
 					if strings.TrimSpace(frame.Data) == "[DONE]" {
