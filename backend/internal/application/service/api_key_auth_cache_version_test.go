@@ -66,6 +66,69 @@ func TestAPIKeyService_RejectsV17AuthSnapshotWithoutReasoningEffortPolicy(t *tes
 	}
 }
 
+func TestAPIKeyService_RejectsV32AuthSnapshotWithoutPublicGroupRestriction(t *testing.T) {
+	svc := &APIKeyService{}
+
+	apiKey, ok, err := svc.applyAuthCacheEntry("k-legacy-public-groups", &APIKeyAuthCacheEntry{
+		Snapshot: &APIKeyAuthSnapshot{Version: 32},
+	})
+
+	require.NoError(t, err)
+	require.False(t, ok)
+	require.Nil(t, apiKey)
+}
+
+func TestAPIKeyService_RoundTripsRestrictPublicGroupsInAuthSnapshot(t *testing.T) {
+	const (
+		allowedPublicGroupID int64 = 41
+		deniedPublicGroupID  int64 = 42
+	)
+	schemeID := int64(7)
+	user := &User{
+		ID:                   20,
+		Status:               StatusActive,
+		RestrictPublicGroups: true,
+		AllowedGroups:        []int64{allowedPublicGroupID},
+	}
+	key := &APIKey{
+		ID: 10, UserID: user.ID, RoutingSchemeID: &schemeID, User: user,
+		GroupBindings: []APIKeyGroupBinding{
+			{
+				APIKeyGroupBinding:      domain.APIKeyGroupBinding{GroupID: allowedPublicGroupID},
+				EffectiveRateMultiplier: 1,
+				Group:                   &Group{ID: allowedPublicGroupID, Status: StatusActive},
+			},
+			{
+				APIKeyGroupBinding:      domain.APIKeyGroupBinding{GroupID: deniedPublicGroupID},
+				EffectiveRateMultiplier: 1,
+				Group:                   &Group{ID: deniedPublicGroupID, Status: StatusActive},
+			},
+		},
+	}
+
+	svc := &APIKeyService{}
+	snapshot := svc.snapshotFromAPIKey(t.Context(), key)
+	cacheEntry := &APIKeyAuthCacheEntry{Snapshot: snapshot}
+	wire, err := json.Marshal(cacheEntry)
+	require.NoError(t, err)
+	var restoredEntry APIKeyAuthCacheEntry
+	require.NoError(t, json.Unmarshal(wire, &restoredEntry))
+
+	restored, hit, err := svc.applyAuthCacheEntry("sk-test", &restoredEntry)
+	require.NoError(t, err)
+	require.True(t, hit)
+	require.Equal(t, apiKeyAuthSnapshotVersion, restoredEntry.Snapshot.Version)
+	require.True(t, restored.User.RestrictPublicGroups)
+	require.False(t, restored.User.CanBindGroup(deniedPublicGroupID, false))
+	require.True(t, restored.User.CanBindGroup(allowedPublicGroupID, false))
+	require.NotNil(t, restored.RoutingSchemeID)
+	require.Equal(t, schemeID, *restored.RoutingSchemeID)
+
+	candidates := EligibleAPIKeyGroupBindings(restored)
+	require.Len(t, candidates, 1)
+	require.Equal(t, allowedPublicGroupID, candidates[0].GroupID)
+}
+
 func TestAPIKeyService_RejectsV18AuthSnapshotWithoutRequestSchedulingTier(t *testing.T) {
 	svc := &APIKeyService{}
 

@@ -15,7 +15,7 @@ import (
 	"github.com/dgraph-io/ristretto"
 )
 
-const apiKeyAuthSnapshotVersion = 32 // v32: group max_reasoning_effort_over_limit field
+const apiKeyAuthSnapshotVersion = 33 // v33: preserve public group restrictions
 
 type apiKeyAuthCacheConfig struct {
 	l1Size        int
@@ -601,6 +601,7 @@ func (s *APIKeyService) snapshotFromAPIKey(ctx context.Context, apiKey *APIKey) 
 			Concurrency:                apiKey.User.Concurrency,
 			SchedulingTier:             NormalizeRequestSchedulingTier(apiKey.User.SchedulingTier),
 			AllowedGroups:              apiKey.User.AllowedGroups,
+			RestrictPublicGroups:       apiKey.User.RestrictPublicGroups,
 			Email:                      apiKey.User.Email,
 			Username:                   apiKey.User.Username,
 			BalanceNotifyEnabled:       apiKey.User.BalanceNotifyEnabled,
@@ -725,6 +726,7 @@ func (s *APIKeyService) snapshotToAPIKey(key string, snapshot *APIKeyAuthSnapsho
 			Concurrency:                 snapshot.User.Concurrency,
 			SchedulingTier:              NormalizeRequestSchedulingTier(snapshot.User.SchedulingTier),
 			AllowedGroups:               snapshot.User.AllowedGroups,
+			RestrictPublicGroups:        snapshot.User.RestrictPublicGroups,
 			Email:                       snapshot.User.Email,
 			Username:                    snapshot.User.Username,
 			BalanceNotifyEnabled:        snapshot.User.BalanceNotifyEnabled,
