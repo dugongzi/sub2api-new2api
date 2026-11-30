@@ -61,12 +61,25 @@ func TestNormalizeReasoningEffortMappings(t *testing.T) {
 			require.ErrorContains(t, err, "only supported for platforms \"openai\" and \"composite\"")
 		}
 
-		_, err := NormalizeReasoningEffortMappings(PlatformOpenAI, []ReasoningEffortMapping{{From: "none", To: "low"}})
-		require.ErrorContains(t, err, "empty or unknown")
+		got, err := NormalizeReasoningEffortMappings(PlatformOpenAI, []ReasoningEffortMapping{{From: "none", To: "low"}})
+		require.NoError(t, err)
+		require.Equal(t, []ReasoningEffortMapping{{From: "none", To: "low"}}, got)
 
 		_, err = NormalizeReasoningEffortMappings(PlatformOpenAI, []ReasoningEffortMapping{{From: "ultra", To: "high"}})
 		require.ErrorContains(t, err, "empty or unknown")
 	})
+}
+
+func TestReasoningEffortMappingNoneSourceApplies(t *testing.T) {
+	body, changed, err := ApplyReasoningEffortPolicy(
+		[]byte(`{"reasoning_effort":"none"}`),
+		"",
+		[]ReasoningEffortMapping{{From: "none", To: "low"}},
+		"",
+	)
+	require.NoError(t, err)
+	require.True(t, changed)
+	require.JSONEq(t, `{"reasoning_effort":"low"}`, string(body))
 }
 
 func TestNormalizeMaxReasoningEffortForPlatform(t *testing.T) {
