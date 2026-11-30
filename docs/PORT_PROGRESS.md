@@ -6,13 +6,13 @@
 > - 本地 L：分支 `sync/from-source-20261123`
 > - 详细方案：[源仓库全量移植计划](UPSTREAM_FULL_PORT_PLAN_20261123.md)
 > - 缺口甄别：[上游能力缺口逐文件甄别](UPSTREAM_GAP_AUDIT_20261125.md)
-> - 最后更新：2026-12-01（P7 Task 1 F1 合入 `p7/int`，集成验证点 `45e0c8a31`：统一 token 主链、无 resolver PricingAt/reasoning effort、Anthropic effort policy、none source、按模型 exact/prefix/suffix、SearchCount 附加费、missing-usage 采样告警，以及 admin-groups en/zh 配置 UI；后端全量任务 unit 与前端 typecheck/lint/full vitest 通过；`ent/schema` 按已知只读挂载失败在可写 archive 复验通过。P6 R1–R4 合入：备份恢复预留、guardian 父线程亲和、渠道 Ultra Fast 倍率、线下提现幂等、分组汇总过期下界，迁移 293/295/296；附录 D 无同名文件的 12 个全部处置，3 个转后期整功能移植，见第 3 节「P6」。2026-11-30：P6 G1/G2/G4/G5/G6 与 model_protocol_catalog 已合入 `sync/from-source-20261123`，D-1/D-2/D-3 完成；P0–P3 收口：F6 受限管理密钥的 OpenAI 配额/用量/Grok 探测按 W 补齐范围复查；计费任务接管在途预留；P1-1 的 fork 独有入口 decisions/agnes/multimodal 挂载预留，forced_image 判定无需；P3 `f4f8ff04d`「客户端断开统一标 499」剩余部分移植；支付 flaky 与前端 lint 依赖已修；后端全量单测 79 包、前端 vitest 441 文件 / 2764 例通过。2026-11-29：F10 推理强度分级定价验收完成，含分组超限访问控制；附录 D 计数更正为 31 已处置 / 45 未开始；在下述 2026-11-27 进度基础上，更新 Ops/F6 当前状态及迁移、Ent 静态映射边界；P4：`gemini_messages_compat_service.go` 内容级补漏（Vertex API Key/Express 端点与缓存区域路由、缓存不存在 403、绑定缓存透传契约、ForwardResult 计费字段、第三方上游 429、Vertex 冷却、配额等级短路、尾部 functionResponse 拆轮）、`openai_gateway_passthrough.go` 流式终态状态码/账号副作用/耗尽帧透传、Responses client tool 映射、`upstream_models.go` Vertex SA 模型同步与列表端点回退 已完成；D-4 Ollama Cloud reasoning 归一化、`chat_completions_metadata`、Gemini `response_format`、Grok 媒体资格端点、Anthropic `[1m]` 列表扩展、DeepSeek Anthropic thinking 补位、native Anthropic 直通链内容级补漏、SystemOne 链 + Ops 上游模型归因补齐、Bedrock 链（含新建 `ratelimit_bedrock.go`）补齐、Anthropic passthrough + composite 模型回显（含 `claude55_thinking.go`）补齐、`gateway_forward.go` 8 处 Proxy 归因 + 401 轮换重试、Anthropic Fast mode 服务档位（`speed=fast` → 2x 计费 + 只降不升，含新建 `service_tier_billing.go`）、raw CC Ops 归因 + GPT-6 Sol/Luna 请求门、Gemini chat compat（Vertex 计价倍数 + 自定义错误码 + 工具边界）已完成；D-5 已随 2026-11-29 全量单测通过，其余附录 D 缺口按缺口甄别文档 §7.1 排期；P7 Task 1 F1 已按序合入集成分支 `p7/int`（合入点 `45e0c8a31`），完成 token 主链、F10 范围外 8 项处置及前端分组策略字段；验证结果见 P7 Task 1；目标分支已于 task1 集成点 `38076121b` 按 `--ff-only` 快进，未 push）
+> - 最后更新：2026-12-01（P7 Task 2 F9 按序集成 `p7/int`，集成点 `4d0afe2d8`，22 项已逐项处置，完成凭据清洗、escape-aware probe、订阅 bulk-action 后端；Cyber transcript、WS preemption、Backup archive 转任务 6，Images account switch 转阶段 8；F9 集成验收及目标分支 ff 正在进行；Task 1 F1 目标分支快进点 `b5a0cfc9d`；统一 token 主链、无 resolver PricingAt/reasoning effort、Anthropic effort policy、none source、按模型 exact/prefix/suffix、SearchCount 附加费、missing-usage 采样告警，以及 admin-groups en/zh 配置 UI；后端全量任务 unit 与前端 typecheck/lint/full vitest 通过；`ent/schema` 按已知只读挂载失败在可写 archive 复验通过。P6 R1–R4 合入：备份恢复预留、guardian 父线程亲和、渠道 Ultra Fast 倍率、线下提现幂等、分组汇总过期下界，迁移 293/295/296；附录 D 无同名文件的 12 个全部处置，3 个转后期整功能移植，见第 3 节「P6」。2026-11-30：P6 G1/G2/G4/G5/G6 与 model_protocol_catalog 已合入 `sync/from-source-20261123`，D-1/D-2/D-3 完成；P0–P3 收口：F6 受限管理密钥的 OpenAI 配额/用量/Grok 探测按 W 补齐范围复查；计费任务接管在途预留；P1-1 的 fork 独有入口 decisions/agnes/multimodal 挂载预留，forced_image 判定无需；P3 `f4f8ff04d`「客户端断开统一标 499」剩余部分移植；支付 flaky 与前端 lint 依赖已修；后端全量单测 79 包、前端 vitest 441 文件 / 2764 例通过。2026-11-29：F10 推理强度分级定价验收完成，含分组超限访问控制；附录 D 计数更正为 31 已处置 / 45 未开始；在下述 2026-11-27 进度基础上，更新 Ops/F6 当前状态及迁移、Ent 静态映射边界；P4：`gemini_messages_compat_service.go` 内容级补漏（Vertex API Key/Express 端点与缓存区域路由、缓存不存在 403、绑定缓存透传契约、ForwardResult 计费字段、第三方上游 429、Vertex 冷却、配额等级短路、尾部 functionResponse 拆轮）、`openai_gateway_passthrough.go` 流式终态状态码/账号副作用/耗尽帧透传、Responses client tool 映射、`upstream_models.go` Vertex SA 模型同步与列表端点回退 已完成；D-4 Ollama Cloud reasoning 归一化、`chat_completions_metadata`、Gemini `response_format`、Grok 媒体资格端点、Anthropic `[1m]` 列表扩展、DeepSeek Anthropic thinking 补位、native Anthropic 直通链内容级补漏、SystemOne 链 + Ops 上游模型归因补齐、Bedrock 链（含新建 `ratelimit_bedrock.go`）补齐、Anthropic passthrough + composite 模型回显（含 `claude55_thinking.go`）补齐、`gateway_forward.go` 8 处 Proxy 归因 + 401 轮换重试、Anthropic Fast mode 服务档位（`speed=fast` → 2x 计费 + 只降不升，含新建 `service_tier_billing.go`）、raw CC Ops 归因 + GPT-6 Sol/Luna 请求门、Gemini chat compat（Vertex 计价倍数 + 自定义错误码 + 工具边界）已完成；D-5 已随 2026-11-29 全量单测通过，其余附录 D 缺口按缺口甄别文档 §7.1 排期；P7 Task 1 F1 已按序合入集成分支 `p7/int`（合入点 `45e0c8a31`），完成 token 主链、F10 范围外 8 项处置及前端分组策略字段；验证结果见 P7 Task 1；目标分支已于 task1 集成点 `38076121b` 按 `--ff-only` 快进，未 push）
 
 ## 1. 总量与当前状态
 
 | 工作块 | 规模 | 已完成 | 未开始 | 状态 |
 | --- | ---: | ---: | ---: | --- |
-| 功能族 F1–F10 | 10 族 | F1、F3、F5、F10 完成；F6、F7 后端完成；F2 冻结 | F4 与 F8 部分完成；F9 单点清单已建立并处理中 | 🟡 进行中 |
+| 功能族 F1–F10 | 10 族 | F1、F3、F5、F9、F10 完成；F6、F7 后端完成；F2 冻结 | F4 与 F8 部分完成 | 🟡 进行中 |
 | **附录 D 漏列缺口** | **76 个文件**（82 甄别完毕） | **73**（65 个本地已有同名文件，8 个以本地等价实现关闭；同名不等于与 W 逐行一致） | **3**（转后期整功能移植：TypeSafe、风控白名单、Seedance） | 🟡 待逐行复核 |
 | 阶段 6 迁移重编 | 65 个无同名项（静态映射，非待新增数） | 静态映射已完成 | SQL 部署未核验 | 🟡 静态审计完成 |
 | 阶段 7 Ent schema 差异 | W/L 静态字段映射 | 12 个缺失字段已盘点（9 个非冻结、3 个 F2） | schema 变更和代码生成未验证 | 🟡 静态映射 |
@@ -29,12 +29,40 @@
 | F1 计费与结算 | ✅ 5/5 | `video_billing`(`433cbe673`)、`billing_inflight_reservation`(`807aa0162`)、`service_tier_billing`(`4551389d3`)、批量结算由本地 PostgreSQL WAL 持久队列承接、`CalculateTokenCostForRequest` 已接入 Gateway/OpenAI token 主链与上下文阶梯查询（P7 commits：`9b11cffcc`、`89b9b6c2f`、`d59402e6f`、`b367b8a2c`、`e681cfe40`、`38fdd2a17`、`42c143f5d`、`e5ca03944`、`477cf5249`） |
 | F2 渠道监控 v2 | ⛔ 冻结 | 用户决策不迁移（见计划文档「F2 冻结记录」） |
 | F3 Gemini 缓存 | ✅ 完成 | `062b6078e` |
-| F4 Grok 扩展 | 🟡 部分 | `062b6078e`；`grok_model_catalog_store`、`grok_model_diagnostics` 冻结 |
+| F4 Grok 扩展 | ✅ 完成（冻结项除外） | `062b6078e` + P7 `32179f55a`：Grok team+model / account+model 调度门控接入 legacy/advanced、sticky、槽位、失败排除、释放路径；`grok_model_catalog_store`、`grok_model_diagnostics` 依用户决定冻结 |
 | F5 插件系统 | ✅ 完成 | `38a05f71b`（97 文件；迁移 274/275） |
 | F6 自定义管理员密钥 | ✅ 后端完成；🟡 scoped 前端已落位 | `062b6078e` + F7 补 scoped 链路；step-up 2FA 全链路已闭合；P0 安全项已按第 3 节历史记录收口；安全设置页已接入 scoped 管理密钥面板并提交（`9f70758a3`，含四份测试文件）；2026-11-29 前端全量 vitest 通过（非浏览器 E2E） |
 | F7 配额自动重置与推荐返利 | ✅ 后端完成 | `a0e7cd4ba`（38 文件）；邀请资格单元格前端已提交（`d9ae0be2f`），其余前端组件留阶段 8 |
-| F8 平台目录与调度阈值 | 🟡 大部分 | `707c42c51`/`951ba6ec3`/`be6ec6a9e`/`53b1619af`/`0ebbad1b0`；`platform_catalog` 冻结 |
-| F9 其余单点 | ⚪ 未开始 | 约 18 个文件 |
+| F8 平台目录与调度阈值 | ✅ 完成（冻结项除外） | 既有 Command Code/Cline、阈值停调与 provider profile 已落地；P7 复核 scheduler 过滤/槽位/sticky/失败排除/release；`platform_catalog` 依用户决定冻结 |
+| F9 其余单点 | ✅ 本任务处置完成 | 22 个计划文件逐项分类；本族独立单点、已实现项复核和跨层依赖登记完成。transcript、WS preemption、月度归档由任务 6，图片设置/UI由阶段 8 完成后再清除全局待办；明细见下方 F9 清单及 `docs/p7-f9-inventory.md` |
+
+**F9 清单（W `328db26f4`，按计划实际点名的 22 个文件逐项判定）**：
+
+| W 路径 | L 路径 | 判定 | 处理方式 / 证据 |
+| --- | --- | --- | --- |
+| `vertex_locations.go` | 同名 | 一致 | 已有 Vertex/账号计价接线，测试留在既有实现。 |
+| `ratelimit_bedrock.go` | 同名 | 一致 | Bedrock gateway 分类与冷却已落地。 |
+| `service_tier_billing.go` | 同名 + OpenAI usage | L 有意分叉 | Anthropic 用 ForwardResult；OpenAI 按观测档位只降不升，见 F1/P4。 |
+| `upstream_request_id.go` | 同名 | 一致 | 响应头校验与用量字段已由 `6b0548601` 接线。 |
+| `subscription_bulk_action.go` | service + admin handler/routes | 已补齐后端 | `448297c40`：管理端 bulk-action、校验、幂等协调、两分钟执行预算；前端 UI 纳入阶段 8。 |
+| `model_plaza_service.go` | `channel_plaza.go` | L 有意分叉 | `ChannelService.ListPlazaGroups` 按登录用户可见范围投影，不重复建 ModelPlazaService。 |
+| `provider_profile.go` | 同名 | L 有意分叉/适配 | `4ec1dced2`、`00ae40a72` 保留 L 多平台 provider profile。 |
+| `seedance.go` | 同名 | 链路缺口转任务 6 | handler、路由与异步结算由 Seedance 整功能移植闭环。 |
+| `json_escape_probe.go` | `shared/apicompat/codex_call_output_probe.go` + wrapper | 已补齐 | `9eadaf25c`：escape-aware gate 下沉 shared，HTTP Responses/WS/Forward 共用。 |
+| `content_moderation_engines.go` | `content_moderation*.go` | 整功能缺口转任务 6 | TypeSafe 审核引擎与 292 迁移整体接入。 |
+| `credentials_sanitize.go` | 同名 + `account_service.go` | 已补齐核心链路 | `b26e63265`：Create/Update 落库清洗及测试；admin/OAuth/bulk 路径另有清洗。 |
+| `command_code.go` | 同名 + routing/probe | F8 | 平台路由与用量补齐归任务 3 F8 清单。 |
+| `cyber_policy_allowlist.go` | cyber policy handler/service | 整功能缺口转任务 6 | 白名单、仅记录模式和封禁语义一起验证。 |
+| `backup_retention.go` | 同名 + backup service/repository/UI | 整功能缺口转任务 6 | L 已有记录写锁；月度归档配置、checkpoint、持久化和独立保留策略按 W `a9ff66338` 成组核对。 |
+| `opencode_go_usage.go` | 同名 + handler/repository | 一致（适配导入） | 后台刷新、分组共享和 repo/admin 接线由 `8b0034ca2` 落地。 |
+| `openai_ws_session_preemption.go` | WS ingress/state store | G1 整链缺口转任务 6 | 比对 W owner/claim/refresh/cancel/close 生命周期，不能以已有 execution scope 代替。 |
+| `openai_cyber_transcript.go` | 同名 + session-block store | PARTIAL，转任务 6 | helper 相同；transcript store/query 与风险策略链一起补。 |
+| `openai_call_output_probe.go` | shared/apicompat + wrapper | 已补齐 | `9eadaf25c`：ASCII `\u` escape-aware candidate gate，补 HTTP/WS/shared 调用与测试。 |
+| `openai_guardian_affinity.go` | 同名 | 一致（适配导入） | HTTP Responses/WS 父线程亲和见 `3fd5305c3`。 |
+| `openai_images_b64_backfill.go` | Images response + account settings/UI | PARTIAL，转任务 6/阶段 8 | L 有安全 URL 回填；W account Extra 开关与用户选择仍需接入，并验证公网目的地与响应形态。 |
+| `openai_models_list.go` | 同名 + Codex models service | 一致（L cache 适配） | W/L 11 个函数逐函数比较一致，保留 modelcatalog 与 manifest/API-key cache。 |
+| `ollama_cloud_usage_rate_limit_probe.go` | 同名 | 一致 | 429/CAS 后台探测由 `8b0034ca2` 落地。 |
+
 | F10 推理强度分级定价 | ✅ 完成 | 渠道/分组定价 `reasoning_effort_multipliers`（`633d5176b`、`bde85480a`）；以下为 `c9b010396`（后端）与 `6385e647e`（前端）：分组超限访问控制 `max_reasoning_effort_over_limit`（`downgrade` / `deny`）与映射目标 `deny`、按次/图片/视频/音频倍率、按最终转发 effort 计费、Gemini effort 提取、账号统计定价倍率、模型广场与可用渠道倍率展示（迁移 280） |
 
 **F10 验收（2026-11-29）**：证据在 `%TEMP%\f10\EVIDENCE.md` Round 1–4，日志在 `%TEMP%\f10\logs\`，逐例证据在 `%TEMP%\f10\cases\`。
@@ -926,6 +954,10 @@ R1–R4 合入后这 12 个的处置：
 | 风控用户白名单与仅记录模式 | `6a69dd051` feat: add risk control user allowlist（26 文件，+598/-45） | handler `openai_cyber_allowlist.go` | `OpenAIGatewayService.CyberPolicyLogOnly`、`SettingService.IsCyberPolicyUserAllowlisted`、`findBlockedCyberSessionKey`；管理端设置 `cyber_policy_user_allowlist` 接口与设置页；`cyber_log_only` / `risk_control_log_only` 模式（改变自动封禁计数）；WebSocket 路径接线 | 无 |
 | Seedance Ark 原生视频任务 API | `aba34524f` feat: support native Seedance Ark video task API（19 文件，+631/-32） | handler `seedance.go` | L 仅有 service 层 `ForwardSeedance`；缺 handler、路由 `/api/v3/contents/generations/tasks` 与 `EndpointSeedanceTasks`、`grok_media.go` 约 10 处 seedance 分支；缺视频异步完成计费：`GrokVideoPendingBilling`、`LoadGrokVideoPendingBilling`、`ClaimGrokVideoBilling`、`StableGrokVideoBillingRequestID`、`GrokVideoE2EDuration`（W `service/grok_media.go:387-560`）及 Redis 前缀 `grok_video_pending:` 仓储（W `repository/gateway_cache.go`）；新增公共 API 且属计费关键路径 | 无 |
 | TypeSafe 独立审核引擎 | `783a0a983` feat(content-audit): add independent TypeSafe engine profiles（19 文件，+1206/-206） | `content_moderation_typesafe.go` | `pkg/typesafe` 客户端包、`content_moderation_engines.go` 引擎档案、`content_moderation.go` 配置与日志结构、repo 读写 `engine_meta`、前端 RiskControlView 与 i18n | 292 ← W 238b |
+| Cyber transcript session-block 写入与查询 | `b62b573f7` feat(openai): cyber_policy 硬阻断全链路透传、审计与计费；`7e3b6c72f` 前缀匹配修复 | `openai_cyber_transcript.go` | transcript→session key 写入、持久存储、后续请求查询/拦截与风险白名单语义一并接线 | 无 |
+| OpenAI WS session preemption | `d0ca057ca` fix(openai): WS 会话被抢占时先发关闭帧再取消；`9e7c2d713` 执行作用域键 | `openai_ws_session_preemption.go` | Redis 原子 owner/claim/refresh/delete，旧连接 close frame/cancel，failover/释放路径及跨实例测试 | 无 |
+| Images URL→b64 account switch | `3c53ba01a` feat(images): 账户开关将生图结果 url 下载回填为 b64_json；`c227863d5` SSRF hardening | `openai_images_b64_backfill.go` | account Extra/Create/Edit/bulk、管理端 UI/i18n、受限 HTTPS 公网目的地和非流式/伪流式响应验证 | 无 |
+| Backup monthly archive | `a9ff66338` feat(backup): 支持月度归档与独立保留策略 | `backup_retention.go` | MonthlyArchive 配置/日期分配/checkpoint、BackupRecord 持久化、独立保留与管理 UI；与已有记录写锁/restore state 合并设计 | 新迁移需从当前最大号重排，留空 289/292 |
 
 ### P7 — 按任务顺序集成记录（Task 1，2026-12-01）
 
@@ -954,6 +986,28 @@ R1–R4 合入后这 12 个的处置：
 | `corepack pnpm@11.17.0 exec vitest run src/__tests__/dynamicLocaleMapping.spec.ts src/features/admin-groups/__tests__/groupsReasoningEffort.spec.ts` (`frontend/`) | PASS：2 files / 12 tests。 |
 
 **集成分支全量验证（`p7/int` 集成点 `45e0c8a31`，Docker `golang:1.26.10`，只读挂载）**：`go build ./...`、`go vet -tags unit ./...`、`go vet -tags integration ./...` 均通过；`go test -tags unit -count=1 -p 1 ./...` 各测试包通过，唯一 README 已知只读例外 `ent/schema/TestAuthIdentityFoundationSchemas` 报 `mkdir .entc: read-only file system`；按 README 从 `git archive HEAD backend` 解到可写副本后 `go test -tags unit -count=1 ./ent/schema/` 输出 `ok .../ent/schema 4.430s`。除此之外未出现其它失败。
+
+### P7 Task 2 — F9 其余单点（2026-12-01）
+
+**任务分支** `p7/f9` 已以 `git merge --no-ff` 合入 `p7/int`，集成提交 `4d0afe2d8`。F9 共 22 个计划文件/工作单元均在上方 F9 表逐项判定：一致/已有族完成项复核、L 有意分叉、可独立移植缺口均给出证据；跨层功能按手册决策规则转至整功能任务或阶段 8，没有以同名文件冒充完成。主要提交：`11ff42062`、`04dff8a52`、`b26e63265`、`9eadaf25c`、`448297c40`、`bb957250b`、`66e1145aa`、`0dcfa965e`。
+
+| 验收命令 | 实际结果 |
+| --- | --- |
+| `go test -tags unit ./internal/shared/apicompat ./internal/application/service -run 'Test(MayContainCodexCallOutputCandidateUnicodeEscapes|NormalizeCodexCallOutputBootstrapEscapedDiscriminators|NormalizeCodexPageContextEscapedDiscriminators|ResponsesInputHasFunctionCallOutputNamed|JSONMayEscapePlainASCII)$' -count=1` | `internal/shared/apicompat`、`internal/application/service` 均 PASS。 |
+| `go test -tags unit ./internal/transport/http/handler/admin ./internal/transport/http/server/routes` | bulk-action handler 参数校验与 route registration PASS。 |
+| `docker run --rm -v "F:/p7wt/int/backend:/src:ro" -v f10-gomod:/go/pkg/mod -v f10-gocache:/root/.cache/go-build -w /src -e GOFLAGS=-mod=readonly -e GOTOOLCHAIN=auto golang:1.26.10 sh -c 'go build ./... && go vet -tags unit ./... && go vet -tags integration ./... && go test -tags unit -count=1 -p 1 ./...'` | `go build`、两套 `go vet` 通过；全包 unit 通过，唯 README 已知只读挂载例外 `ent/schema/TestAuthIdentityFoundationSchemas`（`mkdir .entc: read-only file system`）。从同一集成 HEAD archive 到可写目录重跑 `go test -tags unit -count=1 ./ent/schema/`：`ok .../ent/schema 3.951s`。 |
+
+F9 本次独立单点交付处置完毕；此状态不代表下列整功能已经交付。Cyber transcript store/query、WS session preemption 与 Backup monthly archive 已登记为任务 6 输入；Images URL→b64 account switch 的 account Extra/UI 与公网下载策略登记为任务 6/阶段 8 交叉输入，必须待对应任务实现和验收后，才能从全局后期表关闭。
+
+### P7 Task 3 — F4/F6/F7/F8 功能族剩余项（2026-12-01）
+
+**任务分支** `p7/fam` 的证据清单 `64e046987` 与 Grok 调度门控提交 `32179f55a` 已以 `git merge --no-ff` 合入 `p7/int`，集成提交 `04e2fb55a`。W/L 逐项结论：F4 非冻结媒体/额度/搜索/上游头部能力已在 L/P4；新增 team+model、account+model 门控并覆盖 legacy/advanced、sticky、槽位、ExcludedIDs 与 ReleaseFunc；W observed-model/CAS 文件以 L modelcatalog/OAuthModelSyncService 等价替代；F6/F7 后端残留已由 P0/P6 接线，前端留任务 6/阶段 8；F8 平台目录外阈值与协议模块已由既有 P6 能力覆盖；`platform_catalog`、`grok_model_catalog_store`、`grok_model_diagnostics` 继续冻结。
+
+| 验收命令 | 实际结果 |
+| --- | --- |
+| `go test -tags=unit -count=1 -run "TestGrokTeamModelRateLimit_(AppliedToAdvancedSchedulerStickyAndSlots|AppliedToLegacySchedulerAndMappedModel)|TestGrokTeamModelRateLimit" ./internal/application/service/ -v` | PASS，包 `ok .../internal/application/service 0.508s`；覆盖 team 筛选、sticky 重绑、槽位 acquire/release、ExcludedIDs、public→upstream 映射。 |
+| `go test -tags unit -count=1 -p 1 ./internal/application/service/...` | PASS：service `297.229s`，ws_v2 `3.022s`。 |
+| `go test -tags unit -count=1 -p 1 ./internal/transport/http/...` | PASS：handler `73.655s`、admin `0.666s`、dto `0.038s`、quotaview `0.036s`、supportchatasset `0.016s`、managementmcp `0.311s`、server `1.808s`、middleware `0.153s`、routes `7.830s`。 |
 
 ## 4. 附录 D 缺口分布（76 个需动手）
 
