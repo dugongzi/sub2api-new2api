@@ -77,6 +77,7 @@
 <script setup lang="ts">
 import GrokModelDiagnosticsPanel from './GrokModelDiagnosticsPanel.vue'
 import { supportsAccountQuota } from '@/features/admin-accounts/presentation/accountQuota'
+import { normalizeExplicitCacheUpstreamMaxTTL } from '@/features/admin-accounts/presentation/geminiExplicitCache'
 
 import { ref, reactive, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -300,6 +301,8 @@ const autoPause7dDisabled = ref(false)
 const upstreamBillingAutoProbeEnabled = ref(false)
 const upstreamBillingRateSyncEnabled = ref(false)
 const autoDisableOnUpstreamInsufficientBalance = ref(false)
+const explicitCacheUpstreamEnabled = ref(false)
+const explicitCacheUpstreamMaxTTL = ref<string | number>('')
 const upstreamRequestIdHeader = ref('')
 
 watch(upstreamBillingRateSyncEnabled, (enabled) => {
@@ -749,6 +752,10 @@ const syncFormFromAccount = (newAccount: Account | null) => {
 
   // Load intercept warmup requests setting (applies to all account types)
   const credentials = newAccount.credentials as Record<string, unknown> | undefined
+  explicitCacheUpstreamEnabled.value = credentials?.explicit_cache_upstream === true
+  explicitCacheUpstreamMaxTTL.value = normalizeExplicitCacheUpstreamMaxTTL(
+    credentials?.explicit_cache_upstream_max_ttl_seconds
+  ) ?? ''
   interceptWarmupRequests.value = credentials?.intercept_warmup_requests === true
   autoPauseOnExpired.value = newAccount.auto_pause_on_expired === true
   editVertexProjectId.value = ''
@@ -1408,7 +1415,7 @@ const {
   cpaConcurrencyPerCredential, cpaExcludeAbnormalCredentials, cpaManagementKey, cpaManagementUrl, cpaModeEnabled,
   cpaUseBaseUrl,
   customBaseUrl, customBaseUrlEnabled, customErrorCodesEnabled, defaultBaseUrl,
-  editApiKey, editBaseUrl, editCNAccountMode, editCNAPIProtocol, editCNAdaptiveBaseURLs, editOpenCodeAccountMode, editOpenCodeProtocolRules, editZhipuOrganization, editZhipuProject, editBedrockAccessKeyId, editBedrockApiKeyValue,
+  editApiKey, editBaseUrl, explicitCacheUpstreamEnabled, explicitCacheUpstreamMaxTTL, editCNAccountMode, editCNAPIProtocol, editCNAdaptiveBaseURLs, editOpenCodeAccountMode, editOpenCodeProtocolRules, editZhipuOrganization, editZhipuProject, editBedrockAccessKeyId, editBedrockApiKeyValue,
   editBedrockForceGlobal, editBedrockRegion, editBedrockSecretAccessKey,
   editBedrockSessionToken, editDailyResetHour, editDailyResetMode, editPlanType,
   editQuotaDailyLimit, editQuotaLimit, editQuotaWeeklyLimit, editResetTimezone,
@@ -1439,7 +1446,8 @@ const editAccountCredentialContext = {
   CPA_SNAPSHOT_INTERVAL_SECONDS, DEFAULT_POOL_MODE_RETRY_COUNT, DEFAULT_POOL_MODE_RETRY_STATUS_CODES,
   MAX_CPA_CONCURRENCY_PER_CREDENTIAL, MAX_POOL_MODE_RETRY_COUNT, VERTEX_LOCATION_OPTIONS,
   account: activeAccount, addAntigravityModelMapping, addAntigravityPresetMapping, addCustomErrorCode,
-  addModelMapping, addPresetMapping, allowedModels, antigravityModelMappings,
+  addModelMapping, addPresetMapping, allowedModels, explicitCacheUpstreamEnabled,
+  explicitCacheUpstreamMaxTTL, antigravityModelMappings,
   antigravityPresetMappings, antigravityProjectId, autoDisableOnUpstreamInsufficientBalance,
   baseUrlHint, bedrockPresets, commonErrorCodes, cpaConcurrencyPerCredential, cpaExcludeAbnormalCredentials, cpaManagementKey,
   cpaManagementUrl, cpaModeEnabled, cpaUseBaseUrl, customErrorCodeInput, customErrorCodesEnabled, editApiKey,

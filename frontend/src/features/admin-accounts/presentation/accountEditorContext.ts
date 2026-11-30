@@ -148,6 +148,8 @@ export interface CreateAccountCredentialContext extends SharedMappingActions {
   apiKeyBaseUrl: Ref<string>
   apiKeyHint: ComputedRef<string>
   apiKeyValue: Ref<string>
+  explicitCacheUpstreamEnabled: Ref<boolean>
+  explicitCacheUpstreamMaxTTL: Ref<string | number>
   autoDisableOnUpstreamInsufficientBalance: Ref<boolean>
   baseUrlHint: ComputedRef<string>
   bedrockAccessKeyId: Ref<string>
@@ -326,6 +328,8 @@ export interface EditAccountCredentialContext extends SharedMappingActions {
   customErrorCodesEnabled: Ref<boolean>
   editApiKey: Ref<string>
   editBaseUrl: Ref<string>
+  explicitCacheUpstreamEnabled: Ref<boolean>
+  explicitCacheUpstreamMaxTTL: Ref<string | number>
   editBedrockAccessKeyId: Ref<string>
   editBedrockApiKeyValue: Ref<string>
   editBedrockForceGlobal: Ref<boolean>

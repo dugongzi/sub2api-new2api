@@ -1495,6 +1495,40 @@ describe('AccountUsageCell', () => {
 		expect(wrapper.text().trim()).toBe('-')
   })
 
+  it('Gemini third-party API keys use key usage details instead of simulated AI Studio quota', async () => {
+    const wrapper = mount(AccountUsageCell, {
+      props: {
+        account: makeAccount({
+          id: 4002,
+          platform: 'gemini',
+          type: 'apikey',
+          credentials: { api_key: 'upstream-key', base_url: 'https://upstream.example.com' },
+          extra: {},
+        }),
+        todayStats: {
+          requests: 3,
+          tokens: 9,
+          cost: 0.02,
+          standard_cost: 0.02,
+          user_cost: 0.03,
+        },
+      },
+      global: {
+        stubs: {
+          UsageProgressBar: true,
+          AccountQuotaInfo: { template: '<div data-testid="simulated-gemini-quota" />' },
+          AccountKeyUsageDetails: { template: '<div data-testid="account-key-usage" />' },
+        },
+      },
+    })
+
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="simulated-gemini-quota"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="account-key-usage"]').exists()).toBe(true)
+    expect(getUsage).not.toHaveBeenCalled()
+  })
+
   it('Vertex 账号会在 Gemini 用量窗口里展示 today stats 徽章', async () => {
 		const wrapper = mount(AccountUsageCell, {
 		  props: {

@@ -1,5 +1,6 @@
 import { applyOpenAIImageSizeTiersToExtra, type OpenAIImageSizeTier } from './openaiImageSizeTiers'
 import { supportsAccountQuota } from '@/features/admin-accounts/presentation/accountQuota'
+import { applyExplicitCacheUpstreamCredentials, isOfficialGeminiBaseUrl } from './geminiExplicitCache'
 import type { ComputedRef, Ref } from 'vue'
 import type { useI18n } from 'vue-i18n'
 import type { Account } from '@/types'
@@ -48,6 +49,8 @@ type EditorFields =
     | 'customErrorCodesEnabled'
     | 'editApiKey'
     | 'editBaseUrl'
+    | 'explicitCacheUpstreamEnabled'
+    | 'explicitCacheUpstreamMaxTTL'
     | 'editCNAccountMode'
     | 'editCNAPIProtocol'
     | 'editCNAdaptiveBaseURLs'
@@ -270,6 +273,14 @@ function buildAPIKeyCredentials(
     applyModelRestriction(credentials, context)
   } else if (currentCredentials.model_mapping) {
     credentials.model_mapping = currentCredentials.model_mapping
+  }
+
+  if (account.platform === 'gemini') {
+    applyExplicitCacheUpstreamCredentials(
+      credentials,
+      !isOfficialGeminiBaseUrl(context.editBaseUrl.value) && context.explicitCacheUpstreamEnabled.value,
+      context.explicitCacheUpstreamMaxTTL.value
+    )
   }
 
   if (account.platform === 'openai') {

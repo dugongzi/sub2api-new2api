@@ -559,7 +559,7 @@
   <!-- Non-OAuth/Setup-Token accounts -->
   <div ref="rootRef" v-else>
     <!-- Gemini API Key accounts: show quota info -->
-    <AccountQuotaInfo v-if="account.platform === 'gemini'" :account="account" />
+    <AccountQuotaInfo v-if="account.platform === 'gemini' && !isGeminiThirdPartyApiKey" :account="account" />
     <AccountKeyUsageDetails
       v-else
       :account="account"
@@ -590,6 +590,7 @@ import type {
 import { buildOpenAIUsageRefreshKey } from '@/core/utils/accountUsageRefresh'
 import { enqueueUsageRequest } from '@/core/utils/usageLoadQueue'
 import { formatCompactNumber, formatRelativeTime } from '@/core/utils/format'
+import { isOfficialGeminiBaseUrl } from '../geminiExplicitCache'
 import { useOpenAIQuotaDisplayState } from '@/features/admin-accounts/presentation/composables/useOpenAIQuotaDisplayState'
 import type { OpenAIQuotaRefreshResult, OpenAIQuotaUsage } from '@/features/admin-accounts/data/dtos/openAIQuotaDtos'
 import type { OpenAIUsageLiveTransport } from '../composables/useAccountsOpenAIUsagePush'
@@ -657,9 +658,16 @@ let desktopViewportMediaQuery: MediaQueryList | null = null
 let desktopViewportListener: ((event: MediaQueryListEvent) => void) | null = null
 let visibilityObserver: IntersectionObserver | null = null
 
+const isGeminiThirdPartyApiKey = computed(() => {
+  if (props.account.platform !== 'gemini' || props.account.type !== 'apikey') return false
+  const credentials = props.account.credentials as Record<string, unknown> | undefined
+  const baseURL = typeof credentials?.base_url === 'string' ? credentials.base_url : undefined
+  return !isOfficialGeminiBaseUrl(baseURL)
+})
+
 const showUsageWindows = computed(() => {
-  // Gemini: we can always compute local usage windows from DB logs (simulated quotas).
-  if (props.account.platform === 'gemini') return true
+  // Gemini third-party API keys use upstream key limits, not simulated AI Studio quotas.
+  if (props.account.platform === 'gemini') return !isGeminiThirdPartyApiKey.value
   if (['kimi', 'zhipu', 'deepseek', 'minimax', 'opencode_go', 'command_code', 'cline'].includes(props.account.platform)) return true
   return props.account.type === 'oauth' || props.account.type === 'setup-token'
 })
@@ -669,7 +677,7 @@ const shouldFetchUsage = computed(() => {
     return props.account.type === 'oauth' || props.account.type === 'setup-token'
   }
   if (props.account.platform === 'gemini') {
-    return true
+    return !isGeminiThirdPartyApiKey.value && props.account.type !== 'service_account'
   }
   if (props.account.platform === 'antigravity') {
     return props.account.type === 'oauth'
