@@ -1428,20 +1428,21 @@ type CostInput struct {
 // 使用 ModelPricingResolver 解析定价，然后根据 BillingMode 分发计算。
 func (s *BillingService) CalculateCostUnified(input CostInput) (*CostBreakdown, error) {
 	if input.Resolver == nil {
-		// 无 Resolver，回退到旧路径
+		// W backend/internal/service/billing_service.go:1721-1734 uses request-time catalog pricing and applies reasoning effort.
 		applyLongContextBilling := true
 		if input.LongContextBillingEnabled != nil {
 			applyLongContextBilling = *input.LongContextBillingEnabled
 		}
-		return s.calculateCostInternalWithPolicy(
-			input.Model,
-			input.Tokens,
-			input.RateMultiplier,
-			input.ImageRateMultiplier,
-			input.ServiceTier,
-			nil,
+		pricing, err := s.getModelPricingAt(input.Model, input.PricingAt)
+		if err != nil {
+			return nil, err
+		}
+		breakdown := s.computeTokenBreakdown(
+			pricing, input.Tokens, input.RateMultiplier, input.ImageRateMultiplier, input.ServiceTier,
 			applyLongContextBilling && !input.DisableModelLongContextPricing,
 		)
+		applyCostBreakdownMultiplier(breakdown, reasoningEffortBillingMultiplier(input.ReasoningEffort, pricing.ReasoningEffortMultipliers))
+		return breakdown, nil
 	}
 
 	// 优先使用预解析结果，避免重复 Resolve 调用
@@ -1851,7 +1852,7 @@ func (s *BillingService) calculateCostInternalWithPolicy(
 }
 
 // DeepSeek Pro retains its Pro card at every date; peak pricing is applied separately.
-func (s *BillingService) applyModelSpecificPricingPolicyEx(model string, pricing *ModelPricing, forceDeepSeekRates bool, _ time.Time) *ModelPricing {
+func (s *BillingService) applyModelSpecificPricingPolicyEx(model string, pricing *ModelPricing, forceDeepSeekRates bool, pricingAt time.Time) *ModelPricing {
 	if pricing == nil {
 		return nil
 	}
@@ -1885,10 +1886,15 @@ func (s *BillingService) applyModelSpecificPricingPolicyEx(model string, pricing
 	// 渠道显式配置 12h 时不覆盖，渠道仅配 flat 价时由 GetModelPricingWithChannel 保持 flat。
 	needsCacheCreation12hPolicy := (isGPT6 || isGPT56) && pricing.CacheCreation12hPricePerToken == nil &&
 		(forceDeepSeekRates || !pricing.CacheCreationPriceExplicit)
-	if !needsLongContextPolicy && !needsCacheCreationPolicy && !needsCacheCreation12hPolicy {
+	needsUltrafastPricingPolicy := openAIModelSupportsUltrafast(normalized)
+	if !needsLongContextPolicy && !needsCacheCreationPolicy && !needsCacheCreation12hPolicy && !needsUltrafastPricingPolicy {
 		return pricing
 	}
 	cloned := *pricing
+	// W backend/internal/service/billing_service.go:2152-2154 uses PricingAt for GPT-6.2 Ultrafast pricing.
+	if needsUltrafastPricingPolicy {
+		cloned.UltrafastCostMultiplier = openAIUltrafastMultiplier(normalized, pricingAt)
+	}
 	if (isGPT6 || isGPT56) && !cloned.CacheCreationPriceExplicit {
 		if cloned.CacheCreationPricePerToken <= 0 {
 			cloned.CacheCreationPricePerToken = cloned.InputPricePerToken * 1.25

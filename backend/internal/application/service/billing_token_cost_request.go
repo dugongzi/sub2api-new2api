@@ -38,7 +38,8 @@ func (s *BillingService) CalculateTokenCostForRequest(req TokenCostRequest) (*Co
 	if req.Resolver != nil && req.Group != nil {
 		return s.CalculateCostUnified(s.tokenCostInput(req, resolved))
 	}
-	if req.ReasoningEffort != "" || req.ServiceTier != "" || req.LongContextBillingEnabled != nil || req.ImageRateMultiplier != nil || req.DisableModelLongContextPricing {
+	// W backend/internal/service/billing_token_cost_request.go:29-46: preserve the caller's pricing instant on the unified path.
+	if req.ReasoningEffort != "" || req.ServiceTier != "" || !req.PricingAt.IsZero() || req.LongContextBillingEnabled != nil || req.ImageRateMultiplier != nil || req.DisableModelLongContextPricing {
 		return s.CalculateCostUnified(s.tokenCostInput(req, resolved))
 	}
 	return s.CalculateCost(req.Model, req.Tokens, req.RateMultiplier)

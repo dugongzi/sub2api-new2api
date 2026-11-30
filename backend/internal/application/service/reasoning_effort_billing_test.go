@@ -5,7 +5,9 @@ package service
 import (
 	"math"
 	"testing"
+	"time"
 
+	"github.com/DR-lin-eng/sub2api-no2api/internal/platform/config"
 	"github.com/stretchr/testify/require"
 )
 
@@ -27,6 +29,50 @@ func TestReasoningEffortBillingSameUsage(t *testing.T) {
 
 // TestReasoningEffortBillingFromRequestBody 覆盖请求体 effort → 计费倍率的完整链路：
 // none/minimal 不能在提取阶段被折叠为空，否则分组 {"none":0.5} 倍率会退回 1x。
+func TestCalculateTokenCostForRequestWithoutResolverUsesPricingAt(t *testing.T) {
+	model := "gpt-6.2-astra"
+	bs := NewBillingService(&config.Config{}, &PricingService{pricingData: map[string]*LiteLLMModelPricing{
+		model: {InputCostPerToken: 2e-6},
+	}})
+	tokens := UsageTokens{InputTokens: 1000}
+	for _, tc := range []struct {
+		name      string
+		at        time.Time
+		ultrafast float64
+	}{
+		{name: "before scheduled change", at: time.Date(2027, time.March, 1, 7, 59, 59, 0, time.UTC), ultrafast: 3},
+		{name: "at scheduled change", at: time.Date(2027, time.March, 1, 8, 0, 0, 0, time.UTC), ultrafast: 6},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := bs.CalculateTokenCostForRequest(TokenCostRequest{
+				Model: model, Tokens: tokens, RateMultiplier: 0.5, PricingAt: tc.at,
+				ServiceTier: "ultrafast",
+			})
+			require.NoError(t, err)
+			wantTotal := float64(tokens.InputTokens) * 2e-6 * tc.ultrafast
+			require.InDelta(t, wantTotal, got.TotalCost, 1e-12)
+			require.InDelta(t, wantTotal*0.5, got.ActualCost, 1e-12)
+		})
+	}
+}
+
+func TestCalculateTokenCostForRequestWithoutResolverUsesReasoningEffort(t *testing.T) {
+	model := "gpt-6-astra"
+	bs := newTestBillingService()
+	pricing := *bs.fallbackPrices[model]
+	pricing.InputPricePerToken = 2e-6
+	pricing.ReasoningEffortMultipliers = map[string]float64{"high": 2}
+	bs.fallbackPrices[model] = &pricing
+
+	got, err := bs.CalculateTokenCostForRequest(TokenCostRequest{
+		Model: model, Tokens: UsageTokens{InputTokens: 1000}, RateMultiplier: 0.5,
+		ReasoningEffort: "high",
+	})
+	require.NoError(t, err)
+	require.InDelta(t, 1000*2e-6*2, got.TotalCost, 1e-12)
+	require.InDelta(t, 1000*2e-6*2*0.5, got.ActualCost, 1e-12)
+}
+
 func TestReasoningEffortBillingFromRequestBody(t *testing.T) {
 	prices := map[string]float64{"none": 0.5, "minimal": 0.7}
 	resolved := &ResolvedPricing{Mode: BillingModeToken, Source: PricingSourceChannel, BasePricing: &ModelPricing{InputPricePerToken: 1e-6, OutputPricePerToken: 2e-6, ReasoningEffortMultipliers: prices}}
