@@ -136,6 +136,7 @@ type ModelPricing struct {
 	CacheReadPricePerTokenPriority     float64  // priority service tier 下缓存读取每token价格 (USD)
 	FastMultiplier                     *float64 // 渠道显式 Fast/priority 倍率；nil 时沿用模型目录行为
 	FlexMultiplier                     *float64 // 渠道显式 Flex 倍率；nil 时沿用默认行为
+	UltrafastMultiplierOverride        *float64 // 上游 W service/billing_service.go:115：渠道显式 Ultra Fast 倍率；nil 时沿用模型默认倍率。偏差：W 模型默认倍率字段为 UltrafastMultiplier，L 沿用既有 UltrafastCostMultiplier
 	CacheCreation5mPrice               float64  // 5分钟缓存创建每token价格 (USD)
 	CacheCreation1hPrice               float64  // 1小时缓存创建每token价格 (USD)
 	CacheCreation12hPricePerToken      *float64 // OpenAI 12h 缓存创建每token价格 (USD)；nil 表示沿用通用价
@@ -189,6 +190,10 @@ func serviceTierCostMultiplier(serviceTier string) float64 {
 // Ultrafast 倍率，未配置时回落到通用档位默认值。
 func configuredServiceTierMultiplier(serviceTier string, pricing *ModelPricing) float64 {
 	if pricing != nil {
+		// 上游 W service/billing_service.go:162-168：渠道显式 Ultra Fast 倍率优先于模型默认倍率。
+		if normalizeBillingServiceTier(serviceTier) == "ultrafast" && pricing.UltrafastMultiplierOverride != nil {
+			return *pricing.UltrafastMultiplierOverride
+		}
 		if normalizeBillingServiceTier(serviceTier) == "ultrafast" && pricing.UltrafastCostMultiplier > 0 {
 			return pricing.UltrafastCostMultiplier
 		}
@@ -1325,6 +1330,8 @@ func (s *BillingService) GetModelPricingWithChannel(model string, channelPricing
 	applyChannelTokenPriceOverrides(pricing, channelPricing)
 	pricing.FastMultiplier = channelPricing.FastMultiplier
 	pricing.FlexMultiplier = channelPricing.FlexMultiplier
+	// 上游 W service/billing_service.go:1637
+	pricing.UltrafastMultiplierOverride = channelPricing.UltrafastMultiplier
 	if channelPricing.CacheReadPrice != nil {
 		pricing.ImageCacheReadPricePerToken = *channelPricing.CacheReadPrice
 	}

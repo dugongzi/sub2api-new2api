@@ -68,6 +68,7 @@ type channelModelPricingRequest struct {
 	CacheReadPrice             *float64                   `json:"cache_read_price" binding:"omitempty,min=0"`
 	FastMultiplier             *float64                   `json:"fast_multiplier" binding:"omitempty,gt=0"`
 	FlexMultiplier             *float64                   `json:"flex_multiplier" binding:"omitempty,gt=0"`
+	UltrafastMultiplier        *float64                   `json:"ultrafast_multiplier" binding:"omitempty,gt=0"` // 上游 W handler/admin/channel_handler.go:72
 	ReasoningEffortMultipliers map[string]float64         `json:"reasoning_effort_multipliers"`
 	ImageInputPrice            *float64                   `json:"image_input_price" binding:"omitempty,min=0"`
 	ImageOutputPrice           *float64                   `json:"image_output_price" binding:"omitempty,min=0"`
@@ -144,6 +145,7 @@ type channelModelPricingResponse struct {
 	CacheReadPrice             *float64                    `json:"cache_read_price"`
 	FastMultiplier             *float64                    `json:"fast_multiplier"`
 	FlexMultiplier             *float64                    `json:"flex_multiplier"`
+	UltrafastMultiplier        *float64                    `json:"ultrafast_multiplier"` // 上游 W handler/admin/channel_handler.go:149
 	ReasoningEffortMultipliers map[string]float64          `json:"reasoning_effort_multipliers"`
 	ImageInputPrice            *float64                    `json:"image_input_price"`
 	ImageOutputPrice           *float64                    `json:"image_output_price"`
@@ -276,6 +278,7 @@ func pricingToResponse(p *service.ChannelModelPricing) channelModelPricingRespon
 		CacheReadPrice:             p.CacheReadPrice,
 		FastMultiplier:             p.FastMultiplier,
 		FlexMultiplier:             p.FlexMultiplier,
+		UltrafastMultiplier:        p.UltrafastMultiplier, // 上游 W handler/admin/channel_handler.go:282
 		ReasoningEffortMultipliers: p.ReasoningEffortMultipliers,
 		ImageInputPrice:            p.ImageInputPrice,
 		ImageOutputPrice:           p.ImageOutputPrice,
@@ -360,10 +363,12 @@ func pricingRequestToService(reqs []channelModelPricingRequest, allowChannelMult
 				SortOrder:            iv.SortOrder,
 			})
 		}
-		var fastMultiplier, flexMultiplier *float64
+		// 上游 W handler/admin/channel_handler.go:367-372：ultrafast 倍率与 fast/flex 同受 allowChannelMultipliers 约束。
+		var fastMultiplier, flexMultiplier, ultrafastMultiplier *float64
 		if allowChannelMultipliers {
 			fastMultiplier = r.FastMultiplier
 			flexMultiplier = r.FlexMultiplier
+			ultrafastMultiplier = r.UltrafastMultiplier
 		}
 		result = append(result, service.ChannelModelPricing{
 			Platform:                   platform,
@@ -377,6 +382,7 @@ func pricingRequestToService(reqs []channelModelPricingRequest, allowChannelMult
 			CacheReadPrice:             r.CacheReadPrice,
 			FastMultiplier:             fastMultiplier,
 			FlexMultiplier:             flexMultiplier,
+			UltrafastMultiplier:        ultrafastMultiplier, // 上游 W handler/admin/channel_handler.go:385
 			ReasoningEffortMultipliers: r.ReasoningEffortMultipliers,
 			ImageInputPrice:            r.ImageInputPrice,
 			ImageOutputPrice:           r.ImageOutputPrice,

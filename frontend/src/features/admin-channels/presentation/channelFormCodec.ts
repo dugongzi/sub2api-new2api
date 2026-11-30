@@ -89,6 +89,11 @@ function pricingFormEntryToAPI(
       entry.flex_multiplier != null && entry.flex_multiplier !== ''
         ? Number(entry.flex_multiplier)
         : null,
+    // 上游 W frontend/src/views/admin/ChannelsView.vue:1163
+    ultrafast_multiplier:
+      entry.ultrafast_multiplier != null && entry.ultrafast_multiplier !== ''
+        ? Number(entry.ultrafast_multiplier)
+        : null,
     reasoning_effort_multipliers: formReasoningEffortMultipliersToAPI(
       entry.reasoning_effort_multipliers,
     ),
@@ -118,6 +123,8 @@ function pricingAPIEntryToForm(
     cache_read_price: perTokenToMTok(entry.cache_read_price),
     fast_multiplier: entry.fast_multiplier,
     flex_multiplier: entry.flex_multiplier,
+    // 上游 W frontend/src/views/admin/ChannelsView.vue:1258
+    ultrafast_multiplier: entry.ultrafast_multiplier,
     reasoning_effort_multipliers: entry.reasoning_effort_multipliers
       ? { ...entry.reasoning_effort_multipliers }
       : null,

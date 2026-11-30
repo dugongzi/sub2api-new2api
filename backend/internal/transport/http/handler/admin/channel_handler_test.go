@@ -12,6 +12,7 @@ import (
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
 	"github.com/gin-gonic/gin"
+	"github.com/gin-gonic/gin/binding"
 	"github.com/stretchr/testify/require"
 )
 
@@ -497,6 +498,23 @@ func TestPricingRequestToService_ReasoningEffortMultipliersNotGatedByFlag(t *tes
 	require.Nil(t, dropped[0].FastMultiplier)
 	require.Nil(t, dropped[0].FlexMultiplier)
 	require.Equal(t, req.ReasoningEffortMultipliers, dropped[0].ReasoningEffortMultipliers)
+}
+
+// 移植自上游 W handler/admin/channel_handler_test.go:498-513。
+func TestPricingRequestAndResponse_UltrafastMultiplier(t *testing.T) {
+	var req channelModelPricingRequest
+	require.NoError(t, json.Unmarshal([]byte(`{"models":["gpt-6-astra"],"ultrafast_multiplier":1.25}`), &req))
+	pricing := pricingRequestToService([]channelModelPricingRequest{req}, true)
+	require.Equal(t, float64Ptr(1.25), pricing[0].UltrafastMultiplier)
+	got := pricingToResponse(&pricing[0])
+	require.Equal(t, float64Ptr(1.25), got.UltrafastMultiplier)
+	data, err := json.Marshal(got)
+	require.NoError(t, err)
+	require.Contains(t, string(data), `"ultrafast_multiplier":1.25`)
+
+	req = channelModelPricingRequest{}
+	require.NoError(t, json.Unmarshal([]byte(`{"models":["gpt-6-astra"],"ultrafast_multiplier":0}`), &req))
+	require.Error(t, binding.Validator.ValidateStruct(&req))
 }
 
 func TestPricingRequestAndResponse_ReasoningEffortMultipliers(t *testing.T) {

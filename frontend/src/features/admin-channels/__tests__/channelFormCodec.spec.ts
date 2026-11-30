@@ -173,6 +173,8 @@ describe('channel form codec', () => {
       'cache_read_price',
       'fast_multiplier',
       'flex_multiplier',
+      // 上游 W ChannelsView.vue:1163 新增字段
+      'ultrafast_multiplier',
       'reasoning_effort_multipliers',
       'image_input_price',
       'image_output_price',
