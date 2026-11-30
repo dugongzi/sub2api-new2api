@@ -27,3 +27,16 @@ func TestGroupUsageRollupMigrationsCreateBucketsAndInvalidation(t *testing.T) {
 	require.Contains(t, timezoneSQL, "pg_advisory_xact_lock_shared(1398096434, 1196576853)")
 	require.NotContains(t, timezoneSQL, "FOR KEY SHARE")
 }
+
+func TestGroupUsageRollupExpiredBeforeMigrationKeepsCurrentDayBranch(t *testing.T) {
+	raw, err := FS.ReadFile("295_group_usage_rollup_expired_before.sql")
+	require.NoError(t, err)
+	sql := string(raw)
+	require.Contains(t, sql, "ADD COLUMN IF NOT EXISTS expired_before TIMESTAMPTZ NOT NULL")
+	require.Contains(t, sql, "CREATE OR REPLACE FUNCTION invalidate_group_usage_rollup_state()")
+	require.Contains(t, sql, "CREATE OR REPLACE FUNCTION invalidate_group_usage_rollup_state_after_insert()")
+	require.Contains(t, sql, "pg_advisory_xact_lock_shared(1398096434, 1196576853)")
+	require.NotContains(t, sql, "FOR KEY SHARE")
+	require.NotContains(t, sql, "ADD COLUMN IF NOT EXISTS building_until")
+	require.NotContains(t, sql, "ADD COLUMN IF NOT EXISTS build_dirty_from")
+}

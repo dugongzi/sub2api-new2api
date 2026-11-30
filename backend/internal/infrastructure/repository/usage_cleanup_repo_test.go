@@ -415,8 +415,8 @@ func TestUsageCleanupRepositoryDeleteUsageLogsBatch(t *testing.T) {
 	deletedAt1 := start.Add(time.Hour)
 	deletedAt2 := start.Add(2 * time.Hour)
 	mock.ExpectBegin()
-	mock.ExpectQuery(`SELECT id.*usage_group_rollup_state.*FOR UPDATE`).
-		WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(1))
+	mock.ExpectQuery(`SELECT id, expired_before.*usage_group_rollup_state.*FOR UPDATE`).
+		WillReturnRows(sqlmock.NewRows([]string{"id", "expired_before"}).AddRow(1, time.Unix(0, 0).UTC()))
 	mock.ExpectQuery("DELETE FROM usage_logs").
 		WithArgs(start, end, userID, "gpt-4", 2).
 		WillReturnRows(sqlmock.NewRows([]string{"created_at"}).AddRow(deletedAt1).AddRow(deletedAt2))
@@ -440,8 +440,8 @@ func TestUsageCleanupRepositoryDeleteUsageLogsBatchQueryError(t *testing.T) {
 	filters := service.UsageCleanupFilters{StartTime: start, EndTime: end}
 
 	mock.ExpectBegin()
-	mock.ExpectQuery(`SELECT id.*usage_group_rollup_state.*FOR UPDATE`).
-		WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(1))
+	mock.ExpectQuery(`SELECT id, expired_before.*usage_group_rollup_state.*FOR UPDATE`).
+		WillReturnRows(sqlmock.NewRows([]string{"id", "expired_before"}).AddRow(1, time.Unix(0, 0).UTC()))
 	mock.ExpectQuery("DELETE FROM usage_logs").
 		WithArgs(start, end, 5).
 		WillReturnError(sql.ErrConnDone)

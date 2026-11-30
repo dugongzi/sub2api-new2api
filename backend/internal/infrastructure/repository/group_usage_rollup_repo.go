@@ -97,12 +97,13 @@ func (r *dashboardAggregationRepository) syncGroupUsageRollupsInTx(ctx context.C
 	var closedBefore string
 	var previousRetainedFrom time.Time
 	var stateTimezoneName string
+	var expiredBefore time.Time
 	if err := scanSingleRow(ctx, r.sql, `
-		SELECT closed_before::text, retained_from, timezone_name
+		SELECT closed_before::text, retained_from, timezone_name, expired_before
 		FROM usage_group_rollup_state
 		WHERE id = 1
 		FOR UPDATE
-	`, nil, &closedBefore, &previousRetainedFrom, &stateTimezoneName); err != nil {
+	`, nil, &closedBefore, &previousRetainedFrom, &stateTimezoneName, &expiredBefore); err != nil {
 		return fmt.Errorf("read group usage rollup watermark: %w", err)
 	}
 
@@ -128,13 +129,23 @@ func (r *dashboardAggregationRepository) syncGroupUsageRollupsInTx(ctx context.C
 		}
 	}
 
+	// 借鉴 W custom_group_usage_rollup_repo.go:382-400：可读日桶起点不早于保留下界 expired_before，
+	// 早于它的 usage_logs（保留期清理的边界残留）不参与重算。
+	expiredBefore = expiredBefore.UTC()
 	var earliest sql.NullTime
-	if err := scanSingleRow(ctx, r.sql, "SELECT MIN(created_at) FROM usage_logs", nil, &earliest); err != nil {
+	if err := scanSingleRow(ctx, r.sql, `
+		SELECT MIN(created_at)
+		FROM usage_logs
+		WHERE created_at >= $1
+	`, []any{expiredBefore}, &earliest); err != nil {
 		return fmt.Errorf("read earliest usage log: %w", err)
 	}
 	retainedFrom := todayStart
 	if earliest.Valid {
 		retainedFrom = earliest.Time.UTC()
+	}
+	if retainedFrom.Before(expiredBefore) {
+		retainedFrom = expiredBefore
 	}
 	retainedDate := service.GroupUsageDate(retainedFrom)
 	retainedDateTime, err := service.ParseGroupUsageDate(retainedDate)
@@ -191,26 +202,49 @@ func (r *dashboardAggregationRepository) syncGroupUsageRollupsInTx(ctx context.C
 	return nil
 }
 
-func lockGroupUsageRollupState(ctx context.Context, tx *sql.Tx) error {
+// lockGroupUsageRollupState 对状态行加 FOR UPDATE，并返回当前保留下界 expired_before。
+func lockGroupUsageRollupState(ctx context.Context, tx *sql.Tx) (time.Time, error) {
 	var id int16
+	var expiredBefore time.Time
 	if err := tx.QueryRowContext(ctx, `
-		SELECT id
+		SELECT id, expired_before
 		FROM usage_group_rollup_state
 		WHERE id = 1
 		FOR UPDATE
-	`).Scan(&id); err != nil {
-		return fmt.Errorf("lock group usage rollup watermark: %w", err)
+	`).Scan(&id, &expiredBefore); err != nil {
+		return time.Time{}, fmt.Errorf("lock group usage rollup watermark: %w", err)
 	}
-	return nil
+	return expiredBefore.UTC(), nil
 }
 
+// expireGroupUsageRollupsBefore 把保留下界推进到 cutoff：早于 cutoff 的 usage_logs 不属于任何可读日桶，
+// 删除它们不触发失效。cutoff 须为服务端配置时区的自然日零点，使边界日桶不包含被删除的记录。
+// 借鉴 W custom_group_usage_rollup_repo.go:529-541；返回推进后的 expired_before。
+func expireGroupUsageRollupsBefore(ctx context.Context, q sqlExecutor, cutoff time.Time) (time.Time, error) {
+	var expiredBefore time.Time
+	if err := scanSingleRow(ctx, q, `
+		UPDATE usage_group_rollup_state
+		SET expired_before = GREATEST(expired_before, $1),
+			retained_from = GREATEST(retained_from, $1),
+			updated_at = NOW()
+		WHERE id = 1
+		RETURNING expired_before
+	`, []any{cutoff.UTC()}, &expiredBefore); err != nil {
+		return time.Time{}, fmt.Errorf("advance group usage rollup expiry bound: %w", err)
+	}
+	return expiredBefore.UTC(), nil
+}
+
+// invalidateGroupUsageRollupsAt 使 affectedAt 所在自然日及之后的日桶失效；
+// 借鉴 W 251_group_usage_rollup_nonblocking_build.sql:43-65：早于保留下界的时刻按 expired_before 起算，
+// 不把水位拉回到已过期的日期。
 func invalidateGroupUsageRollupsAt(ctx context.Context, tx *sql.Tx, affectedAt time.Time) error {
 	timezoneName := service.GroupUsageTimezoneName()
 	_, err := tx.ExecContext(ctx, `
 		UPDATE usage_group_rollup_state
 		SET closed_before = LEAST(
 			closed_before,
-			($1::timestamptz AT TIME ZONE $2::text)::date
+			(GREATEST($1::timestamptz, expired_before) AT TIME ZONE $2::text)::date
 		),
 			updated_at = NOW()
 		WHERE id = 1

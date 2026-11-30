@@ -19,8 +19,8 @@ func TestUsageLogRepositoryGetAllGroupUsageSummaryUsesRollupTail(t *testing.T) {
 	yesterdayDate := service.GroupUsageDate(yesterdayStart)
 
 	mock.ExpectQuery(`(?s)COUNT\(\*\).*usage_group_rollup_state.*WHERE id = 1`).
-		WillReturnRows(sqlmock.NewRows([]string{"count", "closed_before", "retained_from", "timezone_name"}).
-			AddRow(1, "2026-03-07", time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC), timezoneName))
+		WillReturnRows(sqlmock.NewRows([]string{"count", "closed_before", "retained_from", "timezone_name", "expired_before"}).
+			AddRow(1, "2026-03-07", time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC), timezoneName, time.Unix(0, 0).UTC()))
 	tailStart, err := service.ParseGroupUsageDate("2026-03-07")
 	require.NoError(t, err)
 	mock.ExpectQuery(`(?s)usage_group_daily_rollups.*FROM usage_logs ul\s+WHERE ul\.created_at >= \$7`).
@@ -45,7 +45,7 @@ func TestUsageLogRepositoryGetAllGroupUsageSummaryFallsBackWhenWatermarkInvalid(
 	yesterdayStart := service.GroupUsageYesterdayStart(todayStart)
 	yesterdayDate := service.GroupUsageDate(yesterdayStart)
 	mock.ExpectQuery(`(?s)COUNT\(\*\).*usage_group_rollup_state.*WHERE id = 1`).
-		WillReturnRows(sqlmock.NewRows([]string{"count", "closed_before", "retained_from", "timezone_name"}).AddRow(0, nil, nil, nil))
+		WillReturnRows(sqlmock.NewRows([]string{"count", "closed_before", "retained_from", "timezone_name", "expired_before"}).AddRow(0, nil, nil, nil, nil))
 	mock.ExpectQuery(`(?s)usage_group_daily_rollups.*FROM usage_logs ul\s+WHERE ul\.created_at >= \$7`).
 		WithArgs(todayStart, yesterdayStart, yesterdayDate, false, "1970-01-01", "1970-01-01", time.Unix(0, 0).UTC()).
 		WillReturnRows(sqlmock.NewRows([]string{"group_id", "total_cost", "today_cost", "yesterday_cost"}))

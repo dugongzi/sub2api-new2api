@@ -333,7 +333,11 @@ func (r *usageCleanupRepository) deleteUsageLogsBatchWithRollupInvalidation(ctx 
 		return 0, cause
 	}
 
-	if err := lockGroupUsageRollupState(ctx, tx); err != nil {
+	// 管理员按条件删除可能跨越保留期内外：保留期内的记录仍使日桶失效，
+	// 早于 expired_before 的记录（已过保留期、不属于任何可读日桶）不拉回 closed_before。
+	// 借鉴 W 251_group_usage_rollup_nonblocking_build.sql:43-65 的过期下界判断。
+	expiredBefore, err := lockGroupUsageRollupState(ctx, tx)
+	if err != nil {
 		return rollback(err)
 	}
 	query := fmt.Sprintf(`
@@ -362,6 +366,9 @@ func (r *usageCleanupRepository) deleteUsageLogsBatchWithRollupInvalidation(ctx 
 			return rollback(err)
 		}
 		deleted++
+		if deletedAt.Before(expiredBefore) {
+			continue
+		}
 		if earliestDeletedAt.IsZero() || deletedAt.Before(earliestDeletedAt) {
 			earliestDeletedAt = deletedAt
 		}
@@ -374,7 +381,7 @@ func (r *usageCleanupRepository) deleteUsageLogsBatchWithRollupInvalidation(ctx 
 		return rollback(err)
 	}
 
-	if deleted > 0 {
+	if !earliestDeletedAt.IsZero() {
 		if err := invalidateGroupUsageRollupsAt(ctx, tx, earliestDeletedAt); err != nil {
 			return rollback(err)
 		}

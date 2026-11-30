@@ -30,10 +30,11 @@ func TestDashboardAggregationRepositorySyncGroupUsageRollupsUsesShortInsertBarri
 		WillReturnResult(sqlmock.NewResult(0, 0))
 	mock.ExpectCommit()
 	mock.ExpectBegin()
-	mock.ExpectQuery(`SELECT closed_before::text, retained_from, timezone_name.*FOR UPDATE`).
-		WillReturnRows(sqlmock.NewRows([]string{"closed_before", "retained_from", "timezone_name"}).
-			AddRow("1970-01-01", time.Unix(0, 0).UTC(), timezoneName))
-	mock.ExpectQuery(`SELECT MIN\(created_at\) FROM usage_logs`).
+	mock.ExpectQuery(`SELECT closed_before::text, retained_from, timezone_name, expired_before.*FOR UPDATE`).
+		WillReturnRows(sqlmock.NewRows([]string{"closed_before", "retained_from", "timezone_name", "expired_before"}).
+			AddRow("1970-01-01", time.Unix(0, 0).UTC(), timezoneName, time.Unix(0, 0).UTC()))
+	mock.ExpectQuery(`(?s)SELECT MIN\(created_at\)\s+FROM usage_logs\s+WHERE created_at >= \$1`).
+		WithArgs(time.Unix(0, 0).UTC()).
 		WillReturnRows(sqlmock.NewRows([]string{"min"}).AddRow(retainedFrom))
 	mock.ExpectExec(`DELETE FROM usage_group_daily_rollups`).
 		WithArgs(retainedDate, retainedDate).
