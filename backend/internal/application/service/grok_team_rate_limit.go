@@ -87,6 +87,24 @@ func markGrokTeamModelRateLimit(account *Account, model string, until time.Time)
 	}
 }
 
+// grokModelSchedulingBlockReason returns the W scheduler's two Grok model-scoped
+// exclusion reasons. W source: backend/internal/service/openai_account_scheduler.go:552-564
+// and :1314-1324 at 328db26f4. Keep these transient blocks in the eligibility
+// predicate so legacy, advanced, sticky, and load-balance paths share one gate.
+func grokModelSchedulingBlockReason(account *Account, requestedModel string, now time.Time) string {
+	if account == nil || !account.IsGrokOAuth() || strings.TrimSpace(requestedModel) == "" {
+		return ""
+	}
+	model := canonicalOpenAIAccountSchedulingModel(account, requestedModel)
+	if isGrokTeamModelRateLimited(account, model, now) {
+		return "grok_team_model_rate_limit"
+	}
+	if isGrokModelQuotaBlocked(account.ID, model, now) {
+		return "grok_model_quota_block"
+	}
+	return ""
+}
+
 // isGrokTeamModelRateLimited reports whether the account's team is currently
 // blocked for the requested model.
 func isGrokTeamModelRateLimited(account *Account, model string, now time.Time) bool {

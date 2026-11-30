@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"log/slog"
+	"time"
 )
 
 // isOpenAICompatibleAccountEligibleForRequest 判断 OpenAI 兼容账号是否满足本次请求的调度条件。
@@ -47,6 +48,11 @@ func isOpenAICompatibleAccountEligibleForRequest(ctx context.Context, account *A
 			)
 			return false
 		}
+	}
+	// W's Grok scheduler excludes a team+model 429 and account+model
+	// free-usage block before any account slot is acquired.
+	if grokModelSchedulingBlockReason(account, requestedModel, time.Now()) != "" {
+		return false
 	}
 	if requestedModel != "" && !supportsOpenAIRequestModel(account, requestedModel, openAIRequestModelForSupport(ctx, requestedModel), requireCompact) {
 		return false
