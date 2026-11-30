@@ -33,6 +33,8 @@ export interface OpenAIMessagesDispatchModelConfig {
 export interface ReasoningEffortMapping {
   from: string
   to: string
+  match_type?: 'exact' | 'prefix' | 'suffix'
+  model?: string
 }
 
 export interface PricingInterval {
