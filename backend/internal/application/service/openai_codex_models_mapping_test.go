@@ -11,7 +11,7 @@ import (
 func TestCodexManifestAccountMappingPreservesMetadataAndCache(t *testing.T) {
 	body := []byte(`{"revision":"fixture","models":[{"slug":"target","future":{"keep":true},"service_tiers":[]},{"slug":"other"}]}`)
 	account := &Account{Credentials: map[string]any{"model_mapping": map[string]any{"alias": "target"}}}
-	manifest := &CodexModelsManifest{Body: body, ETag: `"original"`}
+	manifest := &OpenAIModelsResponse{Body: body, ETag: `"original"`}
 	projected, err := ProjectCodexModelsManifestForAccount(manifest, account, &Group{}, "")
 	require.NoError(t, err)
 	require.JSONEq(t, `{"revision":"fixture","models":[{"slug":"alias","display_name":"alias","future":{"keep":true},"service_tiers":[]}]}`, string(projected.Body))
@@ -26,7 +26,7 @@ func TestCodexManifestAccountMappingPreservesMetadataAndCache(t *testing.T) {
 func TestCodexManifestIdentityMappingKeepsExactBytesAndETag(t *testing.T) {
 	body := []byte("{\n \"models\": [ {\"slug\":\"target\",\"future\":true} ]\n}")
 	account := &Account{Credentials: map[string]any{"model_mapping": map[string]any{"target": "target"}}}
-	manifest := &CodexModelsManifest{Body: body, ETag: `"original"`}
+	manifest := &OpenAIModelsResponse{Body: body, ETag: `"original"`}
 	projected, err := ProjectCodexModelsManifestForAccount(manifest, account, &Group{}, "")
 	require.NoError(t, err)
 	require.True(t, bytes.Equal(body, projected.Body))
@@ -34,7 +34,7 @@ func TestCodexManifestIdentityMappingKeepsExactBytesAndETag(t *testing.T) {
 }
 
 func TestCodexManifestNullServiceTiersUsesEmptyArray(t *testing.T) {
-	out, err := adjustAPIKeyCodexModelsManifest([]byte(`{"models":[{"slug":"custom","service_tiers":null,"future":"kept"}]}`))
+	out, err := adjustAPIKeyCodexModelsManifest([]byte(`{"models":[{"slug":"custom","service_tiers":null,"future":"kept"}]}`), nil)
 	require.NoError(t, err)
 	var envelope struct {
 		Models []map[string]json.RawMessage `json:"models"`

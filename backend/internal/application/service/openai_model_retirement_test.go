@@ -49,7 +49,7 @@ func TestRetirementMappingKeepsReplacementAndBlocksRetiredAlias(t *testing.T) {
 	require.False(t, account.IsModelSupported("legacy"))
 	require.False(t, supportsOpenAIRequestModel(account, "gpt-6.1-sol", "", true))
 	body := []byte(`{"revision":"keep","models":[{"slug":"gpt-5.5","future":true},{"slug":"gpt-6.1-sol","future":true}]}`)
-	manifest := &CodexModelsManifest{Body: body, ETag: `"raw"`}
+	manifest := &OpenAIModelsResponse{Body: body, ETag: `"raw"`}
 	projected, err := ProjectCodexModelsManifestForAccount(manifest, account, &Group{}, "")
 	require.NoError(t, err)
 	require.Equal(t, body, manifest.Body)
@@ -89,7 +89,7 @@ func TestRetirementEmptyModelCatalogStaysAuthoritativeInCache(t *testing.T) {
 func TestRetirementPassthroughManifestPreservesNonRetiredBytes(t *testing.T) {
 	account := &Account{Platform: PlatformOpenAI, Type: AccountTypeOAuth, Extra: map[string]any{"openai_passthrough": true}}
 	body := []byte("{\n \"models\":[{\"slug\":\"gpt-6.1-sol\",\"future\":\"keep\"}]\n}")
-	manifest := &CodexModelsManifest{Body: body, ETag: `"raw"`}
+	manifest := &OpenAIModelsResponse{Body: body, ETag: `"raw"`}
 	projected, err := ProjectCodexModelsManifestForAccount(manifest, account, &Group{}, "")
 	require.NoError(t, err)
 	require.Equal(t, body, projected.Body)

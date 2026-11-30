@@ -2,11 +2,13 @@ package service
 
 import (
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/domain"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/claude"
 	infraerrors "github.com/DR-lin-eng/sub2api-no2api/internal/shared/errors"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/openai"
 )
 
 // GroupModelAllowlist is the group-level model policy exposed by the admin API.
@@ -159,4 +161,19 @@ func allowlistSourcePatternAllowsModel(source, model string) bool {
 	}
 	normalized := claude.NormalizeModelID(strings.TrimSuffix(model, "-thinking"))
 	return strings.EqualFold(source, normalized)
+}
+
+// supplementUnmappedOpenAIModels 逐字移植自 W backend/internal/service/group_model_allowlist.go。
+func supplementUnmappedOpenAIModels(accounts []Account, models []string) []string {
+	if len(models) == 0 {
+		return models
+	}
+	for i := range accounts {
+		account := &accounts[i]
+		unrestrictedPassthrough := account.IsOpenAIPassthroughEnabled() && !account.IsOpenAIPassthroughModelFilterEnabled()
+		if account.Platform == PlatformOpenAI && (unrestrictedPassthrough || len(account.GetModelMapping()) == 0) {
+			return dedupeAndSortModelIDs(slices.Concat(models, openai.DefaultModelIDs()))
+		}
+	}
+	return models
 }

@@ -147,6 +147,12 @@ func (s *OpenAIGatewayService) buildUpstreamRequestWithFingerprint(ctx context.C
 			}
 		}
 	}
+	// 参照 W openai_gateway_forward.go:1525-1527：账号 namespace 确保 failover 后不会把
+	// 同一组 Codex IDs 发送给另一份 OAuth 凭据，指纹收敛随后仍可覆盖。
+	// 偏差：W 在全部头构造完成后调用；L 随后由 applyResolvedCodexOutboundSessionHeaders
+	// 以已按账号隔离的投影重写 session-id/thread-id/x-client-request-id（保持
+	// thread-id == x-client-request-id），因此这里只对客户端透传值做 namespace，避免二次隔离。
+	applyCodexAccountIdentityHeaders(req.Header, codexAccountIdentitySource(c, account), getAPIKeyIDFromContext(c))
 	// This namespace signal is consumed only while constructing the request
 	// root. Keep an explicit deletion even though it is not in the whitelist.
 	if account.IsOpenAIOAuth() && s.CodexSimulationRequestEnabled(c) {
@@ -178,12 +184,12 @@ func (s *OpenAIGatewayService) buildUpstreamRequestWithFingerprint(ctx context.C
 				req.Header.Set("version", codexCLIVersion)
 			}
 			compactSession := resolveOpenAICompactSessionID(c)
-			req.Header.Set("session_id", isolateOpenAISessionID(apiKeyID, compactSession))
+			req.Header.Set("session_id", isolateOpenAIUpstreamSessionID(apiKeyID, codexAccountIdentitySource(c, account), compactSession))
 		} else {
 			req.Header.Set("accept", "text/event-stream")
 		}
 		if promptCacheKey != "" && !distillation {
-			isolated := isolateOpenAISessionID(apiKeyID, promptCacheKey)
+			isolated := isolateOpenAIUpstreamSessionID(apiKeyID, codexAccountIdentitySource(c, account), promptCacheKey)
 			req.Header.Set("session_id", isolated)
 			if !compatMessagesBridge || clientConversationID != "" {
 				req.Header.Set("conversation_id", isolated)
@@ -244,5 +250,8 @@ func (s *OpenAIGatewayService) buildUpstreamRequestWithFingerprint(ctx context.C
 	s.applyOpenAILocationHeader(req.Context(), req.Header, account)
 	req = req.WithContext(withOpenAIProofIdentity(req.Context(), newOpenAIProofIdentityFromHeaders(account, fingerprintIDs, req.Header)))
 
+	if err := applyMappedGPT55LiteCompatibility(req, account, outboundBody); err != nil {
+		return nil, err
+	}
 	return req, nil
 }

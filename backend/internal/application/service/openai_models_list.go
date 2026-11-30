@@ -30,6 +30,18 @@ type OpenAIModelsResponse struct {
 	upstreamSourceBody           []byte
 	convertedFromOpenAIModelList bool
 	NotModified                  bool
+	// 偏差（L 专有，W openai_codex_models_service.go:112-119 无此二字段）：
+	// 旧 CodexModelsManifest 的 rawBody/apiKeyUpstream 并入本结构，供
+	// ProjectCodexModelsManifestForAccount 使用，不能用 W 字段替代：
+	//   - rawBody 是“已转成 Codex 信封、尚未 adjustAPIKeyCodexModelsManifest”的
+	//     manifest；upstreamSourceBody 是转换前的上游原文（可能仍是 data 列表形状），
+	//     两者关系为 rawBody == convertOpenAIModelListToCodexManifestRaw(upstreamSourceBody)，
+	//     投影需要的是前者。
+	//   - apiKeyUpstream 表示来源是自定义 API-key 上游；convertedFromOpenAIModelList
+	//     只表示发生过 /v1/models→manifest 转换，原生 manifest 的 API-key 上游为 false，
+	//     不能据此决定是否重做 API-key 兼容调整。
+	rawBody        []byte
+	apiKeyUpstream bool
 }
 
 // FetchOpenAIModelsList 发现单个账号的原始公开模型目录。
@@ -119,6 +131,11 @@ type openAIModelsRequest struct {
 	useAPIKeyUpstream   bool
 	// Cached bodies have already been converted to their requested format.
 	standardModelsList bool
+	// 偏差（L 专有，W openai_codex_models_service.go:1637-1648 无此字段）：原
+	// codexModelsManifestRequest.account。L 的 manifest 出站按账号解析 egress 路由，
+	// 缓存键也必须区分路由（见 buildOpenAIModelsCacheKey）。为 nil 时（如
+	// FetchOpenAIModelsList 的 API-key 标准列表路径）路由段为空。
+	account *Account
 }
 
 type openAIModelsCacheEntry struct {
@@ -344,9 +361,17 @@ func isRetryableCodexModelsManifestStatus(statusCode int, useAPIKeyUpstream bool
 		(statusCode >= http.StatusInternalServerError && statusCode < 600)
 }
 
+// 移植自 W openai_codex_models_service.go:2622-2637。
+// 偏差（L 专有）：沿用原 buildCodexModelsManifestCacheKey 的 egress 路由段
+// accountEgressRoute(account, proxyURL).CacheKey()，否则同账号经不同出口路由
+// 拉取的 manifest 会串用同一缓存条目。
 func buildOpenAIModelsCacheKey(request openAIModelsRequest) string {
 	hasher := sha256.New()
-	_, _ = fmt.Fprintf(hasher, "%d\n%d\n%t\n%s\n%s\n", request.accountID, request.credentialAccountID, request.standardModelsList, request.proxyURL, request.url)
+	routeKey := ""
+	if request.account != nil {
+		routeKey = accountEgressRoute(request.account, request.proxyURL).CacheKey()
+	}
+	_, _ = fmt.Fprintf(hasher, "%d\n%d\n%t\n%s\n%s\n%s\n", request.accountID, request.credentialAccountID, request.standardModelsList, request.proxyURL, routeKey, request.url)
 	headerNames := make([]string, 0, len(request.headers))
 	for name := range request.headers {
 		headerNames = append(headerNames, name)
@@ -371,6 +396,10 @@ func cloneOpenAIModelsResponse(manifest *OpenAIModelsResponse) *OpenAIModelsResp
 	}
 	if manifest.upstreamSourceBody != nil {
 		cloned.upstreamSourceBody = append([]byte(nil), manifest.upstreamSourceBody...)
+	}
+	// 偏差（L 专有）：rawBody 同样深拷贝，避免客户端修改共享缓存条目。
+	if manifest.rawBody != nil {
+		cloned.rawBody = append([]byte(nil), manifest.rawBody...)
 	}
 	return &cloned
 }
@@ -653,4 +682,148 @@ func openaiCodexDisplayName(modelID string) string {
 		}
 	}
 	return modelID
+}
+
+// ---- 以下参照 W backend/internal/service/openai_models_list.go:281-420 移植（D-1 pinned 模型目录）----
+
+// ApplyPinnedCodexModelsMapping projects all remotely discovered Codex catalogs,
+// including ordinary discovery and pinned scheduler fallback. Locally generated
+// catalogs retain their existing policy and do not pass through this function.
+func ApplyPinnedCodexModelsMapping(response *OpenAIModelsResponse, account *Account, group *Group) error {
+	if group == nil || group.Platform != PlatformOpenAI {
+		return nil
+	}
+	body, err := projectAccountModelsBody(response.Body, account, group, true)
+	if err != nil {
+		return err
+	}
+	if !bytes.Equal(response.Body, body) {
+		response.Body = body
+		response.ETag = codexModelsManifestBodyETag(body)
+	}
+	return nil
+}
+
+// FetchPinnedOpenAIModelsList includes explicitly enabled scheduler fallback.
+// An authoritative empty catalog is success, including after group filtering.
+func (s *OpenAIGatewayService) FetchPinnedOpenAIModelsList(ctx context.Context, group *Group, maxAccountSwitches int, ifNoneMatch string) (*OpenAIModelsResponse, *Account, error) {
+	fetch := func(ctx context.Context, account *Account) (*OpenAIModelsResponse, error) {
+		response, err := s.FetchOpenAIModelsList(ctx, account)
+		if err != nil {
+			return nil, err
+		}
+		response.Body, err = projectAccountModelsBody(response.Body, account, group, false)
+		return response, err
+	}
+	results, err := s.fetchPinnedOpenAIModels(ctx, group, fetch)
+	if err != nil && ctx.Err() == nil && group != nil && group.CodexModelsManifestConfig.FallbackToScheduler {
+		results, err = s.fetchScheduledOpenAIModels(ctx, group, maxAccountSwitches, fetch)
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+	models := make([]json.RawMessage, 0)
+	modelIDs := make([]string, 0)
+	byID := make(map[string]json.RawMessage)
+	for _, result := range results {
+		_, entries, err := modelCatalogEntries(result.response.Body, "data")
+		if err != nil {
+			return nil, nil, err
+		}
+		for _, raw := range entries {
+			var model struct {
+				ID string `json:"id"`
+			}
+			if err := json.Unmarshal(raw, &model); err != nil {
+				return nil, nil, err
+			}
+			if _, exists := byID[model.ID]; !exists {
+				byID[model.ID] = raw
+				modelIDs = append(modelIDs, model.ID)
+				models = append(models, raw)
+			}
+		}
+	}
+	if group.ModelAllowlistEnabled() {
+		models = selectModelCatalogEntries(byID, group.ModelAllowlist.FilterForListing(modelIDs))
+	}
+	body, err := json.Marshal(struct {
+		Object string            `json:"object"`
+		Data   []json.RawMessage `json:"data"`
+	}{Object: "list", Data: models})
+	if err != nil {
+		return nil, nil, err
+	}
+	response := &OpenAIModelsResponse{Body: body, ETag: codexModelsManifestBodyETag(body)}
+	return openAIModelsResponseForClient(response, ifNoneMatch), results[0].account, nil
+}
+
+func selectModelCatalogEntries(byID map[string]json.RawMessage, selected []string) []json.RawMessage {
+	models := make([]json.RawMessage, 0, len(selected))
+	seen := make(map[string]struct{}, len(selected))
+	for _, id := range selected {
+		id = strings.TrimSpace(id)
+		if _, ok := seen[id]; ok {
+			continue
+		}
+		if raw, exists := byID[id]; exists {
+			models = append(models, raw)
+			seen[id] = struct{}{}
+		}
+	}
+	return models
+}
+
+func orderPinnedCodexModelsBySelection(body []byte, allowlist GroupModelAllowlist) ([]byte, error) {
+	envelope, entries, err := modelCatalogEntries(body, "models")
+	if err != nil {
+		return nil, err
+	}
+	byID := make(map[string]json.RawMessage, len(entries))
+	modelIDs := make([]string, 0, len(entries))
+	for _, raw := range entries {
+		var entry struct {
+			Slug string `json:"slug"`
+		}
+		if err := json.Unmarshal(raw, &entry); err != nil {
+			return nil, err
+		}
+		byID[entry.Slug] = raw
+		modelIDs = append(modelIDs, entry.Slug)
+	}
+	envelope["models"], err = json.Marshal(selectModelCatalogEntries(byID, allowlist.FilterForListing(modelIDs)))
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(envelope)
+}
+
+func (s *OpenAIGatewayService) fetchScheduledOpenAIModels(ctx context.Context, group *Group, maxSwitches int, fetch func(context.Context, *Account) (*OpenAIModelsResponse, error)) ([]pinnedOpenAIModelsResult, error) {
+	if maxSwitches <= 0 {
+		maxSwitches = 3
+	}
+	excluded := make(map[int64]struct{})
+	var lastErr error
+	for attempt := 0; attempt <= maxSwitches; attempt++ {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		account, err := s.SelectAccountForModelWithExclusions(ctx, &group.ID, "", "", excluded)
+		if err != nil {
+			if lastErr != nil {
+				return nil, lastErr
+			}
+			return nil, ErrNoPinnedCodexModelsAccounts
+		}
+		response, err := fetch(ctx, account)
+		if err == nil {
+			return []pinnedOpenAIModelsResult{{account: account, response: response}}, nil
+		}
+		lastErr = err
+		if !IsRetryableCodexModelsManifestError(err) {
+			return nil, err
+		}
+		excluded[account.ID] = struct{}{}
+	}
+	return nil, lastErr
 }

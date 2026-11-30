@@ -28,6 +28,11 @@ func (s *OpenAIGatewayService) prepareOpenAIForwardOAuthRequest(
 	if !opts.IsCompact && applyCodexClientMetadata(decoded, account) {
 		modified = true
 	}
+	// 参照 W openai_gateway_forward.go:569-574：账号 namespace 与指纹收敛正交，
+	// 保留客户端身份基数，但 failover 后不跨 OAuth 凭据复用。
+	if !opts.IsCompact && applyCodexAccountIdentityClientMetadataMap(decoded, codexAccountIdentitySource(c, account), getAPIKeyIDFromContext(c), codexClientSessionID(c)) {
+		modified = true
+	}
 	var ids *codexFingerprintIDs
 	if !opts.IsCompact || s.codexFullSimulationEnabledForAccount(c, account) {
 		ids = resolveCodexFingerprintIDsFromGinContext(account, c)

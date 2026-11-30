@@ -19,7 +19,7 @@ func catalogMetadataFixture(t *testing.T, context int) *modelcatalog.Snapshot {
 }
 func TestCodexCatalogMetadataPrecedenceIsolationAndETag(t *testing.T) {
 	account := &Account{ID: 1, Platform: PlatformOpenAI, Type: AccountTypeAPIKey, Credentials: map[string]any{"model_mapping": map[string]any{"alias": "gpt-6.1-sol"}}, Extra: map[string]any{modelcatalog.ExtraKey: catalogMetadataFixture(t, 600000)}}
-	manifest := &CodexModelsManifest{Body: []byte(`{"unknown":"preserved","models":[{"slug":"gpt-6.1-sol","max_output_tokens":32768}]}`), ETag: `"upstream"`}
+	manifest := &OpenAIModelsResponse{Body: []byte(`{"unknown":"preserved","models":[{"slug":"gpt-6.1-sol","max_output_tokens":32768}]}`), ETag: `"upstream"`}
 	original := append([]byte(nil), manifest.Body...)
 	projected, err := ProjectCodexModelsManifestForAccount(manifest, account, &Group{}, "")
 	require.NoError(t, err)
@@ -58,7 +58,7 @@ func TestCodexStandardListMetadataAndKnownFallback(t *testing.T) {
 }
 func BenchmarkCodexCatalogProjection(b *testing.B) {
 	account := &Account{Platform: PlatformOpenAI, Type: AccountTypeAPIKey, Extra: map[string]any{}}
-	manifest := &CodexModelsManifest{Body: []byte(`{"models":[{"slug":"gpt-6.1-sol","context_window":777777,"input_modalities":[]}]}`)}
+	manifest := &OpenAIModelsResponse{Body: []byte(`{"models":[{"slug":"gpt-6.1-sol","context_window":777777,"input_modalities":[]}]}`)}
 	b.ReportAllocs()
 	for i := 0; i < b.N; i++ {
 		if _, err := ProjectCodexModelsManifestForAccount(manifest, account, &Group{}, ""); err != nil {
@@ -70,9 +70,9 @@ func BenchmarkCodexCatalogProjection(b *testing.B) {
 func TestCodexCachedAdjustmentsDoNotOverrideStoredExplicitCapabilities(t *testing.T) {
 	account := &Account{Platform: PlatformOpenAI, Type: AccountTypeAPIKey, Extra: map[string]any{modelcatalog.ExtraKey: catalogMetadataFixture(t, 600000)}}
 	raw := []byte(`{"models":[{"slug":"gpt-6.1-sol"}]}`)
-	adjusted, err := adjustAPIKeyCodexModelsManifest(raw)
+	adjusted, err := adjustAPIKeyCodexModelsManifest(raw, nil)
 	require.NoError(t, err)
-	manifest := &CodexModelsManifest{Body: adjusted, rawBody: raw, apiKeyUpstream: true}
+	manifest := &OpenAIModelsResponse{Body: adjusted, rawBody: raw, apiKeyUpstream: true}
 	projected, err := ProjectCodexModelsManifestForAccount(manifest, account, &Group{}, "")
 	require.NoError(t, err)
 	require.Equal(t, "[]", gjson.GetBytes(projected.Body, "models.0.input_modalities").Raw)

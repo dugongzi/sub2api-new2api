@@ -11,9 +11,9 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"slices"
 	"sort"
 	"strings"
-	"sync"
 	"time"
 	"unsafe"
 
@@ -22,30 +22,19 @@ import (
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/httpclient"
 	"github.com/tidwall/gjson"
 	"golang.org/x/net/http2"
-	"golang.org/x/sync/singleflight"
 )
 
 // chatgptCodexModelsURL is the ChatGPT Codex models manifest endpoint.
 // Package-level variable so tests can point it at a stub server.
 var chatgptCodexModelsURL = "https://chatgpt.com/backend-api/codex/models"
 
-const (
-	codexModelsManifestCacheBodyLimit  = 1 << 20
-	codexModelsManifestCacheMaxEntries = 64
-	codexModelsManifestCacheTTL        = 30 * time.Second
-	codexModelsManifestCacheStaleTTL   = 5 * time.Minute
-	codexModelsManifestRequestTimeout  = 15 * time.Second
-)
-
-// CodexModelsManifest carries the client representation plus caching metadata.
-type CodexModelsManifest struct {
-	Body           []byte
-	ETag           string
-	upstreamETag   string
-	rawBody        []byte
-	apiKeyUpstream bool
-	NotModified    bool
-}
+// 移植自 W backend/internal/service/openai_codex_models_service.go:34-47：
+// 独立的 codexModelsManifestCache（TTL 30s、64 条）已删除，Codex manifest 与
+// /v1/models 共用 openAIModelsCache（openAIModelsCacheTTL/StaleTTL/MaxEntries
+// 定义在 openai_models_list.go）。随 W 的行为变化：manifest 账号缓存新鲜期由
+// 30s 变为 60s、条目上限由 64 变为 512，StaleTTL 仍为 5 分钟；OAuth 账号的
+// manifest 也开始进入账号级缓存（W :1833-1861）。
+const codexModelsManifestRequestTimeout = 15 * time.Second
 
 type codexModelsManifestUpstreamError struct {
 	err        error
@@ -144,99 +133,17 @@ func isRetryableCodexModelsManifestTransportError(err error) bool {
 	return false
 }
 
-type codexModelsManifestRequest struct {
-	url                 string
-	headers             http.Header
-	proxyURL            string
-	accountID           int64
-	credentialAccountID int64
-	credentialAccount   *Account
-	account             *Account
-	accountConcurrency  int
-	useAPIKeyUpstream   bool
-}
-
-type codexModelsManifestCacheEntry struct {
-	manifest   *CodexModelsManifest
-	order      uint64
-	expiresAt  time.Time
-	staleUntil time.Time
-}
-
-type codexModelsManifestCacheState uint8
-
-const (
-	codexModelsManifestCacheMiss codexModelsManifestCacheState = iota
-	codexModelsManifestCacheFresh
-	codexModelsManifestCacheStale
-)
-
-type codexModelsManifestCache struct {
-	mu        sync.Mutex
-	entries   map[string]codexModelsManifestCacheEntry
-	nextOrder uint64
-	refresh   singleflight.Group
-}
-
-func (c *codexModelsManifestCache) get(key string, now time.Time) (*CodexModelsManifest, codexModelsManifestCacheState) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	entry, ok := c.entries[key]
-	if !ok {
-		return nil, codexModelsManifestCacheMiss
-	}
-	if !now.Before(entry.staleUntil) {
-		delete(c.entries, key)
-		return nil, codexModelsManifestCacheMiss
-	}
-	if now.Before(entry.expiresAt) {
-		return entry.manifest, codexModelsManifestCacheFresh
-	}
-	return entry.manifest, codexModelsManifestCacheStale
-}
-
-func (c *codexModelsManifestCache) set(key string, manifest *CodexModelsManifest, now time.Time) {
-	if manifest == nil || len(manifest.Body) > codexModelsManifestCacheBodyLimit {
-		return
-	}
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	if c.entries == nil {
-		c.entries = make(map[string]codexModelsManifestCacheEntry)
-	}
-	if _, exists := c.entries[key]; !exists && len(c.entries) >= codexModelsManifestCacheMaxEntries {
-		oldestKey := ""
-		var oldestOrder uint64
-		for candidateKey, entry := range c.entries {
-			if !now.Before(entry.staleUntil) {
-				delete(c.entries, candidateKey)
-				continue
-			}
-			if oldestKey == "" || entry.order < oldestOrder {
-				oldestKey = candidateKey
-				oldestOrder = entry.order
-			}
-		}
-		if len(c.entries) >= codexModelsManifestCacheMaxEntries && oldestKey != "" {
-			delete(c.entries, oldestKey)
-		}
-	}
-	c.nextOrder++
-	c.entries[key] = codexModelsManifestCacheEntry{
-		manifest:   manifest,
-		order:      c.nextOrder,
-		expiresAt:  now.Add(codexModelsManifestCacheTTL),
-		staleUntil: now.Add(codexModelsManifestCacheStaleTTL),
-	}
-}
-
 // FetchCodexModelsManifest fetches the live Codex models manifest from either
 // the ChatGPT backend for OAuth accounts or a custom upstream for API key accounts.
 //
 // After validating the stable top-level envelope, OAuth response bodies are
 // passed through verbatim. Custom API key manifests receive only the narrowly
 // scoped compatibility adjustments required by custom-provider Codex clients.
-func (s *OpenAIGatewayService) FetchCodexModelsManifest(ctx context.Context, account *Account, clientVersion, ifNoneMatch string) (*CodexModelsManifest, error) {
+//
+// 移植自 W backend/internal/service/openai_codex_models_service.go:1728-1862：
+// 返回值由已删除的 CodexModelsManifest 改为 *OpenAIModelsResponse，OAuth 与
+// API-key 两条路径都经 fetchCachedOpenAIModels 进入 s.openAIModelsCache。
+func (s *OpenAIGatewayService) FetchCodexModelsManifest(ctx context.Context, account *Account, clientVersion, ifNoneMatch string) (*OpenAIModelsResponse, error) {
 	if account == nil {
 		return nil, infraerrors.New(http.StatusInternalServerError, "OPENAI_CODEX_MODELS_ACCOUNT_REQUIRED", "account is required")
 	}
@@ -340,7 +247,10 @@ func (s *OpenAIGatewayService) FetchCodexModelsManifest(ctx context.Context, acc
 		proxyURL = account.Proxy.URL()
 	}
 
-	request := codexModelsManifestRequest{
+	// W openai_codex_models_service.go:1822-1831。
+	// 偏差：L 额外填 account，供出站路由（withAccountEgressContext /
+	// doAccountHTTPUpstream*）与缓存键里的 accountEgressRoute(...).CacheKey() 使用。
+	request := openAIModelsRequest{
 		url:                 requestURL.String(),
 		headers:             headers,
 		proxyURL:            proxyURL,
@@ -351,31 +261,37 @@ func (s *OpenAIGatewayService) FetchCodexModelsManifest(ctx context.Context, acc
 		accountConcurrency:  account.Concurrency,
 		useAPIKeyUpstream:   useAPIKeyUpstream,
 	}
+	// W openai_codex_models_service.go:1832-1861。
 	if useAPIKeyUpstream {
-		return s.fetchCachedAPIKeyCodexModelsManifest(ctx, request, ifNoneMatch)
+		return s.fetchCachedOpenAIModels(ctx, request, s.fetchCodexModelsManifestUpstreamForRequest(request), ifNoneMatch)
 	}
-	manifest, fetchErr := s.fetchCodexModelsManifestUpstream(ctx, request, ifNoneMatch)
-	if !credAccount.IsOpenAIAgentIdentity() || !isAgentIdentityTaskInvalidCodexModelsError(fetchErr) {
-		s.handleCodexModelsManifestAccountAuthError(ctx, account, credAccount, fetchErr)
-		return manifest, fetchErr
-	}
-	expectedTaskID := strings.TrimSpace(credAccount.GetCredential("task_id"))
-	if recoverErr := s.recoverAgentIdentityTask(ctx, credAccount, expectedTaskID); recoverErr != nil {
-		return nil, infraerrors.Newf(http.StatusBadGateway, "OPENAI_CODEX_MODELS_AUTH_FAILED", "agent identity task recovery failed: %v", recoverErr)
-	}
-	authHeaders, authErr := s.buildOpenAIAuthenticationHeaders(ctx, credAccount, "")
-	if authErr != nil {
-		return nil, infraerrors.Newf(http.StatusBadGateway, "OPENAI_CODEX_MODELS_AUTH_FAILED", "build Codex models authentication after task recovery: %v", authErr)
-	}
-	request.headers.Del("Authorization")
-	request.headers.Del("ChatGPT-Account-ID")
-	for key, values := range authHeaders {
-		for _, value := range values {
-			request.headers.Add(key, value)
+	// OAuth 账号同样经过账号级缓存；闭包保留 agent identity 任务恢复逻辑，
+	// 错误时仍交给 handleCodexModelsManifestAccountAuthError 处理账号状态。
+	oauthFetch := func(fetchCtx context.Context, ifNoneMatch string) (*OpenAIModelsResponse, error) {
+		manifest, fetchErr := s.fetchCodexModelsManifestUpstream(fetchCtx, request, ifNoneMatch)
+		if !credAccount.IsOpenAIAgentIdentity() || !isAgentIdentityTaskInvalidCodexModelsError(fetchErr) {
+			s.handleCodexModelsManifestAccountAuthError(fetchCtx, account, credAccount, fetchErr)
+			return manifest, fetchErr
 		}
+		expectedTaskID := strings.TrimSpace(credAccount.GetCredential("task_id"))
+		if recoverErr := s.recoverAgentIdentityTask(fetchCtx, credAccount, expectedTaskID); recoverErr != nil {
+			return nil, infraerrors.Newf(http.StatusBadGateway, "OPENAI_CODEX_MODELS_AUTH_FAILED", "agent identity task recovery failed: %v", recoverErr)
+		}
+		authHeaders, authErr := s.buildOpenAIAuthenticationHeaders(fetchCtx, credAccount, "")
+		if authErr != nil {
+			return nil, infraerrors.Newf(http.StatusBadGateway, "OPENAI_CODEX_MODELS_AUTH_FAILED", "build Codex models authentication after task recovery: %v", authErr)
+		}
+		request.headers.Del("Authorization")
+		request.headers.Del("ChatGPT-Account-ID")
+		for key, values := range authHeaders {
+			for _, value := range values {
+				request.headers.Add(key, value)
+			}
+		}
+		setOpenAIChatGPTAccountHeaders(request.headers, credAccount)
+		return s.fetchCodexModelsManifestUpstream(fetchCtx, request, ifNoneMatch)
 	}
-	setOpenAIChatGPTAccountHeaders(request.headers, credAccount)
-	return s.fetchCodexModelsManifestUpstream(ctx, request, ifNoneMatch)
+	return s.fetchCachedOpenAIModels(ctx, request, oauthFetch, ifNoneMatch)
 }
 
 func isAgentIdentityTaskInvalidCodexModelsError(err error) bool {
@@ -415,64 +331,18 @@ func (s *OpenAIGatewayService) handleCodexModelsManifestAccountAuthError(ctx con
 	s.handleOpenAIAccountUpstreamError(ctx, account, upstreamErr.statusCode, headers, upstreamErr.body)
 }
 
-func (s *OpenAIGatewayService) fetchCachedAPIKeyCodexModelsManifest(ctx context.Context, request codexModelsManifestRequest, ifNoneMatch string) (*CodexModelsManifest, error) {
-	if err := ctx.Err(); err != nil {
-		return nil, err
-	}
-	cacheKey := buildCodexModelsManifestCacheKey(request)
-	manifest, state := s.codexModelsManifestCache.get(cacheKey, time.Now())
-	if state == codexModelsManifestCacheFresh {
-		return codexModelsManifestForClient(manifest, ifNoneMatch), nil
-	}
-	resultCh := s.refreshCachedAPIKeyCodexModelsManifest(cacheKey, request)
-	if state == codexModelsManifestCacheStale {
-		return codexModelsManifestForClient(manifest, ifNoneMatch), nil
-	}
-	select {
-	case <-ctx.Done():
-		return nil, ctx.Err()
-	case result := <-resultCh:
-		if result.Err != nil {
-			return nil, result.Err
-		}
-		manifest, ok := result.Val.(*CodexModelsManifest)
-		if !ok || manifest == nil {
-			return nil, infraerrors.New(http.StatusInternalServerError, "OPENAI_CODEX_MODELS_REQUEST_FAILED", "invalid shared Codex models manifest result")
-		}
-		return codexModelsManifestForClient(manifest, ifNoneMatch), nil
+// W openai_codex_models_service.go:1957-1961。
+func (s *OpenAIGatewayService) fetchCodexModelsManifestUpstreamForRequest(request openAIModelsRequest) func(ctx context.Context, ifNoneMatch string) (*OpenAIModelsResponse, error) {
+	return func(ctx context.Context, ifNoneMatch string) (*OpenAIModelsResponse, error) {
+		return s.fetchCodexModelsManifestUpstream(ctx, request, ifNoneMatch)
 	}
 }
 
-func (s *OpenAIGatewayService) refreshCachedAPIKeyCodexModelsManifest(cacheKey string, request codexModelsManifestRequest) <-chan singleflight.Result {
-	return s.codexModelsManifestCache.refresh.DoChan(cacheKey, func() (any, error) {
-		cached, state := s.codexModelsManifestCache.get(cacheKey, time.Now())
-		// The caller can observe a miss and then wait before entering
-		// singleflight. A concurrent refresh may have filled the cache in that
-		// window; reuse the fresh value instead of issuing a duplicate upstream
-		// request during a cold-cache burst.
-		if state == codexModelsManifestCacheFresh {
-			return cached, nil
-		}
-		ifNoneMatch := ""
-		if cached != nil {
-			ifNoneMatch = cached.upstreamETag
-		}
-		manifest, err := s.fetchCodexModelsManifestUpstream(context.Background(), request, ifNoneMatch)
-		if err != nil {
-			return nil, err
-		}
-		if manifest.NotModified && cached != nil {
-			s.codexModelsManifestCache.set(cacheKey, cached, time.Now())
-			return cached, nil
-		}
-		if !manifest.NotModified {
-			s.codexModelsManifestCache.set(cacheKey, manifest, time.Now())
-		}
-		return manifest, nil
-	})
-}
-
-func (s *OpenAIGatewayService) fetchCodexModelsManifestUpstream(ctx context.Context, request codexModelsManifestRequest, ifNoneMatch string) (*CodexModelsManifest, error) {
+// 签名对齐 W openai_codex_models_service.go:2044（openAIModelsRequest → *OpenAIModelsResponse）。
+// 偏差：L 保留自有的出站链路（egress context、account-scoped upstream、插件
+// RoundTrip、C 级传输模拟）与 SIWC 列表转换，不拆成 W 的 fetchOpenAIModelsUpstream
+// 包装形态；本次只统一缓存。
+func (s *OpenAIGatewayService) fetchCodexModelsManifestUpstream(ctx context.Context, request openAIModelsRequest, ifNoneMatch string) (*OpenAIModelsResponse, error) {
 	reqCtx, cancel := context.WithTimeout(ctx, codexModelsManifestRequestTimeout)
 	defer cancel()
 	reqCtx = withAccountEgressContext(reqCtx, request.account, request.proxyURL, s.cfg)
@@ -539,7 +409,7 @@ func (s *OpenAIGatewayService) fetchCodexModelsManifestUpstream(ctx context.Cont
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode == http.StatusNotModified {
-		return &CodexModelsManifest{ETag: resp.Header.Get("ETag"), NotModified: true}, nil
+		return &OpenAIModelsResponse{ETag: resp.Header.Get("ETag"), NotModified: true}, nil
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		body, _ := io.ReadAll(io.LimitReader(resp.Body, 2048))
@@ -574,8 +444,10 @@ func (s *OpenAIGatewayService) fetchCodexModelsManifestUpstream(ctx context.Cont
 		}
 	}
 	upstreamBody := body
+	convertedFromOpenAIModelList := false
 	if request.useAPIKeyUpstream || request.credentialAccount.IsOpenAISIWC() {
 		body = convertOpenAIModelListToCodexManifestRaw(body)
+		convertedFromOpenAIModelList = !bytes.Equal(body, upstreamBody)
 	}
 	if err := validateCodexModelsManifestEnvelope(body); err != nil {
 		return nil, &codexModelsManifestUpstreamError{
@@ -590,7 +462,7 @@ func (s *OpenAIGatewayService) fetchCodexModelsManifestUpstream(ctx context.Cont
 	}
 	metadataBody := body
 	if request.useAPIKeyUpstream {
-		body, err = adjustAPIKeyCodexModelsManifest(body)
+		body, err = adjustAPIKeyCodexModelsManifest(body, nil)
 		if err != nil {
 			return nil, &codexModelsManifestUpstreamError{
 				err: infraerrors.Newf(
@@ -604,9 +476,11 @@ func (s *OpenAIGatewayService) fetchCodexModelsManifestUpstream(ctx context.Cont
 		}
 	}
 	etag := resp.Header.Get("ETag")
-	manifest := &CodexModelsManifest{Body: body, ETag: etag, rawBody: metadataBody, apiKeyUpstream: request.useAPIKeyUpstream}
+	manifest := &OpenAIModelsResponse{Body: body, ETag: etag, rawBody: metadataBody, apiKeyUpstream: request.useAPIKeyUpstream}
 	if request.useAPIKeyUpstream {
 		manifest.upstreamETag = etag
+		manifest.upstreamSourceBody = upstreamBody
+		manifest.convertedFromOpenAIModelList = convertedFromOpenAIModelList
 		if !bytes.Equal(body, upstreamBody) {
 			manifest.ETag = codexModelsManifestBodyETag(body)
 		}
@@ -619,8 +493,13 @@ func codexModelsManifestBodyETag(body []byte) string {
 	return fmt.Sprintf(`"%x"`, sum)
 }
 
+// 条目对齐 W openai_codex_models_service.go:2124-2133。
 var apiKeyCodexModelsWithoutResponsesLite = map[string]struct{}{
+	"gpt-6.2-sol":   {},
+	"gpt-6.2-astra": {},
 	"gpt-6.1-terra": {},
+	"gpt-6.1-sol":   {},
+	"gpt-6-astra":   {},
 	"gpt-5.6-sol":   {},
 	"gpt-5.6-terra": {},
 	"gpt-5.6-luna":  {},
@@ -630,7 +509,9 @@ var apiKeyCodexModelsWithoutResponsesLite = map[string]struct{}{
 // Lite for custom API key providers. Those clients do not install web.run in
 // Lite mode, so the affected model manifests must advertise the full Responses
 // path. Return the original body when no targeted true value is present.
-func adjustAPIKeyCodexModelsManifest(body []byte) ([]byte, error) {
+// 签名与目标模型解析参照 W openai_codex_models_service.go:2139（account 可为 nil）；
+// service_tiers/input_modalities 兜底为 L 既有行为，保留。
+func adjustAPIKeyCodexModelsManifest(body []byte, account *Account) ([]byte, error) {
 	var envelope map[string]json.RawMessage
 	if err := json.Unmarshal(body, &envelope); err != nil {
 		return nil, fmt.Errorf("decode JSON object: %w", err)
@@ -655,7 +536,14 @@ func adjustAPIKeyCodexModelsManifest(body []byte) ([]byte, error) {
 			model["service_tiers"] = json.RawMessage("[]")
 			modelChanged = true
 		}
-		if _, targeted := apiKeyCodexModelsWithoutResponsesLite[slug]; targeted {
+		target := slug
+		if account != nil {
+			target = account.GetMappedModel(slug)
+		}
+		if isOpenAIGPT6AstraModel(target) {
+			target = "gpt-6-astra"
+		}
+		if _, targeted := apiKeyCodexModelsWithoutResponsesLite[target]; targeted {
 			var useResponsesLite bool
 			if err := json.Unmarshal(model["use_responses_lite"], &useResponsesLite); err == nil && useResponsesLite {
 				model["use_responses_lite"] = json.RawMessage("false")
@@ -812,37 +700,6 @@ func validateCodexModelsManifestEnvelope(body []byte) error {
 	return nil
 }
 
-func buildCodexModelsManifestCacheKey(request codexModelsManifestRequest) string {
-	hasher := sha256.New()
-	routeKey := ""
-	if request.account != nil {
-		routeKey = accountEgressRoute(request.account, request.proxyURL).CacheKey()
-	}
-	_, _ = fmt.Fprintf(hasher, "%d\n%d\n%s\n%s\n%s\n", request.accountID, request.credentialAccountID, request.proxyURL, routeKey, request.url)
-	headerNames := make([]string, 0, len(request.headers))
-	for name := range request.headers {
-		headerNames = append(headerNames, name)
-	}
-	sort.Strings(headerNames)
-	for _, name := range headerNames {
-		_, _ = fmt.Fprintf(hasher, "%s\n", strings.ToLower(name))
-		for _, value := range request.headers[name] {
-			_, _ = fmt.Fprintf(hasher, "%s\n", value)
-		}
-	}
-	return fmt.Sprintf("%x", hasher.Sum(nil))
-}
-
-func codexModelsManifestForClient(manifest *CodexModelsManifest, ifNoneMatch string) *CodexModelsManifest {
-	if manifest == nil {
-		return nil
-	}
-	if codexModelsManifestETagMatches(ifNoneMatch, manifest.ETag) {
-		return &CodexModelsManifest{ETag: manifest.ETag, NotModified: true}
-	}
-	return manifest
-}
-
 func codexModelsManifestETagMatches(ifNoneMatch, etag string) bool {
 	etag = strings.TrimSpace(etag)
 	if etag == "" {
@@ -895,4 +752,701 @@ func buildCodexModelsManifestURL(endpoint string, appendModelsPath bool, clientV
 	query.Set("client_version", clientVersion)
 	requestURL.RawQuery = query.Encode()
 	return requestURL, nil
+}
+
+// ---- 以下参照 W backend/internal/service/openai_codex_models_service.go:2207-2605 移植 ----
+
+func convertOpenAIModelListToCodexManifestForAccount(body []byte, account *Account) []byte {
+	var envelope map[string]json.RawMessage
+	if err := json.Unmarshal(body, &envelope); err != nil || envelope == nil {
+		return body
+	}
+	if _, ok := envelope["models"]; ok {
+		return body
+	}
+	data, ok := envelope["data"]
+	if !ok {
+		return body
+	}
+	var entries []map[string]json.RawMessage
+	if err := json.Unmarshal(data, &entries); err != nil {
+		return body
+	}
+	modelIDs := make([]string, 0, len(entries))
+	modelMetadata := make(map[string]codexModelMetadataOverride, len(entries))
+	metadataModels := make(map[string]string, len(entries))
+	for _, entry := range entries {
+		var id string
+		if err := json.Unmarshal(entry["id"], &id); err != nil {
+			continue
+		}
+		id = strings.TrimSpace(id)
+		if id == "" {
+			continue
+		}
+		modelIDs = append(modelIDs, id)
+		capabilityModel := id
+		if account != nil {
+			capabilityModel = account.GetMappedModel(id)
+		}
+		metadataModels[id] = capabilityModel
+		capabilities := accountCodexToolCapabilities(account, capabilityModel)
+		applyCodexToolCapabilities(capabilities, entry, true)
+		var modalities []string
+		_ = json.Unmarshal(entry["input_modalities"], &modalities)
+		if len(modalities) == 0 {
+			var declared modelsDevModalities
+			_ = json.Unmarshal(entry["modalities"], &declared)
+			modalities = declared.Input
+		}
+		if len(modalities) == 0 && account != nil {
+			synced, _ := account.GetUpstreamModelMetadata(capabilityModel)
+			modalities = synced.InputModalities
+		}
+		modelMetadata[id] = codexModelMetadataOverride{
+			UpstreamModelMetadata: UpstreamModelMetadata{CodexToolCapabilities: capabilities},
+			audioInput:            accountCodexModelSupportsAudioInput(account, capabilityModel, normalizeCodexInputModalities(modalities)),
+		}
+	}
+	if len(modelIDs) == 0 {
+		return body
+	}
+	imageInputModels := make(map[string]bool, len(modelIDs))
+	for _, modelID := range modelIDs {
+		if accountCodexModelSupportsImageInput(account, modelID) {
+			imageInputModels[modelID] = true
+		}
+	}
+	searchToolModels := make(map[string]bool, len(modelIDs))
+	if shouldForwardOpenAIResponsesViaRawChatCompletions(account) {
+		for _, modelID := range modelIDs {
+			searchToolModels[modelID] = true
+		}
+	}
+	converted, err := buildCodexModelsManifest(modelIDs, imageInputModels, searchToolModels, metadataModels, modelMetadata)
+	if err != nil {
+		return body
+	}
+	return converted
+}
+
+// completeAPIKeyCodexModelsManifestMetadata fills fields omitted by standard
+// OpenAI-compatible /models endpoints. Existing provider metadata always wins;
+// only absent or null values are synthesized.
+// CompleteAPIKeyCodexModelsManifestForClient fills the complete ModelInfo
+// contract immediately before a group-specific API key manifest is returned.
+// The shared upstream cache remains independent from local group policy.
+func (s *OpenAIGatewayService) CompleteAPIKeyCodexModelsManifestForClient(manifest *OpenAIModelsResponse, account *Account) error {
+	if manifest == nil || account == nil || !account.IsOpenAIApiKey() || manifest.NotModified || len(manifest.Body) == 0 {
+		return nil
+	}
+	body := manifest.Body
+	if len(manifest.upstreamSourceBody) > 0 {
+		body = append([]byte(nil), manifest.upstreamSourceBody...)
+		if manifest.convertedFromOpenAIModelList {
+			body = convertOpenAIModelListToCodexManifestForAccount(body, account)
+		}
+	}
+	var err error
+	body, err = applySyncedAPIKeyCodexModelMetadata(body, account, manifest.convertedFromOpenAIModelList)
+	if err != nil {
+		return err
+	}
+	body, err = completeAPIKeyCodexModelsManifestMetadata(
+		body,
+		true,
+		account,
+	)
+	if err != nil {
+		return err
+	}
+	body, err = adjustAPIKeyCodexModelsManifest(body, account)
+	if err != nil {
+		return err
+	}
+	manifest.Body = body
+	manifest.ETag = codexModelsManifestBodyETag(manifest.Body)
+	return nil
+}
+
+func applySyncedAPIKeyCodexModelMetadata(body []byte, account *Account, overwriteLocalDefaults bool) ([]byte, error) {
+	snapshot := account.GetUpstreamModelMetadataSnapshot()
+	if snapshot == nil || len(snapshot.Models) == 0 {
+		return body, nil
+	}
+
+	var envelope map[string]json.RawMessage
+	if err := json.Unmarshal(body, &envelope); err != nil {
+		return nil, fmt.Errorf("decode JSON object: %w", err)
+	}
+	var models []json.RawMessage
+	if err := json.Unmarshal(envelope["models"], &models); err != nil {
+		return nil, fmt.Errorf("decode top-level models array: %w", err)
+	}
+
+	changed := false
+	for i, rawModel := range models {
+		var model map[string]json.RawMessage
+		if err := json.Unmarshal(rawModel, &model); err != nil || model == nil {
+			continue
+		}
+		var slug string
+		if err := json.Unmarshal(model["slug"], &slug); err != nil {
+			continue
+		}
+		slug = strings.TrimSpace(slug)
+		lookupModel := account.GetMappedModel(slug)
+		metadata, ok := snapshot.Models[lookupModel]
+		if !ok {
+			continue
+		}
+		if lookupModel != slug {
+			metadata.DisplayName = ""
+			metadata.Description = ""
+		}
+
+		descriptor := newConfiguredCodexModelDescriptor(slug)
+		applyUpstreamModelMetadataToCodexDescriptor(
+			&descriptor,
+			codexModelMetadataOverride{UpstreamModelMetadata: metadata},
+		)
+		descriptorBody, err := json.Marshal(descriptor)
+		if err != nil {
+			return nil, fmt.Errorf("encode synced model %q: %w", slug, err)
+		}
+		var syncedFields map[string]json.RawMessage
+		if err := json.Unmarshal(descriptorBody, &syncedFields); err != nil {
+			return nil, fmt.Errorf("decode synced model %q: %w", slug, err)
+		}
+
+		fields := make([]string, 0, 7)
+		if strings.TrimSpace(metadata.DisplayName) != "" {
+			fields = append(fields, "display_name")
+		}
+		if strings.TrimSpace(metadata.Description) != "" {
+			fields = append(fields, "description")
+		}
+		if metadata.Reasoning != nil {
+			fields = append(fields, "default_reasoning_level", "supported_reasoning_levels")
+		}
+		if len(normalizeCodexInputModalities(metadata.InputModalities)) > 0 {
+			fields = append(fields, "input_modalities")
+		}
+		if metadata.ContextWindow > 0 {
+			fields = append(fields, "context_window", "max_context_window")
+		}
+
+		// List conversion has already applied live fields over account capabilities.
+		modelChanged := applyCodexToolCapabilities(model, metadata.CodexToolCapabilities, false)
+		for _, field := range fields {
+			value, exists := syncedFields[field]
+			if !exists {
+				continue
+			}
+			current, currentExists := model[field]
+			current = bytes.TrimSpace(current)
+			if !overwriteLocalDefaults && currentExists && len(current) > 0 && !bytes.Equal(current, []byte("null")) {
+				continue
+			}
+			if bytes.Equal(current, bytes.TrimSpace(value)) {
+				continue
+			}
+			model[field] = value
+			modelChanged = true
+		}
+		if !modelChanged {
+			continue
+		}
+		encoded, err := json.Marshal(model)
+		if err != nil {
+			return nil, fmt.Errorf("encode model %q with synced metadata: %w", slug, err)
+		}
+		models[i] = encoded
+		changed = true
+	}
+	if !changed {
+		return body, nil
+	}
+
+	encodedModels, err := json.Marshal(models)
+	if err != nil {
+		return nil, fmt.Errorf("encode models with synced metadata: %w", err)
+	}
+	envelope["models"] = encodedModels
+	updated, err := json.Marshal(envelope)
+	if err != nil {
+		return nil, fmt.Errorf("encode manifest with synced metadata: %w", err)
+	}
+	return updated, nil
+}
+
+func completeAPIKeyCodexModelsManifestMetadata(body []byte, completeAll bool, account *Account) ([]byte, error) {
+	var envelope map[string]json.RawMessage
+	if err := json.Unmarshal(body, &envelope); err != nil {
+		return nil, fmt.Errorf("decode JSON object: %w", err)
+	}
+	var models []json.RawMessage
+	if err := json.Unmarshal(envelope["models"], &models); err != nil {
+		return nil, fmt.Errorf("decode top-level models array: %w", err)
+	}
+
+	officialOpenAI := account != nil && isOfficialOpenAIModelsBaseURL(account.GetOpenAIBaseURL())
+	changed := false
+	if officialOpenAI {
+		filtered := make([]json.RawMessage, 0, len(models))
+		for _, rawModel := range models {
+			var model struct {
+				Slug string `json:"slug"`
+			}
+			if err := json.Unmarshal(rawModel, &model); err != nil || strings.TrimSpace(model.Slug) == "" {
+				filtered = append(filtered, rawModel)
+				continue
+			}
+			if !isOfficialOpenAICodexCatalogModel(model.Slug) {
+				changed = true
+				continue
+			}
+			filtered = append(filtered, rawModel)
+		}
+		models = filtered
+	}
+	for i, rawModel := range models {
+		var model map[string]json.RawMessage
+		if err := json.Unmarshal(rawModel, &model); err != nil || model == nil {
+			continue
+		}
+		var slug string
+		if err := json.Unmarshal(model["slug"], &slug); err != nil {
+			continue
+		}
+		slug = strings.TrimSpace(slug)
+		if slug == "" {
+			continue
+		}
+
+		completeDescriptor := completeAll || isDeepSeekCodexModel(slug)
+		forceOfficialImage := officialOpenAI && isOpenAICodexImageInputModel(slug)
+		if !completeDescriptor && !forceOfficialImage {
+			continue
+		}
+
+		descriptor := newConfiguredCodexModelDescriptor(slug)
+		// A subscription descriptor alone cannot establish audio support for an API key.
+		descriptor.InputModalities = codexAudioInputModalities(descriptor.InputModalities, false)
+		descriptor.SupportsSearchTool = shouldForwardOpenAIResponsesViaRawChatCompletions(account)
+		if accountCodexModelSupportsImageInput(account, slug) {
+			descriptor.InputModalities = []string{"text", "image"}
+		}
+		if forceOfficialImage {
+			descriptor.InputModalities = []string{"text", "image"}
+			descriptor.SupportsImageDetailOriginal = true
+		}
+		defaultBody, err := json.Marshal(descriptor)
+		if err != nil {
+			return nil, fmt.Errorf("encode default model %q: %w", slug, err)
+		}
+		var defaults map[string]json.RawMessage
+		if err := json.Unmarshal(defaultBody, &defaults); err != nil {
+			return nil, fmt.Errorf("decode default model %q: %w", slug, err)
+		}
+
+		capabilityModel := slug
+		if account != nil {
+			capabilityModel = account.GetMappedModel(slug)
+		}
+		capabilities := accountCodexToolCapabilities(account, capabilityModel)
+		modelChanged := applyCodexToolCapabilities(model, capabilities, false)
+		if completeDescriptor {
+			merged, err := mergeMissingCodexModelFields(model, defaults)
+			if err != nil {
+				return nil, fmt.Errorf("complete model %q: %w", slug, err)
+			}
+			modelChanged = merged || modelChanged
+		}
+		if forceOfficialImage {
+			modalities, err := json.Marshal([]string{"text", "image"})
+			if err != nil {
+				return nil, fmt.Errorf("encode input modalities for model %q: %w", slug, err)
+			}
+			if !bytes.Equal(bytes.TrimSpace(model["input_modalities"]), modalities) {
+				model["input_modalities"] = modalities
+				modelChanged = true
+			}
+			imageDetailOriginal := json.RawMessage("true")
+			if !bytes.Equal(bytes.TrimSpace(model["supports_image_detail_original"]), imageDetailOriginal) {
+				model["supports_image_detail_original"] = imageDetailOriginal
+				modelChanged = true
+			}
+		} else if account != nil && resolveUpstreamProtocol(account, APIProtocolResponses, capabilityModel, nil) != APIProtocolResponses {
+			var modalities []string
+			if json.Unmarshal(model["input_modalities"], &modalities) == nil && slices.Contains(modalities, "audio") {
+				model["input_modalities"], err = json.Marshal(codexAudioInputModalities(modalities, false))
+				if err != nil {
+					return nil, fmt.Errorf("encode input modalities for model %q: %w", slug, err)
+				}
+				modelChanged = true
+			}
+		}
+		if !modelChanged {
+			continue
+		}
+		encoded, err := json.Marshal(model)
+		if err != nil {
+			return nil, fmt.Errorf("encode completed model %q: %w", slug, err)
+		}
+		models[i] = encoded
+		changed = true
+	}
+	if !changed {
+		return body, nil
+	}
+
+	encodedModels, err := json.Marshal(models)
+	if err != nil {
+		return nil, fmt.Errorf("encode top-level models array: %w", err)
+	}
+	envelope["models"] = encodedModels
+	completed, err := json.Marshal(envelope)
+	if err != nil {
+		return nil, fmt.Errorf("encode JSON object: %w", err)
+	}
+	return completed, nil
+}
+
+func mergeMissingCodexModelFields(current, defaults map[string]json.RawMessage) (bool, error) {
+	changed := false
+	for key, defaultValue := range defaults {
+		currentValue, exists := current[key]
+		if exists && stringSliceContains(codexToolCapabilityFields, key) {
+			continue
+		}
+		if !exists || (bytes.Equal(bytes.TrimSpace(currentValue), []byte("null")) &&
+			!bytes.Equal(bytes.TrimSpace(defaultValue), []byte("null"))) {
+			current[key] = defaultValue
+			changed = true
+			continue
+		}
+
+		var currentObject map[string]json.RawMessage
+		var defaultObject map[string]json.RawMessage
+		if err := json.Unmarshal(currentValue, &currentObject); err != nil || currentObject == nil {
+			continue
+		}
+		if err := json.Unmarshal(defaultValue, &defaultObject); err != nil || defaultObject == nil {
+			continue
+		}
+		nestedChanged, err := mergeMissingCodexModelFields(currentObject, defaultObject)
+		if err != nil {
+			return false, err
+		}
+		if !nestedChanged {
+			continue
+		}
+		mergedValue, err := json.Marshal(currentObject)
+		if err != nil {
+			return false, fmt.Errorf("encode field %q: %w", key, err)
+		}
+		current[key] = mergedValue
+		changed = true
+	}
+	return changed, nil
+}
+
+// 以下逐字移植自 W backend/internal/service/openai_codex_models_service.go:120-229,271-328,1403-1529。
+
+// BuildGroupConfiguredCodexModelsManifest builds a Codex catalog from configured
+// public model names, supplemented by defaults for unmapped OpenAI accounts. The
+// boolean result distinguishes "no explicit configuration" from a configured
+// catalog that becomes empty after group-level filtering.
+func (s *OpenAIGatewayService) BuildGroupConfiguredCodexModelsManifest(
+	ctx context.Context,
+	group *Group,
+	ifNoneMatch string,
+) (*OpenAIModelsResponse, bool, error) {
+	if s == nil || s.accountRepo == nil || group == nil || group.Platform != PlatformOpenAI {
+		return nil, false, nil
+	}
+
+	visible, catalog, err := loadCodexGroupCatalogAccounts(ctx, s.accountRepo, group.ID)
+	if err != nil {
+		return nil, false, fmt.Errorf("load group configured Codex models: %w", err)
+	}
+	configuredModels := openAIConfiguredCodexModelIDsForGroup(visible, group)
+	if len(configuredModels) == 0 {
+		return nil, false, nil
+	}
+
+	body, err := buildCodexModelsManifestForAccounts(
+		PlatformOpenAI,
+		configuredModels,
+		catalog,
+		group,
+		nil,
+		true,
+	)
+	if err != nil {
+		return nil, false, fmt.Errorf("initialize group configured Codex models: %w", err)
+	}
+	body, _, err = mergeConfiguredCodexModelsManifest(
+		body,
+		nil,
+		group.ModelAllowlist.Models,
+		group.ModelAllowlistEnabled(),
+	)
+	if err != nil {
+		return nil, false, fmt.Errorf("build group configured Codex models: %w", err)
+	}
+	manifest := &OpenAIModelsResponse{
+		Body: body,
+		ETag: codexModelsManifestBodyETag(body),
+	}
+	if codexModelsManifestETagMatches(ifNoneMatch, manifest.ETag) {
+		manifest.Body = nil
+		manifest.NotModified = true
+	}
+	return manifest, true, nil
+}
+
+// MergeGroupConfiguredCodexModels adds account model aliases that are visible
+// to the authenticated OpenAI group without discarding metadata from upstream
+// Codex model entries. A group's custom models list also filters the picker,
+// matching the standard /v1/models display policy.
+func (s *OpenAIGatewayService) MergeGroupConfiguredCodexModels(
+	ctx context.Context,
+	group *Group,
+	manifest *OpenAIModelsResponse,
+	ifNoneMatch string,
+) error {
+	if s == nil || s.accountRepo == nil || group == nil || manifest == nil || manifest.NotModified {
+		return nil
+	}
+	if group.Platform != PlatformOpenAI || len(manifest.Body) == 0 {
+		return nil
+	}
+
+	visible, accounts, err := loadCodexGroupCatalogAccounts(ctx, s.accountRepo, group.ID)
+	if err != nil {
+		return fmt.Errorf("load group configured Codex models: %w", err)
+	}
+	var configuredModels []string
+	if !group.CodexModelsManifestConfig.Enabled {
+		configuredModels = openAIConfiguredCodexModelIDsForGroup(visible, group)
+	}
+	body, changed, err := mergeConfiguredCodexModelsManifest(
+		manifest.Body,
+		configuredModels,
+		group.ModelAllowlist.Models,
+		group.ModelAllowlistEnabled(),
+	)
+	if err != nil {
+		return fmt.Errorf("merge group configured Codex models: %w", err)
+	}
+	if group.CodexModelsManifestConfig.Enabled && group.ModelAllowlistEnabled() {
+		body, err = orderPinnedCodexModelsBySelection(body, group.ModelAllowlist)
+		if err != nil {
+			return fmt.Errorf("order pinned Codex models: %w", err)
+		}
+		changed = true
+	}
+	filtered, retired, err := filterRetiredOpenAIPublicModelsBody(body, accounts, true)
+	if err != nil {
+		return fmt.Errorf("filter retired Codex models: %w", err)
+	}
+	body = filtered
+	if changed || retired {
+		manifest.Body = body
+		manifest.ETag = codexModelsManifestBodyETag(body)
+	}
+	if codexModelsManifestETagMatches(ifNoneMatch, manifest.ETag) {
+		manifest.Body = nil
+		manifest.NotModified = true
+	}
+	return nil
+}
+
+func openAIConfiguredCodexModelIDs(accounts []Account) []string {
+	seen := make(map[string]struct{})
+	models := make([]string, 0)
+	for i := range accounts {
+		account := &accounts[i]
+		if account.Platform != PlatformOpenAI {
+			continue
+		}
+		for modelID := range account.GetModelMapping() {
+			modelID = strings.TrimSpace(modelID)
+			if modelID == "" || strings.Contains(modelID, "*") {
+				continue
+			}
+			if _, exists := seen[modelID]; exists {
+				continue
+			}
+			seen[modelID] = struct{}{}
+			models = append(models, modelID)
+		}
+	}
+	sort.Strings(models)
+	return models
+}
+
+func openAIConfiguredCodexModelIDsForGroup(accounts []Account, group *Group) []string {
+	models := supplementUnmappedOpenAIModels(accounts, openAIConfiguredCodexModelIDs(accounts))
+	if group == nil || !group.ModelAllowlistEnabled() {
+		return filterRetiredOpenAIModelIDs(accounts, models)
+	}
+
+	seen := make(map[string]struct{}, len(models)+len(group.ModelAllowlist.Models))
+	for _, modelID := range models {
+		seen[modelID] = struct{}{}
+	}
+	for _, selectedModel := range group.ModelAllowlist.Models {
+		selectedModel = strings.TrimSpace(selectedModel)
+		if selectedModel == "" || strings.Contains(selectedModel, "*") {
+			continue
+		}
+		for i := range accounts {
+			account := &accounts[i]
+			if account.Platform != PlatformOpenAI {
+				continue
+			}
+			mappedModel, matched := account.ResolveMappedModel(selectedModel)
+			if !matched || strings.TrimSpace(mappedModel) == "" {
+				continue
+			}
+			if _, exists := seen[selectedModel]; !exists {
+				seen[selectedModel] = struct{}{}
+				models = append(models, selectedModel)
+			}
+			break
+		}
+	}
+	sort.Strings(models)
+	return filterRetiredOpenAIModelIDs(accounts, models)
+}
+
+func mergeConfiguredCodexModelsManifest(
+	body []byte,
+	configuredModels []string,
+	selectedModels []string,
+	filterBySelection bool,
+) ([]byte, bool, error) {
+	var envelope map[string]json.RawMessage
+	if err := json.Unmarshal(body, &envelope); err != nil {
+		return nil, false, err
+	}
+	var upstreamModels []json.RawMessage
+	if err := json.Unmarshal(envelope["models"], &upstreamModels); err != nil {
+		return nil, false, err
+	}
+
+	selected := make(map[string]struct{}, len(selectedModels))
+	for _, modelID := range selectedModels {
+		modelID = strings.TrimSpace(modelID)
+		if modelID != "" {
+			selected[modelID] = struct{}{}
+		}
+	}
+	// 白名单条目匹配统一走 GroupModelAllowlist.Allows（通配条目按前缀展开）。
+	allowlist := GroupModelAllowlist{Enabled: filterBySelection, Models: selectedModels}
+	seen := make(map[string]struct{}, len(upstreamModels)+len(configuredModels))
+	merged := make([]json.RawMessage, 0, len(upstreamModels)+len(configuredModels))
+	changed := false
+	for _, rawModel := range upstreamModels {
+		var descriptor struct {
+			Slug string `json:"slug"`
+		}
+		if err := json.Unmarshal(rawModel, &descriptor); err != nil || strings.TrimSpace(descriptor.Slug) == "" {
+			if filterBySelection {
+				changed = true
+				continue
+			}
+			merged = append(merged, rawModel)
+			continue
+		}
+		descriptor.Slug = strings.TrimSpace(descriptor.Slug)
+		if isCodexDedicatedMediaModel(descriptor.Slug) {
+			changed = true
+			continue
+		}
+		if filterBySelection && !allowlist.Allows(descriptor.Slug) {
+			changed = true
+			continue
+		}
+		if strings.HasPrefix(descriptor.Slug, codexAutoModelPrefix) {
+			_, explicitlyEnabled := selected[descriptor.Slug]
+			explicitlyEnabled = filterBySelection && explicitlyEnabled
+			if !explicitlyEnabled {
+				changed = true
+				continue
+			}
+			visibleModel, visibilityChanged, err := codexModelWithVisibility(rawModel, "list")
+			if err != nil {
+				return nil, false, err
+			}
+			rawModel = visibleModel
+			changed = changed || visibilityChanged
+		}
+		seen[descriptor.Slug] = struct{}{}
+		merged = append(merged, rawModel)
+	}
+
+	for _, modelID := range configuredModels {
+		if isCodexDedicatedMediaModel(modelID) {
+			continue
+		}
+		if filterBySelection && !allowlist.Allows(modelID) {
+			continue
+		}
+		if strings.HasPrefix(modelID, codexAutoModelPrefix) {
+			if _, explicitlyEnabled := selected[modelID]; !filterBySelection || !explicitlyEnabled {
+				continue
+			}
+		}
+		if _, exists := seen[modelID]; exists {
+			continue
+		}
+		rawModel, err := json.Marshal(newConfiguredCodexModelDescriptor(modelID))
+		if err != nil {
+			return nil, false, err
+		}
+		merged = append(merged, rawModel)
+		seen[modelID] = struct{}{}
+		changed = true
+	}
+	if !changed {
+		return body, false, nil
+	}
+
+	rawModels, err := json.Marshal(merged)
+	if err != nil {
+		return nil, false, err
+	}
+	envelope["models"] = rawModels
+	mergedBody, err := json.Marshal(envelope)
+	if err != nil {
+		return nil, false, err
+	}
+	return mergedBody, true, nil
+}
+
+func codexModelWithVisibility(rawModel json.RawMessage, visibility string) (json.RawMessage, bool, error) {
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(rawModel, &fields); err != nil {
+		return nil, false, err
+	}
+	var current string
+	if rawVisibility, ok := fields["visibility"]; ok {
+		if err := json.Unmarshal(rawVisibility, &current); err == nil && current == visibility {
+			return rawModel, false, nil
+		}
+	}
+	rawVisibility, err := json.Marshal(visibility)
+	if err != nil {
+		return nil, false, err
+	}
+	fields["visibility"] = rawVisibility
+	updated, err := json.Marshal(fields)
+	if err != nil {
+		return nil, false, err
+	}
+	return updated, true, nil
 }

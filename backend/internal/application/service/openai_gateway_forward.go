@@ -37,6 +37,7 @@ func (s *OpenAIGatewayService) Forward(ctx context.Context, c *gin.Context, acco
 	clearGrokResponsesClientToolMapping(c)
 	clearOpenAIResponsesClientToolMapping(c)
 	clearOpenAIResponsesNamespaceNames(c)
+	setCodexToolNameReverse(c, nil) // 参照 W openai_gateway_forward.go:36
 	startTime := time.Now()
 	if normalizedBody, _, changed := apicompat.NormalizeCodexCallOutputBootstrap(body); changed {
 		body = normalizedBody
@@ -509,6 +510,12 @@ func (s *OpenAIGatewayService) Forward(ctx context.Context, c *gin.Context, acco
 		if prepareErr != nil {
 			return nil, prepareErr
 		}
+		// 参照 W openai_gateway_forward.go:554-558。
+		if codexResult.Error != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": gin.H{"type": "invalid_request_error", "message": codexResult.Error.Error()}})
+			return nil, codexResult.Error
+		}
+		setCodexToolNameReverse(c, codexResult.ToolNameReverse)
 		fingerprintIDs = preparedIDs
 		if codexResult.Modified {
 			markDecodedModified()

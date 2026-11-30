@@ -138,10 +138,10 @@ func (s *OpenAIGatewayService) buildOpenAIWSHeaders(
 	if account != nil && account.Type == AccountTypeOAuth {
 		apiKeyID := getAPIKeyIDFromContext(c)
 		if sessionResolution.SessionID != "" {
-			headers.Set("session_id", isolateOpenAISessionID(apiKeyID, sessionResolution.SessionID))
+			headers.Set("session_id", isolateOpenAIUpstreamSessionID(apiKeyID, codexAccountIdentitySource(c, account), sessionResolution.SessionID))
 		}
 		if sessionResolution.ConversationID != "" {
-			headers.Set("conversation_id", isolateOpenAISessionID(apiKeyID, sessionResolution.ConversationID))
+			headers.Set("conversation_id", isolateOpenAIUpstreamSessionID(apiKeyID, codexAccountIdentitySource(c, account), sessionResolution.ConversationID))
 		}
 	} else {
 		if sessionResolution.SessionID != "" {
@@ -151,6 +151,15 @@ func (s *OpenAIGatewayService) buildOpenAIWSHeaders(
 			headers.Set("conversation_id", sessionResolution.ConversationID)
 		}
 	}
+	if state := strings.TrimSpace(turnState); state != "" {
+		headers.Set(openAIWSTurnStateHeader, state)
+	}
+	if metadata := strings.TrimSpace(turnMetadata); metadata != "" {
+		headers.Set(openAIWSTurnMetadataHeader, metadata)
+	}
+	// 参照 W openai_ws_forwarder_payload.go:147。偏差：提前到 L 会话头合成之前，
+	// 合成值已按账号隔离且保持 thread-id == x-client-request-id，避免二次隔离。
+	applyCodexAccountIdentityHeaders(headers, codexAccountIdentitySource(c, account), getAPIKeyIDFromContext(c))
 	// Official Codex clients send hyphenated session/thread headers on every
 	// Responses HTTP/WS request.  Generate them from an isolated request-local
 	// projection; the later fingerprint stage remains authoritative when it is
@@ -172,12 +181,6 @@ func (s *OpenAIGatewayService) buildOpenAIWSHeaders(
 			headers.Set("session_id", isolateOpenAISessionID(apiKeyID, sessionID))
 			headers.Set("conversation_id", isolateOpenAISessionID(apiKeyID, sessionID))
 		}
-	}
-	if state := strings.TrimSpace(turnState); state != "" {
-		headers.Set(openAIWSTurnStateHeader, state)
-	}
-	if metadata := strings.TrimSpace(turnMetadata); metadata != "" {
-		headers.Set(openAIWSTurnMetadataHeader, metadata)
 	}
 
 	if account != nil && account.Type == AccountTypeOAuth {

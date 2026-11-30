@@ -87,6 +87,25 @@ func TestFetchOpenAIModelsListUsesStandardRequestAndIsolatesCodexCache(t *testin
 	require.EqualValues(t, 3, calls.Load(), "credentials must participate in the cache key")
 }
 
+// 移植自 W openai_models_list_test.go:61-76：OAuth 账号的 /v1/models 与 Codex manifest
+// 共用 openAIModelsCache 账号缓存条目，只打一次上游。
+func TestFetchOpenAIModelsListOAuthSharesManifestCache(t *testing.T) {
+	_, calls := newCodexModelsOAuthCacheServer(t, `{"models":[{"slug":"special-oauth-model","display_name":"Special OAuth Model","description":"manifest only"},{"slug":"gpt-image-1"}]}`)
+	s := &OpenAIGatewayService{}
+	account := newCodexModelsTestAccount()
+	response, err := s.FetchOpenAIModelsList(context.Background(), account)
+	require.NoError(t, err)
+	require.JSONEq(t, `{"object":"list","data":[{"id":"special-oauth-model","object":"model","owned_by":"openai","created":0,"display_name":"Special OAuth Model"},{"id":"gpt-image-1","object":"model","owned_by":"openai","created":0}]}`, string(response.Body))
+	manifest, err := s.FetchCodexModelsManifest(context.Background(), account, CodexCanonicalClientVersion(), "")
+	require.NoError(t, err)
+	require.Contains(t, string(manifest.Body), `"slug":"special-oauth-model"`)
+	require.NotContains(t, string(manifest.Body), `"data"`)
+	require.EqualValues(t, 1, calls.Load())
+	_, err = s.FetchOpenAIModelsList(context.Background(), account)
+	require.NoError(t, err)
+	require.EqualValues(t, 1, calls.Load())
+}
+
 func TestFetchOpenAIModelsListCacheWindowsAndSingleflight(t *testing.T) {
 	var calls atomic.Int32
 	started := make(chan int32, 3)

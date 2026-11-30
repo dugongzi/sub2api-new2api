@@ -1093,6 +1093,11 @@ func (a *Account) isModelMappingSupportedForRequest(requestedModel, routedModel 
 	// credentials 里常残留旧的非空 model_mapping，若不在此放行，透传账号会被
 	// model_mapping 白名单错误排除出候选集，导致 no available accounts / 404（issue #4936）。
 	if a.IsOpenAIPassthroughEnabled() {
+		// 移植自 W backend/internal/service/account.go:976-984：OAuth 与 Setup Token 透传的出口恒为
+		// chatgpt.com/backend-api/codex，异族厂商模型在那里必然是不可重试的 400，调度阶段跳过。
+		if a.IsOpenAIOAuthLike() && !isOpenAIOAuthPassthroughServableModel(requestedModel) {
+			return false
+		}
 		if !a.IsOpenAIPassthroughModelFilterEnabled() {
 			return true
 		}

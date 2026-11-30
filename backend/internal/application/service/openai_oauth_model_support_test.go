@@ -81,12 +81,27 @@ func TestIsModelSupported_OpenAIOAuthExplicitMappingUnchanged(t *testing.T) {
 	require.False(t, account.IsModelSupported("glm-4.7"))
 }
 
-func TestIsModelSupported_OpenAIOAuthPassthroughAllowsAll(t *testing.T) {
+func TestIsModelSupported_OpenAIOAuthPassthroughRejectsForeignModels(t *testing.T) {
 	account := newOpenAIOAuthAccountForModelTest()
 	account.Extra = map[string]any{"openai_passthrough": true}
 
-	// 透传模式仅替换认证，模型语义由上游决定，保持"允许所有"。
-	require.True(t, account.IsModelSupported("deepseek-v4"))
+	// 透传仍放行 Codex 上游可能认识的任意名字，但 OAuth 透传的出口恒为
+	// chatgpt.com/backend-api/codex，异族厂商模型在那里必然 400，调度阶段就应跳过。
+	require.True(t, account.IsModelSupported("gpt-5.6-sol"))
+	require.True(t, account.IsModelSupported("my-custom-alias"))
+	require.False(t, account.IsModelSupported("claude-fable-5-1"))
+	require.False(t, account.IsModelSupported("claude-opus-5-5"))
+	require.False(t, account.IsModelSupported("deepseek-v4"))
+
+	setupToken := &Account{
+		ID:       5,
+		Platform: PlatformOpenAI,
+		Type:     AccountTypeSetupToken,
+		Extra:    map[string]any{"openai_passthrough": true},
+	}
+	// Setup Token 与 OAuth 共用 Codex 出口。
+	require.True(t, setupToken.IsModelSupported("gpt-5.6-sol"))
+	require.False(t, setupToken.IsModelSupported("claude-fable-5-1"))
 }
 
 func TestIsModelSupported_OpenAIOAuthPassthroughIgnoresLeftoverMapping(t *testing.T) {
@@ -100,7 +115,7 @@ func TestIsModelSupported_OpenAIOAuthPassthroughIgnoresLeftoverMapping(t *testin
 	}
 
 	require.True(t, account.IsModelSupported("gpt-5.6-sol"), "透传应放行不在残留白名单中的新模型")
-	require.True(t, account.IsModelSupported("deepseek-v4"), "透传应放行任意模型")
+	require.False(t, account.IsModelSupported("deepseek-v4"), "OAuth 透传应拒绝异族厂商模型")
 }
 
 func TestIsModelSupportedForRequest_OpenAIOAuthChannelMappedAlias(t *testing.T) {

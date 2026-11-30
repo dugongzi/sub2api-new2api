@@ -41,12 +41,12 @@ func grokOAuthModelSyncTestAccount(baseURL string) *Account {
 }
 
 type openAIModelsManifestFetcherStub struct {
-	manifest *CodexModelsManifest
+	manifest *OpenAIModelsResponse
 	err      error
 	calls    int
 }
 
-func (s *openAIModelsManifestFetcherStub) FetchCodexModelsManifest(context.Context, *Account, string, string) (*CodexModelsManifest, error) {
+func (s *openAIModelsManifestFetcherStub) FetchCodexModelsManifest(context.Context, *Account, string, string) (*OpenAIModelsResponse, error) {
 	s.calls++
 	return s.manifest, s.err
 }
@@ -417,7 +417,7 @@ func TestFetchUpstreamSupportedModelsParsesOpenAIResponse(t *testing.T) {
 func TestFetchUpstreamSupportedModelsOpenAIOAuthUsesCodexManifest(t *testing.T) {
 	t.Parallel()
 
-	fetcher := &openAIModelsManifestFetcherStub{manifest: &CodexModelsManifest{
+	fetcher := &openAIModelsManifestFetcherStub{manifest: &OpenAIModelsResponse{
 		Body: []byte(`{"models":[{"slug":" z-model "},{"slug":""},{"slug":"a-model"},{"slug":"z-model"},{"slug":"   "}]}`),
 	}}
 	svc := &AccountTestService{openAIModelsManifest: fetcher}
@@ -458,12 +458,12 @@ func TestFetchUpstreamSupportedModelsOpenAIOAuthRejectsUnusableManifest(t *testi
 
 	tests := []struct {
 		name     string
-		manifest *CodexModelsManifest
+		manifest *OpenAIModelsResponse
 	}{
 		{name: "missing", manifest: nil},
-		{name: "not_modified", manifest: &CodexModelsManifest{NotModified: true}},
-		{name: "invalid_json", manifest: &CodexModelsManifest{Body: []byte(`{"models":[`)}},
-		{name: "empty_models", manifest: &CodexModelsManifest{Body: []byte(`{"models":[{"slug":"  "}]}`)}},
+		{name: "not_modified", manifest: &OpenAIModelsResponse{NotModified: true}},
+		{name: "invalid_json", manifest: &OpenAIModelsResponse{Body: []byte(`{"models":[`)}},
+		{name: "empty_models", manifest: &OpenAIModelsResponse{Body: []byte(`{"models":[{"slug":"  "}]}`)}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
