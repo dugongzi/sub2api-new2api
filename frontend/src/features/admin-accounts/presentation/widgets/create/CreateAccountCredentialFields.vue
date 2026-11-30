@@ -79,6 +79,15 @@
             class="mt-2"
             @select="apiKeyBaseUrl = $event"
           />
+          <CNBaseUrlPresets
+            v-if="isCNAccountPlatform(form.platform)"
+            class="mt-2"
+            :platform="cnPresetPlatform()"
+            :mode="cnAccountMode"
+            :protocol="cnAPIProtocol"
+            :current-url="apiKeyBaseUrl"
+            @select="onCnPresetSelect"
+          />
         </div>
         <div v-else class="space-y-3" data-testid="cn-adaptive-base-urls">
           <label class="input-label">{{ t('admin.accounts.cnProvider.protocolEndpoints') }}</label>
@@ -1136,6 +1145,7 @@
 <script setup lang="ts">
 import { supportsAccountQuota } from '@/features/admin-accounts/presentation/accountQuota'
 
+import CNBaseUrlPresets from '../CNBaseUrlPresets.vue'
 import GrokBaseUrlPresets from '../GrokBaseUrlPresets.vue'
 import HeaderOverrideEditor from '../HeaderOverrideEditor.vue'
 import Icon from '@/common/widgets/icons/Icon.vue'
@@ -1151,13 +1161,24 @@ import {
   isCNAccountPlatform,
   updateCNAdaptiveDefaults,
   updateOpenCodeProtocolRuleDefaults,
+  type CNAccountPlatform,
   type CNNativeAPIProtocol,
 } from '@/core/constants/account'
 import type { CreateAccountCredentialContext } from '../../accountEditorContext'
+import type { CnBaseUrlPreset } from '../../cnBaseUrlPresets'
 import { isUpstreamBillingProbeEligible } from '../../upstreamBillingProbeEligibility'
 
 const props = defineProps<{ context: CreateAccountCredentialContext }>()
 const { DEFAULT_POOL_MODE_RETRY_COUNT, DEFAULT_POOL_MODE_RETRY_STATUS_CODES, MAX_POOL_MODE_RETRY_COUNT, accountCategory, addCustomErrorCode, addMethod, addModelMapping, addPresetMapping, allowedModels, apiKeyBaseUrl, apiKeyHint, apiKeyValue, autoDisableOnUpstreamInsufficientBalance, baseUrlHint, bedrockAccessKeyId, bedrockApiKeyValue, bedrockAuthMode, bedrockForceGlobal, bedrockPresets, bedrockRegion, bedrockSecretAccessKey, bedrockSessionToken, cnAccountMode, cnAPIProtocol, cnAdaptiveBaseURLs, commonErrorCodes, customErrorCodeInput, customErrorCodesEnabled, editDailyResetHour, editDailyResetMode, editQuotaDailyLimit, editQuotaLimit, editQuotaWeeklyLimit, editResetTimezone, editWeeklyResetDay, editWeeklyResetHour, editWeeklyResetMode, form, geminiTierAIStudio, getModelMappingKey, grokOAuthBaseUrl, grokOAuthCustomBaseUrlEnabled, headerOverrideEnabled, headerOverrideRows, isHeaderOverrideCapable, isOAuthFlow, isOpenAIModelRestrictionDisabled, modelMappings, modelRestrictionMode, openCodeAccountMode, openCodeProtocolRules, poolModeEnabled, poolModeRetryCount, poolModeRetryStatusCodesInput, presetMappings, quotaNotifyGlobalEnabled, quotaNotifyState, removeErrorCode, removeModelMapping, selectedErrorCodes, syncPreviewCredentials, t, toggleErrorCode, upstreamBillingAutoProbeEnabled, zhipuOrganization, zhipuProject } = props.context
+
+const cnPresetPlatform = (): CNAccountPlatform =>
+  isCNAccountPlatform(form.platform) ? form.platform : 'kimi'
+
+const onCnPresetSelect = (preset: CnBaseUrlPreset) => {
+  cnAccountMode.value = preset.mode
+  cnAPIProtocol.value = preset.protocol
+  apiKeyBaseUrl.value = preset.url
+}
 
 const selectCNAccountMode = (event: Event) => {
   const mode = (event.target as HTMLSelectElement).value === 'coding' ? 'coding' : 'payg'

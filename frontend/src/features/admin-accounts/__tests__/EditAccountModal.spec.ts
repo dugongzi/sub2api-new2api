@@ -534,6 +534,32 @@ describe('EditAccountModal', () => {
     expect(updateAccountMock.mock.calls[0]?.[1]?.extra?.custom_setting).toBe('keep-me')
   })
 
+  it('selects a MiniMax international endpoint preset and submits its endpoint mode and protocol', async () => {
+    const account = buildAccount()
+    account.platform = 'minimax'
+    account.credentials = {
+      api_key: 'sk-test',
+      base_url: 'https://api.minimaxi.com/v1',
+      account_mode: 'payg',
+      api_protocol: 'chat_completions',
+    }
+    updateAccountMock.mockReset().mockResolvedValue(account)
+    checkMixedChannelRiskMock.mockReset().mockResolvedValue({ has_risk: false })
+
+    const wrapper = mountModal(account)
+    const preset = wrapper.findAll('[data-testid="cn-base-url-preset"]')
+      .find((button) => button.text().includes('MiniMax Coding Intl'))
+    expect(preset).toBeDefined()
+    await preset!.trigger('click')
+    await wrapper.get('form#edit-account-form').trigger('submit.prevent')
+
+    expect(updateAccountMock.mock.calls[0]?.[1]?.credentials).toMatchObject({
+      account_mode: 'coding',
+      api_protocol: 'chat_completions',
+      base_url: 'https://api.minimax.io/v1',
+    })
+  })
+
   it('loads and submits the per-account OpenAI long-context billing toggle', async () => {
     const account = buildAccount()
     account.extra = {

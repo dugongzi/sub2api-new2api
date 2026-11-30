@@ -67,6 +67,15 @@
             class="mt-2"
             @select="editBaseUrl = $event"
           />
+          <CNBaseUrlPresets
+            v-if="isCNAccountPlatform(account.platform)"
+            class="mt-2"
+            :platform="cnPresetPlatform()"
+            :mode="editCNAccountMode"
+            :protocol="editCNAPIProtocol"
+            :current-url="editBaseUrl"
+            @select="onCnPresetSelect"
+          />
         </div>
         <div v-else class="space-y-3" data-testid="edit-cn-adaptive-base-urls">
           <label class="input-label">{{ t('admin.accounts.cnProvider.protocolEndpoints') }}</label>
@@ -1275,6 +1284,7 @@
 </template>
 
 <script setup lang="ts">
+import CNBaseUrlPresets from '../CNBaseUrlPresets.vue'
 import GrokBaseUrlPresets from '../GrokBaseUrlPresets.vue'
 import HeaderOverrideEditor from '../HeaderOverrideEditor.vue'
 import Icon from '@/common/widgets/icons/Icon.vue'
@@ -1290,12 +1300,23 @@ import {
   isCNAccountPlatform,
   updateCNAdaptiveDefaults,
   updateOpenCodeProtocolRuleDefaults,
+  type CNAccountPlatform,
   type CNNativeAPIProtocol,
 } from '@/core/constants/account'
 import type { EditAccountCredentialContext } from '../../accountEditorContext'
+import type { CnBaseUrlPreset } from '../../cnBaseUrlPresets'
 
 const props = defineProps<{ context: EditAccountCredentialContext }>()
 const { DEFAULT_POOL_MODE_RETRY_COUNT, DEFAULT_POOL_MODE_RETRY_STATUS_CODES, MAX_POOL_MODE_RETRY_COUNT, VERTEX_LOCATION_OPTIONS, account, addAntigravityModelMapping, addAntigravityPresetMapping, addCustomErrorCode, addModelMapping, addPresetMapping, allowedModels, antigravityModelMappings, antigravityPresetMappings, antigravityProjectId, autoDisableOnUpstreamInsufficientBalance, baseUrlHint, bedrockPresets, commonErrorCodes, customErrorCodeInput, customErrorCodesEnabled, editApiKey, editBaseUrl, editCNAccountMode, editCNAPIProtocol, editCNAdaptiveBaseURLs, editOpenCodeAccountMode, editOpenCodeProtocolRules, editZhipuOrganization, editZhipuProject, editBedrockAccessKeyId, editBedrockApiKeyValue, editBedrockForceGlobal, editBedrockRegion, editBedrockSecretAccessKey, editBedrockSessionToken, editVertexLocation, editVertexProjectId, form, getAntigravityModelMappingKey, getModelMappingKey, grokClientToolCacheEnabled, grokOAuthBaseUrl, grokOAuthCustomBaseUrlEnabled, headerOverrideCapable, headerOverrideEnabled, headerOverrideRows, isBedrockAPIKeyMode, isOpenAIModelRestrictionDisabled, isSyncingAntigravityUpstream, isValidWildcardPattern, modelMappings, modelRestrictionMode, poolModeEnabled, poolModeRetryCount, poolModeRetryStatusCodesInput, presetMappings, removeAntigravityModelMapping, removeErrorCode, removeModelMapping, selectedErrorCodes, syncAntigravityUpstreamModels, t, toggleErrorCode } = props.context
+
+const cnPresetPlatform = (): CNAccountPlatform =>
+  isCNAccountPlatform(account.value.platform) ? account.value.platform : 'kimi'
+
+const onCnPresetSelect = (preset: CnBaseUrlPreset) => {
+  editCNAccountMode.value = preset.mode
+  editCNAPIProtocol.value = preset.protocol
+  editBaseUrl.value = preset.url
+}
 
 const selectCNAccountMode = (event: Event) => {
   const mode = (event.target as HTMLSelectElement).value === 'coding' ? 'coding' : 'payg'

@@ -196,6 +196,26 @@ describe('CreateAccountModal OpenAI long-context billing', () => {
     expect(createAccountMock.mock.calls[0]?.[0]?.extra).not.toHaveProperty('upstream_request_id_header')
   })
 
+  it('selects a Kimi coding endpoint preset and submits the matching mode and protocol', async () => {
+    const wrapper = mountModal()
+    await wrapper.get('[data-testid="account-platform-kimi"]').trigger('click')
+    await wrapper.get('[data-testid="cn-api-protocol"]').setValue('chat_completions')
+    const preset = wrapper.findAll('[data-testid="cn-base-url-preset"]')
+      .find((button) => button.text().includes('Kimi For Coding'))
+    expect(preset).toBeDefined()
+    await preset!.trigger('click')
+    await wrapper.get('form#create-account-form input[type="text"]').setValue('Kimi coding')
+    await wrapper.get('form#create-account-form input[type="password"]').setValue('test-api-key')
+    await wrapper.get('form#create-account-form').trigger('submit.prevent')
+    await flushPromises()
+
+    expect(createAccountMock.mock.calls[0]?.[0]?.credentials).toMatchObject({
+      account_mode: 'coding',
+      api_protocol: 'chat_completions',
+      base_url: 'https://api.kimi.com/coding/v1',
+    })
+  })
+
   it('persists a configured upstream request ID response header', async () => {
     await submitApiKeyAccount('openai', false, false, false, 'X-Oneapi-Request-Id')
 
