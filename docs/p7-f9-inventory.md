@@ -29,4 +29,32 @@ W `328db26f4`，L 基线 `a2f8b7f9a`。下表是基线判断，不是完成声�
 | `openai_models_list.go` | 同名、`openai_codex_models_service.go` | 分叉，待核对 | `fbb4fc99a` 已合并 manifest 缓存，L 还有目录发现；不能按文件名关闭其他差异。 |
 | `ollama_cloud_usage_rate_limit_probe.go` | 同名 | 一致 | 差异为来源注释；与 429 和 CAS 后台探测已在 `8b0034ca2`。 |
 
+
+## 约 18 个工作单元的路径依赖
+
+“约 18 个”按可独立验证的工作单元估算，不按 W 文件名机械计数。下列顺序是依赖顺序；已完成/归属其他族的项保留在清单中，但不重复移植。
+
+| 顺序 | 工作单元 | W → L 路径 | 前置依赖 | 当前处理 |
+| ---: | --- | --- | --- | --- |
+| 1 | 凭据清洗落库 | `service/credentials_sanitize.go` → `application/service/credentials_sanitize.go` | 无 | **当前移植**：创建、更新、OAuth/批量写入路径逐一验证。 |
+| 2 | 上游请求 ID | `service/upstream_request_id.go` → 同名 | 账号 Extra、UsageLog 投影 | 已由 `6b0548601` 落地，复验调用链。 |
+| 3 | Vertex 区域与计价 | `service/vertex_locations.go` → 同名 | Vertex service-account / cached content | 已一致，保留回归证据。 |
+| 4 | Bedrock 限流语义 | `service/ratelimit_bedrock.go` → 同名 | Bedrock gateway error 分类 | 已一致，保留回归证据。 |
+| 5 | Service tier 结算 | `service/service_tier_billing.go` → 同名 + `openai_gateway_usage.go` | F1 计费结果、Anthropic ForwardResult | 归 F1；不重复改动。 |
+| 6 | Provider profile | `service/provider_profile.go` → 同名 | 平台 profile、端点解析 | 已由 P6 落地；保留 L 平台扩展。 |
+| 7 | Command Code 路由/用量 | `service/command_code.go` → 同名及 `command_code_*` | F8 平台常量、协议路由、配额 | 归 F8；不重复改动。 |
+| 8 | OpenCode Go 用量 | `service/opencode_go_usage.go` → 同名 + handler/repository | OpenCode 平台、CAS/刷新任务 | 已由 `8b0034ca2` 成组落地，复验即可。 |
+| 9 | Ollama Cloud 限流探测 | `service/ollama_cloud_usage_rate_limit_probe.go` → 同名 + reset/CAS | Redis CAS、Ollama usage snapshot | 已由 `8b0034ca2` 成组落地，复验即可。 |
+| 10 | Guardian 父线程亲和 | `service/openai_guardian_affinity.go` → 同名 + WS/Responses 调度 | Codex execution scope、账号调度 | 已由 `3fd5305c3` 落地，复验即可。 |
+| 11 | Cyber transcript 保护 | `service/openai_cyber_transcript.go` → 同名 + `openai_cyber_session_block.go` | session block key、风险策略 | 先核对生产调用；白名单/log-only 仍归任务 6。 |
+| 12 | Function-call output 探针 | `service/openai_call_output_probe.go` → 同名 + Responses handler | Responses input 解析、工具名前缀 | 先补/验证真实消费者，避免仅保留死 helper。 |
+| 13 | Codex/上游模型列表 | `service/openai_models_list.go` → 同名 + `openai_codex_models_service.go` | manifest cache、modelcatalog | P6 已改主链；逐调用点复核差异。 |
+| 14 | 图片 URL→base64 回填 | `service/openai_images_b64_backfill.go` → 图片响应链 | 账号 Extra 开关、公开目的地下载、SSRF 防护 | 需按 W `3c53ba01a`/`c227863d5` 成组核对；不把强制图片桥接当等价。 |
+| 15 | WS 会话抢占 | `service/openai_ws_session_preemption.go` → WS ingress/state store | Redis claim/refresh/delete、execution scope | **REAL_GAP**；先补 cache 端口与最小本地抢占测试，再接 ingress。 |
+| 16 | 订阅批量操作 | `service/subscription_bulk_action.go` → 同名 + admin handler/routes | subscription repository、权限目录 | 已有 service；核对 W 管理端端点和权限，缺口独立提交。 |
+| 17 | Backup retention 月度归档 | `service/backup_retention.go` → 同名 + backup repo/config | backup records lock、archive metadata、retention settings | 当前仅记录锁；月度归档依赖整功能，暂不伪装成已完成。 |
+| 18 | 模型广场/审核/Seedance 边界组 | `service/model_plaza_service.go`、`content_moderation_engines.go`、`seedance.go`、`cyber_policy_allowlist.go` → L 对应 feature | F10、TypeSafe/风控/Seedance 公共 API | 模型广场是 L 有意分叉；其余三项归任务 6 后期整功能，不在本单点拆半移植。 |
+
+因此，F9 的实际执行口径是：先完成 1、11、12、14、15、16 等仍有真实消费者的单点；2–10、13 已由此前族任务落地的只做证据复核；17–18 按整功能边界登记，不将不完整 hunk 标成完成。
+
 本表没有新增冻结项。F2、Grok 目录存储/诊断及 `platform_catalog` 仍归原族冻结，不能拿来关闭 F9 的非冻结缺口。后期整功能不等于已实现。
