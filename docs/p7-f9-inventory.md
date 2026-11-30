@@ -1,0 +1,32 @@
+# F9 单点清单（主看板汇总用）
+
+W `328db26f4`，L 基线 `a2f8b7f9a`。下表是基线判断，不是完成声明。范围取[移植计划](UPSTREAM_FULL_PORT_PLAN_20261123.md)阶段 3「其余单点」实际点名的 22 个文件，而不是按「约 18」截断。逐个按完整 W 路径与附录 A/B 和 `upstream-audit-20261125/verdicts.csv` 交叉检查：22 项均在 A，无一直接属于 D；同名 handler 不能抵消 service。B 是各族的配套 hunk，不能因为一个通用文件被其他族修改就认定该文件全部一致。
+
+路径缩写：W 列相对 `backend/internal/service/`，L 列相对 `backend/internal/application/service/`；`同名` 表示 L 此目录下的同名文件。
+
+| W 路径 | L 路径 | 判定 | 证据和处理方式 |
+| --- | --- | --- | --- |
+| `vertex_locations.go` | 同名 | 一致 | 区域选择与倍率文件逐字相同；账号与批图调用见 `26c8858d1`。 |
+| `ratelimit_bedrock.go` | 同名 | 一致 | 逐字相同；与 Bedrock 限流调用一起落于 `75f060f87`。 |
+| `service_tier_billing.go` | 同名、`openai_gateway_usage.go` | F1，有意分叉 | Anthropic 使用 ForwardResult；OpenAI 在 RecordUsage 按观测档位只降不升。 |
+| `upstream_request_id.go` | 同名 | 一致 | 实现差异仅 import；响应头读取、校验和用量采集见 `6b0548601`。 |
+| `subscription_bulk_action.go` | 同名 | PARTIAL | 有 service，无 W 管理端 bulk-action API；bulk-assign 是另一操作。新 API 需按整功能接入及检查权限。 |
+| `model_plaza_service.go` | `channel_plaza.go` | F10，有意分叉 | 由 ChannelService.ListPlazaGroups 按登录用户可见范围投影价格；不另建 ModelPlazaService。 |
+| `provider_profile.go` | 同名 | 有意分叉 | `4ec1dced2`、`00ae40a72` 已接入端点判断；保留 L 平台。 |
+| `seedance.go` | 同名 | 文件一致，链路 PARTIAL | 文件逐字相同；新公共端点和视频结算属任务 6（W `aba34524f`）。 |
+| `json_escape_probe.go` | 同名 | 文件一致 | JSON 转义探针逐字相同；不能据此推断每个消费者一致。 |
+| `content_moderation_engines.go` | `content_moderation*.go` | REAL_GAP，任务 6 | 独立引擎档案与迁移 292 一并交付（W `783a0a983`）。 |
+| `credentials_sanitize.go` | 同名 | PARTIAL | helper 相同，W 创建、编辑、批改和 OAuth 导入调用处需接入并验证落库数据。 |
+| `command_code.go` | 同名、`command_code_routing.go` | F8 | 本地按分层注册 Command Code；平台和路由归 F8。 |
+| `cyber_policy_allowlist.go` | `openai_cyber_policy.go` 等 | REAL_GAP，任务 6 | 新管理设置与 log-only 会改变封禁语义，不是单点（W `6a69dd051`）。 |
+| `backup_retention.go` | 同名 | PARTIAL | `052319b2a` 仅移植记录锁，未启用月度归档；月度归档需要新保留策略及配置，W `a9ff66338`。 |
+| `opencode_go_usage.go` | 同名 | 一致（适配导入） | 后台刷新、分组共享与 repo/admin 接线已在 `8b0034ca2`。 |
+| `openai_ws_session_preemption.go` | `openai_ws_execution_scope.go`、WS ingress | REAL_GAP | 已有线程与 lane 键；没有 owner 注册、原子续租及旧连接取消，不把隔离键当作抢占实现。 |
+| `openai_cyber_transcript.go` | 同名、`openai_cyber_session_block.go` | PARTIAL | 前缀 helper 文件相同；需核对实际阻断查询/记录与任务 6 风控边界。 |
+| `openai_call_output_probe.go` | 同名、HTTP handler | PARTIAL | helper 相同；基线生产代码无调用，需核对 W 调用承担的保护。 |
+| `openai_guardian_affinity.go` | 同名 | 一致（适配导入） | HTTP Responses/WS 调度和父线程亲和已在 `3fd5305c3`。 |
+| `openai_images_b64_backfill.go` | `openai_images_response_files.go` 等 | PARTIAL | L 强制图片桥接的 URL 转换不等于 W 账号开关。账号设置/UI 和公开目的地下载需一并交付（W `3c53ba01a`、`c227863d5`）。 |
+| `openai_models_list.go` | 同名、`openai_codex_models_service.go` | 分叉，待核对 | `fbb4fc99a` 已合并 manifest 缓存，L 还有目录发现；不能按文件名关闭其他差异。 |
+| `ollama_cloud_usage_rate_limit_probe.go` | 同名 | 一致 | 差异为来源注释；与 429 和 CAS 后台探测已在 `8b0034ca2`。 |
+
+本表没有新增冻结项。F2、Grok 目录存储/诊断及 `platform_catalog` 仍归原族冻结，不能拿来关闭 F9 的非冻结缺口。后期整功能不等于已实现。
