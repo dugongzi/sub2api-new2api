@@ -604,6 +604,7 @@ const (
 
 	// SettingKeyOllamaCloudUsageSettings stores the opt-in global runner switch and interval.
 	SettingKeyOllamaCloudUsageSettings = "ollama_cloud_usage_settings"
+	SettingKeyOpenCodeGoUsageSettings  = "opencode_go_usage_settings"
 
 	// =========================
 	// Overload Cooldown (529)
@@ -613,7 +614,8 @@ const (
 	SettingKeyOverloadCooldownSettings = "overload_cooldown_settings"
 
 	// SettingKeyRateLimit429CooldownSettings stores JSON config for 429 fallback cooldown handling.
-	SettingKeyRateLimit429CooldownSettings = "rate_limit_429_cooldown_settings"
+	SettingKeyRateLimit429CooldownSettings      = "rate_limit_429_cooldown_settings"
+	SettingKeyOpenAIAPIKeyHealthBreakerSettings = "openai_apikey_health_breaker_settings"
 	// SettingKeyOAuth401CleanupSettings stores the opt-in gateway OAuth 401 deletion policy.
 	SettingKeyOAuth401CleanupSettings = "oauth_401_cleanup_settings"
 

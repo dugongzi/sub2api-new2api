@@ -58,6 +58,17 @@ func (h *AccountHandler) scopedAdminStatistics(c *gin.Context) bool {
 		action = "accounts.stats.read"
 	case c.Request.Method == "GET" && path == "/:id/usage":
 		action = "accounts.usage.read"
+	// G4 偏差（L 独有）：受限密钥对 W 新增路由的逐账户授权分派，见 adminaccess/catalog.go。
+	case c.Request.Method == "GET" && path == "/:id/opencode-go-usage":
+		action = "accounts.opencode_go_usage.read"
+	case c.Request.Method == "POST" && path == "/:id/opencode-go-usage/refresh":
+		action = "accounts.opencode_go_usage.read"
+	case c.Request.Method == "PUT" && path == "/:id/opencode-go-usage/auto-refresh":
+		action = "accounts.opencode_go_usage.write"
+	case c.Request.Method == "GET" && path == "/:id/claude/reset-credits":
+		action = "accounts.claude_reset.read"
+	case c.Request.Method == "POST" && path == "/:id/claude/reset-credits/redeem":
+		action = "accounts.claude_reset.redeem"
 	case c.Request.Method == "POST" && path == "/today-stats/batch":
 		action = "accounts.stats.read"
 	default:
@@ -115,6 +126,16 @@ func (h *AccountHandler) scopedAdminStatistics(c *gin.Context) bool {
 		}
 	case "/:id/stats":
 		h.GetStats(c)
+	case "/:id/opencode-go-usage":
+		h.GetOpenCodeGoUsage(c)
+	case "/:id/opencode-go-usage/refresh":
+		h.RefreshOpenCodeGoUsage(c)
+	case "/:id/opencode-go-usage/auto-refresh":
+		h.SetOpenCodeGoUsageAutoRefresh(c)
+	case "/:id/claude/reset-credits":
+		h.ClaudeResetCredits(c)
+	case "/:id/claude/reset-credits/redeem":
+		h.RedeemClaudeResetCredit(c)
 	case "/:id/usage":
 		var u *service.UsageInfo
 		var err error

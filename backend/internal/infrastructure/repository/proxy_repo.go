@@ -246,12 +246,16 @@ func lockProxyProbeIdentity(ctx context.Context, client *dbent.Client, proxyID i
 	return identity, rows.Err()
 }
 
+// invalidateProxyProbeSnapshots 的 OpenCode Go 快照清理与 Ollama 平台常量移植自 W
+// backend/internal/repository/proxy_repo.go:224-245。偏差：L 保留 upstream_billing_probe
+// 分支原有的平台限定（W 该处放宽属于其它上游改动，不在 G4 范围）。
 func invalidateProxyProbeSnapshots(ctx context.Context, exec sqlExecutor, proxyID int64) ([]int64, error) {
 	rows, err := exec.QueryContext(ctx, `
 		UPDATE accounts
 		SET extra = COALESCE(extra, '{}'::jsonb)
 				- 'upstream_billing_probe'
-				- 'ollama_cloud_usage_snapshot',
+				- 'ollama_cloud_usage_snapshot'
+				- 'opencode_go_usage_snapshot',
 			updated_at = NOW()
 		WHERE proxy_id = $1
 			AND type = 'apikey'
@@ -259,9 +263,13 @@ func invalidateProxyProbeSnapshots(ctx context.Context, exec sqlExecutor, proxyI
 				(platform IN ('openai', 'anthropic', 'gemini', 'antigravity', 'grok')
 					AND extra ? 'upstream_billing_probe'
 					AND extra -> 'upstream_billing_probe' <> 'null'::jsonb)
-				OR (platform IN ('openai', 'anthropic')
+				OR (platform IN (`+ollamaCloudUsagePlatformsSQL+`)
 					AND extra ? 'ollama_cloud_usage_snapshot'
 					AND extra -> 'ollama_cloud_usage_snapshot' <> 'null'::jsonb)
+				-- OpenCode 快照可能挂在 opencode_go 平台账号或挂载白名单平台账号上。
+				OR ((platform = 'opencode_go' OR platform IN (`+opencodeGoUsageMountPlatformsSQL+`))
+					AND extra ? 'opencode_go_usage_snapshot'
+					AND extra -> 'opencode_go_usage_snapshot' <> 'null'::jsonb)
 			)
 			AND deleted_at IS NULL
 		RETURNING id

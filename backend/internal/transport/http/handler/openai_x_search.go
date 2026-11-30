@@ -243,7 +243,7 @@ func (h *OpenAIGatewayHandler) XSearch(c *gin.Context) {
 		}
 
 		result := forwardResult.Result
-		h.gatewayService.ReportOpenAIAccountScheduleResult(account.ID, account.GetMappedModel(requestedModel), true, nil)
+		h.gatewayService.ReportOpenAIAccountScheduleResult(account, account.GetMappedModel(requestedModel), true, nil)
 		results := extractGrokSearchSources(forwardResult.Body, maxResults)
 		h.recordGrokXSearchUsage(c, apiKey, account, subscription, channelMapping, requestedModel, body, result, subject.UserID, pricingAt)
 		c.JSON(http.StatusOK, gin.H{
@@ -267,7 +267,7 @@ func (h *OpenAIGatewayHandler) handleGrokXSearchFailover(
 ) bool {
 	var failoverErr *service.UpstreamFailoverError
 	if !errors.As(err, &failoverErr) {
-		h.gatewayService.ReportOpenAIAccountScheduleResult(account.ID, account.GetMappedModel(requestedModel), false, nil)
+		h.gatewayService.ReportOpenAIAccountScheduleResult(account, account.GetMappedModel(requestedModel), false, nil)
 		if !service.IsResponseCommitted(c) {
 			h.errorResponse(c, http.StatusBadGateway, "upstream_error", "X Search request failed")
 		}
@@ -278,7 +278,7 @@ func (h *OpenAIGatewayHandler) handleGrokXSearchFailover(
 		return false
 	}
 	if failoverErr.ShouldReportAccountScheduleFailure() {
-		h.gatewayService.ReportOpenAIAccountScheduleResult(account.ID, account.GetMappedModel(requestedModel), false, nil)
+		h.gatewayService.ReportOpenAIAccountScheduleResult(account, account.GetMappedModel(requestedModel), false, nil)
 	}
 	if !failoverErr.ShouldRetryNextAccount() {
 		h.handleFailoverExhausted(c, failoverErr, false)

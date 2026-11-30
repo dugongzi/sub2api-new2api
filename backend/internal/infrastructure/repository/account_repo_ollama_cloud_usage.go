@@ -15,8 +15,13 @@ const (
 	ollamaCloudBaseURLRegexSQL       = `^[hH][tT][tT][pP][sS]://([wW][wW][wW]\.)?[oO][lL][lL][aA][mM][aA]\.[cC][oO][mM](:443)?(/v1)?$`
 	ollamaCloudBaseURLMatchSQLPrefix = "btrim("
 	ollamaCloudBaseURLMatchSQLSuffix = ") ~ '" + ollamaCloudBaseURLRegexSQL + "'"
-	ollamaCloudUsageEligibleSQL      = `
-	platform IN ('openai', 'anthropic')
+	// ollamaCloudUsagePlatformsSQL 逐字移植自 W backend/internal/repository/account_repo_ollama_cloud_usage.go:18-21。
+	// ollamaCloudUsagePlatformsSQL 是 service.isOllamaCloudUsagePlatform 的 SQL
+	// 镜像：Ollama Cloud key 允许挂在 openai/anthropic 与国产 OpenAI 兼容平台
+	// 下复用。所有平台白名单 SQL 只允许引用本常量，不得各处重写字面量，防止漂移。
+	ollamaCloudUsagePlatformsSQL = "'openai', 'anthropic', 'kimi', 'zhipu', 'deepseek', 'minimax'"
+	ollamaCloudUsageEligibleSQL  = `
+	platform IN (` + ollamaCloudUsagePlatformsSQL + `)
 		AND type = 'apikey'
 		AND ` + ollamaCloudBaseURLMatchSQLPrefix + `credentials ->> 'base_url'` + ollamaCloudBaseURLMatchSQLSuffix + `
 		AND jsonb_typeof(credentials -> 'api_key') = 'string'

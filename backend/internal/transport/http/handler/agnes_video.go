@@ -343,7 +343,7 @@ func (h *OpenAIGatewayHandler) handleAgnesVideo(c *gin.Context, endpoint service
 					return
 				}
 				if failoverErr.ShouldReportAccountScheduleFailure() {
-					h.gatewayService.ReportOpenAIAccountScheduleResult(account.ID, requestModel, false, nil)
+					h.gatewayService.ReportOpenAIAccountScheduleResult(account, requestModel, false, nil)
 				}
 				if c.Writer.Size() != writerSizeBeforeForward {
 					reqLog.Warn("agnes_video.failover_aborted_partial_write",
@@ -378,7 +378,7 @@ func (h *OpenAIGatewayHandler) handleAgnesVideo(c *gin.Context, endpoint service
 			return
 		}
 
-		h.gatewayService.ReportOpenAIAccountScheduleResult(account.ID, requestModel, true, nil)
+		h.gatewayService.ReportOpenAIAccountScheduleResult(account, requestModel, true, nil)
 		if endpoint == service.AgnesVideoEndpointGenerations && strings.TrimSpace(result.ResponseID) != "" {
 			if err := h.gatewayService.BindAgnesVideoTaskAccount(
 				requestCtx, apiKey.GroupID, result.ResponseID, subject.UserID, apiKey.ID, account.ID,

@@ -122,6 +122,8 @@ type SettingService struct {
 	// instance owns its own cache, no shared package-level state.
 	openAIQuotaAutoPauseSettingsCache atomic.Value // *cachedOpenAIQuotaAutoPauseSettings
 	openAIQuotaAutoPauseSettingsSF    singleflight.Group
+	// 移植自 W backend/internal/service/setting_service.go:164。
+	openAIAPIKeyHealthBreakerCache atomic.Value // *cachedOpenAIAPIKeyHealthBreakerSettings
 
 	globalTempUnschedulableEnabled atomic.Bool
 	globalTempUnschedulableLoaded  atomic.Int64

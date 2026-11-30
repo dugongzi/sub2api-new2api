@@ -22,6 +22,12 @@ type permissionDefinition struct {
 var definitions = []permissionDefinition{
 	{Permission{"accounts.identity.read", "读取账户邮箱、套餐及创建时间（不含令牌）", "账户", "account"}, []string{"GET /accounts/:id"}},
 	{Permission{"accounts.usage.read", "读取及主动刷新授权账户额度与快照", "账户", "account"}, []string{"GET /accounts/:id/usage", "POST /accounts/usage/batch"}},
+	// G4 偏差（L 独有）：W 无受限管理密钥目录；L 的受限密钥只放行登记的 method/path，
+	// 为 W 新增的 OpenCode Go 用量与 Claude 重置路由补登记逐账户权限。
+	{Permission{"accounts.opencode_go_usage.read", "读取或刷新授权账户的 OpenCode Go 用量", "账户", "account"}, []string{"GET /accounts/:id/opencode-go-usage", "POST /accounts/:id/opencode-go-usage/refresh"}},
+	{Permission{"accounts.opencode_go_usage.write", "修改授权账户的 OpenCode Go 自动刷新状态", "账户", "account"}, []string{"PUT /accounts/:id/opencode-go-usage/auto-refresh"}},
+	{Permission{"accounts.claude_reset.read", "查询授权 Claude OAuth 账户的上游重置次数", "账户", "account"}, []string{"GET /accounts/:id/claude/reset-credits"}},
+	{Permission{"accounts.claude_reset.redeem", "消耗授权 Claude OAuth 账户的上游重置次数", "账户", "account"}, []string{"POST /accounts/:id/claude/reset-credits/redeem"}},
 	{Permission{"accounts.stats.read", "读取账户用量与费用统计", "账户", "account"}, []string{"GET /accounts/:id/today-stats", "POST /accounts/today-stats/batch", "GET /accounts/:id/stats"}},
 	{Permission{"openai.quota.read", "查询 OpenAI 上游额度与重置次数", "OpenAI", "account"}, []string{"GET /openai/accounts/:id/quota", "POST /openai/accounts/:id/quota/refresh"}},
 	{Permission{"openai.quota.reset", "消耗 OpenAI 重置次数恢复额度", "OpenAI", "account"}, []string{"POST /openai/accounts/:id/reset-quota"}},

@@ -304,7 +304,7 @@ func (h *OpenAIGatewayHandler) runForcedOpenAIImageChild(
 		if forwardErr != nil {
 			var failoverErr *service.UpstreamFailoverError
 			if errors.As(forwardErr, &failoverErr) && switchCount < maxSwitches {
-				h.gatewayService.ReportOpenAIAccountScheduleResult(account.ID, upstreamModel, false, nil)
+				h.gatewayService.ReportOpenAIAccountScheduleResult(account, upstreamModel, false, nil)
 				h.gatewayService.RecordOpenAIAccountSwitch()
 				addFailedAccountID(&failedAccountIDs, account.ID)
 				continue
@@ -329,7 +329,7 @@ func (h *OpenAIGatewayHandler) runForcedOpenAIImageChild(
 			forwardErr = parseErr
 		}
 		if result != nil {
-			h.gatewayService.ReportOpenAIAccountScheduleResult(account.ID, upstreamModel, openAIForwardSucceededForScheduling(result), nil)
+			h.gatewayService.ReportOpenAIAccountScheduleResult(account, upstreamModel, openAIForwardSucceededForScheduling(result), nil)
 			h.recordForcedOpenAIImageChildUsage(input, account, result)
 		}
 		return openAIForcedImageChildResult{index: index, output: output, usage: usage, err: forwardErr, account: account, result: result}

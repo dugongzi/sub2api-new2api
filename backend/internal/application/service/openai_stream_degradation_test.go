@@ -203,7 +203,7 @@ func TestOpenAIStreamSoleDegradedAccountStillSchedulesAndSuccessClears(t *testin
 	require.Equal(t, account.ID, selection.Account.ID)
 	selection.ReleaseFunc()
 
-	svc.ReportOpenAIAccountStreamScheduleResult(account.ID, "gpt-test", true, nil, true)
+	svc.ReportOpenAIAccountStreamScheduleResult(account, "gpt-test", true, nil, true)
 	_, stillDegraded := svc.SnapshotOpenAIStreamDegradation(account.ID)
 	require.False(t, stillDegraded)
 }
@@ -213,7 +213,7 @@ func TestOpenAIStreamImageSuccessDoesNotClearLLMDegradation(t *testing.T) {
 	svc := &OpenAIGatewayService{openaiStreamDegradation: newOpenAIStreamDegradationState()}
 	svc.recordOpenAIStreamResponseHeaderTimeout(accountID, time.Now())
 
-	svc.ReportOpenAIAccountStreamScheduleResult(accountID, "gpt-image-2", true, nil, false)
+	svc.ReportOpenAIAccountStreamScheduleResult(&Account{ID: accountID}, "gpt-image-2", true, nil, false)
 
 	_, stillDegraded := svc.SnapshotOpenAIStreamDegradation(accountID)
 	require.True(t, stillDegraded)

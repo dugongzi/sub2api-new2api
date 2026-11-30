@@ -27,6 +27,7 @@ type RateLimitService struct {
 	cfg                       *config.Config
 	geminiQuotaService        *GeminiQuotaService
 	tempUnschedCache          TempUnschedCache
+	openAIAPIKeyHealth        OpenAIAPIKeyHealthCache
 	timeoutCounterCache       TimeoutCounterCache
 	openAI403CounterCache     OpenAI403CounterCache
 	openAIFailureCounterCache OpenAIFailureCounterCache
@@ -34,6 +35,7 @@ type RateLimitService struct {
 	settingService            *SettingService
 	tokenCacheInvalidator     TokenCacheInvalidator
 	runtimeBlocker            AccountRuntimeBlocker
+	ollamaCloudUsageProbe     ollamaCloudUsageProbeScheduler
 	runtimeStateCleaner       AccountRuntimeStateCleaner
 	usageCacheMu              sync.RWMutex
 	usageCache                map[int64]*geminiUsageCacheEntry
@@ -119,6 +121,10 @@ func NewRateLimitService(accountRepo AccountRepository, usageRepo UsageLogReposi
 }
 
 // SetTimeoutCounterCache 设置超时计数器缓存（可选依赖）
+func (s *RateLimitService) SetOpenAIAPIKeyHealthCache(cache OpenAIAPIKeyHealthCache) {
+	s.openAIAPIKeyHealth = cache
+}
+
 func (s *RateLimitService) SetTimeoutCounterCache(cache TimeoutCounterCache) {
 	s.timeoutCounterCache = cache
 }
@@ -1356,6 +1362,11 @@ func (s *RateLimitService) handle429(ctx context.Context, account *Account, head
 	// 单影子场景直接变成无可用账号(外审第8轮 P1)。整段跳过;影子的 codex_* 仅由 account_usage 的
 	// QueryUsage→persistOpenAICodexProbeSnapshot 维护,枯竭由调度守卫处理。
 	if account.IsShadow() {
+		return
+	}
+	// Real Ollama Cloud usage accounts have quota-driven 429s; use their usage window instead of parsing another provider's rate-limit headers.
+	if IsOllamaCloudUsageAccount(account) {
+		s.handleOllamaCloudUsage429(ctx, account, headers)
 		return
 	}
 	// 国产供应商（kimi/zhipu/deepseek）与 OpenCode Go 的 429 走专用可恢复路径：

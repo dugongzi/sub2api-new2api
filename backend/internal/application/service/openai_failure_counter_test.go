@@ -278,7 +278,7 @@ func TestOpenAIGatewayService_SuccessResetsCrossInstanceFailureCounter(t *testin
 	rateLimits.SetSettingService(openAIFailurePolicySettingService(t, true, 3))
 	svc := &OpenAIGatewayService{rateLimitService: rateLimits}
 
-	svc.ReportOpenAIAccountScheduleResult(9003, "gpt-5.5", true, nil)
+	svc.ReportOpenAIAccountScheduleResult(&Account{ID: 9003}, "gpt-5.5", true, nil)
 
 	require.Equal(t, 1, counter.resetCalls)
 	require.Zero(t, counter.count)
@@ -290,7 +290,7 @@ func TestOpenAIGatewayService_SuccessSkipsFailureCounterWhenPolicyDisabled(t *te
 	rateLimits.SetSettingService(openAIFailurePolicySettingService(t, false, 3))
 	svc := &OpenAIGatewayService{rateLimitService: rateLimits}
 
-	svc.ReportOpenAIAccountScheduleResult(9003, "gpt-5.5", true, nil)
+	svc.ReportOpenAIAccountScheduleResult(&Account{ID: 9003}, "gpt-5.5", true, nil)
 
 	require.Zero(t, counter.resetCalls)
 	require.Equal(t, int64(2), counter.count)
