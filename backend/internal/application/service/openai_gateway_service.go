@@ -555,7 +555,6 @@ type OpenAIGatewayService struct {
 	responseHeaderFilter                *responseheaders.CompiledHeaderFilter
 	codexSnapshotThrottle               *accountWriteThrottle
 	tlsFPProfileService                 *TLSFingerprintProfileService
-	codexModelsManifestCache            codexModelsManifestCache
 	openAIModelsCache                   openAIModelsCache
 	openaiCompatSessionResponses        boundedOpenAICompatSessionCache
 	openaiCompatAnthropicDigestSessions boundedOpenAICompatSessionCache

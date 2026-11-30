@@ -36,7 +36,7 @@ func (r *catalogSyncRepoStub) UpdateUpstreamModelCatalog(ctx context.Context, ac
 }
 func TestOAuthModelSyncCatalogFailurePreservesPreviousSnapshot(t *testing.T) {
 	repo := &catalogSyncRepoStub{&oauthModelSyncRepoStub{}}
-	fetcher := &openAIModelsManifestFetcherStub{manifest: &CodexModelsManifest{Body: []byte(`{"models":[{"slug":"gpt-6.1-sol","context_window":777777,"input_modalities":[]}]}`)}}
+	fetcher := &openAIModelsManifestFetcherStub{manifest: &OpenAIModelsResponse{Body: []byte(`{"models":[{"slug":"gpt-6.1-sol","context_window":777777,"input_modalities":[]}]}`)}}
 	service := NewOAuthModelSyncService(repo, &AccountTestService{openAIModelsManifest: fetcher}, OAuthModelSyncOptions{})
 	account := Account{ID: 1, Platform: PlatformOpenAI, Type: AccountTypeOAuth}
 	require.True(t, service.syncAccount(context.Background(), account))

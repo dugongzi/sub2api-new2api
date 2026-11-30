@@ -80,7 +80,7 @@ func TestBatchSyncUpstreamModelsMixedAccounts(t *testing.T) {
 	}, writes: make(map[int64][]string)}
 	svc := &AccountTestService{
 		accountRepo: repo, httpUpstream: &batchModelsHTTPStub{}, cfg: upstreamModelSyncTestConfig(),
-		openAIModelsManifest: &openAIModelsManifestFetcherStub{manifest: &CodexModelsManifest{Body: []byte(`{"models":[{"slug":"oauth-model"}]}`)}},
+		openAIModelsManifest: &openAIModelsManifestFetcherStub{manifest: &OpenAIModelsResponse{Body: []byte(`{"models":[{"slug":"oauth-model"}]}`)}},
 	}
 	result, err := svc.BatchSyncUpstreamModels(context.Background(), []int64{1, 2, 3, 4, 5, 99, 1})
 	require.NoError(t, err)

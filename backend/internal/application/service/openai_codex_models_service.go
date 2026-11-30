@@ -14,7 +14,6 @@ import (
 	"slices"
 	"sort"
 	"strings"
-	"sync"
 	"time"
 	"unsafe"
 
@@ -23,34 +22,19 @@ import (
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/httpclient"
 	"github.com/tidwall/gjson"
 	"golang.org/x/net/http2"
-	"golang.org/x/sync/singleflight"
 )
 
 // chatgptCodexModelsURL is the ChatGPT Codex models manifest endpoint.
 // Package-level variable so tests can point it at a stub server.
 var chatgptCodexModelsURL = "https://chatgpt.com/backend-api/codex/models"
 
-const (
-	codexModelsManifestCacheBodyLimit  = 1 << 20
-	codexModelsManifestCacheMaxEntries = 64
-	codexModelsManifestCacheTTL        = 30 * time.Second
-	codexModelsManifestCacheStaleTTL   = 5 * time.Minute
-	codexModelsManifestRequestTimeout  = 15 * time.Second
-)
-
-// CodexModelsManifest carries the client representation plus caching metadata.
-type CodexModelsManifest struct {
-	Body           []byte
-	ETag           string
-	upstreamETag   string
-	rawBody        []byte
-	apiKeyUpstream bool
-	NotModified    bool
-	// 偏差：W 的 FetchCodexModelsManifest 直接返回 OpenAIModelsResponse 并携带以下两个字段；
-	// L 保留 CodexModelsManifest，故在此记录供 pinned 路径转换（W openai_codex_models_service.go:116-117）。
-	upstreamSourceBody           []byte
-	convertedFromOpenAIModelList bool
-}
+// 移植自 W backend/internal/service/openai_codex_models_service.go:34-47：
+// 独立的 codexModelsManifestCache（TTL 30s、64 条）已删除，Codex manifest 与
+// /v1/models 共用 openAIModelsCache（openAIModelsCacheTTL/StaleTTL/MaxEntries
+// 定义在 openai_models_list.go）。随 W 的行为变化：manifest 账号缓存新鲜期由
+// 30s 变为 60s、条目上限由 64 变为 512，StaleTTL 仍为 5 分钟；OAuth 账号的
+// manifest 也开始进入账号级缓存（W :1833-1861）。
+const codexModelsManifestRequestTimeout = 15 * time.Second
 
 type codexModelsManifestUpstreamError struct {
 	err        error
@@ -149,99 +133,17 @@ func isRetryableCodexModelsManifestTransportError(err error) bool {
 	return false
 }
 
-type codexModelsManifestRequest struct {
-	url                 string
-	headers             http.Header
-	proxyURL            string
-	accountID           int64
-	credentialAccountID int64
-	credentialAccount   *Account
-	account             *Account
-	accountConcurrency  int
-	useAPIKeyUpstream   bool
-}
-
-type codexModelsManifestCacheEntry struct {
-	manifest   *CodexModelsManifest
-	order      uint64
-	expiresAt  time.Time
-	staleUntil time.Time
-}
-
-type codexModelsManifestCacheState uint8
-
-const (
-	codexModelsManifestCacheMiss codexModelsManifestCacheState = iota
-	codexModelsManifestCacheFresh
-	codexModelsManifestCacheStale
-)
-
-type codexModelsManifestCache struct {
-	mu        sync.Mutex
-	entries   map[string]codexModelsManifestCacheEntry
-	nextOrder uint64
-	refresh   singleflight.Group
-}
-
-func (c *codexModelsManifestCache) get(key string, now time.Time) (*CodexModelsManifest, codexModelsManifestCacheState) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	entry, ok := c.entries[key]
-	if !ok {
-		return nil, codexModelsManifestCacheMiss
-	}
-	if !now.Before(entry.staleUntil) {
-		delete(c.entries, key)
-		return nil, codexModelsManifestCacheMiss
-	}
-	if now.Before(entry.expiresAt) {
-		return entry.manifest, codexModelsManifestCacheFresh
-	}
-	return entry.manifest, codexModelsManifestCacheStale
-}
-
-func (c *codexModelsManifestCache) set(key string, manifest *CodexModelsManifest, now time.Time) {
-	if manifest == nil || len(manifest.Body) > codexModelsManifestCacheBodyLimit {
-		return
-	}
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	if c.entries == nil {
-		c.entries = make(map[string]codexModelsManifestCacheEntry)
-	}
-	if _, exists := c.entries[key]; !exists && len(c.entries) >= codexModelsManifestCacheMaxEntries {
-		oldestKey := ""
-		var oldestOrder uint64
-		for candidateKey, entry := range c.entries {
-			if !now.Before(entry.staleUntil) {
-				delete(c.entries, candidateKey)
-				continue
-			}
-			if oldestKey == "" || entry.order < oldestOrder {
-				oldestKey = candidateKey
-				oldestOrder = entry.order
-			}
-		}
-		if len(c.entries) >= codexModelsManifestCacheMaxEntries && oldestKey != "" {
-			delete(c.entries, oldestKey)
-		}
-	}
-	c.nextOrder++
-	c.entries[key] = codexModelsManifestCacheEntry{
-		manifest:   manifest,
-		order:      c.nextOrder,
-		expiresAt:  now.Add(codexModelsManifestCacheTTL),
-		staleUntil: now.Add(codexModelsManifestCacheStaleTTL),
-	}
-}
-
 // FetchCodexModelsManifest fetches the live Codex models manifest from either
 // the ChatGPT backend for OAuth accounts or a custom upstream for API key accounts.
 //
 // After validating the stable top-level envelope, OAuth response bodies are
 // passed through verbatim. Custom API key manifests receive only the narrowly
 // scoped compatibility adjustments required by custom-provider Codex clients.
-func (s *OpenAIGatewayService) FetchCodexModelsManifest(ctx context.Context, account *Account, clientVersion, ifNoneMatch string) (*CodexModelsManifest, error) {
+//
+// 移植自 W backend/internal/service/openai_codex_models_service.go:1728-1862：
+// 返回值由已删除的 CodexModelsManifest 改为 *OpenAIModelsResponse，OAuth 与
+// API-key 两条路径都经 fetchCachedOpenAIModels 进入 s.openAIModelsCache。
+func (s *OpenAIGatewayService) FetchCodexModelsManifest(ctx context.Context, account *Account, clientVersion, ifNoneMatch string) (*OpenAIModelsResponse, error) {
 	if account == nil {
 		return nil, infraerrors.New(http.StatusInternalServerError, "OPENAI_CODEX_MODELS_ACCOUNT_REQUIRED", "account is required")
 	}
@@ -345,7 +247,10 @@ func (s *OpenAIGatewayService) FetchCodexModelsManifest(ctx context.Context, acc
 		proxyURL = account.Proxy.URL()
 	}
 
-	request := codexModelsManifestRequest{
+	// W openai_codex_models_service.go:1822-1831。
+	// 偏差：L 额外填 account，供出站路由（withAccountEgressContext /
+	// doAccountHTTPUpstream*）与缓存键里的 accountEgressRoute(...).CacheKey() 使用。
+	request := openAIModelsRequest{
 		url:                 requestURL.String(),
 		headers:             headers,
 		proxyURL:            proxyURL,
@@ -356,31 +261,37 @@ func (s *OpenAIGatewayService) FetchCodexModelsManifest(ctx context.Context, acc
 		accountConcurrency:  account.Concurrency,
 		useAPIKeyUpstream:   useAPIKeyUpstream,
 	}
+	// W openai_codex_models_service.go:1832-1861。
 	if useAPIKeyUpstream {
-		return s.fetchCachedAPIKeyCodexModelsManifest(ctx, request, ifNoneMatch)
+		return s.fetchCachedOpenAIModels(ctx, request, s.fetchCodexModelsManifestUpstreamForRequest(request), ifNoneMatch)
 	}
-	manifest, fetchErr := s.fetchCodexModelsManifestUpstream(ctx, request, ifNoneMatch)
-	if !credAccount.IsOpenAIAgentIdentity() || !isAgentIdentityTaskInvalidCodexModelsError(fetchErr) {
-		s.handleCodexModelsManifestAccountAuthError(ctx, account, credAccount, fetchErr)
-		return manifest, fetchErr
-	}
-	expectedTaskID := strings.TrimSpace(credAccount.GetCredential("task_id"))
-	if recoverErr := s.recoverAgentIdentityTask(ctx, credAccount, expectedTaskID); recoverErr != nil {
-		return nil, infraerrors.Newf(http.StatusBadGateway, "OPENAI_CODEX_MODELS_AUTH_FAILED", "agent identity task recovery failed: %v", recoverErr)
-	}
-	authHeaders, authErr := s.buildOpenAIAuthenticationHeaders(ctx, credAccount, "")
-	if authErr != nil {
-		return nil, infraerrors.Newf(http.StatusBadGateway, "OPENAI_CODEX_MODELS_AUTH_FAILED", "build Codex models authentication after task recovery: %v", authErr)
-	}
-	request.headers.Del("Authorization")
-	request.headers.Del("ChatGPT-Account-ID")
-	for key, values := range authHeaders {
-		for _, value := range values {
-			request.headers.Add(key, value)
+	// OAuth 账号同样经过账号级缓存；闭包保留 agent identity 任务恢复逻辑，
+	// 错误时仍交给 handleCodexModelsManifestAccountAuthError 处理账号状态。
+	oauthFetch := func(fetchCtx context.Context, ifNoneMatch string) (*OpenAIModelsResponse, error) {
+		manifest, fetchErr := s.fetchCodexModelsManifestUpstream(fetchCtx, request, ifNoneMatch)
+		if !credAccount.IsOpenAIAgentIdentity() || !isAgentIdentityTaskInvalidCodexModelsError(fetchErr) {
+			s.handleCodexModelsManifestAccountAuthError(fetchCtx, account, credAccount, fetchErr)
+			return manifest, fetchErr
 		}
+		expectedTaskID := strings.TrimSpace(credAccount.GetCredential("task_id"))
+		if recoverErr := s.recoverAgentIdentityTask(fetchCtx, credAccount, expectedTaskID); recoverErr != nil {
+			return nil, infraerrors.Newf(http.StatusBadGateway, "OPENAI_CODEX_MODELS_AUTH_FAILED", "agent identity task recovery failed: %v", recoverErr)
+		}
+		authHeaders, authErr := s.buildOpenAIAuthenticationHeaders(fetchCtx, credAccount, "")
+		if authErr != nil {
+			return nil, infraerrors.Newf(http.StatusBadGateway, "OPENAI_CODEX_MODELS_AUTH_FAILED", "build Codex models authentication after task recovery: %v", authErr)
+		}
+		request.headers.Del("Authorization")
+		request.headers.Del("ChatGPT-Account-ID")
+		for key, values := range authHeaders {
+			for _, value := range values {
+				request.headers.Add(key, value)
+			}
+		}
+		setOpenAIChatGPTAccountHeaders(request.headers, credAccount)
+		return s.fetchCodexModelsManifestUpstream(fetchCtx, request, ifNoneMatch)
 	}
-	setOpenAIChatGPTAccountHeaders(request.headers, credAccount)
-	return s.fetchCodexModelsManifestUpstream(ctx, request, ifNoneMatch)
+	return s.fetchCachedOpenAIModels(ctx, request, oauthFetch, ifNoneMatch)
 }
 
 func isAgentIdentityTaskInvalidCodexModelsError(err error) bool {
@@ -420,64 +331,18 @@ func (s *OpenAIGatewayService) handleCodexModelsManifestAccountAuthError(ctx con
 	s.handleOpenAIAccountUpstreamError(ctx, account, upstreamErr.statusCode, headers, upstreamErr.body)
 }
 
-func (s *OpenAIGatewayService) fetchCachedAPIKeyCodexModelsManifest(ctx context.Context, request codexModelsManifestRequest, ifNoneMatch string) (*CodexModelsManifest, error) {
-	if err := ctx.Err(); err != nil {
-		return nil, err
-	}
-	cacheKey := buildCodexModelsManifestCacheKey(request)
-	manifest, state := s.codexModelsManifestCache.get(cacheKey, time.Now())
-	if state == codexModelsManifestCacheFresh {
-		return codexModelsManifestForClient(manifest, ifNoneMatch), nil
-	}
-	resultCh := s.refreshCachedAPIKeyCodexModelsManifest(cacheKey, request)
-	if state == codexModelsManifestCacheStale {
-		return codexModelsManifestForClient(manifest, ifNoneMatch), nil
-	}
-	select {
-	case <-ctx.Done():
-		return nil, ctx.Err()
-	case result := <-resultCh:
-		if result.Err != nil {
-			return nil, result.Err
-		}
-		manifest, ok := result.Val.(*CodexModelsManifest)
-		if !ok || manifest == nil {
-			return nil, infraerrors.New(http.StatusInternalServerError, "OPENAI_CODEX_MODELS_REQUEST_FAILED", "invalid shared Codex models manifest result")
-		}
-		return codexModelsManifestForClient(manifest, ifNoneMatch), nil
+// W openai_codex_models_service.go:1957-1961。
+func (s *OpenAIGatewayService) fetchCodexModelsManifestUpstreamForRequest(request openAIModelsRequest) func(ctx context.Context, ifNoneMatch string) (*OpenAIModelsResponse, error) {
+	return func(ctx context.Context, ifNoneMatch string) (*OpenAIModelsResponse, error) {
+		return s.fetchCodexModelsManifestUpstream(ctx, request, ifNoneMatch)
 	}
 }
 
-func (s *OpenAIGatewayService) refreshCachedAPIKeyCodexModelsManifest(cacheKey string, request codexModelsManifestRequest) <-chan singleflight.Result {
-	return s.codexModelsManifestCache.refresh.DoChan(cacheKey, func() (any, error) {
-		cached, state := s.codexModelsManifestCache.get(cacheKey, time.Now())
-		// The caller can observe a miss and then wait before entering
-		// singleflight. A concurrent refresh may have filled the cache in that
-		// window; reuse the fresh value instead of issuing a duplicate upstream
-		// request during a cold-cache burst.
-		if state == codexModelsManifestCacheFresh {
-			return cached, nil
-		}
-		ifNoneMatch := ""
-		if cached != nil {
-			ifNoneMatch = cached.upstreamETag
-		}
-		manifest, err := s.fetchCodexModelsManifestUpstream(context.Background(), request, ifNoneMatch)
-		if err != nil {
-			return nil, err
-		}
-		if manifest.NotModified && cached != nil {
-			s.codexModelsManifestCache.set(cacheKey, cached, time.Now())
-			return cached, nil
-		}
-		if !manifest.NotModified {
-			s.codexModelsManifestCache.set(cacheKey, manifest, time.Now())
-		}
-		return manifest, nil
-	})
-}
-
-func (s *OpenAIGatewayService) fetchCodexModelsManifestUpstream(ctx context.Context, request codexModelsManifestRequest, ifNoneMatch string) (*CodexModelsManifest, error) {
+// 签名对齐 W openai_codex_models_service.go:2044（openAIModelsRequest → *OpenAIModelsResponse）。
+// 偏差：L 保留自有的出站链路（egress context、account-scoped upstream、插件
+// RoundTrip、C 级传输模拟）与 SIWC 列表转换，不拆成 W 的 fetchOpenAIModelsUpstream
+// 包装形态；本次只统一缓存。
+func (s *OpenAIGatewayService) fetchCodexModelsManifestUpstream(ctx context.Context, request openAIModelsRequest, ifNoneMatch string) (*OpenAIModelsResponse, error) {
 	reqCtx, cancel := context.WithTimeout(ctx, codexModelsManifestRequestTimeout)
 	defer cancel()
 	reqCtx = withAccountEgressContext(reqCtx, request.account, request.proxyURL, s.cfg)
@@ -544,7 +409,7 @@ func (s *OpenAIGatewayService) fetchCodexModelsManifestUpstream(ctx context.Cont
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode == http.StatusNotModified {
-		return &CodexModelsManifest{ETag: resp.Header.Get("ETag"), NotModified: true}, nil
+		return &OpenAIModelsResponse{ETag: resp.Header.Get("ETag"), NotModified: true}, nil
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		body, _ := io.ReadAll(io.LimitReader(resp.Body, 2048))
@@ -611,7 +476,7 @@ func (s *OpenAIGatewayService) fetchCodexModelsManifestUpstream(ctx context.Cont
 		}
 	}
 	etag := resp.Header.Get("ETag")
-	manifest := &CodexModelsManifest{Body: body, ETag: etag, rawBody: metadataBody, apiKeyUpstream: request.useAPIKeyUpstream}
+	manifest := &OpenAIModelsResponse{Body: body, ETag: etag, rawBody: metadataBody, apiKeyUpstream: request.useAPIKeyUpstream}
 	if request.useAPIKeyUpstream {
 		manifest.upstreamETag = etag
 		manifest.upstreamSourceBody = upstreamBody
@@ -833,37 +698,6 @@ func validateCodexModelsManifestEnvelope(body []byte) error {
 		return errors.New("top-level models field is not an array")
 	}
 	return nil
-}
-
-func buildCodexModelsManifestCacheKey(request codexModelsManifestRequest) string {
-	hasher := sha256.New()
-	routeKey := ""
-	if request.account != nil {
-		routeKey = accountEgressRoute(request.account, request.proxyURL).CacheKey()
-	}
-	_, _ = fmt.Fprintf(hasher, "%d\n%d\n%s\n%s\n%s\n", request.accountID, request.credentialAccountID, request.proxyURL, routeKey, request.url)
-	headerNames := make([]string, 0, len(request.headers))
-	for name := range request.headers {
-		headerNames = append(headerNames, name)
-	}
-	sort.Strings(headerNames)
-	for _, name := range headerNames {
-		_, _ = fmt.Fprintf(hasher, "%s\n", strings.ToLower(name))
-		for _, value := range request.headers[name] {
-			_, _ = fmt.Fprintf(hasher, "%s\n", value)
-		}
-	}
-	return fmt.Sprintf("%x", hasher.Sum(nil))
-}
-
-func codexModelsManifestForClient(manifest *CodexModelsManifest, ifNoneMatch string) *CodexModelsManifest {
-	if manifest == nil {
-		return nil
-	}
-	if codexModelsManifestETagMatches(ifNoneMatch, manifest.ETag) {
-		return &CodexModelsManifest{ETag: manifest.ETag, NotModified: true}
-	}
-	return manifest
 }
 
 func codexModelsManifestETagMatches(ifNoneMatch, etag string) bool {

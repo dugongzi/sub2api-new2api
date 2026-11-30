@@ -26,7 +26,8 @@ const (
 )
 
 type openAIModelsManifestFetcher interface {
-	FetchCodexModelsManifest(context.Context, *Account, string, string) (*CodexModelsManifest, error)
+	// 返回类型对齐 W openai_codex_models_service.go:1734。
+	FetchCodexModelsManifest(context.Context, *Account, string, string) (*OpenAIModelsResponse, error)
 }
 
 // UpstreamModelSyncErrorKind classifies model sync failures for safe HTTP mapping.

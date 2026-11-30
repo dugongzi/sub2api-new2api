@@ -148,7 +148,8 @@ func (h *OpenAIGatewayHandler) CodexModels(c *gin.Context) {
 			}
 		}
 
-		manifest, err := func() (*service.CodexModelsManifest, error) {
+		// 返回类型对齐 W service/openai_codex_models_service.go:1734。
+		manifest, err := func() (*service.OpenAIModelsResponse, error) {
 			if accountRelease != nil {
 				defer accountRelease()
 			}

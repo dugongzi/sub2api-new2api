@@ -121,7 +121,10 @@ func projectCodexAccountModelsBody(body []byte, account *Account, group *Group) 
 	return json.Marshal(envelope)
 }
 
-func ProjectCodexModelsManifestForAccount(manifest *CodexModelsManifest, account *Account, group *Group, ifNoneMatch string) (*CodexModelsManifest, error) {
+// 偏差：W 无此函数（W handler 走 CompleteAPIKeyCodexModelsManifestForClient +
+// ApplyPinnedCodexModelsMapping）。类型随 W openai_codex_models_service.go:1734 改为
+// *OpenAIModelsResponse；rawBody/apiKeyUpstream 为 L 专有字段（见 OpenAIModelsResponse）。
+func ProjectCodexModelsManifestForAccount(manifest *OpenAIModelsResponse, account *Account, group *Group, ifNoneMatch string) (*OpenAIModelsResponse, error) {
 	if manifest == nil || manifest.NotModified || !CodexManifestProjectionEnabled(account) {
 		return manifest, nil
 	}
@@ -158,5 +161,6 @@ func ProjectCodexModelsManifestForAccount(manifest *CodexModelsManifest, account
 		projected.Body = body
 		projected.ETag = codexModelsManifestBodyETag(body)
 	}
-	return codexModelsManifestForClient(&projected, ifNoneMatch), nil
+	// W openai_codex_models_service.go:2653 openAIModelsResponseForClient 取代 codexModelsManifestForClient。
+	return openAIModelsResponseForClient(&projected, ifNoneMatch), nil
 }

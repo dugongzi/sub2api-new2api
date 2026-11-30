@@ -124,20 +124,12 @@ func mergeCodexModelsManifestBodies(bodies [][]byte) ([]byte, error) {
 //     naming the failed account IDs is logged.
 //
 // 移植自 W backend/internal/service/openai_codex_models_pinned.go:125-160。
-// 偏差：L 的 FetchCodexModelsManifest 返回 CodexModelsManifest，此处逐字段转为 OpenAIModelsResponse。
 func (s *OpenAIGatewayService) FetchPinnedCodexModelsManifest(ctx context.Context, group *Group, clientVersion string) (*OpenAIModelsResponse, *Account, error) {
 	results, err := s.fetchPinnedOpenAIModels(ctx, group, func(ctx context.Context, account *Account) (*OpenAIModelsResponse, error) {
-		fetched, err := s.FetchCodexModelsManifest(ctx, account, clientVersion, "")
+		// W openai_codex_models_pinned.go:127-130：直接使用 FetchCodexModelsManifest 的返回值。
+		manifest, err := s.FetchCodexModelsManifest(ctx, account, clientVersion, "")
 		if err != nil {
 			return nil, err
-		}
-		manifest := &OpenAIModelsResponse{
-			Body:                         fetched.Body,
-			ETag:                         fetched.ETag,
-			upstreamETag:                 fetched.upstreamETag,
-			upstreamSourceBody:           fetched.upstreamSourceBody,
-			convertedFromOpenAIModelList: fetched.convertedFromOpenAIModelList,
-			NotModified:                  fetched.NotModified,
 		}
 		if err := s.CompleteAPIKeyCodexModelsManifestForClient(manifest, account); err != nil {
 			return nil, err

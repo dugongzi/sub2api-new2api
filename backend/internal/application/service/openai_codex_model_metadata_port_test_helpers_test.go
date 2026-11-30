@@ -191,3 +191,17 @@ func effortsFromManifestModel(t *testing.T, model map[string]any) []string {
 	}
 	return efforts
 }
+
+// 移植自 W openai_codex_models_service_test.go:184-195。
+func codexManifestModelSlugs(t *testing.T, body []byte) []string {
+	t.Helper()
+
+	models := decodeCodexManifestModels(t, body)
+	slugs := make([]string, 0, len(models))
+	for _, model := range models {
+		slug, ok := model["slug"].(string)
+		require.True(t, ok)
+		slugs = append(slugs, slug)
+	}
+	return slugs
+}
