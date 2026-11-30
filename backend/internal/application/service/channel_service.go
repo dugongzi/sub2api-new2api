@@ -663,6 +663,13 @@ func validateChannelConfig(pricing []ChannelModelPricing, mapping map[string]map
 // 同时用于主渠道定价和 account_stats_pricing_rules 的内部定价。
 func validateAccountStatsPricingRules(rules []AccountStatsPricingRule) error {
 	for i := range rules {
+		// 移植自 W(328db26f4) service/channel_service.go:740-745：账号统计定价不支持分时定价。
+		for _, pricing := range rules[i].Pricing {
+			if pricing.TimePricing != nil && len(pricing.TimePricing.Periods) > 0 {
+				return fmt.Errorf("account stats pricing rule #%d: %w", i+1,
+					infraerrors.BadRequest("ACCOUNT_STATS_TIME_PRICING_UNSUPPORTED", "account stats pricing does not support time pricing"))
+			}
+		}
 		if err := validatePricingEntries(rules[i].Pricing); err != nil {
 			return fmt.Errorf("account stats pricing rule #%d: %w", i+1, err)
 		}
