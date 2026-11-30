@@ -910,6 +910,7 @@ PARTIAL 33 个按缺失率降序；REAL_GAP 剩余按功能族成组（成组约
 | 功能 | W 来源提交 | 附录 D 文件 | 范围 | 迁移 |
 | --- | --- | --- | --- | --- |
 | 风控用户白名单与仅记录模式 | `6a69dd051` feat: add risk control user allowlist（26 文件，+598/-45） | handler `openai_cyber_allowlist.go` | `OpenAIGatewayService.CyberPolicyLogOnly`、`SettingService.IsCyberPolicyUserAllowlisted`、`findBlockedCyberSessionKey`；管理端设置 `cyber_policy_user_allowlist` 接口与设置页；`cyber_log_only` / `risk_control_log_only` 模式（改变自动封禁计数）；WebSocket 路径接线 | 无 |
+| Seedance Ark 原生视频任务 API | `aba34524f` feat: support native Seedance Ark video task API（19 文件，+631/-32） | handler `seedance.go` | L 仅有 service 层 `ForwardSeedance`；缺 handler、路由 `/api/v3/contents/generations/tasks` 与 `EndpointSeedanceTasks`、`grok_media.go` 约 10 处 seedance 分支；缺视频异步完成计费：`GrokVideoPendingBilling`、`LoadGrokVideoPendingBilling`、`ClaimGrokVideoBilling`、`StableGrokVideoBillingRequestID`、`GrokVideoE2EDuration`（W `service/grok_media.go:387-560`）及 Redis 前缀 `grok_video_pending:` 仓储（W `repository/gateway_cache.go`）；新增公共 API 且属计费关键路径 | 无 |
 | TypeSafe 独立审核引擎 | `783a0a983` feat(content-audit): add independent TypeSafe engine profiles（19 文件，+1206/-206） | `content_moderation_typesafe.go` | `pkg/typesafe` 客户端包、`content_moderation_engines.go` 引擎档案、`content_moderation.go` 配置与日志结构、repo 读写 `engine_meta`、前端 RiskControlView 与 i18n | 292 ← W 238b |
 
 ## 4. 附录 D 缺口分布（76 个需动手）
