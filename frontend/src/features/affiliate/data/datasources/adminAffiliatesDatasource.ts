@@ -63,8 +63,14 @@ export interface AffiliateRebateRecord {
   created_at: string
 }
 
+// 上游 W frontend/src/api/admin/affiliates.ts:71-88
+/** transfer = user moved quota into balance; withdraw = admin-recorded offline withdrawal. */
+export type AffiliateOutflowAction = 'transfer' | 'withdraw'
+
+/** One affiliate quota outflow: a transfer into balance or an offline withdrawal. */
 export interface AffiliateTransferRecord {
   ledger_id: number
+  action: AffiliateOutflowAction
   user_id: number
   user_email: string
   username: string
@@ -75,6 +81,27 @@ export interface AffiliateTransferRecord {
   history_quota_after?: number | null
   snapshot_available: boolean
   created_at: string
+}
+
+// 上游 W frontend/src/api/admin/affiliates.ts:90-108
+export interface WithdrawAffiliateQuotaRequest {
+  /** Amount already paid to the user outside the site (USD). */
+  amount: number
+}
+
+export interface AffiliateWithdrawResult {
+  ledger_id: number
+  user_id: number
+  amount: number
+  available_quota_after: number
+  frozen_quota_after: number
+  history_quota_after: number
+}
+
+export interface AffiliateWithdrawResponse {
+  result: AffiliateWithdrawResult
+  /** True when the key matched an earlier registration and nothing was deducted again. */
+  replayed: boolean
 }
 
 export interface AffiliateUserOverview {
@@ -216,6 +243,28 @@ export async function getUserOverview(
   return data
 }
 
+// 上游 W frontend/src/api/admin/affiliates.ts:248-268
+/**
+ * Records an offline withdrawal. `idempotencyKey` identifies one registration:
+ * a retry with the same key deducts nothing and returns the first result, with
+ * `replayed` set.
+ */
+export async function withdrawUserQuota(
+  userId: number,
+  payload: WithdrawAffiliateQuotaRequest,
+  idempotencyKey: string,
+): Promise<AffiliateWithdrawResponse> {
+  const response = await apiClient.post<AffiliateWithdrawResult>(
+    `/admin/affiliates/users/${userId}/withdraw`,
+    payload,
+    { headers: { 'Idempotency-Key': idempotencyKey } },
+  )
+  return {
+    result: response.data,
+    replayed: response.headers?.['x-idempotency-replayed'] === 'true',
+  }
+}
+
 export const affiliatesAPI = {
   listUsers,
   lookupUsers,
@@ -226,6 +275,7 @@ export const affiliatesAPI = {
   listRebateRecords,
   listTransferRecords,
   getUserOverview,
+  withdrawUserQuota,
 }
 
 export default affiliatesAPI
