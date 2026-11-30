@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/DR-lin-eng/sub2api-no2api/internal/domain"
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
 )
@@ -13,6 +14,7 @@ import (
 const (
 	maxReasoningEffortMappings = 64
 	maxReasoningEffortValueLen = 64
+	maxReasoningEffortModelLen = 200
 
 	// ReasoningEffortOverLimitDowngrade rewrites values above the ceiling.
 	ReasoningEffortOverLimitDowngrade = "downgrade"
@@ -265,8 +267,90 @@ func reasoningEffortRank(raw string) (int, bool) {
 	}
 }
 
-// NormalizeReasoningEffortMappings validates group mapping rules against the
-// fixed effort values supported by OpenAI routes.
+// W backend/internal/service/openai_reasoning_effort_policy.go:237-274.
+func normalizeReasoningEffortMatchType(matchType, model string) (string, error) {
+	model = strings.TrimSpace(model)
+	matchType = strings.ToLower(strings.TrimSpace(matchType))
+	if model == "" {
+		return "", nil
+	}
+	switch matchType {
+	case "", domain.ReasoningEffortMatchExact:
+		return domain.ReasoningEffortMatchExact, nil
+	case domain.ReasoningEffortMatchPrefix:
+		return domain.ReasoningEffortMatchPrefix, nil
+	case domain.ReasoningEffortMatchSuffix:
+		return domain.ReasoningEffortMatchSuffix, nil
+	default:
+		return "", fmt.Errorf("invalid match_type %q", matchType)
+	}
+}
+
+func reasoningEffortMappingDuplicateKey(from, matchType, model string) string {
+	return from + "\x00" + matchType + "\x00" + strings.ToLower(strings.TrimSpace(model))
+}
+
+func requestModelMatchesReasoningEffortMapping(requestModel, matchType, mappingModel string) bool {
+	scope := strings.ToLower(strings.TrimSpace(mappingModel))
+	request := strings.ToLower(strings.TrimSpace(requestModel))
+	switch matchType {
+	case "":
+		return true
+	case domain.ReasoningEffortMatchExact:
+		return scope != "" && scope == request
+	case domain.ReasoningEffortMatchPrefix:
+		return scope != "" && request != "" && strings.HasPrefix(request, scope)
+	case domain.ReasoningEffortMatchSuffix:
+		return scope != "" && request != "" && strings.HasSuffix(request, scope)
+	default:
+		return false
+	}
+}
+
+// W backend/internal/service/openai_reasoning_effort_policy.go:276-334.
+func selectReasoningEffortMapping(mappings []ReasoningEffortMapping, from, requestModel string) (ReasoningEffortMapping, bool) {
+	type candidate struct {
+		mapping       ReasoningEffortMapping
+		matchStrength int
+		patternLen    int
+		index         int
+	}
+	candidates := make([]candidate, 0, len(mappings))
+	for i, mapping := range mappings {
+		if normalizeReasoningEffortMappingSource(mapping.From) != from {
+			continue
+		}
+		model := strings.TrimSpace(mapping.Model)
+		matchType, err := normalizeReasoningEffortMatchType(mapping.MatchType, model)
+		if err != nil || !requestModelMatchesReasoningEffortMapping(requestModel, matchType, model) {
+			continue
+		}
+		strength, patternLen := 1, 0
+		switch matchType {
+		case domain.ReasoningEffortMatchExact:
+			strength = 3
+		case domain.ReasoningEffortMatchPrefix, domain.ReasoningEffortMatchSuffix:
+			strength = 2
+			patternLen = len(strings.ToLower(model))
+		}
+		candidates = append(candidates, candidate{mapping: mapping, matchStrength: strength, patternLen: patternLen, index: i})
+	}
+	if len(candidates) == 0 {
+		return ReasoningEffortMapping{}, false
+	}
+	best := candidates[0]
+	for _, item := range candidates[1:] {
+		if item.matchStrength > best.matchStrength ||
+			(item.matchStrength == best.matchStrength && item.patternLen > best.patternLen) ||
+			(item.matchStrength == best.matchStrength && item.patternLen == best.patternLen && item.index < best.index) {
+			best = item
+		}
+	}
+	return best.mapping, true
+}
+
+// NormalizeReasoningEffortMappings validates effort values and optional
+// request-model scopes (exact, prefix, or suffix).
 func NormalizeReasoningEffortMappings(platform string, raw []ReasoningEffortMapping) ([]ReasoningEffortMapping, error) {
 	if len(raw) > maxReasoningEffortMappings {
 		return nil, fmt.Errorf("reasoning effort mappings cannot exceed %d entries", maxReasoningEffortMappings)
@@ -305,12 +389,23 @@ func NormalizeReasoningEffortMappings(platform string, raw []ReasoningEffortMapp
 				PlatformComposite,
 			)
 		}
-		key := from
+		model := strings.TrimSpace(mapping.Model)
+		if len(model) > maxReasoningEffortModelLen {
+			return nil, fmt.Errorf("reasoning effort mapping %d model cannot exceed %d characters", i+1, maxReasoningEffortModelLen)
+		}
+		matchType, err := normalizeReasoningEffortMatchType(mapping.MatchType, model)
+		if err != nil {
+			return nil, fmt.Errorf("reasoning effort mapping %d: %w", i+1, err)
+		}
+		key := reasoningEffortMappingDuplicateKey(from, matchType, model)
 		if _, exists := seen[key]; exists {
-			return nil, fmt.Errorf("duplicate reasoning effort mapping source %q", from)
+			if model == "" {
+				return nil, fmt.Errorf("duplicate reasoning effort mapping source %q", from)
+			}
+			return nil, fmt.Errorf("duplicate reasoning effort mapping source %q for %s model %q", from, matchType, strings.ToLower(model))
 		}
 		seen[key] = struct{}{}
-		normalized = append(normalized, ReasoningEffortMapping{From: from, To: to})
+		normalized = append(normalized, ReasoningEffortMapping{From: from, To: to, MatchType: matchType, Model: model})
 	}
 	return normalized, nil
 }
@@ -362,15 +457,17 @@ func ApplyOpenAIReasoningEffortPolicyFromContext(ctx context.Context, body []byt
 	return ApplyOpenAIReasoningEffortPolicy(body, policy.maxEffort, policy.mappings, policy.overLimit)
 }
 
-func mapReasoningEffort(raw string, mappings []ReasoningEffortMapping) (string, bool) {
+func mapReasoningEffort(raw string, mappings []ReasoningEffortMapping, requestModel string) (string, bool) {
 	value := strings.TrimSpace(raw)
 	canonical := normalizeReasoningEffortMappingSource(value)
-	for _, mapping := range mappings {
-		if canonical != "" && canonical == normalizeReasoningEffortMappingSource(mapping.From) {
-			return strings.TrimSpace(mapping.To), true
-		}
+	if canonical == "" {
+		return value, false
 	}
-	return value, false
+	mapping, ok := selectReasoningEffortMapping(mappings, canonical, requestModel)
+	if !ok {
+		return value, false
+	}
+	return strings.TrimSpace(mapping.To), true
 }
 
 func sanitizeGroupReasoningEffortPolicy(group *Group) {
@@ -406,6 +503,7 @@ func ApplyReasoningEffortPolicy(body []byte, maxEffort string, mappings []Reason
 	}
 	deny := hasMax && NormalizeMaxReasoningEffortOverLimit(overLimit) == ReasoningEffortOverLimitDeny
 	canonicalMax := NormalizeMaxReasoningEffort(maxEffort)
+	requestModel := strings.TrimSpace(gjson.GetBytes(body, "model").String())
 
 	result := body
 	changed := false
@@ -419,7 +517,7 @@ func ApplyReasoningEffortPolicy(body []byte, maxEffort string, mappings []Reason
 			continue
 		}
 
-		effective, mapped := mapReasoningEffort(original, mappings)
+		effective, mapped := mapReasoningEffort(original, mappings, requestModel)
 		if mapped && isReasoningEffortMappingDeny(effective) {
 			requested := NormalizeMaxReasoningEffort(original)
 			if requested == "" {
