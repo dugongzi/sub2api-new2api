@@ -905,6 +905,13 @@ PARTIAL 33 个按缺失率降序；REAL_GAP 剩余按功能族成组（成组约
 
 **未合入**：G7 工作树未提交的受限分组管理 API/UI 改动（已提交部分与 `cd12ec07b` 已覆盖管理端读写链路）；G1/G4/G5/G6 工作树残留；`openai_guardian_affinity.go`（G6 工作树未跟踪）；G5 的 content_moderation_typesafe、backup_restore_state、openai_cyber_allowlist；F2 冻结项。
 
+**后期移植（整功能，待排期）**：
+
+| 功能 | W 来源提交 | 附录 D 文件 | 范围 | 迁移 |
+| --- | --- | --- | --- | --- |
+| 风控用户白名单与仅记录模式 | `6a69dd051` feat: add risk control user allowlist（26 文件，+598/-45） | handler `openai_cyber_allowlist.go` | `OpenAIGatewayService.CyberPolicyLogOnly`、`SettingService.IsCyberPolicyUserAllowlisted`、`findBlockedCyberSessionKey`；管理端设置 `cyber_policy_user_allowlist` 接口与设置页；`cyber_log_only` / `risk_control_log_only` 模式（改变自动封禁计数）；WebSocket 路径接线 | 无 |
+| TypeSafe 独立审核引擎 | `783a0a983` feat(content-audit): add independent TypeSafe engine profiles（19 文件，+1206/-206） | `content_moderation_typesafe.go` | `pkg/typesafe` 客户端包、`content_moderation_engines.go` 引擎档案、`content_moderation.go` 配置与日志结构、repo 读写 `engine_meta`、前端 RiskControlView 与 i18n | 292 ← W 238b |
+
 ## 4. 附录 D 缺口分布（76 个需动手）
 
 | 判定 | 数量 | 处理 |
