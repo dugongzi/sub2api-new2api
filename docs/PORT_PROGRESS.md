@@ -6,7 +6,7 @@
 > - 本地 L：分支 `sync/from-source-20261123`
 > - 详细方案：[源仓库全量移植计划](UPSTREAM_FULL_PORT_PLAN_20261123.md)
 > - 缺口甄别：[上游能力缺口逐文件甄别](UPSTREAM_GAP_AUDIT_20261125.md)
-> - 最后更新：2026-11-30（P0–P3 收口：F6 受限管理密钥的 OpenAI 配额/用量/Grok 探测按 W 补齐范围复查；计费任务接管在途预留；P1-1 的 fork 独有入口 decisions/agnes/multimodal 挂载预留，forced_image 判定无需；P3 `f4f8ff04d`「客户端断开统一标 499」剩余部分移植；支付 flaky 与前端 lint 依赖已修；后端全量单测 79 包、前端 vitest 441 文件 / 2764 例通过。2026-11-29：F10 推理强度分级定价验收完成，含分组超限访问控制；附录 D 计数更正为 31 已处置 / 45 未开始；在下述 2026-11-27 进度基础上，更新 Ops/F6 当前状态及迁移、Ent 静态映射边界；P4：`gemini_messages_compat_service.go` 内容级补漏（Vertex API Key/Express 端点与缓存区域路由、缓存不存在 403、绑定缓存透传契约、ForwardResult 计费字段、第三方上游 429、Vertex 冷却、配额等级短路、尾部 functionResponse 拆轮）、`openai_gateway_passthrough.go` 流式终态状态码/账号副作用/耗尽帧透传、Responses client tool 映射、`upstream_models.go` Vertex SA 模型同步与列表端点回退 已完成；D-4 Ollama Cloud reasoning 归一化、`chat_completions_metadata`、Gemini `response_format`、Grok 媒体资格端点、Anthropic `[1m]` 列表扩展、DeepSeek Anthropic thinking 补位、native Anthropic 直通链内容级补漏、SystemOne 链 + Ops 上游模型归因补齐、Bedrock 链（含新建 `ratelimit_bedrock.go`）补齐、Anthropic passthrough + composite 模型回显（含 `claude55_thinking.go`）补齐、`gateway_forward.go` 8 处 Proxy 归因 + 401 轮换重试、Anthropic Fast mode 服务档位（`speed=fast` → 2x 计费 + 只降不升，含新建 `service_tier_billing.go`）、raw CC Ops 归因 + GPT-6 Sol/Luna 请求门、Gemini chat compat（Vertex 计价倍数 + 自定义错误码 + 工具边界）已完成，D-1/D-2/D-3 待处理；D-5 已随 2026-11-29 全量单测通过，其余附录 D 缺口按缺口甄别文档 §7.1 排期）
+> - 最后更新：2026-11-30（P6 G1/G2/G4/G5/G6 与 model_protocol_catalog 已合入 `sync/from-source-20261123`，D-1/D-2/D-3 完成，见第 3 节「P6」；P0–P3 收口：F6 受限管理密钥的 OpenAI 配额/用量/Grok 探测按 W 补齐范围复查；计费任务接管在途预留；P1-1 的 fork 独有入口 decisions/agnes/multimodal 挂载预留，forced_image 判定无需；P3 `f4f8ff04d`「客户端断开统一标 499」剩余部分移植；支付 flaky 与前端 lint 依赖已修；后端全量单测 79 包、前端 vitest 441 文件 / 2764 例通过。2026-11-29：F10 推理强度分级定价验收完成，含分组超限访问控制；附录 D 计数更正为 31 已处置 / 45 未开始；在下述 2026-11-27 进度基础上，更新 Ops/F6 当前状态及迁移、Ent 静态映射边界；P4：`gemini_messages_compat_service.go` 内容级补漏（Vertex API Key/Express 端点与缓存区域路由、缓存不存在 403、绑定缓存透传契约、ForwardResult 计费字段、第三方上游 429、Vertex 冷却、配额等级短路、尾部 functionResponse 拆轮）、`openai_gateway_passthrough.go` 流式终态状态码/账号副作用/耗尽帧透传、Responses client tool 映射、`upstream_models.go` Vertex SA 模型同步与列表端点回退 已完成；D-4 Ollama Cloud reasoning 归一化、`chat_completions_metadata`、Gemini `response_format`、Grok 媒体资格端点、Anthropic `[1m]` 列表扩展、DeepSeek Anthropic thinking 补位、native Anthropic 直通链内容级补漏、SystemOne 链 + Ops 上游模型归因补齐、Bedrock 链（含新建 `ratelimit_bedrock.go`）补齐、Anthropic passthrough + composite 模型回显（含 `claude55_thinking.go`）补齐、`gateway_forward.go` 8 处 Proxy 归因 + 401 轮换重试、Anthropic Fast mode 服务档位（`speed=fast` → 2x 计费 + 只降不升，含新建 `service_tier_billing.go`）、raw CC Ops 归因 + GPT-6 Sol/Luna 请求门、Gemini chat compat（Vertex 计价倍数 + 自定义错误码 + 工具边界）已完成；D-5 已随 2026-11-29 全量单测通过，其余附录 D 缺口按缺口甄别文档 §7.1 排期）
 
 ## 1. 总量与当前状态
 
@@ -790,9 +790,9 @@ PARTIAL 33 个按缺失率降序；REAL_GAP 剩余按功能族成组（成组约
 
 | # | 项 | 性质 | 归属 |
 | --- | --- | --- | --- |
-| D-1 | `FetchPinnedOpenAIModelsList` 等 5 个函数（137 行） | 功能缺失 | 需先落地 `Group.CodexModelsManifestConfig`（迁移 + Ent + repo + admin 接线） |
-| D-2 | OAuth manifest 与模型列表共享账号级缓存 | 性能差异 | 需先把 `CodexModelsManifest` 并入 `OpenAIModelsResponse`（约 10 个测试文件同步） |
-| D-3 | OAuth/Setup Token 透传跳过异族厂商模型 | 路由策略差异 | 需同步修改 `openai_oauth_model_support_test.go` 3 例断言 |
+| D-1 | ~~`FetchPinnedOpenAIModelsList` 等 5 个函数（137 行）~~ | ✅ 已完成（P6 G2） | `3938fcb49`：分组 Codex models manifest 配置（schema、迁移 285、repo、DTO、admin）与 pinned / configured 清单分支；随 `c7e8a9532` 合入 |
+| D-2 | ~~OAuth manifest 与模型列表共享账号级缓存~~ | ✅ 已完成（P6 G2） | `fbb4fc99a`：`FetchCodexModelsManifest` 直接返回 `*OpenAIModelsResponse`，OAuth 与 API-key 均经 `fetchCachedOpenAIModels`；缓存 TTL/上限随 W 改为 60s/512；随 `c7e8a9532` 合入 |
+| D-3 | ~~OAuth/Setup Token 透传跳过异族厂商模型~~ | ✅ 已完成（P6 G2） | `3938fcb49`：OAuth passthrough 可服务模型判定；随 `c7e8a9532` 合入 |
 | D-4 | ~~`openai_gateway_ollama_cloud_cc_reasoning.go` reasoning 归一化~~ | ✅ 已完成 | 见本节上文「P4 D-4」；连带 `openai_json_object_field_edit.go` 与 raw CC 三处调用点 |
 | D-5 | GPT-6.2 模型族（`GPT62ModelID` / `CodexGPT62{Sol,Astra}Metadata` / `ValidateGPT62ReasoningEffort` / 默认模型列表 / `ResponsesToolModelID` / instructions 模板）+ GPT-6.x 映射后 effort 校验 | 模型族实现已在本地；本次静态核对了 service 层 `validateGPT61CompatRequest` / `validateGPT61RawEffort` 调用点：Responses、Chat Completions（含 raw / native Anthropic）、Messages（含 native Anthropic、Responses 与 Chat fallback）、WS managed ingress 与 passthrough；原生 Anthropic 和两类 WS 均已有映射后拒绝用例，两条 WS 路径均覆盖首轮映射到 GPT-6.1 后续帧省略 model 仍按会话模型拒绝 | `codex_gpt62_{sol,astra}.json`、`shared/openai/constants.go` 与对应接线已存在；`ValidateGPT62ReasoningEffort` 目前仅有定义，service effort 入口通过能识别 GPT-6.2 的 `ValidateGPT61ReasoningEffort` 覆盖；2026-11-29 全量单测中 `TestD5MessagesMappedEffort`、`TestGPT61ChatOnlyToolGateUsesMappedModel` 随 service 包通过；`ValidateGPT62ReasoningEffort` 仍无调用点 |
 
@@ -859,6 +859,30 @@ PARTIAL 33 个按缺失率降序；REAL_GAP 剩余按功能族成组（成组约
 | Gemini/Vertex 回归 | `go test ./internal/application/service/ -run 'Gemini\|Vertex'` | `ok 5.014s` |
 | handler 全量 | `go test ./internal/transport/http/handler/...` | 5 包全 `ok`（37.829s / 3.235s / 2.168s / 0.175s / 0.140s） |
 | service 全量 | `go test ./internal/application/service/... -count=1`（日志 `F:\go-tmp-sub2api\svc-full-gemini.log`） | `177.293s`；仅剩已登记环境例外 `TestOpenAIUsageBackgroundHandshakeLimitAndNoObserverCap` |
+
+### P6 — 上游分组合入（2026-11-30）
+
+集成分支 `p6/int` 逐组 `git merge --no-ff`，每组合入后全量验证，再 `--ff-only` 推进 `sync/from-source-20261123`。
+
+| 组 | 合入点 | 主要提交 | 内容 | 合入后修正 |
+| --- | --- | --- | --- | --- |
+| G2 | `c7e8a9532` | `21356276a`、`3938fcb49`、`74e138433`、`fbb4fc99a` | Codex untrusted context 归一化；分组 Codex models manifest（迁移 285）与 pinned 清单；OAuth 账号身份隔离；manifest 账号缓存统一；D-1/D-2/D-3 | 无冲突 |
+| G1 | `5103a6e3e` | `e3b0118d6`、`7ac1b6202`、`4c9e64b08`、`229d7a97f`、`1c4650c64`、`900c1f335` | Responses 输入兼容 HTTP/WS 接线、compact 模型 fallback、invalid_encrypted_content lineage、WS 执行作用域、WS web search 激活、buffered hosted items | `9649632d0`：大请求夹具按 W 恢复 `fc_valid` |
+| G4 | `18dce9dbe` | `8b0034ca2` | 平台校验、Ollama Cloud 429、OpenAI API-key 健康熔断、CN adaptive 连接测试、OpenCode Go 用量、Claude reset credits | 无冲突 |
+| G5 | `bfb6241d5` | `8ee2a6ea0`、`ebc7df799`、`c68f73385` | SSE 传输限额跨路径接线、SSE usage 渐进合并、终止事件全零 usage 守卫 | `d1ef50f02`：测试适配 G1 新增 account 参数 |
+| G6 | `9447a1cf6` | `4ec1dced2`、`763ccda1e`、`fc4badbe2` | provider profile 与默认端点判定；账号统计定价拒绝分时定价；concrete_platform 兼容 multimodal | `00ae40a72`：删除 G4 的 L 适配，统一用 provider profile 判定 |
+| model_protocol_catalog | `876d73465` | 同左 | 逐字移植 W `model_protocol_catalog.go`；三处按模型分流改用 `resolveUpstreamProtocolFor`；`IsHeaderOverrideEligible`、`GetOpenAIBaseURL` 按 W 改为多协议供应商判定（保留 L 独有 TypeSafe/Multimodal） | 偏差：W `account_test_service.go:456` 未接入（L 无 `testModelRoutedAccountConnection`） |
+
+**验证**：`876d73465` 上容器内 `go build ./...`、`go vet -tags unit ./...` 通过；`go test -tags unit -count=1 -p 1 ./...` 78 包 ok，唯一失败为 `ent/schema` `TestAuthIdentityFoundationSchemas`（只读挂载 `mkdir .entc: read-only file system`，P6 未改 `backend/ent`）。
+
+**附录 D 文件落位**：按 `verdicts.csv` 将 W 路径映射到 L 目录后核对，P6 合入前不存在、合入后出现同名文件的有 22 个。同名文件出现不等于与 W 逐行一致：
+
+- REAL_GAP 13 个：`account_test_service_cn_adaptive.go`、`group_codex_models_manifest.go`、`ollama_cloud_usage_reset.go`、`openai_codex_model_metadata.go`、`openai_codex_models_pinned.go`、`openai_codex_tool_names.go`、`openai_lite_mapped_gpt55.go`、`openai_ws_execution_scope.go`、`ratelimit_service_ollama_429.go`、`setting_openai_apikey_health.go`、repository `account_repo_opencode_go_usage.go`、handler/admin `account_opencode_go_usage.go`、`claude_reset_handler.go`
+- PARTIAL 9 个：`model_protocol_catalog.go`、`openai_apikey_health_breaker.go`、`openai_codex_account_identity.go`、`openai_compact_fallback.go`、`openai_encrypted_content_lineage.go`、`openai_gateway_buffered_hosted_items.go`、`openai_ws_search_activation.go`、`upstream_protocol_routing.go`、handler `openai_models_handler.go`
+
+按同一映射仍无同名文件的 REAL_GAP/PARTIAL 有 12 个：`content_moderation_typesafe.go`、`backup_restore_state.go`、handler `openai_cyber_allowlist.go`、repository `account_repo_grok_models.go`（REAL_GAP）；`gemini_reasoning_effort.go`、`gateway_profit_control.go`、handler `openai_page_context.go`、repository `custom_group_usage_rollup_repo.go`、`usage_billing_batch_repo.go`、handler `gateway_web_search.go`、`grok_observed_models.go`、handler `seedance.go`（PARTIAL）。其中 `usage_billing_batch_repo.go` 已以本地等价实现关闭，`openai_page_context.go` 的 untrusted context 已移入 `shared/apicompat/codex_page_context.go`。
+
+**待办**：I1（含 G5 group usage rollup 迁移编号分配：W `251_group_usage_rollup_nonblocking_build.sql`，L 已有两个 251、当前最大 285）；G7–G9 基于新目标分支重新合入并验证；I2。
 
 ## 4. 附录 D 缺口分布（76 个需动手）
 
