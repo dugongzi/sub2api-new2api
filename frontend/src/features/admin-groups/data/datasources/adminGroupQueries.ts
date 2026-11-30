@@ -81,6 +81,17 @@ export async function getModelsListCandidates(
   return data.models || []
 }
 
+export async function getModelAllowlistCandidates(
+  id: number,
+  platform?: GroupPlatform,
+): Promise<string[]> {
+  const { data } = await apiClient.get<{ models: string[] }>(
+    `/admin/groups/${id}/model-allowlist-candidates`,
+    { params: platform ? { platform } : undefined },
+  )
+  return data.models || []
+}
+
 export async function getMediaStudioModels(
   id: number,
   platform?: GroupPlatform,

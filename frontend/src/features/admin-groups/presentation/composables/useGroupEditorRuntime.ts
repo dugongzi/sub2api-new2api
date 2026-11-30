@@ -5,12 +5,17 @@ import * as accountsAPI from "@/features/admin-accounts/data/datasources/adminAc
 import {
   getLiveCapability,
   getModelDefaultPricing,
+  getModelAllowlistCandidates,
   getModelsListCandidates,
 } from "@/features/admin-groups/data/datasources/adminGroupQueries";
 import type { GroupPlatform } from "@/types/group";
 import type { LiveCapability } from "@/features/admin-groups/data/dtos/adminGroupDtos";
 import { createModelsListCandidatesTracker } from "../groupsModelsListCandidatesResolver";
 import { setModelsListCandidates, type ModelsListState } from "../groupsModelsListResolver";
+import {
+  setModelAllowlistCandidates,
+  type ModelAllowlistState,
+} from "../groupModelAllowlist";
 import type {
   GroupEditorRoutingRule,
   GroupEditorSimpleAccount,
@@ -49,6 +54,7 @@ export function useGroupEditorRuntime() {
     getModelDefaultPricing(model);
 
   const modelsListCandidatesTracker = createModelsListCandidatesTracker();
+  const modelAllowlistCandidatesTracker = createModelsListCandidatesTracker();
   const loadModelsListCandidates = async (
     mode: "create" | "edit",
     groupID: number,
@@ -68,6 +74,30 @@ export function useGroupEditorRuntime() {
       console.error("Error loading group models list candidates:", error);
     } finally {
       if (modelsListCandidatesTracker.isCurrent(requestID, request)) {
+        loading.value = false;
+      }
+    }
+  };
+
+  const loadModelAllowlistCandidates = async (
+    mode: "create" | "edit",
+    groupID: number,
+    platform: GroupPlatform,
+    state: ModelAllowlistState,
+    loading: Ref<boolean>,
+  ) => {
+    const request = { mode, groupID, platform };
+    const requestID = modelAllowlistCandidatesTracker.next(request);
+    loading.value = true;
+    try {
+      const models = await getModelAllowlistCandidates(groupID, platform);
+      if (!modelAllowlistCandidatesTracker.isCurrent(requestID, request)) return;
+      setModelAllowlistCandidates(state, models);
+    } catch (error) {
+      if (!modelAllowlistCandidatesTracker.isCurrent(requestID, request)) return;
+      console.error("Error loading group model allowlist candidates:", error);
+    } finally {
+      if (modelAllowlistCandidatesTracker.isCurrent(requestID, request)) {
         loading.value = false;
       }
     }
@@ -227,6 +257,7 @@ export function useGroupEditorRuntime() {
     subscriptionTypeOptions,
     loadModelDefaultPricing,
     loadModelsListCandidates,
+    loadModelAllowlistCandidates,
     accountSearchKeyword,
     accountSearchResults,
     showAccountDropdown,

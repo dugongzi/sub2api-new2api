@@ -16,6 +16,14 @@ import {
   createModelsListState,
   moveModelsListItem,
 } from "../groupsModelsListResolver";
+import {
+  addCustomModelAllowlistItem as addModelAllowlistEntry,
+  buildModelAllowlistConfig,
+  createModelAllowlistState,
+  moveModelAllowlistItem,
+  resetModelAllowlistState,
+  type ModelAllowlistAddError,
+} from "../groupModelAllowlist";
 import { normalizeSupportedModelScopesForPlatform } from "../groupsSupportedModelScopesResolver";
 import { normalizeGroupOpenAIFast } from "../groupsOpenAIFast";
 import { supportsGroupImagePricingPlatform, supportsVideoPricingPlatform } from "../groupsImagePricingResolver";
@@ -81,6 +89,13 @@ export function useEditGroupController({
   const modelsListSelectedCount = computed(
     () => modelsListState.items.filter((item) => item.selected).length,
   );
+  const modelAllowlistState = reactive(createModelAllowlistState());
+  const modelAllowlistLoading = ref(false);
+  const modelAllowlistSelectedCount = computed(
+    () => modelAllowlistState.items.filter((item) => item.selected).length,
+  );
+  const modelAllowlistCustomEntry = ref("");
+  const modelAllowlistCustomError = ref<ModelAllowlistAddError | null>(null);
   const reasoningEffortPolicyRef =
     ref<GroupReasoningEffortFieldsExpose | null>(null);
   const modelRoutingRules = ref<GroupEditorRoutingRule[]>([]);
@@ -178,6 +193,28 @@ export function useEditGroupController({
       modelsListState,
       modelsListLoading,
     );
+  const loadModelAllowlistCandidates = (groupID: number, platform = editForm.platform) =>
+    runtime.loadModelAllowlistCandidates(
+      "edit",
+      groupID,
+      platform,
+      modelAllowlistState,
+      modelAllowlistLoading,
+    );
+  const addCustomModelAllowlistItem = () => {
+    const error = addModelAllowlistEntry(
+      modelAllowlistState,
+      modelAllowlistCustomEntry.value,
+    );
+    if (error) {
+      modelAllowlistCustomError.value = error;
+      return;
+    }
+    modelAllowlistCustomEntry.value = "";
+    modelAllowlistCustomError.value = null;
+  };
+  const moveModelAllowlistItemByIndex = (fromIndex: number, toIndex: number) =>
+    moveModelAllowlistItem(modelAllowlistState, fromIndex, toIndex);
   const moveModelsListItemByIndex = (fromIndex: number, toIndex: number) => {
     moveModelsListItem(modelsListState, fromIndex, toIndex);
   };
@@ -312,11 +349,15 @@ export function useEditGroupController({
       group.reasoning_effort_mappings,
       group.platform,
     );
-    resetModelsListState(modelsListState, group.model_allowlist ?? group.models_list_config);
+    resetModelsListState(modelsListState, group.models_list_config);
+    resetModelAllowlistState(modelAllowlistState, group.model_allowlist);
+    modelAllowlistCustomEntry.value = "";
+    modelAllowlistCustomError.value = null;
     modelRoutingRules.value = await runtime.convertApiFormatToRoutingRules(
       group.model_routing,
     );
     void loadModelsListCandidates(group.id, group.platform);
+    void loadModelAllowlistCandidates(group.id, group.platform);
     showEditModal.value = true;
   };
 
@@ -353,6 +394,9 @@ export function useEditGroupController({
     editForm.force_openai_fast = false;
     editForm.free_openai_fast = false;
     resetModelsListState(modelsListState);
+    resetModelAllowlistState(modelAllowlistState);
+    modelAllowlistCustomEntry.value = "";
+    modelAllowlistCustomError.value = null;
   };
 
   const handleUpdateGroup = async () => {
@@ -374,6 +418,10 @@ export function useEditGroupController({
     );
     if (reasoningMultiplierError) {
       appStore.showError(reasoningMultiplierError);
+      return;
+    }
+    if (modelAllowlistState.enabled && modelAllowlistSelectedCount.value === 0) {
+      appStore.showError(t("admin.groups.modelAllowlist.emptySelectionError"));
       return;
     }
     if (
@@ -427,7 +475,7 @@ export function useEditGroupController({
             : editForm.fallback_group_id_on_invalid_request,
         model_routing: convertRoutingRulesToApiFormat(modelRoutingRules.value),
         models_list_config: buildModelsListConfig(modelsListState),
-        model_allowlist: buildModelsListConfig(modelsListState),
+        model_allowlist: buildModelAllowlistConfig(modelAllowlistState),
         supported_model_scopes: normalizeSupportedModelScopesForPlatform(
           editForm.platform,
           editForm.supported_model_scopes,
@@ -563,10 +611,19 @@ export function useEditGroupController({
         resetModelsListState(
           modelsListState,
           editForm.platform === editingGroup.value.platform
-            ? editingGroup.value.model_allowlist ?? editingGroup.value.models_list_config
+            ? editingGroup.value.models_list_config
             : undefined,
         );
+        resetModelAllowlistState(
+          modelAllowlistState,
+          editForm.platform === editingGroup.value.platform
+            ? editingGroup.value.model_allowlist
+            : undefined,
+        );
+        modelAllowlistCustomEntry.value = "";
+        modelAllowlistCustomError.value = null;
         void loadModelsListCandidates(editingGroup.value.id, newValue);
+        void loadModelAllowlistCandidates(editingGroup.value.id, newValue);
       }
     },
   );
@@ -608,6 +665,13 @@ export function useEditGroupController({
     modelsListLoading,
     modelsListSelectedCount,
     moveModelsListItem: moveModelsListItemByIndex,
+    modelAllowlistState,
+    modelAllowlistLoading,
+    modelAllowlistSelectedCount,
+    modelAllowlistCustomEntry,
+    modelAllowlistCustomError,
+    addCustomModelAllowlistItem,
+    moveModelAllowlistItem: moveModelAllowlistItemByIndex,
     modelRoutingRules,
     addRoutingRule,
     removeRoutingRule,

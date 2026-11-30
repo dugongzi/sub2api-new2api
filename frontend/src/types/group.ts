@@ -92,7 +92,10 @@ export interface ModelsListConfig {
   models: string[]
 }
 
-export type ModelAllowlist = ModelsListConfig
+export interface ModelAllowlist {
+  enabled: boolean
+  models: string[]
+}
 
 export interface Group {
   id: number

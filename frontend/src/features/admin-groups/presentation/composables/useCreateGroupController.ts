@@ -21,6 +21,14 @@ import {
   createModelsListState,
   moveModelsListItem,
 } from "../groupsModelsListResolver";
+import {
+  addCustomModelAllowlistItem as addModelAllowlistEntry,
+  buildModelAllowlistConfig,
+  createModelAllowlistState,
+  moveModelAllowlistItem,
+  resetModelAllowlistState,
+  type ModelAllowlistAddError,
+} from "../groupModelAllowlist";
 import { normalizeSupportedModelScopesForPlatform } from "../groupsSupportedModelScopesResolver";
 import { normalizeGroupOpenAIFast } from "../groupsOpenAIFast";
 import { groupPlatformLabel } from "../groupsLocale";
@@ -83,6 +91,13 @@ export function useCreateGroupController({
   const modelsListSelectedCount = computed(
     () => modelsListState.items.filter((item) => item.selected).length,
   );
+  const modelAllowlistState = reactive(createModelAllowlistState());
+  const modelAllowlistLoading = ref(false);
+  const modelAllowlistSelectedCount = computed(
+    () => modelAllowlistState.items.filter((item) => item.selected).length,
+  );
+  const modelAllowlistCustomEntry = ref("");
+  const modelAllowlistCustomError = ref<ModelAllowlistAddError | null>(null);
   const reasoningEffortPolicyRef =
     ref<GroupReasoningEffortFieldsExpose | null>(null);
   const modelRoutingRules = ref<GroupEditorRoutingRule[]>([]);
@@ -173,6 +188,28 @@ export function useCreateGroupController({
       modelsListState,
       modelsListLoading,
     );
+  const loadModelAllowlistCandidates = () =>
+    runtime.loadModelAllowlistCandidates(
+      "create",
+      0,
+      createForm.platform,
+      modelAllowlistState,
+      modelAllowlistLoading,
+    );
+  const addCustomModelAllowlistItem = () => {
+    const error = addModelAllowlistEntry(
+      modelAllowlistState,
+      modelAllowlistCustomEntry.value,
+    );
+    if (error) {
+      modelAllowlistCustomError.value = error;
+      return;
+    }
+    modelAllowlistCustomEntry.value = "";
+    modelAllowlistCustomError.value = null;
+  };
+  const moveModelAllowlistItemByIndex = (fromIndex: number, toIndex: number) =>
+    moveModelAllowlistItem(modelAllowlistState, fromIndex, toIndex);
   const moveModelsListItemByIndex = (fromIndex: number, toIndex: number) => {
     moveModelsListItem(modelsListState, fromIndex, toIndex);
   };
@@ -223,6 +260,7 @@ export function useCreateGroupController({
   const openCreateModal = () => {
     showCreateModal.value = true;
     void loadModelsListCandidates();
+    void loadModelAllowlistCandidates();
   };
   const closeCreateModal = () => {
     showCreateModal.value = false;
@@ -288,6 +326,9 @@ export function useCreateGroupController({
     createForm.reasoning_effort_mappings = [];
     reasoningEffortPolicyRef.value?.resetValidation();
     resetModelsListState(modelsListState);
+    resetModelAllowlistState(modelAllowlistState);
+    modelAllowlistCustomEntry.value = "";
+    modelAllowlistCustomError.value = null;
     modelRoutingRules.value = [];
   };
 
@@ -309,6 +350,10 @@ export function useCreateGroupController({
     );
     if (reasoningMultiplierError) {
       appStore.showError(reasoningMultiplierError);
+      return;
+    }
+    if (modelAllowlistState.enabled && modelAllowlistSelectedCount.value === 0) {
+      appStore.showError(t("admin.groups.modelAllowlist.emptySelectionError"));
       return;
     }
     if (
@@ -354,7 +399,7 @@ export function useCreateGroupController({
         ),
         model_routing: convertRoutingRulesToApiFormat(modelRoutingRules.value),
         models_list_config: buildModelsListConfig(modelsListState),
-        model_allowlist: buildModelsListConfig(modelsListState),
+        model_allowlist: buildModelAllowlistConfig(modelAllowlistState),
         supported_model_scopes: normalizeSupportedModelScopesForPlatform(
           createForm.platform,
           createForm.supported_model_scopes,
@@ -494,7 +539,11 @@ export function useCreateGroupController({
       }
       resetDisabledBatchImagePricing(createForm);
       resetModelsListState(modelsListState);
+      resetModelAllowlistState(modelAllowlistState);
+      modelAllowlistCustomEntry.value = "";
+      modelAllowlistCustomError.value = null;
       void loadModelsListCandidates();
+      void loadModelAllowlistCandidates();
     },
   );
   watch(
@@ -533,6 +582,13 @@ export function useCreateGroupController({
     modelsListLoading,
     modelsListSelectedCount,
     moveModelsListItem: moveModelsListItemByIndex,
+    modelAllowlistState,
+    modelAllowlistLoading,
+    modelAllowlistSelectedCount,
+    modelAllowlistCustomEntry,
+    modelAllowlistCustomError,
+    addCustomModelAllowlistItem,
+    moveModelAllowlistItem: moveModelAllowlistItemByIndex,
     modelRoutingRules,
     addRoutingRule,
     removeRoutingRule,
