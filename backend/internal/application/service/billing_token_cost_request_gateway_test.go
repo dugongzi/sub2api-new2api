@@ -36,6 +36,36 @@ func TestGatewayTokenCostRequestMainPathStreamAndNonStream(t *testing.T) {
 	}
 }
 
+// W backend/internal/service/gateway_usage_billing.go:1288-1323 routes Gemini
+// token settlement through the catalog-backed request calculator. The old L
+// request-only Gemini threshold is intentionally replaced by the W catalog rule.
+func TestGatewayGeminiTokenCostRequestUsesCatalogLongContextPolicy(t *testing.T) {
+	billing := NewBillingService(&config.Config{}, nil)
+	resolver := NewModelPricingResolver(nil, billing)
+	group := &Group{ID: 78, Platform: PlatformGemini, LongContextPricingEnabled: true}
+	apiKey := &APIKey{ID: 8, GroupID: &group.ID, Group: group}
+	model := "gemini-3.1-pro"
+	tokens := UsageTokens{InputTokens: 210_000, OutputTokens: 100}
+
+	legacy, err := billing.CalculateCostWithLongContext(model, tokens, 1.5, 200_000, 2)
+	require.NoError(t, err)
+	require.InDelta(t, 0.4212, legacy.TotalCost, 1e-12)
+	require.InDelta(t, 0.6618, legacy.ActualCost, 1e-12)
+
+	for _, stream := range []bool{false, true} {
+		t.Run(map[bool]string{false: "non-stream", true: "stream"}[stream], func(t *testing.T) {
+			svc := &GatewayService{billingService: billing, resolver: resolver}
+			cost := svc.calculateRecordUsageCost(context.Background(), &ForwardResult{
+				Model: model, Stream: stream,
+				Usage: ClaudeUsage{InputTokens: tokens.InputTokens, OutputTokens: tokens.OutputTokens},
+			}, apiKey, model, 1.5, 1, &recordUsageOpts{LongContextThreshold: 200_000, LongContextMultiplier: 2})
+			require.InDelta(t, 0.4212, cost.TotalCost, 1e-12)
+			require.InDelta(t, 0.6318, cost.ActualCost, 1e-12)
+			require.False(t, cost.LongContextBillingApplied)
+		})
+	}
+}
+
 func TestOpenAITokenCostRequestMainPathStreamAndNonStream(t *testing.T) {
 	for _, stream := range []bool{false, true} {
 		t.Run(map[bool]string{false: "non-stream", true: "stream"}[stream], func(t *testing.T) {
