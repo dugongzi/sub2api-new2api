@@ -126,10 +126,14 @@ func extractGrokSearchSources(body []byte, maxResults int) []websearch.SearchRes
 	output := gjson.GetBytes(body, "output")
 	output.ForEach(func(_, item gjson.Result) bool {
 		if item.Get("type").String() == "x_search_call" || item.Get("type").String() == "web_search_call" {
-			item.Get("action.sources").ForEach(func(_, src gjson.Result) bool {
-				addSource(src.Get("url").String(), src.Get("title").String(), src.Get("snippet").String())
-				return true
-			})
+			// 上游 W handler/gateway_web_search.go:436-442：仅当 action.sources 为数组时才遍历，
+			// 避免对象形态被 gjson ForEach 按键值展开成伪来源。
+			if sources := item.Get("action.sources"); sources.IsArray() {
+				sources.ForEach(func(_, src gjson.Result) bool {
+					addSource(src.Get("url").String(), src.Get("title").String(), src.Get("snippet").String())
+					return true
+				})
+			}
 		}
 		if item.Get("type").String() == "message" {
 			item.Get("content").ForEach(func(_, part gjson.Result) bool {
