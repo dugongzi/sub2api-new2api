@@ -1050,6 +1050,21 @@ func (s *GatewayService) calculateRecordUsageCostWithPricing(
 			applyUpstreamPriceFactor(tokenCost, result)
 		}
 	}
+	// W backend/internal/service/gateway_usage_billing.go:1079-1091: search calls add a per-1k surcharge to token cost.
+	if result.SearchCount > 0 {
+		price := groupSearchPricePer1kFromAPIKey(apiKey)
+		if price != nil && *price == 0 {
+			logger.LegacyPrintf("service.gateway", "[Billing] search_price_per_1k explicit 0; search free group_model=%s count=%d", billingModel, result.SearchCount)
+		}
+		searchCost := s.billingService.CalculateSearchCost(result.SearchCount, price, multiplier)
+		if searchCost != nil && (searchCost.TotalCost > 0 || searchCost.ActualCost > 0) {
+			if tokenCost == nil {
+				return searchCost
+			}
+			tokenCost.TotalCost += searchCost.TotalCost
+			tokenCost.ActualCost += searchCost.ActualCost
+		}
+	}
 	// 显式缓存存储费同为叠加 surcharge，与 token 费用使用同一计费模型与倍率。
 	if storageCost := s.cacheStorageCost(result, billingModel); storageCost > 0 {
 		if tokenCost == nil {
@@ -1217,43 +1232,16 @@ func (s *GatewayService) calculateTokenCostWithPricing(
 		ImageOutputTokens:     result.Usage.ImageOutputTokens,
 	}
 
-	var cost *CostBreakdown
-	var err error
-
-	// Reuse the selected model's pricing for normal and channel billing. The
-	// legacy partial-over-threshold path remains separate for Gemini callers.
-	useUnified := resolved != nil && s.resolver != nil &&
-		(isExplicitAdminPricing(resolved) || opts == nil || opts.LongContextThreshold <= 0 ||
-			(apiKey != nil && apiKey.Group != nil && !apiKey.Group.LongContextPricingEnabled))
-	if useUnified {
-		var groupID *int64
-		var group *Group
-		if apiKey != nil && apiKey.Group != nil {
-			gid := apiKey.Group.ID
-			groupID = &gid
-			group = apiKey.Group
-		}
-		cost, err = s.billingService.CalculateCostUnified(CostInput{
-			Ctx:             ctx,
-			Model:           billingModel,
-			GroupID:         groupID,
-			Group:           group,
-			Tokens:          tokens,
-			RequestCount:    1,
-			RateMultiplier:  multiplier,
-			PricingAt:       pricingAt,
-			ServiceTier:     optionalStringValue(result.ServiceTier),
-			ReasoningEffort: optionalStringValue(result.ReasoningEffort),
-			Resolver:        s.resolver,
-			Resolved:        resolved,
-		})
-	} else if opts != nil && opts.LongContextThreshold > 0 &&
-		(apiKey == nil || apiKey.Group == nil || apiKey.Group.LongContextPricingEnabled) {
-		// 长上下文双倍计费（如 Gemini 200K 阈值）
-		cost, err = s.billingService.CalculateCostWithLongContext(billingModel, tokens, multiplier, opts.LongContextThreshold, opts.LongContextMultiplier)
-	} else {
-		cost, err = s.billingService.CalculateCost(billingModel, tokens, multiplier)
+	// W backend/internal/service/gateway_usage_billing.go:1288-1323: Gemini uses the catalog ladder too.
+	var group *Group
+	if apiKey != nil {
+		group = apiKey.Group
 	}
+	cost, err := s.billingService.CalculateTokenCostForRequest(TokenCostRequest{
+		Ctx: ctx, Model: billingModel, Group: group, Tokens: tokens, RateMultiplier: multiplier,
+		PricingAt: pricingAt, ServiceTier: optionalStringValue(result.ServiceTier),
+		ReasoningEffort: optionalStringValue(result.ReasoningEffort), Resolver: s.resolver, Resolved: resolved,
+	})
 	if err != nil {
 		logger.LegacyPrintf("service.gateway", "Calculate cost failed: %v", err)
 		return &CostBreakdown{ActualCost: 0}

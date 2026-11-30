@@ -689,10 +689,13 @@ func (s *OpenAIGatewayService) calculateOpenAIRecordUsageCostWithResolution(
 			}, nil
 		}
 	}
-	if len(billingModels) == 0 || billingModel == "" {
+	if (len(billingModels) == 0 || billingModel == "") && (result == nil || result.SearchCount <= 0) {
 		return openAIRecordUsageCostResolution{}, errors.New("openai usage billing model is empty")
 	}
 	var lastErr error
+	var tokenCost *CostBreakdown
+	var tokenPricing *ResolvedPricing
+	tokenBillingModel := ""
 	var tokenImageMultiplier *float64
 	reasoningEffort := ""
 	if result != nil {
@@ -721,18 +724,54 @@ func (s *OpenAIGatewayService) calculateOpenAIRecordUsageCostWithResolution(
 			nil,
 		)
 		if err == nil {
-			return openAIRecordUsageCostResolution{
-				Cost:         cost,
-				BillingModel: candidate,
-				Pricing:      resolved,
-			}, nil
+			tokenCost = cost
+			tokenPricing = resolved
+			tokenBillingModel = candidate
+			break
 		}
 		lastErr = err
 	}
-	if lastErr == nil {
-		lastErr = errors.New("no non-empty billing model candidates")
+
+	// W backend/internal/service/openai_gateway_usage.go:671-713: search calls are additive, but cannot replace a failed token price.
+	var searchCost *CostBreakdown
+	if result != nil && result.SearchCount > 0 {
+		price := groupSearchPricePer1kFromAPIKey(apiKey)
+		if price != nil && *price == 0 {
+			logger.L().Info("openai_usage.search_price_per_1k_explicit_free",
+				zap.Int("search_count", result.SearchCount),
+				zap.String("model", billingModel),
+				zap.Int64("api_key_id", apiKey.ID),
+				zap.Any("group_id", apiKey.GroupID),
+			)
+		}
+		searchCost = s.billingService.CalculateSearchCost(result.SearchCount, price, webSearchMultiplier)
 	}
-	return openAIRecordUsageCostResolution{}, fmt.Errorf("calculate OpenAI usage cost failed for billing models %s: %w", strings.Join(billingModels, ","), lastErr)
+	tokenBillingAttempted := len(billingModels) > 0 && billingModel != ""
+	if tokenCost == nil {
+		if tokenBillingAttempted {
+			if lastErr == nil {
+				lastErr = fmt.Errorf("%w: no non-empty billing model candidates", ErrModelPricingUnavailable)
+			}
+			return openAIRecordUsageCostResolution{}, fmt.Errorf("calculate OpenAI usage cost failed for billing models %s: %w", strings.Join(billingModels, ","), lastErr)
+		}
+		// Search-only requests without a billable model may still charge the search calls.
+		if searchCost != nil {
+			return openAIRecordUsageCostResolution{Cost: searchCost, BillingModel: billingModel}, nil
+		}
+		if lastErr == nil {
+			lastErr = fmt.Errorf("%w: openai usage billing model is empty", ErrModelPricingUnavailable)
+		}
+		return openAIRecordUsageCostResolution{}, fmt.Errorf("calculate OpenAI usage cost failed for billing models %s: %w", strings.Join(billingModels, ","), lastErr)
+	}
+	if searchCost != nil && (searchCost.TotalCost > 0 || searchCost.ActualCost > 0) {
+		tokenCost.TotalCost += searchCost.TotalCost
+		tokenCost.ActualCost += searchCost.ActualCost
+	}
+	return openAIRecordUsageCostResolution{
+		Cost:         tokenCost,
+		BillingModel: tokenBillingModel,
+		Pricing:      tokenPricing,
+	}, nil
 }
 
 // isVideoUsageResult reports whether the forward result describes a video
@@ -774,40 +813,22 @@ func (s *OpenAIGatewayService) calculateOpenAIRecordUsageTokenCost(
 	modelLongContextExempt bool,
 	resolved *ResolvedPricing,
 ) (*CostBreakdown, *ResolvedPricing, error) {
-	if s.resolver != nil && apiKey.Group != nil {
-		gid := apiKey.Group.ID
+	// W backend/internal/service/openai_gateway_usage.go:747-770. Keep the selected card for response-model billing.
+	var group *Group
+	var resolver *ModelPricingResolver
+	if s.resolver != nil && apiKey != nil && apiKey.Group != nil {
+		group, resolver = apiKey.Group, s.resolver
 		if resolved == nil {
-			resolved = s.resolver.Resolve(ctx, PricingInput{Model: billingModel, GroupID: &gid, Group: apiKey.Group})
+			resolved = resolver.Resolve(ctx, PricingInput{Model: billingModel, GroupID: &group.ID, Group: group})
 		}
-		cost, err := s.billingService.CalculateCostUnified(CostInput{
-			Ctx:                            ctx,
-			Model:                          billingModel,
-			GroupID:                        &gid,
-			Group:                          apiKey.Group,
-			Tokens:                         tokens,
-			RequestCount:                   1,
-			RateMultiplier:                 multiplier,
-			ImageRateMultiplier:            imageMultiplier,
-			PricingAt:                      pricingAt,
-			ServiceTier:                    serviceTier,
-			ReasoningEffort:                reasoningEffort,
-			Resolver:                       s.resolver,
-			Resolved:                       resolved,
-			LongContextBillingEnabled:      &longContextBillingEnabled,
-			DisableModelLongContextPricing: modelLongContextExempt,
-		})
-		return cost, resolved, err
 	}
-	cost, err := s.billingService.calculateCostInternalWithPolicy(
-		billingModel,
-		tokens,
-		multiplier,
-		imageMultiplier,
-		serviceTier,
-		nil,
-		longContextBillingEnabled && !modelLongContextExempt,
-	)
-	return cost, nil, err
+	cost, err := s.billingService.CalculateTokenCostForRequest(TokenCostRequest{
+		Ctx: ctx, Model: billingModel, Group: group, Tokens: tokens, RateMultiplier: multiplier,
+		PricingAt: pricingAt, ServiceTier: serviceTier, ReasoningEffort: reasoningEffort,
+		Resolver: resolver, Resolved: resolved, ImageRateMultiplier: imageMultiplier,
+		LongContextBillingEnabled: &longContextBillingEnabled, DisableModelLongContextPricing: modelLongContextExempt,
+	})
+	return cost, resolved, err
 }
 
 func (s *OpenAIGatewayService) calculateOpenAIImageCost(

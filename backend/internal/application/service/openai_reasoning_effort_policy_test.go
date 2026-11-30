@@ -2,8 +2,10 @@ package service
 
 import (
 	"context"
+	"strings"
 	"testing"
 
+	"github.com/DR-lin-eng/sub2api-no2api/internal/domain"
 	"github.com/stretchr/testify/require"
 	"github.com/tidwall/gjson"
 )
@@ -55,18 +57,137 @@ func TestNormalizeReasoningEffortMappings(t *testing.T) {
 		require.ErrorContains(t, err, "duplicate")
 	})
 
-	t.Run("rejects mappings for non OpenAI platforms", func(t *testing.T) {
-		for _, platform := range []string{PlatformAnthropic, PlatformGemini, PlatformAntigravity, PlatformGrok} {
+	t.Run("rejects mappings for unsupported platforms", func(t *testing.T) {
+		for _, platform := range []string{PlatformGemini, PlatformAntigravity, PlatformGrok} {
 			_, err := NormalizeReasoningEffortMappings(platform, []ReasoningEffortMapping{{From: "low", To: "high"}})
-			require.ErrorContains(t, err, "only supported for platforms \"openai\" and \"composite\"")
+			require.ErrorContains(t, err, "only supported for platforms")
 		}
+		got, err := NormalizeReasoningEffortMappings(PlatformAnthropic, []ReasoningEffortMapping{{From: "low", To: "high"}})
+		require.NoError(t, err)
+		require.Equal(t, []ReasoningEffortMapping{{From: "low", To: "high"}}, got)
 
-		_, err := NormalizeReasoningEffortMappings(PlatformOpenAI, []ReasoningEffortMapping{{From: "none", To: "low"}})
-		require.ErrorContains(t, err, "empty or unknown")
+		got, err = NormalizeReasoningEffortMappings(PlatformOpenAI, []ReasoningEffortMapping{{From: "none", To: "low"}})
+		require.NoError(t, err)
+		require.Equal(t, []ReasoningEffortMapping{{From: "none", To: "low"}}, got)
 
 		_, err = NormalizeReasoningEffortMappings(PlatformOpenAI, []ReasoningEffortMapping{{From: "ultra", To: "high"}})
 		require.ErrorContains(t, err, "empty or unknown")
 	})
+}
+
+func TestReasoningEffortMappingNoneSourceApplies(t *testing.T) {
+	body, changed, err := ApplyReasoningEffortPolicy(
+		[]byte(`{"reasoning_effort":"none"}`),
+		"",
+		[]ReasoningEffortMapping{{From: "none", To: "low"}},
+		"",
+	)
+	require.NoError(t, err)
+	require.True(t, changed)
+	require.JSONEq(t, `{"reasoning_effort":"low"}`, string(body))
+}
+
+// W backend/internal/service/openai_reasoning_effort_policy_test.go:142-202.
+func TestNormalizeReasoningEffortModelScopes(t *testing.T) {
+	got, err := NormalizeReasoningEffortMappings(PlatformOpenAI, []ReasoningEffortMapping{
+		{From: " MAX ", To: " low ", MatchType: " PREFIX ", Model: " gpt-5 "},
+		{From: "max", To: "medium", MatchType: "exact", Model: "GPT-5.4"},
+		{From: "max", To: "high", MatchType: "suffix", Model: "mini"},
+		{From: "high", To: "low", MatchType: "prefix"},
+	})
+	require.NoError(t, err)
+	require.Equal(t, []ReasoningEffortMapping{
+		{From: "max", To: "low", MatchType: domain.ReasoningEffortMatchPrefix, Model: "gpt-5"},
+		{From: "max", To: "medium", MatchType: domain.ReasoningEffortMatchExact, Model: "GPT-5.4"},
+		{From: "max", To: "high", MatchType: domain.ReasoningEffortMatchSuffix, Model: "mini"},
+		{From: "high", To: "low"},
+	}, got)
+
+	_, err = NormalizeReasoningEffortMappings(PlatformOpenAI, []ReasoningEffortMapping{
+		{From: "max", To: "low", MatchType: "prefix", Model: "gpt"},
+		{From: "MAX", To: "high", MatchType: "PREFIX", Model: " GPT "},
+	})
+	require.ErrorContains(t, err, "duplicate")
+	_, err = NormalizeReasoningEffortMappings(PlatformOpenAI, []ReasoningEffortMapping{{
+		From: "max", To: "low", MatchType: "wildcard", Model: "gpt",
+	}})
+	require.ErrorContains(t, err, "invalid match_type")
+	_, err = NormalizeReasoningEffortMappings(PlatformOpenAI, []ReasoningEffortMapping{{
+		From: "max", To: "low", MatchType: "exact", Model: strings.Repeat("x", maxReasoningEffortModelLen+1),
+	}})
+	require.ErrorContains(t, err, "model cannot exceed")
+}
+
+// W backend/internal/service/openai_reasoning_effort_policy_test.go:360-493.
+func TestApplyReasoningEffortPolicyModelScopes(t *testing.T) {
+	tests := []struct {
+		name     string
+		body     string
+		mappings []ReasoningEffortMapping
+		want     string
+		changed  bool
+	}{
+		{
+			name:     "exact model match is case insensitive",
+			body:     `{"model":"GPT-5.4","reasoning_effort":"MAX"}`,
+			mappings: []ReasoningEffortMapping{{From: "max", To: "low", MatchType: domain.ReasoningEffortMatchExact, Model: "gpt-5.4"}},
+			want:     "low", changed: true,
+		},
+		{
+			name:     "exact scope does not match another model",
+			body:     `{"model":"gpt-5.5","reasoning_effort":"max"}`,
+			mappings: []ReasoningEffortMapping{{From: "max", To: "low", MatchType: domain.ReasoningEffortMatchExact, Model: "gpt-5.4"}},
+			want:     "max",
+		},
+		{
+			name:     "prefix scope applies",
+			body:     `{"model":"gpt-5.4-codex","reasoning_effort":"max"}`,
+			mappings: []ReasoningEffortMapping{{From: "max", To: "low", MatchType: domain.ReasoningEffortMatchPrefix, Model: "gpt-5"}},
+			want:     "low", changed: true,
+		},
+		{
+			name:     "suffix scope applies",
+			body:     `{"model":"gpt-5.4-mini","reasoning_effort":"max"}`,
+			mappings: []ReasoningEffortMapping{{From: "max", To: "low", MatchType: domain.ReasoningEffortMatchSuffix, Model: "mini"}},
+			want:     "low", changed: true,
+		},
+		{
+			name: "exact wins over prefix and suffix",
+			body: `{"model":"gpt-5.4-mini","reasoning_effort":"max"}`,
+			mappings: []ReasoningEffortMapping{
+				{From: "max", To: "low", MatchType: domain.ReasoningEffortMatchSuffix, Model: "mini"},
+				{From: "max", To: "high", MatchType: domain.ReasoningEffortMatchPrefix, Model: "gpt-5"},
+				{From: "max", To: "medium", MatchType: domain.ReasoningEffortMatchExact, Model: "gpt-5.4-mini"},
+			},
+			want: "medium", changed: true,
+		},
+		{
+			name: "longer prefix wins",
+			body: `{"model":"gpt-5.4","reasoning_effort":"max"}`,
+			mappings: []ReasoningEffortMapping{
+				{From: "max", To: "low", MatchType: domain.ReasoningEffortMatchPrefix, Model: "gpt"},
+				{From: "max", To: "high", MatchType: domain.ReasoningEffortMatchPrefix, Model: "gpt-5"},
+			},
+			want: "high", changed: true,
+		},
+		{
+			name: "global scope is fallback when scoped models miss",
+			body: `{"model":"o3","reasoning_effort":"max"}`,
+			mappings: []ReasoningEffortMapping{
+				{From: "max", To: "low", MatchType: domain.ReasoningEffortMatchPrefix, Model: "gpt"},
+				{From: "max", To: "medium"},
+			},
+			want: "medium", changed: true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, changed, err := ApplyReasoningEffortPolicy([]byte(tt.body), "", tt.mappings, "")
+			require.NoError(t, err)
+			require.Equal(t, tt.changed, changed)
+			require.Equal(t, tt.want, gjson.GetBytes(got, "reasoning_effort").String())
+		})
+	}
 }
 
 func TestNormalizeMaxReasoningEffortForPlatform(t *testing.T) {
@@ -77,10 +198,13 @@ func TestNormalizeMaxReasoningEffortForPlatform(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "max", value)
 
-	for _, platform := range []string{PlatformAnthropic, PlatformGemini, PlatformAntigravity, PlatformGrok} {
+	for _, platform := range []string{PlatformGemini, PlatformAntigravity, PlatformGrok} {
 		_, err = normalizeMaxReasoningEffortForPlatform(platform, "low")
-		require.ErrorContains(t, err, "only supported for platforms \"openai\" and \"composite\"")
+		require.ErrorContains(t, err, "only supported for platforms")
 	}
+	value, err = normalizeMaxReasoningEffortForPlatform(PlatformAnthropic, "xhigh")
+	require.NoError(t, err)
+	require.Equal(t, "xhigh", value)
 
 	_, err = normalizeMaxReasoningEffortForPlatform(PlatformOpenAI, "none")
 	require.ErrorContains(t, err, "not supported")
@@ -127,6 +251,10 @@ func TestNormalizeMaxReasoningEffortOverLimitForPlatform(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, ReasoningEffortOverLimitDeny, value)
 
+	value, err = normalizeMaxReasoningEffortOverLimitForPlatform(PlatformAnthropic, "deny")
+	require.NoError(t, err)
+	require.Equal(t, ReasoningEffortOverLimitDeny, value)
+
 	value, err = normalizeMaxReasoningEffortOverLimitForPlatform(PlatformGemini, "")
 	require.NoError(t, err)
 	require.Equal(t, ReasoningEffortOverLimitDowngrade, value)
@@ -139,7 +267,7 @@ func TestNormalizeMaxReasoningEffortOverLimitForPlatform(t *testing.T) {
 }
 
 func TestNormalizeReasoningEffortMappingsAllowsDenyTarget(t *testing.T) {
-	for _, platform := range []string{PlatformOpenAI, PlatformComposite} {
+	for _, platform := range []string{PlatformOpenAI, PlatformComposite, PlatformAnthropic} {
 		got, err := NormalizeReasoningEffortMappings(platform, []ReasoningEffortMapping{{From: " XHIGH ", To: " DENY "}})
 		require.NoError(t, err)
 		require.Equal(t, []ReasoningEffortMapping{{From: "xhigh", To: ReasoningEffortMappingDeny}}, got)

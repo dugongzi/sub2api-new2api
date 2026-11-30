@@ -35,9 +35,12 @@
 
     <div class="border-t border-gray-200 pt-4 dark:border-dark-600">
       <div class="mb-3 flex items-center justify-between gap-3">
-        <label class="input-label mb-0">
-          {{ t("admin.groups.form.reasoningEffortMappings") }}
-        </label>
+        <div>
+          <label class="input-label mb-0">
+            {{ t("admin.groups.form.reasoningEffortMappings") }}
+          </label>
+          <p class="input-hint">{{ t("admin.groups.form.reasoningEffortMappingScopeHint") }}</p>
+        </div>
         <button
           type="button"
           class="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-primary-600 transition-colors hover:bg-primary-50 hover:text-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500/30 dark:text-primary-400 dark:hover:bg-primary-900/20 dark:hover:text-primary-300"
@@ -62,7 +65,7 @@
               <Select
                 :id="`${idPrefix}-${row.id}-from`"
                 :model-value="row.from"
-                :options="reasoningEffortOptions"
+                :options="reasoningEffortMappingSourceOptions"
                 :placeholder="t('admin.groups.form.reasoningEffortFromPlaceholder')"
                 :error="showValidation && !!validationErrors[row.id]?.from"
                 :aria-label="t('admin.groups.form.reasoningEffortFrom')"
@@ -80,6 +83,46 @@
                 {{ mappingErrorText(validationErrors[row.id]?.from) }}
               </p>
             </div>
+
+            <div>
+              <label :for="`${idPrefix}-${row.id}-match-type`" class="input-label">
+                {{ t("admin.groups.form.reasoningEffortMatchType") }}
+              </label>
+              <Select
+                :id="`${idPrefix}-${row.id}-match-type`"
+                :model-value="row.match_type"
+                :options="matchTypeOptions"
+                :aria-label="t('admin.groups.form.reasoningEffortMatchType')"
+                :searchable="false"
+                @update:model-value="updateMatchType(row.id, $event)"
+              />
+            </div>
+
+            <div v-if="row.match_type !== reasoningEffortMappingGlobal">
+              <label :for="`${idPrefix}-${row.id}-model`" class="input-label">
+                {{ t("admin.groups.form.reasoningEffortModelScope") }}
+              </label>
+              <input
+                :id="`${idPrefix}-${row.id}-model`"
+                :value="row.model"
+                type="text"
+                maxlength="200"
+                class="input-field"
+                :placeholder="t('admin.groups.form.reasoningEffortModelScopePlaceholder')"
+                :aria-label="t('admin.groups.form.reasoningEffortModelScope')"
+                :aria-describedby="showValidation && validationErrors[row.id]?.model ? `${idPrefix}-${row.id}-model-error` : undefined"
+                @input="updateMapping(row.id, 'model', ($event.target as HTMLInputElement).value)"
+              />
+              <p
+                v-if="showValidation && validationErrors[row.id]?.model"
+                :id="`${idPrefix}-${row.id}-model-error`"
+                class="mt-1 text-xs text-red-600 dark:text-red-400"
+                role="alert"
+              >
+                {{ mappingErrorText(validationErrors[row.id]?.model) }}
+              </p>
+            </div>
+            <div v-else class="hidden md:block" aria-hidden="true" />
 
             <div class="hidden pt-8 text-gray-400 md:block dark:text-dark-400">
               <Icon name="arrowRight" size="sm" />
@@ -136,6 +179,9 @@ import Select from "@/common/widgets/forms/Select.vue";
 import {
   createReasoningEffortMappingRow,
   reasoningEffortMappingDeny,
+  reasoningEffortMappingGlobal,
+  reasoningEffortMatchTypeOptions,
+  reasoningEffortMappingSourceOptionsForPlatform,
   reasoningEffortOptionsForPlatform,
   reasoningEffortOverLimitDeny,
   reasoningEffortOverLimitDowngrade,
@@ -164,6 +210,14 @@ const showValidation = ref(false);
 const reasoningEffortOptions = computed(() =>
   reasoningEffortOptionsForPlatform(props.platform),
 );
+const reasoningEffortMappingSourceOptions = computed(() =>
+  reasoningEffortMappingSourceOptionsForPlatform(props.platform).map((option) =>
+    option.value === "none"
+      ? { ...option, label: t("admin.groups.form.reasoningEffortFromNone") }
+      : option,
+  ),
+);
+const matchTypeOptions = computed(() => reasoningEffortMatchTypeOptions(t));
 const reasoningEffortTargetOptions = computed(() =>
   reasoningEffortTargetOptionsForPlatform(props.platform).map((option) =>
     option.value === reasoningEffortMappingDeny
@@ -198,13 +252,25 @@ const updateOverLimit = (value: string | number | boolean | null) => {
 
 const updateMapping = (
   id: string,
-  field: "from" | "to",
+  field: "from" | "to" | "model",
   value: string | number | boolean | null,
 ) => {
   emit(
     "update:mappings",
     props.mappings.map((row) =>
       row.id === id ? { ...row, [field]: asString(value) } : row,
+    ),
+  );
+};
+
+const updateMatchType = (id: string, value: string | number | boolean | null) => {
+  const matchType = asString(value) as ReasoningEffortMappingRow["match_type"];
+  emit(
+    "update:mappings",
+    props.mappings.map((row) =>
+      row.id === id
+        ? { ...row, match_type: matchType, model: matchType === reasoningEffortMappingGlobal ? "" : row.model }
+        : row,
     ),
   );
 };
