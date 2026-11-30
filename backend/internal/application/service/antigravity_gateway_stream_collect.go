@@ -56,6 +56,8 @@ func (s *AntigravityGatewayService) collectClaudeStreamResponseWithLimitsAndObse
 	}
 	scanBuf := getSSEScannerBuf64K()
 	scanner.Buffer(scanBuf[:0], maxLineSize)
+	// Ported from W backend/internal/service/antigravity_gateway_streaming.go:785.
+	scanner.Split(newBoundedSSESplit(s.antigravitySSEConfig(), maxLineSize, nil))
 
 	var firstTokenMs *int
 	var last map[string]any
@@ -70,11 +72,20 @@ func (s *AntigravityGatewayService) collectClaudeStreamResponseWithLimitsAndObse
 	}
 	events := make(chan scanEvent, 16)
 	done := make(chan struct{})
+	// Ported from W backend/internal/service/antigravity_gateway_streaming.go:801-813
+	// (collectClaudeStreamResponse queue budget). Deviation: uses L's nil-safe
+	// s.antigravitySSEConfig() instead of s.settingService.cfg, because L's
+	// collect path is also reachable with a nil settingService.
+	queueBudget := newSSEQueueBudget(s.antigravitySSEConfig())
 	sendEvent := func(event scanEvent) bool {
+		if !queueBudget.acquire(len(event.line), done) {
+			return false
+		}
 		select {
 		case events <- event:
 			return true
 		case <-done:
+			queueBudget.release(len(event.line))
 			return false
 		}
 	}
@@ -113,6 +124,10 @@ func (s *AntigravityGatewayService) collectClaudeStreamResponseWithLimitsAndObse
 	for {
 		select {
 		case event, open := <-events:
+			// Ported from W antigravity_gateway_streaming.go:850-852 (release on dequeue).
+			if open {
+				queueBudget.release(len(event.line))
+			}
 			if !open {
 				return s.finishCollectedClaudeStream(last, lastWithParts, collectedParts, meaningfulResponse, firstTokenMs, originalModel)
 			}

@@ -184,6 +184,8 @@ func (s *OpenAIGatewayService) handleCCBufferedFromNativeAnthropic(
 	// 读间隔上限：上游挂住 SSE 时中止组装（缓冲路径尚未提交响应头，可回 502）。
 	streamInterval := s.anthropicNativeStreamInterval()
 	pump := newAnthropicNativeLinePump(scanner, streamInterval, s.cfg)
+	// Ported from W backend/internal/service/openai_gateway_chat_completions_anthropic_native.go:177.
+	streamStatus := &anthropicCompatStream{body: resp.Body}
 	defer pump.stop()
 
 	logReadErr := func(err error) {
@@ -211,6 +213,7 @@ func (s *OpenAIGatewayService) handleCCBufferedFromNativeAnthropic(
 				return onIdle()
 			}
 			logReadErr(rerr)
+			streamStatus.readErr = rerr // Ported from W openai_gateway_chat_completions_anthropic_native.go:205,220.
 			break
 		}
 		// SSE 规范允许 `event:xxx`（冒号后无空格）：Kimi 等 Anthropic 兼容上游
@@ -225,6 +228,7 @@ func (s *OpenAIGatewayService) handleCCBufferedFromNativeAnthropic(
 				return onIdle()
 			}
 			logReadErr(rerr)
+			streamStatus.readErr = rerr // Ported from W openai_gateway_chat_completions_anthropic_native.go:205,220.
 			break
 		}
 		payload, ok := extractOpenAISSEDataLine(dataLine)
@@ -235,6 +239,12 @@ func (s *OpenAIGatewayService) handleCCBufferedFromNativeAnthropic(
 		var event apicompat.AnthropicStreamEvent
 		if err := json.Unmarshal([]byte(payload), &event); err != nil {
 			continue
+		}
+
+		// Ported from W backend/internal/service/openai_gateway_chat_completions_anthropic_native.go:233-236. Deviation: L's observe takes []byte.
+		streamStatus.observe(&event, []byte(payload))
+		if streamStatus.upstreamErrType != "" {
+			break
 		}
 
 		if event.Type == "message_start" && event.Message != nil {
@@ -272,6 +282,18 @@ func (s *OpenAIGatewayService) handleCCBufferedFromNativeAnthropic(
 				}
 			}
 		}
+	}
+
+	// Ported from W backend/internal/service/openai_gateway_chat_completions_anthropic_native.go:268-275: never finalize success after a transport
+	// failure, upstream error event or missing terminal event; usage is returned.
+	if failure := streamStatus.failure(); failure != nil {
+		_ = resp.Body.Close()
+		writeChatCompletionsError(c, http.StatusBadGateway, "server_error", failure.message)
+		return &OpenAIForwardResult{
+			RequestID: requestID, UpstreamHeaders: resp.Header, Usage: claudeUsageToOpenAIUsage(&usage),
+			Model: originalModel, BillingModel: billingModel, UpstreamModel: upstreamModel,
+			UpstreamEndpoint: "/v1/messages", ReasoningEffort: reasoningEffort, Duration: time.Since(startTime),
+		}, failure.err
 	}
 
 	if finalResp == nil {
@@ -397,6 +419,8 @@ func (s *OpenAIGatewayService) handleCCStreamingFromNativeAnthropic(
 	// scanner.Scan() 永久阻塞（见 anthropic native pump 文件注释）。
 	streamInterval := s.anthropicNativeStreamInterval()
 	pump := newAnthropicNativeLinePump(scanner, streamInterval, s.cfg)
+	// Ported from W backend/internal/service/openai_gateway_chat_completions_anthropic_native.go:376.
+	streamStatus := &anthropicCompatStream{body: resp.Body}
 	defer pump.stop()
 
 	logReadErr := func(err error) {
@@ -477,6 +501,7 @@ func (s *OpenAIGatewayService) handleCCStreamingFromNativeAnthropic(
 				return onIdle()
 			}
 			logReadErr(rerr)
+			streamStatus.readErr = rerr // Ported from W openai_gateway_chat_completions_anthropic_native.go:462,476.
 			break
 		}
 		if _, ok := extractOpenAISSEEventLine(line); !ok {
@@ -490,6 +515,7 @@ func (s *OpenAIGatewayService) handleCCStreamingFromNativeAnthropic(
 			}
 			// EOF / 读错误：事件行后流终止，进入 finalize。
 			logReadErr(rerr)
+			streamStatus.readErr = rerr // Ported from W openai_gateway_chat_completions_anthropic_native.go:462,476.
 			break
 		}
 		payload, ok := extractOpenAISSEDataLine(dataLine)
@@ -502,6 +528,12 @@ func (s *OpenAIGatewayService) handleCCStreamingFromNativeAnthropic(
 			continue
 		}
 
+		// Ported from W backend/internal/service/openai_gateway_chat_completions_anthropic_native.go:489-492. Deviation: L's observe takes []byte.
+		streamStatus.observe(&event, []byte(payload))
+		if streamStatus.upstreamErrType != "" {
+			break
+		}
+
 		// Forward received usage regardless of the client stream_options.
 		// The intermediate Responses converter synthesizes usage even when absent.
 		ccState.IncludeUsage = ccState.IncludeUsage || anthropicChatStreamHasUsage(&event, payload)
@@ -509,6 +541,16 @@ func (s *OpenAIGatewayService) handleCCStreamingFromNativeAnthropic(
 		if processAnthropicEvent(&event) {
 			return resultWithUsage(), nil
 		}
+	}
+
+	// Ported from W backend/internal/service/openai_gateway_chat_completions_anthropic_native.go:503-509. Deviation: L keeps its existing
+	// finalize-after-disconnect behaviour (W returns early when the client is gone).
+	if failure := streamStatus.failure(); failure != nil {
+		_ = resp.Body.Close()
+		if !clientDisconnected {
+			writeAnthropicCompatCCStreamFailure(c, failure)
+		}
+		return resultWithUsage(), failure.err
 	}
 
 	// Finalize both state machines（客户端已断开时仍执行，保证 usage 汇总完整）。

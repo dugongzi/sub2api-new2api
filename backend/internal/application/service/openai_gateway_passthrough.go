@@ -1884,7 +1884,7 @@ func (s *OpenAIGatewayService) handleStreamingResponsePassthrough(
 		if s.cfg != nil && s.cfg.Gateway.MaxLineSize > 0 {
 			maxLineSize = s.cfg.Gateway.MaxLineSize
 		}
-		resp.Body = newGrokResponsesClientToolStreamBody(resp.Body, mapping, maxLineSize)
+		resp.Body = newGrokResponsesClientToolStreamBody(resp.Body, mapping, maxLineSize, s.cfg)
 	}
 	s.adaptOpenAIHTTP200JSONError(resp)
 	beginOpenAITimingObservation(c)
@@ -2099,6 +2099,8 @@ func (s *OpenAIGatewayService) handleStreamingResponsePassthrough(
 	}
 	scanBuf := getSSEScannerBuf64K()
 	scanner.Buffer(scanBuf[:0], maxLineSize)
+	// Ported from W backend/internal/service/openai_gateway_passthrough.go:2040.
+	scanner.Split(newBoundedSSESplit(s.cfg, maxLineSize, nil))
 	documentScanner := newOpenAISSEJSONDocumentScanner(scanner)
 	type passthroughScanEvent struct {
 		line      string

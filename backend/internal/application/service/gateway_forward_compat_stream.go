@@ -85,6 +85,8 @@ func newAnthropicCompatStream(cfg *config.Config, c *gin.Context, resp *http.Res
 	}
 	scanner := bufio.NewScanner(anthropicCompatStreamReader{stream: stream, body: resp.Body})
 	scanner.Buffer(make([]byte, 0, 64*1024), maxLineSize)
+	// Ported from W backend/internal/service/gateway_forward_compat_stream.go:68.
+	scanner.Split(newBoundedSSESplit(cfg, maxLineSize, nil))
 	stream.scanner = scanner
 	return stream
 }

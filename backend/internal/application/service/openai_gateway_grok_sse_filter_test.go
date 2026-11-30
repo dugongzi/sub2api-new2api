@@ -13,8 +13,7 @@ func filterGrokPingTestInput(t testing.TB, input string) string {
 	body := newGrokResponsesBillingPingFilterBody(
 		io.NopCloser(strings.NewReader(input)),
 		&Account{Platform: PlatformGrok},
-		defaultMaxLineSize,
-	)
+		defaultMaxLineSize, nil)
 	output, err := io.ReadAll(body)
 	require.NoError(t, err)
 	require.NoError(t, body.Close())
@@ -70,7 +69,7 @@ func TestGrokResponsesBillingPingFilterPassesThroughOversizedPingFrame(t *testin
 func TestGrokResponsesBillingPingFilterDoesNotFilterNonGrokAccounts(t *testing.T) {
 	input := "event: ping\ndata: {\"type\":\"ping\",\"cost\":\"0\"}\n\n"
 	source := io.NopCloser(strings.NewReader(input))
-	body := newGrokResponsesBillingPingFilterBody(source, &Account{Platform: PlatformOpenAI}, defaultMaxLineSize)
+	body := newGrokResponsesBillingPingFilterBody(source, &Account{Platform: PlatformOpenAI}, defaultMaxLineSize, nil)
 	output, err := io.ReadAll(body)
 	require.NoError(t, err)
 	require.NoError(t, body.Close())
@@ -88,8 +87,7 @@ func BenchmarkGrokResponsesBillingPingFilterPassthrough(b *testing.B) {
 		body := newGrokResponsesBillingPingFilterBody(
 			io.NopCloser(strings.NewReader(input)),
 			&Account{Platform: PlatformGrok},
-			defaultMaxLineSize,
-		)
+			defaultMaxLineSize, nil)
 		if _, err := io.Copy(io.Discard, body); err != nil {
 			b.Fatal(err)
 		}
