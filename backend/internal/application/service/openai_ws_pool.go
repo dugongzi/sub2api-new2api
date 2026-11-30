@@ -280,10 +280,12 @@ type openAIWSConn struct {
 	// a different session.
 	unusable atomic.Bool
 
-	waiters       atomic.Int32
-	createdAtNano atomic.Int64
-	lastUsedNano  atomic.Int64
-	prewarmed     atomic.Bool
+	waiters            atomic.Int32
+	createdAtNano      atomic.Int64
+	lastUsedNano       atomic.Int64
+	prewarmed          atomic.Bool
+	responseCreateSent bool
+	initialWebSearch   bool
 }
 
 func newOpenAIWSConn(id string, _ int64, ws openAIWSClientConn, handshakeHeaders http.Header) *openAIWSConn {
@@ -544,6 +546,9 @@ func (c *openAIWSConn) writeJSON(value any, writeCtx context.Context) error {
 	}
 	if err := c.ws.WriteJSON(writeCtx, value); err != nil {
 		return err
+	}
+	if !c.responseCreateSent {
+		c.recordInitialWebSearch(value)
 	}
 	c.touch()
 	return nil

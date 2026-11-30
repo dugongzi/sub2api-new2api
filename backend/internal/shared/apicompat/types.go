@@ -536,6 +536,11 @@ type ResponsesResponse struct {
 	Output    []ResponsesOutput `json:"output"`
 	Usage     *ResponsesUsage   `json:"usage,omitempty"`
 
+	// RenderCustomToolCalls marks output rebuilt from buffered stream events.
+	RenderCustomToolCalls bool `json:"-"`
+	// XAIServerSideSearch prevents rendering xAI-hosted calls as client tools.
+	XAIServerSideSearch bool `json:"-"`
+
 	// incomplete_details is present when status="incomplete"
 	IncompleteDetails *ResponsesIncompleteDetails `json:"incomplete_details,omitempty"`
 

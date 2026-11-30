@@ -35,6 +35,7 @@ func (s *OpenAIGatewayService) forwardOpenAIWSV2(
 	agentTaskRecoveryTried *bool,
 	fingerprintIDs *codexFingerprintIDs,
 	allowAuthRecovery bool,
+	executionScopes ...string,
 ) (*OpenAIForwardResult, error) {
 	if s == nil || account == nil {
 		return nil, wrapOpenAIWSFallback("invalid_state", errors.New("service or account is nil"))
@@ -144,6 +145,15 @@ func (s *OpenAIGatewayService) forwardOpenAIWSV2(
 	stateStore := s.getOpenAIWSStateStore()
 	groupID := getOpenAIGroupIDFromContext(c)
 	sessionHash := s.GenerateSessionHash(c, nil)
+	// 移植自 W openai_ws_forwarder_v2.go:26,131-133：WS 会话状态键优先使用执行作用域。
+	// 偏差：W 为定位参数 executionScope string；L 用可选 variadic 参数，避免改动既有测试与调用方签名。
+	executionScope := ""
+	if len(executionScopes) > 0 {
+		executionScope = strings.TrimSpace(executionScopes[0])
+	}
+	if executionScope != "" {
+		sessionHash = executionScope
+	}
 	if sessionHash == "" {
 		var legacySessionHash string
 		sessionHash, legacySessionHash = openAIWSSessionHashesFromID(promptCacheKey)

@@ -53,8 +53,8 @@ func TestOpenAIResponsesPassthroughPreservesNativeCustomTools(t *testing.T) {
 			for _, field := range []string{"tools", "tool_choice"} {
 				require.JSONEq(t, gjson.GetBytes(body, field).Raw, gjson.GetBytes(upstream.lastBody, field).Raw)
 			}
-			// Replay normalization keeps valid observed custom-tool IDs while
-			// preserving native custom types, call IDs, and freeform input.
+			// 偏差适配 W openai_responses_item_id.go:20-21：custom_tool_call 的合法 ID 前缀为 ctc，
+			// ctc_prev 不再被剥离；原生 custom 类型、call_id 与自由输入保持不变。
 			require.JSONEq(t, `[{"type":"custom_tool_call","id":"ctc_prev","call_id":"call_prev","name":"exec","input":"pwd"},{"type":"custom_tool_call_output","call_id":"call_prev","output":"/tmp"}]`, gjson.GetBytes(upstream.lastBody, "input").Raw)
 			if stream {
 				events := collectSSEDataPayloads(t, recorder.Body.String())

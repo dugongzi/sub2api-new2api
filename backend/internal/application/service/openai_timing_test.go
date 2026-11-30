@@ -55,7 +55,7 @@ func TestOpenAITimingBufferedCompat(t *testing.T) {
 	c, _ := gin.CreateTestContext(httptest.NewRecorder())
 	svc := &OpenAIGatewayService{}
 	resp := &http.Response{Body: io.NopCloser(strings.NewReader(openAITimingSampleSSE))}
-	final, usage, _, err := svc.readOpenAICompatBufferedTerminal(resp, "test", "test", c)
+	final, usage, _, err := svc.readOpenAICompatBufferedTerminal(resp, "test", "test", nil, c)
 	require.NoError(t, err)
 	require.Equal(t, "completed", final.Status)
 	require.Equal(t, 11, usage.InputTokens)

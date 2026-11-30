@@ -261,7 +261,7 @@ func TestGrokBufferedAuditGatedAndBounded(t *testing.T) {
 		c.Set("grok_buffered_model_audit", enabled)
 		o := beginUpstreamResponseModelObservation(c)
 		resp := &http.Response{Body: io.NopCloser(strings.NewReader("data: {\"type\":\"response.created\",\"response\":{\"model\":\"grok-4.5\"}}\n\ndata: {\"type\":\"response.completed\",\"response\":{\"model\":\"grok-4.6\"}}"))}
-		final, _, _, err := (&OpenAIGatewayService{}).readOpenAICompatBufferedTerminal(resp, "fixture", "fixture", c)
+		final, _, _, err := (&OpenAIGatewayService{}).readOpenAICompatBufferedTerminal(resp, "fixture", "fixture", &Account{Platform: PlatformGrok}, c)
 		require.NoError(t, err)
 		o.Observe(final.Model, true)
 		require.Equal(t, enabled, o.Conflict())

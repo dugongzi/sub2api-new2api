@@ -718,7 +718,7 @@ func (s *OpenAIGatewayService) handleAnthropicCompactStreamingResponse(
 ) (*OpenAIForwardResult, error) {
 	requestID := resp.Header.Get("x-request-id")
 
-	finalResponse, usage, acc, err := s.readOpenAICompatBufferedTerminal(resp, "openai messages compact buffered", requestID, c)
+	finalResponse, usage, acc, err := s.readOpenAICompatBufferedTerminal(resp, "openai messages compact buffered", requestID, account, c)
 	if err != nil {
 		return nil, err
 	}
@@ -802,7 +802,7 @@ func (s *OpenAIGatewayService) handleAnthropicBufferedStreamingResponse(
 ) (*OpenAIForwardResult, error) {
 	requestID := resp.Header.Get("x-request-id")
 
-	finalResponse, usage, acc, err := s.readOpenAICompatBufferedTerminal(resp, "openai messages buffered", requestID, c)
+	finalResponse, usage, acc, err := s.readOpenAICompatBufferedTerminal(resp, "openai messages buffered", requestID, account, c)
 	if err != nil {
 		var readErr *openAICompatBufferedReadError
 		if errors.As(err, &readErr) && readErr != nil {
@@ -1424,7 +1424,7 @@ func (s *OpenAIGatewayService) runOpenAIAnthropicCompactFallbackResponsesRequest
 		return nil, OpenAIUsage{}, requestID, fmt.Errorf("compact fallback upstream status %d: %s", resp.StatusCode, sanitizeUpstreamErrorMessage(upstreamMsg))
 	}
 
-	finalResponse, usage, acc, err := s.readOpenAICompatBufferedTerminal(resp, "openai messages compact fallback", requestID)
+	finalResponse, usage, acc, err := s.readOpenAICompatBufferedTerminal(resp, "openai messages compact fallback", requestID, account)
 	if err != nil {
 		return nil, usage, requestID, err
 	}
@@ -1996,12 +1996,36 @@ func ceilDiv(a, b int) int {
 	return (a + b - 1) / b
 }
 
+// W openai_gateway_messages.go:731-738：终态集合补 response.cancelled / response.canceled / error。
 func isOpenAICompatResponsesTerminalEvent(eventType string) bool {
 	switch strings.TrimSpace(eventType) {
-	case "response.completed", "response.done", "response.incomplete", "response.failed":
+	case "response.completed", "response.done", "response.incomplete", "response.failed", "response.cancelled", "response.canceled", "error":
 		return true
 	default:
 		return false
+	}
+}
+
+// openAICompatTerminalResponse 逐字移植自 W openai_gateway_messages.go:777-797。
+func openAICompatTerminalResponse(event *apicompat.ResponsesStreamEvent, payload []byte) *apicompat.ResponsesResponse {
+	if event == nil {
+		return nil
+	}
+	if event.Response != nil {
+		return event.Response
+	}
+	switch strings.TrimSpace(event.Type) {
+	case "response.failed", "error":
+		message := extractOpenAISSEErrorMessage(payload)
+		if message == "" {
+			message = "Upstream response failed"
+		}
+		return &apicompat.ResponsesResponse{
+			Status: "failed",
+			Error:  &apicompat.ResponsesError{Code: event.Code, Message: message},
+		}
+	default:
+		return nil
 	}
 }
 
@@ -2057,6 +2081,7 @@ func (s *OpenAIGatewayService) readOpenAICompatBufferedTerminal(
 	resp *http.Response,
 	logPrefix string,
 	requestID string,
+	account *Account,
 	contexts ...*gin.Context,
 ) (*apicompat.ResponsesResponse, OpenAIUsage, *apicompat.BufferedResponseAccumulator, error) {
 	var timingContext *gin.Context
@@ -2068,6 +2093,8 @@ func (s *OpenAIGatewayService) readOpenAICompatBufferedTerminal(
 		observer = upstreamResponseModelObserverFromContext(timingContext)
 	}
 	acc := apicompat.NewBufferedResponseAccumulator()
+	xaiServerSideSearch := account != nil && account.IsGrok()
+	outputSlots := &openAICompatOutputSlots{xaiServerSideSearch: xaiServerSideSearch}
 	var usage OpenAIUsage
 	if resp == nil || resp.Body == nil {
 		return nil, usage, acc, errors.New("upstream response body is nil")
@@ -2144,6 +2171,7 @@ func (s *OpenAIGatewayService) readOpenAICompatBufferedTerminal(
 				if frame, ok := parser.Finish(); ok {
 					payload := openAICompatPayloadWithEventType(frame.Data, frame.EventType)
 					payload = string(restoreCodexToolNamesFromContext(timingContext, []byte(payload))) // W messages.go:942
+					outputSlots.Observe([]byte(payload))
 					captureOpenAICodexTurnStateMetadata(resp.Header, []byte(payload))
 					observeOpenAITiming(timingContext, []byte(payload), gjson.Get(payload, "type").String())
 					var event apicompat.ResponsesStreamEvent
@@ -2152,17 +2180,20 @@ func (s *OpenAIGatewayService) readOpenAICompatBufferedTerminal(
 						if observer != nil && event.Response != nil {
 							observer.Observe(event.Response.Model, isOpenAICompatResponsesTerminalEvent(event.Type))
 						}
-						if isOpenAICompatResponsesTerminalEvent(event.Type) && event.Response != nil {
+						// W openai_gateway_messages.go:957/1001：经 openAICompatTerminalResponse 取终态（含无 response 的 failed/error），
+						// 并在 usage 合并后再 fillTerminalOutput。
+						if response := openAICompatTerminalResponse(&event, []byte(payload)); isOpenAICompatResponsesTerminalEvent(event.Type) && response != nil {
 							if event.Usage != nil {
 								usage = copyOpenAIUsageFromResponsesUsage(event.Usage)
-								if event.Response.Usage == nil {
-									event.Response.Usage = event.Usage
+								if response.Usage == nil {
+									response.Usage = event.Usage
 								}
 							}
-							if event.Response.Usage != nil {
-								usage = copyOpenAIUsageFromResponsesUsage(event.Response.Usage)
+							if response.Usage != nil {
+								usage = copyOpenAIUsageFromResponsesUsage(response.Usage)
 							}
-							return event.Response, usage, acc, nil
+							outputSlots.fillTerminalOutput(event.Type, response)
+							return response, usage, acc, nil
 						}
 					}
 				}
@@ -2188,6 +2219,7 @@ func (s *OpenAIGatewayService) readOpenAICompatBufferedTerminal(
 			}
 			payload := openAICompatPayloadWithEventType(frame.Data, frame.EventType)
 			payload = string(restoreCodexToolNamesFromContext(timingContext, []byte(payload))) // W messages.go:985
+			outputSlots.Observe([]byte(payload))
 			captureOpenAICodexTurnStateMetadata(resp.Header, []byte(payload))
 			observeOpenAITiming(timingContext, []byte(payload), gjson.Get(payload, "type").String())
 
@@ -2205,17 +2237,20 @@ func (s *OpenAIGatewayService) readOpenAICompatBufferedTerminal(
 				observer.Observe(event.Response.Model, isOpenAICompatResponsesTerminalEvent(event.Type))
 			}
 
-			if isOpenAICompatResponsesTerminalEvent(event.Type) && event.Response != nil {
+			// W openai_gateway_messages.go:957/1001：经 openAICompatTerminalResponse 取终态（含无 response 的 failed/error），
+			// 并在 usage 合并后再 fillTerminalOutput。
+			if response := openAICompatTerminalResponse(&event, []byte(payload)); isOpenAICompatResponsesTerminalEvent(event.Type) && response != nil {
 				if event.Usage != nil {
 					usage = copyOpenAIUsageFromResponsesUsage(event.Usage)
-					if event.Response.Usage == nil {
-						event.Response.Usage = event.Usage
+					if response.Usage == nil {
+						response.Usage = event.Usage
 					}
 				}
-				if event.Response.Usage != nil {
-					usage = copyOpenAIUsageFromResponsesUsage(event.Response.Usage)
+				if response.Usage != nil {
+					usage = copyOpenAIUsageFromResponsesUsage(response.Usage)
 				}
-				return event.Response, usage, acc, nil
+				outputSlots.fillTerminalOutput(event.Type, response)
+				return response, usage, acc, nil
 			}
 
 		case <-timeoutCh:
