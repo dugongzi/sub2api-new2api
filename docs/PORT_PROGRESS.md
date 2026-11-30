@@ -889,7 +889,19 @@ PARTIAL 33 个按缺失率降序；REAL_GAP 剩余按功能族成组（成组约
 
 **验证（G7/G8/G9 合入后）**：`cd12ec07b` 上容器内 `go build ./...`、`go vet -tags unit ./...`、`go vet -tags integration ./...` 通过；`go test -tags unit -count=1 -p 1 ./...` 78 包 ok，`ent/schema` 只读挂载失败，在 `git archive` 可写副本上 `ok`。前端 `typecheck`、`lint:check` 通过，vitest 453 文件 / 2839 例全部通过。
 
-**迁移编号**：当前已合入 281、282、283、285（G2 manifest）、288、294；284、286、287、289–293、295、296 为空位。G7 工作树另有 10 个未提交迁移候选（284 `clear_non_grok_video_generation_config`、285→需改号 `group_model_pricing`、286 `backfill_codex_fingerprint_seed`、287 `usage_log_effective_model_indexes_notx`、290 `group_model_allowlist_repair`、291 `purge_unlimited_user_platform_quotas`、292 `content_moderation_engine_meta`、293 `affiliate_ledger_operation_id`、295 `group_usage_rollup_nonblocking_build`、296 `channel_pricing_ultrafast_multiplier`），未合入。其中 284、285、291 会清除或回填存量数据，待决策；迁移均未对任何数据库执行。
+**迁移编号**：已合入 281、282、283、284、285（G2 manifest）、286、287、288、290、291、294。本轮按 W 移植（`git log` 见「feat(migrations): 移植 W 迁移 220/225/226/236/238」）：
+
+| L 编号 | W 来源 | 内容 | 验证 |
+| --- | --- | --- | --- |
+| 284 | 220 | 清空非 Grok 分组视频价，先写备份表 `groups_video_price_backup_220`。偏差：额外保留 L 独有 `multimodal` 平台 | 一次性 PG18 上 openai 被清空并入备份，grok/composite/multimodal 保留 |
+| 286 | 225 | 回填 Codex 指纹种子（G2 账号身份隔离依赖） | 缺失/非法种子补 UUID，合法种子不变，未开指纹模式与 API Key 账号不动；重跑 0 行 |
+| 287 | 226 | usage_logs 按实际请求/上游模型的并发索引；运行器按 W 重跑前删除无效索引 | 两个索引 `indisvalid=t` |
+| 290 | 236 | 模型白名单列修复，可重放 | 空库迁移通过 |
+| 291 | 238 | 删除三档限额全空的配额行（无记录即不限额） | 全空行删除，配了日限额的行保留 |
+
+`7d21f11e1` 上容器内 build、`vet -tags unit`、`vet -tags integration` 通过，unit 全量 78 包 ok（`ent/schema` 仅只读挂载失败，本轮未改 `backend/ent`）。一次性 PostgreSQL 18 + Redis 8 容器上 `go test -tags integration -run TestMigrationsRunner ./internal/infrastructure/repository/` 通过（空库全量迁移 + 幂等），容器用后删除；未连接任何共享数据库。
+
+**不移植**：W 221 `group_model_pricing`——L 206 已等价建列，W 221 只会把显式 FALSE 改回 TRUE。**随功能移植**：292 ← W 238b（内容审核 engine_meta，无 L 写入方）、293 ← W 240（线下提现幂等，L 无该功能）、295 ← W 251（替换 L 222/223 的汇总失效函数，需配套 rollup 仓库代码）、296 ← W 252（渠道 ultrafast 倍率，无 L 读取方）。289、292、293、295、296 为空位。
 
 **未合入**：G7 工作树未提交的受限分组管理 API/UI 改动（已提交部分与 `cd12ec07b` 已覆盖管理端读写链路）；G1/G4/G5/G6 工作树残留；`openai_guardian_affinity.go`（G6 工作树未跟踪）；G5 的 content_moderation_typesafe、backup_restore_state、openai_cyber_allowlist；F2 冻结项。
 
