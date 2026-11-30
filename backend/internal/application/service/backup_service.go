@@ -121,8 +121,10 @@ type BackupRecord struct {
 	ExpiresAt     string       `json:"expires_at,omitempty"`     // 过期时间
 	Progress      string       `json:"progress,omitempty"`       // "dumping", "uploading", ""
 	RestoreStatus string       `json:"restore_status,omitempty"` // "", "running", "completed", "failed"
-	RestoreError  string       `json:"restore_error,omitempty"`
-	RestoredAt    string       `json:"restored_at,omitempty"`
+	// 移植自 W backend/internal/service/backup_service.go:137（restore 操作归属时间戳，供 saveRestoreRecord 判定迟到结果）。
+	RestoreStartedAt string `json:"restore_started_at,omitempty"`
+	RestoreError     string `json:"restore_error,omitempty"`
+	RestoredAt       string `json:"restored_at,omitempty"`
 }
 
 // BackupPart describes one contiguous range of the gzip archive stored as an object.
@@ -985,8 +987,13 @@ func (s *BackupService) StartRestore(ctx context.Context, backupID string) (*Bac
 		return nil, fmt.Errorf("init object store: %w", err)
 	}
 
-	record.RestoreStatus = "running"
-	_ = s.saveRecord(ctx, record)
+	// 移植自 W backend/internal/service/backup_service.go:1022-1029:
+	// Re-read and reserve under the same lock used by cleanup/deletion. A prior
+	// read above may have become stale while S3 configuration was being loaded.
+	record, err = s.beginBackupRestore(ctx, backupID)
+	if err != nil {
+		return nil, err
+	}
 
 	launched = true
 	result := *record
@@ -1004,7 +1011,7 @@ func (s *BackupService) StartRestore(ctx context.Context, backupID string) (*Bac
 				logger.LegacyPrintf("service.backup", "[Backup] restore panic recovered: %v", r)
 				record.RestoreStatus = "failed"
 				record.RestoreError = fmt.Sprintf("internal panic: %v", r)
-				_ = s.saveRecord(context.Background(), record)
+				_ = s.saveRestoreRecord(context.Background(), record)
 			}
 		}()
 		s.executeRestore(record, objectStore)
@@ -1014,6 +1021,7 @@ func (s *BackupService) StartRestore(ctx context.Context, backupID string) (*Bac
 }
 
 // executeRestore 后台执行恢复
+// 移植自 W backend/internal/service/backup_service.go:1063-1113：恢复结果统一经 saveRestoreRecord 落盘。
 func (s *BackupService) executeRestore(record *BackupRecord, objectStore BackupObjectStore) {
 	ctx, cancel := context.WithTimeout(s.bgCtx, backupOperationTimeout)
 	defer cancel()
@@ -1022,19 +1030,19 @@ func (s *BackupService) executeRestore(record *BackupRecord, objectStore BackupO
 		if err != nil {
 			record.RestoreStatus = "failed"
 			record.RestoreError = err.Error()
-			_ = s.saveRecord(context.Background(), record)
+			_ = s.saveRestoreRecord(context.Background(), record)
 			return
 		}
 		defer func() { _ = cleanupBackupFiles(archivePath) }()
 		if err := s.restoreArchive(ctx, archivePath); err != nil {
 			record.RestoreStatus = "failed"
 			record.RestoreError = err.Error()
-			_ = s.saveRecord(context.Background(), record)
+			_ = s.saveRestoreRecord(context.Background(), record)
 			return
 		}
 		record.RestoreStatus = "completed"
 		record.RestoredAt = time.Now().Format(time.RFC3339)
-		if err := s.saveRecord(context.Background(), record); err != nil {
+		if err := s.saveRestoreRecord(context.Background(), record); err != nil {
 			logger.LegacyPrintf("service.backup", "[Backup] 保存恢复记录失败: %v", err)
 		}
 		return
@@ -1042,7 +1050,7 @@ func (s *BackupService) executeRestore(record *BackupRecord, objectStore BackupO
 	if strings.TrimSpace(record.S3Key) == "" {
 		record.RestoreStatus = "failed"
 		record.RestoreError = "backup object key is empty"
-		_ = s.saveRecord(context.Background(), record)
+		_ = s.saveRestoreRecord(context.Background(), record)
 		return
 	}
 
@@ -1050,7 +1058,7 @@ func (s *BackupService) executeRestore(record *BackupRecord, objectStore BackupO
 	if err != nil {
 		record.RestoreStatus = "failed"
 		record.RestoreError = fmt.Sprintf("S3 download failed: %v", err)
-		_ = s.saveRecord(context.Background(), record)
+		_ = s.saveRestoreRecord(context.Background(), record)
 		return
 	}
 	defer func() { _ = body.Close() }()
@@ -1059,7 +1067,7 @@ func (s *BackupService) executeRestore(record *BackupRecord, objectStore BackupO
 	if err != nil {
 		record.RestoreStatus = "failed"
 		record.RestoreError = fmt.Sprintf("gzip reader: %v", err)
-		_ = s.saveRecord(context.Background(), record)
+		_ = s.saveRestoreRecord(context.Background(), record)
 		return
 	}
 	defer func() { _ = gzReader.Close() }()
@@ -1067,13 +1075,13 @@ func (s *BackupService) executeRestore(record *BackupRecord, objectStore BackupO
 	if err := s.dumper.Restore(ctx, gzReader); err != nil {
 		record.RestoreStatus = "failed"
 		record.RestoreError = fmt.Sprintf("pg restore: %v", err)
-		_ = s.saveRecord(context.Background(), record)
+		_ = s.saveRestoreRecord(context.Background(), record)
 		return
 	}
 
 	record.RestoreStatus = "completed"
 	record.RestoredAt = time.Now().Format(time.RFC3339)
-	if err := s.saveRecord(context.Background(), record); err != nil {
+	if err := s.saveRestoreRecord(context.Background(), record); err != nil {
 		logger.LegacyPrintf("service.backup", "[Backup] 保存恢复记录失败: %v", err)
 	}
 }
@@ -1178,8 +1186,12 @@ func (s *BackupService) GetBackupRecord(ctx context.Context, backupID string) (*
 }
 
 func (s *BackupService) DeleteBackup(ctx context.Context, backupID string) error {
-	s.recordsMu.Lock()
-	defer s.recordsMu.Unlock()
+	// 移植自 W backend/internal/service/backup_service.go:1226-1230：与 restore 预留共用同一跨实例写锁。
+	ctx, release, err := s.lockBackupRecordUpdates(ctx)
+	if err != nil {
+		return err
+	}
+	defer release()
 
 	records, err := s.loadRecordsLocked(ctx)
 	if err != nil {
@@ -1200,6 +1212,10 @@ func (s *BackupService) DeleteBackup(ctx context.Context, backupID string) error
 	}
 	if found.Status == "running" {
 		return ErrBackupInProgress
+	}
+	// 移植自 W backend/internal/service/backup_service.go:1257-1259。
+	if found.RestoreStatus == "running" {
+		return ErrRestoreInProgress
 	}
 	// Keep the record when object deletion is incomplete so the operation can be retried.
 	if err := s.deleteBackupObjects(ctx, found); err != nil {
