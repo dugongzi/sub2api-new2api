@@ -1,3 +1,7 @@
+//go:build unit
+
+// 偏差：W 原文件无构建标签；L service 包的测试辅助位于 unit 标签文件，故同标签。
+
 package service
 
 // 移植来源：W（Wei-Shaw/sub2api 328db26f4）backend/internal/service/openai_encrypted_content_lineage_test.go:1-216，全文逐字移植；

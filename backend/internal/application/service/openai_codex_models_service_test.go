@@ -1,3 +1,7 @@
+//go:build unit
+
+// 偏差：L 在 G2 移植时把 codexModelsVisibilityAccountRepo 等辅助放进 unit 标签文件，故本文件同标签。
+
 package service
 
 import (

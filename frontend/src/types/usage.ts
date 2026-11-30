@@ -380,6 +380,7 @@ export interface UpdateUserRequest {
   scheduling_tier?: RequestSchedulingTier
   status?: 'active' | 'disabled'
   allowed_groups?: number[] | null
+  restrict_public_groups?: boolean
   // 用户专属分组倍率配置 (group_id -> rate_multiplier | null)
   // null 表示删除该分组的专属倍率
   group_rates?: Record<number, number | null>

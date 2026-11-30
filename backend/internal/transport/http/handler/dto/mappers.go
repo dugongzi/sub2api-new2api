@@ -77,6 +77,8 @@ func UserFromServiceAdmin(u *service.User) *AdminUser {
 		LastUsedAt:     u.LastUsedAt,
 		SchedulingTier: service.NormalizeRequestSchedulingTier(u.SchedulingTier),
 		GroupRates:     u.GroupRates,
+		// W handler/dto/mappers.go:76
+		RestrictPublicGroups: u.RestrictPublicGroups,
 	}
 }
 

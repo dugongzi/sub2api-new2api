@@ -1,3 +1,7 @@
+//go:build unit
+
+// 偏差：W 原文件无构建标签；L service 包的测试辅助位于 unit 标签文件，故同标签。
+
 package service
 
 // 移植自 Wei-Shaw/sub2api@328db26f4 backend/internal/service/ollama_cloud_usage_rate_limit_probe_test.go:1-495（逐字移植，仅 import 路径按 L 分层映射）。

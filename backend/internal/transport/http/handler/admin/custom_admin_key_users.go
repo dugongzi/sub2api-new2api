@@ -11,9 +11,6 @@ import (
 
 // adminUserResponse 对受限密钥使用字段白名单，避免完整管理员 DTO 新增字段时隐式扩大授权。
 // 订阅及用量由各自的独立接口提供，用户资料接口不嵌入这些关联数据。
-//
-// 本地适配（P0 安全止血批次）：W 原文件在 groups.read 分支还输出 restrict_public_groups，
-// 本地 service.User 无该字段（仅管理 MCP 目录里有同名描述串）。省略只会减少暴露，不扩大授权。
 func adminUserResponse(c *gin.Context, user *service.User) any {
 	principal := adminaccess.RestrictedFromContext(c.Request.Context())
 	if principal == nil {
@@ -44,6 +41,7 @@ func adminUserResponse(c *gin.Context, user *service.User) any {
 	if slices.Contains(permissions, "groups.read") {
 		out["allowed_groups"] = user.AllowedGroups
 		out["group_rates"] = user.GroupRates
+		out["restrict_public_groups"] = user.RestrictPublicGroups // W handler/admin/custom_admin_key_users.go:43
 	}
 	return out
 }

@@ -68,6 +68,8 @@ const auditedDynamicCalls: Record<string, number> = {
   // Both values come from the component's fixed local tab/column arrays.
   'features/admin-accounts/presentation/widgets/OpenAIUsageDetailsContent.vue :: `admin.accounts.upstreamUsage.columns.${column}`': 1,
   'features/admin-accounts/presentation/widgets/OpenAIUsageDetailsContent.vue :: `admin.accounts.upstreamUsage.tabs.${item}`': 1,
+  // labelKey comes from the component's fixed protocolOptions array (chatCompletions/responses/anthropic).
+  'features/admin-accounts/presentation/widgets/OpenCodeProtocolRulesEditor.vue :: `admin.accounts.cnProvider.${option.labelKey}`': 3,
   "features/admin-accounts/presentation/widgets/QuotaDimensionRow.vue :: 'admin.accounts.dayOfWeek.' + d.key": 1,
   "features/admin-accounts/presentation/widgets/QuotaLimitCard.vue :: 'admin.accounts.dayOfWeek.' + dayKey": 1,
   'features/admin-channels/presentation/adminChannelSignals.ts :: `admin.channels.intervalValidation.${key}`': 1,

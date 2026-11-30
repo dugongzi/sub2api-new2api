@@ -71,6 +71,8 @@ type CreateUserRequest struct {
 	RPMLimit       int                            `json:"rpm_limit"`
 	SchedulingTier *service.RequestSchedulingTier `json:"scheduling_tier" binding:"omitempty,oneof=0 1 2"`
 	AllowedGroups  []int64                        `json:"allowed_groups"`
+	// RestrictPublicGroups 参照 W handler/admin/user_handler.go:72。
+	RestrictPublicGroups bool `json:"restrict_public_groups"`
 }
 
 // UpdateUserRequest represents admin update user request
@@ -87,6 +89,8 @@ type UpdateUserRequest struct {
 	SchedulingTier *service.RequestSchedulingTier `json:"scheduling_tier" binding:"omitempty,oneof=0 1 2"`
 	Status         string                         `json:"status" binding:"omitempty,oneof=active disabled"`
 	AllowedGroups  *[]int64                       `json:"allowed_groups"`
+	// RestrictPublicGroups 参照 W handler/admin/user_handler.go:88。
+	RestrictPublicGroups *bool `json:"restrict_public_groups"`
 	// GroupRates 用户专属分组倍率配置
 	// map[groupID]*rate，nil 表示删除该分组的专属倍率
 	GroupRates map[int64]*float64 `json:"group_rates"`
@@ -307,7 +311,7 @@ func (h *UserHandler) Create(c *gin.Context) {
 		return
 	}
 
-	if !delegatedUserFieldsAllowed(c, false, req.Balance != nil || req.Concurrency != 0 || req.RPMLimit != 0 || req.SchedulingTier != nil || len(req.AllowedGroups) > 0) {
+	if !delegatedUserFieldsAllowed(c, false, req.Balance != nil || req.Concurrency != 0 || req.RPMLimit != 0 || req.SchedulingTier != nil || len(req.AllowedGroups) > 0 || req.RestrictPublicGroups) {
 		return
 	}
 
@@ -324,17 +328,18 @@ func (h *UserHandler) Create(c *gin.Context) {
 	}
 
 	user, err := h.adminService.CreateUser(c.Request.Context(), &service.CreateUserInput{
-		Email:          req.Email,
-		Password:       req.Password,
-		Username:       req.Username,
-		Notes:          req.Notes,
-		Role:           req.Role,
-		Balance:        req.Balance,
-		Concurrency:    req.Concurrency,
-		RPMLimit:       req.RPMLimit,
-		SchedulingTier: req.SchedulingTier,
-		AllowedGroups:  req.AllowedGroups,
-		ActorAdminID:   getAdminIDFromContext(c),
+		Email:                req.Email,
+		Password:             req.Password,
+		Username:             req.Username,
+		Notes:                req.Notes,
+		Role:                 req.Role,
+		Balance:              req.Balance,
+		Concurrency:          req.Concurrency,
+		RPMLimit:             req.RPMLimit,
+		SchedulingTier:       req.SchedulingTier,
+		AllowedGroups:        req.AllowedGroups,
+		RestrictPublicGroups: req.RestrictPublicGroups, // W handler/admin/user_handler.go:313/373
+		ActorAdminID:         getAdminIDFromContext(c),
 	})
 	if err != nil {
 		response.ErrorFrom(c, err)
@@ -359,7 +364,7 @@ func (h *UserHandler) Update(c *gin.Context) {
 		return
 	}
 
-	if !delegatedUserFieldsAllowed(c, req.Email != "" || req.Password != "", req.Balance != nil || req.Concurrency != nil || req.RPMLimit != nil || req.SchedulingTier != nil || req.AllowedGroups != nil || len(req.GroupRates) > 0) {
+	if !delegatedUserFieldsAllowed(c, req.Email != "" || req.Password != "", req.Balance != nil || req.Concurrency != nil || req.RPMLimit != nil || req.SchedulingTier != nil || req.AllowedGroups != nil || req.RestrictPublicGroups != nil || len(req.GroupRates) > 0) {
 		return
 	}
 
@@ -399,19 +404,20 @@ func (h *UserHandler) Update(c *gin.Context) {
 
 	// 使用指针类型直接传递，nil 表示未提供该字段
 	user, err := h.adminService.UpdateUser(c.Request.Context(), userID, &service.UpdateUserInput{
-		Email:          req.Email,
-		Password:       req.Password,
-		Username:       req.Username,
-		Notes:          req.Notes,
-		Role:           req.Role,
-		Balance:        req.Balance,
-		Concurrency:    req.Concurrency,
-		RPMLimit:       req.RPMLimit,
-		SchedulingTier: req.SchedulingTier,
-		Status:         req.Status,
-		AllowedGroups:  req.AllowedGroups,
-		GroupRates:     req.GroupRates,
-		ActorAdminID:   getAdminIDFromContext(c),
+		Email:                req.Email,
+		Password:             req.Password,
+		Username:             req.Username,
+		Notes:                req.Notes,
+		Role:                 req.Role,
+		Balance:              req.Balance,
+		Concurrency:          req.Concurrency,
+		RPMLimit:             req.RPMLimit,
+		SchedulingTier:       req.SchedulingTier,
+		Status:               req.Status,
+		AllowedGroups:        req.AllowedGroups,
+		RestrictPublicGroups: req.RestrictPublicGroups, // W handler/admin/user_handler.go:313/373
+		GroupRates:           req.GroupRates,
+		ActorAdminID:         getAdminIDFromContext(c),
 	})
 	if err != nil {
 		response.ErrorFrom(c, err)

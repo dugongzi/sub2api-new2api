@@ -1,3 +1,7 @@
+//go:build unit
+
+// 偏差：W 原文件无构建标签；L 的 newTestOAuthAccount 位于 unit 标签辅助文件，故同标签。
+
 package service
 
 import (

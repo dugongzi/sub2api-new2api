@@ -122,10 +122,7 @@ import {
   isCNAccountPlatform,
   type CNAdaptiveBaseURLs,
 } from '@/core/constants/account'
-import {
-  defaultOpenCodeProtocolRules,
-  type OpenCodeProtocolRule,
-} from '@/features/admin-accounts/presentation/openCodeProtocolRules'
+import { defaultOpenCodeProtocolRules, type OpenCodeProtocolRule } from '@/features/admin-accounts/presentation/openCodeProtocolRules'
 import {
   OPENAI_WS_MODE_CTX_POOL,
   OPENAI_WS_MODE_OFF,
@@ -776,8 +773,8 @@ const syncFormFromAccount = (newAccount: Account | null) => {
   // Load mixed scheduling setting (only for antigravity accounts)
   mixedScheduling.value = false
   allowOverages.value = false
-	const extra = newAccount.extra as Record<string, unknown> | undefined
-	upstreamRequestIdHeader.value = typeof extra?.upstream_request_id_header === 'string' ? extra.upstream_request_id_header : ''
+  const extra = newAccount.extra as Record<string, unknown> | undefined
+  upstreamRequestIdHeader.value = typeof extra?.upstream_request_id_header === 'string' ? extra.upstream_request_id_header : ''
 	excelBpsEnabled.value = false
 	mixedScheduling.value = extra?.mixed_scheduling === true
 	allowOverages.value = extra?.allow_overages === true

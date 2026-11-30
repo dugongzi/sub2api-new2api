@@ -578,7 +578,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onBeforeUnmount, onUnmounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { getUsage } from '@/features/admin-accounts/data/datasources/adminAccountQueries'
 import type { GrokQuotaProbeResult } from '@/features/admin-accounts/data/datasources/grokDatasource'
 import type {
   Account,
@@ -588,10 +587,10 @@ import type {
   WindowStats
 } from '@/types'
 import { buildOpenAIUsageRefreshKey } from '@/core/utils/accountUsageRefresh'
-import { enqueueUsageRequest } from '@/core/utils/usageLoadQueue'
 import { formatCompactNumber, formatRelativeTime } from '@/core/utils/format'
 import { isOfficialGeminiBaseUrl } from '../geminiExplicitCache'
 import { useOpenAIQuotaDisplayState } from '@/features/admin-accounts/presentation/composables/useOpenAIQuotaDisplayState'
+import { useAccountUsageLoader } from '@/features/admin-accounts/presentation/composables/useAccountUsageLoader'
 import type { OpenAIQuotaRefreshResult, OpenAIQuotaUsage } from '@/features/admin-accounts/data/dtos/openAIQuotaDtos'
 import type { OpenAIUsageLiveTransport } from '../composables/useAccountsOpenAIUsagePush'
 import { resolveAntigravityModelUsage, resolveAntigravityQuotaGroupBars } from '../antigravityQuotaDisplay'
@@ -657,10 +656,6 @@ const pendingAutoLoadSource = ref<'passive' | 'active' | undefined>(undefined)
 let desktopViewportMediaQuery: MediaQueryList | null = null
 let desktopViewportListener: ((event: MediaQueryListEvent) => void) | null = null
 let visibilityObserver: IntersectionObserver | null = null
-let accountGeneration = 0
-let usageRequestGeneration = 0
-let usageLoadingRequestIdentity = 0
-let activeUsageRequestIdentity = 0
 
 const isGeminiThirdPartyApiKey = computed(() => {
   if (props.account.platform !== 'gemini' || props.account.type !== 'apikey') return false
@@ -1222,55 +1217,18 @@ const shouldLoadPassiveUsage = computed(() =>
   (props.account.platform === 'openai' && props.account.type === 'oauth')
 )
 
-const loadUsage = async (options?: { source?: 'passive' | 'active'; bypassCache?: boolean }) => {
-  if (!shouldFetchUsage.value) return
-
-  const account = props.account
-  const currentAccountGeneration = accountGeneration
-  const requestIdentity = ++usageRequestGeneration
-  const loadingRequestIdentity = ++usageLoadingRequestIdentity
-  const isCurrentAccount = () =>
-    !unmounted.value &&
-    currentAccountGeneration === accountGeneration &&
-    props.account.id === account.id &&
-    props.account.platform === account.platform &&
-    props.account.type === account.type
-  const isCurrentRequest = () =>
-    requestIdentity === usageRequestGeneration && isCurrentAccount()
-
-  // Check cache
-  if (!options?.bypassCache) {
-    const cached = _usageCache.get(account.id)
-    if (cached && Date.now() - cached.ts < USAGE_CACHE_TTL) {
-      usageInfo.value = cached.data
-      loading.value = false
-      return
-    }
-  }
-
-  loading.value = true
-  error.value = null
-
-  try {
-    const fetchFn = () => options?.source
-      ? getUsage(account.id, options.source)
-      : getUsage(account.id)
-    const result = await enqueueUsageRequest(account, fetchFn)
-    if (isCurrentRequest()) {
-      usageInfo.value = result
-      _usageCache.set(account.id, { data: result, ts: Date.now() })
-    }
-  } catch (e: any) {
-    if (isCurrentRequest()) {
-      error.value = t('common.error')
-      console.error('Failed to load usage:', e)
-    }
-  } finally {
-    if (isCurrentAccount() && loadingRequestIdentity === usageLoadingRequestIdentity) {
-      loading.value = false
-    }
-  }
-}
+const { loadUsage, loadActiveUsage, invalidateAccount } = useAccountUsageLoader({
+  account: () => props.account,
+  unmounted,
+  usageInfo,
+  loading,
+  activeQueryLoading,
+  error,
+  shouldFetch: () => shouldFetchUsage.value,
+  cache: _usageCache,
+  cacheTTL: USAGE_CACHE_TTL,
+  errorMessage: () => t('common.error')
+})
 
 const flushPendingAutoLoad = () => {
   if (!pendingAutoLoad.value) return
@@ -1320,36 +1278,6 @@ const attachVisibilityObserver = () => {
     threshold: 0.01
   })
   visibilityObserver.observe(rootRef.value)
-}
-
-const loadActiveUsage = async () => {
-  const account = props.account
-  const currentAccountGeneration = accountGeneration
-  const requestIdentity = ++usageRequestGeneration
-  const activeRequestIdentity = ++activeUsageRequestIdentity
-  const isCurrentAccount = () =>
-    !unmounted.value &&
-    currentAccountGeneration === accountGeneration &&
-    props.account.id === account.id &&
-    props.account.platform === account.platform &&
-    props.account.type === account.type
-
-  activeQueryLoading.value = true
-  try {
-    const result = await getUsage(account.id, 'active', true)
-    if (requestIdentity === usageRequestGeneration && isCurrentAccount()) {
-      usageInfo.value = result
-      error.value = null
-    }
-  } catch (e: any) {
-    if (requestIdentity === usageRequestGeneration && isCurrentAccount()) {
-      console.error('Failed to load active usage:', e)
-    }
-  } finally {
-    if (activeRequestIdentity === activeUsageRequestIdentity && isCurrentAccount()) {
-      activeQueryLoading.value = false
-    }
-  }
 }
 
 const handleOpenAIQuotaQuery = async () => {
@@ -1466,10 +1394,7 @@ watch(
       type === previousType
     ) return
 
-    accountGeneration += 1
-    usageRequestGeneration += 1
-    usageLoadingRequestIdentity += 1
-    activeUsageRequestIdentity += 1
+    invalidateAccount()
     usageInfo.value = null
     error.value = null
     loading.value = false

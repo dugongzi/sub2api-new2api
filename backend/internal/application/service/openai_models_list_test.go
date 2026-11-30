@@ -1,3 +1,7 @@
+//go:build unit
+
+// 偏差：L 在 G2 移植时把本文件用到的测试辅助放进 unit 标签文件，故本文件同标签。
+
 package service
 
 import (
