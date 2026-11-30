@@ -11,7 +11,7 @@ import (
 )
 
 func largeNativeResponsesBody(imageBytes int, invalidID bool) []byte {
-	id := "ctc_valid"
+	id := "fc_valid"
 	if invalidID {
 		id = "item_invalid"
 	}
