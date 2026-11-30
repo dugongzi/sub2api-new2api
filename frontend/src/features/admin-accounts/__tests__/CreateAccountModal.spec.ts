@@ -309,6 +309,23 @@ describe('CreateAccountModal OpenAI long-context billing', () => {
       expect(apiKeyWrapper.find('[data-testid="create-codex-fingerprint-mode-select"]').exists()).toBe(false)
     })
 
+  it('opts a new OpenAI API key into native Seedance only when selected', async () => {
+    const wrapper = mountModal()
+    await selectButtonByText(wrapper, 'OpenAI')
+    await selectButtonByText(wrapper, 'API Key')
+    await wrapper.get('[data-testid="openai-endpoint-capability-seedance"]').setValue(true)
+    await wrapper.get('form#create-account-form input[type="text"]').setValue('Ark Seedance')
+    await wrapper.get('form#create-account-form input[type="password"]').setValue('ark-key')
+    await wrapper.get('form#create-account-form').trigger('submit.prevent')
+    await flushPromises()
+
+    expect(createAccountMock.mock.calls[0]?.[0]?.credentials?.openai_capabilities).toContain('seedance')
+
+    const legacy = await submitApiKeyAccount('openai')
+    expect(createAccountMock.mock.calls[1]?.[0]?.credentials).not.toHaveProperty('openai_capabilities')
+    legacy.unmount()
+  })
+
   it('enables upstream billing probes by default for new OpenAI API key accounts', async () => {
     await submitApiKeyAccount('openai')
 

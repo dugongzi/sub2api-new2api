@@ -1010,6 +1010,30 @@ describe('EditAccountModal', () => {
     ])
   })
 
+  it('round-trips explicitly selected Seedance capability without opting in legacy accounts', async () => {
+    const account = buildAccount()
+    account.credentials.openai_capabilities = ['chat_completions', 'seedance']
+    updateAccountMock.mockReset()
+    checkMixedChannelRiskMock.mockReset()
+    checkMixedChannelRiskMock.mockResolvedValue({ has_risk: false })
+    updateAccountMock.mockResolvedValue(account)
+
+    const wrapper = mountModal(account)
+    expect(wrapper.get<HTMLInputElement>('[data-testid="openai-endpoint-capability-seedance"]').element.checked).toBe(true)
+    await wrapper.get('form#edit-account-form').trigger('submit.prevent')
+    expect(updateAccountMock.mock.calls[0]?.[1]?.credentials?.openai_capabilities).toEqual(['chat_completions', 'seedance'])
+
+    const legacy = buildAccount()
+    delete legacy.credentials.openai_capabilities
+    updateAccountMock.mockReset().mockResolvedValue(legacy)
+    const legacyWrapper = mountModal(legacy)
+    expect(legacyWrapper.get<HTMLInputElement>('[data-testid="openai-endpoint-capability-seedance"]').element.checked).toBe(false)
+    await legacyWrapper.get('form#edit-account-form').trigger('submit.prevent')
+    expect(updateAccountMock.mock.calls[0]?.[1]?.credentials).not.toHaveProperty('openai_capabilities')
+    wrapper.unmount()
+    legacyWrapper.unmount()
+  })
+
   it('disables Codex web search routing for a PAT account', async () => {
     const account = buildOpenAIPATAccount()
     updateAccountMock.mockReset()

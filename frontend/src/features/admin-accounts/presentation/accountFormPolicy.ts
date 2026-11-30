@@ -45,9 +45,11 @@ export function readCodexWebSearchEnabled(credentials?: Record<string, unknown>)
 export function normalizeOpenAIEndpointCapabilities(
   values: OpenAIEndpointCapability[],
 ): OpenAIEndpointCapability[] {
-  const allowed: OpenAIEndpointCapability[] = ['chat_completions', 'embeddings', 'decisions']
+  const allowed: OpenAIEndpointCapability[] = ['chat_completions', 'embeddings', 'decisions', 'seedance']
   const selected = allowed.filter((value) => values.includes(value))
-  return selected.length > 0 ? selected : allowed
+  return selected.length > 0
+    ? selected
+    : ['chat_completions', 'embeddings', 'decisions'] as OpenAIEndpointCapability[]
 }
 
 export function readOpenAIEndpointCapabilities(
@@ -57,14 +59,14 @@ export function readOpenAIEndpointCapabilities(
   if (Array.isArray(raw)) {
     return normalizeOpenAIEndpointCapabilities(
       raw.filter((value): value is OpenAIEndpointCapability =>
-        value === 'chat_completions' || value === 'embeddings' || value === 'decisions',
+        value === 'chat_completions' || value === 'embeddings' || value === 'decisions' || value === 'seedance',
       ),
     )
   }
   if (raw !== null && typeof raw === 'object') {
     const capabilityMap = raw as Record<string, unknown>
     return normalizeOpenAIEndpointCapabilities(
-      ['chat_completions', 'embeddings', 'decisions'].filter(
+      ['chat_completions', 'embeddings', 'decisions', 'seedance'].filter(
         (value): value is OpenAIEndpointCapability => capabilityMap[value] === true,
       ),
     )
