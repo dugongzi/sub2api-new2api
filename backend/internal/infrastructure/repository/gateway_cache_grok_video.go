@@ -44,6 +44,17 @@ func (c *gatewayCache) GetGrokVideoPendingBilling(ctx context.Context, key strin
 	return payload, err
 }
 
+func (c *gatewayCache) DeleteGrokVideoPendingBilling(ctx context.Context, key string) error {
+	if c == nil || c.rdb == nil {
+		return errors.New("gateway cache unavailable")
+	}
+	key = strings.TrimSpace(key)
+	if key == "" {
+		return errors.New("invalid grok video pending billing key")
+	}
+	return c.rdb.Del(ctx, grokVideoPendingBillingPrefix+key).Err()
+}
+
 func (c *gatewayCache) ClaimGrokVideoBilled(ctx context.Context, key string, ttl time.Duration) (bool, error) {
 	if c == nil || c.rdb == nil {
 		return false, errors.New("gateway cache unavailable")

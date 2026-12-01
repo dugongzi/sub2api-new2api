@@ -460,6 +460,7 @@ var ErrStickySessionNotFound = errors.New("sticky session not found")
 type GrokVideoBillingCache interface {
 	SetGrokVideoPendingBilling(ctx context.Context, key string, payload []byte, ttl time.Duration) error
 	GetGrokVideoPendingBilling(ctx context.Context, key string) ([]byte, error)
+	DeleteGrokVideoPendingBilling(ctx context.Context, key string) error
 	ClaimGrokVideoBilled(ctx context.Context, key string, ttl time.Duration) (bool, error)
 	ReleaseGrokVideoBilled(ctx context.Context, key string) error
 }

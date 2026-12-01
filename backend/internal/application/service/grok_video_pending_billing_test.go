@@ -26,6 +26,11 @@ func (c *grokVideoBillingCacheStub) GetGrokVideoPendingBilling(context.Context, 
 	return append([]byte(nil), c.payload...), nil
 }
 
+func (c *grokVideoBillingCacheStub) DeleteGrokVideoPendingBilling(context.Context, string) error {
+	c.payload = nil
+	return nil
+}
+
 func (c *grokVideoBillingCacheStub) ClaimGrokVideoBilled(context.Context, string, time.Duration) (bool, error) {
 	if c.claimed {
 		return false, nil
@@ -71,6 +76,17 @@ func TestGrokVideoPendingBillingStoreClaimReleaseAndStableID(t *testing.T) {
 	require.Equal(t, "grok-video:seedance:task-1", StableGrokVideoBillingRequestID(" seedance:task-1 "))
 	require.Equal(t, "grok-video:seedance:task-1", StableGrokVideoBillingRequestID("grok-video:seedance:task-1"))
 	require.Empty(t, StableGrokVideoBillingRequestID("  "))
+}
+
+func TestGrokVideoPendingBillingDiscardRemovesSnapshot(t *testing.T) {
+	ctx := context.Background()
+	cache := &grokVideoBillingCacheStub{}
+	svc := &OpenAIGatewayService{cache: cache}
+	require.NoError(t, svc.StoreGrokVideoPendingBilling(ctx, "seedance:terminal", 7, 9, GrokVideoPendingBilling{Model: "seedance"}))
+	require.NoError(t, svc.DiscardGrokVideoPendingBilling(ctx, "seedance:terminal", 7, 9))
+	loaded, err := svc.LoadGrokVideoPendingBilling(ctx, "seedance:terminal", 7, 9)
+	require.NoError(t, err)
+	require.Nil(t, loaded)
 }
 
 func TestGrokVideoPendingBillingRedisLossIsNormalMiss(t *testing.T) {

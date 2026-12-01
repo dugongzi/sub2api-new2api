@@ -101,6 +101,9 @@ func grokMediaInflightEstimate(endpoint service.GrokMediaEndpoint, model string,
 		return service.InflightEstimateRequest{}
 	}
 	switch endpoint {
+	case service.SeedanceEndpointCreate:
+		// Seedance settles output tokens on completion, not Grok video seconds.
+		return tokenInflightEstimate(model, body)
 	case service.GrokMediaEndpointImagesGenerations, service.GrokMediaEndpointImagesEdits:
 		return service.InflightEstimateRequest{Model: model, BodyBytes: len(body), Kind: service.InflightEstimateImage, Units: info.N}
 	default:

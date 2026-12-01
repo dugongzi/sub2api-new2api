@@ -38,6 +38,16 @@ func (h *OpenAIGatewayHandler) SeedanceTasks(c *gin.Context) {
 	h.handleGrokMedia(c, endpoint, taskID)
 }
 
+// cleanupSeedanceTerminalBilling removes only the deferred billing snapshot.
+// The in-flight balance reservation is request-scoped and is already released by
+// handleGrokMedia's defer; this architecture has no task-level reservation to persist.
+func cleanupSeedanceTerminalBilling(ctx context.Context, h *OpenAIGatewayHandler, key *service.APIKey, subject middleware.AuthSubject, result *service.OpenAIForwardResult) error {
+	if h == nil || h.gatewayService == nil || key == nil || result == nil || !service.IsSeedanceNonBillableTerminalStatus(result.SeedanceTaskStatus) {
+		return nil
+	}
+	return h.gatewayService.DiscardGrokVideoPendingBilling(ctx, result.ResponseID, subject.UserID, key.ID)
+}
+
 // Seedance charges only on completed status usage. A missing Redis snapshot is
 // a fail-closed cache miss rather than a guessed/default charge.
 func prepareSeedanceCompletionBilling(ctx context.Context, h *OpenAIGatewayHandler, key *service.APIKey, subject middleware.AuthSubject, taskID string, result *service.OpenAIForwardResult) *service.OpenAIForwardResult {

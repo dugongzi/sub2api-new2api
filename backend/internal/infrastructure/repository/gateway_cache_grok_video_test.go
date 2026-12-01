@@ -51,6 +51,10 @@ func TestGatewayCacheGrokVideoPendingBillingLifecycle(t *testing.T) {
 	claimed, err := cache.ClaimGrokVideoBilled(ctx, key, time.Minute)
 	require.NoError(t, err)
 	require.True(t, claimed, "failed usage recording must allow later retry")
+	require.NoError(t, cache.DeleteGrokVideoPendingBilling(ctx, key))
+	got, err = cache.GetGrokVideoPendingBilling(ctx, key)
+	require.NoError(t, err)
+	require.Nil(t, got)
 
 	server.FastForward(49 * time.Hour)
 	got, err = cache.GetGrokVideoPendingBilling(ctx, key)
