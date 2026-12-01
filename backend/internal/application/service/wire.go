@@ -380,6 +380,19 @@ func ProvideGrokQuotaService(
 	return NewGrokQuotaService(accountRepo, proxyRepo, tokenProvider, httpUpstream, cfg, usageLogRepo)
 }
 
+// ProvideCNProviderBalanceCheckService schedules probes on worker-enabled nodes.
+func ProvideCNProviderBalanceCheckService(accountRepo AccountRepository, balance *CNProviderBalanceService, quota *CNProviderQuotaService, cfg *config.Config) *CNProviderBalanceCheckService {
+	minutes := 10
+	if cfg != nil && cfg.Gateway.CNProviders.BalanceCheckIntervalMinutes > 0 {
+		minutes = cfg.Gateway.CNProviders.BalanceCheckIntervalMinutes
+	}
+	svc := NewCNProviderBalanceCheckService(accountRepo, balance, quota, cfg, time.Duration(minutes)*time.Minute)
+	if cfg != nil && cfg.Deployment.WorkerEnabledResolved() {
+		svc.Start()
+	}
+	return svc
+}
+
 // ProvideGeminiTokenProvider creates GeminiTokenProvider with OAuthRefreshAPI injection
 func ProvideGeminiTokenProvider(
 	accountRepo AccountRepository,
@@ -1083,6 +1096,7 @@ var ProviderSet = wire.NewSet(
 	ProvideGrokQuotaService,
 	NewCNProviderQuotaService,
 	NewCNProviderBalanceService,
+	ProvideCNProviderBalanceCheckService,
 	ProvideClaudeTokenProvider,
 	NewAntigravityGatewayService,
 	ProvideRateLimitService,
