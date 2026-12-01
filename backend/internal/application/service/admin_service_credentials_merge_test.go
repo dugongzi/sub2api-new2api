@@ -140,3 +140,19 @@ func TestUpdateAccount_PreservesOAuthModelCapabilitySnapshotWhenExtraIsReplaced(
 	require.Equal(t, "2026-08-24T00:00:00Z", updated.Extra[OAuthSupportedModelsSyncedAtExtraKey])
 	require.Equal(t, 10.0, updated.Extra["window_cost_limit"])
 }
+
+func TestOpenAIAutoResetPreservesStateAcrossAccountEdit(t *testing.T) {
+	state := map[string]any{"status": "available", "trigger_window": "5h"}
+	repo := &updateAccountCredsRepoStub{account: &Account{
+		ID: 53, Platform: PlatformOpenAI, Type: AccountTypeOAuth, Status: StatusActive,
+		Extra: map[string]any{OpenAIAutoResetCreditStateExtraKey: state},
+	}}
+	svc := &adminServiceImpl{accountRepo: repo}
+	account, err := svc.UpdateAccount(context.Background(), 53, &UpdateAccountInput{Extra: map[string]any{
+		OpenAIAutoResetCreditEnabledExtraKey: true,
+		OpenAIAutoResetCreditStateExtraKey:   map[string]any{"status": "success"},
+	}})
+	require.NoError(t, err)
+	require.Equal(t, state, account.Extra[OpenAIAutoResetCreditStateExtraKey])
+	require.True(t, ResolveOpenAIAutoResetCreditConfig(account).Enabled)
+}

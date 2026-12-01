@@ -174,3 +174,26 @@ func TestSchedulerCacheGroupLifecycleLeaseOwnerAndTTLIntegration(t *testing.T) {
 	require.True(t, third.ValidFor(groupID))
 	require.NoError(t, cache.ReleaseGroupLifecycleLease(ctx, third))
 }
+
+func TestSchedulerCacheOpenAIAutoResetProjection(t *testing.T) {
+	ctx := context.Background()
+	cache := NewSchedulerCache(testRedis(t))
+	bucket := service.SchedulerBucket{GroupID: 73, Platform: service.PlatformOpenAI, Mode: service.SchedulerModeSingle}
+	extra := map[string]any{
+		service.OpenAIAutoResetCreditEnabledExtraKey:     true,
+		service.OpenAIAutoResetCredit5hThresholdExtraKey: 0.85,
+		service.OpenAIAutoResetCredit7dThresholdExtraKey: 0.97,
+		service.OpenAIAutoResetCreditStateExtraKey:       map[string]any{"status": "available"},
+	}
+	account := service.Account{ID: 73, Platform: service.PlatformOpenAI, Type: service.AccountTypeOAuth, Extra: extra}
+	token, err := cache.CaptureBucketWriteToken(ctx, bucket)
+	require.NoError(t, err)
+	require.NoError(t, cache.SetSnapshot(ctx, bucket, token, []service.Account{account}))
+	rows, hit, err := cache.GetSnapshot(ctx, bucket)
+	require.NoError(t, err)
+	require.True(t, hit)
+	require.Len(t, rows, 1)
+	for key, want := range extra {
+		require.Equal(t, want, rows[0].Extra[key], key)
+	}
+}

@@ -131,6 +131,9 @@ func (s *OpenAIQuotaService) queryUsageWithAccountTransport(ctx context.Context,
 				}
 				continue
 			}
+			if isOpenAIAutoResetContext(ctx) {
+				return nil, infraerrors.Newf(mapUpstreamStatus(status), "OPENAI_QUOTA_UPSTREAM_ERROR", "upstream returned %d", status)
+			}
 			cleanBody := truncate(s.redactQuotaErrorBody(ctx, accountID, string(body)), 240)
 			return nil, infraerrors.Newf(mapUpstreamStatus(status), "OPENAI_QUOTA_UPSTREAM_ERROR", "upstream returned %d: %s", status, cleanBody)
 		}
@@ -152,6 +155,7 @@ func applyOpenAIQuotaResetCreditDetails(payload *OpenAIQuotaUsage, details *open
 	if payload == nil || details == nil {
 		return
 	}
+	payload.autoResetCandidates = details.AutoResetCandidates
 	if payload.RateLimitResetCredits == nil {
 		payload.RateLimitResetCredits = &OpenAIRateLimitResetCredits{}
 	}

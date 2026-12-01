@@ -96,7 +96,7 @@ func (h *OpenAIOAuthHandler) scopedOpenAIQuota(c *gin.Context, refresh bool) {
 		return
 	}
 	result := openAIQuotaRefreshResponse{OpenAIQuotaUsage: *safe}
-	// 本仓库额度服务没有上游的 CacheCreditsSnapshot 与 credits_cache_persisted，这里只写重置次数快照。
+	result.CreditsCachePersisted = h.quotaService.CacheCreditsSnapshot(c.Request.Context(), id, safe) == nil
 	result.CachePersisted = h.quotaService.CacheResetCreditsSnapshot(c.Request.Context(), id, safe.RateLimitResetCredits) == nil
 	response.Success(c, result)
 }

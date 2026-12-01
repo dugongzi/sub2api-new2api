@@ -1362,6 +1362,9 @@ func (s *RateLimitService) handle429(ctx context.Context, account *Account, head
 	// 单影子场景直接变成无可用账号(外审第8轮 P1)。整段跳过;影子的 codex_* 仅由 account_usage 的
 	// QueryUsage→persistOpenAICodexProbeSnapshot 维护,枯竭由调度守卫处理。
 	if account.IsShadow() {
+		if account.Platform == PlatformOpenAI {
+			notifyOpenAIAutoReset(*account.ParentAccountID)
+		}
 		return
 	}
 	// Real Ollama Cloud usage accounts have quota-driven 429s; use their usage window instead of parsing another provider's rate-limit headers.
@@ -1380,7 +1383,9 @@ func (s *RateLimitService) handle429(ctx context.Context, account *Account, head
 	// 1. OpenAI 平台：优先尝试解析 x-codex-* 响应头（用于 rate_limit_exceeded）
 	if account.Platform == PlatformOpenAI {
 		persistOpenAI429PlanType(ctx, s.accountRepo, account, responseBody)
-		s.persistOpenAICodexSnapshot(ctx, account, headers)
+		if !s.persistOpenAICodexSnapshot(ctx, account, headers) {
+			notifyOpenAIAutoReset(account.ID)
+		}
 		if resetAt := s.calculateOpenAI429ResetTime(headers); resetAt != nil {
 			if s.setOpenAIModelRateLimit(ctx, account, requestedModel, *resetAt, openAIModelRateLimitReason) {
 				return
@@ -1892,26 +1897,29 @@ func pickSooner(a, b *time.Time) *time.Time {
 	}
 }
 
-func (s *RateLimitService) persistOpenAICodexSnapshot(ctx context.Context, account *Account, headers http.Header) {
+func (s *RateLimitService) persistOpenAICodexSnapshot(ctx context.Context, account *Account, headers http.Header) bool {
 	if s == nil || s.accountRepo == nil || account == nil || headers == nil {
-		return
+		return false
 	}
 	// spark 影子的 codex_* 仅由 QueryUsage(/wham/usage bengalfox 道)更新,不能被 /responses 的
 	// x-codex-* 全局头快照污染(外审第7轮 P1,与 updateCodexUsageSnapshot 同口径)。
 	if account.IsShadow() {
-		return
+		return false
 	}
 	snapshot := ParseCodexRateLimitHeaders(headers)
 	if snapshot == nil {
-		return
+		return false
 	}
 	updates := buildCodexUsageExtraUpdates(snapshot, time.Now())
 	if len(updates) == 0 {
-		return
+		return false
 	}
 	if err := s.accountRepo.UpdateExtra(ctx, account.ID, updates); err != nil {
 		slog.Warn("openai_codex_snapshot_persist_failed", "account_id", account.ID, "error", err)
+		return false
 	}
+	notifyOpenAIAutoReset(account.ID)
+	return true
 }
 
 // parseOpenAIRateLimitResetTime 解析 OpenAI 兼容格式的 429 响应，返回重置时间的 Unix 时间戳
