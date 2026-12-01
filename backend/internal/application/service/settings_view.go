@@ -825,6 +825,7 @@ const (
 	OpenAIFastTierAny       = "all"       // 匹配任意已识别的 service_tier
 	OpenAIFastTierPriority  = "priority"  // 仅匹配 fast（priority）
 	OpenAIFastTierUltrafast = "ultrafast" // 仅匹配 ultrafast
+	OpenAIFastTierMissing   = "missing"   // 仅匹配请求省略的 service_tier
 	OpenAIFastTierFlex      = "flex"      // 仅匹配 flex
 
 	// OpenAIFastPolicyActionForcePriority 会保留 service_tier 字段并强制写成

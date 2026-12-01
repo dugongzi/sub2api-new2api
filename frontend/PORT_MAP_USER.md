@@ -4,7 +4,7 @@
 
 | W 文件 | 已核实映射 | 逐字一致 | 仅 import 路径变化 | 移植补齐 | 本地适配 | 部分完成 | 冻结（F2/F4/F8） | 未核对 |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 683 | 683 | 101 | 78 | 152 | 307 | 16 | 29 | 0 |
+| 683 | 683 | 101 | 78 | 153 | 307 | 15 | 29 | 0 |
 
 逐字一致按 Git blob ID 判定，并核对文件归属、引用方或收录入口。仅 import 路径变化的行逐字保留导入绑定和其余源码，并核对 W 和 L 的本地模块解析路径。首批的依赖映射见文末脚本，后续批次在行内记录模块拆分及实际调用。结论限于文件映射，spec 行记录测试源码及收录入口。第一批的 584 个未核对项包含原表全部 53 个多候选项。第二批在 L `811347a8f` 找到支付和微信恢复模块及各自的回归测试，共 4 个改名文件。下方复核命令保留第一批的固定版本。
 
@@ -450,7 +450,7 @@
 | `frontend/src/i18n/__tests__/localeKeyCompleteness.spec.ts` | `core/i18n/__tests__/routeLocaleCoverage.spec.ts` | W c6a08b8b8d → L cda8b4af83。L 等价入口 routeLocaleCoverage 检查全源静态键、双语叶子一致及路由依赖分包。补非空叶检查，英文数量单位 accountsUnit 允许空，ImageUpload 自有双语消息限定在组件内。 | 本地适配 |
 | `frontend/src/i18n/__tests__/localesMessageCompile.spec.ts` | `core/i18n/__tests__/localesMessageCompile.spec.ts` | blob `c507a447b948`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 逐字一致 |
 | `frontend/src/i18n/__tests__/localesNoKeyCollision.spec.ts` | `core/i18n/__tests__/localesNoKeyCollision.spec.ts` | W 6e89d10de9 → L dcb47a0665。对声明参加测试的根模块与 admin 模块逐项检查顶层名覆盖和 admin 保留名。L 增 accountInspection，部分扩展模块未列入此测试。 | 本地适配 |
-| `frontend/src/i18n/__tests__/openaiFastPolicyLocales.spec.ts` | `core/i18n/__tests__/openaiFastPolicyLocales.spec.ts` | W cea1adfd1b → L 7f87d64c44。双语断言用户作用域、目标模型与其他模型的处理文案。W 的 tierUltrafast、tierMissing、summaryTargetModels、summaryOtherModels 在 L 具体设置词典缺失，属词典/feature 范围。 | 部分完成 |
+| `frontend/src/i18n/__tests__/openaiFastPolicyLocales.spec.ts` | `core/i18n/__tests__/openaiFastPolicyLocales.spec.ts` | 双语测试覆盖用户筛选、目标和其他模型、missing 与 ultrafast 的显示文案。设置页另验两个选项实际保存。 | 移植补齐 |
 | `frontend/src/i18n/__tests__/opsLocaleKeys.spec.ts` | `core/i18n/__tests__/opsLocaleKeys.spec.ts` | W 4f5cdd4e38 → L cbde2acd11。从 en/zh 聚合入口验证 ops 时间范围、errorDetail 状态、根因及四类 payload 标题，另保留 groups 搜索定价覆盖。 | 本地适配 |
 | `frontend/src/i18n/__tests__/riskControlLocales.spec.ts` | `core/i18n/__tests__/riskControlLocales.spec.ts` | blob `eab94fe6fcc8`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 逐字一致 |
 | `frontend/src/i18n/__tests__/usageServiceTierLocales.spec.ts` | `core/i18n/__tests__/usageServiceTierLocales.spec.ts` | W e0dcc6db51 → L e0dcc6db51。经双语聚合入口校验 usage.serviceTier、Fast、Flex、Standard，补已注册的 serviceTierUltrafast 断言。 | 逐字一致 |

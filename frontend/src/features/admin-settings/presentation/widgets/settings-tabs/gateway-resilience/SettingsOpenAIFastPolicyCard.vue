@@ -92,7 +92,9 @@
                 rule.service_tier = $event as
                   | 'all'
                   | 'priority'
+                  | 'ultrafast'
                   | 'flex'
+                  | 'missing'
               "
               :options="openaiFastPolicyTierOptions"
             />

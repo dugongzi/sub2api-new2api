@@ -1182,6 +1182,31 @@ describe("admin SettingsView payment visible method controls", () => {
     expect(wrapper.find('[data-testid="tencent-captcha-settings"]').exists()).toBe(true);
   });
 
+  it.each(["missing", "ultrafast"])("saves the selected %s service tier", async (tier) => {
+    getSettings.mockResolvedValueOnce({
+      ...baseSettingsResponse,
+      openai_fast_policy_settings: {
+        rules: [{ service_tier: "all", action: "force_priority", scope: "all" }],
+      },
+    });
+    const wrapper = mountView();
+    await flushPromises();
+    await openGatewayTab(wrapper);
+
+    const selector = wrapper.findAll("select").find((el) =>
+      el.find('option[value="missing"]').exists() && el.find('option[value="ultrafast"]').exists(),
+    );
+    expect(selector).toBeDefined();
+    await selector!.setValue(tier);
+    await wrapper.get("form").trigger("submit.prevent");
+    await flushPromises();
+    expect(updateSettings).toHaveBeenCalledWith(expect.objectContaining({
+      openai_fast_policy_settings: {
+        rules: [expect.objectContaining({ service_tier: tier, action: "force_priority" })],
+      },
+    }));
+  });
+
   it("summarizes target and other-model actions, then switches to all models", async () => {
     getSettings.mockResolvedValueOnce({
       ...baseSettingsResponse,
