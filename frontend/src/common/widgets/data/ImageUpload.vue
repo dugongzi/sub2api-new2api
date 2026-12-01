@@ -50,7 +50,7 @@
             @change="handleUpload"
           />
           <Icon name="upload" size="sm" class="mr-1.5" :stroke-width="2" />
-          {{ uploadLabel }}
+          {{ uploadLabel || t('common.upload') }}
         </label>
         <button
           v-if="modelValue"
@@ -59,7 +59,7 @@
           @click="removeImage"
         >
           <Icon name="trash" size="sm" class="mr-1.5" :stroke-width="2" />
-          {{ removeLabel }}
+          {{ removeLabel || t('common.remove') }}
         </button>
       </div>
       <p v-if="hint" class="text-xs text-gray-500 dark:text-gray-400">{{ hint }}</p>
@@ -70,9 +70,12 @@
 
 <script setup lang="ts">
 import { ref, computed, onBeforeUnmount } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { uploadMessages } from './imageUploadMessages'
 import Icon from '@/common/widgets/icons/Icon.vue'
 import { sanitizeSvg } from '@/core/utils/sanitize'
 
+const { t } = useI18n({ useScope: 'local', messages: uploadMessages })
 const props = withDefaults(defineProps<{
   modelValue: string
   mode?: 'image' | 'svg'
@@ -84,8 +87,8 @@ const props = withDefaults(defineProps<{
 }>(), {
   mode: 'image',
   size: 'md',
-  uploadLabel: 'Upload',
-  removeLabel: 'Remove',
+  uploadLabel: '',
+  removeLabel: '',
   hint: '',
   maxSize: 300 * 1024,
 })
@@ -129,7 +132,7 @@ function handleUpload(event: Event) {
   cancelPendingRead()
 
   if (props.maxSize && file.size > props.maxSize) {
-    error.value = `File too large (${(file.size / 1024).toFixed(1)} KB), max ${(props.maxSize / 1024).toFixed(0)} KB`
+    error.value = t('common.fileTooLargeKb', { size: (file.size / 1024).toFixed(1), max: (props.maxSize / 1024).toFixed(0) })
     input.value = ''
     return
   }
@@ -146,7 +149,7 @@ function handleUpload(event: Event) {
     reader.readAsText(file)
   } else {
     if (!file.type.startsWith('image/')) {
-      error.value = 'Please select an image file'
+      error.value = t('common.selectImageFile')
       input.value = ''
       return
     }
@@ -161,7 +164,7 @@ function handleUpload(event: Event) {
   reader.onerror = () => {
     if (pendingReader !== reader) return
     pendingReader = null
-    error.value = 'Failed to read file'
+    error.value = t('common.fileReadFailed')
   }
   input.value = ''
 }
