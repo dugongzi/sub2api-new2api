@@ -93,3 +93,11 @@ describe('proxy list filter pagination', () => {
     expect(wrapper.get('[data-test="page"]').text()).toBe('2')
   })
 })
+
+it('passes quality target display names and the unknown-target fallback to the report', async () => {
+  wrapper = mountPage()
+  await flushPromises()
+  const { qualityTargetLabel } = wrapper.getComponent({ name: 'ProxyPageDialogs' }).props('context')
+  expect(['kimi', 'zhipu', 'deepseek', 'minimax', 'other'].map(qualityTargetLabel))
+    .toEqual(['Kimi', 'Zhipu GLM', 'DeepSeek', 'MiniMax', 'other'])
+})

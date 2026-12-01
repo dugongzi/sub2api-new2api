@@ -1,21 +1,28 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+
 const { get } = vi.hoisted(() => ({ get: vi.fn() }))
 vi.mock('@/core/networks/client', () => ({ apiClient: { get } }))
-import { list, getAll, getAllWithCount } from '../data/datasources/adminProxiesDatasource'
 
-describe('proxy response shape', () => {
-  beforeEach(() => get.mockReset())
-  it.each([getAll, getAllWithCount])('rejects a malformed all-proxies response', async (read) => {
-    get.mockResolvedValue({ data: '<html>Error</html>' })
-    await expect(read()).rejects.toThrow('Invalid proxy list response')
-    get.mockResolvedValue({ data: [] })
-    await expect(read()).resolves.toEqual([])
-  })
-  it('checks paginated items before updating page state', async () => {
-    get.mockResolvedValue({ data: { items: null } })
-    await expect(list()).rejects.toThrow('Invalid proxy list response')
-    const page = { items: [], total: 0 }
-    get.mockResolvedValue({ data: page })
-    await expect(list()).resolves.toEqual(page)
+import { getAll, getAllWithCount, list } from '../data/datasources/adminProxiesDatasource'
+
+describe.each([
+  { name: 'paginated list', load: () => list(), wrap: (items: unknown[]) => ({ items, total: items.length, pages: 1 }) },
+  { name: 'account selector', load: getAll, wrap: (items: unknown[]) => items },
+  { name: 'account selector with counts', load: getAllWithCount, wrap: (items: unknown[]) => items },
+])('$name', ({ load, wrap }) => {
+  beforeEach(() => { get.mockReset() })
+
+  it.each(['', undefined, null, {}, { items: null }, { items: {} }])(
+    'rejects an empty or malformed successful response: %j',
+    async (data) => {
+      get.mockResolvedValue({ data })
+      await expect(load()).rejects.toThrow('Invalid proxy list response')
+    },
+  )
+
+  it.each([{ items: [] }, { items: [{ id: 1, name: 'valid proxy' }] }])('preserves valid rows: %j', async ({ items }) => {
+    const data = wrap(items)
+    get.mockResolvedValue({ data })
+    await expect(load()).resolves.toBe(data)
   })
 })
