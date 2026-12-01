@@ -4,6 +4,8 @@ import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 
 import { getLocaleScopesForRoute, type LocaleScope } from '@/core/i18n'
+import { layoutBilling } from '../layoutBilling'
+import { uploadMessages } from '@/common/widgets/data/imageUploadMessages'
 import enActivityCenter from '@/core/i18n/locales/en/activityCenter'
 import enAdmin from '@/core/i18n/locales/en/admin'
 import enBatchImage from '@/core/i18n/locales/en/batchImage'
@@ -47,7 +49,7 @@ const sourceCandidateKeysCache = new Map<string, Set<string>>()
 
 const localeScopes = {
   en: {
-    base: { ...enLanding, ...enCommon },
+    base: { ...enLanding, ...enCommon, layoutBilling: layoutBilling.en },
     user: { ...enDashboard, ...enMisc, ...enMCP },
     activityCenter: enActivityCenter,
     batchImage: enBatchImage,
@@ -56,7 +58,7 @@ const localeScopes = {
     admin: { admin: enAdmin },
   },
   zh: {
-    base: { ...zhLanding, ...zhCommon },
+    base: { ...zhLanding, ...zhCommon, layoutBilling: layoutBilling.zh },
     user: { ...zhDashboard, ...zhMisc, ...zhMCP },
     activityCenter: zhActivityCenter,
     batchImage: zhBatchImage,
@@ -334,6 +336,17 @@ function sourceCandidateKeys(file: string, directOnly = false): Set<string> {
       addCandidateKey(match[2], keys, true)
     }
   }
+  // Component-local messages resolve before the global composer. Only remove a
+  // key from the global requirements if both local translations actually exist.
+  if (source.includes("useI18n({ useScope: 'local', messages: uploadMessages })") &&
+      source.includes("import { uploadMessages } from './imageUploadMessages'")) {
+    for (const key of keys) {
+      if (['en', 'zh'].every((locale) => {
+        const value = resolveMessage(uploadMessages[locale as 'en' | 'zh'], key)
+        return typeof value === 'string' && value.trim() !== ''
+      })) keys.delete(key)
+    }
+  }
   sourceCandidateKeysCache.set(cacheKey, keys)
   return keys
 }
@@ -360,6 +373,16 @@ describe('locale coverage', () => {
       ...[...enKeys].filter((key) => !zhKeys.has(key)).sort().map((key) => `missing in Chinese: ${key}`),
     ]
     expect(findings.join('\n')).toBe('')
+  })
+
+  it.each(['en', 'zh'] as const)('provides nonempty text for every %s leaf', (locale) => {
+    const messages = fullMessages[locale]
+    expect(flattenLeafKeys(messages).filter((key) => {
+      // GroupsPage prints this counter suffix after the number only in Chinese.
+      if (locale === 'en' && key === 'admin.groups.accountsUnit') return false
+      const value = resolveMessage(messages, key)
+      return typeof value !== 'string' || !value.trim()
+    })).toEqual([])
   })
 
   it('resolves every static locale key used by runtime source', () => {

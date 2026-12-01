@@ -67,6 +67,7 @@ declare module 'vue-router' {
      */
     requiresMediaStudio?: boolean
     requiresMCP?: boolean
+    requiresSubscription?: boolean
 
     /**
      * Whether this route requires activity center to be enabled.
