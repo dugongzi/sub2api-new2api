@@ -23,6 +23,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/apicompat"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/logger"
 	"github.com/gin-gonic/gin"
 	"github.com/tidwall/gjson"
@@ -261,7 +262,9 @@ func (s *OpenAIGatewayService) handleNativeAnthropicBufferedResponse(
 		return nil, invalidOpenAINativeAnthropicJSONFailoverError(ctx, s.rateLimitService, resp, account, body, err, billingModel)
 	}
 
-	usage := parseClaudeUsageFromResponseBody(body)
+	var observed openAINativeAnthropicUsage
+	observed.mergeJSON(gjson.GetBytes(body, "usage"))
+	usage := &observed.ClaudeUsage
 	if IsForceCacheBilling(ctx) && usage.InputTokens > 0 {
 		body, err = classifyAnthropicResponseInputAsCacheRead(body, usage)
 		if err != nil {
@@ -341,7 +344,8 @@ func (s *OpenAIGatewayService) handleNativeAnthropicStreamingResponse(
 		return nil, errors.New("streaming not supported")
 	}
 
-	usage := &ClaudeUsage{}
+	var observed openAINativeAnthropicUsage
+	usage := &observed.ClaudeUsage
 	var firstTokenMs *int
 	clientDisconnected := false
 	sawTerminalEvent := false
@@ -483,7 +487,12 @@ func (s *OpenAIGatewayService) handleNativeAnthropicStreamingResponse(
 					ms := int(time.Since(startTime).Milliseconds())
 					firstTokenMs = &ms
 				}
-				(&GatewayService{}).parseSSEUsagePassthrough(data, usage)
+				switch parsed := gjson.Parse(data); parsed.Get("type").String() {
+				case "message_start":
+					observed.mergeJSON(parsed.Get("message.usage"))
+				case "message_delta":
+					observed.mergeJSON(parsed.Get("usage"))
+				}
 			} else {
 				trimmed := strings.TrimSpace(line)
 				if strings.HasPrefix(trimmed, "event:") && anthropicStreamEventIsTerminal(strings.TrimSpace(strings.TrimPrefix(trimmed, "event:")), "") {
@@ -587,6 +596,78 @@ func (s *OpenAIGatewayService) nativeAnthropicStreamResult(
 	}
 }
 
+// Native Messages, Chat and Responses share cumulative usage snapshots. Keep
+// the reported aggregate separate so a later detail can update an inferred sum.
+type openAINativeAnthropicUsage struct {
+	ClaudeUsage
+	reportedWriteTokens int
+	promptTotal         int
+}
+
+func (u *openAINativeAnthropicUsage) mergeJSON(node gjson.Result) {
+	if !node.IsObject() {
+		return
+	}
+	// Keep raw Messages usage field-tolerant: one malformed or string-valued
+	// counter must not discard the other billable counters in the snapshot.
+	snapshot := apicompat.AnthropicUsage{
+		InputTokens:              int(node.Get("input_tokens").Int()),
+		OutputTokens:             int(node.Get("output_tokens").Int()),
+		CacheCreationInputTokens: int(node.Get("cache_creation_input_tokens").Int()),
+		CacheReadInputTokens:     int(node.Get("cache_read_input_tokens").Int()),
+		PromptTokens:             int(node.Get("prompt_tokens").Int()),
+		CachedTokens:             int(node.Get("cached_tokens").Int()),
+	}
+	if ttl := node.Get("cache_creation"); ttl.IsObject() {
+		snapshot.CacheCreation = &apicompat.AnthropicCacheCreation{}
+		if short := ttl.Get("ephemeral_5m_input_tokens"); short.Exists() && short.Type != gjson.Null {
+			count := int(short.Int())
+			snapshot.CacheCreation.Ephemeral5mInputTokens = &count
+		}
+		if long := ttl.Get("ephemeral_1h_input_tokens"); long.Exists() && long.Type != gjson.Null {
+			count := int(long.Int())
+			snapshot.CacheCreation.Ephemeral1hInputTokens = &count
+		}
+	}
+	u.merge(snapshot)
+}
+
+func (u *openAINativeAnthropicUsage) merge(src apicompat.AnthropicUsage) {
+	mergeAnthropicUsage(&u.ClaudeUsage, src)
+	if src.CacheCreationInputTokens > 0 {
+		u.reportedWriteTokens = src.CacheCreationInputTokens
+	}
+	if ttl := src.CacheCreation; ttl != nil {
+		if ttl.Ephemeral5mInputTokens != nil {
+			u.CacheCreation5mTokens = max(*ttl.Ephemeral5mInputTokens, 0)
+		}
+		if ttl.Ephemeral1hInputTokens != nil {
+			u.CacheCreation1hTokens = max(*ttl.Ephemeral1hInputTokens, 0)
+		}
+	}
+	u.CacheCreationInputTokens = u.reportedWriteTokens
+	if u.CacheCreationInputTokens == 0 {
+		u.CacheCreationInputTokens = u.CacheCreation5mTokens + u.CacheCreation1hTokens
+	}
+	if src.CacheReadInputTokens <= 0 && src.CachedTokens > 0 {
+		u.CacheReadInputTokens = src.CachedTokens
+	}
+	if src.PromptTokens > 0 {
+		u.promptTotal = src.PromptTokens
+	}
+	if u.promptTotal > 0 {
+		u.InputTokens = max(u.promptTotal-u.CacheReadInputTokens-u.CacheCreationInputTokens, 0)
+	}
+}
+
+func (u *openAINativeAnthropicUsage) responseUsage() apicompat.AnthropicUsage {
+	return apicompat.AnthropicUsage{
+		InputTokens: u.InputTokens, OutputTokens: u.OutputTokens,
+		CacheReadInputTokens: u.CacheReadInputTokens, CacheCreationInputTokens: u.CacheCreationInputTokens,
+		CacheCreationInputTokensPresent: true,
+	}
+}
+
 // claudeUsageToOpenAIUsage 把 Anthropic 格式 usage 映射到 OpenAI 网关统一的
 // 用量结构。Anthropic 的 input_tokens 不含缓存读写，而 OpenAI 网关内部
 // 约定 InputTokens 是包含缓存明细的总输入；这里必须先合并，RecordUsage
@@ -601,5 +682,7 @@ func claudeUsageToOpenAIUsage(u *ClaudeUsage) OpenAIUsage {
 		OutputTokens:             u.OutputTokens,
 		CacheCreationInputTokens: u.CacheCreationInputTokens,
 		CacheReadInputTokens:     u.CacheReadInputTokens,
+		CacheCreation5mTokens:    u.CacheCreation5mTokens,
+		CacheCreation1hTokens:    u.CacheCreation1hTokens,
 	}
 }

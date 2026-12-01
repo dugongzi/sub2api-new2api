@@ -1359,6 +1359,12 @@ func mergeOpenAIUsageNonZero(dst *OpenAIUsage, src OpenAIUsage) {
 		dst.CacheCreation30mInputTokens = src.CacheCreation30mInputTokens
 		dst.CacheCreation12hInputTokens = src.CacheCreation12hInputTokens
 	}
+	if src.CacheCreation5mTokens > 0 {
+		dst.CacheCreation5mTokens = src.CacheCreation5mTokens
+	}
+	if src.CacheCreation1hTokens > 0 {
+		dst.CacheCreation1hTokens = src.CacheCreation1hTokens
+	}
 	if src.CacheReadInputTokens > 0 {
 		dst.CacheReadInputTokens = src.CacheReadInputTokens
 	}
@@ -1370,7 +1376,7 @@ func mergeOpenAIUsageNonZero(dst *OpenAIUsage, src OpenAIUsage) {
 // Ported from W backend/internal/service/openai_gateway_response_handling.go:1363-1367.
 func openAIUsageHasTokens(usage *OpenAIUsage) bool {
 	return usage != nil && (usage.InputTokens > 0 || usage.ImageInputTokens > 0 ||
-		usage.OutputTokens > 0 || usage.CacheCreationInputTokens > 0 ||
+		usage.OutputTokens > 0 || usage.CacheCreationInputTokens > 0 || usage.CacheCreation5mTokens > 0 || usage.CacheCreation1hTokens > 0 ||
 		usage.CacheReadInputTokens > 0 || usage.ImageOutputTokens > 0)
 }
 
@@ -1480,9 +1486,7 @@ func openAIResponsesCompletedEventIsEmpty(data []byte, usage *OpenAIUsage) bool 
 	if len(data) == 0 || !gjson.ValidBytes(data) {
 		return false
 	}
-	if usage != nil && (usage.InputTokens > 0 || usage.OutputTokens > 0 ||
-		usage.ImageInputTokens > 0 || usage.ImageOutputTokens > 0 ||
-		usage.CacheCreationInputTokens > 0 || usage.CacheReadInputTokens > 0) {
+	if openAIUsageHasTokens(usage) {
 		return false
 	}
 	if gjson.GetBytes(data, "usage").Exists() || gjson.GetBytes(data, "response.usage").Exists() {
@@ -1581,6 +1585,8 @@ func openAIUsageFromGJSON(value gjson.Result) (OpenAIUsage, bool) {
 		ImageInputTokens:            imageInputTokens,
 		OutputTokens:                int(outputTokens),
 		CacheCreationInputTokens:    cacheCreationTokens,
+		CacheCreation5mTokens:       firstPositiveGJSONInt(value.Get("cache_creation.ephemeral_5m_input_tokens"), value.Get("cache_creation_5m_tokens")),
+		CacheCreation1hTokens:       firstPositiveGJSONInt(value.Get("cache_creation.ephemeral_1h_input_tokens"), value.Get("cache_creation_1h_tokens")),
 		CacheCreation30mInputTokens: cacheCreation30mTokens,
 		CacheCreation12hInputTokens: cacheCreation12hTokens,
 		CacheReadInputTokens:        cacheReadTokens,
