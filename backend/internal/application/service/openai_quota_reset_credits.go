@@ -14,6 +14,43 @@ import (
 
 const openAIQuotaResetCreditsKey = "codex_reset_credit_snapshot"
 
+const openAIQuotaCreditsKey = "codex_credits_snapshot"
+
+// Project only the balance fields used by the quota card. Keep the live quota
+// payload compatible with other consumers of the raw upstream credits object.
+type openAIDisplayCredits struct {
+	HasCredits bool    `json:"has_credits"`
+	Unlimited  bool    `json:"unlimited"`
+	Balance    *string `json:"balance"`
+}
+type openAICreditsSnapshot struct {
+	Credits   *openAIDisplayCredits `json:"credits"`
+	FetchedAt int64                 `json:"fetched_at"`
+}
+
+func creditsSnapshotFromUsage(usage *OpenAIQuotaUsage) (openAICreditsSnapshot, error) {
+	if usage == nil {
+		return openAICreditsSnapshot{}, infraerrors.New(http.StatusBadGateway, "OPENAI_QUOTA_EMPTY_USAGE", "openai quota query returned an empty result")
+	}
+	snapshot := openAICreditsSnapshot{FetchedAt: usage.FetchedAt}
+	if len(usage.Credits) != 0 {
+		if err := json.Unmarshal(usage.Credits, &snapshot.Credits); err != nil {
+			return snapshot, infraerrors.New(http.StatusBadGateway, "OPENAI_QUOTA_INVALID_CREDITS", "invalid Codex credit balance")
+		}
+	}
+	return snapshot, nil
+}
+func (s *OpenAIQuotaService) CacheCreditsSnapshot(ctx context.Context, accountID int64, usage *OpenAIQuotaUsage) error {
+	if err := scopedAccountIDAccess(ctx, s.accountRepo, accountID, scopedAccountOperation(ctx, "openai.quota.read"), true); err != nil {
+		return err
+	}
+	snapshot, err := creditsSnapshotFromUsage(usage)
+	if err != nil {
+		return err
+	}
+	return s.accountRepo.UpdateExtra(ctx, accountID, map[string]any{openAIQuotaCreditsKey: snapshot})
+}
+
 // CacheResetCreditsSnapshot persists a complete display snapshot after an
 // explicit admin refresh. Positive counts without expiration details are not
 // cacheable because readers would have no safe way to expire them.
@@ -64,6 +101,16 @@ func (s *OpenAIQuotaService) CachePostResetSnapshot(ctx context.Context, account
 	if updates == nil {
 		updates = make(map[string]any, 1)
 	}
+	balance, err := creditsSnapshotFromUsage(usage)
+	if err != nil {
+		return err
+	}
+	rateLimits, err := quotaRateLimitCacheValue(usage)
+	if err != nil {
+		return err
+	}
+	updates[openAIQuotaCreditsKey] = balance
+	updates[openAIQuotaRateLimitSnapshotKey] = rateLimits
 	updates[openAIQuotaResetCreditsKey] = credits
 	if err := s.accountRepo.UpdateExtra(ctx, accountID, updates); err != nil {
 		return infraerrors.New(

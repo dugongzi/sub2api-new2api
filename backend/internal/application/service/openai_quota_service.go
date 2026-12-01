@@ -205,20 +205,20 @@ type OpenAIQuotaService struct {
 	tokenProvider        *OpenAITokenProvider
 	privacyClientFactory PrivacyClientFactory
 	// referralClient 承载邀请资格与发信传输；未注入时推荐返利接口返回不可用。
-	referralClient       OpenAIReferralClient
-	httpUpstream         HTTPUpstream
-	tlsFPProfileService  *TLSFingerprintProfileService
-	settingService       *SettingService
-	agentIdentityTaskMu  sync.Mutex
-	agentIdentityWS      agentIdentityWSConnectionInvalidator
-	cfg                  *config.Config
-	usagePushMu          sync.Mutex
-	usagePushStreams     map[int64]*openAIUsagePushStream
-	usageDetailsMu       sync.Mutex
-	usageDetailsCache    map[string]openAIUsageDetailsCacheEntry
-	usageDetailsFlight   singleflight.Group
-	usagePushDialer      openAIWSClientDialer
-	usageSyncManaged     atomic.Bool
+	referralClient      OpenAIReferralClient
+	httpUpstream        HTTPUpstream
+	tlsFPProfileService *TLSFingerprintProfileService
+	settingService      *SettingService
+	agentIdentityTaskMu sync.Mutex
+	agentIdentityWS     agentIdentityWSConnectionInvalidator
+	cfg                 *config.Config
+	usagePushMu         sync.Mutex
+	usagePushStreams    map[int64]*openAIUsagePushStream
+	usageDetailsMu      sync.Mutex
+	usageDetailsCache   map[string]openAIUsageDetailsCacheEntry
+	usageDetailsFlight  singleflight.Group
+	usagePushDialer     openAIWSClientDialer
+	usageSyncManaged    atomic.Bool
 }
 
 // SetHTTPUpstream attaches the account-scoped Codex transport used by the C
@@ -353,6 +353,9 @@ func (s *OpenAIQuotaService) queryUsage(ctx context.Context, accountID int64, in
 				continue
 			}
 			status := resp.StatusCode
+			if isOpenAIAutoResetContext(ctx) {
+				return nil, infraerrors.Newf(mapUpstreamStatus(status), "OPENAI_QUOTA_UPSTREAM_ERROR", "upstream returned %d", status)
+			}
 			body := truncate(s.redactQuotaErrorBody(ctx, accountID, resp.String()), 240)
 			slog.Warn("openai_quota_query_failed", "account_id", accountID, "status", status, "body", body)
 			return nil, infraerrors.Newf(mapUpstreamStatus(status), "OPENAI_QUOTA_UPSTREAM_ERROR", "upstream returned %d: %s", status, body)
@@ -363,23 +366,7 @@ func (s *OpenAIQuotaService) queryUsage(ctx context.Context, accountID int64, in
 	payload.FetchedAt = time.Now().Unix()
 	if includeResetCredits {
 		details := s.queryResetCreditDetails(callCtx, client, accessToken, chatGPTAccountID, fedRAMP, accountID)
-		if details != nil {
-			hasDetailCount := details.AvailableCount != nil
-			if payload.RateLimitResetCredits == nil {
-				payload.RateLimitResetCredits = &OpenAIRateLimitResetCredits{}
-			}
-			if details.CreditListPresent {
-				payload.RateLimitResetCredits.Credits = details.Credits
-			}
-			switch {
-			case hasDetailCount:
-				payload.RateLimitResetCredits.AvailableCount = *details.AvailableCount
-			case details.CreditListPresent:
-				payload.RateLimitResetCredits.AvailableCount = details.AvailableCreditCount
-			}
-			// 自动用卡需要按卡的到期时间选目标；该切片不进入 DTO。
-			payload.autoResetCandidates = details.AutoResetCandidates
-		}
+		applyOpenAIQuotaResetCreditDetails(&payload, details)
 	}
 	if includeServerUsage {
 		serverUsage, usageErr := s.queryServerTokenUsage(

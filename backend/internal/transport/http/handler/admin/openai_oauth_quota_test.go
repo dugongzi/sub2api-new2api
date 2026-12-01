@@ -408,6 +408,7 @@ func TestOpenAIRefreshQuotaPersistsSnapshotWithoutHidingReadFailures(t *testing.
 
 		require.Equal(t, http.StatusOK, status)
 		require.True(t, envelope.Data.CachePersisted)
+		require.True(t, envelope.Data.CreditsCachePersisted)
 		require.True(t, envelope.Data.RateLimitSnapshotPersisted)
 		require.Equal(t, int64(123), envelope.Data.FetchedAt)
 		require.Equal(t, float64(42), envelope.Data.RateLimitsByLimitID["codex_other"].Primary.UsedPercent)
@@ -424,6 +425,7 @@ func TestOpenAIRefreshQuotaPersistsSnapshotWithoutHidingReadFailures(t *testing.
 
 		require.Equal(t, http.StatusOK, status)
 		require.False(t, envelope.Data.CachePersisted)
+		require.True(t, envelope.Data.CreditsCachePersisted)
 		require.True(t, envelope.Data.RateLimitSnapshotPersisted)
 		require.Equal(t, int64(456), envelope.Data.FetchedAt)
 	})
@@ -539,4 +541,25 @@ func TestNewOpenAIOAuthHandlerKeepsNilQuotaCapabilitiesGuarded(t *testing.T) {
 	handler := NewOpenAIOAuthHandler(nil, newStubAdminService(), nil, nil)
 	require.Nil(t, handler.quotaService)
 	require.Nil(t, handler.rateLimitService)
+}
+
+func (s *openAIQuotaWorkflowStub) CacheCreditsSnapshot(context.Context, int64, *service.OpenAIQuotaUsage) error {
+	return nil
+}
+func (s *openAIQuotaWorkflowStub) CachePostResetSnapshot(ctx context.Context, id int64, usage *service.OpenAIQuotaUsage) error {
+	return s.CacheResetCreditsSnapshot(ctx, id, usage.RateLimitResetCredits)
+}
+
+func (s *openAIQuotaBatchWorkflowStub) CacheCreditsSnapshot(context.Context, int64, *service.OpenAIQuotaUsage) error {
+	return nil
+}
+func (s *openAIQuotaBatchWorkflowStub) CachePostResetSnapshot(ctx context.Context, id int64, usage *service.OpenAIQuotaUsage) error {
+	return s.CacheResetCreditsSnapshot(ctx, id, usage.RateLimitResetCredits)
+}
+
+func (s *openAIQuotaResetBatchWorkflowStub) CacheCreditsSnapshot(context.Context, int64, *service.OpenAIQuotaUsage) error {
+	return nil
+}
+func (s *openAIQuotaResetBatchWorkflowStub) CachePostResetSnapshot(ctx context.Context, id int64, usage *service.OpenAIQuotaUsage) error {
+	return s.CacheResetCreditsSnapshot(ctx, id, usage.RateLimitResetCredits)
 }

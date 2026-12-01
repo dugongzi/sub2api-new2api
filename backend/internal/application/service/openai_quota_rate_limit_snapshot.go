@@ -54,20 +54,9 @@ func (s *OpenAIQuotaService) CacheRateLimitSnapshot(ctx context.Context, account
 		return err
 	}
 
-	snapshot := rateLimitSnapshotFromUsage(usage)
-	if snapshot != nil {
-		payload, err := json.Marshal(snapshot)
-		if err != nil {
-			return infraerrors.New(http.StatusInternalServerError, "OPENAI_QUOTA_SNAPSHOT_SERIALIZE_FAILED", "failed to serialize rate-limit snapshot").WithCause(err)
-		}
-		if len(payload) > maxOpenAIQuotaRateLimitSnapshotBytes {
-			return infraerrors.New(http.StatusBadGateway, "OPENAI_QUOTA_SNAPSHOT_TOO_LARGE", "rate-limit snapshot exceeds the persistence limit")
-		}
-	}
-
-	var value any
-	if snapshot != nil {
-		value = snapshot
+	value, err := quotaRateLimitCacheValue(usage)
+	if err != nil {
+		return err
 	}
 	if err := s.accountRepo.UpdateExtra(ctx, accountID, map[string]any{
 		openAIQuotaRateLimitSnapshotKey: value,
@@ -79,4 +68,19 @@ func (s *OpenAIQuotaService) CacheRateLimitSnapshot(ctx context.Context, account
 		).WithCause(err)
 	}
 	return nil
+}
+
+func quotaRateLimitCacheValue(usage *OpenAIQuotaUsage) (any, error) {
+	snapshot := rateLimitSnapshotFromUsage(usage)
+	if snapshot == nil {
+		return nil, nil
+	}
+	payload, err := json.Marshal(snapshot)
+	if err != nil {
+		return nil, infraerrors.New(http.StatusInternalServerError, "OPENAI_QUOTA_SNAPSHOT_SERIALIZE_FAILED", "failed to serialize rate-limit snapshot").WithCause(err)
+	}
+	if len(payload) > maxOpenAIQuotaRateLimitSnapshotBytes {
+		return nil, infraerrors.New(http.StatusBadGateway, "OPENAI_QUOTA_SNAPSHOT_TOO_LARGE", "rate-limit snapshot exceeds the persistence limit")
+	}
+	return snapshot, nil
 }

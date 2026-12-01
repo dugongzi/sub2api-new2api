@@ -884,9 +884,9 @@ func (s *AccountUsageService) getOpenAIUsage(ctx context.Context, account *Accou
 			// Extra keys and immediately reflected in the returned UsageInfo.
 			if s.openAIQuotaService != nil {
 				if quotaUsage, err := s.openAIQuotaService.QueryUsage(WithScopedAdminAccountOperation(ctx, "accounts.usage.read"), account.ID); err == nil {
-					if updates := buildCodexSparkWindowExtraUpdates(quotaUsage, now); len(updates) > 0 {
+					if updates := buildCodexSparkWindowExtraUpdates(quotaUsage, now); hasOpenAIQuotaObservation(updates) {
 						mergeAccountExtra(account, updates)
-						s.persistOpenAICodexProbeSnapshot(account.ID, updates)
+						s.persistOpenAICodexProbeSnapshotForOwner(ctx, account.ID, *account.ParentAccountID, updates)
 						if usage.UpdatedAt == nil {
 							usage.UpdatedAt = &now
 						}
@@ -1132,6 +1132,10 @@ func (s *AccountUsageService) persistOpenAICodexProbeSnapshot(accountID int64, u
 }
 
 func (s *AccountUsageService) persistOpenAICodexProbeSnapshotContext(ctx context.Context, accountID int64, updates map[string]any) {
+	s.persistOpenAICodexProbeSnapshotForOwner(ctx, accountID, accountID, updates)
+}
+
+func (s *AccountUsageService) persistOpenAICodexProbeSnapshotForOwner(ctx context.Context, accountID, ownerID int64, updates map[string]any) {
 	if s == nil || s.accountRepo == nil || accountID <= 0 {
 		return
 	}
@@ -1145,7 +1149,9 @@ func (s *AccountUsageService) persistOpenAICodexProbeSnapshotContext(ctx context
 		if err := scopedAccountIDAccess(updateCtx, s.accountRepo, accountID, "accounts.usage.read", true); err != nil {
 			return
 		}
-		_ = s.accountRepo.UpdateExtra(updateCtx, accountID, updates)
+		if err := s.accountRepo.UpdateExtra(updateCtx, accountID, updates); err == nil && adminaccess.RestrictedFromContext(updateCtx) == nil {
+			notifyOpenAIAutoReset(ownerID)
+		}
 	}()
 	if adminaccess.RestrictedFromContext(ctx) == nil {
 		maybeRecoverOpenAICodexQuotaModelRateLimits(context.WithoutCancel(ctx), s.accountRepo, accountID, updates)

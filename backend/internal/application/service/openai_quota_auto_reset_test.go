@@ -475,3 +475,55 @@ func TestOpenAIQuotaAutoResetService_QueryFailureBacksOffBeforeRetry(t *testing.
 	require.Equal(t, int32(2), quota.queryCalls.Load(), "重试间隔过后应恢复查询")
 	require.Equal(t, OpenAIAutoResetStatusNoCredit, repo.stateForTest().Status)
 }
+
+func TestOpenAIAutoResetShadowObservationWakesParent(t *testing.T) {
+	svc := &OpenAIQuotaAutoResetService{ctx: context.Background(), queue: make(chan int64, 4)}
+	setOpenAIAutoResetNotifier(svc)
+	t.Cleanup(func() { clearOpenAIAutoResetNotifier(svc) })
+	parent := int64(991001)
+	shadow := &Account{ID: 991002, Platform: PlatformOpenAI, Type: AccountTypeOAuth, ParentAccountID: &parent}
+	for _, observe := range []func(){
+		func() { (&OpenAIGatewayService{}).observeOpenAIResponseQuota(context.Background(), shadow, nil) },
+		func() { (&RateLimitService{}).handle429(context.Background(), shadow, nil, nil, "") },
+	} {
+		observe()
+		select {
+		case got := <-svc.queue:
+			require.Equal(t, parent, got)
+			svc.pending.Delete(got)
+		default:
+			t.Fatal("shadow observation did not wake parent")
+		}
+		require.Empty(t, svc.queue)
+	}
+}
+
+func TestOpenAIAutoResetCreditDetailsRetainPrivateCandidate(t *testing.T) {
+	details, err := parseOpenAIRateLimitResetCreditDetails([]byte(`{"available_count":1,"credits":[{"id":"private-credit-id","reset_type":"codex_rate_limits","status":"available","expires_at":"2030-01-01T00:00:00Z"}]}`))
+	require.NoError(t, err)
+	usage := new(OpenAIQuotaUsage)
+	applyOpenAIQuotaResetCreditDetails(usage, &details)
+	require.Len(t, usage.autoResetCandidates, 1)
+	require.Equal(t, "private-credit-id", usage.autoResetCandidates[0].ID)
+	display, err := json.Marshal(usage)
+	require.NoError(t, err)
+	require.NotContains(t, string(display), "private-credit-id")
+}
+
+func TestOpenAIAutoResetBalanceSnapshotAndWindows(t *testing.T) {
+	repo := &openAIQuotaCacheRepo{}
+	svc := &OpenAIQuotaService{accountRepo: repo}
+	ctx := context.Background()
+	usage := &OpenAIQuotaUsage{FetchedAt: 123, Credits: json.RawMessage(`{"has_credits":true,"balance":"2.50","private":"not-for-cache"}`), RateLimitResetCredits: &OpenAIRateLimitResetCredits{}, RateLimit: &OpenAIRateLimit{}}
+	require.NoError(t, svc.CachePostResetSnapshot(ctx, 7, usage))
+	updates := repo.updates[7]
+	require.Contains(t, updates, openAIQuotaResetCreditsKey)
+	require.NotNil(t, updates[openAIQuotaRateLimitSnapshotKey])
+	body, err := json.Marshal(updates[openAIQuotaCreditsKey])
+	require.NoError(t, err)
+	require.JSONEq(t, `{"credits":{"has_credits":true,"unlimited":false,"balance":"2.50"},"fetched_at":123}`, string(body))
+	require.NoError(t, svc.CacheCreditsSnapshot(ctx, 7, &OpenAIQuotaUsage{FetchedAt: 456}))
+	body, err = json.Marshal(repo.updates[7][openAIQuotaCreditsKey])
+	require.NoError(t, err)
+	require.JSONEq(t, `{"credits":null,"fetched_at":456}`, string(body))
+}

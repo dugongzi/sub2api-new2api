@@ -21,6 +21,8 @@ import (
 type openAIQuotaService interface {
 	QueryUsage(ctx context.Context, accountID int64) (*service.OpenAIQuotaUsage, error)
 	CacheResetCreditsSnapshot(ctx context.Context, accountID int64, credits *service.OpenAIRateLimitResetCredits) error
+	CacheCreditsSnapshot(ctx context.Context, accountID int64, usage *service.OpenAIQuotaUsage) error
+	CachePostResetSnapshot(ctx context.Context, accountID int64, usage *service.OpenAIQuotaUsage) error
 	ResetCredit(ctx context.Context, accountID int64) (*service.OpenAIQuotaResetResult, error)
 }
 
@@ -64,6 +66,7 @@ type openAIQuotaResetResponse struct {
 
 type openAIQuotaRefreshResponse struct {
 	service.OpenAIQuotaUsage
+	CreditsCachePersisted      bool         `json:"credits_cache_persisted"`
 	CachePersisted             bool         `json:"cache_persisted"`
 	RateLimitSnapshotPersisted bool         `json:"rate_limit_snapshot_persisted"`
 	AccountAutoEnabled         bool         `json:"account_auto_enabled"`
@@ -83,6 +86,7 @@ func (r *openAIQuotaRefreshResponse) UnmarshalJSON(data []byte) error {
 		return err
 	}
 	var meta struct {
+		CreditsCachePersisted      bool         `json:"credits_cache_persisted"`
 		CachePersisted             bool         `json:"cache_persisted"`
 		RateLimitSnapshotPersisted bool         `json:"rate_limit_snapshot_persisted"`
 		AccountAutoEnabled         bool         `json:"account_auto_enabled"`
@@ -92,6 +96,7 @@ func (r *openAIQuotaRefreshResponse) UnmarshalJSON(data []byte) error {
 		return err
 	}
 	r.OpenAIQuotaUsage = usage
+	r.CreditsCachePersisted = meta.CreditsCachePersisted
 	r.CachePersisted = meta.CachePersisted
 	r.RateLimitSnapshotPersisted = meta.RateLimitSnapshotPersisted
 	r.AccountAutoEnabled = meta.AccountAutoEnabled
@@ -123,7 +128,11 @@ func (h *OpenAIOAuthHandler) refreshOpenAIQuota(ctx context.Context, accountID i
 		return nil, errOpenAIQuotaEmptyResult
 	}
 
+	if adminaccess.RestrictedFromContext(ctx) == nil {
+		service.NotifyOpenAIAutoResetCredit(accountID)
+	}
 	result := &openAIQuotaRefreshResponse{OpenAIQuotaUsage: *usage}
+	result.CreditsCachePersisted = h.quotaService.CacheCreditsSnapshot(ctx, accountID, usage) == nil
 	if err := h.quotaService.CacheResetCreditsSnapshot(ctx, accountID, usage.RateLimitResetCredits); err != nil {
 		slog.Warn("openai_quota_reset_credit_cache_persist_failed", "account_id", accountID, "error", err)
 	} else {
@@ -174,6 +183,9 @@ func (h *OpenAIOAuthHandler) QueryQuota(c *gin.Context) {
 		if _, _, enableErr := enabler.MaybeAutoEnableOpenAIAccountAfterQuotaQuery(c.Request.Context(), accountID, usage); enableErr != nil {
 			slog.Warn("openai_quota_query_auto_enable_failed", "account_id", accountID, "error", enableErr)
 		}
+	}
+	if usage != nil {
+		service.NotifyOpenAIAutoResetCredit(accountID)
 	}
 	response.Success(c, usage)
 }
@@ -325,60 +337,20 @@ func (h *OpenAIOAuthHandler) resetOpenAIQuota(ctx context.Context, accountID int
 	postCtx, cancelPost := openAIQuotaResetPostProcessContext(ctx)
 	defer cancelPost()
 
-	if h.rateLimitService == nil {
-		resetResponse.WarningCode = openAIQuotaResetWarningAccountRecoveryFailed
-		return resetResponse, nil
+	var loadAccount func(context.Context, int64) (*service.Account, error)
+	if h.adminService != nil {
+		loadAccount = h.adminService.GetAccount
 	}
-	if _, err := h.rateLimitService.RecoverAccountState(postCtx, accountID, service.AccountRecoveryOptions{
-		InvalidateToken: true,
-	}); err != nil {
-		slog.Warn("openai_quota_reset_account_recovery_failed", "account_id", accountID, "error", err)
-		resetResponse.WarningCode = openAIQuotaResetWarningAccountRecoveryFailed
-		return resetResponse, nil
+	post := service.RunOpenAIQuotaResetPostProcess(postCtx, accountID, h.quotaService, h.rateLimitService, loadAccount)
+	resetResponse.AccountStateRecovered = post.AccountStateRecovered
+	resetResponse.CacheRefreshed = post.CacheRefreshed
+	resetResponse.Quota = post.Quota
+	resetResponse.WarningCode = post.WarningCode
+	if post.Account != nil {
+		resetResponse.Account = dto.AccountFromService(post.Account)
+	} else if loadAccount == nil && resetResponse.WarningCode == "" {
+		resetResponse.WarningCode = openAIQuotaResetWarningAccountRefreshFailed
 	}
-	resetResponse.AccountStateRecovered = true
-
-	// Reset post-processing only needs fresh quota/reset-credit state; avoid an
-	// additional profile counter request on this latency-sensitive path.
-	usage, usageErr := h.quotaService.QueryUsage(postCtx, accountID)
-	if usageErr != nil || usage == nil {
-		slog.Warn("openai_quota_reset_cache_refresh_failed", "account_id", accountID, "error", usageErr)
-		resetResponse.WarningCode = openAIQuotaResetWarningCacheRefreshFailed
-	} else {
-		creditsErr := h.quotaService.CacheResetCreditsSnapshot(postCtx, accountID, usage.RateLimitResetCredits)
-		var snapshotErr error
-		if cacher, ok := h.quotaService.(openAIQuotaRateLimitSnapshotCacher); ok {
-			snapshotErr = cacher.CacheRateLimitSnapshot(postCtx, accountID, usage)
-		}
-		if creditsErr != nil {
-			slog.Warn("openai_quota_reset_cache_refresh_failed", "account_id", accountID, "error", creditsErr)
-		}
-		if snapshotErr != nil {
-			slog.Warn("openai_quota_rate_limit_snapshot_persist_failed", "account_id", accountID, "error", snapshotErr)
-		}
-		if creditsErr != nil || snapshotErr != nil {
-			resetResponse.WarningCode = openAIQuotaResetWarningCacheRefreshFailed
-		} else {
-			resetResponse.Quota = usage
-			resetResponse.CacheRefreshed = true
-		}
-	}
-
-	if h.adminService == nil {
-		if resetResponse.WarningCode == "" {
-			resetResponse.WarningCode = openAIQuotaResetWarningAccountRefreshFailed
-		}
-		return resetResponse, nil
-	}
-	account, err := h.adminService.GetAccount(postCtx, accountID)
-	if err != nil {
-		slog.Warn("openai_quota_reset_account_refresh_failed", "account_id", accountID, "error", err)
-		if resetResponse.WarningCode == "" {
-			resetResponse.WarningCode = openAIQuotaResetWarningAccountRefreshFailed
-		}
-		return resetResponse, nil
-	}
-	resetResponse.Account = dto.AccountFromService(account)
 	return resetResponse, nil
 }
 
