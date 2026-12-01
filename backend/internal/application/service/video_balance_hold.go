@@ -478,6 +478,10 @@ func (s *OpenAIGatewayService) lookupMultimodalVideoBalance(ctx context.Context,
 		)
 		return nil, err
 	}
+	// Seedance holds are exclusively settled against the native Ark token response.
+	if record != nil && record.BillingMode == string(BillingModeToken) && strings.HasPrefix(record.UpstreamRequestID, "seedance:") {
+		return nil, ErrBalanceHoldNotFound
+	}
 	return record, nil
 }
 

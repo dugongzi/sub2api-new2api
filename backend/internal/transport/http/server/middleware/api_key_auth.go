@@ -192,7 +192,7 @@ func apiKeyAuthWithSubscription(apiKeyService *service.APIKeyService, subscripti
 			AbortWithError(c, http.StatusBadGateway, "VIDEO_TASK_OWNER_UNAVAILABLE", "Failed to verify video task ownership, please retry later")
 			return
 		}
-		videoTaskRead := compositeVideoRead || (apiKey.Group != nil && apiKey.Group.Platform == service.PlatformMultimodal &&
+		videoTaskRead := isSeedanceBalanceTaskRead(c, apiKey) || compositeVideoRead || (apiKey.Group != nil && apiKey.Group.Platform == service.PlatformMultimodal &&
 			isMultimodalVideoTaskRead(c.Request.Method, c.Request.URL.Path))
 		skipBilling := c.Request.URL.Path == "/v1/usage" || authMetadataRequest ||
 			isAsyncImageTaskRead(c.Request.Method, c.Request.URL.Path) || videoTaskRead
