@@ -23,6 +23,7 @@ const appStore = vi.hoisted(() => ({
   backendModeEnabled: false,
   publicSettingsLoaded: false,
   cachedPublicSettings: null as null | {
+    subscription_enabled?: boolean
     payment_enabled?: boolean
     risk_control_enabled?: boolean
     support_chat_enabled?: boolean
@@ -167,6 +168,7 @@ describe('feature route guard', () => {
   })
 
   it.each([
+    ['subscription', { requiresSubscription: true }, '/subscriptions'],
     ['payment', { requiresPayment: true }, '/purchase'],
     ['risk control', { requiresRiskControl: true }, '/admin/risk-control'],
   ])('does not treat a failed %s settings load as explicitly disabled', async (_name, meta, path) => {
@@ -181,6 +183,15 @@ describe('feature route guard', () => {
     expect(next).toHaveBeenCalledWith()
   })
 
+  it('returns an administrator to their landing page when subscriptions are disabled', async () => {
+    authStore.isAdmin = true
+    appStore.cachedPublicSettings = { subscription_enabled: false }
+    appStore.publicSettingsLoaded = true
+    const { navigation, next } = runGuard({ requiresSubscription: true }, '/subscriptions')
+    await navigation
+    expect(next).toHaveBeenCalledWith('/admin/dashboard')
+  })
+
   it('fails closed for support chat when public settings cannot be loaded', async () => {
     appStore.fetchPublicSettings.mockResolvedValue(null)
 
@@ -192,6 +203,7 @@ describe('feature route guard', () => {
   })
 
   it.each([
+    ['subscription', { requiresSubscription: true }, { subscription_enabled: false }, '/dashboard'],
     ['payment', { requiresPayment: true }, { payment_enabled: false }, '/dashboard'],
     [
       'risk control',

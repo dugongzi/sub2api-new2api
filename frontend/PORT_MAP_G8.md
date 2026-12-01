@@ -6,7 +6,7 @@
 - 计划路径仅是架构归属；无本地路由/API 的项不接线，待报告缺口。
 
 - 映射条目：304 个唯一 W 文件。
-- 最终状态计数：完成 151，部分完成 18，跳过 1，未核对 134（合计 304）；本轮新增 admin-proxies、admin-settings retry、admin-dashboard trend、announcements stale-guard、profile TOTP、admin-users bulk-delete 行为已合入 p7/int，映射行的逐项状态更新将在下一次台账整理中完成。
+- 最终状态计数：完成 155，部分完成 17，跳过 1，未核对 131（合计 304）；本轮新增 admin-proxies、admin-settings retry、admin-dashboard trend、announcements stale-guard、profile TOTP、admin-users bulk-delete 行为已合入 p7/int，映射行的逐项状态更新将在下一次台账整理中完成。
 - 机械差异统计：212 个 W↔L 直接文件对中，6 个逐行一致、32 个仅 import 路径变化；其余 174 个存在实质文本差异，需逐项语义审查，不按自动 diff 直接判等。
 - admin-groups 手工模型白名单前端闭环已提交：独立 resolver/state、专用候选查询、create/edit 表单、双语文案与回归覆盖已落地；L 后端已存在 `model_allowlist` 字段及候选路由；内部位置 `*` 的后端校验已由 `225eeed08`（逐字移植 W `group_model_allowlist.go`）放开。
 - “未核对”表示已找到本地 owner/候选路径但尚未完成 W↔L 语义差异审阅；不视作完成。
@@ -32,7 +32,7 @@
 | `frontend/src/views/admin/AccountsView.vue` | `features/admin-accounts/presentation/pages/AccountsPage.vue` | 69ded32bc 补齐母账号自动用卡开关、5h/7d 阈值、六态与受限导入的 upstream_request_id_header。账号页其余功能继续逐项复核。 | 部分完成 |
 | `frontend/src/views/admin/AnnouncementsView.vue` | `features/announcements/presentation/pages/AnnouncementsPage.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |
 | `frontend/src/views/admin/AuditLogView.vue` | `features/admin-audit/presentation/pages/AuditLogPage.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |
-| `frontend/src/views/admin/BackupView.vue` | `features/admin-backup/presentation/pages/BackupPage.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |
+| `frontend/src/views/admin/BackupView.vue` | `features/admin-backup/presentation/pages/BackupPage.vue` | 独立挂载与设置页签共用日程、月度归档和分卷下载。删除归档传显式标志并二次确认。 | 完成 |
 | `frontend/src/views/admin/ChannelMonitorView.vue` | `features/admin-channel-monitor/presentation/pages/ChannelMonitorPage.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |
 | `frontend/src/views/admin/ChannelsView.vue` | `features/admin-channels/presentation/pages/ChannelsPage.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |
 | `frontend/src/views/admin/DashboardView.vue` | `features/admin-dashboard/presentation/pages/DashboardPage.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |
@@ -53,7 +53,7 @@
 | `frontend/src/views/admin/__tests__/AccountsView.selectAllResults.spec.ts` | `features/admin-accounts/__tests__/AccountsPage.selectAllResults.spec.ts` | 按 L Page 命名映射的 W spec；本轮逐项查找同等覆盖 | 未核对 |
 | `frontend/src/views/admin/__tests__/AccountsView.sparkShadow.spec.ts` | `features/admin-accounts/__tests__/AccountsPage.sparkShadow.spec.ts` | 按 L Page 命名映射的 W spec；本轮逐项查找同等覆盖 | 未核对 |
 | `frontend/src/views/admin/__tests__/AccountsView.usageWindowsHint.spec.ts` | `features/admin-accounts/__tests__/AccountsPage.usageWindowsHint.spec.ts` | 按 L Page 命名映射的 W spec；本轮逐项查找同等覆盖 | 未核对 |
-| `frontend/src/views/admin/__tests__/BackupView.spec.ts` | `features/admin-backup/__tests__/BackupPage.spec.ts` | 按 L Page 命名映射的 W spec；本轮逐项查找同等覆盖 | 未核对 |
+| `frontend/src/views/admin/__tests__/BackupView.spec.ts` | `features/admin-backup/presentation/pages/__tests__/BackupPage.spec.ts` | W 的分卷链接、单文件兼容、运行中删除保护和月归档设置均有覆盖。另有 L 的设置页签与后端请求回归。 | 完成 |
 | `frontend/src/views/admin/__tests__/ChannelMonitorView.checkModeBadge.spec.ts` | `features/admin-channel-monitor/__tests__/ChannelMonitorPage.checkModeBadge.spec.ts` | 按 L Page 命名映射的 W spec；本轮逐项查找同等覆盖 | 未核对 |
 | `frontend/src/views/admin/__tests__/ChannelMonitorView.duplicate.spec.ts` | `features/admin-channel-monitor/__tests__/ChannelMonitorPage.duplicate.spec.ts` | 按 L Page 命名映射的 W spec；本轮逐项查找同等覆盖 | 未核对 |
 | `frontend/src/views/admin/__tests__/ChannelMonitorView.grok.spec.ts` | `features/admin-channel-monitor/__tests__/ChannelMonitorPage.grok.spec.ts` | 按 L Page 命名映射的 W spec；本轮逐项查找同等覆盖 | 未核对 |
@@ -174,7 +174,7 @@
 | `frontend/src/api/admin/antigravity.ts` | `features/admin-accounts/data/datasources/antigravityDatasource.ts` | L 拆分 datasource（需接口逐项核对） | 未核对 |
 | `frontend/src/api/admin/apiKeys.ts` | `features/admin-usage/data/datasources/apiKeysDatasource.ts` | W/L 行数 33/33；逐行未变 32；仅 import 路径差异。 | 完成 |
 | `frontend/src/api/admin/audit.ts` | `features/admin-audit/data/datasources/adminAuditDatasource.ts` | W/L 行数 82/82；逐行未变 81；仅 import 路径差异。 | 完成 |
-| `frontend/src/api/admin/backup.ts` | `features/admin-backup/data/datasources/adminBackupDatasource.ts` | 月度归档配置、记录和删除请求已对齐 W，包含显式 `delete_archived=true`。其他函数待逐项核对 | 部分完成 |
+| `frontend/src/api/admin/backup.ts` | `features/admin-backup/data/datasources/adminBackupDatasource.ts` | 对照 W 的方法、请求体、URL 和归档删除查询参数，HTTP 客户端路径调整，L 细化进度和恢复状态类型。 | 完成 |
 | `frontend/src/api/admin/channelMonitor.ts` | `features/admin-channel-monitor/data/datasources/adminChannelMonitorDatasource.ts` | L 拆分 datasource（需接口逐项核对） | 未核对 |
 | `frontend/src/api/admin/channelMonitorTemplate.ts` | `features/admin-channel-monitor/data/datasources/adminChannelMonitorTemplateDatasource.ts` | W/L 行数 137/137；逐行未变 135；仅 import 路径差异。 | 完成 |
 | `frontend/src/api/admin/channels.ts` | `features/admin-channels/data/datasources/adminChannelsDatasource.ts` | L 拆分 datasource（需接口逐项核对） | 未核对 |
@@ -278,7 +278,7 @@
 | `frontend/src/components/admin/payment/TopUsersLeaderboard.vue` | `features/admin-orders/presentation/widgets/TopUsersLeaderboard.vue` | W/L 行数 68/68；逐行未变 67；仅 import 路径差异。 | 完成 |
 | `frontend/src/components/admin/payment/__tests__/AdminRefundDialog.balance.spec.ts` | `features/admin-orders/__tests__/AdminRefundDialog.balance.spec.ts` | W 余额告警 spec 已移植到 admin-orders，4 tests 通过。 | 完成 |
 | `frontend/src/components/admin/payment/__tests__/orderCurrencyDisplay.spec.ts` | `features/admin-orders/__tests__/orderCurrencyDisplay.spec.ts` | W/L 行数 153/153；逐行未变 148；仅 import 路径差异。 | 完成 |
-| `frontend/src/components/admin/proxy/ImportDataModal.vue` | `features/admin-proxies/presentation/widgets/ImportDataDialog.vue` | L 等价组件；仅 Modal/Dialog 命名差异，需核对行为 | 未核对 |
+| `frontend/src/components/admin/proxy/ImportDataModal.vue` | `features/admin-proxies/presentation/widgets/ImportDataDialog.vue` | 部分成功保存结果，在关闭时只刷新一次。全部失败、重试及完整成功分别覆盖。 | 完成 |
 | `frontend/src/components/admin/settings/AdminAccessKeysSettings.vue` | `features/admin-settings/presentation/widgets/settings-tabs/SettingsAdminAccessKeysPanel.vue` | L 等价设置面板；需核对 W 操作覆盖 | 未核对 |
 | `frontend/src/components/admin/settings/RechargeBonusTierEditor.vue` | `features/admin-settings/presentation/widgets/RechargeBonusTierEditor.vue` | L 同名候选（需差异核对） | 未核对 |
 | `frontend/src/components/admin/settings/RegistrationEmailBlacklistEditor.vue` | `features/admin-settings/presentation/widgets/RegistrationEmailBlacklistEditor.vue` | L 同名候选（需差异核对） | 未核对 |

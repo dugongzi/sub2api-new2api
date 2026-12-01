@@ -1,3 +1,5 @@
+import { resolveSiteBillingMode } from '@/core/utils/siteBillingMode'
+import { layoutBilling } from './layoutBilling'
 import { createI18n } from 'vue-i18n'
 import { safeLocalStorage } from '@/core/utils/safeStorage'
 import { canonicalizeRoutePath } from '@/core/utils/routePath'
@@ -17,7 +19,7 @@ const localeLoaders: Record<LocaleCode, Record<LocaleScope, () => Promise<Locale
         import('./locales/en/landing'),
         import('./locales/en/common'),
       ])
-      return { ...landing.default, ...common.default }
+      return { ...landing.default, ...common.default, layoutBilling: layoutBilling.en }
     },
     user: async () => {
       const [dashboard, misc, mcp] = await Promise.all([
@@ -39,7 +41,7 @@ const localeLoaders: Record<LocaleCode, Record<LocaleScope, () => Promise<Locale
         import('./locales/zh/landing'),
         import('./locales/zh/common'),
       ])
-      return { ...landing.default, ...common.default }
+      return { ...landing.default, ...common.default, layoutBilling: layoutBilling.zh }
     },
     user: async () => {
       const [dashboard, misc, mcp] = await Promise.all([
@@ -212,7 +214,9 @@ export async function setLocale(locale: string): Promise<void> {
     ...(appStore.cachedPublicSettings?.custom_menu_items ?? []),
     ...(authStore.isAdmin ? adminSettingsStore.customMenuItems : []),
   ]
-  document.title = resolveRouteDocumentTitle(route, appStore.siteName, customMenuItems)
+  document.title = resolveRouteDocumentTitle(route, appStore.siteName, customMenuItems, {
+    billingMode: resolveSiteBillingMode(appStore.cachedPublicSettings),
+  })
 }
 
 export function getLocale(): LocaleCode {
