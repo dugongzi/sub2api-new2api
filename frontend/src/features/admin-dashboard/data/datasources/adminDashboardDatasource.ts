@@ -237,6 +237,7 @@ export async function getApiKeyUsageTrend(
 }
 
 export interface UserTrendParams extends TrendParams {
+  metric?: 'tokens' | 'actual_cost'
   limit?: number
 }
 

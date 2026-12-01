@@ -333,7 +333,7 @@
                     ? 'bg-blue-600 text-white'
                     : 'text-gray-600 dark:text-gray-300'"
                   :aria-pressed="userTrendMetric === metric"
-                  @click="userTrendMetric = metric"
+                  @click="setUserTrendMetric(metric)"
                 >
                   {{ t(metric === 'tokens' ? 'admin.dashboard.metricTokens' : 'admin.dashboard.metricActualCost') }}
                 </button>
@@ -433,6 +433,7 @@ const rankingTotalActualCost = ref(0)
 const rankingTotalRequests = ref(0)
 const rankingTotalTokens = ref(0)
 let dashboardLoadSeq = 0
+let userTrendLoadSeq = 0
 const rankingLimit = 12
 
 // Date range
@@ -720,9 +721,44 @@ const loadChartSnapshot = async (currentSeq: number) => {
   }
 }
 
-const loadUserInsightsSnapshot = async (currentSeq: number) => {
+const loadUserTrend = async () => {
+  const seq = ++userTrendLoadSeq
   userTrendLoading.value = true
   userTrendError.value = false
+  try {
+    const response = await adminAPI.dashboard.getUserUsageTrend({
+      start_date: startDate.value,
+      end_date: endDate.value,
+      granularity: granularity.value,
+      limit: 12,
+      metric: userTrendMetric.value
+    })
+    if (seq === userTrendLoadSeq) userTrend.value = response.trend || []
+  } catch (error) {
+    if (seq !== userTrendLoadSeq) return
+    console.error('Error loading user trend:', error)
+    userTrend.value = []
+    userTrendError.value = true
+  } finally {
+    if (seq === userTrendLoadSeq) userTrendLoading.value = false
+  }
+}
+
+const setUserTrendMetric = (metric: 'tokens' | 'actual_cost') => {
+  if (metric === userTrendMetric.value) return
+  userTrendMetric.value = metric
+  void loadUserTrend()
+}
+
+const loadUserInsightsSnapshot = async (currentSeq: number) => {
+  // W DashboardView.vue:693-710 reloads the trend for the selected metric.
+  // 偏差：L loads the initial token chart and spending ranking in one snapshot.
+  const includeTrend = userTrendMetric.value === 'tokens'
+  const trendSeq = includeTrend ? ++userTrendLoadSeq : null
+  if (includeTrend) {
+    userTrendLoading.value = true
+    userTrendError.value = false
+  }
   rankingLoading.value = true
   rankingError.value = false
   try {
@@ -734,13 +770,13 @@ const loadUserInsightsSnapshot = async (currentSeq: number) => {
       include_trend: false,
       include_model_stats: false,
       include_group_stats: false,
-      include_users_trend: true,
+      include_users_trend: includeTrend,
       users_trend_limit: 12,
       include_user_ranking: true,
       user_ranking_limit: rankingLimit
     })
     if (currentSeq !== dashboardLoadSeq) return
-    userTrend.value = response.users_trend || []
+    if (trendSeq === userTrendLoadSeq) userTrend.value = response.users_trend || []
     rankingItems.value = response.ranking || []
     rankingTotalActualCost.value = response.ranking_total_actual_cost || 0
     rankingTotalRequests.value = response.ranking_total_requests || 0
@@ -748,8 +784,10 @@ const loadUserInsightsSnapshot = async (currentSeq: number) => {
   } catch (error) {
     if (currentSeq !== dashboardLoadSeq) return
     console.error('Error loading dashboard user insights:', error)
-    userTrend.value = []
-    userTrendError.value = true
+    if (trendSeq === userTrendLoadSeq) {
+      userTrend.value = []
+      userTrendError.value = true
+    }
     rankingItems.value = []
     rankingTotalActualCost.value = 0
     rankingTotalRequests.value = 0
@@ -757,7 +795,7 @@ const loadUserInsightsSnapshot = async (currentSeq: number) => {
     rankingError.value = true
   } finally {
     if (currentSeq === dashboardLoadSeq) {
-      userTrendLoading.value = false
+      if (trendSeq === userTrendLoadSeq) userTrendLoading.value = false
       rankingLoading.value = false
     }
   }
@@ -771,6 +809,7 @@ const loadDashboardData = async (includeStats: boolean) => {
   }
   requests.push(loadChartSnapshot(currentSeq))
   requests.push(loadUserInsightsSnapshot(currentSeq))
+  if (userTrendMetric.value === 'actual_cost') requests.push(loadUserTrend())
   await Promise.allSettled(requests)
 }
 
