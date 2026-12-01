@@ -47,3 +47,8 @@ export async function queryCNProviderBalance(id: number): Promise<CNProviderBala
   const { data } = await apiClient.post<CNProviderBalanceResult>(`/admin/accounts/${id}/cn-provider/balance`)
   return data
 }
+
+export const cnProvidersAPI = {
+  queryQuota: queryCNProviderQuota,
+  queryBalance: queryCNProviderBalance,
+}

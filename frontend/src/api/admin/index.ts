@@ -34,6 +34,8 @@ import affiliatesAPI from '@/features/affiliate/data/datasources/adminAffiliates
 import riskControlAPI from '@/features/admin-risk-control/data/datasources/adminRiskControlDatasource'
 import adminComplianceAPI from '@/features/admin-settings/data/datasources/complianceDatasource'
 import auditAPI from '@/features/admin-audit/data/datasources/adminAuditDatasource'
+import { cnProvidersAPI } from '@/features/admin-accounts/data/datasources/cnProviderDatasource'
+import pluginsAPI from '@/features/admin-plugins/data/datasources/adminPluginsDatasource'
 import clusterAPI from '@/features/admin-cluster/data/datasources/adminClusterDatasource'
 import ingressRiskAPI from '@/features/admin-risk-control/data/datasources/ingressRiskDatasource'
 
@@ -56,6 +58,7 @@ export const adminAPI = {
   gemini: geminiAPI,
   antigravity: antigravityAPI,
   grok: grokAPI,
+  cnProviders: cnProvidersAPI,
   userAttributes: userAttributesAPI,
   ops: opsAPI,
   errorPassthrough: errorPassthroughAPI,
@@ -72,6 +75,7 @@ export const adminAPI = {
   riskControl: riskControlAPI,
   compliance: adminComplianceAPI,
   audit: auditAPI,
+  plugins: pluginsAPI,
   cluster: clusterAPI,
   ingressRisk: ingressRiskAPI
 }
@@ -92,6 +96,7 @@ export {
   geminiAPI,
   antigravityAPI,
   grokAPI,
+  cnProvidersAPI,
   userAttributesAPI,
   opsAPI,
   errorPassthroughAPI,
@@ -108,6 +113,7 @@ export {
   riskControlAPI,
   adminComplianceAPI,
   auditAPI,
+  pluginsAPI,
   clusterAPI,
   ingressRiskAPI
 }
@@ -115,6 +121,7 @@ export {
 export default adminAPI
 
 // Re-export types used by components
+export type { PluginInstallation, PluginCompatibility, PluginUISession, PluginTestResult } from '@/features/admin-plugins/data/datasources/adminPluginsDatasource'
 export type { AuditLog, AuditLogQuery, AuditLogListResponse } from '@/features/admin-audit/data/datasources/adminAuditDatasource'
 export type { BalanceHistoryItem } from '@/features/admin-users/data/dtos/adminUserDtos'
 export type { ErrorPassthroughRule, CreateRuleRequest, UpdateRuleRequest } from '@/features/admin-settings/data/datasources/errorPassthroughDatasource'
