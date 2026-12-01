@@ -486,6 +486,13 @@ export default {
         success: 'Updated limits for {count} users',
         failed: 'Failed to update user limits'
       },
+      bulkDelete: {
+        action: 'Delete users ({count})',
+        title: 'Delete users',
+        confirm: 'Delete the selected {count} user(s)? This action cannot be undone.',
+        success: 'Deleted {count} user(s)',
+        failed: 'Failed to delete {count} user(s)'
+      },
       editUser: 'Edit User',
       deleteUser: 'Delete User',
       deleteConfirmMessage: "Are you sure you want to delete user '{email}'? This action cannot be undone.",

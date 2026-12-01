@@ -14,7 +14,10 @@ const {
   getBatchUsersUsage,
   getBatchPlatformQuotas,
   listEnabledDefinitions,
-  getBatchUserAttributes
+  getBatchUserAttributes,
+  deleteUser,
+  showError,
+  showSuccess
 } = vi.hoisted(() => ({
   listUsers: vi.fn(),
   getAllGroups: vi.fn(),
@@ -22,14 +25,17 @@ const {
   getBatchUsersUsage: vi.fn(),
   getBatchPlatformQuotas: vi.fn(),
   listEnabledDefinitions: vi.fn(),
-  getBatchUserAttributes: vi.fn()
+  getBatchUserAttributes: vi.fn(),
+  deleteUser: vi.fn(),
+  showError: vi.fn(),
+  showSuccess: vi.fn()
 }))
 
 vi.mock('@/features/admin-users/data/datasources/adminUsersDatasource', () => ({
   list: listUsers,
   getBatchPlatformQuotas,
   toggleStatus: vi.fn(),
-  deleteUser: vi.fn(),
+  deleteUser,
   default: { list: listUsers, getBatchPlatformQuotas }
 }))
 
@@ -57,8 +63,8 @@ vi.mock('@/features/admin-users/data/datasources/userAttributesDatasource', () =
 
 vi.mock('@/core/stores/appStore', () => ({
   useAppStore: () => ({
-    showError: vi.fn(),
-    showSuccess: vi.fn()
+    showError,
+    showSuccess
   })
 }))
 
@@ -136,6 +142,18 @@ const BulkEditUserModalStub = {
   `
 }
 
+const ConfirmDialogStub = {
+  props: ['show', 'title', 'message', 'loading'],
+  emits: ['confirm', 'cancel'],
+  template: `
+    <div v-if="show" :data-test="title === 'admin.users.bulkDelete.title' ? 'bulk-delete-confirm' : 'single-delete-confirm'">
+      <span data-test="confirm-message">{{ message }}</span>
+      <button data-test="confirm-action" :disabled="loading" @click="$emit('confirm')">confirm</button>
+      <button data-test="cancel-action" @click="$emit('cancel')">cancel</button>
+    </div>
+  `
+}
+
 describe('admin UsersView', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
@@ -149,6 +167,10 @@ describe('admin UsersView', () => {
     getBatchPlatformQuotas.mockReset()
     listEnabledDefinitions.mockReset()
     getBatchUserAttributes.mockReset()
+    deleteUser.mockReset()
+    showError.mockReset()
+    showSuccess.mockReset()
+    deleteUser.mockResolvedValue({ message: 'deleted' })
 
     listUsers.mockResolvedValue({
       items: [createAdminUser()],
@@ -187,7 +209,7 @@ describe('admin UsersView', () => {
           },
           DataTable: DataTableStub,
           Pagination: true,
-          ConfirmDialog: true,
+          ConfirmDialog: ConfirmDialogStub,
           EmptyState: true,
           GroupBadge: true,
           Select: true,
@@ -277,7 +299,7 @@ describe('admin UsersView', () => {
           },
           DataTable: DataTableStub,
           Pagination: true,
-          ConfirmDialog: true,
+          ConfirmDialog: ConfirmDialogStub,
           EmptyState: true,
           GroupBadge: true,
           Select: true,
@@ -355,7 +377,7 @@ describe('admin UsersView', () => {
           },
           DataTable: DataTableStub,
           Pagination: PaginationStub,
-          ConfirmDialog: true,
+          ConfirmDialog: ConfirmDialogStub,
           EmptyState: true,
           GroupBadge: true,
           Select: true,
@@ -404,6 +426,68 @@ describe('admin UsersView', () => {
     expect(wrapper.get('[data-test="selected-keys"]').text()).toBe('')
   })
 
+  it('bulk deletes selected users with per-user results and retains failed selections', async () => {
+    listUsers.mockImplementation(async (page: number) => ({
+      items: [createAdminUser({ id: page === 2 ? 43 : 42, email: `user-${page}@example.com` })],
+      total: 2,
+      page,
+      page_size: 20,
+      pages: 2
+    }))
+    deleteUser.mockImplementation(async (id: number) => {
+      if (id === 43) throw new Error('delete failed')
+      return { message: 'deleted' }
+    })
+
+    const wrapper = mount(UsersView, {
+      global: {
+        stubs: {
+          AppLayout: { template: '<div><slot /></div>' },
+          TablePageLayout: {
+            template: '<div><slot name="filters" /><slot name="table" /><slot name="pagination" /></div>'
+          },
+          DataTable: DataTableStub,
+          Pagination: PaginationStub,
+          ConfirmDialog: ConfirmDialogStub,
+          EmptyState: true,
+          GroupBadge: true,
+          Select: true,
+          UserAttributesConfigModal: true,
+          UserConcurrencyCell: true,
+          UserCreateModal: true,
+          UserEditModal: true,
+          BulkEditUserModal: BulkEditUserModalStub,
+          UserPlatformQuotaModal: true,
+          UserApiKeysModal: true,
+          UserAllowedGroupsModal: true,
+          UserBalanceModal: true,
+          UserBalanceHistoryModal: true,
+          GroupReplaceModal: true,
+          Icon: true,
+          Teleport: true
+        }
+      }
+    })
+
+    await flushPromises()
+    await wrapper.get('[data-test="select-42"]').trigger('click')
+    await wrapper.get('[data-test="next-page"]').trigger('click')
+    await flushPromises()
+    await wrapper.get('[data-test="select-43"]').trigger('click')
+    await wrapper.get('[data-test="bulk-delete-users"]').trigger('click')
+    expect(wrapper.get('[data-test="bulk-delete-confirm"]').exists()).toBe(true)
+
+    await wrapper.get('[data-test="confirm-action"]').trigger('click')
+    await flushPromises()
+
+    expect(deleteUser).toHaveBeenNthCalledWith(1, 42)
+    expect(deleteUser).toHaveBeenNthCalledWith(2, 43)
+    expect(showSuccess).toHaveBeenCalledWith('admin.users.bulkDelete.success')
+    expect(showError).toHaveBeenCalledWith('admin.users.bulkDelete.failed')
+    expect(wrapper.get('[data-test="selected-keys"]').text()).toBe('43')
+    expect(wrapper.find('[data-test="bulk-delete-confirm"]').exists()).toBe(false)
+  })
+
   it('keeps the 300ms search debounce after the toolbar split', async () => {
     vi.useFakeTimers()
     const wrapper = mount(UsersView, {
@@ -415,7 +499,7 @@ describe('admin UsersView', () => {
           },
           DataTable: DataTableStub,
           Pagination: true,
-          ConfirmDialog: true,
+          ConfirmDialog: ConfirmDialogStub,
           EmptyState: true,
           GroupBadge: true,
           Select: true,
