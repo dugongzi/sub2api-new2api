@@ -30,6 +30,7 @@ export { paymentAPI } from '@/features/billing/data/datasources/paymentDatasourc
 export { userGroupsAPI } from '@/features/groups-user/data/datasources/groupsUserDatasource'
 export { userChannelsAPI } from '@/features/channels-user/data/datasources/channelsUserDatasource'
 export * as batchImageAPI from '@/features/batch-image/data/datasources/batchImageDatasource'
+export { passkeyAPI, type PasskeyCredentialSummary } from '@/features/passkeys/data/datasources/passkeyDatasource'
 export { totpAPI } from '@/features/profile/data/datasources/totpDatasource'
 export { default as announcementsAPI } from '@/features/announcements/data/datasources/announcementsDatasource'
 export { channelMonitorUserAPI } from '@/features/channel-monitor-user/data/datasources/channelMonitorUserDatasource'

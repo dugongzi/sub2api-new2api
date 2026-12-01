@@ -1,6 +1,7 @@
 import { defineConfig } from 'vitest/config'
 import { resolve } from 'path'
 import vue from '@vitejs/plugin-vue'
+import { searchForWorkspaceRoot } from 'vite'
 
 export default defineConfig({
   plugins: [vue()],
@@ -9,6 +10,14 @@ export default defineConfig({
       '@': resolve(__dirname, 'src'),
       'vue-i18n': 'vue-i18n/dist/vue-i18n.runtime.esm-bundler.js'
     }
+  },
+  server: {
+    fs: {
+      allow: [
+        searchForWorkspaceRoot(__dirname),
+        resolve(__dirname, '../docs/legal'),
+      ],
+    },
   },
   test: {
     globals: true,
