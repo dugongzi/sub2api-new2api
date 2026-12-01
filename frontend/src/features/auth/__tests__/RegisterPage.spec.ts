@@ -2,7 +2,9 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import RegisterView from '@/features/auth/presentation/pages/RegisterPage.vue'
 
-const { getPublicSettingsMock } = vi.hoisted(() => ({
+const { getPublicSettingsMock, registerMock, cachedSettings } = vi.hoisted(() => ({
+  registerMock: vi.fn(),
+  cachedSettings: { promo_code_enabled: false },
   getPublicSettingsMock: vi.fn()
 }))
 
@@ -41,11 +43,12 @@ vi.mock('vue-i18n', () => ({
 }))
 
 vi.mock('@/features/auth', () => ({
-  useAuthStore: () => ({ register: vi.fn() }),
+  useAuthStore: () => ({ register: registerMock }),
 }))
 
 vi.mock('@/core/stores/appStore', () => ({
   useAppStore: () => ({
+    cachedPublicSettings: cachedSettings,
     showError: vi.fn(),
     showSuccess: vi.fn(),
     showWarning: vi.fn()
@@ -83,6 +86,8 @@ function mountRegister() {
 
 describe('RegisterView invitation layout', () => {
   beforeEach(() => {
+    registerMock.mockReset()
+    cachedSettings.promo_code_enabled = false
     getPublicSettingsMock.mockReset()
     getPublicSettingsMock.mockResolvedValue(publicSettings)
   })
@@ -121,5 +126,35 @@ describe('RegisterView invitation layout', () => {
     await flushPromises()
     expect(wrapper.get('#confirmPassword').attributes('autocomplete')).toBe('new-password')
     expect(wrapper.get('#confirmPassword').attributes('required')).toBeDefined()
+  })
+
+  it.each([
+    [true, 'custom.example', true],
+    [false, 'custom.example', false],
+    [undefined, 'allowed.com', true],
+  ] as const)('checks suffix for quota=%s domain=%s', async (quota, domain, permitted) => {
+    getPublicSettingsMock.mockResolvedValueOnce({ ...publicSettings,
+      turnstile_enabled: false, registration_email_suffix_whitelist: ['allowed.com'],
+      registration_email_domain_quota_enabled: quota,
+    })
+    const wrapper = mountRegister()
+    await flushPromises()
+    await wrapper.get('#email').setValue(`person@${domain}`)
+    await wrapper.get('#password').setValue('secret-123')
+    await wrapper.get('#confirmPassword').setValue('secret-123')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(registerMock).toHaveBeenCalledTimes(permitted ? 1 : 0)
+    expect(wrapper.get('#email').classes().includes('input-error')).toBe(!permitted)
+    wrapper.unmount()
+  })
+
+  it.each([true, false])('uses the cached promo switch on first render (%s)', async (enabled) => {
+    cachedSettings.promo_code_enabled = enabled
+    const wrapper = mountRegister()
+    expect(wrapper.find('#promo_code').exists()).toBe(enabled)
+    await flushPromises()
+    expect(wrapper.find('#promo_code').exists()).toBe(false)
+    wrapper.unmount()
   })
 })

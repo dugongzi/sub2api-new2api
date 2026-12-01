@@ -189,8 +189,7 @@ import {
 import { sendVerifyCode } from '@/features/auth/data/datasources/authVerificationActions'
 import type { PendingOAuthSendVerifyCodeResponse } from '@/features/auth/data/dtos/authDtos'
 import { apiClient } from '@/core/networks/client'
-import { buildAuthErrorMessage } from '@/core/utils/authError'
-import { extractI18nErrorMessage } from '@/core/utils/apiError'
+import { useRegistrationError } from '../composables/useRegistrationError'
 import { safeSessionStorage } from '@/core/utils/safeStorage'
 import {
   formatRegistrationEmailSuffixWhitelistForMessage,
@@ -215,6 +214,7 @@ import {
 } from '@/core/services/humanVerification'
 
 const { t, locale } = useI18n()
+const registrationError = useRegistrationError()
 
 // ==================== Router & Stores ====================
 
@@ -281,6 +281,7 @@ const aliyunCaptchaPrefix = ref<string>('')
 const aliyunCaptchaRegion = ref<AliyunCaptchaRegion>('cn')
 const localCaptchaEnabled = ref<boolean>(false)
 const siteName = ref<string>('Sub2API')
+const emailDomainQuotaEnabled = ref(false)
 const registrationEmailSuffixWhitelist = ref<string[]>([])
 
 // Turnstile for resend
@@ -398,6 +399,7 @@ onMounted(async () => {
     aliyunCaptchaRegion.value = verification.aliyunRegion
     localCaptchaEnabled.value = verification.provider === 'local'
     siteName.value = settings.site_name || 'Sub2API'
+    emailDomainQuotaEnabled.value = settings.registration_email_domain_quota_enabled === true
     registrationEmailSuffixWhitelist.value = normalizeRegistrationEmailSuffixWhitelist(
       settings.registration_email_suffix_whitelist || []
     )
@@ -476,7 +478,7 @@ function isPendingOAuthFlow(): boolean {
 }
 
 function shouldBypassRegistrationEmailPolicy(): boolean {
-  return isPendingOAuthFlow() || Boolean(pendingAuthToken.value.trim())
+  return emailDomainQuotaEnabled.value || isPendingOAuthFlow() || Boolean(pendingAuthToken.value.trim())
 }
 
 function resolvePendingOAuthCallbackRoute(provider: string): string {
@@ -584,12 +586,7 @@ async function sendCode(): Promise<void> {
     showResendTurnstile.value = false
     showResendLocalCaptcha.value = false
   } catch (error: unknown) {
-    errorMessage.value = extractI18nErrorMessage(
-      error,
-      t,
-      'auth.errors',
-      buildAuthErrorMessage(error, { fallback: t('auth.sendCodeFailed') })
-    )
+    errorMessage.value = registrationError(error, t('auth.sendCodeFailed'))
 
     appStore.showError(errorMessage.value)
     if (localCaptchaRequired.value) {
@@ -757,9 +754,7 @@ async function handleVerify(): Promise<void> {
     await router.push(pendingRedirect.value || '/dashboard')
   } catch (error: unknown) {
     void prefetchCredentialKey()
-    errorMessage.value = buildAuthErrorMessage(error, {
-      fallback: t('auth.verifyFailed')
-    })
+    errorMessage.value = registrationError(error, t('auth.verifyFailed'))
 
     appStore.showError(errorMessage.value)
   } finally {

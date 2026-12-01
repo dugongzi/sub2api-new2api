@@ -449,7 +449,7 @@ const externalHumanVerificationReady = computed(() => {
 })
 
 const inlineHumanVerificationRequired = computed(
-  () => turnstileEnabled.value && !tencentCaptchaEnabled.value
+  () => turnstileEnabled.value && !actionCaptchaEnabled.value
 )
 
 const showOAuthLogin = computed(
