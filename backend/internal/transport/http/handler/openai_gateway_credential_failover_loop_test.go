@@ -312,14 +312,15 @@ func (r *grokCredentialHandlerRefresher) Refresh(ctx context.Context, _ *service
 
 type grokCredentialHandlerUpstream struct {
 	service.HTTPUpstream
-	mu            sync.Mutex
-	hits          []int64
-	requestURLs   []string
-	authorization []string
-	failAccountID int64
-	rateLimitIDs  map[int64]bool
-	failureStatus map[int64]int
-	cancelRequest context.CancelFunc
+	mu                sync.Mutex
+	hits              []int64
+	requestURLs       []string
+	authorization     []string
+	failAccountID     int64
+	capacityAccountID int64
+	rateLimitIDs      map[int64]bool
+	failureStatus     map[int64]int
+	cancelRequest     context.CancelFunc
 }
 
 func (u *grokCredentialHandlerUpstream) Do(req *http.Request, _ string, accountID int64, _ int) (*http.Response, error) {
@@ -336,14 +337,18 @@ func (u *grokCredentialHandlerUpstream) Do(req *http.Request, _ string, accountI
 	failureStatus := u.failureStatus[accountID]
 	cancelRequest := u.cancelRequest
 	u.mu.Unlock()
-	if rateLimited {
+	if rateLimited || accountID == u.capacityAccountID {
+		body := `{"error":{"message":"rate limited"}}`
+		if accountID == u.capacityAccountID {
+			body = `{"error":{"message":"model capacity exceeded"}}`
+		}
 		return &http.Response{
 			StatusCode: http.StatusTooManyRequests,
 			Header: http.Header{
 				"Content-Type": []string{"application/json"},
 				"Retry-After":  []string{"60"},
 			},
-			Body: io.NopCloser(bytes.NewBufferString(`{"error":{"message":"rate limited"}}`)),
+			Body: io.NopCloser(strings.NewReader(body)),
 		}, nil
 	}
 	if failureStatus > 0 {
@@ -557,6 +562,32 @@ func TestResponsesCredentialFailoverLoop(t *testing.T) {
 		require.Empty(t, upstream.accountHits())
 		require.Empty(t, repo.errorIDs())
 	})
+}
+
+func TestGrokCapacityReplayBudgetAcrossHTTPHandlers(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	for _, tc := range []struct{ name, path, body, upstreamPath string }{
+		{"media", "/openai/v1/videos/generations", `{"model":"grok-imagine-video","prompt":"waves"}`, "/videos/generations"},
+		{"chat_bridge", "/openai/v1/chat/completions", `{"model":"grok","messages":[{"role":"user","content":"hi"}],"stream":false}`, "/responses"},
+		{"chat_raw", "/openai/v1/chat/completions", `{"model":"grok","messages":[{"role":"user","content":"hi"}],"stop":["END"],"stream":false}`, "/chat/completions"},
+		{"responses", "/openai/v1/responses", `{"model":"grok","input":"hi","stream":false}`, "/responses"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, _, upstream, router, cleanup := newGrokCredentialFailoverHandler(t, "first_capacity")
+			defer cleanup()
+			recorder := httptest.NewRecorder()
+			req := httptest.NewRequest(http.MethodPost, tc.path, strings.NewReader(tc.body))
+			req.Header.Set("Content-Type", "application/json")
+			router.ServeHTTP(recorder, req)
+
+			require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+			require.Equal(t, []int64{801, 801, 802}, upstream.accountHits())
+			urls, _ := upstream.requests()
+			for _, url := range urls {
+				require.True(t, strings.HasSuffix(url, tc.upstreamPath), "unexpected upstream URL %s", url)
+			}
+		})
+	}
 }
 
 func TestResponsesGrok429FailoverIsBounded(t *testing.T) {
@@ -866,7 +897,7 @@ func newGrokCredentialFailoverHandler(t *testing.T, mode string) (*OpenAIGateway
 			Extra: map[string]any{service.GrokMediaEligibleExtraKey: true},
 		},
 	}
-	if mode == "postmap_cancel" || mode == "first_402" || mode == "first_429" || mode == "all_429" || mode == "mixed_429_500" || mode == "mixed_500_429" || mode == "oauth_429_apikey_500" {
+	if mode == "postmap_cancel" || mode == "first_capacity" || mode == "first_402" || mode == "first_429" || mode == "all_429" || mode == "mixed_429_500" || mode == "mixed_500_429" || mode == "oauth_429_apikey_500" {
 		accounts[0].Credentials["expires_at"] = time.Now().Add(2 * time.Hour).UTC().Format(time.RFC3339)
 	}
 	if mode == "all_429" || mode == "mixed_429_500" || mode == "mixed_500_429" || mode == "oauth_429_apikey_500" {
@@ -909,6 +940,8 @@ func newGrokCredentialFailoverHandler(t *testing.T, mode string) (*OpenAIGateway
 	}
 	upstream := &grokCredentialHandlerUpstream{}
 	switch mode {
+	case "first_capacity":
+		upstream.capacityAccountID = 801
 	case "first_402":
 		upstream.failAccountID = 801
 	case "first_429":

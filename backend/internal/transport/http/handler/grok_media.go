@@ -235,7 +235,7 @@ func (h *OpenAIGatewayHandler) handleGrokMedia(c *gin.Context, endpoint service.
 	}
 	requestCtx := c.Request.Context()
 	var failedAccountIDs map[int64]struct{}
-	var sameAccountRetryCount map[int64]int
+	var retryBudget sameAccountRetryBudget
 	var lastFailoverErr *service.UpstreamFailoverError
 	var oauth429FailoverState service.OpenAIOAuth429FailoverState
 	mediaEligibilityRejected := false
@@ -451,22 +451,11 @@ func (h *OpenAIGatewayHandler) handleGrokMedia(c *gin.Context, endpoint service.
 					h.handleFailoverExhausted(c, failoverErr, false)
 					return
 				}
-				if failoverErr.RetryableOnSameAccount {
-					retryLimit := account.GetPoolModeRetryCount()
-					if retryCount, retry := tryIncrementSameAccountRetry(&sameAccountRetryCount, account.ID, retryLimit); retry {
-						retryDelay := sameAccountRetryDelayFor(failoverErr, retryCount)
-						reqLog.Warn("grok_media.pool_mode_same_account_retry",
-							zap.Int64("account_id", account.ID),
-							zap.Int("upstream_status", failoverErr.StatusCode),
-							zap.Int("retry_limit", retryLimit),
-							zap.Int("retry_count", retryCount),
-							zap.Duration("retry_delay", retryDelay),
-						)
-						if !sleepWithContext(requestCtx, retryDelay) {
-							return
-						}
-						continue
-					}
+				switch retryBudget.wait(requestCtx, account.ID, account.GetPoolModeRetryCount(), failoverErr, reqLog, "grok_media.pool_mode_same_account_retry") {
+				case FailoverContinue:
+					continue
+				case FailoverCanceled:
+					return
 				}
 				h.gatewayService.RecordOpenAIAccountSwitch()
 				addFailedAccountID(&failedAccountIDs, account.ID)

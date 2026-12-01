@@ -928,9 +928,9 @@ func BenchmarkNewFailoverStateNoRetry(b *testing.B) {
 		b.ReportAllocs()
 		for i := 0; i < b.N; i++ {
 			benchmarkFailoverStateSink = &FailoverState{
-				MaxSwitches:           3,
-				FailedAccountIDs:      make(map[int64]struct{}),
-				SameAccountRetryCount: make(map[int64]int),
+				MaxSwitches:            3,
+				FailedAccountIDs:       make(map[int64]struct{}),
+				sameAccountRetryBudget: sameAccountRetryBudget{SameAccountRetryCount: make(map[int64]int)},
 			}
 		}
 	})
