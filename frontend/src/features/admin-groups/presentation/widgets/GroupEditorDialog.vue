@@ -4,6 +4,7 @@ import { useI18n } from "vue-i18n";
 import BaseDialog from "@/common/widgets/feedback/BaseDialog.vue";
 import GroupEditorAccountRoutingFields from "./GroupEditorAccountRoutingFields.vue";
 import GroupEditorAntigravityFields from "./GroupEditorAntigravityFields.vue";
+import CodexManifestAccountsField from "./CodexManifestAccountsField.vue";
 import GroupEditorCoreFields from "./GroupEditorCoreFields.vue";
 import GroupEditorExplicitPricingFields from "./GroupEditorExplicitPricingFields.vue";
 import GroupEditorProviderFields from "./GroupEditorProviderFields.vue";
@@ -57,6 +58,12 @@ const {
     <GroupEditorModelPricingFields :context="editorContext" />
     <GroupEditorAntigravityFields :context="editorContext" />
     <GroupEditorProviderFields :context="editorContext" />
+    <CodexManifestAccountsField
+      v-if="editingGroup && editorContext.form.platform === 'openai'"
+      :key="editingGroup.id"
+      :group-id="editingGroup.id"
+      v-model="editorContext.form.codex_models_manifest_config"
+    />
     <GroupEditorExplicitPricingFields :context="editorContext" />
     <GroupEditorProfitControlFields :context="editorContext" />
     <GroupEditorAccountRoutingFields :context="editorContext" />

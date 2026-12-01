@@ -1,5 +1,5 @@
 import type { ComputedRef, Ref } from "vue";
-import type { AdminGroup } from "@/features/admin-groups/data/dtos/adminGroupDtos";
+import type { AdminGroup, CodexModelsManifestConfig } from "@/features/admin-groups/data/dtos/adminGroupDtos";
 import type { GroupPlatform, SubscriptionType } from "@/types/group";
 import type { ModelsListState } from "./groupsModelsListResolver";
 import type { ModelAllowlistAddError, ModelAllowlistState } from "./groupModelAllowlist";
@@ -89,6 +89,7 @@ export interface GroupEditorFormState {
   fallback_group_id_on_invalid_request: number | null;
   allow_messages_dispatch: boolean;
   allow_live: boolean;
+  codex_models_manifest_config: CodexModelsManifestConfig;
   force_openai_fast: boolean;
   force_openai_ultrafast: boolean;
   free_openai_fast: boolean;
