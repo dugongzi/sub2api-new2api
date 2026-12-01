@@ -31,3 +31,12 @@ func TestParseUserVisibleMenuItemsKeepsDelegationFlagAndFiltersAdminItems(t *tes
 	require.Equal(t, "user", items[0].ID)
 	require.True(t, items[0].ForwardAccessToken)
 }
+
+func TestPublicMenuPreservesHideOpenButton(t *testing.T) {
+	t.Parallel()
+	items := ParseUserVisibleMenuItems(`[{"id":"hidden","hide_open_button":true},{"id":"default"},{"id":"private","visibility":"admin","hide_open_button":true}]`)
+	require.Len(t, items, 2)
+	require.True(t, items[0].HideOpenButton)
+	require.False(t, items[1].HideOpenButton)
+	require.Equal(t, "default", items[1].ID)
+}
