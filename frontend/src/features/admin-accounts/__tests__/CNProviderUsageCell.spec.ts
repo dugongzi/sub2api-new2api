@@ -118,6 +118,15 @@ describe('CNProviderUsageCell', () => {
     expect(wrapper.text()).toContain('19')
   })
 
+  it('uses the balance included in a Command Code quota result without another request', async () => {
+    queryQuota.mockResolvedValueOnce({ success: true, tiers: [], balance: { success: true, balance: 45, currency: 'USD' } })
+    const wrapper = mountCell(account({ platform: 'command_code' }))
+    await wrapper.get('button').trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('USD 45.00')
+    expect(queryBalance).not.toHaveBeenCalled()
+  })
+
   it('uses the balance endpoint for pay-as-you-go Kimi and preserves all currencies', async () => {
     queryBalance.mockResolvedValue({
       provider: 'kimi',

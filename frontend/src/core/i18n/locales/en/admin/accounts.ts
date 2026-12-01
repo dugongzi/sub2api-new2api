@@ -226,6 +226,7 @@ export default {
         creditsExhausted: 'Credits Exhausted',
         creditsExhaustedUntil: 'AI Credits exhausted, expected recovery at {time}',
         overloadedUntil: 'Overloaded until {time}',
+        tempUnschedulableUntil: 'Resumes {time}',
         viewTempUnschedDetails: 'View temp unschedulable details'
       },
       ...accountPriority,
@@ -1367,6 +1368,8 @@ export default {
         noData: 'No usage data available for this account'
       },
       usageWindow: {
+        estimatedTotalCost: 'Est. total ${cost}',
+        estimatedTotalCostTooltip: 'Estimated total cost at 100% utilization, based on current window cost and utilization',
         statsTitle: '5-Hour Window Usage Statistics',
         statsTitleDaily: 'Daily Usage Statistics',
         geminiProDaily: 'Pro',

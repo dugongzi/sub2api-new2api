@@ -123,6 +123,11 @@ const refresh = async () => {
     if (quotaVisible.value) {
       const result = await queryCNProviderQuota(id)
       if (generation !== version) return
+      if (result.success && result.balance?.success) {
+        quotaResult.value = result
+        balanceResult.value = result.balance
+        return
+      }
       if (result.success) quotaResult.value = result
       else error.value = result.error || t('common.error')
     }

@@ -408,6 +408,7 @@ export default {
         creditsExhausted: '积分已用尽',
         creditsExhaustedUntil: 'AI Credits 已用尽，预计 {time} 恢复',
         overloadedUntil: '负载过重，重置时间：{time}',
+        tempUnschedulableUntil: '预计 {time} 恢复',
         viewTempUnschedDetails: '查看临时不可调度详情'
       },
       tempUnschedulable: {
@@ -463,6 +464,8 @@ export default {
         }
       },
       usageWindow: {
+        estimatedTotalCost: '预计总费用 ${cost}',
+        estimatedTotalCostTooltip: '根据当前窗口费用和使用率估算达到 100% 使用率时的总费用',
         statsTitle: '5小时窗口用量统计',
         statsTitleDaily: '每日用量统计',
         geminiProDaily: 'Pro',

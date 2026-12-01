@@ -11,6 +11,7 @@ export interface CNProviderQuotaProbeResult {
   source?: string
   success: boolean
   credential_valid: boolean
+  balance?: CNProviderBalanceResult
   tiers?: CNQuotaTier[]
   plan_level?: string
   status_code?: number
