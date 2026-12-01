@@ -663,6 +663,7 @@ export default {
         namePlaceholder: 'e.g. Help Center',
         url: 'Page URL',
         urlPlaceholder: 'https://example.com/page',
+        hideOpenButton: 'Hide the “Open in new tab” button',
         forwardAccessToken: 'Provide embedded permission proof',
         forwardAccessTokenHint:
           'Disabled by default. Sends a 90-second, menu-scoped permission capability through an origin-locked browser message. Login credentials are never sent and the capability cannot sign in to Sub2API. Remote pages must use HTTPS.',

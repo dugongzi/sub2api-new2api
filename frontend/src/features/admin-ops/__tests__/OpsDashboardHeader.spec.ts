@@ -3,6 +3,8 @@ import { defineComponent } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
 import OpsDashboardHeader from '../presentation/widgets/OpsDashboardHeader.vue'
 
+import { CONCRETE_PLATFORM_OPTIONS } from '@/core/constants/platforms'
+
 const mockGetGroups = vi.fn()
 
 vi.mock('@/features/admin-groups/data/datasources/adminGroupQueries', () => ({
@@ -36,6 +38,24 @@ describe('OpsDashboardHeader', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockGetGroups.mockResolvedValue([])
+  })
+
+  it('offers every concrete platform and forwards changes to the dashboard', async () => {
+    const select = defineComponent({
+      props: ['options'],
+      emits: ['update:modelValue'],
+      template: `<select @change="$emit('update:modelValue', $event.target.value)"><option v-for="o in options" :key="o.value" :value="o.value">{{ o.label }}</option></select>`,
+    })
+    const wrapper = mount(OpsDashboardHeader, {
+      props: { overview: null, platform: '', groupId: null, timeRange: '1h', queryMode: 'auto', loading: false, lastUpdated: null },
+      global: { stubs: { Select: select, HelpTooltip: EmptyStub, BaseDialog: EmptyStub, Icon: EmptyStub } },
+    })
+    await flushPromises()
+    const filter = wrapper.get('select')
+    expect(filter.findAll('option').map(o => o.element.value)).toEqual(['', ...CONCRETE_PLATFORM_OPTIONS.map(p => p.value)])
+    await filter.setValue('typesafe')
+    expect(wrapper.emitted('update:platform')).toEqual([['typesafe']])
+    wrapper.unmount()
   })
 
   it('TTFT 明细按钮使用 TTFT 查询预设', async () => {
