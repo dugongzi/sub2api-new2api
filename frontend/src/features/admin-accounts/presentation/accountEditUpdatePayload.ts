@@ -101,6 +101,7 @@ type EditorFields =
     | 'isOpenAIPersonalAccessTokenAccount'
     | 'isSparkShadow'
     | 'openAIForceImageAPIEnabled'
+    | 'openAIImagesUrlToB64JsonEnabled'
     | 'openAILongContextBillingEnabled'
     | 'openAIResponsesMode'
     | 'openAITextGenerationCapabilityEnabled'
@@ -1007,6 +1008,11 @@ function applyOpenAIExtra(
       extra.openai_force_image_api = true
     } else {
       delete extra.openai_force_image_api
+    }
+    if (context.openAIImagesUrlToB64JsonEnabled.value) {
+      extra.images_url_to_b64_json = true
+    } else {
+      delete extra.images_url_to_b64_json
     }
   }
 

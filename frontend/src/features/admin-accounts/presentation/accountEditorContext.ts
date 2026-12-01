@@ -237,6 +237,7 @@ export interface CreateAccountAdvancedContext
   maxSessions: Ref<number | null>
   mixedScheduling: Ref<boolean>
   openAIForceImageAPIEnabled: Ref<boolean>
+  openAIImagesUrlToB64JsonEnabled: Ref<boolean>
   openAILongContextBillingEnabled: Ref<boolean>
   proxies: ComputedRef<Proxy[]>
   rpmLimitEnabled: Ref<boolean>
@@ -422,6 +423,7 @@ export interface EditAccountAdvancedContext
   isOpenAIPersonalAccessTokenAccount: ComputedRef<boolean>
   isSparkShadow: ComputedRef<boolean>
   openAIForceImageAPIEnabled: Ref<boolean>
+  openAIImagesUrlToB64JsonEnabled: Ref<boolean>
   openAILongContextBillingEnabled: Ref<boolean>
   openAIResponsesStatusKey: ComputedRef<string>
   proxies: ComputedRef<Proxy[]>

@@ -366,6 +366,7 @@ const openAICompactMode = ref<OpenAICompactMode>('auto')
 const openAIResponsesMode = ref<OpenAIResponsesMode>('auto')
 const openAIEndpointCapabilities = ref<OpenAIEndpointCapability[]>(['chat_completions', 'embeddings', 'decisions'])
 const openAIForceImageAPIEnabled = ref(false)
+const openAIImagesUrlToB64JsonEnabled = ref(false)
 const openaiOAuthResponsesWebSocketV2Mode = ref<OpenAIWSMode>(OPENAI_WS_MODE_OFF)
 const openaiAPIKeyResponsesWebSocketV2Mode = ref<OpenAIWSMode>(OPENAI_WS_MODE_OFF)
 const codexFingerprintMode = ref<CodexFingerprintMode>('off')
@@ -739,7 +740,7 @@ const {
   headerOverrideRows, interceptWarmupRequests,
   loadTLSFingerprintProfiles: listTLSFingerprintProfiles,
   modelMappings, modelRestrictionMode, notifications, oauth,
-  openAICompactModelMappings, openAIEndpointCapabilities, openAIForceImageAPIEnabled,
+  openAICompactModelMappings, openAIEndpointCapabilities, openAIForceImageAPIEnabled, openAIImagesUrlToB64JsonEnabled,
   openaiAPIKeyResponsesWebSocketV2Mode, openaiOAuth, openaiOAuthResponsesWebSocketV2Mode,
   openaiFlattenNamespacesEnabled, openaiPassthroughEnabled, resetForm: () => resetForm(),
   selectedErrorCodes,
@@ -925,6 +926,7 @@ const resetForm = () => {
   openAIResponsesMode.value = 'auto'
   openAIEndpointCapabilities.value = ['chat_completions', 'embeddings', 'decisions']
   openAIForceImageAPIEnabled.value = false
+  openAIImagesUrlToB64JsonEnabled.value = false
   openaiOAuthResponsesWebSocketV2Mode.value = OPENAI_WS_MODE_OFF
   openaiAPIKeyResponsesWebSocketV2Mode.value = OPENAI_WS_MODE_OFF
   codexFingerprintMode.value = 'off'
@@ -993,7 +995,7 @@ const buildOpenAIExtra = (base?: Record<string, unknown>): Record<string, unknow
     codexPrewarmContinuationEnabled, codexFingerprintMode, customBaseUrlEnabled,
     customBaseUrl, codexThinkingTagNormalizationEnabled, openAILongContextBillingEnabled,
     codexCLIOnlyEnabled, codexCLIOnlyAppServerEnabled, openAICompactMode,
-    openAITextGenerationCapabilityEnabled, openAIResponsesMode, openAIForceImageAPIEnabled,
+    openAITextGenerationCapabilityEnabled, openAIResponsesMode, openAIForceImageAPIEnabled, openAIImagesUrlToB64JsonEnabled,
   }, base)
 
 const buildOpenAICodexImportExtra = (): Record<string, unknown> | undefined => {
@@ -1409,7 +1411,7 @@ const createAccountAdvancedContext = {
   getTempUnschedRuleKey, groups: availableGroups, interceptWarmupRequests, maxSessions,
   mixedScheduling, moveTempUnschedRule, openAICompactMode, openAICompactModeOptions,
   openAICompactModelMappings, openAIEndpointCapabilities, openAIEndpointCapabilityOptions,
-  openAIForceImageAPIEnabled, openAILongContextBillingEnabled, openAIResponsesMode,
+  openAIForceImageAPIEnabled, openAIImagesUrlToB64JsonEnabled, openAILongContextBillingEnabled, openAIResponsesMode,
   openAIResponsesModeOptions, openAITextGenerationCapabilityEnabled, openAIWSModeConcurrencyHintKey,
   openAIWSModeOptions, openaiPassthroughEnabled, openaiFlattenNamespacesEnabled,
   openaiResponsesWebSocketV2Mode,
