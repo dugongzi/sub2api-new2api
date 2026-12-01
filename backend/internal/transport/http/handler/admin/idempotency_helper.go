@@ -28,9 +28,26 @@ func executeAdminIdempotent(
 	ttl time.Duration,
 	execute func(context.Context) (any, error),
 ) (*service.IdempotencyExecuteResult, error) {
+	return executeAdminIdempotentWithTimeout(c, scope, payload, ttl, 0, execute)
+}
+
+func executeAdminIdempotentWithTimeout(
+	c *gin.Context,
+	scope string,
+	payload any,
+	ttl time.Duration,
+	executionTimeout time.Duration,
+	execute func(context.Context) (any, error),
+) (*service.IdempotencyExecuteResult, error) {
 	coordinator := service.DefaultIdempotencyCoordinator()
 	if coordinator == nil {
-		data, err := execute(c.Request.Context())
+		ctx := c.Request.Context()
+		if executionTimeout > 0 {
+			var cancel context.CancelFunc
+			ctx, cancel = context.WithTimeout(context.WithoutCancel(ctx), executionTimeout)
+			defer cancel()
+		}
+		data, err := execute(ctx)
 		if err != nil {
 			return nil, err
 		}
@@ -38,14 +55,15 @@ func executeAdminIdempotent(
 	}
 
 	return coordinator.Execute(c.Request.Context(), service.IdempotencyExecuteOptions{
-		Scope:          scope,
-		ActorScope:     adminActorScope(c),
-		Method:         c.Request.Method,
-		Route:          c.FullPath(),
-		IdempotencyKey: c.GetHeader("Idempotency-Key"),
-		Payload:        payload,
-		RequireKey:     true,
-		TTL:            ttl,
+		Scope:            scope,
+		ActorScope:       adminActorScope(c),
+		Method:           c.Request.Method,
+		Route:            c.FullPath(),
+		IdempotencyKey:   c.GetHeader("Idempotency-Key"),
+		Payload:          payload,
+		RequireKey:       true,
+		TTL:              ttl,
+		ExecutionTimeout: executionTimeout,
 	}, execute)
 }
 
@@ -67,6 +85,16 @@ func executeAdminIdempotentJSON(
 	executeAdminIdempotentJSONWithMode(c, scope, payload, ttl, idempotencyStoreUnavailableFailClose, execute)
 }
 
+func executeAdminIdempotentJSONWithTimeout(
+	c *gin.Context,
+	scope string,
+	payload any,
+	ttl, executionTimeout time.Duration,
+	execute func(context.Context) (any, error),
+) {
+	executeAdminIdempotentJSONWithModeAndProjection(c, scope, payload, ttl, executionTimeout, idempotencyStoreUnavailableFailClose, execute, nil)
+}
+
 func executeAdminIdempotentJSONFailOpenOnStoreUnavailable(
 	c *gin.Context,
 	scope string,
@@ -85,7 +113,7 @@ func executeAdminIdempotentJSONWithMode(
 	mode idempotencyStoreUnavailableMode,
 	execute func(context.Context) (any, error),
 ) {
-	executeAdminIdempotentJSONWithModeAndProjection(c, scope, payload, ttl, mode, execute, nil)
+	executeAdminIdempotentJSONWithModeAndProjection(c, scope, payload, ttl, 0, mode, execute, nil)
 }
 
 // executeAdminIdempotentJSONWithProjection 在写出响应前对结果应用投影函数。
@@ -99,14 +127,14 @@ func executeAdminIdempotentJSONWithProjection(
 	execute func(context.Context) (any, error),
 	present func(any) any,
 ) {
-	executeAdminIdempotentJSONWithModeAndProjection(c, scope, payload, ttl, idempotencyStoreUnavailableFailClose, execute, present)
+	executeAdminIdempotentJSONWithModeAndProjection(c, scope, payload, ttl, 0, idempotencyStoreUnavailableFailClose, execute, present)
 }
 
 func executeAdminIdempotentJSONWithModeAndProjection(
 	c *gin.Context,
 	scope string,
 	payload any,
-	ttl time.Duration,
+	ttl, executionTimeout time.Duration,
 	mode idempotencyStoreUnavailableMode,
 	execute func(context.Context) (any, error),
 	present func(any) any,
@@ -114,7 +142,7 @@ func executeAdminIdempotentJSONWithModeAndProjection(
 	if present == nil {
 		present = func(data any) any { return data }
 	}
-	result, err := executeAdminIdempotent(c, scope, payload, ttl, execute)
+	result, err := executeAdminIdempotentWithTimeout(c, scope, payload, ttl, executionTimeout, execute)
 	if err != nil {
 		if infraerrors.Code(err) == infraerrors.Code(service.ErrIdempotencyStoreUnavail) {
 			strategy := "fail_close"

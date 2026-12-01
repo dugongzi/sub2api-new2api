@@ -49,7 +49,7 @@ type AssignSubscriptionRequest struct {
 
 // BulkAssignSubscriptionRequest represents bulk assign subscription request
 type BulkAssignSubscriptionRequest struct {
-	UserIDs      []int64 `json:"user_ids" binding:"required,min=1"`
+	UserIDs      []int64 `json:"user_ids" binding:"required,min=1,max=100,dive,gt=0"`
 	GroupID      int64   `json:"group_id" binding:"required"`
 	ValidityDays int     `json:"validity_days" binding:"omitempty,max=36500"` // max 100 years
 	Notes        string  `json:"notes"`
@@ -211,12 +211,8 @@ func (h *SubscriptionHandler) BulkAction(c *gin.Context) {
 		response.ErrorFrom(c, err)
 		return
 	}
-	executeAdminIdempotentJSON(c, "admin.subscriptions.bulk-action", req, service.DefaultWriteIdempotencyTTL(), func(ctx context.Context) (any, error) {
-		// W uses a two-minute detached execution budget. Keep the same bound
-		// locally without adding another idempotency helper variant.
-		workCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
-		defer cancel()
-		return h.subscriptionService.BulkSubscriptionAction(workCtx, &req)
+	executeAdminIdempotentJSONWithTimeout(c, "admin.subscriptions.bulk-action", req, service.DefaultWriteIdempotencyTTL(), 2*time.Minute, func(ctx context.Context) (any, error) {
+		return h.subscriptionService.BulkSubscriptionAction(ctx, &req)
 	})
 }
 
