@@ -56,11 +56,11 @@
             </label>
             <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ t('admin.accounts.openai.endpointCapabilitiesDesc') }}</p>
           </div>
-          <input v-model="enableOpenAIEndpointCapabilities" type="checkbox" class="rounded border-gray-300 text-primary-600 focus:ring-primary-500" />
+          <input id="bulk-edit-openai-endpoint-capabilities-enabled" v-model="enableOpenAIEndpointCapabilities" type="checkbox" class="rounded border-gray-300 text-primary-600 focus:ring-primary-500" />
         </div>
         <div v-if="enableOpenAIEndpointCapabilities" class="grid grid-cols-1 gap-2 sm:grid-cols-2" role="group" aria-labelledby="bulk-edit-openai-endpoint-capabilities-label">
           <label v-for="option in openAIEndpointCapabilityOptions" :key="option.value" class="flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm dark:border-dark-600">
-            <input type="checkbox" :checked="openAIEndpointCapabilities.includes(option.value)" class="rounded border-gray-300 text-primary-600 focus:ring-primary-500" @change="toggleOpenAIEndpointCapability(option.value)" />
+            <input type="checkbox" :data-testid="`bulk-edit-openai-endpoint-capability-${option.value}`" :checked="openAIEndpointCapabilities.includes(option.value)" class="rounded border-gray-300 text-primary-600 focus:ring-primary-500" @change="toggleOpenAIEndpointCapability(option.value)" />
             <span class="text-gray-700 dark:text-gray-200">{{ option.label }}</span>
           </label>
         </div>
@@ -949,7 +949,8 @@ const openAIResponsesModeOptions = computed(() => [
 const openAIEndpointCapabilityOptions = computed(() => [
   { value: 'chat_completions' as OpenAIEndpointCapability, label: t('admin.accounts.openai.capabilityChatCompletions') },
   { value: 'embeddings' as OpenAIEndpointCapability, label: t('admin.accounts.openai.capabilityEmbeddings') },
-  { value: 'decisions' as OpenAIEndpointCapability, label: t('admin.accounts.openai.capabilityDecisions') }
+  { value: 'decisions' as OpenAIEndpointCapability, label: t('admin.accounts.openai.capabilityDecisions') },
+  { value: 'seedance' as OpenAIEndpointCapability, label: t('admin.accounts.openai.capabilitySeedance') }
 ])
 
 function toggleOpenAIEndpointCapability(capability: OpenAIEndpointCapability) {

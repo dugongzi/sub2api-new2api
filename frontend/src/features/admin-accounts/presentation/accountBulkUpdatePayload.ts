@@ -155,7 +155,7 @@ export function buildBulkAccountUpdatePayload(
   }
   if (state.enableOpenAIEndpointCapabilities) {
     credentials.openai_capabilities = state.openAIEndpointCapabilities.filter(
-      capability => capability === 'chat_completions' || capability === 'embeddings' || capability === 'decisions'
+      capability => capability === 'chat_completions' || capability === 'embeddings' || capability === 'decisions' || capability === 'seedance'
     )
     credentialsChanged = true
   }

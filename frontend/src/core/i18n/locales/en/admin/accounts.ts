@@ -588,7 +588,7 @@ export default {
         imageSizeTiersUpdate: 'Update image size tiers',
         endpointCapabilities: 'Endpoint capabilities',
         endpointCapabilitiesDesc:
-          'Used by account routing. The text endpoint follows the Responses API support setting above; Embeddings controls /v1/embeddings and Decisions controls /v1/decisions.',
+          'Used by account routing. The text endpoint follows the Responses API support setting above; Embeddings controls /v1/embeddings, Decisions controls /v1/decisions, and Seedance controls native Ark video tasks.',
         capabilityResponses: 'Responses',
         capabilityTextAuto: 'Responses / Chat Completions (Auto)',
         capabilityResponsesAuto: 'Responses (auto probe)',
@@ -596,6 +596,7 @@ export default {
         capabilityChatCompletionsAuto: 'Chat Completions (auto probe)',
         capabilityEmbeddings: 'Embeddings',
         capabilityDecisions: 'Decisions',
+        capabilitySeedance: 'Seedance (Ark)',
         responsesStatusAutoSupported: 'Auto probe: Responses',
         responsesStatusAutoUnsupported: 'Auto probe: Chat Completions',
         responsesStatusAutoUnknown: 'Auto probe: unknown',

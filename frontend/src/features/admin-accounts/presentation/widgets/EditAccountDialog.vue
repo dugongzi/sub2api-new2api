@@ -528,7 +528,8 @@ const openAITextEndpointCapabilityLabel = computed(() => {
 const openAIEndpointCapabilityOptions = computed<{ value: OpenAIEndpointCapability; label: string }[]>(() => [
   { value: 'chat_completions', label: openAITextEndpointCapabilityLabel.value },
   { value: 'embeddings', label: t('admin.accounts.openai.capabilityEmbeddings') },
-  { value: 'decisions', label: t('admin.accounts.openai.capabilityDecisions') }
+  { value: 'decisions', label: t('admin.accounts.openai.capabilityDecisions') },
+  { value: 'seedance', label: t('admin.accounts.openai.capabilitySeedance') }
 ])
 const openAITextGenerationCapabilityEnabled = computed(() =>
   openAIEndpointCapabilities.value.includes('chat_completions')
@@ -571,7 +572,7 @@ const toggleOpenAIEndpointCapability = (capability: OpenAIEndpointCapability, ev
 
 const applyOpenAIEndpointCapabilities = (credentials: Record<string, unknown>) => {
   const capabilities = normalizeOpenAIEndpointCapabilities(openAIEndpointCapabilities.value)
-  if (capabilities.length === 3) {
+  if (capabilities.length === 3 && !capabilities.includes('seedance')) {
     delete credentials.openai_capabilities
     return
   }

@@ -41,7 +41,7 @@ func TestShouldRecordGrokMediaUsage(t *testing.T) {
 			want:     true,
 		},
 		{
-			name:     "video generation records usage",
+			name:     "video generation records existing usage",
 			endpoint: service.GrokMediaEndpointVideosGenerations,
 			model:    "grok-imagine-video-1.5",
 			want:     true,
@@ -68,7 +68,7 @@ func TestShouldRecordGrokMediaUsage(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			require.Equal(t, tt.want, shouldRecordGrokMediaUsage(tt.endpoint, tt.model))
+			require.Equal(t, tt.want, shouldRecordGrokMediaUsage(tt.endpoint, tt.model, &service.OpenAIForwardResult{}))
 		})
 	}
 }
@@ -85,6 +85,8 @@ func TestGrokMediaRequiredCapability(t *testing.T) {
 		{name: "video edit", endpoint: service.GrokMediaEndpointVideosEdits, want: service.OpenAIEndpointCapabilityGrokMediaGeneration},
 		{name: "video extension", endpoint: service.GrokMediaEndpointVideosExtensions, want: service.OpenAIEndpointCapabilityGrokMediaGeneration},
 		{name: "video status preserves lookup", endpoint: service.GrokMediaEndpointVideoStatus, want: ""},
+		{name: "Seedance create requires native capability", endpoint: service.SeedanceEndpointCreate, want: service.OpenAIEndpointCapabilitySeedance},
+		{name: "Seedance lookup preserves native capability", endpoint: service.SeedanceEndpointStatus, want: service.OpenAIEndpointCapabilitySeedance},
 		{name: "video content preserves lookup", endpoint: service.GrokMediaEndpointVideoContent, want: ""},
 	}
 

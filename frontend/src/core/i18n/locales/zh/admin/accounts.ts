@@ -692,7 +692,7 @@ export default {
         imageSizeTiersUpdate: '更新生图尺寸档位',
         endpointCapabilities: '端点能力',
         endpointCapabilitiesDesc:
-          '用于调度筛选。文本端点跟随上方 Responses API 支持；Embeddings 控制 /v1/embeddings，Decisions 控制 /v1/decisions。',
+          '用于调度筛选。文本端点跟随上方 Responses API 支持；Embeddings 控制 /v1/embeddings，Decisions 控制 /v1/decisions，Seedance 控制 Ark 原生视频任务。',
         capabilityResponses: 'Responses',
         capabilityTextAuto: 'Responses / Chat Completions（自动）',
         capabilityResponsesAuto: 'Responses（自动探测）',
@@ -700,6 +700,7 @@ export default {
         capabilityChatCompletionsAuto: 'Chat Completions（自动探测）',
         capabilityEmbeddings: 'Embeddings',
         capabilityDecisions: 'Decisions',
+        capabilitySeedance: 'Seedance（Ark）',
         responsesStatusAutoSupported: '自动探测：Responses',
         responsesStatusAutoUnsupported: '自动探测：Chat Completions',
         responsesStatusAutoUnknown: '自动探测：未探测',
