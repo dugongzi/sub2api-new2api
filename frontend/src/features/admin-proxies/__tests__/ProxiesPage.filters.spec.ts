@@ -1,0 +1,95 @@
+import { defineComponent } from 'vue'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import ProxiesPage from '@/features/admin-proxies/presentation/pages/ProxiesPage.vue'
+
+const { list, getAllWithCount, getAutoAssignmentSettings, showError } = vi.hoisted(() => ({
+  list: vi.fn(), getAllWithCount: vi.fn(), getAutoAssignmentSettings: vi.fn(), showError: vi.fn()
+}))
+vi.mock('@/features/admin-proxies/data/datasources/adminProxiesDatasource', () => ({
+  proxiesAPI: { list, getAllWithCount, getAutoAssignmentSettings },
+  default: { importData: vi.fn() }
+}))
+vi.mock('@/core/stores/appStore', () => ({ useAppStore: () => ({ showError, showSuccess: vi.fn() }) }))
+vi.mock('@/common/composables/useClipboard', () => ({ useClipboard: () => ({ copyToClipboard: vi.fn() }) }))
+vi.mock('@/common/composables/useSwipeSelect', () => ({ useSwipeSelect: vi.fn() }))
+vi.mock('@/common/composables/usePersistedPageSize', () => ({ getPersistedPageSize: () => 20 }))
+vi.mock('vue-i18n', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('vue-i18n')>()
+  return { ...actual, useI18n: () => ({ t: (key: string) => key }) }
+})
+
+const proxy = { id: 1, name: 'matching-proxy', protocol: 'http', host: 'proxy.example', port: 8080, status: 'active' }
+const AppLayoutStub = defineComponent({ template: '<div><slot /></div>' })
+const TablePageLayoutStub = defineComponent({ template: '<div><slot name="filters" /><slot name="table" /><slot name="pagination" /></div>' })
+const ProxyTableStub = defineComponent({ props: { context: { type: Object, required: true } }, template: '<div />' })
+const PaginationStub = defineComponent({
+  props: { page: { type: Number, required: true } }, emits: ['update:page'],
+  template: '<button data-test="page" @click="$emit(\'update:page\', 2)">{{ page }}</button>'
+})
+const SelectStub = defineComponent({
+  props: ['modelValue', 'options', 'placeholder'], emits: ['update:modelValue', 'change'],
+  template: `<select :data-filter="placeholder" :value="modelValue" @change="$emit('update:modelValue', $event.target.value); $emit('change', $event.target.value)"><option v-for="option in options" :key="option.value" :value="option.value">{{ option.label }}</option></select>`
+})
+function mountPage() {
+  return mount(ProxiesPage, { global: { stubs: {
+    AppLayout: AppLayoutStub, TablePageLayout: TablePageLayoutStub, ProxyTable: ProxyTableStub,
+    ProxyPageDialogs: true, ProxyAutoAssignmentDialog: true, CreateProxyDialog: true,
+    Pagination: PaginationStub, Select: SelectStub, Icon: true
+  } } })
+}
+let wrapper: ReturnType<typeof mountPage>
+beforeEach(() => {
+  vi.clearAllMocks()
+  list.mockResolvedValue({ items: [proxy], total: 100, pages: 5 })
+  getAllWithCount.mockResolvedValue([])
+  getAutoAssignmentSettings.mockResolvedValue({ enabled: false, health_check_enabled: false, health_check_interval_minutes: 15, failure_threshold: 3 })
+})
+afterEach(() => wrapper?.unmount())
+
+describe('proxy list filter pagination', () => {
+  it.each([
+    ['protocol', 'admin.proxies.allProtocols', 'socks5', ''],
+    ['protocol', 'admin.proxies.allProtocols', '', 'http'],
+    ['status', 'admin.proxies.allStatus', 'expired', ''],
+    ['status', 'admin.proxies.allStatus', '', 'active']
+  ])('returns to page one when changing %s filter to "%s"', async (field, placeholder, value, initial) => {
+    wrapper = mountPage()
+    await flushPromises()
+    const filter = wrapper.get(`select[data-filter="${placeholder}"]`)
+    if (initial) {
+      await filter.setValue(initial)
+      await flushPromises()
+    }
+    await wrapper.get('[data-test="page"]').trigger('click')
+    await flushPromises()
+    expect(list.mock.lastCall?.[0]).toBe(2)
+    const [, pageSize, previousFilters] = list.mock.lastCall!
+
+    list.mockImplementation(async (page) => ({
+      items: page === 1 ? [proxy] : [],
+      total: 1,
+      pages: 1
+    }))
+    await filter.setValue(value)
+    await flushPromises()
+
+    expect(list).toHaveBeenLastCalledWith(
+      1, pageSize, { ...previousFilters, [field]: value || undefined },
+      { signal: expect.any(AbortSignal) }
+    )
+    expect(wrapper.get('[data-test="page"]').text()).toBe('1')
+  })
+
+  it('preserves the current page when refreshing without changing filters', async () => {
+    wrapper = mountPage()
+    await flushPromises()
+    await wrapper.get('[data-test="page"]').trigger('click')
+    await flushPromises()
+    await wrapper.get('button[title="common.refresh"]').trigger('click')
+    await flushPromises()
+
+    expect(list.mock.lastCall?.[0]).toBe(2)
+    expect(wrapper.get('[data-test="page"]').text()).toBe('2')
+  })
+})
