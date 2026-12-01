@@ -4,9 +4,9 @@
 
 | W 文件 | 已核实映射 | 逐字一致 | 仅 import 路径变化 | 未核对 |
 | ---: | ---: | ---: | ---: | ---: |
-| 683 | 99 | 85 | 14 | 584 |
+| 683 | 103 | 85 | 18 | 580 |
 
-逐字一致按 Git blob ID 判定，并核对文件归属、引用方或收录入口。仅 import 路径变化的行逐字保留导入绑定和其余源码，且每个本地导入在 W/L 均解析到表中已核实的一对文件。结论限于文件映射，spec 行记录测试源码及收录入口。584 个未核对项包含原表全部 53 个多候选项。文末提供整批复核命令。
+逐字一致按 Git blob ID 判定，并核对文件归属、引用方或收录入口。仅 import 路径变化的行逐字保留导入绑定和其余源码，且每个本地导入在 W/L 均解析到表中已核实的一对文件。结论限于文件映射，spec 行记录测试源码及收录入口。第一批的 584 个未核对项包含原表全部 53 个多候选项。第二批在 L `811347a8f` 找到支付和微信恢复模块及各自的回归测试，共 4 个改名文件。下方复核命令保留第一批的固定版本。
 
 | W 文件（328db26f4） | L 路径（未核对项仅列候选） | 审计备注 | 状态 |
 | --- | --- | --- | --- |
@@ -687,11 +687,11 @@
 | `frontend/src/views/user/__tests__/StripePaymentView.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/views/user/__tests__/UsageView.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/views/user/__tests__/UserOrdersView.filters.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/views/user/__tests__/paymentUx.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/views/user/__tests__/paymentWechatResume.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/views/user/__tests__/paymentUx.spec.ts` | `features/billing/__tests__/paymentUxSignals.spec.ts` | blob `8d73d1fa25eb` → `e9d7fd4af10c`。Vitest 收录，直接导入 paymentUxSignals。 | 仅 import 路径变化 |
+| `frontend/src/views/user/__tests__/paymentWechatResume.spec.ts` | `features/billing/__tests__/paymentWechatResumeResolver.spec.ts` | blob `85b2b0fd7040` → `919c9c49bc3d`。Vitest 收录，直接导入 paymentWechatResumeResolver。 | 仅 import 路径变化 |
 | `frontend/src/views/user/__tests__/stripeLazyLoading.spec.ts` | `features/billing/__tests__/stripeLazyLoading.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/views/user/paymentUx.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/views/user/paymentWechatResume.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/views/user/paymentUx.ts` | `features/billing/presentation/paymentUxSignals.ts` | blob `04fc797868fb` → `492c4497c70c`。PaymentPage 与 PaymentResultPage 调用，支付方式别名和错误分支逐行一致。 | 仅 import 路径变化 |
+| `frontend/src/views/user/paymentWechatResume.ts` | `features/billing/presentation/paymentWechatResumeResolver.ts` | blob `8121bc56fc4b` → `95e851d19115`。PaymentPage 调用，核实查询清理、金额和订阅计划恢复逻辑。 | 仅 import 路径变化 |
 | `frontend/src/vite-env.d.ts` | `vite-env.d.ts` | blob `6264aa8a7bba`。两侧 `tsconfig.json` 的 `src/**/*.ts` 收录 | 逐字一致 |
 
 ## 第一批复核
@@ -730,7 +730,7 @@ def resolve(files, parent, spec):
 
 rows = re.compile(r'^\| `frontend/src/([^`]+)` \| `([^`]+)` \| ([^|]+) \| ([^|]+) \|$', re.M)
 base = rows.findall(git('show', L + ':' + ledger.as_posix()).decode())
-current = rows.findall(ledger.read_text(encoding='utf-8'))
+current = rows.findall(git('show', 'aedcd49c7:' + ledger.as_posix()).decode())
 assert len(base) == len(current) == len({r[0] for r in current}) == 683
 upstream, local = tree(W), tree(L)
 assert {r[0] for r in current} == {p for p in upstream if not p.startswith(('views/admin/', 'api/admin/', 'components/admin/'))}
