@@ -285,3 +285,57 @@ func TestOpenAIStreamingPassthroughBlankWriteFailureDoesNotFlushAndStillDrainsUs
 	require.Equal(t, 13, result.usage.InputTokens)
 	require.Equal(t, 5, result.usage.OutputTokens)
 }
+
+func TestOpenAIStreamingPassthroughBareErrorDrainsAuthoritativeFailedUsage(t *testing.T) {
+	errorEvent := "event: error\n" +
+		`data: {"type":"error","error":{"code":"content_policy","message":"request blocked by policy"}}` + "\n\n"
+	failedEvent := "event: response.failed\n" +
+		`data: {"type":"response.failed","response":{"id":"resp_failed","usage":{"input_tokens":9,"output_tokens":2},"error":{"code":"content_policy","message":"request blocked by policy"}}}` + "\n\n"
+	upstream := errorEvent + failedEvent + "data: [DONE]\n\n"
+
+	result, recorder, writer, err := runPassthroughFlushTest(t, io.NopCloser(strings.NewReader(upstream)), -1)
+
+	require.Error(t, err)
+	require.NotNil(t, result)
+	body := recorder.Body.String()
+	require.NotContains(t, body, `"type":"error"`)
+	require.Equal(t, 1, strings.Count(body, `"type":"response.failed"`))
+	require.Contains(t, body, `"id":"resp_failed"`)
+	require.NotContains(t, body, "[DONE]")
+	require.Equal(t, []int{len(body)}, writer.flushBodyLengths)
+	require.Equal(t, 9, result.usage.InputTokens)
+	require.Equal(t, 2, result.usage.OutputTokens)
+}
+
+func TestOpenAIStreamingPassthroughBareErrorFallback(t *testing.T) {
+	const bare = `data: {"type":"error","error":{"code":"content_policy","message":"blocked"},"usage":{"input_tokens":3}}` + "\n\n"
+	for _, end := range []string{"eof", "done", "open"} {
+		t.Run(end, func(t *testing.T) {
+			var body io.ReadCloser = io.NopCloser(strings.NewReader(bare))
+			switch end {
+			case "done":
+				body = io.NopCloser(strings.NewReader(bare + "data: [DONE]\n\n"))
+			case "open":
+				r, w := io.Pipe()
+				t.Cleanup(func() { _ = w.Close(); _ = r.Close() })
+				go func() { _, _ = io.WriteString(w, bare) }()
+				body = r
+			}
+			result, recorder, _, err := runPassthroughFlushTest(t, body, -1)
+			require.Error(t, err)
+			require.Equal(t, 3, result.usage.InputTokens)
+			require.Equal(t, 1, strings.Count(recorder.Body.String(), `"type":"response.failed"`))
+			require.NotContains(t, recorder.Body.String(), "[DONE]")
+			require.True(t, strings.HasSuffix(recorder.Body.String(), "\n\n"))
+		})
+	}
+}
+
+func TestOpenAIStreamingPassthroughUsageFromEventHeader(t *testing.T) {
+	wire := `data: {"type":"response.in_progress","response":{"usage":{"input_tokens":7,"output_tokens":1}}}` + "\n\n" +
+		"event: response.completed\n" + `data: {"response":{"id":"resp_done","usage":{"output_tokens":4}}}` + "\n\ndata: [DONE]\n\n"
+	result, _, _, err := runPassthroughFlushTest(t, io.NopCloser(strings.NewReader(wire)), -1)
+	require.NoError(t, err)
+	require.Zero(t, result.usage.InputTokens)
+	require.Equal(t, 4, result.usage.OutputTokens)
+}

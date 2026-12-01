@@ -2248,6 +2248,11 @@ func (s *OpenAIGatewayService) handleStreamingResponsePassthrough(
 			imageOutputSizes: imageCounter.Sizes(),
 		}
 	}
+	// A relay can precede its authoritative failure (and billing usage) with a
+	// bare error. Wait for at most one second and retain only one bounded frame.
+	var deferredFailure []byte
+	var failureTimeout <-chan time.Time
+	var upstreamEventType string
 	var scanErr error
 	streamEnded := false
 	for !streamEnded {
@@ -2255,17 +2260,18 @@ func (s *OpenAIGatewayService) handleStreamingResponsePassthrough(
 		dataValid := false
 		select {
 		case event, ok := <-events:
-			if !ok {
-				streamEnded = true
-				continue
-			}
-			if event.err != nil {
+			if !ok || event.err != nil {
 				scanErr = event.err
 				streamEnded = true
+				if deferredFailure != nil {
+					break
+				}
 				continue
 			}
 			line = event.line
 			dataValid = event.dataValid
+		case <-failureTimeout:
+			streamEnded = true
 		case <-firstOutputCh:
 			_ = resp.Body.Close()
 			cancelScan()
@@ -2290,6 +2296,30 @@ func (s *OpenAIGatewayService) handleStreamingResponsePassthrough(
 			lastDownstreamWriteAt = time.Now()
 			continue
 		}
+		if typ, ok := extractOpenAISSEEventLine(line); ok {
+			upstreamEventType = typ
+		} else if line == "" {
+			upstreamEventType = ""
+		}
+		emitFailureHeader := false
+		if deferredFailure != nil {
+			data, ok := extractOpenAISSEDataLine(line)
+			switch {
+			case ok && effectiveOpenAISSEEventType([]byte(data), upstreamEventType) == "response.failed":
+				// The header was held with the bare error. Re-emit it with the data.
+				pendingErrorEvent = false
+				emitFailureHeader = true
+			case streamEnded || (ok && strings.TrimSpace(data) == "[DONE]"):
+				streamEnded = true
+				line = "data: " + string(deferredFailure)
+				pendingErrorEvent = false
+				emitFailureHeader = true
+			default:
+				continue
+			}
+			failureTimeout = nil
+			deferredFailure = nil
+		}
 		if isOpenAISSEErrorEventLine(line) {
 			pendingErrorEvent = true
 			continue
@@ -2306,6 +2336,16 @@ func (s *OpenAIGatewayService) handleStreamingResponsePassthrough(
 			seenUpstreamDataEvent = true
 			dataBytes := []byte(data)
 			normalizedData, normalizedPolicyEvent := normalizeOpenAIResponsesErrorEvent(dataBytes)
+			if !normalizedPolicyEvent && account != nil && account.IsOpenAI() && effectiveOpenAISSEEventType(dataBytes, upstreamEventType) == "error" &&
+				!openAIStreamFailureIsExplicitlyRetryable(dataBytes, extractOpenAISSEErrorMessage(dataBytes)) {
+				if failure, ok := openAIFailedResponseFromError(dataBytes); ok {
+					s.parseSSEUsageBytesWithType(dataBytes, "error", usage)
+					deferredFailure = failure
+					failureTimeout = time.After(time.Second)
+					stopFirstOutputWatchdog()
+					continue
+				}
+			}
 			if normalizedPolicyEvent {
 				dataBytes = normalizedData
 				data = string(normalizedData)
@@ -2347,7 +2387,7 @@ func (s *OpenAIGatewayService) handleStreamingResponsePassthrough(
 					line = "data: " + string(restoredData)
 				}
 			}
-			eventType := strings.TrimSpace(gjson.Get(trimmedData, "type").String())
+			eventType := effectiveOpenAISSEEventType(dataBytes, upstreamEventType)
 			captureOpenAICodexTurnStateMetadata(resp.Header, dataBytes)
 			s.observeCodexEncryptedContentPayload(ctx, c, account, openAICodexTurnStateModel(c), dataBytes, "http_passthrough_sse")
 			if openAIStreamDataSignalsOutputProgressTrimmed(trimmedData, eventType) {
@@ -2369,7 +2409,6 @@ func (s *OpenAIGatewayService) handleStreamingResponsePassthrough(
 				// 再打 cyber 标记，否则 mark 记到的是解析前的 0，导致流式 cyber 按 0 token 计费
 				// 而漏记真实用量。对齐 WS V2 / Chat 流式路径（均先解析 usage 再 Mark）。
 				// Ported from W backend/internal/service/openai_gateway_passthrough.go:2128.
-				// Deviation: L has no pending SSE "event:" line tracking here; eventType is the payload type.
 				s.parseSSEUsageBytesWithType(dataBytes, eventType, usage)
 				cyberHit := false
 				if hit, code, msg := detectOpenAICyberPolicy(dataBytes); hit {
@@ -2451,7 +2490,10 @@ func (s *OpenAIGatewayService) handleStreamingResponsePassthrough(
 				trimmedData = strings.TrimSpace(string(sanitizedData))
 				line = "data: " + string(sanitizedData)
 			}
-			line = openAIPolicySSEEventHeader(line, pendingErrorEvent, normalizedPolicyEvent)
+			line = openAIPolicySSEEventHeader(line, pendingErrorEvent, normalizedPolicyEvent || emitFailureHeader)
+			if emitFailureHeader && streamEnded {
+				line += "\n"
+			}
 			pendingErrorEvent = false
 			startsLocalFirstEventTTFT := openAIStreamDataStartsLocalFirstEventTTFT(trimmedData, eventType)
 			immediateFirstEvent = firstUpstreamDataEvent && isOpenAIImmediateFirstEventType(eventType)
@@ -2501,7 +2543,6 @@ func (s *OpenAIGatewayService) handleStreamingResponsePassthrough(
 				stopFirstOutputWatchdog()
 			}
 			// Ported from W backend/internal/service/openai_gateway_passthrough.go:2234.
-			// Deviation: L has no pending SSE "event:" line tracking here; eventType is the payload type.
 			s.parseSSEUsageBytesWithType(dataBytes, eventType, usage)
 		}
 

@@ -4,11 +4,6 @@ import "slices"
 
 // Command Code / Cline 的上游协议分流。
 //
-// 源仓库把这部分收敛在 provider_profile.go + upstream_protocol_routing.go 的
-// resolveUpstreamProtocol 里，本地没有 provider profile 抽象层，因此只把
-// Command Code / Cline 需要的最小判定放在本文件，不改动 Kimi / 智谱 / DeepSeek /
-// MiniMax 既有的 adaptive 分支（见 openai_gateway_chat_completions.go）。
-//
 // Command Code 的模型端点分布（见 internal/modules/commandcode）：
 //   - Claude 系模型只在 /messages（Anthropic Messages）提供，发往其他端点返回 400；
 //   - GPT 同时提供 /responses 与 /chat/completions；
@@ -29,15 +24,8 @@ func DefaultCommandCodeProtocolRules() []OpenCodeGoProtocolRule {
 // routesByModel 报告账号是否按模型名分流上游协议（多模型聚合平台）。
 // Cline 只有 Chat Completions，不走按模型分流。
 func (a *Account) routesByModel() bool {
-	if a == nil {
-		return false
-	}
-	switch a.Platform {
-	case PlatformOpenCodeGo, PlatformCommandCode:
-		return true
-	default:
-		return false
-	}
+	profile := a.providerProfile()
+	return profile != nil && profile.Routing == ProviderRoutingByModel
 }
 
 // resolveModelRoutedProtocolFor 逐字移植自 W backend/internal/service/upstream_protocol_routing.go:62-73：
