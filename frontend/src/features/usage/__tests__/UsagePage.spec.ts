@@ -146,7 +146,7 @@ const usageLog = {
   stream: false,
 }
 
-function mountUsageView() {
+function mountUsageView(realUsageTable = false) {
   return mount(UsageView, {
     global: {
       stubs: {
@@ -156,7 +156,7 @@ function mountUsageView() {
         DateRangePicker: true,
         Icon: true,
         UsageStatsCards: chartStub,
-        UsageTable: usageTableStub,
+        UsageTable: realUsageTable ? false : usageTableStub,
         ModelDistributionChart: chartStub,
         GroupDistributionChart: chartStub,
         EndpointDistributionChart: chartStub,
@@ -167,6 +167,15 @@ function mountUsageView() {
 }
 
 describe('user UsageView', () => {
+  it('renders only requested effort when the server row contains upstream effort', async () => {
+    query.mockResolvedValueOnce({ items: [{ ...usageLog, reasoning_effort: 'max', upstream_reasoning_effort: 'xhigh' }], total: 1, pages: 1 })
+    const wrapper = mountUsageView(true)
+    await flushPromises()
+    expect(wrapper.get('[data-testid="reasoning-effort-cell"]').text()).toBe('Max')
+    expect(wrapper.text()).not.toContain('XHigh')
+    wrapper.unmount()
+  })
+
   it.each([true, false])('shows the billing type selector when subscription_enabled is %s', async (enabled) => {
     appStoreState.cachedPublicSettings = { subscription_enabled: enabled }
     const wrapper = mountUsageView()
