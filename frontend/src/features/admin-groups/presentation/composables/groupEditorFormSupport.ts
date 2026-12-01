@@ -6,6 +6,7 @@ import { createModelsListState } from "../groupsModelsListResolver";
 import type { ReasoningEffortMappingRow } from "../groupsReasoningEffort";
 import type { GroupEditorRoutingRule } from "../groupEditorContext";
 import type { GroupPricingFormEntry } from "../groupsModelPricing";
+import { createVideoModelPricesForm } from "../groupsVideoModelPricing";
 import {
   getDefaultImagePreviewPrice,
   getDefaultVideoPreviewPrice,
@@ -43,6 +44,11 @@ const baseGroupFormState = () => {
     video_price_480p: null as number | null,
     video_price_720p: null as number | null,
     video_price_1080p: null as number | null,
+    video_model_prices: createVideoModelPricesForm(),
+    search_price_per_1k: null as number | null,
+    audio_realtime_price_per_min: null as number | null,
+    audio_tts_price_per_million_chars: null as number | null,
+    audio_stt_price_per_hour: null as number | null,
     web_search_price_per_call: null as number | null,
     peak_rate_enabled: false,
     peak_start: "",
@@ -58,6 +64,7 @@ const baseGroupFormState = () => {
     allow_messages_dispatch: false,
     allow_live: false,
     force_openai_fast: false,
+    force_openai_ultrafast: false,
     free_openai_fast: false,
     opus_mapped_model: messagesDefaults.opus_mapped_model,
     sonnet_mapped_model: messagesDefaults.sonnet_mapped_model,

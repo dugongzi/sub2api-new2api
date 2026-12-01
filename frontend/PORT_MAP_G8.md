@@ -30,7 +30,7 @@
 | `frontend/src/views/admin/ChannelMonitorView.vue` | `features/admin-channel-monitor/presentation/pages/ChannelMonitorPage.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |
 | `frontend/src/views/admin/ChannelsView.vue` | `features/admin-channels/presentation/pages/ChannelsPage.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |
 | `frontend/src/views/admin/DashboardView.vue` | `features/admin-dashboard/presentation/pages/DashboardPage.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |
-| `frontend/src/views/admin/GroupsView.vue` | `features/admin-groups/presentation/pages/GroupsPage.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |
+| `frontend/src/views/admin/GroupsView.vue` | `features/admin-groups/presentation/pages/GroupsPage.vue` | 已按 L GroupEditor 边界接入 W 新增的 6 个视频/搜索/音频/Ultra Fast 分组字段（Create/Edit UI、状态、序列化）；页面其余差异仍需逐项核对 | 未核对 |
 | `frontend/src/views/admin/PluginsView.vue` | `features/admin-plugins/presentation/pages/PluginsPage.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |
 | `frontend/src/views/admin/PromoCodesView.vue` | `features/admin-promo/presentation/pages/PromoCodesPage.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |
 | `frontend/src/views/admin/ProxiesView.vue` | `features/admin-proxies/presentation/pages/ProxiesPage.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |

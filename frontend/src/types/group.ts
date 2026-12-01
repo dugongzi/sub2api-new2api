@@ -101,6 +101,8 @@ export interface ModelAllowlist {
   models: string[]
 }
 
+export type VideoModelPrices = Record<string, Record<string, number>>
+
 export interface Group {
   id: number
   name: string
@@ -134,6 +136,11 @@ export interface Group {
   video_price_480p: number | null
   video_price_720p: number | null
   video_price_1080p: number | null
+  video_model_prices?: VideoModelPrices | null
+  search_price_per_1k?: number | null
+  audio_realtime_price_per_min?: number | null
+  audio_tts_price_per_million_chars?: number | null
+  audio_stt_price_per_hour?: number | null
   web_search_price_per_call: number | null
   peak_rate_enabled: boolean
   peak_start: string
@@ -145,6 +152,7 @@ export interface Group {
   fallback_group_id_on_invalid_request: number | null
   allow_messages_dispatch?: boolean
   allow_live: boolean
+  force_openai_ultrafast?: boolean
   default_mapped_model?: string
   messages_dispatch_model_config?: OpenAIMessagesDispatchModelConfig
   model_allowlist?: ModelAllowlist

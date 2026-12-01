@@ -8,6 +8,7 @@ import type {
   OpenAIMessagesDispatchModelConfig,
   ReasoningEffortMapping,
   SubscriptionType,
+  VideoModelPrices,
 } from '@/types/group'
 
 export interface AdminGroup extends Group {
@@ -103,6 +104,7 @@ export interface CreateGroupRequest {
   monthly_limit_usd?: number | null
   long_context_pricing_enabled?: boolean
   force_openai_fast?: boolean
+  force_openai_ultrafast?: boolean
   free_openai_fast?: boolean
   model_pricing?: ChannelModelPricing[]
   allow_image_generation?: boolean
@@ -121,6 +123,11 @@ export interface CreateGroupRequest {
   video_price_480p?: number | null
   video_price_720p?: number | null
   video_price_1080p?: number | null
+  video_model_prices?: VideoModelPrices | null
+  search_price_per_1k?: number | null
+  audio_realtime_price_per_min?: number | null
+  audio_tts_price_per_million_chars?: number | null
+  audio_stt_price_per_hour?: number | null
   web_search_price_per_call?: number | null
   peak_rate_enabled?: boolean
   peak_start?: string
