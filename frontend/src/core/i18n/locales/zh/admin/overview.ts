@@ -678,6 +678,7 @@ export default {
       failedToSave: '保存用户失败',
       failedToAdjust: '调整失败',
       emailRequired: '请输入邮箱',
+      concurrencyNonNegative: '并发数必须是非负整数',
       concurrencyMin: '并发数不能小于1',
       amountRequired: '请输入有效金额',
       insufficientBalance: '余额不足',
@@ -831,6 +832,7 @@ export default {
         clearAll: '全部清空（取消所有限额）',
         clearAllConfirm: '确认清空全部平台的日 / 周 / 月限额？所有平台将变为"无限额"，本地无法撤销，需要在保存前手动重填。',
         reset: {
+          unavailable: '请先保存该平台的限额，再重置用量',
           button: '重置该窗口',
           confirm: '确认重置该用户 {platform} 平台的 {window} 用量？此操作立即生效。',
           success: '已重置 {platform} {window} 用量',

@@ -52,7 +52,7 @@
       </div>
       <div>
         <label class="input-label">{{ t('admin.users.columns.concurrency') }}</label>
-        <input v-model.number="form.concurrency" :disabled="!authStore.hasPermission('users.billing')" type="number" class="input" />
+        <input v-model.number="form.concurrency" min="0" step="1" data-test="concurrency-input" :disabled="!authStore.hasPermission('users.billing')" type="number" class="input" />
       </div>
       <div>
         <label class="input-label">{{ t('admin.users.form.rpmLimit') }}</label>
@@ -133,8 +133,8 @@ const handleUpdateUser = async () => {
     appStore.showError(t('admin.users.emailRequired'))
     return
   }
-  if (form.concurrency < 1) {
-    appStore.showError(t('admin.users.concurrencyMin'))
+  if (authStore.hasPermission('users.billing') && (!Number.isInteger(form.concurrency) || form.concurrency < 0)) {
+    appStore.showError(t('admin.users.concurrencyNonNegative'))
     return
   }
   const userId = props.user.id

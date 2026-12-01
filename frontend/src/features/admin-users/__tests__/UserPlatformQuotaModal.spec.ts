@@ -85,6 +85,22 @@ describe('UserPlatformQuotaModal', () => {
     expect(html).toContain('grok')
   })
 
+  it('keeps resets disabled for an unsaved limit on a known platform', async () => {
+    const wrapper = await mountAndOpen()
+    await wrapper.get('input[type=number]').setValue('12')
+    const reset = wrapper.findAll('button').find(button => button.text() === '↻')!
+    expect(reset.attributes('disabled')).toBeDefined()
+    await reset.trigger('click')
+    expect(apiMocks.resetPlatformQuotaWindow).not.toHaveBeenCalled()
+  })
+
+  it('rejects a negative limit before submitting', async () => {
+    const wrapper = await mountAndOpen()
+    await wrapper.get('input[type=number]').setValue('-1')
+    await wrapper.findAll('button').find(button => button.text() === 'admin.users.platformQuota.save')!.trigger('click')
+    expect(apiMocks.updatePlatformQuotas).not.toHaveBeenCalled()
+  })
+
   it('已有数据正确填充 limit input', async () => {
     apiMocks.getPlatformQuotas.mockResolvedValueOnce({
       platform_quotas: [
@@ -186,8 +202,10 @@ describe('UserPlatformQuotaModal', () => {
 
   it('重置按钮 confirm 取消则不调用 API', async () => {
     const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    apiMocks.getPlatformQuotas.mockResolvedValueOnce({ platform_quotas: [{ platform: 'anthropic', daily_limit_usd: 0 }] })
     const w = await mountAndOpen()
     const resetBtns = w.findAll('button').filter((b) => b.text() === '↻')
+    expect(resetBtns[3].attributes('disabled')).toBeDefined()
     expect(resetBtns.length).toBeGreaterThan(0)
     await resetBtns[0].trigger('click')
     await flushPromises()
@@ -197,6 +215,7 @@ describe('UserPlatformQuotaModal', () => {
 
   it('重置按钮 confirm 确认则调用 API', async () => {
     const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    apiMocks.getPlatformQuotas.mockResolvedValueOnce({ platform_quotas: [{ platform: 'anthropic', daily_limit_usd: 0 }] })
     const w = await mountAndOpen()
     const resetBtns = w.findAll('button').filter((b) => b.text() === '↻')
     await resetBtns[0].trigger('click') // 第一个是 anthropic.daily

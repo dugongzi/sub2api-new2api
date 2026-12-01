@@ -251,6 +251,7 @@
       <button
         v-if="selectedCount > 0"
         class="btn btn-danger flex-1 md:flex-initial"
+        :disabled="bulkDeleting"
         data-test="bulk-delete-users"
         @click="emit('open-bulk-delete')"
       >
@@ -288,6 +289,7 @@ interface UsersTableFilters {
 interface Props {
   searchQuery: string
   loading: boolean
+  bulkDeleting: boolean
   selectedCount: number
   filters: UsersTableFilters
   visibleFilters: Set<string>
