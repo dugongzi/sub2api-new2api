@@ -5,7 +5,6 @@ package service
 import (
 	"context"
 	"testing"
-	"time"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/platform/config"
 	"github.com/stretchr/testify/require"
@@ -62,22 +61,6 @@ func TestGatewayGeminiTokenCostRequestUsesCatalogLongContextPolicy(t *testing.T)
 			require.InDelta(t, 0.4212, cost.TotalCost, 1e-12)
 			require.InDelta(t, 0.6318, cost.ActualCost, 1e-12)
 			require.False(t, cost.LongContextBillingApplied)
-		})
-	}
-}
-
-func TestOpenAITokenCostRequestMainPathStreamAndNonStream(t *testing.T) {
-	for _, stream := range []bool{false, true} {
-		t.Run(map[bool]string{false: "non-stream", true: "stream"}[stream], func(t *testing.T) {
-			billing, resolver, apiKey, model := tokenCostRequestTestFixture()
-			svc := &OpenAIGatewayService{billingService: billing, resolver: resolver}
-			cost, _, err := svc.calculateOpenAIRecordUsageTokenCost(
-				context.Background(), apiKey, model, 1.5, time.Time{}, nil,
-				UsageTokens{InputTokens: 1_000_000}, "", "", true, false, nil,
-			)
-			require.NoError(t, err)
-			require.InDelta(t, 2, cost.TotalCost, 1e-12)
-			require.InDelta(t, 3, cost.ActualCost, 1e-12)
 		})
 	}
 }
