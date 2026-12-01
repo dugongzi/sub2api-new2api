@@ -424,12 +424,14 @@
         <ModelDistributionChart :model-stats="stats.models" :loading="false" />
 
         <EndpointDistributionChart
+          show-account-cost
           :endpoint-stats="stats.endpoints || []"
           :loading="false"
           :title="t('usage.inboundEndpoint')"
         />
 
         <EndpointDistributionChart
+          show-account-cost
           :endpoint-stats="stats.upstream_endpoints || []"
           :loading="false"
           :title="t('usage.upstreamEndpoint')"

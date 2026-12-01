@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -429,11 +430,16 @@ func (h *UsageHandler) Stats(c *gin.Context) {
 		response.ErrorFrom(c, err)
 		return
 	}
-	stats.TotalAccountCost = nil
-	stats.UpstreamEndpoints = nil
-	stats.EndpointPaths = nil
+	userStats := *stats
+	userStats.TotalAccountCost = nil
+	userStats.UpstreamEndpoints = nil
+	userStats.EndpointPaths = nil
+	userStats.Endpoints = slices.Clone(stats.Endpoints)
+	for i := range userStats.Endpoints {
+		userStats.Endpoints[i].AccountCost = nil
+	}
 
-	response.Success(c, stats)
+	response.Success(c, userStats)
 }
 
 const (

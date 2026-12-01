@@ -180,7 +180,7 @@ const props = withDefaults(
     source: 'inbound',
     showMetricToggle: false,
     showSourceToggle: false,
-    showAccountCost: true,
+    showAccountCost: false,
     enableBreakdown: true
   }
 )

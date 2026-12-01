@@ -950,17 +950,6 @@ func (r *usageLogRepository) GetStatsWithFilters(ctx context.Context, filters Us
 		}
 		return actualCost
 	}
-	mergeEndpoint := func(target map[string]*EndpointStat, endpoint string, requests, totalTokens int64, cost, actualCost float64) {
-		item := target[endpoint]
-		if item == nil {
-			item = &EndpointStat{Endpoint: endpoint}
-			target[endpoint] = item
-		}
-		item.Requests += requests
-		item.TotalTokens += totalTokens
-		item.Cost += cost
-		item.ActualCost += actualCost
-	}
 	for rows.Next() {
 		var (
 			inboundEndpoint, upstreamEndpoint                 string
@@ -1000,14 +989,15 @@ func (r *usageLogRepository) GetStatsWithFilters(ctx context.Context, filters Us
 		durationCount += rowDurationCount
 
 		displayActualCost := endpointActualCost(actualCost, accountCost)
-		mergeEndpoint(inbound, inboundEndpoint, requests, totalTokens, cost, displayActualCost)
-		mergeEndpoint(upstream, upstreamEndpoint, requests, totalTokens, cost, displayActualCost)
+		mergeUsageEndpoint(inbound, inboundEndpoint, requests, totalTokens, cost, displayActualCost, accountCost)
+		mergeUsageEndpoint(upstream, upstreamEndpoint, requests, totalTokens, cost, displayActualCost, accountCost)
 		stats.EndpointPaths = append(stats.EndpointPaths, EndpointStat{
 			Endpoint:    inboundEndpoint + " -> " + upstreamEndpoint,
 			Requests:    requests,
 			TotalTokens: totalTokens,
 			Cost:        cost,
 			ActualCost:  displayActualCost,
+			AccountCost: &accountCost,
 		})
 	}
 	if err := rows.Err(); err != nil {
@@ -1051,10 +1041,24 @@ type AccountUsageStatsResponse = usagestats.AccountUsageStatsResponse
 // EndpointStat represents endpoint usage statistics row.
 type EndpointStat = usagestats.EndpointStat
 
+func mergeUsageEndpoint(target map[string]*EndpointStat, endpoint string, requests, totalTokens int64, cost, actualCost, accountCost float64) {
+	item := target[endpoint]
+	if item == nil {
+		item = &EndpointStat{Endpoint: endpoint, AccountCost: new(float64)}
+		target[endpoint] = item
+	}
+	item.Requests += requests
+	item.TotalTokens += totalTokens
+	item.Cost += cost
+	item.ActualCost += actualCost
+	*item.AccountCost += accountCost
+}
+
 func (r *usageLogRepository) getEndpointStatsByColumnWithFilters(ctx context.Context, endpointColumn string, startTime, endTime time.Time, userID, apiKeyID, accountID, groupID int64, model string, modelSource string, requestType *int16, stream *bool, billingType *int8, billingMode string) (results []EndpointStat, err error) {
-	actualCostExpr := "COALESCE(SUM(actual_cost), 0) as actual_cost"
+	const accountCostExpr = "COALESCE(SUM(COALESCE(account_stats_cost, total_cost) * COALESCE(account_rate_multiplier, 1)), 0)"
+	actualCostExpr := "COALESCE(SUM(actual_cost), 0)"
 	if accountID > 0 && userID == 0 && apiKeyID == 0 {
-		actualCostExpr = "COALESCE(SUM(COALESCE(account_stats_cost, total_cost) * COALESCE(account_rate_multiplier, 1)), 0) as actual_cost"
+		actualCostExpr = accountCostExpr
 	}
 
 	query := fmt.Sprintf(`
@@ -1063,10 +1067,11 @@ func (r *usageLogRepository) getEndpointStatsByColumnWithFilters(ctx context.Con
 			COUNT(*) AS requests,
 			COALESCE(SUM(input_tokens + output_tokens + cache_creation_tokens + cache_read_tokens), 0) AS total_tokens,
 			COALESCE(SUM(total_cost), 0) as cost,
-			%s
+			%s as actual_cost,
+			%s as account_cost
 		FROM usage_logs
 		WHERE created_at >= $1 AND created_at < $2
-	`, endpointColumn, actualCostExpr)
+	`, endpointColumn, actualCostExpr, accountCostExpr)
 
 	args := []any{startTime, endTime}
 	if userID > 0 {
@@ -1108,7 +1113,7 @@ func (r *usageLogRepository) getEndpointStatsByColumnWithFilters(ctx context.Con
 	results = make([]EndpointStat, 0)
 	for rows.Next() {
 		var row EndpointStat
-		if err := rows.Scan(&row.Endpoint, &row.Requests, &row.TotalTokens, &row.Cost, &row.ActualCost); err != nil {
+		if err := rows.Scan(&row.Endpoint, &row.Requests, &row.TotalTokens, &row.Cost, &row.ActualCost, &row.AccountCost); err != nil {
 			return nil, err
 		}
 		results = append(results, row)

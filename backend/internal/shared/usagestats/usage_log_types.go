@@ -108,11 +108,12 @@ type ModelStat struct {
 
 // EndpointStat represents usage statistics for a single request endpoint.
 type EndpointStat struct {
-	Endpoint    string  `json:"endpoint"`
-	Requests    int64   `json:"requests"`
-	TotalTokens int64   `json:"total_tokens"`
-	Cost        float64 `json:"cost"`        // 标准计费
-	ActualCost  float64 `json:"actual_cost"` // 实际扣除
+	Endpoint    string   `json:"endpoint"`
+	Requests    int64    `json:"requests"`
+	TotalTokens int64    `json:"total_tokens"`
+	Cost        float64  `json:"cost"`                   // 标准计费
+	ActualCost  float64  `json:"actual_cost"`            // 实际扣除
+	AccountCost *float64 `json:"account_cost,omitempty"` // Admin-only. A known zero is serialized.
 }
 
 // GroupUsageSummary represents today's, yesterday's, and cumulative cost for a single group.
