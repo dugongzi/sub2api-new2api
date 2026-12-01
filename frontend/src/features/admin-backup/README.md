@@ -19,8 +19,12 @@
 
 图片存储可选择复用备份 S3 的连接信息，但保留自己的 bucket/prefix；这不等同于把图片内容纳入数据库备份。后端入口见 [backup handler](../../../../backend/internal/transport/http/handler/admin/backup_handler.go) 和 [备份服务](../../../../backend/internal/application/service/backup_service.go)。
 
-**月度归档尚未移植：这是后端契约缺口，不是前端隐藏字段。** W 的 `BackupScheduleConfig.monthly_archive`、`BackupRecord.monthly_archive` 和归档记录删除参数 `delete_archived` 在当前 L 后端没有对应配置/记录字段或处理逻辑；`BackupHandler.DeleteBackup` 仅按记录 ID 删除。因此本 feature 暂不展示或提交月度归档设置。要恢复该能力，需先补齐并验证后端持久化、归档生命周期和删除契约，再移植相应 UI。
+### 月度归档
+
+在「系统设置 → 备份」的定时计划中选择每月日期或月末。普通保留策略和月度归档分别设置，归档可以永久保留或只保留最近指定份数。关闭归档并保存时沿用上次保存的日期和份数。旧计划打开时默认关闭月度归档。
+
+保存计划通过 `PUT /admin/backups/schedule` 提交 `monthly_archive`，包括 `enabled`、`days`、`include_month_end` 和 `retain_count`。归档份数 `0` 表示永久。列表从每条记录的 `monthly_archive` 显示归档日期和保留策略。确认删除归档后，请求 `DELETE /admin/backups/:id?delete_archived=true`。普通记录使用 `DELETE /admin/backups/:id`。
 
 ## 验证
 
-从 `frontend/` 执行 `pnpm exec vitest run src/features/admin-backup`。覆盖分卷下载、状态映射、错误和恢复交互；真实备份或恢复验证另需独立数据库及对象存储环境。
+从 `frontend/` 执行 `pnpm exec vitest run src/features/admin-backup`。测试挂载系统设置的备份页签，验证旧计划零值、日期选择、保留份数、归档与普通删除的 HTTP 参数，以及分卷下载和恢复交互。
