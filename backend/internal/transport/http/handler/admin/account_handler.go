@@ -51,6 +51,7 @@ func NewOAuthHandler(oauthService *service.OAuthService) *OAuthHandler {
 
 // AccountHandler handles admin account management
 type AccountHandler struct {
+	simpleMode              bool
 	adminService            service.AdminService
 	oauthService            *service.OAuthService
 	openaiOAuthService      *service.OpenAIOAuthService
@@ -343,7 +344,43 @@ func parseAccountOAuthPlanFilter(c *gin.Context) (string, error) {
 }
 
 func (h *AccountHandler) accountResponseFromService(account *service.Account) *dto.Account {
-	out := dto.AccountFromService(account)
+	return h.enrichAccountUsageDTO(dto.AccountFromService(account))
+}
+
+// SetSimpleMode configures group visibility for compact account lists at startup.
+func (h *AccountHandler) SetSimpleMode(enabled bool) { h.simpleMode = enabled }
+
+// List rows use the redacted scalar projection and the proxy shown by the table.
+// Group memberships are represented once, by group_ids.
+func (h *AccountHandler) accountListResponse(account *service.Account, lite bool) *dto.Account {
+	if !lite {
+		return h.accountResponseFromService(account)
+	}
+	out := dto.AccountFromServiceShallow(account)
+	out.Proxy = dto.ProxyFromService(account.Proxy)
+	if h.simpleMode {
+		hidden := make(map[int64]bool)
+		for _, group := range account.Groups {
+			if group != nil && !service.IsGroupBindableInSimpleMode(group) {
+				hidden[group.ID] = true
+			}
+		}
+		for _, binding := range account.AccountGroups {
+			if binding.Group != nil && !service.IsGroupBindableInSimpleMode(binding.Group) {
+				hidden[binding.GroupID] = true
+			}
+		}
+		out.GroupIDs = make([]int64, 0, len(account.GroupIDs))
+		for _, id := range account.GroupIDs {
+			if !hidden[id] {
+				out.GroupIDs = append(out.GroupIDs, id)
+			}
+		}
+	}
+	return h.enrichAccountUsageDTO(out)
+}
+
+func (h *AccountHandler) enrichAccountUsageDTO(out *dto.Account) *dto.Account {
 	if h != nil && h.ollamaCloudUsage != nil && out != nil {
 		h.ollamaCloudUsage.EnrichState(out.OllamaCloudUsage)
 	}
@@ -924,7 +961,7 @@ func (h *AccountHandler) List(c *gin.Context) {
 	for i := range accounts {
 		acc := &accounts[i]
 		item := AccountWithConcurrency{
-			Account:                  h.accountResponseFromService(acc),
+			Account:                  h.accountListResponse(acc, lite),
 			CurrentConcurrency:       concurrencyCounts[acc.ID],
 			SessionIDGrowthPerMinute: sessionIDGrowth[acc.ID],
 			CPACapacity:              cpaCapacities[acc.ID],

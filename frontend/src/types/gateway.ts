@@ -402,6 +402,8 @@ export interface AccountEgressBinding {
   updated_at: string
 }
 
+export type AccountListItem = Omit<Account, 'groups' | 'grok_model_diagnostics'>
+
 export interface Account {
   /** Included by the admin detail endpoint for supported Grok accounts. */
   grok_model_diagnostics?: GrokModelDiagnostics

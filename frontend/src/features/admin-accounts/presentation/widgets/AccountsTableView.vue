@@ -332,7 +332,7 @@
             <AccountHourlyUsageCell :stats="row.hourly_usage" />
           </template>
           <template #cell-groups="{ row }">
-            <AccountGroupsCell :groups="row.groups" :max-display="4" />
+            <AccountGroupsCell :groups="groupsForRow(row.group_ids)" :max-display="4" />
           </template>
           <template #header-usage="{ column }">
             <div class="flex items-center">
@@ -489,6 +489,8 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
+import type { AdminGroup } from '@/types'
 import { useI18n } from 'vue-i18n'
 import TablePageLayout from '@/common/widgets/layout/TablePageLayout.vue'
 import DataTable from '@/common/widgets/data/DataTable.vue'
@@ -621,6 +623,10 @@ const {
   handleDelete,
   openMenu
 } = props.context
+
+const groupsById = computed(() => new Map(groups.value.map(group => [group.id, group])))
+const groupsForRow = (ids?: number[]) => (ids ?? []).map(id => groupsById.value.get(id))
+  .filter((group): group is AdminGroup => group !== undefined)
 </script>
 
 <style scoped>
