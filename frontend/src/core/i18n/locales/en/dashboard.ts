@@ -835,6 +835,7 @@ export default {
       perUnitImage: '/ image',
       perRequest: 'Per request',
       perImage: 'Per image',
+      copyModelId: 'Copy model ID {model}',
       perVideo: 'Per video second',
       perUnitSecond: '/ second'
     },

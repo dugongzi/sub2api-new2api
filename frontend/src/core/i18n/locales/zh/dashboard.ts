@@ -837,6 +837,7 @@ export default {
       perUnitImage: '/ 张',
       perRequest: '按次计费',
       perImage: '按图片计费',
+      copyModelId: '复制模型 ID {model}',
       perVideo: '按视频时长计费',
       perUnitSecond: '/ 秒'
     },

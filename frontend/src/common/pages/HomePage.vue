@@ -70,7 +70,7 @@
             {{ isAuthenticated ? t('home.goToDashboard') : t('home.login') }}
           </router-link>
           <router-link
-            v-if="modelPlazaEnabled"
+            v-if="showModelPlazaEntry"
             data-testid="compact-model-plaza-link"
             to="/model-plaza"
             class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:border-dark-700 dark:bg-dark-900 dark:text-dark-200 dark:hover:bg-dark-800"
@@ -211,7 +211,7 @@
                 <Icon name="arrowRight" size="md" class="ml-2" :stroke-width="2" />
               </router-link>
               <router-link
-                v-if="modelPlazaEnabled"
+                v-if="showModelPlazaEntry"
                 data-testid="default-model-plaza-link"
                 to="/model-plaza"
                 class="btn border border-gray-300 bg-white/80 px-8 py-3 text-base text-gray-700 shadow-sm backdrop-blur-sm hover:bg-white dark:border-dark-700 dark:bg-dark-800/80 dark:text-dark-200 dark:hover:bg-dark-800"
@@ -519,7 +519,8 @@ const homeContentUrl = computed(() => resolveHomeContentUrl(homeContent.value))
 const sanitizedHomeContent = computed(() => sanitizeHomeContentHtml(homeContent.value))
 const hasHomeContent = computed(() => homeContent.value.trim().length > 0)
 const compactHomeEnabled = computed(() => appStore.cachedPublicSettings?.compact_home_enabled === true)
-const modelPlazaEnabled = computed(() => isFeatureFlagEnabled(FeatureFlags.modelPlaza))
+const showModelPlazaEntry = computed(() => isFeatureFlagEnabled(FeatureFlags.modelPlaza) &&
+  (authStore.isAuthenticated || appStore.cachedPublicSettings?.model_plaza_require_auth !== true))
 
 const isHomeContentUrl = computed(() => homeContentUrl.value !== '')
 const homeContentIframeSandbox = computed(() =>

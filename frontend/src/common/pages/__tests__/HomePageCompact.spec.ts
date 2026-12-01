@@ -142,6 +142,14 @@ describe('HomePage compact mode', () => {
     expect(wrapper.get('[data-testid="compact-home"]').text()).toContain('Test site')
   })
 
+  it.each([true, false])('shows sign-in-only plaza to authenticated visitors in both layouts: %s', (authenticated) => {
+    authStore.isAuthenticated = authenticated
+    for (const compact of [true, false]) {
+      const wrapper = mountHome({ compact_home_enabled: compact, model_plaza_enabled: true, model_plaza_require_auth: true })
+      expect(wrapper.find(`[data-testid="${compact ? 'compact' : 'default'}-model-plaza-link"]`).exists()).toBe(authenticated)
+    }
+  })
+
   it.each([undefined, false])('uses the default home when compact mode is %s', (enabled) => {
     const settings = enabled === undefined ? {} : { compact_home_enabled: enabled }
     const wrapper = mountHome(settings)
