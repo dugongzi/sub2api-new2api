@@ -1143,7 +1143,7 @@ F9 本次独立单点交付处置完毕；任务 5 已关闭 Cyber transcript st
 | 验收命令 | 实际结果 |
 | --- | --- |
 | `docker ... go build ./... && go vet -tags unit ./... && go vet -tags integration ./...`（Docker Go 1.26.10） | PASS，退出码 0。 |
-| `go test -tags unit -count=1 -p 1 ./...` | FAIL，日志 `p7wt-int-task5-unit.log` 第 11960 行 `TestBuildSystemSettingsUpdatesGolden` 期望 249 个键，实际 250 个。另有只读 Ent 例外。`7ee322fcf` 验证新增配置默认为空并保留旧键摘要，定向重跑 `ok .../internal/application/service 0.076s`。`0a88345a0` 的可写 archive 上 `go test -count=1 ./ent/schema/` 输出 `ok .../ent/schema 4.719s`。 |
+| `go test -tags unit -count=1 -p 1 ./...` | FAIL，日志 `p7wt-int-task5-unit.log` 第 11960 行 `TestBuildSystemSettingsUpdatesGolden` 期望 249 个键，实际 250 个。另有只读 Ent 例外。`7ee322fcf` 验证新增配置默认为空并保留旧键摘要，定向重跑 `ok .../internal/application/service 0.076s`。`0a88345a0` 的可写 archive 上 `go test -count=1 ./ent/schema/` 输出 `ok .../ent/schema 4.719s`。 在 `ad1eaf316`（含修复 `7ee322fcf`）重跑同一全包命令，79 包 `ok`，其中 `internal/application/service 308.349s`。容器退出 1，唯一失败 `ent/schema`，原始错误 `mkdir .entc: read-only file system`。 |
 | focused TypeSafe / 风控 / Seedance / WS preemption / CN balance tests（Docker Go） | PASS：TypeSafe service/handler/admin/repository/migration/shared/typesafe；风险与 cyber handler；Seedance/Redis/handler；WS preemption service/cache/handler；CN balance 5 组与 Wire cleanup。 |
 | `go test -tags integration -count=1 -p 1 -run TestMigrationsRunner ./internal/infrastructure/repository/`（一次性 PostgreSQL 18 + Redis 8） | PASS：`ok .../repository 1.973s`。 |
 | `corepack pnpm@11.17.0 exec vitest run src/features/admin-accounts/__tests__/adminAccountsModularization.spec.ts` | PASS：`1 file / 13 tests`；`BulkEditAccountDialog.vue` 与 `EditAccountDialog.vue` 均已低于 1500 行。 |
