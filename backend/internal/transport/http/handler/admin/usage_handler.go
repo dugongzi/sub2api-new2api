@@ -143,6 +143,11 @@ func (h *UsageHandler) List(c *gin.Context) {
 		billingType = &bt
 	}
 
+	nativeCompactionV2, err := parseOptionalBoolDashboardFilter(c, "native_compaction_v2")
+	if err != nil {
+		response.BadRequest(c, "Invalid native_compaction_v2 value, use true or false")
+		return
+	}
 	var upstreamModelMismatch *bool
 	if raw := strings.TrimSpace(c.Query("upstream_model_mismatch")); raw != "" {
 		value, err := strconv.ParseBool(raw)
@@ -197,6 +202,7 @@ func (h *UsageHandler) List(c *gin.Context) {
 		BillingType:           billingType,
 		BillingMode:           billingMode,
 		UpstreamModelMismatch: upstreamModelMismatch,
+		NativeCompactionV2:    nativeCompactionV2,
 		StartTime:             startTime,
 		EndTime:               endTime,
 		ExactTotal:            exactTotal,
@@ -285,6 +291,11 @@ func (h *UsageHandler) Stats(c *gin.Context) {
 		billingType = &bt
 	}
 
+	nativeCompactionV2, err := parseOptionalBoolDashboardFilter(c, "native_compaction_v2")
+	if err != nil {
+		response.BadRequest(c, "Invalid native_compaction_v2 value, use true or false")
+		return
+	}
 	var upstreamModelMismatch *bool
 	if raw := strings.TrimSpace(c.Query("upstream_model_mismatch")); raw != "" {
 		value, err := strconv.ParseBool(raw)
@@ -348,6 +359,7 @@ func (h *UsageHandler) Stats(c *gin.Context) {
 		BillingType:           billingType,
 		BillingMode:           billingMode,
 		UpstreamModelMismatch: upstreamModelMismatch,
+		NativeCompactionV2:    nativeCompactionV2,
 		StartTime:             &startTime,
 		EndTime:               &endTime,
 	}

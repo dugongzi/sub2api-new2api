@@ -54,6 +54,7 @@ export interface TrendParams {
   model?: string
   account_id?: number
   group_id?: number
+  native_compaction_v2?: boolean | null
   request_type?: UsageRequestType
   stream?: boolean
   billing_type?: number | null
@@ -86,6 +87,7 @@ export interface ModelStatsParams {
   model_source?: 'requested' | 'upstream' | 'mapping'
   account_id?: number
   group_id?: number
+  native_compaction_v2?: boolean | null
   request_type?: UsageRequestType
   stream?: boolean
   billing_type?: number | null
@@ -115,6 +117,7 @@ export interface GroupStatsParams {
   api_key_id?: number
   account_id?: number
   group_id?: number
+  native_compaction_v2?: boolean | null
   request_type?: UsageRequestType
   stream?: boolean
   billing_type?: number | null
@@ -183,6 +186,7 @@ export interface UserBreakdownParams {
   user_id?: number
   api_key_id?: number
   account_id?: number
+  native_compaction_v2?: boolean | null
   request_type?: UsageRequestType
   stream?: boolean
   billing_type?: number | null
@@ -211,7 +215,7 @@ export async function getSnapshotV2(params?: DashboardSnapshotV2Params): Promise
   return data
 }
 
-export interface ApiKeyTrendParams extends TrendParams {
+export interface ApiKeyTrendParams extends Omit<TrendParams, 'native_compaction_v2'> {
   limit?: number
 }
 
@@ -236,7 +240,7 @@ export async function getApiKeyUsageTrend(
   return data
 }
 
-export interface UserTrendParams extends TrendParams {
+export interface UserTrendParams extends Omit<TrendParams, 'native_compaction_v2'> {
   limit?: number
 }
 

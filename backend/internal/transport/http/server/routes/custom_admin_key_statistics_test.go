@@ -203,3 +203,22 @@ func TestScopedAdminRegisteredStatisticsAndOpenAIRoutes(t *testing.T) {
 		}
 	}
 }
+
+func TestScopedAdminNativeCompactionReportsRequireGlobalPermission(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	settings := service.NewSettingService(nil, nil)
+	settings.SetScopedAdminKeyRepository(&scopedRouteKeys{})
+	policy := adminaccess.Policy{Rules: []adminaccess.Rule{{GroupIDs: []int64{1}, Permissions: []string{"accounts.usage.read"}}}}
+	key, _, err := settings.CreateScopedAdminKey(context.Background(), service.ScopedAdminKeyInput{Name: "account usage", Enabled: true, Policy: policy}, 9)
+	require.NoError(t, err)
+	auth := middleware.NewAdminAuthMiddleware(nil, service.NewUserService(&scopedRouteUsers{}, nil, nil, nil), settings, nil)
+	router := gin.New()
+	RegisterAdminRoutes(router.Group("/api/v1"), &handler.Handlers{Admin: &handler.AdminHandlers{}}, auth, middleware.AuditLogMiddleware(func(c *gin.Context) { c.Next() }), middleware.StepUpAuthMiddleware(func(c *gin.Context) { c.Next() }), nil, nil)
+	for _, path := range []string{"/usage", "/usage/stats", "/dashboard/trend", "/dashboard/models", "/dashboard/groups", "/dashboard/snapshot-v2", "/dashboard/user-breakdown"} {
+		request := httptest.NewRequest(http.MethodGet, "/api/v1/admin"+path+"?group_id=1&native_compaction_v2=false", nil)
+		request.Header.Set("x-api-key", key)
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, request)
+		require.Equal(t, http.StatusForbidden, rec.Code, path)
+	}
+}

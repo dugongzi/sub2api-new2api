@@ -6,6 +6,7 @@
         v-model:startDate="localStartDate"
         v-model:endDate="localEndDate"
         :exporting="false"
+        :show-compaction-filter="false"
         :show-actions="false"
         @change="noop"
       />

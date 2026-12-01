@@ -19,6 +19,7 @@ type DashboardSnapshotFilters struct {
 	Stream                *bool
 	BillingType           *int8
 	UpstreamModelMismatch *bool
+	NativeCompactionV2    *bool
 }
 
 type DashboardSnapshotQuery struct {
@@ -91,6 +92,7 @@ func (s *DashboardService) GetDashboardSnapshot(ctx context.Context, query Dashb
 				UserID: filters.UserID, APIKeyID: filters.APIKeyID, AccountID: filters.AccountID, GroupID: filters.GroupID,
 				Model: filters.Model, RequestType: filters.RequestType, Stream: filters.Stream, BillingType: filters.BillingType,
 				UpstreamModelMismatch: filters.UpstreamModelMismatch,
+				NativeCompactionV2:    filters.NativeCompactionV2,
 			})
 			if err != nil {
 				return err
@@ -105,6 +107,7 @@ func (s *DashboardService) GetDashboardSnapshot(ctx context.Context, query Dashb
 				UserID: filters.UserID, APIKeyID: filters.APIKeyID, AccountID: filters.AccountID, GroupID: filters.GroupID,
 				Model: filters.Model, RequestType: filters.RequestType, Stream: filters.Stream, BillingType: filters.BillingType,
 				UpstreamModelMismatch: filters.UpstreamModelMismatch,
+				NativeCompactionV2:    filters.NativeCompactionV2,
 			}, usagestats.ModelSourceRequested)
 			if err != nil {
 				return err
@@ -119,6 +122,7 @@ func (s *DashboardService) GetDashboardSnapshot(ctx context.Context, query Dashb
 				UserID: filters.UserID, APIKeyID: filters.APIKeyID, AccountID: filters.AccountID, GroupID: filters.GroupID,
 				Model: filters.Model, RequestType: filters.RequestType, Stream: filters.Stream, BillingType: filters.BillingType,
 				UpstreamModelMismatch: filters.UpstreamModelMismatch,
+				NativeCompactionV2:    filters.NativeCompactionV2,
 			})
 			if err != nil {
 				return err

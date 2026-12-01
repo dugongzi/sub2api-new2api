@@ -186,11 +186,12 @@ type UserBreakdownItem struct {
 
 // UserBreakdownDimension specifies the dimension to filter for user breakdown.
 type UserBreakdownDimension struct {
-	GroupID      int64  // filter by group_id (>0 to enable)
-	Model        string // filter by model name (non-empty to enable)
-	ModelType    string // "requested", "upstream", or "mapping"
-	Endpoint     string // filter by endpoint value (non-empty to enable)
-	EndpointType string // "inbound", "upstream", or "path"
+	NativeCompactionV2 *bool
+	GroupID            int64  // filter by group_id (>0 to enable)
+	Model              string // filter by model name (non-empty to enable)
+	ModelType          string // "requested", "upstream", or "mapping"
+	Endpoint           string // filter by endpoint value (non-empty to enable)
+	EndpointType       string // "inbound", "upstream", or "path"
 	// Additional filter conditions
 	UserID      int64  // filter by user_id (>0 to enable)
 	APIKeyID    int64  // filter by api_key_id (>0 to enable)
@@ -287,6 +288,7 @@ type UsageLogFilters struct {
 	BillingType           *int8
 	BillingMode           string
 	UpstreamModelMismatch *bool
+	NativeCompactionV2    *bool
 	StartTime             *time.Time
 	EndTime               *time.Time
 	// ExactTotal requests exact COUNT(*) for pagination. Default false for fast large-table paging.

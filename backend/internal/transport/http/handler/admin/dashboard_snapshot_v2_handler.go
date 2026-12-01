@@ -52,6 +52,7 @@ type dashboardSnapshotV2CacheKey struct {
 	Stream                *bool  `json:"stream"`
 	BillingType           *int8  `json:"billing_type"`
 	UpstreamModelMismatch *bool  `json:"upstream_model_mismatch"`
+	NativeCompactionV2    *bool  `json:"native_compaction_v2"`
 	IncludeStats          bool   `json:"include_stats"`
 	IncludeTrend          bool   `json:"include_trend"`
 	IncludeModels         bool   `json:"include_models"`
@@ -107,6 +108,7 @@ func (h *DashboardHandler) GetSnapshotV2(c *gin.Context) {
 		Stream:                filters.Stream,
 		BillingType:           filters.BillingType,
 		UpstreamModelMismatch: filters.UpstreamModelMismatch,
+		NativeCompactionV2:    filters.NativeCompactionV2,
 		IncludeStats:          includeStats,
 		IncludeTrend:          includeTrend,
 		IncludeModels:         includeModels,
@@ -252,6 +254,13 @@ func parseDashboardSnapshotV2Filters(c *gin.Context) (service.DashboardSnapshotF
 			return service.DashboardSnapshotFilters{}, err
 		}
 		filters.UpstreamModelMismatch = &value
+	}
+	if raw := strings.TrimSpace(c.Query("native_compaction_v2")); raw != "" {
+		value, err := strconv.ParseBool(raw)
+		if err != nil {
+			return service.DashboardSnapshotFilters{}, err
+		}
+		filters.NativeCompactionV2 = &value
 	}
 
 	return filters, nil

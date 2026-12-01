@@ -509,6 +509,7 @@ export interface UsageQueryParams {
   stream?: boolean
   billing_type?: number | null
   billing_mode?: string | null
+  native_compaction_v2?: boolean | null
   upstream_model_mismatch?: boolean | null
   start_date?: string
   end_date?: string

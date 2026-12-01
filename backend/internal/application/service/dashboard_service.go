@@ -153,6 +153,9 @@ func (s *DashboardService) GetUsageTrendWithUsageFilters(ctx context.Context, st
 		}
 		return trend, nil
 	}
+	if filters.NativeCompactionV2 != nil {
+		return nil, errNativeCompactionFilterUnsupported
+	}
 	return s.GetUsageTrendWithFilters(ctx, startTime, endTime, granularity, filters.UserID, filters.APIKeyID, filters.AccountID, filters.GroupID, filters.Model, filters.RequestType, filters.Stream, filters.BillingType)
 }
 
@@ -197,6 +200,9 @@ func (s *DashboardService) GetModelStatsWithUsageFiltersBySource(ctx context.Con
 		}
 		return stats, nil
 	}
+	if filters.NativeCompactionV2 != nil {
+		return nil, errNativeCompactionFilterUnsupported
+	}
 	return s.GetModelStatsWithFiltersBySource(ctx, startTime, endTime, filters.UserID, filters.APIKeyID, filters.AccountID, filters.GroupID, filters.RequestType, filters.Stream, filters.BillingType, normalizedSource)
 }
 
@@ -218,6 +224,9 @@ func (s *DashboardService) GetGroupStatsWithUsageFilters(ctx context.Context, st
 			return nil, fmt.Errorf("get group stats with usage filters: %w", err)
 		}
 		return stats, nil
+	}
+	if filters.NativeCompactionV2 != nil {
+		return nil, errNativeCompactionFilterUnsupported
 	}
 	return s.GetGroupStatsWithFilters(ctx, startTime, endTime, filters.UserID, filters.APIKeyID, filters.AccountID, filters.GroupID, filters.RequestType, filters.Stream, filters.BillingType)
 }
