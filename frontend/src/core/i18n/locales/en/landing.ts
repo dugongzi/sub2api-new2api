@@ -117,6 +117,7 @@ export default {
 
   // Key Usage Query Page
   keyUsage: {
+    billingType: 'Billing Type',
     title: 'API Key Usage',
     subtitle: 'Enter your API Key to view real-time spending and usage status',
     placeholder: 'sk-ant-mirror-xxxxxxxxxxxx',
