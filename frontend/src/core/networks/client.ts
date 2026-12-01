@@ -32,17 +32,25 @@ export const apiClient: AxiosInstance = axios.create({
   }
 })
 
-/** Gateway GETs authenticate solely with the caller's API key, including on our own origin. */
-export function getGatewayWithApiKey(url: string, apiKey: string, signal?: AbortSignal): Promise<Response> {
+/** Gateway requests authenticate solely with the caller's API key, including on our own origin. */
+export function requestGatewayWithApiKey(
+  url: string,
+  apiKey: string,
+  options: Pick<RequestInit, 'method' | 'body' | 'signal'> & { headers?: Record<string, string> } = {},
+): Promise<Response> {
   return fetch(url, {
     method: 'GET',
-    headers: { Accept: 'application/json', Authorization: `Bearer ${apiKey}` },
+    ...options,
+    headers: { ...options.headers, Authorization: `Bearer ${apiKey}` },
     credentials: 'omit',
     redirect: 'error',
     referrerPolicy: 'no-referrer',
     cache: 'no-store',
-    signal,
   })
+}
+
+export function getGatewayWithApiKey(url: string, apiKey: string, signal?: AbortSignal): Promise<Response> {
+  return requestGatewayWithApiKey(url, apiKey, { headers: { Accept: 'application/json' }, signal })
 }
 
 // ==================== Token Refresh State ====================
