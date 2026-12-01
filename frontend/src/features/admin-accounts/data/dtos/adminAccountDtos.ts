@@ -26,8 +26,10 @@ export interface ClaudeModel {
   created_at: string
 }
 
+export type TempUnschedulableScope = 'account' | 'model'
+
 export interface TempUnschedulableRule {
-  scope?: 'account' | 'model'
+  scope?: TempUnschedulableScope
   error_code: number
   keywords: string[]
   duration_minutes: number
@@ -35,7 +37,7 @@ export interface TempUnschedulableRule {
 }
 
 export interface TempUnschedulableState {
-  scope?: 'account' | 'model'
+  scope?: TempUnschedulableScope
   model?: string
   until_unix: number
   triggered_at_unix: number

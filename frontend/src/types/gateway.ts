@@ -1,3 +1,4 @@
+import type { GrokModelDiagnostics } from '@/features/admin-accounts/data/dtos/grokModelDiagnostics'
 import type { OpenCodeGoUsageState } from '@/features/admin-accounts/data/dtos/openCodeGoUsageDtos'
 import type { Group, GroupPlatform } from './group'
 
@@ -205,6 +206,7 @@ export interface ProxyQualityCheckResult {
 export interface GeminiCredentials {
   // API Key authentication
   api_key?: string
+  base_url?: string
 
   // OAuth authentication
   access_token?: string
@@ -401,6 +403,8 @@ export interface AccountEgressBinding {
 }
 
 export interface Account {
+  /** Included by the admin detail endpoint for supported Grok accounts. */
+  grok_model_diagnostics?: GrokModelDiagnostics
   id: number
   name: string
   notes?: string | null

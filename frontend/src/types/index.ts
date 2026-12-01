@@ -31,7 +31,20 @@ export type {
   MixedChannelWarningDetails,
   OpenAICodexPATCreateRequest,
   TempUnschedulableRule,
+  TempUnschedulableScope,
   TempUnschedulableState,
   TempUnschedulableStatus,
   UpdateAccountRequest,
 } from '@/features/admin-accounts/data/dtos/adminAccountDtos'
+
+export type { AccountPlatform as KnownAccountPlatform } from './gateway'
+export type {
+  OpenCodeGoUsageStatus,
+  OpenCodeGoUsageWindow,
+  OpenCodeGoUsageData,
+  OpenCodeGoUsageSnapshot,
+  OpenCodeGoUsageState,
+  OpenCodeGoUsageSettings,
+} from '@/features/admin-accounts/data/dtos/openCodeGoUsageDtos'
+export type { GrokMediaEligibilityMode, GrokMediaEligibilityState } from '@/features/admin-accounts/data/datasources/grokMediaEligibilityDatasource'
+export type { GrokModelDiagnostics } from '@/features/admin-accounts/data/dtos/grokModelDiagnostics'
