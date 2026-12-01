@@ -7,6 +7,16 @@
 import { apiClient } from '@/core/networks/client'
 import type { UserPricingInterval, UserSupportedModelPricing } from '@/features/channels-user/data/datasources/channelsUserDatasource'
 
+/** Some providers send tier multipliers alongside or instead of absolute token prices. */
+export interface PlazaPricingInterval extends UserPricingInterval {
+  input_multiplier?: number | null
+  output_multiplier?: number | null
+  cache_write_multiplier?: number | null
+  cache_read_multiplier?: number | null
+}
+
+type PlazaPricing = Omit<UserSupportedModelPricing, 'intervals'> & { intervals: PlazaPricingInterval[] }
+
 /** LiteLLM 官方参考价（USD per token，字段缺失 = 官方数据未覆盖）。 */
 export interface PlazaOfficialPricing {
   input_price: number | null
@@ -49,7 +59,7 @@ export interface PlazaModel {
   name: string
   platform: string
   /** 实收口径的展示定价：档位均为标准时段价。 */
-  pricing: UserSupportedModelPricing | null
+  pricing: PlazaPricing | null
   official_pricing: PlazaOfficialPricing | null
   /** 仅多档模型返回。 */
   long_context_basis?: PlazaLongContextBasis
