@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 
+import { GROUP_PLATFORM_OPTIONS } from '@/core/constants/platforms'
 import type { AdminGroup } from '@/types'
 import GroupsView from '@/features/admin-groups/presentation/pages/GroupsPage.vue'
 
@@ -271,6 +272,16 @@ describe('admin GroupsView column settings', () => {
 
   afterEach(() => {
     localStorage.clear()
+  })
+
+  it('filters groups by every supported platform including Command Code', async () => {
+    const wrapper = await mountView()
+    const select = wrapper.findAll('select').find(field => field.find('option[value="composite"]').exists())!
+    expect(select.findAll('option').map(option => option.element.value)).toEqual(['', ...GROUP_PLATFORM_OPTIONS.map(option => option.value)])
+    await select.setValue('command_code')
+    await flushPromises()
+    expect(listGroups.mock.lastCall).toEqual(expect.arrayContaining([expect.objectContaining({ platform: 'command_code' })]))
+    wrapper.unmount()
   })
 
   it('hides the id column by default while keeping other group columns visible', async () => {

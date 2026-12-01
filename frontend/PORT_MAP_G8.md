@@ -6,7 +6,7 @@
 - 计划路径仅是架构归属；无本地路由/API 的项不接线，待报告缺口。
 
 - 映射条目：304 个唯一 W 文件。
-- 最终状态计数：完成 290，部分完成 12，跳过 2，未核对 0（合计 304）。
+- 最终状态计数：完成 291，部分完成 11，跳过 2，未核对 0（合计 304）。
 - 机械差异统计：212 个 W↔L 直接文件对中，6 个逐行一致、32 个仅 import 路径变化；其余 174 个存在实质文本差异，需逐项语义审查，不按自动 diff 直接判等。
 - admin-groups 手工模型白名单前端闭环已提交：独立 resolver/state、专用候选查询、create/edit 表单、双语文案与回归覆盖已落地；L 后端已存在 `model_allowlist` 字段及候选路由；内部位置 `*` 的后端校验已由 `225eeed08`（逐字移植 W `group_model_allowlist.go`）放开。
 - “未核对”表示已找到本地 owner/候选路径但尚未完成 W↔L 语义差异审阅；不视作完成。
@@ -92,7 +92,7 @@
 | `frontend/src/views/admin/__tests__/groupsSupportedModelScopes.spec.ts` | `features/admin-groups/__tests__/groupsSupportedModelScopesResolver.spec.ts` | 用例 `preserves model scopes for Antigravity groups`、`drops hidden model scopes for other non-Antigravity groups`。 | 完成 |
 | `frontend/src/views/admin/__tests__/groupsVideoModelPricing.spec.ts` | `features/admin-groups/presentation/groupsVideoModelPricing.spec.ts` | 用例 `hydrates explicit zero and preserves unknown model families and tiers`、`serializes empty cells away and represents clearing every model price as an empty map`。 | 完成 |
 | `frontend/src/views/admin/__tests__/modelAllowlistCandidates.spec.ts` | `features/admin-groups/__tests__/groupsModelsListCandidatesResolver.spec.ts` | 用例 `rejects stale candidate responses after a newer platform request starts`、`tracks create and edit requests independently`。 | 完成 |
-| `frontend/src/views/admin/__tests__/platformFilterCatalogUsage.spec.ts` | `features/admin-subscriptions/__tests__/SubscriptionsPage.userUsageLink.spec.ts` | OpsDashboardToolbar、SettingsAdminAccessKeysPanel 和 ErrorPassthroughRulesDialog 复用 CONCRETE_PLATFORM_OPTIONS。OpsDashboardHeader.spec.ts 实测新增平台可选并将值传出。账户和分组清单的其他独立筛选组件仍使用各自选项源。 | 部分完成 |
+| `frontend/src/views/admin/__tests__/platformFilterCatalogUsage.spec.ts` | `features/admin-groups/__tests__/GroupsPage.columnSettings.spec.ts` | 分组筛选和编辑从 GROUP_PLATFORM_OPTIONS 取选项，组合路由只用 CONCRETE_PLATFORM_OPTIONS。真实分组页面列出全清单并将 command_code 传给列表接口。W 其余入口订阅、账号过滤、错误透传和运维工具栏也使用同一静态目录。 | 完成 |
 | `frontend/src/views/admin/affiliates/AdminAffiliateInvitesView.vue` | `features/affiliate/presentation/pages/AdminAffiliateInvitesPage.vue` | W/L 行数 7/7；逐行未变 6；仅 import 路径差异。 | 完成 |
 | `frontend/src/views/admin/affiliates/AdminAffiliateRebatesView.vue` | `features/affiliate/presentation/pages/AdminAffiliateRebatesPage.vue` | W/L 行数 7/7；逐行未变 6；仅 import 路径差异。 | 完成 |
 | `frontend/src/views/admin/affiliates/AdminAffiliateRecordsTable.vue` | `features/affiliate/presentation/widgets/AdminAffiliateRecordsTable.vue` | 已逐项核对空态、null 订单字段、withdraw/transfer 类型、刷新与错误态；L feature spec 已覆盖。 | 完成 |

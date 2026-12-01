@@ -275,6 +275,7 @@
 </template>
 
 <script setup lang="ts">
+import { CONCRETE_PLATFORM_OPTIONS } from "@/core/constants/platforms";
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/core/stores/appStore'
@@ -361,22 +362,7 @@ const dialogTitle = computed(() =>
     : t('admin.groups.compositeRoutes.title'),
 )
 
-const platformOptions = computed(() => [
-  { value: 'anthropic', label: 'Anthropic' },
-  { value: 'openai', label: 'OpenAI' },
-  { value: 'gemini', label: 'Gemini' },
-  { value: 'antigravity', label: 'Antigravity' },
-    { value: 'grok', label: 'Grok' },
-    { value: 'kimi', label: 'Kimi' },
-    { value: 'zhipu', label: 'Zhipu GLM' },
-    { value: 'deepseek', label: 'DeepSeek' },
-    { value: 'minimax', label: 'MiniMax' },
-    { value: 'opencode_go', label: 'OpenCode' },
-    { value: 'typesafe', label: 'TypeSafe / Jev' },
-    { value: 'command_code', label: 'Command Code' },
-    { value: 'cline', label: 'Cline' },
-    { value: 'multimodal', label: 'Multimodal' },
-])
+const platformOptions = CONCRETE_PLATFORM_OPTIONS
 
 const endpointOptions = computed(() => [
   { value: 'any', label: t('admin.groups.compositeRoutes.endpoints.any') },

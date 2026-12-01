@@ -1,3 +1,4 @@
+import { GROUP_PLATFORM_OPTIONS } from "@/core/constants/platforms";
 import { computed, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import type { Column } from "@/common/types/uiTypes";
@@ -187,13 +188,7 @@ export function useGroupsListController(isSimpleMode = () => false) {
   ]);
   const platformFilterOptions = computed(() => [
     { value: "", label: t("admin.groups.allPlatforms") },
-    { value: "anthropic", label: "Anthropic" },
-    { value: "openai", label: "OpenAI" },
-    { value: "gemini", label: "Gemini" },
-    { value: "antigravity", label: "Antigravity" },
-    { value: "grok", label: "Grok" },
-    { value: "multimodal", label: "Multimodal" },
-    { value: "composite", label: "Composite" },
+    ...GROUP_PLATFORM_OPTIONS,
   ]);
 
   const groups = ref<AdminGroup[]>([]);

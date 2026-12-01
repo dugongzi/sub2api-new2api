@@ -1,3 +1,4 @@
+import { GROUP_PLATFORM_OPTIONS } from "@/core/constants/platforms";
 import { computed, ref, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useKeyedDebouncedSearch } from "@/common/composables/useKeyedDebouncedSearch";
@@ -26,23 +27,7 @@ type LiveForm = { allow_live: boolean };
 export function useGroupEditorRuntime() {
   const { t } = useI18n();
   const submitting = ref(false);
-  const platformOptions = computed(() => [
-    { value: "anthropic", label: "Anthropic" },
-    { value: "openai", label: "OpenAI" },
-    { value: "gemini", label: "Gemini" },
-    { value: "antigravity", label: "Antigravity" },
-      { value: "grok", label: "Grok" },
-      { value: "kimi", label: "Kimi" },
-      { value: "zhipu", label: "Zhipu GLM" },
-      { value: "deepseek", label: "DeepSeek" },
-      { value: "minimax", label: "MiniMax" },
-      { value: "opencode_go", label: "OpenCode" },
-    { value: 'typesafe', label: 'TypeSafe / Jev' },
-    { value: 'command_code', label: 'Command Code' },
-    { value: 'cline', label: 'Cline' },
-      { value: "multimodal", label: "Multimodal" },
-      { value: "composite", label: "Composite" },
-  ]);
+  const platformOptions = computed(() => GROUP_PLATFORM_OPTIONS);
   const subscriptionTypeOptions = computed(() => [
     { value: "standard", label: t("admin.groups.subscription.standard") },
     {
