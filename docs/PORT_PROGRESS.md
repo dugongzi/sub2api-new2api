@@ -6,7 +6,7 @@
 > - 本地 L：分支 `sync/from-source-20261123`
 > - 详细方案：[源仓库全量移植计划](UPSTREAM_FULL_PORT_PLAN_20261123.md)
 > - 缺口甄别：[上游能力缺口逐文件甄别](UPSTREAM_GAP_AUDIT_20261125.md)
-> - 最后更新：2026-12-01。任务 1–3 已逐项验收，目标分支快进至 `a3d9df6a3`。任务 4 在 `7db6fcf67` 完成第 5 节的全量验收，证据见下方 P7 Task 4。
+> - 最后更新：2026-12-01。任务 1–4 已逐项验收并进入目标 `df765b1d9`。任务 5 在 `c54710fa9` 完成代码与验证，命令和结果见 P7 Task 5。
 > - 历史记录：2026-12-01（P7 Task4 已按 `git merge --no-ff` 合入 `p7/int`，集成点 `b0ca8a605`；一次性迁移 runner、前端全量 458/2860 与 typecheck/lint 通过；后端全量 unit 仅有 README 已知只读 Ent schema 例外，并在可写 archive 复验通过；目标分支仍为 `fb751277d`，task2–4 待按验收结果快进；未 push。P7 Task 3 F4/F6/F7/F8 已按序集成 `p7/int`，最终集成点 `a22a305be`；Task 2 F9 集成点 `4d0afe2d8`，22 项已逐项处置，完成凭据清洗、escape-aware probe、订阅 bulk-action 后端；Cyber transcript、WS preemption、Backup archive 转任务 6，Images account switch 转阶段 8；任务 2–4 已合入 `p7/int`；`sync/from-source-20261123` 仍为 `fb751277d`，快进待后续全量验收；Task 1 F1 目标分支快进点 `b5a0cfc9d`；统一 token 主链、无 resolver PricingAt/reasoning effort、Anthropic effort policy、none source、按模型 exact/prefix/suffix、SearchCount 附加费、missing-usage 采样告警，以及 admin-groups en/zh 配置 UI；后端全量任务 unit 与前端 typecheck/lint/full vitest 通过；`ent/schema` 按已知只读挂载失败在可写 archive 复验通过。P6 R1–R4 合入：备份恢复预留、guardian 父线程亲和、渠道 Ultra Fast 倍率、线下提现幂等、分组汇总过期下界，迁移 293/295/296；附录 D 无同名文件的 12 个全部处置，3 个转后期整功能移植，见第 3 节「P6」。2026-11-30：P6 G1/G2/G4/G5/G6 与 model_protocol_catalog 已合入 `sync/from-source-20261123`，D-1/D-2/D-3 完成；P0–P3 收口：F6 受限管理密钥的 OpenAI 配额/用量/Grok 探测按 W 补齐范围复查；计费任务接管在途预留；P1-1 的 fork 独有入口 decisions/agnes/multimodal 挂载预留，forced_image 判定无需；P3 `f4f8ff04d`「客户端断开统一标 499」剩余部分移植；支付 flaky 与前端 lint 依赖已修；后端全量单测 79 包、前端 vitest 441 文件 / 2764 例通过。2026-11-29：F10 推理强度分级定价验收完成，含分组超限访问控制；附录 D 计数更正为 31 已处置 / 45 未开始；在下述 2026-11-27 进度基础上，更新 Ops/F6 当前状态及迁移、Ent 静态映射边界；P4：`gemini_messages_compat_service.go` 内容级补漏（Vertex API Key/Express 端点与缓存区域路由、缓存不存在 403、绑定缓存透传契约、ForwardResult 计费字段、第三方上游 429、Vertex 冷却、配额等级短路、尾部 functionResponse 拆轮）、`openai_gateway_passthrough.go` 流式终态状态码/账号副作用/耗尽帧透传、Responses client tool 映射、`upstream_models.go` Vertex SA 模型同步与列表端点回退 已完成；D-4 Ollama Cloud reasoning 归一化、`chat_completions_metadata`、Gemini `response_format`、Grok 媒体资格端点、Anthropic `[1m]` 列表扩展、DeepSeek Anthropic thinking 补位、native Anthropic 直通链内容级补漏、SystemOne 链 + Ops 上游模型归因补齐、Bedrock 链（含新建 `ratelimit_bedrock.go`）补齐、Anthropic passthrough + composite 模型回显（含 `claude55_thinking.go`）补齐、`gateway_forward.go` 8 处 Proxy 归因 + 401 轮换重试、Anthropic Fast mode 服务档位（`speed=fast` → 2x 计费 + 只降不升，含新建 `service_tier_billing.go`）、raw CC Ops 归因 + GPT-6 Sol/Luna 请求门、Gemini chat compat（Vertex 计价倍数 + 自定义错误码 + 工具边界）已完成；D-5 已随 2026-11-29 全量单测通过，其余附录 D 缺口按缺口甄别文档 §7.1 排期；P7 Task 1 F1 已按序合入集成分支 `p7/int`（合入点 `45e0c8a31`），完成 token 主链、F10 范围外 8 项处置及前端分组策略字段；验证结果见 P7 Task 1；目标分支已于 task1 集成点 `38076121b` 按 `--ff-only` 快进，未 push）
 
 ## 1. 总量与当前状态
@@ -946,14 +946,13 @@ R1–R4 合入后这 12 个的处置：
 
 **不移植**：W 221 `group_model_pricing`——L 206 已等价建列，W 221 只会把显式 FALSE 改回 TRUE。**随功能移植（R1–R4 已合入）**：293 ← W 240（线下提现 `operation_id`）、295 ← W 251 的 `expired_before` 子集（L 有意不采用其余部分）、296 ← W 252（渠道 ultrafast 倍率）。292 ← W 238b（内容审核 engine_meta）随 TypeSafe 后期移植。289 永久空位，292 预留。
 
-**未合入**：Backup monthly archive、Images URL→b64 account switch 及阶段 8 前端残留；F2 冻结项。任务 5 的 G1/G4/G5/G6 可执行残留已合入 p7/int。
+**未合入**：无。阶段 8 的逐页核对与 F2 冻结分别在第 1 节登记。
 
 **后期移植（整功能，待排期）**：
 
 | 功能 | W 来源提交 | 附录 D 文件 | 范围 | 迁移 |
 | --- | --- | --- | --- | --- |
-| Images URL→b64 account switch | `3c53ba01a` feat(images): 账户开关将生图结果 url 下载回填为 b64_json；`c227863d5` SSRF hardening | `openai_images_b64_backfill.go` | account Extra/Create/Edit/bulk、管理端 UI/i18n、受限 HTTPS 公网目的地和非流式/伪流式响应验证 | 无 |
-| Backup monthly archive | `a9ff66338` feat(backup): 支持月度归档与独立保留策略 | `backup_retention.go` | MonthlyArchive 配置/日期分配/checkpoint、BackupRecord 持久化、独立保留与管理 UI；与已有记录写锁/restore state 合并设计 | 新迁移需从当前最大号重排，留空 289/292 |
+
 
 ### P7 — 按任务顺序集成记录（Task 1，2026-12-01）
 
@@ -1210,10 +1209,10 @@ F9 本次独立单点交付处置完毕；任务 5 已关闭 Cyber transcript st
 
 - 风控用户白名单、`cyber_log_only` / `risk_control_log_only`、管理设置、HTTP 流式/非流式与 WebSocket 仅记录模式已接通；transcript prefix 记录、长度索引、scope 门控和后续拦截已接通。
 - TypeSafe 独立引擎、独立阈值/profile、`engine_meta` 持久化、迁移 292、管理端 round-trip 测试、未配置 TypeSafe 回归测试和显式 opt-in live test 已补齐。live test 默认跳过，不使用外部凭证。
-- Seedance 创建只预留、不直接结算；成功轮询通过 Redis claim exactly-once；Redis 快照缺失 fail-closed；`failed` / `cancelled` / `expired` 终态清理 pending 快照；创建预留改为输出 token 估算，和最终 token 计费口径一致。当前架构只有创建请求级预留，未虚构任务级余额退款。
+- Seedance 创建只预留、不直接结算；成功轮询通过 Redis claim exactly-once；Redis 快照缺失 fail-closed；`failed` / `cancelled` / `expired` 终态清理 pending 快照；创建预留改为输出 token 估算，和最终 token 计费口径一致。`69884ca43` 补上任务级余额预留，创建与终态通过任务 ID 关联持久行。完成时在数据库事务中结算，失败释放，Redis 确认缺失时释放预留，Redis 读取失败则保留预留供重试。
 - WS session preemption 按 W 接入 Redis 原子 owner/claim/refresh/delete、close frame/cancel、failover/释放路径和跨实例测试。
 - `CNProviderBalanceCheckService` 接入周期余额/额度探测、Ollama Cloud 跳过、阈值临时停调/恢复及 Wire 生命周期；这是从任务 5 分组残留复核发现的相邻真实缺口。
-- G7 受限分组 API/UI 复核确认现有实现已覆盖，不新增重复代码；`platform_catalog` 等冻结项保持冻结。
+- G7 管理 API 已有。`05bd55ecc` 补上受限用户在模型广场与管理授权编辑器的公开分组可见性；`platform_catalog` 等冻结项保持冻结。
 
 | 验收命令 | 实际结果 |
 | --- | --- |
@@ -1226,7 +1225,20 @@ F9 本次独立单点交付处置完毕；任务 5 已关闭 Cyber transcript st
 | `corepack pnpm@11.17.0 exec vitest run --pool=forks --maxWorkers=1` | PASS：`460 files / 2869 tests`；`Duration 452.04s`。 |
 | `sh ./tools/check-docs.sh` | 复验 `Documentation checks passed.` |
 
-**任务 5 复验中**。仍需在修复集成点验证完整测试和 Seedance 跨请求余额预留生命周期。
+**本轮任务 5 集成验证**。在 `90a07fc3c` 的独立 PostgreSQL 18 和 Redis 8 上执行 `go test -tags integration -count=1 -p 1 -v -run 'TestSeedanceBillingLifecycle|TestUsageBilling.*Video' ./internal/infrastructure/repository/`。`TestSeedanceBillingLifecycle` 的 `submit_reserves_only`、`concurrent_completion_once`、`failure_releases_owner_once`、`redis_snapshot_loss` 均通过，包用时 7.469s。
+
+| 任务 5 增量 | 源码与回归提交 |
+| --- | --- |
+| Seedance 余额预留和终态重试 | `69884ca43`、`082516c3a`，分组与账号同时鉴权，终态缓存读取失败保留下一次计费机会。 |
+| 月度备份归档（W `a9ff66338`） | `c54e61e6f`、`048b8ca49`、`5987e2530`。管理页签支持月归档日期、独立保留数量与归档删除确认。后端复用已有备份记录存储。 |
+| 生图账号返回格式（W `3c53ba01a`、`c227863d5`） | `c8831386f`、`a18b7f48a`。账号创建、编辑及调度缓存传递 `images_url_to_b64_json`。回填只接受有界的公网 HTTPS 图片下载，依据文件字节识别格式。W 独立批量表单没有此开关，L 的通用批量 API 可提交 extra。 |
+| TypeSafe 配置 | `1cd56d7e7`，编辑引擎时仅复制该引擎设置，部分阈值按各自引擎补默认值。 |
+| G7 受限分组 | `05bd55ecc`，模型广场和管理端编辑器同时使用公开分组限制和显式授权。 |
+| G1、G4、G5、G6 | `b2b6660e1`、`0a18495f7`、`1fb95db6b`，对齐 WebSocket 工具输出、账号熔断、模型探测、Responses 失败事件及大图流式响应。 |
+
+`c54710fa9` 在专属 PG18/Redis 上执行 `go test -tags integration -count=1 -p 1 -v -run 'TestSeedanceBillingLifecycle|TestVideoBalance' ./internal/infrastructure/repository/`，7 个顶层测试通过，耗时 8.667s。完成与取消竞争的用例记录 `terminal=released captures=0 releases=1`。同一后端提交可写归档的 `go test -count=1 ./ent/schema/` 通过，耗时 5.476s。前端源码与 `d2ce9198c` 相同，`corepack pnpm@11.17.0 install --frozen-lockfile`、`run typecheck`、`run lint:check` 均退出 0，`exec vitest run --pool=forks --maxWorkers=2` 通过 478 个文件和 2978 个用例，耗时 387.60s。
+
+在 `c54710fa9` 上，Linux `go build ./...`、`go vet -tags unit ./...` 和 `go vet -tags integration ./...` 全部通过。`go test -tags unit -count=1 -p 1 ./...` 在 Docker 中记录 75 包通过，service 288.179s、handler 75.028s。只读 Ent 报 `mkdir .entc: read-only file system`。Docker API 随后返回 500。在同一提交的可写归档、Linux Go 1.26.11 和离线模块缓存中执行 `go test -tags unit -count=1 -p 1 ./internal/transport/http/server/routes ./internal/transport/webassets ./migrations ./pkg/pluginapi/v1`，结果依次为 7.755s、0.009s、0.007s、0.007s，均通过。总计 79 个普通包通过，Ent 在可写副本通过。首次 WSL 默认缓存出现 go.mod 校验不匹配，离线复验保留仓库 go.sum 及其校验规则。
 
 ### P7 Task 6 — 阶段 8 前端首轮核对（2026-12-01）
 

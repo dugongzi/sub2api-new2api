@@ -6,7 +6,7 @@
 - 计划路径仅是架构归属；无本地路由/API 的项不接线，待报告缺口。
 
 - 映射条目：304 个唯一 W 文件。
-- 最终状态计数：完成 66，部分完成 41，跳过 10，未核对 187（合计 304）；本轮新增 admin-proxies、admin-settings retry、admin-dashboard trend、announcements stale-guard、profile TOTP、admin-users bulk-delete 行为已合入 p7/int，映射行的逐项状态更新将在下一次台账整理中完成。
+- 最终状态计数：完成 67，部分完成 41，跳过 9，未核对 187（合计 304）；本轮新增 admin-proxies、admin-settings retry、admin-dashboard trend、announcements stale-guard、profile TOTP、admin-users bulk-delete 行为已合入 p7/int，映射行的逐项状态更新将在下一次台账整理中完成。
 - 机械差异统计：212 个 W↔L 直接文件对中，6 个逐行一致、32 个仅 import 路径变化；其余 174 个存在实质文本差异，需逐项语义审查，不按自动 diff 直接判等。
 - admin-groups 手工模型白名单前端闭环已提交：独立 resolver/state、专用候选查询、create/edit 表单、双语文案与回归覆盖已落地；L 后端已存在 `model_allowlist` 字段及候选路由；内部位置 `*` 的后端校验已由 `225eeed08`（逐字移植 W `group_model_allowlist.go`）放开。
 - “未核对”表示已找到本地 owner/候选路径但尚未完成 W↔L 语义差异审阅；不视作完成。
@@ -22,7 +22,7 @@
 - 已逐目录核验本地 owner、路由和关键别名；映射项中标注“同名候选/需核对”的条目尚未全部完成语义审计，不能作为“已移植”声明。
 - 已移植 `views/admin/ops/components/LogRetentionSelect.vue` 到 admin-ops feature；改动和适配理由在最终报告登记。
 - admin-groups 手工模型白名单子任务：已提交 `64c122989f7d10392221cb53d68734ca13c73fe2`；4 个相关 spec 共 24 tests 通过，typecheck 通过。范围仅是该 feature，不代表 G8 全量完成。
-- 当前仍跳过/部分完成：Codex pinned manifest、backup monthly archive；Claude reset 与 OpenCode Go usage 的 API 已补齐但 UI 尚未迁移；Affiliate offline withdrawal 后端路由已存在但 UI 仍待迁移；订阅批量操作已在管理页接入。
+- 当前仍跳过/部分完成：Codex pinned manifest 的页面级回归；Claude reset 与 OpenCode Go usage 的 API 已补齐但 UI 尚未迁移；Affiliate offline withdrawal 后端路由已存在但 UI 仍待迁移；订阅批量操作已在管理页接入。
 - `components/account/OpenCodeGoProtocolRulesEditor.vue` 的多协议 profile 下拉依赖 W provider profile catalog；L 只保留现有单首选协议编辑器，平台 profile 未合并，尚未擅自扩展。
 
 
@@ -174,7 +174,7 @@
 | `frontend/src/api/admin/antigravity.ts` | `features/admin-accounts/data/datasources/antigravityDatasource.ts` | L 拆分 datasource（需接口逐项核对） | 未核对 |
 | `frontend/src/api/admin/apiKeys.ts` | `features/admin-usage/data/datasources/apiKeysDatasource.ts` | W/L 行数 33/33；逐行未变 32；仅 import 路径差异。 | 完成 |
 | `frontend/src/api/admin/audit.ts` | `features/admin-audit/data/datasources/adminAuditDatasource.ts` | W/L 行数 82/82；逐行未变 81；仅 import 路径差异。 | 完成 |
-| `frontend/src/api/admin/backup.ts` | `features/admin-backup/data/datasources/adminBackupDatasource.ts` | 已有 backup datasource；monthly archive 字段/行为缺后端契约，其他函数仍需逐项核对 | 部分完成 |
+| `frontend/src/api/admin/backup.ts` | `features/admin-backup/data/datasources/adminBackupDatasource.ts` | 月度归档配置、记录和删除请求已对齐 W，包含显式 `delete_archived=true`。其他函数待逐项核对 | 部分完成 |
 | `frontend/src/api/admin/channelMonitor.ts` | `features/admin-channel-monitor/data/datasources/adminChannelMonitorDatasource.ts` | L 拆分 datasource（需接口逐项核对） | 未核对 |
 | `frontend/src/api/admin/channelMonitorTemplate.ts` | `features/admin-channel-monitor/data/datasources/adminChannelMonitorTemplateDatasource.ts` | W/L 行数 137/137；逐行未变 135；仅 import 路径差异。 | 完成 |
 | `frontend/src/api/admin/channels.ts` | `features/admin-channels/data/datasources/adminChannelsDatasource.ts` | L 拆分 datasource（需接口逐项核对） | 未核对 |
@@ -208,7 +208,7 @@
 
 | W 文件（328db26f4） | L 对应位置/计划位置 | 对照/适配备注 | G8 状态 |
 | `frontend/src/components/admin/AdminComplianceDialog.vue` | `features/admin-settings/presentation/widgets/AdminComplianceDialog.vue` | L 同名候选（需差异核对） | 未核对 |
-| `frontend/src/components/admin/BackupArchiveSettings.vue` | `features/admin-settings/presentation/widgets/SettingsBackupTab.vue` | 部分/跳过 monthly archive；基点缺 BackupScheduleConfig.MonthlyArchive、BackupRecord.MonthlyArchive 后端契约 | 跳过 |
+| `frontend/src/components/admin/BackupArchiveSettings.vue` | `features/admin-backup/presentation/widgets/BackupArchiveSettings.vue` | `048b8ca49` 完成归档设置。与 W 的差异仅有两处 import 路径，组件从系统设置的备份页签进入。 | 完成 |
 | `frontend/src/components/admin/ErrorPassthroughRulesModal.vue` | `features/admin-settings/presentation/widgets/ErrorPassthroughRulesModal.vue` | 计划：缺失 feature widget | 部分完成 |
 | `frontend/src/components/admin/TLSFingerprintProfilesModal.vue` | `features/admin-settings/presentation/widgets/TLSFingerprintProfilesModal.vue` | 计划：缺失 feature widget | 部分完成 |
 | `frontend/src/components/admin/__tests__/ErrorPassthroughRulesModal.toggle.spec.ts` | `features/admin-settings/__tests__/ErrorPassthroughRulesModal.toggle.spec.ts` | 计划：按 feature owner 移植 spec | 部分完成 |
