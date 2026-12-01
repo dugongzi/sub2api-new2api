@@ -558,13 +558,27 @@ func (s *OpenAIGatewayService) downloadGeneratedImageBase64(ctx context.Context,
 		}
 		return "", fmt.Errorf("invalid base64 image data URL")
 	}
+	return s.fetchGeneratedImageBase64(ctx, rawURL, false)
+}
+
+// fetchGeneratedImageBase64 uses the public, DNS-pinned transport for remote
+// images. Account backfill additionally requires HTTPS and an allowed raster type.
+func (s *OpenAIGatewayService) fetchGeneratedImageBase64(ctx context.Context, rawURL string, accountBackfill bool) (string, error) {
 	if s == nil || s.httpUpstream == nil {
 		return "", ErrGeneratedImageUnavailable
 	}
-	validated, _, err := s.validateGeneratedImageURL(rawURL)
+	allowHTTP := !accountBackfill && s.cfg != nil && s.cfg.Security.URLAllowlist.AllowInsecureHTTP
+	validated, err := urlvalidator.ValidatePublicHTTPURL(rawURL, allowHTTP)
 	if err != nil {
-		return "", fmt.Errorf("validate generated image URL: %w", err)
+		return "", err
 	}
+	if accountBackfill {
+		if _, err := s.validateUpstreamBaseURL(validated); err != nil {
+			return "", err
+		}
+		ctx = WithHTTPUpstreamRedirectsDisabled(ctx)
+	}
+	ctx = WithHTTPUpstreamPublicDestination(ctx)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, validated, nil)
 	if err != nil {
 		return "", err
@@ -591,7 +605,13 @@ func (s *OpenAIGatewayService) downloadGeneratedImageBase64(ctx context.Context,
 	}
 	contentType := strings.ToLower(strings.TrimSpace(strings.Split(resp.Header.Get("Content-Type"), ";")[0]))
 	detectedType := strings.ToLower(strings.TrimSpace(strings.Split(http.DetectContentType(prefix), ";")[0]))
-	if !strings.HasPrefix(contentType, "image/") && !strings.HasPrefix(detectedType, "image/") {
+	if accountBackfill {
+		switch detectedType {
+		case "image/png", "image/jpeg", "image/webp", "image/gif":
+		default:
+			return "", fmt.Errorf("unsupported backfill image content")
+		}
+	} else if !strings.HasPrefix(contentType, "image/") && !strings.HasPrefix(detectedType, "image/") {
 		return "", fmt.Errorf("generated image URL returned non-image content")
 	}
 	var encoded strings.Builder

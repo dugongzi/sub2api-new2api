@@ -325,6 +325,14 @@ func TestBuildSchedulerMetadataAccount_KeepsOpenAIWSFlags(t *testing.T) {
 	require.Nil(t, got.Extra["unused_large_field"])
 }
 
+func TestBuildSchedulerMetadataAccount_KeepsImagesBackfillFlag(t *testing.T) {
+	for _, enabled := range []bool{false, true} {
+		account := service.Account{Platform: service.PlatformOpenAI, Type: service.AccountTypeAPIKey, Extra: map[string]any{service.AccountExtraImagesURLToB64JSON: enabled}}
+		got := buildSchedulerMetadataAccount(account)
+		require.Equal(t, enabled, got.Extra[service.AccountExtraImagesURLToB64JSON])
+	}
+}
+
 func TestBuildSchedulerMetadataAccount_KeepsGrokMediaEligibility(t *testing.T) {
 	t.Run("explicit override", func(t *testing.T) {
 		account := service.Account{

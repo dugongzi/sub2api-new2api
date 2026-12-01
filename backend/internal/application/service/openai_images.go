@@ -987,14 +987,7 @@ func (s *OpenAIGatewayService) forwardOpenAIImagesAPIKey(
 			ImageOutputSizes: imageOutputSizes,
 		}, nil
 	} else {
-		var nonStreamUsage OpenAIUsage
-		var nonStreamCount int
-		var nonStreamSizes []string
-		if parsed.Stream {
-			nonStreamUsage, nonStreamCount, nonStreamSizes, err = s.handleOpenAIImagesPseudoStreamingResponse(resp, c, parsed.ResponseFormat)
-		} else {
-			nonStreamUsage, nonStreamCount, nonStreamSizes, err = s.handleOpenAIImagesNonStreamingResponse(resp, c, parsed)
-		}
+		nonStreamUsage, nonStreamCount, nonStreamSizes, err := s.handleOpenAIImagesJSONResponse(resp, c, account, parsed)
 		if err != nil {
 			return nil, err
 		}
@@ -1208,29 +1201,28 @@ func cloneMultipartHeader(src textproto.MIMEHeader) textproto.MIMEHeader {
 	return dst
 }
 
-func (s *OpenAIGatewayService) handleOpenAIImagesNonStreamingResponse(resp *http.Response, c *gin.Context, options ...*OpenAIImagesRequest) (OpenAIUsage, int, []string, error) {
+func (s *OpenAIGatewayService) handleOpenAIImagesJSONResponse(resp *http.Response, c *gin.Context, account *Account, parsed *OpenAIImagesRequest) (OpenAIUsage, int, []string, error) {
 	body, err := ReadUpstreamResponseBody(resp.Body, s.cfg, c, openAITooLargeError)
 	if err != nil {
 		return OpenAIUsage{}, 0, nil, err
 	}
 	body = stripOpenAIImagesEmptySSEKeepalives(body)
-	var parsed *OpenAIImagesRequest
-	if len(options) > 0 {
-		parsed = options[0]
-	}
-	if parsed != nil && (parsed.OutputFormat == "gif" || parsed.OutputFormat == "svg") && extractOpenAIImageCountFromJSONBytes(body) == 0 {
+	if !parsed.Stream && (parsed.OutputFormat == "gif" || parsed.OutputFormat == "svg") && extractOpenAIImageCountFromJSONBytes(body) == 0 {
 		return OpenAIUsage{}, 0, nil, &OpenAIImagesUpstreamError{StatusCode: 502, ErrorType: "upstream_error", Message: "Images API returned no image file"}
 	}
-	if parsed != nil && strings.EqualFold(strings.TrimSpace(parsed.ResponseFormat), "url") {
+	switch {
+	case strings.EqualFold(strings.TrimSpace(parsed.ResponseFormat), "url"):
 		body, err = s.rewriteOpenAIImagesResponseURLsStrict(c, body)
-		if err != nil {
-			return OpenAIUsage{}, 0, nil, err
-		}
-	} else {
+	case account != nil && account.getExtraBool(AccountExtraImagesURLToB64JSON):
+		body = s.backfillOpenAIImagesB64JSON(c.Request.Context(), account, body)
+	default:
 		body, err = s.rewriteOpenAIImagesResponseURLsAsBase64(c, body)
-		if err != nil {
-			return OpenAIUsage{}, 0, nil, err
-		}
+	}
+	if err != nil {
+		return OpenAIUsage{}, 0, nil, err
+	}
+	if parsed.Stream {
+		return s.writeOpenAIImagesPseudoStream(resp, c, body)
 	}
 	body, err = normalizeOpenAIImagesResponseFiles(body, parsed)
 	if err != nil {
@@ -1250,23 +1242,7 @@ func (s *OpenAIGatewayService) handleOpenAIImagesNonStreamingResponse(resp *http
 	return usage, count, sizes, nil
 }
 
-func (s *OpenAIGatewayService) handleOpenAIImagesPseudoStreamingResponse(resp *http.Response, c *gin.Context, responseFormat ...string) (OpenAIUsage, int, []string, error) {
-	body, err := ReadUpstreamResponseBody(resp.Body, s.cfg, c, openAITooLargeError)
-	if err != nil {
-		return OpenAIUsage{}, 0, nil, err
-	}
-	body = stripOpenAIImagesEmptySSEKeepalives(body)
-	if strings.EqualFold(strings.TrimSpace(firstOptionalString(responseFormat)), "url") {
-		body, err = s.rewriteOpenAIImagesResponseURLsStrict(c, body)
-		if err != nil {
-			return OpenAIUsage{}, 0, nil, err
-		}
-	} else {
-		body, err = s.rewriteOpenAIImagesResponseURLsAsBase64(c, body)
-		if err != nil {
-			return OpenAIUsage{}, 0, nil, err
-		}
-	}
+func (s *OpenAIGatewayService) writeOpenAIImagesPseudoStream(resp *http.Response, c *gin.Context, body []byte) (OpenAIUsage, int, []string, error) {
 	if !gjson.ValidBytes(body) {
 		return OpenAIUsage{}, 0, nil, fmt.Errorf("upstream returned invalid JSON for image pseudo-stream")
 	}
