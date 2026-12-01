@@ -173,6 +173,31 @@ describe("group editor controllers", () => {
     scope.stop();
   });
 
+  it("edits pinned manifest accounts without mutating saved groups or carrying IDs across groups", async () => {
+    const saved = { enabled: true, account_ids: [8, 3], fallback_to_scheduler: true };
+    const group = { ...sourceGroup, codex_models_manifest_config: saved };
+    const controller = scope.run(() => useEditGroupController({
+      groups: ref([group]), loadGroups: vi.fn(), runtime: useGroupEditorRuntime(),
+    }))!;
+    await controller.handleEdit(group);
+    const form = controller.form;
+    expect(form.codex_models_manifest_config).toEqual(saved);
+    form.codex_models_manifest_config.account_ids.splice(0);
+    await controller.dialogContext.submit();
+    expect(updateGroup).not.toHaveBeenCalled();
+    expect(showError).toHaveBeenCalledWith("admin.groups.codexModelsManifest.selectAtLeastOne");
+    expect(saved.account_ids).toEqual([8, 3]);
+    form.codex_models_manifest_config.account_ids.push(3, 5);
+    form.codex_models_manifest_config.fallback_to_scheduler = false;
+    updateGroup.mockResolvedValue(group);
+    await controller.dialogContext.submit();
+    expect(updateGroup).toHaveBeenCalledWith(group.id, expect.objectContaining({
+      codex_models_manifest_config: { enabled: true, account_ids: [3, 5], fallback_to_scheduler: false },
+    }));
+    await controller.handleEdit({ ...sourceGroup, id: 99 });
+    expect(form.codex_models_manifest_config).toEqual({ enabled: false, account_ids: [], fallback_to_scheduler: false });
+  });
+
   it("enables Codex voice when legacy Desktop proof is unavailable", async () => {
     getLiveCapability.mockResolvedValue({ supported: false, codex_voice_supported: true });
     const runtime = scope.run(() => useGroupEditorRuntime())!;

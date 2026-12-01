@@ -13,6 +13,12 @@ import {
   supportsDefaultVideoPriceFallback,
 } from "../groupsImagePricingResolver";
 
+export const manifestFormConfig = (saved?: import("../../data/dtos/adminGroupDtos").CodexModelsManifestConfig) => ({
+  enabled: saved?.enabled ?? false,
+  account_ids: [...(saved?.account_ids ?? [])],
+  fallback_to_scheduler: saved?.fallback_to_scheduler ?? false,
+});
+
 const baseGroupFormState = () => {
   const messagesDefaults = createDefaultMessagesDispatchFormState();
   return {
@@ -63,6 +69,7 @@ const baseGroupFormState = () => {
     fallback_group_id_on_invalid_request: null as number | null,
     allow_messages_dispatch: false,
     allow_live: false,
+    codex_models_manifest_config: manifestFormConfig(),
     force_openai_fast: false,
     force_openai_ultrafast: false,
     free_openai_fast: false,

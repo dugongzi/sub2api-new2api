@@ -65,6 +65,7 @@ import {
   buildWebSearchFinalPricePreview,
   convertRoutingRulesToApiFormat,
   createEditGroupFormState,
+  manifestFormConfig,
   normalizeOptionalLimit,
   normalizeRateMultiplier,
   resetDisabledBatchImagePricing,
@@ -335,6 +336,7 @@ export function useEditGroupController({
     editForm.allow_messages_dispatch =
       group.allow_messages_dispatch || messagesState.allow_messages_dispatch;
     editForm.allow_live = group.allow_live ?? false;
+    editForm.codex_models_manifest_config = manifestFormConfig(group.codex_models_manifest_config);
     editForm.force_openai_fast = group.force_openai_fast ?? false;
     editForm.force_openai_ultrafast =
       group.force_openai_ultrafast ?? false;
@@ -427,6 +429,11 @@ export function useEditGroupController({
       appStore.showError(t("admin.groups.nameRequired"));
       return;
     }
+    const manifest = editForm.codex_models_manifest_config;
+    if (editForm.platform === "openai" && manifest.enabled && !manifest.account_ids.length) {
+      appStore.showError(t("admin.groups.codexModelsManifest.selectAtLeastOne"));
+      return;
+    }
     const profitControlError = validateProfitControlFormState(editForm);
     if (profitControlError) {
       appStore.showError(
@@ -465,6 +472,7 @@ export function useEditGroupController({
         editForm.profit_control_enabled;
       const payload = {
         ...formData,
+        codex_models_manifest_config: manifestFormConfig(editForm.platform === "openai" ? manifest : undefined),
         force_openai_fast: normalizeGroupOpenAIFast(
           editForm.platform,
           editForm.force_openai_fast,
