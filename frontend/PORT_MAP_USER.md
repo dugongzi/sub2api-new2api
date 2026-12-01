@@ -2,9 +2,9 @@
 
 任务 6 第一批比对固定在 W `328db26f4` 和 L `3a94178c2`。范围是 W 的 `frontend/src`，排除 `views/admin/`、`api/admin/` 和 `components/admin/`。L 列路径相对于 `frontend/src/`。
 
-| W 文件 | 已核实映射 | 逐字一致 | 仅 import 路径变化 | 移植补齐 | 未核对 |
-| ---: | ---: | ---: | ---: | ---: | ---: |
-| 683 | 126 | 92 | 32 | 2 | 557 |
+| W 文件 | 已核实映射 | 逐字一致 | 仅 import 路径变化 | 移植补齐 | 本地适配 | 部分完成 | 未核对 |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 683 | 184 | 92 | 41 | 5 | 44 | 2 | 499 |
 
 逐字一致按 Git blob ID 判定，并核对文件归属、引用方或收录入口。仅 import 路径变化的行逐字保留导入绑定和其余源码，并核对 W 和 L 的本地模块解析路径。首批的依赖映射见文末脚本，后续批次在行内记录模块拆分及实际调用。结论限于文件映射，spec 行记录测试源码及收录入口。第一批的 584 个未核对项包含原表全部 53 个多候选项。第二批在 L `811347a8f` 找到支付和微信恢复模块及各自的回归测试，共 4 个改名文件。下方复核命令保留第一批的固定版本。
 
@@ -31,13 +31,13 @@
 | `frontend/src/api/__tests__/admin.system.rollback.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/api/__tests__/admin.users.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/api/__tests__/adminUIRequest.spec.ts` | `core/networks/__tests__/adminUIRequest.spec.ts` | blob `fba7b3b1802b` → `36256921df77`。依赖 `api/adminUIRequest.ts`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 仅 import 路径变化 |
-| `frontend/src/api/__tests__/auth-captcha-oauth-start.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/api/__tests__/auth-oauth-adoption.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/api/__tests__/auth-captcha-oauth-start.spec.ts` | `features/auth/__tests__/authOAuthStart.spec.ts` | W/L Vitest 自动发现；W 用例 posts Tencent captcha proof and preserves OAuth query parameters → L keeps the legacy GET URL contract when no action proof is needed | 本地适配 |
+| `frontend/src/api/__tests__/auth-oauth-adoption.spec.ts` | `features/auth/__tests__/authOauthAdoption.spec.ts` | W/L Vitest 自动发现；W 用例 posts adoption decisions when exchanging pending oauth completion → L posts adoption decisions when exchanging pending oauth completion | 本地适配 |
 | `frontend/src/api/__tests__/channelMonitorV2.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/api/__tests__/client.spec.ts` | `core/networks/__tests__/client.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/api/__tests__/codex.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/api/__tests__/keys.bulkUpdate.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/api/__tests__/passkey.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/api/__tests__/passkey.spec.ts` | `features/passkeys/__tests__/passkeyDatasource.spec.ts` | W/L Vitest 自动发现；W 用例 converts assertion options and response bytes to WebAuthn JSON → L converts assertion options and response bytes to WebAuthn JSON | 本地适配 |
 | `frontend/src/api/__tests__/payment.spec.ts` | `features/billing/__tests__/paymentDatasource.spec.ts` | blob `e38fba57fbc6` → `f066d6714ccc`。实际 Vitest mock core/networks/client，覆盖支付请求协议。 | 仅 import 路径变化 |
 | `frontend/src/api/__tests__/redeem.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/api/__tests__/settings.authSourceDefaults.spec.ts` | `features/admin-settings/__tests__/settings.authSourceDefaults.spec.ts` | 异路径候选，需语义核对 | 未核对 |
@@ -47,7 +47,7 @@
 | `frontend/src/api/__tests__/user.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/api/adminUIRequest.ts` | `core/networks/adminUIRequest.ts` | blob `0964c757475b`。引用方 W/L `adminUIRequest.spec.ts` | 逐字一致 |
 | `frontend/src/api/announcements.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/api/auth.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/api/auth.ts` | `features/auth/data/datasources/authDatasource.ts` | W 引用 views/auth/LoginView.vue:246, views/auth/RegisterView.vue:388 → L 引用 api/index.ts:22, core/stores/appStore.ts:15。L facade 分拆至 authSessionActions/authOAuthActions/authQueries/authVerificationActions 与 authDtos。密码走 credential envelope，refresh cookie + 内存 access token。 | 本地适配 |
 | `frontend/src/api/batchImage.ts` | `core/i18n/locales/en/batchImage.ts<br>core/i18n/locales/zh/batchImage.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
 | `frontend/src/api/channelMonitor.ts` | `core/constants/channelMonitor.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/api/channelMonitorV2.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
@@ -59,13 +59,13 @@
 | `frontend/src/api/keys.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/api/mcp.ts` | `core/i18n/locales/en/mcp.ts<br>core/i18n/locales/zh/mcp.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
 | `frontend/src/api/modelPlaza.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/api/passkey.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/api/passkey.ts` | `features/passkeys/data/datasources/passkeyDatasource.ts` | W 引用 api/index.ts:22, api/__tests__/passkey.spec.ts:21 → L 引用 features/auth/presentation/stores/authStore.ts:34, features/passkeys/presentation/widgets/ProfilePasskeyCard.vue:187 | 仅 import 路径变化 |
 | `frontend/src/api/payment.ts` | `features/billing/data/datasources/paymentDatasource.ts` | blob `e18508c53531` → `3cb3a287dce4`。请求统一经 core/networks/client，页面及订单组件直接消费。 | 仅 import 路径变化 |
 | `frontend/src/api/redeem.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/api/setup.ts` | `__tests__/setup.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/api/subscriptions.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/api/tokenRefresh.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/api/totp.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/api/totp.ts` | `features/profile/data/datasources/totpDatasource.ts` | W 引用 api/index.ts:21 → L 引用 features/auth/presentation/widgets/TotpStepUpDialog.vue:75, api/index.ts:33 | 仅 import 路径变化 |
 | `frontend/src/api/url.ts` | `core/networks/url.ts` | blob `a2cde2561f85`。两侧 api client 直接导入 getAPIBaseURL。 | 逐字一致 |
 | `frontend/src/api/usage.ts` | `types/usage.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/api/user.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
@@ -75,16 +75,16 @@
 | `frontend/src/assets/icons/payment.svg` | `assets/icons/payment.svg` | blob `c78bea4cf746`。引用方 W/L `PaymentMethodSelector.vue` | 逐字一致 |
 | `frontend/src/assets/icons/stripe.svg` | `assets/icons/stripe.svg` | blob `7bfb7250e975`。引用方 W/L `PaymentMethodSelector.vue` | 逐字一致 |
 | `frontend/src/assets/icons/wxpay.svg` | `assets/icons/wxpay.svg` | blob `3e102acf9610`。引用方 W/L `PaymentMethodSelector.vue` | 逐字一致 |
-| `frontend/src/components/AliyunCaptchaWidget.vue` | `features/auth/presentation/widgets/AliyunCaptchaWidget.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/CaptchaChallenge.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/components/AliyunCaptchaWidget.vue` | `features/auth/presentation/widgets/AliyunCaptchaWidget.vue` | W 引用 components/CaptchaChallenge.vue:32, components/__tests__/AliyunCaptchaWidget.spec.ts:3 → L 引用 features/auth/presentation/widgets/HumanVerificationWidget.vue:40, features/auth/__tests__/AliyunCaptchaWidget.spec.ts:4。verifyAliyun 缓存和并发复用；L 等 SDK getInstance 并用 MutationObserver 观察关闭，替代 W 的定时重复点击。 | 本地适配 |
+| `frontend/src/components/CaptchaChallenge.vue` | `features/auth/presentation/widgets/HumanVerificationWidget.vue` | W 引用 views/auth/LoginView.vue:237, views/auth/RegisterView.vue:378 → L 引用 features/auth/presentation/pages/LoginPage.vue:289, features/auth/presentation/pages/RegisterPage.vue:383。转为统一 provider Widget，verifyAction 返回 wire proof；还支持 local 以外的 reCAPTCHA、Cap。 | 本地适配 |
 | `frontend/src/components/Guide/steps.ts` | `core/services/guide/steps.ts` | blob `aeb38ab5d7b8`。引用方 W/L `useOnboardingTour.ts` | 逐字一致 |
-| `frontend/src/components/TencentCaptchaGate.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/components/TencentCaptchaGate.vue` | `features/auth/presentation/widgets/HumanVerificationWidget.vue` | W 引用 components/CaptchaChallenge.vue:31, components/__tests__/TencentCaptchaGate.spec.ts:3 → L 引用 features/auth/presentation/pages/LoginPage.vue:289, features/auth/presentation/pages/RegisterPage.vue:383。CN 按动作取票，intl 预加载；verifyTencent 单飞、取消、销毁和灾备 ticket 拒绝。 | 本地适配 |
 | `frontend/src/components/TurnstileWidget.vue` | `features/auth/presentation/widgets/TurnstileWidget.vue` | blob `e04bd0aa3f9d`。引用方 W/L `TurnstileWidget.spec.ts` | 逐字一致 |
-| `frontend/src/components/__tests__/AliyunCaptchaWidget.spec.ts` | `features/auth/__tests__/AliyunCaptchaWidget.spec.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/__tests__/AliyunCaptchaWidget.spec.ts` | `features/auth/__tests__/AliyunCaptchaWidget.spec.ts` | W/L Vitest 自动发现；W 用例 渲染可见验证按钮并以 popup 模式初始化，全局配置就位 → L initializes once, clicks once, and returns the normalized token | 本地适配 |
 | `frontend/src/components/__tests__/ApiKeyCreate.spec.ts` | `features/keys/__tests__/ApiKeyCreate.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/__tests__/Dashboard.spec.ts` | `features/dashboard-user/__tests__/Dashboard.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/__tests__/LoginForm.spec.ts` | `features/auth/__tests__/LoginForm.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/__tests__/TencentCaptchaGate.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/components/__tests__/LoginForm.spec.ts` | `features/auth/__tests__/LoginForm.spec.ts` | W/L Vitest 自动发现；W 用例 成功登录后跳转到 dashboard → L 成功登录后跳转到 dashboard | 本地适配 |
+| `frontend/src/components/__tests__/TencentCaptchaGate.spec.ts` | `features/auth/__tests__/HumanVerificationWidget.spec.ts` | W/L Vitest 自动发现；W 用例 does not render a visible verification button → L returns a valid proof and destroys the SDK instance | 本地适配 |
 | `frontend/src/components/__tests__/TurnstileWidget.spec.ts` | `features/auth/__tests__/TurnstileWidget.spec.ts` | blob `3a6fcf73067d` → `e10d6660d32b`。依赖 `components/TurnstileWidget.vue`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 仅 import 路径变化 |
 | `frontend/src/components/account/AccountCapacityCell.vue` | `features/admin-accounts/presentation/widgets/AccountCapacityCell.vue` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/account/AccountGroupsCell.vue` | `features/admin-accounts/presentation/widgets/AccountGroupsCell.vue` | 异路径候选，需语义核对 | 未核对 |
@@ -165,22 +165,22 @@
 | `frontend/src/components/account/index.ts` | `api/index.ts<br>api/admin/index.ts<br>common/widgets/index.ts<br>common/widgets/icons/index.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
 | `frontend/src/components/account/longContextBilling.ts` | `features/admin-accounts/presentation/longContextBilling.ts` | blob `38c64391b5fb`。引用方 W/L `longContextBilling.spec.ts` | 逐字一致 |
 | `frontend/src/components/account/openaiImageSizeTiers.ts` | `features/admin-accounts/presentation/openaiImageSizeTiers.ts` | blob `6cd003c57ae2`。引用方 W/L `OpenAIImageSizeTiersField.vue` | 逐字一致 |
-| `frontend/src/components/auth/DingTalkOAuthSection.vue` | `features/auth/presentation/widgets/DingTalkOAuthSection.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/auth/EmailOAuthButtons.vue` | `features/auth/presentation/widgets/EmailOAuthButtons.vue` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/auth/DingTalkOAuthSection.vue` | `features/auth/presentation/widgets/DingTalkOAuthSection.vue` | W 引用 views/auth/LoginView.vue:230, views/auth/__tests__/MCPLoginRedirect.spec.ts:7 → L 引用 features/auth/presentation/pages/LoginPage.vue:281, features/auth/__tests__/MCPLoginRedirect.spec.ts:7。原按钮 emit dingtalk start，传 redirect，记录推荐码。 | 仅 import 路径变化 |
+| `frontend/src/components/auth/EmailOAuthButtons.vue` | `features/auth/presentation/widgets/EmailOAuthButtons.vue` | W 引用 views/auth/LoginView.vue:233, views/auth/RegisterView.vue:375 → L 引用 features/auth/presentation/pages/LoginPage.vue:284, features/auth/presentation/pages/RegisterPage.vue:378。GitHub/Google start 事件保留 redirect、aff_code、trim 后的 promo_code 和 pending provider。L 安全存储封装。 | 本地适配 |
 | `frontend/src/components/auth/GitHubMark.vue` | `features/auth/presentation/widgets/GitHubMark.vue` | blob `a790e622b1f6`。引用方 W/L `EmailOAuthButtons.vue` | 逐字一致 |
 | `frontend/src/components/auth/GoogleMark.vue` | `features/auth/presentation/widgets/GoogleMark.vue` | blob `a848a8110941`。引用方 W/L `EmailOAuthButtons.vue` | 逐字一致 |
-| `frontend/src/components/auth/LinuxDoOAuthSection.vue` | `features/auth/presentation/widgets/LinuxDoOAuthSection.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/auth/LoginAgreementPrompt.vue` | `features/auth/presentation/widgets/LoginAgreementPrompt.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/auth/OidcOAuthSection.vue` | `features/auth/presentation/widgets/OidcOAuthSection.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/auth/PendingOAuthCreateAccountForm.vue` | `features/auth/presentation/widgets/PendingOAuthCreateAccountForm.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/auth/TotpLoginModal.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/auth/TotpStepUpDialog.vue` | `features/auth/presentation/widgets/TotpStepUpDialog.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/auth/WechatOAuthSection.vue` | `features/auth/presentation/widgets/WechatOAuthSection.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/auth/__tests__/EmailOAuthButtons.spec.ts` | `features/auth/__tests__/EmailOAuthButtons.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/auth/__tests__/OAuthLoginSections.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/auth/__tests__/PendingOAuthCreateAccountForm.spec.ts` | `features/auth/__tests__/PendingOAuthCreateAccountForm.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/auth/__tests__/TotpLoginModal.spec.ts` | `features/auth/__tests__/TotpLoginModal.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/auth/__tests__/WechatOAuthSection.spec.ts` | `features/auth/__tests__/WechatOAuthSection.spec.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/auth/LinuxDoOAuthSection.vue` | `features/auth/presentation/widgets/LinuxDoOAuthSection.vue` | W 引用 views/auth/LoginView.vue:229, views/auth/RegisterView.vue:372 → L 引用 features/auth/presentation/pages/LoginPage.vue:280, features/auth/presentation/pages/RegisterPage.vue:375。原按钮 emit linuxdo start，传 redirect 和非空 promo_code；记录推荐码。 | 本地适配 |
+| `frontend/src/components/auth/LoginAgreementPrompt.vue` | `features/auth/presentation/widgets/LoginAgreementPrompt.vue` | W 引用 views/auth/LoginView.vue:234, views/auth/RegisterView.vue:376 → L 引用 features/auth/presentation/pages/LoginPage.vue:285, features/auth/presentation/pages/RegisterPage.vue:379。同一 modal/checkbox 协议、accept/reject/open 事件。 | 仅 import 路径变化 |
+| `frontend/src/components/auth/OidcOAuthSection.vue` | `features/auth/presentation/widgets/OidcOAuthSection.vue` | W 引用 views/auth/LoginView.vue:231, views/auth/RegisterView.vue:373 → L 引用 features/auth/presentation/pages/LoginPage.vue:282, features/auth/presentation/pages/RegisterPage.vue:376。原按钮 emit oidc start，传 redirect，记录推荐码。 | 仅 import 路径变化 |
+| `frontend/src/components/auth/PendingOAuthCreateAccountForm.vue` | `features/auth/presentation/widgets/PendingOAuthCreateAccountForm.vue` | W 引用 views/auth/OidcCallbackView.vue:252, views/auth/WechatCallbackView.vue:325 → L 引用 features/auth/presentation/pages/OidcCallbackPage.vue:252, features/auth/presentation/pages/WechatCallbackPage.vue:325。send-code 与 create-account 的表单；L 支持本地验证码，邮件验证启用时后端 VerifyHumanVerificationForRegister 收到 verify_code 则跳过重复验证。 | 本地适配 |
+| `frontend/src/components/auth/TotpLoginModal.vue` | `features/auth/presentation/widgets/TotpLoginDialog.vue` | W 引用 views/auth/LoginView.vue:235, components/auth/__tests__/TotpLoginModal.spec.ts:3 → L 引用 features/auth/presentation/pages/LoginPage.vue:286, features/auth/__tests__/TotpLoginModal.spec.ts:3。六位验证码、粘贴、取消、校验状态；L 增加 IME composition 处理。 | 本地适配 |
+| `frontend/src/components/auth/TotpStepUpDialog.vue` | `features/auth/presentation/widgets/TotpStepUpDialog.vue` | W 引用 views/auth/MCPOAuthAuthorizeView.vue:75, views/admin/BackupView.vue:430 → L 引用 features/auth/index.ts:2, features/auth/totpStepUpDialog.ts:1。stepUp(otp) 成功恢复 controller；L 增加 IME composition 处理。 | 本地适配 |
+| `frontend/src/components/auth/WechatOAuthSection.vue` | `features/auth/presentation/widgets/WechatOAuthSection.vue` | W 引用 views/auth/LoginView.vue:232, views/auth/RegisterView.vue:374 → L 引用 features/auth/presentation/pages/LoginPage.vue:283, features/auth/presentation/pages/RegisterPage.vue:377。按内外置浏览器和站点设置选择 mp/open；不可用时禁用。 | 本地适配 |
+| `frontend/src/components/auth/__tests__/EmailOAuthButtons.spec.ts` | `features/auth/__tests__/EmailOAuthButtons.spec.ts` | W/L Vitest 自动发现；W 用例 emits the GitHub OAuth request with redirect and affiliate parameters → L emits an oauth start request with the affiliate code | 本地适配 |
+| `frontend/src/components/auth/__tests__/OAuthLoginSections.spec.ts` | `features/auth/__tests__/OAuthLoginSections.spec.ts` | W/L Vitest 自动发现；W 用例 includes a trimmed promo code in the LinuxDo OAuth request → L includes a trimmed promo code in the LinuxDo OAuth request。移植 W 三种 provider 点击及 LinuxDo promo 用例。 | 移植补齐 |
+| `frontend/src/components/auth/__tests__/PendingOAuthCreateAccountForm.spec.ts` | `features/auth/__tests__/PendingOAuthCreateAccountForm.spec.ts` | W/L Vitest 自动发现；W 用例 does not restart the code cooldown after switching away during a send → L emits trimmed email, password, and verify code on submit。L email-verified submit 不重复出示已消费票据；无邮箱验证的腾讯建号仍需证明。 | 本地适配 |
+| `frontend/src/components/auth/__tests__/TotpLoginModal.spec.ts` | `features/auth/__tests__/TotpLoginModal.spec.ts` | W/L Vitest 自动发现；W 用例 sends verification errors to toast and does not render inline red text → L sends verification errors to toast and does not render inline red text | 本地适配 |
+| `frontend/src/components/auth/__tests__/WechatOAuthSection.spec.ts` | `features/auth/__tests__/WechatOAuthSection.spec.ts` | W/L Vitest 自动发现；W 用例 starts the open WeChat OAuth flow with the current redirect target when open mode is configured → L starts the open WeChat OAuth flow with the current redirect target when open mode is configured | 本地适配 |
 | `frontend/src/components/channels/AvailableChannelsTable.vue` | `features/channels-user/presentation/widgets/AvailableChannelsTable.vue` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/channels/PricingRow.vue` | `features/channels-user/presentation/widgets/PricingRow.vue` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/channels/SupportedModelChip.vue` | `features/channels-user/presentation/widgets/SupportedModelChip.vue` | 异路径候选，需语义核对 | 未核对 |
@@ -276,7 +276,7 @@
 | `frontend/src/components/layout/AppHeader.vue` | `common/widgets/layout/AppHeader.vue` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/layout/AppLayout.vue` | `common/widgets/layout/AppLayout.vue` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/layout/AppSidebar.vue` | `common/widgets/layout/AppSidebar.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/layout/AuthLayout.vue` | `common/widgets/layout/AuthLayout.vue` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/layout/AuthLayout.vue` | `common/widgets/layout/AuthLayout.vue` | W 引用 components/layout/index.ts:9 → L 引用 features/auth/presentation/pages/LoginPage.vue:279, features/auth/presentation/pages/OAuth2AuthorizePage.vue:68。登录注册通用壳层及 footer slot；L common/widgets/layout 归属。 | 本地适配 |
 | `frontend/src/components/layout/EXAMPLES.md` | `common/widgets/layout/EXAMPLES.md` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/layout/INTEGRATION.md` | `common/widgets/layout/INTEGRATION.md` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/layout/README.md` | `common/README.md<br>common/widgets/README.md<br>common/widgets/layout/README.md<br>core/routes/README.md` | 多候选，需按 feature/调用方消歧 | 未核对 |
@@ -511,7 +511,7 @@
 | `frontend/src/stores/__tests__/announcements.fetch.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/stores/__tests__/announcements.markAll.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/stores/__tests__/app.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/stores/__tests__/auth.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/stores/__tests__/auth.spec.ts` | `features/auth/__tests__/authStore.spec.ts` | W/L Vitest 自动发现；W 用例 成功登录后设置 token 和 user → L treats verified staff as delegated access, not a full administrator。L 改测内存 token + cookie 恢复、并发去重、pending 保留与已验证角色。 | 本地适配 |
 | `frontend/src/stores/__tests__/payment.config.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/stores/__tests__/subscriptions.clear.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/stores/__tests__/subscriptions.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
@@ -519,7 +519,7 @@
 | `frontend/src/stores/adminSettings.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/stores/announcements.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/stores/app.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/stores/auth.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/stores/auth.ts` | `features/auth/presentation/stores/authStore.ts` | W 引用 router/index.ts:7, views/auth/MCPOAuthAuthorizeView.vue:78 → L 引用 features/auth/index.ts:1, features/auth/presentation/pages/LoginPage.vue:290。login/login2FA/loginWithPasskey/register/logout、pending summary 和 checkAuth。L 的 checkAuth 异步去重并从 HttpOnly cookie 恢复，仅服务端已确认的角色可以取得管理权限。 | 本地适配 |
 | `frontend/src/stores/index.ts` | `stores/index.ts` | 同路径候选，尚未语义审计 | 未核对 |
 | `frontend/src/stores/onboarding.ts` | `core/stores/onboardingStore.ts` | blob `1f7a8336cbb4`。引用方 W/L `AppLayout.vue` | 逐字一致 |
 | `frontend/src/stores/payment.ts` | `types/payment.ts` | 异路径候选，需语义核对 | 未核对 |
@@ -554,7 +554,7 @@
 | `frontend/src/utils/__tests__/intervalPrices.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/utils/__tests__/ipGeoLookup.spec.ts` | `core/utils/__tests__/ipGeoLookup.spec.ts` | blob `ab1dd29e130b`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 逐字一致 |
 | `frontend/src/utils/__tests__/latencyHealth.spec.ts` | `core/utils/__tests__/latencyHealth.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/utils/__tests__/oauthAffiliate.spec.ts` | `core/utils/__tests__/oauthAffiliate.spec.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/utils/__tests__/oauthAffiliate.spec.ts` | `core/utils/__tests__/oauthAffiliate.spec.ts` | W/L Vitest 自动发现；W 用例 persists affiliate referral code across pages → L persists affiliate referral code across pages | 仅 import 路径变化 |
 | `frontend/src/utils/__tests__/openaiWsMode.spec.ts` | `core/utils/__tests__/openaiWsMode.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/utils/__tests__/pricing.formatScaled.spec.ts` | `core/utils/__tests__/pricing.formatScaled.spec.ts` | blob `6885061bee1a`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 逐字一致 |
 | `frontend/src/utils/__tests__/proxyExpiry.boundary.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
@@ -591,7 +591,7 @@
 | `frontend/src/utils/keyGroupProviders.ts` | `features/keys/presentation/keyGroupProviders.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/utils/latencyHealth.ts` | `core/utils/latencyHealth.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/utils/maskApiKey.ts` | `core/utils/maskApiKey.ts` | blob `ab54980bc513`。引用方 W/L `MonitorKeyPickerDialog.vue` | 逐字一致 |
-| `frontend/src/utils/oauthAffiliate.ts` | `core/utils/oauthAffiliate.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/utils/oauthAffiliate.ts` | `core/utils/oauthAffiliate.ts` | W 引用 views/auth/LoginView.vue:253, views/auth/RegisterView.vue:400 → L 引用 features/auth/presentation/pages/LoginPage.vue:309, features/auth/presentation/pages/RegisterPage.vue:412。取推荐码、标准化、存取/清理 session/local 提示；L 安全存储适配。 | 本地适配 |
 | `frontend/src/utils/openaiWsMode.ts` | `core/utils/openaiWsMode.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/utils/peak-rate.ts` | `core/utils/peak-rate.ts` | blob `1135d4fe379d`。引用方 W/L `AvailableChannelsTable.vue` | 逐字一致 |
 | `frontend/src/utils/planType.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
@@ -606,7 +606,7 @@
 | `frontend/src/utils/stableObjectKey.ts` | `core/utils/stableObjectKey.ts` | blob `a61414f03fcb`。引用方 W/L `HeaderOverrideEditor.vue` | 逐字一致 |
 | `frontend/src/utils/subscriptionQuota.ts` | `core/utils/subscriptionQuota.ts` | blob `d4135aa4bc65`。引用方 W/L `SubscriptionProgressMini.vue` | 逐字一致 |
 | `frontend/src/utils/tablePreferences.ts` | `core/utils/tablePreferences.ts` | blob `ba65bf28e516`。引用方 W/L `Pagination.vue` | 逐字一致 |
-| `frontend/src/utils/tencentCaptcha.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/utils/tencentCaptcha.ts` | `core/services/humanVerification.ts` | W 引用 components/TencentCaptchaGate.vue:22, components/__tests__/TencentCaptchaGate.spec.ts:4 → L 引用 features/auth/presentation/pages/LoginPage.vue:317, features/auth/presentation/pages/RegisterPage.vue:419。loadTencentCaptcha(region) 单飞加载、境内/国际区域选择与失败重试；SDK 生命周期在 HumanVerificationWidget。 | 本地适配 |
 | `frontend/src/utils/url.ts` | `core/networks/url.ts<br>core/utils/url.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
 | `frontend/src/utils/usageLoadQueue.ts` | `core/utils/usageLoadQueue.ts` | blob `042b12403279`。引用方 W/L `AccountUsageCell.vue` → `useAccountUsageLoader.ts` | 逐字一致 |
 | `frontend/src/utils/usagePricing.ts` | `core/utils/usagePricing.ts` | blob `8c0dc2bdbec6`。引用方 W/L `UsageTable.vue` | 逐字一致 |
@@ -618,35 +618,35 @@
 | `frontend/src/views/NotFoundView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/views/__tests__/HomeView.compact.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/views/__tests__/KeyUsageView.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/views/auth/DingTalkCallbackView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/views/auth/DingTalkEmailCompletionView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/views/auth/EmailVerifyView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/views/auth/ForgotPasswordView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/views/auth/LinuxDoCallbackView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/views/auth/LoginView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/views/auth/MCPOAuthAuthorizeView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/views/auth/OAuthCallbackView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/views/auth/OidcCallbackView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/views/auth/README.md` | `common/README.md<br>common/widgets/README.md<br>common/widgets/layout/README.md<br>core/routes/README.md` | 多候选，需按 feature/调用方消歧 | 未核对 |
-| `frontend/src/views/auth/RegisterView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/views/auth/ResetPasswordView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/views/auth/USAGE_EXAMPLES.md` | `features/auth/USAGE_EXAMPLES.md` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/views/auth/DingTalkCallbackView.vue` | `features/auth/presentation/pages/DingTalkCallbackPage.vue` | W 引用 router/index.ts:115 → L 引用 core/routes/index.ts:120。钉钉 pending exchange / 创建 / 绑定 / 2FA，L 用 captcha_token 并支持本地验证码字段。 | 本地适配 |
+| `frontend/src/views/auth/DingTalkEmailCompletionView.vue` | `features/auth/presentation/pages/DingTalkEmailCompletionPage.vue` | W 引用 router/index.ts:125 → L 引用 core/routes/index.ts:130。PendingOAuthCreateAccountForm → /auth/oauth/pending/create-account，成功 setToken、绑定流程回钉钉回调。 | 本地适配 |
+| `frontend/src/views/auth/EmailVerifyView.vue` | `features/auth/presentation/pages/EmailVerifyPage.vue` | W 引用 router/index.ts:65, views/auth/__tests__/EmailVerifyView.spec.ts:4 → L 引用 core/routes/index.ts:70, features/auth/__tests__/EmailVerifyView.spec.ts:3。sendCode 与 handleVerify 均读取域名配额开关；消费过的票据清除。L 由内存恢复密码再加密；已验证邮箱建号免第二次人机票据，见 auth_oauth_pending_flow.go → VerifyHumanVerificationForRegister。 后端缺口：公开设置 registration_email_domain_quota_enabled。 | 部分完成 |
+| `frontend/src/views/auth/ForgotPasswordView.vue` | `features/auth/presentation/pages/ForgotPasswordPage.vue` | W 引用 router/index.ts:144, views/auth/__tests__/TencentCaptchaForgotPassword.spec.ts:4 → L 引用 core/routes/index.ts:169, features/auth/__tests__/TencentCaptchaForgotPassword.spec.ts:4。校验邮箱后获取 action proof，取消不请求，成功发送 forgotPassword 并重置；保留本地验证码和通用 captcha_token。 | 本地适配 |
+| `frontend/src/views/auth/LinuxDoCallbackView.vue` | `features/auth/presentation/pages/LinuxDoCallbackPage.vue` | W 引用 router/index.ts:85, views/auth/__tests__/LinuxDoCallbackView.spec.ts:4 → L 引用 core/routes/index.ts:90, features/auth/__tests__/LinuxDoCallbackView.spec.ts:9。pending session / 绑定 / 登录 2FA / 建号，L captcha_token 和本地 captcha_id/code 替代 W 专属 turnstile_token。 | 本地适配 |
+| `frontend/src/views/auth/LoginView.vue` | `features/auth/presentation/pages/LoginPage.vue` | W 引用 router/index.ts:45, views/auth/index.ts:6 → L 引用 core/routes/index.ts:50, features/auth/presentation/pages/index.ts:6。动态注册入口、密码/TOTP、Passkey、OAuth start。L 等公开设置和 credential envelope；修复 Aliyun 从提交动作打开弹窗。 | 本地适配 |
+| `frontend/src/views/auth/MCPOAuthAuthorizeView.vue` | `features/mcp/presentation/pages/MCPOAuthAuthorizePage.vue` | W 引用 router/index.ts:294, views/auth/__tests__/MCPOAuthAuthorizeView.spec.ts:4 → L 引用 core/routes/index.ts:148, features/mcp/__tests__/MCPOAuthAuthorizePage.spec.ts:4。对应 MCP consent，不是通用 OAuth2AuthorizePage。解析授权参数、step-up、同意/拒绝，L 增加必填 state。 | 本地适配 |
+| `frontend/src/views/auth/OAuthCallbackView.vue` | `features/auth/presentation/pages/OAuthCallbackPage.vue` | W 引用 router/index.ts:75, views/auth/__tests__/MCPLoginRedirect.spec.ts:9 → L 引用 core/routes/index.ts:80, features/auth/__tests__/MCPLoginRedirect.spec.ts:9。pending exchange、邀请码、profile adoption、安全重定向。L 另处理 requires_2fa / temp_token。 | 本地适配 |
+| `frontend/src/views/auth/OidcCallbackView.vue` | `features/auth/presentation/pages/OidcCallbackPage.vue` | W 引用 router/index.ts:134, views/auth/__tests__/OidcCallbackView.spec.ts:4 → L 引用 core/routes/index.ts:139, features/auth/__tests__/OidcCallbackView.spec.ts:9。授权完成、pending 创建/绑定、二步验证与重定向。L 接收统一验证码负载。 | 本地适配 |
+| `frontend/src/views/auth/README.md` | `features/auth/README.md` | W/L feature 文档（无运行时调用方）。W 页面使用概览；L auth owner、session cookie / credential envelope、路由与验收说明。文档按本地架构重写。 | 本地适配 |
+| `frontend/src/views/auth/RegisterView.vue` | `features/auth/presentation/pages/RegisterPage.vue` | W 引用 router/index.ts:55, views/auth/index.ts:7 → L 引用 core/routes/index.ts:60, features/auth/presentation/pages/index.ts:7。优惠码/邀请/推荐码、确认密码、注册/转邮箱验证。补服务端显式域名配额开关和错误提示。L 后端尚无该开关，缺省继续名单预检。 后端缺口：公开设置 registration_email_domain_quota_enabled。 | 部分完成 |
+| `frontend/src/views/auth/ResetPasswordView.vue` | `features/auth/presentation/pages/ResetPasswordPage.vue` | W 引用 router/index.ts:154 → L 引用 core/routes/index.ts:179。resetPassword 请求、链接 token、密码确认与回登录路径。 | 仅 import 路径变化 |
+| `frontend/src/views/auth/USAGE_EXAMPLES.md` | `features/auth/USAGE_EXAMPLES.md` | W/L feature 文档（无运行时调用方）。认证交互示例，按文档对照；示例不是当前接口契约，登录凭据和 token 生命周期以 auth README 及运行时代码为准。 | 仅 import 路径变化 |
 | `frontend/src/views/auth/VISUAL_GUIDE.md` | `features/auth/VISUAL_GUIDE.md` | blob `a978b7315211`。认证页面的视觉指南文档 | 逐字一致 |
-| `frontend/src/views/auth/WechatCallbackView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/views/auth/WechatCallbackView.vue` | `features/auth/presentation/pages/WechatCallbackPage.vue` | W 引用 router/index.ts:95, views/auth/__tests__/WechatCallbackView.spec.ts:3 → L 引用 core/routes/index.ts:100, features/auth/__tests__/WechatCallbackView.spec.ts:8。微信 open/mp、pending 登录、建号、绑定和二步验证；作认证回调处理。 | 本地适配 |
 | `frontend/src/views/auth/WechatPaymentCallbackView.vue` | `features/billing/presentation/pages/WechatPaymentCallbackPage.vue` | blob `225c84e13a6a`。引用方 W/L `index.ts` | 逐字一致 |
-| `frontend/src/views/auth/__tests__/EmailVerifyView.spec.ts` | `features/auth/__tests__/EmailVerifyView.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/views/auth/__tests__/LinuxDoCallbackView.spec.ts` | `features/auth/__tests__/LinuxDoCallbackView.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/views/auth/__tests__/LoginView.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/views/auth/__tests__/MCPLoginRedirect.spec.ts` | `features/auth/__tests__/MCPLoginRedirect.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/views/auth/__tests__/MCPOAuthAuthorizeView.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/views/auth/__tests__/OAuthCallbackView.spec.ts` | `features/auth/__tests__/OAuthCallbackView.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/views/auth/__tests__/OidcCallbackView.spec.ts` | `features/auth/__tests__/OidcCallbackView.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/views/auth/__tests__/RegisterView.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/views/auth/__tests__/TencentCaptchaActionGate.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/views/auth/__tests__/TencentCaptchaForgotPassword.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/views/auth/__tests__/WechatCallbackView.spec.ts` | `features/auth/__tests__/WechatCallbackView.spec.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/views/auth/__tests__/EmailVerifyView.spec.ts` | `features/auth/__tests__/EmailVerifyView.spec.ts` | W/L Vitest 自动发现；W 用例 acquires a fresh Tencent proof for each resend action → L uses the pending oauth verify-code endpoint when register data carries a pending auth session。L 覆盖 pending 建号/绑定、已消费票据、开启配额的非名单域名发码及建号；W 重复提交验证测试按 L 后端契约调整。 | 本地适配 |
+| `frontend/src/views/auth/__tests__/LinuxDoCallbackView.spec.ts` | `features/auth/__tests__/LinuxDoCallbackView.spec.ts` | W/L Vitest 自动发现；W 用例 accepts the legacy fragment token success callback without pending-session exchange → L accepts the legacy fragment token success callback without pending-session exchange | 本地适配 |
+| `frontend/src/views/auth/__tests__/LoginView.spec.ts` | `features/auth/__tests__/LoginPageSettingsResilience.spec.ts` | W/L Vitest 自动发现；W 用例 shows the registration entry when registration is enabled → L uses the injected/cache snapshot and enables the form without a second direct query。L 启用、关闭、缺失三态 + 异步设置首屏；另测加载失败和重试。 | 本地适配 |
+| `frontend/src/views/auth/__tests__/MCPLoginRedirect.spec.ts` | `features/auth/__tests__/MCPLoginRedirect.spec.ts` | W/L Vitest 自动发现；W 用例 returns to the original OAuth query after password login → L returns to the original OAuth query after password login | 本地适配 |
+| `frontend/src/views/auth/__tests__/MCPOAuthAuthorizeView.spec.ts` | `features/mcp/__tests__/MCPOAuthAuthorizePage.spec.ts` | W/L Vitest 自动发现；W 用例 previews the exact query, displays the client and full return address, and waits for explicit consent → L previews the exact query, displays the client and full return address, and waits for explicit consent | 本地适配 |
+| `frontend/src/views/auth/__tests__/OAuthCallbackView.spec.ts` | `features/auth/__tests__/OAuthCallbackView.spec.ts` | W/L Vitest 自动发现；W 用例 renders localized callback copy actions → L renders localized callback copy actions | 本地适配 |
+| `frontend/src/views/auth/__tests__/OidcCallbackView.spec.ts` | `features/auth/__tests__/OidcCallbackView.spec.ts` | W/L Vitest 自动发现；W 用例 accepts the legacy fragment token success callback without pending-session exchange → L accepts the legacy fragment token success callback without pending-session exchange | 本地适配 |
+| `frontend/src/views/auth/__tests__/RegisterView.spec.ts` | `features/auth/__tests__/RegisterPage.spec.ts` | W/L Vitest 自动发现；W 用例 does not flash the promo-code field before disabled settings finish loading → L keeps the optional affiliate invitation field before Turnstile。L RegisterPage.spec.ts、RegisterViewCredentialStorage.spec.ts、registrationError.spec.ts 分测推荐、配额开关、首屏 promo、非秘密元数据、中英错误文案。 | 本地适配 |
+| `frontend/src/views/auth/__tests__/TencentCaptchaActionGate.spec.ts` | `features/auth/__tests__/TencentCaptchaActionGate.spec.ts` | W/L Vitest 自动发现；W 用例 clicking login opens Tencent captcha before calling login → L clicking login opens Tencent captcha before calling login。补回 W 七个入口断言：账号、OAuth、Passkey、取消与无效表单。 | 移植补齐 |
+| `frontend/src/views/auth/__tests__/TencentCaptchaForgotPassword.spec.ts` | `features/auth/__tests__/TencentCaptchaForgotPassword.spec.ts` | W/L Vitest 自动发现；W 用例 把公开设置中的站点传给验证码组件 → L 把公开设置中的站点传给验证码组件。补 W 的 intl region、ticket/randstr POST，另测 Aliyun 取消后重试。 | 移植补齐 |
+| `frontend/src/views/auth/__tests__/WechatCallbackView.spec.ts` | `features/auth/__tests__/WechatCallbackView.spec.ts` | W/L Vitest 自动发现；W 用例 overrides an incompatible query mode with the configured open capability during bind recovery → L overrides an incompatible query mode with the configured open capability during bind recovery | 本地适配 |
 | `frontend/src/views/auth/__tests__/WechatPaymentCallbackView.spec.ts` | `features/auth/__tests__/WechatPaymentCallbackView.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/views/auth/index.ts` | `api/index.ts<br>api/admin/index.ts<br>common/widgets/index.ts<br>common/widgets/icons/index.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
+| `frontend/src/views/auth/index.ts` | `features/auth/presentation/pages/index.ts` | W 引用 无直接静态导入 → L 引用 无直接静态导入。兼容导出 LoginView/RegisterView，L router 直接懒加载 Page。 | 仅 import 路径变化 |
 | `frontend/src/views/public/LegalDocumentView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/views/setup/SetupWizardView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/views/user/AffiliateView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |

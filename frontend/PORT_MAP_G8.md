@@ -6,7 +6,7 @@
 - 计划路径仅是架构归属；无本地路由/API 的项不接线，待报告缺口。
 
 - 映射条目：304 个唯一 W 文件。
-- 最终状态计数：完成 72，部分完成 39，跳过 6，未核对 187（合计 304）；本轮新增 admin-proxies、admin-settings retry、admin-dashboard trend、announcements stale-guard、profile TOTP、admin-users bulk-delete 行为已合入 p7/int，映射行的逐项状态更新将在下一次台账整理中完成。
+- 最终状态计数：完成 103，部分完成 34，跳过 6，未核对 161（合计 304）；本轮新增 admin-proxies、admin-settings retry、admin-dashboard trend、announcements stale-guard、profile TOTP、admin-users bulk-delete 行为已合入 p7/int，映射行的逐项状态更新将在下一次台账整理中完成。
 - 机械差异统计：212 个 W↔L 直接文件对中，6 个逐行一致、32 个仅 import 路径变化；其余 174 个存在实质文本差异，需逐项语义审查，不按自动 diff 直接判等。
 - admin-groups 手工模型白名单前端闭环已提交：独立 resolver/state、专用候选查询、create/edit 表单、双语文案与回归覆盖已落地；L 后端已存在 `model_allowlist` 字段及候选路由；内部位置 `*` 的后端校验已由 `225eeed08`（逐字移植 W `group_model_allowlist.go`）放开。
 - “未核对”表示已找到本地 owner/候选路径但尚未完成 W↔L 语义差异审阅；不视作完成。
@@ -113,47 +113,47 @@
 | `frontend/src/views/admin/groupsSupportedModelScopes.ts` | `features/admin-groups/presentation/groupsSupportedModelScopesResolver.ts` | W/L 行数 7/7；逐行一致。 | 完成 |
 | `frontend/src/views/admin/groupsVideoModelPricing.ts` | `features/admin-groups/presentation/groupsVideoModelPricing.ts` | 按 L GroupEditor 边界重构并保留 W canonical/future family 规范化、编辑行、序列化行为；新增 null/显式 0 与空映射语义测试。 | 完成 |
 | `frontend/src/views/admin/modelAllowlistCandidates.ts` | `features/admin-groups/presentation/groupsModelsListCandidatesResolver.ts` | W/L 行为一致；本地仅 owner/type/function 名及 GroupPlatform import 路径适配。 | 完成 |
-| `frontend/src/views/admin/ops/OpsDashboard.vue` | `features/admin-ops/presentation/pages/OpsDashboardPage.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |
-| `frontend/src/views/admin/ops/components/LogRetentionSelect.vue` | `features/admin-ops/presentation/widgets/LogRetentionSelect.vue` | 已移植；runtime retention_days 复用现有路由，保留 redis_only 禁用语义；其余 W runtime 字段未接入 | 完成 |
-| `frontend/src/views/admin/ops/components/OpsAlertEventsCard.vue` | `features/admin-ops/presentation/widgets/OpsAlertEventsCard.vue` | L 同名候选（需差异核对） | 未核对 |
-| `frontend/src/views/admin/ops/components/OpsAlertRulesCard.vue` | `features/admin-ops/presentation/widgets/OpsAlertRulesCard.vue` | L 同名候选（需差异核对） | 未核对 |
-| `frontend/src/views/admin/ops/components/OpsConcurrencyCard.vue` | `features/admin-ops/presentation/widgets/OpsConcurrencyCard.vue` | L 同名候选（需差异核对） | 未核对 |
-| `frontend/src/views/admin/ops/components/OpsDashboardHeader.vue` | `features/admin-ops/presentation/widgets/OpsDashboardHeader.vue` | L 同名候选（需差异核对） | 未核对 |
-| `frontend/src/views/admin/ops/components/OpsDashboardSkeleton.vue` | `features/admin-ops/presentation/widgets/OpsDashboardSkeleton.vue` | W/L 行数 102/102；逐行未变 102；逐行一致。 | 完成 |
-| `frontend/src/views/admin/ops/components/OpsEmailNotificationCard.vue` | `features/admin-ops/presentation/widgets/OpsEmailNotificationCard.vue` | L 同名候选（需差异核对） | 未核对 |
-| `frontend/src/views/admin/ops/components/OpsErrorDetailModal.vue` | `features/admin-ops/presentation/widgets/OpsErrorDetailDialog.vue` | L 等价组件；仅 Modal/Dialog 命名差异 | 未核对 |
-| `frontend/src/views/admin/ops/components/OpsErrorDetailsModal.vue` | `features/admin-ops/presentation/widgets/OpsErrorDetailsDialog.vue` | L 同名等价组件；需差异核对 | 未核对 |
-| `frontend/src/views/admin/ops/components/OpsErrorDistributionChart.vue` | `features/admin-ops/presentation/widgets/OpsErrorDistributionChart.vue` | L 同名候选（需差异核对） | 未核对 |
-| `frontend/src/views/admin/ops/components/OpsErrorLogTable.vue` | `features/admin-ops/presentation/widgets/OpsErrorLogTable.vue` | L 同名候选（需差异核对） | 未核对 |
-| `frontend/src/views/admin/ops/components/OpsErrorTrendChart.vue` | `features/admin-ops/presentation/widgets/OpsErrorTrendChart.vue` | L 同名候选（需差异核对） | 未核对 |
-| `frontend/src/views/admin/ops/components/OpsLatencyChart.vue` | `features/admin-ops/presentation/widgets/OpsLatencyChart.vue` | L 同名候选（需差异核对） | 未核对 |
-| `frontend/src/views/admin/ops/components/OpsOpenAITokenStatsCard.vue` | `features/admin-ops/presentation/widgets/OpsOpenAITokenStatsCard.vue` | L 同名候选（需差异核对） | 未核对 |
-| `frontend/src/views/admin/ops/components/OpsRequestDetailsModal.vue` | `features/admin-ops/presentation/widgets/OpsRequestDetailsDialog.vue` | L 等价组件；仅 Modal/Dialog 命名差异 | 未核对 |
-| `frontend/src/views/admin/ops/components/OpsRuntimeSettingsCard.vue` | `features/admin-ops/presentation/widgets/OpsRuntimeSettingsCard.vue` | L 同名候选（需差异核对） | 未核对 |
-| `frontend/src/views/admin/ops/components/OpsSettingsDialog.vue` | `features/admin-ops/presentation/widgets/OpsSettingsDialog.vue` | L 同名候选（需差异核对） | 未核对 |
-| `frontend/src/views/admin/ops/components/OpsSwitchRateTrendChart.vue` | `features/admin-ops/presentation/widgets/OpsSwitchRateTrendChart.vue` | W/L 行数 150/150；逐行未变 145；仅 import 路径差异。 | 完成 |
-| `frontend/src/views/admin/ops/components/OpsSystemLogTable.vue` | `features/admin-ops/presentation/widgets/OpsSystemLogTable.vue` | 部分：移植现有 retention_days 预设选择；request_retention_days / persist_access_logs 无本地路由契约，跳过 | 部分完成 |
-| `frontend/src/views/admin/ops/components/OpsThroughputTrendChart.vue` | `features/admin-ops/presentation/widgets/OpsThroughputTrendChart.vue` | L 同名候选（需差异核对） | 未核对 |
-| `frontend/src/views/admin/ops/components/__tests__/OpsAlertEventsCard.pagination.spec.ts` | `features/admin-ops/__tests__/OpsAlertEventsCard.pagination.spec.ts` | W 分页竞态 spec 已移植到 admin-ops，筛选、旧请求成功/失败和分页竞态覆盖。 | 完成 |
-| `frontend/src/views/admin/ops/components/__tests__/OpsAlertRulesCard.duration.spec.ts` | `features/admin-ops/__tests__/OpsAlertRulesCard.duration.spec.ts` | 计划：按本地 Page 命名移植 spec | 部分完成 |
-| `frontend/src/views/admin/ops/components/__tests__/OpsDashboardHeader.spec.ts` | `features/admin-ops/__tests__/OpsDashboardHeader.spec.ts` | L 已有同名 spec（需核对覆盖） | 未核对 |
-| `frontend/src/views/admin/ops/components/__tests__/OpsDashboardHeader.timezone.spec.ts` | `features/admin-ops/__tests__/OpsDashboardHeader.timezone.spec.ts` | 计划：按本地 Page 命名移植 spec | 部分完成 |
-| `frontend/src/views/admin/ops/components/__tests__/OpsErrorDetailModal.spec.ts` | `features/admin-ops/__tests__/OpsErrorDetailModal.spec.ts` | 计划：按本地 Page 命名移植 spec | 部分完成 |
-| `frontend/src/views/admin/ops/components/__tests__/OpsErrorLogTable.spec.ts` | `features/admin-ops/__tests__/OpsErrorLogTable.spec.ts` | L 已有同名 spec（需核对覆盖） | 未核对 |
-| `frontend/src/views/admin/ops/components/__tests__/OpsErrorScopeCharts.spec.ts` | `features/admin-ops/__tests__/OpsErrorScopeCharts.spec.ts` | L 已有同名 spec（需核对覆盖） | 未核对 |
-| `frontend/src/views/admin/ops/components/__tests__/OpsOpenAITokenStatsCard.spec.ts` | `features/admin-ops/__tests__/OpsOpenAITokenStatsCard.spec.ts` | L 已有同名 spec（需核对覆盖） | 未核对 |
-| `frontend/src/views/admin/ops/components/__tests__/OpsRequestDetailsModal.spec.ts` | `features/admin-ops/__tests__/OpsRequestDetailsModal.spec.ts` | L 已有同名 spec（需核对覆盖） | 未核对 |
-| `frontend/src/views/admin/ops/components/__tests__/OpsSettingsDialog.loading.spec.ts` | `features/admin-ops/__tests__/OpsSettingsDialog.loading.spec.ts` | 计划：按本地 Page 命名移植 spec | 部分完成 |
-| `frontend/src/views/admin/ops/components/__tests__/OpsSystemLogTable.spec.ts` | `features/admin-ops/__tests__/OpsSystemLogTable.spec.ts` | 已补现有 retention_days 加载/保存回归；W request_retention_days 子用例随缺失字段跳过 | 部分完成 |
-| `frontend/src/views/admin/ops/components/__tests__/OpsThroughputTrendChart.spec.ts` | `features/admin-ops/__tests__/OpsThroughputTrendChart.spec.ts` | W/L 行数 50/50；逐行未变 49；仅 import 路径差异。 | 完成 |
-| `frontend/src/views/admin/ops/types.ts` | `features/admin-ops/presentation/widgets/types.ts` | 计划：缺失 feature 文件 | 部分完成 |
-| `frontend/src/views/admin/ops/utils/__tests__/errorDetailResponse.spec.ts` | `features/admin-ops/__tests__/errorDetailResponse.spec.ts` | W/L 行数 134/134；逐行未变 132；仅 import 路径差异。 | 完成 |
-| `frontend/src/views/admin/ops/utils/__tests__/opsErrorParams.spec.ts` | `features/admin-ops/__tests__/opsErrorParams.spec.ts` | L 已有同名 spec（需核对覆盖） | 未核对 |
-| `frontend/src/views/admin/ops/utils/__tests__/opsFormatters.spec.ts` | `features/admin-ops/__tests__/opsFormatters.spec.ts` | L 已有同名 spec（需核对覆盖） | 未核对 |
-| `frontend/src/views/admin/ops/utils/accountNameMap.ts` | `features/admin-ops/presentation/accountNameMap.ts` | 计划/空缺：目标文件不存在 | 部分完成 |
-| `frontend/src/views/admin/ops/utils/errorDetailResponse.ts` | `features/admin-ops/presentation/errorDetailResponseResolver.ts` | W/L 行数 91/91；逐行未变 90；仅 import 路径差异。 | 完成 |
-| `frontend/src/views/admin/ops/utils/opsErrorParams.ts` | `features/admin-ops/presentation/opsErrorParams.ts` | L 等价页面/组件（需逐项差异核对） | 未核对 |
-| `frontend/src/views/admin/ops/utils/opsFormatters.ts` | `features/admin-ops/presentation/opsFormatter.ts` | L 等价页面/组件（需逐项差异核对） | 未核对 |
+| `frontend/src/views/admin/ops/OpsDashboard.vue` | `features/admin-ops/presentation/pages/OpsDashboardPage.vue` | W `d6240be522`。详情记录来自请求或错误列表，返回时恢复来源和页码。L 用 getDashboardSnapshotV2 和取消信号刷新仪表盘。 | 完成 |
+| `frontend/src/views/admin/ops/components/LogRetentionSelect.vue` | `features/admin-ops/presentation/widgets/LogRetentionSelect.vue` | W `21254ebc38`。两个控件均支持预设与自定义天数，L 增加 disabled 供 redis_only 使用。永久选项取决于 allowForever。 | 完成 |
+| `frontend/src/views/admin/ops/components/OpsAlertEventsCard.vue` | `features/admin-ops/presentation/widgets/OpsAlertEventsCard.vue` | W `31551f2bb8`。分页、筛选和旧响应保护对应 pagination.spec。L 使用独立 alert queries/actions 并格式化实际值和阈值。 | 完成 |
+| `frontend/src/views/admin/ops/components/OpsAlertRulesCard.vue` | `features/admin-ops/presentation/widgets/OpsAlertRulesCard.vue` | W `6df834fe2a`。组件已有整数持续时间和冷却时间校验，阈值允许小数。分组读取经 adminGroupQueries。 | 完成 |
+| `frontend/src/views/admin/ops/components/OpsConcurrencyCard.vue` | `features/admin-ops/presentation/widgets/OpsConcurrencyCard.vue` | W `c7370ab510`。L 在普通维度用 getConcurrencySnapshot 同时取得并发和可用性，用户维度单独查询。紧凑数字另有精确值提示。 | 完成 |
+| `frontend/src/views/admin/ops/components/OpsDashboardHeader.vue` | `features/admin-ops/presentation/widgets/OpsDashboardHeader.vue` | W `5eaef8563e`。Toolbar 管本地时间区间，MetricsGrid 展示 output_tps，SystemHealthGrid 展示内存，useOpsRealtimeTraffic 管实时窗口。W 平台选择来自动态平台目录，L 使用静态平台列表。 | 部分完成 |
+| `frontend/src/views/admin/ops/components/OpsDashboardSkeleton.vue` | `features/admin-ops/presentation/widgets/OpsDashboardSkeleton.vue` | W `030536096b`。两个 Git blob 相同，保留移动端骨架布局。 | 完成 |
+| `frontend/src/views/admin/ops/components/OpsEmailNotificationCard.vue` | `features/admin-ops/presentation/widgets/OpsEmailNotificationCard.vue` | W `0204cbeb93`。告警与报告收件人配置使用独立 settings 查询和保存方法，原有表单和邮件校验保留。 | 完成 |
+| `frontend/src/views/admin/ops/components/OpsErrorDetailModal.vue` | `features/admin-ops/presentation/widgets/OpsErrorDetailDialog.vue` | W `8b0dc388f8`。新增上游状态、根因优先、重复与空载荷过滤和返回列表事件。保留 L 的错误查询入口。 | 完成 |
+| `frontend/src/views/admin/ops/components/OpsErrorDetailsModal.vue` | `features/admin-ops/presentation/widgets/OpsErrorDetailsDialog.vue` | W `947e942115`。打开新列表时清空筛选，详情返回采用 resumeState 保留现场。错误表启用 summaryFirst，自定义时间经 opsErrorParams。 | 完成 |
+| `frontend/src/views/admin/ops/components/OpsErrorDistributionChart.vue` | `features/admin-ops/presentation/widgets/OpsErrorDistributionChart.vue` | W `05818c7c91`。图例现在同时显示分类名称与数量，图表仍按 SLA 数量分类，数字保留精确值提示。 | 完成 |
+| `frontend/src/views/admin/ops/components/OpsErrorLogTable.vue` | `features/admin-ops/presentation/widgets/OpsErrorLogTable.vue` | W `90aafd9607`。summaryFirst 仅对运维列表调整时间与响应列顺序，既有用量页列设置和排序事件有独立断言。 | 完成 |
+| `frontend/src/views/admin/ops/components/OpsErrorTrendChart.vue` | `features/admin-ops/presentation/widgets/OpsErrorTrendChart.vue` | W `6e07926f69`。请求与上游错误分曲线，使用 SLA 数以及 429/529 的独立序列。L 为坐标轴与提示格式化数量。 | 完成 |
+| `frontend/src/views/admin/ops/components/OpsLatencyChart.vue` | `features/admin-ops/presentation/widgets/OpsLatencyChart.vue` | W `c62b3aa973`。按耗时区间绘图和打开明细，L 格式化坐标轴和提示数字。 | 完成 |
+| `frontend/src/views/admin/ops/components/OpsOpenAITokenStatsCard.vue` | `features/admin-ops/presentation/widgets/OpsOpenAITokenStatsCard.vue` | W `be099a9763`。platformFilter 为空时不传平台，切换平台刷新并重置分页。L 保留精确值提示和耗时单位。 | 完成 |
+| `frontend/src/views/admin/ops/components/OpsRequestDetailsModal.vue` | `features/admin-ops/presentation/widgets/OpsRequestDetailsDialog.vue` | W `8d2d266216`。请求列表返回沿用页码，普通打开恢复第一页。TTFT 用 first_token_ms，其余用 duration_ms。账号名称由分页结果提供。 | 完成 |
+| `frontend/src/views/admin/ops/components/OpsRuntimeSettingsCard.vue` | `features/admin-ops/presentation/widgets/OpsRuntimeSettingsCard.vue` | W `82c19f4ffa`。阈值表单与范围验证保留，L 使用 admin.ops.settings 内的阈值文案。 | 完成 |
+| `frontend/src/views/admin/ops/components/OpsSettingsDialog.vue` | `features/admin-ops/presentation/widgets/OpsSettingsDialog.vue` | W `2e3d8e470b`。L 优先取 getSettingsSnapshot，旧端回退到四项读取。load 未完成、失败或重新打开读取失败时禁止保存。 | 完成 |
+| `frontend/src/views/admin/ops/components/OpsSwitchRateTrendChart.vue` | `features/admin-ops/presentation/widgets/OpsSwitchRateTrendChart.vue` | W `391ab8e12c`。同一切换率绘图逻辑，import 定位到本地 chart 与 formatter owner。 | 完成 |
+| `frontend/src/views/admin/ops/components/OpsSystemLogTable.vue` | `features/admin-ops/presentation/widgets/OpsSystemLogTable.vue` | W `3c6c1c2bf6`。配置读失败和非法 retention_days 禁止保存。保留 redis_only。W 的另外两个日志字段见下方后端契约。 后端缺口：运行日志设置 request_retention_days、persist_access_logs。 | 部分完成 |
+| `frontend/src/views/admin/ops/components/OpsThroughputTrendChart.vue` | `features/admin-ops/presentation/widgets/OpsThroughputTrendChart.vue` | W `a5fba1a401`。吞吐曲线与图像导出保留。L 为图轴、tooltip 引入紧凑数字与精确数值。 | 完成 |
+| `frontend/src/views/admin/ops/components/__tests__/OpsAlertEventsCard.pagination.spec.ts` | `features/admin-ops/__tests__/OpsAlertEventsCard.pagination.spec.ts` | W `6fb5e8702e`。已覆盖筛选切换后旧页成功、失败及翻页竞态。 | 完成 |
+| `frontend/src/views/admin/ops/components/__tests__/OpsAlertRulesCard.duration.spec.ts` | `features/admin-ops/__tests__/OpsAlertRulesCard.duration.spec.ts` | W `ea3517627f`。从 fe-ops2 只读来源保留 1.5、0.5 分钟拒绝和 1440、0、1.25 提交断言，清理重复的自动卸载注册。 | 完成 |
+| `frontend/src/views/admin/ops/components/__tests__/OpsDashboardHeader.spec.ts` | `features/admin-ops/__tests__/OpsDashboardHeader.spec.ts` | W `6388c35f7c`。新增 per-request P5/P10/P50/平均值、样本量及缺值断言，和请求流量 TPS 分开验证。 | 完成 |
+| `frontend/src/views/admin/ops/components/__tests__/OpsDashboardHeader.timezone.spec.ts` | `features/admin-ops/__tests__/OpsDashboardHeader.timezone.spec.ts` | W `838a116e2c`。在实际拥有日期输入的 Toolbar 挂载，覆盖 UTC+8 当天、跨午夜及单次 UTC 转换。 | 完成 |
+| `frontend/src/views/admin/ops/components/__tests__/OpsErrorDetailModal.spec.ts` | `features/admin-ops/__tests__/OpsErrorDetailModal.spec.ts` | W `188c150e07`。模拟 502 请求、429 上游状态及重复诊断体，断言根因、状态和两个唯一载荷。 | 完成 |
+| `frontend/src/views/admin/ops/components/__tests__/OpsErrorLogTable.spec.ts` | `features/admin-ops/__tests__/OpsErrorLogTable.spec.ts` | W `5f411e1134`。断言运维首列、响应内容、时间排序事件和用量页自选列顺序。 | 完成 |
+| `frontend/src/views/admin/ops/components/__tests__/OpsErrorScopeCharts.spec.ts` | `features/admin-ops/__tests__/OpsErrorScopeCharts.spec.ts` | W `b7a6590fc3`。保留 SLA 分类、空态和明细按钮断言，另验证可见图例带分类名与数量。 | 完成 |
+| `frontend/src/views/admin/ops/components/__tests__/OpsOpenAITokenStatsCard.spec.ts` | `features/admin-ops/__tests__/OpsOpenAITokenStatsCard.spec.ts` | W `e9791677c8`。全平台模型共显、切到 Anthropic/Gemini 后从第二页返回第一页。 | 完成 |
+| `frontend/src/views/admin/ops/components/__tests__/OpsRequestDetailsModal.spec.ts` | `features/admin-ops/__tests__/OpsRequestDetailsModal.spec.ts` | W `25099077f0`。已有 TTFT 查询与显示，新增 duration、账号名及 ID 回退、从详情恢复和普通重开回到第一页。 | 完成 |
+| `frontend/src/views/admin/ops/components/__tests__/OpsSettingsDialog.loading.spec.ts` | `features/admin-ops/__tests__/OpsSettingsDialog.loading.spec.ts` | W `f3ff1f4d3c`。使用本地查询/动作 owner，覆盖 pending、失败、失败后重开再成功三条路径。 | 完成 |
+| `frontend/src/views/admin/ops/components/__tests__/OpsSystemLogTable.spec.ts` | `features/admin-ops/__tests__/OpsSystemLogTable.spec.ts` | W `0c842aa662`。已测操作日志天数保存、读失败及 NaN、0、1.5、3651 拒绝。永久选项通用行为由 LogRetentionSelect.spec.ts 测试。 后端缺口：运行日志设置 request_retention_days、persist_access_logs。 | 部分完成 |
+| `frontend/src/views/admin/ops/components/__tests__/OpsThroughputTrendChart.spec.ts` | `features/admin-ops/__tests__/OpsThroughputTrendChart.spec.ts` | W `87063e9856`。保留吞吐图表行为测试，仅组件引用路径变化。 | 完成 |
+| `frontend/src/views/admin/ops/types.ts` | `features/admin-ops/presentation/opsTypeSignals.ts` | W `a856fe3793`。ChartState 和告警、日志、设置重导出集中在 opsTypeSignals.ts，另有 OpsRequestDetailsPreset。 | 完成 |
+| `frontend/src/views/admin/ops/utils/__tests__/errorDetailResponse.spec.ts` | `features/admin-ops/__tests__/errorDetailResponse.spec.ts` | W `3b809d0fa4`。保留响应体优先顺序与空值测试，指向本地 resolver。 | 完成 |
+| `frontend/src/views/admin/ops/utils/__tests__/opsErrorParams.spec.ts` | `features/admin-ops/__tests__/opsErrorParams.spec.ts` | W `d4b8c296c0`。预设范围、完整自定义和不完整自定义回退均有断言。 | 完成 |
+| `frontend/src/views/admin/ops/utils/__tests__/opsFormatters.spec.ts` | `features/admin-ops/__tests__/opsFormatters.spec.ts` | W `56b121b37f`。新增零、非法、低于及达到 1024 MB 的格式断言，保留 L 原紧凑数字用例。 | 完成 |
+| `frontend/src/views/admin/ops/utils/accountNameMap.ts` | `features/admin-ops/presentation/widgets/OpsRequestDetailsDialog.vue` | W `c69b36e987`。W 客户端逐页取账号表建索引。L 分页 SQL 直接关联账号并返回 account_name，accountLabel 缺名回退 #id。 | 完成 |
+| `frontend/src/views/admin/ops/utils/errorDetailResponse.ts` | `features/admin-ops/presentation/errorDetailResponseResolver.ts` | W `8fd9aed9c8`。原客户端响应与上游载荷解析，保留顺序及空对象处理，仅 DTO 路径调整。 | 完成 |
+| `frontend/src/views/admin/ops/utils/opsErrorParams.ts` | `features/admin-ops/presentation/opsErrorParams.ts` | W `d994b229fc`。buildOpsErrorTimeParams 的本地实现处理显式时间和不完整 custom 回退。 | 完成 |
+| `frontend/src/views/admin/ops/utils/opsFormatters.ts` | `features/admin-ops/presentation/opsFormatter.ts` | W `9c96b0b021`。增加 formatMemorySizeMB，零显示 0 MB，负数及非有限值显示横线，其余与本地 formatBytes 共用单位换算。 | 完成 |
 | `frontend/src/views/admin/orders/AdminOrdersView.vue` | `features/admin-orders/presentation/pages/AdminOrdersPage.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |
 | `frontend/src/views/admin/orders/AdminPaymentDashboardView.vue` | `features/admin-orders/presentation/pages/AdminPaymentDashboardPage.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |
 | `frontend/src/views/admin/orders/AdminPaymentPlansView.vue` | `features/admin-orders/presentation/pages/AdminPaymentPlansPage.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |
@@ -188,7 +188,7 @@
 | `frontend/src/api/admin/grok.ts` | `features/admin-accounts/data/datasources/grokDatasource.ts` | L 拆分 datasource（需接口逐项核对） | 未核对 |
 | `frontend/src/api/admin/groups.ts` | `features/admin-groups/data/datasources/adminGroupsDatasource.ts` | 已有 group datasource；Codex pinned manifest schema/config 未落地，其他函数仍需逐项核对 | 部分完成 |
 | `frontend/src/api/admin/index.ts` | `api/admin/index.ts (legacy compatibility barrel; no runtime owner)` | L 兼容 barrel；实现 owner 已迁入 feature | 未核对 |
-| `frontend/src/api/admin/ops.ts` | `features/admin-ops/data/datasources/ops*Queries.ts + ops*Actions.ts` | 已有拆分 ops datasource；W request_retention_days 等字段在本地 runtime config 路由缺失，未接入 | 部分完成 |
+| `frontend/src/api/admin/ops.ts` | `features/admin-ops/data/datasources/adminOpsDatasource.ts` | W `f4c1b3740d`。W 的 38 个 /admin/ops/ 路径字面量均见于 L 数据层。读写按主题拆分，实时订阅另有 owner。两项运行日志字段缺后端承载。 后端缺口：运行日志设置 request_retention_days、persist_access_logs。 | 部分完成 |
 | `frontend/src/api/admin/payment.ts` | `features/admin-orders/data/datasources/adminPaymentQueries.ts + adminPaymentActions.ts` | L 拆分 datasource（需接口逐项核对） | 未核对 |
 | `frontend/src/api/admin/plugins.ts` | `features/admin-plugins/data/datasources/adminPluginsDatasource.ts` | L 拆分 datasource（需接口逐项核对） | 未核对 |
 | `frontend/src/api/admin/promo.ts` | `features/admin-promo/data/datasources/adminPromoDatasource.ts` | W/L 行数 75/75；逐行未变 74；仅 import 路径差异。 | 完成 |
