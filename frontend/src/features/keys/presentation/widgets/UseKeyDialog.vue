@@ -335,7 +335,7 @@ let codexModelManifestController: AbortController | null = null
 let codexModelManifestRequestID = 0
 
 const showCodexModelCatalog = computed(() =>
-  props.show && props.platform === 'openai' &&
+  props.show && (props.platform === 'openai' || props.platform === 'composite') &&
   (activeClientTab.value === 'codex' || activeClientTab.value === 'codex-ws')
 )
 
@@ -1173,7 +1173,12 @@ function generateRoutedCodexFiles(
     opencode_go: 'glm-5.3',
     composite: 'gpt-6.1-sol'
   }
-  const model = preferredModels[platform]
+  const preferred = preferredModels[platform] || ''
+  const hasCatalog = platform === 'composite' && showCodexModelCatalog.value
+  const remoteCatalog = hasCatalog && codexModelCatalogMode.value === 'remote'
+  const model = hasCatalog && codexModelManifestState.value === 'ready'
+    ? (codexCatalogModelSlugs.value.includes(preferred) ? preferred : codexCatalogModelSlugs.value[0])
+    : preferred
   const labels: Record<GroupPlatform, string> = {
     anthropic: 'Anthropic',
     openai: 'OpenAI',
@@ -1198,17 +1203,15 @@ function generateRoutedCodexFiles(
 
   const configContent = `# Codex CLI -> Sub2API ${label} group
 model_provider = "sub2api"
-model = "${model}"
-review_model = "${model}"
-disable_response_storage = true
+${model ? `model = "${escapeTomlBasicString(model)}"\nreview_model = "${escapeTomlBasicString(model)}"\n` : ''}${hasCatalog ? codexLocalCatalogToml.value : ''}disable_response_storage = true
 
 [model_providers.sub2api]
 name = "Sub2API ${label}"
-base_url = "${baseUrl}"
-env_key = "SUB2API_API_KEY"
+base_url = "${escapeTomlBasicString(baseUrl)}"
+${remoteCatalog ? `model_catalog_url = "${escapeTomlBasicString(codexModelCatalogUrl.value)}"\n` : ''}env_key = "SUB2API_API_KEY"
 wire_api = "responses"
 requires_openai_auth = false
-supports_websockets = false`
+supports_websockets = false${remoteCatalog ? '\n\n[features]\napi_key_model_discovery = true' : ''}`
 
   return [
     { path: isWindows ? 'PowerShell' : 'Terminal', content: envContent },
