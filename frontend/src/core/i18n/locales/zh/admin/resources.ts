@@ -150,7 +150,7 @@ export default {
       batchDeleteSkipped: '已跳过 {skipped} 个代理',
       batchDeleteFailed: '批量删除失败',
       deleteBlockedInUse: '该代理已有账号使用，无法删除',
-      accountsTitle: '使用该IP的账号',
+      accountsTitle: '使用代理 {name} 的账号',
       accountsEmpty: '暂无账号使用此代理',
       accountsFailed: '获取账号列表失败',
       accountName: '账号名称',

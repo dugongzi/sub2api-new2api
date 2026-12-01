@@ -45,11 +45,11 @@
         <div v-if="account.platform === 'zhipu' && editCNAccountMode === 'coding'" class="grid gap-3 sm:grid-cols-2">
           <div>
             <label class="input-label">{{ t('admin.accounts.cnProvider.zhipuOrganization') }}</label>
-            <input v-model="editZhipuOrganization" type="text" class="input" data-testid="edit-zhipu-organization" />
+            <input v-model="editZhipuOrganization" :placeholder="t('admin.accounts.cnProvider.zhipuOrganizationPlaceholder')" type="text" class="input" data-testid="edit-zhipu-organization" />
           </div>
           <div>
             <label class="input-label">{{ t('admin.accounts.cnProvider.zhipuProject') }}</label>
-            <input v-model="editZhipuProject" type="text" class="input" data-testid="edit-zhipu-project" />
+            <input v-model="editZhipuProject" :placeholder="t('admin.accounts.cnProvider.zhipuProjectPlaceholder')" type="text" class="input" data-testid="edit-zhipu-project" />
           </div>
           <p class="input-hint sm:col-span-2">{{ t('admin.accounts.cnProvider.zhipuTeamHint') }}</p>
         </div>

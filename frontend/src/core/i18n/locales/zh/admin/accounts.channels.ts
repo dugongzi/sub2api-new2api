@@ -17,6 +17,8 @@ export default {
     anthropic: 'Anthropic Messages',
     responses: 'Responses API',
     protocolHint: '存量账号默认保持 Chat Completions；自适应模式会按入站 API 使用供应商原生端点。',
+    zhipuOrganizationPlaceholder: '团队 Coding Plan 的组织 ID',
+    zhipuProjectPlaceholder: '团队 Coding Plan 的项目 ID',
     zhipuOrganization: '组织 ID',
     zhipuProject: '项目 ID',
     zhipuTeamHint: '可选。团队版 Coding Plan 必须填写组织 ID；项目 ID 非空时一并发送。',

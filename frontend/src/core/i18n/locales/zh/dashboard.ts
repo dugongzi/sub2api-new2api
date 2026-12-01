@@ -777,6 +777,8 @@ export default {
       inputPrice: '输入',
       outputPrice: '输出',
       cacheWritePrice: '缓存写入',
+      cacheWrite30mPrice: '缓存写入（30 分钟）',
+      cacheWrite12hHint: '适用于上报为 12 小时的缓存写入。',
       cacheWrite5mPrice: '缓存写入（5m）',
       cacheWrite1hPrice: '缓存写入（1h）',
       cacheWrite12hPrice: '缓存写入（12h）',

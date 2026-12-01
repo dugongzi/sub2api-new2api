@@ -133,7 +133,7 @@ export default {
       batchDeleteSkipped: 'Skipped {skipped} proxies',
       batchDeleteFailed: 'Batch delete failed',
       deleteBlockedInUse: 'This proxy is in use and cannot be deleted',
-      accountsTitle: 'Accounts using this IP',
+      accountsTitle: 'Accounts using proxy {name}',
       accountsEmpty: 'No accounts are using this proxy',
       accountsFailed: 'Failed to load accounts list',
       accountName: 'Account',

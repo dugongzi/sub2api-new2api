@@ -92,6 +92,8 @@
                     <option value="account">{{ t('admin.accounts.tempUnschedulable.scopeAccount') }}</option>
                     <option value="model">{{ t('admin.accounts.tempUnschedulable.scopeModel') }}</option>
                   </select>
+                  <p v-if="rule.scope === 'model'" class="input-hint">{{ t('admin.accounts.tempUnschedulable.scopeModelDesc') }}</p>
+                  <p v-else-if="rule.scope === 'account'" class="input-hint">{{ t('admin.accounts.tempUnschedulable.scopeAccountDesc') }}</p>
                   <p class="input-hint">{{ t('admin.accounts.tempUnschedulable.scopeHint') }}</p>
                 </div>
                 <div>

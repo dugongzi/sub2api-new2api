@@ -53,6 +53,28 @@ describe('SupportedModelChip video pricing', () => {
     }
   )
 
+  it.each(['availableChannels.pricing', 'admin.availableChannels.pricing'])(
+    'uses the reported platform to label cache lifetimes in %s', async (pricingKeyPrefix) => {
+      const model = { ...videoModel, platform: '', pricing: {
+        ...videoModel.pricing, billing_mode: 'token' as const, cache_write_price: 0, cache_write_12h_price: 0
+      } }
+      const wrapper = mount(SupportedModelChip, {
+        attachTo: document.body, props: { model, pricingKeyPrefix, platformHint: 'openai' }
+      })
+      try {
+        await wrapper.find('[tabindex="0"]').trigger('mouseenter')
+        const tooltip = document.body.querySelector('[role="tooltip"]')
+        expect(tooltip?.textContent).toContain(`${pricingKeyPrefix}.cacheWrite30mPrice`)
+        expect(tooltip?.querySelector(`[title="${pricingKeyPrefix}.cacheWrite12hHint"]`)).not.toBeNull()
+        await wrapper.setProps({ model: { ...model, platform: 'anthropic' } })
+        expect(tooltip?.textContent).toContain(`${pricingKeyPrefix}.cacheWrite5mPrice`)
+        expect(tooltip?.textContent).not.toContain(`${pricingKeyPrefix}.cacheWrite30mPrice`)
+      } finally {
+        wrapper.unmount()
+      }
+    }
+  )
+
   it('shows tier prices derived from base token prices and interval multipliers', async () => {
     const wrapper = mount(SupportedModelChip, {
       attachTo: document.body,

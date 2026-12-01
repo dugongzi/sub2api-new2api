@@ -57,11 +57,11 @@
         <div v-if="form.platform === 'zhipu' && cnAccountMode === 'coding'" class="grid gap-3 sm:grid-cols-2">
           <div>
             <label class="input-label">{{ t('admin.accounts.cnProvider.zhipuOrganization') }}</label>
-            <input v-model="zhipuOrganization" type="text" class="input" data-testid="zhipu-organization" />
+            <input v-model="zhipuOrganization" :placeholder="t('admin.accounts.cnProvider.zhipuOrganizationPlaceholder')" type="text" class="input" data-testid="zhipu-organization" />
           </div>
           <div>
             <label class="input-label">{{ t('admin.accounts.cnProvider.zhipuProject') }}</label>
-            <input v-model="zhipuProject" type="text" class="input" data-testid="zhipu-project" />
+            <input v-model="zhipuProject" :placeholder="t('admin.accounts.cnProvider.zhipuProjectPlaceholder')" type="text" class="input" data-testid="zhipu-project" />
           </div>
           <p class="input-hint sm:col-span-2">{{ t('admin.accounts.cnProvider.zhipuTeamHint') }}</p>
         </div>

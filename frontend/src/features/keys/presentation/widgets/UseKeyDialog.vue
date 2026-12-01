@@ -568,8 +568,16 @@ const currentTabs = computed(() => {
   return shellTabs
 })
 
+const routedCodexGroups = ['anthropic', 'gemini', 'antigravity', 'deepseek', 'minimax', 'composite'] as const
+const usesRoutedCodex = computed(() => activeClientTab.value === 'codex' && routedCodexGroups.some(group => group === props.platform))
+
 const platformDescription = computed(() => {
+  if (usesRoutedCodex.value) return t('keys.useKeyModal.routedCodex.description')
   switch (props.platform) {
+    case 'deepseek':
+    case 'minimax':
+      return t('keys.useKeyModal.routedGroup', { group: props.platform === 'deepseek' ? 'DeepSeek' : 'MiniMax' })
+    case 'composite': return t('keys.useKeyModal.compositeGroup')
     case 'typesafe': return t('keys.useKeyModal.typesafe.description')
     case 'multimodal': return t('keys.useKeyModal.multimodal.description')
     case 'openai':
@@ -595,6 +603,7 @@ const platformDescription = computed(() => {
 })
 
 const platformNote = computed(() => {
+  if (usesRoutedCodex.value) return t('keys.useKeyModal.routedCodex.note')
   switch (props.platform) {
     case 'typesafe': return t('keys.useKeyModal.typesafe.note')
     case 'multimodal': return t('keys.useKeyModal.multimodal.note')
@@ -784,7 +793,7 @@ const currentFiles = computed((): FileConfig[] => {
     }
   }
 
-  if (activeClientTab.value === 'codex' && props.platform && ['anthropic', 'gemini', 'antigravity', 'deepseek', 'minimax', 'composite'].includes(props.platform)) {
+  if (usesRoutedCodex.value && props.platform) {
     return generateRoutedCodexFiles(apiBase, apiKey, props.platform)
   }
   switch (props.platform) {

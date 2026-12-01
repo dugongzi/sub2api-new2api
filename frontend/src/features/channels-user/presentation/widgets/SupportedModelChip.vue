@@ -79,7 +79,7 @@
                 :scale="perMillionScale"
               />
               <PricingRow
-                :label="t(prefixKey('cacheWrite5mPrice'))"
+                :label="effectivePlatform === 'openai' ? t(prefixKey('cacheWrite30mPrice')) : t(prefixKey('cacheWrite5mPrice'))"
                 :value="model.pricing.cache_write_price"
                 :unit="t(prefixKey('unitPerMillion'))"
                 :scale="perMillionScale"
@@ -94,6 +94,7 @@
               <PricingRow
                 v-if="model.pricing.cache_write_12h_price != null"
                 :label="t(prefixKey('cacheWrite12hPrice'))"
+                :title="t(prefixKey('cacheWrite12hHint'))"
                 :value="model.pricing.cache_write_12h_price"
                 :unit="t(prefixKey('unitPerMillion'))"
                 :scale="perMillionScale"
@@ -207,7 +208,7 @@ const props = withDefaults(
     showPlatform?: boolean
     /**
      * 当 model.platform 缺失（如 admin 聚合场景）时，用父行的平台作为兜底着色。
-     * 仅用于视觉，不影响业务逻辑。
+     * 也用于区分缓存写入的时长。
      */
     platformHint?: string
   }>(),

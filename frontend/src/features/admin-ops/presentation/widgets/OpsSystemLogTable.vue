@@ -489,6 +489,7 @@ onMounted(async () => {
             :disabled="runtimeConfig.redis_only"
             class="mt-1"
           />
+          <span v-if="!runtimeConfig.redis_only" class="mt-1 block text-[11px] text-gray-500">{{ t('admin.ops.systemLogs.retentionDaysHint') }}</span>
         </label>
         <label class="text-xs text-gray-600 dark:text-gray-300">
           {{ t('admin.ops.systemLogs.requestRetentionDays') }}
