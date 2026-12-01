@@ -730,7 +730,7 @@ const detailRows = computed<DetailRow[]>(() => {
   } else {
     rows.push({
       iconBg: 'bg-emerald-500/10', iconColor: 'text-emerald-500', iconSvg: ICON_CHECK,
-      label: subscriptionEnabled.value ? t('keyUsage.subscriptionType') : t('usage.billingType'), value: data.planName || t('keyUsage.walletBalance'), valueClass: '',
+      label: subscriptionEnabled.value ? t('keyUsage.subscriptionType') : t('keyUsage.billingType'), value: data.planName || t('keyUsage.walletBalance'), valueClass: '',
     })
 
     if (data.subscription) {
