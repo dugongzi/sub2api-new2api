@@ -312,6 +312,36 @@ describe('admin RiskControlView', () => {
   })
 
 
+  it('shows the separate TypeSafe threshold calibration warning', async () => {
+    getConfig.mockResolvedValue({
+      ...baseConfig(),
+      engine: 'typesafe',
+      base_url: 'https://api.typesafe.ai',
+      model: 'jev-latest',
+      thresholds: { harassment: 0.8, sexual: 0.8 },
+    })
+
+    const wrapper = mount(RiskControlView, {
+      global: {
+        stubs: {
+          AppLayout: AppLayoutStub,
+          BaseDialog: BaseDialogStub,
+          Icon: true,
+          Select: SelectStub,
+          Toggle: true,
+          Pagination: true,
+          ModelWhitelistSelector: ModelWhitelistSelectorStub,
+          ProxySelector: true,
+        },
+      },
+    })
+    await flushPromises()
+    await findButtonByText(wrapper, 'admin.riskControl.openSettings').trigger('click')
+    await findButtonByText(wrapper, 'admin.riskControl.tabs.riskThresholds').trigger('click')
+
+    expect(wrapper.text()).toContain('admin.riskControl.typeSafeThresholds')
+  })
+
   it('keeps independent engine settings while switching and saving profiles', async () => {
     const openaiProfile = {
       ...baseConfig(),

@@ -58,6 +58,9 @@ export function useRiskControlAPIKeyState(options: {
     ? apiKeyRows.value
     : apiKeyRows.value.slice(0, maxVisibleRows))
   const hiddenApiKeyRowCount = computed(() => Math.max(0, apiKeyRows.value.length - visibleApiKeyRows.value.length))
+  const apiKeyRowKey = (row: ContentModerationAPIKeyStatus, index: number): string => (
+    `${row.configured ? 'saved' : 'test'}-${row.key_hash || index}`
+  )
   const canToggleApiKeyRows = computed(() => apiKeyRows.value.length > maxVisibleRows)
   const activeSavedApiKeyRows = computed(() => savedApiKeyRows.value.filter((row) => (
     !row.configured || !row.key_hash || !options.pendingDeleteHashes.value.includes(row.key_hash)
@@ -96,6 +99,7 @@ export function useRiskControlAPIKeyState(options: {
     apiKeysPlaceholder,
     apiKeyHealthSummary,
     apiKeyRows,
+    apiKeyRowKey,
     canToggleApiKeyRows,
     effectiveStoredApiKeyCount,
     hiddenApiKeyRowCount,

@@ -599,6 +599,7 @@
               <div>
                 <h3 class="text-base font-semibold text-gray-900 dark:text-white">{{ t('admin.riskControl.riskThresholds') }}</h3>
                 <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ t('admin.riskControl.riskThresholdsHint') }}</p>
+                <p v-if="configForm.engine === 'typesafe'" class="mt-1 text-sm text-amber-700 dark:text-amber-300" role="status">{{ t('admin.riskControl.typeSafeThresholds') }}</p>
               </div>
               <button
                 type="button"
@@ -990,6 +991,7 @@ const {
   apiKeysModeHint,
   apiKeysPlaceholder,
   apiKeyRows,
+  apiKeyRowKey,
   storedApiKeyTestButtonText,
   canToggleApiKeyRows,
   effectiveStoredApiKeyCount,
@@ -1523,10 +1525,6 @@ function percent(value: number): string {
 function percentWidth(value: number): string {
   if (!Number.isFinite(value)) return '0%'
   return `${Math.min(100, Math.max(0, value * 100)).toFixed(1)}%`
-}
-
-function apiKeyRowKey(row: ContentModerationAPIKeyStatus, index: number): string {
-  return `${row.configured ? 'saved' : 'test'}-${row.key_hash || index}`
 }
 
 function apiKeyStatusLabel(statusValue: ContentModerationAPIKeyStatus['status']): string {
