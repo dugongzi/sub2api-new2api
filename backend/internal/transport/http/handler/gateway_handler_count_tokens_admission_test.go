@@ -28,7 +28,7 @@ type countTokensWaitRevalidator struct {
 	calls int
 }
 
-func (r *countTokensWaitRevalidator) EnsureAccountSchedulableAfterWait(context.Context, *int64, string, int64) error {
+func (r *countTokensWaitRevalidator) EnsureAccountSchedulableAfterWait(context.Context, *int64, string, *service.Account) error {
 	r.calls++
 	return r.err
 }

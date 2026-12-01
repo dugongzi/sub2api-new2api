@@ -14,12 +14,16 @@ var ErrAccountSchedulingChanged = errors.New("account scheduling changed while w
 // EnsureAccountSchedulableAfterWait rechecks a queued selection after its
 // concurrency slot becomes available. Existing upstream requests are allowed
 // to finish, while queued requests leave accounts that were disabled meanwhile.
-func (s *GatewayService) EnsureAccountSchedulableAfterWait(ctx context.Context, groupID *int64, sessionHash string, accountID int64) error {
+func (s *GatewayService) EnsureAccountSchedulableAfterWait(ctx context.Context, groupID *int64, sessionHash string, selected *Account) error {
+	if selected == nil {
+		return ErrAccountSchedulingChanged
+	}
+	accountID := selected.ID
 	schedulable, err := accountSchedulableForWaitRevalidation(ctx, s.accountRepo, s.schedulerSnapshot, accountID)
 	if err != nil {
 		return fmt.Errorf("recheck account %d after wait: %w", accountID, err)
 	}
-	if schedulable {
+	if schedulable && !s.grokFreeQuotaBlocksAccount(ctx, selected) {
 		return nil
 	}
 	if sessionHash != "" && s.cache != nil {
@@ -29,13 +33,17 @@ func (s *GatewayService) EnsureAccountSchedulableAfterWait(ctx context.Context, 
 }
 
 // EnsureAccountSchedulableAfterWait prevents a stale WaitPlan from forwarding
-// to an OpenAI account that was disabled while the request was queued.
-func (s *OpenAIGatewayService) EnsureAccountSchedulableAfterWait(ctx context.Context, groupID *int64, sessionHash string, accountID int64) error {
+// to an account disabled or soft-gated while the request was queued.
+func (s *OpenAIGatewayService) EnsureAccountSchedulableAfterWait(ctx context.Context, groupID *int64, sessionHash string, selected *Account) error {
+	if selected == nil {
+		return ErrAccountSchedulingChanged
+	}
+	accountID := selected.ID
 	schedulable, err := accountSchedulableForWaitRevalidation(ctx, s.accountRepo, s.schedulerSnapshot, accountID)
 	if err != nil {
 		return fmt.Errorf("recheck openai account %d after wait: %w", accountID, err)
 	}
-	if schedulable {
+	if schedulable && !s.grokFreeQuotaBlocksAccount(ctx, selected) {
 		return nil
 	}
 	_ = s.deleteStickySessionAccountID(ctx, groupID, sessionHash)

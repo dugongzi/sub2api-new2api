@@ -100,3 +100,45 @@ func TestGrokUpstreamModelQuotaDoesNotCoolTeam(t *testing.T) {
 	require.Zero(t, repo.rateLimitedCalls)
 	require.Zero(t, repo.tempUnschedCalls)
 }
+
+func TestGrokWaitQuotaRevalidation(t *testing.T) {
+	ctx := context.Background()
+	account := &Account{ID: 889340, Platform: PlatformGrok, Type: AccountTypeOAuth, Credentials: map[string]any{"plan_type": "free"}}
+	cfg := &config.Config{}
+	cfg.Gateway.Grok.FreeQuotaSoftGateEnabled = true
+	cfg.Gateway.Grok.FreeQuotaTokenLimit = 100
+	cfg.Gateway.Grok.FreeQuotaSoftGatePercent = 95
+	cfg.Gateway.Grok.FreeQuotaWindowHours = 24
+	repo := &waitRevalidationStateRepo{state: AccountSchedulingState{Exists: true, Schedulable: true}}
+	usage := &grokQuotaUsageLogRepo{}
+	for _, openai := range []bool{false, true} {
+		name := "gateway"
+		stickyKey := "session"
+		observations := &gatewayGrokFreeQuotaGateCache
+		if openai {
+			name = "openai"
+			stickyKey = "openai:session"
+			observations = &openaiGrokFreeQuotaGateCache
+		}
+		t.Run(name, func(t *testing.T) {
+			defer observations.Delete(account.ID)
+			sticky := &stubGatewayCache{sessionBindings: map[string]int64{stickyKey: account.ID}}
+			check := (&GatewayService{cfg: cfg, accountRepo: repo, usageLogRepo: usage, cache: sticky}).EnsureAccountSchedulableAfterWait
+			if openai {
+				check = (&OpenAIGatewayService{cfg: cfg, accountRepo: repo, usageLogRepo: usage, cache: sticky}).EnsureAccountSchedulableAfterWait
+			}
+			for _, tokens := range []int64{94, 95} {
+				observations.Store(account.ID, grokFreeQuotaGateCacheEntry{checkedAt: time.Now(), known: true, tokens: tokens})
+				err := check(ctx, nil, "session", account)
+				if tokens < 95 {
+					require.NoError(t, err)
+					require.Equal(t, account.ID, sticky.sessionBindings[stickyKey])
+				} else {
+					require.ErrorIs(t, err, ErrAccountSchedulingChanged)
+					require.NotContains(t, sticky.sessionBindings, stickyKey)
+				}
+			}
+			require.Zero(t, repo.fullReadCalls)
+		})
+	}
+}

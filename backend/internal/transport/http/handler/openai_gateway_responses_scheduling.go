@@ -171,7 +171,7 @@ func (h *OpenAIGatewayHandler) acquireResponsesAccountSlot(
 		}
 	}
 
-	if err := h.gatewayService.EnsureAccountSchedulableAfterWait(ctx, groupID, sessionHash, account.ID); err != nil {
+	if err := h.gatewayService.EnsureAccountSchedulableAfterWait(ctx, groupID, sessionHash, account); err != nil {
 		if accountReleaseFunc != nil {
 			accountReleaseFunc()
 		}

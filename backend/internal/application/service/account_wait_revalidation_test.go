@@ -69,7 +69,7 @@ func TestEnsureAccountSchedulableAfterWaitUsesCachedSchedulingState(t *testing.T
 				cache:             sticky,
 			}
 
-			err := svc.EnsureAccountSchedulableAfterWait(context.Background(), nil, "session", 81)
+			err := svc.EnsureAccountSchedulableAfterWait(context.Background(), nil, "session", &Account{ID: 81})
 			if tc.wantErr == nil {
 				require.NoError(t, err)
 			} else {
@@ -105,7 +105,7 @@ func TestEnsureAccountSchedulableAfterWaitUsesProjectionOnCacheMissOrFailure(t *
 				schedulerSnapshot: &SchedulerSnapshotService{cache: stateCache},
 			}
 
-			require.NoError(t, svc.EnsureAccountSchedulableAfterWait(context.Background(), nil, "", 82))
+			require.NoError(t, svc.EnsureAccountSchedulableAfterWait(context.Background(), nil, "", &Account{ID: 82}))
 			require.Equal(t, 1, stateCache.calls)
 			require.Equal(t, 1, repo.stateCalls)
 			require.Zero(t, repo.fullReadCalls)
@@ -119,7 +119,7 @@ func TestEnsureAccountSchedulableAfterWaitProjectionFailureKeepsStickyBinding(t 
 	sticky := &stubGatewayCache{sessionBindings: map[string]int64{"openai:session": 83}}
 	svc := &OpenAIGatewayService{accountRepo: repo, cache: sticky}
 
-	err := svc.EnsureAccountSchedulableAfterWait(context.Background(), nil, "session", 83)
+	err := svc.EnsureAccountSchedulableAfterWait(context.Background(), nil, "session", &Account{ID: 83})
 	require.ErrorIs(t, err, repoErr)
 	require.NotErrorIs(t, err, ErrAccountSchedulingChanged)
 	require.Equal(t, int64(83), sticky.sessionBindings["openai:session"])

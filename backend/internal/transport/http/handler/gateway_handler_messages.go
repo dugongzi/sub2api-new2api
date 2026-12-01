@@ -391,7 +391,7 @@ func (h *GatewayHandler) Messages(c *gin.Context) {
 					// Slot acquired: no longer waiting in queue.
 					releaseWait()
 				}
-				if err := h.gatewayService.EnsureAccountSchedulableAfterWait(c.Request.Context(), apiKey.GroupID, sessionKey, account.ID); err != nil {
+				if err := h.gatewayService.EnsureAccountSchedulableAfterWait(c.Request.Context(), apiKey.GroupID, sessionKey, account); err != nil {
 					if accountReleaseFunc != nil {
 						accountReleaseFunc()
 					}
@@ -755,7 +755,7 @@ func (h *GatewayHandler) Messages(c *gin.Context) {
 					// Slot acquired: no longer waiting in queue.
 					releaseWait()
 				}
-				if err := h.gatewayService.EnsureAccountSchedulableAfterWait(c.Request.Context(), currentAPIKey.GroupID, sessionKey, account.ID); err != nil {
+				if err := h.gatewayService.EnsureAccountSchedulableAfterWait(c.Request.Context(), currentAPIKey.GroupID, sessionKey, account); err != nil {
 					if accountReleaseFunc != nil {
 						accountReleaseFunc()
 					}

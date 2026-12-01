@@ -577,7 +577,7 @@ func (h *OpenAIGatewayHandler) ResponsesWebSocket(c *gin.Context) {
 				return
 			}
 			accountReleaseFunc = fastReleaseFunc
-			if err := h.gatewayService.EnsureAccountSchedulableAfterWait(ctx, apiKey.GroupID, sessionHash, account.ID); err != nil {
+			if err := h.gatewayService.EnsureAccountSchedulableAfterWait(ctx, apiKey.GroupID, sessionHash, account); err != nil {
 				if accountReleaseFunc != nil {
 					accountReleaseFunc()
 				}
@@ -788,7 +788,7 @@ func (h *OpenAIGatewayHandler) ResponsesWebSocket(c *gin.Context) {
 					}
 					return service.NewOpenAIWSClientCloseError(coderws.StatusTryAgainLater, "account is busy, please retry later", nil)
 				}
-				if err := h.gatewayService.EnsureAccountSchedulableAfterWait(c.Request.Context(), apiKey.GroupID, sessionHash, account.ID); err != nil {
+				if err := h.gatewayService.EnsureAccountSchedulableAfterWait(c.Request.Context(), apiKey.GroupID, sessionHash, account); err != nil {
 					if accountReleaseFunc != nil {
 						accountReleaseFunc()
 					}

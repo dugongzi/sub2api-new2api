@@ -228,7 +228,7 @@ func priorityAdmissionActiveForRequest(c *gin.Context, helper *ConcurrencyHelper
 // a response. Callers retain the typed admission error so the outer protocol
 // boundary can produce the correct JSON, SSE, or WebSocket error envelope.
 type accountWaitRevalidator interface {
-	EnsureAccountSchedulableAfterWait(context.Context, *int64, string, int64) error
+	EnsureAccountSchedulableAfterWait(context.Context, *int64, string, *service.Account) error
 }
 
 func acquireAccountSelectionSlot(
@@ -256,7 +256,7 @@ func acquireAccountSelectionSlot(
 	}
 	finishWait := func(release func()) (func(), error) {
 		if revalidator != nil {
-			if err := revalidator.EnsureAccountSchedulableAfterWait(c.Request.Context(), groupID, sessionHash, selection.Account.ID); err != nil {
+			if err := revalidator.EnsureAccountSchedulableAfterWait(c.Request.Context(), groupID, sessionHash, selection.Account); err != nil {
 				if release != nil {
 					release()
 				}
