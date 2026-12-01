@@ -35,4 +35,4 @@ pnpm exec vitest run src/features/admin-ops
 pnpm run typecheck
 ```
 
-告警规则的持续时间和冷却时间以整分钟提交，指标阈值允许小数。`__tests__/OpsAlertRulesCard.duration.spec.ts` 覆盖两种分数分钟拒绝以及 1440、0 分钟和 1.25 阈值的提交。日志运行配置的兼容边界见同目录逐文件核对表。
+告警规则的持续时间和冷却时间以整分钟提交，指标阈值允许小数。`__tests__/OpsAlertRulesCard.duration.spec.ts` 覆盖两种分数分钟拒绝以及 1440、0 分钟和 1.25 阈值的提交。日志运行配置的兼容边界见[逐文件核对表](W_FILE_REVIEW.md)。
