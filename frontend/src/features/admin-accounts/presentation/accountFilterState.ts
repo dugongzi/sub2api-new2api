@@ -1,4 +1,6 @@
-const platforms = new Set(['anthropic', 'openai', 'gemini', 'antigravity', 'grok', 'kimi', 'zhipu', 'deepseek', 'minimax', 'opencode_go', 'command_code', 'cline', 'multimodal'])
+import { CONCRETE_PLATFORM_OPTIONS } from '@/core/constants/platforms'
+
+const platforms = new Set<string>(CONCRETE_PLATFORM_OPTIONS.map(option => option.value))
 
 export const ACCOUNT_FILTER_STORAGE_KEY = 'account-filter-values'
 export type AccountFilterState = { platform: string; status: string }

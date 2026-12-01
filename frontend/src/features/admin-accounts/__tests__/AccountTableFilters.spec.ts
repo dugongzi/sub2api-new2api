@@ -29,6 +29,17 @@ const SearchInputStub = defineComponent({
 })
 
 describe('AccountTableFilters OAuth quota options', () => {
+  it('offers the static TypeSafe account platform alongside Multimodal', async () => {
+    const wrapper = mount(AccountTableFilters, {
+      props: { searchQuery: '', filters: { platform: '', type: '', status: '', oauth_quota: '', privacy_mode: '', group: '' }, groups: [] },
+      global: { stubs: { Select: SelectStub, SearchInput: SearchInputStub } },
+    })
+    const platforms = wrapper.findAllComponents(SelectStub)[0]
+    expect(platforms.get('[data-value="multimodal"]').exists()).toBe(true)
+    await platforms.get('[data-value="typesafe"]').trigger('click')
+    expect(wrapper.emitted('update:filters')?.at(-1)?.[0]).toMatchObject({ platform: 'typesafe' })
+  })
+
   it('offers all server-side quota modes and scopes OpenAI modes to OpenAI', async () => {
     const wrapper = mount(AccountTableFilters, {
       props: {
