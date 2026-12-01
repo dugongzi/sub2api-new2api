@@ -486,6 +486,13 @@ export default {
         success: '已更新 {count} 个用户的限制',
         failed: '批量更新用户限制失败'
       },
+      bulkDelete: {
+        action: '批量删除用户（{count}）',
+        title: '批量删除用户',
+        confirm: '确定删除选中的 {count} 个用户吗？此操作无法撤销。',
+        success: '成功删除 {count} 个用户',
+        failed: '{count} 个用户删除失败'
+      },
       editUser: '编辑用户',
       deleteUser: '删除用户',
       deleteConfirmMessage: "确定要删除用户 '{email}' 吗？此操作无法撤销。",

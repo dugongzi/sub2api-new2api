@@ -32,6 +32,7 @@
           @toggle-column="toggleColumn"
           @open-attributes="showAttributesModal = true"
           @open-bulk-edit="showBulkEditModal = true"
+          @open-bulk-delete="bulkDeleteIds = [...selectedIds]"
           @open-create="showCreateModal = true"
         />
       </template>
@@ -529,6 +530,16 @@
     </Teleport>
 
     <ConfirmDialog :show="showDeleteDialog" :title="t('admin.users.deleteUser')" :message="t('admin.users.deleteConfirm', { email: deletingUser?.email })" :danger="true" @confirm="confirmDelete" @cancel="showDeleteDialog = false" />
+    <ConfirmDialog
+      :show="bulkDeleteIds.length > 0"
+      :title="t('admin.users.bulkDelete.title')"
+      :message="t('admin.users.bulkDelete.confirm', { count: bulkDeleteIds.length })"
+      :confirm-text="t('common.delete')"
+      :danger="true"
+      :loading="bulkDeleting"
+      @confirm="confirmBulkDelete"
+      @cancel="bulkDeleteIds = []"
+    />
     <UserCreateModal :show="showCreateModal" @close="showCreateModal = false" @success="loadUsers" />
     <UserEditModal :show="showEditModal" :user="editingUser" @close="closeEditModal" @success="loadUsers" />
     <BulkEditUserModal
@@ -1117,6 +1128,8 @@ const showCreateModal = ref(false)
 const showEditModal = ref(false)
 const showBulkEditModal = ref(false)
 const showDeleteDialog = ref(false)
+const bulkDeleteIds = ref<number[]>([])
+const bulkDeleting = ref(false)
 const showApiKeysModal = ref(false)
 const showAttributesModal = ref(false)
 const showPlatformQuotaModal = ref(false)
@@ -1570,6 +1583,35 @@ const confirmDelete = async () => {
   } catch (error: any) {
     appStore.showError(error.response?.data?.detail || t('admin.users.failedToDelete'))
     console.error('Error deleting user:', error)
+  }
+}
+
+const confirmBulkDelete = async () => {
+  if (bulkDeleting.value || bulkDeleteIds.value.length === 0) return
+  const ids = [...bulkDeleteIds.value]
+  bulkDeleting.value = true
+  bulkDeleteIds.value = []
+  const deletedIds: number[] = []
+  try {
+    for (const id of ids) {
+      try {
+        await deleteUser(id)
+        deletedIds.push(id)
+      } catch (error) {
+        console.error('Error deleting user:', error)
+      }
+    }
+
+    if (deletedIds.length > 0) {
+      setSelectedIds(selectedIds.value.filter((id) => !deletedIds.includes(id)))
+      appStore.showSuccess(t('admin.users.bulkDelete.success', { count: deletedIds.length }))
+      pagination.page = 1
+    }
+    const failed = ids.length - deletedIds.length
+    if (failed > 0) appStore.showError(t('admin.users.bulkDelete.failed', { count: failed }))
+    await loadUsers()
+  } finally {
+    bulkDeleting.value = false
   }
 }
 

@@ -248,6 +248,16 @@
         {{ t('admin.users.bulkLimits.action', { count: selectedCount }) }}
       </button>
 
+      <button
+        v-if="selectedCount > 0"
+        class="btn btn-danger flex-1 md:flex-initial"
+        data-test="bulk-delete-users"
+        @click="emit('open-bulk-delete')"
+      >
+        <Icon name="trash" size="md" class="mr-2" />
+        {{ t('admin.users.bulkDelete.action', { count: selectedCount }) }}
+      </button>
+
       <button class="btn btn-primary flex-1 md:flex-initial" @click="emit('open-create')">
         <Icon name="plus" size="md" class="mr-2" />
         {{ t('admin.users.createUser') }}
@@ -307,6 +317,7 @@ const emit = defineEmits<{
   'toggle-column': [key: string]
   'open-attributes': []
   'open-bulk-edit': []
+  'open-bulk-delete': []
   'open-create': []
 }>()
 
