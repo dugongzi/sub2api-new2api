@@ -306,3 +306,17 @@ func TestIsAccountSchedulingThresholdReason(t *testing.T) {
 	require.NotEmpty(t, state.ErrorMessage)
 	require.Contains(t, state.ErrorMessage, "91.5% used >= 80%")
 }
+
+func TestGrokRollingThresholdAtConfiguredPercentage(t *testing.T) {
+	now := time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
+	account := &Account{Platform: PlatformGrok, Extra: map[string]any{
+		grokQuotaSnapshotExtraKey: map[string]any{
+			"updated_at": now.Format(time.RFC3339),
+			"requests": map[string]any{"limit": 100, "remaining": 80, "reset_unix": now.Add(time.Hour).Unix()},
+		},
+	}}
+	decision := EvaluateAccountSchedulingThreshold(account, thresholdMap(PlatformGrok, 20), now)
+	require.True(t, decision.ShouldPause)
+	require.Equal(t, 20.0, decision.UsedPercent)
+	require.False(t, EvaluateAccountSchedulingThreshold(account, thresholdMap(PlatformGrok, 21), now).ShouldPause)
+}

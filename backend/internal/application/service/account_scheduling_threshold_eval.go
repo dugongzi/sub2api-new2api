@@ -352,7 +352,10 @@ func grokThresholdCandidates(account *Account, now time.Time) []*accountScheduli
 			if window == nil || window.Limit == nil || *window.Limit <= 0 || window.Remaining == nil {
 				continue
 			}
-			used := 100 * (1 - math.Max(0, float64(*window.Remaining))/float64(*window.Limit))
+			// W openai_gateway_grok.go:1930-1966 selects the most-used window.
+			// Subtract counts before division so an exact threshold stays inclusive.
+			consumed := *window.Limit - min(*window.Limit, max(int64(0), *window.Remaining))
+			used := 100 * float64(consumed) / float64(*window.Limit)
 			if best != nil && used <= best.usedPercent {
 				continue
 			}
