@@ -78,3 +78,23 @@ OpenAI 与 Anthropic API-key 的 WebSearch 模拟共用已有三态字段和全�
 `presentation/accountCreateOpenAIExtra.ts` 构造创建账号的 OpenAI extra；`openaiImageSizeTiers.ts` 与 `OpenAIImageSizeTiersField.vue` 统一创建、编辑和批量更新的图片档位。缺省/全选不限，批量 null 不修改、显式空数组清除限制；启用前须完成全部节点升级，见 [同步审查](../../../../docs/UPSTREAM_SYNC_20261104.md)。
 
 `AdminAccountTestDialog.vue` 与 `AccountTestDialog.vue` 为原生 GPT Image 2.6 提供 SVG/GIF 输出测试，使用共享 `GPTImageOutputFields.vue`，结果按实际格式预览和下载。后端校验文件而非只看格式标签；ChatGPT App 账号的 GIF 测试走 conversation animation intent，SVG 测试自动回退到 Codex legacy Images 链路。
+
+## G8 `admin-accounts` W↔L 首批审计（2026-12-01）
+
+基准为 W `328db26f4`，核对工作树基于 L `sync/from-source-20261123` 的 `0a88345a0`。本节仅记录已经实际打开并核对到的条目，不代表 `admin-accounts` 轮次完成。
+
+| W 条目 | L 对应/证据 | 对照结论 | 建议映射状态 |
+| --- | --- | --- | --- |
+| `frontend/src/views/admin/codexFingerprintSignals.ts` | `presentation/codexFingerprintSignals.ts`；W/L 内容逐字相同 | 现有实现等价，只有路径映射，无需改源码 | 完成 |
+| `frontend/src/api/admin/scheduledTests.ts` | `data/datasources/scheduledTestsDatasource.ts`；比较结果为 API 路径、参数、返回缺省处理和导出均相同，仅网络 client/type import 路径适配 | 现有实现等价；保留分层 datasource | 完成 |
+| `frontend/src/api/admin/accounts.ts` 中 OpenCode Go 用量 5 个函数 | W 定义 settings GET/PUT、account state GET、auto-refresh PUT `{enabled}`、manual refresh POST；L 当前 `adminAccountsDatasource.ts`/Queries/Actions 未提供这些函数。L 后端已有 `backend/internal/transport/http/server/routes/admin.go` 对应路由（settings GET/PUT 与 account GET/PUT/POST），handler/service 也已存在 | 明确的前端 API 缺口；旧映射“后端接口未进入基点”的理由已过时。W 的设置协议还包含 `debounce_minutes`，L service DTO 已包含该字段 | 完成前端补齐后应标完成 |
+| `frontend/src/api/admin/claudeResetCredits.ts` | W 定义只读 credits GET 及 redeem POST，并以 `Idempotency-Key` 请求头传递调用方生成的幂等键；L 后端已有 `admin.go` 路由、`claude_reset_handler.go` handler 和 `ClaudeResetCreditService` | 明确的前端 API/DTO 缺口；旧映射“后端路由不存在”的理由已过时。redeem 不得丢失或自动更换幂等键 | 完成前端补齐后应标完成 |
+| `frontend/src/components/account/AccountQuotaInfo.vue`、`QuotaBadge.vue`、`QuotaDimensionRow.vue`、`QuotaLimitCard.vue`、`QuotaNotifyToggle.vue` 与关联 `openaiReferrals.ts` | W/L 机械比较：`AccountQuotaInfo`、`QuotaBadge`、`openaiReferrals` 逐字一致；其余 3 个组件只有本地 import 路径适配 | 当前已实现，未发现行为差异 | 完成 |
+
+已运行的定位/比对命令及事实：
+
+- `git show 328db26f4:<W路径>` 与 `Get-Content <L路径>` 核对上表列出的源文件。
+- `rg -n 'opencode-go-usage|claude/reset-credits' backend/internal/transport/http/server/routes` 命中 L 的 OpenCode Go 与 Claude reset 管理路由；因此旧映射中的“后端缺接口”不能继续作为跳过理由。
+- `git show 328db26f4:frontend/src/types/index.ts` 显示 OpenCode Go 状态/快照/窗口/设置契约；L 对应 JSON 协议字段由 `backend/internal/application/service/opencode_go_usage.go` 提供，设置包含 `enabled`、`interval_minutes`、`debounce_minutes`。
+
+下一批：把上述两个 API 缺口落到 feature data DTO/datasource 和兼容 facade，分别补充精确 endpoint/payload/header 回归测试；然后继续按映射逐项核对账号页、操作组件、quota/referral、Codex、Seedance 与 TypeSafe 条目。`PORT_MAP_G8.md` 和共享看板按本轮任务边界不在此工作树修改；本节审计结果供后续看板整合时更新条目状态。
