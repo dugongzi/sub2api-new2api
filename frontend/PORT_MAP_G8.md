@@ -6,7 +6,7 @@
 - 计划路径仅是架构归属；无本地路由/API 的项不接线，待报告缺口。
 
 - 映射条目：304 个唯一 W 文件。
-- 最终状态计数：完成 59，部分完成 39，跳过 15，未核对 191（合计 304）。
+- 最终状态计数：完成 59，部分完成 39，跳过 15，未核对 191（合计 304）；本轮新增 admin-proxies、admin-settings retry、admin-dashboard trend、announcements stale-guard、profile TOTP、admin-users bulk-delete 行为已合入 p7/int，映射行的逐项状态更新将在下一次台账整理中完成。
 - 机械差异统计：212 个 W↔L 直接文件对中，6 个逐行一致、32 个仅 import 路径变化；其余 174 个存在实质文本差异，需逐项语义审查，不按自动 diff 直接判等。
 - admin-groups 手工模型白名单前端闭环已提交：独立 resolver/state、专用候选查询、create/edit 表单、双语文案与回归覆盖已落地；L 后端已存在 `model_allowlist` 字段及候选路由；内部位置 `*` 的后端校验已由 `225eeed08`（逐字移植 W `group_model_allowlist.go`）放开。
 - “未核对”表示已找到本地 owner/候选路径但尚未完成 W↔L 语义差异审阅；不视作完成。

@@ -17,7 +17,7 @@
 | **附录 D 漏列缺口** | **76 个文件**（82 甄别完毕） | **76**（TypeSafe、风控白名单、Seedance 已按任务 5 实现；逐行复核留任务 7） | **0 个未实现整功能** | 🟡 待逐行复核 |
 | 阶段 6 迁移重编 | W/L 固定树间 65 个无同名项 | 65 行逐项处置；23 个异名同 blob、14 个 F2 冻结、28 个语义判定（其中 1 项依赖任务 5/8 整功能移植） | 一次性 PostgreSQL 18 空库全量迁移及幂等复跑通过；未连接共享或生产库 | ✅ 处置与隔离验证完成 |
 | 阶段 7 Ent schema 差异 | W/L 固定树静态映射 12 项 | 9 个非冻结字段的 Ent/schema、现有迁移、repo/service、管理 API/DTO、鉴权快照与 Admin GroupEditor Create/Edit 已核对闭环；3 个 F2 字段保持冻结 | writable archive `ent/schema` unit 通过；无需 schema 改动或 go generate | ✅ 完成（F2 范围除外） |
-| 阶段 8 前端 | 304 个 G8 映射项 + 210 个原计划用户端文件 | 首轮核对/补齐已合入：账号 API、分组行为 spec、运维/渠道回归、返利/退款空态；G8 当前完成 59、部分完成 39、跳过 15、未核对 191；用户端 683 项台账已建立 | 其余按阶段 8 清单跟踪 | 🟡 部分完成 |
+| 阶段 8 前端 | 304 个 G8 映射项 + 210 个原计划用户端文件 | 首轮核对/补齐已合入：账号 API、分组行为 spec、运维/渠道回归、返利/退款空态；G8 当前台账基线为完成 59、部分完成 39、跳过 15、未核对 191；用户端 683 项台账已建立，首轮新增行为提交已合入 | 其余按阶段 8 清单跟踪 | 🟡 部分完成 |
 
 阶段 6/7 边界：基线审计是冻结 Git 树的静态映射，不表示已连接或迁移任何共享/生产数据库。P7 Task 4 在一次性 PostgreSQL 18 上验证当前迁移集空库执行与幂等；Ent 9 个非冻结字段已在当前 L schema 存在，因此不重复改 schema 或生成代码。逐项映射、差异与运行时证据见下方 P7 Task 4。审计 §5.1 的 13/14/38 是旧冻结基线分类；P7 当前集成树的重新比较为 23/14/28。
 
@@ -1151,7 +1151,7 @@ F9 本次独立单点交付处置完毕；任务 5 已关闭 Cyber transcript st
 **任务 5 结论**：后端、前端模块化门禁、全量 Vitest、typecheck、lint 与迁移 runner 均已通过；任务 5 已完成，待 `check-docs` 后合入目标分支。
 ### P7 Task 6 — 阶段 8 前端首轮核对（2026-12-01）
 
-**当前集成内容**：已将 `p7/fe-ops`（`75cce7881`）、`p7/fe-users`（`06e0e69b8`）、`p7/fe-groups`（`2586a4f30`）以及 `p7/fe-accounts`（`4c1d80a12`、`f8804c85c`）按 `--no-ff` 合入 `p7/int`；用户端非 Admin 台账 `frontend/PORT_MAP_USER.md` 已建立。当前首轮核对仍未完成全部 304 项，不能关闭任务 6。
+**当前集成内容**：已将 `p7/fe-ops`（`75cce7881`）、`p7/fe-users`（`06e0e69b8`）、`p7/fe-groups`（`2586a4f30`）以及 `p7/fe-accounts`（`4c1d80a12`、`f8804c85c`）按 `--no-ff` 合入 `p7/int`；用户端非 Admin 台账 `frontend/PORT_MAP_USER.md` 已建立。当前已继续合入 admin-proxies、admin-settings retry、admin-dashboard trend、announcements stale-guard、profile TOTP、admin-users bulk-delete 等明确缺口；仍未完成全部 304 项，不能关闭任务 6。
 
 **首轮已补齐/核对**：
 
