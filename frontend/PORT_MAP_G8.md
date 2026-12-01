@@ -6,7 +6,7 @@
 - 计划路径仅是架构归属；无本地路由/API 的项不接线，待报告缺口。
 
 - 映射条目：304 个唯一 W 文件。
-- 最终状态计数：完成 66，部分完成 38，跳过 10，未核对 190（合计 304）；本轮新增 admin-proxies、admin-settings retry、admin-dashboard trend、announcements stale-guard、profile TOTP、admin-users bulk-delete 行为已合入 p7/int，映射行的逐项状态更新将在下一次台账整理中完成。
+- 最终状态计数：完成 66，部分完成 41，跳过 10，未核对 187（合计 304）；本轮新增 admin-proxies、admin-settings retry、admin-dashboard trend、announcements stale-guard、profile TOTP、admin-users bulk-delete 行为已合入 p7/int，映射行的逐项状态更新将在下一次台账整理中完成。
 - 机械差异统计：212 个 W↔L 直接文件对中，6 个逐行一致、32 个仅 import 路径变化；其余 174 个存在实质文本差异，需逐项语义审查，不按自动 diff 直接判等。
 - admin-groups 手工模型白名单前端闭环已提交：独立 resolver/state、专用候选查询、create/edit 表单、双语文案与回归覆盖已落地；L 后端已存在 `model_allowlist` 字段及候选路由；内部位置 `*` 的后端校验已由 `225eeed08`（逐字移植 W `group_model_allowlist.go`）放开。
 - “未核对”表示已找到本地 owner/候选路径但尚未完成 W↔L 语义差异审阅；不视作完成。
@@ -29,7 +29,7 @@
 ## `views/admin`
 
 | W 文件（328db26f4） | L 对应位置/计划位置 | 对照/适配备注 | G8 状态 |
-| `frontend/src/views/admin/AccountsView.vue` | `features/admin-accounts/presentation/pages/AccountsPage.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |
+| `frontend/src/views/admin/AccountsView.vue` | `features/admin-accounts/presentation/pages/AccountsPage.vue` | F7 账号编辑入口（W `EditAccountModal.vue` → L `EditAccountDialog.vue` / `accountEditUpdatePayload.ts`）已有 5h/7d 自动停调阈值。阶段 8 待为 OpenAI OAuth 母账号补自动用卡开关 `auto_reset_credit_enabled` 和 `auto_reset_credit_5h_threshold`、`auto_reset_credit_7d_threshold` 的回显、校验与保存（默认 100%，允许 0.1%–100%，按比例提交）。编辑请求应省略后端维护的 `codex_auto_reset_credit_state`，并在 `EditAccountModal.spec.ts` 覆盖母账号与影子账号的差异。页面其余功能待核对。 | 部分完成 |
 | `frontend/src/views/admin/AnnouncementsView.vue` | `features/announcements/presentation/pages/AnnouncementsPage.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |
 | `frontend/src/views/admin/AuditLogView.vue` | `features/admin-audit/presentation/pages/AuditLogPage.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |
 | `frontend/src/views/admin/BackupView.vue` | `features/admin-backup/presentation/pages/BackupPage.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |
@@ -326,8 +326,8 @@
 | `frontend/src/components/account/CNProviderQuotaCell.vue` | `features/admin-accounts/presentation/widgets/CNProviderUsageCell.vue` | L 重命名等价候选（需核对行为） | 未核对 |
 | `frontend/src/components/account/ClaudeResetCreditsCell.vue` | `features/admin-accounts/presentation/widgets/ClaudeResetCreditsCell.vue` | Claude reset API 已补齐，但对应完整 W UI 组件尚未迁移；当前不伪造 UI 完成。 | 部分完成 |
 | `frontend/src/components/account/GrokQuotaProbeCell.vue` | `features/admin-accounts/presentation/widgets/GrokQuotaProbeCell.vue` | L 同名组件（需逐项差异核对） | 未核对 |
-| `frontend/src/components/account/OpenAIQuotaResetCell.vue` | `features/admin-accounts/presentation/widgets/OpenAIQuotaResetCell.vue` | L 同名组件（需逐项差异核对） | 未核对 |
-| `frontend/src/components/account/OpenAIReferralCell.vue` | `features/admin-accounts/presentation/widgets/OpenAIReferralCell.vue` | L 同名组件（需逐项差异核对） | 完成 |
+| `frontend/src/components/account/OpenAIQuotaResetCell.vue` | `features/admin-accounts/presentation/widgets/OpenAIQuotaResetCell.vue` | 账号用量列已有额度查询、窗口用量、重置卡次数与到期时间、确认后手动重置。阶段 8 待读取 `codex_auto_reset_credit_state`，在自动用卡开启且状态有效时展示 `checking`、`available`、`resetting`、`success`、`no_credit`、`failed` 的本地化标签，并按返回值显示 `trigger_window`、`checked_at`、`error_code`。 | 部分完成 |
+| `frontend/src/components/account/OpenAIReferralCell.vue` | `features/admin-accounts/presentation/widgets/OpenAIReferralCell.vue` | 已嵌入账号额度卡，可刷新邀请资格和剩余名额，确认邮箱后经 `openAIReferralDatasource` 发送邀请。 | 完成 |
 | `frontend/src/components/account/OpenCodeGoProtocolRulesEditor.vue` | `features/admin-accounts/presentation/widgets/OpenCodeProtocolRulesEditor.vue` | L 重命名等价候选（需核对行为） | 部分完成 |
 | `frontend/src/components/account/OpenCodeGoUsageCell.vue` | `features/admin-accounts/presentation/widgets/OpenCodeGoUsageCell.vue` | OpenCode Go usage API 已补齐，但对应完整 W UI 组件尚未迁移；当前不伪造 UI 完成。 | 部分完成 |
 | `frontend/src/components/account/QuotaBadge.vue` | `features/admin-accounts/presentation/widgets/QuotaBadge.vue` | W/L 行数 49/49；逐行未变 49；逐行一致。 | 完成 |
@@ -337,7 +337,7 @@
 | `frontend/src/components/account/__tests__/CNProviderQuotaCell.spec.ts` | `features/admin-accounts/presentation/widgets/__tests__/CNProviderQuotaCell.spec.ts` | 计划/缺失 spec | 未核对 |
 | `frontend/src/components/account/__tests__/ClaudeResetCreditsCell.spec.ts` | `features/admin-accounts/presentation/widgets/__tests__/ClaudeResetCreditsCell.spec.ts` | 计划/缺失 spec | 跳过 |
 | `frontend/src/components/account/__tests__/GrokQuotaProbeCell.spec.ts` | `features/admin-accounts/__tests__/GrokQuotaProbeCell.spec.ts` | L 已有同名 spec（需核对） | 未核对 |
-| `frontend/src/components/account/__tests__/OpenAIQuotaResetCell.spark_shadow.spec.ts` | `features/admin-accounts/__tests__/OpenAIQuotaResetCell.spark_shadow.spec.ts` | L 已有同名 spec（需核对） | 未核对 |
+| `frontend/src/components/account/__tests__/OpenAIQuotaResetCell.spark_shadow.spec.ts` | `features/admin-accounts/__tests__/OpenAIQuotaResetCell.spark_shadow.spec.ts` | 已覆盖影子账号禁用手动重置、卡到期时间及缓存回显。阶段 8 待补六种自动用卡状态的展示、关闭开关时隐藏历史状态，以及不暴露卡 ID 的断言。 | 部分完成 |
 | `frontend/src/components/account/__tests__/OpenAIReferralCell.spec.ts` | `features/admin-accounts/presentation/widgets/__tests__/OpenAIReferralCell.spec.ts` | L 已有同名 spec（需核对） | 完成 |
 | `frontend/src/components/account/__tests__/OpenAIReferralCell.transport.spec.ts` | `features/admin-accounts/presentation/widgets/__tests__/OpenAIReferralCell.transport.spec.ts` | L 已有同名 spec（需核对） | 完成 |
 | `frontend/src/components/account/__tests__/OpenCodeGoProtocolRulesEditor.spec.ts` | `features/admin-accounts/presentation/widgets/__tests__/OpenCodeGoProtocolRulesEditor.spec.ts` | 计划/缺失 spec | 部分完成 |
