@@ -430,6 +430,7 @@
 </template>
 
 <script setup lang="ts">
+import { CONCRETE_PLATFORM_OPTIONS } from '@/core/constants/platforms'
 import { ref, reactive, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/core/stores/appStore'
@@ -485,19 +486,7 @@ const matchModeOptions = computed(() => [
   { value: 'all', label: t('admin.errorPassthrough.matchMode.all'), description: t('admin.errorPassthrough.matchMode.allHint') }
 ])
 
-const platformOptions = [
-  { value: 'anthropic', label: 'Anthropic' },
-  { value: 'openai', label: 'OpenAI' },
-  { value: 'gemini', label: 'Gemini' },
-  { value: 'antigravity', label: 'Antigravity' },
-    { value: 'grok', label: 'Grok' },
-    { value: 'kimi', label: 'Kimi' },
-    { value: 'zhipu', label: 'Zhipu GLM' },
-    { value: 'deepseek', label: 'DeepSeek' },
-    { value: 'minimax', label: 'MiniMax' },
-    { value: 'opencode_go', label: 'OpenCode' },
-    { value: 'multimodal', label: 'Multimodal' }
-]
+const platformOptions = CONCRETE_PLATFORM_OPTIONS
 
 // Load rules when dialog opens
 watch(() => props.show, (newVal) => {

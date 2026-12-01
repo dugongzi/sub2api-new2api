@@ -78,6 +78,10 @@ export default {
   "fullAccessPhraseHint": "Type “{phrase}” to confirm:",
   "unknownPermission": "Unknown permission ({id})",
   "permissions": {
+    "accounts_dopencode_ugo_uusage_dread": {"label": "Read or refresh OpenCode Go usage for authorized accounts", "category": "Accounts"},
+    "accounts_dopencode_ugo_uusage_dwrite": {"label": "Change OpenCode Go automatic refresh for authorized accounts", "category": "Accounts"},
+    "accounts_dclaude_ureset_dread": {"label": "Read upstream reset counts for authorized Claude OAuth accounts", "category": "Accounts"},
+    "accounts_dclaude_ureset_dredeem": {"label": "Redeem an upstream reset for authorized Claude OAuth accounts", "category": "Accounts"},
     "accounts_didentity_dread": {
       "label": "Read account email, plan, and creation time (no tokens)",
       "category": "Accounts"

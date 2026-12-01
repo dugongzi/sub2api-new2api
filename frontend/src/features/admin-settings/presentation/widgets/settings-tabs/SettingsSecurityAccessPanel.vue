@@ -410,23 +410,20 @@
       </p>
     </div>
     <div class="space-y-5 p-6">
-      <div
-        v-for="provider in humanVerificationProviders"
-        :key="provider.key"
-        class="flex items-center justify-between gap-4 border-b border-gray-100 pb-4 last:border-0 last:pb-0 dark:border-dark-700"
-      >
-        <div>
-          <label class="font-medium text-gray-900 dark:text-white">
-            {{ t(provider.label) }}
-          </label>
-          <p class="text-sm text-gray-500 dark:text-gray-400">
-            {{ t(provider.hint) }}
-          </p>
-        </div>
-        <Toggle
-          :model-value="form[provider.key]"
-          @update:model-value="setHumanVerificationProvider(provider.key, $event)"
-        />
+      <div class="flex items-center justify-between gap-4">
+        <label for="captcha-master" class="font-medium">{{ t('admin.settings.captcha.enable') }}</label>
+        <Toggle id="captcha-master" data-testid="captcha-enabled-toggle" v-model="captchaEnabled" />
+      </div>
+      <div v-if="captchaEnabled" class="flex flex-wrap gap-2" role="group" :aria-label="t('admin.settings.captcha.provider')">
+        <button
+          v-for="provider in humanVerificationProviders"
+          :key="provider.key"
+          type="button"
+          class="btn btn-secondary btn-sm"
+          :aria-pressed="form[provider.key]"
+          :title="t(provider.hint)"
+          @click="selectCaptchaProvider(provider.key)"
+        >{{ t(provider.label) }}</button>
       </div>
 
       <!-- Turnstile Keys - Only show when enabled -->
@@ -747,6 +744,7 @@
 </template>
 
 <script setup lang="ts">
+import { computed, ref } from 'vue'
 import RegistrationEmailBlacklistEditor from '../RegistrationEmailBlacklistEditor.vue'
 import Icon from '@/common/widgets/icons/Icon.vue'
 import PanelRateLimitSettingsCard from '@/features/admin-settings/presentation/widgets/PanelRateLimitSettingsCard.vue'
@@ -760,4 +758,19 @@ import {
 } from '@/features/admin-settings/presentation/clientIpResolutionLocale'
 
 const { aliyunCaptchaRegionOptions, clientIPLastRefreshText, clientIPResolutionModeOptions, clientIPTrustedProxiesText, commitRegistrationEmailSuffixWhitelistDraft, form, handleRegistrationEmailSuffixWhitelistDraftInput, handleRegistrationEmailSuffixWhitelistDraftKeydown, handleRegistrationEmailSuffixWhitelistPaste, humanVerificationProviders, panelRateLimitSettingsMounted, registrationEmailSuffixWhitelistDraft, registrationEmailSuffixWhitelistTags, removeRegistrationEmailSuffixWhitelistTag, setHumanVerificationProvider, t, tencentCaptchaRegionOptions } = useSettingsPageContext()
+
+type ProviderKey = (typeof humanVerificationProviders)[number]['key']
+const previousProvider = ref<ProviderKey>('turnstile_enabled')
+const captchaEnabled = computed({
+  get: () => humanVerificationProviders.some(provider => form[provider.key]),
+  set(enabled: boolean) {
+    const active = humanVerificationProviders.find(provider => form[provider.key])
+    if (active) previousProvider.value = active.key
+    setHumanVerificationProvider(previousProvider.value, enabled)
+  },
+})
+function selectCaptchaProvider(key: ProviderKey) {
+  previousProvider.value = key
+  setHumanVerificationProvider(key, true)
+}
 </script>
