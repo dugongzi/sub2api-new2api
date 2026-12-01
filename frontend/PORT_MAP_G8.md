@@ -6,7 +6,7 @@
 - 计划路径仅是架构归属；无本地路由/API 的项不接线，待报告缺口。
 
 - 映射条目：304 个唯一 W 文件。
-- 最终状态计数：完成 262，部分完成 35，跳过 3，未核对 4（合计 304）；本轮新增 admin-proxies、admin-settings retry、admin-dashboard trend、announcements stale-guard、profile TOTP、admin-users bulk-delete 行为已合入 p7/int，映射行的逐项状态更新将在下一次台账整理中完成。
+- 最终状态计数：完成 266，部分完成 35，跳过 3，未核对 0（合计 304）；本轮新增 admin-proxies、admin-settings retry、admin-dashboard trend、announcements stale-guard、profile TOTP、admin-users bulk-delete 行为已合入 p7/int，映射行的逐项状态更新将在下一次台账整理中完成。
 - 机械差异统计：212 个 W↔L 直接文件对中，6 个逐行一致、32 个仅 import 路径变化；其余 174 个存在实质文本差异，需逐项语义审查，不按自动 diff 直接判等。
 - admin-groups 手工模型白名单前端闭环已提交：独立 resolver/state、专用候选查询、create/edit 表单、双语文案与回归覆盖已落地；L 后端已存在 `model_allowlist` 字段及候选路由；内部位置 `*` 的后端校验已由 `225eeed08`（逐字移植 W `group_model_allowlist.go`）放开。
 - “未核对”表示已找到本地 owner/候选路径但尚未完成 W↔L 语义差异审阅；不视作完成。
@@ -30,7 +30,7 @@
 
 | W 文件（328db26f4） | L 对应位置/计划位置 | 对照/适配备注 | G8 状态 |
 | `frontend/src/views/admin/AccountsView.vue` | `features/admin-accounts/presentation/pages/AccountsPage.vue + frontend/src/features/admin-accounts/presentation/widgets/AccountsTableView.vue` | 优先级默认显示，代理和分组分开加载。列表详情投影见 AccountsView.lite.spec.ts 行。 W 独有符号 ACCOUNT_FILTER_STORAGE_KEY, ACCOUNT_PRIVACY_MODE_UNSET_QUERY_VALUE, ACCOUNT_SORTABLE_KEYS, ACCOUNT_SORT_STORAGE_KEY, ACCOUNT_UNGROUPED_GROUP_QUERY_VALUE。L 独有符号 accountTableViewContext, capacity, duplicateAccountResult, excelBps, handleBulkSyncUpstreamModels。 差异位置 W3/L3, W463/L11, W487/L35（共 81 段）。 | 部分完成 |
-| `frontend/src/views/admin/AnnouncementsView.vue` | `features/announcements/presentation/pages/AnnouncementsPage.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |
+| `frontend/src/views/admin/AnnouncementsView.vue` | `features/announcements/presentation/pages/AnnouncementsPage.vue` | 恢复两个 datetime-local 输入的 max。创建弹窗实测 9999-12-31T23:59 有效，10000-01-01T00:00 越界。列表 AbortController、增改删和订阅分组筛选沿用 W，L 通过 adminGroupQueries.getAll 加载分组。 | 完成 |
 | `frontend/src/views/admin/AuditLogView.vue` | `features/admin-audit/presentation/pages/AuditLogPage.vue` | 路由 /admin/audit-logs → AuditLogPage。MCP OAuth 可见选项进入 list.auth_method，AuditLogPage.spec.ts 验证。clear 先 getTotpStatus 再提交一次性验证码。 | 完成 |
 | `frontend/src/views/admin/BackupView.vue` | `features/admin-backup/presentation/pages/BackupPage.vue` | 独立挂载与设置页签共用日程、月度归档和分卷下载。删除归档传显式标志并二次确认。 | 完成 |
 | `frontend/src/views/admin/ChannelMonitorView.vue` | `features/admin-channel-monitor/presentation/pages/ChannelMonitorPage.vue` | v1 已核对，含 F2 冻结片段。G8:36，W blob ae154f713699。/admin/channels/monitor 进入 v1 表格、增改、复制和手动执行。行级 active/passive 决定目标。W 页头的 v2 配置与全局模式标签属 F2。 依据 UPSTREAM_FULL_PORT_PLAN_20261123.md 的 F2 冻结记录（第218行起）。 | 完成 |
@@ -187,7 +187,7 @@
 | `frontend/src/api/admin/gemini.ts` | `features/admin-accounts/data/datasources/geminiDatasource.ts` | L 的 GeminiOAuthType 复用于授权和交换，expires_at 接受数字或字符串。凭据构造归一化为时间戳。 | 完成 |
 | `frontend/src/api/admin/grok.ts` | `features/admin-accounts/data/datasources/grokDatasource.ts` | L server/routes/admin.go 的 Grok 路由提供 OAuth exchange/refresh 和批量 sso-to-oauth。W 独立密码授权、单账号 SSO 验证所需接口缺失，批量导入不能代替更新。 W 独有符号 GROK_AUTHORIZATION_TIMEOUT_MS, GrokOAuthCapabilities, authorizePassword, email, getCapabilities。L 独有符号 无。 差异位置 W6/L6, W20/L20, W184/L173（共 3 段）。 | 部分完成 |
 | `frontend/src/api/admin/groups.ts` | `features/admin-groups/data/datasources/adminGroupsDatasource.ts` | adminGroupQueries / adminGroupActions 分别拥有读写，groupsAPI 保留 W 对象入口。adminGroups.protocolOwners.spec.ts 验证 URL、参数和批量写。adminGroups.modelAllowlistQueries.spec.ts 区分两条候选 API。 | 完成 |
-| `frontend/src/api/admin/index.ts` | `api/admin/index.ts (legacy compatibility barrel; no runtime owner)` | L 兼容 barrel；实现 owner 已迁入 feature | 未核对 |
+| `frontend/src/api/admin/index.ts` | `api/admin/index.ts` | W PluginsView.vue:410、CNProviderQuotaCell.vue:188 通过 adminAPI 调用。L PluginsPage.vue:297 与 CNProviderUsageCell.vue:14 直接使用 feature。补回 plugins、cnProviders、插件四类类型和黑名单四个方法。比对 W 的 33 个命名空间、33 个具名导出、19 个类型名，并实测默认及具名兼容入口。 | 完成 |
 | `frontend/src/api/admin/ops.ts` | `features/admin-ops/data/datasources/adminOpsDatasource.ts` | W `f4c1b3740d`。W 的 38 个 /admin/ops/ 路径字面量均见于 L 数据层。读写按主题拆分，实时订阅另有 owner。两项运行日志字段缺后端承载。 后端缺口：运行日志设置 request_retention_days、persist_access_logs。 | 部分完成 |
 | `frontend/src/api/admin/payment.ts` | `features/admin-orders/data/datasources/adminPaymentQueries.ts + adminPaymentActions.ts` | W `1d4305948e`。逐一比对 W 的 21 个 HTTP 方法及路径、筛选参数、退款标志、配置及退款 DTO。L 在 adminPaymentQueries.ts 和 adminPaymentActions.ts 分开读写。 | 完成 |
 | `frontend/src/api/admin/plugins.ts` | `features/admin-plugins/data/datasources/adminPluginsDatasource.ts` | 核对函数 list、upload、enable、disable、remove、getConfig、saveConfig、test。HTTP 路由 /admin/plugins、/admin/plugins/upload、/admin/plugins/${id}/enable、/admin/plugins/${id}/disable。 | 完成 |
@@ -227,9 +227,9 @@
 | `frontend/src/components/admin/account/__tests__/AccountTestModal.spec.ts` | `features/admin-accounts/__tests__/AdminAccountTestDialog.spec.ts` | L AdminAccountTestDialog 有 OpenAI 路由和 GPT Image 输出配置。W 的 Grok 测试模式及参数面板、对应页面级测试需与 L 账号连接测试服务支持的模式联动。 | 部分完成 |
 | `frontend/src/components/admin/account/__tests__/ReAuthAccountModal.grok.spec.ts` | `features/admin-accounts/presentation/widgets/AdminReAuthAccountDialog.vue` | L server/routes/admin.go 的 Grok 路由提供 OAuth exchange/refresh 和批量 sso-to-oauth。W 独立密码授权、单账号 SSO 验证所需接口缺失，批量导入不能代替更新。 W 测试 4 个，同名场景 0 个。L 无同名用例：exposes SSO cookie and refresh-token options; password auth stays hidden / wires SSO and RT reauth without batch account create / hides footer code-exchange button for SSO/RT input methods 差异位置 W1/L1, W5/L51, W10/L334（共 6 段）。 | 部分完成 |
 | `frontend/src/components/admin/account/__tests__/ScheduledTestsPanel.results.spec.ts` | `features/admin-accounts/presentation/widgets/__tests__/ScheduledTestsPanel.results.spec.ts` | L 直接调用 scheduledTestsDatasource 的 listByAccount、create、update、deletePlan 和 listResults(planId,20)。现有结果列表测试覆盖点击加载与失败。 | 完成 |
-| `frontend/src/components/admin/announcements/AnnouncementReadStatusDialog.vue` | `features/announcements/presentation/widgets/AnnouncementReadStatusDialog.vue` | L 同名候选（需差异核对） | 未核对 |
+| `frontend/src/components/admin/announcements/AnnouncementReadStatusDialog.vue` | `features/announcements/presentation/widgets/AnnouncementReadStatusDialog.vue` | 分页、搜索防抖和关闭时清理请求的实现只调整导入路径。AnnouncementsPage 的 readStatusAnnouncementId 接到对话框，关闭时中止请求并取消待执行的搜索。 | 完成 |
 | `frontend/src/components/admin/announcements/AnnouncementTargetingEditor.vue` | `features/announcements/presentation/widgets/AnnouncementTargetingEditor.vue` | W/L 行数 408/408；逐行未变 405；仅 import 路径差异。 | 完成 |
-| `frontend/src/components/admin/announcements/__tests__/AnnouncementReadStatusDialog.spec.ts` | `features/announcements/__tests__/AnnouncementReadStatusDialog.spec.ts` | L 已有同名 spec（需核对覆盖） | 未核对 |
+| `frontend/src/components/admin/announcements/__tests__/AnnouncementReadStatusDialog.spec.ts` | `features/announcements/__tests__/AnnouncementReadStatusDialog.spec.ts` | 测试场景与断言一致，改变组件及 mock 路径。打开一次后搜索并立即关闭，signal.aborted 为 true，推进 350ms 后 getReadStatus 仍只调用一次，1/1。 | 完成 |
 | `frontend/src/components/admin/channel/IntervalRow.vue` | `features/admin-channels/presentation/widgets/IntervalRow.vue` | G8 233。科学计数法、普通整数及空上下界均可编辑。 | 完成 |
 | `frontend/src/components/admin/channel/ModelTagInput.vue` | `features/admin-channels/presentation/widgets/ModelTagInput.vue` | G8 234。键盘提交、删标签、退出及 IME 组合态验证通过。 | 完成 |
 | `frontend/src/components/admin/channel/PricingEntryCard.vue` | `features/admin-channels/presentation/widgets/PricingEntryCard.vue` | G8 235。30m 缓存价标签、可隐藏 token 区间、视频档位及分时倍率已核对。 | 完成 |
