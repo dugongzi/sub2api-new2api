@@ -4,8 +4,9 @@ import { defineComponent, h } from 'vue'
 import AccountUsageCell from '@/features/admin-accounts/presentation/widgets/AccountUsageCell.vue'
 import type { Account } from '@/types'
 
-const { getUsage, primaryQuotaQuery } = vi.hoisted(() => ({
+const { getUsage, primaryQuotaQuery, getClaudeResetCredits } = vi.hoisted(() => ({
   getUsage: vi.fn(),
+  getClaudeResetCredits: vi.fn(),
   primaryQuotaQuery: vi.fn()
 }))
 
@@ -13,6 +14,8 @@ vi.mock('@/features/admin-accounts/data/datasources/adminAccountQueries', async 
   ...(await importOriginal<typeof import('@/features/admin-accounts/data/datasources/adminAccountQueries')>()),
   getUsage
 }))
+
+vi.mock('../data/datasources/claudeResetCreditsDatasource', () => ({ getClaudeResetCredits, redeemClaudeResetCredit: vi.fn() }))
 
 vi.mock('vue-i18n', async () => {
   const actual = await vi.importActual<typeof import('vue-i18n')>('vue-i18n')
@@ -80,6 +83,56 @@ describe('AccountUsageCell', () => {
         dispatchEvent: vi.fn(),
       }))
     })
+  })
+
+  it.each(['opencode_go', 'kimi', 'openai'] as const)('routes eligible %s rows to OpenCode usage and patches the list row', async platform => {
+    const state = { eligible: true, account_id: 9100, auto_refresh_enabled: false }
+    const account = makeAccount({ id: state.account_id, platform, type: 'apikey', opencode_go_usage: state })
+    const wrapper = mount(AccountUsageCell, { props: { account } })
+    const cell = wrapper.getComponent({ name: 'OpenCodeGoUsageCell' })
+    expect(wrapper.findComponent({ name: 'CNProviderUsageCell' }).exists()).toBe(false)
+    const next = { ...state, snapshot: { status: 'ok' } }
+    cell.vm.$emit('updated', next)
+    expect(wrapper.emitted('account-updated')).toEqual([[{ ...account, opencode_go_usage: next }]])
+    if (platform !== 'openai') {
+      await wrapper.setProps({ account: { ...account, opencode_go_usage: undefined } })
+      expect(wrapper.findComponent({ name: 'CNProviderUsageCell' }).exists()).toBe(true)
+    }
+    wrapper.unmount()
+  })
+
+  it('preserves Ollama precedence over both OpenCode and the CN probe', () => {
+    const state = { eligible: true, account_id: 9101, auto_refresh_enabled: false }
+    const account = makeAccount({ id: state.account_id, platform: 'kimi', type: 'apikey',
+      ollama_cloud_usage: { ...state, configured: true, encryption_key_configured: true }, opencode_go_usage: state })
+    const wrapper = mount(AccountUsageCell, { props: { account } })
+    expect(wrapper.findComponent({ name: 'OllamaCloudUsageCell' }).exists()).toBe(true)
+    expect(wrapper.findComponent({ name: 'OpenCodeGoUsageCell' }).exists()).toBe(false)
+    expect(wrapper.findComponent({ name: 'CNProviderUsageCell' }).exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('keeps Claude credits mounted across passive loading and reloads active usage on redemption', async () => {
+    const account = makeAccount({ id: 9102, platform: 'anthropic', type: 'oauth' })
+    const passive = createDeferred()
+    getUsage.mockReturnValueOnce(passive.promise).mockResolvedValue({ source: 'active' })
+    const wrapper = mount(AccountUsageCell, { props: { account }, global: { stubs: { ConfirmDialog: true } } })
+    const credits = createDeferred()
+    getClaudeResetCredits.mockReturnValueOnce(credits.promise)
+    await wrapper.get('[data-testid="claude-reset-count"]').trigger('click')
+    passive.resolve({ source: 'passive' })
+    await flushPromises()
+    credits.resolve({ available_count: 1, eligible: true, credits: [{ resets_left: 1, redeemable: true, clears: ['five_hour'] }], fetched_at: '2026-12-01T00:00:00Z' })
+    await flushPromises()
+    expect(wrapper.get('[data-testid="claude-reset-count"]').text()).toContain('1')
+    wrapper.getComponent({ name: 'ClaudeResetCreditsCell' }).vm.$emit('redeemed', { outcome: 'reset', replayed: false })
+    await flushPromises()
+    expect(getUsage).toHaveBeenCalledWith(9102, 'active', true)
+    await wrapper.setProps({ account: { ...account, type: 'setup-token' } })
+    await flushPromises()
+    expect(wrapper.find('[data-testid="claude-reset-count"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('admin.accounts.usageWindow.activeQuery')
+    wrapper.unmount()
   })
 
   it('renders eligible Ollama Cloud state inside the unified usage cell', () => {

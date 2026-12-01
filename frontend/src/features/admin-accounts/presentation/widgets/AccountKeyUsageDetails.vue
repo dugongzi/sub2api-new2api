@@ -5,6 +5,12 @@
       :account="account"
     />
 
+    <OpenCodeGoUsageCell
+      v-else-if="account.opencode_go_usage?.eligible"
+      :account="account"
+      @updated="emit('opencode-go-usage-updated', $event)"
+    />
+
     <div
       v-if="todayStats"
       class="mb-0.5 flex items-center"
@@ -122,7 +128,7 @@
     </template>
 
     <div
-      v-if="!todayStats && !todayStatsLoading && !hasApiKeyQuota && !hasUpstreamConstraints && !account.ollama_cloud_usage?.eligible"
+      v-if="!todayStats && !todayStatsLoading && !hasApiKeyQuota && !hasUpstreamConstraints && !account.ollama_cloud_usage?.eligible && !account.opencode_go_usage?.eligible"
       class="text-xs text-gray-400"
     >-</div>
   </div>
@@ -139,8 +145,13 @@ import type {
   UpstreamQuotaWindow,
   WindowStats
 } from '@/types'
+import OpenCodeGoUsageCell from './OpenCodeGoUsageCell.vue'
 import OllamaCloudUsageCell from './OllamaCloudUsageCell.vue'
 import UsageProgressBar from './UsageProgressBar.vue'
+
+const emit = defineEmits<{
+  'opencode-go-usage-updated': [state: NonNullable<Account['opencode_go_usage']>]
+}>()
 
 const props = withDefaults(
   defineProps<{

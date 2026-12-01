@@ -1,3 +1,4 @@
+import type { OpenCodeGoUsageState } from '@/features/admin-accounts/data/dtos/openCodeGoUsageDtos'
 import type { Group, GroupPlatform } from './group'
 
 export * from './group'
@@ -411,6 +412,7 @@ export interface Account {
   // 改为通过 credentials_status.has_<key> 暴露存在性。
   credentials?: Record<string, unknown>
   credentials_status?: Record<string, boolean>
+  opencode_go_usage?: OpenCodeGoUsageState
   ollama_cloud_usage?: OllamaCloudUsageState
   // Extra fields including Codex usage, OpenAI compact capability, and model-level rate limits.
   extra?: (CodexUsageSnapshot & OpenAICompactState & {

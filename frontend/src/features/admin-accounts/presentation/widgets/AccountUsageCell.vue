@@ -76,9 +76,16 @@
           :resets-at="usageInfo.seven_day_fable.resets_at"
           color="amber"
         />
+      </div>
 
-        <!-- Passive sampling label + active query button -->
-        <div class="flex items-center gap-1.5 mt-0.5">
+      <!-- No data yet -->
+      <div v-else class="space-y-1">
+        <div class="text-xs text-gray-400">-</div>
+        <!-- Always allow on-demand upstream quota probe, even before passive headers exist. -->
+        <GrokQuotaProbeCell :account="account" />
+      </div>
+      <ClaudeResetCreditsCell :account="account" class="mt-1" @redeemed="loadActiveUsage">
+        <template v-if="usageInfo" #pre-actions>
           <span
             v-if="usageInfo.source === 'passive'"
             class="text-[9px] text-gray-400 dark:text-gray-500 italic"
@@ -107,15 +114,8 @@
             </svg>
             {{ t('admin.accounts.usageWindow.activeQuery') }}
           </button>
-        </div>
-      </div>
-
-      <!-- No data yet -->
-      <div v-else class="space-y-1">
-        <div class="text-xs text-gray-400">-</div>
-        <!-- Always allow on-demand upstream quota probe, even before passive headers exist. -->
-        <GrokQuotaProbeCell :account="account" />
-      </div>
+        </template>
+      </ClaudeResetCreditsCell>
     </template>
 
     <!-- OpenAI OAuth accounts: explicit App Server buckets, with normalized passive headers as fallback. -->
@@ -428,7 +428,9 @@
     </template>
 
     <template v-else-if="['kimi', 'zhipu', 'deepseek', 'minimax', 'opencode_go', 'command_code', 'cline'].includes(account.platform)">
-      <CNProviderUsageCell :account="account" />
+      <OllamaCloudUsageCell v-if="account.ollama_cloud_usage?.eligible" :account="account" />
+      <OpenCodeGoUsageCell v-else-if="account.opencode_go_usage?.eligible" :account="account" @updated="handleOpenCodeGoUsageUpdated" />
+      <CNProviderUsageCell v-else :account="account" />
     </template>
 
     <!-- Gemini platform: show quota + local usage window -->
@@ -465,6 +467,7 @@
             <div class="mb-2 text-gray-300">{{ t('admin.accounts.gemini.quotaPolicy.note') }}</div>
             <div class="space-y-1">
         <AccountKeyUsageDetails
+          @opencode-go-usage-updated="handleOpenCodeGoUsageUpdated"
           v-if="showGeminiTodayStats && ((account.quota_limit ?? 0) > 0 || (account.quota_daily_limit ?? 0) > 0 || (account.quota_weekly_limit ?? 0) > 0)"
           :account="account"
           :now="now"
@@ -561,6 +564,7 @@
     <!-- Gemini API Key accounts: show quota info -->
     <AccountQuotaInfo v-if="account.platform === 'gemini' && !isGeminiThirdPartyApiKey" :account="account" />
     <AccountKeyUsageDetails
+      @opencode-go-usage-updated="handleOpenCodeGoUsageUpdated"
       v-else
       :account="account"
       :today-stats="todayStats"
@@ -598,6 +602,9 @@ import UsageProgressBar from './UsageProgressBar.vue'
 import AccountQuotaInfo from './AccountQuotaInfo.vue'
 import OpenAIQuotaResetCell from './OpenAIQuotaResetCell.vue'
 import GrokQuotaProbeCell from './GrokQuotaProbeCell.vue'
+import ClaudeResetCreditsCell from './ClaudeResetCreditsCell.vue'
+import OpenCodeGoUsageCell from './OpenCodeGoUsageCell.vue'
+import OllamaCloudUsageCell from './OllamaCloudUsageCell.vue'
 import CNProviderUsageCell from './CNProviderUsageCell.vue'
 import AccountKeyUsageDetails from './AccountKeyUsageDetails.vue'
 
@@ -1360,6 +1367,10 @@ const formatKeyUserCost = computed(() => {
   if (!props.todayStats || props.todayStats.user_cost == null) return '0.00'
   return props.todayStats.user_cost.toFixed(2)
 })
+
+const handleOpenCodeGoUsageUpdated = (state: NonNullable<Account['opencode_go_usage']>) => {
+  emit('account-updated', { ...props.account, opencode_go_usage: state })
+}
 
 const handleQuotaResetAccountUpdated = (account: Account) => {
   suppressOpenAIUsageRefreshUntil.value = Date.now() + SUPPRESS_USAGE_REFRESH_WINDOW_MS

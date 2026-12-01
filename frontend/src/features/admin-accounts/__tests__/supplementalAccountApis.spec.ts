@@ -70,6 +70,15 @@ describe('admin account supplemental API contracts', () => {
     expect(accountsAPI.redeemClaudeResetCredit).toBe(redeemClaudeResetCredit)
   })
 
+  it('preserves upstream refusals for usage refresh and credit redemption', async () => {
+    const refusal = { status: 409, reason: 'CLAUDE_RESET_UNRESOLVED' }
+    const throttled = { status: 429, reason: 'OPENCODE_GO_USAGE_REFRESH_RATE_LIMITED' }
+    post.mockRejectedValueOnce(refusal).mockRejectedValueOnce(throttled)
+    await expect(redeemClaudeResetCredit(7, 'retry-key')).rejects.toBe(refusal)
+    await expect(refreshOpenCodeGoUsage(7)).rejects.toBe(throttled)
+    expect(post).toHaveBeenCalledTimes(2)
+  })
+
   it('reads Claude reset credits and sends the supplied idempotency key on redemption', async () => {
     get.mockResolvedValueOnce({ data: claudeCredits })
     post.mockResolvedValueOnce({ data: claudeOutcome })
