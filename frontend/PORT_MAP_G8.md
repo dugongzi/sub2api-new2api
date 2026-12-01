@@ -6,7 +6,7 @@
 - 计划路径仅是架构归属；无本地路由/API 的项不接线，待报告缺口。
 
 - 映射条目：304 个唯一 W 文件。
-- 最终状态计数：完成 139，部分完成 18，跳过 1，未核对 146（合计 304）；本轮新增 admin-proxies、admin-settings retry、admin-dashboard trend、announcements stale-guard、profile TOTP、admin-users bulk-delete 行为已合入 p7/int，映射行的逐项状态更新将在下一次台账整理中完成。
+- 最终状态计数：完成 151，部分完成 18，跳过 1，未核对 134（合计 304）；本轮新增 admin-proxies、admin-settings retry、admin-dashboard trend、announcements stale-guard、profile TOTP、admin-users bulk-delete 行为已合入 p7/int，映射行的逐项状态更新将在下一次台账整理中完成。
 - 机械差异统计：212 个 W↔L 直接文件对中，6 个逐行一致、32 个仅 import 路径变化；其余 174 个存在实质文本差异，需逐项语义审查，不按自动 diff 直接判等。
 - admin-groups 手工模型白名单前端闭环已提交：独立 resolver/state、专用候选查询、create/edit 表单、双语文案与回归覆盖已落地；L 后端已存在 `model_allowlist` 字段及候选路由；内部位置 `*` 的后端校验已由 `225eeed08`（逐字移植 W `group_model_allowlist.go`）放开。
 - “未核对”表示已找到本地 owner/候选路径但尚未完成 W↔L 语义差异审阅；不视作完成。
@@ -154,12 +154,12 @@
 | `frontend/src/views/admin/ops/utils/errorDetailResponse.ts` | `features/admin-ops/presentation/errorDetailResponseResolver.ts` | W `8fd9aed9c8`。原客户端响应与上游载荷解析，保留顺序及空对象处理，仅 DTO 路径调整。 | 完成 |
 | `frontend/src/views/admin/ops/utils/opsErrorParams.ts` | `features/admin-ops/presentation/opsErrorParams.ts` | W `d994b229fc`。buildOpsErrorTimeParams 的本地实现处理显式时间和不完整 custom 回退。 | 完成 |
 | `frontend/src/views/admin/ops/utils/opsFormatters.ts` | `features/admin-ops/presentation/opsFormatter.ts` | W `9c96b0b021`。增加 formatMemorySizeMB，零显示 0 MB，负数及非有限值显示横线，其余与本地 formatBytes 共用单位换算。 | 完成 |
-| `frontend/src/views/admin/orders/AdminOrdersView.vue` | `features/admin-orders/presentation/pages/AdminOrdersPage.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |
-| `frontend/src/views/admin/orders/AdminPaymentDashboardView.vue` | `features/admin-orders/presentation/pages/AdminPaymentDashboardPage.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |
-| `frontend/src/views/admin/orders/AdminPaymentPlansView.vue` | `features/admin-orders/presentation/pages/AdminPaymentPlansPage.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |
-| `frontend/src/views/admin/orders/PlanEditDialog.vue` | `features/admin-orders/presentation/widgets/PlanEditDialog.vue` | L 同名等价组件；需差异核对 | 未核对 |
+| `frontend/src/views/admin/orders/AdminOrdersView.vue` | `features/admin-orders/presentation/pages/AdminOrdersPage.vue` | W `c467f086af`。订单查询、取消、重试、退款与查退款接入分层 datasource。require_force 时保留弹窗和警告，详情失败使用缓存。 | 完成 |
+| `frontend/src/views/admin/orders/AdminPaymentDashboardView.vue` | `features/admin-orders/presentation/pages/AdminPaymentDashboardPage.vue` | W `70fe95962a`。L 增加请求序号，旧统计返回时保留新日期范围。保留币种维度及三张图。 | 完成 |
+| `frontend/src/views/admin/orders/AdminPaymentPlansView.vue` | `features/admin-orders/presentation/pages/AdminPaymentPlansPage.vue` | W `93a5303a76`。位于管理员支付套餐路由，加载分组、配置、套餐，更新上架状态，使用本地有效期翻译。 | 完成 |
+| `frontend/src/views/admin/orders/PlanEditDialog.vue` | `features/admin-orders/presentation/widgets/PlanEditDialog.vue` | W `7535ebc560`。创建及更新通过 adminPaymentActions，金额及手续费预览、复合分组和表单写入均已核对。 | 完成 |
 | `frontend/src/views/admin/orders/__tests__/AdminPaymentPlansView.spec.ts` | `features/admin-orders/__tests__/AdminPaymentPlansPage.spec.ts` | 计划：按本地 Page 命名移植 spec | 部分完成 |
-| `frontend/src/views/admin/orders/__tests__/PlanEditDialog.spec.ts` | `features/admin-orders/__tests__/PlanEditDialog.spec.ts` | L 已有同名 spec（需核对覆盖） | 未核对 |
+| `frontend/src/views/admin/orders/__tests__/PlanEditDialog.spec.ts` | `features/admin-orders/__tests__/PlanEditDialog.spec.ts` | W `7b21ef507d`。真实挂载套餐弹窗，覆盖 CNY 汇率及手续费、未配置汇率与复合订阅分组。 | 完成 |
 | `frontend/src/views/admin/settings/EmailTemplateEditor.vue` | `features/admin-settings/presentation/widgets/EmailTemplateEditor.vue` | L 同名等价组件；需差异核对 | 未核对 |
 | `frontend/src/views/admin/settings/OpenAIFastPolicyUserSelector.vue` | `features/admin-settings/presentation/widgets/OpenAIFastPolicyUserSelector.vue` | L 同名等价组件；需差异核对 | 未核对 |
 | `frontend/src/views/admin/settings/__tests__/OpenAIFastPolicyUserSelector.spec.ts` | `features/admin-settings/__tests__/OpenAIFastPolicyUserSelector.spec.ts` | L 已有同名 spec（需核对覆盖） | 未核对 |
@@ -189,7 +189,7 @@
 | `frontend/src/api/admin/groups.ts` | `features/admin-groups/data/datasources/adminGroupsDatasource.ts` | adminGroupQueries / adminGroupActions 分别拥有读写，groupsAPI 保留 W 对象入口。adminGroups.protocolOwners.spec.ts 验证 URL、参数和批量写。adminGroups.modelAllowlistQueries.spec.ts 区分两条候选 API。 | 完成 |
 | `frontend/src/api/admin/index.ts` | `api/admin/index.ts (legacy compatibility barrel; no runtime owner)` | L 兼容 barrel；实现 owner 已迁入 feature | 未核对 |
 | `frontend/src/api/admin/ops.ts` | `features/admin-ops/data/datasources/adminOpsDatasource.ts` | W `f4c1b3740d`。W 的 38 个 /admin/ops/ 路径字面量均见于 L 数据层。读写按主题拆分，实时订阅另有 owner。两项运行日志字段缺后端承载。 后端缺口：运行日志设置 request_retention_days、persist_access_logs。 | 部分完成 |
-| `frontend/src/api/admin/payment.ts` | `features/admin-orders/data/datasources/adminPaymentQueries.ts + adminPaymentActions.ts` | L 拆分 datasource（需接口逐项核对） | 未核对 |
+| `frontend/src/api/admin/payment.ts` | `features/admin-orders/data/datasources/adminPaymentQueries.ts + adminPaymentActions.ts` | W `1d4305948e`。逐一比对 W 的 21 个 HTTP 方法及路径、筛选参数、退款标志、配置及退款 DTO。L 在 adminPaymentQueries.ts 和 adminPaymentActions.ts 分开读写。 | 完成 |
 | `frontend/src/api/admin/plugins.ts` | `features/admin-plugins/data/datasources/adminPluginsDatasource.ts` | L 拆分 datasource（需接口逐项核对） | 未核对 |
 | `frontend/src/api/admin/promo.ts` | `features/admin-promo/data/datasources/adminPromoDatasource.ts` | W/L 行数 75/75；逐行未变 74；仅 import 路径差异。 | 完成 |
 | `frontend/src/api/admin/proxies.ts` | `features/admin-proxies/data/datasources/adminProxiesDatasource.ts` | L 拆分 datasource（需接口逐项核对） | 未核对 |
@@ -269,12 +269,12 @@
 | `frontend/src/components/admin/monitor/__tests__/MonitorPrimaryModelCell.spec.ts` | `features/admin-channel-monitor/__tests__/MonitorPrimaryModelCell.spec.ts` | 计划：按 feature owner 移植 spec | 部分完成 |
 | `frontend/src/components/admin/monitor/__tests__/MonitorTemplateApplyPickerDialog.spec.ts` | `features/admin-channel-monitor/__tests__/MonitorTemplateApplyPickerDialog.spec.ts` | 计划：按 feature owner 移植 spec | 部分完成 |
 | `frontend/src/components/admin/monitor/__tests__/MonitorTemplateManagerDialog.requests.spec.ts` | `features/admin-channel-monitor/presentation/widgets/__tests__/MonitorTemplateManagerDialog.requests.spec.ts` | L 已有同名 spec（需核对覆盖） | 未核对 |
-| `frontend/src/components/admin/payment/AdminOrderDetail.vue` | `features/admin-orders/presentation/widgets/AdminOrderDetail.vue` | L 同名候选（需差异核对） | 未核对 |
-| `frontend/src/components/admin/payment/AdminOrderTable.vue` | `features/admin-orders/presentation/widgets/AdminOrderTable.vue` | L 同名候选（需差异核对） | 未核对 |
-| `frontend/src/components/admin/payment/AdminRefundDialog.vue` | `features/admin-orders/presentation/widgets/AdminRefundDialog.vue` | L 同名候选（需差异核对） | 未核对 |
-| `frontend/src/components/admin/payment/DailyRevenueChart.vue` | `features/admin-orders/presentation/widgets/DailyRevenueChart.vue` | L 同名候选（需差异核对） | 未核对 |
-| `frontend/src/components/admin/payment/OrderStatsCards.vue` | `features/admin-orders/presentation/widgets/OrderStatsCards.vue` | L 同名候选（需差异核对） | 未核对 |
-| `frontend/src/components/admin/payment/PaymentMethodChart.vue` | `features/admin-orders/presentation/widgets/PaymentMethodChart.vue` | L 同名候选（需差异核对） | 未核对 |
+| `frontend/src/components/admin/payment/AdminOrderDetail.vue` | `features/admin-orders/presentation/widgets/AdminOrderDetail.vue` | W `277cae5e7a`。按交易币种显示付款及手续费，额度按 USD 显示。订单类型和状态文案由 paymentLocale 映射。 | 完成 |
+| `frontend/src/components/admin/payment/AdminOrderTable.vue` | `features/admin-orders/presentation/widgets/AdminOrderTable.vue` | W `dbbb5e87e0`。列与操作权限依据相同的订单状态、可退款列表和后端字段。货币展示由 orderCurrencyDisplay.spec.ts 覆盖。 | 完成 |
+| `frontend/src/components/admin/payment/AdminRefundDialog.vue` | `features/admin-orders/presentation/widgets/AdminRefundDialog.vue` | W `2774162050`。对空余额、已消费余额、强制确认及警告逐行复核。 | 完成 |
+| `frontend/src/components/admin/payment/DailyRevenueChart.vue` | `features/admin-orders/presentation/widgets/DailyRevenueChart.vue` | W `6e2544f994`。图表数据与渲染未变，L 的统计类型额外标示归属币种。 | 完成 |
+| `frontend/src/components/admin/payment/OrderStatsCards.vue` | `features/admin-orders/presentation/widgets/OrderStatsCards.vue` | W `1fece5fb56`。L 采用带币种的统计类型，保留原金额、订单数和趋势展示。 | 完成 |
+| `frontend/src/components/admin/payment/PaymentMethodChart.vue` | `features/admin-orders/presentation/widgets/PaymentMethodChart.vue` | W `00b3178f24`。保留渠道占比数据和标签，接入按币种归类的本地统计类型。 | 完成 |
 | `frontend/src/components/admin/payment/TopUsersLeaderboard.vue` | `features/admin-orders/presentation/widgets/TopUsersLeaderboard.vue` | W/L 行数 68/68；逐行未变 67；仅 import 路径差异。 | 完成 |
 | `frontend/src/components/admin/payment/__tests__/AdminRefundDialog.balance.spec.ts` | `features/admin-orders/__tests__/AdminRefundDialog.balance.spec.ts` | W 余额告警 spec 已移植到 admin-orders，4 tests 通过。 | 完成 |
 | `frontend/src/components/admin/payment/__tests__/orderCurrencyDisplay.spec.ts` | `features/admin-orders/__tests__/orderCurrencyDisplay.spec.ts` | W/L 行数 153/153；逐行未变 148；仅 import 路径差异。 | 完成 |
