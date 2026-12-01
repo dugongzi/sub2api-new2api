@@ -155,6 +155,26 @@ describe('OpsSystemLogTable host support', () => {
     wrapper.unmount()
   })
 
+  it('blocks writes after loading failed', async () => {
+    mockGetRuntimeLogConfig.mockRejectedValueOnce(new Error('unavailable'))
+    const wrapper = mount(OpsSystemLogTable, { global: { stubs: { Select: SelectStub, Pagination: PaginationStub } } })
+    await flushPromises()
+    const save = wrapper.findAll('button').find(button => button.text() === 'admin.ops.systemLogs.saveAndApply')!
+    expect(save.attributes('disabled')).toBeDefined()
+    await save.trigger('click')
+    expect(mockUpdateRuntimeLogConfig).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it.each([NaN, 0, 1.5, 3651])('blocks invalid operation log retention %s', async days => {
+    const wrapper = mount(OpsSystemLogTable, { global: { stubs: { Select: SelectStub, Pagination: PaginationStub } } })
+    await flushPromises()
+    wrapper.getComponent(LogRetentionSelect).vm.$emit('update:modelValue', days)
+    await wrapper.findAll('button').find(button => button.text() === 'admin.ops.systemLogs.saveAndApply')!.trigger('click')
+    expect(mockUpdateRuntimeLogConfig).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
   it('shows clear-all action without explicit filters and sends an explicit safety flag', async () => {
     const wrapper = mount(OpsSystemLogTable, {
       global: {
