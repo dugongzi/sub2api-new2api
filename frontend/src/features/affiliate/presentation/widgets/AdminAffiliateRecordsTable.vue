@@ -46,7 +46,9 @@
             />
           </template>
           <template #cell-invitee="{ row }">
+            <span v-if="row.invitee_id == null" class="text-sm text-gray-400 dark:text-dark-500">-</span>
             <UserCell
+              v-else
               :id="row.invitee_id"
               :email="row.invitee_email"
               :username="row.invitee_username"

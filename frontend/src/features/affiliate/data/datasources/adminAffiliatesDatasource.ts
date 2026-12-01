@@ -52,7 +52,7 @@ export interface AffiliateRebateRecord {
   inviter_id: number
   inviter_email: string
   inviter_username: string
-  invitee_id: number
+  invitee_id: number | null
   invitee_email: string
   invitee_username: string
   order_amount: number | null
