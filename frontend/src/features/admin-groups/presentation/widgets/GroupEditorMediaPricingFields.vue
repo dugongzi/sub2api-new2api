@@ -10,6 +10,10 @@ import {
   videoPricingI18nKey,
 } from "../groupsImagePricingResolver";
 import type { GroupEditorDialogContext } from "../groupEditorContext";
+import {
+  grokVideoPriceResolutions,
+  videoModelPriceFamilyRows,
+} from "../groupsVideoModelPricing";
 
 type GroupEditorMediaPricingContext = Pick<
   GroupEditorDialogContext,
@@ -263,6 +267,45 @@ const { form, imageFinalPricePreview, videoFinalPricePreview } = props.context;
           class="input"
           :placeholder="getVideoPricePlaceholder(form.platform, 'video_price_1080p')"
         />
+      </div>
+    </div>
+    <div
+      class="mt-4 border-t border-dashed border-gray-200 pt-4 dark:border-dark-700"
+      data-testid="grok-video-model-prices"
+    >
+      <p class="text-sm font-medium text-gray-700 dark:text-gray-300">
+        {{ t("admin.groups.videoPricing.modelOverridesTitle") }}
+      </p>
+      <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+        {{ t("admin.groups.videoPricing.modelOverridesDescription") }}
+      </p>
+      <div class="mt-3 space-y-3">
+        <div
+          v-for="family in videoModelPriceFamilyRows(form.video_model_prices)"
+          :key="family.key"
+          class="grid gap-2 sm:grid-cols-[minmax(0,1fr)_repeat(3,minmax(0,7rem))] sm:items-end"
+        >
+          <div class="min-w-0 pb-1 font-mono text-xs text-gray-700 dark:text-gray-300">
+            {{ family.label }}
+          </div>
+          <label
+            v-for="resolution in grokVideoPriceResolutions"
+            :key="resolution.key"
+            class="block"
+          >
+            <span class="mb-1 block text-xs text-gray-500 dark:text-gray-400">
+              {{ resolution.label }} ($/s)
+            </span>
+            <input
+              v-model.number="form.video_model_prices[family.key][resolution.key]"
+              type="number"
+              step="0.001"
+              min="0"
+              class="input"
+              :data-testid="`grok-video-price-${family.key}-${resolution.key}`"
+            />
+          </label>
+        </div>
       </div>
     </div>
     <p class="mt-3 text-xs text-gray-500 dark:text-gray-400">

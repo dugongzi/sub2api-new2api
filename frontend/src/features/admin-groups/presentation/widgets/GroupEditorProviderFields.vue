@@ -191,6 +191,19 @@ const {
       </p>
       <div class="flex items-center justify-between gap-4 mt-4">
         <label class="text-sm text-gray-600 dark:text-gray-400">
+          {{ t("admin.groups.openaiFast.forceUltrafast") }}
+        </label>
+        <Toggle
+          data-testid="group-force-openai-ultrafast"
+          :aria-label="t('admin.groups.openaiFast.forceUltrafast')"
+          v-model="form.force_openai_ultrafast"
+        />
+      </div>
+      <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+        {{ t("admin.groups.openaiFast.ultrafastHint") }}
+      </p>
+      <div class="flex items-center justify-between gap-4 mt-4">
+        <label class="text-sm text-gray-600 dark:text-gray-400">
           {{ t("admin.groups.openaiFast.free") }}
         </label>
         <Toggle

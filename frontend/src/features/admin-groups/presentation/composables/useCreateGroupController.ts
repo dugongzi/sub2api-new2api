@@ -31,6 +31,10 @@ import {
 } from "../groupModelAllowlist";
 import { normalizeSupportedModelScopesForPlatform } from "../groupsSupportedModelScopesResolver";
 import { normalizeGroupOpenAIFast } from "../groupsOpenAIFast";
+import {
+  createVideoModelPricesForm,
+  serializeVideoModelPrices,
+} from "../groupsVideoModelPricing";
 import { groupPlatformLabel } from "../groupsLocale";
 import {
   isProfitControlPlatform,
@@ -296,6 +300,11 @@ export function useCreateGroupController({
     createForm.video_price_480p = null;
     createForm.video_price_720p = null;
     createForm.video_price_1080p = null;
+    createForm.video_model_prices = createVideoModelPricesForm();
+    createForm.search_price_per_1k = null;
+    createForm.audio_realtime_price_per_min = null;
+    createForm.audio_tts_price_per_million_chars = null;
+    createForm.audio_stt_price_per_hour = null;
     createForm.web_search_price_per_call = null;
     createForm.peak_rate_enabled = false;
     createForm.peak_start = "";
@@ -310,6 +319,7 @@ export function useCreateGroupController({
     resetMessagesDispatchFormState(createForm);
     createForm.allow_live = false;
     createForm.force_openai_fast = false;
+    createForm.force_openai_ultrafast = false;
     createForm.free_openai_fast = false;
     createForm.require_oauth_only = false;
     createForm.require_privacy_set = false;
@@ -378,6 +388,13 @@ export function useCreateGroupController({
         force_openai_fast: normalizeGroupOpenAIFast(
           createForm.platform,
           createForm.force_openai_fast,
+        ),
+        force_openai_ultrafast: normalizeGroupOpenAIFast(
+          createForm.platform,
+          createForm.force_openai_ultrafast,
+        ),
+        video_model_prices: serializeVideoModelPrices(
+          createForm.video_model_prices,
         ),
         free_openai_fast: normalizeGroupOpenAIFast(
           createForm.platform,
@@ -456,6 +473,18 @@ export function useCreateGroupController({
         requestData.video_price_720p = null;
         requestData.video_price_1080p = null;
       }
+      requestData.search_price_per_1k = emptyToNull(
+        requestData.search_price_per_1k,
+      );
+      requestData.audio_realtime_price_per_min = emptyToNull(
+        requestData.audio_realtime_price_per_min,
+      );
+      requestData.audio_tts_price_per_million_chars = emptyToNull(
+        requestData.audio_tts_price_per_million_chars,
+      );
+      requestData.audio_stt_price_per_hour = emptyToNull(
+        requestData.audio_stt_price_per_hour,
+      );
       requestData.web_search_price_per_call = emptyToNull(
         requestData.web_search_price_per_call,
       );

@@ -541,4 +541,93 @@ describe("group editor controllers", () => {
       expect.stringContaining("reasoningEffortLevelInvalid"),
     );
   });
+
+  it("serializes Grok explicit prices and model prices without losing zero on create", async () => {
+    const groups = ref<AdminGroup[]>([]);
+    const { controller } = scope.run(() => {
+      const runtime = useGroupEditorRuntime();
+      return { controller: useCreateGroupController({ groups, loadGroups: vi.fn(), runtime }) };
+    })!;
+    const form = controller.dialogContext.form;
+    form.name = "Grok explicit pricing";
+    form.platform = "grok";
+    form.search_price_per_1k = 0;
+    form.audio_realtime_price_per_min = null;
+    form.audio_tts_price_per_million_chars = 0;
+    form.audio_stt_price_per_hour = "";
+    form.video_model_prices["grok-imagine-video"]["480p"] = 0;
+    form.video_model_prices["grok-imagine-video"]["720p"] = "";
+    form.force_openai_ultrafast = true;
+    createGroup.mockResolvedValueOnce({ ...sourceGroup, id: 53, name: form.name, platform: "grok" });
+
+    await controller.dialogContext.submit();
+
+    expect(createGroup).toHaveBeenCalledWith(
+      expect.objectContaining({
+        platform: "grok",
+        search_price_per_1k: 0,
+        audio_realtime_price_per_min: null,
+        audio_tts_price_per_million_chars: 0,
+        audio_stt_price_per_hour: null,
+        video_model_prices: { "grok-imagine-video": { "480p": 0 } },
+        force_openai_ultrafast: false,
+      }),
+    );
+  });
+
+  it("hydrates and updates all six pricing fields, preserving zero and clearing an empty video map", async () => {
+    const editGroup: AdminGroup = {
+      ...sourceGroup,
+      force_openai_ultrafast: true,
+      video_model_prices: {
+        "grok-imagine-video": { "480p": 0, "720p": 0.07 },
+      },
+      search_price_per_1k: 0,
+      audio_realtime_price_per_min: 0,
+      audio_tts_price_per_million_chars: 1.25,
+      audio_stt_price_per_hour: null,
+    };
+    const groups = ref<AdminGroup[]>([editGroup]);
+    const { controller } = scope.run(() => {
+      const runtime = useGroupEditorRuntime();
+      return { controller: useEditGroupController({ groups, loadGroups: vi.fn(), runtime }) };
+    })!;
+
+    await controller.handleEdit(editGroup);
+    expect(controller.form).toMatchObject({
+      force_openai_ultrafast: true,
+      search_price_per_1k: 0,
+      audio_realtime_price_per_min: 0,
+      audio_tts_price_per_million_chars: 1.25,
+      audio_stt_price_per_hour: null,
+      video_model_prices: {
+        "grok-imagine-video": { "480p": 0, "720p": 0.07, "1080p": null },
+      },
+    });
+
+    controller.form.video_model_prices = {
+      "grok-imagine-video": { "480p": "", "720p": null, "1080p": "" },
+      "grok-imagine-video-1.5": { "480p": null, "720p": null, "1080p": null },
+    };
+    controller.form.search_price_per_1k = null;
+    controller.form.audio_realtime_price_per_min = 0;
+    controller.form.audio_tts_price_per_million_chars = "";
+    controller.form.audio_stt_price_per_hour = null;
+    updateGroup.mockResolvedValueOnce(editGroup);
+
+    await controller.dialogContext.submit();
+
+    expect(updateGroup).toHaveBeenCalledWith(
+      editGroup.id,
+      expect.objectContaining({
+        force_openai_ultrafast: true,
+        search_price_per_1k: -1,
+        audio_realtime_price_per_min: 0,
+        audio_tts_price_per_million_chars: -1,
+        audio_stt_price_per_hour: -1,
+        video_model_prices: {},
+      }),
+    );
+  });
+
 });

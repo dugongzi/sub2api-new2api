@@ -6,6 +6,7 @@ import type { ModelAllowlistAddError, ModelAllowlistState } from "./groupModelAl
 import type { MessagesDispatchMappingRow } from "./groupsMessagesDispatchResolver";
 import type { ReasoningEffortMappingRow } from "./groupsReasoningEffort";
 import type { GroupPricingFormEntry } from "./groupsModelPricing";
+import type { VideoModelPricesForm } from "./groupsVideoModelPricing";
 
 export interface GroupEditorOption {
   value: string | number | boolean | null;
@@ -69,6 +70,11 @@ export interface GroupEditorFormState {
   video_price_480p: number | string | null;
   video_price_720p: number | string | null;
   video_price_1080p: number | string | null;
+  video_model_prices: VideoModelPricesForm;
+  search_price_per_1k: number | string | null;
+  audio_realtime_price_per_min: number | string | null;
+  audio_tts_price_per_million_chars: number | string | null;
+  audio_stt_price_per_hour: number | string | null;
   web_search_price_per_call: number | string | null;
   peak_rate_enabled: boolean;
   peak_start: string;
@@ -84,6 +90,7 @@ export interface GroupEditorFormState {
   allow_messages_dispatch: boolean;
   allow_live: boolean;
   force_openai_fast: boolean;
+  force_openai_ultrafast: boolean;
   free_openai_fast: boolean;
   default_mapped_model?: string;
   opus_mapped_model: string;

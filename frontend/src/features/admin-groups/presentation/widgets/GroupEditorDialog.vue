@@ -5,6 +5,7 @@ import BaseDialog from "@/common/widgets/feedback/BaseDialog.vue";
 import GroupEditorAccountRoutingFields from "./GroupEditorAccountRoutingFields.vue";
 import GroupEditorAntigravityFields from "./GroupEditorAntigravityFields.vue";
 import GroupEditorCoreFields from "./GroupEditorCoreFields.vue";
+import GroupEditorExplicitPricingFields from "./GroupEditorExplicitPricingFields.vue";
 import GroupEditorProviderFields from "./GroupEditorProviderFields.vue";
 import GroupEditorProfitControlFields from "./GroupEditorProfitControlFields.vue";
 import GroupEditorModelPricingFields from "./GroupEditorModelPricingFields.vue";
@@ -56,6 +57,7 @@ const {
     <GroupEditorModelPricingFields :context="editorContext" />
     <GroupEditorAntigravityFields :context="editorContext" />
     <GroupEditorProviderFields :context="editorContext" />
+    <GroupEditorExplicitPricingFields :context="editorContext" />
     <GroupEditorProfitControlFields :context="editorContext" />
     <GroupEditorAccountRoutingFields :context="editorContext" />
   </form>

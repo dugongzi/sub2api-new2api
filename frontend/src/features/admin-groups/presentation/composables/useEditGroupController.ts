@@ -26,6 +26,10 @@ import {
 } from "../groupModelAllowlist";
 import { normalizeSupportedModelScopesForPlatform } from "../groupsSupportedModelScopesResolver";
 import { normalizeGroupOpenAIFast } from "../groupsOpenAIFast";
+import {
+  createVideoModelPricesForm,
+  serializeVideoModelPrices,
+} from "../groupsVideoModelPricing";
 import { supportsGroupImagePricingPlatform, supportsVideoPricingPlatform } from "../groupsImagePricingResolver";
 import { groupPlatformLabel } from "../groupsLocale";
 import {
@@ -297,6 +301,16 @@ export function useEditGroupController({
     editForm.video_price_480p = group.video_price_480p;
     editForm.video_price_720p = group.video_price_720p;
     editForm.video_price_1080p = group.video_price_1080p;
+    editForm.video_model_prices = createVideoModelPricesForm(
+      group.video_model_prices,
+    );
+    editForm.search_price_per_1k = group.search_price_per_1k ?? null;
+    editForm.audio_realtime_price_per_min =
+      group.audio_realtime_price_per_min ?? null;
+    editForm.audio_tts_price_per_million_chars =
+      group.audio_tts_price_per_million_chars ?? null;
+    editForm.audio_stt_price_per_hour =
+      group.audio_stt_price_per_hour ?? null;
     editForm.web_search_price_per_call =
       group.web_search_price_per_call ?? null;
     editForm.peak_rate_enabled = group.peak_rate_enabled ?? false;
@@ -322,6 +336,8 @@ export function useEditGroupController({
       group.allow_messages_dispatch || messagesState.allow_messages_dispatch;
     editForm.allow_live = group.allow_live ?? false;
     editForm.force_openai_fast = group.force_openai_fast ?? false;
+    editForm.force_openai_ultrafast =
+      group.force_openai_ultrafast ?? false;
     editForm.free_openai_fast = group.free_openai_fast ?? false;
     editForm.opus_mapped_model = messagesState.opus_mapped_model;
     editForm.sonnet_mapped_model = messagesState.sonnet_mapped_model;
@@ -386,12 +402,18 @@ export function useEditGroupController({
     editForm.video_price_480p = null;
     editForm.video_price_720p = null;
     editForm.video_price_1080p = null;
+    editForm.video_model_prices = createVideoModelPricesForm();
+    editForm.search_price_per_1k = null;
+    editForm.audio_realtime_price_per_min = null;
+    editForm.audio_tts_price_per_million_chars = null;
+    editForm.audio_stt_price_per_hour = null;
     editForm.web_search_price_per_call = null;
     editForm.long_context_pricing_enabled = true;
     editForm.model_pricing = [];
     resetMessagesDispatchFormState(editForm);
     editForm.allow_live = false;
     editForm.force_openai_fast = false;
+    editForm.force_openai_ultrafast = false;
     editForm.free_openai_fast = false;
     resetModelsListState(modelsListState);
     resetModelAllowlistState(modelAllowlistState);
@@ -446,6 +468,13 @@ export function useEditGroupController({
         force_openai_fast: normalizeGroupOpenAIFast(
           editForm.platform,
           editForm.force_openai_fast,
+        ),
+        force_openai_ultrafast: normalizeGroupOpenAIFast(
+          editForm.platform,
+          editForm.force_openai_ultrafast,
+        ),
+        video_model_prices: serializeVideoModelPrices(
+          editForm.video_model_prices,
         ),
         free_openai_fast: normalizeGroupOpenAIFast(
           editForm.platform,
@@ -531,6 +560,18 @@ export function useEditGroupController({
         payload.video_price_720p = -1;
         payload.video_price_1080p = -1;
       }
+      payload.search_price_per_1k = emptyPriceToClear(
+        payload.search_price_per_1k,
+      );
+      payload.audio_realtime_price_per_min = emptyPriceToClear(
+        payload.audio_realtime_price_per_min,
+      );
+      payload.audio_tts_price_per_million_chars = emptyPriceToClear(
+        payload.audio_tts_price_per_million_chars,
+      );
+      payload.audio_stt_price_per_hour = emptyPriceToClear(
+        payload.audio_stt_price_per_hour,
+      );
       payload.web_search_price_per_call = emptyPriceToClear(
         payload.web_search_price_per_call,
       );
