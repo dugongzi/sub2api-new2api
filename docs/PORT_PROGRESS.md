@@ -1056,6 +1056,12 @@ F9 本次独立单点交付处置完毕；任务 5 已关闭 Cyber transcript st
 | `1817ea162` 上 `go test -p 4 -tags integration -count=1 -v -run '^Test(ProxyOptions\|SelectAccountProxy_\|ScopedAdmin(Update\|List)GroupModels)' ./internal/infrastructure/repository` | 16 个测试在一次性 PostgreSQL/Redis 中通过，`ok .../repository 1.500s`。 |
 | `go test -p 4 -tags integration -count=5 -run '^Test(SelectAccountProxy_ConcurrentLeastUsedObservesCommittedBinding\|ScopedAdminUpdateGroupModelsRollsBackOnOutboxFailure)$' ./internal/infrastructure/repository` | 并发绑定与事务回滚分别复跑五次，`ok .../repository 0.531s`。 |
 
+**F7 补验。** `b82c419ae` 接通管理端额度查询、成功请求和 429 后的自动重置通知，使影子账号的额度观测能唤醒母账号。调度缓存补齐 5h/7d 阈值，以及账号编辑时应当保留的运行状态。定向消费所需的候选卡 ID 仅在后端使用。账号额度卡使用 `codex_credits_snapshot` 和 `credits_cache_persisted` 表示缓存状态。推荐邀请的刷新和发送入口已核对，管理页经 datasource 调用两个路由，服务在发送前检查资格与剩余容量。阈值编辑及自动重置运行状态的前端展示归阶段 8。
+
+- `go test -tags unit -count=1 -p 2 ./internal/application/service/... ./internal/transport/http/...` 通过 11 个包，其中 service `350.173s`、handler `108.829s`、routes `8.409s`。
+- `go test -tags integration -count=1 -v -run 'TestSchedulerCacheOpenAIAutoResetProjection|TestResetQuotaUsed' ./internal/infrastructure/repository` 在一次性 PostgreSQL/Redis 上通过 3 项，repository `26.315s`。
+- `corepack pnpm@11.17.0 exec vitest run OpenAIReferralCell OpenAIQuotaResetCell` 通过 3 个文件、35 个测试。
+
 ### P7 Task 4 — 阶段 6 迁移处置与阶段 7 Ent 读写链路（2026-12-01）
 
 **任务分支** `p7/mig`，基线 `948eb88d8`，后端/前端实现及逐项处置已完成；其提交通过 `git merge --no-ff p7/mig` 合入 `p7/int`，集成点 **`b0ca8a605`**。目标分支快进待本次全部验证与进度审计后执行。按 W `328db26f4` 与当前 L Git 树逐文件重算：W 有 305 个 SQL；65 个 W 文件在 L 无同名项，其中 **23 个异名同 blob、14 个具名 F2 冻结、28 个语义映射**（28 项中，W238b 依赖任务 5 TypeSafe/迁移 292）。这不是“51 个新迁移”：本任务没有新增 SQL；其余文件映射到已存在的 L 迁移或已交付功能，有意分叉保留原实现。审计范围文档 §5.1 中的 13/14/38 是旧固定 L 基线快照，不是本次当前集成树的分布。
