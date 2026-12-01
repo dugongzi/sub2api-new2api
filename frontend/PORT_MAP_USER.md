@@ -2,9 +2,9 @@
 
 任务 6 第一批比对固定在 W `328db26f4` 和 L `3a94178c2`。范围是 W 的 `frontend/src`，排除 `views/admin/`、`api/admin/` 和 `components/admin/`。L 列路径相对于 `frontend/src/`。
 
-| W 文件 | 已核实映射 | 逐字一致 | 仅 import 路径变化 | 移植补齐 | 本地适配 | 部分完成 | 冻结（F2） | 未核对 |
+| W 文件 | 已核实映射 | 逐字一致 | 仅 import 路径变化 | 移植补齐 | 本地适配 | 部分完成 | 冻结（F2/F4） | 未核对 |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 683 | 391 | 101 | 58 | 59 | 158 | 13 | 2 | 292 |
+| 683 | 609 | 101 | 68 | 106 | 262 | 45 | 27 | 74 |
 
 逐字一致按 Git blob ID 判定，并核对文件归属、引用方或收录入口。仅 import 路径变化的行逐字保留导入绑定和其余源码，并核对 W 和 L 的本地模块解析路径。首批的依赖映射见文末脚本，后续批次在行内记录模块拆分及实际调用。结论限于文件映射，spec 行记录测试源码及收录入口。第一批的 584 个未核对项包含原表全部 53 个多候选项。第二批在 L `811347a8f` 找到支付和微信恢复模块及各自的回归测试，共 4 个改名文件。下方复核命令保留第一批的固定版本。
 
@@ -16,41 +16,41 @@
 | `frontend/src/__tests__/integration/proxy-data-import.spec.ts` | `__tests__/integration/proxy-data-import.spec.ts` | b96e253ba 补回部分导入、失败后重试及关闭弹窗只刷新一次的回归。7 个用例全部通过。 | 移植补齐 |
 | `frontend/src/__tests__/integration/usage-reasoning-effort.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/__tests__/setup.ts` | `__tests__/setup.ts` | blob `9dad8c1f123b`。两侧 `vitest.config.ts` 的 setupFiles 入口 | 逐字一致 |
-| `frontend/src/api/__tests__/admin.accounts.duplicate.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/api/__tests__/admin.accounts.grokModelDiagnostics.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/api/__tests__/admin.accounts.ollamaCloudUsage.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/api/__tests__/admin.accounts.opencodeGoUsage.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/api/__tests__/admin.accounts.upstreamBillingProbe.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/api/__tests__/admin.channelMonitor.duplicate.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/api/__tests__/admin.accounts.duplicate.spec.ts` | `features/admin-accounts/__tests__/adminAccounts.duplicate.spec.ts` | 由 L 专属 datasource spec 覆盖请求，并校验兼容 facade。 W 测试 3 个，同名场景 3 个。两边用例标题全部匹配。 差异位置 W7/L7, W11/L11, W30/L30（共 5 段）。 | 本地适配 |
+| `frontend/src/api/__tests__/admin.accounts.grokModelDiagnostics.spec.ts` | `features/admin-accounts/__tests__/GrokModelDiagnosticsPanel.spec.ts` | docs/PORT_PROGRESS.md §1 F4、L1040 指定 grok_model_catalog_store/grok_model_diagnostics。L 使用已有 modelcatalog 和同步结果。W 的失败尝试、discovery source 与原始 diagnostics 合同属冻结范围。 W 测试 3 个，同名场景 0 个。L 无同名用例：keeps optional diagnostics from the existing account detail response / preserves discovery source and diagnostics on the existing sync URL / leaves omitted diagnostics and discovery source absent for older responses 差异位置 W2/L2, W43/L22（共 2 段）。 | 冻结（F4） |
+| `frontend/src/api/__tests__/admin.accounts.ollamaCloudUsage.spec.ts` | `features/admin-accounts/__tests__/adminAccounts.ollamaCloudUsage.spec.ts` | 由 L 专属 datasource spec 覆盖请求，并校验兼容 facade。 W 测试 2 个，同名场景 2 个。两边用例标题全部匹配。 差异位置 W10/L10, W16/L16, W22/L20（共 4 段）。 | 本地适配 |
+| `frontend/src/api/__tests__/admin.accounts.opencodeGoUsage.spec.ts` | `features/admin-accounts/__tests__/supplementalAccountApis.spec.ts` | supplementalAccountApis.spec.ts 通过 mock client 验证 OpenCode Go 查询、全局配置、账户自动刷新与主动刷新。 W 测试 2 个，同名场景 0 个。L 无同名用例：uses dedicated global settings endpoints / reads account state, toggles auto-refresh and triggers a manual refresh 差异位置 W9/L9, W19/L17, W21/L28（共 9 段）。 | 本地适配 |
+| `frontend/src/api/__tests__/admin.accounts.upstreamBillingProbe.spec.ts` | `features/admin-accounts/__tests__/adminAccounts.upstreamBillingProbe.spec.ts` | 由 L 专属 datasource spec 覆盖请求，并校验兼容 facade。 W 测试 2 个，同名场景 2 个。两边用例标题全部匹配。 差异位置 W9/L9, W15/L15, W17/L22（共 4 段）。 | 本地适配 |
+| `frontend/src/api/__tests__/admin.channelMonitor.duplicate.spec.ts` | `features/admin-channel-monitor/__tests__/adminChannelMonitor.duplicate.spec.ts` | USER:24，W blob ac5d2b05a814。五例对真实 duplicate datasource 验证幂等键，同管理员不确定结果可重用、刷新恢复、管理员之间隔离及无法识别用户时不持久化。 | 本地适配 |
 | `frontend/src/api/__tests__/admin.emailBlacklist.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/api/__tests__/admin.grok.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/api/__tests__/admin.grok.spec.ts` | `features/admin-accounts/__tests__/adminGrok.spec.ts` | L server/routes/admin.go 的 Grok 路由提供 OAuth exchange/refresh 和批量 sso-to-oauth。W 独立密码授权、单账号 SSO 验证所需接口缺失，批量导入不能代替更新。 W 测试 1 个，同名场景 0 个。L 无同名用例：preserves password whitespace and applies the authorization timeout 差异位置 W7/L7, W11/L11, W37/L37（共 3 段）。 | 部分完成 |
 | `frontend/src/api/__tests__/admin.groups.duplicate.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/api/__tests__/admin.groups.usage-summary.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/api/__tests__/admin.proxies.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/api/__tests__/admin.proxies.spec.ts` | `features/admin-proxies/__tests__/proxyListShape.spec.ts` | 三个列表入口分别验证六种空或异常响应及两种合法列表。 | 移植补齐 |
 | `frontend/src/api/__tests__/admin.subscriptions.bulk.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/api/__tests__/admin.system.rollback.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/api/__tests__/admin.users.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/api/__tests__/adminUIRequest.spec.ts` | `core/networks/__tests__/adminUIRequest.spec.ts` | blob `fba7b3b1802b` → `36256921df77`。依赖 `api/adminUIRequest.ts`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 仅 import 路径变化 |
 | `frontend/src/api/__tests__/auth-captcha-oauth-start.spec.ts` | `features/auth/__tests__/authOAuthStart.spec.ts` | W/L Vitest 自动发现；W 用例 posts Tencent captcha proof and preserves OAuth query parameters → L keeps the legacy GET URL contract when no action proof is needed | 本地适配 |
 | `frontend/src/api/__tests__/auth-oauth-adoption.spec.ts` | `features/auth/__tests__/authOauthAdoption.spec.ts` | W/L Vitest 自动发现；W 用例 posts adoption decisions when exchanging pending oauth completion → L posts adoption decisions when exchanging pending oauth completion | 本地适配 |
-| `frontend/src/api/__tests__/channelMonitorV2.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/api/__tests__/channelMonitorV2.spec.ts` | `—` | USER:36，W blob 403e0739d63b。W 验证 v2 API 查询参数、管理员与用户端命名空间。组件与 transport 路由随 F2 冻结。 依据 UPSTREAM_FULL_PORT_PLAN_20261123.md 的 F2 冻结记录（第218行起）。 | 冻结（F2） |
 | `frontend/src/api/__tests__/client.spec.ts` | `core/networks/__tests__/client.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/api/__tests__/codex.spec.ts` | `features/keys/__tests__/codexCatalog.spec.ts` | 覆盖网关前缀、授权请求、响应格式与 UTF-8 大小，另由 TestGatewayRoutesModelsPathsUseDistinctHandlers 核对实际路由。 新增设置应用 token 及 cookie 后的同源/跨源传输选项回归。 | 本地适配 |
 | `frontend/src/api/__tests__/keys.bulkUpdate.spec.ts` | `features/keys/__tests__/keysDatasource.spec.ts` | 真实批量函数通过统一 client 逐个更新并去重，回归覆盖并发上限、部分失败与空集。 | 本地适配 |
 | `frontend/src/api/__tests__/passkey.spec.ts` | `features/passkeys/__tests__/passkeyDatasource.spec.ts` | W/L Vitest 自动发现；W 用例 converts assertion options and response bytes to WebAuthn JSON → L converts assertion options and response bytes to WebAuthn JSON | 本地适配 |
 | `frontend/src/api/__tests__/payment.spec.ts` | `features/billing/__tests__/paymentDatasource.spec.ts` | blob `e38fba57fbc6` → `f066d6714ccc`。实际 Vitest mock core/networks/client，覆盖支付请求协议。 | 仅 import 路径变化 |
-| `frontend/src/api/__tests__/redeem.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/api/__tests__/settings.authSourceDefaults.spec.ts` | `features/admin-settings/__tests__/settings.authSourceDefaults.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/api/__tests__/settings.paymentVisibleMethods.spec.ts` | `features/admin-settings/__tests__/settings.paymentVisibleMethods.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/api/__tests__/settings.wechatConnect.spec.ts` | `features/admin-settings/__tests__/settings.wechatConnect.spec.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/api/__tests__/redeem.spec.ts` | `features/billing/__tests__/redeemDatasource.spec.ts` | L 回归断言无参 GET 和原始数组。W 的页码、每页数量与总数契约缺普通用户 API 支持。 | 部分完成 |
+| `frontend/src/api/__tests__/settings.authSourceDefaults.spec.ts` | `features/admin-settings/__tests__/settings.authSourceDefaults.spec.ts` | 平台默认值、来源配额和空值清洗。L SettingsPage.spec.ts 显式断言既有 5 平台矩阵，W 文件依据平台清单动态生成，保留 L 配额平台集合。 | 本地适配 |
+| `frontend/src/api/__tests__/settings.paymentVisibleMethods.spec.ts` | `features/admin-settings/__tests__/settings.paymentVisibleMethods.spec.ts` | Vitest 实际执行。用例 normalizes aliases into canonical source keys per visible method、rejects unknown or cross-method source values | 本地适配 |
+| `frontend/src/api/__tests__/settings.wechatConnect.spec.ts` | `features/admin-settings/__tests__/settings.wechatConnect.spec.ts` | Vitest 实际执行。用例 normalizes legacy or noisy mode values to the backend contract、maps each mode to the backend default scopes | 本地适配 |
 | `frontend/src/api/__tests__/tokenRefresh.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/api/__tests__/user.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/api/__tests__/user.spec.ts` | `features/profile/__tests__/profileDatasource.spec.ts` | LinuxDo 与微信 open 模式均生成 bind/start 地址，断言 redirect、intent 及 mode。 | 仅 import 路径变化 |
 | `frontend/src/api/adminUIRequest.ts` | `core/networks/adminUIRequest.ts` | blob `0964c757475b`。引用方 W/L `adminUIRequest.spec.ts` | 逐字一致 |
 | `frontend/src/api/announcements.ts` | `features/announcements/data/datasources/announcementsDatasource.ts` | 列表和单条已读两个请求沿用相同端点及参数，客户端由 core/networks 提供。 | 本地适配 |
 | `frontend/src/api/auth.ts` | `features/auth/data/datasources/authDatasource.ts` | W 引用 views/auth/LoginView.vue:246, views/auth/RegisterView.vue:388 → L 引用 api/index.ts:22, core/stores/appStore.ts:15。L facade 分拆至 authSessionActions/authOAuthActions/authQueries/authVerificationActions 与 authDtos。密码走 credential envelope，refresh cookie + 内存 access token。 | 本地适配 |
-| `frontend/src/api/batchImage.ts` | `core/i18n/locales/en/batchImage.ts<br>core/i18n/locales/zh/batchImage.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
-| `frontend/src/api/channelMonitor.ts` | `core/constants/channelMonitor.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/api/channelMonitorV2.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/api/batchImage.ts` | `features/batch-image/data/datasources/batchImageDatasource.ts` | 9 个调用逐项对应 gateway.go 的批任务路由。L 复用隔离传输仅携所选 key，保留幂等键、列表参数、二进制响应和错误请求 ID。 | 本地适配 |
+| `frontend/src/api/channelMonitor.ts` | `features/channel-monitor-user/data/datasources/channelMonitorUserDatasource.ts` | v1 已核对，含 F2 冻结片段。USER:52，W blob 68076db77de0。更正清单的 constants 候选。登录页调用 list/status/statusBatch，共享页有独立公共 datasource 入口，DTO 带主动/被动和分窗口可用率。配额快照属 F2。 依据 UPSTREAM_FULL_PORT_PLAN_20261123.md 的 F2 冻结记录（第218行起）。 | 本地适配 |
+| `frontend/src/api/channelMonitorV2.ts` | `—` | USER:53，W blob 2320140bf77e。W 的 dimensions、snapshot、matrix、models、errors、users 及管理配置请求依赖 v2 服务端预聚合。 依据 UPSTREAM_FULL_PORT_PLAN_20261123.md 的 F2 冻结记录（第218行起）。 | 冻结（F2） |
 | `frontend/src/api/channels.ts` | `core/i18n/locales/en/admin/channels.ts<br>core/i18n/locales/zh/admin/channels.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
 | `frontend/src/api/client.ts` | `core/networks/client.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/api/codex.ts` | `features/keys/data/datasources/codexCatalog.ts` | 公用 API 根路径与前缀保留，使用当前 API key Bearer GET /backend-api/codex/models?client_version=0.158.0。L /v1/models 返回标准列表，实际登记的 manifest handler 只接受 OpenAI 组。 目录由 core/networks/client 的 getGatewayWithApiKey 请求，仅用调用者 API key，credentials=omit、redirect=error。 | 本地适配 |
@@ -61,14 +61,14 @@
 | `frontend/src/api/modelPlaza.ts` | `features/model-plaza/data/datasources/modelPlazaDatasource.ts` | 公开模型响应增加可选阶梯倍率类型，视频独立倍率保持可选，兼容旧服务端。 | 移植补齐 |
 | `frontend/src/api/passkey.ts` | `features/passkeys/data/datasources/passkeyDatasource.ts` | W 引用 api/index.ts:22, api/__tests__/passkey.spec.ts:21 → L 引用 features/auth/presentation/stores/authStore.ts:34, features/passkeys/presentation/widgets/ProfilePasskeyCard.vue:187 | 仅 import 路径变化 |
 | `frontend/src/api/payment.ts` | `features/billing/data/datasources/paymentDatasource.ts` | blob `e18508c53531` → `3cb3a287dce4`。请求统一经 core/networks/client，页面及订单组件直接消费。 | 仅 import 路径变化 |
-| `frontend/src/api/redeem.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/api/redeem.ts` | `features/billing/data/datasources/redeemDatasource.ts` | W 发送 page/page_size 并读取分页对象。L 普通用户 GET /redeem/history 固定取最近 25 条数组，缺分页参数及 total/pages。分页仓储仅供管理端使用。 | 部分完成 |
 | `frontend/src/api/setup.ts` | `__tests__/setup.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/api/subscriptions.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/api/subscriptions.ts` | `features/subscriptions/data/datasources/subscriptionsDatasource.ts` | 用户表 66（9b07cbc0a）。5 个本人订阅 GET 的路径、参数、返回 data 和类型逐项一致。后端 user.go 注册列表、active、progress、summary、:id/progress。SubscriptionsPage.spec.ts 对 5 个客户端调用逐一断言。 | 本地适配 |
 | `frontend/src/api/tokenRefresh.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/api/totp.ts` | `features/profile/data/datasources/totpDatasource.ts` | W 引用 api/index.ts:21 → L 引用 features/auth/presentation/widgets/TotpStepUpDialog.vue:75, api/index.ts:33 | 仅 import 路径变化 |
 | `frontend/src/api/url.ts` | `core/networks/url.ts` | blob `a2cde2561f85`。两侧 api client 直接导入 getAPIBaseURL。 | 逐字一致 |
 | `frontend/src/api/usage.ts` | `features/usage/data/datasources/usageDatasource.ts` | W 导出符号均存在，查询、统计、快照、错误详情对应用户路由，L 另有 pending usage 查询；每日用量走 /user/api-keys/:id/usage/daily。 | 本地适配 |
-| `frontend/src/api/user.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/api/user.ts` | `features/profile/data/datasources/profileDatasource.ts` | 具名方法保留资料、密码、通知邮箱、身份、推广与平台配额路径及载荷；user.go 有对应普通用户路由，绑定前通过 auth owner 准备 cookie。 | 本地适配 |
 | `frontend/src/assets/icons/airwallex.svg` | `assets/icons/airwallex.svg` | blob `8270f497d275`。引用方 W/L `PaymentMethodSelector.vue` | 逐字一致 |
 | `frontend/src/assets/icons/alipay.svg` | `assets/icons/alipay.svg` | blob `22c744c34b07`。引用方 W/L `PaymentMethodSelector.vue` | 逐字一致 |
 | `frontend/src/assets/icons/easypay.svg` | `assets/icons/easypay.svg` | blob `7c7df9a8fa17`。两侧均未发现 src 内直接路径引用，仅核实图标资源 | 逐字一致 |
@@ -86,83 +86,83 @@
 | `frontend/src/components/__tests__/LoginForm.spec.ts` | `features/auth/__tests__/LoginForm.spec.ts` | W/L Vitest 自动发现；W 用例 成功登录后跳转到 dashboard → L 成功登录后跳转到 dashboard | 本地适配 |
 | `frontend/src/components/__tests__/TencentCaptchaGate.spec.ts` | `features/auth/__tests__/HumanVerificationWidget.spec.ts` | W/L Vitest 自动发现；W 用例 does not render a visible verification button → L returns a valid proof and destroys the SDK instance | 本地适配 |
 | `frontend/src/components/__tests__/TurnstileWidget.spec.ts` | `features/auth/__tests__/TurnstileWidget.spec.ts` | blob `3a6fcf73067d` → `e10d6660d32b`。依赖 `components/TurnstileWidget.vue`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 仅 import 路径变化 |
-| `frontend/src/components/account/AccountCapacityCell.vue` | `features/admin-accounts/presentation/widgets/AccountCapacityCell.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/account/AccountGroupsCell.vue` | `features/admin-accounts/presentation/widgets/AccountGroupsCell.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/account/AccountPriorityCell.vue` | `features/admin-accounts/presentation/widgets/AccountPriorityCell.vue` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/account/AccountCapacityCell.vue` | `features/admin-accounts/presentation/widgets/AccountCapacityCell.vue` | 基础并发仍以 CapacityBadge 展示，L 对 CPA 按可用凭据折算有效并发，AccountCapacityCell.cpa.spec.ts 覆盖。 | 本地适配 |
+| `frontend/src/components/account/AccountGroupsCell.vue` | `features/admin-accounts/presentation/widgets/AccountGroupsCell.vue` | W/L 161 行。归一化模块导入地址后全文相同。 | 本地适配 |
+| `frontend/src/components/account/AccountPriorityCell.vue` | `features/admin-accounts/presentation/widgets/AccountPriorityCell.vue` | 保存失败时恢复原优先级，L 直接调用 appStore.showError，W 通过 error 事件传给页面。 W 独有符号 无。L 独有符号 appStore。 差异位置 W79/L79, W91/L92, W95/L95（共 8 段）。 | 本地适配 |
 | `frontend/src/components/account/AccountQuotaInfo.vue` | `features/admin-accounts/presentation/widgets/AccountQuotaInfo.vue` | blob `2f7f80de0d3a`。引用方 W/L `AccountUsageCell.vue` | 逐字一致 |
-| `frontend/src/components/account/AccountStatsModal.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/account/AccountStatusIndicator.vue` | `features/admin-accounts/presentation/widgets/AccountStatusIndicator.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/account/AccountTestModal.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/account/AccountTodayStatsCell.vue` | `features/admin-accounts/presentation/widgets/AccountTodayStatsCell.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/account/AccountUsageCell.vue` | `features/admin-accounts/presentation/widgets/AccountUsageCell.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/account/BulkEditAccountModal.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/account/CNProviderBalanceCell.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/account/CNProviderQuotaCell.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/components/account/AccountStatsModal.vue` | `features/admin-accounts/presentation/widgets/AccountStatsDialog.vue` | 两个统计对话框均请求账号 30 天统计，L 另外展示 avg_first_token_ms 与 OpenAIUsageDetailsPanel。 | 本地适配 |
+| `frontend/src/components/account/AccountStatusIndicator.vue` | `features/admin-accounts/presentation/widgets/AccountStatusIndicator.vue` | 6c2bd2fb5 补临时停调恢复时间和 Sonnet 5.5 短标签。已有 Fable/Mythos、一键打开停调详情与模型限流分类。 | 移植补齐 |
+| `frontend/src/components/account/AccountTestModal.vue` | `features/admin-accounts/presentation/widgets/AccountTestDialog.vue` | L AccountTestDialog 支持 compact、Responses、Chat、图像或视频提示输入。通过 L 的账户测试 datasource 和前端流读取渲染结果。 | 本地适配 |
+| `frontend/src/components/account/AccountTodayStatsCell.vue` | `features/admin-accounts/presentation/widgets/AccountTodayStatsCell.vue` | W/L 85 行。归一化模块导入地址后全文相同。 | 本地适配 |
+| `frontend/src/components/account/AccountUsageCell.vue` | `features/admin-accounts/presentation/widgets/AccountUsageCell.vue` | 42fa7eddc、d0726e464、6c2bd2fb5 接入 Ollama 用量回写、CN 探测、窗口估算。OpenAI OAuth 在 L 交由 OpenAIQuotaResetCell 的局部统计和服务端桶。 | 移植补齐 |
+| `frontend/src/components/account/BulkEditAccountModal.vue` | `features/admin-accounts/presentation/widgets/BulkEditAccountDialog.vue` | BulkEditCapacityFields 展示自动同步倍率告警，BulkEditAccountDialog 按 UPSTREAM_BILLING_RATE_SYNC_BULK_CONFLICT 报错。端点能力、长上下文、图片尺寸由字段组件和 payload helper 处理。 | 本地适配 |
+| `frontend/src/components/account/CNProviderBalanceCell.vue` | `features/admin-accounts/presentation/widgets/CNProviderUsageCell.vue` | 42fa7eddc。L 合并 quota/balance 两种显示；余额快照与低余额标记在刷新失败后仍可见。 W 独有符号 balanceLow, currentEntries, data, err, extraKey。L 独有符号 apiBaseURLs, balance, balanceResult, balanceVisible, credentials。 差异位置 W1/L1, W62/L4, W65/L8（共 21 段）。 | 移植补齐 |
+| `frontend/src/components/account/CNProviderQuotaCell.vue` | `features/admin-accounts/presentation/widgets/CNProviderUsageCell.vue` | d0726e464 覆盖账号切换后旧响应作废、手动结果被新版本快照替换。L 使用用户主动刷新，W 在缺失或陈旧时还触发自动查询。 | 部分完成 |
 | `frontend/src/components/account/CapacityBadge.vue` | `features/admin-accounts/presentation/widgets/CapacityBadge.vue` | blob `0abbafdd4b54`。引用方 W/L `AccountCapacityCell.vue` | 逐字一致 |
-| `frontend/src/components/account/ClaudeResetCreditsCell.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/account/CnBaseUrlPresets.vue` | `features/admin-accounts/presentation/widgets/CNBaseUrlPresets.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/account/CreateAccountModal.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/account/EditAccountModal.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/account/GrokBaseUrlPresets.vue` | `features/admin-accounts/presentation/widgets/GrokBaseUrlPresets.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/account/GrokModelDiagnosticsPanel.vue` | `features/admin-accounts/presentation/widgets/GrokModelDiagnosticsPanel.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/account/GrokQuotaProbeCell.vue` | `features/admin-accounts/presentation/widgets/GrokQuotaProbeCell.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/account/HeaderOverrideEditor.vue` | `features/admin-accounts/presentation/widgets/HeaderOverrideEditor.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/account/HeaderOverrideJsonTools.vue` | `features/admin-accounts/presentation/widgets/HeaderOverrideJsonTools.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/account/ModelWhitelistSelector.vue` | `features/admin-accounts/presentation/widgets/ModelWhitelistSelector.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/account/OAuthAuthorizationFlow.vue` | `features/admin-accounts/presentation/widgets/OAuthAuthorizationFlow.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/account/OllamaCloudUsageCell.vue` | `features/admin-accounts/presentation/widgets/OllamaCloudUsageCell.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/account/OllamaCloudUsageSettings.vue` | `features/admin-accounts/presentation/widgets/OllamaCloudUsageSettings.vue` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/account/ClaudeResetCreditsCell.vue` | `features/admin-accounts/presentation/widgets/ClaudeResetCreditsCell.vue` | 沿用既有 Claude/reset 交付，当前组件与测试路径可复验。 W 独有符号 key, windowKeys。L 独有符号 无。 差异位置 W128/L128, W148/L148, W200/L200（共 11 段）。 | 本地适配 |
+| `frontend/src/components/account/CnBaseUrlPresets.vue` | `features/admin-accounts/presentation/widgets/CNBaseUrlPresets.vue` | L 从 core/constants/account 生成协议地址。CNBaseUrlPresets.spec.ts 通过点击预设修改字段，credentialsBuilder.cnAdaptive.spec.ts 验证各供应商 payg/coding 端点。 | 本地适配 |
+| `frontend/src/components/account/CreateAccountModal.vue` | `features/admin-accounts/presentation/widgets/CreateAccountDialog.vue` | L 将凭据、平台与高级设置拆到 create/，到期快捷按钮在 CreateAccountAdvancedFields，月份末尾钳制在 accountExpiry。动态平台目录依 F8 冻结。 | 本地适配 |
+| `frontend/src/components/account/EditAccountModal.vue` | `features/admin-accounts/presentation/widgets/EditAccountDialog.vue + frontend/src/features/admin-accounts/presentation/widgets/edit/GrokMediaEligibilityField.vue` | 13e62ed5d。编辑 Grok OAuth 时读取专用 GET，模式改变后 PUT，失败时刷新判定并提示部分保存。 W 独有符号 ACCOUNT_SCHEDULING_THRESHOLD_CREDENTIAL_KEY, DEFAULT_BASE_RPM, DEFAULT_POOL_MODE_RETRY_COUNT, DEFAULT_POOL_MODE_RETRY_STATUS_CODES, GROK_API_KEY_DEFAULT_BASE_URL。L 独有符号 CPA_SNAPSHOT_INTERVAL_SECONDS, MAX_CPA_CONCURRENCY_PER_CREDENTIAL, activeAccount, applyCodexWebSearchCapability, authStore。 差异位置 W14/L14, W29/L16, W253/L22（共 115 段）。 | 移植补齐 |
+| `frontend/src/components/account/GrokBaseUrlPresets.vue` | `features/admin-accounts/presentation/widgets/GrokBaseUrlPresets.vue` | W/L 32 行。归一化模块导入地址后全文相同。 | 本地适配 |
+| `frontend/src/components/account/GrokModelDiagnosticsPanel.vue` | `features/admin-accounts/presentation/widgets/GrokModelDiagnosticsPanel.vue` | docs/PORT_PROGRESS.md §1 F4、L1040 指定 grok_model_catalog_store/grok_model_diagnostics。L 使用已有 modelcatalog 和同步结果。W 的失败尝试、discovery source 与原始 diagnostics 合同属冻结范围。 W 独有符号 ATTEMPT_LABEL_KEYS, ERROR_LABEL_KEYS, MappingRow, RFC3339_RE, attempt。L 独有符号 failed, load, loading, result, stateLabels。 差异位置 W2/L2, W39/L9, W111/L19（共 9 段）。 | 冻结（F4） |
+| `frontend/src/components/account/GrokQuotaProbeCell.vue` | `features/admin-accounts/presentation/widgets/GrokQuotaProbeCell.vue` | 显式点击后调用 grokDatasource.queryQuota 并发出 probed，L 增加余额窗口、冷却时间和状态摘要。 | 本地适配 |
+| `frontend/src/components/account/HeaderOverrideEditor.vue` | `features/admin-accounts/presentation/widgets/HeaderOverrideEditor.vue` | W/L 84 行。归一化模块导入地址后全文相同。 | 本地适配 |
+| `frontend/src/components/account/HeaderOverrideJsonTools.vue` | `features/admin-accounts/presentation/widgets/HeaderOverrideJsonTools.vue` | W/L 110 行。归一化模块导入地址后全文相同。 | 本地适配 |
+| `frontend/src/components/account/ModelWhitelistSelector.vue` | `features/admin-accounts/presentation/widgets/ModelWhitelistSelector.vue` | L 对创建中的 preview 和已保存账号分别调用 syncUpstreamModelsPreview/syncUpstreamModels。syncGeneration 对切换、卸载后的旧结果作废，Grok 候选和已选白名单独立。动态 catalog 依 F8 冻结。 | 本地适配 |
+| `frontend/src/components/account/OAuthAuthorizationFlow.vue` | `features/admin-accounts/presentation/widgets/OAuthAuthorizationFlow.vue` | L 保留 manual、cookie、refresh_token、sso_cookie 与 SIWC。W 新增的 Grok 密码授权依赖 POST /admin/grok/oauth/password，L registerGrokRoutes 未注册该处理器。 | 部分完成 |
+| `frontend/src/components/account/OllamaCloudUsageCell.vue` | `features/admin-accounts/presentation/widgets/OllamaCloudUsageCell.vue` | 42fa7eddc。已配置的用量行支持查询、更新 5h/7d 并回传父行。未配置时隐藏查询。 W 独有符号 无。L 独有符号 id。 差异位置 W55/L55, W74/L74（共 2 段）。 | 移植补齐 |
+| `frontend/src/components/account/OllamaCloudUsageSettings.vue` | `features/admin-accounts/presentation/widgets/OllamaCloudUsageSettings.vue` | L 直接使用专属 query/actions 保存和清除 session、切换自动刷新、手动刷新。失败原因经 accountLocale 映射，涵盖 refresh rate limit。 | 本地适配 |
 | `frontend/src/components/account/OpenAIImageSizeTiersField.vue` | `features/admin-accounts/presentation/widgets/OpenAIImageSizeTiersField.vue` | blob `bfc800849627` → `87ea484ebc33`。依赖 `components/account/openaiImageSizeTiers.ts`。引用方 W/L `OpenAIImageSizeTiersField.spec.ts` | 仅 import 路径变化 |
-| `frontend/src/components/account/OpenAIQuotaResetCell.vue` | `features/admin-accounts/presentation/widgets/OpenAIQuotaResetCell.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/account/OpenAIReferralCell.vue` | `features/admin-accounts/presentation/widgets/OpenAIReferralCell.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/account/OpenCodeGoProtocolRulesEditor.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/account/OpenCodeGoUsageCell.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/components/account/OpenAIQuotaResetCell.vue` | `features/admin-accounts/presentation/widgets/OpenAIQuotaResetCell.vue` | 沿用既有 Claude/reset 交付，当前组件与测试路径可复验。 W 独有符号 accountID, balance, creditsButtonTitle, creditsCacheWarning, creditsData。L 独有符号 activeResult, applyLiveQuota, bucket, bucketWindows, buckets。 差异位置 W3/L3, W4/L7, W9/L10（共 48 段）。 | 本地适配 |
+| `frontend/src/components/account/OpenAIReferralCell.vue` | `features/admin-accounts/presentation/widgets/OpenAIReferralCell.vue` | 已有组件、传输及交互测试覆盖资格、邮箱确认、刷新邀请名额。 W 独有符号 无。L 独有符号 cachedEligibility。 差异位置 W95/L95, W101/L101, W214/L216（共 3 段）。 | 本地适配 |
+| `frontend/src/components/account/OpenCodeGoProtocolRulesEditor.vue` | `features/admin-accounts/presentation/widgets/OpenCodeProtocolRulesEditor.vue` | docs/PORT_PROGRESS.md §1 F8 指定 platform_catalog。L 使用静态平台定义，已保留首选、附加协议顺序和 Command Code 规则。 W 独有符号 PROTOCOL_ORDER, extra, hasModelCatalog, options, protocol。L 独有符号 defaults, extras, nextSet。 差异位置 W2/L2, W7/L54, W10/L58（共 20 段）。 | 部分完成 |
+| `frontend/src/components/account/OpenCodeGoUsageCell.vue` | `features/admin-accounts/presentation/widgets/OpenCodeGoUsageCell.vue` | L 从 props 快照渲染，使用专属刷新 action，按账号和请求版本保护异步结果。已有主动刷新成功、失败与窗口显示测试。 | 本地适配 |
 | `frontend/src/components/account/QuotaBadge.vue` | `features/admin-accounts/presentation/widgets/QuotaBadge.vue` | blob `7cf0f59dcbb3`。引用方 W/L `AccountCapacityCell.vue` | 逐字一致 |
-| `frontend/src/components/account/QuotaDimensionRow.vue` | `features/admin-accounts/presentation/widgets/QuotaDimensionRow.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/account/QuotaLimitCard.vue` | `features/admin-accounts/presentation/widgets/QuotaLimitCard.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/account/QuotaNotifyToggle.vue` | `features/admin-accounts/presentation/widgets/QuotaNotifyToggle.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/account/ReAuthAccountModal.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/account/SyncFromCrsModal.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/account/TempUnschedStatusModal.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/account/UpstreamBillingRateCell.vue` | `features/admin-accounts/presentation/widgets/UpstreamBillingRateCell.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/account/UpstreamRequestIdHeaderField.vue` | `features/admin-accounts/presentation/widgets/UpstreamRequestIdHeaderField.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/account/UsageProgressBar.vue` | `features/admin-accounts/presentation/widgets/UsageProgressBar.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/account/__tests__/AccountPriorityCell.spec.ts` | `features/admin-accounts/__tests__/AccountPriorityCell.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/account/__tests__/AccountStatusIndicator.spec.ts` | `features/admin-accounts/__tests__/AccountStatusIndicator.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/account/__tests__/AccountTestModal.spec.ts` | `features/admin-accounts/__tests__/AccountTestModal.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/account/__tests__/AccountUsageCell.spec.ts` | `features/admin-accounts/__tests__/AccountUsageCell.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/account/__tests__/BulkEditAccountModal.spec.ts` | `features/admin-accounts/__tests__/BulkEditAccountModal.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/account/__tests__/CNProviderBalanceCell.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/account/__tests__/CNProviderQuotaCell.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/account/__tests__/ClaudeResetCreditsCell.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/account/__tests__/CreateAccountModal.grok.spec.ts` | `features/admin-accounts/__tests__/CreateAccountModal.grok.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/account/__tests__/CreateAccountModal.spec.ts` | `features/admin-accounts/__tests__/CreateAccountModal.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/account/__tests__/EditAccountModal.grokMediaEligibility.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/account/__tests__/EditAccountModal.grokUpstream.spec.ts` | `features/admin-accounts/__tests__/EditAccountModal.grokUpstream.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/account/__tests__/EditAccountModal.spec.ts` | `features/admin-accounts/__tests__/EditAccountModal.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/account/__tests__/GrokModelDiagnosticsPanel.spec.ts` | `features/admin-accounts/__tests__/GrokModelDiagnosticsPanel.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/account/__tests__/GrokQuotaProbeCell.spec.ts` | `features/admin-accounts/__tests__/GrokQuotaProbeCell.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/account/__tests__/ModelWhitelistSelector.spec.ts` | `features/admin-accounts/__tests__/ModelWhitelistSelector.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/account/__tests__/OllamaCloudUsageCell.spec.ts` | `features/admin-accounts/__tests__/OllamaCloudUsageCell.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/account/__tests__/OllamaCloudUsageSettings.spec.ts` | `features/admin-accounts/__tests__/OllamaCloudUsageSettings.spec.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/account/QuotaDimensionRow.vue` | `features/admin-accounts/presentation/widgets/QuotaDimensionRow.vue` | W/L 126 行。归一化模块导入地址后全文相同。 | 本地适配 |
+| `frontend/src/components/account/QuotaLimitCard.vue` | `features/admin-accounts/presentation/widgets/QuotaLimitCard.vue` | W/L 246 行。归一化模块导入地址后全文相同。 | 本地适配 |
+| `frontend/src/components/account/QuotaNotifyToggle.vue` | `features/admin-accounts/presentation/widgets/QuotaNotifyToggle.vue` | W/L 54 行。归一化模块导入地址后全文相同。 | 本地适配 |
+| `frontend/src/components/account/ReAuthAccountModal.vue` | `features/admin-accounts/presentation/widgets/ReAuthAccountDialog.vue` | 普通重授权分支仍按 updateAccount、clearAccountError 的顺序写回，OpenAI 授权参数扩展自 L 对 PAT/SIWC 的支持。管理员专属入口另列。 | 本地适配 |
+| `frontend/src/components/account/SyncFromCrsModal.vue` | `features/admin-accounts/presentation/widgets/SyncFromCrsDialog.vue` | L 的 previewFromCrs、syncFromCrs 同样发送 base_url、username、password、sync_proxies 或 selected_account_ids。仅动作模块和返回类型的引用改变。 | 本地适配 |
+| `frontend/src/components/account/TempUnschedStatusModal.vue` | `features/admin-accounts/presentation/widgets/TempUnschedStatusDialog.vue` | 42fa7eddc。触发次数/阈值/窗口透传，异步切换账号与重开弹窗的旧响应隔离，缺规则索引显示占位。 W 独有符号 无。L 独有符号 无。 差异位置 W104/L104, W156/L155, W244/L245（共 6 段）。 | 移植补齐 |
+| `frontend/src/components/account/UpstreamBillingRateCell.vue` | `features/admin-accounts/presentation/widgets/UpstreamBillingRateCell.vue` | L 读取快照和有效倍率，支持主动计费探测与同步开关，并把错误、详细倍率和额度明细分开显示。 | 本地适配 |
+| `frontend/src/components/account/UpstreamRequestIdHeaderField.vue` | `features/admin-accounts/presentation/widgets/UpstreamRequestIdHeaderField.vue` | W/L 78 行。归一化模块导入地址后全文相同。 | 本地适配 |
+| `frontend/src/components/account/UsageProgressBar.vue` | `features/admin-accounts/presentation/widgets/UsageProgressBar.vue` | 6c2bd2fb5 补 labelWidth 两态、未知用量、窗口估算、75/90 阈值与后台回前台计时。保留 L 只有费用仍可显示统计的行为。 | 移植补齐 |
+| `frontend/src/components/account/__tests__/AccountPriorityCell.spec.ts` | `features/admin-accounts/__tests__/AccountPriorityCell.spec.ts` | 保存失败时恢复原优先级，L 直接调用 appStore.showError，W 通过 error 事件传给页面。 W 测试 5 个，同名场景 4 个。L 无同名用例：reverts and emits an error when the update fails 差异位置 W3/L3, W5/L5, W7/L7（共 7 段）。 | 本地适配 |
+| `frontend/src/components/account/__tests__/AccountStatusIndicator.spec.ts` | `features/admin-accounts/__tests__/AccountStatusIndicator.spec.ts` | 6c2bd2fb5 补临时停调恢复时间和 Sonnet 5.5 短标签。已有 Fable/Mythos、一键打开停调详情与模型限流分类。 | 移植补齐 |
+| `frontend/src/components/account/__tests__/AccountTestModal.spec.ts` | `features/admin-accounts/__tests__/AccountTestModal.spec.ts` | L AccountTestDialog 支持 compact、Responses、Chat、图像或视频提示输入。通过 L 的账户测试 datasource 和前端流读取渲染结果。 | 本地适配 |
+| `frontend/src/components/account/__tests__/AccountUsageCell.spec.ts` | `features/admin-accounts/__tests__/AccountUsageCell.spec.ts` | 42fa7eddc、d0726e464、6c2bd2fb5 接入 Ollama 用量回写、CN 探测、窗口估算。OpenAI OAuth 在 L 交由 OpenAIQuotaResetCell 的局部统计和服务端桶。 | 移植补齐 |
+| `frontend/src/components/account/__tests__/BulkEditAccountModal.spec.ts` | `features/admin-accounts/__tests__/BulkEditAccountModal.spec.ts` | BulkEditCapacityFields 展示自动同步倍率告警，BulkEditAccountDialog 按 UPSTREAM_BILLING_RATE_SYNC_BULK_CONFLICT 报错。端点能力、长上下文、图片尺寸由字段组件和 payload helper 处理。 | 本地适配 |
+| `frontend/src/components/account/__tests__/CNProviderBalanceCell.spec.ts` | `features/admin-accounts/__tests__/CNProviderUsageCell.spec.ts` | 42fa7eddc。L 合并 quota/balance 两种显示；余额快照与低余额标记在刷新失败后仍可见。 W 测试 3 个，同名场景 0 个。L 无同名用例：renders the persisted balance as static text with an explicit query action / shows the low-balance badge from the snapshot marker / keeps the snapshot balance visible when a query fails 差异位置 W1/L1, W3/L3, W5/L5（共 17 段）。 | 移植补齐 |
+| `frontend/src/components/account/__tests__/CNProviderQuotaCell.spec.ts` | `features/admin-accounts/__tests__/CNProviderUsageCell.spec.ts` | d0726e464 覆盖账号切换后旧响应作废、手动结果被新版本快照替换。L 使用用户主动刷新，W 在缺失或陈旧时还触发自动查询。 | 部分完成 |
+| `frontend/src/components/account/__tests__/ClaudeResetCreditsCell.spec.ts` | `features/admin-accounts/__tests__/ClaudeResetCreditsCell.spec.ts` | 沿用既有 Claude/reset 交付，当前组件与测试路径可复验。 W 测试 16 个，同名场景 16 个。两边用例标题全部匹配。 差异位置 W3/L3, W7/L7, W11/L11（共 4 段）。 | 本地适配 |
+| `frontend/src/components/account/__tests__/CreateAccountModal.grok.spec.ts` | `features/admin-accounts/__tests__/CreateAccountModal.grok.spec.ts` | 74565798e 使创建时使用账号的实际路由模式。测试覆盖不写入默认 base_url、SSO 或密码，保留交换得到的 access_token 和 email。 | 移植补齐 |
+| `frontend/src/components/account/__tests__/CreateAccountModal.spec.ts` | `features/admin-accounts/__tests__/CreateAccountModal.spec.ts` | L 将凭据、平台与高级设置拆到 create/，到期快捷按钮在 CreateAccountAdvancedFields，月份末尾钳制在 accountExpiry。动态平台目录依 F8 冻结。 | 本地适配 |
+| `frontend/src/components/account/__tests__/EditAccountModal.grokMediaEligibility.spec.ts` | `features/admin-accounts/__tests__/EditAccountModal.grokMediaEligibility.spec.ts + frontend/src/features/admin-accounts/presentation/widgets/edit/GrokMediaEligibilityField.vue` | 13e62ed5d。编辑 Grok OAuth 时读取专用 GET，模式改变后 PUT，失败时刷新判定并提示部分保存。 W 测试 3 个，同名场景 3 个。两边用例标题全部匹配。 差异位置 W19/L19, W22/L27, W38/L35（共 12 段）。 | 移植补齐 |
+| `frontend/src/components/account/__tests__/EditAccountModal.grokUpstream.spec.ts` | `features/admin-accounts/__tests__/EditAccountModal.grokUpstream.spec.ts` | 保存的自定义上游、凭据和模型映射由 L 编辑器负责。W 的失败同步尝试、诊断快照由 docs/PORT_PROGRESS.md F4 明确冻结；L 模型观察采用 modelcatalog。 | 部分完成 |
+| `frontend/src/components/account/__tests__/EditAccountModal.spec.ts` | `features/admin-accounts/__tests__/EditAccountModal.spec.ts` | 13e62ed5d 接 Grok 媒体资格。L 将编辑 payload 与提交流程分别拆至 accountEditUpdatePayload、useEditAccountSubmission，已有独立编辑器测试。动态 catalog 依 F8 冻结。 | 移植补齐 |
+| `frontend/src/components/account/__tests__/GrokModelDiagnosticsPanel.spec.ts` | `features/admin-accounts/__tests__/GrokModelDiagnosticsPanel.spec.ts` | docs/PORT_PROGRESS.md §1 F4、L1040 指定 grok_model_catalog_store/grok_model_diagnostics。L 使用已有 modelcatalog 和同步结果。W 的失败尝试、discovery source 与原始 diagnostics 合同属冻结范围。 W 测试 33 个，同名场景 0 个。L 无同名用例：keeps English and Chinese diagnostic copy isomorphic and non-empty / shows source, last success, the latest attempt, and mapping differences for a fresh catalog / renders the same sections in English 差异位置 W1/L1, W146/L22（共 2 段）。 | 冻结（F4） |
+| `frontend/src/components/account/__tests__/GrokQuotaProbeCell.spec.ts` | `features/admin-accounts/__tests__/GrokQuotaProbeCell.spec.ts` | 显式点击后调用 grokDatasource.queryQuota 并发出 probed，L 增加余额窗口、冷却时间和状态摘要。 | 本地适配 |
+| `frontend/src/components/account/__tests__/ModelWhitelistSelector.spec.ts` | `features/admin-accounts/__tests__/ModelWhitelistSelector.spec.ts` | L 对创建中的 preview 和已保存账号分别调用 syncUpstreamModelsPreview/syncUpstreamModels。syncGeneration 对切换、卸载后的旧结果作废，Grok 候选和已选白名单独立。动态 catalog 依 F8 冻结。 | 本地适配 |
+| `frontend/src/components/account/__tests__/OllamaCloudUsageCell.spec.ts` | `features/admin-accounts/__tests__/OllamaCloudUsageCell.spec.ts` | 42fa7eddc。已配置的用量行支持查询、更新 5h/7d 并回传父行。未配置时隐藏查询。 W 测试 4 个，同名场景 4 个。两边用例标题全部匹配。 差异位置 W3/L3, W11/L11（共 2 段）。 | 移植补齐 |
+| `frontend/src/components/account/__tests__/OllamaCloudUsageSettings.spec.ts` | `features/admin-accounts/__tests__/OllamaCloudUsageSettings.spec.ts` | L 直接使用专属 query/actions 保存和清除 session、切换自动刷新、手动刷新。失败原因经 accountLocale 映射，涵盖 refresh rate limit。 | 本地适配 |
 | `frontend/src/components/account/__tests__/OpenAIImageSizeTiersField.spec.ts` | `features/admin-accounts/__tests__/OpenAIImageSizeTiersField.spec.ts` | blob `f01cb67af7ff` → `e9f556abfa1b`。依赖 `components/account/OpenAIImageSizeTiersField.vue`、`components/account/openaiImageSizeTiers.ts`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 仅 import 路径变化 |
-| `frontend/src/components/account/__tests__/OpenAIQuotaResetCell.spark_shadow.spec.ts` | `features/admin-accounts/__tests__/OpenAIQuotaResetCell.spark_shadow.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/account/__tests__/OpenAIReferralCell.spec.ts` | `features/admin-accounts/presentation/widgets/__tests__/OpenAIReferralCell.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/account/__tests__/OpenAIReferralCell.transport.spec.ts` | `features/admin-accounts/presentation/widgets/__tests__/OpenAIReferralCell.transport.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/account/__tests__/OpenCodeGoProtocolRulesEditor.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/account/__tests__/OpenCodeGoUsageCell.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/account/__tests__/TempUnschedStatusModal.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/account/__tests__/UpstreamBillingRateCell.spec.ts` | `features/admin-accounts/__tests__/UpstreamBillingRateCell.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/account/__tests__/UpstreamRequestIdHeaderField.spec.ts` | `features/admin-accounts/__tests__/UpstreamRequestIdHeaderField.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/account/__tests__/UsageProgressBar.spec.ts` | `features/admin-accounts/__tests__/UsageProgressBar.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/account/__tests__/accountExpiry.spec.ts` | `features/admin-accounts/__tests__/accountExpiry.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/account/__tests__/credentialsBuilder.cnAdaptive.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/account/__tests__/credentialsBuilder.platformCatalog.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/account/__tests__/credentialsBuilder.spec.ts` | `features/admin-accounts/__tests__/credentialsBuilder.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/account/__tests__/longContextBilling.spec.ts` | `features/admin-accounts/__tests__/longContextBilling.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/account/accountExpiry.ts` | `features/admin-accounts/presentation/accountExpiry.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/account/credentialsBuilder.ts` | `features/admin-accounts/presentation/credentialsBuilder.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/account/index.ts` | `api/index.ts<br>api/admin/index.ts<br>common/widgets/index.ts<br>common/widgets/icons/index.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
+| `frontend/src/components/account/__tests__/OpenAIQuotaResetCell.spark_shadow.spec.ts` | `features/admin-accounts/__tests__/OpenAIQuotaResetCell.spark_shadow.spec.ts` | 沿用既有 Claude/reset 交付，当前组件与测试路径可复验。 W 测试 16 个，同名场景 4 个。L 无同名用例：rehydrates points with their query timestamp without an upstream request / keeps the last balance on a request failure, but clears it on a successful unknown response / reports a points-cache write failure while displaying the live balance 差异位置 W3/L3, W6/L5, W8/L10（共 31 段）。 | 本地适配 |
+| `frontend/src/components/account/__tests__/OpenAIReferralCell.spec.ts` | `features/admin-accounts/presentation/widgets/__tests__/OpenAIReferralCell.spec.ts` | 已有组件、传输及交互测试覆盖资格、邮箱确认、刷新邀请名额。 W/L 141 行。归一化模块导入地址后全文相同。 | 本地适配 |
+| `frontend/src/components/account/__tests__/OpenAIReferralCell.transport.spec.ts` | `features/admin-accounts/presentation/widgets/__tests__/OpenAIReferralCell.transport.spec.ts` | 已有组件、传输及交互测试覆盖资格、邮箱确认、刷新邀请名额。 W 测试 2 个，同名场景 2 个。两边用例标题全部匹配。 差异位置 W4/L4, W8/L8, W11/L11（共 6 段）。 | 本地适配 |
+| `frontend/src/components/account/__tests__/OpenCodeGoProtocolRulesEditor.spec.ts` | `features/admin-accounts/__tests__/OpenCodeProtocolRulesEditor.spec.ts` | docs/PORT_PROGRESS.md §1 F8 指定 platform_catalog。L 使用静态平台定义，已保留首选、附加协议顺序和 Command Code 规则。 W 测试 3 个，同名场景 3 个。两边用例标题全部匹配。 差异位置 W3/L3, W14/L14, W21/L21（共 14 段）。 | 部分完成 |
+| `frontend/src/components/account/__tests__/OpenCodeGoUsageCell.spec.ts` | `features/admin-accounts/__tests__/OpenCodeGoUsageCell.spec.ts` | L 从 props 快照渲染，使用专属刷新 action，按账号和请求版本保护异步结果。已有主动刷新成功、失败与窗口显示测试。 | 本地适配 |
+| `frontend/src/components/account/__tests__/TempUnschedStatusModal.spec.ts` | `features/admin-accounts/__tests__/TempUnschedStatusModal.spec.ts` | 42fa7eddc。触发次数/阈值/窗口透传，异步切换账号与重开弹窗的旧响应隔离，缺规则索引显示占位。 W 测试 3 个，同名场景 3 个。两边用例标题全部匹配。 差异位置 W3/L3, W6/L6, W25/L26（共 3 段）。 | 移植补齐 |
+| `frontend/src/components/account/__tests__/UpstreamBillingRateCell.spec.ts` | `features/admin-accounts/__tests__/UpstreamBillingRateCell.spec.ts` | L 读取快照和有效倍率，支持主动计费探测与同步开关，并把错误、详细倍率和额度明细分开显示。 | 本地适配 |
+| `frontend/src/components/account/__tests__/UpstreamRequestIdHeaderField.spec.ts` | `features/admin-accounts/__tests__/UpstreamRequestIdHeaderField.spec.ts` | W/L 66 行。归一化模块导入地址后全文相同。 | 本地适配 |
+| `frontend/src/components/account/__tests__/UsageProgressBar.spec.ts` | `features/admin-accounts/__tests__/UsageProgressBar.spec.ts` | 6c2bd2fb5 补 labelWidth 两态、未知用量、窗口估算、75/90 阈值与后台回前台计时。保留 L 只有费用仍可显示统计的行为。 | 移植补齐 |
+| `frontend/src/components/account/__tests__/accountExpiry.spec.ts` | `features/admin-accounts/__tests__/accountExpiry.spec.ts` | W/L 19 行。归一化模块导入地址后全文相同。 | 本地适配 |
+| `frontend/src/components/account/__tests__/credentialsBuilder.cnAdaptive.spec.ts` | `features/admin-accounts/__tests__/credentialsBuilder.cnAdaptive.spec.ts` | 42fa7eddc。沿 L 的实际模块依赖复用 W 场景并运行。 W 测试 5 个，同名场景 5 个。两边用例标题全部匹配。 差异位置 W3/L3, W15/L15, W17/L17（共 8 段）。 | 移植补齐 |
+| `frontend/src/components/account/__tests__/credentialsBuilder.platformCatalog.spec.ts` | `features/admin-accounts/__tests__/credentialsBuilder.spec.ts` | docs/PORT_PROGRESS.md §1 F8 指定 platform_catalog。L 使用静态平台定义，已保留首选、附加协议顺序和 Command Code 规则。 W 测试 10 个，同名场景 0 个。L 无同名用例：matches the legacy predicates for every platform / matches the legacy default endpoints for every platform, mode and protocol / keeps the exported OpenCode constants and default rules 差异位置 W1/L1, W3/L23, W150/L30（共 12 段）。 | 部分完成 |
+| `frontend/src/components/account/__tests__/credentialsBuilder.spec.ts` | `features/admin-accounts/__tests__/credentialsBuilder.spec.ts` | L 将 CN 默认协议、账户模式、URL 搬至 core/constants/account.ts，将 OpenCode 模型规则搬至 openCodeProtocolRules.ts。静态规则经 cnAdaptive 和 openCodeProtocolRules spec 验证。动态平台目录按 F8 冻结。 | 部分完成 |
+| `frontend/src/components/account/__tests__/longContextBilling.spec.ts` | `features/admin-accounts/__tests__/longContextBilling.spec.ts` | W/L 29 行。归一化模块导入地址后全文相同。 | 本地适配 |
+| `frontend/src/components/account/accountExpiry.ts` | `features/admin-accounts/presentation/accountExpiry.ts` | 月份末尾钳制的实现相同，差异只有函数注释。 | 本地适配 |
+| `frontend/src/components/account/credentialsBuilder.ts` | `features/admin-accounts/presentation/credentialsBuilder.ts` | L 将 CN 默认协议、账户模式、URL 搬至 core/constants/account.ts，将 OpenCode 模型规则搬至 openCodeProtocolRules.ts。静态规则经 cnAdaptive 和 openCodeProtocolRules spec 验证。动态平台目录按 F8 冻结。 | 部分完成 |
+| `frontend/src/components/account/index.ts` | `features/admin-accounts/presentation/widgets/index.ts` | W/L 13 行。归一化模块导入地址后全文相同。 | 本地适配 |
 | `frontend/src/components/account/longContextBilling.ts` | `features/admin-accounts/presentation/longContextBilling.ts` | blob `38c64391b5fb`。引用方 W/L `longContextBilling.spec.ts` | 逐字一致 |
 | `frontend/src/components/account/openaiImageSizeTiers.ts` | `features/admin-accounts/presentation/openaiImageSizeTiers.ts` | blob `6cd003c57ae2`。引用方 W/L `OpenAIImageSizeTiersField.vue` | 逐字一致 |
 | `frontend/src/components/auth/DingTalkOAuthSection.vue` | `features/auth/presentation/widgets/DingTalkOAuthSection.vue` | W 引用 views/auth/LoginView.vue:230, views/auth/__tests__/MCPLoginRedirect.spec.ts:7 → L 引用 features/auth/presentation/pages/LoginPage.vue:281, features/auth/__tests__/MCPLoginRedirect.spec.ts:7。原按钮 emit dingtalk start，传 redirect，记录推荐码。 | 仅 import 路径变化 |
@@ -265,7 +265,7 @@
 | `frontend/src/components/common/__tests__/disabledSelectors.spec.ts` | `common/widgets/forms/__tests__/disabledSelectors.spec.ts` | W/L Vitest 自动发现，W 用例 closes an open Select and can reopen when enabled again; closes an open proxy picker when the account form becomes disabled，L 用例 closes an open Select and can reopen when enabled again; closes an open proxy picker when the account form becomes disabled | 仅 import 路径变化 |
 | `frontend/src/components/common/index.ts` | `common/widgets/index.ts` | W 调用 components/common/README.md:253 → L 调用 common/widgets/README.md:253。W 十个组件和 Column 类型在 L common/widgets/index.ts 重导出。 | 本地适配 |
 | `frontend/src/components/common/types.ts` | `common/types/uiTypes.ts` | blob `fd19573dcb95`。引用方 W/L `AnnouncementReadStatusDialog.vue` | 逐字一致 |
-| `frontend/src/components/icons/Icon.vue` | `common/widgets/icons/Icon.vue` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/icons/Icon.vue` | `common/widgets/icons/Icon.vue` | 只读核查。W 图标表有 trophy，L 同名表缺此 glyph。mcp 路径相同，顺序不同。此公共 widget 的补齐留给其 owner。 | 部分完成 |
 | `frontend/src/components/icons/index.ts` | `common/widgets/icons/index.ts` | blob `ea5ccfd44538`。Icon.vue 同级导出，账号操作菜单从此入口导入。 | 逐字一致 |
 | `frontend/src/components/keys/BulkEditKeysModal.vue` | `features/keys/presentation/widgets/BulkEditKeysDialog.vue` | 选中字段才纳入变更，支持显式清空，提交后携带每个 id 的成功或失败信息。L 经 domain/apiKeyBulkChanges 表达变更。 | 本地适配 |
 | `frontend/src/components/keys/EndpointPopover.vue` | `features/keys/presentation/widgets/EndpointPopover.vue` | 相同的端点提示与复制确认，L 接入 common widget 与 clipboard composable。 | 本地适配 |
@@ -323,89 +323,89 @@
 | `frontend/src/components/payment/paymentFlow.ts` | `features/billing/presentation/paymentFlowResolver.ts` | 可见方式别名拆到 paymentMethods.ts，其他启动与恢复决策代码相同。 | 本地适配 |
 | `frontend/src/components/payment/providerConfig.ts` | `features/billing/presentation/providerConfigSignals.ts` | 保留 W 的配置及支付方式。L 后端支持 EasyPay async，配置和卡片均显示该模式。 | 本地适配 |
 | `frontend/src/components/payment/validity.ts` | `features/billing/paymentDisplay.ts` | 套餐卡与账单共用有效期显示，兼容单复数月、周和默认天数。 | 本地适配 |
-| `frontend/src/components/user/MonitorDetailDialog.vue` | `features/channel-monitor-user/presentation/widgets/MonitorDetailDialog.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/user/PlatformCostCell.vue` | `features/subscriptions/presentation/widgets/PlatformCostCell.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/user/PlatformUsageBreakdown.vue` | `features/subscriptions/presentation/widgets/PlatformUsageBreakdown.vue` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/user/MonitorDetailDialog.vue` | `features/channel-monitor-user/presentation/widgets/MonitorDetailDialog.vue` | USER:326，W blob 1ba999198f99。登录与公共弹窗接收不同 detail fetcher。已有初始缓存按 ID 复用。请求标记屏蔽旧成功/失败。分模型显示可用率和延迟。 | 本地适配 |
+| `frontend/src/components/user/PlatformCostCell.vue` | `features/subscriptions/presentation/widgets/PlatformCostCell.vue` | 用户表 327（9b07cbc0a）。管理员用户页按平台传入用量，显示当日和累计实际费用，小数保留四位。platformCosts.spec.ts 验证缺记录返回占位、0 美元正常显示。 | 本地适配 |
+| `frontend/src/components/user/PlatformUsageBreakdown.vue` | `features/subscriptions/presentation/widgets/PlatformUsageBreakdown.vue` | 用户表 328（9b07cbc0a）。补齐 Grok、Kimi、Zhipu GLM、DeepSeek、MiniMax 的显示名。保持按累计费用排序，差额高于 0.0001 时归入其他。platformCosts.spec.ts 验证平台标签、原始 ID 及差额。 | 本地适配 |
 | `frontend/src/components/user/UserAttributeForm.vue` | `features/admin-users/presentation/widgets/UserAttributeForm.vue` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/user/UserAttributesConfigModal.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/components/user/UserConcurrencyCell.vue` | `features/admin-users/presentation/widgets/UserConcurrencyCell.vue` | blob `2edffa3911f7`。引用方 W/L `UsersView.vue` → `UsersPage.vue` | 逐字一致 |
 | `frontend/src/components/user/UserErrorDetailModal.vue` | `features/usage/presentation/widgets/UserErrorDetailDialog.vue` | 由错误行打开，按错误 id 读取本人 /usage/errors/:id。切换和关闭后丢弃旧请求的成功与错误，L 关闭时还结束 loading。 | 本地适配 |
 | `frontend/src/components/user/UserErrorRequestsTable.vue` | `features/usage/presentation/widgets/UserErrorRequestsTable.vue` | 错误页签受 allow_user_view_error_requests 限制，列表按本人 /usage/errors 取数，点击行向详情组件传入 id；类别使用 L 的共享标签映射。 | 本地适配 |
-| `frontend/src/components/user/UserPlatformQuotaCell.vue` | `features/subscriptions/presentation/widgets/UserPlatformQuotaCell.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/user/__tests__/MonitorCard.quota.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/user/__tests__/MonitorDetailDialog.spec.ts` | `features/channel-monitor-user/__tests__/MonitorDetailDialog.spec.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/user/UserPlatformQuotaCell.vue` | `features/subscriptions/presentation/widgets/UserPlatformQuotaCell.vue` | 用户表 334（9b07cbc0a）。已配置的平台按 L 的 14 项顺序展示，覆盖 TypeSafe、multimodal，未知平台排在末尾。空档、零限额和实际用量使用原字段。W 的全局 platform_catalog 保持冻结。 | 本地适配 |
+| `frontend/src/components/user/__tests__/MonitorCard.quota.spec.ts` | `—` | USER:335，W blob 8bc680c64c47。W 测用户配额可见开关、空配额和占位模型，依赖 show_quota、latest_quota 与配额采集。 依据 UPSTREAM_FULL_PORT_PLAN_20261123.md 的 F2 冻结记录（第218行起）。 | 冻结（F2） |
+| `frontend/src/components/user/__tests__/MonitorDetailDialog.spec.ts` | `features/channel-monitor-user/__tests__/MonitorDetailDialog.spec.ts` | USER:336，W blob 0f5b0843e1e8。三例覆盖切换 monitor 后旧成功晚到、旧失败和当前失败。基于 L 的可注入 fetchDetail 测弹窗真实更新。 | 本地适配 |
 | `frontend/src/components/user/__tests__/UserAttributeForm.race.spec.ts` | `features/admin-users/__tests__/UserAttributeForm.race.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/user/__tests__/UserAttributeForm.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/components/user/__tests__/UserAttributesConfigModal.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/components/user/__tests__/UserErrorDetailModal.spec.ts` | `features/usage/__tests__/UserErrorDetailDialog.spec.ts` | 补四例异步竞态，包含旧成功晚回、loading、新旧错误与相同 id 重开。 | 本地适配 |
-| `frontend/src/components/user/__tests__/UserPlatformQuotaCell.spec.ts` | `features/subscriptions/__tests__/UserPlatformQuotaCell.spec.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/user/__tests__/UserPlatformQuotaCell.spec.ts` | `features/subscriptions/__tests__/UserPlatformQuotaCell.spec.ts` | 用户表 341（9b07cbc0a）。恢复 TypeSafe 顺序断言并补测未知平台末排、零限额仍展示。保留无数据、加载、空档用量金额及过滤回归。 | 本地适配 |
 | `frontend/src/components/user/dashboard/UserDashboardCharts.vue` | `features/dashboard-user/presentation/widgets/UserDashboardCharts.vue` | 保留趋势与模型分布、日期和粒度交互，L 的模型明细表独立滚动。 | 本地适配 |
 | `frontend/src/components/user/dashboard/UserDashboardQuickActions.vue` | `features/dashboard-user/presentation/widgets/UserDashboardQuickActions.vue` | 快捷入口与导航动作保留，引用本地图标与 i18n。 | 本地适配 |
 | `frontend/src/components/user/dashboard/UserDashboardRecentUsage.vue` | `features/dashboard-user/presentation/widgets/UserDashboardRecentUsage.vue` | 保留加载、空态和近期请求展示，格式化和通用控件采用本地路径。 | 本地适配 |
 | `frontend/src/components/user/dashboard/UserDashboardStats.vue` | `features/dashboard-user/presentation/widgets/UserDashboardStats.vue` | 显示有用量或有效限额的平台，零上限计为已配置。平台数排除其他补差卡。保留可用、冻结和待结算余额与 L 的平台顺序。 | 移植补齐 |
 | `frontend/src/components/user/dashboard/__tests__/UserDashboardStats.spec.ts` | `features/dashboard-user/__tests__/UserDashboardStats.spec.ts` | 覆盖空限额、仅配额、零限额、去重、其他补差和简易模式。L 已将 Kimi 纳入固定顺序，未知平台样本使用 vendor-x。 | 移植补齐 |
-| `frontend/src/components/user/monitor/MonitorAvailabilityRow.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/user/monitor/MonitorCard.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/user/monitor/MonitorCardGrid.vue` | `features/channel-monitor-user/presentation/widgets/MonitorCardGrid.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/user/monitor/MonitorHero.vue` | `features/channel-monitor-user/presentation/widgets/MonitorHero.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/user/monitor/MonitorMetricPair.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/user/monitor/MonitorTimeline.vue` | `features/channel-monitor-user/presentation/widgets/MonitorTimeline.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/user/monitor/ProviderIcon.vue` | `features/channel-monitor-user/presentation/widgets/ProviderIcon.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/user/profile/ProfileAccountBindingsCard.vue` | `features/profile/presentation/widgets/ProfileAccountBindingsCard.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/user/profile/ProfileAvatarCard.vue` | `features/profile/presentation/widgets/ProfileAvatarCard.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/user/profile/ProfileBalanceNotifyCard.vue` | `features/profile/presentation/widgets/ProfileBalanceNotifyCard.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/user/profile/ProfileEditForm.vue` | `features/profile/presentation/widgets/ProfileEditForm.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/user/profile/ProfileIdentityBindingsSection.vue` | `features/profile/presentation/widgets/ProfileIdentityBindingsSection.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/user/profile/ProfileInfoCard.vue` | `features/profile/presentation/widgets/ProfileInfoCard.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/user/profile/ProfilePasskeyCard.vue` | `features/passkeys/presentation/widgets/ProfilePasskeyCard.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/user/profile/ProfilePasswordForm.vue` | `features/profile/presentation/widgets/ProfilePasswordForm.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/user/profile/ProfileTotpCard.vue` | `features/profile/presentation/widgets/ProfileTotpCard.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/user/profile/TotpDisableDialog.vue` | `features/profile/presentation/widgets/TotpDisableDialog.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/user/profile/TotpSetupModal.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/user/profile/__tests__/ProfileAvatarCard.spec.ts` | `features/profile/__tests__/ProfileAvatarCard.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/user/profile/__tests__/ProfileBalanceNotifyCard.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/user/profile/__tests__/ProfileEditForm.draft.spec.ts` | `features/profile/presentation/widgets/__tests__/ProfileEditForm.draft.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/user/profile/__tests__/ProfileEditForm.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/user/profile/__tests__/ProfileIdentityBindingsSection.spec.ts` | `features/profile/__tests__/ProfileIdentityBindingsSection.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/user/profile/__tests__/ProfileInfoCard.spec.ts` | `features/profile/__tests__/ProfileInfoCard.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/user/profile/__tests__/ProfilePasswordForm.spec.ts` | `features/profile/__tests__/ProfilePasswordForm.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/user/profile/__tests__/Totp.errors.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/user/profile/__tests__/TotpSetupModal.inputs.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/user/profile/__tests__/totp-timer-cleanup.spec.ts` | `features/profile/__tests__/totp-timer-cleanup.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/composables/__tests__/antigravityMappings.retry.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/composables/__tests__/useAntigravityOAuth.spec.ts` | `features/admin-accounts/presentation/composables/__tests__/useAntigravityOAuth.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/composables/__tests__/useBatchImageAccess.retry.spec.ts` | `features/batch-image/presentation/composables/__tests__/useBatchImageAccess.retry.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/composables/__tests__/useClipboard.spec.ts` | `common/composables/__tests__/useClipboard.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/composables/__tests__/useForm.spec.ts` | `common/composables/__tests__/useForm.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/composables/__tests__/useGeminiOAuth.errors.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/composables/__tests__/useGrokOAuth.spec.ts` | `features/admin-accounts/presentation/composables/__tests__/useGrokOAuth.spec.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/user/monitor/MonitorAvailabilityRow.vue` | `features/channel-monitor-user/presentation/widgets/MonitorProviderCard.vue` | USER:347，W blob 34420c9d2c92。L 将分窗口可用率合进 provider 卡。7d 取列表，15d/30d 按主模型查批量详情。补附加模型数量，保留 L 的合卡显示。 | 移植补齐 |
+| `frontend/src/components/user/monitor/MonitorCard.vue` | `features/channel-monitor-user/presentation/widgets/MonitorProviderCard.vue` | 补齐 v1，含 F2 冻结片段。USER:348，W blob 268790794ca6。L 的 provider 卡按 active/passive 分行。补齐监控名与组名共存、主动探测 Ping 和附加模型计数。单行点击仍打开对应详情。配额块属 F2。 依据 UPSTREAM_FULL_PORT_PLAN_20261123.md 的 F2 冻结记录（第218行起）。 | 移植补齐 |
+| `frontend/src/components/user/monitor/MonitorCardGrid.vue` | `features/channel-monitor-user/presentation/widgets/MonitorCardGrid.vue` | USER:349，W blob c7d24c012396。L 以 provider 聚合且保留区分主动/被动，卡片折叠和排序随刷新保留。MonitorCardGrid.spec 验证多组和时间窗。 | 本地适配 |
+| `frontend/src/components/user/monitor/MonitorHero.vue` | `features/channel-monitor-user/presentation/widgets/MonitorHero.vue` | USER:350，W blob bc2b5f6f8780。用户页传状态、时间窗、刷新 composable。L 额外提供受开关控制的分享按钮，整体状态通过固定词表翻译。 | 本地适配 |
+| `frontend/src/components/user/monitor/MonitorMetricPair.vue` | `features/channel-monitor-user/presentation/widgets/MonitorProviderCard.vue` | USER:351，W blob 0f3fd3dc9b91。合入 L provider 卡。主动行使用既有翻译分别显示对话延迟和端点 Ping，两者走统一单位，Ping 缺测显示空值。被动行仅展示实际请求延迟。 | 移植补齐 |
+| `frontend/src/components/user/monitor/MonitorTimeline.vue` | `features/channel-monitor-user/presentation/widgets/MonitorTimeline.vue` | USER:352，W blob 548e2c084c4d。L 紧凑时间线默认 20 点、受站点 1–60 点设置限制。保留状态和耗时提示，L 采用等高色条，W 用高度和颜色双重编码。 | 本地适配 |
+| `frontend/src/components/user/monitor/ProviderIcon.vue` | `features/channel-monitor-user/presentation/widgets/ProviderIcon.vue` | 补齐 v1，含 F2 冻结片段。USER:353，W blob b6f4c4f7c4c1。为 L 和后端均支持的 Kimi、智谱、DeepSeek、MiniMax、OpenCode Go 补 W 图标。ProviderIcon.spec 遍历九个 provider 和未知值回退。W Antigravity 属配额路径。 依据 UPSTREAM_FULL_PORT_PLAN_20261123.md 的 F2 冻结记录（第218行起）。 | 移植补齐 |
+| `frontend/src/components/user/profile/ProfileAccountBindingsCard.vue` | `features/profile/presentation/widgets/ProfileAccountBindingsCard.vue` | 转发用户和各身份提供方开关。两侧资料页均由 InfoCard 直接挂载 IdentityBindingsSection，此兼容包装没有独立路由。 | 仅 import 路径变化 |
+| `frontend/src/components/user/profile/ProfileAvatarCard.vue` | `features/profile/presentation/widgets/ProfileAvatarCard.vue` | InfoCard 内选择图片并压缩后 PUT /user 的 avatar_url，删除时发送空串。L 改用同域 updateProfile。 | 本地适配 |
+| `frontend/src/components/user/profile/ProfileBalanceNotifyCard.vue` | `features/profile/presentation/widgets/ProfileBalanceNotifyCard.vue` | 保留阈值更新、发码、验证及倒计时。修复两封邮箱并发验证时旧下标误删第三行，按原待验证对象移除。 | 移植补齐 |
+| `frontend/src/components/user/profile/ProfileEditForm.vue` | `features/profile/presentation/widgets/ProfileEditForm.vue` | 用户名草稿提交 PUT /user。补回统一客户端的 message、旧 detail 和本地化兜底，失败保留已保存资料。 | 移植补齐 |
+| `frontend/src/components/user/profile/ProfileIdentityBindingsSection.vue` | `features/profile/presentation/widgets/ProfileIdentityBindingsSection.vue` | 保留邮箱草稿、绑定、解绑与第三方跳转。L 敏感写操作经过 stepUp，与 user.go 注册的中间件对应。 | 本地适配 |
+| `frontend/src/components/user/profile/ProfileInfoCard.vue` | `features/profile/presentation/widgets/ProfileInfoCard.vue` | 概览挂载头像、用户名和绑定区，处理合成邮箱与来源。L 用已验证权限显示管理员徽标，并按界面语言格式化入站日期。 | 本地适配 |
+| `frontend/src/components/user/profile/ProfilePasskeyCard.vue` | `features/passkeys/presentation/widgets/ProfilePasskeyCard.vue` | 资料页经 passkeys 公开入口挂载。L 禁用开关时清除凭据，启用后加载，服务端 PASSKEY_DISABLED 静默处理。 | 本地适配 |
+| `frontend/src/components/user/profile/ProfilePasswordForm.vue` | `features/profile/presentation/widgets/ProfilePasswordForm.vue` | 保留两次密码一致性和最小长度校验。PUT /user/password 失败时保留统一错误消息、旧 detail 或翻译兜底。 | 移植补齐 |
+| `frontend/src/components/user/profile/ProfileTotpCard.vue` | `features/profile/presentation/widgets/ProfileTotpCard.vue` | 读取 TOTP 状态并打开设置或关闭弹窗；L 用 totpDatasource 的具名方法读取状态，成功后刷新。 | 本地适配 |
+| `frontend/src/components/user/profile/TotpDisableDialog.vue` | `features/profile/presentation/widgets/TotpDisableDialog.vue` | 读取验证方式、按需发验证码，调用 /user/totp/disable；保留错误原因与卸载后禁止建立倒计时。 | 本地适配 |
+| `frontend/src/components/user/profile/TotpSetupModal.vue` | `features/profile/presentation/widgets/TotpSetupDialog.vue` | 本地改名 Dialog。按验证方式获取 setup token 和二维码，六位码确认后启用；失败可重试，卸载后不启动倒计时。 | 本地适配 |
+| `frontend/src/components/user/profile/__tests__/ProfileAvatarCard.spec.ts` | `features/profile/__tests__/ProfileAvatarCard.spec.ts` | 4 个用例验证禁用手输、超 20KB 压缩、内嵌预览与删除头像，mock 指向同域 datasource。 | 本地适配 |
+| `frontend/src/components/user/profile/__tests__/ProfileBalanceNotifyCard.spec.ts` | `features/profile/__tests__/ProfileBalanceNotifyCard.spec.ts` | 补回 5 个用例。待验证邮箱移除或组件卸载后的发码回包不启动计时，两种验证完成顺序都只删除已验证行。 | 移植补齐 |
+| `frontend/src/components/user/profile/__tests__/ProfileEditForm.draft.spec.ts` | `features/profile/presentation/widgets/__tests__/ProfileEditForm.draft.spec.ts` | 4 个用例覆盖父级资料刷新与用户名草稿同步。L 位于 widget 旁的 tests 目录。 | 仅 import 路径变化 |
+| `frontend/src/components/user/profile/__tests__/ProfileEditForm.spec.ts` | `features/profile/__tests__/ProfileEditForm.spec.ts` | 3 种错误响应均保留已保存用户名，提交按钮恢复，可继续编辑。 | 移植补齐 |
+| `frontend/src/components/user/profile/__tests__/ProfileIdentityBindingsSection.spec.ts` | `features/profile/__tests__/ProfileIdentityBindingsSection.spec.ts` | 补回输入中、主动清空、请求未完成、失败和成功后同步资料时的草稿断言；L 全文件 28 个用例通过。 | 移植补齐 |
+| `frontend/src/components/user/profile/__tests__/ProfileInfoCard.spec.ts` | `features/profile/__tests__/ProfileInfoCard.spec.ts` | 来源提示、合成邮箱和概览布局断言保留；L 额外验证管理员徽标权限和日期语言。 | 本地适配 |
+| `frontend/src/components/user/profile/__tests__/ProfilePasswordForm.spec.ts` | `features/profile/__tests__/ProfilePasswordForm.spec.ts` | 保留密码不一致提示，补回统一错误、旧 detail 和无消息回退三种断言。 | 移植补齐 |
+| `frontend/src/components/user/profile/__tests__/Totp.errors.spec.ts` | `features/profile/__tests__/Totp.errors.spec.ts` | 11 个用例覆盖设置与关闭两条路径的验证方式查询、发码、执行失败，以及拒绝六位验证码的反馈。 | 移植补齐 |
+| `frontend/src/components/user/profile/__tests__/TotpSetupModal.inputs.spec.ts` | `features/profile/__tests__/TotpSetupDialog.inputs.spec.ts` | 保留拒绝后清空、聚焦、粘贴重试与返回上一步的测试；补回普通六位输入提交并触发 success。 | 移植补齐 |
+| `frontend/src/components/user/profile/__tests__/totp-timer-cleanup.spec.ts` | `features/profile/__tests__/totp-timer-cleanup.spec.ts` | 两种弹窗的已有倒计时清理断言保留，新增发码进行中卸载后收包的两个分支。 | 移植补齐 |
+| `frontend/src/composables/__tests__/antigravityMappings.retry.spec.ts` | `features/admin-accounts/presentation/composables/__tests__/antigravityMappings.retry.spec.ts` | c9c62cc95。CreateAccountDialog 和 useCreateAccountEditorPolicy 共用 fetchAntigravityDefaultMappings。失败重试、迟到失败两例修前失败，修后 4/4，成功的空映射也只读取一次。 | 移植补齐 |
+| `frontend/src/composables/__tests__/useAntigravityOAuth.spec.ts` | `features/admin-accounts/presentation/composables/__tests__/useAntigravityOAuth.spec.ts` | 74565798e 对 pro/ultra/free 及上游未返回套餐四种结果补断言，buildCredentials 保留回退 refresh token 和 expires_at 归一化。 | 移植补齐 |
+| `frontend/src/composables/__tests__/useBatchImageAccess.retry.spec.ts` | `features/batch-image/presentation/composables/__tests__/useBatchImageAccess.retry.spec.ts` | keys 和 auth mock 指向本地 owner。查询异常后下一消费者可重试，成功但无可用 key 时复用缓存，Vitest 2/2。 | 仅 import 路径变化 |
+| `frontend/src/composables/__tests__/useClipboard.spec.ts` | `common/composables/__tests__/useClipboard.spec.ts` | c9c62cc95。补入安全与非安全上下文下 execCommand 抛错的参数化用例，检查返回值、copied、错误提示、无成功提示及 textarea 清理，10/10。 | 移植补齐 |
+| `frontend/src/composables/__tests__/useForm.spec.ts` | `common/composables/__tests__/useForm.spec.ts` | useForm、appStore 及两个 datasource mock 路径调整。7/7，覆盖重复提交、异常重抛、传入表单和 loading 复位。 | 仅 import 路径变化 |
+| `frontend/src/composables/__tests__/useGeminiOAuth.errors.spec.ts` | `features/admin-accounts/__tests__/useGeminiOAuth.errors.spec.ts` | 42fa7eddc。沿 L 的实际模块依赖复用 W 场景并运行。 W 测试 1 个，同名场景 1 个。两边用例标题全部匹配。 差异位置 W2/L2, W5/L5（共 2 段）。 | 移植补齐 |
+| `frontend/src/composables/__tests__/useGrokOAuth.spec.ts` | `features/admin-accounts/presentation/composables/__tests__/useGrokOAuth.spec.ts` | 74565798e 使创建时使用账号的实际路由模式。测试覆盖不写入默认 base_url、SSO 或密码，保留交换得到的 access_token 和 email。 | 移植补齐 |
 | `frontend/src/composables/__tests__/useKeyedDebouncedSearch.spec.ts` | `common/composables/__tests__/useKeyedDebouncedSearch.spec.ts` | blob `4866746afb6c` → `ee0970e3a19c`。依赖 `composables/useKeyedDebouncedSearch.ts`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 仅 import 路径变化 |
-| `frontend/src/composables/__tests__/useModelWhitelist.spec.ts` | `features/admin-accounts/presentation/composables/__tests__/useModelWhitelist.spec.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/composables/__tests__/useModelWhitelist.spec.ts` | `features/admin-accounts/presentation/composables/__tests__/useModelWhitelist.spec.ts` | 6c2bd2fb5 补 OpenAI GPT-6、6.2 Sol/Astra 和 6.1 Terra 的实际选择项/预设，UI 调用的 getPresetMappingsByPlatform 测试通过。动态平台目录依 F8 冻结。 | 移植补齐 |
 | `frontend/src/composables/__tests__/useNavigationLoading.spec.ts` | `common/composables/__tests__/useNavigationLoading.spec.ts` | blob `624890ab3b67`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 逐字一致 |
-| `frontend/src/composables/__tests__/useOpenAIOAuth.spec.ts` | `features/admin-accounts/presentation/composables/__tests__/useOpenAIOAuth.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/composables/__tests__/usePersistedPageSize.spec.ts` | `common/composables/__tests__/usePersistedPageSize.spec.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/composables/__tests__/useOpenAIOAuth.spec.ts` | `features/admin-accounts/presentation/composables/__tests__/useOpenAIOAuth.spec.ts` | L 直接依赖 OAuth actions 管理 session、state、代理与 refresh token。保留 L 的授权方式参数与错误显示。测试覆盖 W 同名用例。 | 本地适配 |
+| `frontend/src/composables/__tests__/usePersistedPageSize.spec.ts` | `common/composables/__tests__/usePersistedPageSize.spec.ts` | 从 common/composables 导入。配置默认值 1000 优先于历史保存的 50，1/1。 | 仅 import 路径变化 |
 | `frontend/src/composables/__tests__/useRoutePrefetch.spec.ts` | `common/composables/__tests__/useRoutePrefetch.spec.ts` | blob `95a7716fce33`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 逐字一致 |
-| `frontend/src/composables/__tests__/useStepUp.spec.ts` | `common/composables/__tests__/useStepUp.spec.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/composables/__tests__/useStepUp.spec.ts` | `common/composables/__tests__/useStepUp.spec.ts` | c9c62cc95。补回并发 prompt 的验证通过、取消两条用例，两个等待者都收到结果，新一轮 prompt 可独立取消。11/11。 | 移植补齐 |
 | `frontend/src/composables/__tests__/useSwipeSelect.spec.ts` | `common/composables/__tests__/useSwipeSelect.spec.ts` | blob `36a7cf17ab10`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 逐字一致 |
-| `frontend/src/composables/__tests__/useTableLoader.spec.ts` | `common/composables/__tests__/useTableLoader.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/composables/useAccountOAuth.ts` | `features/admin-accounts/presentation/composables/useAccountOAuth.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/composables/useAdminAccessKeyPermissions.ts` | `features/admin-settings/presentation/composables/useAdminAccessKeyPermissions.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/composables/useAntigravityOAuth.ts` | `features/admin-accounts/presentation/composables/useAntigravityOAuth.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/composables/useAutoRefresh.ts` | `common/composables/useAutoRefresh.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/composables/useBatchImageAccess.ts` | `features/batch-image/presentation/composables/useBatchImageAccess.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/composables/useChannelMonitorFormat.ts` | `features/channel-monitor-user/presentation/composables/useChannelMonitorFormat.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/composables/useClipboard.ts` | `common/composables/useClipboard.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/composables/useForm.ts` | `common/composables/useForm.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/composables/useGeminiOAuth.ts` | `features/admin-accounts/presentation/composables/useGeminiOAuth.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/composables/useGrokOAuth.ts` | `features/admin-accounts/presentation/composables/useGrokOAuth.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/composables/__tests__/useTableLoader.spec.ts` | `common/composables/__tests__/useTableLoader.spec.ts` | useTableLoader 导入 common/composables。12/12，覆盖分页、搜索防抖、取消旧请求及普通错误重抛。 | 仅 import 路径变化 |
+| `frontend/src/composables/useAccountOAuth.ts` | `features/admin-accounts/presentation/composables/useAccountOAuth.ts` | L 保留 manual、cookie、refresh_token、sso_cookie 与 SIWC。W 新增的 Grok 密码授权依赖 POST /admin/grok/oauth/password，L registerGrokRoutes 未注册该处理器。 | 部分完成 |
+| `frontend/src/composables/useAdminAccessKeyPermissions.ts` | `features/admin-settings/presentation/composables/useAdminAccessKeyPermissions.ts` | SettingsAdminAccessKeysPanel 的 permissionLabel / permissionCategory 按转义后的权限 ID 查询，在未知权限时使用本地语种回退。adminAccessKeysLocaleSwitch.spec.ts 对本地 Go catalog 全量断言。 | 本地适配 |
+| `frontend/src/composables/useAntigravityOAuth.ts` | `features/admin-accounts/presentation/composables/useAntigravityOAuth.ts` | 74565798e 对 pro/ultra/free 及上游未返回套餐四种结果补断言，buildCredentials 保留回退 refresh token 和 expires_at 归一化。 | 移植补齐 |
+| `frontend/src/composables/useAutoRefresh.ts` | `common/composables/useAutoRefresh.ts` | ChannelStatusPage、ChannelStatusSharePage 使用。持久化读写改走 safeLocalStorage，倒计时与清理逻辑同 W。useAutoRefresh.spec.ts 选定周期到时触发并重置，1/1。 | 本地适配 |
+| `frontend/src/composables/useBatchImageAccess.ts` | `features/batch-image/presentation/composables/useBatchImageAccess.ts` | AppSidebar 和 UserDashboardQuickActions 调用。逐页判断 active Gemini key 与组开关，保留缓存和重试语义。useBatchImageAccess.retry.spec.ts 2/2。 | 仅 import 路径变化 |
+| `frontend/src/composables/useChannelMonitorFormat.ts` | `features/channel-monitor-user/presentation/composables/useChannelMonitorFormat.ts` | v1 已核对，含 F2 冻结片段。USER:396，W blob 2fb5d324df4d。admin 和 user 共用状态、provider、可用率及延迟格式。L 装载本地化词表与 ms/s，W check_mode/配额占位显示属 F2。 依据 UPSTREAM_FULL_PORT_PLAN_20261123.md 的 F2 冻结记录（第218行起）。 | 本地适配 |
+| `frontend/src/composables/useClipboard.ts` | `common/composables/useClipboard.ts` | VersionBadge 等复用同一函数，i18n 和 appStore 改路径，fallback 的 try/catch/finally 仅缩进差异。useClipboard.spec.ts 10/10。 | 本地适配 |
+| `frontend/src/composables/useForm.ts` | `common/composables/useForm.ts` | useAppStore 改路径。W 和 L 均只找到 spec 直接调用该 helper。重复 submit 被阻止，错误通知后重抛，finally 复位 loading，useForm.spec.ts 7/7。 | 仅 import 路径变化 |
+| `frontend/src/composables/useGeminiOAuth.ts` | `features/admin-accounts/presentation/composables/useGeminiOAuth.ts` | 42fa7eddc 使用实际 composable 测试生成授权 URL 的 API 错误、空错误和重试成功，代理与去除空格的项目 ID 均有断言。 | 移植补齐 |
+| `frontend/src/composables/useGrokOAuth.ts` | `features/admin-accounts/presentation/composables/useGrokOAuth.ts` | 74565798e 使创建时使用账号的实际路由模式。测试覆盖不写入默认 base_url、SSO 或密码，保留交换得到的 access_token 和 email。 | 移植补齐 |
 | `frontend/src/composables/useKeyedDebouncedSearch.ts` | `common/composables/useKeyedDebouncedSearch.ts` | blob `81133c38dab2`。引用方 W/L `useKeyedDebouncedSearch.spec.ts` | 逐字一致 |
-| `frontend/src/composables/useModelWhitelist.ts` | `features/admin-accounts/presentation/composables/useModelWhitelist.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/composables/useModelWhitelist.ts` | `features/admin-accounts/presentation/composables/useModelWhitelist.ts` | 6c2bd2fb5 补 OpenAI GPT-6、6.2 Sol/Astra 和 6.1 Terra 的实际选择项/预设，UI 调用的 getPresetMappingsByPlatform 测试通过。动态平台目录依 F8 冻结。 | 移植补齐 |
 | `frontend/src/composables/useNavigationLoading.ts` | `common/composables/useNavigationLoading.ts` | blob `172029c3f904`。引用方 W/L `navigation.spec.ts` | 逐字一致 |
-| `frontend/src/composables/useOnboardingTour.ts` | `core/services/useOnboardingTour.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/composables/useOpenAIOAuth.ts` | `features/admin-accounts/presentation/composables/useOpenAIOAuth.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/composables/usePersistedPageSize.ts` | `common/composables/usePersistedPageSize.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/composables/useQuotaNotifyState.ts` | `features/admin-accounts/presentation/composables/useQuotaNotifyState.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/composables/useRoutePrefetch.ts` | `common/composables/useRoutePrefetch.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/composables/useOnboardingTour.ts` | `core/services/useOnboardingTour.ts` | AppLayout 使用。L 使用 isAdmin、safeLocalStorage 及 autoStartReady，定时回调复查条件，卸载停止 watch。useOnboardingTour.spec.ts 挂载并验证门控解除后才启动，1/1。 | 本地适配 |
+| `frontend/src/composables/useOpenAIOAuth.ts` | `features/admin-accounts/presentation/composables/useOpenAIOAuth.ts` | L 直接依赖 OAuth actions 管理 session、state、代理与 refresh token。保留 L 的授权方式参数与错误显示。测试覆盖 W 同名用例。 | 本地适配 |
+| `frontend/src/composables/usePersistedPageSize.ts` | `common/composables/usePersistedPageSize.ts` | useTableLoader 等读取。safeLocalStorage 包装读写，保留系统默认优先级及 normalizeTablePageSize。usePersistedPageSize.spec.ts 1/1。 | 本地适配 |
+| `frontend/src/composables/useQuotaNotifyState.ts` | `features/admin-accounts/presentation/composables/useQuotaNotifyState.ts` | 额度通知的状态由 account feature 持有。从 admin-settings 的 datasource 读取全局开关并在构建账号 extra 时写入阈值。 | 本地适配 |
+| `frontend/src/composables/useRoutePrefetch.ts` | `common/composables/useRoutePrefetch.ts` | core/routes/index.ts:1339 创建 router 预取器。唯一源码差异为活动中心增加 dashboard/keys/usage 邻接路由。useRoutePrefetch.spec.ts 15/15，包括空闲调度、取消、预取去重。 | 本地适配 |
 | `frontend/src/composables/useStepUp.ts` | `common/composables/useStepUp.ts` | blob `1e1fedeb68c1`。引用方 W/L `TotpStepUpDialog.vue` | 逐字一致 |
 | `frontend/src/composables/useSwipeSelect.ts` | `common/composables/useSwipeSelect.ts` | blob `0257ccba8574`。引用方 W/L `useSwipeSelect.spec.ts` | 逐字一致 |
 | `frontend/src/composables/useTableLoader.ts` | `common/composables/useTableLoader.ts` | blob `67c1dcdbf4cd`。引用方 W/L `useTableLoader.spec.ts` | 逐字一致 |
@@ -413,24 +413,24 @@
 | `frontend/src/constants/__tests__/platforms.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/constants/account.ts` | `core/constants/account.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/constants/channel.ts` | `core/constants/channel.ts` | blob `0d548d1fbcfd`。引用方 W/L `PricingEntryCard.vue` | 逐字一致 |
-| `frontend/src/constants/channelMonitor.ts` | `core/constants/channelMonitor.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/constants/channelMonitor.ts` | `core/constants/channelMonitor.ts` | v1 已核对，含 F2 冻结片段。USER:416，W blob 1f05acb0e376。L 九个 provider 与 service/channel_monitor_const.go 对齐。保留 active/passive、Grok 官方默认值及本地时间线边界，W 的配额枚举属 F2。 依据 UPSTREAM_FULL_PORT_PLAN_20261123.md 的 F2 冻结记录（第218行起）。 | 本地适配 |
 | `frontend/src/constants/platformCatalog.builtin.json` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/constants/platformCatalog.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/constants/platforms.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/features/channel-monitor-v2/FilterMultiSelect.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/features/channel-monitor-v2/MetricCell.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/features/channel-monitor-v2/MonitorRankBadge.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/features/channel-monitor-v2/MonitorSettingsPanel.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/features/channel-monitor-v2/MonitorTrendChart.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/features/channel-monitor-v2/RelayPulseMatrix.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/features/channel-monitor-v2/__tests__/MetricCell.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/features/channel-monitor-v2/__tests__/MonitorSettingsPanel.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/features/channel-monitor-v2/__tests__/RelayPulseMatrix.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/features/channel-monitor-v2/__tests__/designSystem.structure.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/features/channel-monitor-v2/__tests__/monitorFormat.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/features/channel-monitor-v2/__tests__/monitorZoom.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/features/channel-monitor-v2/monitorFormat.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/features/channel-monitor-v2/monitorZoom.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/features/channel-monitor-v2/FilterMultiSelect.vue` | `—` | USER:420，W blob 2eea94796ac5。多选过滤器由 W 的 v2 用户页使用，选中维度进入 v2 聚合查询。 依据 UPSTREAM_FULL_PORT_PLAN_20261123.md 的 F2 冻结记录（第218行起）。 | 冻结（F2） |
+| `frontend/src/features/channel-monitor-v2/MetricCell.vue` | `—` | USER:421，W blob e2fb5a3b5243。W 的 v2 矩阵/排行指标单元格依赖 v2 指标格式与统计输出。 依据 UPSTREAM_FULL_PORT_PLAN_20261123.md 的 F2 冻结记录（第218行起）。 | 冻结（F2） |
+| `frontend/src/features/channel-monitor-v2/MonitorRankBadge.vue` | `—` | USER:422，W blob 14e2932a88e4。W 的 v2 排名 UI 消费榜单名次，v1 卡片使用监控状态与可用率。 依据 UPSTREAM_FULL_PORT_PLAN_20261123.md 的 F2 冻结记录（第218行起）。 | 冻结（F2） |
+| `frontend/src/features/channel-monitor-v2/MonitorSettingsPanel.vue` | `—` | USER:423，W blob 0d70a4b9b29b。管理员 v2 配置面板读取/提交 config 及分组，涉及模型、健康阈值与忽略分类。 依据 UPSTREAM_FULL_PORT_PLAN_20261123.md 的 F2 冻结记录（第218行起）。 | 冻结（F2） |
+| `frontend/src/features/channel-monitor-v2/MonitorTrendChart.vue` | `—` | USER:424，W blob 012eeb463156。W 趋势图以 v2 历史分桶数据与 zoom 控制绘制，依赖聚合 API。 依据 UPSTREAM_FULL_PORT_PLAN_20261123.md 的 F2 冻结记录（第218行起）。 | 冻结（F2） |
+| `frontend/src/features/channel-monitor-v2/RelayPulseMatrix.vue` | `—` | USER:425，W blob 70e307c46868。W RelayPulseMatrix 展示分组矩阵和分桶状态，依赖 v2 matrix 接口。 依据 UPSTREAM_FULL_PORT_PLAN_20261123.md 的 F2 冻结记录（第218行起）。 | 冻结（F2） |
+| `frontend/src/features/channel-monitor-v2/__tests__/MetricCell.spec.ts` | `—` | USER:426，W blob cf39dafe02a6。W MetricCell 渲染断言专用于冻结的 v2 指标格。 依据 UPSTREAM_FULL_PORT_PLAN_20261123.md 的 F2 冻结记录（第218行起）。 | 冻结（F2） |
+| `frontend/src/features/channel-monitor-v2/__tests__/MonitorSettingsPanel.spec.ts` | `—` | USER:427，W blob c5cb4fc353b8。W 设置面板回归覆盖新增 provider 并保存模型，同时维持其他配置；依赖 v2 config。 依据 UPSTREAM_FULL_PORT_PLAN_20261123.md 的 F2 冻结记录（第218行起）。 | 冻结（F2） |
+| `frontend/src/features/channel-monitor-v2/__tests__/RelayPulseMatrix.spec.ts` | `—` | USER:428，W blob e096a5d74aea。W 矩阵渲染和交互断言以 v2 的分组、状态与时间桶为输入。 依据 UPSTREAM_FULL_PORT_PLAN_20261123.md 的 F2 冻结记录（第218行起）。 | 冻结（F2） |
+| `frontend/src/features/channel-monitor-v2/__tests__/designSystem.structure.spec.ts` | `—` | USER:429，W blob 9aa2a23522be。W 样式结构测试所检查的对象是 v2 页面/组件树。 依据 UPSTREAM_FULL_PORT_PLAN_20261123.md 的 F2 冻结记录（第218行起）。 | 冻结（F2） |
+| `frontend/src/features/channel-monitor-v2/__tests__/monitorFormat.spec.ts` | `—` | USER:430，W blob d1a0966d83cc。W 针对 v2 指标格式化、吞吐与数值换算，消费 v2 数据契约。 依据 UPSTREAM_FULL_PORT_PLAN_20261123.md 的 F2 冻结记录（第218行起）。 | 冻结（F2） |
+| `frontend/src/features/channel-monitor-v2/__tests__/monitorZoom.spec.ts` | `—` | USER:431，W blob 3630160ea878。W 针对 v2 图表缩放的比例与偏移值边界，调用 monitorZoom。 依据 UPSTREAM_FULL_PORT_PLAN_20261123.md 的 F2 冻结记录（第218行起）。 | 冻结（F2） |
+| `frontend/src/features/channel-monitor-v2/monitorFormat.ts` | `—` | USER:432，W blob 205ec3b313f0。W v2 读数、速率、TPM 到 tokens/s 等 helper 仅由 v2 组件消费。 依据 UPSTREAM_FULL_PORT_PLAN_20261123.md 的 F2 冻结记录（第218行起）。 | 冻结（F2） |
+| `frontend/src/features/channel-monitor-v2/monitorZoom.ts` | `—` | USER:433，W blob 8bd6ff94900b。W v2 图表专用缩放、复位、平移和范围限制 helper。 依据 UPSTREAM_FULL_PORT_PLAN_20261123.md 的 F2 冻结记录（第218行起）。 | 冻结（F2） |
 | `frontend/src/features/prompt-audit/PromptAuditView.vue` | `features/prompt-audit/presentation/pages/PromptAuditPage.vue` | W 328db26f4 第172行，L 第172行 configToDraft。管理路由 /admin/prompt-audit 分别加载配置、运行态、分组和事件。草稿指纹、阻断确认、单条/批量/筛选删除接本地 datasource，由 PromptAuditPage.spec 走页面交互。 | 本地适配 |
 | `frontend/src/features/prompt-audit/__tests__/PromptAuditView.spec.ts` | `features/prompt-audit/__tests__/PromptAuditPage.spec.ts` | W 328db26f4 第76行，L 第76行 starts config。八例覆盖并发加载、页面标签、阻断确认、保存清理明文、过期结果、范围变化后失效以及单条/批量/筛选删除。 | 本地适配 |
 | `frontend/src/features/prompt-audit/__tests__/api.spec.ts` | `features/prompt-audit/__tests__/promptAuditDatasource.spec.ts` | W 328db26f4 第12行，L 第12行 independent admin route。三例验证独立管理命名空间、临时探测凭据只进入请求及服务端预览令牌用于确认删除。 | 本地适配 |
@@ -456,44 +456,44 @@
 | `frontend/src/i18n/__tests__/usageServiceTierLocales.spec.ts` | `core/i18n/__tests__/usageServiceTierLocales.spec.ts` | W e0dcc6db51 → L e0dcc6db51。经双语聚合入口校验 usage.serviceTier、Fast、Flex、Standard，补已注册的 serviceTierUltrafast 断言。 | 逐字一致 |
 | `frontend/src/i18n/__tests__/wsModeLocaleDesc.spec.ts` | `core/i18n/__tests__/wsModeLocaleDesc.spec.ts` | W 63ae32c42e → L fc0686a906。读取双语 admin/accounts 模块，断言 mode_router_v2_enabled 和 http_bridge 说明，L 另覆盖 Codex 预热标签。 | 本地适配 |
 | `frontend/src/i18n/index.ts` | `core/i18n/index.ts` | W 79bf77e8ba → L a02b3895fd。main.ts 调 initI18n，再由 router 按 path 加载 scope，setLocale 切语种后重新解析带计费模式的标题。L base 加载布局消息，保留按需 user/admin 等分包及 safeLocalStorage。 | 本地适配 |
-| `frontend/src/i18n/locales/en/admin/accounts.ts` | `core/i18n/locales/en/admin/accounts.ts<br>core/i18n/locales/zh/admin/accounts.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
+| `frontend/src/i18n/locales/en/admin/accounts.ts` | `core/i18n/locales/en/admin/accounts.ts` | Grok 媒体资格、低余额和临时停调触发证据按 L 分域补翻译。 W 独有符号 无。L 独有符号 无。 差异位置 W1/L1, W3/L14, W5/L70（共 75 段）。 | 移植补齐 |
 | `frontend/src/i18n/locales/en/admin/audit.ts` | `core/i18n/locales/en/admin/audit.ts` | blob `10c48ebb8fab`。两侧对应语种的 admin/index 展开 audit。 | 逐字一致 |
-| `frontend/src/i18n/locales/en/admin/channels.ts` | `core/i18n/locales/en/admin/channels.ts<br>core/i18n/locales/zh/admin/channels.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
+| `frontend/src/i18n/locales/en/admin/channels.ts` | `core/i18n/locales/en/admin/channels.ts` | W d2ac27d2b，L db2513aae。W 754 个叶键，L 全局同路径或已映射路径命中 737，其中 13 个文本不同、1 个占位符集合不同。监控关联账号及 quota 检测模式按 F2 冻结，L 现有监控表头传 unit。缓存价格说明和风险代理提示另列。 | 部分完成 |
 | `frontend/src/i18n/locales/en/admin/index.ts` | `core/i18n/locales/en/admin/index.ts` | W b86114e058 → L 19ea92bc96。en 聚合与运行时 admin scope 同用此入口。adminAccessKeys、plugins 作为 admin 子域，保留 cluster、ingressRisk、egress、routingSchemes 等 L 扩展。 | 本地适配 |
-| `frontend/src/i18n/locales/en/admin/ops.ts` | `core/i18n/locales/en/admin/ops.ts<br>core/i18n/locales/zh/admin/ops.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
-| `frontend/src/i18n/locales/en/admin/overview.ts` | `core/i18n/locales/en/admin/overview.ts<br>core/i18n/locales/zh/admin/overview.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
-| `frontend/src/i18n/locales/en/admin/plugins.ts` | `core/i18n/locales/en/admin/plugins.ts<br>core/i18n/locales/zh/admin/plugins.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
-| `frontend/src/i18n/locales/en/admin/promptAudit.ts` | `core/i18n/locales/en/admin/promptAudit.ts<br>core/i18n/locales/zh/admin/promptAudit.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
-| `frontend/src/i18n/locales/en/admin/resources.ts` | `core/i18n/locales/en/admin/resources.ts<br>core/i18n/locales/zh/admin/resources.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
-| `frontend/src/i18n/locales/en/admin/settings.ts` | `core/i18n/locales/en/admin/settings.ts<br>core/i18n/locales/zh/admin/settings.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
+| `frontend/src/i18n/locales/en/admin/ops.ts` | `core/i18n/locales/en/admin/ops.ts` | W acfdcb207，L 183a346d9。W 727 个叶键，L 全局同路径或已映射路径命中 711，其中 16 个文本不同、0 个占位符集合不同。OpsSettingsDialog 读 admin.ops.settings.metricThresholds 和具体阈值，W runtime 分组与 L 不同。系统日志保留策略另列。 | 部分完成 |
+| `frontend/src/i18n/locales/en/admin/overview.ts` | `core/i18n/locales/en/admin/overview.ts` | W 250c91163，L c7ad03236。W 1134 个叶键，L 全局同路径或已映射路径命中 1129，其中 22 个文本不同、0 个占位符集合不同。由仪表盘、用户列表及平台配额使用。实际花费、并发提示等 W 路径差异见逐键表。 | 部分完成 |
+| `frontend/src/i18n/locales/en/admin/plugins.ts` | `core/i18n/locales/en/admin/plugins.ts` | W 1d68ba6dc，L e806529f9。W 46 个叶键，L 全局同路径或已映射路径命中 46，其中 0 个文本不同、0 个占位符集合不同。W 模块自带 plugins 外层，L admin/index 以 plugins 字段注册，最终键比较使用 admin.plugins。 | 本地适配 |
+| `frontend/src/i18n/locales/en/admin/promptAudit.ts` | `core/i18n/locales/en/admin/promptAudit.ts` | W 3206cfbbe，L 583f798d4。W 212 个叶键，L 全局同路径或已映射路径命中 212，其中 1 个文本不同、0 个占位符集合不同。PromptAuditRuntimeView 使用 admin.promptAudit.runtime 分组。 | 本地适配 |
+| `frontend/src/i18n/locales/en/admin/resources.ts` | `core/i18n/locales/en/admin/resources.ts` | W 6b95adc0e，L af4d1f393。W 530 个叶键，L 全局同路径或已映射路径命中 527，其中 0 个文本不同、0 个占位符集合不同。UsageTable 使用 usage.longContextPricingTooltip，L 用量字典也有 upstreamRequestIdCopied，W 位于 admin.usage。 | 部分完成 |
+| `frontend/src/i18n/locales/en/admin/settings.ts` | `core/i18n/locales/en/admin/settings.ts` | W b3d3de35a，L 479fcba50。W 1284 个叶键，L 全局同路径或已映射路径命中 1172，其中 43 个文本不同、0 个占位符集合不同。useSettingsGatewayPolicies 的服务档位选项为 all/priority/flex。W 的 ultrafast/missing、验证码、转发头与计费模式等按键登记，监控 v2 属 F2。 | 部分完成 |
 | `frontend/src/i18n/locales/en/adminAccessKeys.ts` | `core/i18n/locales/en/admin/adminAccessKeys.ts` | blob `7809ec15d708`。L 同语种 admin/index 注册到 admin.adminAccessKeys，设置页和双语回归采用此键。 | 逐字一致 |
-| `frontend/src/i18n/locales/en/batchImage.ts` | `core/i18n/locales/en/batchImage.ts<br>core/i18n/locales/zh/batchImage.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
-| `frontend/src/i18n/locales/en/channelMonitorV2.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/i18n/locales/en/common.ts` | `core/i18n/locales/en/common.ts<br>core/i18n/locales/zh/common.ts<br>types/common.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
-| `frontend/src/i18n/locales/en/dashboard.ts` | `core/i18n/locales/en/dashboard.ts<br>core/i18n/locales/zh/dashboard.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
+| `frontend/src/i18n/locales/en/batchImage.ts` | `core/i18n/locales/en/batchImage.ts` | W bfc0dc55d，L d7b227487。W 180 个叶键，L 全局同路径或已映射路径命中 180，其中 3 个文本不同、0 个占位符集合不同。批量生图由 batchImage scope 随 /batch-image 装载，保留 L 的模型与参数说明。 | 本地适配 |
+| `frontend/src/i18n/locales/en/channelMonitorV2.ts` | `—` | W d23d6cbd4，L —。W 184 个叶键，L 全局同路径或已映射路径命中 0，其中 0 个文本不同、0 个占位符集合不同。F2 冻结。W 的 184 个 v2 页面键随 v2 路由，L 使用现有 monitor 页和 channelStatus 消息。 | 冻结（F2） |
+| `frontend/src/i18n/locales/en/common.ts` | `core/i18n/locales/en/common.ts` | W 856bd5ba5，L a30f5b276。W 406 个叶键，L 全局同路径或已映射路径命中 397，其中 3 个文本不同、0 个占位符集合不同。ImageUpload 的 upload/remove/selectImageFile/fileTooLargeKb 在本地 composer，购买导航由 layoutBilling 命名空间提供。注册域限额与文件选择提示需对照 feature。 | 部分完成 |
+| `frontend/src/i18n/locales/en/dashboard.ts` | `core/i18n/locales/en/dashboard.ts` | W 5b41a4b23，L 9b813f719。W 888 个叶键，L 全局同路径或已映射路径命中 838，其中 21 个文本不同、3 个占位符集合不同。UseKeyDialog 从 keySetupMessages 读取 catalog 和 configTomlHint，监控配额属于 F2。L 渠道状态延迟按选定 unit 插值。剩余平台示例、用量筛选及兑换错误见叶差异。 | 部分完成 |
 | `frontend/src/i18n/locales/en/index.ts` | `core/i18n/locales/en/index.ts` | W f53c638492 → L d007b2a8dc。作为完整 en 词典的测试入口，MCP 模块自带 mcp 外层，adminAccessKeys 由 admin 注册。与运行时 base 同源注册 layoutBilling，排除冻结的 channelMonitorV2。 | 本地适配 |
-| `frontend/src/i18n/locales/en/landing.ts` | `core/i18n/locales/en/landing.ts<br>core/i18n/locales/zh/landing.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
-| `frontend/src/i18n/locales/en/mcp.ts` | `core/i18n/locales/en/mcp.ts<br>core/i18n/locales/zh/mcp.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
-| `frontend/src/i18n/locales/en/misc.ts` | `core/i18n/locales/en/misc.ts<br>core/i18n/locales/zh/misc.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
-| `frontend/src/i18n/locales/zh/admin/accounts.ts` | `core/i18n/locales/en/admin/accounts.ts<br>core/i18n/locales/zh/admin/accounts.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
+| `frontend/src/i18n/locales/en/landing.ts` | `core/i18n/locales/en/landing.ts` | W 7664fe6ec，L 8cb39b70f。W 178 个叶键，L 全局同路径或已映射路径命中 178，其中 1 个文本不同、0 个占位符集合不同。/key-usage 从 base 取 keyUsage.billingType，本轮修正。登录及公开页共用 base。 | 本地适配 |
+| `frontend/src/i18n/locales/en/mcp.ts` | `core/i18n/locales/en/mcp.ts` | W 9abc39fc8，L d39795eda。W 59 个叶键，L 全局同路径或已映射路径命中 59，其中 0 个文本不同、0 个占位符集合不同。W index 将默认导出装入 mcp，L 字典自带 mcp 外层，由 user scope 展开。 | 本地适配 |
+| `frontend/src/i18n/locales/en/misc.ts` | `core/i18n/locales/en/misc.ts` | W 0888751a0，L 8d06d517f。W 506 个叶键，L 全局同路径或已映射路径命中 503，其中 0 个文本不同、0 个占位符集合不同。W purchase 的单模式描述由 L layoutBilling 提供，路由/顶栏按计费模式读取。payment.billingUnavailable 未在 L 全局注册。 | 部分完成 |
+| `frontend/src/i18n/locales/zh/admin/accounts.ts` | `core/i18n/locales/en/admin/accounts.ts` | Grok 媒体资格、低余额和临时停调触发证据按 L 分域补翻译。 W 独有符号 无。L 独有符号 tools。 差异位置 W1/L1, W3/L14, W184/L27（共 26 段）。 | 移植补齐 |
 | `frontend/src/i18n/locales/zh/admin/audit.ts` | `core/i18n/locales/zh/admin/audit.ts` | blob `644e2e2592bb`。两侧对应语种的 admin/index 展开 audit。 | 逐字一致 |
-| `frontend/src/i18n/locales/zh/admin/channels.ts` | `core/i18n/locales/en/admin/channels.ts<br>core/i18n/locales/zh/admin/channels.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
+| `frontend/src/i18n/locales/zh/admin/channels.ts` | `core/i18n/locales/zh/admin/channels.ts` | W 3e7bc09d3，L dbd4857c7。W 754 个叶键，L 全局同路径或已映射路径命中 737，其中 13 个文本不同、1 个占位符集合不同。监控关联账号及 quota 检测模式按 F2 冻结，L 现有监控表头传 unit。缓存价格说明和风险代理提示另列。 | 部分完成 |
 | `frontend/src/i18n/locales/zh/admin/index.ts` | `core/i18n/locales/zh/admin/index.ts` | W b86114e058 → L e6beef258e。zh 聚合与运行时 admin scope 同用此入口。adminAccessKeys 和 plugins 保持 L 命名空间，routeLocaleCoverage 对照 en 检查键集。 | 本地适配 |
-| `frontend/src/i18n/locales/zh/admin/ops.ts` | `core/i18n/locales/en/admin/ops.ts<br>core/i18n/locales/zh/admin/ops.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
-| `frontend/src/i18n/locales/zh/admin/overview.ts` | `core/i18n/locales/en/admin/overview.ts<br>core/i18n/locales/zh/admin/overview.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
-| `frontend/src/i18n/locales/zh/admin/plugins.ts` | `core/i18n/locales/en/admin/plugins.ts<br>core/i18n/locales/zh/admin/plugins.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
-| `frontend/src/i18n/locales/zh/admin/promptAudit.ts` | `core/i18n/locales/en/admin/promptAudit.ts<br>core/i18n/locales/zh/admin/promptAudit.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
-| `frontend/src/i18n/locales/zh/admin/resources.ts` | `core/i18n/locales/en/admin/resources.ts<br>core/i18n/locales/zh/admin/resources.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
-| `frontend/src/i18n/locales/zh/admin/settings.ts` | `core/i18n/locales/en/admin/settings.ts<br>core/i18n/locales/zh/admin/settings.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
+| `frontend/src/i18n/locales/zh/admin/ops.ts` | `core/i18n/locales/zh/admin/ops.ts` | W e3c14b598，L 2f407f472。W 727 个叶键，L 全局同路径或已映射路径命中 711，其中 16 个文本不同、0 个占位符集合不同。OpsSettingsDialog 读 admin.ops.settings.metricThresholds 和具体阈值，W runtime 分组与 L 不同。系统日志保留策略另列。 | 部分完成 |
+| `frontend/src/i18n/locales/zh/admin/overview.ts` | `core/i18n/locales/zh/admin/overview.ts` | W 5386e7c5a，L e568446ea。W 1134 个叶键，L 全局同路径或已映射路径命中 1129，其中 24 个文本不同、0 个占位符集合不同。由仪表盘、用户列表及平台配额使用。实际花费、并发提示等 W 路径差异见逐键表。 | 部分完成 |
+| `frontend/src/i18n/locales/zh/admin/plugins.ts` | `core/i18n/locales/zh/admin/plugins.ts` | W 8b279bd8f，L a8d4afc2e。W 46 个叶键，L 全局同路径或已映射路径命中 46，其中 0 个文本不同、0 个占位符集合不同。W 模块自带 plugins 外层，L admin/index 以 plugins 字段注册，最终键比较使用 admin.plugins。 | 本地适配 |
+| `frontend/src/i18n/locales/zh/admin/promptAudit.ts` | `core/i18n/locales/zh/admin/promptAudit.ts` | W 1177c2de1，L d75a44d43。W 212 个叶键，L 全局同路径或已映射路径命中 212，其中 1 个文本不同、0 个占位符集合不同。PromptAuditRuntimeView 使用 admin.promptAudit.runtime 分组。 | 本地适配 |
+| `frontend/src/i18n/locales/zh/admin/resources.ts` | `core/i18n/locales/zh/admin/resources.ts` | W c07bd5a2e，L 65f40e611。W 530 个叶键，L 全局同路径或已映射路径命中 527，其中 0 个文本不同、0 个占位符集合不同。UsageTable 使用 usage.longContextPricingTooltip，L 用量字典也有 upstreamRequestIdCopied，W 位于 admin.usage。 | 部分完成 |
+| `frontend/src/i18n/locales/zh/admin/settings.ts` | `core/i18n/locales/zh/admin/settings.ts` | W 085c74e8d，L e16c14929。W 1284 个叶键，L 全局同路径或已映射路径命中 1172，其中 44 个文本不同、0 个占位符集合不同。useSettingsGatewayPolicies 的服务档位选项为 all/priority/flex。W 的 ultrafast/missing、验证码、转发头与计费模式等按键登记，监控 v2 属 F2。 | 部分完成 |
 | `frontend/src/i18n/locales/zh/adminAccessKeys.ts` | `core/i18n/locales/zh/admin/adminAccessKeys.ts` | blob `21c9779b076c`。L 同语种 admin/index 注册到 admin.adminAccessKeys，设置页和双语回归采用此键。 | 逐字一致 |
-| `frontend/src/i18n/locales/zh/batchImage.ts` | `core/i18n/locales/en/batchImage.ts<br>core/i18n/locales/zh/batchImage.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
-| `frontend/src/i18n/locales/zh/channelMonitorV2.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/i18n/locales/zh/common.ts` | `core/i18n/locales/en/common.ts<br>core/i18n/locales/zh/common.ts<br>types/common.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
-| `frontend/src/i18n/locales/zh/dashboard.ts` | `core/i18n/locales/en/dashboard.ts<br>core/i18n/locales/zh/dashboard.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
+| `frontend/src/i18n/locales/zh/batchImage.ts` | `core/i18n/locales/zh/batchImage.ts` | W 5aafcae77，L cf018cef8。W 180 个叶键，L 全局同路径或已映射路径命中 180，其中 3 个文本不同、0 个占位符集合不同。批量生图由 batchImage scope 随 /batch-image 装载，保留 L 的模型与参数说明。 | 本地适配 |
+| `frontend/src/i18n/locales/zh/channelMonitorV2.ts` | `—` | W 77b396b6b，L —。W 184 个叶键，L 全局同路径或已映射路径命中 0，其中 0 个文本不同、0 个占位符集合不同。F2 冻结。W 的 184 个 v2 页面键随 v2 路由，L 使用现有 monitor 页和 channelStatus 消息。 | 冻结（F2） |
+| `frontend/src/i18n/locales/zh/common.ts` | `core/i18n/locales/zh/common.ts` | W 83556f9e1，L 8b0abaf0e。W 406 个叶键，L 全局同路径或已映射路径命中 397，其中 2 个文本不同、0 个占位符集合不同。ImageUpload 的 upload/remove/selectImageFile/fileTooLargeKb 在本地 composer，购买导航由 layoutBilling 命名空间提供。注册域限额与文件选择提示需对照 feature。 | 部分完成 |
+| `frontend/src/i18n/locales/zh/dashboard.ts` | `core/i18n/locales/zh/dashboard.ts` | W 4bbd070fa，L d9c3192f8。W 888 个叶键，L 全局同路径或已映射路径命中 838，其中 22 个文本不同、3 个占位符集合不同。UseKeyDialog 从 keySetupMessages 读取 catalog 和 configTomlHint，监控配额属于 F2。L 渠道状态延迟按选定 unit 插值。剩余平台示例、用量筛选及兑换错误见叶差异。 | 部分完成 |
 | `frontend/src/i18n/locales/zh/index.ts` | `core/i18n/locales/zh/index.ts` | W f53c638492 → L b23cbeca49。作为完整 zh 词典的测试入口，MCP 和 adminAccessKeys 对齐中文运行时层级，layoutBilling 与 base 同源，排除冻结的 channelMonitorV2。 | 本地适配 |
-| `frontend/src/i18n/locales/zh/landing.ts` | `core/i18n/locales/en/landing.ts<br>core/i18n/locales/zh/landing.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
-| `frontend/src/i18n/locales/zh/mcp.ts` | `core/i18n/locales/en/mcp.ts<br>core/i18n/locales/zh/mcp.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
-| `frontend/src/i18n/locales/zh/misc.ts` | `core/i18n/locales/en/misc.ts<br>core/i18n/locales/zh/misc.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
+| `frontend/src/i18n/locales/zh/landing.ts` | `core/i18n/locales/zh/landing.ts` | W d06a774fb，L c941c1fee。W 178 个叶键，L 全局同路径或已映射路径命中 178，其中 2 个文本不同、0 个占位符集合不同。/key-usage 从 base 取 keyUsage.billingType，本轮修正。登录及公开页共用 base。 | 本地适配 |
+| `frontend/src/i18n/locales/zh/mcp.ts` | `core/i18n/locales/zh/mcp.ts` | W e8c9e09a4，L bc38c4c4b。W 59 个叶键，L 全局同路径或已映射路径命中 59，其中 0 个文本不同、0 个占位符集合不同。W index 将默认导出装入 mcp，L 字典自带 mcp 外层，由 user scope 展开。 | 本地适配 |
+| `frontend/src/i18n/locales/zh/misc.ts` | `core/i18n/locales/zh/misc.ts` | W 2c6152473，L 60db34634。W 506 个叶键，L 全局同路径或已映射路径命中 503，其中 0 个文本不同、0 个占位符集合不同。W purchase 的单模式描述由 L layoutBilling 提供，路由/顶栏按计费模式读取。payment.billingUnavailable 未在 L 全局注册。 | 部分完成 |
 | `frontend/src/main.ts` | `main.ts` | W 8d29b4c662 → L 52e8320340。两侧 index.html 引用 src/main.ts，先初始化主题、Pinia 和注入设置，等待 i18n 与路由就绪后 mount。L 加载 core/themes 并先安装安全存储保护。 | 本地适配 |
 | `frontend/src/router/README.md` | `core/routes/README.md` | W 4ffacb8f4f → L 8ed6a57feb。L 以 core/routes/index.ts 作为记录来源，说明 setup/权限/标题与 chunk 恢复。补订阅、购买和 MCP 守卫的实际契约。 | 本地适配 |
 | `frontend/src/router/__tests__/feature-access.spec.ts` | `core/routes/__tests__/feature-access.spec.ts` | W 7a1670c9f4 → L 596fa6eed6。捕获实际 beforeEach，校验公开设置未加载、明确关闭和失败。补订阅 opt-out、管理员落点，保留 cookie 恢复等待与 L 自有功能开关。 | 本地适配 |
@@ -506,15 +506,15 @@
 | `frontend/src/router/setupRedirect.ts` | `core/routes/setupRedirect.ts` | blob `0169928db4fe`。引用方 W/L `guards.spec.ts` | 逐字一致 |
 | `frontend/src/router/title.ts` | `core/routes/title.ts` | W d20d76e1ed → L 43a6b9b5fd。App.vue、router guard、i18n.setLocale 调 resolveRouteDocumentTitle。购买页按三种模式解析元信息，侧栏、顶栏及浏览器标题共用，同步保留自定义菜单优先级。 | 本地适配 |
 | `frontend/src/stores/README.md` | `common/README.md<br>common/widgets/README.md<br>common/widgets/layout/README.md<br>core/routes/README.md` | 多候选，需按 feature/调用方消歧 | 未核对 |
-| `frontend/src/stores/__tests__/adminCompliance.reset.spec.ts` | `features/admin-settings/presentation/stores/__tests__/adminCompliance.reset.spec.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/stores/__tests__/adminCompliance.reset.spec.ts` | `features/admin-settings/presentation/stores/__tests__/adminCompliance.reset.spec.ts` | Vitest 实际执行。用例 does not repopulate cleared state when an old request succeeds、still updates compliance status during a normal fetch and acceptance | 本地适配 |
 | `frontend/src/stores/__tests__/adminSettings.retry.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/stores/__tests__/announcements.fetch.spec.ts` | `features/announcements/__tests__/announcements.fetch.spec.ts` | 覆盖登出与会话切换、强制刷新乱序、陈旧失败、当前失败重试和并发节流。 | 移植补齐 |
 | `frontend/src/stores/__tests__/announcements.markAll.spec.ts` | `features/announcements/__tests__/announcements.markAll.spec.ts` | 覆盖批量部分失败、仅重试失败项、等待全部请求及保留新到公告。 | 移植补齐 |
 | `frontend/src/stores/__tests__/app.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/stores/__tests__/auth.spec.ts` | `features/auth/__tests__/authStore.spec.ts` | W/L Vitest 自动发现；W 用例 成功登录后设置 token 和 user → L treats verified staff as delegated access, not a full administrator。L 改测内存 token + cookie 恢复、并发去重、pending 保留与已验证角色。 | 本地适配 |
 | `frontend/src/stores/__tests__/payment.config.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/stores/__tests__/subscriptions.clear.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/stores/__tests__/subscriptions.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/stores/__tests__/subscriptions.clear.spec.ts` | `features/subscriptions/__tests__/subscriptionsStore.clear.spec.ts` | 用户表 516（9b07cbc0a）。3 项延迟 Promise 用例实测 clear 后旧请求成功、失败和新请求进行中旧请求返回，断言数据及 loading 归属。 | 本地适配 |
+| `frontend/src/stores/__tests__/subscriptions.spec.ts` | `features/subscriptions/__tests__/subscriptionsStore.spec.ts` | 用户表 517（9b07cbc0a）。L 原有 14 项用例覆盖 W 的缓存有效期、强制刷新、并发去重、清理、异常、轮询启动停止，另含 clear 的加载状态断言。 | 本地适配 |
 | `frontend/src/stores/adminCompliance.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/stores/adminSettings.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/stores/announcements.ts` | `features/announcements/presentation/stores/announcementsStore.ts` | 请求版本约束 fetch 发布，批量标记使用 allSettled，L 对批量更新额外校验会话与公告实例。 | 本地适配 |
@@ -523,10 +523,10 @@
 | `frontend/src/stores/index.ts` | `stores/index.ts` | 同路径候选，尚未语义审计 | 未核对 |
 | `frontend/src/stores/onboarding.ts` | `core/stores/onboardingStore.ts` | blob `1f7a8336cbb4`。引用方 W/L `AppLayout.vue` | 逐字一致 |
 | `frontend/src/stores/payment.ts` | `types/payment.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/stores/subscriptions.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/stores/subscriptions.ts` | `features/subscriptions/presentation/stores/subscriptionsStore.ts` | 用户表 526（9b07cbc0a）。导入按 feature 拆分。60 秒缓存、强制刷新、在途去重、generation 失效、5 分钟轮询、clear 和 invalidateCache 与 W 对齐。 | 本地适配 |
 | `frontend/src/style.css` | `core/themes/style.css` | blob `63e26e4eb71e`。引用方 W/L `main.ts` | 逐字一致 |
 | `frontend/src/styles/announcement-markdown.css` | `core/themes/announcement-markdown.css` | blob `c5852b11135a`。引用方 W/L `AnnouncementBell.vue` | 逐字一致 |
-| `frontend/src/styles/onboarding.css` | `core/themes/onboarding.css` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/styles/onboarding.css` | `core/themes/onboarding.css` | AppLayout 加载主题。L 保留 W 桌面规则，新增最大宽度 639px 时的内边距、快捷键隐藏及操作按钮布局。onboardingResponsive 回归通过。 | 本地适配 |
 | `frontend/src/types/global.d.ts` | `types/global.d.ts` | blob `138bd6e7d246`。两侧 `tsconfig.json` 的 `src/**/*.ts` 收录 | 逐字一致 |
 | `frontend/src/types/index.ts` | `types/index.ts` | 同路径候选，尚未语义审计 | 未核对 |
 | `frontend/src/types/openaiReferrals.ts` | `features/admin-accounts/data/dtos/openAIReferralDtos.ts` | blob `a9ef1af965a1`。引用方 W/L `OpenAIReferralCell.vue` | 逐字一致 |
@@ -652,10 +652,10 @@
 | `frontend/src/views/user/AffiliateView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/views/user/AirwallexPaymentView.vue` | `features/billing/presentation/pages/AirwallexPaymentPage.vue` | blob `c9af90c47c11` → `bbb266c1d924`。路由映射为 AirwallexPaymentPage，从 paymentFlowResolver 恢复支付。另有 SDK 生命周期回归。 | 仅 import 路径变化 |
 | `frontend/src/views/user/AvailableChannelsView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/views/user/BatchImageGuideView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/views/user/ChannelStatusV1View.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/views/user/ChannelStatusV2View.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/views/user/ChannelStatusView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/views/user/BatchImageGuideView.vue` | `features/batch-image/presentation/pages/BatchImageGuidePage.vue` | /batch-image 入口拆为 controller、workspace 与预览缓存。工作区 DOM 保留筛选与提交等操作；8 秒轮询单飞，详情过期响应和 object URL 生命周期由独立回归覆盖。 | 本地适配 |
+| `frontend/src/views/user/ChannelStatusV1View.vue` | `features/channels-user/presentation/pages/ChannelStatusPage.vue` | USER:656，W blob 8d36f9c8a61b。实际登录路由 /monitor 使用 channels-user 的 ChannelStatusPage。7d 仅读列表，15d/30d 按 ID 批量取详情，支持手动与定时刷新；另提供受控分享。 | 本地适配 |
+| `frontend/src/views/user/ChannelStatusV2View.vue` | `—` | USER:657，W blob 4fdcaf278a80。W 用户 v2 页组装维度筛选、快照、趋势、矩阵、榜单与错误聚合。 依据 UPSTREAM_FULL_PORT_PLAN_20261123.md 的 F2 冻结记录（第218行起）。 | 冻结（F2） |
+| `frontend/src/views/user/ChannelStatusView.vue` | `—` | USER:658，W blob 8007eb165f31。W 外层按全局 mode 懒加载 v1/v2。L /monitor 直接路由登录版 v1，/monitor/public 单独路由。 依据 UPSTREAM_FULL_PORT_PLAN_20261123.md 的 F2 冻结记录（第218行起）。 | 冻结（F2） |
 | `frontend/src/views/user/CustomPageView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/views/user/DashboardView.vue` | `features/dashboard-user/presentation/pages/DashboardPage.vue` | 加载用量、趋势、最近记录与账号平台限额。L 保留独立 API Key 用量模块和余额结算状态。 | 本地适配 |
 | `frontend/src/views/user/KeysView.vue` | `features/keys/presentation/pages/KeysPage.vue` | 列表、创建编辑、分组、批量更新和用量刷新已追到 keysDatasource 与注册的 keys、groups、usage 路由。L 的 group_bindings 支持多组有序回退，使用弹窗从选中密钥接收 claude_code_only。 | 本地适配 |
@@ -663,27 +663,27 @@
 | `frontend/src/views/user/PaymentQRCodeView.vue` | `features/billing/presentation/pages/PaymentQRCodePage.vue` | blob `b535b1468226` → `f9afe2caede9`。二维码独立路由使用真实 paymentStore 和订单 API，另有挂起后恢复倒计时回归。 | 仅 import 路径变化 |
 | `frontend/src/views/user/PaymentResultView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/views/user/PaymentView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/views/user/ProfileView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/views/user/RedeemView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/views/user/ProfileView.vue` | `features/profile/presentation/pages/ProfilePage.vue` | /profile 路由挂载，读取公开开关，装配概览、密码、TOTP、Passkey 和有条件的余额通知。管理员标识取自 authStore.isAdmin。 | 本地适配 |
+| `frontend/src/views/user/RedeemView.vue` | `features/billing/presentation/pages/RedeemPage.vue` | 展示最近 25 条，重复兑换事件分别显示，成功后重取历史，资料刷新失败单独提醒。缺 W 历史总数、翻页及页大小。 | 部分完成 |
 | `frontend/src/views/user/StripePaymentView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/views/user/StripePopupView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/views/user/SubscriptionsView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/views/user/SubscriptionsView.vue` | `features/subscriptions/presentation/pages/SubscriptionsPage.vue` | 用户表 670（9b07cbc0a）。用户路由加载本人套餐列表，展示日周月用量、套餐倍率、到期与不限额。L 另有 suspended、revoked 及未知状态兜底。SubscriptionsPage.spec.ts 挂载页面验证限额与不限额套餐。 | 本地适配 |
 | `frontend/src/views/user/UsageView.vue` | `features/usage/presentation/pages/UsagePage.vue` | 本人 list/stats/dashboard/snapshot-v2、分页密钥下拉、列设置、CSV、错误列表和详情已追到 user.go。已接订阅筛选可见性，公开设置缺 subscription_enabled。UsageHandler.parseUserUsageFilters 未读取 native_compaction_v2，W 压缩筛选待后端。 | 部分完成 |
 | `frontend/src/views/user/UserOrdersView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/views/user/__tests__/AffiliateView.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/views/user/__tests__/AirwallexPaymentView.lifecycle.spec.ts` | `features/billing/__tests__/AirwallexPaymentPage.lifecycle.spec.ts` | SDK 加载和初始化期间离开页面均不跳转，留在页面正常跳转。3 个用例通过。 | 移植补齐 |
 | `frontend/src/views/user/__tests__/AirwallexPaymentView.spec.ts` | `features/billing/__tests__/AirwallexPaymentPage.spec.ts` | blob `586e66960451` → `2d95da856c82`。Vitest 收录并导入真实页面，使用相同的支付恢复键。 | 仅 import 路径变化 |
-| `frontend/src/views/user/__tests__/ChannelStatusV1View.details.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/views/user/__tests__/ChannelStatusV1View.refresh.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/views/user/__tests__/ChannelStatusView.mode.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/views/user/__tests__/ChannelStatusV1View.details.spec.ts` | `features/channels-user/__tests__/ChannelStatusPage.details.spec.ts` | USER:676，W blob 7c5273edff1a。补四例覆盖 7d 只读列表、15/30d 的定时更新及手动刷新已缓存的可用率，按 L 实际 statusBatch 批量 API 断言。 | 移植补齐 |
+| `frontend/src/views/user/__tests__/ChannelStatusV1View.refresh.spec.ts` | `features/channels-user/__tests__/ChannelStatusPage.refresh.spec.ts` | USER:677，W blob 6b848bfa0268。补五例从真实登录页和 useAutoRefresh 验证首访、关闭并重开、连续周期、手刷后间隔和持久化间隔。 | 移植补齐 |
+| `frontend/src/views/user/__tests__/ChannelStatusView.mode.spec.ts` | `—` | USER:678，W blob aa4064fc5226。W 测全局 v1/v2 模式分发。L 不采用该入口，冻结说明直接包含该 wrapper 的 mode 切换。 依据 UPSTREAM_FULL_PORT_PLAN_20261123.md 的 F2 冻结记录（第218行起）。 | 冻结（F2） |
 | `frontend/src/views/user/__tests__/CustomPageView.race.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/views/user/__tests__/CustomPageView.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/views/user/__tests__/KeysView.spec.ts` | `features/keys/__tests__/KeysPage.spec.ts` | KeysPage 与 KeyGroupBindingsEditor 专项覆盖选中可见行、批量更新成功清理、创建时更换 provider、编辑保留选项、后台批次失败和慢用量。L 另验每批五个密钥、两批并发。 | 本地适配 |
 | `frontend/src/views/user/__tests__/MCPView.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/views/user/__tests__/PaymentResultView.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/views/user/__tests__/PaymentView.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/views/user/__tests__/ProfileView.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/views/user/__tests__/RedeemView.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/views/user/__tests__/ProfileView.spec.ts` | `features/profile/__tests__/ProfilePage.spec.ts` | 改为本地页面和 store 导入，挂载单列壳并断言概览、密码、TOTP 卡片，独立统计卡数量为零。 | 仅 import 路径变化 |
+| `frontend/src/views/user/__tests__/RedeemView.spec.ts` | `features/billing/__tests__/RedeemPage.spec.ts` | 已验证无参重取、空历史、重复事件和刷新失败。W 翻页、换页大小及分页失败回退待普通用户契约支持。 | 部分完成 |
 | `frontend/src/views/user/__tests__/StripePaymentView.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/views/user/__tests__/UsageView.spec.ts` | `features/usage/__tests__/UsagePage.spec.ts` | 已验筛选、列权限、分页去重/取消、CSV 字段和公式保护、订阅关闭。usageExport.spec.ts 覆盖同页 429 重试、上限和取消。native_compaction_v2 的跨请求回归待服务端实现。 | 部分完成 |
 | `frontend/src/views/user/__tests__/UserOrdersView.filters.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
