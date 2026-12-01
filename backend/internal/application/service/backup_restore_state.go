@@ -1,7 +1,5 @@
 package service
 
-// 移植自 W backend/internal/service/backup_restore_state.go（全文 1-85 行）。
-
 import (
 	"context"
 	"time"
@@ -9,7 +7,7 @@ import (
 	infraerrors "github.com/DR-lin-eng/sub2api-no2api/internal/shared/errors"
 )
 
-// W backup_restore_state.go:10-39
+// W backend/internal/service/backup_restore_state.go:10-39。
 func (s *BackupService) beginBackupRestore(ctx context.Context, id string) (*BackupRecord, error) {
 	ctx, release, err := s.lockBackupRecordUpdates(ctx)
 	if err != nil {
@@ -41,7 +39,7 @@ func (s *BackupService) beginBackupRestore(ctx context.Context, id string) (*Bac
 	return nil, ErrBackupNotFound
 }
 
-// W backup_restore_state.go:41-85
+// W backend/internal/service/backup_restore_state.go:41-85，保留落库的归档策略。
 // Failed/panicked restores must not resurrect a removed record. A successful
 // full database restore may itself roll back settings and remove its own record,
 // so that completion keeps the existing explicit re-registration behavior.
@@ -65,10 +63,14 @@ func (s *BackupService) saveRestoreRecord(ctx context.Context, record *BackupRec
 		}
 		if record.RestoreStatus == "completed" {
 			// Restoring the full database may roll the backup record itself back
-			// to its pre-upload state. Re-register the completed snapshot.
-			// 偏差：W 第 66-70 行在此保留已持久化的 MonthlyArchive 并清空 ExpiresAt；L 没有月度归档
-			// 字段（BackupRecord.MonthlyArchive），该分支不移植。
-			records[i] = *record
+			// to its pre-upload state. Re-register the completed snapshot while
+			// retaining any archive protection already persisted in the database.
+			snapshot := *record
+			if records[i].MonthlyArchive != nil {
+				snapshot.MonthlyArchive = records[i].MonthlyArchive
+				snapshot.ExpiresAt = ""
+			}
+			records[i] = snapshot
 			return s.saveRecordsLocked(ctx, records)
 		}
 		// Only the restore operation's fields change, preserving current archive
