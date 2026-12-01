@@ -17,7 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// multimodal 端点按字符串值复用 grokMediaInflightEstimate：图片按张数、视频按视频口径、查询不预留。
+// multimodal 端点按字符串值复用 grokMediaInflightEstimate：图片按张数、视频按视频口径、Seedance 按 token、查询不预留。
 func TestMultimodalMediaEndpointMapsToGrokMediaInflightEstimate(t *testing.T) {
 	info := service.GrokMediaRequestInfo{N: 3, Resolution: "720p", DurationSeconds: 6}
 	body := []byte(`{"model":"m"}`)
@@ -49,6 +49,15 @@ func TestMultimodalMediaEndpointMapsToGrokMediaInflightEstimate(t *testing.T) {
 
 // 照 W gateway_inflight_reservation_test.go 的 TestWebSearch_RejectsWhenInflightExceedsBalance：
 // 本仓库独有的 multimodal 图片生成按图片口径预留，超过余额时拒绝且不残留预留。
+func TestSeedanceUsesTokenInflightEstimate(t *testing.T) {
+	req := grokMediaInflightEstimate(service.SeedanceEndpointCreate, "seedance-model", service.GrokMediaRequestInfo{Resolution: "720p", DurationSeconds: 6}, []byte(`{"model":"seedance-model","max_tokens":321}`))
+	require.Equal(t, service.InflightEstimateToken, req.Kind)
+	require.Equal(t, "seedance-model", req.Model)
+	require.Equal(t, 321, req.MaxTokens)
+	require.Zero(t, req.VideoDurationSeconds)
+	require.Empty(t, req.VideoResolution)
+}
+
 func TestMultimodalImages_RejectsWhenInflightExceedsBalance(t *testing.T) {
 	cache := newHandlerInflightCache(1.5)
 	cfg := &config.Config{}

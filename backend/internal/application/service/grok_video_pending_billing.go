@@ -142,6 +142,20 @@ func (s *OpenAIGatewayService) LoadGrokVideoPendingBilling(
 	return &pending, nil
 }
 
+// DiscardGrokVideoPendingBilling removes the create snapshot for a terminal
+// non-billable task. It does not touch the separate billed claim key.
+func (s *OpenAIGatewayService) DiscardGrokVideoPendingBilling(ctx context.Context, requestID string, userID, apiKeyID int64) error {
+	cache, err := s.grokVideoBillingCache()
+	if err != nil {
+		return err
+	}
+	key := grokVideoPendingBillingKey(requestID, userID, apiKeyID)
+	if key == "" {
+		return fmt.Errorf("grok video pending billing key is invalid")
+	}
+	return cache.DeleteGrokVideoPendingBilling(ctx, key)
+}
+
 // ClaimGrokVideoBilling grants one poller the right to record completion usage.
 func (s *OpenAIGatewayService) ClaimGrokVideoBilling(ctx context.Context, requestID string, userID, apiKeyID int64) (bool, error) {
 	cache, err := s.grokVideoBillingCache()

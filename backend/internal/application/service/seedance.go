@@ -24,6 +24,17 @@ func (e GrokMediaEndpoint) IsSeedance() bool {
 	return e == SeedanceEndpointCreate || e == SeedanceEndpointStatus || e == SeedanceEndpointDelete
 }
 
+// IsSeedanceNonBillableTerminalStatus identifies Ark terminal states that must
+// discard the deferred billing snapshot without recording usage.
+func IsSeedanceNonBillableTerminalStatus(status string) bool {
+	switch strings.ToLower(strings.TrimSpace(status)) {
+	case "failed", "cancelled", "canceled", "expired":
+		return true
+	default:
+		return false
+	}
+}
+
 // SeedanceTaskKey isolates ownership and billing keys from other video providers.
 func SeedanceTaskKey(id string) string { return "seedance:" + strings.TrimSpace(id) }
 
@@ -146,7 +157,8 @@ func (s *OpenAIGatewayService) ForwardSeedance(ctx context.Context, c *gin.Conte
 	if endpoint == SeedanceEndpointStatus {
 		result.ResponseID = taskID
 		result.UpstreamModel = gjson.GetBytes(responseBody, "model").String()
-		if gjson.GetBytes(responseBody, "status").String() == "succeeded" {
+		result.SeedanceTaskStatus = gjson.GetBytes(responseBody, "status").String()
+		if result.SeedanceTaskStatus == "succeeded" {
 			result.Usage.OutputTokens = max(0, int(gjson.GetBytes(responseBody, "usage.completion_tokens").Int()))
 		}
 	}

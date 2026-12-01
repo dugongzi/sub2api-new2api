@@ -15,8 +15,11 @@ import (
 
 type seedanceHandlerBillingCache struct {
 	service.GatewayCache
-	payload []byte
-	claimed bool
+	payload       []byte
+	claimed       bool
+	claimCalls    int
+	claimsGranted int
+	deleteCalls   int
 }
 
 func (c *seedanceHandlerBillingCache) SetGrokVideoPendingBilling(_ context.Context, _ string, payload []byte, _ time.Duration) error {
@@ -28,11 +31,19 @@ func (c *seedanceHandlerBillingCache) GetGrokVideoPendingBilling(context.Context
 	return append([]byte(nil), c.payload...), nil
 }
 
+func (c *seedanceHandlerBillingCache) DeleteGrokVideoPendingBilling(context.Context, string) error {
+	c.deleteCalls++
+	c.payload = nil
+	return nil
+}
+
 func (c *seedanceHandlerBillingCache) ClaimGrokVideoBilled(context.Context, string, time.Duration) (bool, error) {
+	c.claimCalls++
 	if c.claimed {
 		return false, nil
 	}
 	c.claimed = true
+	c.claimsGranted++
 	return true, nil
 }
 
@@ -73,16 +84,39 @@ func TestPrepareSeedanceCompletionBillingClaimsOnceAndUsesCreateSnapshot(t *test
 	require.GreaterOrEqual(t, billed.Duration, time.Second)
 
 	require.Nil(t, prepareSeedanceCompletionBilling(ctx, h, key, subject, result.ResponseID, result), "repeated polls must not claim twice")
+	require.Equal(t, 2, cache.claimCalls)
+	require.Equal(t, 1, cache.claimsGranted, "successful completion must claim billing exactly once")
 	require.NoError(t, h.gatewayService.ReleaseGrokVideoBilling(ctx, result.ResponseID, subject.UserID, key.ID))
 	require.NotNil(t, prepareSeedanceCompletionBilling(ctx, h, key, subject, result.ResponseID, result), "release must allow a retry")
 }
 
 func TestPrepareSeedanceCompletionBillingFailsClosedWhenRedisSnapshotIsMissing(t *testing.T) {
 	ctx := context.Background()
-	h := newSeedanceBillingHandler(&seedanceHandlerBillingCache{})
+	cache := &seedanceHandlerBillingCache{}
+	h := newSeedanceBillingHandler(cache)
 	result := &service.OpenAIForwardResult{Usage: service.OpenAIUsage{OutputTokens: 12345}, ResponseID: "seedance:missing"}
 	billed := prepareSeedanceCompletionBilling(ctx, h, &service.APIKey{ID: 9}, middleware.AuthSubject{UserID: 7}, result.ResponseID, result)
 	require.Nil(t, billed)
+	require.Zero(t, cache.claimCalls, "missing Redis snapshot must not claim or charge")
+}
+
+func TestCleanupSeedanceTerminalBillingDeletesPendingSnapshot(t *testing.T) {
+	ctx := context.Background()
+	for _, status := range []string{"failed", "cancelled", "expired"} {
+		t.Run(status, func(t *testing.T) {
+			cache := &seedanceHandlerBillingCache{}
+			h := newSeedanceBillingHandler(cache)
+			key := &service.APIKey{ID: 9}
+			subject := middleware.AuthSubject{UserID: 7}
+			require.NoError(t, h.gatewayService.StoreGrokVideoPendingBilling(ctx, "seedance:terminal", subject.UserID, key.ID, service.GrokVideoPendingBilling{Model: "seedance"}))
+			result := &service.OpenAIForwardResult{ResponseID: "seedance:terminal", SeedanceTaskStatus: status}
+			require.NoError(t, cleanupSeedanceTerminalBilling(ctx, h, key, subject, result))
+			require.Equal(t, 1, cache.deleteCalls)
+			loaded, err := h.gatewayService.LoadGrokVideoPendingBilling(ctx, result.ResponseID, subject.UserID, key.ID)
+			require.NoError(t, err)
+			require.Nil(t, loaded)
+		})
+	}
 }
 
 func TestSeedancePendingPayloadKeepsOnlyExpectedBillingFields(t *testing.T) {

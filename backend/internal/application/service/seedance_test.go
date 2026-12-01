@@ -55,6 +55,7 @@ func TestSeedanceStatusAndDelete(t *testing.T) {
 			require.Equal(t, "/api/v3/contents/generations/tasks/task-1", upstream.request.URL.Path)
 			if status == "succeeded" {
 				require.Equal(t, 12345, result.Usage.OutputTokens)
+				require.Equal(t, status, result.SeedanceTaskStatus)
 			} else {
 				require.Zero(t, result.Usage.OutputTokens)
 			}
