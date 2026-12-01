@@ -171,14 +171,14 @@ func TestImageIndependentSchedulingWaitRechecksHealth(t *testing.T) {
 	cache := &waitRevalidationStateCache{state: AccountSchedulingState{Exists: true, Schedulable: false}, found: true}
 	snapshot := &SchedulerSnapshotService{cache: cache}
 	ctx := WithImageIndependentScheduling(t.Context())
-	for _, check := range []func(context.Context, *int64, string, int64) error{
+	for _, check := range []func(context.Context, *int64, string, *Account) error{
 		(&OpenAIGatewayService{accountRepo: repo, schedulerSnapshot: snapshot}).EnsureAccountSchedulableAfterWait,
 		(&GatewayService{accountRepo: repo, schedulerSnapshot: snapshot}).EnsureAccountSchedulableAfterWait,
 	} {
 		repo.accounts[0].Status = StatusActive
-		require.NoError(t, check(ctx, nil, "", account.ID))
+		require.NoError(t, check(ctx, nil, "", &account))
 		repo.accounts[0].Status = StatusError
-		require.ErrorIs(t, check(ctx, nil, "", account.ID), ErrAccountSchedulingChanged)
+		require.ErrorIs(t, check(ctx, nil, "", &account), ErrAccountSchedulingChanged)
 	}
 	require.Zero(t, cache.calls, "the ordinary cached boolean cannot represent independent image eligibility")
 }
