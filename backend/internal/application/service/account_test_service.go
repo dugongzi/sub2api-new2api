@@ -58,6 +58,8 @@ type TestEvent struct {
 	Status          string `json:"status,omitempty"`
 	Code            string `json:"code,omitempty"`
 	ImageURL        string `json:"image_url,omitempty"`
+	AudioURL        string `json:"audio_url,omitempty"`
+	VideoURL        string `json:"video_url,omitempty"`
 	MimeType        string `json:"mime_type,omitempty"`
 	Data            any    `json:"data,omitempty"`
 	Success         bool   `json:"success,omitempty"`

@@ -117,6 +117,41 @@ describe('AccountTestModal', () => {
     localStorage.clear()
   })
 
+  it.each([
+    ['tts', { type: 'audio', audio_url: 'data:audio/mpeg;base64,SUQz' }, 'audio'],
+    ['video', { type: 'video', video_url: 'https://media.example.test/result.mp4' }, 'video'],
+    ['video', { type: 'video', video_url: 'http://media.example.test/result.mp4' }, null],
+    ['tts', { type: 'audio', audio_url: 'data:text/plain;base64,AAAA' }, null],
+    ['image', { type: 'content', text: 'text-only fallback' }, null]
+  ] as const)('handles %s results from the admin stream (%j)', async (mode, event, player) => {
+    getAvailableModelsMock.mockResolvedValue(['grok-imagine-image', 'grok-imagine-video'].map(id => ({ id, display_name: id })))
+    const wrapper = mount(AccountTestModal, {
+      props: { show: true, account: { ...buildAccount(), platform: 'grok', type: 'apikey' } },
+      global: { stubs: { BaseDialog: BaseDialogStub, Select: SelectStub, TextArea: TextAreaStub, Icon: true } }
+    })
+    await flushPromises()
+    await wrapper.get('[data-testid="grok-mode"]').setValue(mode)
+    await wrapper.get('textarea').setValue('probe')
+    vi.mocked(fetch).mockImplementation(async (url, options) => {
+      const headers = new Headers(options?.headers)
+      if (headers.get('Authorization') !== 'Bearer test-token' || headers.get('X-Admin-UI-Request') !== '1') {
+        return new Response(null, { status: 403 })
+      }
+      expect(new URL(String(url), location.origin).pathname).toBe('/api/v1/admin/accounts/1/test')
+      return new Response(`data: ${JSON.stringify(event)}\n\ndata: {"type":"test_complete","success":true}\n\n`, {
+        headers: { 'Content-Type': 'text/event-stream' }
+      })
+    })
+    await wrapper.findAll('button').find(button => button.text().includes('admin.accounts.startTest'))!.trigger('click')
+    await flushPromises()
+    if (player) expect(wrapper.get(player).attributes('controls')).toBeDefined()
+    else {
+      expect(wrapper.find('audio, video, img').exists()).toBe(false)
+      expect(wrapper.text()).toContain('admin.accounts.grok.missingMedia')
+    }
+    wrapper.unmount()
+  })
+
   it.each(['gif', 'svg'])('submits 2.6 %s test options and offers the returned file for download', async (format) => {
     getAvailableModelsMock.mockResolvedValue([{ id: 'gpt-image-2.6-flare', display_name: 'Flare 2.6' }])
     const wrapper = mount(AccountTestModal, { props: { show: true, account: buildAccount() }, global: { stubs: { BaseDialog: BaseDialogStub, Select: SelectStub, TextArea: TextAreaStub, Icon: true } } })

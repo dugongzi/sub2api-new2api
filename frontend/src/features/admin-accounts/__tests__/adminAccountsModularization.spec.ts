@@ -69,7 +69,6 @@ const accountDtoConsumerPaths = [
   'data/datasources/adminAccountsDatasource.ts',
   'presentation/pages/AccountsPage.vue',
   'presentation/widgets/CreateAccountDialog.vue',
-  'presentation/widgets/AccountTestDialog.vue',
   'presentation/widgets/AdminAccountTestDialog.vue',
   'presentation/widgets/TempUnschedStatusDialog.vue',
   'presentation/composables/useCreateAccountOAuthActions.ts',
@@ -100,6 +99,9 @@ describe('admin accounts modularization', () => {
 
     expect(sharedTypesFacadeSource).toContain(
       "from '@/features/admin-accounts/data/dtos/adminAccountDtos'"
+    )
+    expect(readFeatureSource('presentation/widgets/AccountTestDialog.vue')).toContain(
+      "export { default } from './AdminAccountTestDialog.vue'"
     )
     for (const path of accountDtoConsumerPaths) {
       expect(readFeatureSource(path), path).toMatch(

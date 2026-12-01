@@ -722,6 +722,18 @@ export default {
         modelRestrictionDisabledByPassthrough: 'Automatic passthrough is enabled: model whitelist/mapping will not take effect.',
       },
       grok: {
+        missingMedia: 'The test finished without returning the requested media.',
+        testMode: 'Connection test mode',
+        text: 'Text',
+        image: 'Generate or edit an image',
+        video: 'Generate a video',
+        search: 'Web search',
+        tts: 'Text to speech',
+        stt: 'Transcribe audio',
+        realtime: 'Realtime voice handshake',
+        uploadImage: 'Reference image or first frame (optional, PNG, JPEG or WebP, up to 4 MiB)',
+        uploadAudio: 'Recording (WAV, up to 4 MiB)',
+        invalidFile: 'Select a nonempty file in a supported format, up to 4 MiB.',
         baseUrlHint: 'Grok OAuth accounts forward to the official xAI API base URL.',
         apiKeyHint: 'Grok subscription support uses OAuth refresh tokens; API keys are out of scope for this account type.'
       },

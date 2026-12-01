@@ -102,18 +102,109 @@ describe('AccountTestModal', () => {
       },
       configurable: true
     })
-    global.fetch = vi.fn().mockResolvedValue(
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(
       createStreamResponse([
         'data: {"type":"test_start","model":"gemini-2.5-flash-image"}\n',
         'data: {"type":"image","image_url":"data:image/png;base64,QUJD","mime_type":"image/png"}\n',
         'data: {"type":"test_complete","success":true}\n'
       ])
-    ) as any
+    ))
   })
 
   afterEach(() => {
     clearTokenMemory()
+    vi.unstubAllGlobals()
     vi.restoreAllMocks()
+  })
+
+  it.each(['text', 'image', 'video', 'search', 'tts', 'realtime'] as const)(
+    'sends the selected Grok API key test mode %s to the authenticated account endpoint', async (mode) => {
+      const ids = ['grok-imagine-video', 'grok-imagine-image', 'grok-4.6']
+      getAvailableModels.mockResolvedValue(ids.map(id => ({ id, display_name: id })))
+      const wrapper = mountModal({ id: 68, platform: 'grok', type: 'apikey', credentials: { api_key: 'upstream-fixture' } })
+      await wrapper.setProps({ show: true })
+      await flushPromises()
+      await wrapper.get('[data-testid="grok-mode"]').setValue(mode)
+      if (wrapper.find('textarea').exists()) await wrapper.get('textarea').setValue('probe')
+      const result = {
+        text: { type: 'content', text: 'local reply' },
+        image: { type: 'image', image_url: 'data:image/png;base64,QUJD', mime_type: 'image/png' },
+        video: { type: 'video', video_url: 'https://example.test/test.mp4' },
+        search: { type: 'content', text: 'local search result' },
+        tts: { type: 'audio', audio_url: 'data:audio/mpeg;base64,SUQz' },
+        realtime: { type: 'status', text: 'WebSocket connected' }
+      }[mode]
+      vi.mocked(fetch).mockResolvedValue(createStreamResponse([
+        `data: ${JSON.stringify(result)}\n\n`, 'data: {"type":"test_complete","success":true}\n\n'
+      ]))
+      await wrapper.findAll('button').find(b => b.text().includes('admin.accounts.startTest'))!.trigger('click')
+      await flushPromises()
+      const [url, request] = vi.mocked(fetch).mock.calls[0]
+      expect(fetch).toHaveBeenCalledTimes(1)
+      expect(request?.method).toBe('POST')
+      expect(String(url)).toContain('/admin/accounts/68/test')
+      expect(request?.headers).toMatchObject({ Authorization: 'Bearer test-token', 'X-Admin-UI-Request': '1' })
+      const model = mode === 'text' ? ids[2] : mode === 'image' ? ids[1] : mode === 'video' ? ids[0] : ''
+      expect(JSON.parse(String(request?.body))).toEqual({ mode, model_id: model, prompt: ['text', 'realtime'].includes(mode) ? '' : 'probe' })
+      expect(wrapper.text()).not.toContain('upstream-fixture')
+      if ('text' in result) expect(wrapper.text()).toContain(result.text)
+      if (mode === 'image') expect(wrapper.get('img').attributes('src')).toBe('data:image/png;base64,QUJD')
+      if (mode === 'tts') expect(wrapper.get('audio').attributes('src')).toContain('data:audio/mpeg')
+      if (mode === 'video') expect(wrapper.get('video').attributes('src')).toBe('https://example.test/test.mp4')
+      wrapper.unmount()
+    }
+  )
+
+  it.each([401, 403])('shows HTTP %s without retrying or previewing a provider response', async (status) => {
+    const wrapper = mountModal({ id: 68, platform: 'grok', type: 'apikey' })
+    await wrapper.setProps({ show: true })
+    await flushPromises()
+    await wrapper.get('[data-testid="grok-mode"]').setValue('tts')
+    await wrapper.get('textarea').setValue('local prompt')
+    vi.mocked(fetch).mockResolvedValue(new Response('private provider detail', { status }))
+    await wrapper.findAll('button').find(button => button.text().includes('admin.accounts.startTest'))!.trigger('click')
+    await flushPromises()
+    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(wrapper.text()).toContain('admin.accounts.testHttpError')
+    expect(wrapper.text()).not.toContain('private provider detail')
+    expect(wrapper.find('audio, video, img').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('rejects oversized and unlisted uploads, and clears the STT file on mode change', async () => {
+    const wrapper = mountModal({ id: 68, platform: 'grok', type: 'apikey' })
+    await wrapper.setProps({ show: true })
+    await flushPromises()
+    const mode = wrapper.get('[data-testid="grok-mode"]')
+    await mode.setValue('stt')
+    const input = wrapper.get('input[type="file"]')
+    const submit = () => wrapper.findAll('button').find(b => b.text().includes('admin.accounts.startTest'))!
+    const choose = async (file: File) => {
+      Object.defineProperty(input.element, 'files', { configurable: true, value: [file] })
+      await input.trigger('change')
+    }
+    for (const file of [new File(['abc'], 'x.svg', { type: 'image/svg+xml' }),
+      new File([new Uint8Array(4 * 1024 * 1024 + 1)], 'x.wav', { type: 'audio/wav' })]) {
+      await choose(file)
+      expect(wrapper.get('[role="alert"]').text()).toBe('admin.accounts.grok.invalidFile')
+      expect(submit().attributes('disabled')).toBeDefined()
+    }
+    await choose(new File(['RIFF0000WAVE'], 'x.wav', { type: 'audio/wav' }))
+    await vi.waitFor(() => expect(submit().attributes('disabled')).toBeUndefined())
+    vi.mocked(fetch).mockResolvedValue(createStreamResponse([
+      'data: {"type":"content","text":"Local transcript"}\n\n',
+      'data: {"type":"test_complete","success":true}\n\n'
+    ]))
+    await submit().trigger('click')
+    await flushPromises()
+    expect(JSON.parse(String(vi.mocked(fetch).mock.calls[0][1]?.body))).toMatchObject({ mode: 'stt', audio_data_url: 'data:audio/wav;base64,UklGRjAwMDBXQVZF' })
+    expect(wrapper.text()).toContain('Local transcript')
+    await mode.setValue('text')
+    await mode.setValue('stt')
+    expect(submit().attributes('disabled')).toBeDefined()
+    await wrapper.setProps({ account: { id: 70, platform: 'grok', type: 'oauth' } as never })
+    expect(wrapper.find('[data-testid="grok-mode"]').exists()).toBe(false)
+    wrapper.unmount()
   })
 
   it.each(['gif', 'svg'])('tests 2.6 %s files through the account page dialog', async (format) => {
