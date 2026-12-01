@@ -69,18 +69,20 @@ type OpsMetricThresholds struct {
 }
 
 type OpsRuntimeLogConfig struct {
-	Level           string         `json:"level"`
-	EnableSampling  bool           `json:"enable_sampling"`
-	SamplingInitial int            `json:"sampling_initial"`
-	SamplingNext    int            `json:"sampling_thereafter"`
-	Caller          bool           `json:"caller"`
-	StacktraceLevel string         `json:"stacktrace_level"`
-	RetentionDays   int            `json:"retention_days"`
-	RedisOnly       bool           `json:"redis_only"`
-	Source          string         `json:"source,omitempty"`
-	UpdatedAt       string         `json:"updated_at,omitempty"`
-	UpdatedByUserID int64          `json:"updated_by_user_id,omitempty"`
-	Extra           map[string]any `json:"extra,omitempty"`
+	Level           string `json:"level"`
+	EnableSampling  bool   `json:"enable_sampling"`
+	SamplingInitial int    `json:"sampling_initial"`
+	SamplingNext    int    `json:"sampling_thereafter"`
+	Caller          bool   `json:"caller"`
+	StacktraceLevel string `json:"stacktrace_level"`
+	RetentionDays   int    `json:"retention_days"`
+	// W ops_settings_models.go:83. Nil keeps the deployment or advanced-settings policy.
+	RequestRetentionDays *int           `json:"request_retention_days,omitempty"`
+	RedisOnly            bool           `json:"redis_only"`
+	Source               string         `json:"source,omitempty"`
+	UpdatedAt            string         `json:"updated_at,omitempty"`
+	UpdatedByUserID      int64          `json:"updated_by_user_id,omitempty"`
+	Extra                map[string]any `json:"extra,omitempty"`
 }
 
 type OpsAlertRuntimeSettings struct {
