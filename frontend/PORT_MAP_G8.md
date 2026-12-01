@@ -29,7 +29,7 @@
 ## `views/admin`
 
 | W 文件（328db26f4） | L 对应位置/计划位置 | 对照/适配备注 | G8 状态 |
-| `frontend/src/views/admin/AccountsView.vue` | `features/admin-accounts/presentation/pages/AccountsPage.vue` | F7 账号编辑入口（W `EditAccountModal.vue` → L `EditAccountDialog.vue` / `accountEditUpdatePayload.ts`）已有 5h/7d 自动停调阈值。阶段 8 待为 OpenAI OAuth 母账号补自动用卡开关 `auto_reset_credit_enabled` 和 `auto_reset_credit_5h_threshold`、`auto_reset_credit_7d_threshold` 的回显、校验与保存（默认 100%，允许 0.1%–100%，按比例提交）。编辑请求应省略后端维护的 `codex_auto_reset_credit_state`，并在 `EditAccountModal.spec.ts` 覆盖母账号与影子账号的差异。页面其余功能待核对。 | 部分完成 |
+| `frontend/src/views/admin/AccountsView.vue` | `features/admin-accounts/presentation/pages/AccountsPage.vue` | F7 账号编辑入口（W `EditAccountModal.vue` → L `EditAccountDialog.vue` / `accountEditUpdatePayload.ts`）已有 5h/7d 自动停调阈值。阶段 8 待为 OpenAI OAuth 母账号补自动用卡开关 `auto_reset_credit_enabled` 和 `auto_reset_credit_5h_threshold`、`auto_reset_credit_7d_threshold` 的回显、校验与保存（默认 100%，允许 0.1%–100%，按比例提交）。编辑请求应省略后端维护的 `codex_auto_reset_credit_state`，并在 `EditAccountModal.spec.ts` 覆盖母账号与影子账号的差异。F6 Codex Session 导入还需在 `useCreateAccountOAuthActions.ts` 构造请求时传入用户填写并去掉两端空格的 `extra.upstream_request_id_header`，与普通创建保持一致。页面其余功能待核对。 | 部分完成 |
 | `frontend/src/views/admin/AnnouncementsView.vue` | `features/announcements/presentation/pages/AnnouncementsPage.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |
 | `frontend/src/views/admin/AuditLogView.vue` | `features/admin-audit/presentation/pages/AuditLogPage.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |
 | `frontend/src/views/admin/BackupView.vue` | `features/admin-backup/presentation/pages/BackupPage.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |
