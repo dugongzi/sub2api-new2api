@@ -66,7 +66,11 @@ W `328db26f4`，L 基线 `a2f8b7f9a`。下表是基线判断，不是完成声�
 | `448297c40` | 管理端订阅 bulk-action 后端最小接线 | handler validation、route registration、`go test -tags unit ./internal/application/service -run '^TestBulkSubscriptionAction'` 全部 PASS | 后续 UI 及 API 已在集成点 `04e20c7be` 通过 36 个订阅测试 |
 
 
-## 跨层整功能交任务 6
+`bddf55543` 把订阅批量操作的两分钟执行期限交给幂等协调器，并将批量分配限制为 1 至 100 个正数用户 ID。`7d1214966` 和 `3a59ef3bf` 补充部分成功、幂等存储故障及请求校验的回归。集成点 `e11a73ed8` 的 5 组 handler 测试全部通过，包耗时 `0.048s`。
+
+## 跨层整功能的基线分工
+
+下表记录 `a2f8b7f9a` 时的交接原因。随后 `5ef97f15e`、`c9823d584` 补齐 transcript 写入和查询，`f0f4b625d` 接通 WS 会话抢占。最新状态见 [主看板 F9 清单](PORT_PROGRESS.md)。
 
 以下项目不在 F9 拆分为半成品：
 

@@ -45,7 +45,7 @@
 | `ratelimit_bedrock.go` | 同名 | 一致 | Bedrock gateway 分类与冷却已落地。 |
 | `service_tier_billing.go` | 同名 + OpenAI usage | L 有意分叉 | Anthropic 用 ForwardResult；OpenAI 按观测档位只降不升，见 F1/P4。 |
 | `upstream_request_id.go` | 同名 | 一致 | 响应头校验与用量字段已由 `6b0548601` 接线。 |
-| `subscription_bulk_action.go` | service + admin handler/routes | 已补齐后端 | `448297c40`：管理端 bulk-action、校验、幂等协调、两分钟执行预算；管理页 `e76d51b35` 已接通批量操作，端到端的界面与请求契约由下文 Task 2 的独立模拟测试分别验证。 |
+| `subscription_bulk_action.go` | service + admin handler/routes | 已补齐后端 | `448297c40`：接通管理端 bulk-action。`bddf55543` 补齐幂等协调器的两分钟执行预算和批量分配输入边界。`e76d51b35` 接通管理页，见下文 Task 2 的界面、请求契约及 handler 回归。 |
 | `model_plaza_service.go` | `channel_plaza.go` | L 有意分叉 | `ChannelService.ListPlazaGroups` 按登录用户可见范围投影，不重复建 ModelPlazaService。 |
 | `provider_profile.go` | 同名 | L 有意分叉/适配 | `4ec1dced2`、`00ae40a72` 保留 L 多平台 provider profile。 |
 | `seedance.go` | 同名 | 已补齐 | 任务 5 合入 handler、路由、异步结算、终态清理和 token 口径预留；见 P7 Task 5。 |
