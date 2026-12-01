@@ -197,8 +197,14 @@ func (s *OpenAIGatewayService) shouldFailoverGrokUpstreamError(statusCode int, r
 	if isGrokContentPolicyRejection(statusCode, responseBody) {
 		return false
 	}
-	if isGrokDecoderCompatibilityError(statusCode, responseBody) {
-		return true
+	decision := classifyGrokUpstreamFailure(statusCode, responseBody, "")
+	switch decision.Class {
+	case GrokFailureNone:
+		if decision.ShouldFailover { // Grok ModelInput decoder compatibility.
+			return true
+		}
+	case GrokFailureFreeUsage, GrokFailureEmptyUpstream, GrokFailureBilling, GrokFailureModelCapacity, GrokFailureCompatibility:
+		return decision.ShouldFailover
 	}
 	return s.shouldFailoverUpstreamError(statusCode)
 }

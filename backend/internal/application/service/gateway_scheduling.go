@@ -1104,6 +1104,9 @@ func (s *GatewayService) listSchedulableAccounts(ctx context.Context, groupID *i
 	if s.schedulerSnapshot != nil {
 		accounts, useMixed, err := s.schedulerSnapshot.ListSchedulableAccounts(ctx, groupID, platform, hasForcePlatform)
 		if err == nil {
+			if platform == PlatformGrok {
+				accounts = s.filterGrokFreeQuotaAccountsForGateway(ctx, accounts)
+			}
 			accounts = s.filterAccountsBySchedulingThreshold(ctx, accounts)
 			accounts = s.concurrencyService.applyCPAPoolCapacityBatch(ctx, accounts)
 			slog.Debug("account_scheduling_list_snapshot",
@@ -1201,6 +1204,9 @@ func (s *GatewayService) listSchedulableAccounts(ctx context.Context, groupID *i
 				"status", acc.Status,
 				"tls_fingerprint", acc.IsTLSFingerprintEnabled())
 		}
+	}
+	if platform == PlatformGrok {
+		accounts = s.filterGrokFreeQuotaAccountsForGateway(ctx, accounts)
 	}
 	return s.concurrencyService.applyCPAPoolCapacityBatch(ctx, s.filterAccountsBySchedulingThreshold(ctx, accounts)), useMixed, nil
 }
@@ -1649,7 +1655,7 @@ func (s *GatewayService) getSchedulableAccount(ctx context.Context, accountID in
 		return account, err
 	}
 	// 粘性/非列表选号同样要遵守阈值停调，否则命中缓存会话会绕过筛选。
-	if s.isAccountBlockedBySchedulingThreshold(ctx, account) {
+	if (account.IsGrokOAuth() && len(s.filterGrokFreeQuotaAccountsForGateway(ctx, []Account{*account})) == 0) || s.isAccountBlockedBySchedulingThreshold(ctx, account) {
 		return nil, nil
 	}
 	return account, nil

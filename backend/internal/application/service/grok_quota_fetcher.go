@@ -126,6 +126,15 @@ func (f *GrokQuotaFetcher) BuildUsageInfo(account *Account) *UsageInfo {
 		return usage
 	}
 
+	// Preserve an explicit reauth flag across partial or missing probe results.
+	defer func() {
+		if accountGrokNeedsReauth(account) {
+			usage.NeedsReauth = true
+			if usage.ErrorCode == "" || usage.ErrorCode == "quota_unknown" {
+				usage.ErrorCode = "spending_limit"
+			}
+		}
+	}()
 	billing, _ := grokBillingSnapshotFromExtra(account.Extra)
 	snapshot, err := grokQuotaSnapshotFromExtra(account.Extra)
 	activeProbeClearsForbidden := newerSuccessfulGrokActiveProbeClearsBillingForbidden(billing, snapshot)

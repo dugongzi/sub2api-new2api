@@ -1621,6 +1621,9 @@ func (s *OpenAIGatewayService) listSchedulableAccounts(ctx context.Context, grou
 		if err != nil {
 			return nil, err
 		}
+		if platform == PlatformGrok {
+			accounts = s.filterGrokFreeQuotaAccounts(ctx, accounts)
+		}
 		accounts = s.filterOpenAIAccountsBySchedulingThreshold(ctx, accounts)
 		return s.concurrencyService.applyCPAPoolCapacityBatch(ctx, accounts), nil
 	}
@@ -1635,6 +1638,9 @@ func (s *OpenAIGatewayService) listSchedulableAccounts(ctx context.Context, grou
 	}
 	if err != nil {
 		return nil, fmt.Errorf("query accounts failed: %w", err)
+	}
+	if platform == PlatformGrok {
+		accounts = s.filterGrokFreeQuotaAccounts(ctx, accounts)
 	}
 	accounts = s.filterOpenAIAccountsBySchedulingThreshold(ctx, accounts)
 	return s.concurrencyService.applyCPAPoolCapacityBatch(ctx, accounts), nil
@@ -1697,7 +1703,7 @@ func (s *OpenAIGatewayService) resolveFreshSchedulableOpenAIAccount(ctx context.
 	if s.isOpenAIAccountRequestRuntimeBlocked(fresh, requestedModel) {
 		return nil
 	}
-	if s.isOpenAIAccountBlockedBySchedulingThreshold(ctx, fresh) {
+	if s.grokFreeQuotaBlocksAccount(ctx, fresh) || s.isOpenAIAccountBlockedBySchedulingThreshold(ctx, fresh) {
 		return nil
 	}
 	if s.isOpenAIProxyStreamQuarantined(ctx, fresh) {
@@ -1733,7 +1739,7 @@ func (s *OpenAIGatewayService) recheckSelectedOpenAIAccountFromDB(ctx context.Co
 		if !isOpenAICompatibleAccountEligibleForRequest(ctx, account, platform, requestedModel, requireCompact, requiredCapability) {
 			return nil
 		}
-		if s.isOpenAIAccountBlockedBySchedulingThreshold(ctx, account) {
+		if s.grokFreeQuotaBlocksAccount(ctx, account) || s.isOpenAIAccountBlockedBySchedulingThreshold(ctx, account) {
 			return nil
 		}
 		if !parentHealthyForShadow(account, s.parentAccountLookup(ctx)) {
@@ -1765,7 +1771,7 @@ func (s *OpenAIGatewayService) recheckSelectedOpenAIAccountFromDB(ctx context.Co
 	if s.isOpenAIAccountRequestRuntimeBlocked(latest, requestedModel) {
 		return nil
 	}
-	if s.isOpenAIAccountBlockedBySchedulingThreshold(ctx, latest) {
+	if s.grokFreeQuotaBlocksAccount(ctx, latest) || s.isOpenAIAccountBlockedBySchedulingThreshold(ctx, latest) {
 		return nil
 	}
 	if s.isOpenAIProxyStreamQuarantined(ctx, latest) {
@@ -1823,7 +1829,7 @@ func (s *OpenAIGatewayService) getSchedulableAccount(ctx context.Context, accoun
 		return account, err
 	}
 	// 粘性/非列表选号同样要遵守阈值停调。
-	if s.isOpenAIAccountBlockedBySchedulingThreshold(ctx, account) {
+	if s.grokFreeQuotaBlocksAccount(ctx, account) || s.isOpenAIAccountBlockedBySchedulingThreshold(ctx, account) {
 		return nil, nil
 	}
 	return account, nil

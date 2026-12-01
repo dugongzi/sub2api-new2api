@@ -101,15 +101,14 @@ func isExplicitGrokFreeOAuthAccount(account *Account) bool {
 	return false
 }
 
-// filterGrokFreeQuotaAccounts applies a local, rolling soft gate only to
-// FREE Grok OAuth accounts on the OpenAI scheduling hot path.
-// Missing or failed statistics always fail open; upstream quota/rate-limit
-// handling remains authoritative. Admin quota/import probes never call this.
-func (s *defaultOpenAIAccountScheduler) filterGrokFreeQuotaAccounts(ctx context.Context, accounts []Account) []Account {
-	if s == nil || s.service == nil {
-		return accounts
-	}
-	return filterGrokFreeQuotaAccountsCore(ctx, s.service.cfg, s.service.usageLogRepo, &s.grokFreeQuotaGateCache, accounts)
+// The advanced and legacy OpenAI schedulers share quota observations so that
+// a sticky lookup and the candidate list make the same admission decision.
+func (s *OpenAIGatewayService) filterGrokFreeQuotaAccounts(ctx context.Context, accounts []Account) []Account {
+	return filterGrokFreeQuotaAccountsCore(ctx, s.cfg, s.usageLogRepo, &openaiGrokFreeQuotaGateCache, accounts)
+}
+
+func (s *OpenAIGatewayService) grokFreeQuotaBlocksAccount(ctx context.Context, account *Account) bool {
+	return isExplicitGrokFreeOAuthAccount(account) && len(s.filterGrokFreeQuotaAccounts(ctx, []Account{*account})) == 0
 }
 
 // filterGrokFreeQuotaAccountsForGateway applies the same soft gate on Gateway
@@ -122,8 +121,7 @@ func (s *GatewayService) filterGrokFreeQuotaAccountsForGateway(ctx context.Conte
 	return filterGrokFreeQuotaAccountsCore(ctx, s.cfg, s.usageLogRepo, &gatewayGrokFreeQuotaGateCache, accounts)
 }
 
-// Shared caches for non-advanced-scheduler selection paths.
-// Advanced scheduler keeps per-instance sync.Map on defaultOpenAIAccountScheduler.
+// Process-local observations for each gateway.
 var gatewayGrokFreeQuotaGateCache sync.Map
 var openaiGrokFreeQuotaGateCache sync.Map
 
