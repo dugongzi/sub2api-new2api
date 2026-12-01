@@ -525,6 +525,25 @@ describe('CreateAccountModal OpenAI long-context billing', () => {
       .toBe('https://relay.example/anthropic')
   })
 
+  it('saves per-model protocol rules from the Command Code creation form', async () => {
+    const wrapper = mountModal()
+    await wrapper.get('[data-testid="account-platform-command_code"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get<HTMLInputElement>('[data-testid="opencode-protocol-pattern-0"]').element.value).toBe('claude-*')
+    await wrapper.get('[data-testid="opencode-protocol-pattern-0"]').setValue('claude-private-*')
+    await wrapper.get('form#create-account-form input[type="text"]').setValue('Command Code')
+    await wrapper.get('form#create-account-form input[type="password"]').setValue('test-key')
+    await wrapper.get('form#create-account-form').trigger('submit.prevent')
+    await flushPromises()
+    expect(createAccountMock.mock.calls[0]?.[0]).toMatchObject({ platform: 'command_code', credentials: {
+      protocol_rules: [
+        { pattern: 'claude-private-*', protocol: 'anthropic' },
+        { pattern: 'gpt-*', protocol: 'responses', protocols: ['responses', 'chat_completions'] },
+      ],
+    } })
+    wrapper.unmount()
+  })
+
   it('creates OpenCode Go and Zen accounts with adaptive protocol defaults', async () => {
     const wrapper = mountModal()
     await wrapper.get('[data-testid="account-platform-opencode_go"]').trigger('click')

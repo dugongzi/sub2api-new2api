@@ -50,6 +50,13 @@ export function defaultOpenCodeProtocolRules(mode: OpenCodeAccountMode): OpenCod
   return defaultProtocolRules(mode).map(rule => ({ ...rule }))
 }
 
+export function defaultCommandCodeProtocolRules(): OpenCodeProtocolRule[] {
+  return [
+    { pattern: 'claude-*', protocol: 'anthropic' },
+    { pattern: 'gpt-*', protocol: 'responses', extraProtocols: ['chat_completions'] },
+  ]
+}
+
 /** Hydrate the backend's `protocols` array without losing its order or preferred protocol. */
 export function parseOpenCodeProtocolRules(
   raw: unknown,

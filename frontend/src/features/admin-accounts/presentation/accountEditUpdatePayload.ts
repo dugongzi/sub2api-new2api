@@ -221,6 +221,10 @@ function buildAPIKeyCredentials(
     base_url: context.editBaseUrl.value.trim() || context.defaultBaseUrl.value,
   }
 
+  if (account.platform === 'command_code') {
+    credentials.protocol_rules = normalizeOpenCodeProtocolRules(context.editOpenCodeProtocolRules.value)
+  }
+
   const isCNProvider = ['kimi', 'zhipu', 'deepseek', 'minimax'].includes(account.platform)
   if (isCNProvider || account.platform === 'opencode_go') {
     const mode = account.platform === 'opencode_go'

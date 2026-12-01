@@ -93,8 +93,9 @@
           </div>
         </div>
         <OpenCodeProtocolRulesEditor
-          v-if="account.platform === 'opencode_go'"
+          v-if="account.platform === 'opencode_go' || account.platform === 'command_code'"
           v-model:rows="editOpenCodeProtocolRules"
+          :platform="account.platform"
           :plan="editOpenCodeAccountMode"
         />
         <div

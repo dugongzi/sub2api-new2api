@@ -57,6 +57,10 @@ export function applyCreateCNProviderCredentials(
     return
   }
 
+  if (input.platform === 'command_code') {
+    credentials.protocol_rules = normalizeOpenCodeProtocolRules(input.openCodeProtocolRules)
+  }
+
   if (input.platform === 'opencode_go') {
     credentials.account_mode = input.openCodeAccountMode
     credentials.api_protocol = 'adaptive'

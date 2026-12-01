@@ -127,7 +127,7 @@ import {
   isCNAccountPlatform,
   type CNAdaptiveBaseURLs,
 } from '@/core/constants/account'
-import { defaultOpenCodeProtocolRules, type OpenCodeProtocolRule } from '@/features/admin-accounts/presentation/openCodeProtocolRules'
+import { defaultCommandCodeProtocolRules, defaultOpenCodeProtocolRules, parseOpenCodeProtocolRules, type OpenCodeProtocolRule } from '@/features/admin-accounts/presentation/openCodeProtocolRules'
 import {
   OPENAI_WS_MODE_CTX_POOL,
   OPENAI_WS_MODE_OFF,
@@ -1029,6 +1029,11 @@ const syncFormFromAccount = (newAccount: Account | null) => {
       editBaseUrl.value = cnState.baseURL
     } else {
       editBaseUrl.value = (credentials.base_url as string) || platformDefaultUrl
+      if (newAccount.platform === 'command_code') {
+        editOpenCodeProtocolRules.value = Array.isArray(credentials.protocol_rules)
+          ? parseOpenCodeProtocolRules(credentials.protocol_rules, 'go')
+          : defaultCommandCodeProtocolRules()
+      }
     }
 
     // Load model mappings and detect mode

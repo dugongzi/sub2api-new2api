@@ -73,6 +73,7 @@ import Icon from '@/common/widgets/icons/Icon.vue'
 import { createStableObjectKeyResolver } from '@/core/utils/stableObjectKey'
 import type { CNNativeAPIProtocol, OpenCodeAccountMode } from '@/core/constants/account'
 import {
+  defaultCommandCodeProtocolRules,
   defaultOpenCodeProtocolRules,
   type OpenCodeProtocolRule,
 } from '../openCodeProtocolRules'
@@ -136,10 +137,7 @@ const setPrimaryProtocol = (row: OpenCodeProtocolRule, protocol: CNNativeAPIProt
 
 const restoreDefaults = () => {
   const defaults: OpenCodeProtocolRule[] = props.platform === 'command_code'
-    ? [
-        { pattern: 'claude-*', protocol: 'anthropic' },
-        { pattern: 'gpt-*', protocol: 'responses', extraProtocols: ['chat_completions'] },
-      ]
+    ? defaultCommandCodeProtocolRules()
     : defaultOpenCodeProtocolRules(props.plan === 'zen' ? 'zen' : 'go')
   emit('update:rows', defaults)
 }

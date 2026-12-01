@@ -378,6 +378,25 @@ describe('EditAccountModal', () => {
     authIsSimpleMode.value = true
   })
 
+  it('retains a pinned Command Code protocol when changing a stored routing rule', async () => {
+    const account = { ...buildAccount(), platform: 'command_code', type: 'apikey', credentials: {
+      api_key: 'test-key', api_protocol: 'responses', protocol_rules: [{ pattern: 'old-*', protocol: 'anthropic' }],
+    } } as any
+    updateAccountMock.mockReset().mockResolvedValue(account)
+    checkMixedChannelRiskMock.mockResolvedValue({ has_risk: false })
+    const wrapper = mountModal(account)
+    await flushPromises()
+    const field = wrapper.get<HTMLInputElement>('[data-testid="opencode-protocol-pattern-0"]')
+    expect(field.element.value).toBe('old-*')
+    await field.setValue('new-*')
+    await wrapper.get('form#edit-account-form').trigger('submit.prevent')
+    await flushPromises()
+    expect(updateAccountMock.mock.calls[0]?.[1]?.credentials).toMatchObject({
+      api_protocol: 'responses', protocol_rules: [{ pattern: 'new-*', protocol: 'anthropic' }],
+    })
+    wrapper.unmount()
+  })
+
   it('loads and submits adaptive endpoints and OpenCode protocol rules', async () => {
     const account = {
       ...buildAccount(),

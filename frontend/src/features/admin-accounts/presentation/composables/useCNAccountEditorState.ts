@@ -6,6 +6,7 @@ import {
   type CNAPIProtocol,
 } from '@/core/constants/account'
 import {
+  defaultCommandCodeProtocolRules,
   defaultOpenCodeProtocolRules,
   type OpenCodeProtocolRule,
 } from '../openCodeProtocolRules'
@@ -36,6 +37,8 @@ export function useCNAccountEditorState(platform: () => AccountPlatform) {
         cnAPIProtocol.value = 'chat_completions'
       }
       cnAdaptiveBaseURLs.value = defaultCNAdaptiveBaseURLs(nextPlatform, cnAccountMode.value)
+    } else if (nextPlatform === 'command_code') {
+      openCodeProtocolRules.value = defaultCommandCodeProtocolRules()
     } else if (nextPlatform === 'opencode_go') {
       cnAdaptiveBaseURLs.value = defaultCNAdaptiveBaseURLs(nextPlatform, openCodeAccountMode.value)
       openCodeProtocolRules.value = defaultOpenCodeProtocolRules(openCodeAccountMode.value)
