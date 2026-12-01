@@ -22,12 +22,16 @@ const { list, getStats, getSnapshotV2, getById, getModelStats, listErrorLogs, ro
   }
 })
 
+const { saveAs } = vi.hoisted(() => ({ saveAs: vi.fn() }))
+vi.mock('file-saver', () => ({ saveAs }))
+
 const messages: Record<string, string> = {
   'admin.dashboard.timeRange': 'Time Range',
   'admin.dashboard.day': 'Day',
   'admin.dashboard.hour': 'Hour',
   'admin.usage.failedToLoadUser': 'Failed to load user',
   'admin.usage.requestId': 'Request ID',
+  'admin.usage.upstreamRequestId': 'Upstream ID',
   'admin.users.columnSettings': 'Column settings',
 }
 
@@ -194,7 +198,7 @@ describe('admin UsageView request ID column visibility', () => {
     )
     expect(localStorage.setItem).toHaveBeenCalledWith(
       'usage-hidden-columns-version',
-      'request-id-hidden-by-default',
+      'upstream-request-id-hidden-by-default',
     )
 
     await wrapper.get('button[title="Column settings"]').trigger('click')
@@ -205,6 +209,48 @@ describe('admin UsageView request ID column visibility', () => {
     expect(usageTable.props('columns')).toEqual(
       expect.arrayContaining([expect.objectContaining({ key: 'request_id', label: 'Request ID' })]),
     )
+  })
+
+  it('preserves visible local IDs on the v1 migration and lets operators enable upstream IDs', async () => {
+    vi.mocked(localStorage.getItem).mockImplementation(key => ({
+      'usage-hidden-columns': '["user_agent"]',
+      'usage-hidden-columns-version': 'request-id-hidden-by-default',
+    })[key] ?? null)
+    const wrapper = mountRouteFilteredUsageView()
+    await flushPromises()
+    const columns = () => wrapper.getComponent({ name: 'UsageTable' }).props('columns').map((c: {key: string}) => c.key)
+    expect(columns()).toContain('request_id')
+    expect(columns()).not.toContain('upstream_request_id')
+    await wrapper.get('button[title="Column settings"]').trigger('click')
+    await wrapper.findAll('button').find(button => button.text() === 'Upstream ID')!.trigger('click')
+    expect(columns()).toContain('upstream_request_id')
+  })
+
+  it('writes separately identifiable upstream diagnostics into the downloaded workbook', async () => {
+    vi.useRealTimers()
+    const wrapper = mountRouteFilteredUsageView()
+    await flushPromises()
+    list.mockResolvedValue({ items: [{
+      request_id: 'local-1', upstream_request_id: 'upstream-2', model: 'requested', upstream_model: 'sent',
+      upstream_response_model: 'returned', upstream_model_mismatch: true, reasoning_effort: 'high', upstream_reasoning_effort: 'xhigh',
+    }, { request_id: 'older', model: 'original', reasoning_effort: 'low' }], total: 2 })
+    await (wrapper.vm as any).exportToExcel()
+    const [blob] = saveAs.mock.lastCall!
+    const buffer = await new Promise<ArrayBuffer>((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(reader.result as ArrayBuffer)
+      reader.onerror = () => reject(reader.error)
+      reader.readAsArrayBuffer(blob)
+    })
+    const XLSX = await import('xlsx')
+    const book = XLSX.read(buffer, { type: 'array' })
+    const rows = XLSX.utils.sheet_to_json(book.Sheets.Usage, { defval: '' })
+    expect(rows[0]).toMatchObject({
+      'Request ID': 'local-1', 'Upstream ID': 'upstream-2', 'usage.requestedModel': 'requested',
+      'usage.sentUpstreamModel': 'sent', 'usage.upstreamResponseModel': 'returned', 'usage.upstreamModelMismatch': 'common.yes',
+      'usage.requestedReasoningEffort': 'high', 'usage.reasoningEffort': 'xhigh',
+    })
+    expect(rows[1]).toMatchObject({ 'Request ID': 'older', 'Upstream ID': '', 'usage.sentUpstreamModel': 'original', 'usage.reasoningEffort': 'low' })
   })
 })
 

@@ -95,6 +95,9 @@ const DataTableStub = {
         <slot name="cell-cost" :row="row" />
         <slot name="cell-latency" :row="row" />
         <slot name="cell-request_id" :row="row" />
+        <slot name="cell-reasoning_effort" :row="row" />
+        <slot name="cell-upstream_request_id" :row="row" />
+        <slot name="cell-stream" :row="row" />
         <slot name="cell-actions" :row="row" />
       </div>
     </div>
@@ -133,6 +136,11 @@ describe('UsageTable audience boundary', () => {
   const privilegedRow = {
     ...baseImageRow,
     request_id: 'req-audience-boundary',
+    upstream_request_id: 'private-upstream-id',
+    native_compaction_v2: true,
+    request_type: 'stream',
+    reasoning_effort: 'high',
+    upstream_reasoning_effort: 'xhigh',
     model: 'visible-request-model',
     upstream_model: 'private-upstream-model',
     model_mapping_chain: 'visible-request-model→private-mapped-model',
@@ -147,6 +155,7 @@ describe('UsageTable audience boundary', () => {
     openai_timing: { engine_service_ttft_total_ms: 690.87897 },
   }
   const columns = [
+    { key: 'upstream_request_id', label: 'Upstream ID' },
     { key: 'account', label: 'Account' },
     { key: 'model', label: 'Model' },
     { key: 'endpoint', label: 'Endpoint' },
@@ -178,6 +187,10 @@ describe('UsageTable audience boundary', () => {
     )
     expect(wrapper.text()).toContain('visible-request-model')
     expect(wrapper.text()).toContain('/v1/visible-inbound')
+    expect(wrapper.text()).not.toContain('private-upstream-id')
+    expect(wrapper.find('[data-testid="copy-upstream-request-id"]').exists()).toBe(false)
+    expect(wrapper.getComponent(DataTableStub).props('columns')).not.toContainEqual(columns[0])
+    expect(wrapper.get('[data-testid="reasoning-effort-cell"]').text()).toBe('High')
     expect(wrapper.text()).not.toContain('private-upstream-model')
     expect(wrapper.text()).not.toContain('private-mapped-model')
     expect(wrapper.text()).not.toContain('private-response-model')
@@ -193,18 +206,32 @@ describe('UsageTable audience boundary', () => {
     expect(wrapper.text()).not.toContain('Account billed')
   })
 
-  it('keeps admin diagnostics visible for admin audiences', () => {
+  it('keeps admin diagnostics visible for admin audiences', async () => {
     const wrapper = mountAudienceTable('admin')
 
     expect(wrapper.getComponent(DataTableStub).props('columns')).toEqual(
       expect.arrayContaining([expect.objectContaining({ key: 'account' })]),
     )
+    expect(wrapper.text()).toContain('private-upstream-id')
+    await wrapper.get('[data-testid="copy-upstream-request-id"]').trigger('click')
+    expect(clipboardMocks.copyToClipboard).toHaveBeenCalledWith('private-upstream-id', 'usage.detail.upstreamRequestIdCopied')
+    expect(wrapper.get('[data-testid="reasoning-effort-cell"]').text()).toMatch(/High.*↳.*XHigh/)
+    expect(wrapper.get('[data-testid="native-compaction-badge"]').text()).toBe('usage.nativeCompactionV2')
+    expect(wrapper.get('[data-testid="request-type-badge"]').text()).toBe('usage.stream')
     expect(wrapper.text()).toContain('private-mapped-model')
     expect(wrapper.text()).toContain('private-response-model')
     expect(wrapper.text()).toContain('/private/upstream-endpoint')
     expect(wrapper.text()).toContain('private-account-name')
     expect(wrapper.get('[data-testid="openai-first-token"]').text()).toContain('690.87897ms')
     expect(wrapper.get('[data-testid="local-first-token"]').text()).toContain('1.25s')
+  })
+
+  it('folds equivalent effort labels and shows the request type alone on ordinary rows', async () => {
+    const wrapper = mountAudienceTable('admin')
+    await wrapper.setProps({ data: [{ ...privilegedRow, reasoning_effort: 'xhigh', upstream_reasoning_effort: 'XHigh', native_compaction_v2: false }] })
+    expect(wrapper.get('[data-testid="reasoning-effort-cell"]').text()).toBe('XHigh')
+    expect(wrapper.find('[data-testid="native-compaction-badge"]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="request-type-badge"]').text()).toBe('usage.stream')
   })
 })
 
@@ -254,6 +281,53 @@ describe('admin UsageTable tooltip', () => {
       height: 20,
       toJSON: () => ({}),
     } as DOMRect)
+  })
+
+  it.each(['token', 'image', 'per_request'])('keeps eight decimal places in %s cost details', async (billingMode) => {
+    const row = {
+      ...baseImageRow,
+      billing_mode: billingMode,
+      image_count: billingMode === 'image' ? 2 : 0,
+      input_cost: 0.00000001,
+      image_input_cost: 0.00000002,
+      output_cost: 0.00000003,
+      image_output_cost: 0.00000004,
+      cache_creation_cost: 0.00000005,
+      cache_read_cost: 0.00000006,
+      total_cost: 0.00000022,
+      actual_cost: 0.00000042,
+      account_stats_cost: 0.00000012,
+      account_rate_multiplier: 1.5,
+    }
+    const wrapper = mount(UsageTable, {
+      props: { data: [row], loading: false, columns: [] },
+      global: { stubs: { DataTable: DataTableStub, EmptyState: true, Icon: true, Teleport: true } },
+    })
+    const triggers = wrapper.findAll('.group.relative')
+    await triggers[triggers.length - 1].trigger('mouseenter')
+    const amounts = wrapper.get('.fixed').findAll('span').map(span => span.text())
+    expect(amounts).toEqual(expect.arrayContaining([
+      '$0.00000001', '$0.00000002', '$0.00000003', '$0.00000004',
+      '$0.00000005', '$0.00000006', '$0.00000022', '$0.00000042', '$0.00000018',
+    ]))
+    if (billingMode === 'image') expect(amounts).toContain('$0.00000011')
+    wrapper.unmount()
+  })
+
+  it('uses eight decimal places for missing cost values', async () => {
+    const wrapper = mount(UsageTable, {
+      props: {
+        data: [{ ...baseImageRow, billing_mode: 'per_request', image_count: 0, total_cost: undefined, actual_cost: undefined }],
+        loading: false,
+        columns: [],
+      },
+      global: { stubs: { DataTable: DataTableStub, EmptyState: true, Icon: true, Teleport: true } },
+    })
+    const triggers = wrapper.findAll('.group.relative')
+    await triggers[triggers.length - 1].trigger('mouseenter')
+    const amounts = wrapper.get('.fixed').findAll('span').map(span => span.text()).filter(text => text.startsWith('$'))
+    expect(amounts).toEqual(['$0.00000000', '$0.00000000', '$0.00000000', '$0.00000000'])
+    wrapper.unmount()
   })
 
   it('shows the two OpenAI cache-write buckets without Anthropic lifetime labels', async () => {
