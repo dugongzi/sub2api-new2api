@@ -6,7 +6,7 @@
 - 计划路径仅是架构归属；无本地路由/API 的项不接线，待报告缺口。
 
 - 映射条目：304 个唯一 W 文件。
-- 最终状态计数：完成 67，部分完成 41，跳过 9，未核对 187（合计 304）；本轮新增 admin-proxies、admin-settings retry、admin-dashboard trend、announcements stale-guard、profile TOTP、admin-users bulk-delete 行为已合入 p7/int，映射行的逐项状态更新将在下一次台账整理中完成。
+- 最终状态计数：完成 72，部分完成 39，跳过 6，未核对 187（合计 304）；本轮新增 admin-proxies、admin-settings retry、admin-dashboard trend、announcements stale-guard、profile TOTP、admin-users bulk-delete 行为已合入 p7/int，映射行的逐项状态更新将在下一次台账整理中完成。
 - 机械差异统计：212 个 W↔L 直接文件对中，6 个逐行一致、32 个仅 import 路径变化；其余 174 个存在实质文本差异，需逐项语义审查，不按自动 diff 直接判等。
 - admin-groups 手工模型白名单前端闭环已提交：独立 resolver/state、专用候选查询、create/edit 表单、双语文案与回归覆盖已落地；L 后端已存在 `model_allowlist` 字段及候选路由；内部位置 `*` 的后端校验已由 `225eeed08`（逐字移植 W `group_model_allowlist.go`）放开。
 - “未核对”表示已找到本地 owner/候选路径但尚未完成 W↔L 语义差异审阅；不视作完成。
@@ -22,7 +22,7 @@
 - 已逐目录核验本地 owner、路由和关键别名；映射项中标注“同名候选/需核对”的条目尚未全部完成语义审计，不能作为“已移植”声明。
 - 已移植 `views/admin/ops/components/LogRetentionSelect.vue` 到 admin-ops feature；改动和适配理由在最终报告登记。
 - admin-groups 手工模型白名单子任务：已提交 `64c122989f7d10392221cb53d68734ca13c73fe2`；4 个相关 spec 共 24 tests 通过，typecheck 通过。范围仅是该 feature，不代表 G8 全量完成。
-- 当前仍跳过/部分完成：Codex pinned manifest 的页面级回归；Claude reset 与 OpenCode Go usage 的 API 已补齐但 UI 尚未迁移；Affiliate offline withdrawal 后端路由已存在但 UI 仍待迁移；订阅批量操作已在管理页接入。
+- 当前仍跳过/部分完成：Codex pinned manifest 的页面级回归；Claude reset 与 OpenCode Go usage 的 API 已补齐但 UI 尚未迁移；订阅批量操作已在管理页接入。
 - `components/account/OpenCodeGoProtocolRulesEditor.vue` 的多协议 profile 下拉依赖 W provider profile catalog；L 只保留现有单首选协议编辑器，平台 profile 未合并，尚未擅自扩展。
 
 
@@ -97,11 +97,11 @@
 | `frontend/src/views/admin/affiliates/AdminAffiliateRebatesView.vue` | `features/affiliate/presentation/pages/AdminAffiliateRebatesPage.vue` | W/L 行数 7/7；逐行未变 6；仅 import 路径差异。 | 完成 |
 | `frontend/src/views/admin/affiliates/AdminAffiliateRecordsTable.vue` | `features/affiliate/presentation/widgets/AdminAffiliateRecordsTable.vue` | 已逐项核对空态、null 订单字段、withdraw/transfer 类型、刷新与错误态；L feature spec 已覆盖。 | 完成 |
 | `frontend/src/views/admin/affiliates/AdminAffiliateTransfersView.vue` | `features/affiliate/presentation/pages/AdminAffiliateTransfersPage.vue` | W/L 行数 7/7；逐行未变 6；仅 import 路径差异。 | 完成 |
-| `frontend/src/views/admin/affiliates/AffiliateOfflineWithdrawDialog.vue` | `features/affiliate/presentation/widgets/AffiliateOfflineWithdrawDialog.vue` | 当前 L 后端已存在 withdraw 路由，但该 UI 仍按阶段 8 后续迁移；旧“后端缺口”已不再适用。 | 部分完成 |
-| `frontend/src/views/admin/affiliates/__tests__/AdminAffiliateRecordsTable.spec.ts` | `features/affiliate/__tests__/AdminAffiliateRecordsTable.spec.ts` | W 记录表测试已移植/适配，覆盖非订单返利、提现/转账与成功刷新；offline withdraw 子用例单独按当前 UI 边界处理。 | 完成 |
-| `frontend/src/views/admin/affiliates/__tests__/AffiliateOfflineWithdrawDialog.spec.ts` | `features/affiliate/__tests__/AffiliateOfflineWithdrawDialog.spec.ts` | 计划：按本地 Page 命名移植 spec | 跳过 |
-| `frontend/src/views/admin/affiliates/__tests__/affiliateWithdrawOperation.spec.ts` | `features/affiliate/__tests__/affiliateWithdrawOperation.spec.ts` | 计划：按本地 Page 命名移植 spec | 跳过 |
-| `frontend/src/views/admin/affiliates/affiliateWithdrawOperation.ts` | `features/affiliate/presentation/widgets/affiliateWithdrawOperation.ts` | 计划：缺失 Affiliate 页面/交互 | 跳过 |
+| `frontend/src/views/admin/affiliates/AffiliateOfflineWithdrawDialog.vue` | `features/affiliate/presentation/widgets/AffiliateOfflineWithdrawDialog.vue` | W/L 各 357 行，仅 import 路径变化。记录表直接挂载对话框。 | 完成 |
+| `frontend/src/views/admin/affiliates/__tests__/AdminAffiliateRecordsTable.spec.ts` | `features/affiliate/__tests__/AdminAffiliateRecordsTable.spec.ts` | W 记录表测试已移植/适配，覆盖非订单返利、提现/转账与成功刷新，并覆盖被邀请人为空时的显示。 | 完成 |
+| `frontend/src/views/admin/affiliates/__tests__/AffiliateOfflineWithdrawDialog.spec.ts` | `features/affiliate/presentation/widgets/__tests__/AffiliateOfflineWithdrawDialog.spec.ts` | 225 行，只有两处 mock 路径随本地目录变化。 | 完成 |
+| `frontend/src/views/admin/affiliates/__tests__/affiliateWithdrawOperation.spec.ts` | `features/affiliate/__tests__/affiliateWithdrawOperation.spec.ts` | 50 行，仅 import 路径变化。3 个用例通过。 | 完成 |
+| `frontend/src/views/admin/affiliates/affiliateWithdrawOperation.ts` | `features/affiliate/presentation/affiliateWithdrawOperation.ts` | 68 行逐字一致。对话框调用该模块生成及复用操作号。 | 完成 |
 | `frontend/src/views/admin/apiKeyGroupFilterOptions.ts` | `features/admin-groups/presentation/apiKeyGroupFilterOptionsSignals.ts` | W/L 行数 75/75；内容一致，仅 AdminGroup DTO import owner 路径不同。 | 完成 |
 | `frontend/src/views/admin/codexFingerprintSignals.ts` | `features/admin-accounts/presentation/codexFingerprintSignals.ts` | W/L 行数 58/58；逐行未变 58；逐行一致。 | 完成 |
 | `frontend/src/views/admin/groupModelAllowlist.ts` | `features/admin-groups/presentation/groupModelAllowlist.ts` | 独立 allowlist helper/state 已补齐并与 models_list_config 分离；后端当前只接受末尾通配符，内部位置 `*` 保存会被拒绝（后端改动不在本子任务范围）。 | 部分完成 |
@@ -169,7 +169,7 @@
 | W 文件（328db26f4） | L 对应位置/计划位置 | 对照/适配备注 | G8 状态 |
 | `frontend/src/api/admin/accounts.ts` | `features/admin-accounts/data/datasources/adminAccountQueries.ts + adminAccountActions.ts + adminAccountOAuthActions.ts` | 已有拆分 datasource；账号基础/OAuth 对照未核完，W OpenCode Go usage functions 因后端路由缺失未实现 | 部分完成 |
 | `frontend/src/api/admin/adminAccessKeys.ts` | `features/admin-settings/data/datasources/adminAccessKeysDatasource.ts` | W/L 行数 38/38；逐行未变 37；仅 import 路径差异。 | 完成 |
-| `frontend/src/api/admin/affiliates.ts` | `features/affiliate/data/datasources/adminAffiliatesDatasource.ts` | 已有 affiliate datasource；W offline withdraw action 缺后端路由，其他函数仍需逐项核对 | 部分完成 |
+| `frontend/src/api/admin/affiliates.ts` | `features/affiliate/data/datasources/adminAffiliatesDatasource.ts` | 清单查询与线下提现接口齐备。fc2b8274b 对齐可空被邀请人字段。L 额外保留可选债务字段。 | 完成 |
 | `frontend/src/api/admin/announcements.ts` | `features/announcements/data/datasources/adminAnnouncementsDatasource.ts` | W/L 行数 86/86；逐行未变 85；仅 import 路径差异。 | 完成 |
 | `frontend/src/api/admin/antigravity.ts` | `features/admin-accounts/data/datasources/antigravityDatasource.ts` | L 拆分 datasource（需接口逐项核对） | 未核对 |
 | `frontend/src/api/admin/apiKeys.ts` | `features/admin-usage/data/datasources/apiKeysDatasource.ts` | W/L 行数 33/33；逐行未变 32；仅 import 路径差异。 | 完成 |
