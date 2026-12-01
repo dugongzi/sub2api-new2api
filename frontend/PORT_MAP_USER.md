@@ -2,9 +2,9 @@
 
 任务 6 第一批比对固定在 W `328db26f4` 和 L `3a94178c2`。范围是 W 的 `frontend/src`，排除 `views/admin/`、`api/admin/` 和 `components/admin/`。L 列路径相对于 `frontend/src/`。
 
-| W 文件 | 已核实映射 | 逐字一致 | 仅 import 路径变化 | 未核对 |
-| ---: | ---: | ---: | ---: | ---: |
-| 683 | 103 | 85 | 18 | 580 |
+| W 文件 | 已核实映射 | 逐字一致 | 仅 import 路径变化 | 移植补齐 | 未核对 |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 683 | 105 | 85 | 18 | 2 | 578 |
 
 逐字一致按 Git blob ID 判定，并核对文件归属、引用方或收录入口。仅 import 路径变化的行逐字保留导入绑定和其余源码，且每个本地导入在 W/L 均解析到表中已核实的一对文件。结论限于文件映射，spec 行记录测试源码及收录入口。第一批的 584 个未核对项包含原表全部 53 个多候选项。第二批在 L `811347a8f` 找到支付和微信恢复模块及各自的回归测试，共 4 个改名文件。下方复核命令保留第一批的固定版本。
 
@@ -313,7 +313,7 @@
 | `frontend/src/components/payment/__tests__/SubscriptionPlanCard.spec.ts` | `features/subscriptions/__tests__/SubscriptionPlanCard.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/payment/__tests__/alipayDeepLink.spec.ts` | `features/billing/__tests__/alipayDeepLink.spec.ts` | blob `bbc52e200e11` → `76b270e2a363`。依赖 `components/payment/alipayDeepLink.ts`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 仅 import 路径变化 |
 | `frontend/src/components/payment/__tests__/currency.spec.ts` | `features/billing/__tests__/currency.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/payment/__tests__/paymentCountdown.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/components/payment/__tests__/paymentCountdown.spec.ts` | `features/billing/__tests__/paymentCountdown.spec.ts` | 二维码对话框、面板与独立页面均覆盖后台挂起后的校时、超时停止轮询和正常倒计时。9 个用例通过。 | 移植补齐 |
 | `frontend/src/components/payment/__tests__/paymentFlow.spec.ts` | `features/billing/__tests__/paymentFlow.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/payment/__tests__/providerConfig.spec.ts` | `features/billing/__tests__/providerConfig.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/payment/__tests__/validity.spec.ts` | `features/billing/__tests__/validity.spec.ts` | 异路径候选，需语义核对 | 未核对 |
@@ -671,7 +671,7 @@
 | `frontend/src/views/user/UsageView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/views/user/UserOrdersView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/views/user/__tests__/AffiliateView.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/views/user/__tests__/AirwallexPaymentView.lifecycle.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/views/user/__tests__/AirwallexPaymentView.lifecycle.spec.ts` | `features/billing/__tests__/AirwallexPaymentPage.lifecycle.spec.ts` | SDK 加载和初始化期间离开页面均不跳转，留在页面正常跳转。3 个用例通过。 | 移植补齐 |
 | `frontend/src/views/user/__tests__/AirwallexPaymentView.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/views/user/__tests__/ChannelStatusV1View.details.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/views/user/__tests__/ChannelStatusV1View.refresh.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
