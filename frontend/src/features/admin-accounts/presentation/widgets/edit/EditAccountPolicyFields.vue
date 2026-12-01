@@ -204,6 +204,71 @@
         </div>
       </div>
 
+      <div
+        v-if="account?.platform === 'openai' && account?.type === 'oauth' && !isSparkShadow"
+        class="space-y-4 border-t border-gray-200 pt-4 dark:border-dark-600"
+        data-testid="auto-reset-credit-settings"
+      >
+        <div class="flex items-center justify-between gap-4">
+          <div class="min-w-0">
+            <label class="input-label mb-0">{{ t('admin.accounts.autoResetCredit.title') }}</label>
+            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+              {{ t('admin.accounts.autoResetCredit.hint') }}
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            :aria-label="t('admin.accounts.autoResetCredit.title')"
+            :aria-checked="autoResetCreditEnabled"
+            data-testid="auto-reset-credit-enabled"
+            @click="autoResetCreditEnabled = !autoResetCreditEnabled"
+            :class="[
+              'relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2',
+              autoResetCreditEnabled ? 'bg-primary-600' : 'bg-gray-200 dark:bg-dark-600'
+            ]"
+          >
+            <span
+              :class="[
+                'pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out',
+                autoResetCreditEnabled ? 'translate-x-5' : 'translate-x-0'
+              ]"
+            />
+          </button>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label for="auto-reset-credit-5h" class="input-label">{{ t('admin.accounts.autoResetCredit.threshold5h') }}</label>
+            <input
+              id="auto-reset-credit-5h"
+              v-model.number="autoResetCredit5hThreshold"
+              type="number"
+              min="0.1"
+              max="100"
+              step="0.1"
+              class="input"
+              :disabled="!autoResetCreditEnabled"
+              data-testid="auto-reset-credit-5h-threshold"
+            />
+          </div>
+          <div>
+            <label for="auto-reset-credit-7d" class="input-label">{{ t('admin.accounts.autoResetCredit.threshold7d') }}</label>
+            <input
+              id="auto-reset-credit-7d"
+              v-model.number="autoResetCredit7dThreshold"
+              type="number"
+              min="0.1"
+              max="100"
+              step="0.1"
+              class="input"
+              :disabled="!autoResetCreditEnabled"
+              data-testid="auto-reset-credit-7d-threshold"
+            />
+          </div>
+        </div>
+        <p class="input-hint">{{ t('admin.accounts.autoResetCredit.thresholdHint') }}</p>
+      </div>
+
       <!-- 配额控制 (Anthropic OAuth/SetupToken: 亲和 + 窗口费用 + 会话 + RPM 等) -->
       <div
         v-if="account?.platform === 'anthropic' && (account?.type === 'oauth' || account?.type === 'setup-token')"
@@ -750,5 +815,5 @@ import Select from '@/common/widgets/forms/Select.vue'
 import type { EditAccountPolicyContext } from '../../accountEditorContext'
 
 const props = defineProps<{ context: EditAccountPolicyContext }>()
-const { account, addOpenAICompactModelMapping, allowOverages, isSimpleMode, autoPause5hDisabled, autoPause5hThreshold, autoPause7dDisabled, autoPause7dThreshold, autoPauseOnExpired, baseRpm, cacheTTLOverrideEnabled, cacheTTLOverrideTarget, customBaseUrl, customBaseUrlEnabled, editPlanType, excelBpsEnabled, form, formatDateTime, getOpenAICompactModelMappingKey, groups, isOpenAIPersonalAccessTokenAccount, isSparkShadow, maxSessions, mixedScheduling, openAICompactMode, openAICompactModeOptions, openAICompactModelMappings, openAICompactStatusKey, planTypeOptions, removeOpenAICompactModelMapping, rpmLimitEnabled, rpmStickyBuffer, rpmStrategy, sessionIdMaskingEnabled, sessionIdleTimeout, sessionLimitEnabled, statusOptions, t, tlsFingerprintEnabled, tlsFingerprintProfileId, tlsFingerprintProfiles, umqModeOptions, userMsgQueueMode, windowCostEnabled, windowCostLimit, windowCostStickyReserve } = props.context
+const { account, addOpenAICompactModelMapping, allowOverages, isSimpleMode, autoPause5hDisabled, autoPause5hThreshold, autoPause7dDisabled, autoPause7dThreshold, autoPauseOnExpired, autoResetCreditEnabled, autoResetCredit5hThreshold, autoResetCredit7dThreshold, baseRpm, cacheTTLOverrideEnabled, cacheTTLOverrideTarget, customBaseUrl, customBaseUrlEnabled, editPlanType, excelBpsEnabled, form, formatDateTime, getOpenAICompactModelMappingKey, groups, isOpenAIPersonalAccessTokenAccount, isSparkShadow, maxSessions, mixedScheduling, openAICompactMode, openAICompactModeOptions, openAICompactModelMappings, openAICompactStatusKey, planTypeOptions, removeOpenAICompactModelMapping, rpmLimitEnabled, rpmStickyBuffer, rpmStrategy, sessionIdMaskingEnabled, sessionIdleTimeout, sessionLimitEnabled, statusOptions, t, tlsFingerprintEnabled, tlsFingerprintProfileId, tlsFingerprintProfiles, umqModeOptions, userMsgQueueMode, windowCostEnabled, windowCostLimit, windowCostStickyReserve } = props.context
 </script>

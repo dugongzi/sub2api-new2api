@@ -778,6 +778,14 @@ export default {
 	  autoPause5hThreshold: '5h Usage Threshold (%)',
 	  autoPause7dThreshold: '7d Usage Threshold (%)',
 	  autoPauseThresholdHint: 'Leave empty or set 0 to use the global default threshold (configured in Ops settings); set a value to override the global default. Reaching the threshold only skips the account during scheduling and does not modify schedulable.',
+      autoResetCredit: {
+        title: 'Automatically use reset credits',
+        hint: 'Uses the earliest-expiring available credit only when actual usage reaches a threshold. Off by default; the account remains paused if no credit is available or reset fails.',
+        threshold5h: '5h auto-reset threshold (%)',
+        threshold7d: '7d auto-reset threshold (%)',
+        thresholdHint: 'Each window is evaluated independently. Enter 0.1–100; both default to 100.',
+        thresholdInvalid: 'Automatic reset-credit thresholds must be between 0.1% and 100%.'
+      },
 	  autoPause5hDisabled: 'Disable 5h auto-pause',
 	  autoPause7dDisabled: 'Disable 7d auto-pause',
 	  autoPauseDisabledHint: 'When enabled, this account is never auto-paused (even if a global default threshold is configured).',
@@ -1339,6 +1347,14 @@ export default {
         refreshFailed: 'The invitation was sent, but remaining capacity could not be refreshed. Query again.'
       },
       openaiQuotaReset: {
+        autoStatus: {
+          checking: 'Checking',
+          available: 'Credit available',
+          resetting: 'Auto-resetting',
+          success: 'Auto-reset succeeded',
+          noCredit: 'No credit',
+          failed: 'Auto-reset failed'
+        },
         count: 'Credits', reset: 'Reset', localStats: 'Local counters', serverUsage: 'Server token usage', serverUsageFields: { lifetimeTokens: 'Lifetime tokens', peakDailyTokens: 'Peak daily tokens', longestRunningTurnSec: 'Longest running turn', currentStreakDays: 'Current streak', longestStreakDays: 'Longest streak', dailyBucket: 'Daily tokens', currentResetCycleTokens: 'Current reset-cycle tokens', approximate: 'approx.' },
         countTooltipLoad: 'Server data is loaded by the Query button',
         countTooltipRefresh: 'Server data is refreshed by the Query button',

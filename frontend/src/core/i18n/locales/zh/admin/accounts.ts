@@ -471,6 +471,14 @@ export default {
         refreshFailed: '邀请已发送，但剩余次数刷新失败，请重新查询。'
       },
       openaiQuotaReset: {
+        autoStatus: {
+          checking: '检测中',
+          available: '卡可用',
+          resetting: '自动重置中',
+          success: '自动重置成功',
+          noCredit: '无卡',
+          failed: '自动重置失败'
+        },
         count: '次数', reset: '重置', localStats: '本地计数', serverUsage: '服务端 Token 用量', serverUsageFields: { lifetimeTokens: '累计 Token', peakDailyTokens: '单日峰值 Token', longestRunningTurnSec: '最长运行轮次', currentStreakDays: '当前连续天数', longestStreakDays: '最长连续天数', dailyBucket: '每日 Token', currentResetCycleTokens: '本次重置周期 Token', approximate: '估算' },
         countTooltipLoad: '服务端数据由「查询」按钮加载',
         countTooltipRefresh: '服务端数据由「查询」按钮刷新',
@@ -873,6 +881,14 @@ export default {
 	  autoPause5hThreshold: '5h 用量阈值(%)',
 	  autoPause7dThreshold: '7d 用量阈值(%)',
 	  autoPauseThresholdHint: '留空或填 0 表示使用全局默认阈值（在运维设置中配置）；填具体值则覆盖全局默认。达到阈值后仅在调度时跳过账号，不修改 schedulable。',
+      autoResetCredit: {
+        title: '自动使用重置卡',
+        hint: '仅在实际用量达到阈值时使用最早到期的可用卡；默认关闭。无卡或失败时账号保持暂停。',
+        threshold5h: '5h 自动用卡阈值(%)',
+        threshold7d: '7d 自动用卡阈值(%)',
+        thresholdHint: '两个窗口独立判断，任一达到自身阈值即触发。可填写 0.1–100，默认均为 100。',
+        thresholdInvalid: '自动使用重置卡阈值必须在 0.1% 到 100% 之间。'
+      },
 	  autoPause5hDisabled: '禁用 5h 自动暂停',
 	  autoPause7dDisabled: '禁用 7d 自动暂停',
 	  autoPauseDisabledHint: '开启后该账号永不进入自动暂停（即使全局默认阈值已配置）。',

@@ -162,9 +162,12 @@ async function submitApiKeyAccount(
   return wrapper
 }
 
-async function openCodexImportStep(toggleClicks = 0) {
+async function openCodexImportStep(toggleClicks = 0, requestIdHeader?: string) {
   const wrapper = mountModal()
   await selectButtonByText(wrapper, 'OpenAI')
+  if (requestIdHeader !== undefined) {
+    await wrapper.get('[data-testid="upstream-request-id-header"]').setValue(requestIdHeader)
+  }
   for (let click = 0; click < toggleClicks; click += 1) {
     await wrapper.get('[data-testid="openai-long-context-billing-toggle"]').trigger('click')
   }
@@ -580,22 +583,37 @@ describe('CreateAccountModal OpenAI long-context billing', () => {
     })
   })
 
+  it.each([
+    ['session', importCodexSessionMock],
+    ['pat', createOpenAICodexPATMock],
+  ] as const)('merges the trimmed request-id header into the Codex %s request', async (kind, request) => {
+    const wrapper = await openCodexImportStep(1, '  X-Upstream-Request-Id  ')
+    await wrapper.get(`[data-testid="import-codex-${kind}"]`).trigger('click')
+    await flushPromises()
+    expect(request.mock.calls[0]?.[0]?.extra).toMatchObject({
+      upstream_request_id_header: 'X-Upstream-Request-Id',
+      openai_long_context_billing_enabled: true,
+    })
+  })
+
   it('leaves Codex session import billing ownership to the backend', async () => {
-    const wrapper = await openCodexImportStep()
+    const wrapper = await openCodexImportStep(0, '   ')
     await wrapper.get('[data-testid="import-codex-session"]').trigger('click')
     await flushPromises()
 
     expect(importCodexSessionMock).toHaveBeenCalledTimes(1)
     expect(importCodexSessionMock.mock.calls[0]?.[0]?.extra?.openai_long_context_billing_enabled).toBeUndefined()
+    expect(importCodexSessionMock.mock.calls[0]?.[0]?.extra ?? {}).not.toHaveProperty('upstream_request_id_header')
   })
 
   it('leaves Codex PAT import billing ownership to the backend', async () => {
-    const wrapper = await openCodexImportStep()
+    const wrapper = await openCodexImportStep(0, '   ')
     await wrapper.get('[data-testid="import-codex-pat"]').trigger('click')
     await flushPromises()
 
     expect(createOpenAICodexPATMock).toHaveBeenCalledTimes(1)
     expect(createOpenAICodexPATMock.mock.calls[0]?.[0]?.extra?.openai_long_context_billing_enabled).toBeUndefined()
+    expect(createOpenAICodexPATMock.mock.calls[0]?.[0]?.extra ?? {}).not.toHaveProperty('upstream_request_id_header')
   })
 
   it('sends explicit true for Codex session import after the toggle is enabled', async () => {

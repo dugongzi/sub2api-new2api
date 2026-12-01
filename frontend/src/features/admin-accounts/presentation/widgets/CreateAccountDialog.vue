@@ -999,10 +999,9 @@ const buildOpenAIExtra = (base?: Record<string, unknown>): Record<string, unknow
   }, base)
 
 const buildOpenAICodexImportExtra = (): Record<string, unknown> | undefined => {
-  const extra = buildOpenAIExtra()
-  if (!extra) {
-    return undefined
-  }
+  const extra = buildOpenAIExtra() ?? {}
+  const requestIdHeader = upstreamRequestIdHeader.value.trim()
+  if (requestIdHeader) extra.upstream_request_id_header = requestIdHeader
   if (!openAILongContextBillingTouched.value) {
     delete extra.openai_long_context_billing_enabled
   }
