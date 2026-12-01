@@ -4,7 +4,7 @@
 
 | W 文件 | 已核实映射 | 逐字一致 | 仅 import 路径变化 | 移植补齐 | 本地适配 | 部分完成 | 冻结（F2/F4/F8） | 未核对 |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 683 | 683 | 101 | 78 | 125 | 305 | 45 | 29 | 0 |
+| 683 | 683 | 101 | 78 | 126 | 305 | 44 | 29 | 0 |
 
 逐字一致按 Git blob ID 判定，并核对文件归属、引用方或收录入口。仅 import 路径变化的行逐字保留导入绑定和其余源码，并核对 W 和 L 的本地模块解析路径。首批的依赖映射见文末脚本，后续批次在行内记录模块拆分及实际调用。结论限于文件映射，spec 行记录测试源码及收录入口。第一批的 584 个未核对项包含原表全部 53 个多候选项。第二批在 L `811347a8f` 找到支付和微信恢复模块及各自的回归测试，共 4 个改名文件。下方复核命令保留第一批的固定版本。
 
@@ -668,7 +668,7 @@
 | `frontend/src/views/user/StripePaymentView.vue` | `features/billing/presentation/pages/StripePaymentPage.vue` | 从同订单的本地快照取秘钥，额外处理浏览器拒绝访问 storage。 | 本地适配 |
 | `frontend/src/views/user/StripePopupView.vue` | `features/billing/presentation/pages/StripePopupPage.vue` | 支付状态轮询使用本地 authSession 的内存令牌，刷新凭据由 HttpOnly cookie 管理。 | 本地适配 |
 | `frontend/src/views/user/SubscriptionsView.vue` | `features/subscriptions/presentation/pages/SubscriptionsPage.vue` | 用户表 670（9b07cbc0a）。用户路由加载本人套餐列表，展示日周月用量、套餐倍率、到期与不限额。L 另有 suspended、revoked 及未知状态兜底。SubscriptionsPage.spec.ts 挂载页面验证限额与不限额套餐。 | 本地适配 |
-| `frontend/src/views/user/UsageView.vue` | `features/usage/presentation/pages/UsagePage.vue` | 本人 list/stats/dashboard/snapshot-v2、分页密钥下拉、列设置、CSV、错误列表和详情已追到 user.go。已接订阅筛选可见性，公开设置缺 subscription_enabled。UsageHandler.parseUserUsageFilters 未读取 native_compaction_v2，W 压缩筛选待后端。 | 部分完成 |
+| `frontend/src/views/user/UsageView.vue` | `features/usage/presentation/pages/UsagePage.vue` | 普通用户页可选择、重置；相同筛选用于列表、统计、模型和快照。UsagePage.spec.ts 验证。 | 移植补齐 |
 | `frontend/src/views/user/UserOrdersView.vue` | `features/billing/presentation/pages/UserOrdersPage.vue` | 通过 paymentDatasource 读取用户订单和可退款服务商，挂载入口和翻页筛选见 UserOrdersPage.filters.spec。 | 仅 import 路径变化 |
 | `frontend/src/views/user/__tests__/AffiliateView.spec.ts` | `features/affiliate/__tests__/AffiliatePage.spec.ts` | 用户表 673（4106e260f）。已有复制、移动布局、欠额展示回归。AffiliatePage.transfer.spec.ts 通过真实 datasource 和 axios 拦截器验证 GET → 单次 POST /user/aff/transfer → GET，以及当前用户刷新。 | 本地适配 |
 | `frontend/src/views/user/__tests__/AirwallexPaymentView.lifecycle.spec.ts` | `features/billing/__tests__/AirwallexPaymentPage.lifecycle.spec.ts` | SDK 加载和初始化期间离开页面均不跳转，留在页面正常跳转。3 个用例通过。 | 移植补齐 |
