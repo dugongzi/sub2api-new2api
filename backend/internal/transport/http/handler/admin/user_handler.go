@@ -467,12 +467,18 @@ func (h *UserHandler) UpdateBalance(c *gin.Context) {
 		UserID: userID,
 		Body:   req,
 	}
-	executeAdminIdempotentJSON(c, "admin.users.balance.update", idempotencyPayload, service.DefaultWriteIdempotencyTTL(), func(ctx context.Context) (any, error) {
+	executeAdminIdempotentJSONWithProjection(c, "admin.users.balance.update", idempotencyPayload, service.DefaultWriteIdempotencyTTL(), func(ctx context.Context) (any, error) {
 		user, execErr := h.adminService.UpdateUserBalance(ctx, userID, req.Balance, req.Operation, req.Notes)
 		if execErr != nil {
 			return nil, execErr
 		}
-		return adminUserResponse(c, user), nil
+		return dto.UserFromServiceAdmin(user), nil
+	}, func(data any) any {
+		// A restricted balance write only acknowledges the target, including on replay.
+		if adminaccess.RestrictedFromContext(c.Request.Context()) != nil {
+			return gin.H{"id": userID}
+		}
+		return data
 	})
 }
 
