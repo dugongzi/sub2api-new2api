@@ -36,11 +36,11 @@ func isPinnedCodexModelsAccountUsable(account *Account) bool {
 	return true
 }
 
-// mergeCodexModelsManifestBodies merges manifest bodies from the pinned
-// accounts: the first body's top-level envelope is the base, and the models
+// MergeCodexModelsManifestBodies merges manifest bodies from ordered
+// catalog sources: the first body's top-level envelope is the base, and the models
 // arrays are unioned by slug with first-seen (config-order) entries winning.
 // Entries without a usable slug are kept once in order of appearance.
-func mergeCodexModelsManifestBodies(bodies [][]byte) ([]byte, error) {
+func MergeCodexModelsManifestBodies(bodies [][]byte) ([]byte, error) {
 	if len(bodies) == 0 {
 		return nil, errors.New("no codex models manifest bodies to merge")
 	}
@@ -146,7 +146,7 @@ func (s *OpenAIGatewayService) FetchPinnedCodexModelsManifest(ctx context.Contex
 	for _, result := range results {
 		bodies = append(bodies, result.response.Body)
 	}
-	merged, err := mergeCodexModelsManifestBodies(bodies)
+	merged, err := MergeCodexModelsManifestBodies(bodies)
 	if err != nil {
 		return nil, nil, fmt.Errorf("merge pinned codex models manifests: %w", err)
 	}

@@ -13,25 +13,19 @@ import (
 	middleware2 "github.com/DR-lin-eng/sub2api-no2api/internal/transport/http/server/middleware"
 )
 
-// CodexModels serves the Codex models manifest for Codex clients.
-//
-// Codex CLI and the Codex desktop app refresh their model picker from
-// GET {base_url}/models?client_version=... (custom provider mode) or
-// GET /backend-api/codex/models (chatgpt_base_url mode). Both routes land
-// here. ChatGPT manifests are proxied verbatim; custom API key manifests receive
-// provider-compatibility normalization and use a short-lived, asynchronously
-// revalidated cache to tolerate canceled client requests.
-func (h *OpenAIGatewayHandler) CodexModels(c *gin.Context) {
+// CodexModels serves the authenticated key's manifest at /backend-api/codex/models.
+func (handlers *Handlers) CodexModels(c *gin.Context) {
+	h := handlers.OpenAIGateway
 	if c.Request.Context().Err() != nil {
 		return
 	}
 	apiKey, ok := middleware2.GetAPIKeyFromContext(c)
-	if !ok || apiKey.Group == nil {
+	if !ok || apiKey == nil || apiKey.Group == nil {
 		h.errorResponse(c, http.StatusUnauthorized, "invalid_request_error", "API key group is required")
 		return
 	}
-	if apiKey.Group.Platform != service.PlatformOpenAI {
-		h.errorResponse(c, http.StatusNotFound, "not_found_error", "Codex models manifest is only available for OpenAI groups")
+	if apiKey.Group.Platform != service.PlatformOpenAI && apiKey.Group.Platform != service.PlatformComposite {
+		h.errorResponse(c, http.StatusNotFound, "not_found_error", "Codex models manifest is only available for OpenAI or Composite groups")
 		return
 	}
 
@@ -50,6 +44,11 @@ func (h *OpenAIGatewayHandler) CodexModels(c *gin.Context) {
 		if userRelease != nil {
 			defer userRelease()
 		}
+	}
+
+	if apiKey.Group.Platform == service.PlatformComposite {
+		handlers.Gateway.compositeCodexModels(c, apiKey)
+		return
 	}
 
 	// 以下 pinned / configured 分支移植自 W backend/internal/handler/openai_codex_models_handler.go:37-94；

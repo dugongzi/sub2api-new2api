@@ -15,7 +15,7 @@ func TestMergeCodexModelsManifestBodiesUnionAndOrder(t *testing.T) {
 	first := `{"object":"codex.manifest","models":[{"slug":"model-a","display_name":"A from first"},{"slug":"model-b"}]}`
 	second := `{"object":"codex.manifest","models":[{"slug":"model-a","display_name":"A from second"},{"slug":"model-c"}]}`
 
-	merged, err := mergeCodexModelsManifestBodies([][]byte{[]byte(first), []byte(second)})
+	merged, err := MergeCodexModelsManifestBodies([][]byte{[]byte(first), []byte(second)})
 	require.NoError(t, err)
 
 	var envelope map[string]json.RawMessage
@@ -37,7 +37,7 @@ func TestMergeCodexModelsManifestBodiesEnvelopeFromFirstBody(t *testing.T) {
 	first := `{"object":"codex.manifest","extra_field":"from-first","models":[{"slug":"model-a"}]}`
 	second := `{"object":"other","extra_field":"from-second","another":"only-in-second","models":[]}`
 
-	merged, err := mergeCodexModelsManifestBodies([][]byte{[]byte(first), []byte(second)})
+	merged, err := MergeCodexModelsManifestBodies([][]byte{[]byte(first), []byte(second)})
 	require.NoError(t, err)
 
 	var envelope map[string]any
@@ -51,7 +51,7 @@ func TestMergeCodexModelsManifestBodiesHandlesSluglessEntries(t *testing.T) {
 	first := `{"models":[{"slug":"model-a"},{"display_name":"no slug one"}]}`
 	second := `{"models":[{"display_name":"no slug one"},{"display_name":"no slug two"},{"slug":"model-a"}]}`
 
-	merged, err := mergeCodexModelsManifestBodies([][]byte{[]byte(first), []byte(second)})
+	merged, err := MergeCodexModelsManifestBodies([][]byte{[]byte(first), []byte(second)})
 	require.NoError(t, err)
 
 	var envelope struct {
@@ -67,24 +67,24 @@ func TestMergeCodexModelsManifestBodiesHandlesSluglessEntries(t *testing.T) {
 func TestMergeCodexModelsManifestBodiesSingleBody(t *testing.T) {
 	body := `{ "unknown": true, "models": [ { "slug": "model-a" } ] }`
 
-	merged, err := mergeCodexModelsManifestBodies([][]byte{[]byte(body)})
+	merged, err := MergeCodexModelsManifestBodies([][]byte{[]byte(body)})
 	require.NoError(t, err)
 	require.Equal(t, body, string(merged))
 }
 
 func TestMergeCodexModelsManifestBodiesRejectsInvalidInput(t *testing.T) {
-	_, err := mergeCodexModelsManifestBodies(nil)
+	_, err := MergeCodexModelsManifestBodies(nil)
 	require.Error(t, err)
 
-	_, err = mergeCodexModelsManifestBodies([][]byte{[]byte(`{`)})
+	_, err = MergeCodexModelsManifestBodies([][]byte{[]byte(`{`)})
 	require.Error(t, err)
 
-	_, err = mergeCodexModelsManifestBodies([][]byte{[]byte(`{}`), []byte(`{"models":{}`)})
+	_, err = MergeCodexModelsManifestBodies([][]byte{[]byte(`{}`), []byte(`{"models":{}`)})
 	require.Error(t, err, "models 非数组必须报错")
 }
 
 func TestMergeCodexModelsManifestBodiesSingleBodyDeduplicates(t *testing.T) {
-	merged, err := mergeCodexModelsManifestBodies([][]byte{[]byte(`{"models":[{"slug":"a"},{"slug":"a","extra":true}]}`)})
+	merged, err := MergeCodexModelsManifestBodies([][]byte{[]byte(`{"models":[{"slug":"a"},{"slug":"a","extra":true}]}`)})
 	require.NoError(t, err)
 	require.JSONEq(t, `{"models":[{"slug":"a"}]}`, string(merged))
 }

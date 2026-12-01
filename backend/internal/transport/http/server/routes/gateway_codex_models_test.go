@@ -21,7 +21,7 @@ func TestGatewayRoutesModelsPathsUseDistinctHandlers(t *testing.T) {
 
 	probe := gin.New()
 	probe.GET("/local-models", (&handler.GatewayHandler{}).Models)
-	probe.GET("/codex-models", (&handler.OpenAIGatewayHandler{}).CodexModels)
+	probe.GET("/codex-models", (&handler.Handlers{}).CodexModels)
 	expectedLocalHandler := probe.Routes()[0].Handler
 	expectedCodexHandler := probe.Routes()[1].Handler
 
