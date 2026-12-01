@@ -5,6 +5,7 @@ package handler
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"testing"
 	"time"
 
@@ -15,11 +16,12 @@ import (
 
 type seedanceHandlerBillingCache struct {
 	service.GatewayCache
-	payload       []byte
-	claimed       bool
-	claimCalls    int
-	claimsGranted int
-	deleteCalls   int
+	payload           []byte
+	claimed           bool
+	readErr, claimErr error
+	claimCalls        int
+	claimsGranted     int
+	deleteCalls       int
 }
 
 func (c *seedanceHandlerBillingCache) SetGrokVideoPendingBilling(_ context.Context, _ string, payload []byte, _ time.Duration) error {
@@ -28,7 +30,7 @@ func (c *seedanceHandlerBillingCache) SetGrokVideoPendingBilling(_ context.Conte
 }
 
 func (c *seedanceHandlerBillingCache) GetGrokVideoPendingBilling(context.Context, string) ([]byte, error) {
-	return append([]byte(nil), c.payload...), nil
+	return append([]byte(nil), c.payload...), c.readErr
 }
 
 func (c *seedanceHandlerBillingCache) DeleteGrokVideoPendingBilling(context.Context, string) error {
@@ -39,6 +41,9 @@ func (c *seedanceHandlerBillingCache) DeleteGrokVideoPendingBilling(context.Cont
 
 func (c *seedanceHandlerBillingCache) ClaimGrokVideoBilled(context.Context, string, time.Duration) (bool, error) {
 	c.claimCalls++
+	if c.claimErr != nil {
+		return false, c.claimErr
+	}
 	if c.claimed {
 		return false, nil
 	}
@@ -75,7 +80,8 @@ func TestPrepareSeedanceCompletionBillingClaimsOnceAndUsesCreateSnapshot(t *test
 		Usage:      service.OpenAIUsage{OutputTokens: 12345},
 		ResponseID: "seedance:task-1",
 	}
-	billed := prepareSeedanceCompletionBilling(ctx, h, key, subject, result.ResponseID, result)
+	billed, err := prepareSeedanceCompletionBilling(ctx, h, key, subject, result.ResponseID, result)
+	require.NoError(t, err)
 	require.NotNil(t, billed)
 	require.Equal(t, "doubao-seedance", billed.Model)
 	require.Equal(t, "ep-seedance", billed.UpstreamModel)
@@ -83,11 +89,15 @@ func TestPrepareSeedanceCompletionBillingClaimsOnceAndUsesCreateSnapshot(t *test
 	require.Equal(t, 12345, billed.Usage.OutputTokens)
 	require.GreaterOrEqual(t, billed.Duration, time.Second)
 
-	require.Nil(t, prepareSeedanceCompletionBilling(ctx, h, key, subject, result.ResponseID, result), "repeated polls must not claim twice")
+	billed, err = prepareSeedanceCompletionBilling(ctx, h, key, subject, result.ResponseID, result)
+	require.NoError(t, err)
+	require.Nil(t, billed, "repeated polls must not claim twice")
 	require.Equal(t, 2, cache.claimCalls)
 	require.Equal(t, 1, cache.claimsGranted, "successful completion must claim billing exactly once")
 	require.NoError(t, h.gatewayService.ReleaseGrokVideoBilling(ctx, result.ResponseID, subject.UserID, key.ID))
-	require.NotNil(t, prepareSeedanceCompletionBilling(ctx, h, key, subject, result.ResponseID, result), "release must allow a retry")
+	billed, err = prepareSeedanceCompletionBilling(ctx, h, key, subject, result.ResponseID, result)
+	require.NoError(t, err)
+	require.NotNil(t, billed, "release must allow a retry")
 }
 
 func TestPrepareSeedanceCompletionBillingFailsClosedWhenRedisSnapshotIsMissing(t *testing.T) {
@@ -95,7 +105,8 @@ func TestPrepareSeedanceCompletionBillingFailsClosedWhenRedisSnapshotIsMissing(t
 	cache := &seedanceHandlerBillingCache{}
 	h := newSeedanceBillingHandler(cache)
 	result := &service.OpenAIForwardResult{Usage: service.OpenAIUsage{OutputTokens: 12345}, ResponseID: "seedance:missing"}
-	billed := prepareSeedanceCompletionBilling(ctx, h, &service.APIKey{ID: 9}, middleware.AuthSubject{UserID: 7}, result.ResponseID, result)
+	billed, err := prepareSeedanceCompletionBilling(ctx, h, &service.APIKey{ID: 9}, middleware.AuthSubject{UserID: 7}, result.ResponseID, result)
+	require.NoError(t, err)
 	require.Nil(t, billed)
 	require.Zero(t, cache.claimCalls, "missing Redis snapshot must not claim or charge")
 }
@@ -127,4 +138,32 @@ func TestSeedancePendingPayloadKeepsOnlyExpectedBillingFields(t *testing.T) {
 	require.NoError(t, json.Unmarshal(cache.payload, &payload))
 	require.Equal(t, "seedance", payload.Model)
 	require.NotEmpty(t, payload.CreatedAt)
+}
+
+func TestSeedanceSubscriptionBillingRetriesCacheErrors(t *testing.T) {
+	for _, stage := range []string{"load", "claim"} {
+		t.Run(stage, func(t *testing.T) {
+			ctx := context.Background()
+			cache := &seedanceHandlerBillingCache{}
+			h := newSeedanceBillingHandler(cache)
+			key, subject := &service.APIKey{ID: 9}, middleware.AuthSubject{UserID: 7}
+			id := service.SeedanceTaskKey("retry")
+			result := &service.OpenAIForwardResult{ResponseID: id, SeedanceTaskStatus: "succeeded", Usage: service.OpenAIUsage{OutputTokens: 12}}
+			require.NoError(t, h.gatewayService.StoreGrokVideoPendingBilling(ctx, id, subject.UserID, key.ID, service.GrokVideoPendingBilling{Model: "ark"}))
+			unavailable := errors.New("billing store temporarily unavailable")
+			if stage == "load" {
+				cache.readErr = unavailable
+			} else {
+				cache.claimErr = unavailable
+			}
+			merged, err := prepareSeedanceCompletionBilling(ctx, h, key, subject, id, result)
+			require.ErrorIs(t, err, unavailable)
+			require.Nil(t, merged)
+			cache.readErr, cache.claimErr = nil, nil
+			merged, err = prepareSeedanceCompletionBilling(ctx, h, key, subject, id, result)
+			require.NoError(t, err)
+			require.NotNil(t, merged)
+			require.Equal(t, 1, cache.claimsGranted)
+		})
+	}
 }

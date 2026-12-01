@@ -47,17 +47,17 @@ func cleanupSeedanceTerminalBilling(ctx context.Context, h *OpenAIGatewayHandler
 
 // Seedance charges only on completed status usage. A missing Redis snapshot is
 // a fail-closed cache miss rather than a guessed/default charge.
-func prepareSeedanceCompletionBilling(ctx context.Context, h *OpenAIGatewayHandler, key *service.APIKey, subject middleware.AuthSubject, taskID string, result *service.OpenAIForwardResult) *service.OpenAIForwardResult {
+func prepareSeedanceCompletionBilling(ctx context.Context, h *OpenAIGatewayHandler, key *service.APIKey, subject middleware.AuthSubject, taskID string, result *service.OpenAIForwardResult) (*service.OpenAIForwardResult, error) {
 	if h == nil || h.gatewayService == nil || key == nil || result == nil || result.Usage.OutputTokens <= 0 {
-		return nil
+		return nil, nil
 	}
 	pending, err := h.gatewayService.LoadGrokVideoPendingBilling(ctx, taskID, subject.UserID, key.ID)
 	if err != nil || pending == nil {
-		return nil
+		return nil, err
 	}
 	claimed, err := h.gatewayService.ClaimGrokVideoBilling(ctx, taskID, subject.UserID, key.ID)
 	if err != nil || !claimed {
-		return nil
+		return nil, err
 	}
-	return pending.SeedanceUsage(result, taskID)
+	return pending.SeedanceUsage(result, taskID), nil
 }
