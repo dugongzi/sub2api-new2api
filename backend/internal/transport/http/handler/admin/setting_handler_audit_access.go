@@ -148,6 +148,9 @@ func appendAccessSettingChanges(changed []string, before, after *service.SystemS
 	if before.ClientIPResolutionMode != after.ClientIPResolutionMode {
 		changed = append(changed, "client_ip_resolution_mode")
 	}
+	if !slices.Equal(before.ForwardedClientIPHeaders, after.ForwardedClientIPHeaders) {
+		changed = append(changed, "forwarded_client_ip_headers")
+	}
 	if !slices.Equal(before.ClientIPTrustedProxies, after.ClientIPTrustedProxies) {
 		changed = append(changed, "client_ip_trusted_proxies")
 	}

@@ -38,7 +38,7 @@ func ProvideClientIPResolver(cfg *config.Config, settingService *service.Setting
 	settings, err := settingService.GetAllSettings(context.Background())
 	if err != nil {
 		log.Printf("Warning: client IP settings unavailable; using auto compatibility mode: %v", err)
-	} else if err := resolver.Configure(settings.ClientIPResolutionMode, settings.ClientIPTrustedProxies); err != nil {
+	} else if err := resolver.ConfigureSources(settings.ClientIPResolutionMode, settings.ClientIPTrustedProxies, settings.ForwardedClientIPHeaders); err != nil {
 		log.Printf("Warning: invalid stored client IP settings ignored; using auto compatibility mode: %v", err)
 	}
 	settingService.SetClientIPResolver(resolver)

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"golang.org/x/net/http/httpguts"
 	"io"
 	"log"
 	"net/http"
@@ -72,11 +73,14 @@ const (
 	ClientIPSourceCloudflare
 	ClientIPSourceForwardedFor
 	ClientIPSourceRealIP
+	ClientIPSourceConfigured
 	clientIPSourceCount
 )
 
 func (s ClientIPSource) String() string {
 	switch s {
+	case ClientIPSourceConfigured:
+		return "configured_header"
 	case ClientIPSourceDirect:
 		return "direct"
 	case ClientIPSourceCloudflare:
@@ -112,7 +116,8 @@ type ResolverMetrics struct {
 }
 
 type resolverSnapshot struct {
-	mode string
+	forwardedHeaders []string
+	mode             string
 
 	trustedV4 []netip.Prefix
 	trustedV6 []netip.Prefix
@@ -126,8 +131,9 @@ type resolverSnapshot struct {
 // Resolver keeps all request-path state in an immutable atomic snapshot.
 // updateMu is only used by settings and Cloudflare refresh operations.
 type Resolver struct {
-	snapshot atomic.Pointer[resolverSnapshot]
-	updateMu sync.Mutex
+	forwardedHeaders []string
+	snapshot         atomic.Pointer[resolverSnapshot]
+	updateMu         sync.Mutex
 
 	mode            string
 	staticPrefixes  []netip.Prefix
@@ -195,7 +201,32 @@ func NormalizeTrustedProxies(values []string) ([]string, error) {
 	return canonical, err
 }
 
+func NormalizeForwardedHeaders(names []string) ([]string, error) {
+	headers := make([]string, 0)
+	seen := make(map[string]bool)
+	for _, raw := range names {
+		name := strings.TrimSpace(raw)
+		if !httpguts.ValidHeaderFieldName(name) || len(name) > 256 {
+			return nil, errors.New("invalid forwarded client IP header name")
+		}
+		name = http.CanonicalHeaderKey(name)
+		if seen[name] {
+			continue
+		}
+		if len(headers) == 16 {
+			return nil, errors.New("at most 16 forwarded client IP headers are allowed")
+		}
+		headers = append(headers, name)
+		seen[name] = true
+	}
+	return headers, nil
+}
+
 func (r *Resolver) Configure(mode string, trustedProxies []string) error {
+	return r.ConfigureSources(mode, trustedProxies, nil)
+}
+
+func (r *Resolver) ConfigureSources(mode string, trustedProxies, forwardedHeaders []string) error {
 	if r == nil {
 		return errors.New("client IP resolver is nil")
 	}
@@ -208,7 +239,12 @@ func (r *Resolver) Configure(mode string, trustedProxies []string) error {
 		return err
 	}
 
+	headers, err := NormalizeForwardedHeaders(forwardedHeaders)
+	if err != nil {
+		return err
+	}
 	r.updateMu.Lock()
+	r.forwardedHeaders = headers
 	r.mode = mode
 	r.customPrefixes = prefixes
 	r.customCanonical = canonical
@@ -294,6 +330,21 @@ func (r *Resolver) ResolveRequest(req *http.Request) ClientIPResult {
 	snapshot := r.snapshot.Load()
 	if snapshot == nil || snapshot.mode == ResolutionModeDirect {
 		return r.recordResult(peer, ClientIPSourceDirect)
+	}
+	// Custom sources must be overwritten by an operator-controlled proxy.
+	// A shared CDN prefix by itself establishes no such guarantee.
+	if len(snapshot.forwardedHeaders) > 0 && (peer.IsLoopback() || containsPrefix(peer, snapshot.trustedV4, snapshot.trustedV6)) {
+		for _, name := range snapshot.forwardedHeaders {
+			if name == headerXForwardedFor {
+				if value, ok := singleHeaderValue(req.Header, name); ok {
+					if addr, valid := resolveForwardedFor(value, snapshot); valid {
+						return r.recordResult(addr, ClientIPSourceForwardedFor)
+					}
+				}
+			} else if addr, ok := parseSingleIPHeader(req.Header, name); ok {
+				return r.recordResult(addr, ClientIPSourceConfigured)
+			}
+		}
 	}
 	if !hasForwardingHeaders(req.Header) {
 		return r.recordResult(peer, ClientIPSourceDirect)
@@ -533,13 +584,14 @@ func (r *Resolver) rebuildSnapshotLocked() {
 		status.CloudflareLastSuccessAt = &lastOK
 	}
 	r.snapshot.Store(&resolverSnapshot{
-		mode:           r.mode,
-		trustedV4:      trustedV4,
-		trustedV6:      trustedV6,
-		cloudV4:        cloudV4,
-		cloudV6:        cloudV6,
-		customPrefixes: append([]string(nil), r.customCanonical...),
-		status:         status,
+		mode:             r.mode,
+		forwardedHeaders: r.forwardedHeaders,
+		trustedV4:        trustedV4,
+		trustedV6:        trustedV6,
+		cloudV4:          cloudV4,
+		cloudV6:          cloudV6,
+		customPrefixes:   append([]string(nil), r.customCanonical...),
+		status:           status,
 	})
 }
 

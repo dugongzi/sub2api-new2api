@@ -1,6 +1,10 @@
 package admin
 
-import "github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
+import (
+	"reflect"
+
+	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
+)
 
 func appendRuntimeSettingChanges(changed []string, before, after *service.SystemSettings) []string {
 	if before.ImageIndependentSchedulingEnabled != after.ImageIndependentSchedulingEnabled {
@@ -163,7 +167,7 @@ func appendOpenAISchedulerSettingChanges(changed []string, before, after *servic
 	if before.OpenAILowUpstreamRatePriorityEnabled != after.OpenAILowUpstreamRatePriorityEnabled {
 		changed = append(changed, "openai_low_upstream_rate_priority_enabled")
 	}
-	if before.OpenAIOAuthSchedulingRateMultiplier != after.OpenAIOAuthSchedulingRateMultiplier {
+	if !reflect.DeepEqual(before.OpenAIOAuthSchedulingRateMultiplier, after.OpenAIOAuthSchedulingRateMultiplier) {
 		changed = append(changed, "openai_oauth_scheduling_rate_multiplier")
 	}
 	if before.OpenAIAdvancedSchedulerEnabled != after.OpenAIAdvancedSchedulerEnabled {

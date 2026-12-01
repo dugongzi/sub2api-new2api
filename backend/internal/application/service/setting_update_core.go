@@ -94,5 +94,7 @@ func writeAccessSystemSettingUpdates(updates map[string]string, settings *System
 	updates[SettingKeyLocalCaptchaEnabled] = strconv.FormatBool(settings.LocalCaptchaEnabled)
 	updates[SettingKeyAPIKeyACLTrustForwardedIP] = strconv.FormatBool(settings.APIKeyACLTrustForwardedIP)
 	updates[SettingKeyClientIPResolutionMode] = settings.ClientIPResolutionMode
+	headersJSON, _ := json.Marshal(settings.ForwardedClientIPHeaders)
+	updates[SettingKeyForwardedClientIPHeaders] = string(headersJSON)
 	updates[SettingKeyClientIPTrustedProxies] = clientIPTrustedProxiesJSON
 }

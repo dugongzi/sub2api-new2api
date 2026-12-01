@@ -21,6 +21,7 @@ export type SettingsForm = Omit<
   | "wechat_connect_mobile_enabled"
 > & {
   payment_recharge_bonus_tiers: import('@/features/billing/rechargeBonus').RechargeBonusTierDraft[];
+  forwarded_client_ip_headers: string[];
   smtp_password: string;
   turnstile_secret_key: string;
   recaptcha_secret_key: string;
@@ -47,7 +48,7 @@ export type SettingsForm = Omit<
   openai_oauth_force_relay_base_url: string;
   openai_oauth_attestation_enabled: boolean;
   openai_lenovo_attribution_enabled: boolean;
-  openai_oauth_scheduling_rate_multiplier: number;
+  openai_oauth_scheduling_rate_multiplier: number | null;
   openai_content_session_burst_balance_enabled: boolean;
   openai_session_id_rate_limit_enabled: boolean;
   openai_session_id_rate_limit_per_minute: number;
@@ -205,6 +206,7 @@ export function createSettingsForm(localText: LocalText): SettingsForm {
     local_captcha_enabled: false,
     api_key_acl_trust_forwarded_ip: true,
     client_ip_resolution_mode: "auto_compat",
+    forwarded_client_ip_headers: [],
     client_ip_trusted_proxies: [],
     client_ip_resolution_status: {
       mode: "auto_compat",

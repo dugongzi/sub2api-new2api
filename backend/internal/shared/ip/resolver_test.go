@@ -409,3 +409,19 @@ func BenchmarkTenClientIPConsumers(b *testing.B) {
 		}
 	})
 }
+
+func TestResolverConfiguredHeaderSources(t *testing.T) {
+	// Model the nginx proxy_set_header X-Origin-IP $remote_addr directive.
+	r, err := NewResolver([]string{"10.0.0.5"})
+	require.NoError(t, err)
+	require.NoError(t, r.ConfigureSources(ResolutionModeTrustedProxy, nil, []string{"x-origin-ip", "X-Real-IP"}))
+	h := map[string]string{"X-Origin-IP": "192.0.2.10", "X-Real-IP": "192.0.2.11"}
+	require.Equal(t, "192.0.2.10", resolveForTest(t, r, "10.0.0.5:80", h).IP)
+	require.Equal(t, "192.0.2.88", resolveForTest(t, r, "192.0.2.88:80", h).IP)
+	require.Error(t, r.ConfigureSources(ResolutionModeDirect, nil, []string{"invalid name"}))
+	require.Equal(t, "192.0.2.10", resolveForTest(t, r, "10.0.0.5:80", h).IP)
+	h["X-Origin-IP"] = "192.0.2.12, 192.0.2.13"
+	require.Equal(t, "192.0.2.11", resolveForTest(t, r, "10.0.0.5:80", h).IP)
+	require.NoError(t, r.ConfigureSources(ResolutionModeDirect, nil, []string{"X-Origin-IP"}))
+	require.Equal(t, "10.0.0.5", resolveForTest(t, r, "10.0.0.5:80", h).IP)
+}

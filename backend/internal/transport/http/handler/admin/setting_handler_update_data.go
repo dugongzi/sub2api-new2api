@@ -65,6 +65,7 @@ type UpdateSettingsRequest struct {
 	// API Key IP 访问控制设置
 	APIKeyACLTrustForwardedIP *bool     `json:"api_key_acl_trust_forwarded_ip"`
 	ClientIPResolutionMode    *string   `json:"client_ip_resolution_mode"`
+	ForwardedClientIPHeaders  *[]string `json:"forwarded_client_ip_headers"`
 	ClientIPTrustedProxies    *[]string `json:"client_ip_trusted_proxies"`
 
 	// LinuxDo Connect OAuth 登录

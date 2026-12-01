@@ -435,7 +435,7 @@ func (s *SettingService) refreshCachedSettings(settings *SystemSettings) {
 		})
 	}
 	if s.clientIPResolver != nil {
-		_ = s.clientIPResolver.Configure(settings.ClientIPResolutionMode, settings.ClientIPTrustedProxies)
+		_ = s.clientIPResolver.ConfigureSources(settings.ClientIPResolutionMode, settings.ClientIPTrustedProxies, settings.ForwardedClientIPHeaders)
 	}
 	// 按平台自动停调阈值缓存：设置更新后立即刷新；未携带该字段时清空，让下次热路径读取回源。
 	accountSchedulingThresholdsSF.Forget(SettingKeyAccountSchedulingThresholds)

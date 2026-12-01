@@ -77,6 +77,7 @@ type SystemSettings struct {
 	LocalCaptchaEnabled                    bool
 	APIKeyACLTrustForwardedIP              bool
 	ClientIPResolutionMode                 string
+	ForwardedClientIPHeaders               []string
 	ClientIPTrustedProxies                 []string
 	ClientIPResolutionStatus               ip.ResolutionStatus
 
@@ -322,7 +323,7 @@ type SystemSettings struct {
 
 	// OpenAI 账号调度
 	OpenAILowUpstreamRatePriorityEnabled                   bool
-	OpenAIOAuthSchedulingRateMultiplier                    float64
+	OpenAIOAuthSchedulingRateMultiplier                    *float64
 	OpenAIContentSessionBurstBalanceEnabled                bool
 	OpenAISessionIDRateLimitEnabled                        bool
 	OpenAISessionIDRateLimitPerMinute                      int

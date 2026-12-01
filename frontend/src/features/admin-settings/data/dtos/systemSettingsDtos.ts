@@ -551,6 +551,7 @@ export interface SystemSettings {
   local_captcha_enabled: boolean;
   api_key_acl_trust_forwarded_ip: boolean;
   client_ip_resolution_mode: ClientIPResolutionMode;
+  forwarded_client_ip_headers?: string[];
   client_ip_trusted_proxies: string[];
   client_ip_resolution_status: ClientIPResolutionStatus;
 
@@ -732,7 +733,7 @@ export interface SystemSettings {
   payment_visible_method_alipay_enabled?: boolean;
   payment_visible_method_wxpay_enabled?: boolean;
   openai_low_upstream_rate_priority_enabled?: boolean;
-  openai_oauth_scheduling_rate_multiplier?: number;
+  openai_oauth_scheduling_rate_multiplier?: number | null;
   openai_content_session_burst_balance_enabled?: boolean;
   openai_session_id_rate_limit_enabled?: boolean;
   openai_session_id_rate_limit_per_minute?: number;
@@ -953,6 +954,7 @@ export interface UpdateSettingsRequest {
   local_captcha_enabled?: boolean;
   api_key_acl_trust_forwarded_ip?: boolean;
   client_ip_resolution_mode?: ClientIPResolutionMode;
+  forwarded_client_ip_headers?: string[];
   client_ip_trusted_proxies?: string[];
   linuxdo_connect_enabled?: boolean;
   linuxdo_connect_client_id?: string;
@@ -1106,7 +1108,7 @@ export interface UpdateSettingsRequest {
   payment_visible_method_alipay_enabled?: boolean;
   payment_visible_method_wxpay_enabled?: boolean;
   openai_low_upstream_rate_priority_enabled?: boolean;
-  openai_oauth_scheduling_rate_multiplier?: number;
+  openai_oauth_scheduling_rate_multiplier?: number | null;
   openai_content_session_burst_balance_enabled?: boolean;
   openai_session_id_rate_limit_enabled?: boolean;
   openai_session_id_rate_limit_per_minute?: number;

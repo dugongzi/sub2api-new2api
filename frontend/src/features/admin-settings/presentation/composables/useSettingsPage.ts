@@ -10,6 +10,7 @@ import {
   stepUpBlockReason,
   useStepUp,
 } from "@/common/composables/useStepUp";
+import { normalizeForwardedClientIpHeaders, useForwardedClientIpHeaders } from "./useForwardedClientIpHeaders";
 import { useAppStore } from "@/core/stores/appStore";
 import { extractApiErrorMessage } from "@/core/utils/apiError";
 import { normalizeRegistrationEmailSuffixDomains } from "@/core/utils/registrationEmailPolicy";
@@ -200,6 +201,7 @@ export function useSettingsPage() {
   const smtpPasswordManuallyEdited = ref(false);
   const testEmailAddress = ref("");
   const form = reactive(createSettingsForm(localText));
+  const headerEditor = useForwardedClientIpHeaders(form, t, appStore.showError);
 
   const {
     addClaudeOAuthSystemPromptBlock,
@@ -513,9 +515,9 @@ export function useSettingsPage() {
       const settings = await getSettings();
       settings.payment_load_balance_strategy =
         settings.payment_load_balance_strategy || "round-robin";
-      // Only assign non-null values from backend (null means unconfigured, keep defaults)
+      // A cleared OAuth rate selects per-account billing. Other nulls keep form defaults.
       for (const [key, value] of Object.entries(settings)) {
-        if (value !== null && value !== undefined) {
+        if (value !== undefined && (value !== null || key === "openai_oauth_scheduling_rate_multiplier")) {
           (form as Record<string, unknown>)[key] = value;
         }
       }
@@ -524,6 +526,7 @@ export function useSettingsPage() {
       form.payment_recharge_bonus_tiers = normalizeRechargeBonusTiers(settings.payment_recharge_bonus_tiers);
       form.payment_recharge_bonus_mode = normalizeRechargeBonusMode(settings.payment_recharge_bonus_mode);
       form.payment_recharge_bonus_notice = settings.payment_recharge_bonus_notice || "";
+      form.forwarded_client_ip_headers = normalizeForwardedClientIpHeaders(settings.forwarded_client_ip_headers);
       clientIPTrustedProxiesText.value = (
         settings.client_ip_trusted_proxies || []
       ).join("\n");
@@ -671,6 +674,9 @@ export function useSettingsPage() {
     error: SettingsSaveValidationError,
   ): void {
     switch (error.kind) {
+      case "oauthSchedulingRate":
+        appStore.showError(t("admin.settings.openaiExperimentalScheduler.oauthRateInvalid"));
+        return;
       case "tableDefaultPageSize":
         appStore.showError(
           t("admin.settings.site.tableDefaultPageSizeRangeError", {
@@ -739,6 +745,7 @@ export function useSettingsPage() {
   async function saveSettings() {
     saving.value = true;
     try {
+      headerEditor.commitForwardedClientIpHeaderDraft();
       const preparation = prepareSettingsSave({
         form,
         tablePageSizeOptionsInput: tablePageSizeOptionsInput.value,
@@ -911,6 +918,7 @@ export function useSettingsPage() {
 
 
   return {
+    ...headerEditor,
     activeTab,
     aliyunCaptchaRegionOptions,
 		tencentCaptchaRegionOptions,

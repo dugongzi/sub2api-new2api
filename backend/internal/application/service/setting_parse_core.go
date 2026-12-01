@@ -25,6 +25,14 @@ func (s *SettingService) parseCoreSystemSettings(settings map[string]string) *Sy
 			clientIPTrustedProxies = make([]string, 0)
 		}
 	}
+	var storedHeaders []string
+	if err := json.Unmarshal([]byte(settings[SettingKeyForwardedClientIPHeaders]), &storedHeaders); err != nil {
+		storedHeaders = nil
+	}
+	headers, err := ip.NormalizeForwardedHeaders(storedHeaders)
+	if err != nil {
+		headers = []string{}
+	}
 	result := &SystemSettings{
 		RegistrationEnabled:                    settings[SettingKeyRegistrationEnabled] == "true",
 		EmailVerifyEnabled:                     emailVerifyEnabled,
@@ -74,6 +82,7 @@ func (s *SettingService) parseCoreSystemSettings(settings map[string]string) *Sy
 		LocalCaptchaEnabled:                    settings[SettingKeyLocalCaptchaEnabled] == "true", // 默认关闭
 		APIKeyACLTrustForwardedIP:              clientIPResolutionMode != ip.ResolutionModeDirect,
 		ClientIPResolutionMode:                 clientIPResolutionMode,
+		ForwardedClientIPHeaders:               headers,
 		ClientIPTrustedProxies:                 clientIPTrustedProxies,
 		ClientIPResolutionStatus: ip.ResolutionStatus{
 			Mode:                   clientIPResolutionMode,

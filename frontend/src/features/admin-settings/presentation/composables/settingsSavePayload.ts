@@ -142,6 +142,7 @@ function buildIdentitySettingsPayload({
     aliyun_captcha_region: form.aliyun_captcha_region,
     local_captcha_enabled: form.local_captcha_enabled,
     client_ip_resolution_mode: form.client_ip_resolution_mode,
+    forwarded_client_ip_headers: form.forwarded_client_ip_headers,
     client_ip_trusted_proxies: clientIPTrustedProxies,
     linuxdo_connect_enabled: form.linuxdo_connect_enabled,
     linuxdo_connect_client_id: form.linuxdo_connect_client_id,
