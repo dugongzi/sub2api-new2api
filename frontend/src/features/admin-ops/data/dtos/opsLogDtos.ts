@@ -68,6 +68,7 @@ export interface OpsRuntimeLogConfig {
   stacktrace_level: 'none' | 'error' | 'fatal'
   retention_days: number
   persist_access_logs: boolean
+  request_retention_days?: number
   redis_only: boolean
   source?: string
   updated_at?: string

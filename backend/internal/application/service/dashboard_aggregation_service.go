@@ -145,6 +145,8 @@ func (s *DashboardAggregationService) Start() {
 		return
 	}
 	if !s.cfg.Enabled {
+		// W dashboard_aggregation_service.go:127. An explicit request-log retention policy also runs without aggregates.
+		s.timingWheel.ScheduleRecurring("dashboard:retention", time.Minute, s.runScheduledRetention)
 		logger.LegacyPrintf("service.dashboard_aggregation", "[DashboardAggregation] 聚合作业已禁用")
 		return
 	}
@@ -173,6 +175,7 @@ func (s *DashboardAggregationService) Stop() {
 		return
 	}
 	s.timingWheel.Cancel("dashboard:aggregation")
+	s.timingWheel.Cancel("dashboard:retention")
 }
 
 // TriggerBackfill 触发回填（异步）。
@@ -417,7 +420,27 @@ func (s *DashboardAggregationService) aggregateRange(ctx context.Context, start,
 	return s.repo.AggregateRange(ctx, start, end)
 }
 
+func (s *DashboardAggregationService) runScheduledRetention() {
+	if !atomic.CompareAndSwapInt32(&s.running, 0, 1) {
+		return
+	}
+	defer atomic.StoreInt32(&s.running, 0)
+	ctx, cancel := context.WithTimeout(context.Background(), defaultDashboardAggregationTimeout)
+	defer cancel()
+	release, ok := tryAcquireSingletonLeaderLock(ctx, s.lockCache, s.db, dashboardAggregationLeaderLockKey, s.instanceID, dashboardAggregationLeaderLockTTL)
+	if !ok {
+		return
+	}
+	defer release()
+	// The disabled scheduler owns only explicitly configured raw-log cleanup.
+	s.cleanupRetention(ctx, time.Now().UTC(), true)
+}
+
 func (s *DashboardAggregationService) maybeCleanupRetention(ctx context.Context, now time.Time) {
+	s.cleanupRetention(ctx, now, false)
+}
+
+func (s *DashboardAggregationService) cleanupRetention(ctx context.Context, now time.Time, explicitOnly bool) {
 	lastAny := s.lastRetentionCleanup.Load()
 	if lastAny != nil {
 		if last, ok := lastAny.(time.Time); ok && now.Sub(last) < dashboardAggregationRetentionInterval {
@@ -427,16 +450,39 @@ func (s *DashboardAggregationService) maybeCleanupRetention(ctx context.Context,
 
 	hourlyCutoff := now.AddDate(0, 0, -s.cfg.Retention.HourlyDays)
 	dailyCutoff := now.AddDate(0, 0, -s.cfg.Retention.DailyDays)
-	usageCutoff := now.AddDate(0, 0, -s.userRequestLogRetentionDays(ctx))
-	dedupCutoff := now.AddDate(0, 0, -s.cfg.Retention.UsageBillingDedupDays)
-
-	aggErr := s.repo.CleanupAggregates(ctx, hourlyCutoff, dailyCutoff)
+	days, overridden, err := s.requestRetentionOverride(ctx)
+	if err != nil {
+		logger.LegacyPrintf("service.dashboard_aggregation", "[DashboardAggregation] 读取日志保留设置失败，跳过清理: %v", err)
+		return
+	}
+	if !overridden {
+		if explicitOnly {
+			return
+		}
+		days = s.userRequestLogRetentionDays(ctx)
+	}
+	usageCutoff := now.AddDate(0, 0, -days)
+	if overridden {
+		usageCutoff = GroupUsageTodayStart(usageCutoff)
+	}
+	dedupDays := s.cfg.Retention.UsageBillingDedupDays
+	if dedupDays <= 0 {
+		dedupDays = 365
+	}
+	dedupCutoff := now.AddDate(0, 0, -max(dedupDays, days))
+	if dedupCutoff.After(usageCutoff) {
+		dedupCutoff = usageCutoff
+	}
+	var aggErr error
+	if s.cfg.Enabled || !overridden {
+		aggErr = s.repo.CleanupAggregates(ctx, hourlyCutoff, dailyCutoff)
+	}
 	if aggErr != nil {
 		logger.LegacyPrintf("service.dashboard_aggregation", "[DashboardAggregation] 聚合保留清理失败: %v", aggErr)
 	}
 	var usageErr error
 	displayStart, _ := accountUsageDisplayRange(now)
-	if usageCutoff.After(displayStart) {
+	if days > 0 && usageCutoff.After(displayStart) {
 		preserveEnd := usageCutoff
 		if preserveEnd.After(now) {
 			preserveEnd = now
@@ -446,19 +492,49 @@ func (s *DashboardAggregationService) maybeCleanupRetention(ctx context.Context,
 			logger.LegacyPrintf("service.dashboard_aggregation", "[DashboardAggregation] 账号统计保存失败，跳过 usage_logs 清理: %v", usageErr)
 		}
 	}
-	if usageErr == nil {
+	if days > 0 && usageErr == nil {
 		usageErr = s.repo.CleanupUsageLogs(ctx, usageCutoff)
 		if usageErr != nil {
 			logger.LegacyPrintf("service.dashboard_aggregation", "[DashboardAggregation] usage_logs 保留清理失败: %v", usageErr)
 		}
 	}
-	dedupErr := s.repo.CleanupUsageBillingDedup(ctx, dedupCutoff)
+	var dedupErr error
+	if days > 0 {
+		dedupErr = s.repo.CleanupUsageBillingDedup(ctx, dedupCutoff)
+	}
 	if dedupErr != nil {
 		logger.LegacyPrintf("service.dashboard_aggregation", "[DashboardAggregation] usage_billing_dedup 保留清理失败: %v", dedupErr)
 	}
 	if aggErr == nil && usageErr == nil && dedupErr == nil {
 		s.lastRetentionCleanup.Store(now)
 	}
+}
+
+// W dashboard_aggregation_service.go:410-441. Keep the legacy advanced setting until an administrator chooses an override.
+func (s *DashboardAggregationService) requestRetentionOverride(ctx context.Context) (int, bool, error) {
+	if s.settingRepo == nil {
+		return 0, false, nil
+	}
+	raw, err := s.settingRepo.GetValue(ctx, SettingKeyOpsRuntimeLogConfig)
+	if errors.Is(err, ErrSettingNotFound) {
+		return 0, false, nil
+	}
+	if err != nil {
+		return 0, false, err
+	}
+	var cfg struct {
+		Days *int `json:"request_retention_days"`
+	}
+	if err := json.Unmarshal([]byte(raw), &cfg); err != nil {
+		return 0, false, err
+	}
+	if cfg.Days == nil {
+		return 0, false, nil
+	}
+	if *cfg.Days < 0 || *cfg.Days > 3650 {
+		return 0, false, errors.New("request_retention_days must be between 0 and 3650")
+	}
+	return *cfg.Days, true, nil
 }
 
 func (s *DashboardAggregationService) userRequestLogRetentionDays(ctx context.Context) int {

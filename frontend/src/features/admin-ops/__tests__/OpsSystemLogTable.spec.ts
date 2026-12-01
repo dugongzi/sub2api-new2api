@@ -174,6 +174,16 @@ describe('OpsSystemLogTable host support', () => {
     wrapper.unmount()
   })
 
+  it.each([0, 7, 3650])('saves request retention %i independently of operation logs', async days => {
+    const wrapper = mount(OpsSystemLogTable, { global: { stubs: { Select: SelectStub, Pagination: PaginationStub } } })
+    await flushPromises()
+    const field = wrapper.findAllComponents(LogRetentionSelect).find(select => select.props('allowForever'))!
+    field.vm.$emit('update:modelValue', days)
+    await wrapper.findAll('button').find(button => button.text() === 'admin.ops.systemLogs.saveAndApply')!.trigger('click')
+    expect(mockUpdateRuntimeLogConfig).toHaveBeenCalledWith(expect.objectContaining({ retention_days: 30, request_retention_days: days }))
+    wrapper.unmount()
+  })
+
   it('blocks writes after loading failed', async () => {
     mockGetRuntimeLogConfig.mockRejectedValueOnce(new Error('unavailable'))
     const wrapper = mount(OpsSystemLogTable, { global: { stubs: { Select: SelectStub, Pagination: PaginationStub } } })

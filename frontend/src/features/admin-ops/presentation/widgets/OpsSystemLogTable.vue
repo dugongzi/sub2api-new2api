@@ -260,6 +260,7 @@ const loadRuntimeConfig = async () => {
     runtimeConfig.stacktrace_level = cfg.stacktrace_level
     runtimeConfig.retention_days = cfg.retention_days
     runtimeConfig.persist_access_logs = cfg.persist_access_logs ?? false
+    runtimeConfig.request_retention_days = cfg.request_retention_days
     runtimeConfig.redis_only = cfg.redis_only ?? false
     runtimeConfigLoaded.value = true
   } catch (err: any) {
@@ -273,7 +274,9 @@ const loadRuntimeConfig = async () => {
 const saveRuntimeConfig = async () => {
   if (!runtimeConfigLoaded.value || runtimeLoading.value || runtimeSaving.value) return
   const days = runtimeConfig.retention_days
-  if (!Number.isInteger(days) || days < 1 || days > 3650) {
+  const requestDays = runtimeConfig.request_retention_days
+  if (!Number.isInteger(days) || days < 1 || days > 3650 ||
+      (requestDays !== undefined && (!Number.isInteger(requestDays) || requestDays < 0 || requestDays > 3650))) {
     appStore.showError(t('admin.ops.systemLogs.retentionDaysInvalid'))
     return
   }
@@ -288,6 +291,7 @@ const saveRuntimeConfig = async () => {
     runtimeConfig.stacktrace_level = saved.stacktrace_level
     runtimeConfig.retention_days = saved.retention_days
     runtimeConfig.persist_access_logs = saved.persist_access_logs ?? false
+    runtimeConfig.request_retention_days = saved.request_retention_days
     runtimeConfig.redis_only = saved.redis_only ?? false
     appStore.showSuccess(t('admin.ops.systemLogs.runtimeConfigActive'))
   } catch (err: any) {
@@ -313,6 +317,7 @@ const resetRuntimeConfig = async () => {
     runtimeConfig.stacktrace_level = saved.stacktrace_level
     runtimeConfig.retention_days = saved.retention_days
     runtimeConfig.persist_access_logs = saved.persist_access_logs ?? false
+    runtimeConfig.request_retention_days = saved.request_retention_days
     runtimeConfig.redis_only = saved.redis_only ?? false
     runtimeConfigLoaded.value = true
     appStore.showSuccess(t('admin.ops.systemLogs.runtimeConfigReset'))
@@ -484,6 +489,17 @@ onMounted(async () => {
             :disabled="runtimeConfig.redis_only"
             class="mt-1"
           />
+        </label>
+        <label class="text-xs text-gray-600 dark:text-gray-300">
+          {{ t('admin.ops.systemLogs.requestRetentionDays') }}
+          <LogRetentionSelect
+            :model-value="runtimeConfig.request_retention_days ?? 90"
+            :label="t('admin.ops.systemLogs.requestRetentionDays')"
+            allow-forever
+            class="mt-1"
+            @update:model-value="runtimeConfig.request_retention_days = $event"
+          />
+          <span class="mt-1 block text-[11px] text-gray-500">{{ t('admin.ops.systemLogs.requestRetentionDaysHint') }}</span>
         </label>
         <div class="md:col-span-2 xl:col-span-6">
           <div class="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
