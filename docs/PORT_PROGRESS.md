@@ -6,7 +6,7 @@
 > - 本地 L：分支 `sync/from-source-20261123`
 > - 详细方案：[源仓库全量移植计划](UPSTREAM_FULL_PORT_PLAN_20261123.md)
 > - 缺口甄别：[上游能力缺口逐文件甄别](UPSTREAM_GAP_AUDIT_20261125.md)
-> - 最后更新：2026-12-01（P7 Task5 已完成实现并合入 p7/int，集成点 `a355d03ff`；前端 1500 行模块化门禁修复后待重跑全量，未 push）。
+> - 最后更新：2026-12-01，目标分支已包含任务 1–5 的历史集成提交。复验发现任务 1 的缓存阶梯计价和入口测试需要补齐，任务 5 的设置快照全包测试失败，Seedance 异步预留仍待验收。任务 6 的部分提交保存在 `p7/int` 的 `cae3899f4`。
 > - 历史记录：2026-12-01（P7 Task4 已按 `git merge --no-ff` 合入 `p7/int`，集成点 `b0ca8a605`；一次性迁移 runner、前端全量 458/2860 与 typecheck/lint 通过；后端全量 unit 仅有 README 已知只读 Ent schema 例外，并在可写 archive 复验通过；目标分支仍为 `fb751277d`，task2–4 待按验收结果快进；未 push。P7 Task 3 F4/F6/F7/F8 已按序集成 `p7/int`，最终集成点 `a22a305be`；Task 2 F9 集成点 `4d0afe2d8`，22 项已逐项处置，完成凭据清洗、escape-aware probe、订阅 bulk-action 后端；Cyber transcript、WS preemption、Backup archive 转任务 6，Images account switch 转阶段 8；任务 2–4 已合入 `p7/int`；`sync/from-source-20261123` 仍为 `fb751277d`，快进待后续全量验收；Task 1 F1 目标分支快进点 `b5a0cfc9d`；统一 token 主链、无 resolver PricingAt/reasoning effort、Anthropic effort policy、none source、按模型 exact/prefix/suffix、SearchCount 附加费、missing-usage 采样告警，以及 admin-groups en/zh 配置 UI；后端全量任务 unit 与前端 typecheck/lint/full vitest 通过；`ent/schema` 按已知只读挂载失败在可写 archive 复验通过。P6 R1–R4 合入：备份恢复预留、guardian 父线程亲和、渠道 Ultra Fast 倍率、线下提现幂等、分组汇总过期下界，迁移 293/295/296；附录 D 无同名文件的 12 个全部处置，3 个转后期整功能移植，见第 3 节「P6」。2026-11-30：P6 G1/G2/G4/G5/G6 与 model_protocol_catalog 已合入 `sync/from-source-20261123`，D-1/D-2/D-3 完成；P0–P3 收口：F6 受限管理密钥的 OpenAI 配额/用量/Grok 探测按 W 补齐范围复查；计费任务接管在途预留；P1-1 的 fork 独有入口 decisions/agnes/multimodal 挂载预留，forced_image 判定无需；P3 `f4f8ff04d`「客户端断开统一标 499」剩余部分移植；支付 flaky 与前端 lint 依赖已修；后端全量单测 79 包、前端 vitest 441 文件 / 2764 例通过。2026-11-29：F10 推理强度分级定价验收完成，含分组超限访问控制；附录 D 计数更正为 31 已处置 / 45 未开始；在下述 2026-11-27 进度基础上，更新 Ops/F6 当前状态及迁移、Ent 静态映射边界；P4：`gemini_messages_compat_service.go` 内容级补漏（Vertex API Key/Express 端点与缓存区域路由、缓存不存在 403、绑定缓存透传契约、ForwardResult 计费字段、第三方上游 429、Vertex 冷却、配额等级短路、尾部 functionResponse 拆轮）、`openai_gateway_passthrough.go` 流式终态状态码/账号副作用/耗尽帧透传、Responses client tool 映射、`upstream_models.go` Vertex SA 模型同步与列表端点回退 已完成；D-4 Ollama Cloud reasoning 归一化、`chat_completions_metadata`、Gemini `response_format`、Grok 媒体资格端点、Anthropic `[1m]` 列表扩展、DeepSeek Anthropic thinking 补位、native Anthropic 直通链内容级补漏、SystemOne 链 + Ops 上游模型归因补齐、Bedrock 链（含新建 `ratelimit_bedrock.go`）补齐、Anthropic passthrough + composite 模型回显（含 `claude55_thinking.go`）补齐、`gateway_forward.go` 8 处 Proxy 归因 + 401 轮换重试、Anthropic Fast mode 服务档位（`speed=fast` → 2x 计费 + 只降不升，含新建 `service_tier_billing.go`）、raw CC Ops 归因 + GPT-6 Sol/Luna 请求门、Gemini chat compat（Vertex 计价倍数 + 自定义错误码 + 工具边界）已完成；D-5 已随 2026-11-29 全量单测通过，其余附录 D 缺口按缺口甄别文档 §7.1 排期；P7 Task 1 F1 已按序合入集成分支 `p7/int`（合入点 `45e0c8a31`），完成 token 主链、F10 范围外 8 项处置及前端分组策略字段；验证结果见 P7 Task 1；目标分支已于 task1 集成点 `38076121b` 按 `--ff-only` 快进，未 push）
 
 ## 1. 总量与当前状态
@@ -1128,7 +1128,7 @@ F9 本次独立单点交付处置完毕；任务 5 已关闭 Cyber transcript st
 **分支状态**：`p7/int` 集成点为 `b0ca8a605`；`sync/from-source-20261123` 当前仍为 `fb751277d`。尚未对目标分支执行 `--ff-only`，也未 push。主工作树已有 `AGENTS.md` 改动保持未修改。
 ### P7 Task 5 — 整功能移植与分组残留（2026-12-01）
 
-**任务 5 集成点**：风控白名单与 transcript session-block（`5ef97f15e`、`c9823d584`）、TypeSafe 独立审核引擎及补充验证（`637f2b9cf`、`124c4d3b7`）、Seedance 原生任务与异步计费/终态清理（`690251cea`、`a355d03ff`）、国产账号周期余额检测（`0f5b812ed`）、OpenAI WS session preemption（`f0f4b625d`）。当前 `p7/int` HEAD 为 **`a355d03ff`**，尚未快进目标分支，未 push。
+**任务 5 集成点**：风控白名单与 transcript session-block（`5ef97f15e`、`c9823d584`）、TypeSafe 独立审核引擎及补充验证（`637f2b9cf`、`124c4d3b7`）、Seedance 原生任务与异步计费/终态清理（`690251cea`、`a355d03ff`）、国产账号周期余额检测（`0f5b812ed`）、OpenAI WS session preemption（`f0f4b625d`）。历史代码及前端模块化修复已进入目标分支 `0a88345a0`。
 
 本任务处置：
 
@@ -1142,14 +1142,15 @@ F9 本次独立单点交付处置完毕；任务 5 已关闭 Cyber transcript st
 | 验收命令 | 实际结果 |
 | --- | --- |
 | `docker ... go build ./... && go vet -tags unit ./... && go vet -tags integration ./...`（Docker Go 1.26.10） | PASS，退出码 0。 |
-| `docker ... go test -tags unit -count=1 -p 1 ./...` | 除 README 已知只读挂载例外 `ent/schema/TestAuthIdentityFoundationSchemas: mkdir .entc: read-only file system` 外通过；日志中各其余测试包为 `ok`。可写 archive 复验沿用任务 4 的 `ent/schema` PASS 证据。 |
+| `go test -tags unit -count=1 -p 1 ./...` | FAIL，日志 `p7wt-int-task5-unit.log` 第 11960 行 `TestBuildSystemSettingsUpdatesGolden` 期望 249 个键，实际 250 个。另有只读 Ent 例外。`7ee322fcf` 验证新增配置默认为空并保留旧键摘要，定向重跑 `ok .../internal/application/service 0.076s`。`0a88345a0` 的可写 archive 上 `go test -count=1 ./ent/schema/` 输出 `ok .../ent/schema 4.719s`。 |
 | focused TypeSafe / 风控 / Seedance / WS preemption / CN balance tests（Docker Go） | PASS：TypeSafe service/handler/admin/repository/migration/shared/typesafe；风险与 cyber handler；Seedance/Redis/handler；WS preemption service/cache/handler；CN balance 5 组与 Wire cleanup。 |
 | `go test -tags integration -count=1 -p 1 -run TestMigrationsRunner ./internal/infrastructure/repository/`（一次性 PostgreSQL 18 + Redis 8） | PASS：`ok .../repository 1.973s`。 |
 | `corepack pnpm@11.17.0 exec vitest run src/features/admin-accounts/__tests__/adminAccountsModularization.spec.ts` | PASS：`1 file / 13 tests`；`BulkEditAccountDialog.vue` 与 `EditAccountDialog.vue` 均已低于 1500 行。 |
 | `corepack pnpm@11.17.0 run typecheck` / `lint:check` | PASS：`vue-tsc --noEmit` exit 0；`eslint .` exit 0。 |
-| `corepack pnpm@11.17.0 exec vitest run --pool=forks --maxWorkers=1` | PASS：`460 files / 2869 tests`；`Duration 452.04s`。 |\r\n| `sh ./tools/check-docs.sh` | 待任务 5 文档提交后重跑。 |
+| `corepack pnpm@11.17.0 exec vitest run --pool=forks --maxWorkers=1` | PASS：`460 files / 2869 tests`；`Duration 452.04s`。 |
+| `sh ./tools/check-docs.sh` | 复验 `Documentation checks passed.` |
 
-**任务 5 结论**：后端、前端模块化门禁、全量 Vitest、typecheck、lint 与迁移 runner 均已通过；任务 5 已完成，待 `check-docs` 后合入目标分支。
+**任务 5 复验中**。仍需在修复集成点验证完整测试和 Seedance 跨请求余额预留生命周期。
 ## 4. 附录 D 缺口分布（76 个需动手）
 
 | 判定 | 数量 | 处理 |
