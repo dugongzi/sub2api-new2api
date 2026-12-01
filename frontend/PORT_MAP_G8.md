@@ -6,7 +6,7 @@
 - 计划路径仅是架构归属；无本地路由/API 的项不接线，待报告缺口。
 
 - 映射条目：304 个唯一 W 文件。
-- 最终状态计数：完成 266，部分完成 35，跳过 3，未核对 0（合计 304）；本轮新增 admin-proxies、admin-settings retry、admin-dashboard trend、announcements stale-guard、profile TOTP、admin-users bulk-delete 行为已合入 p7/int，映射行的逐项状态更新将在下一次台账整理中完成。
+- 最终状态计数：完成 269，部分完成 32，跳过 3，未核对 0（合计 304）。
 - 机械差异统计：212 个 W↔L 直接文件对中，6 个逐行一致、32 个仅 import 路径变化；其余 174 个存在实质文本差异，需逐项语义审查，不按自动 diff 直接判等。
 - admin-groups 手工模型白名单前端闭环已提交：独立 resolver/state、专用候选查询、create/edit 表单、双语文案与回归覆盖已落地；L 后端已存在 `model_allowlist` 字段及候选路由；内部位置 `*` 的后端校验已由 `225eeed08`（逐字移植 W `group_model_allowlist.go`）放开。
 - “未核对”表示已找到本地 owner/候选路径但尚未完成 W↔L 语义差异审阅；不视作完成。
@@ -219,13 +219,13 @@
 | `frontend/src/components/admin/account/AccountTableFilters.vue` | `features/admin-accounts/presentation/widgets/AccountTableFilters.vue` | 平台、状态、搜索始终可用。L 把类型、OAuth 额度、套餐、BPS、隐私与分组放在二级筛选区，独立 spec 验证打开、选择和计数。 | 完成 |
 | `frontend/src/components/admin/account/AccountTestModal.vue` | `features/admin-accounts/presentation/widgets/AdminAccountTestDialog.vue` | L AdminAccountTestDialog 有 OpenAI 路由和 GPT Image 输出配置。W 的 Grok 测试模式及参数面板、对应页面级测试需与 L 账号连接测试服务支持的模式联动。 | 部分完成 |
 | `frontend/src/components/admin/account/ImportDataModal.vue` | `features/admin-accounts/presentation/widgets/ImportDataDialog.vue` | W 经 adminAPI.accounts.importData，L 直接调用 importData，文件解析与提交字段相同。 | 完成 |
-| `frontend/src/components/admin/account/ReAuthAccountModal.vue` | `features/admin-accounts/presentation/widgets/AdminReAuthAccountDialog.vue` | L 的手动 code 流程调用 applyOAuthCredentials。W 另有单个 refresh_token 和 SSO 重授权入口。L 已有 refresh-token，单 SSO 校验和批量导入契约不同。 | 部分完成 |
+| `frontend/src/components/admin/account/ReAuthAccountModal.vue` | `features/admin-accounts/presentation/widgets/AdminReAuthAccountDialog.vue` | cd85918e4 将单个 Grok refresh_token 接入账号写回，保留手动 code 和 SIWC，切换账号后的过时结果丢弃。W 单 SSO 校验依赖 L registerGrokRoutes 中缺少的接口。 | 部分完成 |
 | `frontend/src/components/admin/account/ScheduledTestsPanel.vue` | `features/admin-accounts/presentation/widgets/ScheduledTestsPanel.vue` | L 直接调用 scheduledTestsDatasource 的 listByAccount、create、update、deletePlan 和 listResults(planId,20)。现有结果列表测试覆盖点击加载与失败。 | 完成 |
 | `frontend/src/components/admin/account/__tests__/AccountActionMenu.position.spec.ts` | `features/admin-accounts/__tests__/AccountActionMenu.position.spec.ts` | W/L 行数 152/152；逐行未变 151；仅 import 路径差异。 | 完成 |
 | `frontend/src/components/admin/account/__tests__/AccountActionMenu.spark_shadow.spec.ts` | `features/admin-accounts/__tests__/AccountActionMenu.spark_shadow.spec.ts` | L 保留影子账号的隐私、重授权与创建影子动作限制，并增加 CPA 同步。位置由实际 DOM 锚点计算，position、spark_shadow 和 cpa 三组组件测试覆盖。 | 完成 |
 | `frontend/src/components/admin/account/__tests__/AccountBulkActionsBar.spec.ts` | `features/admin-accounts/__tests__/AccountBulkActionsBar.spec.ts` | d0726e464 页面级五场景覆盖全选、筛选清空、失败恢复、刷新后重新选中失败行。L 还支持批量上游模型同步。 | 完成 |
 | `frontend/src/components/admin/account/__tests__/AccountTestModal.spec.ts` | `features/admin-accounts/__tests__/AdminAccountTestDialog.spec.ts` | L AdminAccountTestDialog 有 OpenAI 路由和 GPT Image 输出配置。W 的 Grok 测试模式及参数面板、对应页面级测试需与 L 账号连接测试服务支持的模式联动。 | 部分完成 |
-| `frontend/src/components/admin/account/__tests__/ReAuthAccountModal.grok.spec.ts` | `features/admin-accounts/presentation/widgets/AdminReAuthAccountDialog.vue` | L server/routes/admin.go 的 Grok 路由提供 OAuth exchange/refresh 和批量 sso-to-oauth。W 独立密码授权、单账号 SSO 验证所需接口缺失，批量导入不能代替更新。 W 测试 4 个，同名场景 0 个。L 无同名用例：exposes SSO cookie and refresh-token options; password auth stays hidden / wires SSO and RT reauth without batch account create / hides footer code-exchange button for SSO/RT input methods 差异位置 W1/L1, W5/L51, W10/L334（共 6 段）。 | 部分完成 |
+| `frontend/src/components/admin/account/__tests__/ReAuthAccountModal.grok.spec.ts` | `features/admin-accounts/__tests__/AdminReAuthAccountDialog.grok.spec.ts` | cd85918e4 的两例覆盖单账号刷新与换账号后避免写回旧结果。W 单账号 SSO 校验及密码授权的处理器在 L registerGrokRoutes 中缺失。 | 完成 |
 | `frontend/src/components/admin/account/__tests__/ScheduledTestsPanel.results.spec.ts` | `features/admin-accounts/presentation/widgets/__tests__/ScheduledTestsPanel.results.spec.ts` | L 直接调用 scheduledTestsDatasource 的 listByAccount、create、update、deletePlan 和 listResults(planId,20)。现有结果列表测试覆盖点击加载与失败。 | 完成 |
 | `frontend/src/components/admin/announcements/AnnouncementReadStatusDialog.vue` | `features/announcements/presentation/widgets/AnnouncementReadStatusDialog.vue` | 分页、搜索防抖和关闭时清理请求的实现只调整导入路径。AnnouncementsPage 的 readStatusAnnouncementId 接到对话框，关闭时中止请求并取消待执行的搜索。 | 完成 |
 | `frontend/src/components/admin/announcements/AnnouncementTargetingEditor.vue` | `features/announcements/presentation/widgets/AnnouncementTargetingEditor.vue` | W/L 行数 408/408；逐行未变 405；仅 import 路径差异。 | 完成 |
@@ -323,7 +323,7 @@
 | W 文件（328db26f4） | L 对应位置/计划位置 | 对照/适配备注 | G8 状态 |
 | `frontend/src/api/__tests__/admin.accounts.opencodeGoUsage.spec.ts` | `features/admin-accounts/__tests__/admin.accounts.opencodeGoUsage.spec.ts` | 后端路由已在当前基线存在；L 用 supplementalAccountApis.spec.ts 覆盖请求参数、响应和错误契约。 | 完成 |
 | `frontend/src/components/account/AccountQuotaInfo.vue` | `features/admin-accounts/presentation/widgets/AccountQuotaInfo.vue` | W/L 行数 198/198；逐行未变 198；逐行一致。 | 完成 |
-| `frontend/src/components/account/CNProviderQuotaCell.vue` | `features/admin-accounts/presentation/widgets/CNProviderUsageCell.vue` | d0726e464 覆盖账号切换后旧响应作废、手动结果被新版本快照替换。L 使用用户主动刷新，W 在缺失或陈旧时还触发自动查询。 | 部分完成 |
+| `frontend/src/components/account/CNProviderQuotaCell.vue` | `features/admin-accounts/presentation/widgets/CNProviderUsageCell.vue` | 052f09e54。L 首屏优先渲染 5h/weekly/monthly、used_percent 与 reset_at。无窗口、usage_updated_at 缺失或无效、或超过 15 分钟自动查询额度；恰好 15 分钟视为新鲜。账号 ID 跨挂载节流 5 分钟，手动刷新独立。换行作废旧响应，Command Code/Cline 复用同次余额。L 在复用行切换时也重新判定，在时间戳新鲜但没有窗口时也补查。 | 完成 |
 | `frontend/src/components/account/ClaudeResetCreditsCell.vue` | `features/admin-accounts/presentation/widgets/ClaudeResetCreditsCell.vue` | 0c09b4ed0 将额度查询、兑换确认和缓存状态接入账号用量列。 | 完成 |
 | `frontend/src/components/account/GrokQuotaProbeCell.vue` | `features/admin-accounts/presentation/widgets/GrokQuotaProbeCell.vue` | 显式点击后调用 grokDatasource.queryQuota 并发出 probed，L 增加余额窗口、冷却时间和状态摘要。 | 完成 |
 | `frontend/src/components/account/OpenAIQuotaResetCell.vue` | `features/admin-accounts/presentation/widgets/OpenAIQuotaResetCell.vue` | 69ded32bc 按自动用卡开关及状态显示 checking、available、resetting、success、no_credit、failed，保留影子账号保护。 | 完成 |
@@ -334,7 +334,7 @@
 | `frontend/src/components/account/QuotaDimensionRow.vue` | `features/admin-accounts/presentation/widgets/QuotaDimensionRow.vue` | W/L 行数 126/126；逐行未变 125；仅 import 路径差异。 | 完成 |
 | `frontend/src/components/account/QuotaLimitCard.vue` | `features/admin-accounts/presentation/widgets/QuotaLimitCard.vue` | W/L 行数 246/246；逐行未变 245；仅 import 路径差异。 | 完成 |
 | `frontend/src/components/account/QuotaNotifyToggle.vue` | `features/admin-accounts/presentation/widgets/QuotaNotifyToggle.vue` | W/L 行数 54/54；逐行未变 53；仅 import 路径差异。 | 完成 |
-| `frontend/src/components/account/__tests__/CNProviderQuotaCell.spec.ts` | `features/admin-accounts/__tests__/CNProviderUsageCell.spec.ts` | d0726e464 覆盖账号切换后旧响应作废、手动结果被新版本快照替换。L 使用用户主动刷新，W 在缺失或陈旧时还触发自动查询。 | 部分完成 |
+| `frontend/src/components/account/__tests__/CNProviderQuotaCell.spec.ts` | `features/admin-accounts/__tests__/CNProviderUsageCell.spec.ts` | CNProviderUsageCell.spec.ts 共 24 例。覆盖缺失/无效/过期快照、精确 15 分钟、跨挂载 5 分钟、手动绕过去抖、切换账号与请求计数。三个窗口含零值及重置时间，自动响应带余额时未调用余额端点。 | 完成 |
 | `frontend/src/components/account/__tests__/ClaudeResetCreditsCell.spec.ts` | `features/admin-accounts/__tests__/ClaudeResetCreditsCell.spec.ts` | 0c09b4ed0 补回 W 额度查询、确认赎回与异常分支的真实组件测试。 | 完成 |
 | `frontend/src/components/account/__tests__/GrokQuotaProbeCell.spec.ts` | `features/admin-accounts/__tests__/GrokQuotaProbeCell.spec.ts` | 显式点击后调用 grokDatasource.queryQuota 并发出 probed，L 增加余额窗口、冷却时间和状态摘要。 | 完成 |
 | `frontend/src/components/account/__tests__/OpenAIQuotaResetCell.spark_shadow.spec.ts` | `features/admin-accounts/__tests__/OpenAIQuotaResetCell.spark_shadow.spec.ts` | 覆盖影子账号、六态、关闭后隐藏历史状态与卡号隐藏。 | 完成 |
