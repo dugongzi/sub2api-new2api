@@ -218,7 +218,7 @@
         </div>
 
         <div
-          v-if="inlineHumanVerificationRequired && externalHumanVerificationReady"
+          v-if="!tencentCaptchaEnabled && externalHumanVerificationReady"
           data-testid="registration-human-verification"
         >
           <HumanVerificationWidget
@@ -398,7 +398,7 @@ import {
   validatePromoCode,
 } from '@/features/auth/data/datasources/authVerificationActions'
 import type { OAuthLoginStart } from '@/features/auth/data/dtos/authDtos'
-import { buildAuthErrorMessage } from '@/core/utils/authError'
+import { useRegistrationError } from '../composables/useRegistrationError'
 import { extractI18nErrorMessage } from '@/core/utils/apiError'
 import {
   formatRegistrationEmailSuffixWhitelistForMessage,
@@ -424,6 +424,7 @@ import {
 import type { ActionCaptchaRequestProof, LoginAgreementDocument } from '@/types'
 
 const { t, locale } = useI18n()
+const registrationError = useRegistrationError()
 const LOGIN_AGREEMENT_STORAGE_KEY = 'sub2api_login_agreement_consent'
 
 // ==================== Router & Stores ====================
@@ -469,6 +470,7 @@ const oidcOAuthEnabled = ref<boolean>(false)
 const oidcOAuthProviderName = ref<string>('OIDC')
 const githubOAuthEnabled = ref<boolean>(false)
 const googleOAuthEnabled = ref<boolean>(false)
+const emailDomainQuotaEnabled = ref(false)
 const registrationEmailSuffixWhitelist = ref<string[]>([])
 const loginAgreementEnabled = ref<boolean>(false)
 const loginAgreementMode = ref<'modal' | 'checkbox' | string>('modal')
@@ -576,7 +578,7 @@ const externalHumanVerificationReady = computed(() => {
 })
 
 const inlineHumanVerificationRequired = computed(
-  () => turnstileEnabled.value && !tencentCaptchaEnabled.value
+  () => turnstileEnabled.value && !actionCaptchaEnabled.value
 )
 
 watch(validationToastMessage, (value, previousValue) => {
@@ -625,6 +627,7 @@ onMounted(async () => {
     oidcOAuthProviderName.value = settings.oidc_oauth_provider_name || 'OIDC'
     githubOAuthEnabled.value = settings.github_oauth_enabled
     googleOAuthEnabled.value = settings.google_oauth_enabled
+    emailDomainQuotaEnabled.value = settings.registration_email_domain_quota_enabled === true
     registrationEmailSuffixWhitelist.value = normalizeRegistrationEmailSuffixWhitelist(
       settings.registration_email_suffix_whitelist || []
     )
@@ -941,6 +944,7 @@ function validateForm(): boolean {
     errors.email = t('auth.invalidEmail')
     isValid = false
   } else if (
+    !emailDomainQuotaEnabled.value &&
     !isRegistrationEmailSuffixAllowed(formData.email, registrationEmailSuffixWhitelist.value)
   ) {
     errors.email = buildEmailSuffixNotAllowedMessage()
@@ -1098,12 +1102,7 @@ async function handleRegister(): Promise<void> {
     }
 
     // Handle registration error
-    errorMessage.value = extractI18nErrorMessage(
-      error,
-      t,
-      'auth.errors',
-      buildAuthErrorMessage(error, { fallback: t('auth.registrationFailed') })
-    )
+    errorMessage.value = registrationError(error, t('auth.registrationFailed'))
 
     // Also show error toast
     appStore.showError(errorMessage.value)

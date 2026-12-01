@@ -503,7 +503,11 @@ describe('EmailVerifyView', () => {
     expect(showSuccessMock).not.toHaveBeenCalled()
   })
 
-  it('encrypts normal registration credentials at verification submit time', async () => {
+  it('sends and registers an off-list domain when the backend advertises quota handling', async () => {
+    getPublicSettingsMock.mockResolvedValue({
+      registration_email_suffix_whitelist: ['allowed.com'],
+      registration_email_domain_quota_enabled: true,
+    })
     seedRegisterData({
       email: 'normal@example.com',
       promo_code: 'PROMO',
@@ -523,6 +527,7 @@ describe('EmailVerifyView', () => {
     })
 
     await flushPromises()
+    expect(sendVerifyCodeMock).toHaveBeenCalledWith(expect.objectContaining({ email: 'normal@example.com' }))
     await wrapper.get('#code').setValue('654321')
     await wrapper.get('form').trigger('submit.prevent')
     await flushPromises()

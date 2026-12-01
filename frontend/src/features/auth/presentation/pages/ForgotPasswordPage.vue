@@ -213,7 +213,7 @@ const externalHumanVerificationReady = computed(() => {
   return Boolean(turnstileSiteKey.value)
 })
 const inlineHumanVerificationRequired = computed(
-  () => turnstileEnabled.value && !tencentCaptchaEnabled.value
+  () => turnstileEnabled.value && !actionCaptchaEnabled.value
 )
 
 watch(validationToastMessage, (value, previousValue) => {
