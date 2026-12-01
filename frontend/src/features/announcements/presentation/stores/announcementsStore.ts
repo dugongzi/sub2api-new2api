@@ -16,6 +16,7 @@ export const useAnnouncementStore = defineStore('announcements', () => {
   // Session-scoped dedup set — not reactive, used as plain lookup only
   let shownPopupIds = new Set<number>()
   let fetchGeneration = 0
+  let sessionGeneration = 0
 
   // Getters
   const unreadCount = computed(() =>
@@ -104,27 +105,33 @@ export const useAnnouncementStore = defineStore('announcements', () => {
   }
 
   async function markAllAsRead() {
-    const unread = announcements.value.filter((a) => !a.read_at)
+    const generation = sessionGeneration
+    const unread = announcements.value.filter((announcement) => !announcement.read_at)
     if (unread.length === 0) return
 
-	try {
-		loading.value = true
-		const results = await Promise.allSettled(unread.map(async (announcement) => {
-			await announcementsAPI.markRead(announcement.id)
-			announcement.read_at = new Date().toISOString()
-		}))
-		const failure = results.find((result) => result.status === 'rejected')
-		if (failure) throw failure.reason
-    } catch (err: any) {
+    try {
+      loading.value = true
+      const results = await Promise.allSettled(unread.map(async (announcement) => {
+        await announcementsAPI.markRead(announcement.id)
+        if (generation !== sessionGeneration) return
+
+        const current = announcements.value.find((item) => item.id === announcement.id)
+        if (current === announcement) current.read_at = new Date().toISOString()
+      }))
+      if (generation !== sessionGeneration) return
+      const failure = results.find((result) => result.status === 'rejected')
+      if (failure) throw failure.reason
+    } catch (err: unknown) {
+      if (generation !== sessionGeneration) return
       console.error('Failed to mark all as read:', err)
       throw err
     } finally {
-      loading.value = false
+      if (generation === sessionGeneration) loading.value = false
     }
   }
-
   function reset() {
     fetchGeneration++
+    sessionGeneration++
     announcements.value = []
     lastFetchTime.value = 0
     shownPopupIds = new Set()
