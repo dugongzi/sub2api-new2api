@@ -241,6 +241,7 @@ export interface LoginAgreementDocument {
 }
 
 export interface PublicSettings {
+  payment_balance_disabled?: boolean
   subscription_enabled?: boolean
   channel_monitor_mode?: string
   channel_monitor_hide_throughput?: boolean
