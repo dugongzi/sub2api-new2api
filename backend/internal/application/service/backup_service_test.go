@@ -25,8 +25,9 @@ import (
 // ─── Mocks ───
 
 type mockSettingRepo struct {
-	mu   sync.Mutex
-	data map[string]string
+	getValueErr error
+	mu          sync.Mutex
+	data        map[string]string
 }
 
 func newMockSettingRepo() *mockSettingRepo {
@@ -46,6 +47,9 @@ func (m *mockSettingRepo) Get(_ context.Context, key string) (*Setting, error) {
 func (m *mockSettingRepo) GetValue(_ context.Context, key string) (string, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	if m.getValueErr != nil {
+		return "", m.getValueErr
+	}
 	v, ok := m.data[key]
 	if !ok {
 		return "", nil
@@ -911,6 +915,7 @@ func TestStartBackup_ShuttingDown(t *testing.T) {
 	require.Contains(t, err.Error(), "shutting down")
 }
 
+// W backend/internal/service/backup_service_test.go:1135-1165。偏差：按 L 作业时限设置过期样本。
 func TestRecoverStaleRecords(t *testing.T) {
 	repo := newMockSettingRepo()
 	svc := newTestBackupService(repo, &mockDumper{}, newMockObjectStore())
@@ -919,14 +924,15 @@ func TestRecoverStaleRecords(t *testing.T) {
 	_ = svc.saveRecord(context.Background(), &BackupRecord{
 		ID:        "stale-1",
 		Status:    "running",
-		StartedAt: time.Now().Add(-1 * time.Hour).Format(time.RFC3339),
+		StartedAt: time.Now().Add(-backupScheduledLockTTL - time.Minute).Format(time.RFC3339),
 	})
 	// 模拟一条孤立的恢复中记录
 	_ = svc.saveRecord(context.Background(), &BackupRecord{
-		ID:            "stale-2",
-		Status:        "completed",
-		RestoreStatus: "running",
-		StartedAt:     time.Now().Add(-1 * time.Hour).Format(time.RFC3339),
+		ID:               "stale-2",
+		Status:           "completed",
+		RestoreStatus:    "running",
+		RestoreStartedAt: time.Now().Add(-backupScheduledLockTTL - time.Minute).Format(time.RFC3339),
+		StartedAt:        time.Now().Add(-backupScheduledLockTTL - time.Minute).Format(time.RFC3339),
 	})
 
 	svc.recoverStaleRecords()
@@ -953,7 +959,7 @@ func TestRecoverStaleSplitBackupCleansAllParts(t *testing.T) {
 		store.objects[part.S3Key] = []byte("abc")
 	}
 	require.NoError(t, svc.saveRecord(context.Background(), &BackupRecord{
-		ID: "stale-parts", Status: "running", Parts: parts,
+		ID: "stale-parts", Status: "running", Parts: parts, StartedAt: time.Now().Add(-backupScheduledLockTTL - time.Minute).Format(time.RFC3339),
 	}))
 
 	svc.recoverStaleRecords()
