@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatDateTimeLocalInput } from '@/core/utils/format'
+import { CONCRETE_PLATFORM_OPTIONS } from '@/core/constants/platforms'
 import Select from '@/common/widgets/forms/Select.vue'
 import BaseDialog from '@/common/widgets/feedback/BaseDialog.vue'
 import { getAll as getAllGroups } from '@/features/admin-groups/data/datasources/adminGroupQueries'
@@ -60,17 +61,7 @@ const groups = ref<Array<{ id: number; name: string; platform: string }>>([])
 
 const platformOptions = computed(() => [
   { value: '', label: t('common.all') },
-  { value: 'openai', label: 'OpenAI' },
-  { value: 'anthropic', label: 'Anthropic' },
-  { value: 'gemini', label: 'Gemini' },
-  { value: 'antigravity', label: 'Antigravity' },
-    { value: 'grok', label: 'Grok' },
-    { value: 'kimi', label: 'Kimi' },
-    { value: 'zhipu', label: 'Zhipu GLM' },
-    { value: 'deepseek', label: 'DeepSeek' },
-    { value: 'minimax', label: 'MiniMax' },
-    { value: 'opencode_go', label: 'OpenCode' },
-    { value: 'multimodal', label: 'Multimodal' }
+  ...CONCRETE_PLATFORM_OPTIONS
 ])
 
 const timeRangeOptions = computed(() => [

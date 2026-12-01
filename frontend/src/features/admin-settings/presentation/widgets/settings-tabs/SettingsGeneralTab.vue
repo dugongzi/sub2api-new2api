@@ -519,6 +519,11 @@
                     />
                   </div>
 
+                  <label class="flex items-center gap-2 sm:col-span-2">
+                    <input v-model="item.hide_open_button" type="checkbox" data-testid="custom-menu-hide-open-button" />
+                    <span class="text-sm text-gray-700 dark:text-gray-300">{{ t('admin.settings.customMenu.hideOpenButton') }}</span>
+                  </label>
+
                   <div class="sm:col-span-2 flex items-center justify-between gap-4 rounded border border-amber-200 bg-amber-50 px-3 py-2.5 dark:border-amber-500/30 dark:bg-amber-500/10">
                     <div class="min-w-0">
                       <label class="block text-sm font-medium text-amber-800 dark:text-amber-300">
