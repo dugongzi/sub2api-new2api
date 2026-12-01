@@ -4,7 +4,7 @@
 
 | W 文件 | 已核实映射 | 逐字一致 | 仅 import 路径变化 | 移植补齐 | 未核对 |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 683 | 105 | 85 | 18 | 2 | 578 |
+| 683 | 112 | 92 | 18 | 2 | 571 |
 
 逐字一致按 Git blob ID 判定，并核对文件归属、引用方或收录入口。仅 import 路径变化的行逐字保留导入绑定和其余源码，且每个本地导入在 W/L 均解析到表中已核实的一对文件。结论限于文件映射，spec 行记录测试源码及收录入口。第一批的 584 个未核对项包含原表全部 53 个多候选项。第二批在 L `811347a8f` 找到支付和微信恢复模块及各自的回归测试，共 4 个改名文件。下方复核命令保留第一批的固定版本。
 
@@ -66,7 +66,7 @@
 | `frontend/src/api/subscriptions.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/api/tokenRefresh.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/api/totp.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/api/url.ts` | `core/networks/url.ts<br>core/utils/url.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
+| `frontend/src/api/url.ts` | `core/networks/url.ts` | blob `a2cde2561f85`。两侧 api client 直接导入 getAPIBaseURL。 | 逐字一致 |
 | `frontend/src/api/usage.ts` | `types/usage.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/api/user.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/assets/icons/airwallex.svg` | `assets/icons/airwallex.svg` | blob `8270f497d275`。引用方 W/L `PaymentMethodSelector.vue` | 逐字一致 |
@@ -266,7 +266,7 @@
 | `frontend/src/components/common/index.ts` | `api/index.ts<br>api/admin/index.ts<br>common/widgets/index.ts<br>common/widgets/icons/index.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
 | `frontend/src/components/common/types.ts` | `common/types/uiTypes.ts` | blob `fd19573dcb95`。引用方 W/L `AnnouncementReadStatusDialog.vue` | 逐字一致 |
 | `frontend/src/components/icons/Icon.vue` | `common/widgets/icons/Icon.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/icons/index.ts` | `api/index.ts<br>api/admin/index.ts<br>common/widgets/index.ts<br>common/widgets/icons/index.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
+| `frontend/src/components/icons/index.ts` | `common/widgets/icons/index.ts` | blob `ea5ccfd44538`。Icon.vue 同级导出，账号操作菜单从此入口导入。 | 逐字一致 |
 | `frontend/src/components/keys/BulkEditKeysModal.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/components/keys/EndpointPopover.vue` | `features/keys/presentation/widgets/EndpointPopover.vue` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/keys/UseKeyModal.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
@@ -285,7 +285,7 @@
 | `frontend/src/components/layout/__tests__/TablePageLayout.spec.ts` | `common/widgets/layout/__tests__/TablePageLayout.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/layout/__tests__/docUrlSanitization.spec.ts` | `common/widgets/layout/__tests__/docUrlSanitization.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/layout/__tests__/siteLogoSanitization.spec.ts` | `common/widgets/layout/__tests__/siteLogoSanitization.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/layout/index.ts` | `api/index.ts<br>api/admin/index.ts<br>common/widgets/index.ts<br>common/widgets/icons/index.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
+| `frontend/src/components/layout/index.ts` | `common/widgets/layout/index.ts` | blob `65b36c80f722`。两侧 layout/README 指向聚合入口，四个布局组件均存在。 | 逐字一致 |
 | `frontend/src/components/modelPlaza/ModelPlazaContent.vue` | `features/model-plaza/presentation/widgets/ModelPlazaContent.vue` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/modelPlaza/PlazaFilterBar.vue` | `features/model-plaza/presentation/widgets/PlazaFilterBar.vue` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/modelPlaza/PlazaGroupSection.vue` | `features/model-plaza/presentation/widgets/PlazaGroupSection.vue` | 异路径候选，需语义核对 | 未核对 |
@@ -457,7 +457,7 @@
 | `frontend/src/i18n/__tests__/wsModeLocaleDesc.spec.ts` | `core/i18n/__tests__/wsModeLocaleDesc.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/i18n/index.ts` | `api/index.ts<br>api/admin/index.ts<br>common/widgets/index.ts<br>common/widgets/icons/index.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
 | `frontend/src/i18n/locales/en/admin/accounts.ts` | `core/i18n/locales/en/admin/accounts.ts<br>core/i18n/locales/zh/admin/accounts.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
-| `frontend/src/i18n/locales/en/admin/audit.ts` | `core/i18n/locales/en/admin/audit.ts<br>core/i18n/locales/zh/admin/audit.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
+| `frontend/src/i18n/locales/en/admin/audit.ts` | `core/i18n/locales/en/admin/audit.ts` | blob `10c48ebb8fab`。两侧对应语种的 admin/index 展开 audit。 | 逐字一致 |
 | `frontend/src/i18n/locales/en/admin/channels.ts` | `core/i18n/locales/en/admin/channels.ts<br>core/i18n/locales/zh/admin/channels.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
 | `frontend/src/i18n/locales/en/admin/index.ts` | `api/index.ts<br>api/admin/index.ts<br>common/widgets/index.ts<br>common/widgets/icons/index.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
 | `frontend/src/i18n/locales/en/admin/ops.ts` | `core/i18n/locales/en/admin/ops.ts<br>core/i18n/locales/zh/admin/ops.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
@@ -466,7 +466,7 @@
 | `frontend/src/i18n/locales/en/admin/promptAudit.ts` | `core/i18n/locales/en/admin/promptAudit.ts<br>core/i18n/locales/zh/admin/promptAudit.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
 | `frontend/src/i18n/locales/en/admin/resources.ts` | `core/i18n/locales/en/admin/resources.ts<br>core/i18n/locales/zh/admin/resources.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
 | `frontend/src/i18n/locales/en/admin/settings.ts` | `core/i18n/locales/en/admin/settings.ts<br>core/i18n/locales/zh/admin/settings.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
-| `frontend/src/i18n/locales/en/adminAccessKeys.ts` | `core/i18n/locales/en/admin/adminAccessKeys.ts<br>core/i18n/locales/zh/admin/adminAccessKeys.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
+| `frontend/src/i18n/locales/en/adminAccessKeys.ts` | `core/i18n/locales/en/admin/adminAccessKeys.ts` | blob `7809ec15d708`。L 同语种 admin/index 注册到 admin.adminAccessKeys，设置页和双语回归采用此键。 | 逐字一致 |
 | `frontend/src/i18n/locales/en/batchImage.ts` | `core/i18n/locales/en/batchImage.ts<br>core/i18n/locales/zh/batchImage.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
 | `frontend/src/i18n/locales/en/channelMonitorV2.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/i18n/locales/en/common.ts` | `core/i18n/locales/en/common.ts<br>core/i18n/locales/zh/common.ts<br>types/common.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
@@ -476,7 +476,7 @@
 | `frontend/src/i18n/locales/en/mcp.ts` | `core/i18n/locales/en/mcp.ts<br>core/i18n/locales/zh/mcp.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
 | `frontend/src/i18n/locales/en/misc.ts` | `core/i18n/locales/en/misc.ts<br>core/i18n/locales/zh/misc.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
 | `frontend/src/i18n/locales/zh/admin/accounts.ts` | `core/i18n/locales/en/admin/accounts.ts<br>core/i18n/locales/zh/admin/accounts.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
-| `frontend/src/i18n/locales/zh/admin/audit.ts` | `core/i18n/locales/en/admin/audit.ts<br>core/i18n/locales/zh/admin/audit.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
+| `frontend/src/i18n/locales/zh/admin/audit.ts` | `core/i18n/locales/zh/admin/audit.ts` | blob `644e2e2592bb`。两侧对应语种的 admin/index 展开 audit。 | 逐字一致 |
 | `frontend/src/i18n/locales/zh/admin/channels.ts` | `core/i18n/locales/en/admin/channels.ts<br>core/i18n/locales/zh/admin/channels.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
 | `frontend/src/i18n/locales/zh/admin/index.ts` | `api/index.ts<br>api/admin/index.ts<br>common/widgets/index.ts<br>common/widgets/icons/index.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
 | `frontend/src/i18n/locales/zh/admin/ops.ts` | `core/i18n/locales/en/admin/ops.ts<br>core/i18n/locales/zh/admin/ops.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
@@ -485,7 +485,7 @@
 | `frontend/src/i18n/locales/zh/admin/promptAudit.ts` | `core/i18n/locales/en/admin/promptAudit.ts<br>core/i18n/locales/zh/admin/promptAudit.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
 | `frontend/src/i18n/locales/zh/admin/resources.ts` | `core/i18n/locales/en/admin/resources.ts<br>core/i18n/locales/zh/admin/resources.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
 | `frontend/src/i18n/locales/zh/admin/settings.ts` | `core/i18n/locales/en/admin/settings.ts<br>core/i18n/locales/zh/admin/settings.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
-| `frontend/src/i18n/locales/zh/adminAccessKeys.ts` | `core/i18n/locales/en/admin/adminAccessKeys.ts<br>core/i18n/locales/zh/admin/adminAccessKeys.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
+| `frontend/src/i18n/locales/zh/adminAccessKeys.ts` | `core/i18n/locales/zh/admin/adminAccessKeys.ts` | blob `21c9779b076c`。L 同语种 admin/index 注册到 admin.adminAccessKeys，设置页和双语回归采用此键。 | 逐字一致 |
 | `frontend/src/i18n/locales/zh/batchImage.ts` | `core/i18n/locales/en/batchImage.ts<br>core/i18n/locales/zh/batchImage.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
 | `frontend/src/i18n/locales/zh/channelMonitorV2.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/i18n/locales/zh/common.ts` | `core/i18n/locales/en/common.ts<br>core/i18n/locales/zh/common.ts<br>types/common.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
