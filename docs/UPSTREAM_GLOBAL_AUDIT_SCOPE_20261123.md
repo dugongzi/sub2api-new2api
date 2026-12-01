@@ -117,7 +117,7 @@ git grep -h -E '^func [A-Z][A-Za-z0-9_]*\(|^type [A-Z][A-Za-z0-9_]* ' HEAD -- 'b
 
 ## 5. 迁移缺口（63 个 W 迁移在 L 无同名文件）
 
-按主题分组：
+任务书 `task-5-migrations-ent.md` 沿用了下表的 63 项主题估算。下表没有逐文件清单，无法从中唯一还原与实际 65 个文件的两项差额。任务 4 按 §5.1 的完整 W 文件名逐项核对，当前结论见最右列和 §5.4。
 
 | 主题 | 迁移编号 | 数量 |
 | --- | --- | ---: |
@@ -182,46 +182,46 @@ W_SQL=305 L_SQL=335 same_path_blob=236 same_path_diff=4 no_same_name=65 alias_bl
 
 **异名语义映射（38 项）**。W 列同样省略 `.sql`。L 以编号和对象定位；「未检出」仅指冻结 L 的迁移源码，不断言线上数据库没有对应对象。源码注释不执行，`COMMENT ON` 则会改变数据库元数据。
 
-| W | L 落点、缺口或差异 |
-| --- | --- |
-| `192_group_profit_control` | L198，仅源码注释不同。 |
-| `193_group_profit_control_auth_cache_invalidation` | L199，仅源码注释、空行不同。 |
-| `217_group_video_model_prices` | 未检出模型族和分辨率两级 `video_model_prices` JSONB；L170/172 只有旧分辨率价格。 |
-| `218_group_audio_voice_pricing` | 未检出 realtime、TTS、STT 三个 `DECIMAL(20,8)` 价格列。 |
-| `219_group_search_price_per_1k` | 未检出每千次价格；`web_search_price_per_call` 是每次价格。 |
-| `220_clear_non_grok_video_generation_config` | 未检出先备份至 `groups_video_price_backup_220` 再置空四档价格的行为；W 两步均排除 grok/composite 且要求至少一档非空。 |
-| `221_group_model_pricing` | L206 最终默认真、非空；W 的 `IS DISTINCT FROM TRUE` 会重写历史 FALSE，L 的 `IS NULL` 保留显式关闭。 |
-| `224_user_platform_quotas_add_cn_providers` | L243 合入配额 CHECK，支持 kimi/zhipu/deepseek，同批还加入 minimax。 |
-| `225_backfill_codex_fingerprint_seed` | 未定位 W 的回填：限未删除的 OpenAI OAuth 账户及 device/session/full 模式，保留有效的非零规范 UUID。 |
-| `225_channel_model_time_pricing` | L233，仅新增源码注释。 |
-| `226_add_usage_log_effective_model_indexes_notx` | L191 只有 requested 表达式，TRIM/BTRIM 均回退 model，后接 `created_at DESC, id DESC`，均无部分谓词。未检出 upstream 表达式索引；L076/078 时间列在前，L277 则索引请求 ID。 |
-| `227_composite_routes_add_cn_providers` | L243 合入复合路由目标平台 CHECK。 |
-| `231_add_usage_log_native_compaction_v2` | L276，`BOOLEAN NOT NULL DEFAULT FALSE`。 |
-| `231_add_usage_log_requested_reasoning_effort` | L276，可空 `VARCHAR(20)`。 |
-| `231_user_restrict_public_groups` | 未检出 `users.restrict_public_groups BOOLEAN NOT NULL DEFAULT false`。 |
-| `232_add_usage_log_upstream_request_id` | L276，可空 `VARCHAR(128)`；L277 并发索引限定 `upstream_request_id IS NOT NULL`。 |
-| `232_channel_cache_write_1h_pricing` | L264，仅源码注释不同。 |
-| `232_group_force_openai_fast` | L267 列定义相同，数据库列注释不同。 |
-| `232_group_reasoning_effort_over_limit` | 未检出 `max_reasoning_effort_over_limit VARCHAR(20) NOT NULL DEFAULT 'downgrade'`。 |
-| `233_group_free_openai_fast` | L268 列定义相同，数据库列注释不同。 |
-| `234_channel_max_reasoning_effort_multiplier` | 未检出可空 `NUMERIC(10,4)` 倍率及正值 CHECK。 |
-| `234_group_codex_models_manifest_config` | 未检出 `codex_models_manifest_config JSONB NOT NULL DEFAULT '{}'::jsonb`。 |
-| `236_group_model_allowlist_repair` | L235 只覆盖部分历史状态。W236 处理仅旧列、双列、均无、NULL、默认值及非空约束；L 保留展示列。 |
-| `237_add_minimax_platform` | L243 已加 minimax；W 有条件重建两项监控约束且含 antigravity，L 直接重建且两处均缺该值。 |
-| `238_opencode_go_platform` | L244 已加 opencode_go；两项监控约束的重建条件和值集差异同上。 |
-| `238_purge_unlimited_user_platform_quotas` | 未定位清理行为；W 只删除日、周、月三项限额全为 NULL 的行。 |
-| `238b_content_moderation_engine_meta` | 未检出对应可空 JSONB 元数据列。 |
-| `239_channel_reasoning_effort_multipliers` | 未检出渠道价、账户统计价和分组 model_pricing 的倍率迁移；W 首次引入列时才从旧倍率回填，以保留后续显式空映射。 |
-| `240_affiliate_ledger_operation_id` | 未检出 `user_affiliate_ledger.operation_id VARCHAR(64)` 及非空部分唯一索引；L181 的 `groups.duplicate_operation_id` 属于另一张表。 |
-| `241_add_typesafe_platform` | L246，SQL 语句一致，仅一行前置迁移路径的源码注释不同。 |
-| `242_drop_platform_check_constraints` | W 删除配额、复合路由两个 CHECK；L273 重建两个 CHECK，扩展至 multimodal/command_code/cline，仍限制值集。 |
-| `248_group_image_count_billing` | L251 列定义相同，排版及数据库列注释不同。 |
-| `249_add_usage_logs_api_key_cost_index_notx` | L257 键同为 `(api_key_id, created_at)`，INCLUDE 除 actual_cost 还含四个 token 列。 |
-| `249_mcp_oauth` | L252 保留 grants/codes/credentials 三表及索引，增加在用户状态、权限或凭据变化时撤销授权的函数和触发器。 |
-| `250_openai_cache_write_ttl` | L265，仅源码注释和空行不同。 |
-| `251_group_force_openai_ultrafast` | 未检出 `force_openai_ultrafast BOOLEAN NOT NULL DEFAULT FALSE`。 |
-| `251_group_usage_rollup_nonblocking_build` | 未检出 `expired_before`、`building_until`、`build_dirty_from`、`invalidate_group_usage_rollups_at`；L222/223 不能证明覆盖 W 的过期下界及重建期间记脏行为。 |
-| `252_channel_pricing_ultrafast_multiplier` | 未检出可空 `NUMERIC(12,6)` 倍率及正值 CHECK。 |
+| W | 冻结 L `3df36816b` 的落点或缺口 | 任务 4 复核至 `3a94178c2` 的处置 |
+| --- | --- | --- |
+| `192_group_profit_control` | L198，仅源码注释不同。 | L198，执行语句一致。 |
+| `193_group_profit_control_auth_cache_invalidation` | L199，仅源码注释、空行不同。 | L199，执行语句一致。 |
+| `217_group_video_model_prices` | 未检出模型族和分辨率两级 `video_model_prices` JSONB；L170/172 只有旧分辨率价格。 | L281，异名同 blob。 |
+| `218_group_audio_voice_pricing` | 未检出 realtime、TTS、STT 三个 `DECIMAL(20,8)` 价格列。 | L282，异名同 blob。 |
+| `219_group_search_price_per_1k` | 未检出每千次价格；`web_search_price_per_call` 是每次价格。 | L283，异名同 blob。 |
+| `220_clear_non_grok_video_generation_config` | 未检出先备份至 `groups_video_price_backup_220` 再置空四档价格的行为；W 两步均排除 grok/composite 且要求至少一档非空。 | L284，有意分叉，备份和清空均额外排除 multimodal。 |
+| `221_group_model_pricing` | L206 最终默认真、非空；W 的 `IS DISTINCT FROM TRUE` 会重写历史 FALSE，L 的 `IS NULL` 保留显式关闭。 | L206，保留 L，只回填 NULL。 |
+| `224_user_platform_quotas_add_cn_providers` | L243 合入配额 CHECK，支持 kimi/zhipu/deepseek，同批还加入 minimax。 | L243，配额约束合并，值域含本地扩展。 |
+| `225_backfill_codex_fingerprint_seed` | 未定位 W 的回填：限未删除的 OpenAI OAuth 账户及 device/session/full 模式，保留有效的非零规范 UUID。 | L286，执行语句一致。 |
+| `225_channel_model_time_pricing` | L233，仅新增源码注释。 | L233，执行语句一致。 |
+| `226_add_usage_log_effective_model_indexes_notx` | L191 只有 requested 表达式，TRIM/BTRIM 均回退 model，后接 `created_at DESC, id DESC`，均无部分谓词。未检出 upstream 表达式索引；L076/078 时间列在前，L277 则索引请求 ID。 | L287，异名同 blob。 |
+| `227_composite_routes_add_cn_providers` | L243 合入复合路由目标平台 CHECK。 | L243，路由约束合并，值域含本地扩展。 |
+| `231_add_usage_log_native_compaction_v2` | L276，`BOOLEAN NOT NULL DEFAULT FALSE`。 | L276，并入三列迁移。 |
+| `231_add_usage_log_requested_reasoning_effort` | L276，可空 `VARCHAR(20)`。 | L276，并入三列迁移。 |
+| `231_user_restrict_public_groups` | 未检出 `users.restrict_public_groups BOOLEAN NOT NULL DEFAULT false`。 | L288，异名同 blob。 |
+| `232_add_usage_log_upstream_request_id` | L276，可空 `VARCHAR(128)`；L277 并发索引限定 `upstream_request_id IS NOT NULL`。 | L276，并入三列迁移。 |
+| `232_channel_cache_write_1h_pricing` | L264，仅源码注释不同。 | L264，执行语句一致。 |
+| `232_group_force_openai_fast` | L267 列定义相同，数据库列注释不同。 | L267，列定义一致，保留本地数据库注释。 |
+| `232_group_reasoning_effort_over_limit` | 未检出 `max_reasoning_effort_over_limit VARCHAR(20) NOT NULL DEFAULT 'downgrade'`。 | L280，异名同 blob。 |
+| `233_group_free_openai_fast` | L268 列定义相同，数据库列注释不同。 | L268，列定义一致，保留本地数据库注释。 |
+| `234_channel_max_reasoning_effort_multiplier` | 未检出可空 `NUMERIC(10,4)` 倍率及正值 CHECK。 | L278，异名同 blob。 |
+| `234_group_codex_models_manifest_config` | 未检出 `codex_models_manifest_config JSONB NOT NULL DEFAULT '{}'::jsonb`。 | L285，异名同 blob。 |
+| `236_group_model_allowlist_repair` | L235 只覆盖部分历史状态。W236 处理仅旧列、双列、均无、NULL、默认值及非空约束；L 保留展示列。 | L290，执行语句一致。 |
+| `237_add_minimax_platform` | L243 已加 minimax；W 有条件重建两项监控约束且含 antigravity，L 直接重建且两处均缺该值。 | L243，平台已接入，保留左列监控约束差异。 |
+| `238_opencode_go_platform` | L244 已加 opencode_go；两项监控约束的重建条件和值集差异同上。 | L244，平台已接入，保留左列监控约束差异。 |
+| `238_purge_unlimited_user_platform_quotas` | 未定位清理行为；W 只删除日、周、月三项限额全为 NULL 的行。 | L291，执行语句一致。 |
+| `238b_content_moderation_engine_meta` | 未检出对应可空 JSONB 元数据列。 | L292，异名同 blob。 |
+| `239_channel_reasoning_effort_multipliers` | 未检出渠道价、账户统计价和分组 model_pricing 的倍率迁移；W 首次引入列时才从旧倍率回填，以保留后续显式空映射。 | L279，异名同 blob。 |
+| `240_affiliate_ledger_operation_id` | 未检出 `user_affiliate_ledger.operation_id VARCHAR(64)` 及非空部分唯一索引；L181 的 `groups.duplicate_operation_id` 属于另一张表。 | L293，执行语句一致。 |
+| `241_add_typesafe_platform` | L246，SQL 语句一致，仅一行前置迁移路径的源码注释不同。 | L246，执行语句一致。 |
+| `242_drop_platform_check_constraints` | W 删除配额、复合路由两个 CHECK；L273 重建两个 CHECK，扩展至 multimodal/command_code/cline，仍限制值集。 | L273，有意分叉，保留平台白名单 CHECK。 |
+| `248_group_image_count_billing` | L251 列定义相同，排版及数据库列注释不同。 | L251，列定义一致，保留本地数据库注释。 |
+| `249_add_usage_logs_api_key_cost_index_notx` | L257 键同为 `(api_key_id, created_at)`，INCLUDE 除 actual_cost 还含四个 token 列。 | L257，保留左列的本地扩展。 |
+| `249_mcp_oauth` | L252 保留 grants/codes/credentials 三表及索引，增加在用户状态、权限或凭据变化时撤销授权的函数和触发器。 | L252，保留左列的本地扩展。 |
+| `250_openai_cache_write_ttl` | L265，仅源码注释和空行不同。 | L265，执行语句一致。 |
+| `251_group_force_openai_ultrafast` | 未检出 `force_openai_ultrafast BOOLEAN NOT NULL DEFAULT FALSE`。 | L294，异名同 blob。 |
+| `251_group_usage_rollup_nonblocking_build` | 未检出 `expired_before`、`building_until`、`build_dirty_from`、`invalidate_group_usage_rollups_at`；L222/223 不能证明覆盖 W 的过期下界及重建期间记脏行为。 | L295，部分移植，仅取 expired_before。当天仍走 advisory lock，未移植 W 的重建期记脏机制。 |
+| `252_channel_pricing_ultrafast_multiplier` | 未检出可空 `NUMERIC(12,6)` 倍率及正值 CHECK。 | L296，执行语句一致。 |
 
 **同名不同 blob（4 项）**：
 
@@ -291,6 +291,33 @@ git show "${l}:backend/migrations/258_payment_order_gateway_precision.sql"
 ```
 
 其中 rollup 四个标识符在 W251 有定义，在 L 迁移搜索无输出。集成测试源码 `migrations_schema_integration_test.go` 有同号文件共存、Fast 两列、响应模型、三态 mismatch 和索引的断言；不据此推断全仓测试覆盖或测试通过。数据库实际执行水位、存量数据、查询执行计划及并发行为均**无法验证**：本次未执行迁移、数据库测试或 Ent 生成。
+
+### 5.4 P7 任务 4 处置结果（2026-12-01）
+
+**迁移。** 以 W `328db26f4` 对照本次基线 `3a94178c2`，W 有 305 个 SQL，L 有 353 个。按完整文件名对齐，236 个同名同 blob，4 个同名异 blob，65 个无同名。65 个 W 文件与[看板 P7 Task 4 的逐文件表](PORT_PROGRESS.md)逐名吻合，在本次基线上的处置如下。
+
+| 无同名文件的处置 | 数量 | 对应证据 |
+| --- | ---: | --- |
+| 异名同 Git blob | 24 | §5.1 的原 13 对仍成立。另有 W217→L281、218→282、219→283、226（模型索引）→287、231（公开分组）→288、232（推理超限）→280、234（渠道倍率）→278、234（Codex 清单）→285、238b→292、239→279、251（UltraFast）→294。 |
+| F2 具名冻结 | 14 | §5.1 的 14 个完整文件名，含 W226 监控配额。保留冻结决定。 |
+| 按 SQL 行为映射 | 27 | §5.1 的 38 行中扣除上述新增的 11 对。逐行列出 L 编号和分叉，包括 W221 保留显式 FALSE、W242 保留平台 CHECK、W251 汇总只取过期下界。 |
+
+任务 4 集成点 `b0ca8a605` 当时是 23/14/28。随后任务 5 在 `7991df4e4` 加入了 TypeSafe 的 L292，W238b 和 L292 的 Git blob 均为 `c01487944165d72f73a9c441eaca1d6cfa6179a6`。`git diff --name-status b0ca8a605 3a94178c2 -- backend/migrations backend/ent/schema` 仅列出 L292 SQL 及配套测试。L289 仍为空位。
+
+**Ent。** 以 §5.3 的同路径构造器扫描复算，历史 12 项中有 9 项已落地，差集只剩 3 项 F2。任务 4 复用已有 schema、生成代码和迁移，改动集中在管理、鉴权和请求路径。各字段的源码落点如下，完整文件及测试记录见[看板 P7 Task 4](PORT_PROGRESS.md)。
+
+| 实体及字段 | SQL | 读写及冻结处置 |
+| --- | --- | --- |
+| Group `video_model_prices` | L281 | 管理 Create/Edit 写入模型和分辨率价格，仓储读回。视频结算按计费模型匹配，见 `9d608c9ae`。 |
+| Group `audio_realtime_price_per_min`、`audio_tts_price_per_million_chars`、`audio_stt_price_per_hour` | L282 | 三个独立可空价格经管理 API、仓储和鉴权快照分别供 realtime、TTS、STT 计价。 |
+| Group `search_price_per_1k` | L283 | 管理读写、鉴权快照及按千次搜索结算。 |
+| Group `force_openai_ultrafast` | L294 | 补齐管理读写、分组复制和快照。转发按模型能力及账号资格选择档位，见 `cdc7d2b8d`。 |
+| Group `codex_models_manifest_config` | L285 | 复用管理读写、仓储及 manifest 固定账号与回退路径。 |
+| Group `max_reasoning_effort_over_limit` | L280 | 复用管理读写、仓储及推理强度超限准入策略。 |
+| User `restrict_public_groups` | L288 | 复用用户管理、仓储、鉴权快照及公开分组绑定限制。 |
+| ChannelMonitor `account_id`、`check_mode`，ChannelMonitorHistory `quota` | F2 | 当前对应 schema 均无这三个构造器，保持冻结。 |
+
+**复核与验证边界。** 将 §5.3 的 `$l` 换成 `3a94178c2` 即可复算当前的文件和字段差集。看板记录在 `b0ca8a605` 的一次性 PG18 上执行 `go test -tags integration -count=1 -p 1 -run TestMigrationsRunner ./internal/infrastructure/repository/`，结果为 `ok .../repository 7.518s`。该集成点的可写副本执行 `go test -tags unit -count=1 ./ent/schema/`，结果为 `ok .../ent/schema 5.288s`。任务分支的 repository 整包测试记录了两个已知隔离失败。本次仅复核 Git 源码。上述 runner 结果早于 L292，不能据此确认 L292 已在该轮执行。任务 4 本身没有新增 DML，已有 DML 的逐条受影响行数和生产库迁移水位也无法从本次 Git 对照确认。
 
 ## 6. 前端缺口（210 个找不到同名文件）
 
