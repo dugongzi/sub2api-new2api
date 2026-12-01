@@ -1024,6 +1024,16 @@ R1–R4 合入后这 12 个的处置：
 
 前端第一次全量执行有 475/476 个文件、2957/2958 个测试通过。唯一失败的 `dynamicLocaleMapping.spec.ts` 报 `expected { …(85) } to deeply equal { …(81) }`。已核对 en/zh 各 4 个操作、4 条提示和 3 个额度窗口键。`31533168b` 登记四处动态调用，集成点 `7640a8f17` 原用例重跑 `1 passed (1)`。
 
+**任务 2 最终复验。** 订阅修复集成点 `e11a73ed8` 的后端树为 `7a78c61a8`，前端树为 `44a1b5d16`。最终验证结果如下。
+
+| 命令 | 实际结果 |
+| --- | --- |
+| `go build ./...`、`go vet -tags unit ./...`、`go vet -tags integration ./...` | 三条均退出 0。 |
+| `go test -tags unit -count=1 -p 1 ./...` | 退出 1，79 个包通过。service `288.584s`、handler `72.316s`、routes `7.740s`。唯一失败是只读 Ent 的 `TestAuthIdentityFoundationSchemas`。 |
+| 可写归档 `git archive e11a73ed8 backend` 下 `go test -count=1 ./ent/schema/` | `ok .../ent/schema 5.880s`。 |
+| `corepack pnpm@11.17.0 install --frozen-lockfile`、`run typecheck`、`run lint:check`、`exec vitest run --pool=forks --maxWorkers=1` | 四条均退出 0。Vitest 输出 `476 passed (476)`、`2958 passed (2958)`，用时 `753.50s`。 |
+| `sh ./tools/check-docs.sh` | `Documentation checks passed.` |
+
 F9 本次独立单点交付处置完毕；任务 5 已关闭 Cyber transcript store/query 与 WS session preemption；Backup monthly archive 仍待后续任务，Images URL→b64 account switch 的 account Extra/UI 与公网下载策略登记为阶段 8 交叉输入。
 
 ### P7 Task 3 — F4/F6/F7/F8 功能族剩余项（2026-12-01）
