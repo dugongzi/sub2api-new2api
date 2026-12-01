@@ -6,7 +6,7 @@
 > - 本地 L：分支 `sync/from-source-20261123`
 > - 详细方案：[源仓库全量移植计划](UPSTREAM_FULL_PORT_PLAN_20261123.md)
 > - 缺口甄别：[上游能力缺口逐文件甄别](UPSTREAM_GAP_AUDIT_20261125.md)
-> - 最后更新：2026-12-01。目标 `3a94178c2` 含任务 1–5 的历史提交。任务 1 计费与设置快照补验已完成。任务 2 的订阅管理界面已在 `04e20c7be` 集成。任务 5 的 Seedance 生命周期补丁 `69884ca43` 正待按序合入，任务 6 的前端审计进行中。
+> - 最后更新：2026-12-01。任务 1、2 已逐项复验并快进到目标 `740ecd934`。任务 3 的后端补验集成点为 `d96599de4`，全量验收进行中。任务 5 的 Seedance 生命周期补丁 `69884ca43` 待按序合入。
 > - 历史记录：2026-12-01（P7 Task4 已按 `git merge --no-ff` 合入 `p7/int`，集成点 `b0ca8a605`；一次性迁移 runner、前端全量 458/2860 与 typecheck/lint 通过；后端全量 unit 仅有 README 已知只读 Ent schema 例外，并在可写 archive 复验通过；目标分支仍为 `fb751277d`，task2–4 待按验收结果快进；未 push。P7 Task 3 F4/F6/F7/F8 已按序集成 `p7/int`，最终集成点 `a22a305be`；Task 2 F9 集成点 `4d0afe2d8`，22 项已逐项处置，完成凭据清洗、escape-aware probe、订阅 bulk-action 后端；Cyber transcript、WS preemption、Backup archive 转任务 6，Images account switch 转阶段 8；任务 2–4 已合入 `p7/int`；`sync/from-source-20261123` 仍为 `fb751277d`，快进待后续全量验收；Task 1 F1 目标分支快进点 `b5a0cfc9d`；统一 token 主链、无 resolver PricingAt/reasoning effort、Anthropic effort policy、none source、按模型 exact/prefix/suffix、SearchCount 附加费、missing-usage 采样告警，以及 admin-groups en/zh 配置 UI；后端全量任务 unit 与前端 typecheck/lint/full vitest 通过；`ent/schema` 按已知只读挂载失败在可写 archive 复验通过。P6 R1–R4 合入：备份恢复预留、guardian 父线程亲和、渠道 Ultra Fast 倍率、线下提现幂等、分组汇总过期下界，迁移 293/295/296；附录 D 无同名文件的 12 个全部处置，3 个转后期整功能移植，见第 3 节「P6」。2026-11-30：P6 G1/G2/G4/G5/G6 与 model_protocol_catalog 已合入 `sync/from-source-20261123`，D-1/D-2/D-3 完成；P0–P3 收口：F6 受限管理密钥的 OpenAI 配额/用量/Grok 探测按 W 补齐范围复查；计费任务接管在途预留；P1-1 的 fork 独有入口 decisions/agnes/multimodal 挂载预留，forced_image 判定无需；P3 `f4f8ff04d`「客户端断开统一标 499」剩余部分移植；支付 flaky 与前端 lint 依赖已修；后端全量单测 79 包、前端 vitest 441 文件 / 2764 例通过。2026-11-29：F10 推理强度分级定价验收完成，含分组超限访问控制；附录 D 计数更正为 31 已处置 / 45 未开始；在下述 2026-11-27 进度基础上，更新 Ops/F6 当前状态及迁移、Ent 静态映射边界；P4：`gemini_messages_compat_service.go` 内容级补漏（Vertex API Key/Express 端点与缓存区域路由、缓存不存在 403、绑定缓存透传契约、ForwardResult 计费字段、第三方上游 429、Vertex 冷却、配额等级短路、尾部 functionResponse 拆轮）、`openai_gateway_passthrough.go` 流式终态状态码/账号副作用/耗尽帧透传、Responses client tool 映射、`upstream_models.go` Vertex SA 模型同步与列表端点回退 已完成；D-4 Ollama Cloud reasoning 归一化、`chat_completions_metadata`、Gemini `response_format`、Grok 媒体资格端点、Anthropic `[1m]` 列表扩展、DeepSeek Anthropic thinking 补位、native Anthropic 直通链内容级补漏、SystemOne 链 + Ops 上游模型归因补齐、Bedrock 链（含新建 `ratelimit_bedrock.go`）补齐、Anthropic passthrough + composite 模型回显（含 `claude55_thinking.go`）补齐、`gateway_forward.go` 8 处 Proxy 归因 + 401 轮换重试、Anthropic Fast mode 服务档位（`speed=fast` → 2x 计费 + 只降不升，含新建 `service_tier_billing.go`）、raw CC Ops 归因 + GPT-6 Sol/Luna 请求门、Gemini chat compat（Vertex 计价倍数 + 自定义错误码 + 工具边界）已完成；D-5 已随 2026-11-29 全量单测通过，其余附录 D 缺口按缺口甄别文档 §7.1 排期；P7 Task 1 F1 已按序合入集成分支 `p7/int`（合入点 `45e0c8a31`），完成 token 主链、F10 范围外 8 项处置及前端分组策略字段；验证结果见 P7 Task 1；目标分支已于 task1 集成点 `38076121b` 按 `--ff-only` 快进，未 push）
 
 ## 1. 总量与当前状态
@@ -30,11 +30,11 @@
 | F1 计费与结算 | ✅ 5/5 | `video_billing`(`433cbe673`)、`billing_inflight_reservation`(`807aa0162`)、`service_tier_billing`(`4551389d3`)、批量结算由本地 PostgreSQL WAL 持久队列承接、`CalculateTokenCostForRequest` 已接入 Gateway/OpenAI token 主链与上下文阶梯查询（P7 commits：`9b11cffcc`、`89b9b6c2f`、`d59402e6f`、`b367b8a2c`、`e681cfe40`、`38fdd2a17`、`42c143f5d`、`e5ca03944`、`477cf5249`） |
 | F2 渠道监控 v2 | ⛔ 冻结 | 用户决策不迁移（见计划文档「F2 冻结记录」） |
 | F3 Gemini 缓存 | ✅ 完成 | `062b6078e` |
-| F4 Grok 扩展 | ✅ 完成（冻结项除外） | `062b6078e` + P7 `32179f55a`：Grok team+model / account+model 调度门控接入 legacy/advanced、sticky、槽位、失败排除、释放路径；`grok_model_catalog_store`、`grok_model_diagnostics` 依用户决定冻结 |
+| F4 Grok 扩展 | ✅ 完成（冻结项除外） | `062b6078e` + P7 `32179f55a`：Grok team+model / account+model 调度门控接入 legacy/advanced、sticky、槽位、失败排除、释放路径；`06ca4eb9c` 接入免费额度滚动门控与模型级冷却；`grok_model_catalog_store`、`grok_model_diagnostics` 依用户决定冻结 |
 | F5 插件系统 | ✅ 完成 | `38a05f71b`（97 文件；迁移 274/275） |
 | F6 自定义管理员密钥 | ✅ 后端完成；🟡 scoped 前端已落位 | `062b6078e` + F7 补 scoped 链路；step-up 2FA 全链路已闭合；P0 安全项已按第 3 节历史记录收口；安全设置页已接入 scoped 管理密钥面板并提交（`9f70758a3`，含四份测试文件）；2026-11-29 前端全量 vitest 通过（非浏览器 E2E） |
 | F7 配额自动重置与推荐返利 | ✅ 后端完成 | `a0e7cd4ba`（38 文件）；邀请资格单元格前端已提交（`d9ae0be2f`），其余前端组件留阶段 8 |
-| F8 平台目录与调度阈值 | ✅ 完成（冻结项除外） | 既有 Command Code/Cline、阈值停调与 provider profile 已落地；P7 复核 scheduler 过滤/槽位/sticky/失败排除/release；`platform_catalog` 依用户决定冻结 |
+| F8 平台目录与调度阈值 | ✅ 完成（冻结项除外） | 既有 Command Code/Cline、阈值停调与 provider profile 已落地；P7 复核 scheduler 过滤/槽位/sticky/失败排除/release；`06ca4eb9c` 按上游实际请求数与 token 窗口判定停调，兼容旧计费快照；`platform_catalog` 依用户决定冻结 |
 | F9 其余单点 | ✅ 本任务处置完成 | 22 个计划文件逐项分类；transcript session-block、WS session preemption 已由任务 5 接通；Backup monthly archive 仍待后续任务，图片设置/UI由阶段 8 完成后再清除全局待办；明细见下方 F9 清单及 `docs/p7-f9-inventory.md` |
 
 **F9 清单（W `328db26f4`，按计划实际点名的 22 个文件逐项判定）**：
@@ -1055,6 +1055,11 @@ F9 本次独立单点交付处置完毕；任务 5 已关闭 Cyber transcript st
 | `641643e61` 上 `go test -tags unit -count=1 -p 1 -v -run ^TestScopedAdminGroupModelsNormalizeAndInvalidateOnlyOnSuccess$ ./internal/application/service` | 白名单去重、失败回滚与缓存失效时机通过，`ok .../service 0.077s`。 |
 | `1817ea162` 上 `go test -p 4 -tags integration -count=1 -v -run '^Test(ProxyOptions\|SelectAccountProxy_\|ScopedAdmin(Update\|List)GroupModels)' ./internal/infrastructure/repository` | 16 个测试在一次性 PostgreSQL/Redis 中通过，`ok .../repository 1.500s`。 |
 | `go test -p 4 -tags integration -count=5 -run '^Test(SelectAccountProxy_ConcurrentLeastUsedObservesCommittedBinding\|ScopedAdminUpdateGroupModelsRollsBackOnOutboxFailure)$' ./internal/infrastructure/repository` | 并发绑定与事务回滚分别复跑五次，`ok .../repository 0.531s`。 |
+
+**F4/F8 补验。** `06ca4eb9c` 将 Grok 免费账号滚动额度接入普通网关、OpenAI 高级及旧版调度。候选列表和粘性账号复查在抢占槽位前应用门控。回归中，已达阈值的 `889300` 被跳过，`889301` 取得并释放槽位；再排除 `889301` 时返回 `ErrNoAvailableAccounts`。上游模型额度耗尽仅冷却该账号的该模型，其他模型与同团队其他账号仍可选。Chat、Responses 和媒体转发传递有界重试元数据。上游报告 100 次请求剩余 5 次时，90% 阈值触发停调至上游重置时间；只有计费快照的账号继续使用原数据源。
+
+- `go test -tags unit -count=1 -p 1 -run 'Grok|SchedulingThreshold|F8' ./internal/application/service` → `ok .../service 1.371s`。
+- `go test -tags unit -count=1 -p 2 ./internal/application/service/... ./internal/transport/http/... ./internal/modules/cline ./internal/modules/commandcode` → 退出 0，service `297.687s`、handler `77.903s`、routes `7.998s`、cline `0.006s`、commandcode `0.008s`。
 
 **F7 补验。** `b82c419ae` 接通管理端额度查询、成功请求和 429 后的自动重置通知，使影子账号的额度观测能唤醒母账号。调度缓存补齐 5h/7d 阈值，以及账号编辑时应当保留的运行状态。定向消费所需的候选卡 ID 仅在后端使用。账号额度卡使用 `codex_credits_snapshot` 和 `credits_cache_persisted` 表示缓存状态。推荐邀请的刷新和发送入口已核对，管理页经 datasource 调用两个路由，服务在发送前检查资格与剩余容量。阈值编辑及自动重置运行状态的前端展示归阶段 8。
 
