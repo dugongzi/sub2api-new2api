@@ -49,7 +49,23 @@ export function captureModerationEngineDraft(
   form: Omit<ModerationEngineDraft, 'pendingDeletes'>,
   pendingDeletes: string[],
 ): ModerationEngineDraft {
-  return JSON.parse(JSON.stringify(toRaw({ ...form, pendingDeletes }))) as ModerationEngineDraft
+  return cloneModerationEngineDraft({
+    base_url: form.base_url,
+    model: form.model,
+    proxy_id: form.proxy_id,
+    api_keys_text: form.api_keys_text,
+    api_key_configured: form.api_key_configured,
+    api_key_masked: form.api_key_masked,
+    api_key_count: form.api_key_count,
+    api_key_masks: form.api_key_masks,
+    api_key_statuses: form.api_key_statuses,
+    api_keys_mode: form.api_keys_mode,
+    clear_api_key: form.clear_api_key,
+    timeout_ms: form.timeout_ms,
+    retry_count: form.retry_count,
+    thresholds: form.thresholds,
+    pendingDeletes,
+  })
 }
 
 export function cloneModerationEngineDraft(draft: ModerationEngineDraft): ModerationEngineDraft {
@@ -57,7 +73,7 @@ export function cloneModerationEngineDraft(draft: ModerationEngineDraft): Modera
 }
 
 export function createModerationEngineDraft(
-  config: ContentModerationConfig | undefined,
+  config: Partial<ContentModerationConfig> | undefined,
   engine: ModerationEngine,
 ): ModerationEngineDraft {
   const fallbackThresholds = Object.fromEntries(riskThresholdCategories.map((key) => [
@@ -78,7 +94,7 @@ export function createModerationEngineDraft(
     clear_api_key: false,
     timeout_ms: config?.timeout_ms ?? 3000,
     retry_count: config?.retry_count ?? 2,
-    thresholds: riskThresholdsFromConfig(config?.thresholds ?? fallbackThresholds),
+    thresholds: riskThresholdsFromConfig({ ...fallbackThresholds, ...config?.thresholds }),
     pendingDeletes: [],
   }
 }

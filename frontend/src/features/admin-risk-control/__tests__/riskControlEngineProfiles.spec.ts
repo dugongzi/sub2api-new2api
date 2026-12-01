@@ -37,6 +37,12 @@ describe('risk control engine profiles', () => {
     })
   })
 
+  it('fills missing TypeSafe thresholds from the selected engine and preserves explicit zero', () => {
+    const draft = createModerationEngineDraft({ thresholds: { sexual: 0 } }, 'typesafe')
+    expect(draft.thresholds).toMatchObject({ sexual: 0, harassment: 80 })
+    expect(buildModerationEngineDraftPayload(draft).thresholds).toMatchObject({ sexual: 0, harassment: 0.8 })
+  })
+
   it('copies reactive profile drafts without retaining nested mutable state', () => {
     const draft = reactive(createModerationEngineDraft(undefined, 'typesafe'))
     draft.api_keys_text = 'typesafe-key'
