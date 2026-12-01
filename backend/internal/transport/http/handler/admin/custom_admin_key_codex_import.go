@@ -175,7 +175,9 @@ func (h *AccountHandler) importScopedCodexSessions(ctx context.Context, api serv
 		}
 		if action == "updated" {
 			result.Updated++
-			h.invalidateScopedAccountToken(ctx, account)
+			service.AfterAccountCommit(ctx, func(committed context.Context) {
+				h.invalidateScopedAccountToken(committed, account)
+			})
 		} else {
 			result.Created++
 		}
