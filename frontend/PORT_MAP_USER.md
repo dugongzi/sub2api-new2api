@@ -1,18 +1,21 @@
 # 用户端与非 Admin 前端映射（阶段 8）
 
-上游基准：`328db26f4`。范围：排除 `views/admin`、`api/admin`、`components/admin` 后的 `frontend/src` 文件。当前文件只建立核对台账；按文件名发现的候选路径不代表功能等价或验收完成。每行必须对照 W 源码和调用方审阅后，才可从“未核对”改状态。
+任务 6 第一批比对固定在 W `328db26f4` 和 L `3a94178c2`。范围是 W 的 `frontend/src`，排除 `views/admin/`、`api/admin/` 和 `components/admin/`。L 列路径相对于 `frontend/src/`。
 
-- W 文件数：683
-- 初始状态：全部未核对；不把同名当作完成。
+| W 文件 | 已核实映射 | 逐字一致 | 仅 import 路径变化 | 未核对 |
+| ---: | ---: | ---: | ---: | ---: |
+| 683 | 99 | 85 | 14 | 584 |
 
-| W 文件（328db26f4） | L 候选路径（仅定位） | 审计备注 | 状态 |
+逐字一致按 Git blob ID 判定，并核对文件归属、引用方或收录入口。仅 import 路径变化的行逐字保留导入绑定和其余源码，且每个本地导入在 W/L 均解析到表中已核实的一对文件。结论限于文件映射，spec 行记录测试源码及收录入口。584 个未核对项包含原表全部 53 个多候选项。文末提供整批复核命令。
+
+| W 文件（328db26f4） | L 路径（未核对项仅列候选） | 审计备注 | 状态 |
 | --- | --- | --- | --- |
 | `frontend/src/App.vue` | `App.vue` | 同路径候选，尚未语义审计 | 未核对 |
 | `frontend/src/__tests__/integration/data-import.spec.ts` | `__tests__/integration/data-import.spec.ts` | 同路径候选，尚未语义审计 | 未核对 |
 | `frontend/src/__tests__/integration/navigation.spec.ts` | `__tests__/integration/navigation.spec.ts` | 同路径候选，尚未语义审计 | 未核对 |
 | `frontend/src/__tests__/integration/proxy-data-import.spec.ts` | `__tests__/integration/proxy-data-import.spec.ts` | 同路径候选，尚未语义审计 | 未核对 |
 | `frontend/src/__tests__/integration/usage-reasoning-effort.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/__tests__/setup.ts` | `__tests__/setup.ts` | 同路径候选，尚未语义审计 | 未核对 |
+| `frontend/src/__tests__/setup.ts` | `__tests__/setup.ts` | blob `9dad8c1f123b`。两侧 `vitest.config.ts` 的 setupFiles 入口 | 逐字一致 |
 | `frontend/src/api/__tests__/admin.accounts.duplicate.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/api/__tests__/admin.accounts.grokModelDiagnostics.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/api/__tests__/admin.accounts.ollamaCloudUsage.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
@@ -27,7 +30,7 @@
 | `frontend/src/api/__tests__/admin.subscriptions.bulk.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/api/__tests__/admin.system.rollback.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/api/__tests__/admin.users.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/api/__tests__/adminUIRequest.spec.ts` | `core/networks/__tests__/adminUIRequest.spec.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/api/__tests__/adminUIRequest.spec.ts` | `core/networks/__tests__/adminUIRequest.spec.ts` | blob `fba7b3b1802b` → `36256921df77`。依赖 `api/adminUIRequest.ts`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 仅 import 路径变化 |
 | `frontend/src/api/__tests__/auth-captcha-oauth-start.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/api/__tests__/auth-oauth-adoption.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/api/__tests__/channelMonitorV2.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
@@ -42,7 +45,7 @@
 | `frontend/src/api/__tests__/settings.wechatConnect.spec.ts` | `features/admin-settings/__tests__/settings.wechatConnect.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/api/__tests__/tokenRefresh.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/api/__tests__/user.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/api/adminUIRequest.ts` | `core/networks/adminUIRequest.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/api/adminUIRequest.ts` | `core/networks/adminUIRequest.ts` | blob `0964c757475b`。引用方 W/L `adminUIRequest.spec.ts` | 逐字一致 |
 | `frontend/src/api/announcements.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/api/auth.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/api/batchImage.ts` | `core/i18n/locales/en/batchImage.ts<br>core/i18n/locales/zh/batchImage.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
@@ -66,27 +69,27 @@
 | `frontend/src/api/url.ts` | `core/networks/url.ts<br>core/utils/url.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
 | `frontend/src/api/usage.ts` | `types/usage.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/api/user.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/assets/icons/airwallex.svg` | `assets/icons/airwallex.svg` | 同路径候选，尚未语义审计 | 未核对 |
-| `frontend/src/assets/icons/alipay.svg` | `assets/icons/alipay.svg` | 同路径候选，尚未语义审计 | 未核对 |
-| `frontend/src/assets/icons/easypay.svg` | `assets/icons/easypay.svg` | 同路径候选，尚未语义审计 | 未核对 |
-| `frontend/src/assets/icons/payment.svg` | `assets/icons/payment.svg` | 同路径候选，尚未语义审计 | 未核对 |
-| `frontend/src/assets/icons/stripe.svg` | `assets/icons/stripe.svg` | 同路径候选，尚未语义审计 | 未核对 |
-| `frontend/src/assets/icons/wxpay.svg` | `assets/icons/wxpay.svg` | 同路径候选，尚未语义审计 | 未核对 |
+| `frontend/src/assets/icons/airwallex.svg` | `assets/icons/airwallex.svg` | blob `8270f497d275`。引用方 W/L `PaymentMethodSelector.vue` | 逐字一致 |
+| `frontend/src/assets/icons/alipay.svg` | `assets/icons/alipay.svg` | blob `22c744c34b07`。引用方 W/L `PaymentMethodSelector.vue` | 逐字一致 |
+| `frontend/src/assets/icons/easypay.svg` | `assets/icons/easypay.svg` | blob `7c7df9a8fa17`。两侧均未发现 src 内直接路径引用，仅核实图标资源 | 逐字一致 |
+| `frontend/src/assets/icons/payment.svg` | `assets/icons/payment.svg` | blob `c78bea4cf746`。引用方 W/L `PaymentMethodSelector.vue` | 逐字一致 |
+| `frontend/src/assets/icons/stripe.svg` | `assets/icons/stripe.svg` | blob `7bfb7250e975`。引用方 W/L `PaymentMethodSelector.vue` | 逐字一致 |
+| `frontend/src/assets/icons/wxpay.svg` | `assets/icons/wxpay.svg` | blob `3e102acf9610`。引用方 W/L `PaymentMethodSelector.vue` | 逐字一致 |
 | `frontend/src/components/AliyunCaptchaWidget.vue` | `features/auth/presentation/widgets/AliyunCaptchaWidget.vue` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/CaptchaChallenge.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/Guide/steps.ts` | `core/services/guide/steps.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/Guide/steps.ts` | `core/services/guide/steps.ts` | blob `aeb38ab5d7b8`。引用方 W/L `useOnboardingTour.ts` | 逐字一致 |
 | `frontend/src/components/TencentCaptchaGate.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/TurnstileWidget.vue` | `features/auth/presentation/widgets/TurnstileWidget.vue` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/TurnstileWidget.vue` | `features/auth/presentation/widgets/TurnstileWidget.vue` | blob `e04bd0aa3f9d`。引用方 W/L `TurnstileWidget.spec.ts` | 逐字一致 |
 | `frontend/src/components/__tests__/AliyunCaptchaWidget.spec.ts` | `features/auth/__tests__/AliyunCaptchaWidget.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/__tests__/ApiKeyCreate.spec.ts` | `features/keys/__tests__/ApiKeyCreate.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/__tests__/Dashboard.spec.ts` | `features/dashboard-user/__tests__/Dashboard.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/__tests__/LoginForm.spec.ts` | `features/auth/__tests__/LoginForm.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/__tests__/TencentCaptchaGate.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/__tests__/TurnstileWidget.spec.ts` | `features/auth/__tests__/TurnstileWidget.spec.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/__tests__/TurnstileWidget.spec.ts` | `features/auth/__tests__/TurnstileWidget.spec.ts` | blob `3a6fcf73067d` → `e10d6660d32b`。依赖 `components/TurnstileWidget.vue`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 仅 import 路径变化 |
 | `frontend/src/components/account/AccountCapacityCell.vue` | `features/admin-accounts/presentation/widgets/AccountCapacityCell.vue` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/account/AccountGroupsCell.vue` | `features/admin-accounts/presentation/widgets/AccountGroupsCell.vue` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/account/AccountPriorityCell.vue` | `features/admin-accounts/presentation/widgets/AccountPriorityCell.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/account/AccountQuotaInfo.vue` | `features/admin-accounts/presentation/widgets/AccountQuotaInfo.vue` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/account/AccountQuotaInfo.vue` | `features/admin-accounts/presentation/widgets/AccountQuotaInfo.vue` | blob `2f7f80de0d3a`。引用方 W/L `AccountUsageCell.vue` | 逐字一致 |
 | `frontend/src/components/account/AccountStatsModal.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/components/account/AccountStatusIndicator.vue` | `features/admin-accounts/presentation/widgets/AccountStatusIndicator.vue` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/account/AccountTestModal.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
@@ -95,7 +98,7 @@
 | `frontend/src/components/account/BulkEditAccountModal.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/components/account/CNProviderBalanceCell.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/components/account/CNProviderQuotaCell.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/account/CapacityBadge.vue` | `features/admin-accounts/presentation/widgets/CapacityBadge.vue` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/account/CapacityBadge.vue` | `features/admin-accounts/presentation/widgets/CapacityBadge.vue` | blob `0abbafdd4b54`。引用方 W/L `AccountCapacityCell.vue` | 逐字一致 |
 | `frontend/src/components/account/ClaudeResetCreditsCell.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/components/account/CnBaseUrlPresets.vue` | `features/admin-accounts/presentation/widgets/CNBaseUrlPresets.vue` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/account/CreateAccountModal.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
@@ -109,12 +112,12 @@
 | `frontend/src/components/account/OAuthAuthorizationFlow.vue` | `features/admin-accounts/presentation/widgets/OAuthAuthorizationFlow.vue` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/account/OllamaCloudUsageCell.vue` | `features/admin-accounts/presentation/widgets/OllamaCloudUsageCell.vue` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/account/OllamaCloudUsageSettings.vue` | `features/admin-accounts/presentation/widgets/OllamaCloudUsageSettings.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/account/OpenAIImageSizeTiersField.vue` | `features/admin-accounts/presentation/widgets/OpenAIImageSizeTiersField.vue` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/account/OpenAIImageSizeTiersField.vue` | `features/admin-accounts/presentation/widgets/OpenAIImageSizeTiersField.vue` | blob `bfc800849627` → `87ea484ebc33`。依赖 `components/account/openaiImageSizeTiers.ts`。引用方 W/L `OpenAIImageSizeTiersField.spec.ts` | 仅 import 路径变化 |
 | `frontend/src/components/account/OpenAIQuotaResetCell.vue` | `features/admin-accounts/presentation/widgets/OpenAIQuotaResetCell.vue` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/account/OpenAIReferralCell.vue` | `features/admin-accounts/presentation/widgets/OpenAIReferralCell.vue` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/account/OpenCodeGoProtocolRulesEditor.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/components/account/OpenCodeGoUsageCell.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/account/QuotaBadge.vue` | `features/admin-accounts/presentation/widgets/QuotaBadge.vue` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/account/QuotaBadge.vue` | `features/admin-accounts/presentation/widgets/QuotaBadge.vue` | blob `7cf0f59dcbb3`。引用方 W/L `AccountCapacityCell.vue` | 逐字一致 |
 | `frontend/src/components/account/QuotaDimensionRow.vue` | `features/admin-accounts/presentation/widgets/QuotaDimensionRow.vue` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/account/QuotaLimitCard.vue` | `features/admin-accounts/presentation/widgets/QuotaLimitCard.vue` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/account/QuotaNotifyToggle.vue` | `features/admin-accounts/presentation/widgets/QuotaNotifyToggle.vue` | 异路径候选，需语义核对 | 未核对 |
@@ -142,7 +145,7 @@
 | `frontend/src/components/account/__tests__/ModelWhitelistSelector.spec.ts` | `features/admin-accounts/__tests__/ModelWhitelistSelector.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/account/__tests__/OllamaCloudUsageCell.spec.ts` | `features/admin-accounts/__tests__/OllamaCloudUsageCell.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/account/__tests__/OllamaCloudUsageSettings.spec.ts` | `features/admin-accounts/__tests__/OllamaCloudUsageSettings.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/account/__tests__/OpenAIImageSizeTiersField.spec.ts` | `features/admin-accounts/__tests__/OpenAIImageSizeTiersField.spec.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/account/__tests__/OpenAIImageSizeTiersField.spec.ts` | `features/admin-accounts/__tests__/OpenAIImageSizeTiersField.spec.ts` | blob `f01cb67af7ff` → `e9f556abfa1b`。依赖 `components/account/OpenAIImageSizeTiersField.vue`、`components/account/openaiImageSizeTiers.ts`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 仅 import 路径变化 |
 | `frontend/src/components/account/__tests__/OpenAIQuotaResetCell.spark_shadow.spec.ts` | `features/admin-accounts/__tests__/OpenAIQuotaResetCell.spark_shadow.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/account/__tests__/OpenAIReferralCell.spec.ts` | `features/admin-accounts/presentation/widgets/__tests__/OpenAIReferralCell.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/account/__tests__/OpenAIReferralCell.transport.spec.ts` | `features/admin-accounts/presentation/widgets/__tests__/OpenAIReferralCell.transport.spec.ts` | 异路径候选，需语义核对 | 未核对 |
@@ -160,12 +163,12 @@
 | `frontend/src/components/account/accountExpiry.ts` | `features/admin-accounts/presentation/accountExpiry.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/account/credentialsBuilder.ts` | `features/admin-accounts/presentation/credentialsBuilder.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/account/index.ts` | `api/index.ts<br>api/admin/index.ts<br>common/widgets/index.ts<br>common/widgets/icons/index.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
-| `frontend/src/components/account/longContextBilling.ts` | `features/admin-accounts/presentation/longContextBilling.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/account/openaiImageSizeTiers.ts` | `features/admin-accounts/presentation/openaiImageSizeTiers.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/account/longContextBilling.ts` | `features/admin-accounts/presentation/longContextBilling.ts` | blob `38c64391b5fb`。引用方 W/L `longContextBilling.spec.ts` | 逐字一致 |
+| `frontend/src/components/account/openaiImageSizeTiers.ts` | `features/admin-accounts/presentation/openaiImageSizeTiers.ts` | blob `6cd003c57ae2`。引用方 W/L `OpenAIImageSizeTiersField.vue` | 逐字一致 |
 | `frontend/src/components/auth/DingTalkOAuthSection.vue` | `features/auth/presentation/widgets/DingTalkOAuthSection.vue` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/auth/EmailOAuthButtons.vue` | `features/auth/presentation/widgets/EmailOAuthButtons.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/auth/GitHubMark.vue` | `features/auth/presentation/widgets/GitHubMark.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/auth/GoogleMark.vue` | `features/auth/presentation/widgets/GoogleMark.vue` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/auth/GitHubMark.vue` | `features/auth/presentation/widgets/GitHubMark.vue` | blob `a790e622b1f6`。引用方 W/L `EmailOAuthButtons.vue` | 逐字一致 |
+| `frontend/src/components/auth/GoogleMark.vue` | `features/auth/presentation/widgets/GoogleMark.vue` | blob `a848a8110941`。引用方 W/L `EmailOAuthButtons.vue` | 逐字一致 |
 | `frontend/src/components/auth/LinuxDoOAuthSection.vue` | `features/auth/presentation/widgets/LinuxDoOAuthSection.vue` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/auth/LoginAgreementPrompt.vue` | `features/auth/presentation/widgets/LoginAgreementPrompt.vue` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/auth/OidcOAuthSection.vue` | `features/auth/presentation/widgets/OidcOAuthSection.vue` | 异路径候选，需语义核对 | 未核对 |
@@ -193,28 +196,28 @@
 | `frontend/src/components/charts/__tests__/TokenUsageTrend.spec.ts` | `common/widgets/charts/__tests__/TokenUsageTrend.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/common/AnnouncementBell.vue` | `common/widgets/data/AnnouncementBell.vue` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/common/AnnouncementPopup.vue` | `common/widgets/data/AnnouncementPopup.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/common/AutoRefreshButton.vue` | `common/widgets/data/AutoRefreshButton.vue` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/common/AutoRefreshButton.vue` | `common/widgets/data/AutoRefreshButton.vue` | blob `e73b1cfa3ada`。引用方 W/L `MonitorHero.vue` | 逐字一致 |
 | `frontend/src/components/common/BaseDialog.vue` | `common/widgets/feedback/BaseDialog.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/common/ConfirmDialog.vue` | `common/widgets/feedback/ConfirmDialog.vue` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/common/ConfirmDialog.vue` | `common/widgets/feedback/ConfirmDialog.vue` | blob `6ffd9b773c28`。引用方 W/L `OllamaCloudUsageSettings.vue` | 逐字一致 |
 | `frontend/src/components/common/DataTable.vue` | `common/widgets/data/DataTable.vue` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/common/DateRangePicker.vue` | `common/widgets/forms/DateRangePicker.vue` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/common/EmptyState.vue` | `common/widgets/feedback/EmptyState.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/common/ExportProgressDialog.vue` | `common/widgets/feedback/ExportProgressDialog.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/common/GrokFreeIcon.vue` | `common/widgets/icons/GrokFreeIcon.vue` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/common/ExportProgressDialog.vue` | `common/widgets/feedback/ExportProgressDialog.vue` | blob `f8712a479bdd`。引用方 W/L `UsageExportProgress.vue` | 逐字一致 |
+| `frontend/src/components/common/GrokFreeIcon.vue` | `common/widgets/icons/GrokFreeIcon.vue` | blob `2f8adb0f0927`。引用方 W/L `PlatformTypeBadge.vue` | 逐字一致 |
 | `frontend/src/components/common/GroupBadge.vue` | `common/widgets/data/GroupBadge.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/common/GroupCapacityBadge.vue` | `common/widgets/data/GroupCapacityBadge.vue` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/common/GroupCapacityBadge.vue` | `common/widgets/data/GroupCapacityBadge.vue` | blob `a8580b54e9fe`。引用方 W/L `GroupsView.vue` → `GroupsPage.vue` | 逐字一致 |
 | `frontend/src/components/common/GroupOptionItem.vue` | `common/widgets/data/GroupOptionItem.vue` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/common/GroupSelector.vue` | `common/widgets/data/GroupSelector.vue` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/common/HelpTooltip.vue` | `common/widgets/feedback/HelpTooltip.vue` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/common/ImageUpload.vue` | `common/widgets/data/ImageUpload.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/common/Input.vue` | `common/widgets/forms/Input.vue` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/common/Input.vue` | `common/widgets/forms/Input.vue` | blob `a6c531cf0e31`。引用方 W/L `AdminComplianceDialog.vue` | 逐字一致 |
 | `frontend/src/components/common/IpGeoBatchToolbar.vue` | `common/widgets/data/IpGeoBatchToolbar.vue` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/common/IpGeoCell.vue` | `common/widgets/data/IpGeoCell.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/common/LoadingSpinner.vue` | `common/widgets/feedback/LoadingSpinner.vue` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/common/LoadingSpinner.vue` | `common/widgets/feedback/LoadingSpinner.vue` | blob `b368ba584f77`。引用方 W/L `DailyRevenueChart.vue` | 逐字一致 |
 | `frontend/src/components/common/LocaleSwitcher.vue` | `common/widgets/data/LocaleSwitcher.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/common/ModelIcon.vue` | `common/widgets/icons/ModelIcon.vue` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/common/ModelIcon.vue` | `common/widgets/icons/ModelIcon.vue` | blob `2a05bf71fac2`。引用方 W/L `ModelWhitelistSelector.vue` | 逐字一致 |
 | `frontend/src/components/common/MonitorQuotaView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/common/NavigationProgress.vue` | `common/widgets/feedback/NavigationProgress.vue` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/common/NavigationProgress.vue` | `common/widgets/feedback/NavigationProgress.vue` | blob `d6ea47ee1c77` → `6e12f9b1c993`。依赖 `composables/useNavigationLoading.ts`。引用方 W/L `App.vue` | 仅 import 路径变化 |
 | `frontend/src/components/common/Pagination.vue` | `common/widgets/data/Pagination.vue` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/common/PlatformIcon.vue` | `common/widgets/icons/PlatformIcon.vue` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/common/PlatformTypeBadge.vue` | `common/widgets/icons/PlatformTypeBadge.vue` | 异路径候选，需语义核对 | 未核对 |
@@ -223,13 +226,13 @@
 | `frontend/src/components/common/README.md` | `common/README.md<br>common/widgets/README.md<br>common/widgets/layout/README.md<br>core/routes/README.md` | 多候选，需按 feature/调用方消歧 | 未核对 |
 | `frontend/src/components/common/SearchInput.vue` | `common/widgets/forms/SearchInput.vue` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/common/Select.vue` | `common/widgets/forms/Select.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/common/Skeleton.vue` | `common/widgets/feedback/Skeleton.vue` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/common/Skeleton.vue` | `common/widgets/feedback/Skeleton.vue` | blob `aa90a6198bd5`。两侧均未发现 src 内直接路径引用，仅核实组件文件 | 逐字一致 |
 | `frontend/src/components/common/StatCard.vue` | `common/widgets/data/StatCard.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/common/StatusBadge.vue` | `common/widgets/data/StatusBadge.vue` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/common/StatusBadge.vue` | `common/widgets/data/StatusBadge.vue` | blob `a844b6cc330a`。两侧均未发现 src 内直接路径引用，仅核实组件文件 | 逐字一致 |
 | `frontend/src/components/common/SubscriptionProgressMini.vue` | `common/widgets/data/SubscriptionProgressMini.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/common/TextArea.vue` | `common/widgets/forms/TextArea.vue` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/common/TextArea.vue` | `common/widgets/forms/TextArea.vue` | blob `d392fbfd58a4`。引用方 W/L `AccountTestModal.vue` → `AccountTestDialog.vue` | 逐字一致 |
 | `frontend/src/components/common/Toast.vue` | `common/widgets/feedback/Toast.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/common/Toggle.vue` | `common/widgets/forms/Toggle.vue` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/common/Toggle.vue` | `common/widgets/forms/Toggle.vue` | blob `9e9b4333092c`。引用方 W/L `OllamaCloudUsageSettings.vue` | 逐字一致 |
 | `frontend/src/components/common/VersionBadge.vue` | `common/widgets/data/VersionBadge.vue` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/common/__tests__/AnnouncementBell.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/components/common/__tests__/AnnouncementPopup.spec.ts` | `common/widgets/data/__tests__/AnnouncementPopup.spec.ts` | 异路径候选，需语义核对 | 未核对 |
@@ -237,7 +240,7 @@
 | `frontend/src/components/common/__tests__/BaseDialog.ids.spec.ts` | `common/widgets/feedback/__tests__/BaseDialog.ids.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/common/__tests__/BaseDialog.scrollLock.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/components/common/__tests__/BaseDialog.spec.ts` | `common/widgets/feedback/__tests__/BaseDialog.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/common/__tests__/DataTable.spec.ts` | `common/widgets/data/__tests__/DataTable.spec.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/common/__tests__/DataTable.spec.ts` | `common/widgets/data/__tests__/DataTable.spec.ts` | blob `b77831da693c`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 逐字一致 |
 | `frontend/src/components/common/__tests__/DateRangePicker.dismiss.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/components/common/__tests__/DateRangePicker.midnight.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/components/common/__tests__/DateRangePicker.spec.ts` | `common/widgets/forms/__tests__/DateRangePicker.spec.ts` | 异路径候选，需语义核对 | 未核对 |
@@ -261,7 +264,7 @@
 | `frontend/src/components/common/__tests__/SubscriptionProgressMini.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/components/common/__tests__/disabledSelectors.spec.ts` | `common/widgets/forms/__tests__/disabledSelectors.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/common/index.ts` | `api/index.ts<br>api/admin/index.ts<br>common/widgets/index.ts<br>common/widgets/icons/index.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
-| `frontend/src/components/common/types.ts` | `common/widgets/model-attributes/types.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/common/types.ts` | `common/types/uiTypes.ts` | blob `fd19573dcb95`。引用方 W/L `AnnouncementReadStatusDialog.vue` | 逐字一致 |
 | `frontend/src/components/icons/Icon.vue` | `common/widgets/icons/Icon.vue` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/icons/index.ts` | `api/index.ts<br>api/admin/index.ts<br>common/widgets/index.ts<br>common/widgets/icons/index.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
 | `frontend/src/components/keys/BulkEditKeysModal.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
@@ -301,20 +304,20 @@
 | `frontend/src/components/payment/ProviderCard.vue` | `features/billing/presentation/widgets/ProviderCard.vue` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/payment/StripePaymentInline.vue` | `features/billing/presentation/widgets/StripePaymentInline.vue` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/payment/SubscriptionPlanCard.vue` | `features/subscriptions/presentation/widgets/SubscriptionPlanCard.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/payment/ToggleSwitch.vue` | `features/billing/presentation/widgets/ToggleSwitch.vue` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/payment/ToggleSwitch.vue` | `features/billing/presentation/widgets/ToggleSwitch.vue` | blob `c74a86cd4391`。引用方 W/L `PaymentProviderDialog.vue` | 逐字一致 |
 | `frontend/src/components/payment/__tests__/AmountInput.spec.ts` | `features/billing/__tests__/AmountInput.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/payment/__tests__/PaymentMethodSelector.spec.ts` | `features/billing/__tests__/PaymentMethodSelector.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/payment/__tests__/PaymentProviderDialog.spec.ts` | `features/billing/__tests__/PaymentProviderDialog.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/payment/__tests__/PaymentQRDialog.spec.ts` | `features/billing/__tests__/PaymentQRDialog.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/payment/__tests__/PaymentStatusPanel.spec.ts` | `features/billing/__tests__/PaymentStatusPanel.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/payment/__tests__/SubscriptionPlanCard.spec.ts` | `features/subscriptions/__tests__/SubscriptionPlanCard.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/payment/__tests__/alipayDeepLink.spec.ts` | `features/billing/__tests__/alipayDeepLink.spec.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/payment/__tests__/alipayDeepLink.spec.ts` | `features/billing/__tests__/alipayDeepLink.spec.ts` | blob `bbc52e200e11` → `76b270e2a363`。依赖 `components/payment/alipayDeepLink.ts`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 仅 import 路径变化 |
 | `frontend/src/components/payment/__tests__/currency.spec.ts` | `features/billing/__tests__/currency.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/payment/__tests__/paymentCountdown.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/components/payment/__tests__/paymentFlow.spec.ts` | `features/billing/__tests__/paymentFlow.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/payment/__tests__/providerConfig.spec.ts` | `features/billing/__tests__/providerConfig.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/payment/__tests__/validity.spec.ts` | `features/billing/__tests__/validity.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/payment/alipayDeepLink.ts` | `features/billing/presentation/utils/alipayDeepLink.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/payment/alipayDeepLink.ts` | `features/billing/presentation/utils/alipayDeepLink.ts` | blob `194e169a2c90`。引用方 W/L `PaymentStatusPanel.vue` | 逐字一致 |
 | `frontend/src/components/payment/currency.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/components/payment/orderUtils.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/components/payment/paymentFlow.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
@@ -325,7 +328,7 @@
 | `frontend/src/components/user/PlatformUsageBreakdown.vue` | `features/subscriptions/presentation/widgets/PlatformUsageBreakdown.vue` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/user/UserAttributeForm.vue` | `features/admin-users/presentation/widgets/UserAttributeForm.vue` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/user/UserAttributesConfigModal.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/user/UserConcurrencyCell.vue` | `features/admin-users/presentation/widgets/UserConcurrencyCell.vue` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/user/UserConcurrencyCell.vue` | `features/admin-users/presentation/widgets/UserConcurrencyCell.vue` | blob `2edffa3911f7`。引用方 W/L `UsersView.vue` → `UsersPage.vue` | 逐字一致 |
 | `frontend/src/components/user/UserErrorDetailModal.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/components/user/UserErrorRequestsTable.vue` | `features/usage/presentation/widgets/UserErrorRequestsTable.vue` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/user/UserPlatformQuotaCell.vue` | `features/subscriptions/presentation/widgets/UserPlatformQuotaCell.vue` | 异路径候选，需语义核对 | 未核对 |
@@ -376,14 +379,14 @@
 | `frontend/src/composables/__tests__/useForm.spec.ts` | `common/composables/__tests__/useForm.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/composables/__tests__/useGeminiOAuth.errors.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/composables/__tests__/useGrokOAuth.spec.ts` | `features/admin-accounts/presentation/composables/__tests__/useGrokOAuth.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/composables/__tests__/useKeyedDebouncedSearch.spec.ts` | `common/composables/__tests__/useKeyedDebouncedSearch.spec.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/composables/__tests__/useKeyedDebouncedSearch.spec.ts` | `common/composables/__tests__/useKeyedDebouncedSearch.spec.ts` | blob `4866746afb6c` → `ee0970e3a19c`。依赖 `composables/useKeyedDebouncedSearch.ts`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 仅 import 路径变化 |
 | `frontend/src/composables/__tests__/useModelWhitelist.spec.ts` | `features/admin-accounts/presentation/composables/__tests__/useModelWhitelist.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/composables/__tests__/useNavigationLoading.spec.ts` | `common/composables/__tests__/useNavigationLoading.spec.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/composables/__tests__/useNavigationLoading.spec.ts` | `common/composables/__tests__/useNavigationLoading.spec.ts` | blob `624890ab3b67`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 逐字一致 |
 | `frontend/src/composables/__tests__/useOpenAIOAuth.spec.ts` | `features/admin-accounts/presentation/composables/__tests__/useOpenAIOAuth.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/composables/__tests__/usePersistedPageSize.spec.ts` | `common/composables/__tests__/usePersistedPageSize.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/composables/__tests__/useRoutePrefetch.spec.ts` | `common/composables/__tests__/useRoutePrefetch.spec.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/composables/__tests__/useRoutePrefetch.spec.ts` | `common/composables/__tests__/useRoutePrefetch.spec.ts` | blob `95a7716fce33`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 逐字一致 |
 | `frontend/src/composables/__tests__/useStepUp.spec.ts` | `common/composables/__tests__/useStepUp.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/composables/__tests__/useSwipeSelect.spec.ts` | `common/composables/__tests__/useSwipeSelect.spec.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/composables/__tests__/useSwipeSelect.spec.ts` | `common/composables/__tests__/useSwipeSelect.spec.ts` | blob `36a7cf17ab10`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 逐字一致 |
 | `frontend/src/composables/__tests__/useTableLoader.spec.ts` | `common/composables/__tests__/useTableLoader.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/composables/useAccountOAuth.ts` | `features/admin-accounts/presentation/composables/useAccountOAuth.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/composables/useAdminAccessKeyPermissions.ts` | `features/admin-settings/presentation/composables/useAdminAccessKeyPermissions.ts` | 异路径候选，需语义核对 | 未核对 |
@@ -395,21 +398,21 @@
 | `frontend/src/composables/useForm.ts` | `common/composables/useForm.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/composables/useGeminiOAuth.ts` | `features/admin-accounts/presentation/composables/useGeminiOAuth.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/composables/useGrokOAuth.ts` | `features/admin-accounts/presentation/composables/useGrokOAuth.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/composables/useKeyedDebouncedSearch.ts` | `common/composables/useKeyedDebouncedSearch.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/composables/useKeyedDebouncedSearch.ts` | `common/composables/useKeyedDebouncedSearch.ts` | blob `81133c38dab2`。引用方 W/L `useKeyedDebouncedSearch.spec.ts` | 逐字一致 |
 | `frontend/src/composables/useModelWhitelist.ts` | `features/admin-accounts/presentation/composables/useModelWhitelist.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/composables/useNavigationLoading.ts` | `common/composables/useNavigationLoading.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/composables/useNavigationLoading.ts` | `common/composables/useNavigationLoading.ts` | blob `172029c3f904`。引用方 W/L `navigation.spec.ts` | 逐字一致 |
 | `frontend/src/composables/useOnboardingTour.ts` | `core/services/useOnboardingTour.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/composables/useOpenAIOAuth.ts` | `features/admin-accounts/presentation/composables/useOpenAIOAuth.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/composables/usePersistedPageSize.ts` | `common/composables/usePersistedPageSize.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/composables/useQuotaNotifyState.ts` | `features/admin-accounts/presentation/composables/useQuotaNotifyState.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/composables/useRoutePrefetch.ts` | `common/composables/useRoutePrefetch.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/composables/useStepUp.ts` | `common/composables/useStepUp.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/composables/useSwipeSelect.ts` | `common/composables/useSwipeSelect.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/composables/useTableLoader.ts` | `common/composables/useTableLoader.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/composables/useTableSelection.ts` | `common/composables/useTableSelection.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/composables/useStepUp.ts` | `common/composables/useStepUp.ts` | blob `1e1fedeb68c1`。引用方 W/L `TotpStepUpDialog.vue` | 逐字一致 |
+| `frontend/src/composables/useSwipeSelect.ts` | `common/composables/useSwipeSelect.ts` | blob `0257ccba8574`。引用方 W/L `useSwipeSelect.spec.ts` | 逐字一致 |
+| `frontend/src/composables/useTableLoader.ts` | `common/composables/useTableLoader.ts` | blob `67c1dcdbf4cd`。引用方 W/L `useTableLoader.spec.ts` | 逐字一致 |
+| `frontend/src/composables/useTableSelection.ts` | `common/composables/useTableSelection.ts` | blob `f0e096ff9d09`。引用方 W/L `AccountsView.vue` → `AccountsPage.vue` | 逐字一致 |
 | `frontend/src/constants/__tests__/platforms.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/constants/account.ts` | `core/constants/account.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/constants/channel.ts` | `core/constants/channel.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/constants/channel.ts` | `core/constants/channel.ts` | blob `0d548d1fbcfd`。引用方 W/L `PricingEntryCard.vue` | 逐字一致 |
 | `frontend/src/constants/channelMonitor.ts` | `core/constants/channelMonitor.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/constants/platformCatalog.builtin.json` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/constants/platformCatalog.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
@@ -443,13 +446,13 @@
 | `frontend/src/features/prompt-audit/components/RuntimeOverview.vue` | `features/prompt-audit/presentation/widgets/RuntimeOverview.vue` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/features/prompt-audit/types.ts` | `common/widgets/model-attributes/types.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/features/prompt-audit/viewModel.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/i18n/__tests__/ipGeoLocales.spec.ts` | `core/i18n/__tests__/ipGeoLocales.spec.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/i18n/__tests__/ipGeoLocales.spec.ts` | `core/i18n/__tests__/ipGeoLocales.spec.ts` | blob `65091444c3bb`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 逐字一致 |
 | `frontend/src/i18n/__tests__/localeKeyCompleteness.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/i18n/__tests__/localesMessageCompile.spec.ts` | `core/i18n/__tests__/localesMessageCompile.spec.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/i18n/__tests__/localesMessageCompile.spec.ts` | `core/i18n/__tests__/localesMessageCompile.spec.ts` | blob `c507a447b948`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 逐字一致 |
 | `frontend/src/i18n/__tests__/localesNoKeyCollision.spec.ts` | `core/i18n/__tests__/localesNoKeyCollision.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/i18n/__tests__/openaiFastPolicyLocales.spec.ts` | `core/i18n/__tests__/openaiFastPolicyLocales.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/i18n/__tests__/opsLocaleKeys.spec.ts` | `core/i18n/__tests__/opsLocaleKeys.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/i18n/__tests__/riskControlLocales.spec.ts` | `core/i18n/__tests__/riskControlLocales.spec.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/i18n/__tests__/riskControlLocales.spec.ts` | `core/i18n/__tests__/riskControlLocales.spec.ts` | blob `eab94fe6fcc8`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 逐字一致 |
 | `frontend/src/i18n/__tests__/usageServiceTierLocales.spec.ts` | `core/i18n/__tests__/usageServiceTierLocales.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/i18n/__tests__/wsModeLocaleDesc.spec.ts` | `core/i18n/__tests__/wsModeLocaleDesc.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/i18n/index.ts` | `api/index.ts<br>api/admin/index.ts<br>common/widgets/index.ts<br>common/widgets/icons/index.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
@@ -500,7 +503,7 @@
 | `frontend/src/router/__tests__/wechat-route.spec.ts` | `core/routes/__tests__/wechat-route.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/router/index.ts` | `api/index.ts<br>api/admin/index.ts<br>common/widgets/index.ts<br>common/widgets/icons/index.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
 | `frontend/src/router/meta.d.ts` | `core/routes/meta.d.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/router/setupRedirect.ts` | `core/routes/setupRedirect.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/router/setupRedirect.ts` | `core/routes/setupRedirect.ts` | blob `0169928db4fe`。引用方 W/L `guards.spec.ts` | 逐字一致 |
 | `frontend/src/router/title.ts` | `core/routes/title.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/stores/README.md` | `common/README.md<br>common/widgets/README.md<br>common/widgets/layout/README.md<br>core/routes/README.md` | 多候选，需按 feature/调用方消歧 | 未核对 |
 | `frontend/src/stores/__tests__/adminCompliance.reset.spec.ts` | `features/admin-settings/presentation/stores/__tests__/adminCompliance.reset.spec.ts` | 异路径候选，需语义核对 | 未核对 |
@@ -518,96 +521,96 @@
 | `frontend/src/stores/app.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/stores/auth.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/stores/index.ts` | `stores/index.ts` | 同路径候选，尚未语义审计 | 未核对 |
-| `frontend/src/stores/onboarding.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/stores/onboarding.ts` | `core/stores/onboardingStore.ts` | blob `1f7a8336cbb4`。引用方 W/L `AppLayout.vue` | 逐字一致 |
 | `frontend/src/stores/payment.ts` | `types/payment.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/stores/subscriptions.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/style.css` | `core/themes/style.css` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/styles/announcement-markdown.css` | `core/themes/announcement-markdown.css` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/style.css` | `core/themes/style.css` | blob `63e26e4eb71e`。引用方 W/L `main.ts` | 逐字一致 |
+| `frontend/src/styles/announcement-markdown.css` | `core/themes/announcement-markdown.css` | blob `c5852b11135a`。引用方 W/L `AnnouncementBell.vue` | 逐字一致 |
 | `frontend/src/styles/onboarding.css` | `core/themes/onboarding.css` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/types/global.d.ts` | `types/global.d.ts` | 同路径候选，尚未语义审计 | 未核对 |
+| `frontend/src/types/global.d.ts` | `types/global.d.ts` | blob `138bd6e7d246`。两侧 `tsconfig.json` 的 `src/**/*.ts` 收录 | 逐字一致 |
 | `frontend/src/types/index.ts` | `types/index.ts` | 同路径候选，尚未语义审计 | 未核对 |
-| `frontend/src/types/openaiReferrals.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/types/openaiReferrals.ts` | `features/admin-accounts/data/dtos/openAIReferralDtos.ts` | blob `a9ef1af965a1`。引用方 W/L `OpenAIReferralCell.vue` | 逐字一致 |
 | `frontend/src/types/payment.ts` | `types/payment.ts` | 同路径候选，尚未语义审计 | 未核对 |
 | `frontend/src/utils/__tests__/accountSelection.spec.ts` | `features/admin-accounts/__tests__/accountSelection.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/utils/__tests__/accountUsageRefresh.spec.ts` | `core/utils/__tests__/accountUsageRefresh.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/utils/__tests__/authError.spec.ts` | `core/utils/__tests__/authError.spec.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/utils/__tests__/authError.spec.ts` | `core/utils/__tests__/authError.spec.ts` | blob `adef590e0940` → `b0b31287a046`。依赖 `utils/authError.ts`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 仅 import 路径变化 |
 | `frontend/src/utils/__tests__/billingMode.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/utils/__tests__/branding.spec.ts` | `core/services/__tests__/branding.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/utils/__tests__/ccswitchImport.antigravityUrl.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/utils/__tests__/ccswitchImport.spec.ts` | `core/utils/__tests__/ccswitchImport.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/utils/__tests__/codexCatalogConfig.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/utils/__tests__/device.spec.ts` | `core/utils/__tests__/device.spec.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/utils/__tests__/device.spec.ts` | `core/utils/__tests__/device.spec.ts` | blob `cbb4477bcfee`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 逐字一致 |
 | `frontend/src/utils/__tests__/embedded-url.spec.ts` | `core/utils/__tests__/embedded-url.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/utils/__tests__/featureFlags.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/utils/__tests__/floatingPanel.spec.ts` | `core/utils/__tests__/floatingPanel.spec.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/utils/__tests__/floatingPanel.spec.ts` | `core/utils/__tests__/floatingPanel.spec.ts` | blob `0a5a4624fdcb` → `aa79b7274e63`。依赖 `utils/floatingPanel.ts`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 仅 import 路径变化 |
 | `frontend/src/utils/__tests__/formatBytes.spec.ts` | `core/utils/__tests__/formatBytes.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/utils/__tests__/formatCompactNumber.spec.ts` | `core/utils/__tests__/formatCompactNumber.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/utils/__tests__/formatDateLocalInput.spec.ts` | `core/utils/__tests__/formatDateLocalInput.spec.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/utils/__tests__/formatCompactNumber.spec.ts` | `core/utils/__tests__/formatCompactNumber.spec.ts` | blob `a5a9ed9f3719`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 逐字一致 |
+| `frontend/src/utils/__tests__/formatDateLocalInput.spec.ts` | `core/utils/__tests__/formatDateLocalInput.spec.ts` | blob `76b7af851f0a`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 逐字一致 |
 | `frontend/src/utils/__tests__/formatDateTimeLocalInput.spec.ts` | `core/utils/__tests__/formatDateTimeLocalInput.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/utils/__tests__/formatDateTimeToMinute.spec.ts` | `core/utils/__tests__/formatDateTimeToMinute.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/utils/__tests__/formatMultiplier.spec.ts` | `core/utils/__tests__/formatMultiplier.spec.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/utils/__tests__/formatDateTimeToMinute.spec.ts` | `core/utils/__tests__/formatDateTimeToMinute.spec.ts` | blob `1e881adb180b`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 逐字一致 |
+| `frontend/src/utils/__tests__/formatMultiplier.spec.ts` | `core/utils/__tests__/formatMultiplier.spec.ts` | blob `9c3b68308557`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 逐字一致 |
 | `frontend/src/utils/__tests__/formatReasoningEffort.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/utils/__tests__/geminiExplicitCache.spec.ts` | `features/admin-accounts/__tests__/geminiExplicitCache.spec.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/utils/__tests__/geminiExplicitCache.spec.ts` | `features/admin-accounts/__tests__/geminiExplicitCache.spec.ts` | blob `ef9f80158b6c` → `cae293e74348`。依赖 `utils/geminiExplicitCache.ts`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 仅 import 路径变化 |
 | `frontend/src/utils/__tests__/intervalPrices.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/utils/__tests__/ipGeoLookup.spec.ts` | `core/utils/__tests__/ipGeoLookup.spec.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/utils/__tests__/ipGeoLookup.spec.ts` | `core/utils/__tests__/ipGeoLookup.spec.ts` | blob `ab1dd29e130b`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 逐字一致 |
 | `frontend/src/utils/__tests__/latencyHealth.spec.ts` | `core/utils/__tests__/latencyHealth.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/utils/__tests__/oauthAffiliate.spec.ts` | `core/utils/__tests__/oauthAffiliate.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/utils/__tests__/openaiWsMode.spec.ts` | `core/utils/__tests__/openaiWsMode.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/utils/__tests__/pricing.formatScaled.spec.ts` | `core/utils/__tests__/pricing.formatScaled.spec.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/utils/__tests__/pricing.formatScaled.spec.ts` | `core/utils/__tests__/pricing.formatScaled.spec.ts` | blob `6885061bee1a`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 逐字一致 |
 | `frontend/src/utils/__tests__/proxyExpiry.boundary.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/utils/__tests__/proxyExpiry.spec.ts` | `core/utils/__tests__/proxyExpiry.spec.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/utils/__tests__/proxyExpiry.spec.ts` | `core/utils/__tests__/proxyExpiry.spec.ts` | blob `dc7c0b63f780`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 逐字一致 |
 | `frontend/src/utils/__tests__/rechargeBonus.spec.ts` | `features/billing/__tests__/rechargeBonus.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/utils/__tests__/registrationEmailBlacklist.spec.ts` | `features/admin-settings/__tests__/registrationEmailBlacklist.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/utils/__tests__/registrationEmailPolicy.spec.ts` | `core/utils/__tests__/registrationEmailPolicy.spec.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/utils/__tests__/registrationEmailBlacklist.spec.ts` | `features/admin-settings/__tests__/registrationEmailBlacklist.spec.ts` | blob `12deea0547be` → `914f58aeab26`。依赖 `utils/registrationEmailBlacklist.ts`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 仅 import 路径变化 |
+| `frontend/src/utils/__tests__/registrationEmailPolicy.spec.ts` | `core/utils/__tests__/registrationEmailPolicy.spec.ts` | blob `492a9a3d54d8` → `a91ffc019469`。依赖 `utils/registrationEmailPolicy.ts`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 仅 import 路径变化 |
 | `frontend/src/utils/__tests__/siteBillingMode.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/utils/__tests__/stableObjectKey.spec.ts` | `core/utils/__tests__/stableObjectKey.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/utils/__tests__/subscriptionQuota.spec.ts` | `core/utils/__tests__/subscriptionQuota.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/utils/__tests__/tablePreferences.spec.ts` | `core/utils/__tests__/tablePreferences.spec.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/utils/__tests__/stableObjectKey.spec.ts` | `core/utils/__tests__/stableObjectKey.spec.ts` | blob `5a6f99f433bf` → `1d77c51b34e2`。依赖 `utils/stableObjectKey.ts`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 仅 import 路径变化 |
+| `frontend/src/utils/__tests__/subscriptionQuota.spec.ts` | `core/utils/__tests__/subscriptionQuota.spec.ts` | blob `9cc8bc707129`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 逐字一致 |
+| `frontend/src/utils/__tests__/tablePreferences.spec.ts` | `core/utils/__tests__/tablePreferences.spec.ts` | blob `6c7336b66e04` → `7f9b006ab64a`。依赖 `utils/tablePreferences.ts`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 仅 import 路径变化 |
 | `frontend/src/utils/__tests__/usageServiceTier.spec.ts` | `core/utils/__tests__/usageServiceTier.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/utils/accountQuota.ts` | `features/admin-accounts/presentation/accountQuota.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/utils/accountSelection.ts` | `features/admin-accounts/presentation/composables/accountSelection.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/utils/accountUsageRefresh.ts` | `core/utils/accountUsageRefresh.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/utils/apiError.ts` | `core/utils/apiError.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/utils/authError.ts` | `core/utils/authError.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/utils/apiError.ts` | `core/utils/apiError.ts` | blob `07a17aca139a`。引用方 W/L `AccountPriorityCell.vue` | 逐字一致 |
+| `frontend/src/utils/authError.ts` | `core/utils/authError.ts` | blob `fb48e9c4f0e7`。引用方 W/L `authError.spec.ts` | 逐字一致 |
 | `frontend/src/utils/billingMode.ts` | `core/utils/billingMode.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/utils/branding.ts` | `core/services/branding.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/utils/ccswitchImport.ts` | `core/utils/ccswitchImport.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/utils/codexAuthConfig.ts` | `core/utils/codexAuthConfig.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/utils/codexAuthConfig.ts` | `core/utils/codexAuthConfig.ts` | blob `4143825a070d`。引用方 W/L `ccswitchImport.ts` | 逐字一致 |
 | `frontend/src/utils/codexCatalogConfig.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/utils/device.ts` | `core/utils/device.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/utils/device.ts` | `core/utils/device.ts` | blob `cd3930c5ede5`。引用方 W/L `main.ts` | 逐字一致 |
 | `frontend/src/utils/embedded-url.ts` | `core/utils/embedded-url.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/utils/errorBadges.ts` | `core/utils/errorBadges.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/utils/errorBadges.ts` | `core/utils/errorBadges.ts` | blob `3354f096f3cd`。引用方 W/L `UsageFilters.vue` | 逐字一致 |
 | `frontend/src/utils/errorCategory.ts` | `core/utils/errorCategory.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/utils/featureFlags.ts` | `core/services/featureFlags.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/utils/floatingPanel.ts` | `core/utils/floatingPanel.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/utils/floatingPanel.ts` | `core/utils/floatingPanel.ts` | blob `01ee00f101e5`。引用方 W/L `floatingPanel.spec.ts` | 逐字一致 |
 | `frontend/src/utils/format.ts` | `core/utils/format.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/utils/formatters.ts` | `core/utils/formatters.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/utils/geminiExplicitCache.ts` | `features/admin-accounts/presentation/geminiExplicitCache.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/utils/formatters.ts` | `core/utils/formatters.ts` | blob `ebffa2e681bc`。引用方 W/L `UpstreamBillingRateCell.vue` | 逐字一致 |
+| `frontend/src/utils/geminiExplicitCache.ts` | `features/admin-accounts/presentation/geminiExplicitCache.ts` | blob `72fc31170e54`。引用方 W/L `AccountUsageCell.vue` | 逐字一致 |
 | `frontend/src/utils/imageUsage.ts` | `core/utils/imageUsage.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/utils/ipGeoLookup.ts` | `core/utils/ipGeoLookup.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/utils/keyGroupProviders.ts` | `features/keys/presentation/keyGroupProviders.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/utils/latencyHealth.ts` | `core/utils/latencyHealth.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/utils/maskApiKey.ts` | `core/utils/maskApiKey.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/utils/maskApiKey.ts` | `core/utils/maskApiKey.ts` | blob `ab54980bc513`。引用方 W/L `MonitorKeyPickerDialog.vue` | 逐字一致 |
 | `frontend/src/utils/oauthAffiliate.ts` | `core/utils/oauthAffiliate.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/utils/openaiWsMode.ts` | `core/utils/openaiWsMode.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/utils/peak-rate.ts` | `core/utils/peak-rate.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/utils/peak-rate.ts` | `core/utils/peak-rate.ts` | blob `1135d4fe379d`。引用方 W/L `AvailableChannelsTable.vue` | 逐字一致 |
 | `frontend/src/utils/planType.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/utils/platformColors.ts` | `core/utils/platformColors.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/utils/pricing.ts` | `core/utils/pricing.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/utils/proxyExpiry.ts` | `core/utils/proxyExpiry.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/utils/proxyExpiry.ts` | `core/utils/proxyExpiry.ts` | blob `527d6e7ac086`。引用方 W/L `proxyExpiry.spec.ts` | 逐字一致 |
 | `frontend/src/utils/rechargeBonus.ts` | `features/billing/rechargeBonus.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/utils/registrationEmailBlacklist.ts` | `features/admin-settings/presentation/registrationEmailBlacklist.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/utils/registrationEmailPolicy.ts` | `core/utils/registrationEmailPolicy.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/utils/sanitize.ts` | `core/utils/sanitize.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/utils/registrationEmailBlacklist.ts` | `features/admin-settings/presentation/registrationEmailBlacklist.ts` | blob `4d38c7539bf0`。引用方 W/L `RegistrationEmailBlacklistEditor.vue` | 逐字一致 |
+| `frontend/src/utils/registrationEmailPolicy.ts` | `core/utils/registrationEmailPolicy.ts` | blob `bdb3dbc565a3`。引用方 W/L `registrationEmailPolicy.spec.ts` | 逐字一致 |
+| `frontend/src/utils/sanitize.ts` | `core/utils/sanitize.ts` | blob `a61a52e176bf`。引用方 W/L `ImageUpload.vue` | 逐字一致 |
 | `frontend/src/utils/siteBillingMode.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/utils/stableObjectKey.ts` | `core/utils/stableObjectKey.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/utils/subscriptionQuota.ts` | `core/utils/subscriptionQuota.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/utils/tablePreferences.ts` | `core/utils/tablePreferences.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/utils/stableObjectKey.ts` | `core/utils/stableObjectKey.ts` | blob `a61414f03fcb`。引用方 W/L `HeaderOverrideEditor.vue` | 逐字一致 |
+| `frontend/src/utils/subscriptionQuota.ts` | `core/utils/subscriptionQuota.ts` | blob `d4135aa4bc65`。引用方 W/L `SubscriptionProgressMini.vue` | 逐字一致 |
+| `frontend/src/utils/tablePreferences.ts` | `core/utils/tablePreferences.ts` | blob `ba65bf28e516`。引用方 W/L `Pagination.vue` | 逐字一致 |
 | `frontend/src/utils/tencentCaptcha.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/utils/url.ts` | `core/networks/url.ts<br>core/utils/url.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
-| `frontend/src/utils/usageLoadQueue.ts` | `core/utils/usageLoadQueue.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/utils/usagePricing.ts` | `core/utils/usagePricing.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/utils/usageRequestType.ts` | `core/utils/usageRequestType.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/utils/usageLoadQueue.ts` | `core/utils/usageLoadQueue.ts` | blob `042b12403279`。引用方 W/L `AccountUsageCell.vue` → `useAccountUsageLoader.ts` | 逐字一致 |
+| `frontend/src/utils/usagePricing.ts` | `core/utils/usagePricing.ts` | blob `8c0dc2bdbec6`。引用方 W/L `UsageTable.vue` | 逐字一致 |
+| `frontend/src/utils/usageRequestType.ts` | `core/utils/usageRequestType.ts` | blob `13aeaf68dcb4`。引用方 W/L `UsageCleanupDialog.vue` | 逐字一致 |
 | `frontend/src/utils/usageServiceTier.ts` | `core/utils/usageServiceTier.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/views/HomeView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/views/KeyUsageView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
@@ -628,9 +631,9 @@
 | `frontend/src/views/auth/RegisterView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/views/auth/ResetPasswordView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/views/auth/USAGE_EXAMPLES.md` | `features/auth/USAGE_EXAMPLES.md` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/views/auth/VISUAL_GUIDE.md` | `features/auth/VISUAL_GUIDE.md` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/views/auth/VISUAL_GUIDE.md` | `features/auth/VISUAL_GUIDE.md` | blob `a978b7315211`。认证页面的视觉指南文档 | 逐字一致 |
 | `frontend/src/views/auth/WechatCallbackView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/views/auth/WechatPaymentCallbackView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/views/auth/WechatPaymentCallbackView.vue` | `features/billing/presentation/pages/WechatPaymentCallbackPage.vue` | blob `225c84e13a6a`。引用方 W/L `index.ts` | 逐字一致 |
 | `frontend/src/views/auth/__tests__/EmailVerifyView.spec.ts` | `features/auth/__tests__/EmailVerifyView.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/views/auth/__tests__/LinuxDoCallbackView.spec.ts` | `features/auth/__tests__/LinuxDoCallbackView.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/views/auth/__tests__/LoginView.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
@@ -689,4 +692,80 @@
 | `frontend/src/views/user/__tests__/stripeLazyLoading.spec.ts` | `features/billing/__tests__/stripeLazyLoading.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/views/user/paymentUx.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/views/user/paymentWechatResume.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/vite-env.d.ts` | `vite-env.d.ts` | 同路径候选，尚未语义审计 | 未核对 |
+| `frontend/src/vite-env.d.ts` | `vite-env.d.ts` | blob `6264aa8a7bba`。两侧 `tsconfig.json` 的 `src/**/*.ts` 收录 | 逐字一致 |
+
+## 第一批复核
+
+在本提交的仓库根目录运行以下命令（Python 3.10+ 和 Git）。脚本从两个提交读取 blob，核对原表行序、未核对行、已核实路径、依赖和计数。
+
+```sh
+python -X utf8 -c "from pathlib import Path; s=Path('frontend/PORT_MAP_USER.md').read_text(encoding='utf-8'); exec(s.split('~~~python\n')[1].split('\n~~~')[0])"
+```
+
+~~~python
+import posixpath
+import re
+import subprocess
+from collections import Counter
+from pathlib import Path
+
+W, L = '328db26f4', '3a94178c2'
+root = 'frontend/src/'
+ledger = Path('frontend/PORT_MAP_USER.md')
+def git(*args):
+    return subprocess.check_output(['git', *args])
+
+def tree(rev):
+    result = {}
+    for line in git('ls-tree', '-r', rev, '--', root).decode().splitlines():
+        meta, path = line.split('\t')
+        result[path.removeprefix(root)] = meta.split()[2]
+    return result
+
+def resolve(files, parent, spec):
+    path = spec[2:] if spec.startswith('@/') else posixpath.normpath(posixpath.join(posixpath.dirname(parent), spec))
+    hits = [p for p in (path, path + '.ts', path + '.vue', path + '/index.ts') if p in files]
+    assert len(hits) == 1, (parent, spec, hits)
+    return hits[0]
+
+rows = re.compile(r'^\| `frontend/src/([^`]+)` \| `([^`]+)` \| ([^|]+) \| ([^|]+) \|$', re.M)
+base = rows.findall(git('show', L + ':' + ledger.as_posix()).decode())
+current = rows.findall(ledger.read_text(encoding='utf-8'))
+assert len(base) == len(current) == len({r[0] for r in current}) == 683
+upstream, local = tree(W), tree(L)
+assert {r[0] for r in current} == {p for p in upstream if not p.startswith(('views/admin/', 'api/admin/', 'components/admin/'))}
+mapping = {a: b for a, b, _, status in current if status != '未核对'}
+assert len(set(mapping.values())) == len(mapping)
+# 本批静态 import 包含具名（含多行）及默认导入。保留引号、绑定和所有其他字节。
+imports = re.compile(rb'''(?m)^import\s+(?:\{[\w\s,$]*\}|[\w$]+)\s+from\s+(['"])([^'"\r\n]+)\1''')
+counts = Counter()
+for previous, row in zip(base, current):
+    a, b, note, status = row
+    assert a == previous[0]
+    counts[status] += 1
+    if status == '未核对':
+        assert row == previous
+        continue
+    assert '<br>' not in previous[1]
+    left, right = upstream[a], local[b]
+    if status == '逐字一致':
+        assert left == right and list(local.values()).count(right) == 1 and left[:12] in note, a
+        continue
+    assert status == '仅 import 路径变化' and left != right, a
+    assert left[:12] in note and right[:12] in note, a
+    source, target = (git('cat-file', 'blob', oid) for oid in (left, right))
+    replacements = []
+    for old, new in zip(imports.finditer(source), imports.finditer(target), strict=True):
+        before, after = old[2].decode(), new[2].decode()
+        if before.startswith(('.', '@/')):
+            assert after.startswith(('.', '@/'))
+            assert mapping[resolve(upstream, a, before)] == resolve(local, b, after), a
+        else:
+            assert before == after, a
+        replacements.append((old.start(2), old.end(2), new[2]))
+    for start, end, spec in reversed(replacements):
+        source = source[:start] + spec + source[end:]
+    assert source == target, a
+assert counts == {'逐字一致': 85, '仅 import 路径变化': 14, '未核对': 584}, counts
+print('PASS total=683 exact=85 import_only=14 unchecked=584')
+~~~
