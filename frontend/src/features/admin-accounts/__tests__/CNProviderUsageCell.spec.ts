@@ -83,6 +83,17 @@ describe('CNProviderUsageCell', () => {
     expect(wrapper.text()).toContain('22.2')
   })
 
+  it('keeps the snapshot and low balance marker visible after a failed query', async () => {
+    queryBalance.mockRejectedValueOnce(new Error('balance unavailable'))
+    const wrapper = mountCell(account({ platform: 'deepseek', credentials: { account_mode: 'payg' },
+      extra: { deepseek_balance: 0, deepseek_balance_low: true } }))
+    expect(queryBalance).not.toHaveBeenCalled()
+    await wrapper.get('button').trigger('click')
+    await vi.waitFor(() => expect(wrapper.text()).toContain('balance unavailable'))
+    expect(wrapper.text()).toContain('CNY 0.00')
+    expect(wrapper.text()).toContain('admin.accounts.cnProvider.balanceLow')
+  })
+
   it('uses the balance endpoint for pay-as-you-go Kimi and preserves all currencies', async () => {
     queryBalance.mockResolvedValue({
       provider: 'kimi',

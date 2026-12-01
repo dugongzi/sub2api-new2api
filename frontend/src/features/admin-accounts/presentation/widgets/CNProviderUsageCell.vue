@@ -160,6 +160,10 @@ watch(() => props.account.id, () => {
       {{ t('admin.accounts.cnProvider.noPublicEndpoint') }}
     </p>
 
+    <span v-if="balanceVisible && account.extra?.[`${account.platform}_balance_low`] === true" class="text-xs text-amber-600">
+      {{ t('admin.accounts.cnProvider.balanceLow') }}
+    </span>
+
     <button
       v-if="probeAvailable"
       type="button"

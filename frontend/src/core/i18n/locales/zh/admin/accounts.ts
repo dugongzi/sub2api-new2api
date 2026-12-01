@@ -411,6 +411,10 @@ export default {
         viewTempUnschedDetails: '查看临时不可调度详情'
       },
       tempUnschedulable: {
+        multipleErrorTrigger: '{minutes} 分钟内累计 {count} 次匹配错误，达到触发阈值（{threshold}）。',
+        multipleErrorTriggerNoWindow: '累计 {count} 次匹配错误，达到触发阈值（{threshold}）。',
+        multipleErrorCountInWindow: '{minutes} 分钟内累计发生 {count} 次匹配错误。',
+        multipleErrorCount: '本次不可调度由累计 {count} 次匹配错误触发。',
       scope: '暂停范围',
       scopeAuto: '自动（保持原有行为）',
       scopeAccount: '整个账号',

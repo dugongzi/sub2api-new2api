@@ -363,6 +363,10 @@ export default {
         },
       },
       tempUnschedulable: {
+        multipleErrorTrigger: '{count} matching errors in {minutes} minutes reached the trigger threshold ({threshold}).',
+        multipleErrorTriggerNoWindow: '{count} matching errors reached the trigger threshold ({threshold}).',
+        multipleErrorCountInWindow: '{count} matching errors occurred within {minutes} minutes.',
+        multipleErrorCount: '{count} matching errors contributed to this block.',
       scope: 'Pause scope',
       scopeAuto: 'Automatic (existing behavior)',
       scopeAccount: 'Entire account',
