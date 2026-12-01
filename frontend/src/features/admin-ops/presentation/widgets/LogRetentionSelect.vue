@@ -4,7 +4,8 @@ import { useI18n } from 'vue-i18n'
 import Select from '@/common/widgets/forms/Select.vue'
 
 const props = defineProps<{
-  modelValue: number
+  modelValue?: number
+  placeholder?: string
   label: string
   allowForever?: boolean
   disabled?: boolean
@@ -18,7 +19,12 @@ const options = computed(() => [
   ...presets.map(days => ({ value: days, label: t('admin.ops.systemLogs.retentionDaysOption', { days }) })),
   { value: 'custom', label: t('admin.ops.systemLogs.retentionDaysCustom') }
 ])
-const selection = computed(() => custom.value || !(presets.includes(props.modelValue) || (props.allowForever && props.modelValue === 0)) ? 'custom' : props.modelValue)
+const selection = computed(() => {
+  if (custom.value) return 'custom'
+  const days = props.modelValue
+  if (days === undefined || presets.includes(days) || (props.allowForever && days === 0)) return days
+  return 'custom'
+})
 
 function select(value: string | number | boolean | null | undefined) {
   custom.value = value === 'custom'
@@ -28,7 +34,7 @@ function select(value: string | number | boolean | null | undefined) {
 
 <template>
   <div class="space-y-2">
-    <Select :model-value="selection" :options="options" :aria-label="label" :disabled="disabled" @update:model-value="select" />
+    <Select :model-value="selection" :options="options" :placeholder="placeholder" :aria-label="label" :disabled="disabled" @update:model-value="select" />
     <input
       v-if="selection === 'custom'"
       :value="modelValue"

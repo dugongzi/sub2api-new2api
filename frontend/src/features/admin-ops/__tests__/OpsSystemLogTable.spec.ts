@@ -146,6 +146,9 @@ describe('OpsSystemLogTable host support', () => {
     await flushPromises()
 
     const field = wrapper.findComponent(LogRetentionSelect)
+    const request = wrapper.findAllComponents(LogRetentionSelect).find(select => select.props('allowForever'))!
+    expect(request.props('modelValue')).toBeUndefined()
+    expect(request.props('placeholder')).toBe('admin.ops.systemLogs.inheritRequestRetention')
     expect(field.props('modelValue')).toBe(30)
     expect(field.props('disabled')).toBe(false)
     field.vm.$emit('update:modelValue', 7)
@@ -153,6 +156,7 @@ describe('OpsSystemLogTable host support', () => {
     await flushPromises()
 
     expect(mockUpdateRuntimeLogConfig).toHaveBeenCalledWith(expect.objectContaining({ retention_days: 7 }))
+    expect(mockUpdateRuntimeLogConfig.mock.calls[0][0].request_retention_days).toBeUndefined()
     wrapper.unmount()
   })
 

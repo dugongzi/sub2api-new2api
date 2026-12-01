@@ -45,6 +45,7 @@ export default {
         samplingThereafter: 'Sampling thereafter',
         retentionDays: 'Retention days',
         requestRetentionDays: 'Request log retention',
+        inheritRequestRetention: 'Use advanced settings',
         requestRetentionDaysHint: 'Choosing a duration overrides the advanced request log policy. Keeping logs forever also retains billing deduplication records. Reset the runtime logging configuration to use the advanced policy again.',
         retentionDaysOption: '{days} days',
         retentionDaysCustom: 'Custom days',

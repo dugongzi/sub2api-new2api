@@ -493,7 +493,8 @@ onMounted(async () => {
         <label class="text-xs text-gray-600 dark:text-gray-300">
           {{ t('admin.ops.systemLogs.requestRetentionDays') }}
           <LogRetentionSelect
-            :model-value="runtimeConfig.request_retention_days ?? 90"
+            :model-value="runtimeConfig.request_retention_days"
+            :placeholder="t('admin.ops.systemLogs.inheritRequestRetention')"
             :label="t('admin.ops.systemLogs.requestRetentionDays')"
             allow-forever
             class="mt-1"
