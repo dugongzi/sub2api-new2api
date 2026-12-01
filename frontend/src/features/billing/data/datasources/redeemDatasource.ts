@@ -1,3 +1,4 @@
+import type { PaginatedResponse } from '@/types'
 /**
  * Redeem code API endpoints
  * Handles redeem code redemption for users
@@ -52,10 +53,12 @@ export async function redeem(code: string): Promise<{
 
 /**
  * Get user's redemption history
- * @returns List of redeemed codes
+ * @returns The requested page of redemption events and its total
  */
-export async function getHistory(): Promise<RedeemHistoryItem[]> {
-  const { data } = await apiClient.get<RedeemHistoryItem[]>('/redeem/history')
+export async function getHistory(page = 1, pageSize = 20): Promise<PaginatedResponse<RedeemHistoryItem>> {
+  const { data } = await apiClient.get<PaginatedResponse<RedeemHistoryItem>>('/redeem/history', {
+    params: { page, page_size: pageSize }
+  })
   return data
 }
 

@@ -615,3 +615,7 @@ func (s *RedeemCodeRepoSuite) TestCreateBatch_Filters_Use_Idempotency_ListByUser
 	s.Require().Len(used, 2, "expected 2 used codes")
 	s.Require().Equal("CODEA", used[0].Code, "expected newest used code first")
 }
+
+func TestRedeemHistoryEventPagesPostgres(t *testing.T) {
+	checkRedeemHistoryEventPages(t, testEntTx(t).Client())
+}
