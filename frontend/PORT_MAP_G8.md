@@ -6,7 +6,7 @@
 - 计划路径仅是架构归属；无本地路由/API 的项不接线，待报告缺口。
 
 - 映射条目：304 个唯一 W 文件。
-- 最终状态计数：完成 284，部分完成 18，跳过 2，未核对 0（合计 304）。
+- 最终状态计数：完成 290，部分完成 12，跳过 2，未核对 0（合计 304）。
 - 机械差异统计：212 个 W↔L 直接文件对中，6 个逐行一致、32 个仅 import 路径变化；其余 174 个存在实质文本差异，需逐项语义审查，不按自动 diff 直接判等。
 - admin-groups 手工模型白名单前端闭环已提交：独立 resolver/state、专用候选查询、create/edit 表单、双语文案与回归覆盖已落地；L 后端已存在 `model_allowlist` 字段及候选路由；内部位置 `*` 的后端校验已由 `225eeed08`（逐字移植 W `group_model_allowlist.go`）放开。
 - “未核对”表示已找到本地 owner/候选路径但尚未完成 W↔L 语义差异审阅；不视作完成。
@@ -34,7 +34,7 @@
 | `frontend/src/views/admin/AuditLogView.vue` | `features/admin-audit/presentation/pages/AuditLogPage.vue` | 路由 /admin/audit-logs → AuditLogPage。MCP OAuth 可见选项进入 list.auth_method，AuditLogPage.spec.ts 验证。clear 先 getTotpStatus 再提交一次性验证码。 | 完成 |
 | `frontend/src/views/admin/BackupView.vue` | `features/admin-backup/presentation/pages/BackupPage.vue` | 独立挂载与设置页签共用日程、月度归档和分卷下载。删除归档传显式标志并二次确认。 | 完成 |
 | `frontend/src/views/admin/ChannelMonitorView.vue` | `features/admin-channel-monitor/presentation/pages/ChannelMonitorPage.vue` | v1 已核对，含 F2 冻结片段。G8:36，W blob ae154f713699。/admin/channels/monitor 进入 v1 表格、增改、复制和手动执行。行级 active/passive 决定目标。W 页头的 v2 配置与全局模式标签属 F2。 依据 UPSTREAM_FULL_PORT_PLAN_20261123.md 的 F2 冻结记录（第218行起）。 | 完成 |
-| `frontend/src/views/admin/ChannelsView.vue` | `features/admin-channels/presentation/pages/ChannelsPage.vue` | G8 37。布尔 Bedrock、六平台 Web Search 和同步互斥已落地。运行时发现新平台缺后端接口，沿用原 11 项同步名单。 | 部分完成 |
+| `frontend/src/views/admin/ChannelsView.vue` | `features/admin-channels/presentation/pages/ChannelsPage.vue` | GET /admin/channels 返回 pricing_sync_platforms。页面在已有列表响应上读取能力，按钮和提交共用其集合，新同步平台使用原始 ID 展示。缺字段时回退本地 11 项。 | 完成 |
 | `frontend/src/views/admin/DashboardView.vue` | `features/admin-dashboard/presentation/pages/DashboardPage.vue` | 按指标重新选 Top 12。默认 Token 首屏沿用合并快照，切换时独立请求趋势，扣款状态改变日期或粒度也重新加载。序号同时保护图表、错误和加载指示。 | 完成 |
 | `frontend/src/views/admin/GroupsView.vue` | `features/admin-groups/presentation/pages/GroupsPage.vue` | 路由 AdminGroups → GroupsPage → 列表、创建/编辑 controller、GroupPageDialogs。简易模式由路由传入，BasicGroupDialog 只写基础字段，列表跳过 summary / capability / candidates。普通模式保留 Media Studio 接线。 | 完成 |
 | `frontend/src/views/admin/PluginsView.vue` | `features/admin-plugins/presentation/pages/PluginsPage.vue` | PluginsPage → 上传、启停/卸载、测试及配置 iframe。handleBridgeMessage 和 closeConfiguration 管理桥接消息及清理。PluginsPage.spec.ts 验证请求确认和 step-up。 | 完成 |
@@ -58,7 +58,7 @@
 | `frontend/src/views/admin/__tests__/ChannelMonitorView.duplicate.spec.ts` | `features/admin-channel-monitor/__tests__/ChannelMonitorPage.duplicate.spec.ts` | G8:58，W blob 5dd97fd534d2。页面点击实际 action 走 duplicate，覆盖刷新失败、重复点击、API 失败与并行保护。W 的 v2 mock 随冻结入口省略。 | 完成 |
 | `frontend/src/views/admin/__tests__/ChannelMonitorView.grok.spec.ts` | `features/admin-channel-monitor/__tests__/ChannelMonitorPage.grok.spec.ts` | G8:59，W blob 5b581811d76e。实际 MonitorFormDialog 切换 Grok，覆盖默认 endpoint、默认模型、保留手填和现有字段。L 增加更多 provider。 | 完成 |
 | `frontend/src/views/admin/__tests__/ChannelsView.bedrockCompat.spec.ts` | `features/admin-channels/__tests__/ChannelsPage.bedrockCompat.spec.ts` | G8 60。实际创建和编辑表单验证布尔值、重开及关闭 Anthropic 的请求。 | 完成 |
-| `frontend/src/views/admin/__tests__/ChannelsView.modelSync.spec.ts` | `features/admin-channels/__tests__/ChannelsPage.modelSync.spec.ts` | G8 61。14 个本地平台均验证同步按钮状态及未发请求，覆盖双击与切换平台。新增平台的动态发现依赖缺失接口。 | 部分完成 |
+| `frontend/src/views/admin/__tests__/ChannelsView.modelSync.spec.ts` | `features/admin-channels/__tests__/ChannelsPage.modelSync.spec.ts` | ChannelsPage.modelSync.spec.ts 覆盖旧响应 14 个平台按钮、最新响应新增及撤回平台、明确空数组、并发点击与切页。共 17 项通过。 | 完成 |
 | `frontend/src/views/admin/__tests__/ChannelsView.ultrafastPricing.spec.ts` | `features/admin-channels/__tests__/ChannelsPage.ultrafastPricing.spec.ts` | G8 62。真实价格卡验证 Ultra Fast 的保存、回显、清除、范围及平台限制。 | 完成 |
 | `frontend/src/views/admin/__tests__/ChannelsView.webSearchEmulation.spec.ts` | `features/admin-channels/__tests__/ChannelsPage.bedrockCompat.spec.ts` | G8 63。实际切换六平台并断言请求载荷，验证 Gemini 隐藏开关。 | 完成 |
 | `frontend/src/views/admin/__tests__/DashboardView.spec.ts` | `features/admin-dashboard/__tests__/DashboardPage.spec.ts` | 实际挂载页面点击指标并发送日期变更，通过真实 datasource 断言 URL 与参数；两个榜首不同，旧响应成功、失败和迟到首屏快照均验证。6 个页面用例通过。 | 完成 |
@@ -177,7 +177,7 @@
 | `frontend/src/api/admin/backup.ts` | `features/admin-backup/data/datasources/adminBackupDatasource.ts` | 对照 W 的方法、请求体、URL 和归档删除查询参数，HTTP 客户端路径调整，L 细化进度和恢复状态类型。 | 完成 |
 | `frontend/src/api/admin/channelMonitor.ts` | `features/admin-channel-monitor/data/datasources/adminChannelMonitorDatasource.ts` | v1 已核对，含 F2 冻结片段。G8:178，W blob 7ddd5697e5d1。管理列表与 CRUD、立即运行、复制走 adminChannelMonitorDatasource。L 增加 monitor_mode、channel_id、group_id，W 的配额绑定和快照字段属 F2。 依据 UPSTREAM_FULL_PORT_PLAN_20261123.md 的 F2 冻结记录（第218行起）。 | 完成 |
 | `frontend/src/api/admin/channelMonitorTemplate.ts` | `features/admin-channel-monitor/data/datasources/adminChannelMonitorTemplateDatasource.ts` | W/L 行数 137/137；逐行未变 135；仅 import 路径差异。 | 完成 |
-| `frontend/src/api/admin/channels.ts` | `features/admin-channels/data/datasources/adminChannelsDatasource.ts` | G8 180。沿用原 sync-models 请求，TTL 价格可空。渠道 API 无能力枚举，动态发现待后端。 | 部分完成 |
+| `frontend/src/api/admin/channels.ts` | `features/admin-channels/data/datasources/adminChannelsDatasource.ts` | ChannelListResponse 扩展原分页 DTO，pricing_sync_platforms 可选。列表直接从 sync-models 所用 platformToLiteLLMProvider 返回排序后的键，空页仍返回分页字段及枚举。 | 完成 |
 | `frontend/src/api/admin/claudeResetCredits.ts` | `features/admin-accounts/data/datasources/claudeResetCreditsDatasource.ts` | admin.go 注册 GET 和 POST redeem。datasource 原样发送 Idempotency-Key 重试，保留四种 DTO 导出。ClaudeResetCreditsCell.spec.ts 的 28 个用例通过。 | 完成 |
 | `frontend/src/api/admin/cnProviders.ts` | `features/admin-accounts/data/datasources/cnProviderDatasource.ts` | 6c2bd2fb5 对齐 CNQuotaProbeResult.balance，Command Code 将同一次探测的积分余额回显。测试断言 queryBalance 调用次数为零。 | 完成 |
 | `frontend/src/api/admin/compliance.ts` | `features/admin-settings/data/datasources/complianceDatasource.ts` | W/L 行数 42/42；逐行未变 41；仅 import 路径差异。 | 完成 |
@@ -202,7 +202,7 @@
 | `frontend/src/api/admin/tlsFingerprintProfile.ts` | `features/admin-settings/data/datasources/tlsFingerprintProfileDatasource.ts` | W/L 行数 98/98；逐行未变 97；仅 import 路径差异。 | 完成 |
 | `frontend/src/api/admin/usage.ts` | `features/admin-usage/data/datasources/adminUsageDatasource.ts` | AdminUsageQueryParams 继承 UsageQueryParams，getStats 显式接受 boolean ／ null。 | 完成 |
 | `frontend/src/api/admin/userAttributes.ts` | `features/admin-users/data/datasources/userAttributesDatasource.ts` | W/L 行数 131/131；逐行未变 130；仅 import 路径差异。 | 完成 |
-| `frontend/src/api/admin/users.ts` | `features/admin-users/data/datasources/adminUsersDatasource.ts` | G8 205。身份绑定、批改、余额历史、额度与黑名单已有对应 owner。原额度响应只有用户记录，不能发现未配置的新平台。 | 部分完成 |
+| `frontend/src/api/admin/users.ts` | `features/admin-users/data/datasources/adminUsersDatasource.ts` | 单用户 GET/PUT/reset 继续使用 PlatformQuotasResponse，DTO 新增可选 quota_platforms。响应源与写入校验共同使用 service.AllowedQuotaPlatforms，批量读取沿用原格式。 | 完成 |
 
 ## `components/admin`
 
@@ -308,7 +308,7 @@
 | `frontend/src/components/admin/user/UserBalanceModal.vue` | `features/admin-users/presentation/widgets/UserBalanceDialog.vue` | G8 308。请求失败显示可用错误，保留弹窗可重试。 | 完成 |
 | `frontend/src/components/admin/user/UserCreateModal.vue` | `features/admin-users/presentation/widgets/UserCreateDialog.vue` | G8 309。有无计费权限分别验证创建载荷中的 RPM、并发、余额和调度级别。 | 完成 |
 | `frontend/src/components/admin/user/UserEditModal.vue` | `features/admin-users/presentation/widgets/UserEditDialog.vue` | G8 310。允许并发 0，拒绝负数和小数，保留二次验证和权限过滤。 | 完成 |
-| `frontend/src/components/admin/user/UserPlatformQuotaModal.vue` | `features/admin-users/presentation/widgets/UserPlatformQuotaDialog.vue` | G8 311。原 14 平台额度读写及重置依据已保存值。原接口缺可配置平台目录，新增平台仍需更新本地列表。 | 部分完成 |
+| `frontend/src/components/admin/user/UserPlatformQuotaModal.vue` | `features/admin-users/presentation/widgets/UserPlatformQuotaDialog.vue` | 配额弹窗按服务端顺序生成可写行，支持尚无记录的平台。旧响应使用原 14 个平台并保留返回的其他已配置行。空数组禁用保存。重置使用响应清单或本次已加载平台。 | 完成 |
 | `frontend/src/components/admin/user/__tests__/BulkEditUserModal.spec.ts` | `features/admin-users/__tests__/BulkEditUserModal.spec.ts` | G8 312。验证启用字段、批量上限、零 RPM 和优先级零值。 | 完成 |
 | `frontend/src/components/admin/user/__tests__/GroupReplaceModal.spec.ts` | `features/admin-users/__tests__/GroupReplaceDialog.spec.ts` | G8 313。覆盖迁移成功及三种失败响应。 | 完成 |
 | `frontend/src/components/admin/user/__tests__/UserAllowedGroupsModal.spec.ts` | `features/admin-users/__tests__/UserAllowedGroupsDialog.spec.ts` | G8 314。覆盖加载失败、重开及保存既有授权。 | 完成 |
@@ -316,7 +316,7 @@
 | `frontend/src/components/admin/user/__tests__/UserBalanceHistoryModal.spec.ts` | `features/admin-users/__tests__/UserBalanceHistoryDialog.spec.ts` | G8 316。覆盖旧筛选、切人、关闭、卸载及本次失败。 | 完成 |
 | `frontend/src/components/admin/user/__tests__/UserBalanceModal.spec.ts` | `features/admin-users/__tests__/UserBalanceDialog.spec.ts` | G8 317。覆盖 API 消息、legacy detail、通用错误及重试。 | 完成 |
 | `frontend/src/components/admin/user/__tests__/UserEditModal.spec.ts` | `features/admin-users/__tests__/UserEditDialog.spec.ts` | G8 318。实测并发 0、-1、1.5 及调度优先级 0。 | 完成 |
-| `frontend/src/components/admin/user/__tests__/UserPlatformQuotaModal.spec.ts` | `features/admin-users/__tests__/UserPlatformQuotaModal.spec.ts` | G8 319。使用原 platform_quotas 验证完整载荷、已存零、草稿保护和负值拦截。动态发现缺服务端字段。 | 部分完成 |
+| `frontend/src/components/admin/user/__tests__/UserPlatformQuotaModal.spec.ts` | `features/admin-users/__tests__/UserPlatformQuotaModal.spec.ts` | UserPlatformQuotaModal.spec.ts 覆盖新平台无存量时录入零并提交、显式空数组禁用保存、旧响应完整载荷、负值和按已保存配置重置。 | 完成 |
 
 ## `F7 quota/referral supplemental`
 

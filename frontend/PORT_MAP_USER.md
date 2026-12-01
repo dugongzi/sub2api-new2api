@@ -4,7 +4,7 @@
 
 | W 文件 | 已核实映射 | 逐字一致 | 仅 import 路径变化 | 移植补齐 | 本地适配 | 部分完成 | 冻结（F2/F4/F8） | 未核对 |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 683 | 683 | 101 | 78 | 126 | 305 | 44 | 29 | 0 |
+| 683 | 683 | 101 | 78 | 127 | 305 | 43 | 29 | 0 |
 
 逐字一致按 Git blob ID 判定，并核对文件归属、引用方或收录入口。仅 import 路径变化的行逐字保留导入绑定和其余源码，并核对 W 和 L 的本地模块解析路径。首批的依赖映射见文末脚本，后续批次在行内记录模块拆分及实际调用。结论限于文件映射，spec 行记录测试源码及收录入口。第一批的 584 个未核对项包含原表全部 53 个多候选项。第二批在 L `811347a8f` 找到支付和微信恢复模块及各自的回归测试，共 4 个改名文件。下方复核命令保留第一批的固定版本。
 
@@ -685,7 +685,7 @@
 | `frontend/src/views/user/__tests__/ProfileView.spec.ts` | `features/profile/__tests__/ProfilePage.spec.ts` | 改为本地页面和 store 导入，挂载单列壳并断言概览、密码、TOTP 卡片，独立统计卡数量为零。 | 仅 import 路径变化 |
 | `frontend/src/views/user/__tests__/RedeemView.spec.ts` | `features/billing/__tests__/RedeemPage.spec.ts` | 已验证无参重取、空历史、重复事件和刷新失败。W 翻页、换页大小及分页失败回退待普通用户契约支持。 | 部分完成 |
 | `frontend/src/views/user/__tests__/StripePaymentView.spec.ts` | `features/billing/__tests__/StripePaymentPage.spec.ts` | 同订单快照、过期快照、不同订单或恢复令牌以及拒绝 storage 的路径，13 例通过。 | 本地适配 |
-| `frontend/src/views/user/__tests__/UsageView.spec.ts` | `features/usage/__tests__/UsagePage.spec.ts` | 已验筛选、列权限、分页去重/取消、CSV 字段和公式保护、订阅关闭。usageExport.spec.ts 覆盖同页 429 重试、上限和取消。native_compaction_v2 的跨请求回归待服务端实现。 | 部分完成 |
+| `frontend/src/views/user/__tests__/UsageView.spec.ts` | `features/usage/__tests__/UsagePage.spec.ts` | 2564d05dc 接通 native_compaction_v2。UsagePage.spec.ts 从页面切换和重置筛选，核对列表、统计、模型和仪表盘请求。4c77b648b 复跑该文件 11 例通过。 | 移植补齐 |
 | `frontend/src/views/user/__tests__/UserOrdersView.filters.spec.ts` | `features/billing/__tests__/UserOrdersPage.filters.spec.ts` | d881a6cd2 行为回归覆盖按状态筛选归第一页，手动刷新保留当前页，2 例通过。 | 移植补齐 |
 | `frontend/src/views/user/__tests__/paymentUx.spec.ts` | `features/billing/__tests__/paymentUxSignals.spec.ts` | blob `8d73d1fa25eb` → `e9d7fd4af10c`。Vitest 收录，直接导入 paymentUxSignals。 | 仅 import 路径变化 |
 | `frontend/src/views/user/__tests__/paymentWechatResume.spec.ts` | `features/billing/__tests__/paymentWechatResumeResolver.spec.ts` | blob `85b2b0fd7040` → `919c9c49bc3d`。Vitest 收录，直接导入 paymentWechatResumeResolver。 | 仅 import 路径变化 |
