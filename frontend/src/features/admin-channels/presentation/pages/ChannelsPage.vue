@@ -424,7 +424,7 @@
                 <div class="flex items-center gap-2">
                   <button
                     type="button"
-                    v-if="supportsPricingModelSync(section.platform)"
+                    v-if="pricingSyncPlatforms.has(section.platform)"
                     @click="syncLatestModels(sIdx)"
                     :disabled="!!syncingPlatform"
                     class="text-xs text-gray-500 hover:text-primary-600 disabled:opacity-50"
@@ -636,7 +636,7 @@ import type { BillingModelSource } from '@/core/constants/channel'
 import { adminAPI } from '@/api/admin'
 import { getAll as getAllAdminGroups } from '@/features/admin-groups/data/datasources/adminGroupQueries'
 import { groupPlatformLabel } from '@/features/admin-groups/groupsLocale'
-import type { ChannelPricingPlatform, Channel, CreateChannelRequest, UpdateChannelRequest, AccountStatsPricingRule } from '@/features/admin-channels/data/datasources/adminChannelsDatasource'
+import type { Channel, CreateChannelRequest, UpdateChannelRequest, AccountStatsPricingRule } from '@/features/admin-channels/data/datasources/adminChannelsDatasource'
 import type { PricingFormEntry } from '@/features/admin-channels/presentation/adminChannelSignals'
 import { createPricingFormEntry, findModelConflict, isValidPositiveMultiplier, validateIntervals, validateTimePricing } from '@/features/admin-channels/presentation/adminChannelSignals'
 import type { PlatformSection } from '@/features/admin-channels/presentation/channelFormCodec'
@@ -755,13 +755,15 @@ const form = reactive({
 let abortController: AbortController | null = null
 
 // ── Platform config ──
-const pricingPlatforms = ref<ChannelPricingPlatform[]>([])
-const platformOrder = computed(() => Array.from(new Set([...channelPlatformOrder, ...pricingPlatforms.value.map(p => p.id)])))
-const supportsPricingModelSync = (platform: GroupPlatform) => pricingPlatforms.value.some(p => p.id === platform && p.litellm_provider)
+const platformOrder = channelPlatformOrder
+// Platforms accepted by the existing /pricing/sync-models handler.
+const pricingSyncPlatforms: ReadonlySet<GroupPlatform> = new Set([
+  'anthropic', 'openai', 'gemini', 'antigravity', 'grok', 'kimi', 'zhipu',
+  'deepseek', 'minimax', 'opencode_go', 'typesafe',
+])
 
 function channelPlatformLabel(platform: GroupPlatform): string {
-  if (channelPlatformOrder.includes(platform)) return groupPlatformLabel(t, platform)
-  return pricingPlatforms.value.find(candidate => candidate.id === platform)?.display_name || platform
+  return platformOrder.includes(platform) ? groupPlatformLabel(t, platform) : platform
 }
 
 // ── Helpers ──
@@ -857,7 +859,7 @@ const syncingPlatform = ref<string | null>(null)
 
 async function syncLatestModels(sectionIdx: number) {
   const section = form.platforms[sectionIdx]
-  if (!section || syncingPlatform.value || !supportsPricingModelSync(section.platform)) return
+  if (!section || syncingPlatform.value || !pricingSyncPlatforms.has(section.platform)) return
   const platform = section.platform
   syncingPlatform.value = platform
   try {
@@ -1030,7 +1032,7 @@ function formToAPI() {
 }
 
 function apiToForm(channel: Channel): PlatformSection[] {
-  return channelToPlatformSections(channel, allGroups.value, platformOrder.value)
+  return channelToPlatformSections(channel, allGroups.value, platformOrder)
 }
 
 // ── Load data ──
@@ -1390,9 +1392,6 @@ onMounted(() => {
   loadChannels()
   loadGroups()
   loadWebSearchGlobalState()
-  adminAPI.channels.listPricingPlatforms().then(platforms => { pricingPlatforms.value = platforms }).catch(error => {
-    appStore.showError(extractApiErrorMessage(error, t('admin.channels.form.syncModelsError')))
-  })
   document.addEventListener('click', handleRuleAccountClickOutside)
 })
 

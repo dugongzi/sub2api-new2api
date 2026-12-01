@@ -17,7 +17,7 @@ const { getWebSearchEmulationConfig, listChannels, createChannel, updateChannel,
 vi.mock('@/features/admin-groups/data/datasources/adminGroupQueries', () => ({getAll: getGroups}))
 vi.mock('@/api/admin', () => ({
   adminAPI: {
-    channels: { listPricingPlatforms: vi.fn().mockResolvedValue([]), list: listChannels, create: createChannel, update: updateChannel },
+    channels: { list: listChannels, create: createChannel, update: updateChannel },
     groups: { getAll: getGroups },
     settings: { getWebSearchEmulationConfig }
   }

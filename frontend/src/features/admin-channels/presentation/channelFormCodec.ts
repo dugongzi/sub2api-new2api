@@ -249,7 +249,7 @@ export function channelToPlatformSections(
   }
 
   const sections: PlatformSection[] = []
-  // Keep existing channel data editable even when the catalog has not loaded yet.
+  // Keep existing channel data editable when the platform is absent from the local selector.
   for (const platform of new Set([...platformOrder, ...activePlatforms])) {
     if (!activePlatforms.has(platform)) continue
 

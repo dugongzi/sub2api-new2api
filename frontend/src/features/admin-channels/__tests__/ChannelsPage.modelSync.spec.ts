@@ -3,8 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ChannelsView from '../presentation/pages/ChannelsPage.vue'
 
-const { listPricingPlatforms, listChannels, getGroups, syncPricingModels, showSuccess, showError } = vi.hoisted(() => ({
-  listPricingPlatforms: vi.fn(),
+const { listChannels, getGroups, syncPricingModels, showSuccess, showError } = vi.hoisted(() => ({
   listChannels: vi.fn(),
   getGroups: vi.fn(),
   syncPricingModels: vi.fn(),
@@ -15,7 +14,7 @@ const { listPricingPlatforms, listChannels, getGroups, syncPricingModels, showSu
 vi.mock('@/features/admin-groups/data/datasources/adminGroupQueries', () => ({getAll: getGroups}))
 vi.mock('@/api/admin', () => ({
   adminAPI: {
-    channels: { list: listChannels, listPricingPlatforms, syncPricingModels },
+    channels: { list: listChannels, syncPricingModels },
     groups: { getAll: getGroups },
     settings: { getWebSearchEmulationConfig: vi.fn().mockResolvedValue({ enabled: false }) }
   }
@@ -63,7 +62,8 @@ async function openDialog(wrapper: ReturnType<typeof mountView>) {
   await flushPromises()
 }
 
-async function enablePlatform(wrapper: ReturnType<typeof mountView>, platform: string, text = `admin.groups.platforms.${platform}`) {
+async function enablePlatform(wrapper: ReturnType<typeof mountView>, platform: string) {
+  const text = `admin.groups.platforms.${platform}`
   const label = wrapper.findAll('label').find(label => label.text() === text)
   expect(label).toBeDefined()
   await label!.get('input[type="checkbox"]').setValue(true)
@@ -83,40 +83,24 @@ describe('ChannelsView pricing model sync', () => {
     localStorage.clear()
     listChannels.mockResolvedValue({ items: [], total: 0 })
     getGroups.mockResolvedValue([])
-    listPricingPlatforms.mockResolvedValue(['openai','opencode_go','typesafe'].map(id => ({id, litellm_provider: id})))
     syncPricingModels.mockReset()
   })
 
 
   it.each([
-    ['openai', true],
+    ['anthropic', true], ['openai', true], ['gemini', true], ['antigravity', true],
+    ['grok', true], ['kimi', true], ['zhipu', true], ['deepseek', true], ['minimax', true],
     ['opencode_go', true],
     ['typesafe', true],
     ['command_code', false],
-    ['cline', false]
-  ] as const)('offers pricing model sync for %s only when its pricing catalog exists', async (platform, expected) => {
+    ['cline', false], ['multimodal', false]
+  ] as const)('offers pricing model sync for %s only when the existing sync endpoint supports it', async (platform, expected) => {
     const wrapper = mountView()
     await openDialog(wrapper)
     await enablePlatform(wrapper, platform)
 
     expect(visibleSyncButtons(wrapper)).toHaveLength(expected ? 1 : 0)
     expect(syncPricingModels).not.toHaveBeenCalled()
-    wrapper.unmount()
-  })
-
-  it('reacts to a new platform gaining a pricing catalog', async () => {
-    const platform = { id: 'acme_router', display_name: 'Acme Router', gateway: 'openai' as const, cn_provider: false }
-    let deliver!: () => void
-    listPricingPlatforms.mockReturnValue(new Promise(resolve => {
-      deliver = () => resolve([{ ...platform, litellm_provider: 'acme' }])
-    }))
-    const wrapper = mountView()
-    await openDialog(wrapper)
-    expect(wrapper.text()).not.toContain(platform.display_name)
-    deliver()
-    await flushPromises()
-    await enablePlatform(wrapper, platform.id, platform.display_name)
-    expect(visibleSyncButtons(wrapper)).toHaveLength(1)
     wrapper.unmount()
   })
 

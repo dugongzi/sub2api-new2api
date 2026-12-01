@@ -285,7 +285,7 @@ describe('channel form codec', () => {
     })
   })
 
-  it('preserves saved pricing and mapping before a new platform is in the local catalog', () => {
+  it('preserves saved pricing and mapping for a platform outside the local selector', () => {
     const channel = makeChannel({ model_mapping: { new_platform: { old: 'new' } },
       model_pricing: [makeAPIpricing('new_platform', { models: ['new'] })] })
     const payload = buildChannelAPIFields(channelToPlatformSections(channel, []))

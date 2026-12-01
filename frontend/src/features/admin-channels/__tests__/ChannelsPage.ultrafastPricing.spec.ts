@@ -12,7 +12,7 @@ const { list, create, update, getGroups, showError } = vi.hoisted(() => ({
 vi.mock('@/features/admin-groups/data/datasources/adminGroupQueries', () => ({getAll: getGroups}))
 vi.mock('@/api/admin', () => ({
   adminAPI: {
-    channels: { listPricingPlatforms: vi.fn().mockResolvedValue([]), list, create, update },
+    channels: { list, create, update },
     groups: { getAll: getGroups },
     settings: { getWebSearchEmulationConfig: vi.fn().mockResolvedValue({ enabled: false }) }
   }

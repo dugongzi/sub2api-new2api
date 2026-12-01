@@ -85,16 +85,6 @@ func TestAdminGetUserPlatformQuotas_EmptyReturnsEmptyArray(t *testing.T) {
 	if !ok {
 		t.Fatalf("response missing data object: %v", body)
 	}
-	platforms, ok := data["supported_platforms"].([]any)
-	if !ok || len(platforms) != len(service.AllowedQuotaPlatforms) {
-		t.Fatalf("unexpected quota platform catalog: %v", platforms)
-	}
-	for i, p := range service.AllowedQuotaPlatforms {
-		if platforms[i] != p {
-			t.Fatalf("expected platform %q, got %v", p, platforms[i])
-		}
-	}
-
 	quotas, ok := data["platform_quotas"].([]any)
 	if !ok {
 		t.Fatalf("data.platform_quotas missing or wrong type: %v", data)

@@ -157,16 +157,5 @@ export async function syncPricingModels(platform: string): Promise<SyncPricingMo
   return data
 }
 
-export interface ChannelPricingPlatform {
-  id: import('@/types').GroupPlatform
-  display_name?: string
-  litellm_provider?: string
-}
-
-export async function listPricingPlatforms(): Promise<ChannelPricingPlatform[]> {
-  const { data } = await apiClient.get<ChannelPricingPlatform[]>('/admin/channels/pricing/platforms')
-  return data
-}
-
-const channelsAPI = { list, getById, create, update, remove, getModelDefaultPricing, syncPricingModels, listPricingPlatforms }
+const channelsAPI = { list, getById, create, update, remove, getModelDefaultPricing, syncPricingModels }
 export default channelsAPI

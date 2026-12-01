@@ -85,15 +85,13 @@ describe('UserPlatformQuotaModal', () => {
     expect(html).toContain('grok')
   })
 
-  it('uses the user quota API platform list and saves a newly supported platform', async () => {
-    apiMocks.getPlatformQuotas.mockResolvedValueOnce({ supported_platforms: ['new_provider'], platform_quotas: [] })
+  it('keeps resets disabled for an unsaved limit on a known platform', async () => {
     const wrapper = await mountAndOpen()
-    expect(wrapper.findAll('input[type=number]')).toHaveLength(3)
     await wrapper.get('input[type=number]').setValue('12')
     const reset = wrapper.findAll('button').find(button => button.text() === '↻')!
     expect(reset.attributes('disabled')).toBeDefined()
-    await wrapper.findAll('button').find(button => button.text() === 'admin.users.platformQuota.save')!.trigger('click')
-    expect(apiMocks.updatePlatformQuotas).toHaveBeenCalledWith(99, [{ platform: 'new_provider', daily_limit_usd: 12, weekly_limit_usd: null, monthly_limit_usd: null }])
+    await reset.trigger('click')
+    expect(apiMocks.resetPlatformQuotaWindow).not.toHaveBeenCalled()
   })
 
   it('rejects a negative limit before submitting', async () => {
