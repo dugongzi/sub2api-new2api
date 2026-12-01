@@ -101,6 +101,23 @@ describe('UserPlatformQuotaModal', () => {
     expect(apiMocks.updatePlatformQuotas).not.toHaveBeenCalled()
   })
 
+  it('offers advertised platforms before they have records and saves their exact IDs', async () => {
+    apiMocks.getPlatformQuotas.mockResolvedValue({ platform_quotas: [], quota_platforms: ['new_provider'] })
+    const wrapper = await mountAndOpen()
+    expect(wrapper.findAll('tbody tr')).toHaveLength(1)
+    expect(wrapper.get('tbody tr').text()).toContain('new_provider')
+    await wrapper.get('input[type=number]').setValue(0)
+    await wrapper.findAll('button').find(button => button.text() === 'admin.users.platformQuota.save')!.trigger('click')
+    expect(apiMocks.updatePlatformQuotas).toHaveBeenCalledWith(99, [{ platform: 'new_provider', daily_limit_usd: 0, weekly_limit_usd: null, monthly_limit_usd: null }])
+  })
+
+  it('keeps an explicitly empty platform list empty', async () => {
+    apiMocks.getPlatformQuotas.mockResolvedValue({ platform_quotas: [], quota_platforms: [] })
+    const wrapper = await mountAndOpen()
+    expect(wrapper.findAll('tbody tr')).toHaveLength(0)
+    expect(wrapper.findAll('button').find(button => button.text() === 'admin.users.platformQuota.save')!.attributes('disabled')).toBeDefined()
+  })
+
   it('已有数据正确填充 limit input', async () => {
     apiMocks.getPlatformQuotas.mockResolvedValueOnce({
       platform_quotas: [

@@ -2,6 +2,8 @@ package admin
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -449,7 +451,13 @@ func (h *ChannelHandler) List(c *gin.Context) {
 	for i := range channels {
 		out = append(out, channelToResponse(&channels[i]))
 	}
-	response.Paginated(c, out, pag.Total, page, pageSize)
+	response.Success(c, struct {
+		response.PaginatedData
+		PricingSyncPlatforms []string `json:"pricing_sync_platforms"`
+	}{
+		PaginatedData:        response.PaginatedData{Items: out, Total: pag.Total, Page: page, PageSize: pageSize, Pages: max(1, pag.Pages)},
+		PricingSyncPlatforms: slices.Sorted(maps.Keys(platformToLiteLLMProvider)),
+	})
 }
 
 // GetByID handles getting a channel by ID

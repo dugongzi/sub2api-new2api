@@ -67,6 +67,10 @@ interface PaginatedResponse<T> {
   total: number
 }
 
+export interface ChannelListResponse extends PaginatedResponse<Channel> {
+  pricing_sync_platforms?: string[]
+}
+
 /**
  * List channels with pagination
  */
@@ -80,8 +84,8 @@ export async function list(
     sort_order?: 'asc' | 'desc'
   },
   options?: { signal?: AbortSignal }
-): Promise<PaginatedResponse<Channel>> {
-  const { data } = await apiClient.get<PaginatedResponse<Channel>>('/admin/channels', {
+): Promise<ChannelListResponse> {
+  const { data } = await apiClient.get<ChannelListResponse>('/admin/channels', {
     params: {
       page,
       page_size: pageSize,

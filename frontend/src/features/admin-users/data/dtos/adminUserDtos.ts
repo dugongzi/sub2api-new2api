@@ -70,7 +70,7 @@ export interface BalanceHistoryResponse extends PaginatedResponse<BalanceHistory
   total_recharged: number
 }
 
-export type PlatformQuotaPlatform = 'anthropic' | 'openai' | 'gemini' | 'antigravity' | 'grok' | 'kimi' | 'zhipu' | 'deepseek' | 'minimax' | 'opencode_go' | 'typesafe' | 'multimodal' | 'command_code' | 'cline'
+export type PlatformQuotaPlatform = string
 export type PlatformQuotaWindow = 'daily' | 'weekly' | 'monthly'
 
 export interface PlatformQuotaItem {
@@ -97,6 +97,7 @@ export interface PlatformQuotaUpdateItem {
 }
 
 export interface PlatformQuotasResponse {
+  quota_platforms?: PlatformQuotaPlatform[]
   platform_quotas: PlatformQuotaItem[]
 }
 

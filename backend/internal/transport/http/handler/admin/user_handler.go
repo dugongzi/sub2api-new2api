@@ -759,7 +759,7 @@ func (h *UserHandler) GetUserPlatformQuotas(c *gin.Context) {
 		return
 	}
 	if h.userPlatformQuotaRepo == nil {
-		response.Success(c, map[string]any{"platform_quotas": []any{}})
+		response.Success(c, gin.H{"platform_quotas": []any{}, "quota_platforms": []string{}})
 		return
 	}
 	// 校验用户存在：与 PUT/POST 路径一致，不存在返回 404 而非空数组（避免 admin 界面误判用户存在）。
@@ -777,7 +777,7 @@ func (h *UserHandler) GetUserPlatformQuotas(c *gin.Context) {
 	for _, r := range records {
 		out = append(out, quotaview.LazyZeroQuotaForResponse(r, now, true)) // true = 暴露 window_start
 	}
-	response.Success(c, map[string]any{"platform_quotas": out})
+	response.Success(c, gin.H{"platform_quotas": out, "quota_platforms": service.AllowedQuotaPlatforms})
 }
 
 type batchUserPlatformQuotasRequest struct {
@@ -1024,7 +1024,7 @@ func (h *UserHandler) UpdateUserPlatformQuotas(c *gin.Context) {
 	for i := range records2 {
 		out = append(out, quotaview.LazyZeroQuotaForResponse(records2[i], now, true))
 	}
-	response.Success(c, map[string]any{"platform_quotas": out})
+	response.Success(c, gin.H{"platform_quotas": out, "quota_platforms": service.AllowedQuotaPlatforms})
 }
 
 // ResetUserPlatformQuotaWindowRequest is the body for POST /admin/users/:id/platform-quotas/reset.
@@ -1105,5 +1105,5 @@ func (h *UserHandler) ResetUserPlatformQuotaWindow(c *gin.Context) {
 	for i := range records {
 		out = append(out, quotaview.LazyZeroQuotaForResponse(records[i], now, true))
 	}
-	response.Success(c, map[string]any{"platform_quotas": out})
+	response.Success(c, gin.H{"platform_quotas": out, "quota_platforms": service.AllowedQuotaPlatforms})
 }

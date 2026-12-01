@@ -104,6 +104,32 @@ describe('ChannelsView pricing model sync', () => {
     wrapper.unmount()
   })
 
+  it('uses the advertised sync platforms for both new and existing platform sections', async () => {
+    listChannels.mockResolvedValue({ items: [], total: 0, pricing_sync_platforms: ['new_provider'] })
+    syncPricingModels.mockResolvedValue({ models: ['new-model'] })
+    const wrapper = mountView()
+    await openDialog(wrapper)
+    await enablePlatform(wrapper, 'openai')
+    expect(visibleSyncButtons(wrapper)).toHaveLength(0)
+    const label = wrapper.findAll('label').find(label => label.text() === 'new_provider')!
+    await label.get('input').setValue(true)
+    await wrapper.findAll('button.channel-tab').find(button => button.text() === 'new_provider')!.trigger('click')
+    await visibleSyncButtons(wrapper)[0].trigger('click')
+    await flushPromises()
+    expect(syncPricingModels).toHaveBeenCalledWith('new_provider')
+    expect(wrapper.get('.pricing-entry').text()).toBe('new-model')
+    wrapper.unmount()
+  })
+
+  it('honors an explicitly empty sync platform list', async () => {
+    listChannels.mockResolvedValue({ items: [], total: 0, pricing_sync_platforms: [] })
+    const wrapper = mountView()
+    await openDialog(wrapper)
+    await enablePlatform(wrapper, 'openai')
+    expect(visibleSyncButtons(wrapper)).toHaveLength(0)
+    wrapper.unmount()
+  })
+
   it('blocks additional syncs while one request is in flight and adds its models once', async () => {
     let resolveSync!: (value: { models: string[] }) => void
     syncPricingModels.mockReturnValue(new Promise(resolve => { resolveSync = resolve }))
