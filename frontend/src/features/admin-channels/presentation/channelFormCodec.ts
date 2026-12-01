@@ -24,7 +24,7 @@ export interface FormPricingRule {
 }
 
 export interface PlatformSection {
-  platform: GroupPlatform
+  platform: string
   enabled: boolean
   collapsed: boolean
   group_ids: number[]
@@ -63,7 +63,7 @@ export const channelPlatformOrder: GroupPlatform[] = [
 // Keep the channel editor aligned with the platform dimensions it currently
 // renders. Unknown dimensions remain preserved in features_config so an older
 // UI cannot erase settings written by a newer API client.
-export const WEB_SEARCH_EMULATION_PLATFORMS: ReadonlySet<GroupPlatform> = new Set([
+export const WEB_SEARCH_EMULATION_PLATFORMS: ReadonlySet<string> = new Set([
   'anthropic',
   'openai',
   'command_code',
@@ -74,7 +74,7 @@ export const WEB_SEARCH_EMULATION_PLATFORMS: ReadonlySet<GroupPlatform> = new Se
 
 function pricingFormEntryToAPI(
   entry: PricingFormEntry,
-  platform: GroupPlatform,
+  platform: string,
 ): ChannelModelPricing {
   return {
     platform,
@@ -225,14 +225,14 @@ export function buildChannelAPIFields(
 export function channelToPlatformSections(
   channel: Channel,
   groups: AdminGroup[],
-  platformOrder: GroupPlatform[] = channelPlatformOrder,
+  platformOrder: readonly string[] = channelPlatformOrder,
 ): PlatformSection[] {
   const groupPlatformMap = new Map<number, GroupPlatform>()
   for (const group of groups) {
     groupPlatformMap.set(group.id, group.platform)
   }
 
-  const activePlatforms = new Set<GroupPlatform>()
+  const activePlatforms = new Set<string>()
   for (const groupId of channel.group_ids || []) {
     const platform = groupPlatformMap.get(groupId)
     if (platform === 'composite') {
@@ -242,10 +242,10 @@ export function channelToPlatformSections(
     }
   }
   for (const pricing of channel.model_pricing || []) {
-    if (pricing.platform) activePlatforms.add(pricing.platform as GroupPlatform)
+    if (pricing.platform) activePlatforms.add(pricing.platform)
   }
   for (const platform of Object.keys(channel.model_mapping || {})) {
-    activePlatforms.add(platform as GroupPlatform)
+    activePlatforms.add(platform)
   }
 
   const sections: PlatformSection[] = []
@@ -296,13 +296,13 @@ export function distributeAccountStatsPricingRules(
   }
 
   for (const apiRule of apiRules) {
-    const platforms = new Set<GroupPlatform>()
+    const platforms = new Set<string>()
     for (const groupId of apiRule.group_ids || []) {
       const platform = groupPlatformMap.get(groupId)
       if (platform && platform !== 'composite') platforms.add(platform)
     }
     if (platforms.size === 0 && apiRule.pricing?.length > 0) {
-      const platform = apiRule.pricing[0].platform as GroupPlatform | undefined
+      const platform = apiRule.pricing[0].platform
       if (platform) platforms.add(platform)
     }
     const targetPlatform = platforms.size >= 1 ? [...platforms][0] : null
@@ -320,7 +320,7 @@ export function distributeAccountStatsPricingRules(
 }
 
 export interface ReasoningEffortMultiplierIssue {
-  platform: GroupPlatform
+  platform: string
   models: string[]
   error: string
 }

@@ -289,7 +289,7 @@ export async function bindUserAuthIdentity(
 }
 
 /**
- * Get user's platform quotas
+ * Read configured quota rows and, on supporting servers, the writable platform IDs.
  */
 export async function getPlatformQuotas(id: number): Promise<PlatformQuotasResponse> {
   const { data } = await apiClient.get<PlatformQuotasResponse>(

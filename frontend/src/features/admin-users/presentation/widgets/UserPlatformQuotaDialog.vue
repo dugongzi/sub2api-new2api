@@ -137,7 +137,7 @@ const emit = defineEmits(['close', 'success'])
 const { t } = useI18n()
 const appStore = useAppStore()
 
-const PLATFORMS: PlatformQuotaPlatform[] = ['anthropic', 'openai', 'gemini', 'antigravity', 'grok', 'kimi', 'zhipu', 'deepseek', 'minimax', 'opencode_go', 'typesafe', 'multimodal', 'command_code', 'cline']
+const legacyQuotaPlatforms: PlatformQuotaPlatform[] = ['anthropic', 'openai', 'gemini', 'antigravity', 'grok', 'kimi', 'zhipu', 'deepseek', 'minimax', 'opencode_go', 'typesafe', 'multimodal', 'command_code', 'cline']
 
 interface QuotaRow {
   platform: PlatformQuotaPlatform
@@ -182,10 +182,10 @@ function emptyRow(p: PlatformQuotaPlatform): QuotaRow {
   }
 }
 
-function normalize(items: PlatformQuotaItem[]): QuotaRow[] {
+function normalize(items: PlatformQuotaItem[], platforms: readonly string[]): QuotaRow[] {
   const byPlatform = new Map<PlatformQuotaPlatform, PlatformQuotaItem>()
   for (const it of items) byPlatform.set(it.platform, it)
-  return PLATFORMS.map((p) => {
+  return [...new Set(platforms)].map((p) => {
     const it = byPlatform.get(p)
     if (!it) return emptyRow(p)
     return {
@@ -210,7 +210,7 @@ async function load() {
   loading.value = true
   try {
     const data = await getPlatformQuotas(props.user.id)
-    quotas.value = normalize(data.platform_quotas || [])
+    quotas.value = normalize(data.platform_quotas, data.quota_platforms ?? [...legacyQuotaPlatforms, ...data.platform_quotas.map(row => row.platform)])
     savedConfigured.value = configuredPlatforms(data.platform_quotas || [])
   } catch {
     appStore.showError(t('admin.users.platformQuota.loadFailed'))
@@ -295,7 +295,7 @@ async function onReset(platform: PlatformQuotaPlatform, quotaWindow: PlatformQuo
   resetting[key] = true
   try {
     const data = await resetPlatformQuotaWindow(props.user.id, platform, quotaWindow)
-    quotas.value = normalize(data.platform_quotas || [])
+    quotas.value = normalize(data.platform_quotas, data.quota_platforms ?? quotas.value.map(row => row.platform))
     savedConfigured.value = configuredPlatforms(data.platform_quotas || [])
     appStore.showSuccess(t('admin.users.platformQuota.reset.success', { platform, window: windowLabel }))
   } catch (e: any) {

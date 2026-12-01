@@ -5,6 +5,7 @@ package admin
 import (
 	"context"
 	"encoding/json"
+	"github.com/stretchr/testify/require"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -85,6 +86,13 @@ func TestAdminGetUserPlatformQuotas_EmptyReturnsEmptyArray(t *testing.T) {
 	if !ok {
 		t.Fatalf("response missing data object: %v", body)
 	}
+	var meta struct {
+		Data struct {
+			Platforms []string `json:"quota_platforms"`
+		}
+	}
+	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &meta))
+	require.Equal(t, service.AllowedQuotaPlatforms, meta.Data.Platforms)
 	quotas, ok := data["platform_quotas"].([]any)
 	if !ok {
 		t.Fatalf("data.platform_quotas missing or wrong type: %v", data)

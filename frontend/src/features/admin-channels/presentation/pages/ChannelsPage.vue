@@ -166,7 +166,7 @@
             class="channel-tab group"
             :class="activeTab === section.platform ? 'channel-tab-active' : 'channel-tab-inactive'"
           >
-            <PlatformIcon :platform="section.platform" size="xs" :class="platformTextClass(section.platform)" />
+            <PlatformIcon :platform="knownChannelPlatform(section.platform)" size="xs" :class="platformTextClass(section.platform)" />
             <span :class="platformTextClass(section.platform)">{{ channelPlatformLabel(section.platform) }}</span>
           </button>
         </div>
@@ -246,7 +246,7 @@
                     class="h-3.5 w-3.5 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
                     @change="togglePlatform(p)"
                   />
-                  <PlatformIcon :platform="p" size="xs" :class="platformTextClass(p)" />
+                  <PlatformIcon :platform="knownChannelPlatform(p)" size="xs" :class="platformTextClass(p)" />
                   <span :class="platformTextClass(p)">{{ channelPlatformLabel(p) }}</span>
                 </label>
               </div>
@@ -649,7 +649,7 @@ import {
   distributeAccountStatsPricingRules,
   findReasoningEffortMultiplierError,
 } from '@/features/admin-channels/presentation/channelFormCodec'
-import type { AdminGroup, GroupPlatform } from '@/types'
+import type { AdminGroup } from '@/types'
 import type { Column } from '@/common/types/uiTypes'
 import { platformTextClass, platformBadgeLightClass } from '@/core/utils/platformColors'
 import AppLayout from '@/common/widgets/layout/AppLayout.vue'
@@ -755,15 +755,20 @@ const form = reactive({
 let abortController: AbortController | null = null
 
 // ── Platform config ──
-const platformOrder = channelPlatformOrder
 // Platforms accepted by the existing /pricing/sync-models handler.
-const pricingSyncPlatforms: ReadonlySet<GroupPlatform> = new Set([
+const legacyPricingSyncPlatforms = [
   'anthropic', 'openai', 'gemini', 'antigravity', 'grok', 'kimi', 'zhipu',
   'deepseek', 'minimax', 'opencode_go', 'typesafe',
-])
+]
+const pricingSyncPlatforms = ref(new Set(legacyPricingSyncPlatforms))
+const platformOrder = computed(() => [...new Set([...channelPlatformOrder, ...pricingSyncPlatforms.value])])
 
-function channelPlatformLabel(platform: GroupPlatform): string {
-  return platformOrder.includes(platform) ? groupPlatformLabel(t, platform) : platform
+function knownChannelPlatform(platform: string) {
+  return channelPlatformOrder.find(known => known === platform)
+}
+
+function channelPlatformLabel(platform: string): string {
+  return knownChannelPlatform(platform) ? groupPlatformLabel(t, platform) : platform
 }
 
 // ── Helpers ──
@@ -775,7 +780,7 @@ function formatDate(value: string): string {
 // ── Platform section helpers ──
 const activePlatforms = computed(() => form.platforms.filter(s => s.enabled).map(s => s.platform))
 
-function addPlatformSection(platform: GroupPlatform) {
+function addPlatformSection(platform: string) {
   form.platforms.push({
     platform,
     enabled: true,
@@ -790,7 +795,7 @@ function addPlatformSection(platform: GroupPlatform) {
   })
 }
 
-function togglePlatform(platform: GroupPlatform) {
+function togglePlatform(platform: string) {
   const section = form.platforms.find(s => s.platform === platform)
   if (section) {
     section.enabled = !section.enabled
@@ -802,7 +807,7 @@ function togglePlatform(platform: GroupPlatform) {
   }
 }
 
-function getGroupsForPlatform(platform: GroupPlatform): AdminGroup[] {
+function getGroupsForPlatform(platform: string): AdminGroup[] {
   return allGroups.value.filter(g => g.platform === platform || g.platform === 'composite')
 }
 
@@ -859,7 +864,7 @@ const syncingPlatform = ref<string | null>(null)
 
 async function syncLatestModels(sectionIdx: number) {
   const section = form.platforms[sectionIdx]
-  if (!section || syncingPlatform.value || !pricingSyncPlatforms.has(section.platform)) return
+  if (!section || syncingPlatform.value || !pricingSyncPlatforms.value.has(section.platform)) return
   const platform = section.platform
   syncingPlatform.value = platform
   try {
@@ -1032,7 +1037,7 @@ function formToAPI() {
 }
 
 function apiToForm(channel: Channel): PlatformSection[] {
-  return channelToPlatformSections(channel, allGroups.value, platformOrder)
+  return channelToPlatformSections(channel, allGroups.value, platformOrder.value)
 }
 
 // ── Load data ──
@@ -1051,6 +1056,7 @@ async function loadChannels() {
     }, { signal: ctrl.signal })
 
     if (ctrl.signal.aborted || abortController !== ctrl) return
+    pricingSyncPlatforms.value = new Set(response.pricing_sync_platforms ?? legacyPricingSyncPlatforms)
     channels.value = response.items || []
     pagination.total = response.total
   } catch (error: unknown) {

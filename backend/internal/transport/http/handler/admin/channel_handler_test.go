@@ -3,14 +3,18 @@
 package admin
 
 import (
+	"context"
 	"encoding/json"
+	"maps"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/pagination"
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 	"github.com/stretchr/testify/require"
@@ -712,4 +716,35 @@ func TestGetModelDefaultPricing_OmitsUnsupportedCache1hPrice(t *testing.T) {
 	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &body))
 	require.True(t, body.Data.Found)
 	require.Nil(t, body.Data.CacheWrite1hPrice)
+}
+
+type emptyChannelListRepo struct{ service.ChannelRepository }
+
+func (emptyChannelListRepo) List(context.Context, pagination.PaginationParams, string, string) ([]service.Channel, *pagination.PaginationResult, error) {
+	return nil, &pagination.PaginationResult{}, nil
+}
+
+func TestChannelListAdvertisesPricingSyncPlatforms(t *testing.T) {
+	h := NewChannelHandler(service.NewChannelService(emptyChannelListRepo{}, nil, nil, nil), nil, nil)
+	router := gin.New()
+	router.GET("/channels", h.List)
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/channels?page=1&page_size=5", nil))
+	require.Equal(t, http.StatusOK, rec.Code)
+	var envelope struct {
+		Data struct {
+			Items              []json.RawMessage
+			Total, Page, Pages int
+			PageSize           int      `json:"page_size"`
+			Platforms          []string `json:"pricing_sync_platforms"`
+		}
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &envelope))
+	data := envelope.Data
+	require.NotNil(t, data.Items)
+	require.Zero(t, data.Total)
+	require.Equal(t, 1, data.Page)
+	require.Equal(t, 5, data.PageSize)
+	require.Equal(t, 1, data.Pages)
+	require.Equal(t, slices.Sorted(maps.Keys(platformToLiteLLMProvider)), data.Platforms)
 }
