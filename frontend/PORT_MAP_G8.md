@@ -6,7 +6,7 @@
 - 计划路径仅是架构归属；无本地路由/API 的项不接线，待报告缺口。
 
 - 映射条目：304 个唯一 W 文件。
-- 最终状态计数：完成 109，部分完成 30，跳过 4，未核对 161（合计 304）；本轮新增 admin-proxies、admin-settings retry、admin-dashboard trend、announcements stale-guard、profile TOTP、admin-users bulk-delete 行为已合入 p7/int，映射行的逐项状态更新将在下一次台账整理中完成。
+- 最终状态计数：完成 139，部分完成 18，跳过 1，未核对 146（合计 304）；本轮新增 admin-proxies、admin-settings retry、admin-dashboard trend、announcements stale-guard、profile TOTP、admin-users bulk-delete 行为已合入 p7/int，映射行的逐项状态更新将在下一次台账整理中完成。
 - 机械差异统计：212 个 W↔L 直接文件对中，6 个逐行一致、32 个仅 import 路径变化；其余 174 个存在实质文本差异，需逐项语义审查，不按自动 diff 直接判等。
 - admin-groups 手工模型白名单前端闭环已提交：独立 resolver/state、专用候选查询、create/edit 表单、双语文案与回归覆盖已落地；L 后端已存在 `model_allowlist` 字段及候选路由；内部位置 `*` 的后端校验已由 `225eeed08`（逐字移植 W `group_model_allowlist.go`）放开。
 - “未核对”表示已找到本地 owner/候选路径但尚未完成 W↔L 语义差异审阅；不视作完成。
@@ -36,7 +36,7 @@
 | `frontend/src/views/admin/ChannelMonitorView.vue` | `features/admin-channel-monitor/presentation/pages/ChannelMonitorPage.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |
 | `frontend/src/views/admin/ChannelsView.vue` | `features/admin-channels/presentation/pages/ChannelsPage.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |
 | `frontend/src/views/admin/DashboardView.vue` | `features/admin-dashboard/presentation/pages/DashboardPage.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |
-| `frontend/src/views/admin/GroupsView.vue` | `features/admin-groups/presentation/pages/GroupsPage.vue` | 六项视频、搜索、音频及 Ultra Fast 分组字段已接入 Create/Edit。`a50d0087d` 补齐 OpenAI 分组编辑页的固定账号搜索、回显、增删、保存顺序和调度回退开关。页面其余交互待核对 | 部分完成 |
+| `frontend/src/views/admin/GroupsView.vue` | `features/admin-groups/presentation/pages/GroupsPage.vue` | 路由 AdminGroups → GroupsPage → 列表、创建/编辑 controller、GroupPageDialogs。简易模式由路由传入，BasicGroupDialog 只写基础字段，列表跳过 summary / capability / candidates。普通模式保留 Media Studio 接线。 | 完成 |
 | `frontend/src/views/admin/PluginsView.vue` | `features/admin-plugins/presentation/pages/PluginsPage.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |
 | `frontend/src/views/admin/PromoCodesView.vue` | `features/admin-promo/presentation/pages/PromoCodesPage.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |
 | `frontend/src/views/admin/ProxiesView.vue` | `features/admin-proxies/presentation/pages/ProxiesPage.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |
@@ -62,11 +62,11 @@
 | `frontend/src/views/admin/__tests__/ChannelsView.ultrafastPricing.spec.ts` | `features/admin-channels/__tests__/ChannelsPage.ultrafastPricing.spec.ts` | 按 L Page 命名映射的 W spec；本轮逐项查找同等覆盖 | 未核对 |
 | `frontend/src/views/admin/__tests__/ChannelsView.webSearchEmulation.spec.ts` | `features/admin-channels/__tests__/ChannelsPage.webSearchEmulation.spec.ts` | 按 L Page 命名映射的 W spec；本轮逐项查找同等覆盖 | 未核对 |
 | `frontend/src/views/admin/__tests__/DashboardView.spec.ts` | `features/admin-dashboard/__tests__/DashboardPage.spec.ts` | 按 L Page 命名映射的 W spec；本轮逐项查找同等覆盖 | 未核对 |
-| `frontend/src/views/admin/__tests__/GroupsView.codexManifest.spec.ts` | `features/admin-groups/__tests__/GroupsPage.codexManifest.spec.ts` | 按 L Page 命名映射的 W spec；本轮逐项查找同等覆盖 | 跳过 |
-| `frontend/src/views/admin/__tests__/GroupsView.columnSettings.spec.ts` | `features/admin-groups/__tests__/GroupsPage.columnSettings.spec.ts` | 按 L Page 命名映射的 W spec；本轮逐项查找同等覆盖 | 未核对 |
-| `frontend/src/views/admin/__tests__/GroupsView.compositePlatforms.spec.ts` | `features/admin-groups/__tests__/GroupsPage.compositePlatforms.spec.ts` | 按 L Page 命名映射的 W spec；本轮逐项查找同等覆盖 | 未核对 |
-| `frontend/src/views/admin/__tests__/GroupsView.duplicate.spec.ts` | `features/admin-groups/__tests__/GroupsPage.duplicate.spec.ts` | 按 L Page 命名映射的 W spec；本轮逐项查找同等覆盖 | 未核对 |
-| `frontend/src/views/admin/__tests__/GroupsView.openaiForcedTier.spec.ts` | `features/admin-groups/__tests__/GroupsPage.openaiForcedTier.spec.ts` | 按 L Page 命名映射的 W spec；本轮逐项查找同等覆盖 | 未核对 |
+| `frontend/src/views/admin/__tests__/GroupsView.codexManifest.spec.ts` | `features/admin-groups/__tests__/GroupsPage.codexManifest.spec.ts` | 从列表打开编辑，连续启用并选择账号 17，断言子组件接收到最新的整份配置。 | 完成 |
+| `frontend/src/views/admin/__tests__/GroupsView.columnSettings.spec.ts` | `features/admin-groups/__tests__/GroupsPage.columnSettings.spec.ts` | 验证隐藏列存储、按列请求、今日/昨日/累计费用顺序，并从基础表单断言 create/update 完整请求体。 | 完成 |
+| `frontend/src/views/admin/__tests__/GroupsView.compositePlatforms.spec.ts` | `features/admin-groups/__tests__/CompositeRoutesDialog.spec.ts` | 实际挂载 CompositeRoutesDialog，分别选择五种平台并断言 createCompositeRoute 的 target_platform。 | 完成 |
+| `frontend/src/views/admin/__tests__/GroupsView.duplicate.spec.ts` | `features/admin-groups/__tests__/GroupsPage.duplicate.spec.ts` | 用例 `duplicates the selected group, reports success, and refreshes the list`、`does not report a successful duplicate as failed when the refresh fails`。 | 完成 |
+| `frontend/src/views/admin/__tests__/GroupsView.openaiForcedTier.spec.ts` | `features/admin-groups/__tests__/GroupsPage.openaiForcedTier.spec.ts` | 七个页面用例从列表编辑到 update。核对初始值、组合回写、独立切换、回退及全部清空。 | 完成 |
 | `frontend/src/views/admin/__tests__/MonitorFormDialog.accountSelector.spec.ts` | `features/admin-channel-monitor/presentation/widgets/__tests__/MonitorFormDialog.accountSelector.spec.ts` | 按 L Page 命名映射的 W spec；本轮逐项查找同等覆盖 | 未核对 |
 | `frontend/src/views/admin/__tests__/PluginsView.spec.ts` | `features/admin-plugins/__tests__/PluginsPage.spec.ts` | 按 L Page 命名映射的 W spec；本轮逐项查找同等覆盖 | 未核对 |
 | `frontend/src/views/admin/__tests__/ProxiesView.credentials.spec.ts` | `features/admin-proxies/__tests__/ProxiesPage.credentials.spec.ts` | 按 L Page 命名映射的 W spec；本轮逐项查找同等覆盖 | 未核对 |
@@ -79,19 +79,19 @@
 | `frontend/src/views/admin/__tests__/SubscriptionsView.userUsageLink.spec.ts` | `features/admin-subscriptions/__tests__/SubscriptionsPage.userUsageLink.spec.ts` | 6 个用例涵盖历史筛选、当前用户分配、输入失效、用量链接和名称回退。 | 完成 |
 | `frontend/src/views/admin/__tests__/UsageView.spec.ts` | `features/admin-usage/__tests__/UsagePage.spec.ts` | 按 L Page 命名映射的 W spec；本轮逐项查找同等覆盖 | 未核对 |
 | `frontend/src/views/admin/__tests__/UsersView.spec.ts` | `features/admin-users/__tests__/UsersPage.spec.ts` | 按 L Page 命名映射的 W spec；本轮逐项查找同等覆盖 | 未核对 |
-| `frontend/src/views/admin/__tests__/apiKeyGroupFilterOptions.spec.ts` | `features/admin-groups/__tests__/apiKeyGroupFilterOptionsSignals.spec.ts` | L 已有同 owner 测试；用例级覆盖对照未完成。 | 部分完成 |
+| `frontend/src/views/admin/__tests__/apiKeyGroupFilterOptions.spec.ts` | `features/admin-groups/__tests__/apiKeyGroupFilterOptionsSignals.spec.ts` | 用例 `partitions active groups into exclusive/public/subscription with headers`、`returns only the all-option when there are no groups`。 | 完成 |
 | `frontend/src/views/admin/__tests__/channelPlatformOptions.spec.ts` | `features/admin-settings/__tests__/channelPlatformOptions.spec.ts` | 按 L Page 命名映射的 W spec；本轮逐项查找同等覆盖 | 未核对 |
 | `frontend/src/views/admin/__tests__/codexFingerprintSignals.spec.ts` | `features/admin-settings/__tests__/codexFingerprintSignals.spec.ts` | 按 L Page 命名映射的 W spec；本轮逐项查找同等覆盖 | 未核对 |
-| `frontend/src/views/admin/__tests__/groupModelAllowlist.spec.ts` | `features/admin-groups/__tests__/groupModelAllowlist.spec.ts` | 已覆盖候选、选择、排序、手工输入 trim/空值/大小写重复及任意位置通配；另补 UI 与 create/edit payload 集成覆盖。 | 完成 |
-| `frontend/src/views/admin/__tests__/groupModelAllowlistLayout.spec.ts` | `features/admin-settings/__tests__/groupModelAllowlistLayout.spec.ts` | 按 L Page 命名映射的 W spec；本轮逐项查找同等覆盖 | 未核对 |
-| `frontend/src/views/admin/__tests__/groupsImagePricing.spec.ts` | `features/admin-settings/__tests__/groupsImagePricing.spec.ts` | 按 L Page 命名映射的 W spec；本轮逐项查找同等覆盖 | 未核对 |
-| `frontend/src/views/admin/__tests__/groupsMessagesDispatch.spec.ts` | `features/admin-settings/__tests__/groupsMessagesDispatch.spec.ts` | 按 L Page 命名映射的 W spec；本轮逐项查找同等覆盖 | 未核对 |
-| `frontend/src/views/admin/__tests__/groupsOpenAIFast.spec.ts` | `features/admin-settings/__tests__/groupsOpenAIFast.spec.ts` | 按 L Page 命名映射的 W spec；本轮逐项查找同等覆盖 | 未核对 |
-| `frontend/src/views/admin/__tests__/groupsProfitControl.spec.ts` | `features/admin-settings/__tests__/groupsProfitControl.spec.ts` | 按 L Page 命名映射的 W spec；本轮逐项查找同等覆盖 | 未核对 |
-| `frontend/src/views/admin/__tests__/groupsReasoningEffort.spec.ts` | `features/admin-settings/__tests__/groupsReasoningEffort.spec.ts` | 按 L Page 命名映射的 W spec；本轮逐项查找同等覆盖 | 未核对 |
-| `frontend/src/views/admin/__tests__/groupsSupportedModelScopes.spec.ts` | `features/admin-settings/__tests__/groupsSupportedModelScopes.spec.ts` | 按 L Page 命名映射的 W spec；本轮逐项查找同等覆盖 | 未核对 |
-| `frontend/src/views/admin/__tests__/groupsVideoModelPricing.spec.ts` | `features/admin-groups/presentation/groupsVideoModelPricing.spec.ts` | 覆盖规范化、可编辑 canonical/future model rows、非负有限价格序列化及未知模型族 round-trip；L 增补显式零价和清空映射测试。 | 完成 |
-| `frontend/src/views/admin/__tests__/modelAllowlistCandidates.spec.ts` | `features/admin-groups/__tests__/groupsModelsListCandidatesResolver.spec.ts` | L 已有 stale-response 测试候选；用例级差异未核完。 | 部分完成 |
+| `frontend/src/views/admin/__tests__/groupModelAllowlist.spec.ts` | `features/admin-groups/__tests__/groupModelAllowlist.spec.ts` | 用例 `selects default candidates for a new disabled config`、`rejects case-insensitive duplicates in saved models and items`。 | 完成 |
+| `frontend/src/views/admin/__tests__/groupModelAllowlistLayout.spec.ts` | `features/admin-groups/__tests__/groupsModelsListLayout.spec.ts` | 同时检查 GroupModelAllowlistFields 自身的工具栏与滚动区域、GroupEditorDialog 宽度和模型定价按钮样式。 | 完成 |
+| `frontend/src/views/admin/__tests__/groupsImagePricing.spec.ts` | `features/admin-groups/__tests__/groupsImagePricingResolver.spec.ts` | 用例 `defaults image generation on for Gemini-family, Grok and local multimodal groups`、`shows no image price placeholder for multimodal`。 | 完成 |
+| `frontend/src/views/admin/__tests__/groupsMessagesDispatch.spec.ts` | `features/admin-groups/__tests__/groupsMessagesDispatchResolver.spec.ts` | 用例 `returns the expected default form state`、`resets mutable form state when platform switches away from openai`。 | 完成 |
+| `frontend/src/views/admin/__tests__/groupsOpenAIFast.spec.ts` | `features/admin-groups/__tests__/groupsOpenAIFast.spec.ts` | 用例 `supports OpenAI and composite groups`、`provides localized switch labels`。 | 完成 |
+| `frontend/src/views/admin/__tests__/groupsProfitControl.spec.ts` | `features/admin-groups/presentation/groupsProfitControl.spec.ts` | 用例 `converts percent input to backend decimal`、`still accepts the largest percent that survives the rounding`。 | 完成 |
+| `frontend/src/views/admin/__tests__/groupsReasoningEffort.spec.ts` | `features/admin-groups/__tests__/groupsReasoningEffort.spec.ts` | 用例 `only offers Anthropic mapping sources accepted by its normalizer`、`normalizes over-limit access control to downgrade or deny`。 | 完成 |
+| `frontend/src/views/admin/__tests__/groupsSupportedModelScopes.spec.ts` | `features/admin-groups/__tests__/groupsSupportedModelScopesResolver.spec.ts` | 用例 `preserves model scopes for Antigravity groups`、`drops hidden model scopes for other non-Antigravity groups`。 | 完成 |
+| `frontend/src/views/admin/__tests__/groupsVideoModelPricing.spec.ts` | `features/admin-groups/presentation/groupsVideoModelPricing.spec.ts` | 用例 `hydrates explicit zero and preserves unknown model families and tiers`、`serializes empty cells away and represents clearing every model price as an empty map`。 | 完成 |
+| `frontend/src/views/admin/__tests__/modelAllowlistCandidates.spec.ts` | `features/admin-groups/__tests__/groupsModelsListCandidatesResolver.spec.ts` | 用例 `rejects stale candidate responses after a newer platform request starts`、`tracks create and edit requests independently`。 | 完成 |
 | `frontend/src/views/admin/__tests__/platformFilterCatalogUsage.spec.ts` | `features/admin-settings/__tests__/platformFilterCatalogUsage.spec.ts` | 按 L Page 命名映射的 W spec；本轮逐项查找同等覆盖 | 未核对 |
 | `frontend/src/views/admin/affiliates/AdminAffiliateInvitesView.vue` | `features/affiliate/presentation/pages/AdminAffiliateInvitesPage.vue` | W/L 行数 7/7；逐行未变 6；仅 import 路径差异。 | 完成 |
 | `frontend/src/views/admin/affiliates/AdminAffiliateRebatesView.vue` | `features/affiliate/presentation/pages/AdminAffiliateRebatesPage.vue` | W/L 行数 7/7；逐行未变 6；仅 import 路径差异。 | 完成 |
@@ -102,17 +102,17 @@
 | `frontend/src/views/admin/affiliates/__tests__/AffiliateOfflineWithdrawDialog.spec.ts` | `features/affiliate/presentation/widgets/__tests__/AffiliateOfflineWithdrawDialog.spec.ts` | 225 行，只有两处 mock 路径随本地目录变化。 | 完成 |
 | `frontend/src/views/admin/affiliates/__tests__/affiliateWithdrawOperation.spec.ts` | `features/affiliate/__tests__/affiliateWithdrawOperation.spec.ts` | 50 行，仅 import 路径变化。3 个用例通过。 | 完成 |
 | `frontend/src/views/admin/affiliates/affiliateWithdrawOperation.ts` | `features/affiliate/presentation/affiliateWithdrawOperation.ts` | 68 行逐字一致。对话框调用该模块生成及复用操作号。 | 完成 |
-| `frontend/src/views/admin/apiKeyGroupFilterOptions.ts` | `features/admin-groups/presentation/apiKeyGroupFilterOptionsSignals.ts` | W/L 行数 75/75；内容一致，仅 AdminGroup DTO import owner 路径不同。 | 完成 |
+| `frontend/src/views/admin/apiKeyGroupFilterOptions.ts` | `features/admin-groups/presentation/apiKeyGroupFilterOptionsSignals.ts` | UsersPage 调用 buildApiKeyGroupFilterOptions。六个用例检查分区、负值表头、inactive 分组及空集合。 | 完成 |
 | `frontend/src/views/admin/codexFingerprintSignals.ts` | `features/admin-accounts/presentation/codexFingerprintSignals.ts` | W/L 行数 58/58；逐行未变 58；逐行一致。 | 完成 |
-| `frontend/src/views/admin/groupModelAllowlist.ts` | `features/admin-groups/presentation/groupModelAllowlist.ts` | 独立 allowlist helper/state 已补齐并与 models_list_config 分离；后端当前只接受末尾通配符，内部位置 `*` 保存会被拒绝（后端改动不在本子任务范围）。 | 部分完成 |
-| `frontend/src/views/admin/groupsImagePricing.ts` | `features/admin-groups/presentation/groupsImagePricingResolver.ts` | L resolver 已包含 W 图像/视频占位规则，并额外支持 multimodal 分支；逐项规则仍需对照。 | 部分完成 |
-| `frontend/src/views/admin/groupsMessagesDispatch.ts` | `features/admin-groups/presentation/groupsMessagesDispatchResolver.ts` | W/L 行数 76/76；差异仅 DTO import owner 路径。 | 完成 |
-| `frontend/src/views/admin/groupsOpenAIFast.ts` | `features/admin-groups/presentation/groupsOpenAIFast.ts` | L 等价页面/组件（需逐项差异核对） | 未核对 |
-| `frontend/src/views/admin/groupsProfitControl.ts` | `features/admin-groups/presentation/groupsProfitControl.ts` | L 等价页面/组件（需逐项差异核对） | 未核对 |
-| `frontend/src/views/admin/groupsReasoningEffort.ts` | `features/admin-groups/presentation/groupsReasoningEffort.ts` | L 等价页面/组件（需逐项差异核对） | 未核对 |
-| `frontend/src/views/admin/groupsSupportedModelScopes.ts` | `features/admin-groups/presentation/groupsSupportedModelScopesResolver.ts` | W/L 行数 7/7；逐行一致。 | 完成 |
-| `frontend/src/views/admin/groupsVideoModelPricing.ts` | `features/admin-groups/presentation/groupsVideoModelPricing.ts` | 按 L GroupEditor 边界重构并保留 W canonical/future family 规范化、编辑行、序列化行为；新增 null/显式 0 与空映射语义测试。 | 完成 |
-| `frontend/src/views/admin/modelAllowlistCandidates.ts` | `features/admin-groups/presentation/groupsModelsListCandidatesResolver.ts` | W/L 行为一致；本地仅 owner/type/function 名及 GroupPlatform import 路径适配。 | 完成 |
+| `frontend/src/views/admin/groupModelAllowlist.ts` | `features/admin-groups/presentation/groupModelAllowlist.ts` | GroupModelAllowlistFields 绑定选择与自定义模式。两个 editor controller 均构造 model_allowlist 并保留关闭时的选择。 | 完成 |
+| `frontend/src/views/admin/groupsImagePricing.ts` | `features/admin-groups/presentation/groupsImagePricingResolver.ts` | GroupEditorMediaPricingFields 使用平台判定与价格预览。创建时按平台设默认值。L 额外支持 multimodal，其按模型定价。 | 完成 |
+| `frontend/src/views/admin/groupsMessagesDispatch.ts` | `features/admin-groups/presentation/groupsMessagesDispatchResolver.ts` | 创建、编辑表单使用 messagesDispatchFormStateToConfig / messagesDispatchConfigToFormState。OpenAI、composite 支持，切换平台清理旧值。 | 完成 |
+| `frontend/src/views/admin/groupsOpenAIFast.ts` | `features/admin-groups/presentation/groupsOpenAIFast.ts` | GroupEditorProviderFields 的两个开关分别绑定 force_openai_fast / force_openai_ultrafast。GroupsPage.openaiForcedTier 覆盖保存组合。 | 完成 |
+| `frontend/src/views/admin/groupsProfitControl.ts` | `features/admin-groups/presentation/groupsProfitControl.ts` | 创建与编辑调用 validateProfitControlFormState，按百分比展示，按四位小数比例提交，校验平台和舍入边界。 | 完成 |
+| `frontend/src/views/admin/groupsReasoningEffort.ts` | `features/admin-groups/presentation/groupsReasoningEffort.ts` | reasoningEffortMappingsToRows 按作用域分组，ToAPI 将每对映射展开。Anthropic 的可选来源与 L normalizer 保持一致。 | 完成 |
+| `frontend/src/views/admin/groupsSupportedModelScopes.ts` | `features/admin-groups/presentation/groupsSupportedModelScopesResolver.ts` | 创建及编辑均调用 normalizeSupportedModelScopesForPlatform，仅保留 Antigravity 的支持范围。 | 完成 |
+| `frontend/src/views/admin/groupsVideoModelPricing.ts` | `features/admin-groups/presentation/groupsVideoModelPricing.ts` | GroupEditorMediaPricingFields 编辑各档价格，controller 规范化并序列化。包含未知模型族、显式零价与清空测试。 | 完成 |
+| `frontend/src/views/admin/modelAllowlistCandidates.ts` | `features/admin-groups/presentation/groupsModelsListCandidatesResolver.ts` | useGroupEditorRuntime 借助 createModelsListCandidatesTracker 隔离请求。两个 controller 对 models list 和 allowlist 单独跟踪，忽略旧平台或旧分组响应。 | 完成 |
 | `frontend/src/views/admin/ops/OpsDashboard.vue` | `features/admin-ops/presentation/pages/OpsDashboardPage.vue` | W `d6240be522`。详情记录来自请求或错误列表，返回时恢复来源和页码。L 用 getDashboardSnapshotV2 和取消信号刷新仪表盘。 | 完成 |
 | `frontend/src/views/admin/ops/components/LogRetentionSelect.vue` | `features/admin-ops/presentation/widgets/LogRetentionSelect.vue` | W `21254ebc38`。两个控件均支持预设与自定义天数，L 增加 disabled 供 redis_only 使用。永久选项取决于 allowForever。 | 完成 |
 | `frontend/src/views/admin/ops/components/OpsAlertEventsCard.vue` | `features/admin-ops/presentation/widgets/OpsAlertEventsCard.vue` | W `31551f2bb8`。分页、筛选和旧响应保护对应 pagination.spec。L 使用独立 alert queries/actions 并格式化实际值和阈值。 | 完成 |
@@ -186,7 +186,7 @@
 | `frontend/src/api/admin/errorPassthrough.ts` | `features/admin-settings/data/datasources/errorPassthroughDatasource.ts` | W/L 行数 137/137；逐行未变 136；仅 import 路径差异。 | 完成 |
 | `frontend/src/api/admin/gemini.ts` | `features/admin-accounts/data/datasources/geminiDatasource.ts` | L 拆分 datasource（需接口逐项核对） | 未核对 |
 | `frontend/src/api/admin/grok.ts` | `features/admin-accounts/data/datasources/grokDatasource.ts` | L 拆分 datasource（需接口逐项核对） | 未核对 |
-| `frontend/src/api/admin/groups.ts` | `features/admin-groups/data/datasources/adminGroupsDatasource.ts` | 已有 group datasource；Codex pinned manifest schema/config 未落地，其他函数仍需逐项核对 | 部分完成 |
+| `frontend/src/api/admin/groups.ts` | `features/admin-groups/data/datasources/adminGroupsDatasource.ts` | adminGroupQueries / adminGroupActions 分别拥有读写，groupsAPI 保留 W 对象入口。adminGroups.protocolOwners.spec.ts 验证 URL、参数和批量写。adminGroups.modelAllowlistQueries.spec.ts 区分两条候选 API。 | 完成 |
 | `frontend/src/api/admin/index.ts` | `api/admin/index.ts (legacy compatibility barrel; no runtime owner)` | L 兼容 barrel；实现 owner 已迁入 feature | 未核对 |
 | `frontend/src/api/admin/ops.ts` | `features/admin-ops/data/datasources/adminOpsDatasource.ts` | W `f4c1b3740d`。W 的 38 个 /admin/ops/ 路径字面量均见于 L 数据层。读写按主题拆分，实时订阅另有 owner。两项运行日志字段缺后端承载。 后端缺口：运行日志设置 request_retention_days、persist_access_logs。 | 部分完成 |
 | `frontend/src/api/admin/payment.ts` | `features/admin-orders/data/datasources/adminPaymentQueries.ts + adminPaymentActions.ts` | L 拆分 datasource（需接口逐项核对） | 未核对 |
@@ -241,21 +241,21 @@
 | `frontend/src/components/admin/channel/__tests__/TimePricingSection.spec.ts` | `features/admin-channels/presentation/widgets/__tests__/TimePricingSection.spec.ts` | W/L 行数 206/206；逐行未变 205；仅 import 路径差异。 | 完成 |
 | `frontend/src/components/admin/channel/__tests__/types.spec.ts` | `features/admin-channels/__tests__/types.spec.ts` | L 已有同名 spec（需核对覆盖） | 未核对 |
 | `frontend/src/components/admin/channel/types.ts` | `features/admin-channels/presentation/widgets/types.ts` | 计划：缺失 feature widget | 部分完成 |
-| `frontend/src/components/admin/group/CodexManifestAccountsField.vue` | `features/admin-groups/presentation/widgets/CodexManifestAccountsField.vue` | 跳过：分组 pinned manifest 配置 CRUD/schema 未落入基点 | 跳过 |
-| `frontend/src/components/admin/group/GroupI18nField.vue` | `features/admin-groups/presentation/widgets/GroupI18nField.vue` | W/L 行数 179/179；逐行未变 176；仅 import 路径差异。 | 完成 |
-| `frontend/src/components/admin/group/GroupRPMOverridesModal.vue` | `features/admin-groups/presentation/widgets/GroupRPMOverridesDialog.vue` | L Dialog 为架构命名适配；已核对分组归属、迟到请求、失败抑制、切换和卸载行为。 | 完成 |
-| `frontend/src/components/admin/group/GroupRateMultipliersModal.vue` | `features/admin-groups/presentation/widgets/GroupRateMultipliersDialog.vue` | L 等价组件；仅 Modal/Dialog 命名差异，需核对行为 | 未核对 |
-| `frontend/src/components/admin/group/ReasoningEffortPolicyFields.vue` | `features/admin-groups/presentation/widgets/ReasoningEffortPolicyFields.vue` | 已核对 W pairs 模型与 L 扁平映射模型的等价协议语义；none/source、deny/target、范围及新增行有 spec。 | 完成 |
-| `frontend/src/components/admin/group/__tests__/CodexManifestAccountsField.spec.ts` | `features/admin-groups/__tests__/CodexManifestAccountsField.spec.ts` | 计划：按 feature owner 移植 spec | 跳过 |
-| `frontend/src/components/admin/group/__tests__/GroupI18nField.spec.ts` | `features/admin-groups/__tests__/GroupI18nField.spec.ts` | W spec 已移植并覆盖语言切换、默认内容、保留同语言字段、焦点与外部关闭。 | 完成 |
-| `frontend/src/components/admin/group/__tests__/GroupModal.cleanup.spec.ts` | `features/admin-groups/__tests__/GroupModal.cleanup.spec.ts` | 计划：按 feature owner 移植 spec | 部分完成 |
-| `frontend/src/components/admin/group/__tests__/GroupRPMOverridesModal.edit.spec.ts` | `features/admin-groups/__tests__/GroupRPMOverridesModal.edit.spec.ts` | 计划：按 feature owner 移植 spec | 部分完成 |
-| `frontend/src/components/admin/group/__tests__/GroupRPMOverridesModal.requests.spec.ts` | `features/admin-groups/__tests__/GroupRPMOverridesModal.requests.spec.ts` | W 请求竞态 spec 已移植到 L Dialog owner，5 tests 通过。 | 完成 |
-| `frontend/src/components/admin/group/__tests__/GroupRPMOverridesModal.spec.ts` | `features/admin-groups/__tests__/GroupRPMOverridesModal.spec.ts` | 计划：按 feature owner 移植 spec | 部分完成 |
-| `frontend/src/components/admin/group/__tests__/GroupRateMultipliersModal.edit.spec.ts` | `features/admin-groups/__tests__/GroupRateMultipliersModal.edit.spec.ts` | 计划：按 feature owner 移植 spec | 部分完成 |
-| `frontend/src/components/admin/group/__tests__/GroupRateMultipliersModal.requests.spec.ts` | `features/admin-groups/__tests__/GroupRateMultipliersModal.requests.spec.ts` | 计划：按 feature owner 移植 spec | 部分完成 |
-| `frontend/src/components/admin/group/__tests__/GroupRateMultipliersModal.spec.ts` | `features/admin-groups/__tests__/GroupRateMultipliersModal.spec.ts` | 计划：按 feature owner 移植 spec | 部分完成 |
-| `frontend/src/components/admin/group/__tests__/ReasoningEffortPolicyFields.spec.ts` | `features/admin-groups/__tests__/ReasoningEffortPolicyFields.spec.ts` | W 行为 spec 已按 L 协议适配，3 tests 通过。 | 完成 |
+| `frontend/src/components/admin/group/CodexManifestAccountsField.vue` | `features/admin-groups/presentation/widgets/CodexManifestAccountsField.vue` | GroupEditorDialog 限 OpenAI 编辑，按组搜索账号，保留标签顺序与 fallback。提交前调用 validate 显示就地错误。 | 完成 |
+| `frontend/src/components/admin/group/GroupI18nField.vue` | `features/admin-groups/presentation/widgets/GroupI18nField.vue` | GroupEditorCoreFields 和 BasicGroupDialog 绑定 name、description 与 i18n。保留另一字段和默认值。 | 完成 |
+| `frontend/src/components/admin/group/GroupRPMOverridesModal.vue` | `features/admin-groups/presentation/widgets/GroupRPMOverridesDialog.vue` | GroupPageDialogs 的 RPM dialog 接入查询、批量保存、清空与成功刷新。edit、requests、cleanup spec 验证删除、竞态及离开清理。 | 完成 |
+| `frontend/src/components/admin/group/GroupRateMultipliersModal.vue` | `features/admin-groups/presentation/widgets/GroupRateMultipliersDialog.vue` | GroupPageDialogs 的倍率 dialog 接入查询、批量保存、清空与刷新。区分新增、空值删除与正值编辑。 | 完成 |
+| `frontend/src/components/admin/group/ReasoningEffortPolicyFields.vue` | `features/admin-groups/presentation/widgets/ReasoningEffortPolicyFields.vue` | GroupEditorCoreFields 绑定 mappings，editor submit 调用 validate。每个 scope 可增删多对 from/to，组与来源分别提示重复。 | 完成 |
+| `frontend/src/components/admin/group/__tests__/CodexManifestAccountsField.spec.ts` | `features/admin-groups/presentation/widgets/__tests__/CodexManifestAccountsField.spec.ts` | 用例 `keeps saved IDs and searches within the edited OpenAI group`、`closes the empty search dropdown on outside click`。 | 完成 |
+| `frontend/src/components/admin/group/__tests__/GroupI18nField.spec.ts` | `features/admin-groups/presentation/widgets/__tests__/GroupI18nField.spec.ts` | 用例 `renders the label and the switcher on one row above a single input`、`closes the menu when clicking elsewhere`。 | 完成 |
+| `frontend/src/components/admin/group/__tests__/GroupModal.cleanup.spec.ts` | `features/admin-groups/presentation/widgets/__tests__/GroupDialog.cleanup.spec.ts` | 用例 `removes its document click listener on unmount`、`cancels a queued search when navigating away`。 | 完成 |
+| `frontend/src/components/admin/group/__tests__/GroupRPMOverridesModal.edit.spec.ts` | `features/admin-groups/presentation/widgets/__tests__/GroupRPMOverridesDialog.edit.spec.ts` | 编辑 RPM 拒绝空值、负数和小数，0、200、1e3 分别保存为 0、200、1000。 | 完成 |
+| `frontend/src/components/admin/group/__tests__/GroupRPMOverridesModal.requests.spec.ts` | `features/admin-groups/presentation/widgets/__tests__/GroupRPMOverridesDialog.requests.spec.ts` | 用例 `keeps the reopened group data when an older response finishes last`、`ignores a request failure after unmounting`。 | 完成 |
+| `frontend/src/components/admin/group/__tests__/GroupRPMOverridesModal.spec.ts` | `features/admin-groups/presentation/widgets/__tests__/GroupRPMOverridesDialog.spec.ts` | 新增 RPM 拒绝非法输入；0 表示不限，100 按整数写入批量 API。 | 完成 |
+| `frontend/src/components/admin/group/__tests__/GroupRateMultipliersModal.edit.spec.ts` | `features/admin-groups/presentation/widgets/__tests__/GroupRateMultipliersDialog.edit.spec.ts` | 编辑倍率拒绝 0 和负数；0.5、1e-3 可保存，清空输入则提交空列表删除覆盖。 | 完成 |
+| `frontend/src/components/admin/group/__tests__/GroupRateMultipliersModal.requests.spec.ts` | `features/admin-groups/presentation/widgets/__tests__/GroupRateMultipliersDialog.requests.spec.ts` | 用例 `keeps the reopened group data when an older response finishes last`、`ignores a request failure after unmounting`。 | 完成 |
+| `frontend/src/components/admin/group/__tests__/GroupRateMultipliersModal.spec.ts` | `features/admin-groups/presentation/widgets/__tests__/GroupRateMultipliersDialog.spec.ts` | 新增倍率拒绝空值及非正数，0.25 和 1 按正数写入批量 API。 | 完成 |
+| `frontend/src/components/admin/group/__tests__/ReasoningEffortPolicyFields.spec.ts` | `features/admin-groups/presentation/widgets/__tests__/ReasoningEffortPolicyFields.spec.ts` | 用例 `offers none only in the mapping source selector`、`emits a new mapping group with one empty pair`。 | 完成 |
 | `frontend/src/components/admin/monitor/MonitorActionsCell.spec.ts` | `features/admin-channel-monitor/__tests__/MonitorActionsCell.spec.ts` | L 同名候选（需差异核对） | 未核对 |
 | `frontend/src/components/admin/monitor/MonitorActionsCell.vue` | `features/admin-channel-monitor/presentation/widgets/MonitorActionsCell.vue` | L 同名候选（需差异核对） | 未核对 |
 | `frontend/src/components/admin/monitor/MonitorAdvancedRequestConfig.vue` | `features/admin-channel-monitor/presentation/widgets/MonitorAdvancedRequestConfig.vue` | L 同名候选（需差异核对） | 未核对 |
