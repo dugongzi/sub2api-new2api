@@ -1746,7 +1746,7 @@ func (s *UsageLogRepoSuite) TestGetUserUsageTrend() {
 	startTime := base.Add(-1 * time.Hour)
 	endTime := base.Add(48 * time.Hour)
 
-	trend, err := s.repo.GetUserUsageTrend(s.ctx, startTime, endTime, "day", 10)
+	trend, err := s.repo.GetUserUsageTrend(s.ctx, startTime, endTime, "day", 10, "tokens")
 	s.Require().NoError(err, "GetUserUsageTrend")
 	s.Require().GreaterOrEqual(len(trend), 2)
 }
@@ -1768,6 +1768,12 @@ func (s *UsageLogRepoSuite) TestGetDashboardUserInsights() {
 	s.Require().Equal(userByTokens.ID, insights.Trend[0].UserID)
 	s.Require().Len(insights.Ranking.Ranking, 1)
 	s.Require().Equal(userBySpend.ID, insights.Ranking.Ranking[0].UserID)
+	for metric, want := range map[string]int64{"tokens": userByTokens.ID, "actual_cost": userBySpend.ID} {
+		trend, err := s.repo.GetUserUsageTrend(s.ctx, base.Add(-time.Hour), base.Add(time.Hour), "day", 1, metric)
+		s.Require().NoError(err)
+		s.Require().Len(trend, 1)
+		s.Require().Equal(want, trend[0].UserID, metric)
+	}
 	s.Require().Equal(6.0, insights.Ranking.TotalActualCost)
 	s.Require().Equal(int64(2), insights.Ranking.TotalRequests)
 	s.Require().Equal(int64(450), insights.Ranking.TotalTokens)

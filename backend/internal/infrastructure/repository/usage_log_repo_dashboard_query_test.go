@@ -95,6 +95,26 @@ func TestGetDashboardUserInsightsUsesOneUsageScanQuery(t *testing.T) {
 	require.NoError(t, mock.ExpectationsWereMet())
 }
 
+func TestUserTrendMetricRanksBeforeLimit(t *testing.T) {
+	start := time.Date(2026, 7, 1, 0, 0, 0, 0, time.UTC)
+	end := start.Add(24 * time.Hour)
+	for _, tc := range []struct{ metric, column string }{
+		{"tokens", "tokens"}, {"actual_cost", "actual_cost"}, {"unknown", "tokens"},
+	} {
+		t.Run(tc.metric, func(t *testing.T) {
+			db, mock, err := sqlmock.New()
+			require.NoError(t, err)
+			t.Cleanup(func() { _ = db.Close() })
+			mock.ExpectQuery(regexp.QuoteMeta("SELECT user_id FROM user_totals ORDER BY "+tc.column+" DESC, user_id ASC LIMIT $3")).
+				WithArgs(start, end, 12).WillReturnRows(sqlmock.NewRows([]string{"row_kind"}))
+			repo := &usageLogRepository{sql: db}
+			_, err = repo.GetUserUsageTrend(context.Background(), start, end, "day", 12, tc.metric)
+			require.NoError(t, err)
+			require.NoError(t, mock.ExpectationsWereMet())
+		})
+	}
+}
+
 func TestFillSubjectDashboardUsageStatsCombinesTotalAndToday(t *testing.T) {
 	db, mock, err := sqlmock.New(sqlmock.QueryMatcherOption(sqlmock.QueryMatcherRegexp))
 	require.NoError(t, err)

@@ -5,14 +5,15 @@ import { createPinia, setActivePinia } from 'pinia'
 import type { DashboardStats } from '@/types'
 import DashboardView from '@/features/admin-dashboard/presentation/pages/DashboardPage.vue'
 
-const { getSnapshotV2 } = vi.hoisted(() => ({
+const { getSnapshotV2, getUserUsageTrend } = vi.hoisted(() => ({
+  getUserUsageTrend: vi.fn(),
   getSnapshotV2: vi.fn()
 }))
 
 vi.mock('@/api/admin', () => ({
   adminAPI: {
     dashboard: {
-      getSnapshotV2
+      getSnapshotV2, getUserUsageTrend
     }
   }
 }))
@@ -93,6 +94,7 @@ describe('admin DashboardView', () => {
     setActivePinia(createPinia())
 
     getSnapshotV2.mockReset()
+    getUserUsageTrend.mockReset()
 
     getSnapshotV2.mockResolvedValue({
       stats: createDashboardStats(),
@@ -157,28 +159,10 @@ describe('admin DashboardView', () => {
     }))
   })
 
-  it('switches the Top 12 chart between tokens and actual spending without another request', async () => {
-    getSnapshotV2.mockResolvedValue({
-      stats: createDashboardStats(),
-      trend: [],
-      models: [],
-      users_trend: [{
-        date: '2026-11-30',
-        user_id: 7,
-        username: 'spender',
-        email: 'spender@example.com',
-        requests: 2,
-        tokens: 1250,
-        cost: 8,
-        actual_cost: 5.25
-      }],
-      ranking: [],
-      ranking_total_actual_cost: 0,
-      ranking_total_requests: 0,
-      ranking_total_tokens: 0
-    })
-
-    const wrapper = mount(DashboardView, {
+  const tokenLeader = { date: '2026-11-30', user_id: 7, username: 'token leader', tokens: 1250, actual_cost: 1 }
+  const spendLeader = { ...tokenLeader, user_id: 8, username: 'spend leader', tokens: 2, actual_cost: 5.25 }
+  function mountChart() {
+    return mount(DashboardView, {
       global: {
         stubs: {
           AppLayout: { template: '<div><slot /></div>' },
@@ -191,23 +175,69 @@ describe('admin DashboardView', () => {
         }
       }
     })
+  }
+
+  it('requests the selected Top 12 from the server using the current filters', async () => {
+    getSnapshotV2.mockResolvedValue({ stats: createDashboardStats(), users_trend: [tokenLeader] })
+    getUserUsageTrend.mockResolvedValueOnce({ trend: [spendLeader] }).mockResolvedValueOnce({ trend: [tokenLeader] })
+    const wrapper = mountChart()
     await flushPromises()
+    const chart = () => wrapper.getComponent({ name: 'LineChartStub' }).props('data').datasets[0]
+    expect(chart()).toMatchObject({ label: 'token leader', data: [1250] })
+    const { start_date, end_date, granularity } = getSnapshotV2.mock.calls[0]![0]
+    for (const metric of ['actual_cost', 'tokens']) {
+      await wrapper.get(`[data-testid="user-trend-metric-${metric}"]`).trigger('click')
+      await flushPromises()
+      expect(getUserUsageTrend).toHaveBeenLastCalledWith({ start_date, end_date, granularity, limit: 12, metric })
+      expect(chart()).toMatchObject(metric === 'tokens' ? { label: 'token leader', data: [1250] } : { label: 'spend leader', data: [5.25] })
+    }
+    expect(getSnapshotV2).toHaveBeenCalledTimes(3)
+  })
 
-    const chart = wrapper.findComponent({ name: 'LineChartStub' })
-    expect(chart.props('data').datasets[0].data).toEqual([1250])
-    expect(chart.props('options').scales.y.ticks.callback(1250)).toBe('1.25K')
-    const requestCount = getSnapshotV2.mock.calls.length
+  it('sends the new date range and metric to the existing HTTP endpoint in spending mode', async () => {
+    const { getUserUsageTrend: requestTrend } = await import('../data/datasources/adminDashboardDatasource')
+    const { apiClient } = await import('@/core/networks/client')
+    const get = vi.spyOn(apiClient, 'get').mockResolvedValue({ data: { trend: [spendLeader] } })
+    getUserUsageTrend.mockImplementation(requestTrend)
+    const wrapper = mountChart()
+    try {
+      await flushPromises()
+      await wrapper.get('[data-testid="user-trend-metric-actual_cost"]').trigger('click')
+      await flushPromises()
+      const picker = wrapper.getComponent({ name: 'DateRangePicker' })
+      const startDate = '2026-03-01', endDate = '2026-03-07'
+      picker.vm.$emit('update:startDate', startDate)
+      picker.vm.$emit('update:endDate', endDate)
+      picker.vm.$emit('change', { startDate, endDate })
+      await flushPromises()
+      expect(get).toHaveBeenLastCalledWith('/admin/dashboard/users-trend', { params: {
+        start_date: startDate, end_date: endDate, granularity: 'day', limit: 12, metric: 'actual_cost'
+      } })
+      expect(getSnapshotV2).toHaveBeenLastCalledWith(expect.objectContaining({ include_user_ranking: true, include_users_trend: false }))
+    } finally {
+      get.mockRestore()
+      wrapper.unmount()
+    }
+  })
 
+  it.each(['resolve', 'reject'])('ignores a stale metric request on %s and a late initial snapshot', async outcome => {
+    let finishMetric!: () => void
+    let finishSnapshot!: () => void
+    getSnapshotV2.mockImplementation(params => params.include_users_trend ? new Promise(resolve => {
+      finishSnapshot = () => resolve({ users_trend: [spendLeader] })
+    }) : Promise.resolve({ stats: createDashboardStats() }))
+    getUserUsageTrend.mockImplementationOnce(() => new Promise((resolve, reject) => {
+      finishMetric = () => outcome === 'resolve' ? resolve({ trend: [spendLeader] }) : reject(new Error('old request'))
+    })).mockResolvedValueOnce({ trend: [tokenLeader] })
+    const wrapper = mountChart()
+    await flushPromises()
     await wrapper.get('[data-testid="user-trend-metric-actual_cost"]').trigger('click')
-    expect(chart.props('data').datasets[0].data).toEqual([5.25])
-    expect(chart.props('options').scales.y.ticks.callback(5.25)).toBe('$5.25')
-    expect(chart.props('options').plugins.tooltip.callbacks.label({ dataset: { label: 'spender' }, raw: 5.25 }))
-      .toBe('spender: $5.25')
-    expect(getSnapshotV2).toHaveBeenCalledTimes(requestCount)
-    expect(wrapper.get('[data-testid="user-trend-metric-actual_cost"]').attributes('aria-pressed')).toBe('true')
-
     await wrapper.get('[data-testid="user-trend-metric-tokens"]').trigger('click')
-    expect(chart.props('data').datasets[0].data).toEqual([1250])
+    await flushPromises()
+    finishMetric()
+    finishSnapshot()
+    await flushPromises()
+    expect(wrapper.getComponent({ name: 'LineChartStub' }).props('data').datasets[0]).toMatchObject({ label: 'token leader', data: [1250] })
   })
 
   it('renders fast dashboard data without waiting for the Top 12 query', async () => {

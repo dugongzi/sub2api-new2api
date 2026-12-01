@@ -58,7 +58,7 @@ func (s *DashboardService) GetDashboardUserInsights(ctx context.Context, startTi
 		return insights, nil
 	}
 
-	trend, err := s.GetUserUsageTrend(ctx, startTime, endTime, granularity, trendLimit)
+	trend, err := s.GetUserUsageTrend(ctx, startTime, endTime, granularity, trendLimit, "tokens")
 	if err != nil {
 		return nil, err
 	}

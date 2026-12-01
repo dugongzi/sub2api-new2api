@@ -6,6 +6,6 @@
 - [presentation/pages/DashboardPage.vue](presentation/pages/DashboardPage.vue)：筛选、请求和图表编排。
 - [__tests__/DashboardPage.spec.ts](__tests__/DashboardPage.spec.ts)：现有页面回归。
 
-统计的时间范围、时区、分组和费用口径必须随请求保留。聚合快照与实时信号并非同一刷新时刻，不能用管理端统计替代账务事实或把全站接口复用于普通用户仪表盘。 Top 12 用户趋势支持在 Token 与实际扣款金额间切换：两种指标使用同一快照响应中的字段，不因切换增加请求，也不改变 Top 12 用户集合。
+统计的时间范围、时区、分组和费用口径必须随请求保留。聚合快照与实时信号并非同一刷新时刻，不能用管理端统计替代账务事实或把全站接口复用于普通用户仪表盘。 Top 12 用户趋势按所选指标在整个时间区间内选人，同分按用户 ID 升序。默认 Token 趋势复用聚合快照。切换指标时，页面向 `/admin/dashboard/users-trend` 发送 `metric=tokens` 或 `metric=actual_cost`。扣款模式下改变日期或粒度，也会重新请求扣款排名。
 
 从 `frontend/` 执行 `pnpm exec vitest run src/features/admin-dashboard`；共享 datasource 变更还需检查 admin-usage、admin-users 和后端 dashboard/usage 聚合测试。

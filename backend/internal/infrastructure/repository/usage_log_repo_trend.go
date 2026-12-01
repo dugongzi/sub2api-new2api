@@ -82,11 +82,11 @@ func (r *usageLogRepository) GetAPIKeyUsageTrend(ctx context.Context, startTime,
 }
 
 // GetUserUsageTrend returns usage trend data grouped by user and date.
-func (r *usageLogRepository) GetUserUsageTrend(ctx context.Context, startTime, endTime time.Time, granularity string, limit int) ([]UserUsageTrendPoint, error) {
+func (r *usageLogRepository) GetUserUsageTrend(ctx context.Context, startTime, endTime time.Time, granularity string, limit int, metric string) ([]UserUsageTrendPoint, error) {
 	if limit <= 0 {
 		limit = 12
 	}
-	insights, err := r.getDashboardUserInsights(ctx, startTime, endTime, granularity, limit, 0)
+	insights, err := r.getDashboardUserInsights(ctx, startTime, endTime, granularity, limit, 0, metric)
 	if err != nil {
 		return nil, err
 	}
@@ -98,7 +98,7 @@ func (r *usageLogRepository) GetUserSpendingRanking(ctx context.Context, startTi
 	if limit <= 0 {
 		limit = 12
 	}
-	insights, err := r.getDashboardUserInsights(ctx, startTime, endTime, "day", 0, limit)
+	insights, err := r.getDashboardUserInsights(ctx, startTime, endTime, "day", 0, limit, "tokens")
 	if err != nil {
 		return nil, err
 	}
@@ -113,10 +113,10 @@ func (r *usageLogRepository) GetDashboardUserInsights(ctx context.Context, start
 	if rankingLimit <= 0 {
 		rankingLimit = 12
 	}
-	return r.getDashboardUserInsights(ctx, startTime, endTime, granularity, trendLimit, rankingLimit)
+	return r.getDashboardUserInsights(ctx, startTime, endTime, granularity, trendLimit, rankingLimit, "tokens")
 }
 
-func (r *usageLogRepository) getDashboardUserInsights(ctx context.Context, startTime, endTime time.Time, granularity string, trendLimit, rankingLimit int) (result *usagestats.DashboardUserInsights, err error) {
+func (r *usageLogRepository) getDashboardUserInsights(ctx context.Context, startTime, endTime time.Time, granularity string, trendLimit, rankingLimit int, metric string) (result *usagestats.DashboardUserInsights, err error) {
 	includeTrend := trendLimit != 0
 	includeRanking := rankingLimit != 0
 	if !includeTrend && !includeRanking {
@@ -165,16 +165,22 @@ func (r *usageLogRepository) getDashboardUserInsights(ctx context.Context, start
 	args := []any{startTime, endTime}
 	selects := make([]string, 0, 2)
 	if includeTrend {
+		// W usage_log_repo_trend.go:87-90 selects the Top N over the whole range.
+		// 偏差：L orders pre-aggregated user_totals to retain its single usage_logs scan.
+		rankColumn := "tokens"
+		if metric == "actual_cost" {
+			rankColumn = "actual_cost"
+		}
 		args = append(args, trendLimit)
 		_, _ = fmt.Fprintf(&query, `,
 			top_trend_users AS (
-				SELECT user_id FROM user_totals ORDER BY tokens DESC, user_id ASC LIMIT $%d
+				SELECT user_id FROM user_totals ORDER BY %s DESC, user_id ASC LIMIT $%d
 			),
 			trend_rows AS (
 				SELECT b.*, ROW_NUMBER() OVER (ORDER BY b.date ASC, b.tokens DESC, b.user_id ASC) AS row_order
 				FROM user_buckets b
 				INNER JOIN top_trend_users t ON t.user_id = b.user_id
-			)`, len(args))
+			)`, rankColumn, len(args))
 		selects = append(selects, `
 			SELECT
 				'trend' AS row_kind, date, user_id, email, username, requests, tokens, cost, actual_cost,
