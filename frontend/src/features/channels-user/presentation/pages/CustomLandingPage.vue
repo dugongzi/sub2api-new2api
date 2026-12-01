@@ -96,6 +96,7 @@
         <!-- Iframe embed mode -->
         <div v-else ref="embedShell" class="custom-embed-shell">
           <a
+            v-if="menuItem?.hide_open_button !== true"
             :href="embeddedUrl"
             target="_blank"
             rel="noopener noreferrer"
@@ -165,7 +166,9 @@ const appStore = useAppStore()
 const authStore = useAuthStore()
 const adminSettingsStore = useAdminSettingsStore()
 
-const loading = ref(false)
+const loadingSettings = ref(false)
+const loadingMarkdown = ref(false)
+const loading = computed(() => loadingSettings.value || loadingMarkdown.value)
 const pageTheme = ref<'light' | 'dark'>('light')
 const renderedHtml = ref('')
 const markdownContainer = ref<HTMLElement | null>(null)
@@ -385,7 +388,7 @@ function buildPageImageUrl(slug: string, src: string): string {
 
 async function fetchAndRenderMarkdown(slug: string) {
   const requestSeq = ++markdownRenderRequestSeq
-  loading.value = true
+  loadingMarkdown.value = true
   tocItems.value = []
   activeHeadingId.value = ''
   try {
@@ -430,7 +433,7 @@ async function fetchAndRenderMarkdown(slug: string) {
     }
   } finally {
     if (requestSeq === markdownRenderRequestSeq) {
-      loading.value = false
+      loadingMarkdown.value = false
       await nextTick()
       await nextTick()
       if (requestSeq === markdownRenderRequestSeq) injectCopyButtons()
@@ -505,6 +508,7 @@ watch([markdownSlug, locale], ([slug]) => {
     fetchAndRenderMarkdown(slug)
   } else {
     markdownRenderRequestSeq += 1
+    loadingMarkdown.value = false
     renderedHtml.value = ''
     tocItems.value = []
   }
@@ -533,11 +537,11 @@ onMounted(async () => {
   }
 
   if (appStore.publicSettingsLoaded) return
-  loading.value = true
+  loadingSettings.value = true
   try {
     await appStore.fetchPublicSettings()
   } finally {
-    loading.value = false
+    loadingSettings.value = false
   }
 })
 
