@@ -970,6 +970,15 @@ R1–R4 合入后这 12 个的处置：
 | 账号统计分时价校验 | `validateAccountStatsPricingRules` | P7 前已由 G6 `763ccda1e` 按 W 拒绝配置含 periods 的 time pricing；P7 复核其调用链与测试，无重复生产代码变更。 | `763ccda1e` |
 | 成功缺 usage 告警 | Responses/Chat/Messages/透传成功终态 | W/L 计费金额相同；新增加成功 HTTP 2xx / WebSocket 101 终态无 token usage 的限频告警，失败和非成功终态不采样。 | `42c143f5d` |
 
+**计价调用点复核（W `328db26f4`）**
+
+| 入口 | W 到 L 的路径和计价输入 |
+| --- | --- |
+| Anthropic、Bedrock、Antigravity Messages | W `handler/gateway_handler.go` 在转发后提交 `ForwardResult`。L `gateway_handler_messages.go` 同样将 Bedrock 和 Antigravity 的结果传给 `GatewayService.RecordUsage`。共用 `calculateTokenCostWithPricing`，保留缓存读写、模型来源、价格时点、分组倍率、service tier 和 reasoning effort。 |
+| Gemini v1beta、Gemini 显式缓存 | W `gemini_v1beta_handler.go` 和 `gemini_cached_contents_handler.go` 都提交给 Gateway。前者按模型目录的长上下文档位，后者另有缓存存储费。Gemini 旧请求级阈值的金额示例见上表。 |
+| OpenAI Responses、Chat、WebSocket | W 的 `calculateOpenAIRecordUsageTokenCost` 直接建立 `CostInput`，L 经 `TokenCostRequest` 进入同一类统一计算。L 继续传实际响应模型、独立图片倍率和长上下文开关。W 普通 token 的 `ActualCost` 为总费用乘倍率，L 在图片有独立倍率时拆算图片与非图片，普通 token 计算相同。结算前均无分项取整。 |
+| 模型广场 | W/L `ResolveContextPricingSchedule` 都先解析同一价卡，再以各区间的 token 数调用 `CalculateTokenCostForRequest`。这里仅探查价格，无余额结算。 |
+
 **F1/P7 提交**：`9b11cffcc`、`89b9b6c2f`、`d59402e6f`、`b367b8a2c`、`e681cfe40`、`38fdd2a17`、`42c143f5d`、`e5ca03944`、`477cf5249`；集成点 `45e0c8a31`。
 
 **Task branch 验证**：
