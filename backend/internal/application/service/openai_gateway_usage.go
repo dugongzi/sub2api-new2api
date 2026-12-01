@@ -987,13 +987,13 @@ func (s *OpenAIGatewayService) calculateOpenAIVideoCost(
 	// 而不是因为缺少平台信息误落到 Grok 内置每秒价。
 	groupConfig := videoPriceConfigFromAPIKey(apiKey)
 	if !multimodal {
-		if apiKeyHasConfiguredVideoPrice(apiKey, resolution) {
+		if apiKeyHasConfiguredVideoPrice(apiKey, billingModel, resolution) {
 			return s.billingService.CalculateVideoCost(billingModel, resolution, videoCount, durationSeconds, groupConfig, multiplier)
 		}
 		if refreshed := s.apiKeyWithFreshGroupMediaPricing(ctx, apiKey); refreshed != apiKey {
 			apiKey = refreshed
 			groupConfig = videoPriceConfigFromAPIKey(apiKey)
-			if apiKeyHasConfiguredVideoPrice(apiKey, resolution) {
+			if apiKeyHasConfiguredVideoPrice(apiKey, billingModel, resolution) {
 				return s.billingService.CalculateVideoCost(billingModel, resolution, videoCount, durationSeconds, groupConfig, multiplier)
 			}
 		}
