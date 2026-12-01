@@ -146,12 +146,11 @@ import { OPENAI_IMAGE_SIZE_TIERS, readOpenAIImageSizeTiers, type OpenAIImageSize
 import EditAccountPolicyFields from './edit/EditAccountPolicyFields.vue'
 import { useEditAccountSubmission } from '../composables/useEditAccountSubmission'
 import { useCPATestConnection } from '../composables/useCPATestConnection'
+import { useEditAccountModelMappings } from '../composables/useEditAccountModelMappings'
 import {
   DEFAULT_POOL_MODE_RETRY_COUNT,
   DEFAULT_POOL_MODE_RETRY_STATUS_CODES,
   MAX_POOL_MODE_RETRY_COUNT,
-  addEmptyModelMapping,
-  addPresetModelMapping,
   buildTempUnschedRules,
   createTempUnschedRule,
   parseTempUnschedRules,
@@ -1136,42 +1135,22 @@ watch(
   { immediate: true }
 )
 
-// Model mapping helpers
-const addModelMapping = () => {
-  addEmptyModelMapping(modelMappings.value)
-}
-
-const removeModelMapping = (index: number) => {
-  removeModelMappingAt(modelMappings.value, index)
-}
-
-const addPresetMapping = (from: string, to: string) => {
-  if (!addPresetModelMapping(modelMappings.value, from, to)) {
-    appStore.showInfo(t('admin.accounts.mappingExists', { model: from }))
-  }
-}
-
-const addAntigravityModelMapping = () => {
-  addEmptyModelMapping(antigravityModelMappings.value)
-}
-
-const addOpenAICompactModelMapping = () => {
-  addEmptyModelMapping(openAICompactModelMappings.value)
-}
-
-const removeOpenAICompactModelMapping = (index: number) => {
-  removeModelMappingAt(openAICompactModelMappings.value, index)
-}
-
-const removeAntigravityModelMapping = (index: number) => {
-  removeModelMappingAt(antigravityModelMappings.value, index)
-}
-
-const addAntigravityPresetMapping = (from: string, to: string) => {
-  if (!addPresetModelMapping(antigravityModelMappings.value, from, to)) {
-    appStore.showInfo(t('admin.accounts.mappingExists', { model: from }))
-  }
-}
+const {
+  addAntigravityModelMapping,
+  addAntigravityPresetMapping,
+  addModelMapping,
+  addOpenAICompactModelMapping,
+  addPresetMapping,
+  removeAntigravityModelMapping,
+  removeModelMapping,
+  removeOpenAICompactModelMapping
+} = useEditAccountModelMappings({
+  antigravityModelMappings,
+  modelMappings,
+  openAICompactModelMappings,
+  showInfo: (message) => appStore.showInfo(message),
+  t
+})
 
 const syncAntigravityUpstreamModels = async () => {
   if (!props.account?.id || isSyncingAntigravityUpstream.value) return

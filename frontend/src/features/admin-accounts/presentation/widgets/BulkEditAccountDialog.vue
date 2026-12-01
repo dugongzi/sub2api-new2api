@@ -677,6 +677,7 @@ import {
 import type { OpenAIWSMode } from '@/core/utils/openaiWsMode'
 import { buildBulkAccountUpdatePayload } from '@/features/admin-accounts/presentation/accountBulkUpdatePayload'
 import { type CodexFingerprintMode, type ModelMapping } from '@/features/admin-accounts/presentation/accountFormPolicy'
+import { useBulkEditModelMappings } from '@/features/admin-accounts/presentation/composables/useBulkEditModelMappings'
 import type { BulkEditCPAContext, BulkEditCapacityContext, BulkEditRoutingPolicyContext } from '@/features/admin-accounts/presentation/bulkEditAccountContext'
 import { areUpstreamBillingProbeTargetsEligible } from '@/features/admin-accounts/presentation/upstreamBillingProbeEligibility'
 import BulkEditRoutingPolicyFields from './BulkEditRoutingPolicyFields.vue'
@@ -898,6 +899,19 @@ const cpaManagementPassword = ref('')
 const cpaConcurrencyPerCredential = ref(10)
 const cpaExcludeAbnormalCredentials = ref(false)
 const MAX_CPA_CONCURRENCY_PER_CREDENTIAL = 10000
+const {
+  addModelMapping,
+  addOpenAICompactModelMapping,
+  addPresetMapping,
+  removeModelMapping,
+  removeOpenAICompactModelMapping
+} = useBulkEditModelMappings({
+  modelMappings,
+  openAICompactModelMappings,
+  showInfo: (message) => appStore.showInfo(message),
+  t
+})
+
 const umqModeOptions = computed(() => [
   { value: '', label: t('admin.accounts.quotaControl.rpmLimit.umqModeOff') },
   { value: 'throttle', label: t('admin.accounts.quotaControl.rpmLimit.umqModeThrottle') },
@@ -967,32 +981,6 @@ const openAIWSModeConcurrencyHintKey = computed(() =>
 const openAIAPIKeyWSModeConcurrencyHintKey = computed(() =>
   resolveOpenAIWSModeConcurrencyHintKey(openaiAPIKeyResponsesWebSocketV2Mode.value)
 )
-
-// Model mapping helpers
-const addModelMapping = () => {
-  modelMappings.value.push({ from: '', to: '' })
-}
-
-const removeModelMapping = (index: number) => {
-  modelMappings.value.splice(index, 1)
-}
-
-const addOpenAICompactModelMapping = () => {
-  openAICompactModelMappings.value.push({ from: '', to: '' })
-}
-
-const removeOpenAICompactModelMapping = (index: number) => {
-  openAICompactModelMappings.value.splice(index, 1)
-}
-
-const addPresetMapping = (from: string, to: string) => {
-  const exists = modelMappings.value.some((m) => m.from === from)
-  if (exists) {
-    appStore.showInfo(t('admin.accounts.mappingExists', { model: from }))
-    return
-  }
-  modelMappings.value.push({ from, to })
-}
 
 // Error code helpers
 const toggleErrorCode = (code: number) => {
