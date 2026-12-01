@@ -3,6 +3,7 @@
  * Handles user management for administrators
  */
 
+import { batchDisable, findBlacklistedEmailUsers } from './userBlacklistActions'
 import { apiClient } from '@/core/networks/client'
 import type { AdminUser, UpdateUserRequest, PaginatedResponse, ApiKey, RequestSchedulingTier } from '@/types'
 import type {
@@ -335,7 +336,11 @@ export async function resetPlatformQuotaWindow(
   return data
 }
 
+export { batchDisable, findBlacklistedEmailUsers }
+
 export const usersAPI = {
+  batchDisable,
+  findBlacklistedEmailUsers,
   list,
   getById,
   create,

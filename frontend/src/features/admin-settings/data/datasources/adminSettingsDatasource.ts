@@ -50,7 +50,12 @@ export * from "@/features/admin-settings/data/datasources/adminSettingsQueries";
 export * from "@/features/admin-settings/data/dtos/adminSettingsDtos";
 export * from "@/features/admin-settings/data/dtos/systemSettingsDtos";
 
+import { getRegistrationEmailBlacklist, updateRegistrationEmailBlacklist } from "./registrationEmailBlacklistDatasource";
+export { getRegistrationEmailBlacklist, updateRegistrationEmailBlacklist };
+
 export const settingsAPI = {
+  getRegistrationEmailBlacklist,
+  updateRegistrationEmailBlacklist,
   getSettings,
   updateSettings,
   testSmtpConnection,
