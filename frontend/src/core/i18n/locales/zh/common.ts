@@ -1,5 +1,6 @@
 export default {
   common: {
+    fileReadFailed: '读取文件失败',
     imageOutput: {
       download: '下载文件',
       format: '输出文件格式',

@@ -1,5 +1,6 @@
 export default {
   common: {
+    fileReadFailed: 'Failed to read file',
     imageOutput: {
       download: 'Download file',
       format: 'Output file format',
