@@ -62,6 +62,7 @@ export interface TrendParams {
   api_key_id?: number
   model?: string
   group_id?: number
+  native_compaction_v2?: boolean | null
   request_type?: UsageRequestType
   stream?: boolean
   billing_type?: number | null
@@ -283,6 +284,7 @@ export async function getDashboardModels(params?: {
   model?: string
   model_source?: 'requested'
   group_id?: number
+  native_compaction_v2?: boolean | null
   request_type?: UsageRequestType
   stream?: boolean
   billing_type?: number | null

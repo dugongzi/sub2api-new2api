@@ -316,6 +316,8 @@ func (s *UsageService) GetUserUsageTrendByUserID(ctx context.Context, userID int
 	return trend, nil
 }
 
+var errNativeCompactionFilterUnsupported = errors.New("usage repository does not support native_compaction_v2 filtering")
+
 // GetUsageTrendWithFilters returns trend data using the shared usage filter shape.
 func (s *UsageService) GetUsageTrendWithFilters(ctx context.Context, startTime, endTime time.Time, granularity string, filters usagestats.UsageLogFilters) ([]usagestats.TrendDataPoint, error) {
 	type usageTrendWithFiltersRepo interface {
@@ -327,6 +329,9 @@ func (s *UsageService) GetUsageTrendWithFilters(ctx context.Context, startTime, 
 			return nil, fmt.Errorf("get usage trend with filters: %w", err)
 		}
 		return trend, nil
+	}
+	if filters.NativeCompactionV2 != nil {
+		return nil, errNativeCompactionFilterUnsupported
 	}
 	trend, err := s.usageRepo.GetUsageTrendWithFilters(ctx, startTime, endTime, granularity, filters.UserID, filters.APIKeyID, filters.AccountID, filters.GroupID, filters.Model, filters.RequestType, filters.Stream, filters.BillingType)
 	if err != nil {
@@ -357,6 +362,9 @@ func (s *UsageService) GetModelStatsWithFiltersBySource(ctx context.Context, sta
 		}
 		return stats, nil
 	}
+	if filters.NativeCompactionV2 != nil {
+		return nil, errNativeCompactionFilterUnsupported
+	}
 	type modelStatsBySourceRepo interface {
 		GetModelStatsWithFiltersBySource(ctx context.Context, startTime, endTime time.Time, userID, apiKeyID, accountID, groupID int64, requestType *int16, stream *bool, billingType *int8, source string) ([]usagestats.ModelStat, error)
 	}
@@ -385,6 +393,9 @@ func (s *UsageService) GetGroupStatsWithFilters(ctx context.Context, startTime, 
 			return nil, fmt.Errorf("get group stats with filters: %w", err)
 		}
 		return stats, nil
+	}
+	if filters.NativeCompactionV2 != nil {
+		return nil, errNativeCompactionFilterUnsupported
 	}
 	stats, err := s.usageRepo.GetGroupStatsWithFilters(ctx, startTime, endTime, filters.UserID, filters.APIKeyID, filters.AccountID, filters.GroupID, filters.RequestType, filters.Stream, filters.BillingType)
 	if err != nil {
