@@ -104,6 +104,11 @@ const auditedDynamicCalls: Record<string, number> = {
   'features/admin-settings/presentation/pages/SettingsPage.vue :: `admin.settings.tabs.${tab.key}`': 1,
   "features/admin-settings/presentation/widgets/settings-tabs/SettingsPermissionGroupsTab.vue :: `admin.settings.permissionGroups.catalog.${permission.key.replace(/\\./g, '_')}.description`": 1,
   "features/admin-settings/presentation/widgets/settings-tabs/SettingsPermissionGroupsTab.vue :: `admin.settings.permissionGroups.catalog.${permission.key.replace(/\\./g, '_')}.name`": 1,
+  // W subscription actions and quota windows are closed enums in both admin locales.
+  'features/admin-subscriptions/presentation/pages/SubscriptionsPage.vue :: `admin.subscriptions.bulk.${action}`': 1,
+  'features/admin-subscriptions/presentation/widgets/BulkSubscriptionActionDialog.vue :: `admin.subscriptions.${window}`': 1,
+  'features/admin-subscriptions/presentation/widgets/BulkSubscriptionActionDialog.vue :: `admin.subscriptions.bulk.${currentAction}Hint`': 1,
+  'features/admin-subscriptions/presentation/widgets/BulkSubscriptionActionDialog.vue :: `admin.subscriptions.bulk.${currentAction}`': 1,
   'features/admin-users/presentation/pages/UsersPage.vue :: `admin.users.schedulingTiers.${schedulingTierKey(value)}`': 1,
   'features/admin-users/presentation/widgets/BulkEditUserDialog.vue :: `admin.users.schedulingTiers.${schedulingTierValue.value === 0 ? \'priority\' : schedulingTierValue.value === 2 ? \'low\' : \'normal\'}`': 1,
   'features/admin-users/presentation/widgets/UserPlatformQuotaDialog.vue :: `admin.users.platformQuota.window${quotaWindow.charAt(0).toUpperCase() + quotaWindow.slice(1)}`': 1,
