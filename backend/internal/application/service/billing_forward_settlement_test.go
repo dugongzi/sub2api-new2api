@@ -116,7 +116,12 @@ func TestGeminiForwardTokenCostSettlement(t *testing.T) {
 				svc := newGatewayRecordUsageServiceWithBillingRepoForTest(logs, charges, &openAIRecordUsageUserRepoStub{}, &openAIRecordUsageSubRepoStub{})
 				svc.billingCacheService.cfg = svc.cfg
 				svc.resolver = NewModelPricingResolver(nil, svc.billingService)
-				require.NoError(t, svc.RecordUsageWithLongContext(t.Context(), &RecordUsageLongContextInput{Result: result, Account: account, User: &User{ID: 9}, APIKey: billingForwardKey(platform, ""), LongContextThreshold: 200000, LongContextMultiplier: 2}))
+				require.NoError(t, svc.RecordUsage(t.Context(), &RecordUsageInput{
+					Result:  result,
+					Account: account,
+					User:    &User{ID: 9},
+					APIKey:  billingForwardKey(platform, ""),
+				}))
 				// Catalog pricing: (210000 * $2/M + 100 * $12/M) * 1.5. Legacy ActualCost was $0.6618.
 				requireForwardSettlement(t, logs, charges, stream, 210000, 0.4212, 0.6318)
 			})
