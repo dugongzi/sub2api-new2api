@@ -89,9 +89,9 @@ describe('AdminAffiliateRecordsTable', () => {
         inviter_id: 1,
         inviter_email: 'inviter@example.com',
         inviter_username: 'inviter',
-        invitee_id: 2,
-        invitee_email: 'invitee@example.com',
-        invitee_username: 'invitee',
+        invitee_id: null,
+        invitee_email: '',
+        invitee_username: '',
         order_amount: null,
         pay_amount: null,
         rebate_amount: 2,
@@ -111,6 +111,7 @@ describe('AdminAffiliateRecordsTable', () => {
     expect(row.get('[data-test="cell-payment_type"]').text()).toBe('-')
     expect(row.get('[data-test="cell-order_status"]').text()).toBe('-')
     expect(row.get('[data-test="cell-rebate_amount"]').text()).toBe('$2.00')
+    expect(row.get('[data-test="cell-invitee"]').text()).toBe('-')
     expect(wrapper.find('[data-test="affiliate-withdraw-open"]').exists()).toBe(false)
   })
 
