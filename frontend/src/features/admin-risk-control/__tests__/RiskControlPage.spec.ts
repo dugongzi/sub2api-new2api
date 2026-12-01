@@ -69,6 +69,7 @@ vi.mock('vue-i18n', async () => {
     ...actual,
     useI18n: () => ({
       t: (key: string, params?: Record<string, string | number>) => {
+        if (key === 'admin.riskControl.skippedImages') return `skipped ${params?.count} images`
         if (key === 'admin.riskControl.preBlockAPIKeyLoadSummary') {
           return `同步并发 ${params?.active} / 可用 Key ${params?.available}，累计 ${params?.total} 次，worker：${params?.workerActive} / ${params?.workerTotal}`
         }
@@ -312,6 +313,26 @@ describe('admin RiskControlView', () => {
   })
 
 
+  it('shows the actual audit model and skipped images in log details, with a historical fallback', async () => {
+    const row = { id: 1, action: 'allow', model: 'business-model', input_excerpt: 'mixed text', created_at: '2026-01-01T00:00:00Z' }
+    listLogs.mockResolvedValue({ items: [
+      { ...row, engine_meta: { engine: 'typesafe', model: 'jev-resolved', rules_version: 'rules-v1', skipped_images: 2 } },
+      { ...row, id: 2, input_excerpt: 'older text' },
+    ], total: 2, page: 1, page_size: 20, pages: 1 })
+    const wrapper = mount(RiskControlView, { global: { stubs: {
+      AppLayout: AppLayoutStub, BaseDialog: BaseDialogStub, Icon: true, Select: SelectStub,
+      Toggle: true, Pagination: true, ModelWhitelistSelector: ModelWhitelistSelectorStub, ProxySelector: true,
+    } } })
+    await flushPromises()
+    await findButtonByText(wrapper, 'mixed text').trigger('click')
+    const source = () => wrapper.get('[data-test="audit-engine-meta"]').text()
+    expect(source()).toContain('TypeSafe AI · jev-resolved · rules-v1')
+    expect(source()).toContain('skipped 2 images')
+    expect(source()).not.toContain('business-model')
+    await findButtonByText(wrapper, 'older text').trigger('click')
+    expect(source()).toContain('admin.riskControl.legacyAuditSource')
+  })
+
   it('shows the separate TypeSafe threshold calibration warning', async () => {
     getConfig.mockResolvedValue({
       ...baseConfig(),
@@ -385,8 +406,11 @@ describe('admin RiskControlView', () => {
     await engineSelect.setValue('typesafe')
     expect(wrapper.text()).toContain('admin.riskControl.typeSafeNotice')
     expect(modelInput.element.value).toBe('jev-saved')
+    const sampleRate = wrapper.get<HTMLInputElement>('input[type="number"][max="100"][step="1"]')
+    await sampleRate.setValue('37')
     await modelInput.setValue('jev-edited')
     await engineSelect.setValue('openai')
+    expect(sampleRate.element.value).toBe('37')
     expect(modelInput.element.value).toBe('omni-edited')
     await engineSelect.setValue('typesafe')
     expect(modelInput.element.value).toBe('jev-edited')
@@ -395,6 +419,7 @@ describe('admin RiskControlView', () => {
     await flushPromises()
 
     expect(updateConfig).toHaveBeenCalledWith(expect.objectContaining({
+      sample_rate: 37,
       engine: 'typesafe',
       engine_configs: expect.objectContaining({
         openai: expect.objectContaining({ model: 'omni-edited' }),
