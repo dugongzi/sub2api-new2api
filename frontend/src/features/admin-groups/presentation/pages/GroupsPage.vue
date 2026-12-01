@@ -35,6 +35,7 @@
               @change="loadGroups"
             />
             <Select
+              v-if="!simpleMode"
               v-model="filters.is_exclusive"
               :options="exclusiveOptions"
               :placeholder="t('admin.groups.allGroups')"
@@ -91,6 +92,7 @@
               </div>
             </div>
             <button
+              v-if="!simpleMode"
               @click="openSortModal"
               class="btn btn-secondary"
               :title="t('admin.groups.sortOrder')"
@@ -107,6 +109,7 @@
               {{ t("admin.groups.createGroup") }}
             </button>
             <button
+              v-if="!simpleMode"
               @click="showMediaStudioRouting = true"
               class="btn btn-secondary"
               :title="t('admin.groups.mediaStudioRouting.action')"
@@ -389,6 +392,7 @@
                 <span class="text-xs">{{ t("common.edit") }}</span>
               </button>
               <button
+                v-if="!simpleMode"
                 data-testid="group-duplicate"
                 :title="
                   duplicatingGroupIds.has(row.id)
@@ -409,7 +413,7 @@
                 </span>
               </button>
               <button
-                v-if="row.platform === 'composite'"
+                v-if="!simpleMode && row.platform === 'composite'"
                 @click="handleCompositeRoutes(row)"
                 class="flex flex-col items-center gap-0.5 rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-gray-100 hover:text-cyan-600 dark:hover:bg-dark-700 dark:hover:text-cyan-400"
               >
@@ -419,6 +423,7 @@
                 }}</span>
               </button>
               <button
+                v-if="!simpleMode"
                 @click="handleRateMultipliers(row)"
                 class="flex flex-col items-center gap-0.5 rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-gray-100 hover:text-purple-600 dark:hover:bg-dark-700 dark:hover:text-purple-400"
               >
@@ -428,6 +433,7 @@
                 }}</span>
               </button>
               <button
+                v-if="!simpleMode"
                 @click="handleRPMOverrides(row)"
                 class="flex flex-col items-center gap-0.5 rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-gray-100 hover:text-orange-600 dark:hover:bg-dark-700 dark:hover:text-orange-400"
               >
@@ -469,8 +475,15 @@
       </template>
     </TablePageLayout>
 
-    <CreateGroupDialog :context="createDialogContext" />
-    <EditGroupDialog :context="editDialogContext" />
+    <BasicGroupDialog
+      v-if="simpleMode && basicEditor"
+      :group="basicEditor.group"
+      :platforms="editorRuntime.platformOptions.value.filter(option => option.value !== 'composite')"
+      @close="basicEditor = null"
+      @saved="basicEditor = null; loadGroups()"
+    />
+    <CreateGroupDialog v-if="!simpleMode" :context="createDialogContext" />
+    <EditGroupDialog v-if="!simpleMode" :context="editDialogContext" />
     <GroupPageDialogs
       :show-delete="showDeleteDialog"
       :delete-confirm-message="deleteConfirmMessage"
@@ -527,12 +540,16 @@ import MediaStudioGroupRoutingDialog from "../widgets/MediaStudioGroupRoutingDia
 import {
   getMediaStudioGroupRoutes,
 } from "../../data/datasources/mediaStudioGroupRouteDatasource";
+import BasicGroupDialog from "../widgets/BasicGroupDialog.vue";
+import type { AdminGroup } from "../../data/dtos/adminGroupDtos";
 import { groupPlatformLabel, groupStatusLabel } from "../groupsLocale";
 
+const props = defineProps<{ simpleMode?: boolean }>();
+const basicEditor = ref<{ group?: AdminGroup } | null>(null);
 const { t } = useI18n();
 const showMediaStudioRouting = ref(false);
 const mediaStudioGroupIds = ref<Set<number>>(new Set());
-const listController = useGroupsListController();
+const listController = useGroupsListController(() => !!props.simpleMode);
 const editorRuntime = useGroupEditorRuntime();
 const createController = useCreateGroupController({
   groups: listController.groups,
@@ -596,13 +613,13 @@ const {
 } = listController;
 const {
   form: createForm,
-  openCreateModal,
+  openCreateModal: openAdvancedCreate,
   dialogContext: createDialogContext,
   loadModelsListCandidates: loadCreateModelsListCandidates,
 } = createController;
 const {
   form: editForm,
-  handleEdit,
+  handleEdit: openAdvancedEdit,
   dialogContext: editDialogContext,
 } = editController;
 const {
@@ -610,6 +627,14 @@ const {
   cancelUnsupportedLive,
 } = editorRuntime;
 
+function openCreateModal() {
+  if (props.simpleMode) basicEditor.value = {};
+  else openAdvancedCreate();
+}
+function handleEdit(group: AdminGroup) {
+  if (props.simpleMode) basicEditor.value = { group };
+  else void openAdvancedEdit(group);
+}
 const confirmUnsupportedLive = () => {
   editorRuntime.confirmUnsupportedLive(createForm, editForm);
 };
@@ -639,9 +664,11 @@ function handleMediaStudioRoutesSaved(): void {
 
 onMounted(() => {
   loadGroups();
-  void loadMediaStudioGroupIds();
-  void editorRuntime.loadLiveCapability();
-  void loadCreateModelsListCandidates();
+  if (!props.simpleMode) {
+    void loadMediaStudioGroupIds();
+    void editorRuntime.loadLiveCapability();
+    void loadCreateModelsListCandidates();
+  }
   document.addEventListener("click", handleClickOutside);
 });
 

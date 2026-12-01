@@ -6,6 +6,8 @@ import GroupsView from '@/features/admin-groups/presentation/pages/GroupsPage.vu
 
 const {
   listGroups,
+  createGroupRequest,
+  updateGroupRequest,
   getAllGroups,
   getModelsListCandidates,
   getUsageSummary,
@@ -18,6 +20,8 @@ const {
   nextStep,
 } = vi.hoisted(() => ({
   listGroups: vi.fn(),
+  createGroupRequest: vi.fn(),
+  updateGroupRequest: vi.fn(),
   getAllGroups: vi.fn(),
   getModelsListCandidates: vi.fn(),
   getUsageSummary: vi.fn(),
@@ -31,6 +35,9 @@ const {
 }))
 
 const messages: Record<string, string> = {
+  'admin.groups.usageToday': 'Today',
+  'admin.groups.usageYesterday': 'Yesterday',
+  'admin.groups.usageTotal': 'Total',
   'admin.groups.columnSettings': 'Column Settings',
   'admin.groups.columns.name': 'Name',
   'admin.groups.columns.id': 'ID',
@@ -45,6 +52,10 @@ const messages: Record<string, string> = {
   'admin.groups.columns.actions': 'Actions',
 }
 
+vi.mock('@/features/admin-groups/data/datasources/mediaStudioGroupRouteDatasource', () => ({
+  getMediaStudioGroupRoutes: vi.fn().mockResolvedValue([]),
+}))
+
 vi.mock('@/features/admin-groups/data/datasources/adminGroupQueries', () => ({
   list: listGroups,
   getAll: getAllGroups,
@@ -55,8 +66,8 @@ vi.mock('@/features/admin-groups/data/datasources/adminGroupQueries', () => ({
 }))
 
 vi.mock('@/features/admin-groups/data/datasources/adminGroupActions', () => ({
-  create: vi.fn(),
-  update: vi.fn(),
+  create: createGroupRequest,
+  update: updateGroupRequest,
   deleteGroup: vi.fn(),
   duplicate: vi.fn(),
   updateSortOrder: vi.fn(),
@@ -152,6 +163,8 @@ const DataTableStub = {
   template: `
     <div>
       <div data-test="columns">{{ columns.map((col) => col.key).join(',') }}</div>
+      <div v-if="data.length" data-test="usage-cell"><slot name="cell-usage" :row="data[0]" /></div>
+      <div v-if="data.length"><slot name="cell-actions" :row="data[0]" /></div>
       <div data-test="rows">{{ data.map((row) => row.name).join(',') }}</div>
     </div>
   `,
@@ -182,8 +195,9 @@ const IconStub = {
   template: '<span data-test="icon">{{ name }}</span>',
 }
 
-const mountView = async () => {
+const mountView = async (simpleMode = false) => {
   const wrapper = mount(GroupsView, {
+    props: { simpleMode },
     global: {
       stubs: {
         AppLayout: AppLayoutStub,
@@ -386,5 +400,42 @@ describe('admin GroupsView column settings', () => {
     await clickColumnToggle(wrapper, 'Capacity')
     expect(getUsageSummary).toHaveBeenCalledTimes(1)
     expect(getCapacitySummary).toHaveBeenCalledTimes(1)
+  })
+  it('renders yesterday usage between today and total', async () => {
+    getUsageSummary.mockResolvedValue([
+      { group_id: 1, today_cost: 1.25, yesterday_cost: 2.5, total_cost: 9.75 },
+    ])
+
+    const wrapper = await mountView()
+    const text = wrapper.get('[data-test="usage-cell"]').text()
+
+    expect(text).toContain('Today$1.25')
+    expect(text).toContain('Yesterday$2.50')
+    expect(text).toContain('Total$9.75')
+    expect(text.indexOf('Today')).toBeLessThan(text.indexOf('Yesterday'))
+    expect(text.indexOf('Yesterday')).toBeLessThan(text.indexOf('Total'))
+  })
+  it('limits simple mode to basic columns, controls and write payloads', async () => {
+    const wrapper = await mountView(true)
+    expect(columnKeys(wrapper)).toEqual(['name', 'platform', 'account_count', 'status', 'actions'])
+    expect(wrapper.find('[data-testid="group-duplicate"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('admin.groups.allGroups')
+    expect(listGroups).toHaveBeenCalledWith(1, expect.any(Number), expect.objectContaining({ is_exclusive: undefined }), expect.anything())
+    await wrapper.get('[data-tour="groups-create-btn"]').trigger('click')
+    const form = wrapper.get('#basic-group-form')
+    expect(form.get('select').text()).not.toContain('Composite')
+    await form.get('input').setValue('Basic')
+    await form.trigger('submit')
+    await flushPromises()
+    expect(createGroupRequest).toHaveBeenCalledWith({ name: 'Basic', description: '', i18n: {}, platform: 'anthropic' })
+    await wrapper.findAll('button').find(button => button.text().includes('common.edit'))!.trigger('click')
+    await wrapper.get('#basic-group-form input').setValue('Updated')
+    await wrapper.get('#basic-group-form').trigger('submit')
+    await flushPromises()
+    expect(updateGroupRequest).toHaveBeenCalledWith(1, { name: 'Updated', description: createGroup().description ?? '', i18n: {} })
+    for (const api of [getModelsListCandidates, getCapacitySummary, getUsageSummary, getLiveCapability]) {
+      expect(api).not.toHaveBeenCalled()
+    }
+    wrapper.unmount()
   })
 })

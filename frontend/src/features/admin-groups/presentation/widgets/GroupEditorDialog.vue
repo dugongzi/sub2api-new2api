@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import BaseDialog from "@/common/widgets/feedback/BaseDialog.vue";
 import GroupEditorAccountRoutingFields from "./GroupEditorAccountRoutingFields.vue";
@@ -32,9 +32,14 @@ const statusOptions = computed(() =>
 const {
   close,
   show,
-  submit,
+  submit: saveGroup,
   submitting,
 } = editorContext;
+const manifestField = ref<InstanceType<typeof CodexManifestAccountsField> | null>(null);
+const submit = () => {
+  if (manifestField.value?.validate() === false) return;
+  return saveGroup();
+};
 </script>
 
 <template>
@@ -60,6 +65,7 @@ const {
     <GroupEditorProviderFields :context="editorContext" />
     <CodexManifestAccountsField
       v-if="editingGroup && editorContext.form.platform === 'openai'"
+      ref="manifestField"
       :key="editingGroup.id"
       :group-id="editingGroup.id"
       v-model="editorContext.form.codex_models_manifest_config"

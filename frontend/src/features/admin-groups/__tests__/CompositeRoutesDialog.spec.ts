@@ -38,7 +38,10 @@ function mountModal() {
     global: {
       stubs: {
         BaseDialog: { template: '<div><slot /><slot name="footer" /></div>' },
-        Select: true,
+        Select: {
+          props: ['modelValue', 'options'],
+          template: `<select :value="modelValue" @change="$emit('update:modelValue', $event.target.value)"><option v-for="op in options" :key="op.value" :value="op.value">{{ op.label }}</option></select>`,
+        },
         PlatformIcon: true,
         Icon: true,
       },
@@ -82,6 +85,19 @@ describe('CompositeRoutesModal', () => {
     expect(listRoutes).toHaveBeenCalledWith(7)
     expect(wrapper.text()).toContain('admin.groups.compositeRoutes.passthroughRequestedModel')
     expect(wrapper.text()).toContain('admin.groups.compositeRoutes.upstreamModelHint')
+  })
+
+  it.each(['kimi', 'zhipu', 'deepseek', 'minimax', 'opencode_go'])('saves %s as a composite target', async platform => {
+    listRoutes.mockResolvedValue([])
+    const wrapper = mountModal()
+    await flushPromises()
+    const target = wrapper.findAll('form select').find(select => select.find('option[value="openai"]').exists())!
+    expect(target.find(`option[value="${platform}"]`).exists()).toBe(true)
+    await target.setValue(platform)
+    await wrapper.get('[data-testid="composite-route-public-model"]').setValue('public-model')
+    await wrapper.get('form').trigger('submit')
+    expect(createRoute).toHaveBeenCalledWith(7, expect.objectContaining({ target_platform: platform }))
+    wrapper.unmount()
   })
 
   it('keeps an empty upstream model in the create payload', async () => {

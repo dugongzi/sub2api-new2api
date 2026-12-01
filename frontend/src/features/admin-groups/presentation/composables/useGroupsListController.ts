@@ -40,7 +40,9 @@ type GroupCapacitySummary = {
   rpmMax: number;
 };
 
-export function useGroupsListController() {
+const BASIC_COLUMNS = new Set(["name", "id", "platform", "account_count", "status", "actions"]);
+
+export function useGroupsListController(isSimpleMode = () => false) {
   const { t } = useI18n();
   const appStore = useAppStore();
 
@@ -84,7 +86,7 @@ export function useGroupsListController() {
       label: t("admin.groups.columns.actions"),
       sortable: false,
     },
-  ]);
+  ].filter(column => !isSimpleMode() || BASIC_COLUMNS.has(column.key)));
   const toggleableColumns = computed(() =>
     allColumns.value.filter((column) => !ALWAYS_VISIBLE_COLUMNS.has(column.key)),
   );
@@ -162,9 +164,9 @@ export function useGroupsListController() {
 
   const isColumnVisible = (key: string) => !hiddenColumns.has(key);
   const hasVisibleUsageSummaryConsumer = computed(
-    () => isColumnVisible("usage") || isColumnVisible("billing_type"),
+    () => !isSimpleMode() && (isColumnVisible("usage") || isColumnVisible("billing_type")),
   );
-  const hasVisibleCapacityColumn = computed(() => isColumnVisible("capacity"));
+  const hasVisibleCapacityColumn = computed(() => !isSimpleMode() && isColumnVisible("capacity"));
   const columns = computed<Column[]>(() =>
     allColumns.value.filter(
       (column) =>
@@ -269,7 +271,7 @@ export function useGroupsListController() {
         {
           platform: (filters.platform as GroupPlatform) || undefined,
           status: filters.status as "active" | "inactive",
-          is_exclusive: filters.is_exclusive
+          is_exclusive: !isSimpleMode() && filters.is_exclusive
             ? filters.is_exclusive === "true"
             : undefined,
           search: searchQuery.value.trim() || undefined,

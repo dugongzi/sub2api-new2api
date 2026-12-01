@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const { get } = vi.hoisted(() => ({ get: vi.fn() }));
 vi.mock("@/core/networks/client", () => ({ apiClient: { get } }));
 
+import groupsAPI from "../data/datasources/adminGroupsDatasource";
 import {
   getModelAllowlistCandidates,
   getModelsListCandidates,
@@ -14,7 +15,8 @@ describe("admin group model candidate queries", () => {
   it("uses the dedicated allowlist candidate route without aliasing models-list config", async () => {
     get.mockResolvedValue({ data: { models: ["gpt-5.5", "custom-model"] } });
 
-    await expect(getModelAllowlistCandidates(42, "openai")).resolves.toEqual([
+    expect(groupsAPI.getModelAllowlistCandidates).toBe(getModelAllowlistCandidates);
+    await expect(groupsAPI.getModelAllowlistCandidates(42, "openai")).resolves.toEqual([
       "gpt-5.5",
       "custom-model",
     ]);
