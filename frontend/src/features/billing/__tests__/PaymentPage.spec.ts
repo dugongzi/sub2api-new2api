@@ -199,7 +199,7 @@ function oauthOrderFixture() {
   }
 }
 
-async function mountSubscriptionConfirm(options: Parameters<typeof checkoutInfoWithPlansFixture>[0] = {}) {
+async function mountSubscriptionConfirm(options: Parameters<typeof checkoutInfoWithPlansFixture>[0] = {}, checkout = checkoutInfoWithPlansFixture(options)) {
   vi.useRealTimers()
   routeState.path = '/purchase'
   routeState.query = {
@@ -215,7 +215,7 @@ async function mountSubscriptionConfirm(options: Parameters<typeof checkoutInfoW
   showError.mockReset()
   showInfo.mockReset()
   showWarning.mockReset()
-  getCheckoutInfo.mockReset().mockResolvedValue(checkoutInfoWithPlansFixture(options))
+  getCheckoutInfo.mockReset().mockResolvedValue(checkout)
   bridgeInvoke.mockReset()
   window.localStorage.clear()
   ;(window as Window & { WeixinJSBridge?: { invoke: typeof bridgeInvoke } }).WeixinJSBridge = undefined
@@ -323,6 +323,23 @@ describe('PaymentView subscription confirmation amounts', () => {
     expect(text).toContain(fee)
     expect(text).toContain(total)
     expect(wrapper.findAll('button').some(button => button.text().includes(total))).toBe(true)
+  })
+})
+
+describe('renewal plan selection', () => {
+  it('keeps multiple plans in a scrollable list under a fixed heading', async () => {
+    const result = checkoutInfoWithPlansFixture()
+    result.data.plans.push({ ...result.data.plans[0], id: 8 })
+    const wrapper = await mountSubscriptionConfirm({}, result)
+    try {
+      const header = wrapper.findAll('h3').find(heading => heading.text() === 'payment.selectPlan')
+      expect(header?.classes()).toContain('shrink-0')
+      const list = header?.element.nextElementSibling
+      expect(list?.classList.contains('overflow-y-auto')).toBe(true)
+      expect(list?.children).toHaveLength(2)
+    } finally {
+      wrapper.unmount()
+    }
   })
 })
 
