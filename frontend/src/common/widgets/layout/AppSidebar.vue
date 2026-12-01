@@ -216,9 +216,11 @@ import { useAppStore } from '@/core/stores/appStore'
 import { useOnboardingStore } from '@/core/stores/onboardingStore'
 import { useAdminSettingsStore } from '@/features/admin-settings/presentation/stores/adminSettingsStore'
 import { adminLandingPath, canAccessAdminPage } from '@/core/routes/adminPermissions'
+import Icon from '@/common/widgets/icons/Icon.vue'
 import VersionBadge from '@/common/widgets/data/VersionBadge.vue'
 import { sanitizeSvg } from '@/core/utils/sanitize'
 import { sanitizeUrl } from '@/core/utils/url'
+import { purchaseMetaKeys } from '@/core/routes/title'
 import { resolveSiteBillingMode } from '@/core/utils/siteBillingMode'
 import { FeatureFlags, isChannelMonitorRouteEnabled, makeSidebarFlag } from '@/core/services/featureFlags'
 import { safeLocalStorage } from '@/core/utils/safeStorage'
@@ -830,6 +832,9 @@ const flagBatchImageAccess = () => canUseBatchImage.value
 const flagMediaStudio = makeSidebarFlag(FeatureFlags.mediaStudio)
 const flagActivityCenter = makeSidebarFlag(FeatureFlags.activityCenter)
 const flagIPv6Egress = makeSidebarFlag(FeatureFlags.ipv6Egress)
+const purchaseNavLabel = computed(() => t(purchaseMetaKeys(resolveSiteBillingMode(appStore.cachedPublicSettings)).titleKey))
+const flagSubscription = makeSidebarFlag(FeatureFlags.subscription)
+const MCPIcon = { render: () => h(Icon, { name: 'mcp' }) }
 const flagMCP = makeSidebarFlag(FeatureFlags.mcp)
 
 // buildSelfNavItems 构造用户自己的导航项（用户端主菜单和管理员的"我的账户"子菜单共享这组声明）。
@@ -851,12 +856,12 @@ function buildSelfNavItems(withDashboard: boolean): NavItem[] {
     { path: '/usage', label: t('nav.usage'), icon: ChartIcon, hideInSimpleMode: true },
     { path: '/available-channels', label: t('nav.availableChannels'), icon: ChannelIcon, hideInSimpleMode: true, featureFlag: flagAvailableChannels },
     { path: '/monitor', label: t('nav.channelStatus'), icon: SignalIcon, featureFlag: flagChannelMonitor },
-    { path: '/subscriptions', label: t('nav.mySubscriptions'), icon: CreditCardIcon, hideInSimpleMode: true, featureFlag: () => resolveSiteBillingMode(appStore.cachedPublicSettings) !== 'recharge_only' },
-    { path: '/purchase', label: t('nav.buySubscription'), icon: RechargeSubscriptionIcon, hideInSimpleMode: true, featureFlag: flagPayment },
+    { path: '/subscriptions', label: t('nav.mySubscriptions'), icon: CreditCardIcon, hideInSimpleMode: true, featureFlag: flagSubscription },
+    { path: '/purchase', label: purchaseNavLabel.value, icon: RechargeSubscriptionIcon, hideInSimpleMode: true, featureFlag: flagPayment },
     { path: '/orders', label: t('nav.myOrders'), icon: OrderListIcon, hideInSimpleMode: true, featureFlag: flagPayment },
     { path: '/redeem', label: t('nav.redeem'), icon: GiftIcon, hideInSimpleMode: true },
     { path: '/affiliate', label: t('nav.affiliate'), icon: UsersIcon, hideInSimpleMode: true, featureFlag: flagAffiliate },
-    { path: '/settings/mcp', label: t('nav.mcp'), icon: UserIcon, featureFlag: flagMCP },
+    { path: '/settings/mcp', label: t('nav.mcp'), icon: MCPIcon, featureFlag: flagMCP },
     { path: '/profile', label: t('nav.profile'), icon: UserIcon },
     ...customMenuItemsForUser.value.map((item): NavItem => ({
       path: `/custom/${item.id}`,
@@ -924,7 +929,7 @@ const adminNavItems = computed((): NavItem[] => {
         { path: '/admin/channels/monitor', label: t('nav.channelMonitor'), icon: SignalIcon, featureFlag: flagChannelMonitor },
       ],
     },
-    { path: '/admin/subscriptions', label: t('nav.subscriptions'), icon: CreditCardIcon, hideInSimpleMode: true, permission: 'users.manage' },
+    { path: '/admin/subscriptions', label: t('nav.subscriptions'), icon: CreditCardIcon, hideInSimpleMode: true, featureFlag: flagSubscription, permission: 'users.manage' },
     { path: '/admin/accounts', label: t('nav.accounts'), icon: GlobeIcon, permission: 'accounts.manage' },
     { path: '/admin/account-inspection', label: t('nav.accountInspection'), icon: SignalIcon, permission: 'accounts.manage' },
     { path: '/admin/account-quality', label: t('nav.accountQuality'), icon: SignalIcon, permission: 'accounts.manage' },
@@ -987,6 +992,7 @@ const adminNavItems = computed((): NavItem[] => {
   if (authStore.isSimpleMode) {
     const filtered = applySimpleMode(visible)
     filtered.push({ path: '/keys', label: t('nav.apiKeys'), icon: KeyIcon })
+    if (flagMCP() && (!appStore.backendModeEnabled || authStore.isAdmin)) filtered.push({ path: '/settings/mcp', label: t('nav.mcp'), icon: MCPIcon })
     if (authStore.hasPermission('settings.manage')) filtered.push(settingsItem)
     for (const cm of customMenuItemsForAdmin.value) {
       if (authStore.isAdmin) {

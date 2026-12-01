@@ -27,4 +27,12 @@ describe('OpenAI Fast/Flex policy locale keys', () => {
       removeUser: 'Remove user'
     })
   })
+  it('describes the target models and the action for other models in both languages', () => {
+    expect(en.admin.settings.openaiFastPolicy.modelWhitelist).toBe('Target models')
+    expect(en.admin.settings.openaiFastPolicy.fallbackAction).toBe('Other models action')
+    expect(en.admin.settings.openaiFastPolicy.modelWhitelistHint).not.toContain('whitelist')
+    expect(zh.admin.settings.openaiFastPolicy.modelWhitelist).toBe('目标模型')
+    expect(zh.admin.settings.openaiFastPolicy.fallbackAction).toBe('其他模型处理方式')
+    expect(zh.admin.settings.openaiFastPolicy.modelWhitelistHint).not.toContain('白名单')
+  })
 })

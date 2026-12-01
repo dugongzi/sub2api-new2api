@@ -13,6 +13,7 @@ import { useNavigationLoadingState } from '@/common/composables/useNavigationLoa
 import { useRoutePrefetch } from '@/common/composables/useRoutePrefetch'
 import { getSetupStatus } from '@/features/setup/data/datasources/setupDatasource'
 import { resolveCompletedSetupRedirectPath } from './setupRedirect'
+import { resolveSiteBillingMode } from '@/core/utils/siteBillingMode'
 import { resolveRouteDocumentTitle } from './title'
 import { isOpaqueDocument } from '@/core/utils/embedded-url'
 import { canonicalizeRoutePath } from '@/core/utils/routePath'
@@ -151,7 +152,7 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/settings/mcp', name: 'MCPConnections',
     component: () => import('@/features/mcp/presentation/pages/MCPConnectionsPage.vue'),
-    meta: { requiresAuth: true, requiresMCP: true, title: 'MCP Connection', titleKey: 'mcp.title' }
+    meta: { requiresAuth: true, requiresMCP: true, title: 'MCP Connection', titleKey: 'mcp.title', descriptionKey: 'mcp.description' }
   },
   {
     path: '/oauth/authorize',
@@ -389,7 +390,8 @@ const routes: RouteRecordRaw[] = [
       requiresAdmin: false,
       title: 'My Subscriptions',
       titleKey: 'userSubscriptions.title',
-      descriptionKey: 'userSubscriptions.description'
+      descriptionKey: 'userSubscriptions.description',
+      requiresSubscription: true
     }
   },
   {
@@ -1080,7 +1082,9 @@ router.beforeEach(async (to, _from, next) => {
     ...(appStore.cachedPublicSettings?.custom_menu_items ?? []),
     ...(authStore.isAdmin ? adminSettingsStore.customMenuItems : []),
   ]
-  document.title = resolveRouteDocumentTitle(to, appStore.siteName, customMenuItems)
+  document.title = resolveRouteDocumentTitle(to, appStore.siteName, customMenuItems, {
+    billingMode: resolveSiteBillingMode(appStore.cachedPublicSettings),
+  })
 
   // Check if route requires authentication
   if (to.path === '/setup') {
@@ -1216,12 +1220,17 @@ router.beforeEach(async (to, _from, next) => {
   // 公共设置可能尚未加载（App.vue 的 onMounted 异步拉取晚于首次导航，且纯静态部署
   // 无 __APP_CONFIG__ 注入）。此时 cachedPublicSettings 为空会把 payment/risk_control
   // 误判为“未启用”而错误拦截，故这里先确保设置加载完成。
-  if ((to.meta.requiresMCP || to.meta.requiresPayment || to.meta.requiresRiskControl || to.meta.requiresSupportChat || to.meta.requiresMediaStudio || to.meta.requiresActivityCenter || to.meta.requiresIPv6Egress) && !appStore.publicSettingsLoaded) {
+  if ((to.meta.requiresSubscription || to.meta.requiresMCP || to.meta.requiresPayment || to.meta.requiresRiskControl || to.meta.requiresSupportChat || to.meta.requiresMediaStudio || to.meta.requiresActivityCenter || to.meta.requiresIPv6Egress) && !appStore.publicSettingsLoaded) {
     try {
       await appStore.fetchPublicSettings()
     } catch (error) {
       console.warn('Failed to load public settings in route guard', error)
     }
+  }
+
+  if (to.meta.requiresSubscription && appStore.publicSettingsLoaded && appStore.cachedPublicSettings?.subscription_enabled === false) {
+    next(landingPath())
+    return
   }
 
   if (to.meta.requiresMCP && (!appStore.publicSettingsLoaded || appStore.cachedPublicSettings?.mcp_enabled !== true)) {

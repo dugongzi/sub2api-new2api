@@ -13,6 +13,10 @@
 | `title.ts` | 站点名、i18n 和自定义菜单标题解析 |
 | `__tests__/` | guard 辅助、标题和 setup 重定向测试 |
 
+## 用户功能开关
+
+`/subscriptions` 在公开设置明确关闭订阅时返回登录用户的首页。`/purchase` 仍由支付开关独立控制，页面标题、说明和侧栏名称按 `resolveSiteBillingMode` 选择。`/settings/mcp` 和 `/oauth/mcp/authorize` 共用登录与 MCP 开关守卫，登录跳转保留完整的授权查询参数。
+
 ## 路由域
 
 - `/setup`: 首次安装。

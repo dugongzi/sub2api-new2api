@@ -100,3 +100,11 @@ describe('AppSidebar active group override', () => {
     expect(componentSource).toContain('if (override !== undefined) return override')
   })
 })
+
+describe('MCP sidebar navigation', () => {
+  it('uses the registered logo and exposes the enabled entry in the simple administrator menu', () => {
+    expect(componentSource).toContain("h(Icon, { name: 'mcp' })")
+    expect(componentSource).toMatch(/path: '\/settings\/mcp'[^\n]*icon: MCPIcon, featureFlag: flagMCP/)
+    expect(componentSource).toMatch(/if \(flagMCP\(\).*filtered\.push\(\{ path: '\/settings\/mcp'/)
+  })
+})

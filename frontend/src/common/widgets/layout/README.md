@@ -216,3 +216,7 @@ All components are fully responsive:
 - **AuthLayout**: Adapts padding and card size for mobile devices
 
 The sidebar uses Tailwind's responsive breakpoints (md:) to adjust behavior.
+
+## Billing and navigation
+
+`App.vue` starts subscription polling for authenticated sessions while subscriptions are enabled. An explicit opt-out clears cached subscriptions and stops the poller. `AppHeader` uses the same switch for the subscription badge. The purchase menu label, header, and document title resolve the same billing mode through `core/routes/title.ts`.

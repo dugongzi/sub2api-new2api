@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { resolveDocumentTitle, resolveRouteDocumentTitle } from '@/core/routes/title'
+import { i18n, loadLocaleMessages } from '@/core/i18n'
+import { resolveRouteMetaKeys, resolveDocumentTitle, resolveRouteDocumentTitle } from '@/core/routes/title'
 
 describe('resolveDocumentTitle', () => {
   it('路由存在标题时，使用“路由标题 - 站点名”格式', () => {
@@ -45,5 +46,24 @@ describe('resolveRouteDocumentTitle', () => {
         sort_order: 0
       }
     ])).toBe('账号调度器 - EzouAPI')
+  })
+})
+
+describe('purchase route billing mode', () => {
+  it.each([
+    ['en', 'recharge_only', 'Recharge', 'Recharge your account balance'],
+    ['zh', 'subscription_only', '订阅', '购买订阅套餐'],
+    ['en', 'recharge_and_subscription', 'Recharge / Subscription', 'Recharge balance or purchase subscription via the embedded page'],
+  ] as const)('resolves the %s title and header description for %s', async (locale, billingMode, title, description) => {
+    const route = { name: 'PurchaseSubscription', params: {}, meta: { titleKey: 'nav.buySubscription', descriptionKey: 'purchase.description' } }
+    await loadLocaleMessages(locale, ['base', 'user'])
+    const previous = i18n.global.locale.value
+    try {
+      i18n.global.locale.value = locale
+      expect(resolveRouteDocumentTitle(route, 'Site', [], { billingMode })).toBe(`${title} - Site`)
+      expect(i18n.global.t(resolveRouteMetaKeys(route, { billingMode }).descriptionKey!)).toBe(description)
+    } finally {
+      i18n.global.locale.value = previous
+    }
   })
 })

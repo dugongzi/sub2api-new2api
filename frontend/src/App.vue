@@ -3,6 +3,7 @@ import { RouterView, useRouter, useRoute } from 'vue-router'
 import { computed, defineAsyncComponent, onMounted, onBeforeUnmount, watch } from 'vue'
 import Toast from '@/common/widgets/feedback/Toast.vue'
 import NavigationProgress from '@/common/widgets/feedback/NavigationProgress.vue'
+import { resolveSiteBillingMode } from '@/core/utils/siteBillingMode'
 import { resolveRouteDocumentTitle } from '@/core/routes/title'
 import { useAppStore } from '@/core/stores/appStore'
 import { useAuthStore } from '@/features/auth/presentation/stores/authStore'
@@ -14,6 +15,7 @@ import { getSetupStatus } from '@/features/setup/data/datasources/setupDatasourc
 import { useSupportUnreadPolling } from '@/features/support-chat/presentation/composables/useSupportUnreadPolling'
 import { useSupportBrowserNotifications } from '@/features/support-chat/presentation/composables/useSupportBrowserNotifications'
 import { updateFavicon } from '@/core/services/branding'
+import { FeatureFlags, isFeatureFlagEnabled } from '@/core/services/featureFlags'
 import { isOpaqueDocument } from '@/core/utils/embedded-url'
 
 const AnnouncementPopup = defineAsyncComponent(
@@ -56,7 +58,9 @@ function updateDocumentTitle() {
     ...(appStore.cachedPublicSettings?.custom_menu_items ?? []),
     ...(authStore.isAdmin ? adminSettingsStore.customMenuItems : []),
   ]
-  document.title = resolveRouteDocumentTitle(route, appStore.siteName, customMenuItems)
+  document.title = resolveRouteDocumentTitle(route, appStore.siteName, customMenuItems, {
+    billingMode: resolveSiteBillingMode(appStore.cachedPublicSettings),
+  })
 }
 
 // Watch for site settings changes and update favicon/title
@@ -77,6 +81,7 @@ watch(
     () => route.meta.titleKey,
     () => appStore.siteName,
     () => appStore.cachedPublicSettings?.custom_menu_items,
+    () => resolveSiteBillingMode(appStore.cachedPublicSettings),
     () => authStore.isAdmin,
     () => adminSettingsStore.customMenuItems,
   ],
@@ -97,6 +102,21 @@ function onAdminComplianceRequired(event: Event) {
 }
 
 watch(
+  () => authStore.isAuthenticated && isFeatureFlagEnabled(FeatureFlags.subscription),
+  (enabled) => {
+    if (!enabled) {
+      subscriptionStore.clear()
+      return
+    }
+    subscriptionStore.fetchActiveSubscriptions().catch((error) => {
+      console.error('Failed to preload subscriptions:', error)
+    })
+    subscriptionStore.startPolling()
+  },
+  { immediate: true },
+)
+
+watch(
   () => authStore.isAuthenticated,
   (isAuthenticated, oldValue) => {
     if (isAuthenticated) {
@@ -105,12 +125,6 @@ watch(
           console.error('Failed to fetch admin compliance status:', error)
         })
       }
-
-      // User logged in: preload subscriptions and start polling
-      subscriptionStore.fetchActiveSubscriptions().catch((error) => {
-        console.error('Failed to preload subscriptions:', error)
-      })
-      subscriptionStore.startPolling()
 
       // Announcements: new login vs page refresh restore
       if (oldValue === false) {
@@ -125,7 +139,6 @@ watch(
       document.addEventListener('visibilitychange', onVisibilityChange)
     } else {
       // User logged out: clear data and stop polling
-      subscriptionStore.clear()
       announcementStore.reset()
       adminComplianceStore.reset()
       document.removeEventListener('visibilitychange', onVisibilityChange)

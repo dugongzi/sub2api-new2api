@@ -1,3 +1,4 @@
+import { layoutBilling } from '../../layoutBilling'
 import mcp from './mcp'
 import landing from './landing'
 import common from './common'
@@ -10,6 +11,7 @@ import admin from './admin'
 import misc from './misc'
 
 export default {
+  layoutBilling: layoutBilling.zh,
   ...mcp,
   ...landing,
   ...common,
