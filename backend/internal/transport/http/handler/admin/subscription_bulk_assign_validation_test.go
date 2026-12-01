@@ -23,7 +23,7 @@ func TestSubscriptionBulkAssign_RejectsInvalidUserIDsBeforeExecution(t *testing.
 	}
 	for _, tc := range []struct {
 		name string
-		ids []int64
+		ids  []int64
 	}{
 		{"empty", []int64{}}, {"zero", []int64{1, 0}},
 		{"negative", []int64{1, -1}}, {"over limit", tooMany},
