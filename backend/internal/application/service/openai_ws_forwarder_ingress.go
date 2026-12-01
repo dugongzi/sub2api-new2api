@@ -152,6 +152,18 @@ func (s *OpenAIGatewayService) ProxyResponsesWebSocketFromClient(
 		}
 	}
 
+	// The handler normally owns this registration across retry attempts. Direct
+	// callers still get the same session-scoped preemption behavior here.
+	if preemptCtx, cleanupPreempt, armed := s.BeginOpenAIWSIngressSessionPreemptionWithClient(ctx, c, account, firstClientMessage, clientConn); armed {
+		ctx = preemptCtx
+		defer cleanupPreempt()
+		defer func() {
+			if isOpenAIWSSessionPreempted(ctx) {
+				returnErr = errOpenAIWSSessionPreempted
+			}
+		}()
+	}
+
 	wsDecision := s.getOpenAIWSProtocolResolver().Resolve(account)
 	forcedHTTPBridgeFallbackValue, _ := c.Get("openai_ws_force_http_bridge_fallback")
 	forcedHTTPBridgeFallback, _ := forcedHTTPBridgeFallbackValue.(bool)
