@@ -1,3 +1,5 @@
+import { getGatewayWithApiKey } from '@/core/networks/client'
+
 export interface CodexModelsManifestResult {
   content: string
   modelCount: number
@@ -33,15 +35,7 @@ export async function fetchCodexModelsManifest(
   apiKey: string,
   signal?: AbortSignal
 ): Promise<CodexModelsManifestResult> {
-  const response = await fetch(buildCodexModelsManifestUrl(baseUrl), {
-    method: 'GET',
-    headers: {
-      Accept: 'application/json',
-      Authorization: `Bearer ${apiKey}`
-    },
-    cache: 'no-store',
-    signal
-  })
+  const response = await getGatewayWithApiKey(buildCodexModelsManifestUrl(baseUrl), apiKey, signal)
 
   if (!response.ok) {
     throw new Error(`Codex models request failed with status ${response.status}`)

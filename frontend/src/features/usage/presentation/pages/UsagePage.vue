@@ -214,6 +214,7 @@
 </template>
 
 <script setup lang="ts">
+import { FeatureFlags, resolveFeatureFlag } from '@/core/services/featureFlags'
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/core/stores/appStore'
@@ -255,10 +256,7 @@ import { queryUsageExportPage, USAGE_EXPORT_PAGE_SIZE } from '../usageExport'
 
 const { t } = useI18n()
 const appStore = useAppStore()
-const subscriptionEnabled = computed(() => {
-  const settings = appStore.cachedPublicSettings
-  return !(settings && 'subscription_enabled' in settings && settings.subscription_enabled === false)
-})
+const subscriptionEnabled = computed(() => resolveFeatureFlag(appStore.cachedPublicSettings, FeatureFlags.subscription))
 
 type DistributionMetric = 'tokens' | 'actual_cost'
 type EndpointSource = 'inbound' | 'upstream' | 'path'

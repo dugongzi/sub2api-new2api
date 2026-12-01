@@ -5,7 +5,29 @@ import {
   fetchCodexModelsManifest
 } from '../data/datasources/codexCatalog'
 
+import { setAccessToken, clearTokenMemory } from '@/core/networks/tokenStore'
+
 describe('Codex models API', () => {
+  it.each([window.location.origin, 'https://gateway.example.test'])('isolates the key from the browser session at %s', async (origin) => {
+    setAccessToken('application-session-test')
+    document.cookie = 'session_fixture=app-cookie; path=/'
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, text: async () => '{"models":[]}' })
+    vi.stubGlobal('fetch', fetchMock)
+    const controller = new AbortController()
+    try {
+      await fetchCodexModelsManifest(origin, 'sk-gateway-test', controller.signal)
+      expect(fetchMock).toHaveBeenCalledExactlyOnceWith(buildCodexModelsManifestUrl(origin), {
+        method: 'GET',
+        headers: { Accept: 'application/json', Authorization: 'Bearer sk-gateway-test' },
+        credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', cache: 'no-store',
+        signal: controller.signal,
+      })
+    } finally {
+      clearTokenMemory()
+      document.cookie = 'session_fixture=; Max-Age=0; path=/'
+    }
+  })
+
   afterEach(() => {
     vi.unstubAllGlobals()
   })

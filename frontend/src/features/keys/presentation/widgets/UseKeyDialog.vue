@@ -280,7 +280,7 @@ import type { GroupPlatform } from '@/types'
 
 import { saveAs } from 'file-saver'
 import { buildCodexModelCatalogUrl, fetchCodexModelsManifest } from '../../data/datasources/codexCatalog'
-import { findCodexCatalogModel, formatCodexReasoningEffortTomlLine, parseCodexCatalogModels, selectCodexConfigReasoningEffort } from '../resolvers/codexCatalogConfig'
+import { findCodexCatalogModel, formatCodexReasoningEffortTomlLine, parseCodexCatalogModels, selectCodexConfigReasoningEffort } from '@/core/utils/codexCatalogConfig'
 import { keySetupMessages } from '../keySetupMessages'
 
 interface Props {
