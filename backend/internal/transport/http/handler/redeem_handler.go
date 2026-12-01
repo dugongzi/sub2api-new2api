@@ -1,14 +1,15 @@
 package handler
 
 import (
+	"math"
+	"net/url"
+	"strconv"
+
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/pagination"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/response"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/transport/http/handler/dto"
 	middleware2 "github.com/DR-lin-eng/sub2api-no2api/internal/transport/http/server/middleware"
-	"math"
-	"net/url"
-	"strconv"
 
 	"github.com/gin-gonic/gin"
 )
@@ -92,17 +93,14 @@ func (h *RedeemHandler) GetHistory(c *gin.Context) {
 				*field.dest = n
 			}
 		}
-		if params.PageSize > 100 || params.Page > math.MaxInt/params.PageSize {
+		params.PageSize = min(params.PageSize, 100)
+		if params.Page-1 > math.MaxInt/params.PageSize {
 			response.BadRequest(c, "Pagination out of range")
 			return
 		}
 		codes, result, err := h.redeemService.GetUserHistoryPaginated(c.Request.Context(), subject.UserID, params)
 		if err != nil {
 			response.ErrorFrom(c, err)
-			return
-		}
-		if params.Page > 1 && int64(params.Offset()) >= result.Total {
-			response.BadRequest(c, "Page out of range")
 			return
 		}
 		response.Paginated(c, redeemHistoryDTOs(codes, c.GetHeader("Accept-Language")), result.Total, params.Page, params.PageSize)

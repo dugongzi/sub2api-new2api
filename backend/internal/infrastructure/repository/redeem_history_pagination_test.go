@@ -5,12 +5,18 @@ import (
 	"testing"
 	"time"
 
+	dbent "github.com/DR-lin-eng/sub2api-no2api/ent"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/pagination"
 	"github.com/stretchr/testify/require"
 )
 
 func TestRedeemHistoryEventPages(t *testing.T) {
 	_, client := newAPIKeyRepoSQLite(t)
+	checkRedeemHistoryEventPages(t, client)
+}
+
+func checkRedeemHistoryEventPages(t *testing.T, client *dbent.Client) {
+	t.Helper()
 	repo := &redeemCodeRepository{client: client}
 	ctx := context.Background()
 	owner := mustCreateAPIKeyRepoUser(t, ctx, client, "redeemer@test.invalid").ID
@@ -40,6 +46,17 @@ func TestRedeemHistoryEventPages(t *testing.T) {
 		require.Equal(t, want, codes[0].Value)
 		require.Equal(t, owner, *codes[0].UsedBy)
 	}
+	// The shared code belongs to owner in the legacy table. Only the second user's own
+	// usage and own adjustment contribute to that user's count and hydrated results.
+	foreign, foreignPage, err := repo.ListByUserPaginated(ctx, other, pagination.PaginationParams{Page: 1, PageSize: 100}, "")
+	require.NoError(t, err)
+	require.EqualValues(t, 2, foreignPage.Total)
+	require.Len(t, foreign, 2)
+	require.Equal(t, float64(60), foreign[0].Value)
+	require.Equal(t, float64(90), foreign[1].Value)
+	for _, code := range foreign {
+		require.Equal(t, other, *code.UsedBy)
+	}
 	codes, err := repo.ListByUser(ctx, owner, 2)
 	require.NoError(t, err)
 	require.Len(t, codes, 2)
@@ -54,4 +71,14 @@ func TestRedeemHistoryEventPages(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, codes)
 	require.EqualValues(t, 3, result.Total)
+	for i := 0; i < 30; i++ {
+		use(owner, float64(i))
+	}
+	recent, err := repo.ListByUser(ctx, owner, 25)
+	require.NoError(t, err)
+	require.Len(t, recent, 25)
+	for i, code := range recent {
+		require.Equal(t, float64(29-i), code.Value)
+		require.Equal(t, owner, *code.UsedBy)
+	}
 }

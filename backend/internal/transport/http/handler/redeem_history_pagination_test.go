@@ -3,7 +3,9 @@ package handler
 import (
 	"context"
 	"encoding/json"
+	"math"
 	"net/http/httptest"
+	"strconv"
 	"testing"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
@@ -67,10 +69,36 @@ func TestRedeemHistoryHTTPContract(t *testing.T) {
 		require.Equal(t, 20, repo.params.PageSize)
 		require.Contains(t, rec.Body.String(), `"total":30`)
 	}
+	lastSafePage := math.MaxInt/100 + 1
+	for _, tc := range []struct {
+		query             string
+		page, size, pages int
+	}{
+		{"?page_size=101", 1, 100, 1},
+		{"?page=3&page_size=20", 3, 20, 2},
+		{"?page=" + strconv.Itoa(lastSafePage) + "&page_size=101", lastSafePage, 100, 1},
+	} {
+		rec := get(tc.query, true)
+		require.Equal(t, 200, rec.Code, tc.query)
+		var reply struct {
+			Data struct {
+				Items              []json.RawMessage
+				Page, Total, Pages int
+				PageSize           int `json:"page_size"`
+			}
+		}
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &reply))
+		require.NotNil(t, reply.Data.Items)
+		require.Empty(t, reply.Data.Items)
+		require.Equal(t, 30, reply.Data.Total)
+		require.Equal(t, tc.page, reply.Data.Page)
+		require.Equal(t, tc.size, reply.Data.PageSize)
+		require.Equal(t, tc.pages, reply.Data.Pages)
+		require.Equal(t, tc.size, repo.params.PageSize)
+	}
 	calls := repo.calls
-	for _, q := range []string{"?page=", "?page_size=", "?page=-1", "?page_size=0", "?page=one", "?page=%zz", "?page=1&page=2", "?page_size=101", "?page=9223372036854775807&page_size=100"} {
+	for _, q := range []string{"?page=", "?page_size=", "?page=-1", "?page_size=0", "?page=one", "?page=%zz", "?page=1&page=2", "?page=9223372036854775808", "?page_size=9223372036854775808", "?page=" + strconv.Itoa(lastSafePage+1) + "&page_size=101"} {
 		require.Equal(t, 400, get(q, true).Code, q)
 	}
 	require.Equal(t, calls, repo.calls)
-	require.Equal(t, 400, get("?page=3&page_size=20", true).Code)
 }
