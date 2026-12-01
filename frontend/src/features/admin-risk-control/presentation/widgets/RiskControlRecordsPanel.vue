@@ -186,6 +186,14 @@
             {{ inputDetailRow.group_name }}
           </span>
         </div>
+        <div class="mt-4 rounded-lg border border-gray-100 bg-gray-50 p-3 text-sm break-words dark:border-dark-700 dark:bg-dark-700/40" data-test="audit-engine-meta">
+          <span class="font-medium">{{ t('admin.riskControl.auditSource') }}: </span>
+          <template v-if="inputDetailRow.engine_meta">
+            {{ inputDetailRow.engine_meta.engine === 'typesafe' ? 'TypeSafe AI' : 'OpenAI' }} · {{ inputDetailRow.engine_meta.model || '-' }} · {{ inputDetailRow.engine_meta.rules_version || '-' }}
+            <span v-if="inputDetailRow.engine_meta.skipped_images"> · {{ t('admin.riskControl.skippedImages', { count: inputDetailRow.engine_meta.skipped_images }) }}</span>
+          </template>
+          <template v-else>{{ ['cyber_policy', 'keyword_block', 'hash_block'].includes(inputDetailRow.action) ? '-' : t('admin.riskControl.legacyAuditSource') }}</template>
+        </div>
         <pre class="mt-4 max-h-[420px] overflow-auto whitespace-pre-wrap break-words rounded-lg bg-gray-950 p-4 text-sm leading-6 text-gray-100 shadow-inner dark:bg-black/50">{{ inputDetailText }}</pre>
       </div>
     </div>

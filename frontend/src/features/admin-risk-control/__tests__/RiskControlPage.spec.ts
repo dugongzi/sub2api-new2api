@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
+import type { PropType } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
 import type { DOMWrapper, VueWrapper } from '@vue/test-utils'
 
@@ -158,6 +159,21 @@ const BaseDialogStub = defineComponent({
   },
   template: '<div v-if="show"><slot /><slot name="footer" /></div>',
 })
+const SelectStub = defineComponent({
+  props: {
+    modelValue: { type: [String, Number, Boolean] as PropType<string | number | boolean>, default: '' },
+    options: { type: Array as PropType<Array<{ value: string | number; label: string }>>, default: () => [] },
+  },
+  emits: ['update:modelValue'],
+  setup(props, { attrs, emit }) {
+    return () => h('select', {
+      ...attrs,
+      value: props.modelValue,
+      onChange: (event: Event) => emit('update:modelValue', (event.target as HTMLSelectElement).value),
+    }, props.options.map((option) => h('option', { value: option.value }, option.label)))
+  },
+})
+
 const ModelWhitelistSelectorStub = defineComponent({
   props: {
     modelValue: {
@@ -229,7 +245,7 @@ describe('admin RiskControlView', () => {
           AppLayout: AppLayoutStub,
           BaseDialog: BaseDialogStub,
           Icon: true,
-          Select: true,
+          Select: SelectStub,
           Toggle: true,
           Pagination: true,
           ModelWhitelistSelector: ModelWhitelistSelectorStub,
@@ -252,6 +268,10 @@ describe('admin RiskControlView', () => {
         type: 'include',
         models: ['gpt-5.5', 'gpt-5.4'],
       },
+      engine_configs: expect.objectContaining({
+        openai: expect.objectContaining({ thresholds: expect.any(Object) }),
+        typesafe: expect.objectContaining({ thresholds: expect.any(Object) }),
+      }),
     }))
     expect(showError).not.toHaveBeenCalled()
   })
@@ -282,9 +302,103 @@ describe('admin RiskControlView', () => {
     await flushPromises()
 
     expect(updateConfig).toHaveBeenCalledWith(expect.objectContaining({
-      thresholds: expect.objectContaining({
-        sexual: 0.72,
-        harassment: 0.99,
+      engine_configs: expect.objectContaining({
+        openai: expect.objectContaining({
+          thresholds: expect.objectContaining({ sexual: 0.72, harassment: 0.99 }),
+        }),
+      }),
+    }))
+    expect(showError).not.toHaveBeenCalled()
+  })
+
+
+  it('shows the separate TypeSafe threshold calibration warning', async () => {
+    getConfig.mockResolvedValue({
+      ...baseConfig(),
+      engine: 'typesafe',
+      base_url: 'https://api.typesafe.ai',
+      model: 'jev-latest',
+      thresholds: { harassment: 0.8, sexual: 0.8 },
+    })
+
+    const wrapper = mount(RiskControlView, {
+      global: {
+        stubs: {
+          AppLayout: AppLayoutStub,
+          BaseDialog: BaseDialogStub,
+          Icon: true,
+          Select: SelectStub,
+          Toggle: true,
+          Pagination: true,
+          ModelWhitelistSelector: ModelWhitelistSelectorStub,
+          ProxySelector: true,
+        },
+      },
+    })
+    await flushPromises()
+    await findButtonByText(wrapper, 'admin.riskControl.openSettings').trigger('click')
+    await findButtonByText(wrapper, 'admin.riskControl.tabs.riskThresholds').trigger('click')
+
+    expect(wrapper.text()).toContain('admin.riskControl.typeSafeThresholds')
+  })
+
+  it('keeps independent engine settings while switching and saving profiles', async () => {
+    const openaiProfile = {
+      ...baseConfig(),
+      base_url: 'https://openai.saved.test',
+      model: 'omni-saved',
+      thresholds: { harassment: 0.91, sexual: 0.71 },
+    }
+    const typesafeProfile = {
+      ...baseConfig(),
+      base_url: 'https://typesafe.saved.test',
+      model: 'jev-saved',
+      thresholds: { harassment: 0.82, sexual: 0.83 },
+    }
+    getConfig.mockResolvedValue({
+      ...baseConfig(),
+      engine: 'openai',
+      engine_configs: { openai: openaiProfile, typesafe: typesafeProfile },
+    })
+
+    const wrapper = mount(RiskControlView, {
+      global: {
+        stubs: {
+          AppLayout: AppLayoutStub,
+          BaseDialog: BaseDialogStub,
+          Icon: true,
+          Select: SelectStub,
+          Toggle: true,
+          Pagination: true,
+          ModelWhitelistSelector: ModelWhitelistSelectorStub,
+          ProxySelector: true,
+        },
+      },
+    })
+    await flushPromises()
+    await findButtonByText(wrapper, 'admin.riskControl.openSettings').trigger('click')
+
+    const engineSelect = wrapper.get<HTMLSelectElement>('[data-test="audit-engine-select"]')
+    const modelInput = wrapper.get<HTMLInputElement>('[data-test="audit-model"]')
+    expect(modelInput.element.value).toBe('omni-saved')
+    await modelInput.setValue('omni-edited')
+    await engineSelect.setValue('typesafe')
+    expect(wrapper.text()).toContain('admin.riskControl.typeSafeNotice')
+    expect(modelInput.element.value).toBe('jev-saved')
+    await modelInput.setValue('jev-edited')
+    await engineSelect.setValue('openai')
+    expect(modelInput.element.value).toBe('omni-edited')
+    await engineSelect.setValue('typesafe')
+    expect(modelInput.element.value).toBe('jev-edited')
+
+    await findButtonByText(wrapper, 'admin.riskControl.saveConfig').trigger('click')
+    await flushPromises()
+
+    expect(updateConfig).toHaveBeenCalledWith(expect.objectContaining({
+      engine: 'typesafe',
+      engine_configs: expect.objectContaining({
+        openai: expect.objectContaining({ model: 'omni-edited' }),
+        typesafe: expect.objectContaining({ model: 'jev-edited' }),
       }),
     }))
     expect(showError).not.toHaveBeenCalled()

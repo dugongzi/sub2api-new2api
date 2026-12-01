@@ -284,7 +284,7 @@ export default {
     riskControl: '风控中心',
     securityAudit: '安全审计',
     ingressRisk: '入口风控',
-    contentModeration: '内容审核',
+    contentModeration: '内容审计',
     promptAudit: '提示词审计',
     auditLogs: '操作日志',
     support: '在线客服',

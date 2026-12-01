@@ -7,7 +7,7 @@
 | 分组 | 包 |
 | --- | --- |
 | 协议与兼容 | `anthropicfp`, `apicompat`, `claude`, `gemini`, `googleapi`, `openai_compat`, `openaitiming`, `remotecontrol` |
-| 上游客户端 | `antigravity`, `geminicli`, `openai`, `xai`, `websearch` |
+| 上游客户端 | `antigravity`, `geminicli`, `openai`, `typesafe`, `xai`, `websearch` |
 | HTTP 与网络 | `chatgptcookies`, `httpclient`, `httputil`, `ip`, `proxyurl`, `proxyutil`, `response`, `responseheaders`, `servertiming`, `urlvalidator` |
 | OAuth 与安全 | `codexsimulation`, `oauth`, `oauthstate`, `tlsfingerprint`, `logredact` |
 | 通用基础 | `ctxkey`, `errors`, `logger`, `pagination`, `sysutil`, `timezone`, `usagestats` |
