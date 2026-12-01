@@ -23,6 +23,17 @@ vi.mock('@/core/stores/appStore', () => ({
   })
 }))
 
+vi.mock('vue-chartjs', async () => {
+  const { defineComponent, h } = await import('vue')
+  return {
+    Line: defineComponent({
+      name: 'LineChartStub',
+      props: ['data', 'options'],
+      setup: () => () => h('div', { 'data-testid': 'user-trend-chart' })
+    })
+  }
+})
+
 vi.mock('vue-router', () => ({
   useRouter: () => ({
     push: vi.fn()
@@ -144,6 +155,59 @@ describe('admin DashboardView', () => {
       include_users_trend: true,
       include_user_ranking: true
     }))
+  })
+
+  it('switches the Top 12 chart between tokens and actual spending without another request', async () => {
+    getSnapshotV2.mockResolvedValue({
+      stats: createDashboardStats(),
+      trend: [],
+      models: [],
+      users_trend: [{
+        date: '2026-11-30',
+        user_id: 7,
+        username: 'spender',
+        email: 'spender@example.com',
+        requests: 2,
+        tokens: 1250,
+        cost: 8,
+        actual_cost: 5.25
+      }],
+      ranking: [],
+      ranking_total_actual_cost: 0,
+      ranking_total_requests: 0,
+      ranking_total_tokens: 0
+    })
+
+    const wrapper = mount(DashboardView, {
+      global: {
+        stubs: {
+          AppLayout: { template: '<div><slot /></div>' },
+          LoadingSpinner: true,
+          Icon: true,
+          DateRangePicker: true,
+          Select: true,
+          ModelDistributionChart: true,
+          TokenUsageTrend: true,
+        }
+      }
+    })
+    await flushPromises()
+
+    const chart = wrapper.findComponent({ name: 'LineChartStub' })
+    expect(chart.props('data').datasets[0].data).toEqual([1250])
+    expect(chart.props('options').scales.y.ticks.callback(1250)).toBe('1.25K')
+    const requestCount = getSnapshotV2.mock.calls.length
+
+    await wrapper.get('[data-testid="user-trend-metric-actual_cost"]').trigger('click')
+    expect(chart.props('data').datasets[0].data).toEqual([5.25])
+    expect(chart.props('options').scales.y.ticks.callback(5.25)).toBe('$5.25')
+    expect(chart.props('options').plugins.tooltip.callbacks.label({ dataset: { label: 'spender' }, raw: 5.25 }))
+      .toBe('spender: $5.25')
+    expect(getSnapshotV2).toHaveBeenCalledTimes(requestCount)
+    expect(wrapper.get('[data-testid="user-trend-metric-actual_cost"]').attributes('aria-pressed')).toBe('true')
+
+    await wrapper.get('[data-testid="user-trend-metric-tokens"]').trigger('click')
+    expect(chart.props('data').datasets[0].data).toEqual([1250])
   })
 
   it('renders fast dashboard data without waiting for the Top 12 query', async () => {
