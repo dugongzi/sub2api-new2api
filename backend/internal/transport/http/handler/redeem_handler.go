@@ -1,10 +1,7 @@
 package handler
 
 import (
-	"strconv"
-
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
-	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/pagination"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/response"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/transport/http/handler/dto"
 	middleware2 "github.com/DR-lin-eng/sub2api-no2api/internal/transport/http/server/middleware"
@@ -68,38 +65,6 @@ func (h *RedeemHandler) GetHistory(c *gin.Context) {
 	subject, ok := middleware2.GetAuthSubjectFromContext(c)
 	if !ok {
 		response.Unauthorized(c, "User not authenticated")
-		return
-	}
-
-	if c.Request.URL.Query().Has("page") || c.Request.URL.Query().Has("page_size") {
-		page, pageSize := 1, 20
-		for name, target := range map[string]*int{"page": &page, "page_size": &pageSize} {
-			if raw, exists := c.GetQuery(name); exists {
-				value, err := strconv.Atoi(raw)
-				if err != nil || value < 1 {
-					response.BadRequest(c, "Invalid "+name)
-					return
-				}
-				*target = value
-			}
-		}
-		if pageSize > 100 {
-			pageSize = 100
-		}
-		if page-1 > int(^uint(0)>>1)/pageSize {
-			response.BadRequest(c, "Invalid page")
-			return
-		}
-		codes, result, err := h.redeemService.GetUserHistoryPaginated(c.Request.Context(), subject.UserID, pagination.PaginationParams{Page: page, PageSize: pageSize})
-		if err != nil {
-			response.ErrorFrom(c, err)
-			return
-		}
-		out := make([]dto.RedeemCode, 0, len(codes))
-		for i := range codes {
-			out = append(out, *dto.RedeemCodeFromService(&codes[i]).Localized(c.GetHeader("Accept-Language")))
-		}
-		response.Paginated(c, out, result.Total, page, pageSize)
 		return
 	}
 

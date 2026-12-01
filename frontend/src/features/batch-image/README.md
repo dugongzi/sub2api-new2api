@@ -2,7 +2,7 @@
 
 批量图片 feature 负责批任务创建、列表、重试、下载、详情预览和本地缩略图缓存。
 
-- `data/datasources/`: 批任务、条目、模型和下载协议。
+- `data/datasources/`: 批任务、条目、模型和下载协议。通过 `core/networks/client` 的隔离网关传输发送所选 API key，提交请求保留幂等键，预览和下载读取二进制响应。
 - `presentation/pages/`: 路由入口，仅装配 controller 与 workspace。
 - `presentation/composables/useBatchImageGuideController.ts`: 请求、权限、8 秒轮询、表单和卸载清理 owner。
 - `presentation/composables/batchImageAsyncLifecycle.ts`: 详情 generation、轮询单飞和 object URL 提交/释放原语。

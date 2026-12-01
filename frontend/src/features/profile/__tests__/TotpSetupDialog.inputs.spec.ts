@@ -70,4 +70,12 @@ describe('TOTP setup input synchronization', () => {
     await flushPromises()
     expect(mocks.enable).toHaveBeenCalledWith({ totp_code: '123456', setup_token: 'setup-token' })
   })
+
+  it('submits normally entered digits', async () => {
+    const wrapper = await openCodeStep()
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(mocks.enable).toHaveBeenCalledWith({ totp_code: '123456', setup_token: 'setup-token' })
+    expect(wrapper.emitted('success')).toHaveLength(1)
+  })
 })
