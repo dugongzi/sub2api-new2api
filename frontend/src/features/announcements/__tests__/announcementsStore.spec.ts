@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { useAnnouncementStore } from '@/features/announcements/presentation/stores/announcementsStore'
 
@@ -27,6 +28,37 @@ describe('mark all announcements read', () => {
     expect(store.currentPopup).toBeNull()
     expect(store.loading).toBe(false)
   })
+  it('does not let an old mark-all request clear loading for the new session', async () => {
+    let finishMarkRead!: () => void
+    let finishFetch!: (value: unknown[]) => void
+    markRead.mockImplementationOnce(() => new Promise<void>((resolve) => { finishMarkRead = resolve }))
+    list.mockImplementationOnce(() => new Promise((resolve) => { finishFetch = resolve }))
+
+    const store = useAnnouncementStore()
+    const oldAnnouncement = {
+      id: 1, title: 'Old session', content: 'Body', notify_mode: 'silent',
+      created_at: '2026-09-18T00:00:00Z', updated_at: '2026-09-18T00:00:00Z'
+    } as any
+    store.announcements = [oldAnnouncement]
+    const oldMarkAll = store.markAllAsRead()
+    await flushPromises()
+    expect(store.loading).toBe(true)
+
+    store.reset()
+    const newSessionFetch = store.fetchAnnouncements()
+    await flushPromises()
+    expect(store.loading).toBe(true)
+
+    finishMarkRead()
+    await oldMarkAll
+    expect(oldAnnouncement.read_at).toBeUndefined()
+    expect(store.loading).toBe(true)
+
+    finishFetch([])
+    await newSessionFetch
+    expect(store.loading).toBe(false)
+  })
+
   it('preserves successful results and retries only failures', async () => {
     const store = useAnnouncementStore()
     store.announcements = [1, 2].map((id) => ({
