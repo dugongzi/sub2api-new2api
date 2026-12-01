@@ -36,6 +36,11 @@ const { t } = useI18n()
 
 const PLATFORM_ORDER: PlatformQuotaPlatform[] = ['anthropic', 'openai', 'gemini', 'antigravity', 'grok', 'kimi', 'zhipu', 'deepseek', 'minimax', 'opencode_go', 'typesafe', 'multimodal', 'command_code', 'cline']
 
+function platformRank(platform: PlatformQuotaPlatform): number {
+  const index = PLATFORM_ORDER.indexOf(platform)
+  return index < 0 ? PLATFORM_ORDER.length : index
+}
+
 // 仅展示「至少一档限额非空」的平台（配额列，非用量列）
 const configured = computed(() => {
   if (!props.quotas) return []
@@ -47,7 +52,7 @@ const configured = computed(() => {
         q.monthly_limit_usd != null
     )
     .slice()
-    .sort((a, b) => PLATFORM_ORDER.indexOf(a.platform) - PLATFORM_ORDER.indexOf(b.platform))
+    .sort((a, b) => platformRank(a.platform) - platformRank(b.platform))
 })
 
 // 去尾零、最多 2 位小数：100→"100"，90.5→"90.5"，0.42→"0.42"

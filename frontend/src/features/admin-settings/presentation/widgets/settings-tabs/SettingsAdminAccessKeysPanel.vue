@@ -92,8 +92,7 @@ import type { StepUpController } from '@/common/composables/useStepUp'
 import { isStepUpCancelled } from '@/common/composables/useStepUp'
 import BaseDialog from '@/common/widgets/feedback/BaseDialog.vue'
 import { getAllIncludingInactive } from '@/features/admin-groups/data/datasources/adminGroupQueries'
-import type { AccountPlatform } from '@/types'
-import { platformLabel } from '@/core/utils/platformColors'
+import { CONCRETE_PLATFORM_OPTIONS } from '@/core/constants/platforms'
 import * as api from '@/features/admin-settings/data/datasources/adminAccessKeysDatasource'
 import type { AccessRule, AdminKey, AdminKeyInput, Permission } from '@/features/admin-settings/data/datasources/adminAccessKeysDatasource'
 import { useAdminAccessKeyPermissions } from '@/features/admin-settings/presentation/composables/useAdminAccessKeyPermissions'
@@ -102,7 +101,7 @@ const props = defineProps<{ stepUp: StepUpController }>()
 const { t, locale } = useI18n()
 const { permissionLabel, permissionCategory } = useAdminAccessKeyPermissions()
 const stepUp = props.stepUp
-const CONCRETE_PLATFORM_OPTIONS = (['anthropic', 'openai', 'gemini', 'antigravity', 'grok', 'kimi', 'zhipu', 'deepseek', 'minimax', 'opencode_go', 'typesafe', 'multimodal', 'command_code', 'cline'] as AccountPlatform[]).map(value => ({ value, label: platformLabel(value) }))
+
 const items = ref<AdminKey[]>([])
 const permissions = ref<Permission[]>([])
 const groups = ref<{ id: number; name: string }[]>([])

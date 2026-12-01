@@ -93,4 +93,13 @@ describe('UserEditModal', () => {
     expect(update).toHaveBeenCalledWith(42, expect.objectContaining({ scheduling_tier: 0 }))
     expect(wrapper.emitted('success')).toHaveLength(1)
   })
+  it.each([0, -1, 1.5])('validates concurrency %s', async concurrency => {
+    const wrapper = mountModal()
+    await wrapper.get('[data-test="concurrency-input"]').setValue(String(concurrency))
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    if (concurrency === 0) expect(update).toHaveBeenCalledWith(42, expect.objectContaining({ concurrency: 0 }))
+    else expect(update).not.toHaveBeenCalled()
+  })
+
 })

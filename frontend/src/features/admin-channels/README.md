@@ -22,4 +22,12 @@ pnpm exec eslint src/features/admin-channels
 pnpm run typecheck
 ```
 
-Web Search 的 Anthropic/OpenAI 平台开关由 codec 的同一集合决定；保存时写显式 true/false，未编辑和未来平台维度保留。后端只对该键按维度合并；其它特性仍遵守原整块替换语义。
+Web Search 的 Anthropic、OpenAI、Command Code、OpenCode Go、MiniMax、Zhipu 平台开关由 codec 的同一集合决定；保存时写显式 true/false，未编辑和未来平台维度保留。后端只对该键按维度合并；其它特性仍遵守原整块替换语义。
+
+## G8 接口缺口台账（37、61、180）
+
+基线 `d3a147298` 的 `GET /admin/channels/pricing/sync-models?platform=…` 接受 `channel_handler.go` 中 `platformToLiteLLMProvider` 的 11 项平台。渠道编辑器按这 11 项显示同步按钮，点击后调用既有接口。手动定价仍覆盖本地渠道平台；已存的其他平台价格和映射由 `channelFormCodec` 回存。
+
+缺口是运行时发现新平台及其定价同步能力。`domain.Platforms()` 属于 Go 进程内登记表，原渠道 HTTP 契约只返回所选平台的模型。按第 6 项“后端缺接口或字段的，不补”，动态发现记为缺口，前端支持清单随原同步接口的变更维护。W 的全局 `platform_catalog` 保持冻结。
+
+回归用例 `__tests__/ChannelsPage.modelSync.spec.ts` 覆盖全部 14 个渠道平台的按钮状态，以及跨平台切换时的请求与结果归属。

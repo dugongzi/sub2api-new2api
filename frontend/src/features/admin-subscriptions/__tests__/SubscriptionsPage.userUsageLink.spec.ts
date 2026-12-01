@@ -122,6 +122,20 @@ describe('admin subscription users', () => {
     }
   })
 
+  it('lists concrete platforms and composite and sends the selected group platform', async () => {
+    const wrapper = mountView()
+    await flushPromises()
+    const select = wrapper.findAllComponents({ name: 'Select' }).find(component =>
+      component.props('options')?.some((option: { value: string }) => option.value === 'composite'))!
+    expect(select.props('options').map((option: { value: string }) => option.value)).toEqual(
+      expect.arrayContaining(['grok', 'kimi', 'zhipu', 'deepseek', 'minimax', 'opencode_go', 'composite']))
+    select.vm.$emit('update:modelValue', 'opencode_go')
+    select.vm.$emit('change')
+    await flushPromises()
+    expect(listSubscriptions).toHaveBeenLastCalledWith(expect.any(Number), expect.any(Number), expect.objectContaining({ platform: 'opencode_go' }), expect.anything())
+    wrapper.unmount()
+  })
+
   it('searches current users when assigning a subscription', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     const wrapper = mountView()

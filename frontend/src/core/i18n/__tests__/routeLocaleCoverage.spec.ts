@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 
 import { getLocaleScopesForRoute, type LocaleScope } from '@/core/i18n'
 import { layoutBilling } from '../layoutBilling'
+import { keySetupMessages } from '@/features/keys/presentation/keySetupMessages'
 import { uploadMessages } from '@/common/widgets/data/imageUploadMessages'
 import enActivityCenter from '@/core/i18n/locales/en/activityCenter'
 import enAdmin from '@/core/i18n/locales/en/admin'
@@ -312,6 +313,24 @@ function candidateKeysFromScript(
   })
 }
 
+// Resolve the component's named import before counting its local composer keys.
+const localDictionaries: Record<string, Record<string, Record<'en' | 'zh', Messages>>> = {
+  [resolve(srcRoot, 'common/widgets/data/imageUploadMessages.ts')]: { uploadMessages },
+  [resolve(srcRoot, 'features/keys/presentation/keySetupMessages.ts')]: { keySetupMessages },
+}
+
+function componentMessages(file: string, source: string) {
+  const composer = source.match(/const\s*\{\s*t\s*\}\s*=\s*useI18n\(\s*\{([^}]+)\}/)
+  if (!composer || !/useScope\s*:\s*['"]local['"]/.test(composer[1])) return
+  const name = composer[1].match(/messages\s*:\s*(\w+)/)?.[1]
+  if (!name) return
+  for (const dependency of sourceImports(file)) {
+    if (!dependency.names?.includes(name)) continue
+    const path = resolveSourceImport(file, dependency.specifier)
+    if (path) return localDictionaries[path]?.[name]
+  }
+}
+
 function sourceCandidateKeys(file: string, directOnly = false): Set<string> {
   const cacheKey = `${file}\0${directOnly}`
   const cached = sourceCandidateKeysCache.get(cacheKey)
@@ -338,11 +357,11 @@ function sourceCandidateKeys(file: string, directOnly = false): Set<string> {
   }
   // Component-local messages resolve before the global composer. Only remove a
   // key from the global requirements if both local translations actually exist.
-  if (source.includes("useI18n({ useScope: 'local', messages: uploadMessages })") &&
-      source.includes("import { uploadMessages } from './imageUploadMessages'")) {
+  const local = file.endsWith('.vue') ? componentMessages(file, source) : undefined
+  if (local) {
     for (const key of keys) {
-      if (['en', 'zh'].every((locale) => {
-        const value = resolveMessage(uploadMessages[locale as 'en' | 'zh'], key)
+      if ((['en', 'zh'] as const).every((locale) => {
+        const value = resolveMessage(local[locale], key)
         return typeof value === 'string' && value.trim() !== ''
       })) keys.delete(key)
     }

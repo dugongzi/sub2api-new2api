@@ -16,6 +16,7 @@ const {
   listEnabledDefinitions,
   getBatchUserAttributes,
   deleteUser,
+  toggleStatus,
   showError,
   showSuccess
 } = vi.hoisted(() => ({
@@ -27,6 +28,7 @@ const {
   listEnabledDefinitions: vi.fn(),
   getBatchUserAttributes: vi.fn(),
   deleteUser: vi.fn(),
+  toggleStatus: vi.fn(),
   showError: vi.fn(),
   showSuccess: vi.fn()
 }))
@@ -34,7 +36,7 @@ const {
 vi.mock('@/features/admin-users/data/datasources/adminUsersDatasource', () => ({
   list: listUsers,
   getBatchPlatformQuotas,
-  toggleStatus: vi.fn(),
+  toggleStatus,
   deleteUser,
   default: { list: listUsers, getBatchPlatformQuotas }
 }))
@@ -73,7 +75,7 @@ vi.mock('vue-i18n', async () => {
   return {
     ...actual,
     useI18n: () => ({
-      t: (key: string) => key
+      t: (key: string, params?: { count?: number }) => params?.count != null && key.startsWith('admin.users.bulkDelete.') ? `${key}:${params.count}` : key
     })
   }
 })
@@ -106,6 +108,7 @@ const DataTableStub = {
     <div>
       <div data-test="columns">{{ columns.map(col => col.key).join(',') }}</div>
       <div data-test="row-order">{{ data.map(row => row.email).join(',') }}</div>
+      <div data-test="row-state">{{ data.map(row => [row.id, row.status, row.current_concurrency].join(':')).join(',') }}</div>
       <div data-test="selected-keys">{{ (selectedKeys || []).join(',') }}</div>
       <button data-test="sort-last-used" @click="$emit('sort', 'last_used_at', 'desc')">sort</button>
       <button
@@ -121,6 +124,7 @@ const DataTableStub = {
       </template>
       <div v-for="row in data" :key="row.id">
         <slot name="cell-last_used_at" :value="row.last_used_at" :row="row" />
+        <div :data-test="'actions-' + row.id"><slot name="cell-actions" :row="row" /></div>
       </div>
     </div>
   `
@@ -154,12 +158,60 @@ const ConfirmDialogStub = {
   `
 }
 
+const mountBulkDeleteView = () => mount(UsersView, {
+  global: {
+    stubs: {
+      AppLayout: { template: '<div><slot /></div>' },
+      TablePageLayout: {
+        template: '<div><slot name="filters" /><slot name="table" /><slot name="pagination" /></div>'
+      },
+      DataTable: DataTableStub,
+      Pagination: PaginationStub,
+      ConfirmDialog: {
+        props: ['show', 'message'],
+        emits: ['confirm', 'cancel'],
+        template: `<div v-if="show" data-test="delete-dialog">
+          <span>{{ message }}</span>
+          <button data-test="confirm-delete" @click="$emit('confirm')">confirm</button>
+          <button data-test="cancel-delete" @click="$emit('cancel')">cancel</button>
+        </div>`
+      },
+      EmptyState: true,
+      GroupBadge: true,
+      Select: true,
+      UserAttributesConfigModal: true,
+      UserConcurrencyCell: true,
+      UserCreateModal: true,
+      UserEditModal: true,
+      BulkEditUserModal: true,
+      UserPlatformQuotaModal: true,
+      UserApiKeysModal: true,
+      UserAllowedGroupsModal: true,
+      UserBalanceModal: true,
+      UserBalanceHistoryModal: true,
+      GroupReplaceModal: true,
+      Icon: true,
+      Teleport: true
+    }
+  }
+})
+
+const getToggleStatusButton = (wrapper: ReturnType<typeof mountBulkDeleteView>, id: number) => {
+  const button = wrapper
+    .get(`[data-test="actions-${id}"]`)
+    .findAll('button')
+    .find((candidate) => /admin\.users\.(disable|enable)$/.test(candidate.text()))
+  if (!button) throw new Error(`toggle status button not found for user ${id}`)
+  return button
+}
+
 describe('admin UsersView', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     vi.useRealTimers()
     localStorage.clear()
 
+    toggleStatus.mockReset()
     listUsers.mockReset()
     getAllGroups.mockReset()
     getAllGroupsIncludingInactive.mockReset()
@@ -189,6 +241,147 @@ describe('admin UsersView', () => {
 
   afterEach(() => {
     vi.useRealTimers()
+  })
+
+  it('cancels bulk deletion without deleting or clearing selected users', async () => {
+    const wrapper = mountBulkDeleteView()
+    await flushPromises()
+
+    expect(wrapper.find('[data-test="bulk-delete-users"]').exists()).toBe(false)
+    await wrapper.get('[data-test="select-42"]').trigger('click')
+    await wrapper.get('[data-test="bulk-delete-users"]').trigger('click')
+    expect(wrapper.get('[data-test="delete-dialog"]').text()).toContain('admin.users.bulkDelete.confirm:1')
+    expect(deleteUser).not.toHaveBeenCalled()
+
+    await wrapper.get('[data-test="cancel-delete"]').trigger('click')
+    expect(wrapper.find('[data-test="delete-dialog"]').exists()).toBe(false)
+    expect(deleteUser).not.toHaveBeenCalled()
+    expect(wrapper.get('[data-test="selected-keys"]').text()).toBe('42')
+    wrapper.unmount()
+  })
+
+  it.each([
+    { failedIds: [], remaining: '', deleted: 2 },
+    { failedIds: [43], remaining: '43', deleted: 1 },
+    { failedIds: [42, 43], remaining: '42,43', deleted: 0 }
+  ])('deletes across pages and retains failures: $remaining', async ({ failedIds, remaining, deleted }) => {
+    listUsers.mockImplementation(async (page: number) => ({
+      items: [createAdminUser({ id: page === 2 ? 43 : 42 })],
+      total: 2, page, page_size: 20, pages: 2
+    }))
+    deleteUser.mockImplementation(async (id: number) => {
+      if (failedIds.includes(id)) throw new Error('Cannot delete user')
+    })
+    const wrapper = mountBulkDeleteView()
+    await flushPromises()
+    await wrapper.get('[data-test="select-42"]').trigger('click')
+    await wrapper.get('[data-test="next-page"]').trigger('click')
+    await flushPromises()
+    await wrapper.get('[data-test="select-43"]').trigger('click')
+    await wrapper.get('[data-test="bulk-delete-users"]').trigger('click')
+    expect(deleteUser).not.toHaveBeenCalled()
+
+    await wrapper.get('[data-test="confirm-delete"]').trigger('click')
+    await flushPromises()
+
+    expect(deleteUser.mock.calls).toEqual([[42], [43]])
+    expect(wrapper.get('[data-test="selected-keys"]').text()).toBe(remaining)
+    expect(wrapper.find('[data-test="delete-dialog"]').exists()).toBe(false)
+    if (deleted) {
+      expect(showSuccess).toHaveBeenCalledWith(`admin.users.bulkDelete.success:${deleted}`)
+      expect(listUsers.mock.lastCall?.[0]).toBe(1)
+    } else {
+      expect(showSuccess).not.toHaveBeenCalled()
+    }
+    if (failedIds.length) expect(showError).toHaveBeenCalledWith(`admin.users.bulkDelete.failed:${failedIds.length}`)
+    else expect(showError).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('deletes the confirmed selection while preserving users selected during deletion', async () => {
+    listUsers.mockResolvedValue({
+      items: [createAdminUser({ id: 42 }), createAdminUser({ id: 43 })],
+      total: 2, page: 1, page_size: 20, pages: 1
+    })
+    let finishDelete!: () => void
+    deleteUser.mockImplementation(() => new Promise<void>(resolve => { finishDelete = resolve }))
+    const wrapper = mountBulkDeleteView()
+    await flushPromises()
+    await wrapper.get('[data-test="select-42"]').trigger('click')
+    await wrapper.get('[data-test="bulk-delete-users"]').trigger('click')
+    await wrapper.get('[data-test="confirm-delete"]').trigger('click')
+    expect(wrapper.get('[data-test="bulk-delete-users"]').attributes('disabled')).toBeDefined()
+    await wrapper.get('[data-test="select-43"]').trigger('click')
+    finishDelete()
+    await flushPromises()
+
+    expect(deleteUser.mock.calls).toEqual([[42]])
+    expect(wrapper.get('[data-test="selected-keys"]').text()).toBe('43')
+    wrapper.unmount()
+  })
+
+  it('updates only the toggled row in place without reloading the list', async () => {
+    listUsers.mockResolvedValue({
+      items: [createAdminUser({ id: 42, current_concurrency: 3 }), createAdminUser({ id: 43 })],
+      total: 2, page: 1, page_size: 20, pages: 1
+    })
+    toggleStatus.mockResolvedValue(
+      createAdminUser({ id: 42, status: 'disabled', current_concurrency: undefined })
+    )
+    const wrapper = mountBulkDeleteView()
+    await flushPromises()
+    expect(wrapper.get('[data-test="row-state"]').text()).toBe('42:active:3,43:active:0')
+
+    await getToggleStatusButton(wrapper, 42).trigger('click')
+    await flushPromises()
+
+    expect(toggleStatus.mock.calls).toEqual([[42, 'disabled']])
+    expect(listUsers).toHaveBeenCalledTimes(1)
+    expect(wrapper.get('[data-test="row-state"]').text()).toBe('42:disabled:3,43:active:0')
+    expect(getToggleStatusButton(wrapper, 42).text()).toBe('admin.users.enable')
+    expect(showSuccess).toHaveBeenCalledWith('admin.users.userDisabled')
+    wrapper.unmount()
+  })
+
+  it('keeps the row untouched when toggling status fails', async () => {
+    toggleStatus.mockRejectedValue(new Error('boom'))
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const wrapper = mountBulkDeleteView()
+    await flushPromises()
+
+    await getToggleStatusButton(wrapper, 42).trigger('click')
+    await flushPromises()
+
+    expect(listUsers).toHaveBeenCalledTimes(1)
+    expect(wrapper.get('[data-test="row-state"]').text()).toBe('42:active:0')
+    expect(showError).toHaveBeenCalledWith('admin.users.failedToToggle')
+    expect(showSuccess).not.toHaveBeenCalled()
+    errorSpy.mockRestore()
+    wrapper.unmount()
+  })
+
+  it('reloads the list when a list request is in flight as the toggle resolves', async () => {
+    let finishToggle!: (user: AdminUser) => void
+    toggleStatus.mockImplementation(() => new Promise<AdminUser>(resolve => { finishToggle = resolve }))
+    const wrapper = mountBulkDeleteView()
+    await flushPromises()
+
+    await getToggleStatusButton(wrapper, 42).trigger('click')
+    listUsers.mockImplementationOnce(() => new Promise(() => {}))
+    await wrapper.get('[data-test="sort-last-used"]').trigger('click')
+    await flushPromises()
+    expect(listUsers).toHaveBeenCalledTimes(2)
+
+    listUsers.mockResolvedValue({
+      items: [createAdminUser({ status: 'disabled' })],
+      total: 1, page: 1, page_size: 20, pages: 1
+    })
+    finishToggle(createAdminUser({ status: 'disabled' }))
+    await flushPromises()
+
+    expect(listUsers).toHaveBeenCalledTimes(3)
+    expect(wrapper.get('[data-test="row-state"]').text()).toBe('42:disabled:0')
+    wrapper.unmount()
   })
 
   it('shows active, used, and created activity columns in order and requests last_used_at sort', async () => {
@@ -482,8 +675,8 @@ describe('admin UsersView', () => {
 
     expect(deleteUser).toHaveBeenNthCalledWith(1, 42)
     expect(deleteUser).toHaveBeenNthCalledWith(2, 43)
-    expect(showSuccess).toHaveBeenCalledWith('admin.users.bulkDelete.success')
-    expect(showError).toHaveBeenCalledWith('admin.users.bulkDelete.failed')
+    expect(showSuccess).toHaveBeenCalledWith('admin.users.bulkDelete.success:1')
+    expect(showError).toHaveBeenCalledWith('admin.users.bulkDelete.failed:1')
     expect(wrapper.get('[data-test="selected-keys"]').text()).toBe('43')
     expect(wrapper.find('[data-test="bulk-delete-confirm"]').exists()).toBe(false)
   })

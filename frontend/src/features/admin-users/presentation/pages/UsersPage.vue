@@ -8,6 +8,7 @@
           :search-query="searchQuery"
           :loading="loading"
           :selected-count="selectedCount"
+          :bulk-deleting="bulkDeleting"
           :filters="filters"
           :visible-filters="visibleFilters"
           :active-attribute-filters="activeAttributeFilters"

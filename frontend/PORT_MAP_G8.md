@@ -6,7 +6,7 @@
 - 计划路径仅是架构归属；无本地路由/API 的项不接线，待报告缺口。
 
 - 映射条目：304 个唯一 W 文件。
-- 最终状态计数：完成 155，部分完成 17，跳过 1，未核对 131（合计 304）；本轮新增 admin-proxies、admin-settings retry、admin-dashboard trend、announcements stale-guard、profile TOTP、admin-users bulk-delete 行为已合入 p7/int，映射行的逐项状态更新将在下一次台账整理中完成。
+- 最终状态计数：完成 162，部分完成 22，跳过 1，未核对 119（合计 304）；本轮新增 admin-proxies、admin-settings retry、admin-dashboard trend、announcements stale-guard、profile TOTP、admin-users bulk-delete 行为已合入 p7/int，映射行的逐项状态更新将在下一次台账整理中完成。
 - 机械差异统计：212 个 W↔L 直接文件对中，6 个逐行一致、32 个仅 import 路径变化；其余 174 个存在实质文本差异，需逐项语义审查，不按自动 diff 直接判等。
 - admin-groups 手工模型白名单前端闭环已提交：独立 resolver/state、专用候选查询、create/edit 表单、双语文案与回归覆盖已落地；L 后端已存在 `model_allowlist` 字段及候选路由；内部位置 `*` 的后端校验已由 `225eeed08`（逐字移植 W `group_model_allowlist.go`）放开。
 - “未核对”表示已找到本地 owner/候选路径但尚未完成 W↔L 语义差异审阅；不视作完成。
@@ -44,7 +44,7 @@
 | `frontend/src/views/admin/RiskControlView.vue` | `features/admin-risk-control/presentation/pages/RiskControlPage.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |
 | `frontend/src/views/admin/SettingsView.vue` | `features/admin-settings/presentation/pages/SettingsPage.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |
 | `frontend/src/views/admin/SubscriptionsView.vue` | `features/admin-subscriptions/presentation/pages/SubscriptionsPage.vue` | 已审批量操作、分配、用户搜索与详情链接，余下页面行为待逐项复核。 | 未核对 |
-| `frontend/src/views/admin/UsageView.vue` | `features/admin-usage/presentation/pages/UsagePage.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |
+| `frontend/src/views/admin/UsageView.vue` | `features/admin-usage/presentation/pages/UsagePage.vue` | W 328db26f4 第86行，L 第86行 exportToExcel。/admin/usage 的表格、统计与排名共用过滤条件。补齐两种 ID 的列偏好迁移、XLSX 的请求/发送/响应模型、两种推理强度及 ID 分列。保留本地精确 24 小时区间。缺口见 usage_handler.go:118、dashboard_snapshot_v2_handler.go:225，均未接收 native_compaction_v2。 | 部分完成 |
 | `frontend/src/views/admin/UsersView.vue` | `features/admin-users/presentation/pages/UsersPage.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |
 | `frontend/src/views/admin/__tests__/AccountsView.bulkEdit.spec.ts` | `features/admin-accounts/__tests__/AccountsPage.bulkEdit.spec.ts` | 按 L Page 命名映射的 W spec；本轮逐项查找同等覆盖 | 未核对 |
 | `frontend/src/views/admin/__tests__/AccountsView.lite.spec.ts` | `features/admin-accounts/__tests__/AccountsPage.lite.spec.ts` | 按 L Page 命名映射的 W spec；本轮逐项查找同等覆盖 | 未核对 |
@@ -77,7 +77,7 @@
 | `frontend/src/views/admin/__tests__/SettingsView.spec.ts` | `features/admin-settings/__tests__/SettingsPage.spec.ts` | 按 L Page 命名映射的 W spec；本轮逐项查找同等覆盖 | 未核对 |
 | `frontend/src/views/admin/__tests__/SubscriptionsView.bulkActions.spec.ts` | `features/admin-subscriptions/__tests__/SubscriptionsPage.bulkActions.spec.ts` | W 的选择、状态、分页和分配重试场景通过，另测刷新后移除不在当前页的选择。 | 完成 |
 | `frontend/src/views/admin/__tests__/SubscriptionsView.userUsageLink.spec.ts` | `features/admin-subscriptions/__tests__/SubscriptionsPage.userUsageLink.spec.ts` | 6 个用例涵盖历史筛选、当前用户分配、输入失效、用量链接和名称回退。 | 完成 |
-| `frontend/src/views/admin/__tests__/UsageView.spec.ts` | `features/admin-usage/__tests__/UsagePage.spec.ts` | 按 L Page 命名映射的 W spec；本轮逐项查找同等覆盖 | 未核对 |
+| `frontend/src/views/admin/__tests__/UsageView.spec.ts` | `features/admin-usage/__tests__/UsagePage.spec.ts` | W 328db26f4 第178行，L 第257行 route filters。路由用户的异步查询去重、模型审计 false 透传、标签页钻取均有回归。本轮新增 v1 偏好迁移及实际 XLSX 回读，验证历史行回退。W 对压缩筛选设置与清空的断言需要服务端查询契约。 | 部分完成 |
 | `frontend/src/views/admin/__tests__/UsersView.spec.ts` | `features/admin-users/__tests__/UsersPage.spec.ts` | 按 L Page 命名映射的 W spec；本轮逐项查找同等覆盖 | 未核对 |
 | `frontend/src/views/admin/__tests__/apiKeyGroupFilterOptions.spec.ts` | `features/admin-groups/__tests__/apiKeyGroupFilterOptionsSignals.spec.ts` | 用例 `partitions active groups into exclusive/public/subscription with headers`、`returns only the all-option when there are no groups`。 | 完成 |
 | `frontend/src/views/admin/__tests__/channelPlatformOptions.spec.ts` | `features/admin-settings/__tests__/channelPlatformOptions.spec.ts` | 按 L Page 命名映射的 W spec；本轮逐项查找同等覆盖 | 未核对 |
@@ -200,7 +200,7 @@
 | `frontend/src/api/admin/subscriptions.ts` | `features/admin-subscriptions/data/datasources/adminSubscriptionsDatasource.ts` | 已逐行比对 W，仅 client 导入路径、注释有差异。 | 完成 |
 | `frontend/src/api/admin/system.ts` | `features/admin-settings/data/datasources/systemDatasource.ts` | L 拆分 datasource（需接口逐项核对） | 未核对 |
 | `frontend/src/api/admin/tlsFingerprintProfile.ts` | `features/admin-settings/data/datasources/tlsFingerprintProfileDatasource.ts` | W/L 行数 98/98；逐行未变 97；仅 import 路径差异。 | 完成 |
-| `frontend/src/api/admin/usage.ts` | `features/admin-usage/data/datasources/usage.ts` | L 拆分 datasource（需接口逐项核对） | 未核对 |
+| `frontend/src/api/admin/usage.ts` | `features/admin-usage/data/datasources/adminUsageDatasource.ts` | W 328db26f4 第83行，L 第83行 AdminUsageQueryParams。UsagePage 通过 list/getStats 传筛选，清理和用户/API key 搜索接口对齐。W 可传压缩筛选，L 目前只有 DTO 返回值（dto/types.go:593）和映射（dto/mappers.go:759），列表、统计、模型分布、snapshot 和排名需服务端支持。 | 部分完成 |
 | `frontend/src/api/admin/userAttributes.ts` | `features/admin-users/data/datasources/userAttributesDatasource.ts` | W/L 行数 131/131；逐行未变 130；仅 import 路径差异。 | 完成 |
 | `frontend/src/api/admin/users.ts` | `features/admin-users/data/datasources/adminUsersDatasource.ts` | L 拆分 datasource（需接口逐项核对） | 未核对 |
 
@@ -289,17 +289,17 @@
 | `frontend/src/components/admin/subscription/__tests__/BulkSubscriptionActionDialog.spec.ts` | `features/admin-subscriptions/__tests__/BulkSubscriptionActionDialog.spec.ts` | 确认与失败重试等对话框场景，20 个测试通过。 | 完成 |
 | `frontend/src/components/admin/subscription/__tests__/bulkSubscriptionOperation.spec.ts` | `features/admin-subscriptions/__tests__/bulkSubscriptionOperation.spec.ts` | W 操作键测试只更换导入路径，3 个用例均通过 | 完成 |
 | `frontend/src/components/admin/subscription/bulkSubscriptionOperation.ts` | `features/admin-subscriptions/presentation/widgets/bulkSubscriptionOperation.ts` | 与 W 仅导入路径不同，幂等键按管理员及规范化请求隔离 | 完成 |
-| `frontend/src/components/admin/usage/UsageCleanupDialog.vue` | `features/admin-usage/presentation/widgets/UsageCleanupDialog.vue` | L 同名候选（需差异核对） | 未核对 |
+| `frontend/src/components/admin/usage/UsageCleanupDialog.vue` | `features/admin-usage/presentation/widgets/UsageCleanupDialog.vue` | W 328db26f4 第245行，L 第129行 listCleanupTasks。UsagePage 打开弹窗，列表、创建和取消改为直接调用本地 datasource。W/L 清理请求均按清理 DTO 构造，分页结果丢弃过期响应，关闭时停止轮询。 | 完成 |
 | `frontend/src/components/admin/usage/UsageExportProgress.vue` | `features/admin-usage/presentation/widgets/UsageExportProgress.vue` | W/L 行数 16/16；逐行未变 15；仅 import 路径差异。 | 完成 |
-| `frontend/src/components/admin/usage/UsageFilters.vue` | `features/admin-usage/presentation/widgets/UsageFilters.vue` | L 同名候选（需差异核对） | 未核对 |
-| `frontend/src/components/admin/usage/UsageStatsCards.vue` | `features/admin-usage/presentation/widgets/UsageStatsCards.vue` | L 同名候选（需差异核对） | 未核对 |
-| `frontend/src/components/admin/usage/UsageTable.vue` | `features/admin-usage/presentation/widgets/UsageTable.vue` | L 同名候选（需差异核对） | 未核对 |
+| `frontend/src/components/admin/usage/UsageFilters.vue` | `features/admin-usage/presentation/widgets/UsageFilters.vue` | W 328db26f4 第354行，L 第202行 searchUsers。按关键字搜索用户及 API key，模型选项来自父页，保留本地 live 计费和错误分类文案。W 普通用量模式可选全部/仅压缩，缺少服务端聚合筛选支持。 | 部分完成 |
+| `frontend/src/components/admin/usage/UsageStatsCards.vue` | `features/admin-usage/presentation/widgets/UsageStatsCards.vue` | W 328db26f4 第71行，L 第72行 showAccountCost。管理页和用户页共用卡片，缓存分项 tooltip 在窄屏右对齐，用户 audience 屏蔽账号成本。 | 完成 |
+| `frontend/src/components/admin/usage/UsageTable.vue` | `features/admin-usage/presentation/widgets/UsageTable.vue` | W 328db26f4 第93行，L 第93行 cell-reasoning_effort。独立渲染传输类型和压缩徽章。管理端显示推理强度映射及可复制的上游 ID。共用表在用户 audience 显式屏蔽这两个上游值。费用明细保留八位，耗时详情保留按总时长计算的输出 TPS。 | 完成 |
 | `frontend/src/components/admin/usage/UserTokenRanking.vue` | `features/admin-usage/presentation/widgets/UserTokenRanking.vue` | W/L 行数 172/172；逐行未变 168；仅 import 路径差异。 | 完成 |
-| `frontend/src/components/admin/usage/__tests__/UsageCleanupDialog.spec.ts` | `features/admin-usage/presentation/widgets/__tests__/UsageCleanupDialog.spec.ts` | L 已有同名 spec（需核对覆盖） | 未核对 |
-| `frontend/src/components/admin/usage/__tests__/UsageFilters.spec.ts` | `features/admin-usage/__tests__/UsageFilters.spec.ts` | L 已有同名 spec（需核对覆盖） | 未核对 |
-| `frontend/src/components/admin/usage/__tests__/UsageStatsCards.spec.ts` | `features/admin-usage/__tests__/UsageStatsCards.spec.ts` | L 已有同名 spec（需核对覆盖） | 未核对 |
-| `frontend/src/components/admin/usage/__tests__/UsageTable.spec.ts` | `features/admin-usage/__tests__/UsageTable.spec.ts` | L 已有同名 spec（需核对覆盖） | 未核对 |
-| `frontend/src/components/admin/usage/__tests__/UserTokenRanking.spec.ts` | `features/admin-usage/__tests__/UserTokenRanking.spec.ts` | L 已有同名 spec（需核对覆盖） | 未核对 |
+| `frontend/src/components/admin/usage/__tests__/UsageCleanupDialog.spec.ts` | `features/admin-usage/presentation/widgets/__tests__/UsageCleanupDialog.spec.ts` | W 328db26f4 第26行，L 第26行 cleanup task pagination。三个 Vitest 用例覆盖旧页成功/失败晚到和关闭重开后旧分页请求晚到，断言当前页及错误提示。mock 改接本地 datasource。 | 完成 |
+| `frontend/src/components/admin/usage/__tests__/UsageFilters.spec.ts` | `features/admin-usage/__tests__/UsageFilters.spec.ts` | W 328db26f4 第246行，L 第247行 does not call dashboard.getModelStats。已覆盖已删除用户排序、选择、过期搜索和父页面模型选项共四例。W 的 All/Compaction 切换用例随服务端缺口登记。 | 部分完成 |
+| `frontend/src/components/admin/usage/__tests__/UsageStatsCards.spec.ts` | `features/admin-usage/__tests__/UsageStatsCards.spec.ts` | W 328db26f4，L 第68行 cache breakdown tooltip。覆盖缓存分项、隐藏时移出布局和窄屏定位，另验证注入账号成本时用户不可见、管理端可见。 | 完成 |
+| `frontend/src/components/admin/usage/__tests__/UsageTable.spec.ts` | `features/admin-usage/__tests__/UsageTable.spec.ts` | W 328db26f4，L 第135行 UsageTable audience boundary。28 例通过。两种 audience 注入同一上游字段验证隔离和管理员复制，覆盖折叠相同强度、压缩与请求类型并列、不同计费模式的八位费用和缺值。 | 完成 |
+| `frontend/src/components/admin/usage/__tests__/UserTokenRanking.spec.ts` | `features/admin-usage/__tests__/UserTokenRanking.spec.ts` | W 328db26f4 第50行，L 第50行 loads on mount。两例验证挂载请求带共享筛选、点击选中用户带 id/email 和筛选变化重载，mock 指向本地 dashboard datasource。 | 完成 |
 | `frontend/src/components/admin/user/BulkEditUserModal.vue` | `features/admin-users/presentation/widgets/BulkEditUserDialog.vue` | L 等价组件；仅 Modal/Dialog 命名差异 | 未核对 |
 | `frontend/src/components/admin/user/GroupReplaceModal.vue` | `features/admin-users/presentation/widgets/GroupReplaceDialog.vue` | L 等价组件；仅 Modal/Dialog 命名差异 | 未核对 |
 | `frontend/src/components/admin/user/UserAllowedGroupsModal.vue` | `features/admin-users/presentation/widgets/UserAllowedGroupsDialog.vue` | L 等价组件；仅 Modal/Dialog 命名差异 | 未核对 |

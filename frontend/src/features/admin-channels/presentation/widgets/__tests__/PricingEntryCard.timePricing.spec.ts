@@ -33,6 +33,14 @@ function createEntry(billingMode: PricingFormEntry['billing_mode'] = 'token'): P
 }
 
 describe('PricingEntryCard time pricing visibility', () => {
+  it('allows a parent to hide the token tier editor without changing pricing', async () => {
+    const wrapper = shallowMount(PricingEntryCard, { props: { entry: createEntry() } })
+    expect(wrapper.text()).toContain('admin.channels.form.addInterval')
+    await wrapper.setProps({ hideTokenIntervals: true })
+    expect(wrapper.text()).not.toContain('admin.channels.form.addInterval')
+    expect(wrapper.emitted('update')).toBeUndefined()
+  })
+
   it('is hidden by default', () => {
     const wrapper = shallowMount(PricingEntryCard, {
       props: { entry: createEntry() },

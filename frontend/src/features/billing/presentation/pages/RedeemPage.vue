@@ -228,8 +228,8 @@
           <!-- History List -->
           <div v-else-if="history.length > 0" class="space-y-3">
             <div
-              v-for="item in history"
-              :key="item.id"
+              v-for="(item, index) in history"
+              :key="`${item.id}-${item.used_at}-${index}`"
               class="flex items-center justify-between rounded-xl bg-gray-50 p-4 dark:bg-dark-800"
             >
               <div class="flex items-center gap-4">
@@ -429,6 +429,7 @@ const fetchHistory = async () => {
   try {
     history.value = await redeemAPI.getHistory()
   } catch (error) {
+    appStore.showError(t('redeem.historyLoadFailed'))
     console.error('Failed to fetch history:', error)
   } finally {
     loadingHistory.value = false
@@ -451,7 +452,12 @@ const handleRedeem = async () => {
     redeemResult.value = result
 
     // Refresh user data to get updated balance/concurrency
-    await authStore.refreshUser()
+    try {
+      await authStore.refreshUser()
+    } catch (error) {
+      console.error('Failed to refresh user after redeem:', error)
+      appStore.showWarning(t('redeem.userRefreshFailed'))
+    }
 
     // If subscription type, immediately refresh subscription status
     if (result.type === 'subscription') {

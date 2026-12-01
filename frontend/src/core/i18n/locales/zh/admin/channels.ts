@@ -285,6 +285,7 @@ export default {
       modeOffDesc: '不执行内容审计，也不会写入审核记录。',
       baseUrl: 'Base URL',
       model: '模型名',
+      proxyHint: '审计请求经指定代理（IP管理-代理服务器）发出；默认直连。',
       proxy: '审核请求代理',
       apiKey: 'API Key',
       apiKeys: 'API Keys',

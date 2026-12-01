@@ -262,6 +262,10 @@ export default {
         saved: 'Panel rate limit settings saved',
         saveFailed: 'Failed to save panel rate limit settings'
       },
+      captcha: {
+        enable: 'Enable human verification',
+        provider: 'Verification provider',
+      },
       turnstile: {
         title: 'Authentication bot protection',
         description: 'Select one mutually exclusive human verification provider for authentication entry points',
@@ -1139,6 +1143,15 @@ export default {
         commonPatterns: 'Common patterns'
       },
       openaiFastPolicy: {
+        summaryTargetModels: 'Target models',
+        summaryAllModels: 'All models',
+        summaryOtherModels: 'Other models',
+        summaryAction: {
+          pass: 'Pass',
+          filter: 'Filter',
+          block: 'Block',
+          force_priority: 'Force priority'
+        },
         title: 'OpenAI Fast/Flex Policy',
         description: 'Intercept, filter, or pass OpenAI fast(priority) / flex requests based on the request body service_tier field. Applies to the OpenAI gateway only.',
         empty: 'No rules configured. Click the button below to add one.',

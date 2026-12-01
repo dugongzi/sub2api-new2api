@@ -285,6 +285,7 @@ export default {
       modeOffDesc: 'Content moderation is disabled and no audit records are written.',
       baseUrl: 'Base URL',
       model: 'Model',
+      proxyHint: 'Send audit requests through the selected proxy (IP Management - Proxy Servers). Defaults to direct connection.',
       proxy: 'Moderation Proxy',
       apiKey: 'API Key',
       apiKeys: 'API Keys',

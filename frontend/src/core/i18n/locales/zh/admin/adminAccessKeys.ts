@@ -78,6 +78,10 @@ export default {
   "fullAccessPhraseHint": "请输入“{phrase}”以确认：",
   "unknownPermission": "未知权限（{id}）",
   "permissions": {
+    "accounts_dopencode_ugo_uusage_dread": {"label": "读取或刷新授权账户的 OpenCode Go 用量", "category": "账户"},
+    "accounts_dopencode_ugo_uusage_dwrite": {"label": "修改授权账户的 OpenCode Go 自动刷新状态", "category": "账户"},
+    "accounts_dclaude_ureset_dread": {"label": "查询授权 Claude OAuth 账户的上游重置次数", "category": "账户"},
+    "accounts_dclaude_ureset_dredeem": {"label": "消耗授权 Claude OAuth 账户的上游重置次数", "category": "账户"},
     "accounts_didentity_dread": {
       "label": "读取账户邮箱、套餐及创建时间（不含令牌）",
       "category": "账户"
