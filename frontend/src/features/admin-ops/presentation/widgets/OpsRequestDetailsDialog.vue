@@ -13,6 +13,7 @@ import { formatDateTime, formatDurationMs, formatExactDurationMs, parseTimeRange
 
 interface Props {
   modelValue: boolean
+  resumeState?: boolean
   timeRange: string
   preset: OpsRequestDetailsPreset
   platform?: string
@@ -93,7 +94,7 @@ const fetchData = async () => {
 watch(
   () => props.modelValue,
   (open) => {
-    if (open) {
+    if (open && !props.resumeState) {
       page.value = 1
       pageSize.value = 10
       fetchData()

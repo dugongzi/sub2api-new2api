@@ -74,6 +74,8 @@ export default {
         logDetails: 'Log Details',
         loadFailed: 'Failed to load system logs',
         runtimeConfigActive: 'Runtime log configuration is active',
+        runtimeConfigLoadFailed: 'Failed to load log configuration',
+        retentionDaysInvalid: 'Retention must be a whole number between 1 and 3650 days',
         runtimeConfigSaveFailed: 'Failed to save log configuration',
         resetRuntimeConfigConfirm: 'Reset to startup configuration (env/yaml) and apply immediately?',
         runtimeConfigReset: 'Reset to startup log configuration',
@@ -370,6 +372,16 @@ export default {
       },
       // Error Detail Modal
       errorDetail: {
+        upstreamStatus: 'Upstream Status',
+        rootCause: 'Root Cause',
+        diagnosticPayloads: 'Diagnostic Payloads',
+        backToList: 'Back to List',
+        payloads: {
+          client: 'Client Response',
+          upstream_message: 'Upstream Message',
+          upstream_detail: 'Upstream Detail',
+          upstream_events: 'Upstream Events'
+        },
         title: 'Error Detail',
         titleWithId: 'Error #{id}',
         noErrorSelected: 'No error selected.',

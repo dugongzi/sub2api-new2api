@@ -74,6 +74,8 @@ export default {
         logDetails: '日志详情',
         loadFailed: '加载系统日志失败',
         runtimeConfigActive: '运行时日志配置已生效',
+        runtimeConfigLoadFailed: '日志配置加载失败',
+        retentionDaysInvalid: '保留天数必须是 1 至 3650 之间的整数',
         runtimeConfigSaveFailed: '保存日志配置失败',
         resetRuntimeConfigConfirm: '确定要重置为启动配置（env/yaml）并立即应用吗？',
         runtimeConfigReset: '已重置为启动日志配置',
@@ -370,6 +372,16 @@ export default {
       },
       // Error Detail Modal
       errorDetail: {
+        upstreamStatus: '上游状态码',
+        rootCause: '根因',
+        diagnosticPayloads: '诊断载荷',
+        backToList: '返回列表',
+        payloads: {
+          client: '客户端响应',
+          upstream_message: '上游消息',
+          upstream_detail: '上游详情',
+          upstream_events: '上游事件'
+        },
         title: '错误详情',
         titleWithId: '错误 #{id}',
         noErrorSelected: '未选择错误。',

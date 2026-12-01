@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import BaseDialog from '@/common/widgets/feedback/BaseDialog.vue'
 import HelpTooltip from '@/common/widgets/feedback/HelpTooltip.vue'
 import type { OpsDashboardOverview } from '@/features/admin-ops/data/dtos/opsDashboardDtos'
-import { formatBytes } from '@/core/utils/format'
+import { formatMemorySizeMB } from '../opsFormatter'
 import {
   formatCompactNumber,
   formatDurationMs,
@@ -280,7 +280,7 @@ function openJobsDetails() {
         {{
           systemMetrics?.memory_used_mb == null || systemMetrics?.memory_total_mb == null
             ? '-'
-            : `${formatBytes(systemMetrics.memory_used_mb * 1024 * 1024, 1)} / ${formatBytes(systemMetrics.memory_total_mb * 1024 * 1024, 1)}`
+            : `${formatMemorySizeMB(systemMetrics.memory_used_mb)} / ${formatMemorySizeMB(systemMetrics.memory_total_mb)}`
         }}
       </div>
     </div>

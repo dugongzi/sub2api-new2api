@@ -56,6 +56,7 @@ const health = ref<OpsSystemLogSinkHealth>({
 })
 
 const runtimeLoading = ref(false)
+const runtimeConfigLoaded = ref(false)
 const runtimeSaving = ref(false)
 const runtimeConfig = reactive<OpsRuntimeLogConfig>({
   level: 'info',
@@ -247,6 +248,7 @@ const fetchHealth = async () => {
 
 const loadRuntimeConfig = async () => {
   runtimeLoading.value = true
+  runtimeConfigLoaded.value = false
   try {
     const cfg = await getRuntimeLogConfig()
     runtimeConfig.level = cfg.level
@@ -257,14 +259,22 @@ const loadRuntimeConfig = async () => {
     runtimeConfig.stacktrace_level = cfg.stacktrace_level
     runtimeConfig.retention_days = cfg.retention_days
     runtimeConfig.redis_only = cfg.redis_only ?? false
+    runtimeConfigLoaded.value = true
   } catch (err: any) {
     console.error('[OpsSystemLogTable] Failed to load runtime log config', err)
+    appStore.showError(t('admin.ops.systemLogs.runtimeConfigLoadFailed'))
   } finally {
     runtimeLoading.value = false
   }
 }
 
 const saveRuntimeConfig = async () => {
+  if (!runtimeConfigLoaded.value || runtimeLoading.value || runtimeSaving.value) return
+  const days = runtimeConfig.retention_days
+  if (!Number.isInteger(days) || days < 1 || days > 3650) {
+    appStore.showError(t('admin.ops.systemLogs.retentionDaysInvalid'))
+    return
+  }
   runtimeSaving.value = true
   try {
     const saved = await updateRuntimeLogConfig({ ...runtimeConfig })
@@ -300,6 +310,7 @@ const resetRuntimeConfig = async () => {
     runtimeConfig.stacktrace_level = saved.stacktrace_level
     runtimeConfig.retention_days = saved.retention_days
     runtimeConfig.redis_only = saved.redis_only ?? false
+    runtimeConfigLoaded.value = true
     appStore.showSuccess(t('admin.ops.systemLogs.runtimeConfigReset'))
     await fetchHealth()
   } catch (err: any) {
@@ -490,7 +501,7 @@ onMounted(async () => {
               </div>
             </div>
             <div class="flex flex-wrap items-center gap-2 lg:justify-end">
-              <button type="button" class="btn btn-primary btn-sm" :disabled="runtimeSaving" @click="saveRuntimeConfig">
+              <button type="button" class="btn btn-primary btn-sm" :disabled="runtimeSaving || runtimeLoading || !runtimeConfigLoaded" @click="saveRuntimeConfig">
                 {{ runtimeSaving ? t('common.saving') : t('admin.ops.systemLogs.saveAndApply') }}
               </button>
               <button type="button" class="btn btn-secondary btn-sm" :disabled="runtimeSaving" @click="resetRuntimeConfig">

@@ -165,14 +165,16 @@
           :platform="platform"
           :group-id="groupId"
           :error-type="errorDetailsType"
+          :resume-state="detailReturnTarget === 'errorList'"
           @update:show="showErrorDetails = $event"
           @openErrorDetail="openError"
         />
 
-        <OpsErrorDetailDialog v-model:show="showErrorModal" :error-id="selectedErrorId" :error-type="errorDetailsType" />
+        <OpsErrorDetailDialog v-model:show="showErrorModal" :error-id="selectedErrorId" :error-type="errorDetailsType" :back-to-list="!!detailReturnTarget" @back="backToList" />
 
         <OpsRequestDetailsDialog
           v-model="showRequestDetails"
+          :resume-state="detailReturnTarget === 'requestList'"
           :time-range="timeRange"
           :preset="requestDetailsPreset"
           :platform="platform"
@@ -185,7 +187,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useDebounceFn, useIntervalFn } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -589,6 +591,7 @@ function handleThroughputSelectGroup(nextGroupId: number) {
 }
 
 function handleOpenRequestDetails(preset?: OpsRequestDetailsPreset) {
+  detailReturnTarget.value = null
   const basePreset: OpsRequestDetailsPreset = {
     title: t('admin.ops.requestDetails.title'),
     kind: 'all',
@@ -604,6 +607,7 @@ function handleOpenRequestDetails(preset?: OpsRequestDetailsPreset) {
 }
 
 function openErrorDetails(kind: 'request' | 'upstream') {
+  detailReturnTarget.value = null
   errorDetailsType.value = kind
   // Ensure only one modal visible at a time.
   showRequestDetails.value = false
@@ -652,7 +656,18 @@ function onQueryModeChange(v: string | number | boolean | null) {
   queryMode.value = v as QueryMode
 }
 
+const detailReturnTarget = ref<'errorList' | 'requestList' | null>(null)
+
+function backToList() {
+  showErrorModal.value = false
+  showRequestDetails.value = detailReturnTarget.value === 'requestList'
+  showErrorDetails.value = detailReturnTarget.value === 'errorList'
+  void nextTick(() => { detailReturnTarget.value = null })
+}
+
 function openError(id: number) {
+  detailReturnTarget.value = showRequestDetails.value ? 'requestList' : showErrorDetails.value ? 'errorList' : null
+  if (showRequestDetails.value) errorDetailsType.value = 'request'
   selectedErrorId.value = id
   // Ensure only one modal visible at a time.
   showErrorDetails.value = false

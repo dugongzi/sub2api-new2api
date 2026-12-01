@@ -14,6 +14,7 @@ import { buildOpsErrorTimeParams } from '../opsErrorParams'
 
 interface Props {
   show: boolean
+  resumeState?: boolean
   timeRange: string
   customStartTime?: string | null
   customEndTime?: string | null
@@ -160,7 +161,7 @@ async function fetchErrorLogs() {
 watch(
   () => props.show,
   (open) => {
-    if (!open) return
+    if (!open || props.resumeState) return
     page.value = 1
     pageSize.value = 10
     resetFilters()
@@ -268,6 +269,7 @@ watch(
         </div>
 
           <OpsErrorLogTable
+          summary-first
             class="min-h-0 flex-1"
             :rows="rows"
             :total="total"
