@@ -312,7 +312,7 @@ git show "${l}:backend/migrations/258_payment_order_gateway_precision.sql"
 | Group `audio_realtime_price_per_min`、`audio_tts_price_per_million_chars`、`audio_stt_price_per_hour` | L282 | 三个独立可空价格经管理 API、仓储和鉴权快照分别供 realtime、TTS、STT 计价。 |
 | Group `search_price_per_1k` | L283 | 管理读写、鉴权快照及按千次搜索结算。 |
 | Group `force_openai_ultrafast` | L294 | 补齐管理读写、分组复制和快照。转发按模型能力及账号资格选择档位，见 `cdc7d2b8d`。 |
-| Group `codex_models_manifest_config` | L285 | 复用管理读写、仓储及 manifest 固定账号与回退路径。 |
+| Group `codex_models_manifest_config` | L285 | 复用后端管理读写、仓储及 manifest 固定账号与回退路径。`a50d0087d` 新增管理端分组编辑控件，已选账号按选择顺序持久化。 |
 | Group `max_reasoning_effort_over_limit` | L280 | 复用管理读写、仓储及推理强度超限准入策略。 |
 | User `restrict_public_groups` | L288 | 复用用户管理、仓储、鉴权快照及公开分组绑定限制。 |
 | ChannelMonitor `account_id`、`check_mode`，ChannelMonitorHistory `quota` | F2 | 当前对应 schema 均无这三个构造器，保持冻结。 |
