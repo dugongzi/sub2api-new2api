@@ -2,6 +2,7 @@
   <div class="space-y-1">
     <OllamaCloudUsageCell
       v-if="account.ollama_cloud_usage?.eligible"
+      @updated="emit('ollama-usage-updated', $event)"
       :account="account"
     />
 
@@ -150,6 +151,7 @@ import OllamaCloudUsageCell from './OllamaCloudUsageCell.vue'
 import UsageProgressBar from './UsageProgressBar.vue'
 
 const emit = defineEmits<{
+  'ollama-usage-updated': [state: NonNullable<Account['ollama_cloud_usage']>]
   'opencode-go-usage-updated': [state: NonNullable<Account['opencode_go_usage']>]
 }>()
 

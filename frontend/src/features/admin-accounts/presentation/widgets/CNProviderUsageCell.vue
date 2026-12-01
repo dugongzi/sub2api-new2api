@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from '@/common/widgets/icons/Icon.vue'
+import { extractApiErrorMessage } from '@/core/utils/apiError'
 import { platformTextClass } from '@/core/utils/platformColors'
-import { defaultCNBaseURL } from '@/core/constants/account'
+import { claimStaleCNQuotaProbe } from '../cnQuotaAutoProbe'
+import { defaultAPIKeyBaseURL, defaultCNBaseURL } from '@/core/constants/account'
 import type { Account } from '@/types'
 import {
   queryCNProviderBalance,
@@ -25,31 +27,39 @@ const balanceResult = ref<CNProviderBalanceResult | null>(null)
 
 const credentials = computed(() => props.account.credentials as Record<string, unknown> | undefined)
 const mode = computed(() => typeof credentials.value?.account_mode === 'string' ? credentials.value.account_mode : '')
-const kimiOfficialBalanceEndpoint = computed(() => {
-  if (props.account.platform !== 'kimi') return false
-  const apiBaseURLs = credentials.value?.api_base_urls && typeof credentials.value.api_base_urls === 'object'
-    ? credentials.value.api_base_urls as Record<string, unknown>
-    : {}
-  const rawBaseURL = credentials.value?.api_protocol === 'adaptive' && typeof apiBaseURLs.chat_completions === 'string'
-    ? apiBaseURLs.chat_completions
-    : typeof credentials.value?.base_url === 'string'
-      ? credentials.value.base_url
-      : defaultCNBaseURL('kimi', mode.value === 'coding' ? 'coding' : 'payg')
-  try {
-    return new URL(rawBaseURL).hostname.toLowerCase() === 'api.moonshot.cn'
-  } catch {
-    return false
-  }
+// Match Account.GetOpenAIBaseURL: Command Code defaults to model-based adaptive routing.
+const chatBaseURL = computed(() => {
+  const config = credentials.value
+  const platform = props.account.platform
+  const protocol = typeof config?.api_protocol === 'string' ? config.api_protocol.trim() : ''
+  const adaptive = protocol === 'adaptive' ||
+    (platform === 'command_code' && !['chat_completions', 'anthropic', 'responses'].includes(protocol))
+  const chat = adaptive && (config?.api_base_urls as Record<string, unknown> | undefined)?.chat_completions
+  if (typeof chat === 'string' && chat.trim()) return chat.trim()
+  if (typeof config?.base_url === 'string' && config.base_url.trim()) return config.base_url.trim()
+  if (platform === 'kimi') return defaultCNBaseURL('kimi', mode.value === 'coding' ? 'coding' : 'payg')
+  return defaultAPIKeyBaseURL(platform)
+})
+const accountEndpoint = computed(() => {
+  try { return new URL(chatBaseURL.value) } catch { return null }
+})
+const kimiOfficialBalanceEndpoint = computed(() =>
+  props.account.platform === 'kimi' && accountEndpoint.value?.hostname === 'api.moonshot.cn')
+const officialAccountAPI = computed(() => {
+  const { platform, type } = props.account
+  if ((platform !== 'command_code' && platform !== 'cline') || type !== 'apikey') return false
+  const official = new URL(defaultAPIKeyBaseURL(platform))
+  return accountEndpoint.value?.protocol === 'https:' && accountEndpoint.value.hostname === official.hostname
 })
 const quotaVisible = computed(() => {
   const platform = props.account.platform
   if (platform === 'opencode_go') return mode.value !== 'zen'
-  if (platform === 'command_code' || platform === 'cline') return true
+  if (platform === 'command_code' || platform === 'cline') return officialAccountAPI.value
   return ['kimi', 'zhipu', 'minimax'].includes(platform) && mode.value === 'coding'
 })
 const balanceVisible = computed(() => {
   const platform = props.account.platform
-  if (platform === 'command_code' || platform === 'cline') return true
+  if (platform === 'command_code' || platform === 'cline') return officialAccountAPI.value
   return mode.value !== 'coding' && (platform === 'deepseek' || kimiOfficialBalanceEndpoint.value)
 })
 const probeAvailable = computed(() => quotaVisible.value || balanceVisible.value)
@@ -85,13 +95,14 @@ const displayedQuota = computed(() => quotaResult.value?.success ? quotaResult.v
 const snapshotBalances = computed<CNProviderBalanceEntry[]>(() => {
   const raw = props.account.extra?.[`${props.account.platform}_balances`]
   if (Array.isArray(raw)) {
-    return raw.flatMap((entry): CNProviderBalanceEntry[] => {
+    const entries = raw.flatMap((entry): CNProviderBalanceEntry[] => {
       if (!entry || typeof entry !== 'object') return []
       const value = entry as Record<string, unknown>
       return typeof value.balance === 'number' && typeof value.currency === 'string'
         ? [{ balance: value.balance, currency: value.currency }]
         : []
     })
+    if (entries.length) return entries
   }
   const balance = readExtraNumber('balance')
   return balance == null ? [] : [{ balance, currency: readExtraString('balance_currency') }]
@@ -113,7 +124,7 @@ const balanceLabel = computed(() => displayedBalances.value.map((entry) => {
 
 const windowLabel = (window: string) => t(`admin.accounts.cnProvider.window.${window}`)
 
-const refresh = async () => {
+const refresh = async (quotaOnly = false) => {
   if (loading.value || !probeAvailable.value) return
   const version = ++generation
   const id = props.account.id
@@ -131,7 +142,7 @@ const refresh = async () => {
       if (result.success) quotaResult.value = result
       else error.value = result.error || t('common.error')
     }
-    if (balanceVisible.value) {
+    if (!quotaOnly && balanceVisible.value) {
       const result = await queryCNProviderBalance(id)
       if (generation !== version) return
       if (result.success) balanceResult.value = result
@@ -139,11 +150,18 @@ const refresh = async () => {
     }
   } catch (caught) {
     if (generation !== version) return
-    error.value = caught instanceof Error ? caught.message : t('common.error')
+    error.value = extractApiErrorMessage(caught, t('common.error'))
   } finally {
     if (generation === version) loading.value = false
   }
 }
+
+function maybeRefreshQuota() {
+  if (quotaVisible.value && claimStaleCNQuotaProbe(props.account.id, readExtraString('usage_updated_at'), !!snapshotQuota.value)) {
+    void refresh(true)
+  }
+}
+onMounted(maybeRefreshQuota)
 
 // The table can reuse a cell for another account. Discard in-flight results from the previous row.
 watch([() => props.account.id, () => props.account.platform], () => {
@@ -152,6 +170,7 @@ watch([() => props.account.id, () => props.account.platform], () => {
   quotaResult.value = null
   balanceResult.value = null
   error.value = ''
+  maybeRefreshQuota()
 })
 // Preserve a manual result through unrelated list updates, then accept the next persisted snapshot.
 watch(() => JSON.stringify([snapshotQuota.value, readExtraString('usage_updated_at')]), () => { quotaResult.value = null })
@@ -170,8 +189,8 @@ watch(() => JSON.stringify([snapshotBalances.value, readExtraString('balance_upd
         :color="tier.window === 'weekly' || tier.window === 'monthly' ? 'emerald' : 'indigo'"
       />
     </template>
-    <p v-if="balanceVisible && balanceLabel" :class="['text-[10px] font-medium', platformTextClass(account.platform)]">
-      {{ balanceLabel }}
+    <p v-if="balanceVisible" :class="['text-[10px] font-medium', platformTextClass(account.platform)]">
+      {{ balanceLabel || t('common.balance') }}
     </p>
     <p v-else-if="!probeAvailable" class="text-[10px] text-gray-400" :title="t('admin.accounts.cnProvider.noPublicEndpoint')">
       {{ t('admin.accounts.cnProvider.noPublicEndpoint') }}
@@ -187,7 +206,7 @@ watch(() => JSON.stringify([snapshotBalances.value, readExtraString('balance_upd
       class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium text-blue-600 hover:bg-blue-50 disabled:opacity-50 dark:text-blue-400 dark:hover:bg-blue-900/30"
       :disabled="loading"
       :title="t('admin.accounts.cnProvider.refresh')"
-      @click="refresh"
+      @click="refresh()"
     >
       <Icon name="refresh" size="xs" :class="{ 'animate-spin': loading }" />
       {{ t('admin.accounts.cnProvider.refresh') }}

@@ -101,12 +101,14 @@ describe('AccountUsageCell', () => {
     wrapper.unmount()
   })
 
-  it('preserves Ollama precedence over both OpenCode and the CN probe', () => {
+  it.each(['kimi', 'openai'] as const)('forwards eligible %s Ollama updates and preserves precedence', (platform) => {
     const state = { eligible: true, account_id: 9101, auto_refresh_enabled: false }
-    const account = makeAccount({ id: state.account_id, platform: 'kimi', type: 'apikey',
+    const account = makeAccount({ id: state.account_id, platform, type: 'apikey',
       ollama_cloud_usage: { ...state, configured: true, encryption_key_configured: true }, opencode_go_usage: state })
     const wrapper = mount(AccountUsageCell, { props: { account } })
-    expect(wrapper.findComponent({ name: 'OllamaCloudUsageCell' }).exists()).toBe(true)
+    const next = { ...account.ollama_cloud_usage, auto_refresh_enabled: true }
+    wrapper.getComponent({ name: 'OllamaCloudUsageCell' }).vm.$emit('updated', next)
+    expect(wrapper.emitted('account-updated')).toEqual([[{ ...account, ollama_cloud_usage: next }]])
     expect(wrapper.findComponent({ name: 'OpenCodeGoUsageCell' }).exists()).toBe(false)
     expect(wrapper.findComponent({ name: 'CNProviderUsageCell' }).exists()).toBe(false)
     wrapper.unmount()

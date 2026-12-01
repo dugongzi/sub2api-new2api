@@ -25,8 +25,12 @@ const account = (overrides: Partial<Account>): Account => ({
   platform: 'kimi',
   type: 'apikey',
   credentials: { account_mode: 'coding' },
-  extra: {},
   ...overrides,
+  extra: {
+    [`${overrides.platform || 'kimi'}_usage_updated_at`]: new Date().toISOString(),
+    [`${overrides.platform || 'kimi'}_5h_used_percent`]: 0,
+    ...overrides.extra,
+  },
 } as Account)
 
 const mountCell = (value: Account) => mount(CNProviderUsageCell, {
@@ -46,6 +50,117 @@ describe('CNProviderUsageCell', () => {
   beforeEach(() => {
     queryQuota.mockReset()
     queryBalance.mockReset()
+  })
+
+  it.each(['missing', 'invalid', 'expired'] as const)('queries a %s snapshot once across mounts', async kind => {
+    const id = { missing: 101, invalid: 102, expired: 103 }[kind]
+    const row = account({ id, extra: { kimi_usage_updated_at: kind === 'invalid' ? 'unknown' :
+      new Date(Date.now() - 16 * 60_000).toISOString() } })
+    if (kind === 'missing') row.extra = {}
+    queryQuota.mockResolvedValue({ success: false, error: 'temporarily unavailable' })
+    const first = mountCell(row)
+    await flushPromises()
+    expect(first.text()).toContain('temporarily unavailable')
+    first.unmount()
+    const next = mountCell(row)
+    await flushPromises()
+    expect(queryQuota).toHaveBeenCalledTimes(1)
+    await next.get('button').trigger('click')
+    expect(queryQuota).toHaveBeenCalledTimes(2)
+    expect(queryBalance).not.toHaveBeenCalled()
+  })
+
+  it('resumes auto probing after five minutes and scopes the throttle to the account', async () => {
+    vi.useFakeTimers()
+    try {
+      const row = account({ id: 104 })
+      row.extra = {}
+      queryQuota.mockResolvedValue({ success: true, tiers: [] })
+      const wrapper = mountCell(row)
+      await wrapper.setProps({ account: { ...row, id: 105 } })
+      expect(queryQuota.mock.calls).toEqual([[104], [105]])
+      wrapper.unmount()
+      vi.advanceTimersByTime(5 * 60_000)
+      mountCell(row)
+      expect(queryQuota.mock.calls).toEqual([[104], [105], [104]])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it.each(['command_code', 'cline'] as const)('skips the official %s probe on custom relays', platform => {
+    const wrapper = mountCell(account({ platform, credentials: { base_url: 'https://example.test/relay' } }))
+    expect(wrapper.find('button').exists()).toBe(false)
+    expect(queryQuota).not.toHaveBeenCalled()
+    expect(queryBalance).not.toHaveBeenCalled()
+  })
+
+  it('treats exactly fifteen minutes as fresh and older snapshots as stale', async () => {
+    vi.useFakeTimers()
+    try {
+      const now = Date.now()
+      vi.setSystemTime(now)
+      const row = account({ id: 106, extra: { kimi_usage_updated_at: new Date(now - 15 * 60_000).toISOString() } })
+      mountCell(row).unmount()
+      expect(queryQuota).not.toHaveBeenCalled()
+      vi.advanceTimersByTime(1)
+      queryQuota.mockResolvedValue({ success: true, tiers: [] })
+      mountCell(row)
+      await flushPromises()
+      expect(queryQuota.mock.calls).toEqual([[106]])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('uses the automatic quota response for all windows and the included balance', async () => {
+    const row = account({ id: 107, platform: 'command_code' })
+    row.extra = { command_code_usage_updated_at: new Date().toISOString() }
+    const reset = '2026-12-03T10:00:00Z'
+    queryQuota.mockResolvedValue({ success: true, tiers: [
+      { window: '5h', used_percent: 0, reset_at: reset },
+      { window: 'weekly', used_percent: 55 }, { window: 'monthly', used_percent: 100 },
+    ], balance: { success: true, balance: 4, currency: 'USD' } })
+    const wrapper = mountCell(row)
+    await flushPromises()
+    expect(wrapper.findAll('[data-test="quota-tier"]').map(tier => tier.text())).toEqual([
+      `admin.accounts.cnProvider.window.5h:0:${reset}`,
+      'admin.accounts.cnProvider.window.weekly:55:', 'admin.accounts.cnProvider.window.monthly:100:',
+    ])
+    expect(wrapper.text()).toContain('USD 4.00')
+    expect(queryQuota.mock.calls).toEqual([[107]])
+    expect(queryBalance).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['command_code', undefined, false], ['command_code', 'chat_completions', true],
+    ['cline', undefined, true], ['cline', 'adaptive', false],
+  ] as const)('resolves %s account API with protocol %s', (platform, api_protocol, visible) => {
+    const wrapper = mountCell(account({ platform, credentials: {
+      api_protocol, api_base_urls: { chat_completions: 'https://relay.example.test/v1' },
+    } }))
+    expect(wrapper.find('button').exists()).toBe(visible)
+  })
+
+  it.each(['command_code', 'cline'] as const)('requires an API key and HTTPS for %s', async platform => {
+    const row = account({ platform, type: 'oauth' })
+    const wrapper = mountCell(row)
+    expect(wrapper.find('button').exists()).toBe(false)
+    const host = platform === 'cline' ? 'api.cline.bot' : 'api.commandcode.ai'
+    await wrapper.setProps({ account: account({ platform, credentials: { base_url: `http://${host}` } }) })
+    expect(wrapper.find('button').exists()).toBe(false)
+  })
+
+  it('shows the balance label before probing and falls back to the primary snapshot for empty entries', async () => {
+    const row = account({ platform: 'deepseek', credentials: { account_mode: 'payg' } })
+    const wrapper = mountCell(row)
+    expect(wrapper.text()).toContain('common.balance')
+    await wrapper.setProps({ account: { ...row, extra: { deepseek_balances: [], deepseek_balance: 0, deepseek_balance_currency: 'USD' } } })
+    queryBalance.mockRejectedValue({ message: 'balance fetch failed' })
+    await wrapper.get('button').trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('USD 0.00')
+    expect(wrapper.get('[title="balance fetch failed"]').text()).toBe('balance fetch failed')
   })
 
   it('renders the persisted coding-plan snapshot without probing on mount', () => {

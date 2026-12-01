@@ -132,7 +132,9 @@
         :show-cookie-option="isAnthropic"
         :show-siwc-option="isSIWC"
         :show-manual-option="!isSIWC"
-        :initial-input-method="isSIWC ? 'siwc' : 'manual'"
+        :show-refresh-token-option="isGrok"
+        :initial-input-method="isSIWC ? 'siwc' : isGrok ? 'refresh_token' : 'manual'"
+        @validate-refresh-token="handleGrokRefreshToken"
         :allow-multiple="false"
         :method-label="t('admin.accounts.inputMethod')"
         :platform="isOpenAI ? 'openai' : isGemini ? 'gemini' : isAntigravity ? 'antigravity' : isGrok ? 'grok' : 'anthropic'"
@@ -294,7 +296,8 @@ const currentError = computed(() => {
 // Computed
 const isManualInputMethod = computed(() => {
   // OpenAI/Gemini/Antigravity always use manual input (no cookie auth option)
-  return isOpenAILike.value || isGemini.value || isAntigravity.value || isGrok.value || oauthFlowRef.value?.inputMethod === 'manual'
+  if (isGrok.value) return oauthFlowRef.value?.inputMethod === 'manual'
+  return isOpenAILike.value || isGemini.value || isAntigravity.value || oauthFlowRef.value?.inputMethod === 'manual'
 })
 
 const canExchangeCode = computed(() => {
@@ -364,6 +367,38 @@ const handleGenerateUrl = async () => {
   } else {
     await claudeOAuth.generateAuthUrl(addMethod.value, props.account.proxy_id)
   }
+}
+
+const applyGrokReauthorization = async (
+  accountId: number,
+  tokenInfo: NonNullable<Awaited<ReturnType<typeof grokOAuth.validateRefreshToken>>>
+) => {
+  if (!props.show || props.account?.id !== accountId) return
+  grokOAuth.loading.value = true
+  try {
+    const updated = await applyOAuthCredentials(accountId, {
+      type: 'oauth', credentials: grokOAuth.buildCredentials(tokenInfo), extra: grokOAuth.buildExtraInfo(tokenInfo)
+    })
+    if (!props.show || props.account?.id !== accountId) return
+    appStore.showSuccess(t('admin.accounts.reAuthorizedSuccess'))
+    emit('reauthorized', updated)
+    handleClose()
+  } catch (error: any) {
+    if (!props.show || props.account?.id !== accountId) return
+    grokOAuth.error.value = error.response?.data?.detail || t('admin.accounts.oauth.authFailed')
+    appStore.showError(grokOAuth.error.value)
+  } finally {
+    grokOAuth.loading.value = false
+  }
+}
+
+const handleGrokRefreshToken = async (value: string) => {
+  const account = props.account
+  if (!account || !isGrok.value || grokOAuth.loading.value) return
+  const token = value.trim()
+  if (!token || /[\r\n]/.test(token)) return
+  const tokenInfo = await grokOAuth.validateRefreshToken(token, account.proxy_id)
+  if (tokenInfo) await applyGrokReauthorization(account.id, tokenInfo)
 }
 
 const handleExchangeCode = async () => {
@@ -476,6 +511,7 @@ const handleExchangeCode = async () => {
       appStore.showError(antigravityOAuth.error.value)
     }
   } else if (isGrok.value) {
+    const accountId = props.account.id
     const sessionId = grokOAuth.sessionId.value
     if (!sessionId) return
 
@@ -491,23 +527,7 @@ const handleExchangeCode = async () => {
     })
     if (!tokenInfo) return
 
-    const credentials = grokOAuth.buildCredentials(tokenInfo)
-    const extra = grokOAuth.buildExtraInfo(tokenInfo)
-
-    try {
-      const updatedAccount = await applyOAuthCredentials(props.account.id, {
-        type: 'oauth',
-        credentials,
-        extra
-      })
-
-      appStore.showSuccess(t('admin.accounts.reAuthorizedSuccess'))
-      emit('reauthorized', updatedAccount)
-      handleClose()
-    } catch (error: any) {
-      grokOAuth.error.value = error.response?.data?.detail || t('admin.accounts.oauth.authFailed')
-      appStore.showError(grokOAuth.error.value)
-    }
+    await applyGrokReauthorization(accountId, tokenInfo)
   } else {
     // Claude OAuth flow
     const sessionId = claudeOAuth.sessionId.value

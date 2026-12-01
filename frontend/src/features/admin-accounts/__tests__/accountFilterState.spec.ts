@@ -4,9 +4,9 @@ describe('account filter preferences', () => {
   it('round trips only platform and status while leaving transient filters out', () => {
     const data = new Map<string, string>()
     const storage = { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => { data.set(key, value) } }
-    saveAccountFilterState({ platform: 'gemini', status: 'rate_limited', search: 'private' } as { platform: string; status: string }, storage)
-    expect(JSON.parse(data.get(ACCOUNT_FILTER_STORAGE_KEY)!)).toEqual({ platform: 'gemini', status: 'rate_limited' })
-    expect(loadInitialAccountFilterState(storage)).toEqual({ platform: 'gemini', status: 'rate_limited' })
+    saveAccountFilterState({ platform: 'typesafe', status: 'rate_limited', search: 'private' } as { platform: string; status: string }, storage)
+    expect(JSON.parse(data.get(ACCOUNT_FILTER_STORAGE_KEY)!)).toEqual({ platform: 'typesafe', status: 'rate_limited' })
+    expect(loadInitialAccountFilterState(storage)).toEqual({ platform: 'typesafe', status: 'rate_limited' })
   })
   it.each(['{', 'null', '[]', '42', '{"platform":"unsupported","status":"future"}'])('rejects invalid preferences %s', raw => {
     expect(loadInitialAccountFilterState({ getItem: () => raw })).toEqual({ platform: '', status: '' })

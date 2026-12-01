@@ -466,7 +466,8 @@
             <div class="mb-2 text-gray-300">{{ t('admin.accounts.gemini.quotaPolicy.note') }}</div>
             <div class="space-y-1">
         <AccountKeyUsageDetails
-          @opencode-go-usage-updated="handleOpenCodeGoUsageUpdated"
+          @ollama-usage-updated="state => emit('account-updated', { ...account, ollama_cloud_usage: state })"
+      @opencode-go-usage-updated="handleOpenCodeGoUsageUpdated"
           v-if="showGeminiTodayStats && ((account.quota_limit ?? 0) > 0 || (account.quota_daily_limit ?? 0) > 0 || (account.quota_weekly_limit ?? 0) > 0)"
           :account="account"
           :now="now"
@@ -560,9 +561,9 @@
 
   <!-- Non-OAuth/Setup-Token accounts -->
   <div ref="rootRef" v-else>
-    <!-- Gemini API Key accounts: show quota info -->
     <AccountQuotaInfo v-if="account.platform === 'gemini' && !isGeminiThirdPartyApiKey" :account="account" />
     <AccountKeyUsageDetails
+      @ollama-usage-updated="state => emit('account-updated', { ...account, ollama_cloud_usage: state })"
       @opencode-go-usage-updated="handleOpenCodeGoUsageUpdated"
       v-else
       :account="account"
