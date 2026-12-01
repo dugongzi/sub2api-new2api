@@ -1238,6 +1238,9 @@ func (s *GatewayService) isAccountBlockedBySchedulingThreshold(ctx context.Conte
 }
 
 func (s *GatewayService) withGatewaySchedulerCandidateFilter(ctx context.Context, platform string, useMixed bool, requestedModel string) context.Context {
+	if platform == PlatformGrok {
+		ctx = withSchedulerV2GrokFilter(ctx, requestedModel, s.rateLimitService, s.filterGrokFreeQuotaAccountsForGateway)
+	}
 	requestCtx := ctx
 	ctx = withSchedulerCandidatePredicate(ctx, func(account *Account) bool {
 		if !s.isGatewayAccountProfitEligible(requestCtx, account) {

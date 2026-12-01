@@ -1155,3 +1155,27 @@ func schedulerCacheBenchmarkAccounts(size int) []service.Account {
 	}
 	return accounts
 }
+
+func TestSchedulerMetadataGrokQuotaAllowlist(t *testing.T) {
+	ctx := context.Background()
+	cache := newSchedulerV2TestCache(t)
+	b := service.SchedulerBucket{Platform: service.PlatformGrok, Mode: service.SchedulerModeSingle}
+	a := schedulerV2TestAccount(91, service.PlatformGrok, service.AccountTypeOAuth, 1, nil)
+	a.Credentials = map[string]any{"team_id": "private-team", "access_token": "private-token", "api_key": "private-key", "subscription_tier": "free"}
+	a.Extra = map[string]any{"grok_billing_snapshot": map[string]any{"headers": "private-billing", "usage_percent": 45}, "grok_usage_snapshot": map[string]any{"headers": map[string]string{"Authorization": "private-header"}, "model": "private-model", "requests": map[string]any{"limit": 10, "remaining": 3, "reset_at": "private-garbage"}, "retry_after_seconds": 7}}
+	setSchedulerV2TestCandidateIndex(t, cache, b, []service.Account{a})
+	page, hit, err := cache.GetCandidatePage(ctx, b, 0, 1)
+	require.NoError(t, err)
+	require.True(t, hit)
+	require.Len(t, page.Accounts, 1)
+	meta := page.Accounts[0]
+	encoded, err := json.Marshal(meta)
+	require.NoError(t, err)
+	require.NotContains(t, string(encoded), "private-")
+	require.NotContains(t, string(encoded), `"headers"`)
+	require.Equal(t, "free", meta.GetCredential("plan_type"))
+	require.Len(t, meta.GetExtraString("grok_scheduler_team_fingerprint"), 16)
+	q := meta.Extra["grok_usage_snapshot"].(map[string]any)
+	require.NotNil(t, q["retry_after_seconds"])
+	require.NotNil(t, q["requests"].(map[string]any)["remaining"])
+}

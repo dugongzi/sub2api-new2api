@@ -1648,6 +1648,9 @@ func (s *OpenAIGatewayService) listSchedulableAccounts(ctx context.Context, grou
 
 func (s *OpenAIGatewayService) withOpenAISchedulerCandidateFilter(ctx context.Context, groupID *int64, platform, requestedModel string, requireCompact bool, requiredCapability OpenAIEndpointCapability) context.Context {
 	ctx = s.withOpenAIRoutingModelContext(ctx, groupID, requestedModel, requireCompact)
+	if platform == PlatformGrok {
+		ctx = withSchedulerV2GrokFilter(ctx, requestedModel, s.rateLimitService, s.filterGrokFreeQuotaAccounts)
+	}
 	requestCtx := ctx
 	parentLookup := s.parentAccountLookup(requestCtx)
 	needsUpstreamCheck := groupID != nil && s.needsUpstreamChannelRestrictionCheck(requestCtx, groupID)

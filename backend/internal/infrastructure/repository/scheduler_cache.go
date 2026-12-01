@@ -1479,6 +1479,10 @@ func (c *schedulerCache) mgetChunked(ctx context.Context, keys []string) ([]any,
 
 func buildSchedulerMetadataAccount(account service.Account) service.Account {
 	extra := filterSchedulerExtra(account.Extra)
+	credentials := filterSchedulerCredentials(account.Credentials)
+	if account.IsGrokOAuth() {
+		credentials, extra = service.ProjectGrokSchedulerMetadata(&account, credentials, extra)
+	}
 	if account.IsOpenAIOAuth() {
 		if virtualClientKey := account.CodexVirtualClientKey(); virtualClientKey != "" {
 			if extra == nil {
@@ -1518,7 +1522,7 @@ func buildSchedulerMetadataAccount(account service.Account) service.Account {
 		EgressBinding:           account.EgressBinding,
 		AccountGroups:           filterSchedulerAccountGroups(account.AccountGroups),
 		GroupIDs:                filterSchedulerGroupIDs(account.GroupIDs, account.AccountGroups),
-		Credentials:             filterSchedulerCredentials(account.Credentials),
+		Credentials:             credentials,
 		Extra:                   extra,
 	}
 }
