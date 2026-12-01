@@ -6,7 +6,7 @@
 - 计划路径仅是架构归属；无本地路由/API 的项不接线，待报告缺口。
 
 - 映射条目：304 个唯一 W 文件。
-- 最终状态计数：完成 59，部分完成 39，跳过 15，未核对 191（合计 304）；本轮新增 admin-proxies、admin-settings retry、admin-dashboard trend、announcements stale-guard、profile TOTP、admin-users bulk-delete 行为已合入 p7/int，映射行的逐项状态更新将在下一次台账整理中完成。
+- 最终状态计数：完成 66，部分完成 38，跳过 10，未核对 190（合计 304）；本轮新增 admin-proxies、admin-settings retry、admin-dashboard trend、announcements stale-guard、profile TOTP、admin-users bulk-delete 行为已合入 p7/int，映射行的逐项状态更新将在下一次台账整理中完成。
 - 机械差异统计：212 个 W↔L 直接文件对中，6 个逐行一致、32 个仅 import 路径变化；其余 174 个存在实质文本差异，需逐项语义审查，不按自动 diff 直接判等。
 - admin-groups 手工模型白名单前端闭环已提交：独立 resolver/state、专用候选查询、create/edit 表单、双语文案与回归覆盖已落地；L 后端已存在 `model_allowlist` 字段及候选路由；内部位置 `*` 的后端校验已由 `225eeed08`（逐字移植 W `group_model_allowlist.go`）放开。
 - “未核对”表示已找到本地 owner/候选路径但尚未完成 W↔L 语义差异审阅；不视作完成。
@@ -22,7 +22,7 @@
 - 已逐目录核验本地 owner、路由和关键别名；映射项中标注“同名候选/需核对”的条目尚未全部完成语义审计，不能作为“已移植”声明。
 - 已移植 `views/admin/ops/components/LogRetentionSelect.vue` 到 admin-ops feature；改动和适配理由在最终报告登记。
 - admin-groups 手工模型白名单子任务：已提交 `64c122989f7d10392221cb53d68734ca13c73fe2`；4 个相关 spec 共 24 tests 通过，typecheck 通过。范围仅是该 feature，不代表 G8 全量完成。
-- 当前仍跳过/部分完成：Codex pinned manifest、backup monthly archive；Claude reset 与 OpenCode Go usage 的 API 已补齐但 UI 尚未迁移；Affiliate offline withdrawal 后端路由已存在但 UI 仍待迁移；bulk subscription action 仍按后端/契约边界处理。
+- 当前仍跳过/部分完成：Codex pinned manifest、backup monthly archive；Claude reset 与 OpenCode Go usage 的 API 已补齐但 UI 尚未迁移；Affiliate offline withdrawal 后端路由已存在但 UI 仍待迁移；订阅批量操作已在管理页接入。
 - `components/account/OpenCodeGoProtocolRulesEditor.vue` 的多协议 profile 下拉依赖 W provider profile catalog；L 只保留现有单首选协议编辑器，平台 profile 未合并，尚未擅自扩展。
 
 
@@ -43,7 +43,7 @@
 | `frontend/src/views/admin/RedeemView.vue` | `features/admin-redeem/presentation/pages/RedeemPage.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |
 | `frontend/src/views/admin/RiskControlView.vue` | `features/admin-risk-control/presentation/pages/RiskControlPage.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |
 | `frontend/src/views/admin/SettingsView.vue` | `features/admin-settings/presentation/pages/SettingsPage.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |
-| `frontend/src/views/admin/SubscriptionsView.vue` | `features/admin-subscriptions/presentation/pages/SubscriptionsPage.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |
+| `frontend/src/views/admin/SubscriptionsView.vue` | `features/admin-subscriptions/presentation/pages/SubscriptionsPage.vue` | 已审批量操作、分配、用户搜索与详情链接，余下页面行为待逐项复核。 | 未核对 |
 | `frontend/src/views/admin/UsageView.vue` | `features/admin-usage/presentation/pages/UsagePage.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |
 | `frontend/src/views/admin/UsersView.vue` | `features/admin-users/presentation/pages/UsersPage.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |
 | `frontend/src/views/admin/__tests__/AccountsView.bulkEdit.spec.ts` | `features/admin-accounts/__tests__/AccountsPage.bulkEdit.spec.ts` | 按 L Page 命名映射的 W spec；本轮逐项查找同等覆盖 | 未核对 |
@@ -75,8 +75,8 @@
 | `frontend/src/views/admin/__tests__/RedeemView.batchUpdate.spec.ts` | `features/admin-redeem/__tests__/RedeemPage.batchUpdate.spec.ts` | 按 L Page 命名映射的 W spec；本轮逐项查找同等覆盖 | 未核对 |
 | `frontend/src/views/admin/__tests__/RiskControlView.spec.ts` | `features/admin-risk-control/__tests__/RiskControlPage.spec.ts` | 按 L Page 命名映射的 W spec；本轮逐项查找同等覆盖 | 未核对 |
 | `frontend/src/views/admin/__tests__/SettingsView.spec.ts` | `features/admin-settings/__tests__/SettingsPage.spec.ts` | 按 L Page 命名映射的 W spec；本轮逐项查找同等覆盖 | 未核对 |
-| `frontend/src/views/admin/__tests__/SubscriptionsView.bulkActions.spec.ts` | `features/admin-subscriptions/__tests__/SubscriptionsPage.bulkActions.spec.ts` | 按 L Page 命名映射的 W spec；本轮逐项查找同等覆盖 | 跳过 |
-| `frontend/src/views/admin/__tests__/SubscriptionsView.userUsageLink.spec.ts` | `features/admin-subscriptions/__tests__/SubscriptionsPage.userUsageLink.spec.ts` | 按 L Page 命名映射的 W spec；本轮逐项查找同等覆盖 | 未核对 |
+| `frontend/src/views/admin/__tests__/SubscriptionsView.bulkActions.spec.ts` | `features/admin-subscriptions/__tests__/SubscriptionsPage.bulkActions.spec.ts` | W 的选择、状态、分页和分配重试场景通过，另测刷新后移除不在当前页的选择。 | 完成 |
+| `frontend/src/views/admin/__tests__/SubscriptionsView.userUsageLink.spec.ts` | `features/admin-subscriptions/__tests__/SubscriptionsPage.userUsageLink.spec.ts` | 6 个用例涵盖历史筛选、当前用户分配、输入失效、用量链接和名称回退。 | 完成 |
 | `frontend/src/views/admin/__tests__/UsageView.spec.ts` | `features/admin-usage/__tests__/UsagePage.spec.ts` | 按 L Page 命名映射的 W spec；本轮逐项查找同等覆盖 | 未核对 |
 | `frontend/src/views/admin/__tests__/UsersView.spec.ts` | `features/admin-users/__tests__/UsersPage.spec.ts` | 按 L Page 命名映射的 W spec；本轮逐项查找同等覆盖 | 未核对 |
 | `frontend/src/views/admin/__tests__/apiKeyGroupFilterOptions.spec.ts` | `features/admin-groups/__tests__/apiKeyGroupFilterOptionsSignals.spec.ts` | L 已有同 owner 测试；用例级覆盖对照未完成。 | 部分完成 |
@@ -197,7 +197,7 @@
 | `frontend/src/api/admin/riskControl.ts` | `features/admin-risk-control/data/datasources/adminRiskControlDatasource.ts` | L 拆分 datasource（需接口逐项核对） | 未核对 |
 | `frontend/src/api/admin/scheduledTests.ts` | `features/admin-accounts/data/datasources/scheduledTestsDatasource.ts` | W/L 行数 85/85；逐行未变 84；仅 import 路径差异。 | 完成 |
 | `frontend/src/api/admin/settings.ts` | `features/admin-settings/data/datasources/adminSettingsQueries.ts + adminSettingsActions.ts` | L 拆分 datasource（需接口逐项核对） | 未核对 |
-| `frontend/src/api/admin/subscriptions.ts` | `features/admin-subscriptions/data/datasources/subscriptions.ts` | 已有 subscription datasource；bulk-action 缺后端路由，其他函数仍需逐项核对 | 部分完成 |
+| `frontend/src/api/admin/subscriptions.ts` | `features/admin-subscriptions/data/datasources/adminSubscriptionsDatasource.ts` | 已逐行比对 W，仅 client 导入路径、注释有差异。 | 完成 |
 | `frontend/src/api/admin/system.ts` | `features/admin-settings/data/datasources/systemDatasource.ts` | L 拆分 datasource（需接口逐项核对） | 未核对 |
 | `frontend/src/api/admin/tlsFingerprintProfile.ts` | `features/admin-settings/data/datasources/tlsFingerprintProfileDatasource.ts` | W/L 行数 98/98；逐行未变 97；仅 import 路径差异。 | 完成 |
 | `frontend/src/api/admin/usage.ts` | `features/admin-usage/data/datasources/usage.ts` | L 拆分 datasource（需接口逐项核对） | 未核对 |
@@ -285,10 +285,10 @@
 | `frontend/src/components/admin/settings/__tests__/AdminAccessKeysSettings.i18n.spec.ts` | `features/admin-settings/__tests__/AdminAccessKeysSettings.i18n.spec.ts` | 计划：按 feature owner 移植 spec | 部分完成 |
 | `frontend/src/components/admin/settings/__tests__/AdminAccessKeysSettings.spec.ts` | `features/admin-settings/__tests__/AdminAccessKeysSettings.spec.ts` | 计划：按 feature owner 移植 spec | 部分完成 |
 | `frontend/src/components/admin/settings/__tests__/RegistrationEmailBlacklistEditor.spec.ts` | `features/admin-settings/__tests__/RegistrationEmailBlacklistEditor.spec.ts` | L 已有同名 spec（需核对覆盖） | 未核对 |
-| `frontend/src/components/admin/subscription/BulkSubscriptionActionDialog.vue` | `features/admin-subscriptions/presentation/widgets/BulkSubscriptionActionDialog.vue` | 跳过：后端缺 `POST /admin/subscriptions/bulk-action`；不以逐条请求模拟 | 跳过 |
-| `frontend/src/components/admin/subscription/__tests__/BulkSubscriptionActionDialog.spec.ts` | `features/admin-subscriptions/__tests__/BulkSubscriptionActionDialog.spec.ts` | 依赖后端缺失 bulk-action；测试随功能跳过 | 跳过 |
-| `frontend/src/components/admin/subscription/__tests__/bulkSubscriptionOperation.spec.ts` | `features/admin-subscriptions/__tests__/bulkSubscriptionOperation.spec.ts` | 依赖后端缺失 bulk-action；测试随功能跳过 | 跳过 |
-| `frontend/src/components/admin/subscription/bulkSubscriptionOperation.ts` | `features/admin-subscriptions/presentation/bulkSubscriptionOperation.ts` | 依赖缺失的 bulk-action 幂等接口；随后端接口缺口跳过 | 跳过 |
+| `frontend/src/components/admin/subscription/BulkSubscriptionActionDialog.vue` | `features/admin-subscriptions/presentation/widgets/BulkSubscriptionActionDialog.vue` | W 确认、有效期和额度校验、部分结果、超时幂等重试由本地对话框与操作模块负责。 | 完成 |
+| `frontend/src/components/admin/subscription/__tests__/BulkSubscriptionActionDialog.spec.ts` | `features/admin-subscriptions/__tests__/BulkSubscriptionActionDialog.spec.ts` | 确认与失败重试等对话框场景，20 个测试通过。 | 完成 |
+| `frontend/src/components/admin/subscription/__tests__/bulkSubscriptionOperation.spec.ts` | `features/admin-subscriptions/__tests__/bulkSubscriptionOperation.spec.ts` | W 操作键测试只更换导入路径，3 个用例均通过 | 完成 |
+| `frontend/src/components/admin/subscription/bulkSubscriptionOperation.ts` | `features/admin-subscriptions/presentation/widgets/bulkSubscriptionOperation.ts` | 与 W 仅导入路径不同，幂等键按管理员及规范化请求隔离 | 完成 |
 | `frontend/src/components/admin/usage/UsageCleanupDialog.vue` | `features/admin-usage/presentation/widgets/UsageCleanupDialog.vue` | L 同名候选（需差异核对） | 未核对 |
 | `frontend/src/components/admin/usage/UsageExportProgress.vue` | `features/admin-usage/presentation/widgets/UsageExportProgress.vue` | W/L 行数 16/16；逐行未变 15；仅 import 路径差异。 | 完成 |
 | `frontend/src/components/admin/usage/UsageFilters.vue` | `features/admin-usage/presentation/widgets/UsageFilters.vue` | L 同名候选（需差异核对） | 未核对 |

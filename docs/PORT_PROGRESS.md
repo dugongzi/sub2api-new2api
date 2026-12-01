@@ -45,7 +45,7 @@
 | `ratelimit_bedrock.go` | 同名 | 一致 | Bedrock gateway 分类与冷却已落地。 |
 | `service_tier_billing.go` | 同名 + OpenAI usage | L 有意分叉 | Anthropic 用 ForwardResult；OpenAI 按观测档位只降不升，见 F1/P4。 |
 | `upstream_request_id.go` | 同名 | 一致 | 响应头校验与用量字段已由 `6b0548601` 接线。 |
-| `subscription_bulk_action.go` | service + admin handler/routes | 已补齐后端 | `448297c40`：管理端 bulk-action、校验、幂等协调、两分钟执行预算；前端 UI 纳入阶段 8。 |
+| `subscription_bulk_action.go` | service + admin handler/routes | 已补齐后端 | `448297c40`：管理端 bulk-action、校验、幂等协调、两分钟执行预算；管理页 `e76d51b35` 已接通批量操作，端到端的界面与请求契约由下文 Task 2 的独立模拟测试分别验证。 |
 | `model_plaza_service.go` | `channel_plaza.go` | L 有意分叉 | `ChannelService.ListPlazaGroups` 按登录用户可见范围投影，不重复建 ModelPlazaService。 |
 | `provider_profile.go` | 同名 | L 有意分叉/适配 | `4ec1dced2`、`00ae40a72` 保留 L 多平台 provider profile。 |
 | `seedance.go` | 同名 | 已补齐 | 任务 5 合入 handler、路由、异步结算、终态清理和 token 口径预留；见 P7 Task 5。 |
@@ -982,6 +982,15 @@ R1–R4 合入后这 12 个的处置：
 
 `127cdc9c5` 的转发结算及兼容性定向测试共 7 项，输出 `ok .../internal/application/service 0.071s`。`a49b616d6` 的原生 Anthropic、OpenAI 分项回填、30m/12h 及 RecordUsage 回归输出 `ok .../internal/application/service 0.286s`。`74207985a` 可写归档的 `go test -count=1 ./ent/schema/` 输出 `ok .../ent/schema 4.476s`。
 
+本轮复验后，目标分支由 `0a88345a0` 快进至 `3a94178c2`。以下记录对应此次计费修复。
+
+| 验收点 | 命令与实测结果 |
+| --- | --- |
+| 任务分支 `797e836ba` | `go test -tags unit -count=1 -p 1 ./internal/application/service/... ./internal/transport/http/...` 通过，service `296.656s`，handler `79.018s`。 |
+| 集成点 `74207985a` | `go build ./...`、`go vet -tags unit ./...`、`go vet -tags integration ./...` 均通过。`go test -tags unit -count=1 -p 1 ./...` 退出 1，79 个包通过（service `286.018s`，handler `72.053s`，routes `7.833s`），只读 Ent 例外的可写复验见上段。 |
+| 前端树 `ad6e73f33` | `corepack pnpm@11.17.0` 下依次运行 `install --frozen-lockfile`、`run typecheck`、`run lint:check`，均退出 0。`exec vitest run --pool=forks --maxWorkers=1` 通过 472 个文件、2924 个测试。 |
+| 文档 | `sh ./tools/check-docs.sh` → `Documentation checks passed.` |
+
 **F1/P7 提交**：`9b11cffcc`、`89b9b6c2f`、`d59402e6f`、`b367b8a2c`、`e681cfe40`、`38fdd2a17`、`42c143f5d`、`e5ca03944`、`477cf5249`；集成点 `45e0c8a31`。
 
 **Task branch 验证**：
@@ -1006,6 +1015,8 @@ R1–R4 合入后这 12 个的处置：
 | `go test -tags unit ./internal/shared/apicompat ./internal/application/service -run 'Test(MayContainCodexCallOutputCandidateUnicodeEscapes|NormalizeCodexCallOutputBootstrapEscapedDiscriminators|NormalizeCodexPageContextEscapedDiscriminators|ResponsesInputHasFunctionCallOutputNamed|JSONMayEscapePlainASCII)$' -count=1` | `internal/shared/apicompat`、`internal/application/service` 均 PASS。 |
 | `go test -tags unit ./internal/transport/http/handler/admin ./internal/transport/http/server/routes` | bulk-action handler 参数校验与 route registration PASS。 |
 | `docker run --rm -v "F:/p7wt/int/backend:/src:ro" -v f10-gomod:/go/pkg/mod -v f10-gocache:/root/.cache/go-build -w /src -e GOFLAGS=-mod=readonly -e GOTOOLCHAIN=auto golang:1.26.10 sh -c 'go build ./... && go vet -tags unit ./... && go vet -tags integration ./... && go test -tags unit -count=1 -p 1 ./...'` | `go build`、两套 `go vet` 通过；全包 unit 通过，唯 README 已知只读挂载例外 `ent/schema/TestAuthIdentityFoundationSchemas`（`mkdir .entc: read-only file system`）。从同一集成 HEAD archive 到可写目录重跑 `go test -tags unit -count=1 ./ent/schema/`：`ok .../ent/schema 3.951s`。 |
+
+订阅管理补验集成于 `04e20c7be`。`a3ea0afd7` 对齐 W 的返回类型和幂等请求头，`32708f5c6` 提供中英文文案，`e76d51b35` 接入批量分配、调整有效期、重置配额、撤销与恢复，`789f0675e` 覆盖分配与历史筛选对已删除用户的不同处理。`corepack pnpm@11.17.0 exec vitest run src/features/admin-subscriptions --pool=forks --maxWorkers=1` 输出 `Test Files 5 passed (5)`、`Tests 36 passed (36)`。
 
 F9 本次独立单点交付处置完毕；任务 5 已关闭 Cyber transcript store/query 与 WS session preemption；Backup monthly archive 仍待后续任务，Images URL→b64 account switch 的 account Extra/UI 与公网下载策略登记为阶段 8 交叉输入。
 

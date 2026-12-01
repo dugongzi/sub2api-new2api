@@ -10,7 +10,7 @@ W `328db26f4`，L 基线 `a2f8b7f9a`。下表是基线判断，不是完成声�
 | `ratelimit_bedrock.go` | 同名 | 一致 | 逐字相同；与 Bedrock 限流调用一起落于 `75f060f87`。 |
 | `service_tier_billing.go` | 同名、`openai_gateway_usage.go` | F1，有意分叉 | Anthropic 使用 ForwardResult；OpenAI 在 RecordUsage 按观测档位只降不升。 |
 | `upstream_request_id.go` | 同名 | 一致 | 实现差异仅 import；响应头读取、校验和用量采集见 `6b0548601`。 |
-| `subscription_bulk_action.go` | service + admin handler/routes | ✅ 后端最小接线已补 | `448297c40`：补 `POST /admin/subscriptions/bulk-action`、请求校验、两分钟执行预算和既有幂等协调；service unit、handler validation、route registration 通过。前端按钮/UI 属阶段 8，不在本次后端单点接线内。 |
+| `subscription_bulk_action.go` | service + admin handler/routes | ✅ 后端最小接线已补 | `448297c40`：补 `POST /admin/subscriptions/bulk-action`、请求校验、两分钟执行预算和既有幂等协调；service unit、handler validation、route registration 通过。管理端分配及批量操作已在 `e76d51b35` 接入。 |
 | `model_plaza_service.go` | `channel_plaza.go` | F10，有意分叉 | 由 ChannelService.ListPlazaGroups 按登录用户可见范围投影价格；不另建 ModelPlazaService。 |
 | `provider_profile.go` | 同名 | 有意分叉 | `4ec1dced2`、`00ae40a72` 已接入端点判断；保留 L 平台。 |
 | `seedance.go` | 同名 | 文件一致，链路 PARTIAL | 文件逐字相同；新公共端点和视频结算属任务 6（W `aba34524f`）。 |
@@ -51,7 +51,7 @@ W `328db26f4`，L 基线 `a2f8b7f9a`。下表是基线判断，不是完成声�
 | 13 | Codex/上游模型列表 | `service/openai_models_list.go` → 同名 + `openai_codex_models_service.go` | manifest cache、modelcatalog | ✅ 逐函数核对一致；P6 cache/modelcatalog 适配保留。 |
 | 14 | 图片 URL→base64 回填 | `service/openai_images_b64_backfill.go` → 图片响应链 | 账号 Extra 开关、公开目的地下载、SSRF 防护 | PARTIAL：L 有通用回填和 SSRF 防护，但缺 W account Extra 开关/UI；交阶段 8/整功能，不在本轮拆半。 |
 | 15 | WS 会话抢占 | `service/openai_ws_session_preemption.go` → WS ingress/state store | Redis claim/refresh/delete、execution scope | **REAL_GAP**；先补 cache 端口与最小本地抢占测试，再接 ingress。 |
-| 16 | 订阅批量操作 | `service/subscription_bulk_action.go` → service + admin handler/routes | subscription repository、权限目录 | ✅ `448297c40`：后端端点、校验、幂等和执行预算已接线；前端 UI 留阶段 8。 |
+| 16 | 订阅批量操作 | `service/subscription_bulk_action.go` → service + admin handler/routes | subscription repository、权限目录 | ✅ `448297c40`：后端端点、校验、幂等和执行预算已接线；`e76d51b35` 补齐管理页，`32708f5c6` 补齐双语文案。 |
 | 17 | Backup retention 月度归档 | `service/backup_retention.go` → 同名 + backup repo/config | backup records lock、archive metadata、retention settings | 当前仅记录锁；月度归档依赖整功能，暂不伪装成已完成。 |
 | 18 | 模型广场/审核/Seedance 边界组 | `service/model_plaza_service.go`、`content_moderation_engines.go`、`seedance.go`、`cyber_policy_allowlist.go` → L 对应 feature | F10、TypeSafe/风控/Seedance 公共 API | 模型广场是 L 有意分叉；其余三项归任务 6 后期整功能，不在本单点拆半移植。 |
 
@@ -63,7 +63,7 @@ W `328db26f4`，L 基线 `a2f8b7f9a`。下表是基线判断，不是完成声�
 | 提交 | 范围 | 验证 | 边界 |
 | --- | --- | --- | --- |
 | `9eadaf25c` | shared/apicompat 转义安全预检；service wrapper 保留兼容入口 | `go test -tags unit ./internal/shared/apicompat ./internal/application/service -run 'Test(MayContainCodexCallOutputCandidateUnicodeEscapes\|NormalizeCodexCallOutputBootstrapEscapedDiscriminators\|NormalizeCodexPageContextEscapedDiscriminators\|ResponsesInputHasFunctionCallOutputNamed\|JSONMayEscapePlainASCII)$' -count=1`：两包 PASS | 未改 `PORT_PROGRESS.md`；跨层 cyber transcript、图片开关仍留 task6/阶段 8 |
-| `448297c40` | 管理端订阅 bulk-action 后端最小接线 | handler validation、route registration、`go test -tags unit ./internal/application/service -run '^TestBulkSubscriptionAction'` 全部 PASS | 前端批量操作 UI 属阶段 8；未伪装成 F9 后端全功能完成 |
+| `448297c40` | 管理端订阅 bulk-action 后端最小接线 | handler validation、route registration、`go test -tags unit ./internal/application/service -run '^TestBulkSubscriptionAction'` 全部 PASS | 后续 UI 及 API 已在集成点 `04e20c7be` 通过 36 个订阅测试 |
 
 
 ## 跨层整功能交任务 6

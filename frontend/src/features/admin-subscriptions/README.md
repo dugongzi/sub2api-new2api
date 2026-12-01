@@ -10,4 +10,4 @@
 
 ## 验证
 
-当前目录没有独立 Vitest。从 `frontend/` 执行 `pnpm run typecheck` 和 `pnpm exec vitest run src/features/subscriptions/__tests__/subscriptionStatus.spec.ts`；修改管理操作时补充 payload、失败恢复和写后刷新测试，并验证后端订阅与计费准入。
+从 `frontend/` 执行 `corepack pnpm@11.17.0 exec vitest run src/features/admin-subscriptions`。测试覆盖请求参数、幂等重试、部分成功后的选择保留、批量分配、历史筛选和用量记录链接。类型检查使用 `corepack pnpm@11.17.0 run typecheck`。
