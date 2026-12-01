@@ -9,6 +9,10 @@ const coreFieldsSource = readFileSync(
   resolve(currentDir, "../presentation/widgets/GroupEditorCoreFields.vue"),
   "utf8",
 );
+const allowlistSource = readFileSync(
+  resolve(currentDir, "../presentation/widgets/GroupModelAllowlistFields.vue"),
+  "utf8",
+);
 const dialogSource = readFileSync(
   resolve(currentDir, "../presentation/widgets/GroupEditorDialog.vue"),
   "utf8",
@@ -20,6 +24,9 @@ const pricingSource = readFileSync(
 
 describe("groups models list layout", () => {
   it("keeps the toolbar outside of the scrolling list content", () => {
+    expect(allowlistSource).toContain("overflow-hidden rounded-lg border");
+    expect(allowlistSource).toContain("max-h-64 space-y-2 overflow-y-auto p-2");
+    expect(allowlistSource).not.toContain("sticky top-0");
     expect(coreFieldsSource).toContain("overflow-hidden rounded-lg border");
     expect(coreFieldsSource).toContain("max-h-64 space-y-2 overflow-y-auto p-2");
     expect(coreFieldsSource).not.toContain("sticky top-0");

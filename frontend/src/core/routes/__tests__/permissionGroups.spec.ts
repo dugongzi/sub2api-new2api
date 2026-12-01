@@ -18,6 +18,12 @@ describe('permission group navigation', () => {
     expect(adminLandingPath(support, false)).toBe('/profile')
     expect(adminLandingPath(staff(['users.read_basic']), true)).toBe('/profile')
   })
+  it('lands group managers on basic group management in simple mode', () => {
+    const manager = { ...staff(['groups.manage']), isSimpleMode: true }
+    expect(adminLandingPath(manager, false)).toBe('/admin/groups')
+    expect(canAccessAdminPage(manager, '/admin/groups')).toBe(true)
+    expect(canAccessAdminPage(support, '/admin/groups')).toBe(false)
+  })
   it('denies unassigned pages even with a similar broad grant', () => {
     expect(canAccessAdminPage(staff(['dashboard.read']), '/admin/ops')).toBe(false)
     expect(canAccessAdminPage(staff(['settings.manage']), '/admin/audit-logs')).toBe(false)

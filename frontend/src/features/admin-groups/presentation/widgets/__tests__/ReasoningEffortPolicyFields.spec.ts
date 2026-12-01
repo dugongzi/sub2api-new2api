@@ -2,7 +2,7 @@ import { mount } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
 
 import ReasoningEffortPolicyFields from "../ReasoningEffortPolicyFields.vue";
-import { createReasoningEffortMappingRow } from "../../groupsReasoningEffort";
+import { createReasoningEffortMappingRow } from "@/features/admin-groups/presentation/groupsReasoningEffort";
 
 vi.mock("vue-i18n", async () => {
   const actual = await vi.importActual<typeof import("vue-i18n")>("vue-i18n");
@@ -13,7 +13,7 @@ vi.mock("vue-i18n", async () => {
 });
 
 describe("ReasoningEffortPolicyFields", () => {
-  it("offers none only as a mapping source and deny only as a mapping target", () => {
+  it("offers none only in the mapping source selector", () => {
     const mapping = createReasoningEffortMappingRow({
       from: "none",
       to: "low",
@@ -44,15 +44,27 @@ describe("ReasoningEffortPolicyFields", () => {
         .findAll("[data-value]")
         .map((option) => option.attributes("data-value"));
 
-    expect(optionValues("edit-group-reasoning-max-effort")).not.toContain("none");
-    expect(optionValues("edit-group-reasoning-max-effort")).not.toContain("deny");
-    expect(optionValues(`edit-group-reasoning-${mapping.id}-from`)).toContain("none");
-    expect(optionValues(`edit-group-reasoning-${mapping.id}-from`)).not.toContain("deny");
-    expect(optionValues(`edit-group-reasoning-${mapping.id}-to`)).not.toContain("none");
-    expect(optionValues(`edit-group-reasoning-${mapping.id}-to`)).toContain("deny");
+    expect(optionValues("edit-group-reasoning-max-effort")).not.toContain(
+      "none",
+    );
+    expect(optionValues("edit-group-reasoning-max-effort")).not.toContain(
+      "deny",
+    );
+    expect(
+      optionValues(`edit-group-reasoning-${mapping.pairs[0].id}-from`),
+    ).toContain("none");
+    expect(
+      optionValues(`edit-group-reasoning-${mapping.pairs[0].id}-from`),
+    ).not.toContain("deny");
+    expect(
+      optionValues(`edit-group-reasoning-${mapping.pairs[0].id}-to`),
+    ).not.toContain("none");
+    expect(
+      optionValues(`edit-group-reasoning-${mapping.pairs[0].id}-to`),
+    ).toContain("deny");
   });
 
-  it("renders model scope fields for non-global mappings", () => {
+  it("renders model scope fields for each mapping", () => {
     const mapping = createReasoningEffortMappingRow({
       from: "max",
       to: "low",
@@ -80,19 +92,21 @@ describe("ReasoningEffortPolicyFields", () => {
     });
 
     expect(wrapper.text()).toContain("admin.groups.form.reasoningEffortMatchType");
-    expect(wrapper.text()).toContain("admin.groups.form.reasoningEffortModelScope");
+    expect(wrapper.text()).toContain("admin.groups.form.reasoningEffortModel");
     expect(wrapper.text()).toContain("admin.groups.form.reasoningEffortFrom");
     expect(wrapper.text()).toContain("admin.groups.form.reasoningEffortTo");
-    expect(wrapper.text()).toContain("admin.groups.form.addReasoningEffortMapping");
+    expect(wrapper.text()).toContain("admin.groups.form.addReasoningEffortPair");
 
-    const modelInput = wrapper.get(`#create-group-reasoning-${mapping.id}-model`);
+    const modelInput = wrapper.get(
+      `#create-group-reasoning-${mapping.id}-model`,
+    );
     expect(modelInput.element).toMatchObject({
       value: "gpt",
-      placeholder: "admin.groups.form.reasoningEffortModelScopePlaceholder",
+      placeholder: "admin.groups.form.reasoningEffortModelPlaceholder",
     });
   });
 
-  it("emits a new global mapping row with empty source and target", async () => {
+  it("emits a new mapping group with one empty pair", async () => {
     const wrapper = mount(ReasoningEffortPolicyFields, {
       props: {
         idPrefix: "edit-group-reasoning",
@@ -115,10 +129,14 @@ describe("ReasoningEffortPolicyFields", () => {
     expect(emitted).toHaveLength(1);
     expect(emitted?.[0]?.[0]).toEqual([
       expect.objectContaining({
-        match_type: "all",
+        match_type: "",
         model: "",
-        from: "",
-        to: "",
+        pairs: [
+          expect.objectContaining({
+            from: "",
+            to: "",
+          }),
+        ],
       }),
     ]);
   });

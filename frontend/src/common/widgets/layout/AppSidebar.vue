@@ -910,7 +910,7 @@ const adminNavItems = computed((): NavItem[] => {
     { path: '/admin/ops', label: t('nav.ops'), icon: ChartIcon, featureFlag: flagOpsMonitoring, permission: 'dashboard.read' },
     { path: '/admin/multi-instance', label: t('nav.multiInstance'), icon: ServerIcon, permission: 'settings.manage' },
     { path: '/admin/users', label: t('nav.users'), icon: UsersIcon, hideInSimpleMode: true, permission: 'users.manage' },
-    { path: '/admin/groups', label: t('nav.groups'), icon: FolderIcon, hideInSimpleMode: true, permission: 'groups.manage' },
+    { path: '/admin/groups', label: t('nav.groups'), icon: FolderIcon, permission: 'groups.manage' },
     { path: '/admin/group-routing-schemes', label: t('nav.groupRoutingSchemes'), icon: RoutingSchemeIcon, hideInSimpleMode: true, permission: 'groups.manage' },
     {
       path: '/admin/channels',
