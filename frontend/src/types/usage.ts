@@ -302,6 +302,7 @@ export interface ModelStat {
 }
 
 export interface EndpointStat {
+  account_cost?: number
   endpoint: string
   requests: number
   total_tokens: number

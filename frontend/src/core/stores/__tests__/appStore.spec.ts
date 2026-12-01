@@ -332,6 +332,17 @@ describe('useAppStore', () => {
   // --- 公开设置 ---
 
   describe('公开设置加载', () => {
+    it('returns public feature defaults when only the loaded flag is available', async () => {
+      const store = useAppStore()
+      store.publicSettingsLoaded = true
+      expect(await store.fetchPublicSettings()).toMatchObject({
+        aliyun_captcha_enabled: false, aliyun_captcha_scene_id: '',
+        aliyun_captcha_prefix: '', aliyun_captcha_region: 'cn',
+        subscription_enabled: true, payment_balance_disabled: false, mcp_enabled: false,
+      })
+      expect(getPublicSettings).not.toHaveBeenCalled()
+    })
+
     it('并发调用复用并等待同一个请求，包括 force 调用', async () => {
       const deferred = createDeferred<PublicSettings>()
       vi.mocked(getPublicSettings).mockReturnValue(deferred.promise)

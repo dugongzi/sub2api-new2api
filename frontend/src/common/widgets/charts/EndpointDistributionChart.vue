@@ -83,6 +83,7 @@
               <th class="pb-2 text-right">{{ t('dashboard.requests') }}</th>
               <th class="pb-2 text-right">{{ t('dashboard.tokens') }}</th>
               <th class="pb-2 text-right">{{ t('dashboard.actual') }}</th>
+              <th v-if="hasAccountCost" class="pb-2 text-right">{{ t('dashboard.accountCost') }}</th>
               <th class="pb-2 text-right">{{ t('dashboard.standard') }}</th>
             </tr>
           </thead>
@@ -109,15 +110,19 @@
                 <td class="py-1.5 text-right text-green-600 dark:text-green-400">
                   ${{ formatCost(item.actual_cost) }}
                 </td>
+                <td v-if="hasAccountCost" class="py-1.5 text-right text-orange-500 dark:text-orange-400">
+                  {{ item.account_cost == null ? '—' : `$${formatCost(item.account_cost)}` }}
+                </td>
                 <td class="py-1.5 text-right text-gray-400 dark:text-gray-500">
                   ${{ formatCost(item.cost) }}
                 </td>
               </tr>
               <tr v-if="expandedKey === item.endpoint">
-                <td colspan="5" class="p-0">
+                <td :colspan="hasAccountCost ? 6 : 5" class="p-0">
                   <UserBreakdownSubTable
                     :items="breakdownItems"
                     :loading="breakdownLoading"
+                    :show-account-cost="showAccountCost"
                   />
                 </td>
               </tr>
@@ -160,6 +165,7 @@ const props = withDefaults(
     source?: EndpointSource
     showMetricToggle?: boolean
     showSourceToggle?: boolean
+    showAccountCost?: boolean
     enableBreakdown?: boolean
     startDate?: string
     endDate?: string
@@ -174,6 +180,7 @@ const props = withDefaults(
     source: 'inbound',
     showMetricToggle: false,
     showSourceToggle: false,
+    showAccountCost: true,
     enableBreakdown: true
   }
 )
@@ -237,6 +244,8 @@ const displayEndpointStats = computed(() => {
   const metricKey = props.metric === 'actual_cost' ? 'actual_cost' : 'total_tokens'
   return [...sourceStats].sort((a, b) => b[metricKey] - a[metricKey])
 })
+
+const hasAccountCost = computed(() => props.showAccountCost && displayEndpointStats.value.some(row => row.account_cost != null))
 
 const chartData = computed(() => {
   if (!displayEndpointStats.value?.length) return null
