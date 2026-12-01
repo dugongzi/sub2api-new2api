@@ -36,7 +36,8 @@ const statusMap: Record<OrderStatus, { key: string; class: string }> = {
 }
 
 const statusLabel = computed(() => {
-  return paymentOrderStatusLabel(t, props.status)
+  // W components/payment/OrderStatusBadge.vue:38-39 preserves new provider status codes.
+  return Object.prototype.hasOwnProperty.call(statusMap, props.status) ? paymentOrderStatusLabel(t, props.status) : props.status
 })
 
 const statusClass = computed(() => {

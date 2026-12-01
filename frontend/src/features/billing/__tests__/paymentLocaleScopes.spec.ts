@@ -99,6 +99,12 @@ describe('shared payment component locale scopes', () => {
     { locale: 'zh', routePath: '/admin/orders', permission: 'admin', expected: '已完成' },
   ] as const
 
+  it('shows an unrecognized order status returned by the API', async () => {
+    const { wrapper } = mountForRoute('en', '/orders')
+    await wrapper.setProps({ status: 'PROCESSING_REVIEW' as typeof wrapper.vm.$props.status })
+    expect(wrapper.text()).toBe('PROCESSING_REVIEW')
+  })
+
   it.each(cases)(
     'renders $permission/$locale with only the route-owned vocabularies',
     ({ expected, locale, permission, routePath }) => {
