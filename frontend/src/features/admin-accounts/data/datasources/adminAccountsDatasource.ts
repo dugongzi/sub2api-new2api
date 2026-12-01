@@ -5,6 +5,39 @@
 
 import { apiClient } from '@/core/networks/client'
 import {
+  getClaudeResetCredits,
+  redeemClaudeResetCredit
+} from './claudeResetCreditsDatasource'
+import {
+  getOpenCodeGoUsageSettings,
+  updateOpenCodeGoUsageSettings,
+  getOpenCodeGoUsage,
+  setOpenCodeGoUsageAutoRefresh,
+  refreshOpenCodeGoUsage
+} from './openCodeGoUsageDatasource'
+export { getClaudeResetCredits, redeemClaudeResetCredit } from './claudeResetCreditsDatasource'
+export type {
+  ClaudeResetCredit,
+  ClaudeResetCredits,
+  ClaudeResetOutcome,
+  ClaudeResetOutcomeKind
+} from '../dtos/claudeResetCreditsDtos'
+export {
+  getOpenCodeGoUsageSettings,
+  updateOpenCodeGoUsageSettings,
+  getOpenCodeGoUsage,
+  setOpenCodeGoUsageAutoRefresh,
+  refreshOpenCodeGoUsage
+} from './openCodeGoUsageDatasource'
+export type {
+  OpenCodeGoUsageSettings,
+  OpenCodeGoUsageState,
+  OpenCodeGoUsageSnapshot,
+  OpenCodeGoUsageData,
+  OpenCodeGoUsageWindow,
+  OpenCodeGoUsageStatus
+} from '../dtos/openCodeGoUsageDtos'
+import {
   exchangeCode,
   generateAuthUrl,
   refreshOpenAIToken
@@ -414,7 +447,14 @@ export const accountsAPI = {
   saveOllamaCloudUsageSession,
   deleteOllamaCloudUsageSession,
   setOllamaCloudUsageAutoRefresh,
-  refreshOllamaCloudUsage
+  refreshOllamaCloudUsage,
+  getOpenCodeGoUsageSettings,
+  updateOpenCodeGoUsageSettings,
+  getOpenCodeGoUsage,
+  setOpenCodeGoUsageAutoRefresh,
+  refreshOpenCodeGoUsage,
+  getClaudeResetCredits,
+  redeemClaudeResetCredit
 }
 
 export default accountsAPI
