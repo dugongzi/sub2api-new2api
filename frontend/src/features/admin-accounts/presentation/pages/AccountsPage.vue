@@ -85,7 +85,8 @@ import { useAccountTodayStats } from '@/features/admin-accounts/presentation/com
 import { useAccountsOpenAIUsagePush, type OpenAIUsageLiveTransport } from '@/features/admin-accounts/presentation/composables/useAccountsOpenAIUsagePush'
 import type { AccountTableViewContext } from '@/features/admin-accounts/presentation/accountTableViewContext'
 import { buildAccountQueryFiltersFromState, mergeRuntimeFields } from '@/features/admin-accounts/presentation/accountListTransforms'
-import type { Account, AccountPlatform, AccountType, Proxy as AccountProxy, AdminGroup } from '@/types'
+import { extractApiErrorMessage } from '@/core/utils/apiError'
+import type { Account, AccountListItem, AccountPlatform, AccountType, Proxy as AccountProxy, AdminGroup } from '@/types'
 import type { OpenAIQuotaUsage } from '@/features/admin-accounts/data/dtos/openAIQuotaDtos'
 import type { ClaudeModel } from '@/features/admin-accounts/data/dtos/adminAccountDtos'
 
@@ -338,10 +339,11 @@ const {
   debouncedReload: baseDebouncedReload,
   handlePageChange: baseHandlePageChange,
   handlePageSizeChange: baseHandlePageSizeChange
-} = useTableLoader<Account, any>({
+} = useTableLoader<AccountListItem, any>({
   fetchFn: accountQueries.list,
   initialParams: {
     ...loadInitialAccountFilterState(),
+    lite: '1',
     type: '',
     oauth_quota: '',
     plan_type: '',
@@ -427,31 +429,23 @@ useSwipeSelect(accountTableRef, {
   batchUpdate
 }, swipeVirtualContext)
 
+let listGeneration = 0
 const resetAutoRefreshCache = () => {
+  listGeneration++
   autoRefreshETag.value = null
   upstreamBillingRateETag.value = null
 }
-
-const isFirstLoad = ref(true)
 
 type AccountLoadOptions = {
   refreshTodayStats?: boolean
 }
 
 const load = async (options: AccountLoadOptions = {}) => {
-  const requestParams = params as any
   syncAccountListDerivedParams()
   hasPendingListSync.value = false
   resetAutoRefreshCache()
   pendingTodayStatsRefresh.value = false
-  if (isFirstLoad.value) {
-    requestParams.lite = '1'
-  }
   await baseLoad()
-  if (isFirstLoad.value) {
-    isFirstLoad.value = false
-    delete requestParams.lite
-  }
   if (options.refreshTodayStats !== false) await refreshTodayStatsBatch()
 }
 
@@ -580,7 +574,6 @@ const shouldReplaceAutoRefreshRow = (current: Account, next: Account) => {
 }
 
 const syncAccountRefs = (nextAccount: Account) => {
-  if (edAcc.value?.id === nextAccount.id) edAcc.value = nextAccount
   if (reAuthAcc.value?.id === nextAccount.id) reAuthAcc.value = nextAccount
   if (tempUnschedAcc.value?.id === nextAccount.id) tempUnschedAcc.value = nextAccount
   if (deletingAcc.value?.id === nextAccount.id) deletingAcc.value = nextAccount
@@ -621,6 +614,7 @@ const refreshAccountsIncrementally = async () => {
   if (autoRefreshFetching.value) return
   syncAccountListDerivedParams()
   autoRefreshFetching.value = true
+  const generation = listGeneration
   try {
     const result = await accountQueries.listWithEtag(
       pagination.page,
@@ -643,6 +637,7 @@ const refreshAccountsIncrementally = async () => {
       { etag: autoRefreshETag.value }
     )
 
+    if (generation !== listGeneration) return
     if (result.etag) {
       autoRefreshETag.value = result.etag
     }
@@ -793,7 +788,28 @@ const {
   cols
 } = useAccountTablePresentation(hiddenColumns)
 
-const handleEdit = (a: Account) => { edAcc.value = a; showEdit.value = true }
+let detailGeneration = 0
+const pendingDetails = new Map<number, Promise<Account>>()
+async function openAccountDetail(row: AccountListItem, open: (detail: Account) => void) {
+  const generation = ++detailGeneration
+  let request = pendingDetails.get(row.id)
+  if (!request) {
+    request = accountQueries.getById(row.id)
+    pendingDetails.set(row.id, request)
+  }
+  try {
+    const detail = await request
+    if (generation === detailGeneration) open(detail)
+  } catch (error) {
+    if (generation === detailGeneration) appStore.showError(extractApiErrorMessage(error, t('common.error')))
+  } finally {
+    if (pendingDetails.get(row.id) === request) pendingDetails.delete(row.id)
+  }
+}
+const handleEdit = (row: AccountListItem) => openAccountDetail(row, detail => {
+  edAcc.value = detail
+  showEdit.value = true
+})
 const openMenu = (a: Account, e: MouseEvent) => {
   menu.acc = a
   const target = e.currentTarget as HTMLElement | null
@@ -1159,7 +1175,10 @@ const accountExportStepUp = useStepUp()
 const closeTestModal = () => { showTest.value = false; testingAcc.value = null }
 const closeStatsModal = () => { showStats.value = false; statsAcc.value = null }
 const closeReAuthModal = () => { showReAuth.value = false; reAuthAcc.value = null }
-const handleTest = (a: Account) => { testingAcc.value = a; showTest.value = true }
+const handleTest = (row: AccountListItem) => openAccountDetail(row, detail => {
+  testingAcc.value = detail
+  showTest.value = true
+})
 const syncingCPAAccountIDs = new Set<number>()
 const handleSyncCPA = async (a: Account) => {
   if (syncingCPAAccountIDs.has(a.id)) return
@@ -1178,7 +1197,10 @@ const handleSyncCPA = async (a: Account) => {
     syncingCPAAccountIDs.delete(a.id)
   }
 }
-const handleViewStats = (a: Account) => { statsAcc.value = a; showStats.value = true }
+const handleViewStats = (row: AccountListItem) => openAccountDetail(row, detail => {
+  statsAcc.value = detail
+  showStats.value = true
+})
 const handleSchedule = async (a: Account) => {
   scheduleAcc.value = a
   scheduleModelOptions.value = []
@@ -1493,6 +1515,8 @@ onMounted(async () => {
 })
 
 onUnmounted(() => {
+  listGeneration++
+  detailGeneration++
   disposeUpstreamBilling()
   pauseUpstreamBillingRateRefresh()
   window.removeEventListener('scroll', handleScroll, true)
