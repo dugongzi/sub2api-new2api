@@ -15,14 +15,14 @@ interface OpenCodeBaseline {
 const baselines: OpenCodeBaseline[] = [
   {
     platform: 'anthropic',
-    bytes: 2047,
-    sha256: 'beb277783144fc4fa8a1c4e2d1574fa601ba4e37452a8752adb6050be2cc45ac',
+    bytes: 3831,
+    sha256: '62613f1e37958094142d2e59501c312083e66a11cd8d467fbe3201686aa445ff',
     providerKeys: ['options', 'npm', 'models']
   },
   {
     platform: 'openai',
-    bytes: 6888,
-    sha256: 'ac14ec38120fbf2b3d29f9d465f3e4a83fecb975fae3e3e65d0e494e79e72eae',
+    bytes: 7267,
+    sha256: '16f6cf345c770259a6f3ff724ab5ca7c48686a5ed6726e2d1dfe21a81bffe0cb',
     providerKeys: ['options', 'models']
   },
   {

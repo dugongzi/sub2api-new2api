@@ -428,6 +428,10 @@ import { sanitizeUrl } from '@/core/utils/url'
 
 const { t, locale } = useI18n()
 const appStore = useAppStore()
+const subscriptionEnabled = computed(() => {
+  const settings = appStore.cachedPublicSettings
+  return !(settings && 'subscription_enabled' in settings && settings.subscription_enabled === false)
+})
 
 // ==================== Site Settings (same as HomeView) ====================
 
@@ -728,7 +732,7 @@ const detailRows = computed<DetailRow[]>(() => {
   } else {
     rows.push({
       iconBg: 'bg-emerald-500/10', iconColor: 'text-emerald-500', iconSvg: ICON_CHECK,
-      label: t('keyUsage.subscriptionType'), value: data.planName || t('keyUsage.walletBalance'), valueClass: '',
+      label: subscriptionEnabled.value ? t('keyUsage.subscriptionType') : t('usage.billingType'), value: data.planName || t('keyUsage.walletBalance'), valueClass: '',
     })
 
     if (data.subscription) {

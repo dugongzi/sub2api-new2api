@@ -111,7 +111,7 @@
               <label class="input-label">{{ t('usage.type') }}</label>
               <Select v-model="filters.request_type" :options="requestTypeOptions" @change="applyFilters" />
             </div>
-            <div class="w-full sm:w-auto sm:min-w-[200px]">
+            <div v-if="subscriptionEnabled" class="w-full sm:w-auto sm:min-w-[200px]">
               <label class="input-label">{{ t('usage.billingType') }}</label>
               <Select v-model="filters.billing_type" :options="billingTypeOptions" @change="applyFilters" />
             </div>
@@ -255,6 +255,10 @@ import { queryUsageExportPage, USAGE_EXPORT_PAGE_SIZE } from '../usageExport'
 
 const { t } = useI18n()
 const appStore = useAppStore()
+const subscriptionEnabled = computed(() => {
+  const settings = appStore.cachedPublicSettings
+  return !(settings && 'subscription_enabled' in settings && settings.subscription_enabled === false)
+})
 
 type DistributionMetric = 'tokens' | 'actual_cost'
 type EndpointSource = 'inbound' | 'upstream' | 'path'
