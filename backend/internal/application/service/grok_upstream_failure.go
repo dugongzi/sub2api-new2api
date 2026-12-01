@@ -424,6 +424,20 @@ func grokSameAccountRetryMetadata(account *Account, statusCode int, responseBody
 	return true, 500 * time.Millisecond, time.Now().Add(30 * time.Second), 1
 }
 
+func grokUpstreamFailoverError(account *Account, resp *http.Response, body []byte) *UpstreamFailoverError {
+	retry, delay, deadline, limit := grokSameAccountRetryMetadata(account, resp.StatusCode, body)
+	return &UpstreamFailoverError{
+		StatusCode:               resp.StatusCode,
+		ResponseHeaders:          resp.Header.Clone(),
+		ResponseBody:             body,
+		RetryableOnSameAccount:   retry,
+		SameAccountRetryDelay:    delay,
+		SameAccountRetryDeadline: deadline,
+		SameAccountRetryMax:      limit,
+		RequestScopedTransient:   retry && resp.StatusCode == http.StatusTooManyRequests,
+	}
+}
+
 // shouldMarkGrokTeamModelRateLimit controls the process-local sibling-account
 // overlay. Model-capacity responses are request pressure, not a team quota;
 // marking them would hide healthy sibling credentials while the bounded

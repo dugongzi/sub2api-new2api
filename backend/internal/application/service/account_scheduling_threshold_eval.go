@@ -6,6 +6,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/xai"
 )
 
 // 账号用量阈值停调的纯决策层：读取各平台已写入 account.Extra 的窗口用量快照，
@@ -17,8 +19,7 @@ import (
 // 各平台的快照来源：
 //   - OpenAI：codex_5h_used_percent / codex_7d_used_percent（Codex 用量探测写入）
 //   - Anthropic：session_window_utilization / passive_usage_7d_utilization
-//   - Grok：grok_billing_snapshot.usage_percent + period_end（GrokQuotaService 写入；
-//     本地适配，源仓库用响应头投影的 grok_sched_* 两个键）
+//   - Grok：grok_usage_snapshot 的请求数/token 滚动窗口，缺省沿用计费快照。
 //   - Kimi / Zhipu / MiniMax / OpenCode Go / Command Code：<provider>_5h_used_percent 等
 //     （CNProviderQuotaService 写入的 Coding Plan / 订阅窗口）
 //
@@ -73,7 +74,7 @@ func EvaluateAccountSchedulingThreshold(account *Account, thresholds map[string]
 	case PlatformAnthropic:
 		winner = pickLatestResetSchedulingCandidate(anthropicThresholdCandidates(account), threshold, now)
 	case PlatformGrok:
-		winner = pickLatestResetSchedulingCandidate(grokThresholdCandidates(account), threshold, now)
+		winner = pickLatestResetSchedulingCandidate(grokThresholdCandidates(account, now), threshold, now)
 	case PlatformKimi, PlatformZhipu, PlatformMiniMax, PlatformOpenCodeGo, PlatformCommandCode:
 		winner = pickLatestResetSchedulingCandidate(cnProviderThresholdCandidates(account, decision.Platform), threshold, now)
 	default:
@@ -339,15 +340,41 @@ func anthropicFableThresholdCandidate(account *Account) *accountSchedulingThresh
 // NOTE: Gemini / Kiro / Antigravity 有意不参与阈值停调（见 AllowedSchedulingThresholdPlatforms
 // 与上面的平台分支）。它们的 kiro_sched_* / antigravity_sched_* Extra 仅作观测快照。
 
-// grokThresholdCandidates 读取 Grok 的滚动额度快照。
-//
-// 本地适配：源仓库把上游响应头直接投影成 grok_sched_utilization / grok_sched_reset_at，
-// 本地没有该写入路径；Grok 用量快照统一由 GrokQuotaService 落到 grok_billing_snapshot
-// （xai.BillingSummary）。两者口径一致：usage_percent / used_percent 是 0..100 百分比，
-// period_end / billing_period_end 是周期重置点。官方计费的 7d/30d 窗口不用于自动停调。
-func grokThresholdCandidates(account *Account) []*accountSchedulingThresholdCandidate {
+// Prefer the rolling request/token window observed on the upstream response.
+// Older accounts with only a billing probe retain their billing fallback.
+func grokThresholdCandidates(account *Account, now time.Time) []*accountSchedulingThresholdCandidate {
 	if account == nil {
 		return nil
+	}
+	if snapshot, _ := grokQuotaSnapshotFromExtra(account.Extra); snapshot != nil {
+		var best *accountSchedulingThresholdCandidate
+		for _, window := range []*xai.QuotaWindow{snapshot.Requests, snapshot.Tokens} {
+			if window == nil || window.Limit == nil || *window.Limit <= 0 || window.Remaining == nil {
+				continue
+			}
+			used := 100 * (1 - math.Max(0, float64(*window.Remaining))/float64(*window.Limit))
+			if best != nil && used <= best.usedPercent {
+				continue
+			}
+			until := parseSchedulingResetAt(window.ResetAt)
+			if window.ResetUnix != nil {
+				until = parseSchedulingResetAt(*window.ResetUnix)
+			}
+			if until != nil {
+				observed, err := time.Parse(time.RFC3339, snapshot.UpdatedAt)
+				if err != nil {
+					observed = now
+				}
+				horizon := observed.Add(25 * time.Hour)
+				if until.After(horizon) {
+					until = &horizon
+				}
+			}
+			best = &accountSchedulingThresholdCandidate{window: "quota", scope: "grok", usedPercent: used, until: until}
+		}
+		if best != nil {
+			return []*accountSchedulingThresholdCandidate{best}
+		}
 	}
 	snapshot, ok := account.Extra[grokBillingExtraKey].(map[string]any)
 	if !ok || len(snapshot) == 0 {

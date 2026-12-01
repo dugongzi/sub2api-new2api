@@ -219,12 +219,7 @@ func (s *OpenAIGatewayService) forwardGrokResponses(
 		})
 		s.handleGrokAccountUpstreamError(modelCtx, account, resp.StatusCode, resp.Header, respBody)
 		if s.shouldFailoverGrokUpstreamError(resp.StatusCode, respBody) {
-			return nil, &UpstreamFailoverError{
-				StatusCode:             resp.StatusCode,
-				ResponseBody:           respBody,
-				ResponseHeaders:        resp.Header.Clone(),
-				RetryableOnSameAccount: account.IsPoolMode() && account.IsPoolModeRetryableStatus(resp.StatusCode),
-			}
+			return nil, grokUpstreamFailoverError(account, resp, respBody)
 		}
 		return s.handleErrorResponse(modelCtx, resp, c, account, patchedBody, upstreamModel)
 	}
@@ -1128,12 +1123,7 @@ func (s *OpenAIGatewayService) describeGrokComposerImage(
 		})
 		s.handleGrokAccountUpstreamError(modelCtx, account, resp.StatusCode, resp.Header, respBody)
 		if s.shouldFailoverGrokUpstreamError(resp.StatusCode, respBody) {
-			return "", OpenAIUsage{}, &UpstreamFailoverError{
-				StatusCode:             resp.StatusCode,
-				ResponseBody:           respBody,
-				ResponseHeaders:        resp.Header.Clone(),
-				RetryableOnSameAccount: account.IsPoolMode() && account.IsPoolModeRetryableStatus(resp.StatusCode),
-			}
+			return "", OpenAIUsage{}, grokUpstreamFailoverError(account, resp, respBody)
 		}
 		return "", OpenAIUsage{}, fmt.Errorf("grok composer image bridge upstream error: %s", upstreamMsg)
 	}
@@ -1330,6 +1320,13 @@ func (s *OpenAIGatewayService) updateGrokUsageSnapshot(ctx context.Context, acco
 		_ = s.accountRepo.UpdateExtra(stateCtx, accountID, map[string]any{
 			grokQuotaSnapshotExtraKey: snapshot,
 		})
+	}
+	// The scheduler's compact account projection omits the raw quota snapshot.
+	// Evaluate this observation while it is available, before the next request.
+	if !hasActiveLimit && s.rateLimitService != nil && (snapshot.Requests != nil || snapshot.Tokens != nil) {
+		observed := *account
+		observed.Extra = map[string]any{grokQuotaSnapshotExtraKey: snapshot}
+		s.rateLimitService.ApplyAccountSchedulingThreshold(stateCtx, &observed)
 	}
 	// Pool-mode accounts retain the snapshot for observability while the
 	// upstream pool remains responsible for account health and rotation.
@@ -1583,7 +1580,23 @@ func (s *OpenAIGatewayService) handleGrokAccountUpstreamError(ctx context.Contex
 	now := time.Now()
 	snapshot := parseGrokQuotaSnapshot(headers, statusCode, now)
 	stampGrokQuotaSnapshotForPlan(account, snapshot, grokRequestedModelFromCtx(ctx))
-	s.updateGrokUsageSnapshot(ctx, account, snapshot)
+	// A model-scoped failure must not install an account-wide 429 snapshot:
+	// both the sticky and candidate paths use that snapshot for admission.
+	decision := classifyGrokUpstreamFailure(statusCode, responseBody, grokRequestedModelFromCtx(ctx))
+	scopedFree := decision.Class == GrokFailureFreeUsage && isGrokModelSpecificFreeUsage(strings.ToLower(decision.Reason), decision.Model)
+	if scopedFree {
+		if !account.IsPoolMode() {
+			until := now.Add(decision.Cooldown)
+			if reset, ok := grokRateLimitResetAt(snapshot, now); ok {
+				until = reset
+			}
+			markGrokModelQuotaBlock(account.ID, decision.Model, until)
+		}
+		return
+	}
+	if decision.Class != GrokFailureModelCapacity {
+		s.updateGrokUsageSnapshot(ctx, account, snapshot)
+	}
 	if s.blockGrokTransientModelCapacity(ctx, account, responseBody) {
 		return
 	}
@@ -1600,6 +1613,22 @@ func (s *OpenAIGatewayService) handleGrokAccountUpstreamError(ctx context.Contex
 	if account.IsPoolMode() {
 		slog.Info("grok_pool_mode_error_state_skipped", "account_id", account.ID, "status_code", statusCode)
 		return
+	}
+	switch decision.Class {
+	case GrokFailureFreeUsage:
+		if _, limited := grokRateLimitResetAtForAccount(account, snapshot, now); limited {
+			return
+		} // snapshot already installed the limit
+		s.applyGrokUpstreamFailureDecision(ctx, account, decision)
+		return
+	case GrokFailureEmptyUpstream, GrokFailureBilling:
+		s.applyGrokUpstreamFailureDecision(ctx, account, decision)
+		return
+	case GrokFailureModelCapacity:
+		if statusCode == http.StatusTooManyRequests {
+			s.applyGrokUpstreamFailureDecision(ctx, account, decision)
+			return
+		}
 	}
 	switch statusCode {
 	case http.StatusUnauthorized:
