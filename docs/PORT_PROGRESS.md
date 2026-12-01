@@ -1180,6 +1180,8 @@ F9 本次独立单点交付处置完毕；任务 5 已关闭 Cyber transcript st
 | `corepack pnpm@11.17.0 run typecheck` | PASS，exit 0。 |
 | `corepack pnpm@11.17.0 run lint:check` | PASS，exit 0。 |
 
+`cae3899f4` 的前端全量复验通过。`corepack pnpm@11.17.0 install --frozen-lockfile`、`run typecheck` 和 `run lint:check` 退出码均为 0。`corepack pnpm@11.17.0 exec vitest run --pool=forks --maxWorkers=1` 输出 `Test Files 472 passed (472)`、`Tests 2924 passed (2924)`、`Duration 854.04s`。
+
 **当前未关闭项**：G8 仍有 191 个未核对项；部分完成项包括后端缺口、尚未迁移的 UI 或尚未补齐的 W 专项 spec。任务 6 继续执行。
 ## 4. 附录 D 缺口分布（76 个需动手）
 
