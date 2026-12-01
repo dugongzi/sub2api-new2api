@@ -65,6 +65,7 @@ const runtimeConfig = {
   caller: true,
   stacktrace_level: 'error',
   retention_days: 30,
+  persist_access_logs: false,
   redis_only: false,
 }
 
@@ -152,6 +153,24 @@ describe('OpsSystemLogTable host support', () => {
     await flushPromises()
 
     expect(mockUpdateRuntimeLogConfig).toHaveBeenCalledWith(expect.objectContaining({ retention_days: 7 }))
+    wrapper.unmount()
+  })
+
+  it('loads, saves and resets access log persistence', async () => {
+    mockGetRuntimeLogConfig.mockResolvedValueOnce({ ...runtimeConfig, persist_access_logs: true })
+    const wrapper = mount(OpsSystemLogTable, { global: { stubs: { Select: SelectStub, Pagination: PaginationStub } } })
+    await flushPromises()
+    const checkbox = wrapper.get<HTMLInputElement>('[data-testid="persist-access-logs"]')
+    expect(checkbox.element.checked).toBe(true)
+    await checkbox.setValue(false)
+    await wrapper.findAll('button').find(button => button.text() === 'admin.ops.systemLogs.saveAndApply')!.trigger('click')
+    await flushPromises()
+    expect(mockUpdateRuntimeLogConfig).toHaveBeenCalledWith(expect.objectContaining({ persist_access_logs: false, redis_only: false }))
+    await checkbox.setValue(true)
+    vi.spyOn(window, 'confirm').mockReturnValueOnce(true)
+    await wrapper.findAll('button').find(button => button.text() === 'admin.ops.systemLogs.resetDefaults')!.trigger('click')
+    await flushPromises()
+    expect(checkbox.element.checked).toBe(false)
     wrapper.unmount()
   })
 

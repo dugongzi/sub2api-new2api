@@ -47,6 +47,8 @@ export default {
         retentionDaysOption: '{days} 天',
         retentionDaysCustom: '自定义天数',
         retentionForever: '永久保留',
+        persistAccessLogs: '将访问日志写入 PostgreSQL',
+        persistAccessLogsHint: '默认关闭。告警、错误和审计事件始终保留。仅 Redis 模式保留最近的访问日志。',
         redisOnly: '不持久化系统日志',
         redisOnlyHint: '开启后仅在 Redis 中保留并显示最近 500 条，服务或 Redis 重启后可能丢失，不写入数据库。',
         caller: '调用方',

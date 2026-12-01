@@ -85,6 +85,7 @@ describe('admin ops log query and action owners', () => {
       caller: true,
       stacktrace_level: 'error' as const,
       retention_days: 30,
+      persist_access_logs: false,
       redis_only: true
     }
     const filteredCleanup = {

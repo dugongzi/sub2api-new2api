@@ -48,8 +48,9 @@ type OpsSystemLogSink struct {
 	writtenCount uint64
 	totalDelayNs uint64
 
-	lastError atomic.Value
-	redisOnly atomic.Bool
+	lastError         atomic.Value
+	redisOnly         atomic.Bool
+	persistAccessLogs atomic.Bool
 }
 
 const (
@@ -175,7 +176,15 @@ func (s *OpsSystemLogSink) WriteLogEvent(event *logger.LogEvent) {
 	}
 }
 
+func (s *OpsSystemLogSink) SetPersistAccessLogs(enabled bool) {
+	s.persistAccessLogs.Store(enabled)
+}
+
 func (s *OpsSystemLogSink) shouldIndex(event *logger.LogEvent) bool {
+	return shouldIndexSystemLog(event, s.redisOnly.Load() || s.persistAccessLogs.Load())
+}
+
+func shouldIndexSystemLog(event *logger.LogEvent, includeAccess bool) bool {
 	if event != nil && event.Fields != nil {
 		if skip, _ := event.Fields[logger.OpsSystemLogSkipField].(bool); skip {
 			return false
@@ -194,13 +203,10 @@ func (s *OpsSystemLogSink) shouldIndex(event *logger.LogEvent) bool {
 			component = fc
 		}
 	}
-	if strings.Contains(component, "http.access") {
-		return true
-	}
 	if strings.Contains(component, "audit") {
 		return true
 	}
-	return false
+	return includeAccess && strings.Contains(component, "http.access")
 }
 
 func (s *OpsSystemLogSink) run() {
@@ -280,9 +286,16 @@ func (s *OpsSystemLogSink) run() {
 }
 
 func (s *OpsSystemLogSink) flushBatch(baseCtx context.Context, batch []*logger.LogEvent) (int, error) {
+	if baseCtx == nil || baseCtx.Err() != nil {
+		baseCtx = context.Background()
+	}
+	ctx, cancel := context.WithTimeout(baseCtx, 5*time.Second)
+	defer cancel()
+	redisOnly := s.IsRedisOnly(ctx)
+	includeAccess := redisOnly || s.persistAccessLogs.Load()
 	inputs := make([]*OpsInsertSystemLogInput, 0, len(batch))
 	for _, event := range batch {
-		if event == nil {
+		if event == nil || !shouldIndexSystemLog(event, includeAccess) {
 			continue
 		}
 		createdAt := event.Time.UTC()
@@ -336,12 +349,7 @@ func (s *OpsSystemLogSink) flushBatch(baseCtx context.Context, batch []*logger.L
 	if len(inputs) == 0 {
 		return 0, nil
 	}
-	if baseCtx == nil || baseCtx.Err() != nil {
-		baseCtx = context.Background()
-	}
-	ctx, cancel := context.WithTimeout(baseCtx, 5*time.Second)
-	defer cancel()
-	if s.IsRedisOnly(ctx) {
+	if redisOnly {
 		return s.writeRedisSystemLogs(ctx, inputs)
 	}
 	if s.opsRepo == nil {

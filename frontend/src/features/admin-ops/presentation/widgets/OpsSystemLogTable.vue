@@ -66,6 +66,7 @@ const runtimeConfig = reactive<OpsRuntimeLogConfig>({
   caller: true,
   stacktrace_level: 'error',
   retention_days: 30,
+  persist_access_logs: false,
   redis_only: false
 })
 
@@ -258,6 +259,7 @@ const loadRuntimeConfig = async () => {
     runtimeConfig.caller = cfg.caller
     runtimeConfig.stacktrace_level = cfg.stacktrace_level
     runtimeConfig.retention_days = cfg.retention_days
+    runtimeConfig.persist_access_logs = cfg.persist_access_logs ?? false
     runtimeConfig.redis_only = cfg.redis_only ?? false
     runtimeConfigLoaded.value = true
   } catch (err: any) {
@@ -285,6 +287,7 @@ const saveRuntimeConfig = async () => {
     runtimeConfig.caller = saved.caller
     runtimeConfig.stacktrace_level = saved.stacktrace_level
     runtimeConfig.retention_days = saved.retention_days
+    runtimeConfig.persist_access_logs = saved.persist_access_logs ?? false
     runtimeConfig.redis_only = saved.redis_only ?? false
     appStore.showSuccess(t('admin.ops.systemLogs.runtimeConfigActive'))
   } catch (err: any) {
@@ -309,6 +312,7 @@ const resetRuntimeConfig = async () => {
     runtimeConfig.caller = saved.caller
     runtimeConfig.stacktrace_level = saved.stacktrace_level
     runtimeConfig.retention_days = saved.retention_days
+    runtimeConfig.persist_access_logs = saved.persist_access_logs ?? false
     runtimeConfig.redis_only = saved.redis_only ?? false
     runtimeConfigLoaded.value = true
     appStore.showSuccess(t('admin.ops.systemLogs.runtimeConfigReset'))
@@ -491,6 +495,13 @@ onMounted(async () => {
               <label class="inline-flex items-center gap-2 text-xs text-gray-600 dark:text-gray-300">
                 <input v-model="runtimeConfig.enable_sampling" type="checkbox" />
                 {{ t('admin.ops.systemLogs.sampling') }}
+              </label>
+              <label class="inline-flex items-center gap-2 text-xs text-gray-600 dark:text-gray-300">
+                <input v-model="runtimeConfig.persist_access_logs" type="checkbox" :disabled="runtimeConfig.redis_only" data-testid="persist-access-logs" />
+                <span>
+                  {{ t('admin.ops.systemLogs.persistAccessLogs') }}
+                  <span class="block text-gray-500">{{ t('admin.ops.systemLogs.persistAccessLogsHint') }}</span>
+                </span>
               </label>
               <div class="flex items-center gap-3">
                 <Toggle v-model="runtimeConfig.redis_only" />

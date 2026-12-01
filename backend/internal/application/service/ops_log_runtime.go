@@ -188,6 +188,7 @@ func (s *OpsService) UpdateRuntimeLogConfig(ctx context.Context, req *OpsRuntime
 	}
 	if s.systemLogSink != nil {
 		s.systemLogSink.SetRedisOnly(next.RedisOnly)
+		s.systemLogSink.SetPersistAccessLogs(next.PersistAccessLogs)
 	}
 
 	s.auditRuntimeLogConfigChange(operatorID, oldCfg, &next, "updated")
@@ -230,6 +231,7 @@ func (s *OpsService) ResetRuntimeLogConfig(ctx context.Context, operatorID int64
 	}
 	if s.systemLogSink != nil {
 		s.systemLogSink.SetRedisOnly(false)
+		s.systemLogSink.SetPersistAccessLogs(resetCfg.PersistAccessLogs)
 	}
 
 	now := time.Now().UTC().Format(time.RFC3339Nano)
@@ -270,6 +272,7 @@ func (s *OpsService) applyRuntimeLogConfigOnStartup(ctx context.Context) {
 	_ = applyOpsRuntimeLogConfig(cfg)
 	if s.systemLogSink != nil {
 		s.systemLogSink.SetRedisOnly(cfg.RedisOnly)
+		s.systemLogSink.SetPersistAccessLogs(cfg.PersistAccessLogs)
 	}
 }
 
