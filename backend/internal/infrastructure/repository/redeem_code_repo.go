@@ -2,7 +2,7 @@ package repository
 
 import (
 	"context"
-	"sort"
+	"fmt"
 	"strings"
 	"time"
 
@@ -452,108 +452,104 @@ func (r *redeemCodeRepository) use(ctx context.Context, id, userID int64, usageV
 	return nil
 }
 
+// redeemHistoryEvents identifies each usage separately. A legacy adjustment contributes
+// one event only when that owner has no usage for the same code.
+func redeemHistoryEvents(codeType string) string {
+	filter := ""
+	if codeType != "" {
+		filter = " AND c.type = $2"
+	}
+	return `SELECT u.id AS event_id, 1 AS is_usage, u.used_at FROM redeem_code_usages u
+ JOIN redeem_codes c ON c.id = u.redeem_code_id WHERE u.user_id = $1` + filter + `
+ UNION ALL
+ SELECT c.id AS event_id, 0 AS is_usage, c.used_at FROM redeem_codes c
+ WHERE c.used_by = $1 AND NOT EXISTS (SELECT 1 FROM redeem_code_usages u WHERE u.user_id = $1 AND u.redeem_code_id = c.id)` + filter
+}
+
 func (r *redeemCodeRepository) ListByUser(ctx context.Context, userID int64, limit int) ([]service.RedeemCode, error) {
 	if limit <= 0 {
 		limit = 10
 	}
-
-	usages, err := r.client.RedeemCodeUsage.Query().
-		Where(redeemcodeusage.UserIDEQ(userID)).
-		WithRedeemCode(func(q *dbent.RedeemCodeQuery) { q.WithGroup() }).
-		Order(dbent.Desc(redeemcodeusage.FieldUsedAt)).
-		Limit(limit).
-		All(ctx)
-	if err != nil {
-		return nil, err
-	}
-	out := make([]service.RedeemCode, 0, len(usages))
-	seen := make(map[int64]struct{}, len(usages))
-	for _, usage := range usages {
-		code := redeemCodeEntityToService(usage.Edges.RedeemCode)
-		if code == nil {
-			continue
-		}
-		code.UsedBy = &userID
-		code.UsedAt = &usage.UsedAt
-		code.Value = usage.Value
-		out = append(out, *code)
-		seen[code.ID] = struct{}{}
-	}
-	// Legacy/admin adjustment records do not have a usage row.
-	legacy, err := r.client.RedeemCode.Query().Where(redeemcode.UsedByEQ(userID)).WithGroup().Order(dbent.Desc(redeemcode.FieldUsedAt)).Limit(limit).All(ctx)
-	if err != nil {
-		return nil, err
-	}
-	for _, code := range legacy {
-		if _, ok := seen[code.ID]; ok {
-			continue
-		}
-		out = append(out, *redeemCodeEntityToService(code))
-	}
-	sort.SliceStable(out, func(i, j int) bool {
-		if out[i].UsedAt == nil {
-			return false
-		}
-		if out[j].UsedAt == nil {
-			return true
-		}
-		return out[i].UsedAt.After(*out[j].UsedAt)
-	})
-	if len(out) > limit {
-		out = out[:limit]
-	}
-	return out, nil
+	return r.redeemHistoryPage(ctx, userID, redeemHistoryEvents(""), []any{userID}, limit, 0)
 }
 
-// ListByUserPaginated returns paginated balance/concurrency history for a user.
-// Supports optional type filter (e.g. "balance", "admin_balance", "concurrency", "admin_concurrency", "subscription").
 func (r *redeemCodeRepository) ListByUserPaginated(ctx context.Context, userID int64, params pagination.PaginationParams, codeType string) ([]service.RedeemCode, *pagination.PaginationResult, error) {
-	usages, err := r.client.RedeemCodeUsage.Query().Where(redeemcodeusage.UserIDEQ(userID)).WithRedeemCode(func(q *dbent.RedeemCodeQuery) { q.WithGroup() }).Order(dbent.Desc(redeemcodeusage.FieldUsedAt)).All(ctx)
-	if err != nil {
+	events := redeemHistoryEvents(codeType)
+	args := []any{userID}
+	if codeType != "" {
+		args = append(args, codeType)
+	}
+	var total int64
+	if err := scanSingleRow(ctx, r.client, "SELECT COUNT(*) FROM ("+events+") history", args, &total); err != nil {
 		return nil, nil, err
 	}
-	all := make([]service.RedeemCode, 0, len(usages))
-	seen := make(map[int64]struct{}, len(usages))
-	for _, usage := range usages {
-		code := redeemCodeEntityToService(usage.Edges.RedeemCode)
-		if code == nil || (codeType != "" && code.Type != codeType) {
-			continue
-		}
-		code.UsedBy = &userID
-		code.UsedAt = &usage.UsedAt
-		code.Value = usage.Value
-		all = append(all, *code)
-		seen[code.ID] = struct{}{}
+	result := paginationResultFromTotal(total, params)
+	if int64(params.Offset()) >= total {
+		return []service.RedeemCode{}, result, nil
 	}
-	legacy, err := r.client.RedeemCode.Query().Where(redeemcode.UsedByEQ(userID)).WithGroup().Order(dbent.Desc(redeemcode.FieldUsedAt)).All(ctx)
+	codes, err := r.redeemHistoryPage(ctx, userID, events, args, params.Limit(), params.Offset())
+	return codes, result, err
+}
+
+func (r *redeemCodeRepository) redeemHistoryPage(ctx context.Context, userID int64, events string, args []any, limit, offset int) ([]service.RedeemCode, error) {
+	query := "SELECT event_id, is_usage FROM (" + events + ") history ORDER BY used_at DESC NULLS LAST, is_usage DESC, event_id DESC" + fmt.Sprintf(" LIMIT $%d OFFSET $%d", len(args)+1, len(args)+2)
+	rows, err := r.client.QueryContext(ctx, query, append(args, limit, offset)...)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
-	for _, model := range legacy {
-		if _, ok := seen[model.ID]; ok || (codeType != "" && model.Type != codeType) {
-			continue
+	defer rows.Close()
+	type eventKey struct {
+		id    int64
+		usage int
+	}
+	var keys []eventKey
+	var usageIDs, legacyIDs []int64
+	for rows.Next() {
+		var k eventKey
+		if err := rows.Scan(&k.id, &k.usage); err != nil {
+			return nil, err
 		}
-		all = append(all, *redeemCodeEntityToService(model))
-	}
-	sort.SliceStable(all, func(i, j int) bool {
-		if all[i].UsedAt == nil {
-			return false
+		keys = append(keys, k)
+		if k.usage == 1 {
+			usageIDs = append(usageIDs, k.id)
+		} else {
+			legacyIDs = append(legacyIDs, k.id)
 		}
-		if all[j].UsedAt == nil {
-			return true
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	records := make(map[eventKey]*service.RedeemCode, len(keys))
+	if len(usageIDs) > 0 {
+		usages, err := r.client.RedeemCodeUsage.Query().Where(redeemcodeusage.UserIDEQ(userID), redeemcodeusage.IDIn(usageIDs...)).WithRedeemCode(func(q *dbent.RedeemCodeQuery) { q.WithGroup() }).All(ctx)
+		if err != nil {
+			return nil, err
 		}
-		return all[i].UsedAt.After(*all[j].UsedAt)
-	})
-	total := len(all)
-	start := params.Offset()
-	if start > total {
-		start = total
+		for _, u := range usages {
+			if code := redeemCodeEntityToService(u.Edges.RedeemCode); code != nil {
+				code.UsedBy = &userID
+				code.UsedAt = &u.UsedAt
+				code.Value = u.Value
+				records[eventKey{u.ID, 1}] = code
+			}
+		}
 	}
-	end := start + params.Limit()
-	if end > total {
-		end = total
+	if len(legacyIDs) > 0 {
+		codes, err := r.client.RedeemCode.Query().Where(redeemcode.UsedByEQ(userID), redeemcode.IDIn(legacyIDs...)).WithGroup().All(ctx)
+		if err != nil {
+			return nil, err
+		}
+		for _, c := range codes {
+			records[eventKey{c.ID, 0}] = redeemCodeEntityToService(c)
+		}
 	}
-	return all[start:end], paginationResultFromTotal(int64(total), params), nil
+	out := make([]service.RedeemCode, 0, len(keys))
+	for _, k := range keys {
+		if c := records[k]; c != nil {
+			out = append(out, *c)
+		}
+	}
+	return out, nil
 }
 
 // SumPositiveBalanceByUser returns total recharged amount (sum of value > 0 where type is balance/admin_balance).

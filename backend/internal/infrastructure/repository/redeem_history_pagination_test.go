@@ -1,0 +1,57 @@
+package repository
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/pagination"
+	"github.com/stretchr/testify/require"
+)
+
+func TestRedeemHistoryEventPages(t *testing.T) {
+	_, client := newAPIKeyRepoSQLite(t)
+	repo := &redeemCodeRepository{client: client}
+	ctx := context.Background()
+	owner := mustCreateAPIKeyRepoUser(t, ctx, client, "redeemer@test.invalid").ID
+	other := mustCreateAPIKeyRepoUser(t, ctx, client, "other@test.invalid").ID
+	at := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	create := func(name, kind string, userID int64, value float64) int64 {
+		code, err := client.RedeemCode.Create().SetCode(name).SetType(kind).SetUsedBy(userID).SetUsedAt(at).SetValue(value).Save(ctx)
+		require.NoError(t, err)
+		return code.ID
+	}
+	shared := create("repeat", "balance", owner, 100)
+	adjustment := create("adjustment", "admin_balance", owner, -3)
+	create("private", "admin_balance", other, 90)
+	use := func(userID int64, v float64) {
+		_, err := client.RedeemCodeUsage.Create().SetRedeemCodeID(shared).SetUserID(userID).SetUsedAt(at).SetValue(v).Save(ctx)
+		require.NoError(t, err)
+	}
+	use(owner, 10)
+	use(other, 60)
+	use(owner, 20)
+	// All timestamps tie: usage IDs order the two events, followed by the legacy row.
+	for index, want := range []float64{20, 10, -3} {
+		codes, result, err := repo.ListByUserPaginated(ctx, owner, pagination.PaginationParams{Page: index + 1, PageSize: 1}, "")
+		require.NoError(t, err)
+		require.EqualValues(t, 3, result.Total)
+		require.Len(t, codes, 1)
+		require.Equal(t, want, codes[0].Value)
+		require.Equal(t, owner, *codes[0].UsedBy)
+	}
+	codes, err := repo.ListByUser(ctx, owner, 2)
+	require.NoError(t, err)
+	require.Len(t, codes, 2)
+	require.Equal(t, shared, codes[0].ID)
+	require.Equal(t, shared, codes[1].ID)
+	codes, result, err := repo.ListByUserPaginated(ctx, owner, pagination.PaginationParams{Page: 1, PageSize: 5}, "admin_balance")
+	require.NoError(t, err)
+	require.EqualValues(t, 1, result.Total)
+	require.Len(t, codes, 1)
+	require.Equal(t, adjustment, codes[0].ID)
+	codes, result, err = repo.ListByUserPaginated(ctx, owner, pagination.PaginationParams{Page: 4, PageSize: 1}, "")
+	require.NoError(t, err)
+	require.Empty(t, codes)
+	require.EqualValues(t, 3, result.Total)
+}

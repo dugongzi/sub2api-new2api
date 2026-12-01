@@ -2,9 +2,13 @@ package handler
 
 import (
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/pagination"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/response"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/transport/http/handler/dto"
 	middleware2 "github.com/DR-lin-eng/sub2api-no2api/internal/transport/http/server/middleware"
+	"math"
+	"net/url"
+	"strconv"
 
 	"github.com/gin-gonic/gin"
 )
@@ -68,6 +72,42 @@ func (h *RedeemHandler) GetHistory(c *gin.Context) {
 		return
 	}
 
+	query, err := url.ParseQuery(c.Request.URL.RawQuery)
+	if err != nil {
+		response.BadRequest(c, "Invalid history query")
+		return
+	}
+	if query.Has("page") || query.Has("page_size") {
+		params := pagination.PaginationParams{Page: 1, PageSize: 20}
+		for _, field := range []struct {
+			name string
+			dest *int
+		}{{"page", &params.Page}, {"page_size", &params.PageSize}} {
+			if values, ok := query[field.name]; ok {
+				n, err := strconv.Atoi(values[0])
+				if len(values) != 1 || err != nil || n < 1 {
+					response.BadRequest(c, "Invalid "+field.name)
+					return
+				}
+				*field.dest = n
+			}
+		}
+		if params.PageSize > 100 || params.Page > math.MaxInt/params.PageSize {
+			response.BadRequest(c, "Pagination out of range")
+			return
+		}
+		codes, result, err := h.redeemService.GetUserHistoryPaginated(c.Request.Context(), subject.UserID, params)
+		if err != nil {
+			response.ErrorFrom(c, err)
+			return
+		}
+		if params.Page > 1 && int64(params.Offset()) >= result.Total {
+			response.BadRequest(c, "Page out of range")
+			return
+		}
+		response.Paginated(c, redeemHistoryDTOs(codes, c.GetHeader("Accept-Language")), result.Total, params.Page, params.PageSize)
+		return
+	}
 	// Default limit is 25
 	limit := 25
 
@@ -77,9 +117,13 @@ func (h *RedeemHandler) GetHistory(c *gin.Context) {
 		return
 	}
 
+	response.Success(c, redeemHistoryDTOs(codes, c.GetHeader("Accept-Language")))
+}
+
+func redeemHistoryDTOs(codes []service.RedeemCode, language string) []dto.RedeemCode {
 	out := make([]dto.RedeemCode, 0, len(codes))
 	for i := range codes {
-		out = append(out, *dto.RedeemCodeFromService(&codes[i]).Localized(c.GetHeader("Accept-Language")))
+		out = append(out, *dto.RedeemCodeFromService(&codes[i]).Localized(language))
 	}
-	response.Success(c, out)
+	return out
 }
