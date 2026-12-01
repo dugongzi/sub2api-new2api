@@ -281,6 +281,34 @@ func requirePassthroughUpstreamWrite(t *testing.T, upstream *stagedPassthroughCo
 	}
 }
 
+func TestPassthroughLifecycle_OrphanOutputsOnFirstAndFollowingTurns(t *testing.T) {
+	cfg := passthroughLifecycleConfig()
+	cfg.Gateway.OpenAIWS.OAuthEnabled = true
+	account := passthroughLifecycleAccount()
+	account.Type = AccountTypeOAuth
+	account.Credentials = map[string]any{"access_token": "oauth-token"}
+	account.Extra = map[string]any{"openai_oauth_responses_websockets_v2_mode": OpenAIWSIngressModePassthrough}
+	upstream := newStagedPassthroughConn()
+	server, _ := startPassthroughLifecycleServer(t, t.Context(), newPassthroughLifecycleService(cfg, upstream), account)
+	defer server.Close()
+	const input = `"input":[{"role":"user","content":"keep"},{"type":"function_call_output","call_id":"call_external","output":"result"}]`
+	const standalone = `{"type":"response.create","model":"gpt-5.1",` + input + `}`
+	const continuation = `{"type":"response.create","model":"gpt-5.1","previous_response_id":"resp_prior",` + input + `}`
+	client := dialPassthroughLifecycleClientWithPayload(t, server, []byte(standalone))
+	defer client.CloseNow()
+	for turn, frame := range []string{standalone, standalone, continuation} {
+		if turn > 0 {
+			upstream.Send(`{"type":"response.completed","response":{"id":"resp_prior","usage":{"input_tokens":1,"output_tokens":1}}}`)
+			_, err := readPassthroughLifecycleFrame(t, client, 3*time.Second)
+			require.NoError(t, err)
+			require.NoError(t, client.Write(t.Context(), coderws.MessageText, []byte(frame)))
+		}
+		forwarded := requirePassthroughUpstreamWrite(t, upstream, 3*time.Second)
+		require.Equal(t, "keep", gjson.GetBytes(forwarded, "input.0.content").String())
+		require.Equal(t, turn == 2, gjson.GetBytes(forwarded, `input.#(call_id=="call_external")`).Exists(), "turn %d: %s", turn+1, forwarded)
+	}
+}
+
 func TestPassthroughLifecycle_RejectsMappedGPT61EffortBeforePolicyRewrite(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	controlCtx, cancelControl := context.WithCancelCause(context.Background())
