@@ -116,6 +116,9 @@ type EditorFields =
     EditAccountPolicyContext,
     | 'allowOverages'
     | 'autoPause5hDisabled'
+    | 'autoResetCreditEnabled'
+    | 'autoResetCredit5hThreshold'
+    | 'autoResetCredit7dThreshold'
     | 'autoPause5hThreshold'
     | 'autoPause7dDisabled'
     | 'autoPause7dThreshold'
@@ -828,6 +831,10 @@ function applyAnthropicAPIKeyExtra(
   payload.extra = extra
 }
 
+function validResetCreditThreshold(percent: number): boolean {
+  return Number.isFinite(percent) && percent >= 0.1 && percent <= 100
+}
+
 function applyOpenAIAutoPauseExtra(
   extra: UpdatePayload,
   context: EditAccountUpdatePayloadContext,
@@ -1016,6 +1023,18 @@ function applyOpenAIExtra(
     }
   }
 
+  if (account.type === 'oauth' && !context.isSparkShadow.value) {
+    extra.auto_reset_credit_enabled = context.autoResetCreditEnabled.value
+    // A disabled input may still contain an invalid draft. Keep its saved threshold.
+    if (validResetCreditThreshold(context.autoResetCredit5hThreshold.value)) {
+      extra.auto_reset_credit_5h_threshold = context.autoResetCredit5hThreshold.value / 100
+    }
+    if (validResetCreditThreshold(context.autoResetCredit7dThreshold.value)) {
+      extra.auto_reset_credit_7d_threshold = context.autoResetCredit7dThreshold.value / 100
+    }
+  }
+  delete extra.codex_auto_reset_credit_state
+
   applyOpenAIAutoPauseExtra(extra, context)
   applyCodexImageToolExtra(extra, context)
 
@@ -1128,6 +1147,12 @@ export function buildEditAccountUpdatePayload(
   account: Account,
   context: EditAccountUpdatePayloadContext,
 ): UpdatePayload | null {
+  if (account.platform === 'openai' && account.type === 'oauth' && !context.isSparkShadow.value &&
+      context.autoResetCreditEnabled.value &&
+      ![context.autoResetCredit5hThreshold.value, context.autoResetCredit7dThreshold.value].every(validResetCreditThreshold)) {
+    context.notifications.showError(context.t('admin.accounts.autoResetCredit.thresholdInvalid'))
+    return null
+  }
   const payload: UpdatePayload = { ...context.form }
   if (payload.proxy_id === null) payload.proxy_id = 0
   if (context.form.expires_at === null) payload.expires_at = 0

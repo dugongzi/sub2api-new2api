@@ -292,6 +292,9 @@ const grokClientToolCacheEnabled = ref(true)
 
 const interceptWarmupRequests = ref(false)
 const autoPauseOnExpired = ref(false)
+const autoResetCreditEnabled = ref(false)
+const autoResetCredit5hThreshold = ref(100)
+const autoResetCredit7dThreshold = ref(100)
 const autoPause5hThreshold = ref<number | null>(null)
 const autoPause7dThreshold = ref<number | null>(null)
 const autoPause5hDisabled = ref(false)
@@ -779,6 +782,11 @@ const syncFormFromAccount = (newAccount: Account | null) => {
 	excelBpsEnabled.value = false
 	mixedScheduling.value = extra?.mixed_scheduling === true
 	allowOverages.value = extra?.allow_overages === true
+	autoResetCreditEnabled.value = extra?.auto_reset_credit_enabled === true
+	autoResetCredit5hThreshold.value =
+		typeof extra?.auto_reset_credit_5h_threshold === 'number' ? extra.auto_reset_credit_5h_threshold * 100 : 100
+	autoResetCredit7dThreshold.value =
+		typeof extra?.auto_reset_credit_7d_threshold === 'number' ? extra.auto_reset_credit_7d_threshold * 100 : 100
 	autoPause5hThreshold.value = typeof extra?.auto_pause_5h_threshold === 'number' ? extra.auto_pause_5h_threshold * 100 : null
 	autoPause7dThreshold.value = typeof extra?.auto_pause_7d_threshold === 'number' ? extra.auto_pause_7d_threshold * 100 : null
 	autoPause5hDisabled.value = extra?.auto_pause_5h_disabled === true
@@ -1390,6 +1398,7 @@ const {
   anthropicPassthroughEnabled, antigravityMixedChannelConfirmed, antigravityModelMappings,
   antigravityProjectId, applyCodexWebSearchCapability, applyOpenAIEndpointCapabilities,
   applyOpenAIModelMappingCredentials, applyTempUnschedConfig,
+  autoResetCreditEnabled, autoResetCredit5hThreshold, autoResetCredit7dThreshold,
   autoDisableOnUpstreamInsufficientBalance, autoPause5hDisabled, autoPause5hThreshold,
   autoPause7dDisabled, autoPause7dThreshold, autoPauseOnExpired, baseRpm,
   buildModelRestrictionMapping, cacheTTLOverrideEnabled, cacheTTLOverrideTarget,
@@ -1469,6 +1478,7 @@ const editAccountAdvancedContext = {
 
 const editAccountPolicyContext = {
   account: activeAccount, addOpenAICompactModelMapping, allowOverages, isSimpleMode,
+  autoResetCreditEnabled, autoResetCredit5hThreshold, autoResetCredit7dThreshold,
   autoPause5hDisabled, autoPause5hThreshold, autoPause7dDisabled, autoPause7dThreshold,
   autoPauseOnExpired, baseRpm, cacheTTLOverrideEnabled, cacheTTLOverrideTarget, customBaseUrl,
   customBaseUrlEnabled, editPlanType, excelBpsEnabled, form, formatDateTime, getOpenAICompactModelMappingKey,

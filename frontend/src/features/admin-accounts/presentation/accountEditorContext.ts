@@ -442,6 +442,9 @@ export interface EditAccountPolicyContext {
   allowOverages: Ref<boolean>
   isSimpleMode: ComputedRef<boolean>
   autoPause5hDisabled: Ref<boolean>
+  autoResetCreditEnabled: Ref<boolean>
+  autoResetCredit5hThreshold: Ref<number>
+  autoResetCredit7dThreshold: Ref<number>
   autoPause5hThreshold: Ref<number | null>
   autoPause7dDisabled: Ref<boolean>
   autoPause7dThreshold: Ref<number | null>
