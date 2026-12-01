@@ -58,6 +58,12 @@ func TestContentModerationTypeSafeAuditsTextAndRecordsSkippedImages(t *testing.T
 		require.NoError(t, json.NewDecoder(r.Body).Decode(&request))
 		require.Equal(t, "需要审核的文字", request.State)
 		require.Len(t, request.Questions, len(ContentModerationCategories()))
+		for _, category := range ContentModerationCategories() {
+			question, ok := request.Questions[category]
+			require.True(t, ok, "missing TypeSafe question for %s", category)
+			require.Equal(t, "noul", question.Type, "unexpected TypeSafe question type for %s", category)
+			require.NotEmpty(t, question.Instructions, "missing TypeSafe instructions for %s", category)
+		}
 		answers := map[string]any{}
 		for _, category := range ContentModerationCategories() {
 			answers[category] = map[string]any{"type": "noul", "noul": 0.1}
