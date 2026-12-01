@@ -61,6 +61,20 @@ function mountGrid(items: UserMonitorView[], loading = false) {
 }
 
 describe('MonitorCardGrid provider and monitor-mode aggregation', () => {
+  it('shows the monitor identity and separate active probe metrics in a shared group', () => {
+    const wrapper = mountGrid([
+      monitor({ id: 1, name: 'Primary probe', primary_ping_latency_ms: 47 }),
+      monitor({ id: 2, name: 'Secondary probe', primary_ping_latency_ms: null }),
+      monitor({ id: 3, monitor_mode: 'passive' }),
+    ])
+    const row = (name: string) => wrapper.findAll('button').find(button => button.text().includes(name))!.text()
+    expect(row('Primary probe')).toContain('Group 1')
+    expect(row('Primary probe')).toMatch(/monitorCommon.dialogLatency\s+100/)
+    expect(row('Primary probe')).toMatch(/monitorCommon.endpointPing\s+47/)
+    expect(row('Secondary probe')).toMatch(/monitorCommon.endpointPing\s+monitorCommon.latencyEmpty/)
+    expect(row('Monitor 3')).not.toContain('monitorCommon.endpointPing')
+  })
+
   it('collapses every group of one provider into a single card', () => {
     const wrapper = mountGrid([
       monitor({ id: 1, provider: 'openai', group_name: 'Group A' }),
