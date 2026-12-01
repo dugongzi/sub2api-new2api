@@ -4,17 +4,13 @@ import { getHistory } from '../data/datasources/redeemDatasource'
 const { get } = vi.hoisted(() => ({ get: vi.fn() }))
 vi.mock('@/core/networks/client', () => ({ apiClient: { get } }))
 
-describe('redemption history pagination', () => {
+describe('recent redemption history', () => {
   beforeEach(() => vi.clearAllMocks())
 
-  it.each([[undefined, undefined, 1, 20], [3, 50, 3, 50], [2, 100, 2, 100]])(
-    'sends page %s and size %s to the server', async (page, size, expectedPage, expectedSize) => {
-      const response = { items: [], total: 105, page: expectedPage, page_size: expectedSize, pages: 6 }
-      get.mockResolvedValue({ data: response })
-      expect(await getHistory(page, size)).toEqual(response)
-      expect(get).toHaveBeenCalledWith('/redeem/history', {
-        params: { page: expectedPage, page_size: expectedSize }
-      })
-    }
-  )
+  it('requests the authenticated history array without query parameters', async () => {
+    const events = [{ id: 4, value: 7 }, { id: 4, value: 12 }]
+    get.mockResolvedValue({ data: events })
+    expect(await getHistory()).toEqual(events)
+    expect(get).toHaveBeenCalledWith('/redeem/history')
+  })
 })
