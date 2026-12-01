@@ -5,7 +5,7 @@
         <label class="input-label mb-0">{{ t('admin.accounts.opencode.protocolRules') }}</label>
         <p class="input-hint">{{ t('admin.accounts.opencode.protocolRulesHint') }}</p>
       </div>
-      <button type="button" class="btn btn-secondary btn-sm shrink-0 whitespace-nowrap" @click="restoreDefaults">
+      <button type="button" class="btn btn-secondary btn-sm shrink-0 whitespace-nowrap" data-testid="opencode-protocol-restore" @click="restoreDefaults">
         {{ t('admin.accounts.opencode.restoreProtocolRules') }}
       </button>
     </div>
@@ -59,7 +59,7 @@
       </button>
     </div>
 
-    <p class="input-hint font-mono">{{ t('admin.accounts.opencode.protocolFallback') }}</p>
+    <p class="input-hint font-mono" data-testid="opencode-protocol-fallback">{{ t(platform === 'command_code' ? 'admin.accounts.opencodeGo.protocolRules.catalogFallback' : 'admin.accounts.opencode.protocolFallback') }}</p>
     <button type="button" class="btn btn-secondary btn-sm" data-testid="opencode-protocol-add" @click="addRow">
       <Icon name="plus" size="sm" class="mr-1" />
       {{ t('admin.accounts.opencode.addProtocolRule') }}
@@ -73,15 +73,16 @@ import Icon from '@/common/widgets/icons/Icon.vue'
 import { createStableObjectKeyResolver } from '@/core/utils/stableObjectKey'
 import type { CNNativeAPIProtocol, OpenCodeAccountMode } from '@/core/constants/account'
 import {
-  cloneOpenCodeProtocolRules,
   defaultOpenCodeProtocolRules,
   type OpenCodeProtocolRule,
 } from '../openCodeProtocolRules'
 
-const props = defineProps<{
+// The backend routes OpenCode and Command Code accounts by model. Both expose all three native protocols.
+const props = withDefaults(defineProps<{
   rows: OpenCodeProtocolRule[]
-  plan: OpenCodeAccountMode
-}>()
+  platform?: 'opencode_go' | 'command_code'
+  plan?: OpenCodeAccountMode | 'payg'
+}>(), { platform: 'opencode_go', plan: 'go' })
 
 const emit = defineEmits<{
   'update:rows': [rows: OpenCodeProtocolRule[]]
@@ -134,6 +135,12 @@ const setPrimaryProtocol = (row: OpenCodeProtocolRule, protocol: CNNativeAPIProt
 }
 
 const restoreDefaults = () => {
-  emit('update:rows', cloneOpenCodeProtocolRules(defaultOpenCodeProtocolRules(props.plan)))
+  const defaults: OpenCodeProtocolRule[] = props.platform === 'command_code'
+    ? [
+        { pattern: 'claude-*', protocol: 'anthropic' },
+        { pattern: 'gpt-*', protocol: 'responses', extraProtocols: ['chat_completions'] },
+      ]
+    : defaultOpenCodeProtocolRules(props.plan === 'zen' ? 'zen' : 'go')
+  emit('update:rows', defaults)
 }
 </script>
