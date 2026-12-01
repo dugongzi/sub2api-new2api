@@ -706,6 +706,9 @@ export default {
         responsesStatusAutoUnknown: '自动探测：未探测',
         responsesStatusForcedResponses: '已强制 Responses',
         responsesStatusForcedChatCompletions: '已强制 Chat Completions',
+        imagesUrlToB64Json: '生图结果 URL 转 base64',
+        imagesUrlToB64JsonDesc:
+          '仅对 OpenAI API Key 的 Images 非流式响应生效。上游返回的图片缺少 b64_json 但带 url 时，网关下载该 url 并以 base64 回填 b64_json（url 保留），兼容按官方接口实现的客户端；下载失败则原样返回。',
         forceImageAPI: '图像模型强制使用 Images API',
         forceImageAPIDesc:
           '通过 /v1/responses 请求 gpt-image-* 模型时，强制转换到本账号 API URL 的 /v1/images/generations。默认返回 base64；显式请求 url 时返回本站 /generated/ 哈希地址。计费只按图像模型请求计算。',

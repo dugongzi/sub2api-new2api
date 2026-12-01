@@ -65,6 +65,7 @@ type EditorFields =
     | 'openAICompactModelMappings'
     | 'openAIEndpointCapabilities'
     | 'openAIForceImageAPIEnabled'
+    | 'openAIImagesUrlToB64JsonEnabled'
     | 'openaiFlattenNamespacesEnabled'
     | 'openaiPassthroughEnabled'
     | 'tempUnschedEnabled'
@@ -117,7 +118,7 @@ export function useCreateAccountEditorPolicy(context: CreateAccountEditorPolicyC
     grokOAuth, grokOAuthBaseUrl, grokOAuthCustomBaseUrlEnabled, headerOverrideEnabled,
     headerOverrideRows, interceptWarmupRequests, loadTLSFingerprintProfiles, modelMappings,
     modelRestrictionMode, notifications, oauth, openAICompactModelMappings,
-    openAIEndpointCapabilities, openAIForceImageAPIEnabled,
+    openAIEndpointCapabilities, openAIForceImageAPIEnabled, openAIImagesUrlToB64JsonEnabled,
     openaiAPIKeyResponsesWebSocketV2Mode, openaiOAuth,
     openaiOAuthResponsesWebSocketV2Mode, openaiFlattenNamespacesEnabled,
     openaiPassthroughEnabled, resetForm,
@@ -250,6 +251,7 @@ export function useCreateAccountEditorPolicy(context: CreateAccountEditorPolicyC
         openaiPassthroughEnabled.value = false
         openAIEndpointCapabilities.value = ['chat_completions', 'embeddings', 'decisions']
         openAIForceImageAPIEnabled.value = false
+        openAIImagesUrlToB64JsonEnabled.value = false
         openaiOAuthResponsesWebSocketV2Mode.value = OPENAI_WS_MODE_OFF
           openaiAPIKeyResponsesWebSocketV2Mode.value = OPENAI_WS_MODE_OFF
           codexPrewarmContinuationEnabled.value = false

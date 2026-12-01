@@ -50,13 +50,15 @@ export interface TempUnschedulableStatus {
   state?: TempUnschedulableState
 }
 
+type AccountRequestExtra = Record<string, unknown> & { images_url_to_b64_json?: boolean }
+
 export interface CreateAccountRequest {
   name: string
   notes?: string | null
   platform: AccountPlatform
   type: AccountType
   credentials: Record<string, unknown>
-  extra?: Record<string, unknown>
+  extra?: AccountRequestExtra
   proxy_id?: number | null
   concurrency?: number
   load_factor?: number | null
@@ -74,7 +76,7 @@ export interface UpdateAccountRequest {
   notes?: string | null
   type?: AccountType
   credentials?: Record<string, unknown>
-  extra?: Record<string, unknown>
+  extra?: AccountRequestExtra
   proxy_id?: number | null
   concurrency?: number
   load_factor?: number | null

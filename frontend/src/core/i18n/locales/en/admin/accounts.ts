@@ -602,6 +602,9 @@ export default {
         responsesStatusAutoUnknown: 'Auto probe: unknown',
         responsesStatusForcedResponses: 'Forced Responses',
         responsesStatusForcedChatCompletions: 'Forced Chat Completions',
+        imagesUrlToB64Json: 'Image result URL to base64',
+        imagesUrlToB64JsonDesc:
+          'Only applies to non-streaming Images responses of OpenAI API Key accounts. When an upstream image item has a url but no b64_json, the gateway downloads the url and fills b64_json with its base64 content (url is kept) for clients built on the official API; the response is returned unchanged if the download fails.',
         forceImageAPI: 'Force Images API for image models',
         forceImageAPIDesc:
           'Routes gpt-image-* requests from /v1/responses to this account API URL /v1/images/generations. Base64 is the default; explicit url requests return a local /generated/ hash URL. Billing uses only the image model request.',

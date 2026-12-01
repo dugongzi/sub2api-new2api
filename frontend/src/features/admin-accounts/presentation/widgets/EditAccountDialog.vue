@@ -370,6 +370,7 @@ const excelBpsEnabled = ref(false)
 const openAIResponsesMode = ref<OpenAIResponsesMode>('auto')
 const openAIEndpointCapabilities = ref<OpenAIEndpointCapability[]>(['chat_completions', 'embeddings', 'decisions'])
 const openAIForceImageAPIEnabled = ref(false)
+const openAIImagesUrlToB64JsonEnabled = ref(false)
 const codexWebSearchEnabled = ref(true)
 const openaiOAuthResponsesWebSocketV2Mode = ref<OpenAIWSMode>(OPENAI_WS_MODE_OFF)
 const openaiAPIKeyResponsesWebSocketV2Mode = ref<OpenAIWSMode>(OPENAI_WS_MODE_OFF)
@@ -798,6 +799,7 @@ const syncFormFromAccount = (newAccount: Account | null) => {
   openAIResponsesMode.value = 'auto'
   openAIEndpointCapabilities.value = ['chat_completions', 'embeddings', 'decisions']
   openAIForceImageAPIEnabled.value = false
+  openAIImagesUrlToB64JsonEnabled.value = false
   codexWebSearchEnabled.value = true
   openAICompactModelMappings.value = []
   openaiOAuthResponsesWebSocketV2Mode.value = OPENAI_WS_MODE_OFF
@@ -823,6 +825,7 @@ const syncFormFromAccount = (newAccount: Account | null) => {
     if (newAccount.type === 'apikey') {
       openAIResponsesMode.value = normalizeOpenAIResponsesMode(extra?.openai_responses_mode)
       openAIForceImageAPIEnabled.value = extra?.openai_force_image_api === true
+      openAIImagesUrlToB64JsonEnabled.value = extra?.images_url_to_b64_json === true
       openAIEndpointCapabilities.value = readOpenAIEndpointCapabilities(
         newAccount.credentials as Record<string, unknown> | undefined
       )
@@ -1407,7 +1410,7 @@ const {
   maxSessions, mixedChannelWarningAction, mixedChannelWarningDetails,
   mixedChannelWarningRawMessage, mixedScheduling, notifications,
   onClose: () => emit('close'), onUpdated: (account) => emit('updated', account),
-  excelBpsEnabled, openAICompactMode, openAICompactModelMappings, openAIForceImageAPIEnabled,
+  excelBpsEnabled, openAICompactMode, openAICompactModelMappings, openAIForceImageAPIEnabled, openAIImagesUrlToB64JsonEnabled,
   openAILongContextBillingEnabled, openAIResponsesMode,
   openAITextGenerationCapabilityEnabled, openaiAPIKeyResponsesWebSocketV2Mode,
   openaiOAuthResponsesWebSocketV2Mode, openaiFlattenNamespacesEnabled,
@@ -1453,7 +1456,7 @@ const editAccountAdvancedContext = {
   groups: availableGroups,
   handleOllamaCloudUsageUpdated, interceptWarmupRequests, isOpenAIPersonalAccessTokenAccount,
   isSparkShadow, moveTempUnschedRule, openAIEndpointCapabilities, openAIEndpointCapabilityOptions,
-  openAIForceImageAPIEnabled, openAILongContextBillingEnabled, openAIResponsesMode,
+  openAIForceImageAPIEnabled, openAIImagesUrlToB64JsonEnabled, openAILongContextBillingEnabled, openAIResponsesMode,
   openAIResponsesModeOptions, openAIResponsesStatusKey, openAITextGenerationCapabilityEnabled,
   openAIWSModeConcurrencyHintKey, openAIWSModeOptions, openaiPassthroughEnabled,
   openaiFlattenNamespacesEnabled,

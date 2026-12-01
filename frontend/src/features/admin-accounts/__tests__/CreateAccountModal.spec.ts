@@ -405,6 +405,25 @@ describe('CreateAccountModal OpenAI long-context billing', () => {
     expect(createAccountMock.mock.calls[0]?.[0]?.extra?.openai_long_context_billing_enabled).toBe(true)
   })
 
+  it.each([false, true])('submits the OpenAI Images URL to base64 switch enabled=%s', async (enabled) => {
+    const wrapper = mountModal()
+    const selector = '[data-testid="openai-images-url-to-b64-json-toggle"]'
+    await selectButtonByText(wrapper, 'OpenAI')
+    expect(wrapper.find(selector).exists()).toBe(false)
+    await selectButtonByText(wrapper, 'API Key')
+    const toggle = wrapper.get(selector)
+    expect(toggle.attributes('aria-checked')).toBe('false')
+    if (enabled) await toggle.trigger('click')
+    await wrapper.get('form#create-account-form input[type="text"]').setValue('Images account')
+    await wrapper.get('form#create-account-form input[type="password"]').setValue('test-api-key')
+    await wrapper.get('form#create-account-form').trigger('submit.prevent')
+    await flushPromises()
+    expect(createAccountMock).toHaveBeenCalledTimes(1)
+    const { extra } = createAccountMock.mock.calls[0][0]
+    if (enabled) expect(extra).toHaveProperty('images_url_to_b64_json', true)
+    else expect(extra).not.toHaveProperty('images_url_to_b64_json')
+  })
+
   it('stores the forced Images API switch for OpenAI API key accounts', async () => {
     const wrapper = mountModal()
     await selectButtonByText(wrapper, 'OpenAI')
