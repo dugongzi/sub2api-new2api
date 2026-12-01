@@ -1056,7 +1056,7 @@ F9 本次独立单点交付处置完毕；任务 5 已关闭 Cyber transcript st
 | `1817ea162` 上 `go test -p 4 -tags integration -count=1 -v -run '^Test(ProxyOptions\|SelectAccountProxy_\|ScopedAdmin(Update\|List)GroupModels)' ./internal/infrastructure/repository` | 16 个测试在一次性 PostgreSQL/Redis 中通过，`ok .../repository 1.500s`。 |
 | `go test -p 4 -tags integration -count=5 -run '^Test(SelectAccountProxy_ConcurrentLeastUsedObservesCommittedBinding\|ScopedAdminUpdateGroupModelsRollsBackOnOutboxFailure)$' ./internal/infrastructure/repository` | 并发绑定与事务回滚分别复跑五次，`ok .../repository 0.531s`。 |
 
-**F4/F8 补验。** `06ca4eb9c` 将 Grok 免费账号滚动额度接入普通网关、OpenAI 高级及旧版调度。候选列表和粘性账号复查在抢占槽位前应用门控。回归中，已达阈值的 `889300` 被跳过，`889301` 取得并释放槽位；再排除 `889301` 时返回 `ErrNoAvailableAccounts`。上游模型额度耗尽仅冷却该账号的该模型，其他模型与同团队其他账号仍可选。Chat、Responses 和媒体转发传递有界重试元数据。上游报告 100 次请求剩余 5 次时，90% 阈值触发停调至上游重置时间；只有计费快照的账号继续使用原数据源。
+**F4/F8 补验。** `06ca4eb9c` 将 Grok 免费账号滚动额度接入普通网关、OpenAI 高级及旧版调度。普通网关的定向测试验证候选列表和按 ID 复查。OpenAI 高级与旧版调度的公开入口另有获取、释放和排除断言。在这两个调度子测试中，已达阈值的 `889300` 被跳过，`889301` 取得并释放槽位；再排除 `889301` 时返回 `ErrNoAvailableAccounts`。上游模型额度耗尽仅冷却该账号的该模型，其他模型与同团队其他账号仍可选。Chat、Responses 和媒体转发传递有界重试元数据。上游报告 100 次请求剩余 5 次时，90% 阈值触发停调至上游重置时间；只有计费快照的账号继续使用原数据源。
 
 - `go test -tags unit -count=1 -p 1 -run 'Grok|SchedulingThreshold|F8' ./internal/application/service` → `ok .../service 1.371s`。
 - `go test -tags unit -count=1 -p 2 ./internal/application/service/... ./internal/transport/http/... ./internal/modules/cline ./internal/modules/commandcode` → 退出 0，service `297.687s`、handler `77.903s`、routes `7.998s`、cline `0.006s`、commandcode `0.008s`。
@@ -1066,6 +1066,8 @@ F9 本次独立单点交付处置完毕；任务 5 已关闭 Cyber transcript st
 - `go test -tags unit -count=1 -p 2 ./internal/application/service/... ./internal/transport/http/...` 通过 11 个包，其中 service `350.173s`、handler `108.829s`、routes `8.409s`。
 - `go test -tags integration -count=1 -v -run 'TestSchedulerCacheOpenAIAutoResetProjection|TestResetQuotaUsed' ./internal/infrastructure/repository` 在一次性 PostgreSQL/Redis 上通过 3 项，repository `26.315s`。
 - `corepack pnpm@11.17.0 exec vitest run OpenAIReferralCell OpenAIQuotaResetCell` 通过 3 个文件、35 个测试。
+
+**F6 事务复查。** `a0d7d2be7` 将受限 Codex 导入的令牌缓存清理推迟到外层事务提交成功后。先在同一组测试观察到 `Should be empty, but was [7]`，再运行 `go test -mod=readonly -tags unit -count=1 -run '^(TestScopedAdminCodexUpdatesInvalidateOnlyAfterCommit|TestScopedCodexImport.*)$' -v ./internal/transport/http/handler/admin`，七个用例通过，`ok .../admin 0.078s`。F7 的受限推荐接口与 W 一致，502 使用固定消息，受限调用的 429 以 503 脱敏响应。普通管理员仍可获得详细的推荐错误原因。
 
 **集成回归（`d96599de4`）。** `go build ./... && go vet -tags unit ./... && go vet -tags integration ./...` 均退出 0。`go test -tags unit -count=1 -p 1 ./...` 有 79 个包通过，包括 service `291.456s`、handler `83.624s`、routes `8.728s`。只读挂载的 `TestAuthIdentityFoundationSchemas` 输出 `mkdir .entc: read-only file system`，整条命令退出 1。同一提交归档到可写目录后 `go test -count=1 ./ent/schema/` 输出 `ok .../ent/schema 5.138s`。前端 `corepack pnpm@11.17.0` 的安装、typecheck、lint 全部通过，`exec vitest run` 输出 `476 passed (476)`、`2958 passed (2958)`，耗时 `820.97s`。后续入口回归复现了 Grok 同账号重试预算超限，修复后重新全验再快进。
 
