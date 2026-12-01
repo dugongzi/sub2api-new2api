@@ -47,7 +47,7 @@ export interface AffiliateInviteRecord {
 }
 
 export interface AffiliateRebateRecord {
-  order_id: number
+  order_id: number | null
   out_trade_no: string
   inviter_id: number
   inviter_email: string
@@ -55,8 +55,8 @@ export interface AffiliateRebateRecord {
   invitee_id: number
   invitee_email: string
   invitee_username: string
-  order_amount: number
-  pay_amount: number
+  order_amount: number | null
+  pay_amount: number | null
   rebate_amount: number
   payment_type: string
   order_status: string
