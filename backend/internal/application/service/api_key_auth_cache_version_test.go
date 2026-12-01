@@ -129,6 +129,18 @@ func TestAPIKeyService_RoundTripsRestrictPublicGroupsInAuthSnapshot(t *testing.T
 	require.Equal(t, allowedPublicGroupID, candidates[0].GroupID)
 }
 
+func TestAPIKeyService_RejectsV33AuthSnapshotWithoutGroupMediaPricing(t *testing.T) {
+	svc := &APIKeyService{}
+
+	apiKey, ok, err := svc.applyAuthCacheEntry("k-legacy-group-media-pricing", &APIKeyAuthCacheEntry{
+		Snapshot: &APIKeyAuthSnapshot{Version: 33},
+	})
+
+	require.NoError(t, err)
+	require.False(t, ok)
+	require.Nil(t, apiKey)
+}
+
 func TestAPIKeyService_RejectsV18AuthSnapshotWithoutRequestSchedulingTier(t *testing.T) {
 	svc := &APIKeyService{}
 
@@ -268,4 +280,89 @@ func TestAPIKeyService_RoundTripsGroupModelAllowlistInAuthSnapshot(t *testing.T)
 	require.Equal(t, []string{"gpt-5.4", "gpt-5-mini"}, snapshot.Group.ModelAllowlist.Models)
 	roundTripped := svc.snapshotToAPIKey("sk-test", snapshot)
 	require.Equal(t, key.Group.ModelAllowlist, roundTripped.Group.ModelAllowlist)
+}
+
+func TestAPIKeyService_RoundTripsGroupMediaPricingAndUltrafastInAuthSnapshot(t *testing.T) {
+	mainGroupID := int64(41)
+	const boundGroupID int64 = 42
+	zero := 0.0
+	expectedVideoPrices := map[string]map[string]float64{
+		VideoPriceFamilyGrokImagineVideo: {"480p": 0, "720p": 0.025},
+	}
+	newGroup := func(id int64) *Group {
+		videoPrices := map[string]map[string]float64{
+			VideoPriceFamilyGrokImagineVideo: {"480p": 0, "720p": 0.025},
+		}
+		return &Group{
+			ID:                           id,
+			Name:                         "group",
+			Platform:                     PlatformOpenAI,
+			Status:                       StatusActive,
+			RateMultiplier:               1,
+			VideoModelPrices:             videoPrices,
+			SearchPricePer1k:             &zero,
+			AudioRealtimePricePerMin:     &zero,
+			AudioTTSPricePerMillionChars: &zero,
+			AudioSTTPricePerHour:         &zero,
+			ForceOpenAIUltrafast:         true,
+		}
+	}
+
+	mainGroup := newGroup(mainGroupID)
+	boundGroup := newGroup(boundGroupID)
+	key := &APIKey{
+		ID:      10,
+		UserID:  20,
+		GroupID: &mainGroupID,
+		User:    &User{ID: 20, Status: StatusActive},
+		Group:   mainGroup,
+		GroupBindings: []APIKeyGroupBinding{{
+			APIKeyGroupBinding:      domain.APIKeyGroupBinding{GroupID: boundGroupID},
+			EffectiveRateMultiplier: 1,
+			Group:                   boundGroup,
+		}},
+	}
+
+	svc := &APIKeyService{}
+	snapshot := svc.snapshotFromAPIKey(t.Context(), key)
+	require.NotNil(t, snapshot.Group)
+	require.Len(t, snapshot.GroupBindings, 1)
+	require.NotNil(t, snapshot.GroupBindings[0].Group)
+	require.Equal(t, expectedVideoPrices, snapshot.Group.VideoModelPrices)
+	require.Equal(t, expectedVideoPrices, snapshot.GroupBindings[0].Group.VideoModelPrices)
+	for _, groupSnapshot := range []*APIKeyAuthGroupSnapshot{snapshot.Group, snapshot.GroupBindings[0].Group} {
+		require.NotNil(t, groupSnapshot.SearchPricePer1k)
+		require.Zero(t, *groupSnapshot.SearchPricePer1k)
+		require.NotNil(t, groupSnapshot.AudioRealtimePricePerMin)
+		require.Zero(t, *groupSnapshot.AudioRealtimePricePerMin)
+		require.NotNil(t, groupSnapshot.AudioTTSPricePerMillionChars)
+		require.Zero(t, *groupSnapshot.AudioTTSPricePerMillionChars)
+		require.NotNil(t, groupSnapshot.AudioSTTPricePerHour)
+		require.Zero(t, *groupSnapshot.AudioSTTPricePerHour)
+		require.True(t, groupSnapshot.ForceOpenAIUltrafast)
+	}
+
+	wire, err := json.Marshal(snapshot)
+	require.NoError(t, err)
+	var cached APIKeyAuthSnapshot
+	require.NoError(t, json.Unmarshal(wire, &cached))
+
+	roundTripped := svc.snapshotToAPIKey("sk-test", &cached)
+	require.NotNil(t, roundTripped.Group)
+	require.True(t, roundTripped.Group.Hydrated)
+	require.Len(t, roundTripped.GroupBindings, 1)
+	require.NotNil(t, roundTripped.GroupBindings[0].Group)
+	require.True(t, roundTripped.GroupBindings[0].Group.Hydrated)
+	for _, group := range []*Group{roundTripped.Group, roundTripped.GroupBindings[0].Group} {
+		require.Equal(t, expectedVideoPrices, group.VideoModelPrices)
+		require.NotNil(t, group.SearchPricePer1k)
+		require.Zero(t, *group.SearchPricePer1k)
+		require.NotNil(t, group.AudioRealtimePricePerMin)
+		require.Zero(t, *group.AudioRealtimePricePerMin)
+		require.NotNil(t, group.AudioTTSPricePerMillionChars)
+		require.Zero(t, *group.AudioTTSPricePerMillionChars)
+		require.NotNil(t, group.AudioSTTPricePerHour)
+		require.Zero(t, *group.AudioSTTPricePerHour)
+		require.True(t, group.ForceOpenAIUltrafast)
+	}
 }
