@@ -29,3 +29,5 @@ pnpm exec vitest run src/features/profile
 pnpm exec vitest run src/features/auth/__tests__/authProfileModularization.spec.ts
 pnpm exec vitest run src/features/auth/__tests__/authProfileLocaleScopes.spec.ts
 ```
+
+TOTP setup regression coverage also verifies rejected-code recovery (cleared cells, focus, paste retry) and preserving entered digits when navigating back to the QR step.
