@@ -44,6 +44,9 @@ func (s *AuthService) SendPendingOAuthVerifyCode(ctx context.Context, email stri
 		return nil, ErrServiceUnavailable
 	}
 
+	if err := s.validateRegistrationEmailQuota(ctx, email); err != nil {
+		return nil, err
+	}
 	siteName := "Sub2API"
 	if s.settingService != nil {
 		siteName = s.settingService.GetSiteName(ctx)
@@ -119,7 +122,7 @@ func (s *AuthService) RegisterOAuthEmailAccount(
 	if isReservedEmail(email) {
 		return nil, nil, ErrEmailReserved
 	}
-	if err := s.validateRegistrationEmailPolicy(ctx, email); err != nil {
+	if err := s.validateRegistrationEmailQuota(ctx, email); err != nil {
 		slog.Error("oauth email register: policy rejected", "email", email, "error", err.Error())
 		return nil, nil, err
 	}
@@ -162,7 +165,10 @@ func (s *AuthService) RegisterOAuthEmailAccount(
 		SignupSource:   signupSource,
 	}
 
-	if err := s.userRepo.CreateWithEmailAliasGuard(ctx, user); err != nil {
+	if err := s.createUserWithRegistrationEmailGuard(ctx, user); err != nil {
+		if errors.Is(err, ErrEmailDomainRegistrationLimit) || errors.Is(err, ErrEmailSuffixNotAllowed) {
+			return nil, nil, err
+		}
 		if errors.Is(err, ErrEmailExists) {
 			return nil, nil, ErrEmailExists
 		}
@@ -204,7 +210,7 @@ func (s *AuthService) RegisterVerifiedOAuthEmailAccount(
 	if isReservedEmail(email) {
 		return nil, nil, ErrEmailReserved
 	}
-	if err := s.validateRegistrationEmailPolicy(ctx, email); err != nil {
+	if err := s.validateRegistrationEmailQuota(ctx, email); err != nil {
 		return nil, nil, err
 	}
 	if strings.TrimSpace(password) == "" {
@@ -246,7 +252,10 @@ func (s *AuthService) RegisterVerifiedOAuthEmailAccount(
 		SignupSource:   signupSource,
 	}
 
-	if err := s.userRepo.CreateWithEmailAliasGuard(ctx, user); err != nil {
+	if err := s.createUserWithRegistrationEmailGuard(ctx, user); err != nil {
+		if errors.Is(err, ErrEmailDomainRegistrationLimit) || errors.Is(err, ErrEmailSuffixNotAllowed) {
+			return nil, nil, err
+		}
 		if errors.Is(err, ErrEmailExists) {
 			return nil, nil, ErrEmailExists
 		}

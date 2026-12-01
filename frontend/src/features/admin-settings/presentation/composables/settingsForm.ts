@@ -85,6 +85,8 @@ type LocalText = (zh: string, en: string) => string;
 
 export function createSettingsForm(localText: LocalText): SettingsForm {
   return {
+    subscription_enabled: true,
+    registration_email_domain_quota_enabled: false,
     registration_enabled: true,
     email_verify_enabled: false,
     registration_email_suffix_whitelist: [],

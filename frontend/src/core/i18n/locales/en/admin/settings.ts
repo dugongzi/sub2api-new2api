@@ -207,8 +207,12 @@ export default {
         emailVerification: 'Email Verification',
         emailVerificationHint: 'Require email verification for new registrations',
         emailSuffixWhitelist: 'Email Domain Whitelist',
+        subscriptionSurface: 'Subscription access',
+        subscriptionSurfaceHint: 'Show subscription navigation and status to users.',
+        emailDomainQuota: 'Limited registration outside the allowlist',
+        emailDomainQuotaHint: 'With a nonempty allowlist, each unlisted registrable domain and its subdomains may register one account in total. An empty allowlist permits any domain.',
         emailSuffixWhitelistHint:
-          "Only email addresses from the specified domains can register (for example, {'@'}qq.com, {'@'}gmail.com, *.edu.cn)",
+          "List domains for unrestricted registration. For example, {'@'}qq.com or *.edu.cn. An empty list permits any domain.",
         emailSuffixWhitelistPlaceholder: "{'@'}example.com, *.edu.cn",
         emailSuffixWhitelistInputHint: 'Leave empty for no restriction. Use *.edu.cn to match edu.cn and its subdomains.',
         emailBlacklist: registrationEmailBlacklist,

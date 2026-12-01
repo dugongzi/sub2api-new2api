@@ -9,6 +9,9 @@ import (
 type UpdateSettingsRequest struct {
 	PaymentRechargeBonusEnabled *bool `json:"payment_recharge_bonus_enabled"`
 	// 注册设置
+	SubscriptionEnabled                 *bool `json:"subscription_enabled"`
+	RegistrationEmailDomainQuotaEnabled *bool `json:"registration_email_domain_quota_enabled"`
+
 	RegistrationEnabled              bool                         `json:"registration_enabled"`
 	EmailVerifyEnabled               bool                         `json:"email_verify_enabled"`
 	RegistrationEmailSuffixWhitelist []string                     `json:"registration_email_suffix_whitelist"`

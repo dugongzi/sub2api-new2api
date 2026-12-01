@@ -1025,6 +1025,24 @@ describe("admin SettingsView payment visible method controls", () => {
     adminSettingsFetch.mockResolvedValue(undefined);
   });
 
+  it("reads and saves the subscription surface and registration quota flags", async () => {
+    getSettings.mockResolvedValueOnce({ ...baseSettingsResponse, subscription_enabled: false, registration_email_domain_quota_enabled: true });
+    const wrapper = mountView();
+    await flushPromises();
+    await openGeneralTab(wrapper);
+    const subscription = wrapper.get<HTMLInputElement>('[data-testid="subscription_enabled"]');
+    expect(subscription.element.checked).toBe(false);
+    await subscription.setValue(true);
+    await openSecurityTab(wrapper);
+    const quota = wrapper.get<HTMLInputElement>('[data-testid="registration_email_domain_quota_enabled"]');
+    expect(quota.element.checked).toBe(true);
+    await quota.setValue(false);
+    await wrapper.get("form").trigger("submit.prevent");
+    await flushPromises();
+    expect(updateSettings).toHaveBeenCalledWith(expect.objectContaining({subscription_enabled: true, registration_email_domain_quota_enabled: false}));
+    wrapper.unmount();
+  });
+
   it("loads and saves the open button visibility for each custom menu", async () => {
     const menuItems = [
       { id: "docs", label: "Docs", url: "https://example.com/docs", icon_svg: "", visibility: "user", sort_order: 0 },

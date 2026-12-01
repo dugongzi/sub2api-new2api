@@ -24,7 +24,7 @@ func (s *AuthService) createEmailUserAndClaimInvitation(
 	}
 
 	createAndClaim := func(execCtx context.Context) error {
-		if err := s.userRepo.CreateWithEmailAliasGuard(execCtx, user); err != nil {
+		if err := s.createUserWithRegistrationEmailGuard(execCtx, user); err != nil {
 			return err
 		}
 		if invitation == nil {
