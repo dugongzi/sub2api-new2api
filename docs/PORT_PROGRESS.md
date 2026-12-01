@@ -15,11 +15,11 @@
 | --- | ---: | ---: | ---: | --- |
 | 功能族 F1–F10 | 10 族 | F1、F3、F4、F5、F8、F9、F10 完成；F6、F7 后端完成；F2 冻结 | F6/F7 前端与其余审计按后续任务 | 🟡 进行中 |
 | **附录 D 漏列缺口** | **76 个文件**（82 甄别完毕） | **76**（TypeSafe、风控白名单、Seedance 已按任务 5 实现；逐行复核留任务 7） | **0 个未实现整功能** | 🟡 待逐行复核 |
-| 阶段 6 迁移重编 | W/L 固定树间 65 个无同名项 | 65 行逐项处置；23 个异名同 blob、14 个 F2 冻结、28 个语义判定（其中 1 项依赖任务 5/8 整功能移植） | 一次性 PostgreSQL 18 空库全量迁移及幂等复跑通过；未连接共享或生产库 | ✅ 处置与隔离验证完成 |
+| 阶段 6 迁移重编 | W/L 固定树间 65 个无同名项 | 65 行逐项处置；24 个异名同 blob、14 个 F2 冻结、27 个语义判定 | 一次性 PostgreSQL 18 空库全量迁移及幂等复跑通过；未连接共享或生产库 | ✅ 处置与隔离验证完成 |
 | 阶段 7 Ent schema 差异 | W/L 固定树静态映射 12 项 | 9 个非冻结字段的 Ent/schema、现有迁移、repo/service、管理 API/DTO、鉴权快照与 Admin GroupEditor Create/Edit 已核对闭环；3 个 F2 字段保持冻结 | writable archive `ent/schema` unit 通过；无需 schema 改动或 go generate | ✅ 完成（F2 范围除外） |
 | 阶段 8 前端 | 304 个 G8 映射项 + 210 个原计划用户端文件 | 首轮核对/补齐已合入：账号 API、分组行为 spec、运维/渠道回归、返利/退款空态；G8 当前台账为完成 66、部分完成 41、跳过 10、未核对 187；用户端 683 项台账已建立，首轮新增行为提交已合入 | 其余按阶段 8 清单跟踪 | 🟡 部分完成 |
 
-阶段 6/7 边界：基线审计是冻结 Git 树的静态映射，不表示已连接或迁移任何共享/生产数据库。P7 Task 4 在一次性 PostgreSQL 18 上验证当前迁移集空库执行与幂等；Ent 9 个非冻结字段已在当前 L schema 存在，因此不重复改 schema 或生成代码。逐项映射、差异与运行时证据见下方 P7 Task 4。审计 §5.1 的 13/14/38 是旧冻结基线分类；P7 当前集成树的重新比较为 23/14/28。
+阶段 6/7 边界：基线审计是冻结 Git 树的静态映射，不表示已连接或迁移任何共享/生产数据库。P7 Task 4 在一次性 PostgreSQL 18 上验证当前迁移集空库执行与幂等；Ent 9 个非冻结字段已在当前 L schema 存在，因此不重复改 schema 或生成代码。逐项映射、差异与运行时证据见下方 P7 Task 4。审计 §5.1 的 13/14/38 是旧冻结基线分类；P7 当前集成树的重新比较为 24/14/27。
 
 口径说明：原清单 165（95 NEW / 70 EXISTS）来自 §2.1 符号正则，**结构性漏掉方法与私有函数**，实测另有 82 个文件（附录 D）。真实缺口面 = 165 + 82。
 
@@ -1079,7 +1079,9 @@ F9 本次独立单点交付处置完毕；任务 5 已关闭 Cyber transcript st
 
 ### P7 Task 4 — 阶段 6 迁移处置与阶段 7 Ent 读写链路（2026-12-01）
 
-**任务分支** `p7/mig`，基线 `948eb88d8`，后端/前端实现及逐项处置已完成；其提交通过 `git merge --no-ff p7/mig` 合入 `p7/int`，集成点 **`b0ca8a605`**。目标分支快进待本次全部验证与进度审计后执行。按 W `328db26f4` 与当前 L Git 树逐文件重算：W 有 305 个 SQL；65 个 W 文件在 L 无同名项，其中 **23 个异名同 blob、14 个具名 F2 冻结、28 个语义映射**（28 项中，W238b 依赖任务 5 TypeSafe/迁移 292）。这不是“51 个新迁移”：本任务没有新增 SQL；其余文件映射到已存在的 L 迁移或已交付功能，有意分叉保留原实现。审计范围文档 §5.1 中的 13/14/38 是旧固定 L 基线快照，不是本次当前集成树的分布。
+**任务分支** `p7/mig`，基线 `948eb88d8`，后端/前端实现及逐项处置已完成；其提交通过 `git merge --no-ff p7/mig` 合入 `p7/int`，集成点 **`b0ca8a605`**。目标分支快进待本次全部验证与进度审计后执行。按 W `328db26f4` 与当前 L Git 树逐文件重算：W 有 305 个 SQL；65 个 W 文件在 L 无同名项，其中 **24 个异名同 blob、14 个具名 F2 冻结、27 个语义映射**。W238b 和 L292 指向同一个 Git blob `c01487944165`。这不是“51 个新迁移”：本任务没有新增 SQL；其余文件映射到已存在的 L 迁移或已交付功能，有意分叉保留原实现。审计范围文档 §5.1 中的 13/14/38 是旧固定 L 基线快照，不是本次当前集成树的分布。
+
+**当前迁移验证（`b0d39e2f0`）。** 对照 W `328db26f4` 与目标 `a3d9df6a3` 的 Git 树，W 有 305 个 SQL，L 有 353 个，236 个同名同内容，4 个同名但内容不同。一次性 PG18/Redis 的 `go test -tags integration -count=1 -p 1 -v -run TestMigrationsRunner ./internal/infrastructure/repository/` 通过并发上锁、幂等重跑、认证与支付 schema 三个测试，`repository 6.418s`。`go test -tags integration -count=1 -p 1 ./internal/infrastructure/repository/` 在 `64.087s` 后列出三个既有的共享测试数据冲突。按原测试名用 `-run` 在三个独立新库复跑，`TestGroupRepoSuite` 通过 `9.993s`，`TestProxyAutoAssignmentRebalancesParentsAndKeepsShadowsTogether` 通过 `30.900s`，`TestProxyHealthThresholdDeactivatesAndMigrates` 通过 `6.592s`。
 
 **65 项迁移逐项处置**（W 文件、判定、L 对应文件及说明）：
 
@@ -1131,7 +1133,7 @@ F9 本次独立单点交付处置完毕；任务 5 已关闭 Cyber transcript st
 | `237_add_minimax_platform.sql` | 等价扩展 | `243_add_cn_provider_platforms.sql` | L243 扩大值域，含 W MiniMax，并加入 L CN provider。 |
 | `238_opencode_go_platform.sql` | 等价扩展 | `244_add_opencode_go_platform.sql` | L244 扩大值域，含 OpenCode Go，并保留 L 平台。 |
 | `238_purge_unlimited_user_platform_quotas.sql` | 等价 DML | `291_purge_unlimited_user_platform_quotas.sql` | 删除日/周/月限额均 NULL 的记录。 |
-| `238b_content_moderation_engine_meta.sql` | 依赖任务 5/8 | `292_content_moderation_engine_meta.sql` | TypeSafe 审核引擎整体移植；292 保留给该功能，schema/repo/迁移随整功能同组闭环。 |
+| `238b_content_moderation_engine_meta.sql` | L 等价实现（异名同 blob） | `292_content_moderation_engine_meta.sql` | TypeSafe 审核引擎的迁移已在目标分支。 |
 | `239_channel_reasoning_effort_multipliers.sql` | 字节一致异名 | `279_channel_reasoning_effort_multipliers.sql` | W/L SHA-256 blob 相同；渠道/账号统计推理倍率由 L279 直接提供。 |
 | `240_affiliate_ledger_operation_id.sql` | 等价语义 | `293_affiliate_ledger_operation_id.sql` | L293 的 DDL/DML 与 W 一致，仅增加来源注释。 |
 | `241_add_payment_order_bonus_amount.sql` | L 等价实现（异名同 blob） | `247_add_payment_order_bonus_amount.sql` | SHA-256 blob 相同，编号/名称已在 L 重新排定。 |

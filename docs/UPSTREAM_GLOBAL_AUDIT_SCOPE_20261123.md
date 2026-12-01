@@ -372,3 +372,5 @@ git show "${l}:backend/migrations/258_payment_order_gateway_precision.sql"
 - N 独有的 1242 个提交不在本审计的判定范围内。
 - 第 4 节各功能族的状态，在对应族审计完成前不得被引用为「一致」。
 - 已定决策（不再重开）：以 W 为唯一真理源；不整体还原为 W 版本（本地分层架构与 198 项历史决策需要保留，只做语义移植）。
+
+2026-12-01 在 `b0d39e2f0` 的专属空库 PostgreSQL 18 上复验包含 L292 的迁移集。`TestMigrationsRunner` 的并发、幂等与 schema 三项均通过，`repository 6.418s`。仓储整包的三项隔离例外分别在独立空库通过，详见[看板任务 4](PORT_PROGRESS.md)。
