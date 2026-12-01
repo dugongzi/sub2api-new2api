@@ -3,6 +3,7 @@ package handler
 import (
 	"context"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
@@ -79,4 +80,24 @@ func TestHandleFailoverErrorGrokIdleRetryDeadline(t *testing.T) {
 	require.Empty(t, fs.SameAccountRetryCount)
 	require.Contains(t, fs.FailedAccountIDs, int64(101))
 	require.Equal(t, 1, fs.SwitchCount)
+}
+
+func TestSameAccountRetryKeepsFirstDeadline(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		fs := NewFailoverState(3, false)
+		failure := &service.UpstreamFailoverError{
+			RetryableOnSameAccount: true, SameAccountRetryDeadline: time.Now().Add(time.Second),
+		}
+		mock := &mockTempUnscheduler{}
+		retry := func() { fs.HandleFailoverError(t.Context(), mock, 100, service.PlatformGrok, 3, failure) }
+		retry()
+		require.Equal(t, 1, fs.SameAccountRetryCount[100])
+		require.Zero(t, fs.SwitchCount)
+		// The next backoff would land exactly on the original deadline.
+		failure.SameAccountRetryDeadline = time.Now().Add(time.Minute)
+		retry()
+		require.Equal(t, 1, fs.SameAccountRetryCount[100])
+		require.Contains(t, fs.FailedAccountIDs, int64(100))
+		require.Equal(t, 1, fs.SwitchCount)
+	})
 }

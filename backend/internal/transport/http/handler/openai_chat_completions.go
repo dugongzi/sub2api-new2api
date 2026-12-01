@@ -173,7 +173,7 @@ func (h *OpenAIGatewayHandler) ChatCompletions(c *gin.Context) {
 	switchCount := 0
 	var failedAccountIDs map[int64]struct{}
 	profitVetoCount := 0
-	var sameAccountRetryCount map[int64]int
+	var retryBudget sameAccountRetryBudget
 	var lastFailoverErr *service.UpstreamFailoverError
 	var oauth429FailoverState service.OpenAIOAuth429FailoverState
 
@@ -323,22 +323,11 @@ func (h *OpenAIGatewayHandler) ChatCompletions(c *gin.Context) {
 						return
 					}
 					// Pool mode: retry on the same account
-					if failoverErr.RetryableOnSameAccount {
-						retryLimit := account.GetPoolModeRetryCount()
-						if retryCount, retry := tryIncrementSameAccountRetry(&sameAccountRetryCount, account.ID, retryLimit); retry {
-							retryDelay := sameAccountRetryDelayFor(failoverErr, retryCount)
-							reqLog.Warn("openai_chat_completions.pool_mode_same_account_retry",
-								zap.Int64("account_id", account.ID),
-								zap.Int("upstream_status", failoverErr.StatusCode),
-								zap.Int("retry_limit", retryLimit),
-								zap.Int("retry_count", retryCount),
-								zap.Duration("retry_delay", retryDelay),
-							)
-							if !sleepWithContext(c.Request.Context(), retryDelay) {
-								return
-							}
-							continue
-						}
+					switch retryBudget.wait(c.Request.Context(), account.ID, account.GetPoolModeRetryCount(), failoverErr, reqLog, "openai_chat_completions.pool_mode_same_account_retry") {
+					case FailoverContinue:
+						continue
+					case FailoverCanceled:
+						return
 					}
 					if failoverErr.Scope == service.GatewayFailureScopeRequest && sessionHash != "" {
 						c.Request = c.Request.WithContext(h.gatewayService.PreserveOpenAIStickyBindingForFailover(c.Request.Context(), apiKey.GroupID, sessionHash, account.ID))
