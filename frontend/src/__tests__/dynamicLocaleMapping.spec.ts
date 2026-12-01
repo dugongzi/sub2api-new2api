@@ -64,6 +64,7 @@ const auditedDynamicCalls: Record<string, number> = {
   'features/admin-accounts/presentation/widgets/CNProviderUsageCell.vue :: `admin.accounts.cnProvider.window.${window}`': 1,
   'features/admin-accounts/presentation/widgets/CreateAccountDialog.vue :: `admin.accounts.headerOverride.${headerError}`': 2,
   'features/admin-accounts/presentation/widgets/GrokBaseUrlPresets.vue :: `admin.accounts.grokCustomBaseUrl.presets.${preset.labelKey}`': 1,
+  'features/admin-accounts/presentation/widgets/OpenAIQuotaResetCell.vue :: `admin.accounts.openaiQuotaReset.autoStatus.${keyByStatus[autoResetState.value.status]}`': 1,
   'features/admin-accounts/presentation/widgets/OpenAIReferralCell.vue :: `admin.accounts.openaiReferral.${keys[key]}`': 1,
   // Both values come from the component's fixed local tab/column arrays.
   'features/admin-accounts/presentation/widgets/OpenAIUsageDetailsContent.vue :: `admin.accounts.upstreamUsage.columns.${column}`': 1,
@@ -80,6 +81,7 @@ const auditedDynamicCalls: Record<string, number> = {
   'features/admin-groups/presentation/widgets/GroupModelPricingEntry.vue :: `admin.channels.form.${field.label}`': 1,
   'features/admin-groups/presentation/widgets/ReasoningEffortPolicyFields.vue :: `admin.groups.form.${code}`': 1,
   'features/admin-ops/presentation/widgets/OpsAlertRulesCard.vue :: `admin.ops.alertRules.metricGroups.${group}`': 1,
+  'features/admin-ops/presentation/widgets/OpsErrorDetailDialog.vue :: `admin.ops.errorDetail.payloads.${key}`': 1,
   'features/admin-ops/presentation/widgets/OpsOAuthPlanExpiryDistributionCard.vue :: `admin.ops.oauthPlanExpiry.buckets.${key}`': 1,
   "features/admin-orders/presentation/pages/AdminOrdersPage.vue :: 'payment.methods.' + selectedOrder.payment_type": 1,
   "features/admin-orders/presentation/pages/AdminPaymentDashboardPage.vue :: 'payment.methods.' + method.type": 1,
