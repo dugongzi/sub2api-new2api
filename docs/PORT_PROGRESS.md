@@ -17,7 +17,7 @@
 | **附录 D 漏列缺口** | **76 个文件**（82 甄别完毕） | **76**（TypeSafe、风控白名单、Seedance 已按任务 5 实现；逐行复核留任务 7） | **0 个未实现整功能** | 🟡 待逐行复核 |
 | 阶段 6 迁移重编 | W/L 固定树间 65 个无同名项 | 65 行逐项处置；23 个异名同 blob、14 个 F2 冻结、28 个语义判定（其中 1 项依赖任务 5/8 整功能移植） | 一次性 PostgreSQL 18 空库全量迁移及幂等复跑通过；未连接共享或生产库 | ✅ 处置与隔离验证完成 |
 | 阶段 7 Ent schema 差异 | W/L 固定树静态映射 12 项 | 9 个非冻结字段的 Ent/schema、现有迁移、repo/service、管理 API/DTO、鉴权快照与 Admin GroupEditor Create/Edit 已核对闭环；3 个 F2 字段保持冻结 | writable archive `ent/schema` unit 通过；无需 schema 改动或 go generate | ✅ 完成（F2 范围除外） |
-| 阶段 8 前端 | 304 个 G8 映射项 + 210 个原计划用户端文件 | 首轮核对/补齐已合入：账号 API、分组行为 spec、运维/渠道回归、返利/退款空态；G8 当前台账为完成 66、部分完成 38、跳过 10、未核对 190；用户端 683 项台账已建立，首轮新增行为提交已合入 | 其余按阶段 8 清单跟踪 | 🟡 部分完成 |
+| 阶段 8 前端 | 304 个 G8 映射项 + 210 个原计划用户端文件 | 首轮核对/补齐已合入：账号 API、分组行为 spec、运维/渠道回归、返利/退款空态；G8 当前台账为完成 66、部分完成 41、跳过 10、未核对 187；用户端 683 项台账已建立，首轮新增行为提交已合入 | 其余按阶段 8 清单跟踪 | 🟡 部分完成 |
 
 阶段 6/7 边界：基线审计是冻结 Git 树的静态映射，不表示已连接或迁移任何共享/生产数据库。P7 Task 4 在一次性 PostgreSQL 18 上验证当前迁移集空库执行与幂等；Ent 9 个非冻结字段已在当前 L schema 存在，因此不重复改 schema 或生成代码。逐项映射、差异与运行时证据见下方 P7 Task 4。审计 §5.1 的 13/14/38 是旧冻结基线分类；P7 当前集成树的重新比较为 23/14/28。
 
@@ -1070,6 +1070,10 @@ F9 本次独立单点交付处置完毕；任务 5 已关闭 Cyber transcript st
 **F6 事务复查。** `a0d7d2be7` 将受限 Codex 导入的令牌缓存清理推迟到外层事务提交成功后。先在同一组测试观察到 `Should be empty, but was [7]`，再运行 `go test -mod=readonly -tags unit -count=1 -run '^(TestScopedAdminCodexUpdatesInvalidateOnlyAfterCommit|TestScopedCodexImport.*)$' -v ./internal/transport/http/handler/admin`，七个用例通过，`ok .../admin 0.078s`。F7 的受限推荐接口与 W 一致，502 使用固定消息，受限调用的 429 以 503 脱敏响应。普通管理员仍可获得详细的推荐错误原因。
 
 **集成回归（`d96599de4`）。** `go build ./... && go vet -tags unit ./... && go vet -tags integration ./...` 均退出 0。`go test -tags unit -count=1 -p 1 ./...` 有 79 个包通过，包括 service `291.456s`、handler `83.624s`、routes `8.728s`。只读挂载的 `TestAuthIdentityFoundationSchemas` 输出 `mkdir .entc: read-only file system`，整条命令退出 1。同一提交归档到可写目录后 `go test -count=1 ./ent/schema/` 输出 `ok .../ent/schema 5.138s`。前端 `corepack pnpm@11.17.0` 的安装、typecheck、lint 全部通过，`exec vitest run` 输出 `476 passed (476)`、`2958 passed (2958)`，耗时 `820.97s`。后续入口回归复现了 Grok 同账号重试预算超限，修复后重新全验再快进。
+
+**入口复核与修复。** `ab02a3251` 将同账号重试次数和首个截止时间应用到媒体、Chat、Responses。`750873b4a` 在账号等待槽位后重查免费额度。`aa5ac8b1d` 在 V2 候选分页满额前剔除受限账号。`d65b9b065` 修复粘性复查返回空账号时的回退。`233b68d65` 在整数域计算已用量，避免配置为 20% 时把 100 次剩 80 次舍入成低于阈值，定向 `go test -tags unit -count=1 -run 'TestGrokRolling|TestEvaluateAccountSchedulingThreshold' ./internal/application/service` 通过，`service 6.799s`。多窗口的择取规则依 W `openai_gateway_grok.go:1930–1966`，采用使用率最高窗口的重置时间。
+
+`2ee521d32` 对受限余额更新及幂等重放均按当前权限返回目标 ID，`go test -p 4 -count=1 -v -run '^TestUpdateBalanceResponseProjection$' ./internal/transport/http/handler/admin` 的四个子用例通过，`admin 8.966s`。每项断言首次请求和重放合计仅落账一次。`c4c2adedf` 同步了独立图片调度测试使用的等待接口签名。该提交的可写归档运行 `go test -mod=readonly -count=1 ./ent/schema/`，本机 Go 1.26.11 输出 `ok .../ent/schema 28.161s`。
 
 ### P7 Task 4 — 阶段 6 迁移处置与阶段 7 Ent 读写链路（2026-12-01）
 
