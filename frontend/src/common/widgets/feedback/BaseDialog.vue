@@ -33,7 +33,7 @@
           </div>
 
           <!-- Body -->
-          <div class="modal-body">
+          <div ref="modalBodyRef" class="modal-body">
             <slot></slot>
           </div>
 
@@ -71,6 +71,7 @@ import { acquireBodyScrollLock } from '@/core/utils/bodyScrollLock'
 const dialogId = `modal-title-${++dialogIdCounter}`
 
 // 焦点管理
+const modalBodyRef = ref<HTMLElement | null>(null)
 const dialogRef = ref<HTMLElement | null>(null)
 let previousActiveElement: HTMLElement | null = null
 let releaseBodyScrollLock: (() => void) | null = null
@@ -162,6 +163,7 @@ watch(
 
       // 等待DOM更新后设置焦点到对话框
       await nextTick()
+      if (modalBodyRef.value) modalBodyRef.value.scrollTop = 0
       if (dialogRef.value) {
         if (props.initialFocus === 'dialog') {
           dialogRef.value.focus({ preventScroll: true })

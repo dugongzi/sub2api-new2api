@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  defaultAllowImageGenerationForPlatform,
   getDefaultImagePreviewPrice,
   getDefaultVideoPreviewPrice,
   getImagePricePlaceholder,
@@ -15,6 +16,11 @@ import {
 } from "../presentation/groupsImagePricingResolver";
 
 describe("groups image pricing platform support", () => {
+  it('defaults image generation on for Gemini-family, Grok and local multimodal groups', () => {
+    for (const platform of ['gemini', 'antigravity', 'grok', 'multimodal']) expect(defaultAllowImageGenerationForPlatform(platform)).toBe(true);
+    for (const platform of ['anthropic', 'openai', 'composite']) expect(defaultAllowImageGenerationForPlatform(platform)).toBe(false);
+  });
+
   it("includes Grok image groups", () => {
     expect(supportsImagePricingPlatform("grok")).toBe(true);
     expect(imagePricingPlatforms.has("grok")).toBe(true);

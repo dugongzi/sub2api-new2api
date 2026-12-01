@@ -252,6 +252,7 @@
 <script setup lang="ts">
 import { ref, reactive, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { getChannelMonitorRefreshIntervalSeconds } from '@/core/services/featureFlags'
 import { useAppStore } from '@/core/stores/appStore'
 import { extractApiErrorMessage } from '@/core/utils/apiError'
 import { adminAPI } from '@/api/admin'
@@ -293,7 +294,6 @@ import {
   API_MODE_RESPONSES,
   DEFAULT_GROK_ENDPOINT,
   DEFAULT_GROK_MODEL,
-  DEFAULT_INTERVAL_SECONDS,
   MONITOR_MODE_ACTIVE,
   MONITOR_MODE_PASSIVE,
 } from '@/core/constants/channelMonitor'
@@ -314,10 +314,7 @@ const { providerPickerClass } = useChannelMonitorFormat()
 
 // System-configured default interval for new monitors. Falls back to the static
 // constant when public settings haven't loaded yet or store the legacy 0 value.
-const systemDefaultInterval = computed<number>(() => {
-  const configured = appStore.cachedPublicSettings?.channel_monitor_default_interval_seconds
-  return configured && configured > 0 ? configured : DEFAULT_INTERVAL_SECONDS
-})
+const systemDefaultInterval = computed(getChannelMonitorRefreshIntervalSeconds)
 
 // editing is true when we have an existing monitor
 const editing = computed<ChannelMonitor | null>(() => props.monitor)

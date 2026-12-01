@@ -109,6 +109,14 @@
         />
       </div>
 
+      <p
+        v-if="showValidationError"
+        class="mt-2 text-xs text-red-600 dark:text-red-400"
+        role="alert"
+        data-testid="codex-manifest-validation-error"
+      >
+        {{ t("admin.groups.codexModelsManifest.selectAtLeastOne") }}
+      </p>
     </div>
     <p v-else class="text-xs text-gray-500 dark:text-gray-400">
       {{ t("admin.groups.codexModelsManifest.disabledHint") }}
@@ -152,6 +160,7 @@ const emitUpdate = (patch: Partial<CodexModelsManifestConfig>) => {
 const accountLabel = (id: number) =>
   localNames.value[id] ?? `#${id}`;
 
+const showValidationError = ref(false);
 const searchKeyword = ref("");
 const searchResults = ref<SimpleAccount[]>([]);
 const showDropdown = ref(false);
@@ -222,6 +231,7 @@ const selectAccount = (account: SimpleAccount) => {
   });
   searchKeyword.value = "";
   showDropdown.value = false;
+  showValidationError.value = false;
 };
 
 const removeAccount = (id: number) => {
@@ -232,4 +242,18 @@ const removeAccount = (id: number) => {
   });
 };
 
+const validate = (): boolean => {
+  if (props.modelValue.enabled && props.modelValue.account_ids.length === 0) {
+    showValidationError.value = true;
+    return false;
+  }
+  showValidationError.value = false;
+  return true;
+};
+
+const resetValidation = () => {
+  showValidationError.value = false;
+};
+
+defineExpose({ validate, resetValidation });
 </script>

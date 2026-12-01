@@ -2,9 +2,9 @@
 
 任务 6 第一批比对固定在 W `328db26f4` 和 L `3a94178c2`。范围是 W 的 `frontend/src`，排除 `views/admin/`、`api/admin/` 和 `components/admin/`。L 列路径相对于 `frontend/src/`。
 
-| W 文件 | 已核实映射 | 逐字一致 | 仅 import 路径变化 | 移植补齐 | 本地适配 | 部分完成 | 未核对 |
-| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 683 | 184 | 92 | 41 | 5 | 44 | 2 | 499 |
+| W 文件 | 已核实映射 | 逐字一致 | 仅 import 路径变化 | 移植补齐 | 本地适配 | 部分完成 | 冻结（F2） | 未核对 |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 683 | 304 | 100 | 55 | 54 | 87 | 6 | 2 | 379 |
 
 逐字一致按 Git blob ID 判定，并核对文件归属、引用方或收录入口。仅 import 路径变化的行逐字保留导入绑定和其余源码，并核对 W 和 L 的本地模块解析路径。首批的依赖映射见文末脚本，后续批次在行内记录模块拆分及实际调用。结论限于文件映射，spec 行记录测试源码及收录入口。第一批的 584 个未核对项包含原表全部 53 个多候选项。第二批在 L `811347a8f` 找到支付和微信恢复模块及各自的回归测试，共 4 个改名文件。下方复核命令保留第一批的固定版本。
 
@@ -46,7 +46,7 @@
 | `frontend/src/api/__tests__/tokenRefresh.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/api/__tests__/user.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/api/adminUIRequest.ts` | `core/networks/adminUIRequest.ts` | blob `0964c757475b`。引用方 W/L `adminUIRequest.spec.ts` | 逐字一致 |
-| `frontend/src/api/announcements.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/api/announcements.ts` | `features/announcements/data/datasources/announcementsDatasource.ts` | 列表和单条已读两个请求沿用相同端点及参数，客户端由 core/networks 提供。 | 本地适配 |
 | `frontend/src/api/auth.ts` | `features/auth/data/datasources/authDatasource.ts` | W 引用 views/auth/LoginView.vue:246, views/auth/RegisterView.vue:388 → L 引用 api/index.ts:22, core/stores/appStore.ts:15。L facade 分拆至 authSessionActions/authOAuthActions/authQueries/authVerificationActions 与 authDtos。密码走 credential envelope，refresh cookie + 内存 access token。 | 本地适配 |
 | `frontend/src/api/batchImage.ts` | `core/i18n/locales/en/batchImage.ts<br>core/i18n/locales/zh/batchImage.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
 | `frontend/src/api/channelMonitor.ts` | `core/constants/channelMonitor.ts` | 异路径候选，需语义核对 | 未核对 |
@@ -58,7 +58,7 @@
 | `frontend/src/api/index.ts` | `api/index.ts` | 同路径候选，尚未语义审计 | 未核对 |
 | `frontend/src/api/keys.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/api/mcp.ts` | `core/i18n/locales/en/mcp.ts<br>core/i18n/locales/zh/mcp.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
-| `frontend/src/api/modelPlaza.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/api/modelPlaza.ts` | `features/model-plaza/data/datasources/modelPlazaDatasource.ts` | 公开模型响应增加可选阶梯倍率类型，视频独立倍率保持可选，兼容旧服务端。 | 移植补齐 |
 | `frontend/src/api/passkey.ts` | `features/passkeys/data/datasources/passkeyDatasource.ts` | W 引用 api/index.ts:22, api/__tests__/passkey.spec.ts:21 → L 引用 features/auth/presentation/stores/authStore.ts:34, features/passkeys/presentation/widgets/ProfilePasskeyCard.vue:187 | 仅 import 路径变化 |
 | `frontend/src/api/payment.ts` | `features/billing/data/datasources/paymentDatasource.ts` | blob `e18508c53531` → `3cb3a287dce4`。请求统一经 core/networks/client，页面及订单组件直接消费。 | 仅 import 路径变化 |
 | `frontend/src/api/redeem.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
@@ -82,7 +82,7 @@
 | `frontend/src/components/TurnstileWidget.vue` | `features/auth/presentation/widgets/TurnstileWidget.vue` | blob `e04bd0aa3f9d`。引用方 W/L `TurnstileWidget.spec.ts` | 逐字一致 |
 | `frontend/src/components/__tests__/AliyunCaptchaWidget.spec.ts` | `features/auth/__tests__/AliyunCaptchaWidget.spec.ts` | W/L Vitest 自动发现；W 用例 渲染可见验证按钮并以 popup 模式初始化，全局配置就位 → L initializes once, clicks once, and returns the normalized token | 本地适配 |
 | `frontend/src/components/__tests__/ApiKeyCreate.spec.ts` | `features/keys/__tests__/ApiKeyCreate.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/__tests__/Dashboard.spec.ts` | `features/dashboard-user/__tests__/Dashboard.spec.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/__tests__/Dashboard.spec.ts` | `features/dashboard-user/__tests__/Dashboard.spec.ts` | 保留 W Dashboard 用例，依赖路径指向本地 feature。 | 本地适配 |
 | `frontend/src/components/__tests__/LoginForm.spec.ts` | `features/auth/__tests__/LoginForm.spec.ts` | W/L Vitest 自动发现；W 用例 成功登录后跳转到 dashboard → L 成功登录后跳转到 dashboard | 本地适配 |
 | `frontend/src/components/__tests__/TencentCaptchaGate.spec.ts` | `features/auth/__tests__/HumanVerificationWidget.spec.ts` | W/L Vitest 自动发现；W 用例 does not render a visible verification button → L returns a valid proof and destroys the SDK instance | 本地适配 |
 | `frontend/src/components/__tests__/TurnstileWidget.spec.ts` | `features/auth/__tests__/TurnstileWidget.spec.ts` | blob `3a6fcf73067d` → `e10d6660d32b`。依赖 `components/TurnstileWidget.vue`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 仅 import 路径变化 |
@@ -194,76 +194,76 @@
 | `frontend/src/components/charts/__tests__/GroupDistributionChart.spec.ts` | `common/widgets/charts/__tests__/GroupDistributionChart.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/charts/__tests__/ModelDistributionChart.spec.ts` | `common/widgets/charts/__tests__/ModelDistributionChart.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/charts/__tests__/TokenUsageTrend.spec.ts` | `common/widgets/charts/__tests__/TokenUsageTrend.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/common/AnnouncementBell.vue` | `common/widgets/data/AnnouncementBell.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/common/AnnouncementPopup.vue` | `common/widgets/data/AnnouncementPopup.vue` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/common/AnnouncementBell.vue` | `common/widgets/data/AnnouncementBell.vue` | 单条确认等待 markAsRead 成功后关闭，失败保留详情并提示。L 使用共享 body 滚动锁。 | 本地适配 |
+| `frontend/src/components/common/AnnouncementPopup.vue` | `common/widgets/data/AnnouncementPopup.vue` | 两种展示模式沿用原有弹窗队列、富文本净化和确认行为。L 使用可释放的滚动锁。 | 本地适配 |
 | `frontend/src/components/common/AutoRefreshButton.vue` | `common/widgets/data/AutoRefreshButton.vue` | blob `e73b1cfa3ada`。引用方 W/L `MonitorHero.vue` | 逐字一致 |
-| `frontend/src/components/common/BaseDialog.vue` | `common/widgets/feedback/BaseDialog.vue` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/common/BaseDialog.vue` | `common/widgets/feedback/BaseDialog.vue` | W 调用 views/user/MCPView.vue:85, views/user/KeysView.vue:1225 → L 调用 common/widgets/feedback/ConfirmDialog.vue:37, features/keys/presentation/pages/KeysPage.vue:249。叠层 Escape、稳定标题 ID、重开滚动归零。保留 L page 模式、initialFocus 和共享滚动锁。 | 移植补齐 |
 | `frontend/src/components/common/ConfirmDialog.vue` | `common/widgets/feedback/ConfirmDialog.vue` | blob `6ffd9b773c28`。引用方 W/L `OllamaCloudUsageSettings.vue` | 逐字一致 |
-| `frontend/src/components/common/DataTable.vue` | `common/widgets/data/DataTable.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/common/DateRangePicker.vue` | `common/widgets/forms/DateRangePicker.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/common/EmptyState.vue` | `common/widgets/feedback/EmptyState.vue` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/common/DataTable.vue` | `common/widgets/data/DataTable.vue` | W 调用 views/user/KeysView.vue:1223, views/admin/UsersView.vue:812 → L 调用 common/widgets/README.md:259, features/keys/presentation/widgets/KeysTable.vue:3。列排序及本地偏好采用 safeStorage，表格 props、排序和插槽协议保留。 | 本地适配 |
+| `frontend/src/components/common/DateRangePicker.vue` | `common/widgets/forms/DateRangePicker.vue` | W 调用 views/user/UsageView.vue:231, views/admin/UsageView.vue:195 → L 调用 features/usage/presentation/pages/UsagePage.vue:224, features/admin-usage/presentation/pages/UsagePage.vue:206。关闭丢弃草稿、跨午夜计算预设。L last24Hours 保留精确到时间的区间，日期输入用 YYYY-MM-DD。 | 本地适配 |
+| `frontend/src/components/common/EmptyState.vue` | `common/widgets/feedback/EmptyState.vue` | W 调用 views/user/KeysView.vue:1227, views/admin/UsersView.vue:815 → L 调用 features/keys/presentation/widgets/KeysTable.vue:4, features/admin-users/presentation/pages/UsersPage.vue:605 | 仅 import 路径变化 |
 | `frontend/src/components/common/ExportProgressDialog.vue` | `common/widgets/feedback/ExportProgressDialog.vue` | blob `f8712a479bdd`。引用方 W/L `UsageExportProgress.vue` | 逐字一致 |
 | `frontend/src/components/common/GrokFreeIcon.vue` | `common/widgets/icons/GrokFreeIcon.vue` | blob `2f8adb0f0927`。引用方 W/L `PlatformTypeBadge.vue` | 逐字一致 |
-| `frontend/src/components/common/GroupBadge.vue` | `common/widgets/data/GroupBadge.vue` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/common/GroupBadge.vue` | `common/widgets/data/GroupBadge.vue` | W 调用 views/user/KeysView.vue:1233, views/admin/UsersView.vue:816 → L 调用 common/widgets/data/GroupSelector.vue:62, common/widgets/data/GroupOptionItem.vue:64。公共翻译域负责有效期，保留本地平台配色。 | 本地适配 |
 | `frontend/src/components/common/GroupCapacityBadge.vue` | `common/widgets/data/GroupCapacityBadge.vue` | blob `a8580b54e9fe`。引用方 W/L `GroupsView.vue` → `GroupsPage.vue` | 逐字一致 |
-| `frontend/src/components/common/GroupOptionItem.vue` | `common/widgets/data/GroupOptionItem.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/common/GroupSelector.vue` | `common/widgets/data/GroupSelector.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/common/HelpTooltip.vue` | `common/widgets/feedback/HelpTooltip.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/common/ImageUpload.vue` | `common/widgets/data/ImageUpload.vue` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/common/GroupOptionItem.vue` | `common/widgets/data/GroupOptionItem.vue` | W 调用 views/user/KeysView.vue:1234, views/admin/RedeemView.vue:642 → L 调用 features/admin-redeem/presentation/pages/RedeemPage.vue:698, features/admin-users/presentation/widgets/UserApiKeysDialog.vue:119。费率、峰时倍率、公用 groups.rateLabel 翻译域。 | 本地适配 |
+| `frontend/src/components/common/GroupSelector.vue` | `common/widgets/data/GroupSelector.vue` | W 调用 components/account/EditAccountModal.vue:3444, components/account/CreateAccountModal.vue:4190 → L 调用 features/admin-accounts/presentation/widgets/BulkEditAccountDialog.vue:660, features/activity-center/presentation/pages/AdminActivityCenterPage.vue:498。简单模式隐藏组合分组并清理选中 ID，普通模式保留组合分组。 | 移植补齐 |
+| `frontend/src/components/common/HelpTooltip.vue` | `common/widgets/feedback/HelpTooltip.vue` | W 调用 views/admin/AccountsView.vue:508, views/admin/ChannelMonitorView.vue:190 → L 调用 features/admin-ops/presentation/widgets/OpsMetricsGrid.vue:4, features/admin-ops/presentation/widgets/OpsLatencyChart.vue:8。同一 blob fee25fbfd80f。验证从 trigger 移到悬浮提示、折返和离开，以及点击模式。 | 移植补齐 |
+| `frontend/src/components/common/ImageUpload.vue` | `common/widgets/data/ImageUpload.vue` | W 调用 views/admin/SettingsView.vue:8996, components/common/__tests__/ImageUpload.readOrder.spec.ts:3 → L 调用 features/admin-settings/presentation/widgets/settings-tabs/SettingsGeneralTab.vue:585, features/admin-settings/presentation/widgets/settings-tabs/SettingsPaymentTab.vue:563。保留 SVG 清洗、旧 FileReader 身份检查和 abort，恢复本地化上传/移除/读错提示。 | 移植补齐 |
 | `frontend/src/components/common/Input.vue` | `common/widgets/forms/Input.vue` | blob `a6c531cf0e31`。引用方 W/L `AdminComplianceDialog.vue` | 逐字一致 |
-| `frontend/src/components/common/IpGeoBatchToolbar.vue` | `common/widgets/data/IpGeoBatchToolbar.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/common/IpGeoCell.vue` | `common/widgets/data/IpGeoCell.vue` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/common/IpGeoBatchToolbar.vue` | `common/widgets/data/IpGeoBatchToolbar.vue` | W 调用 components/user/UserErrorRequestsTable.vue:131, views/admin/ops/components/OpsErrorLogTable.vue:188 → L 调用 features/admin-ops/presentation/widgets/OpsErrorLogTable.vue:188, features/usage/presentation/widgets/UserErrorRequestsTable.vue:131 | 仅 import 路径变化 |
+| `frontend/src/components/common/IpGeoCell.vue` | `common/widgets/data/IpGeoCell.vue` | W 调用 components/admin/usage/UsageTable.vue:597, components/user/UserErrorRequestsTable.vue:130 → L 调用 features/admin-usage/presentation/widgets/UsageTable.vue:635, features/admin-ops/presentation/widgets/OpsErrorLogTable.vue:187 | 仅 import 路径变化 |
 | `frontend/src/components/common/LoadingSpinner.vue` | `common/widgets/feedback/LoadingSpinner.vue` | blob `b368ba584f77`。引用方 W/L `DailyRevenueChart.vue` | 逐字一致 |
-| `frontend/src/components/common/LocaleSwitcher.vue` | `common/widgets/data/LocaleSwitcher.vue` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/common/LocaleSwitcher.vue` | `common/widgets/data/LocaleSwitcher.vue` | W 调用 views/HomeView.vue:500, views/KeyUsageView.vue:424 → L 调用 common/pages/HomePage.vue:496, common/widgets/layout/AppHeader.vue:281 | 仅 import 路径变化 |
 | `frontend/src/components/common/ModelIcon.vue` | `common/widgets/icons/ModelIcon.vue` | blob `2a05bf71fac2`。引用方 W/L `ModelWhitelistSelector.vue` | 逐字一致 |
-| `frontend/src/components/common/MonitorQuotaView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/components/common/MonitorQuotaView.vue` | `—` | W 328db26f4 的三个运行时调用均展示渠道监控配额：components/admin/monitor/MonitorPrimaryModelCell.vue:68、MonitorRunResultDialog.vue:44、components/user/monitor/MonitorCard.vue:92。docs/UPSTREAM_GLOBAL_AUDIT_SCOPE_20261123.md:244 与 docs/PORT_PROGRESS.md:1115 将 quota 快照及 W226 归入 F2 冻结。 | 冻结（F2） |
 | `frontend/src/components/common/NavigationProgress.vue` | `common/widgets/feedback/NavigationProgress.vue` | blob `d6ea47ee1c77` → `6e12f9b1c993`。依赖 `composables/useNavigationLoading.ts`。引用方 W/L `App.vue` | 仅 import 路径变化 |
-| `frontend/src/components/common/Pagination.vue` | `common/widgets/data/Pagination.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/common/PlatformIcon.vue` | `common/widgets/icons/PlatformIcon.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/common/PlatformTypeBadge.vue` | `common/widgets/icons/PlatformTypeBadge.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/common/ProxyAdBanner.vue` | `common/widgets/data/ProxyAdBanner.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/common/ProxySelector.vue` | `common/widgets/data/ProxySelector.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/common/README.md` | `common/README.md<br>common/widgets/README.md<br>common/widgets/layout/README.md<br>core/routes/README.md` | 多候选，需按 feature/调用方消歧 | 未核对 |
-| `frontend/src/components/common/SearchInput.vue` | `common/widgets/forms/SearchInput.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/common/Select.vue` | `common/widgets/forms/Select.vue` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/common/Pagination.vue` | `common/widgets/data/Pagination.vue` | W 调用 views/user/UsageView.vue:229, views/user/KeysView.vue:1224 → L 调用 features/keys/presentation/pages/KeysPage.vue:248, features/usage/presentation/pages/UsagePage.vue:222。数字或字符串跳页输入归一化、Enter、空值与页码上界。 | 本地适配 |
+| `frontend/src/components/common/PlatformIcon.vue` | `common/widgets/icons/PlatformIcon.vue` | W 调用 views/user/KeysView.vue:1240, views/admin/GroupsView.vue:4354 → L 调用 common/widgets/data/GroupBadge.vue:35, common/widgets/icons/PlatformTypeBadge.vue:73。补 command_code/cline 和 W 厂商标志，保留 L multimodal 图标。 | 移植补齐 |
+| `frontend/src/components/common/PlatformTypeBadge.vue` | `common/widgets/icons/PlatformTypeBadge.vue` | W 调用 views/admin/ProxiesView.vue:984, views/admin/AccountsView.vue:529 → L 调用 features/admin-proxies/presentation/widgets/ProxyPageDialogs.vue:6, features/admin-accounts/presentation/widgets/AccountsTableView.vue:508。按 OpenAI SKU 显示 Pro 100/200/500、Business、Enterprise、Edu，保留 L Agent Identity、PAT 和 Grok 档位。 | 移植补齐 |
+| `frontend/src/components/common/ProxyAdBanner.vue` | `common/widgets/data/ProxyAdBanner.vue` | W 调用 views/admin/ProxiesView.vue:982, components/account/EditAccountModal.vue:3443 → L 调用 features/admin-proxies/presentation/widgets/CreateProxyDialog.vue:4, features/admin-accounts/presentation/widgets/edit/EditAccountAdvancedFields.vue:878 | 仅 import 路径变化 |
+| `frontend/src/components/common/ProxySelector.vue` | `common/widgets/data/ProxySelector.vue` | W 调用 views/admin/SettingsView.vue:8995, views/admin/RiskControlView.vue:1159 → L 调用 features/admin-risk-control/presentation/pages/RiskControlPage.vue:762, features/admin-accounts/presentation/widgets/BulkEditCapacityFields.vue:142。单条/批量代理测试的进行中和失败状态，现有 L 逻辑一致。 | 本地适配 |
+| `frontend/src/components/common/README.md` | `common/widgets/README.md` | 公共 widget API 与示例，L 文档保留本地目录、表格偏好与说明。 | 本地适配 |
+| `frontend/src/components/common/SearchInput.vue` | `common/widgets/forms/SearchInput.vue` | W 调用 views/user/KeysView.vue:1229, views/user/BatchImageGuideView.vue:762 → L 调用 features/keys/presentation/pages/KeysPage.vue:252, features/admin-accounts/presentation/widgets/AccountTableFilters.vue:24。组合输入完成后更新 v-model 与延迟 search，专属用例检查逐次和组合事件。 | 本地适配 |
+| `frontend/src/components/common/Select.vue` | `common/widgets/forms/Select.vue` | W 调用 views/user/KeysView.vue:1228, views/user/UsageView.vue:230 → L 调用 common/widgets/data/Pagination.vue:124, features/keys/presentation/pages/KeysPage.vue:251。远程模式不做本地过滤，300ms 防抖、关闭取消、loading、键盘、IME 和高亮。L 弹层向左避让视口右边界。 | 移植补齐 |
 | `frontend/src/components/common/Skeleton.vue` | `common/widgets/feedback/Skeleton.vue` | blob `aa90a6198bd5`。两侧均未发现 src 内直接路径引用，仅核实组件文件 | 逐字一致 |
-| `frontend/src/components/common/StatCard.vue` | `common/widgets/data/StatCard.vue` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/common/StatCard.vue` | `common/widgets/data/StatCard.vue` | W 调用 components/common/index.ts:6 → L 调用 common/widgets/index.ts:4 | 仅 import 路径变化 |
 | `frontend/src/components/common/StatusBadge.vue` | `common/widgets/data/StatusBadge.vue` | blob `a844b6cc330a`。两侧均未发现 src 内直接路径引用，仅核实组件文件 | 逐字一致 |
-| `frontend/src/components/common/SubscriptionProgressMini.vue` | `common/widgets/data/SubscriptionProgressMini.vue` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/common/SubscriptionProgressMini.vue` | `common/widgets/data/SubscriptionProgressMini.vue` | W 调用 components/layout/AppHeader.vue:261, components/common/__tests__/SubscriptionProgressMini.spec.ts:3 → L 调用 common/widgets/layout/AppHeader.vue:282, common/widgets/data/__tests__/SubscriptionProgressMini.spec.ts:3。显式 subscription_enabled=false 时隐藏且挂载不取订阅，日期按日历显示。L 公开设置 DTO 的该开关待设置 owner，缺省沿用 opt-out。 | 部分完成 |
 | `frontend/src/components/common/TextArea.vue` | `common/widgets/forms/TextArea.vue` | blob `d392fbfd58a4`。引用方 W/L `AccountTestModal.vue` → `AccountTestDialog.vue` | 逐字一致 |
-| `frontend/src/components/common/Toast.vue` | `common/widgets/feedback/Toast.vue` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/common/Toast.vue` | `common/widgets/feedback/Toast.vue` | W 调用 App.vue:4, components/common/index.ts:7 → L 调用 App.vue:4, common/widgets/index.ts:8 | 仅 import 路径变化 |
 | `frontend/src/components/common/Toggle.vue` | `common/widgets/forms/Toggle.vue` | blob `9e9b4333092c`。引用方 W/L `OllamaCloudUsageSettings.vue` | 逐字一致 |
-| `frontend/src/components/common/VersionBadge.vue` | `common/widgets/data/VersionBadge.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/common/__tests__/AnnouncementBell.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/common/__tests__/AnnouncementPopup.spec.ts` | `common/widgets/data/__tests__/AnnouncementPopup.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/common/__tests__/BaseDialog.escape.spec.ts` | `common/widgets/feedback/__tests__/BaseDialog.escape.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/common/__tests__/BaseDialog.ids.spec.ts` | `common/widgets/feedback/__tests__/BaseDialog.ids.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/common/__tests__/BaseDialog.scrollLock.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/common/__tests__/BaseDialog.spec.ts` | `common/widgets/feedback/__tests__/BaseDialog.spec.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/common/VersionBadge.vue` | `common/widgets/data/VersionBadge.vue` | W 调用 components/layout/AppSidebar.vue:195 → L 调用 common/widgets/layout/AppSidebar.vue:219。L 采用本项目安装源、集群更新入口、回滚/重启二次确认。 | 本地适配 |
+| `frontend/src/components/common/__tests__/AnnouncementBell.spec.ts` | `common/widgets/data/__tests__/AnnouncementBell.spec.ts` | 验证打开公告后提交失败仍可重试，成功后才关闭并报告成功。 | 移植补齐 |
+| `frontend/src/components/common/__tests__/AnnouncementPopup.spec.ts` | `common/widgets/data/__tests__/AnnouncementPopup.spec.ts` | 保留预览、用户态关闭与卸载测试，增加 L 滚动锁覆盖。 | 本地适配 |
+| `frontend/src/components/common/__tests__/BaseDialog.escape.spec.ts` | `common/widgets/feedback/__tests__/BaseDialog.escape.spec.ts` | W/L Vitest 自动发现，W 用例 closes only the most recently opened dialog, then allows the parent to close; does not dismiss a parent behind a child that disallows Escape，L 用例 closes only the most recently opened dialog, then allows the parent to close; does not dismiss a parent behind a child that disallows Escape。叠层 Escape、稳定标题 ID、重开滚动归零。保留 L page 模式、initialFocus 和共享滚动锁。 | 仅 import 路径变化 |
+| `frontend/src/components/common/__tests__/BaseDialog.ids.spec.ts` | `common/widgets/feedback/__tests__/BaseDialog.ids.spec.ts` | W/L Vitest 自动发现，W 用例 associates simultaneous dialogs with their own title; keeps the title association stable when a dialog is reopened，L 用例 associates simultaneous dialogs with their own title; keeps the title association stable when a dialog is reopened。同一 blob 4e315bdde92c。叠层 Escape、稳定标题 ID、重开滚动归零。保留 L page 模式、initialFocus 和共享滚动锁。 | 移植补齐 |
+| `frontend/src/components/common/__tests__/BaseDialog.scrollLock.spec.ts` | `common/widgets/feedback/__tests__/BaseDialog.scrollLock.spec.ts` | W/L Vitest 自动发现，W 用例 keeps the body locked when a hidden sibling mounts or unmounts; keeps the lock until the last visible dialog closes，L 用例 keeps the body locked when a hidden sibling mounts or unmounts; keeps the lock until the last visible dialog closes。同一 blob 3e4182f3c274。叠层 Escape、稳定标题 ID、重开滚动归零。保留 L page 模式、initialFocus 和共享滚动锁。 | 移植补齐 |
+| `frontend/src/components/common/__tests__/BaseDialog.spec.ts` | `common/widgets/feedback/__tests__/BaseDialog.spec.ts` | W/L Vitest 自动发现，W 用例 resets body scroll position when reopened，L 用例 can focus the dialog without scrolling to a later action; does not release another dialog scroll lock when a hidden dialog mounts。叠层 Escape、稳定标题 ID、重开滚动归零。保留 L page 模式、initialFocus 和共享滚动锁。 | 移植补齐 |
 | `frontend/src/components/common/__tests__/DataTable.spec.ts` | `common/widgets/data/__tests__/DataTable.spec.ts` | blob `b77831da693c`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 逐字一致 |
-| `frontend/src/components/common/__tests__/DateRangePicker.dismiss.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/common/__tests__/DateRangePicker.midnight.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/common/__tests__/DateRangePicker.spec.ts` | `common/widgets/forms/__tests__/DateRangePicker.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/common/__tests__/GroupOptionItem.spec.ts` | `common/widgets/data/__tests__/GroupOptionItem.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/common/__tests__/GroupSelector.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/common/__tests__/HelpTooltip.spec.ts` | `common/widgets/feedback/__tests__/HelpTooltip.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/common/__tests__/ImageUpload.readOrder.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/common/__tests__/IpGeoCell.spec.ts` | `common/widgets/data/__tests__/IpGeoCell.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/common/__tests__/LocaleSwitcher.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/common/__tests__/MonitorQuotaView.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/common/__tests__/NavigationProgress.spec.ts` | `common/widgets/feedback/__tests__/NavigationProgress.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/common/__tests__/Pagination.jump.spec.ts` | `common/widgets/data/__tests__/Pagination.jump.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/common/__tests__/PlatformTypeBadge.grok.spec.ts` | `common/widgets/icons/__tests__/PlatformTypeBadge.grok.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/common/__tests__/PlatformTypeBadge.openaiPlans.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/common/__tests__/ProxySelector.testing.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/common/__tests__/SearchInput.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/common/__tests__/Select.ime.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/common/__tests__/Select.keyboard.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/common/__tests__/Select.searchHighlight.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/common/__tests__/Select.spec.ts` | `common/widgets/forms/__tests__/Select.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/common/__tests__/SubscriptionProgressMini.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/components/common/__tests__/disabledSelectors.spec.ts` | `common/widgets/forms/__tests__/disabledSelectors.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/common/index.ts` | `api/index.ts<br>api/admin/index.ts<br>common/widgets/index.ts<br>common/widgets/icons/index.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
+| `frontend/src/components/common/__tests__/DateRangePicker.dismiss.spec.ts` | `common/widgets/forms/__tests__/DateRangePicker.dismiss.spec.ts` | W/L Vitest 自动发现，W 用例 discards draft dates when dismissed with %s; retains a newly applied range after the parent accepts both updates，L 用例 discards draft dates when dismissed with %s; retains a newly applied range after the parent accepts both updates。同一 blob 222cd54b0839。关闭丢弃草稿、跨午夜计算预设。L last24Hours 保留精确到时间的区间，日期输入用 YYYY-MM-DD。 | 移植补齐 |
+| `frontend/src/components/common/__tests__/DateRangePicker.midnight.spec.ts` | `common/widgets/forms/__tests__/DateRangePicker.midnight.spec.ts` | W/L Vitest 自动发现，W 用例 refreshes %s when the page stays mounted overnight; updates the maximum selectable date when reopened，L 用例 refreshes %s when the page stays mounted overnight; updates the maximum selectable date when reopened。同一 blob 79e240456464。关闭丢弃草稿、跨午夜计算预设。L last24Hours 保留精确到时间的区间，日期输入用 YYYY-MM-DD。 | 移植补齐 |
+| `frontend/src/components/common/__tests__/DateRangePicker.spec.ts` | `common/widgets/forms/__tests__/DateRangePicker.spec.ts` | W/L Vitest 自动发现，W 用例 uses last 24 hours as the default recognized preset; emits range updates with last24Hours preset when applied，L 用例 discards edits when dismissed and preserves a later applied range; computes relative presets again after midnight without a timer。关闭丢弃草稿、跨午夜计算预设。L last24Hours 保留精确到时间的区间，日期输入用 YYYY-MM-DD。 | 本地适配 |
+| `frontend/src/components/common/__tests__/GroupOptionItem.spec.ts` | `common/widgets/data/__tests__/GroupOptionItem.spec.ts` | W/L Vitest 自动发现，W 用例 applies multiline and overflow-safe text styles，L 用例 applies multiline and overflow-safe text styles; renders the shared rate label for $consumer/$permission/$locale without exposing a locale key。费率、峰时倍率、公用 groups.rateLabel 翻译域。 | 本地适配 |
+| `frontend/src/components/common/__tests__/GroupSelector.spec.ts` | `common/widgets/data/__tests__/GroupSelector.spec.ts` | W/L Vitest 自动发现，W 用例 hides composite groups in simple mode and preserves basic groups; keeps composite groups available in advanced mode，L 用例 hides composite groups in simple mode and preserves basic groups; keeps composite groups available in advanced mode。简单模式隐藏组合分组并清理选中 ID，普通模式保留组合分组。 | 移植补齐 |
+| `frontend/src/components/common/__tests__/HelpTooltip.spec.ts` | `common/widgets/feedback/__tests__/HelpTooltip.spec.ts` | W/L Vitest 自动发现，W 用例 keeps the existing hover interaction by default; keeps a hover tooltip open while the pointer moves between the trigger and the tooltip，L 用例 keeps the existing hover interaction by default; supports click-to-toggle details and closes on outside click。验证从 trigger 移到悬浮提示、折返和离开，以及点击模式。 | 移植补齐 |
+| `frontend/src/components/common/__tests__/ImageUpload.readOrder.spec.ts` | `common/widgets/data/__tests__/ImageUpload.readOrder.spec.ts` | W/L Vitest 自动发现，W 用例 keeps the newest %s selection when reads finish out of order; does not restore an image after the remove button is clicked，L 用例 keeps the newest %s selection when reads finish out of order; does not restore an image after the remove button is clicked。同一 blob 07f9689b8d97。保留 SVG 清洗、旧 FileReader 身份检查和 abort，恢复本地化上传/移除/读错提示。 | 移植补齐 |
+| `frontend/src/components/common/__tests__/IpGeoCell.spec.ts` | `common/widgets/data/__tests__/IpGeoCell.spec.ts` | W/L Vitest 自动发现，W 用例 renders a clickable fetch link in idle state and triggers fetchOne on click; renders loading state，L 用例 renders a clickable fetch link in idle state and triggers fetchOne on click; renders loading state | 仅 import 路径变化 |
+| `frontend/src/components/common/__tests__/LocaleSwitcher.spec.ts` | `common/widgets/data/__tests__/LocaleSwitcher.spec.ts` | W/L Vitest 自动发现，W 用例 reloads the page after switching to another language; does nothing when the current language is chosen again，L 用例 reloads the page after switching to another language; does nothing when the current language is chosen again | 移植补齐 |
+| `frontend/src/components/common/__tests__/MonitorQuotaView.spec.ts` | `—` | W 328db26f4 此 spec 第 5 行直接导入 MonitorQuotaView，七个用例专测 F2 快照的用量、余额、空值与错误状态。随组件按 docs/PORT_PROGRESS.md:1115 冻结。 | 冻结（F2） |
+| `frontend/src/components/common/__tests__/NavigationProgress.spec.ts` | `common/widgets/feedback/__tests__/NavigationProgress.spec.ts` | W/L Vitest 自动发现，W 用例 isLoading=false 时进度条应该隐藏; isLoading=true 时进度条应该可见，L 用例 isLoading=false 时进度条应该隐藏; isLoading=true 时进度条应该可见 | 仅 import 路径变化 |
+| `frontend/src/components/common/__tests__/Pagination.jump.spec.ts` | `common/widgets/data/__tests__/Pagination.jump.spec.ts` | W/L Vitest 自动发现，W 用例 jumps to the entered numeric page using %s; clamps an entered page to the last page，L 用例 jumps to the entered numeric page using %s; clamps an entered page to the last page。同一 blob 59e0870dbae0。数字或字符串跳页输入归一化、Enter、空值与页码上界。 | 移植补齐 |
+| `frontend/src/components/common/__tests__/PlatformTypeBadge.grok.spec.ts` | `common/widgets/icons/__tests__/PlatformTypeBadge.grok.spec.ts` | W/L Vitest 自动发现，W 用例 renders FREE and BASIC as Grok Free with a lightweight plan icon; keeps SuperGrok labels compatible and marks paid Grok plans，L 用例 renders FREE and BASIC as Grok Free with a lightweight plan icon; keeps SuperGrok labels compatible and marks paid Grok plans。按 OpenAI SKU 显示 Pro 100/200/500、Business、Enterprise、Edu，保留 L Agent Identity、PAT 和 Grok 档位。 | 本地适配 |
+| `frontend/src/components/common/__tests__/PlatformTypeBadge.openaiPlans.spec.ts` | `common/widgets/icons/__tests__/PlatformTypeBadge.openaiPlans.spec.ts` | W/L Vitest 自动发现，W 用例 labels pro / chatgptpro as Pro 200 with the Pro color; labels prolite as Pro 100 sharing the Pro color，L 用例 labels pro / chatgptpro as Pro 200 with the Pro color; labels prolite as Pro 100 sharing the Pro color。同一 blob a0802a049d27。按 OpenAI SKU 显示 Pro 100/200/500、Business、Enterprise、Edu，保留 L Agent Identity、PAT 和 Grok 档位。 | 移植补齐 |
+| `frontend/src/components/common/__tests__/ProxySelector.testing.spec.ts` | `common/widgets/data/__tests__/ProxySelector.testing.spec.ts` | W/L Vitest 自动发现，W 用例 does not restart an individual test when a batch is started; shows per-proxy outcomes and allows another batch after a failure，L 用例 does not restart an individual test when a batch is started; shows per-proxy outcomes and allows another batch after a failure。同一 blob f175fa6a92c2。单条/批量代理测试的进行中和失败状态，现有 L 逻辑一致。 | 移植补齐 |
+| `frontend/src/components/common/__tests__/SearchInput.spec.ts` | `common/widgets/forms/__tests__/SearchInput.spec.ts` | W/L Vitest 自动发现，W 用例 waits for committed IME text before updating or searching; still updates plain text immediately and debounces searches，L 用例 waits for committed IME text before updating or searching; still updates plain text immediately and debounces searches。同一 blob 02bee44af7f3。组合输入完成后更新 v-model 与延迟 search，专属用例检查逐次和组合事件。 | 移植补齐 |
+| `frontend/src/components/common/__tests__/Select.ime.spec.ts` | `common/widgets/forms/__tests__/Select.ime.spec.ts` | W/L Vitest 自动发现，W 用例 leaves composing %s to the input method，L 用例 leaves composing %s to the input method。同一 blob 7d92ab201fe2。远程模式不做本地过滤，300ms 防抖、关闭取消、loading、键盘、IME 和高亮。L 弹层向左避让视口右边界。 | 移植补齐 |
+| `frontend/src/components/common/__tests__/Select.keyboard.spec.ts` | `common/widgets/forms/__tests__/Select.keyboard.spec.ts` | W/L Vitest 自动发现，W 用例 selects an enabled option without a search input (%s); allows Escape to close a non-searchable dropdown and restore trigger focus，L 用例 selects an enabled option without a search input (%s); allows Escape to close a non-searchable dropdown and restore trigger focus。同一 blob e4af8a4593d4。远程模式不做本地过滤，300ms 防抖、关闭取消、loading、键盘、IME 和高亮。L 弹层向左避让视口右边界。 | 移植补齐 |
+| `frontend/src/components/common/__tests__/Select.searchHighlight.spec.ts` | `common/widgets/forms/__tests__/Select.searchHighlight.spec.ts` | W/L Vitest 自动发现，W 用例 selects a filtered result when the previous highlight index is no longer valid; restores keyboard selection after a search with no matches，L 用例 selects a filtered result when the previous highlight index is no longer valid; restores keyboard selection after a search with no matches。同一 blob 5e2b65e3a3df。远程模式不做本地过滤，300ms 防抖、关闭取消、loading、键盘、IME 和高亮。L 弹层向左避让视口右边界。 | 移植补齐 |
+| `frontend/src/components/common/__tests__/Select.spec.ts` | `common/widgets/forms/__tests__/Select.spec.ts` | W/L Vitest 自动发现，W 用例 preserves the existing 200px minimum width when space is available; shrinks the minimum width to fit near the right viewport edge，L 用例 preserves the existing 200px minimum width when space is available; moves a visible right-edge dropdown left without shrinking it into a narrow strip。远程模式不做本地过滤，300ms 防抖、关闭取消、loading、键盘、IME 和高亮。L 弹层向左避让视口右边界。 | 移植补齐 |
+| `frontend/src/components/common/__tests__/SubscriptionProgressMini.spec.ts` | `common/widgets/data/__tests__/SubscriptionProgressMini.spec.ts` | W/L Vitest 自动发现，W 用例 labels %s as %s，L 用例 hides subscriptions and skips the fetch when disabled; labels %s as %s。显式 subscription_enabled=false 时隐藏且挂载不取订阅，日期按日历显示。L 公开设置 DTO 的该开关待设置 owner，缺省沿用 opt-out。 | 移植补齐 |
+| `frontend/src/components/common/__tests__/disabledSelectors.spec.ts` | `common/widgets/forms/__tests__/disabledSelectors.spec.ts` | W/L Vitest 自动发现，W 用例 closes an open Select and can reopen when enabled again; closes an open proxy picker when the account form becomes disabled，L 用例 closes an open Select and can reopen when enabled again; closes an open proxy picker when the account form becomes disabled | 仅 import 路径变化 |
+| `frontend/src/components/common/index.ts` | `common/widgets/index.ts` | W 调用 components/common/README.md:253 → L 调用 common/widgets/README.md:253。W 十个组件和 Column 类型在 L common/widgets/index.ts 重导出。 | 本地适配 |
 | `frontend/src/components/common/types.ts` | `common/types/uiTypes.ts` | blob `fd19573dcb95`。引用方 W/L `AnnouncementReadStatusDialog.vue` | 逐字一致 |
 | `frontend/src/components/icons/Icon.vue` | `common/widgets/icons/Icon.vue` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/icons/index.ts` | `common/widgets/icons/index.ts` | blob `ea5ccfd44538`。Icon.vue 同级导出，账号操作菜单从此入口导入。 | 逐字一致 |
@@ -286,13 +286,13 @@
 | `frontend/src/components/layout/__tests__/docUrlSanitization.spec.ts` | `common/widgets/layout/__tests__/docUrlSanitization.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/layout/__tests__/siteLogoSanitization.spec.ts` | `common/widgets/layout/__tests__/siteLogoSanitization.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/layout/index.ts` | `common/widgets/layout/index.ts` | blob `65b36c80f722`。两侧 layout/README 指向聚合入口，四个布局组件均存在。 | 逐字一致 |
-| `frontend/src/components/modelPlaza/ModelPlazaContent.vue` | `features/model-plaza/presentation/widgets/ModelPlazaContent.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/modelPlaza/PlazaFilterBar.vue` | `features/model-plaza/presentation/widgets/PlazaFilterBar.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/modelPlaza/PlazaGroupSection.vue` | `features/model-plaza/presentation/widgets/PlazaGroupSection.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/modelPlaza/PlazaModelPricingTable.vue` | `features/model-plaza/presentation/widgets/PlazaModelPricingTable.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/modelPlaza/PlazaNavBar.vue` | `features/model-plaza/presentation/widgets/PlazaNavBar.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/modelPlaza/__tests__/PlazaGroupSection.spec.ts` | `features/model-plaza/__tests__/PlazaGroupSection.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/modelPlaza/__tests__/PlazaModelPricingTable.spec.ts` | `features/model-plaza/__tests__/PlazaModelPricingTable.spec.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/modelPlaza/ModelPlazaContent.vue` | `features/model-plaza/presentation/widgets/ModelPlazaContent.vue` | 保留平台、分组、倍率和模型名筛选，采用本地标题与布局。 | 本地适配 |
+| `frontend/src/components/modelPlaza/PlazaFilterBar.vue` | `features/model-plaza/presentation/widgets/PlazaFilterBar.vue` | 平台、分组、倍率、搜索及重置交互保留，依赖导入指向本地 owner。 | 本地适配 |
+| `frontend/src/components/modelPlaza/PlazaGroupSection.vue` | `features/model-plaza/presentation/widgets/PlazaGroupSection.vue` | 分组及用户倍率、图像与视频独立倍率、计费高峰参数传入价格表。 | 本地适配 |
+| `frontend/src/components/modelPlaza/PlazaModelPricingTable.vue` | `features/model-plaza/presentation/widgets/PlazaModelPricingTable.vue` | 行级复制精确模型 ID。价格列可随缓存价格扩展。阶梯绝对价优先，可选倍率基于模型基础价计算，保留 1h 和 12h 缓存价。 | 移植补齐 |
+| `frontend/src/components/modelPlaza/PlazaNavBar.vue` | `features/model-plaza/presentation/widgets/PlazaNavBar.vue` | 独立模式的站点导航、语言和认证入口使用本地组件与 store。 | 本地适配 |
+| `frontend/src/components/modelPlaza/__tests__/PlazaGroupSection.spec.ts` | `features/model-plaza/__tests__/PlazaGroupSection.spec.ts` | 覆盖分组定价与高峰参数，并断言独立视频倍率可以为零。 | 本地适配 |
+| `frontend/src/components/modelPlaza/__tests__/PlazaModelPricingTable.spec.ts` | `features/model-plaza/__tests__/PlazaModelPricingTable.spec.ts` | 覆盖复制、倍率阶梯、官方与实付缓存价格、视频分辨率价阶、工作日、分时和高峰叠加提示。 | 移植补齐 |
 | `frontend/src/components/payment/AmountInput.vue` | `features/billing/presentation/widgets/AmountInput.vue` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/payment/OrderStatusBadge.vue` | `features/billing/presentation/widgets/OrderStatusBadge.vue` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/payment/OrderTable.vue` | `features/billing/presentation/widgets/OrderTable.vue` | blob `4ae61e990eed` → `28e77273c26d`。订单表列、空态、状态徽标和币种绑定逐行核对。 | 仅 import 路径变化 |
@@ -339,11 +339,11 @@
 | `frontend/src/components/user/__tests__/UserAttributesConfigModal.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/components/user/__tests__/UserErrorDetailModal.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/components/user/__tests__/UserPlatformQuotaCell.spec.ts` | `features/subscriptions/__tests__/UserPlatformQuotaCell.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/user/dashboard/UserDashboardCharts.vue` | `features/dashboard-user/presentation/widgets/UserDashboardCharts.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/user/dashboard/UserDashboardQuickActions.vue` | `features/dashboard-user/presentation/widgets/UserDashboardQuickActions.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/user/dashboard/UserDashboardRecentUsage.vue` | `features/dashboard-user/presentation/widgets/UserDashboardRecentUsage.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/user/dashboard/UserDashboardStats.vue` | `features/dashboard-user/presentation/widgets/UserDashboardStats.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/user/dashboard/__tests__/UserDashboardStats.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/components/user/dashboard/UserDashboardCharts.vue` | `features/dashboard-user/presentation/widgets/UserDashboardCharts.vue` | 保留趋势与模型分布、日期和粒度交互，L 的模型明细表独立滚动。 | 本地适配 |
+| `frontend/src/components/user/dashboard/UserDashboardQuickActions.vue` | `features/dashboard-user/presentation/widgets/UserDashboardQuickActions.vue` | 快捷入口与导航动作保留，引用本地图标与 i18n。 | 本地适配 |
+| `frontend/src/components/user/dashboard/UserDashboardRecentUsage.vue` | `features/dashboard-user/presentation/widgets/UserDashboardRecentUsage.vue` | 保留加载、空态和近期请求展示，格式化和通用控件采用本地路径。 | 本地适配 |
+| `frontend/src/components/user/dashboard/UserDashboardStats.vue` | `features/dashboard-user/presentation/widgets/UserDashboardStats.vue` | 显示有用量或有效限额的平台，零上限计为已配置。平台数排除其他补差卡。保留可用、冻结和待结算余额与 L 的平台顺序。 | 移植补齐 |
+| `frontend/src/components/user/dashboard/__tests__/UserDashboardStats.spec.ts` | `features/dashboard-user/__tests__/UserDashboardStats.spec.ts` | 覆盖空限额、仅配额、零限额、去重、其他补差和简易模式。L 已将 Kimi 纳入固定顺序，未知平台样本使用 vendor-x。 | 移植补齐 |
 | `frontend/src/components/user/monitor/MonitorAvailabilityRow.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/components/user/monitor/MonitorCard.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/components/user/monitor/MonitorCardGrid.vue` | `features/channel-monitor-user/presentation/widgets/MonitorCardGrid.vue` | 异路径候选，需语义核对 | 未核对 |
@@ -508,8 +508,8 @@
 | `frontend/src/stores/README.md` | `common/README.md<br>common/widgets/README.md<br>common/widgets/layout/README.md<br>core/routes/README.md` | 多候选，需按 feature/调用方消歧 | 未核对 |
 | `frontend/src/stores/__tests__/adminCompliance.reset.spec.ts` | `features/admin-settings/presentation/stores/__tests__/adminCompliance.reset.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/stores/__tests__/adminSettings.retry.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/stores/__tests__/announcements.fetch.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/stores/__tests__/announcements.markAll.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/stores/__tests__/announcements.fetch.spec.ts` | `features/announcements/__tests__/announcements.fetch.spec.ts` | 覆盖登出与会话切换、强制刷新乱序、陈旧失败、当前失败重试和并发节流。 | 移植补齐 |
+| `frontend/src/stores/__tests__/announcements.markAll.spec.ts` | `features/announcements/__tests__/announcements.markAll.spec.ts` | 覆盖批量部分失败、仅重试失败项、等待全部请求及保留新到公告。 | 移植补齐 |
 | `frontend/src/stores/__tests__/app.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/stores/__tests__/auth.spec.ts` | `features/auth/__tests__/authStore.spec.ts` | W/L Vitest 自动发现；W 用例 成功登录后设置 token 和 user → L treats verified staff as delegated access, not a full administrator。L 改测内存 token + cookie 恢复、并发去重、pending 保留与已验证角色。 | 本地适配 |
 | `frontend/src/stores/__tests__/payment.config.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
@@ -517,7 +517,7 @@
 | `frontend/src/stores/__tests__/subscriptions.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/stores/adminCompliance.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/stores/adminSettings.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/stores/announcements.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/stores/announcements.ts` | `features/announcements/presentation/stores/announcementsStore.ts` | 请求版本约束 fetch 发布，批量标记使用 allSettled，L 对批量更新额外校验会话与公告实例。 | 本地适配 |
 | `frontend/src/stores/app.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/stores/auth.ts` | `features/auth/presentation/stores/authStore.ts` | W 引用 router/index.ts:7, views/auth/MCPOAuthAuthorizeView.vue:78 → L 引用 features/auth/index.ts:1, features/auth/presentation/pages/LoginPage.vue:290。login/login2FA/loginWithPasskey/register/logout、pending summary 和 checkAuth。L 的 checkAuth 异步去重并从 HttpOnly cookie 恢复，仅服务端已确认的角色可以取得管理权限。 | 本地适配 |
 | `frontend/src/stores/index.ts` | `stores/index.ts` | 同路径候选，尚未语义审计 | 未核对 |
@@ -531,92 +531,92 @@
 | `frontend/src/types/index.ts` | `types/index.ts` | 同路径候选，尚未语义审计 | 未核对 |
 | `frontend/src/types/openaiReferrals.ts` | `features/admin-accounts/data/dtos/openAIReferralDtos.ts` | blob `a9ef1af965a1`。引用方 W/L `OpenAIReferralCell.vue` | 逐字一致 |
 | `frontend/src/types/payment.ts` | `types/payment.ts` | 同路径候选，尚未语义审计 | 未核对 |
-| `frontend/src/utils/__tests__/accountSelection.spec.ts` | `features/admin-accounts/__tests__/accountSelection.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/utils/__tests__/accountUsageRefresh.spec.ts` | `core/utils/__tests__/accountUsageRefresh.spec.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/utils/__tests__/accountSelection.spec.ts` | `features/admin-accounts/__tests__/accountSelection.spec.ts` | 同一份轻量筛选跨页取 ID，重复或条数不足时拒绝，也测本地 BPS、配额和计划筛选。 Vitest 收录 accountSelection.spec.ts。 | 本地适配 |
+| `frontend/src/utils/__tests__/accountUsageRefresh.spec.ts` | `core/utils/__tests__/accountUsageRefresh.spec.ts` | 两种 Claude 凭据逐字段更新 5h、7d、7d OI 和窗口状态，忽略无关 extra 排序，保留 OpenAI、Grok canonical 与旧别名断言。 Vitest 收录 accountUsageRefresh.spec.ts。 | 移植补齐 |
 | `frontend/src/utils/__tests__/authError.spec.ts` | `core/utils/__tests__/authError.spec.ts` | blob `adef590e0940` → `b0b31287a046`。依赖 `utils/authError.ts`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 仅 import 路径变化 |
-| `frontend/src/utils/__tests__/billingMode.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/utils/__tests__/branding.spec.ts` | `core/services/__tests__/branding.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/utils/__tests__/ccswitchImport.antigravityUrl.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/utils/__tests__/ccswitchImport.spec.ts` | `core/utils/__tests__/ccswitchImport.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/utils/__tests__/codexCatalogConfig.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/utils/__tests__/billingMode.spec.ts` | `core/utils/__tests__/billingMode.spec.ts` | blob `d7009b0eeaa9`。显式 video 或 token 优先，缺模式且 image_count 大于零才推断 image。 Vitest 收录 billingMode.spec.ts。 | 逐字一致 |
+| `frontend/src/utils/__tests__/branding.spec.ts` | `core/services/__tests__/branding.spec.ts` | 相同 favicon DOM 和 URL 校验断言，仅替换模块入口。 Vitest 收录 branding.spec.ts。 | 仅 import 路径变化 |
+| `frontend/src/utils/__tests__/ccswitchImport.antigravityUrl.spec.ts` | `core/utils/__tests__/ccswitchImport.antigravityUrl.spec.ts` | blob `91bcf5f9f844`。Claude 和 Gemini 各测四种基址，保留子路径、homepage 和客户端，平台路径只附加一次。 Vitest 收录 ccswitchImport.antigravityUrl.spec.ts。 | 逐字一致 |
+| `frontend/src/utils/__tests__/ccswitchImport.spec.ts` | `core/utils/__tests__/ccswitchImport.spec.ts` | 配置端点根路径及 /v1、UTF-8 与 TOML 转义、嵌入配置和四平台单次 /v1/usage 均有断言。 Vitest 收录 ccswitchImport.spec.ts。 | 移植补齐 |
+| `frontend/src/utils/__tests__/codexCatalogConfig.spec.ts` | `core/utils/__tests__/codexCatalogConfig.spec.ts` | 解析 JSON、slug 查找、none、默认值不支持时的降级与 TOML 行均独立执行。 Vitest 收录 codexCatalogConfig.spec.ts。 | 移植补齐 |
 | `frontend/src/utils/__tests__/device.spec.ts` | `core/utils/__tests__/device.spec.ts` | blob `cbb4477bcfee`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 逐字一致 |
-| `frontend/src/utils/__tests__/embedded-url.spec.ts` | `core/utils/__tests__/embedded-url.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/utils/__tests__/featureFlags.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/utils/__tests__/embedded-url.spec.ts` | `core/utils/__tests__/embedded-url.spec.ts` | L 验证主动协议、无效 URL、去除旧 token 和携带能力凭证的目标 origin，保留 W 的嵌入上下文测试意图。 Vitest 收录 embedded-url.spec.ts。 | 本地适配 |
+| `frontend/src/utils/__tests__/featureFlags.spec.ts` | `core/services/__tests__/featureFlags.spec.ts` | Pinia 覆盖订阅 opt-out、MCP opt-in、显式 false 和纯解析器，另测监控模式和默认间隔。 Vitest 收录 featureFlags.spec.ts。 | 移植补齐 |
 | `frontend/src/utils/__tests__/floatingPanel.spec.ts` | `core/utils/__tests__/floatingPanel.spec.ts` | blob `0a5a4624fdcb` → `aa79b7274e63`。依赖 `utils/floatingPanel.ts`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 仅 import 路径变化 |
-| `frontend/src/utils/__tests__/formatBytes.spec.ts` | `core/utils/__tests__/formatBytes.spec.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/utils/__tests__/formatBytes.spec.ts` | `core/utils/__tests__/formatBytes.spec.ts` | 断言字节和字节速率，仅管理运维格式化模块导入位置变化。 Vitest 收录 formatBytes.spec.ts。 | 仅 import 路径变化 |
 | `frontend/src/utils/__tests__/formatCompactNumber.spec.ts` | `core/utils/__tests__/formatCompactNumber.spec.ts` | blob `a5a9ed9f3719`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 逐字一致 |
 | `frontend/src/utils/__tests__/formatDateLocalInput.spec.ts` | `core/utils/__tests__/formatDateLocalInput.spec.ts` | blob `76b7af851f0a`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 逐字一致 |
-| `frontend/src/utils/__tests__/formatDateTimeLocalInput.spec.ts` | `core/utils/__tests__/formatDateTimeLocalInput.spec.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/utils/__tests__/formatDateTimeLocalInput.spec.ts` | `core/utils/__tests__/formatDateTimeLocalInput.spec.ts` | blob `29b5be270342`。本地分钟往返、带时区拒绝、历法溢出、秒和小数秒及浏览器时区。 Vitest 收录 formatDateTimeLocalInput.spec.ts。 | 逐字一致 |
 | `frontend/src/utils/__tests__/formatDateTimeToMinute.spec.ts` | `core/utils/__tests__/formatDateTimeToMinute.spec.ts` | blob `1e881adb180b`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 逐字一致 |
 | `frontend/src/utils/__tests__/formatMultiplier.spec.ts` | `core/utils/__tests__/formatMultiplier.spec.ts` | blob `9c3b68308557`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 逐字一致 |
-| `frontend/src/utils/__tests__/formatReasoningEffort.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/utils/__tests__/formatReasoningEffort.spec.ts` | `core/utils/__tests__/formatReasoningEffort.spec.ts` | 标签大小写、请求与转发不同、缺省和 x-high 别名一致性。 Vitest 收录 formatReasoningEffort.spec.ts。 | 移植补齐 |
 | `frontend/src/utils/__tests__/geminiExplicitCache.spec.ts` | `features/admin-accounts/__tests__/geminiExplicitCache.spec.ts` | blob `ef9f80158b6c` → `cae293e74348`。依赖 `utils/geminiExplicitCache.ts`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 仅 import 路径变化 |
-| `frontend/src/utils/__tests__/intervalPrices.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/utils/__tests__/intervalPrices.spec.ts` | `core/utils/__tests__/intervalPrices.spec.ts` | blob `fa679dab9feb`。基价继承、缓存倍率、显式 0、独立 1h 与 12h 覆盖。 Vitest 收录 intervalPrices.spec.ts。 | 逐字一致 |
 | `frontend/src/utils/__tests__/ipGeoLookup.spec.ts` | `core/utils/__tests__/ipGeoLookup.spec.ts` | blob `ab1dd29e130b`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 逐字一致 |
-| `frontend/src/utils/__tests__/latencyHealth.spec.ts` | `core/utils/__tests__/latencyHealth.spec.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/utils/__tests__/latencyHealth.spec.ts` | `core/utils/__tests__/latencyHealth.spec.ts` | 首 token/总时长分级，补 TPS 分母、单小数、无效值、非文本和未知请求，保留 L live 分支。 Vitest 收录 latencyHealth.spec.ts。 | 移植补齐 |
 | `frontend/src/utils/__tests__/oauthAffiliate.spec.ts` | `core/utils/__tests__/oauthAffiliate.spec.ts` | W/L Vitest 自动发现；W 用例 persists affiliate referral code across pages → L persists affiliate referral code across pages | 仅 import 路径变化 |
-| `frontend/src/utils/__tests__/openaiWsMode.spec.ts` | `core/utils/__tests__/openaiWsMode.spec.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/utils/__tests__/openaiWsMode.spec.ts` | `core/utils/__tests__/openaiWsMode.spec.ts` | 测试 off 空说明、连接池/透传/HTTP 桥各自文案，另测 L 表单并发提示兼容接口。 Vitest 收录 openaiWsMode.spec.ts。 | 移植补齐 |
 | `frontend/src/utils/__tests__/pricing.formatScaled.spec.ts` | `core/utils/__tests__/pricing.formatScaled.spec.ts` | blob `6885061bee1a`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 逐字一致 |
-| `frontend/src/utils/__tests__/proxyExpiry.boundary.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/utils/__tests__/proxyExpiry.boundary.spec.ts` | `core/utils/__tests__/proxyExpiry.boundary.spec.ts` | blob `aa9db9ffcbac`。固定时钟测试 0、-1ms、负不足一天、正 1ms 和整一天，使用现有 core/utils/proxyExpiry。 Vitest 收录 proxyExpiry.boundary.spec.ts。 | 逐字一致 |
 | `frontend/src/utils/__tests__/proxyExpiry.spec.ts` | `core/utils/__tests__/proxyExpiry.spec.ts` | blob `dc7c0b63f780`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 逐字一致 |
-| `frontend/src/utils/__tests__/rechargeBonus.spec.ts` | `features/billing/__tests__/rechargeBonus.spec.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/utils/__tests__/rechargeBonus.spec.ts` | `features/billing/__tests__/rechargeBonus.spec.ts` | blob `b4cba9b7a2a3`。新增余额倍率 0.140845、0.5、舍入、NaN 的显示断言并运行阶梯计算。 Vitest 收录 rechargeBonus.spec.ts。 | 逐字一致 |
 | `frontend/src/utils/__tests__/registrationEmailBlacklist.spec.ts` | `features/admin-settings/__tests__/registrationEmailBlacklist.spec.ts` | blob `12deea0547be` → `914f58aeab26`。依赖 `utils/registrationEmailBlacklist.ts`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 仅 import 路径变化 |
 | `frontend/src/utils/__tests__/registrationEmailPolicy.spec.ts` | `core/utils/__tests__/registrationEmailPolicy.spec.ts` | blob `492a9a3d54d8` → `a91ffc019469`。依赖 `utils/registrationEmailPolicy.ts`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 仅 import 路径变化 |
-| `frontend/src/utils/__tests__/siteBillingMode.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/utils/__tests__/siteBillingMode.spec.ts` | `core/utils/__tests__/siteBillingMode.spec.ts` | 订阅与充值两开关的组合、双关闭回退以及三种模式可逆序列化。 Vitest 收录 siteBillingMode.spec.ts。 | 移植补齐 |
 | `frontend/src/utils/__tests__/stableObjectKey.spec.ts` | `core/utils/__tests__/stableObjectKey.spec.ts` | blob `5a6f99f433bf` → `1d77c51b34e2`。依赖 `utils/stableObjectKey.ts`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 仅 import 路径变化 |
 | `frontend/src/utils/__tests__/subscriptionQuota.spec.ts` | `core/utils/__tests__/subscriptionQuota.spec.ts` | blob `9cc8bc707129`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 逐字一致 |
 | `frontend/src/utils/__tests__/tablePreferences.spec.ts` | `core/utils/__tests__/tablePreferences.spec.ts` | blob `6c7336b66e04` → `7f9b006ab64a`。依赖 `utils/tablePreferences.ts`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 仅 import 路径变化 |
-| `frontend/src/utils/__tests__/usageServiceTier.spec.ts` | `core/utils/__tests__/usageServiceTier.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/utils/accountQuota.ts` | `features/admin-accounts/presentation/accountQuota.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/utils/accountSelection.ts` | `features/admin-accounts/presentation/composables/accountSelection.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/utils/accountUsageRefresh.ts` | `core/utils/accountUsageRefresh.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/utils/__tests__/usageServiceTier.spec.ts` | `core/utils/__tests__/usageServiceTier.spec.ts` | fast/default 别名、flex/ultrafast、缺省及未知值，翻译函数实际取用对应键。 Vitest 收录 usageServiceTier.spec.ts。 | 移植补齐 |
+| `frontend/src/utils/accountQuota.ts` | `features/admin-accounts/presentation/accountQuota.ts` | API key、Bedrock 和 service account 允许本地配额，其余类型拒绝。L 入参放宽为 string。 W 调用 components/account/AccountCapacityCell.vue:42, components/account/AccountUsageCell.vue:779。 L 调用 features/admin-accounts/presentation/accountEditUpdatePayload.ts:2, features/admin-accounts/presentation/composables/useCreateAccountOAuthActions.ts:1。 | 本地适配 |
+| `frontend/src/utils/accountSelection.ts` | `features/admin-accounts/presentation/composables/accountSelection.ts` | 每页 1000，固定筛选与轻量请求，按 ID 去重并校验已选数。L 同模块还在列表更新时重算本地筛选。 W 调用 views/admin/AccountsView.vue:533。 L 调用 features/admin-accounts/presentation/pages/AccountsPage.vue:54。 | 本地适配 |
+| `frontend/src/utils/accountUsageRefresh.ts` | `core/utils/accountUsageRefresh.ts` | 列表差异比较及用量格 watcher 都使用统一 key，Claude 使用被动窗口字段，Gemini 使用会话字段；保留 OpenAI 抑制窗口与 Grok 独立比较。 W 调用 components/account/AccountUsageCell.vue:775, views/admin/AccountsView.vue:534。 L 调用 features/admin-accounts/presentation/pages/AccountsPage.vue:79, features/admin-accounts/presentation/widgets/AccountUsageCell.vue:593。 | 移植补齐 |
 | `frontend/src/utils/apiError.ts` | `core/utils/apiError.ts` | blob `07a17aca139a`。引用方 W/L `AccountPriorityCell.vue` | 逐字一致 |
 | `frontend/src/utils/authError.ts` | `core/utils/authError.ts` | blob `fb48e9c4f0e7`。引用方 W/L `authError.spec.ts` | 逐字一致 |
-| `frontend/src/utils/billingMode.ts` | `core/utils/billingMode.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/utils/branding.ts` | `core/services/branding.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/utils/ccswitchImport.ts` | `core/utils/ccswitchImport.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/utils/billingMode.ts` | `core/utils/billingMode.ts` | 显式模式优先、缺字段回退与 image 单价一致。L 使用共享 usage 词表并支持 live。 W 调用 components/admin/usage/UsageTable.vue:572, views/user/UsageView.vue:242。 L 调用 core/utils/usageBillingCalculation.ts:8, core/utils/usageMetrics.ts:1。 | 本地适配 |
+| `frontend/src/utils/branding.ts` | `core/services/branding.ts` | updateFavicon 的 DOM 更新一致，sanitizeUrl 导入指向 core/utils/url。 W 调用 App.vue:11, main.ts:7。 L 调用 App.vue:16, main.ts:7。 | 仅 import 路径变化 |
+| `frontend/src/utils/ccswitchImport.ts` | `core/utils/ccswitchImport.ts` | Codex 默认模型对齐 gpt-6.1-sol，Antigravity 归一化斜杠，Grok 保留 /v1；UTF-8 嵌入配置和根路径经 deeplink 断言验证。 W 调用 views/user/KeysView.vue:1247。 L 调用 features/keys/presentation/pages/KeysPage.vue:275。 | 移植补齐 |
 | `frontend/src/utils/codexAuthConfig.ts` | `core/utils/codexAuthConfig.ts` | blob `4143825a070d`。引用方 W/L `ccswitchImport.ts` | 逐字一致 |
-| `frontend/src/utils/codexCatalogConfig.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/utils/codexCatalogConfig.ts` | `core/utils/codexCatalogConfig.ts` | 工具及 spec 已落地。W UseKeyModal 从 fetchCodexModelsManifest 取内容；L UseKeyDialog 的 generateOpenAIConfigContent 仍生成固定模型和 xhigh，当前树没有用户端 manifest datasource。 W 调用 components/keys/UseKeyModal.vue:284。 | 部分完成 |
 | `frontend/src/utils/device.ts` | `core/utils/device.ts` | blob `cd3930c5ede5`。引用方 W/L `main.ts` | 逐字一致 |
-| `frontend/src/utils/embedded-url.ts` | `core/utils/embedded-url.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/utils/embedded-url.ts` | `core/utils/embedded-url.ts` | L 用目标 origin 的 postMessage 传短期能力凭证，URL 清除敏感参数，src_url 仅携带 origin/path。无效 URL 返回空串。 W 调用 views/user/CustomPageView.vue:139。 L 调用 App.vue:17, common/widgets/layout/AuthLayout.vue:62。 | 本地适配 |
 | `frontend/src/utils/errorBadges.ts` | `core/utils/errorBadges.ts` | blob `3354f096f3cd`。引用方 W/L `UsageFilters.vue` | 逐字一致 |
-| `frontend/src/utils/errorCategory.ts` | `core/utils/errorCategory.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/utils/featureFlags.ts` | `core/services/featureFlags.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/utils/errorCategory.ts` | `core/utils/errorCategory.ts` | phase/type 到类别的分支相同，源码差异是后端镜像路径的注释。 W 调用 views/admin/ops/components/OpsErrorLogTable.vue:192。 L 调用 features/admin-ops/presentation/widgets/OpsErrorLogTable.vue:192。 | 本地适配 |
+| `frontend/src/utils/featureFlags.ts` | `core/services/featureFlags.ts` | 纯解析器和监控 helper 已齐，AppSidebar 消费监控开关，MonitorFormDialog 消费刷新间隔。L settings DTO 实际下发 channel_monitor_enabled/default_interval_seconds，v2、隐私等可选字段目前使用缺省值。 W 调用 App.vue:12, components/common/SubscriptionProgressMini.vue:185。 L 调用 common/pages/HomePage.vue:498, common/widgets/layout/AppHeader.vue:286。 | 部分完成 |
 | `frontend/src/utils/floatingPanel.ts` | `core/utils/floatingPanel.ts` | blob `01ee00f101e5`。引用方 W/L `floatingPanel.spec.ts` | 逐字一致 |
-| `frontend/src/utils/format.ts` | `core/utils/format.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/utils/format.ts` | `core/utils/format.ts` | 保留本地日期溢出检查及 DST 解析。补 reasoning effort 规范化和双值显示，管理端 CSV 使用 AdminUsageLog.upstream_reasoning_effort；普通用户的 DTO 只暴露请求值。 W 调用 components/account/AccountStatusIndicator.vue:166, components/account/AccountTodayStatsCell.vue:59。 L 调用 common/widgets/data/AnnouncementBell.vue:322, common/widgets/data/AnnouncementPopup.vue:96。 | 移植补齐 |
 | `frontend/src/utils/formatters.ts` | `core/utils/formatters.ts` | blob `ebffa2e681bc`。引用方 W/L `UpstreamBillingRateCell.vue` | 逐字一致 |
 | `frontend/src/utils/geminiExplicitCache.ts` | `features/admin-accounts/presentation/geminiExplicitCache.ts` | blob `72fc31170e54`。引用方 W/L `AccountUsageCell.vue` | 逐字一致 |
-| `frontend/src/utils/imageUsage.ts` | `core/utils/imageUsage.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/utils/ipGeoLookup.ts` | `core/utils/ipGeoLookup.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/utils/keyGroupProviders.ts` | `features/keys/presentation/keyGroupProviders.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/utils/latencyHealth.ts` | `core/utils/latencyHealth.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/utils/imageUsage.ts` | `core/utils/imageUsage.ts` | 图像输入/输出 token、费用、尺寸来源及分解一致。L 通过封闭 i18n 映射翻译来源。 W 调用 components/admin/usage/UsageTable.vue:585。 L 调用 core/utils/usageBillingCalculation.ts:9, features/admin-usage/presentation/widgets/UsageTable.vue:623。 | 本地适配 |
+| `frontend/src/utils/ipGeoLookup.ts` | `core/utils/ipGeoLookup.ts` | Vue 响应式缓存、私网检查和单条/批量查询逻辑一致。L 用 safeLocalStorage 处理浏览器禁用存储。 W 调用 components/admin/usage/UsageTable.vue:599, components/common/IpGeoBatchToolbar.vue:23。 L 调用 common/widgets/data/IpGeoBatchToolbar.vue:23, common/widgets/data/IpGeoCell.vue:65。 | 本地适配 |
+| `frontend/src/utils/keyGroupProviders.ts` | `features/keys/presentation/keyGroupProviders.ts` | 按上游 platform 分类，平台名与图标不依赖分组展示名。L 添加 multimodal 到 other。 W 调用 views/user/KeysView.vue:1242。 L 调用 features/keys/presentation/widgets/KeyGroupBindingsEditor.vue:16。 | 本地适配 |
+| `frontend/src/utils/latencyHealth.ts` | `core/utils/latencyHealth.ts` | 耗时分级、非文本排除、总耗时算一位小数 tok/s 一致。L 另外排除 billing_mode=live。 W 调用 components/admin/usage/UsageTable.vue:564。 L 调用 features/admin-usage/presentation/widgets/UsageTable.vue:602。 | 本地适配 |
 | `frontend/src/utils/maskApiKey.ts` | `core/utils/maskApiKey.ts` | blob `ab54980bc513`。引用方 W/L `MonitorKeyPickerDialog.vue` | 逐字一致 |
 | `frontend/src/utils/oauthAffiliate.ts` | `core/utils/oauthAffiliate.ts` | W 引用 views/auth/LoginView.vue:253, views/auth/RegisterView.vue:400 → L 引用 features/auth/presentation/pages/LoginPage.vue:309, features/auth/presentation/pages/RegisterPage.vue:412。取推荐码、标准化、存取/清理 session/local 提示；L 安全存储适配。 | 本地适配 |
-| `frontend/src/utils/openaiWsMode.ts` | `core/utils/openaiWsMode.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/utils/openaiWsMode.ts` | `core/utils/openaiWsMode.ts` | 补三种启用模式专属说明，W off 返回 null。L 表单的既有并发提示接口在 off 时仍返回通用并发说明。 W 调用 components/account/BulkEditAccountModal.vue:1607, components/account/BulkEditAccountModal.vue:1608。 L 调用 features/admin-accounts/presentation/accountBulkUpdatePayload.ts:5, features/admin-accounts/presentation/accountCreateOpenAIExtra.ts:2。 | 移植补齐 |
 | `frontend/src/utils/peak-rate.ts` | `core/utils/peak-rate.ts` | blob `1135d4fe379d`。引用方 W/L `AvailableChannelsTable.vue` | 逐字一致 |
-| `frontend/src/utils/planType.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/utils/platformColors.ts` | `core/utils/platformColors.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/utils/pricing.ts` | `core/utils/pricing.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/utils/planType.ts` | `core/utils/planType.ts` | blob `592e496274e5`。OpenAI 状态徽章使用 SKU label，覆盖 Pro 100/200/500、Business/Enterprise、Edu，保留未知值。credentialsBuilder 以 canonical SKU 构建完整列表，同名 Business/Enterprise 不合并，别名只替换自身 SKU。 W 调用 components/account/credentialsBuilder.ts:1, components/common/PlatformTypeBadge.vue:72。 L 调用 common/widgets/icons/PlatformTypeBadge.vue:68, features/admin-accounts/presentation/credentialsBuilder.ts:1。 | 逐字一致 |
+| `frontend/src/utils/platformColors.ts` | `core/utils/platformColors.ts` | 同一份平台映射驱动徽章、边框、图标和按钮；L 使用本地主题色、CN 平台对比度与 multimodal 颜色。 W 调用 components/account/CNProviderBalanceCell.vue:65, components/admin/group/GroupRPMOverridesModal.vue:219。 L 调用 features/admin-accounts/presentation/widgets/CNProviderUsageCell.vue:5, features/admin-channels/presentation/pages/ChannelsPage.vue:653。 | 本地适配 |
+| `frontend/src/utils/pricing.ts` | `core/utils/pricing.ts` | 显式绝对价优先，其次基础价乘倍率；显式零保留；缓存写 1h/12h 有各自优先级。渠道模型与模型广场（含官方阶梯）使用解析结果。 W 调用 components/channels/PricingRow.vue:10, components/channels/SupportedModelChip.vue:186。 L 调用 features/channels-user/presentation/widgets/PricingRow.vue:10, features/channels-user/presentation/widgets/SupportedModelChip.vue:186。 | 移植补齐 |
 | `frontend/src/utils/proxyExpiry.ts` | `core/utils/proxyExpiry.ts` | blob `527d6e7ac086`。引用方 W/L `proxyExpiry.spec.ts` | 逐字一致 |
-| `frontend/src/utils/rechargeBonus.ts` | `features/billing/rechargeBonus.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/utils/rechargeBonus.ts` | `features/billing/rechargeBonus.ts` | 充值阶梯排序、门槛、倍率与报价规则一致，L 对超大倍率额外处理指数显示。 W 调用 api/admin/settings.ts:15, components/admin/settings/RechargeBonusTierEditor.vue:196。 L 调用 features/admin-settings/presentation/composables/settingsForm.ts:23, features/admin-settings/presentation/composables/settingsForm.ts:146。 | 本地适配 |
 | `frontend/src/utils/registrationEmailBlacklist.ts` | `features/admin-settings/presentation/registrationEmailBlacklist.ts` | blob `4d38c7539bf0`。引用方 W/L `RegistrationEmailBlacklistEditor.vue` | 逐字一致 |
 | `frontend/src/utils/registrationEmailPolicy.ts` | `core/utils/registrationEmailPolicy.ts` | blob `bdb3dbc565a3`。引用方 W/L `registrationEmailPolicy.spec.ts` | 逐字一致 |
 | `frontend/src/utils/sanitize.ts` | `core/utils/sanitize.ts` | blob `a61a52e176bf`。引用方 W/L `ImageUpload.vue` | 逐字一致 |
-| `frontend/src/utils/siteBillingMode.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/utils/siteBillingMode.ts` | `core/utils/siteBillingMode.ts` | 纯工具支持两个开关和三种模式。AppSidebar 从站点模式决定订阅入口；L 后端只提供 purchase_subscription_enabled（购买入口）而未提供 W 的 subscription_enabled，管理端保存仍沿用 L settings 契约。 W 调用 App.vue:13, components/layout/AppHeader.vue:267。 L 调用 common/widgets/layout/AppSidebar.vue:222。 | 部分完成 |
 | `frontend/src/utils/stableObjectKey.ts` | `core/utils/stableObjectKey.ts` | blob `a61414f03fcb`。引用方 W/L `HeaderOverrideEditor.vue` | 逐字一致 |
 | `frontend/src/utils/subscriptionQuota.ts` | `core/utils/subscriptionQuota.ts` | blob `d4135aa4bc65`。引用方 W/L `SubscriptionProgressMini.vue` | 逐字一致 |
 | `frontend/src/utils/tablePreferences.ts` | `core/utils/tablePreferences.ts` | blob `ba65bf28e516`。引用方 W/L `Pagination.vue` | 逐字一致 |
 | `frontend/src/utils/tencentCaptcha.ts` | `core/services/humanVerification.ts` | W 引用 components/TencentCaptchaGate.vue:22, components/__tests__/TencentCaptchaGate.spec.ts:4 → L 引用 features/auth/presentation/pages/LoginPage.vue:317, features/auth/presentation/pages/RegisterPage.vue:419。loadTencentCaptcha(region) 单飞加载、境内/国际区域选择与失败重试；SDK 生命周期在 HumanVerificationWidget。 | 本地适配 |
-| `frontend/src/utils/url.ts` | `core/networks/url.ts<br>core/utils/url.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
+| `frontend/src/utils/url.ts` | `core/utils/url.ts` | 匹配 core/utils/url 的 sanitizeUrl，L 拒绝含反斜杠的相对路径。core/networks/url 是网络地址工具。 W 调用 utils/branding.ts:1。 L 调用 core/services/branding.ts:1。 | 本地适配 |
 | `frontend/src/utils/usageLoadQueue.ts` | `core/utils/usageLoadQueue.ts` | blob `042b12403279`。引用方 W/L `AccountUsageCell.vue` → `useAccountUsageLoader.ts` | 逐字一致 |
 | `frontend/src/utils/usagePricing.ts` | `core/utils/usagePricing.ts` | blob `8c0dc2bdbec6`。引用方 W/L `UsageTable.vue` | 逐字一致 |
 | `frontend/src/utils/usageRequestType.ts` | `core/utils/usageRequestType.ts` | blob `13aeaf68dcb4`。引用方 W/L `UsageCleanupDialog.vue` | 逐字一致 |
-| `frontend/src/utils/usageServiceTier.ts` | `core/utils/usageServiceTier.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/views/HomeView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/utils/usageServiceTier.ts` | `core/utils/usageServiceTier.ts` | blob `bca239814807`。优先级/默认值别名归一化，新增 ultrafast 专用翻译，两种 locale 同步，保留未知 tier 原值。 W 调用 components/admin/usage/UsageTable.vue:554。 L 调用 features/admin-usage/presentation/widgets/UsageTable.vue:591。 | 逐字一致 |
+| `frontend/src/views/HomeView.vue` | `common/pages/HomePage.vue` | 默认与紧凑首页按功能开关、登录要求及认证状态展示广场入口。保留 L 的 HTML 净化及 iframe 沙箱。 | 移植补齐 |
 | `frontend/src/views/KeyUsageView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/views/ModelPlazaView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/views/ModelPlazaView.vue` | `features/model-plaza/presentation/pages/ModelPlazaPage.vue` | 挂载获取广场数据。embedded=1 且用户已登录时使用应用布局，其余访问使用广场导航。 | 本地适配 |
 | `frontend/src/views/NotFoundView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/views/__tests__/HomeView.compact.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/views/__tests__/HomeView.compact.spec.ts` | `common/pages/__tests__/HomePageCompact.spec.ts` | 补充默认和紧凑首页的匿名与已登录两种受限入口测试，保留自定义内容优先级和角色入口测试。 | 移植补齐 |
 | `frontend/src/views/__tests__/KeyUsageView.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/views/auth/DingTalkCallbackView.vue` | `features/auth/presentation/pages/DingTalkCallbackPage.vue` | W 引用 router/index.ts:115 → L 引用 core/routes/index.ts:120。钉钉 pending exchange / 创建 / 绑定 / 2FA，L 用 captcha_token 并支持本地验证码字段。 | 本地适配 |
 | `frontend/src/views/auth/DingTalkEmailCompletionView.vue` | `features/auth/presentation/pages/DingTalkEmailCompletionPage.vue` | W 引用 router/index.ts:125 → L 引用 core/routes/index.ts:130。PendingOAuthCreateAccountForm → /auth/oauth/pending/create-account，成功 setToken、绑定流程回钉钉回调。 | 本地适配 |
@@ -657,7 +657,7 @@
 | `frontend/src/views/user/ChannelStatusV2View.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/views/user/ChannelStatusView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/views/user/CustomPageView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/views/user/DashboardView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/views/user/DashboardView.vue` | `features/dashboard-user/presentation/pages/DashboardPage.vue` | 加载用量、趋势、最近记录与账号平台限额。L 保留独立 API Key 用量模块和余额结算状态。 | 本地适配 |
 | `frontend/src/views/user/KeysView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/views/user/MCPView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/views/user/PaymentQRCodeView.vue` | `features/billing/presentation/pages/PaymentQRCodePage.vue` | blob `b535b1468226` → `f9afe2caede9`。二维码独立路由使用真实 paymentStore 和订单 API，另有挂起后恢复倒计时回归。 | 仅 import 路径变化 |

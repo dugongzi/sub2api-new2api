@@ -34,3 +34,44 @@ it("keeps saved IDs and searches within the edited OpenAI group", async () => {
     wrapper.unmount();
   }
 });
+
+it("shows account controls and validates empty selection only when enabled", async () => {
+  const config = { enabled: false, account_ids: [], fallback_to_scheduler: false };
+  const wrapper = mount(CodexManifestAccountsField, { props: { groupId: 7, modelValue: config } });
+  try {
+    expect(wrapper.find('[data-testid="codex-manifest-search"]').exists()).toBe(false);
+    expect(wrapper.vm.validate()).toBe(true);
+    await wrapper.get('[data-testid="codex-manifest-toggle"]').trigger('click');
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([{ ...config, enabled: true }]);
+    await wrapper.setProps({ modelValue: { ...config, enabled: true } });
+    await wrapper.get('[data-testid="codex-manifest-fallback-toggle"]').trigger('click');
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([{ ...config, enabled: true, fallback_to_scheduler: true }]);
+    expect(wrapper.vm.validate()).toBe(false);
+    await flushPromises();
+    expect(wrapper.get('[role="alert"]').text()).toBe('admin.groups.codexModelsManifest.selectAtLeastOne');
+    wrapper.vm.resetValidation();
+    await flushPromises();
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+  } finally {
+    wrapper.unmount();
+  }
+});
+
+it("closes the empty search dropdown on outside click", async () => {
+  vi.useFakeTimers();
+  vi.mocked(accounts.list).mockResolvedValue({ items: [] } as Awaited<ReturnType<typeof accounts.list>>);
+  const modelValue = { enabled: true, account_ids: [], fallback_to_scheduler: false };
+  const wrapper = mount(CodexManifestAccountsField, { props: { groupId: 7, modelValue } });
+  try {
+    const search = wrapper.get('[data-testid="codex-manifest-search"]');
+    await search.trigger('focus');
+    await search.setValue('missing');
+    await vi.advanceTimersByTimeAsync(300);
+    expect(wrapper.get('[data-testid="codex-manifest-search-empty"]').text()).toContain('searchEmpty');
+    document.body.click();
+    await flushPromises();
+    expect(wrapper.find('[data-testid="codex-manifest-dropdown"]').exists()).toBe(false);
+  } finally {
+    wrapper.unmount();
+  }
+});

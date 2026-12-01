@@ -23,6 +23,10 @@ export interface UserAvailableGroup {
 }
 
 export interface UserPricingInterval {
+  input_multiplier?: number | null
+  output_multiplier?: number | null
+  cache_write_multiplier?: number | null
+  cache_read_multiplier?: number | null
   min_tokens: number
   max_tokens: number | null
   tier_label?: string

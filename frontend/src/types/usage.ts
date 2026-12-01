@@ -89,6 +89,7 @@ export interface UsageLogAccountSummary {
 }
 
 export interface AdminUsageLog extends UsageLog {
+  upstream_reasoning_effort?: string | null
   reasoning_tokens?: number | null
   local_first_token_ms?: number | null
   local_duration_ms?: number | null

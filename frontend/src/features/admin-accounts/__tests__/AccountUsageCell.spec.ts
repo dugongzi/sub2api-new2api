@@ -112,6 +112,22 @@ describe('AccountUsageCell', () => {
     wrapper.unmount()
   })
 
+  it('reloads Claude passive usage only when a tracked sample changes', async () => {
+    const account = makeAccount({ id: 21973, platform: 'anthropic', type: 'oauth', extra: {} })
+    getUsage.mockResolvedValue({ source: 'passive' })
+    const wrapper = mount(AccountUsageCell, { props: { account }, global: { stubs: { ConfirmDialog: true } } })
+    await flushPromises()
+    expect(getUsage).toHaveBeenCalledTimes(1)
+    await wrapper.setProps({ account: { ...account, extra: { unrelated: 1 } } })
+    await flushPromises()
+    expect(getUsage).toHaveBeenCalledTimes(1)
+    await wrapper.setProps({ account: { ...account, extra: { passive_usage_7d_oi_utilization: 35 } } })
+    await flushPromises()
+    expect(getUsage).toHaveBeenCalledTimes(2)
+    expect(getUsage).toHaveBeenLastCalledWith(account.id, 'passive')
+    wrapper.unmount()
+  })
+
   it('keeps Claude credits mounted across passive loading and reloads active usage on redemption', async () => {
     const account = makeAccount({ id: 9102, platform: 'anthropic', type: 'oauth' })
     const passive = createDeferred()

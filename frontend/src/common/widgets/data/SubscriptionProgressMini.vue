@@ -1,5 +1,5 @@
 <template>
-  <div v-if="hasActiveSubscriptions" class="relative" ref="containerRef">
+  <div v-if="subscriptionFeatureEnabled && hasActiveSubscriptions" class="relative" ref="containerRef">
     <!-- Mini Progress Display -->
     <button
       @click="toggleTooltip"
@@ -181,12 +181,18 @@
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from '@/common/widgets/icons/Icon.vue'
+import { useAppStore } from '@/core/stores/appStore'
 import { useSubscriptionStore } from '@/stores'
 import type { UserSubscription } from '@/types'
 import { getExpirationDateRelation } from '@/core/utils/subscriptionQuota'
 
 const { t } = useI18n()
 
+const appStore = useAppStore()
+const subscriptionFeatureEnabled = computed(() => {
+  const settings = appStore.cachedPublicSettings
+  return !(settings && 'subscription_enabled' in settings && settings.subscription_enabled === false)
+})
 const subscriptionStore = useSubscriptionStore()
 
 const containerRef = ref<HTMLElement | null>(null)
@@ -298,6 +304,7 @@ onMounted(() => {
   document.addEventListener('click', handleClickOutside)
   // Trigger initial fetch if not already loaded
   // The actual data loading is handled by App.vue globally
+  if (!subscriptionFeatureEnabled.value) return
   subscriptionStore.fetchActiveSubscriptions().catch((error) => {
     console.error('Failed to load subscriptions in SubscriptionProgressMini:', error)
   })

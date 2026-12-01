@@ -65,9 +65,11 @@
 </template>
 
 <script setup lang="ts">
+import { normalizePlanType, openAIPlanTypeLabel } from '@/core/utils/planType'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { AccountPlatform, AccountType } from '@/types'
+import { platformLabel as sharedPlatformLabel } from '@/core/utils/platformColors'
 import GrokFreeIcon from './GrokFreeIcon.vue'
 import PlatformIcon from './PlatformIcon.vue'
 import Icon from '@/common/widgets/icons/Icon.vue'
@@ -85,21 +87,7 @@ interface Props {
 
 const props = defineProps<Props>()
 
-const platformLabel = computed(() => {
-  if (props.platform === 'anthropic') return 'Anthropic'
-  if (props.platform === 'openai') return 'OpenAI'
-  if (props.platform === 'antigravity') return 'Antigravity'
-    if (props.platform === 'grok') return 'Grok'
-    if (props.platform === 'kimi') return 'Kimi'
-    if (props.platform === 'zhipu') return 'Zhipu GLM'
-    if (props.platform === 'deepseek') return 'DeepSeek'
-    if (props.platform === 'minimax') return 'MiniMax'
-    if (props.platform === 'opencode_go') return 'OpenCode'
-    if (props.platform === 'command_code') return 'Command Code'
-    if (props.platform === 'cline') return 'Cline'
-    if (props.platform === 'multimodal') return 'Multimodal'
-    return 'Gemini'
-})
+const platformLabel = computed(() => sharedPlatformLabel(props.platform))
 
 const normalizedAuthMode = computed(() =>
   (props.authMode || '').trim().toLowerCase().replace(/[\s_-]+/g, '')
@@ -120,18 +108,29 @@ const typeLabel = computed(() => {
     case 'bedrock':
       return 'AWS'
     case 'service_account':
-      return 'Vertex'
+      return 'Agent Platform (Vertex)'
     default:
       return props.type
   }
 })
 
 const normalizedPlanType = computed(() =>
-  (props.planType || '').trim().toLowerCase().replace(/[\s_-]+/g, '')
+  normalizePlanType(props.planType)
 )
 
+const openAIPlanLabels: Record<string, string> = {
+  free: 'Free', go: 'Go', plus: 'Plus', prolite: 'Pro 100', pro: 'Pro 200', chatgptpro: 'Pro 200',
+  promax: 'Pro 500', team: 'Business', selfservebusinessusagebased: 'Business',
+  selfservebusinessprolite: 'Business Premium', business: 'Enterprise', enterprise: 'Enterprise',
+  ent26: 'Enterprise', enterprisecbpusagebased: 'Enterprise', enterprisecbpautomation: 'Enterprise (Automation)',
+  edu: 'Edu', eduplus: 'Edu Plus', edupro: 'Edu Pro', unknown: 'Unknown',
+}
 const planLabel = computed(() => {
+  if (props.platform === 'openai' && Object.prototype.hasOwnProperty.call(openAIPlanLabels, normalizedPlanType.value)) {
+    return openAIPlanLabels[normalizedPlanType.value]
+  }
   if (!normalizedPlanType.value) return ''
+  if (props.platform === 'openai') return openAIPlanTypeLabel(props.planType) || props.planType
   switch (normalizedPlanType.value) {
     case 'plus':
       return 'Plus'
@@ -253,10 +252,16 @@ const planBadgeClass = computed(() => {
   if (normalizedPlanType.value === 'plus') {
     return 'bg-sky-100 text-sky-700 dark:bg-sky-900/30 dark:text-sky-300'
   }
-  if (normalizedPlanType.value === 'team') {
+  if (normalizedPlanType.value === 'team' || normalizedPlanType.value === 'selfservebusinessprolite' ||
+    (props.platform === 'openai' && ['selfservebusinessusagebased', 'business', 'enterprise', 'ent26', 'enterprisecbpautomation', 'enterprisecbpusagebased', 'edu', 'eduplus', 'edupro'].includes(normalizedPlanType.value))) {
     return 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300'
   }
-  if (normalizedPlanType.value === 'pro' || normalizedPlanType.value === 'chatgptpro') {
+  if (
+    normalizedPlanType.value === 'pro' ||
+    normalizedPlanType.value === 'chatgptpro' ||
+    normalizedPlanType.value === 'prolite' ||
+    (props.platform === 'openai' && normalizedPlanType.value === 'promax')
+  ) {
     return 'bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-300'
   }
   return typeClass.value
@@ -265,7 +270,7 @@ const planBadgeClass = computed(() => {
 // Subscription expiration label (non-free only)
 const expiresLabel = computed(() => {
   if (!props.subscriptionExpiresAt || !props.planType) return ''
-  if (normalizedPlanType.value === 'free' || normalizedPlanType.value === 'basic') return ''
+  if (['free', 'basic', 'xbasic'].includes(normalizedPlanType.value)) return ''
   try {
     const d = new Date(props.subscriptionExpiresAt)
     if (isNaN(d.getTime())) return ''

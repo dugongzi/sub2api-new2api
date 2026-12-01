@@ -1,15 +1,15 @@
 <template>
   <div class="plaza-pricing-table overflow-x-auto" :style="accentStyle">
-    <table class="w-full min-w-[860px] table-fixed border-collapse text-sm tabular-nums">
+    <table class="w-full min-w-[1000px] table-auto border-collapse text-sm tabular-nums">
       <colgroup>
-        <col class="w-[22%]" />
-        <col class="w-[10%]" />
-        <col class="w-[10%]" />
+        <col class="w-[25%]" />
+        <col class="w-[11%]" />
+        <col class="w-[9%]" />
         <col class="w-[14%]" />
-        <col class="w-[10%]" />
-        <col class="w-[10%]" />
+        <col class="w-[11%]" />
+        <col class="w-[8%]" />
         <col class="w-[14%]" />
-        <col class="w-[10%]" />
+        <col class="w-[8%]" />
       </colgroup>
       <thead>
         <tr
@@ -65,7 +65,18 @@
           <!-- 模型名 + 非 token 计费模式徽章;分时时段行额外标注时段 -->
           <td class="border-r border-gray-100 py-2.5 pl-5 pr-4 align-middle dark:border-dark-700/60">
             <div class="flex flex-wrap items-center gap-1.5">
-              <span class="font-medium text-gray-900 dark:text-white">{{ m.name }}</span>
+              <span class="inline-flex min-w-0 items-center gap-1">
+                <span class="min-w-0 break-words font-medium text-gray-900 dark:text-white">{{ m.name }}</span>
+                <button
+                  type="button"
+                  class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-gray-500 transition-colors hover:bg-gray-100 hover:text-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:text-dark-300 dark:hover:bg-dark-700 dark:hover:text-primary-400"
+                  :title="t('modelPlaza.table.copyModelId', { model: m.name })"
+                  :aria-label="t('modelPlaza.table.copyModelId', { model: m.name })"
+                  @click="copyToClipboard(m.name)"
+                >
+                  <Icon name="copy" size="sm" aria-hidden="true" />
+                </button>
+              </span>
               <!-- 时段徽章紧跟模型名,其余徽章排在后面,空间不足时先换行的是它们 -->
               <span
                 v-if="period"
@@ -319,7 +330,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { formatScaled } from '@/core/utils/pricing'
+import Icon from '@/common/widgets/icons/Icon.vue'
+import { useClipboard } from '@/common/composables/useClipboard'
+import { formatScaled, resolveIntervalPrices } from '@/core/utils/pricing'
 import { platformAccentColor, platformBadgeLightClass, platformLabel } from '@/core/utils/platformColors'
 import {
   BILLING_MODE_TOKEN,
@@ -365,6 +378,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
+const { copyToClipboard } = useClipboard()
 
 /** 实付分区只从平台拿一个主色,浅底/标题/下划线全部由 scoped CSS 用 color-mix 派生。 */
 const accentStyle = computed(() => ({ '--plaza-accent': platformAccentColor(props.platform ?? '') }))
@@ -515,7 +529,8 @@ function sortByContext(intervals: UserPricingInterval[]): UserPricingInterval[] 
 
 /** token 模式的阶梯定价(内联进输入/输出列)。 */
 function tokenIntervals(m: PlazaModel): UserPricingInterval[] {
-  return sortByContext(m.pricing?.intervals ?? [])
+  const pricing = m.pricing
+  return pricing ? sortByContext((pricing.intervals ?? []).map(iv => resolveIntervalPrices(iv, pricing))) : []
 }
 
 /** 官方阶梯(后端按目录规则合成,不受分组开关影响)。 */

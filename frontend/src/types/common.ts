@@ -241,6 +241,11 @@ export interface LoginAgreementDocument {
 }
 
 export interface PublicSettings {
+  subscription_enabled?: boolean
+  channel_monitor_mode?: string
+  channel_monitor_hide_throughput?: boolean
+  channel_monitor_show_quota?: boolean
+  channel_monitor_hide_user_ranking?: boolean
   registration_enabled: boolean
   email_verify_enabled: boolean
   force_email_on_third_party_signup: boolean

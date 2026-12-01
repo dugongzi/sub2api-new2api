@@ -37,7 +37,6 @@ export function adminLandingPath(access: AdminAccess, supportEnabled: boolean): 
   if (access.isAdmin) return '/admin/dashboard'
   for (const path of ['/admin/support', '/admin/dashboard', '/admin/announcements', '/admin/users', '/admin/accounts', '/admin/groups', '/admin/orders', '/admin/settings']) {
     if (path === '/admin/support' && !supportEnabled) continue
-    if (path === '/admin/groups' && access.isSimpleMode) continue
     if (canAccessAdminPage(access, path)) return path
   }
   // Personal profile is always reachable, including when chat is disabled.

@@ -579,6 +579,7 @@ export default {
     cacheWrite: 'Write',
     serviceTier: 'Service tier',
     serviceTierPriority: 'Fast',
+    serviceTierUltrafast: 'Ultrafast',
     serviceTierFlex: 'Flex',
     serviceTierStandard: 'Standard',
     rate: 'Rate',
@@ -835,6 +836,7 @@ export default {
       perUnitImage: '/ image',
       perRequest: 'Per request',
       perImage: 'Per image',
+      copyModelId: 'Copy model ID {model}',
       perVideo: 'Per video second',
       perUnitSecond: '/ second'
     },
