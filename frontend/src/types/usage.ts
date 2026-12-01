@@ -9,6 +9,7 @@ export type ImageSizeSource = 'output' | 'input' | 'default' | 'legacy'
 export type ImageSizeBreakdown = Record<string, number>
 
 export interface UsageLog {
+  native_compaction_v2?: boolean
   id: number
   user_id: number
   api_key_id: number
@@ -89,6 +90,7 @@ export interface UsageLogAccountSummary {
 }
 
 export interface AdminUsageLog extends UsageLog {
+  upstream_request_id?: string | null
   upstream_reasoning_effort?: string | null
   reasoning_tokens?: number | null
   local_first_token_ms?: number | null
