@@ -81,7 +81,7 @@ func (s *scopedRouteStatisticsLogs) GetAccountWindowStats(context.Context, int64
 }
 func (s *scopedRouteStatisticsLogs) GetAccountUsageStats(context.Context, int64, time.Time, time.Time) (*usagestats.AccountUsageStatsResponse, error) {
 	s.reads.Add(1)
-	return &usagestats.AccountUsageStatsResponse{}, nil
+	return &usagestats.AccountUsageStatsResponse{Endpoints: []usagestats.EndpointStat{{Endpoint: "/v1/messages", AccountCost: new(float64)}}}, nil
 }
 
 type scopedRouteCapacityGroups struct{ service.GroupRepository }
@@ -111,6 +111,7 @@ func TestScopedAdminRegisteredStatisticsAndOpenAIRoutes(t *testing.T) {
 	}{
 		{"accounts.stats.read", "GET", "/accounts/1/today-stats", "", 200},
 		{"accounts.stats.read", "GET", "/accounts/1/stats", "", 200},
+		{"accounts.stats.read", "GET", "/accounts/3/stats", "", 404},
 		{"accounts.stats.read", "POST", "/accounts/today-stats/batch", `{"account_ids":[1,1]}`, 200},
 		{"accounts.usage.read", "GET", "/accounts/1/usage", "", 200},
 		{"accounts.opencode_go_usage.read", "GET", "/accounts/1/opencode-go-usage", "", 503},
@@ -190,7 +191,11 @@ func TestScopedAdminRegisteredStatisticsAndOpenAIRoutes(t *testing.T) {
 				}
 				require.Equal(t, want, recorder.Code, recorder.Body.String())
 				require.NotContains(t, recorder.Body.String(), "PRIVATE_")
-				if !allowed {
+				if tc.path == "/accounts/1/stats" && allowed {
+					require.Contains(t, recorder.Body.String(), `"account_cost":0`)
+				}
+				if !allowed || want == 404 {
+					require.NotContains(t, recorder.Body.String(), "account_cost")
 					require.Zero(t, calls.Load())
 					require.Zero(t, logs.reads.Load())
 					require.Zero(t, referrals.queries.Load())
@@ -221,4 +226,44 @@ func TestScopedAdminNativeCompactionReportsRequireGlobalPermission(t *testing.T)
 		router.ServeHTTP(rec, request)
 		require.Equal(t, http.StatusForbidden, rec.Code, path)
 	}
+}
+
+func (s *scopedRouteStatisticsLogs) GetStatsWithFilters(_ context.Context, _ usagestats.UsageLogFilters) (*usagestats.UsageStats, error) {
+	s.reads.Add(1)
+	rows := []usagestats.EndpointStat{{Endpoint: "messages", AccountCost: new(float64)}}
+	return &usagestats.UsageStats{Endpoints: rows, UpstreamEndpoints: rows, EndpointPaths: rows}, nil
+}
+
+func TestScopedAdminEndpointCostCacheRequiresGlobalUsageRead(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	settings := service.NewSettingService(nil, nil)
+	settings.SetScopedAdminKeyRepository(&scopedRouteKeys{})
+	auth := middleware.NewAdminAuthMiddleware(nil, service.NewUserService(&scopedRouteUsers{}, nil, nil, nil), settings, nil)
+	logs := &scopedRouteStatisticsLogs{}
+	usage := adminhandler.NewUsageHandler(service.NewUsageService(logs, nil, nil, nil), nil, nil, nil)
+	router := gin.New()
+	RegisterAdminRoutes(router.Group("/api/v1"), &handler.Handlers{Admin: &handler.AdminHandlers{Usage: usage}}, auth, middleware.AuditLogMiddleware(func(c *gin.Context) { c.Next() }), middleware.StepUpAuthMiddleware(func(c *gin.Context) { c.Next() }), nil, nil)
+	// Isolate repeated test runs from the process-wide stats cache.
+	model := t.Name() + time.Now().UTC().Format("150405.000000000")
+	requestStats := func(key string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/admin/usage/stats?account_id=1&model="+model+"&start_date=2026-03-01&end_date=2026-03-02", nil)
+		req.Header.Set("x-api-key", key)
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, req)
+		return rec
+	}
+	key, _, err := settings.CreateScopedAdminKey(context.Background(), service.ScopedAdminKeyInput{Name: "global stats", Enabled: true, Policy: adminaccess.Policy{GlobalPermissions: []string{"usage.read"}}}, 9)
+	require.NoError(t, err)
+	for range 2 {
+		rec := requestStats(key)
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		require.Equal(t, 3, strings.Count(rec.Body.String(), `"account_cost":0`))
+	}
+	require.EqualValues(t, 1, logs.reads.Load())
+	key, _, err = settings.CreateScopedAdminKey(context.Background(), service.ScopedAdminKeyInput{Name: "account stats", Enabled: true, Policy: adminaccess.Policy{Rules: []adminaccess.Rule{{GroupIDs: []int64{1}, Permissions: []string{"accounts.stats.read"}}}}}, 9)
+	require.NoError(t, err)
+	rec := requestStats(key)
+	require.Equal(t, http.StatusForbidden, rec.Code)
+	require.NotContains(t, rec.Body.String(), "account_cost")
+	require.EqualValues(t, 1, logs.reads.Load())
 }

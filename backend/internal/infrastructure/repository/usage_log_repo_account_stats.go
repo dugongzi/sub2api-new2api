@@ -74,8 +74,8 @@ func (r *usageLogRepository) GetAccountUsageStats(ctx context.Context, accountID
 		model.ActualCost += row.AccountCost
 		model.AccountCost += row.AccountCost
 
-		mergeAccountUsageEndpoint(inboundByEndpoint, row.InboundEndpoint, row.Requests, totalTokens, row.StandardCost, row.AccountCost)
-		mergeAccountUsageEndpoint(upstreamByEndpoint, row.UpstreamEndpoint, row.Requests, totalTokens, row.StandardCost, row.AccountCost)
+		mergeUsageEndpoint(inboundByEndpoint, row.InboundEndpoint, row.Requests, totalTokens, row.StandardCost, row.AccountCost, row.AccountCost)
+		mergeUsageEndpoint(upstreamByEndpoint, row.UpstreamEndpoint, row.Requests, totalTokens, row.StandardCost, row.AccountCost, row.AccountCost)
 
 		durationSumMs += row.DurationSumMs
 		durationSampleCount += row.DurationSampleCount
@@ -269,18 +269,6 @@ func (r *usageLogRepository) queryAccountUsageAggregateRows(ctx context.Context,
 		return nil, err
 	}
 	return result, nil
-}
-
-func mergeAccountUsageEndpoint(target map[string]*usagestats.EndpointStat, endpoint string, requests, totalTokens int64, standardCost, accountCost float64) {
-	item := target[endpoint]
-	if item == nil {
-		item = &usagestats.EndpointStat{Endpoint: endpoint}
-		target[endpoint] = item
-	}
-	item.Requests += requests
-	item.TotalTokens += totalTokens
-	item.Cost += standardCost
-	item.ActualCost += accountCost
 }
 
 func sortedAccountUsageEndpoints(items map[string]*usagestats.EndpointStat) []usagestats.EndpointStat {
