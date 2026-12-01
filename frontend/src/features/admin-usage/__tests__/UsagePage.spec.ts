@@ -73,9 +73,6 @@ vi.mock('@/core/stores/appStore', () => ({
   }),
 }))
 
-vi.mock('@/core/utils/format', () => ({
-  formatReasoningEffort: (value: string | null | undefined) => value ?? '-',
-}))
 
 vi.mock('vue-i18n', async () => {
   const actual = await vi.importActual<typeof import('vue-i18n')>('vue-i18n')
@@ -141,10 +138,10 @@ const GroupDistributionChartStub = {
   `,
 }
 
-const mountRouteFilteredUsageView = () => mount(UsageView, {
+const mountRouteFilteredUsageView = (realUsageTable = false) => mount(UsageView, {
   global: { stubs: {
     AppLayout: AppLayoutStub, UsageStatsCards: true, UsageFilters: UsageFiltersStub,
-    UsageTable: true, UsageExportProgress: true, UsageCleanupDialog: true,
+    UsageTable: !realUsageTable, UsageExportProgress: true, UsageCleanupDialog: true,
     UserBalanceHistoryModal: true, Pagination: true, Select: true,
     DateRangePicker: true, Icon: true, TokenUsageTrend: true,
     ModelDistributionChart: true, GroupDistributionChart: true,
@@ -173,6 +170,21 @@ describe('admin UsageView request ID column visibility', () => {
   afterEach(() => {
     vi.mocked(localStorage.getItem).mockReset().mockReturnValue(null)
     vi.useRealTimers()
+  })
+
+  it('renders mapped and unmapped efforts after enabling the admin column', async () => {
+    vi.mocked(localStorage.getItem).mockReturnValue(null)
+    const row = { model: 'test-model', reasoning_effort: 'high', created_at: '2026-08-25T00:00:00Z', actual_cost: 0, total_cost: 0 }
+    list.mockResolvedValue({ items: [{ ...row, id: 1, upstream_reasoning_effort: 'xhigh' }, { ...row, id: 2 }], total: 2, pages: 1 })
+    const wrapper = mountRouteFilteredUsageView(true)
+    await flushPromises()
+    expect(wrapper.find('[data-testid="reasoning-effort-cell"]').exists()).toBe(false)
+    await wrapper.get('button[title="Column settings"]').trigger('click')
+    await wrapper.findAll('button').find(button => button.text() === 'usage.reasoningEffort')!.trigger('click')
+    const cells = wrapper.findAll('[data-testid="reasoning-effort-cell"]')
+    expect(cells[0].text()).toMatch(/High.*↳.*XHigh/)
+    expect(cells[1].text()).toBe('High')
+    wrapper.unmount()
   })
 
   it('migrates saved preferences with request ID hidden and allows enabling it', async () => {
@@ -248,9 +260,9 @@ describe('admin UsageView request ID column visibility', () => {
     expect(rows[0]).toMatchObject({
       'Request ID': 'local-1', 'Upstream ID': 'upstream-2', 'usage.requestedModel': 'requested',
       'usage.sentUpstreamModel': 'sent', 'usage.upstreamResponseModel': 'returned', 'usage.upstreamModelMismatch': 'common.yes',
-      'usage.requestedReasoningEffort': 'high', 'usage.reasoningEffort': 'xhigh',
+      'usage.requestedReasoningEffort': 'High', 'usage.reasoningEffort': 'XHigh',
     })
-    expect(rows[1]).toMatchObject({ 'Request ID': 'older', 'Upstream ID': '', 'usage.sentUpstreamModel': 'original', 'usage.reasoningEffort': 'low' })
+    expect(rows[1]).toMatchObject({ 'Request ID': 'older', 'Upstream ID': '', 'usage.sentUpstreamModel': 'original', 'usage.reasoningEffort': 'Low' })
   })
 })
 
