@@ -1025,6 +1025,158 @@ describe("admin SettingsView payment visible method controls", () => {
     adminSettingsFetch.mockResolvedValue(undefined);
   });
 
+  it("loads, edits, and saves recharge bonus tiers and the notice", async () => {
+    getSettings.mockResolvedValueOnce({
+      ...baseSettingsResponse,
+      payment_enabled: true,
+      payment_recharge_bonus_tiers: [
+        { min_amount: 500, bonus_percent: 30 },
+        { min_amount: 100, bonus_percent: 20 },
+      ],
+      payment_recharge_bonus_notice: "满 100 送 20%",
+    });
+    const wrapper = mountView();
+
+    await flushPromises();
+    await openPaymentTab(wrapper);
+
+    // 回填按阈值升序，并渲染区间预览（首段为「不赠送」）
+    let rows = wrapper.findAll('[data-testid="recharge-bonus-tier-row"]');
+    expect(rows).toHaveLength(2);
+    const minValue = (row: (typeof rows)[number]) =>
+      (row.get('[data-testid="recharge-bonus-tier-min-input"]').element as HTMLInputElement).value;
+    expect(minValue(rows[0]!)).toBe("100");
+    expect(minValue(rows[1]!)).toBe("500");
+    expect(wrapper.get('[data-testid="recharge-bonus-tier-preview"]').text()).toContain(
+      "admin.settings.payment.rechargeBonus.previewRangeNone",
+    );
+
+    await wrapper.get('[data-testid="recharge-bonus-tier-add"]').trigger("click");
+    rows = wrapper.findAll('[data-testid="recharge-bonus-tier-row"]');
+    expect(rows).toHaveLength(3);
+    expect(rows[2]!.find('[data-testid="recharge-bonus-tier-incomplete"]').exists()).toBe(true);
+
+    // 与已有档位重复的阈值行内报错，改成新阈值后消失
+    await rows[2]!.get('[data-testid="recharge-bonus-tier-min-input"]').setValue("100");
+    await rows[2]!.get('[data-testid="recharge-bonus-tier-percent-input"]').setValue("25");
+    rows = wrapper.findAll('[data-testid="recharge-bonus-tier-row"]');
+    expect(rows[2]!.find('[data-testid="recharge-bonus-tier-error"]').exists()).toBe(true);
+    await rows[2]!.get('[data-testid="recharge-bonus-tier-min-input"]').setValue("1000");
+    rows = wrapper.findAll('[data-testid="recharge-bonus-tier-row"]');
+    expect(rows[2]!.find('[data-testid="recharge-bonus-tier-error"]').exists()).toBe(false);
+
+    // 切到折扣模式：百分比 ≥ 100 行内报错，改回 < 100 后消失
+    await wrapper.get('[data-testid="recharge-bonus-mode-discount"]').trigger("click");
+    rows = wrapper.findAll('[data-testid="recharge-bonus-tier-row"]');
+    await rows[2]!.get('[data-testid="recharge-bonus-tier-percent-input"]').setValue("100");
+    rows = wrapper.findAll('[data-testid="recharge-bonus-tier-row"]');
+    expect(rows[2]!.get('[data-testid="recharge-bonus-tier-error"]').text()).toContain("invalidDiscountPercent");
+    await rows[2]!.get('[data-testid="recharge-bonus-tier-percent-input"]').setValue("25");
+    rows = wrapper.findAll('[data-testid="recharge-bonus-tier-row"]');
+    expect(rows[2]!.find('[data-testid="recharge-bonus-tier-error"]').exists()).toBe(false);
+    expect(wrapper.get('[data-testid="recharge-bonus-tier-preview"]').text()).toContain(
+      "admin.settings.payment.rechargeBonus.previewRangeDiscount",
+    );
+
+    const notice = wrapper.get('[data-testid="recharge-bonus-notice-input"]');
+    expect((notice.element as HTMLTextAreaElement).value).toBe("满 100 送 20%");
+    await notice.setValue("**新活动**");
+
+    await wrapper.find("form").trigger("submit.prevent");
+    await flushPromises();
+
+    expect(updateSettings).toHaveBeenCalledWith(
+      expect.objectContaining({
+        payment_recharge_bonus_tiers: [
+          { min_amount: 100, bonus_percent: 20 },
+          { min_amount: 500, bonus_percent: 30 },
+          { min_amount: 1000, bonus_percent: 25 },
+        ],
+        payment_recharge_bonus_mode: "discount",
+        payment_recharge_bonus_notice: "**新活动**",
+      }),
+    );
+  });
+
+  it("drops incomplete recharge bonus rows and submits an empty list when cleared", async () => {
+    getSettings.mockResolvedValueOnce({
+      ...baseSettingsResponse,
+      payment_enabled: true,
+      payment_recharge_bonus_tiers: [{ min_amount: 100, bonus_percent: 20 }],
+    });
+    const wrapper = mountView();
+
+    await flushPromises();
+    await openPaymentTab(wrapper);
+
+    await wrapper.get('[data-testid="recharge-bonus-tier-remove"]').trigger("click");
+    await wrapper.get('[data-testid="recharge-bonus-tier-add"]').trigger("click");
+    expect(wrapper.findAll('[data-testid="recharge-bonus-tier-row"]')).toHaveLength(1);
+
+    await wrapper.find("form").trigger("submit.prevent");
+    await flushPromises();
+
+    expect(updateSettings).toHaveBeenCalledWith(
+      expect.objectContaining({ payment_recharge_bonus_tiers: [] }),
+    );
+  });
+
+
+  it("disables all human verification providers and restores the selected provider", async () => {
+    getSettings.mockResolvedValueOnce({ ...baseSettingsResponse, turnstile_enabled: false, tencent_captcha_enabled: true });
+    const wrapper = mountView();
+    await flushPromises();
+    await openSecurityTab(wrapper);
+    const master = wrapper.get('[data-testid="captcha-enabled-toggle"]');
+    await master.setValue(false);
+    await wrapper.find("form").trigger("submit.prevent");
+    await flushPromises();
+    expect(updateSettings).toHaveBeenCalledWith(expect.objectContaining({
+      turnstile_enabled: false, tencent_captcha_enabled: false, aliyun_captcha_enabled: false,
+      recaptcha_enabled: false, local_captcha_enabled: false,
+    }));
+    await master.setValue(true);
+    expect(wrapper.find('[data-testid="tencent-captcha-settings"]').exists()).toBe(true);
+  });
+
+  it("summarizes target and other-model actions, then switches to all models", async () => {
+    getSettings.mockResolvedValueOnce({
+      ...baseSettingsResponse,
+      openai_fast_policy_settings: {
+        rules: [
+          {
+            service_tier: "all",
+            action: "filter",
+            scope: "all",
+            model_whitelist: ["gpt-5.6-sol"],
+            fallback_action: "pass",
+          },
+        ],
+      },
+    });
+    const wrapper = mountView();
+
+    await flushPromises();
+    await openGatewayTab(wrapper);
+
+    const summary = wrapper.get('[data-testid="openai-fast-policy-summary-0"]');
+    expect(summary.text()).toContain("admin.settings.openaiFastPolicy.summaryTargetModels");
+    expect(summary.text()).toContain("admin.settings.openaiFastPolicy.summaryAction.filter");
+    expect(summary.text()).toContain("admin.settings.openaiFastPolicy.summaryOtherModels");
+    expect(summary.text()).toContain("admin.settings.openaiFastPolicy.summaryAction.pass");
+
+    await wrapper
+      .get(
+        '[role="group"][aria-labelledby="openai-fast-policy-models-label-0"] input[type="text"]',
+      )
+      .setValue("");
+    expect(summary.text()).toContain("admin.settings.openaiFastPolicy.summaryAllModels");
+    expect(summary.text()).toContain("admin.settings.openaiFastPolicy.summaryAction.filter");
+    expect(summary.text()).not.toContain("admin.settings.openaiFastPolicy.summaryOtherModels");
+    expect(summary.text()).not.toContain("admin.settings.openaiFastPolicy.summaryAction.pass");
+  });
+
+
   it("submits stream mode performance optimization from the performance tab", async () => {
     const wrapper = mountView();
     await flushPromises();
@@ -1399,22 +1551,14 @@ describe("admin SettingsView payment visible method controls", () => {
       .find(node => node.text().includes("admin.settings.turnstile.title"));
     expect(protectionCard).toBeDefined();
 
-    let providerToggles = protectionCard!.findAll('input.toggle-stub');
-    expect(providerToggles).toHaveLength(6);
-    await providerToggles[1]!.setValue(true);
-
-    providerToggles = protectionCard!.findAll('input.toggle-stub');
-    expect((providerToggles[1]!.element as HTMLInputElement).checked).toBe(true);
-    await providerToggles[2]!.setValue(true);
-
-    providerToggles = protectionCard!.findAll('input.toggle-stub');
-    expect(providerToggles.map(toggle => (toggle.element as HTMLInputElement).checked)).toEqual([
-      false,
-      false,
-      true,
-      false,
-      false,
-      false,
+    await protectionCard!.get('[data-testid="captcha-enabled-toggle"]').setValue(true);
+    const providerButtons = protectionCard!.findAll('[aria-pressed]');
+    expect(providerButtons).toHaveLength(6);
+    await providerButtons[1]!.trigger('click');
+    expect(providerButtons[1]!.attributes('aria-pressed')).toBe('true');
+    await providerButtons[2]!.trigger('click');
+    expect(providerButtons.map(button => button.attributes('aria-pressed') === 'true')).toEqual([
+      false, false, true, false, false, false,
     ]);
 
     await wrapper.find("form").trigger("submit.prevent");
@@ -1439,9 +1583,8 @@ describe("admin SettingsView payment visible method controls", () => {
       .find(node => node.text().includes("admin.settings.turnstile.title"));
     expect(protectionCard).toBeDefined();
 
-    const providerToggles = protectionCard!.findAll('input.toggle-stub');
-    expect(providerToggles).toHaveLength(6);
-    await providerToggles[4]!.setValue(true);
+    await protectionCard!.get('[data-testid="captcha-enabled-toggle"]').setValue(true);
+    await protectionCard!.findAll('[aria-pressed]')[4]!.trigger('click');
 
     expect(wrapper.get('[data-testid="aliyun-captcha-settings"]').exists()).toBe(true);
     await wrapper.get('[data-testid="aliyun-captcha-region"]').setValue("sgp");
@@ -1477,8 +1620,8 @@ describe("admin SettingsView payment visible method controls", () => {
       .find((node) => node.text().includes("admin.settings.turnstile.title"));
     expect(protectionCard).toBeDefined();
 
-    const providerToggles = protectionCard!.findAll("input.toggle-stub");
-    await providerToggles[3]!.setValue(true);
+    await protectionCard!.get('[data-testid="captcha-enabled-toggle"]').setValue(true);
+    await protectionCard!.findAll('[aria-pressed]')[3]!.trigger('click');
     expect(wrapper.get('[data-testid="tencent-captcha-settings"]').exists()).toBe(true);
 
     await wrapper.get('[data-testid="tencent-captcha-region"]').setValue("intl");

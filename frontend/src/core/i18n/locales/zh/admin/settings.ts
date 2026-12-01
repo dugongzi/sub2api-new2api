@@ -262,6 +262,10 @@ export default {
         saved: '面板接口限流配置已保存',
         saveFailed: '保存面板接口限流配置失败'
       },
+      captcha: {
+        enable: '启用人机验证',
+        provider: '验证服务商',
+      },
       turnstile: {
         title: '认证机器人防护',
         description: '选择一种人机验证渠道保护认证入口，所有渠道互斥',
@@ -1134,6 +1138,15 @@ export default {
         commonPatterns: '常用模式'
       },
       openaiFastPolicy: {
+        summaryTargetModels: '目标模型',
+        summaryAllModels: '全部模型',
+        summaryOtherModels: '其他模型',
+        summaryAction: {
+          pass: '透传',
+          filter: '过滤',
+          block: '拦截',
+          force_priority: '强制 priority'
+        },
         title: 'OpenAI Fast/Flex 策略',
         description: '基于请求体 service_tier 字段拦截/过滤/透传 OpenAI fast(priority) 与 flex 请求；仅作用于 OpenAI 网关。',
         empty: '尚未配置任何规则。点击下方按钮新增。',

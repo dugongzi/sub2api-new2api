@@ -62,7 +62,7 @@
           :data-testid="`openai-fast-policy-summary-${ruleIndex}`"
         >
           <span class="font-medium text-gray-700 dark:text-gray-300">
-            {{ t('admin.settings.openaiFastPolicy.modelWhitelist') }}
+            {{ t(hasTargetModels(rule) ? 'admin.settings.openaiFastPolicy.summaryTargetModels' : 'admin.settings.openaiFastPolicy.summaryAllModels') }}
           </span>
           <span aria-hidden="true">→</span>
           <span class="inline-flex items-center rounded bg-primary-50 px-2 py-0.5 font-medium text-primary-700 dark:bg-primary-900/30 dark:text-primary-300">
@@ -70,7 +70,7 @@
           </span>
           <template v-if="hasTargetModels(rule)">
             <span aria-hidden="true">·</span>
-            <span class="font-medium text-gray-700 dark:text-gray-300">{{ t('admin.settings.openaiFastPolicy.fallbackAction') }}</span>
+            <span class="font-medium text-gray-700 dark:text-gray-300">{{ t('admin.settings.openaiFastPolicy.summaryOtherModels') }}</span>
             <span aria-hidden="true">→</span>
             <span class="inline-flex items-center rounded bg-gray-100 px-2 py-0.5 font-medium text-gray-700 dark:bg-dark-600 dark:text-gray-300">
               {{ actionSummary(rule.fallback_action || 'pass') }}
@@ -178,8 +178,8 @@
         </div>
 
         <!-- Target Models -->
-        <div class="mt-3">
-          <label
+        <div role="group" :aria-labelledby="`openai-fast-policy-models-label-${ruleIndex}`" class="mt-3">
+          <label :id="`openai-fast-policy-models-label-${ruleIndex}`"
             class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400"
           >
             {{ t("admin.settings.openaiFastPolicy.modelWhitelist") }}
@@ -341,6 +341,6 @@ function hasTargetModels(rule: { model_whitelist?: string[] }) {
 }
 
 function actionSummary(action: string) {
-  return openaiFastPolicyActionOptions.value.find(option => option.value === action)?.label || action
+  return t(`admin.settings.openaiFastPolicy.summaryAction.${action}`)
 }
 </script>
