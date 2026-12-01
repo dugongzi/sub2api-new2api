@@ -19,6 +19,12 @@ func (h *SettingHandler) validateCoreSettingsUpdate(c *gin.Context, prepared *pr
 	aliyunCaptchaEnabled := prepared.aliyunCaptchaEnabled
 
 	// 验证参数
+	if req.CyberPolicyUserAllowlist != nil {
+		if _, err := service.ParseCyberPolicyUserAllowlist(*req.CyberPolicyUserAllowlist); err != nil {
+			response.BadRequest(c, err.Error())
+			return false
+		}
+	}
 	if req.DefaultConcurrency < 1 {
 		req.DefaultConcurrency = 1
 	}

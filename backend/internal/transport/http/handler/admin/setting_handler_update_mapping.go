@@ -296,6 +296,7 @@ func buildSystemSettingsUpdate(prepared *preparedSettingsUpdate) *service.System
 		IPv6EgressUIEnabled:                                boolValueOrDefault(req.IPv6EgressUIEnabled, previousSettings.IPv6EgressUIEnabled),
 		AffiliateEnabled:                                   boolValueOrDefault(req.AffiliateEnabled, previousSettings.AffiliateEnabled),
 		RiskControlEnabled:                                 boolValueOrDefault(req.RiskControlEnabled, previousSettings.RiskControlEnabled),
+		CyberPolicyUserAllowlist:                           stringSetting(req.CyberPolicyUserAllowlist, previousSettings.CyberPolicyUserAllowlist),
 		CyberSessionBlockEnabled:                           boolValueOrDefault(req.CyberSessionBlockEnabled, previousSettings.CyberSessionBlockEnabled),
 		CyberSessionBlockTTLSeconds:                        intValueOrDefault(req.CyberSessionBlockTTLSeconds, previousSettings.CyberSessionBlockTTLSeconds),
 	}

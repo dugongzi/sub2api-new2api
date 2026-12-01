@@ -131,6 +131,23 @@ func TestMergeOmittedUpdateSettingsRequestConvertsDTOFields(t *testing.T) {
 // getStringOrDefault rendered the empty value as the built-in default and the
 // login page silently changed name.
 
+func TestUpdateSettingsCyberPolicyUserAllowlistRoundTripAndValidation(t *testing.T) {
+	h, repo := newStepUpSwitchTestHandler(t, map[string]string{})
+
+	rec := doUpdateSettings(t, h, map[string]any{
+		"cyber_policy_user_allowlist": "12, 34",
+	}, nil)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Equal(t, "12, 34", repo.values[service.SettingKeyCyberPolicyUserAllowlist])
+	require.Contains(t, rec.Body.String(), "cyber_policy_user_allowlist")
+
+	rec = doUpdateSettings(t, h, map[string]any{
+		"cyber_policy_user_allowlist": "12, invalid",
+	}, nil)
+	require.Equal(t, http.StatusBadRequest, rec.Code)
+	require.Equal(t, "12, 34", repo.values[service.SettingKeyCyberPolicyUserAllowlist])
+}
+
 func TestUpdateSettingsPartialPayloadKeepsUnsentKeys(t *testing.T) {
 	h, repo := newStepUpSwitchTestHandler(t, map[string]string{
 		service.SettingKeySiteName:                       "Example Gateway",

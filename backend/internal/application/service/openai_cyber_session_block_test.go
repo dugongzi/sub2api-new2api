@@ -2,8 +2,10 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -59,12 +61,17 @@ func TestCyberSessionBlockKey(t *testing.T) {
 // --- fakes ---
 
 type fakeCyberBlockStore struct {
-	blocked map[string]bool
+	blocked   map[string]bool
+	lengths   map[int64][]int
+	scopes    map[string]bool
+	setCalls  int
+	readCalls int
 }
 
 var _ CyberSessionBlockStore = (*fakeCyberBlockStore)(nil)
 
 func (f *fakeCyberBlockStore) SetCyberSessionBlocked(_ context.Context, key string, _ time.Duration) error {
+	f.setCalls++
 	if f.blocked == nil {
 		f.blocked = map[string]bool{}
 	}
@@ -72,7 +79,45 @@ func (f *fakeCyberBlockStore) SetCyberSessionBlocked(_ context.Context, key stri
 	return nil
 }
 
+func (f *fakeCyberBlockStore) SetCyberSessionBlockPlan(_ context.Context, block CyberSessionBlock, _ time.Duration) error {
+	f.setCalls++
+	if f.blocked == nil {
+		f.blocked = map[string]bool{}
+	}
+	for _, key := range block.Keys {
+		f.blocked[key] = true
+	}
+	if block.ScopeKey != "" {
+		if f.scopes == nil {
+			f.scopes = map[string]bool{}
+		}
+		f.scopes[block.ScopeKey] = true
+		if f.lengths == nil {
+			f.lengths = map[int64][]int{}
+		}
+		f.lengths[block.APIKeyID] = append(f.lengths[block.APIKeyID], block.TranscriptLengths...)
+	}
+	return nil
+}
+
+func (f *fakeCyberBlockStore) CyberSessionTranscriptLengths(_ context.Context, apiKeyID int64, scopeKey string) ([]int, error) {
+	if !f.scopes[scopeKey] {
+		return nil, nil
+	}
+	return append([]int(nil), f.lengths[apiKeyID]...), nil
+}
+
+func (f *fakeCyberBlockStore) FindCyberSessionBlocked(_ context.Context, keys []string) (string, error) {
+	for _, key := range keys {
+		if f.blocked[key] {
+			return key, nil
+		}
+	}
+	return "", nil
+}
+
 func (f *fakeCyberBlockStore) IsCyberSessionBlocked(_ context.Context, key string) (bool, error) {
+	f.readCalls++
 	return f.blocked[key], nil
 }
 
@@ -136,6 +181,15 @@ func (c *comboCacheAndStore) DeleteSessionAccountID(_ context.Context, _ int64, 
 func (c *comboCacheAndStore) SetCyberSessionBlocked(ctx context.Context, key string, ttl time.Duration) error {
 	return c.store.SetCyberSessionBlocked(ctx, key, ttl)
 }
+func (c *comboCacheAndStore) SetCyberSessionBlockPlan(ctx context.Context, block CyberSessionBlock, ttl time.Duration) error {
+	return c.store.SetCyberSessionBlockPlan(ctx, block, ttl)
+}
+func (c *comboCacheAndStore) CyberSessionTranscriptLengths(ctx context.Context, apiKeyID int64, scopeKey string) ([]int, error) {
+	return c.store.CyberSessionTranscriptLengths(ctx, apiKeyID, scopeKey)
+}
+func (c *comboCacheAndStore) FindCyberSessionBlocked(ctx context.Context, keys []string) (string, error) {
+	return c.store.FindCyberSessionBlocked(ctx, keys)
+}
 func (c *comboCacheAndStore) IsCyberSessionBlocked(ctx context.Context, key string) (bool, error) {
 	return c.store.IsCyberSessionBlocked(ctx, key)
 }
@@ -189,4 +243,152 @@ func TestCyberSessionBlock_RoundTrip(t *testing.T) {
 
 	// Different key: still not blocked.
 	require.False(t, svc.IsCyberSessionBlocked(ctx, "other-key"))
+}
+
+func TestFindCyberSessionBlockedForRequestUsesRecordedTranscriptLengths(t *testing.T) {
+	settingSvc := &SettingService{settingRepo: &fakeSettingRepo{vals: map[string]string{
+		SettingKeyCyberSessionBlockEnabled:    "true",
+		SettingKeyCyberSessionBlockTTLSeconds: "60",
+	}}}
+	combo := &comboCacheAndStore{}
+	svc := &OpenAIGatewayService{cache: combo, settingService: settingSvc}
+	ctx := context.Background()
+
+	hitBody := []byte(`{"messages":[{"role":"user","content":"setup"},{"role":"assistant","content":"ready"},{"role":"user","content":"trigger"}]}`)
+	hitCtx, _ := newCyberBlockTestCtx(nil, string(hitBody))
+	hitCtx.Request.RemoteAddr = "203.0.113.44:12345"
+	hitCtx.Request.Header.Set("User-Agent", "client/1.2.3")
+	block := CyberSessionBlock{APIKeyID: 7, ScopeKey: CyberSessionScopeKey(7, "203.0.113.44", "client/1.2.3")}
+	for _, transcript := range CyberSessionTranscriptBlocks(7, hitBody) {
+		block.Keys = append(block.Keys, transcript.Key)
+		block.TranscriptLengths = append(block.TranscriptLengths, transcript.Length)
+	}
+	svc.MarkCyberSessionBlockPlan(ctx, block)
+
+	continuation := []byte(`{"messages":[{"role":"user","content":"setup"},{"role":"assistant","content":"ready"},{"role":"user","content":"different trigger"},{"role":"assistant","content":"blocked"},{"role":"user","content":"continue"}]}`)
+	matched := svc.FindCyberSessionBlockedForRequest(ctx, 7, hitCtx, continuation, "203.0.113.44", "client/1.2.3")
+	require.Equal(t, block.Keys[1], matched, "the recorded prefix length must match after later turns are appended")
+
+	unrelated := []byte(`{"messages":[{"role":"user","content":"other setup"},{"role":"assistant","content":"ready"},{"role":"user","content":"different trigger"},{"role":"assistant","content":"blocked"},{"role":"user","content":"continue"}]}`)
+	require.Empty(t, svc.FindCyberSessionBlockedForRequest(ctx, 7, hitCtx, unrelated, "203.0.113.44", "client/1.2.3"))
+	require.Empty(t, svc.FindCyberSessionBlockedForRequest(ctx, 7, hitCtx, continuation, "198.51.100.5", "client/1.2.3"), "inactive source scope must not query transcript blocks")
+}
+
+func TestFindCyberSessionBlockedForRequestKeepsExplicitKeyWithoutTranscriptIndex(t *testing.T) {
+	settingSvc := &SettingService{settingRepo: &fakeSettingRepo{vals: map[string]string{
+		SettingKeyCyberSessionBlockEnabled:    "true",
+		SettingKeyCyberSessionBlockTTLSeconds: "60",
+	}}}
+	combo := &comboCacheAndStore{}
+	svc := &OpenAIGatewayService{cache: combo, settingService: settingSvc}
+	ctx, body := newCyberBlockTestCtx(map[string]string{"session_id": "explicit"}, `{}`)
+	key := CyberSessionExplicitBlockKey(7, ctx, body)
+	svc.MarkCyberSessionBlockPlan(ctx, CyberSessionBlock{APIKeyID: 7, Keys: []string{key}})
+	require.Equal(t, key, svc.FindCyberSessionBlockedForRequest(context.Background(), 7, ctx, body, "", ""))
+}
+
+type legacyCyberBlockCache struct {
+	GatewayCache
+	blocked map[string]bool
+	writes  []string
+}
+
+var _ CyberSessionBlockStore = (*legacyCyberBlockCache)(nil)
+
+func (c *legacyCyberBlockCache) SetCyberSessionBlocked(_ context.Context, key string, _ time.Duration) error {
+	if c.blocked == nil {
+		c.blocked = make(map[string]bool)
+	}
+	c.blocked[key] = true
+	c.writes = append(c.writes, key)
+	return nil
+}
+func (c *legacyCyberBlockCache) IsCyberSessionBlocked(_ context.Context, key string) (bool, error) {
+	return c.blocked[key], nil
+}
+
+func TestCyberTranscriptExtensionPreservesLegacyExplicitStoreBehavior(t *testing.T) {
+	settings := &SettingService{settingRepo: &fakeSettingRepo{vals: map[string]string{
+		SettingKeyCyberSessionBlockEnabled:    "true",
+		SettingKeyCyberSessionBlockTTLSeconds: "60",
+	}}}
+	legacy := &legacyCyberBlockCache{}
+	gateway := &OpenAIGatewayService{cache: legacy, settingService: settings}
+	ctx, body := newCyberBlockTestCtx(map[string]string{"session_id": "legacy-session"}, `{"input":"blocked"}`)
+	explicit := CyberSessionExplicitBlockKey(7, ctx, body)
+	transcript := CyberSessionTranscriptBlocks(7, body)[0].Key
+	gateway.MarkCyberSessionBlockPlan(context.Background(), CyberSessionBlock{
+		APIKeyID: 7, ExplicitKey: explicit, ScopeKey: CyberSessionScopeKey(7, "203.0.113.7", "client/1"),
+		Keys: []string{explicit, transcript}, TranscriptLengths: []int{1},
+	})
+	require.Equal(t, []string{explicit}, legacy.writes, "legacy store must receive only its historical explicit key")
+	require.Equal(t, explicit, gateway.FindCyberSessionBlockedForRequest(context.Background(), 7, ctx, body, "203.0.113.7", "client/1"))
+	withoutExplicit, noExplicitBody := newCyberBlockTestCtx(nil, `{"input":"blocked"}`)
+	require.Empty(t, gateway.FindCyberSessionBlockedForRequest(context.Background(), 7, withoutExplicit, noExplicitBody, "203.0.113.7", "client/1"), "legacy stores do not enable transcript-only lookup")
+}
+
+func TestCyberSessionBlockSwitchOffPreservesPassThroughAndSkipsCacheIO(t *testing.T) {
+	store := &fakeCyberBlockStore{blocked: map[string]bool{"existing": true}}
+	settings := &SettingService{settingRepo: &fakeSettingRepo{vals: map[string]string{
+		SettingKeyCyberSessionBlockEnabled: "false",
+	}}}
+	combo := &comboCacheAndStore{store: *store}
+	gateway := &OpenAIGatewayService{cache: combo, settingService: settings}
+	ctx, body := newCyberBlockTestCtx(map[string]string{"session_id": "existing"}, `{"input":"blocked"}`)
+	gateway.MarkCyberSessionBlockPlan(context.Background(), CyberSessionBlock{Keys: []string{"new"}})
+	require.Empty(t, gateway.FindCyberSessionBlockedForRequest(context.Background(), 7, ctx, body, "", ""))
+	require.Zero(t, combo.store.setCalls)
+	require.Zero(t, combo.store.readCalls)
+}
+
+func TestFindCyberSessionBlockedForRequestMatchesLongRecordedPrefixOnly(t *testing.T) {
+	settingSvc := &SettingService{settingRepo: &fakeSettingRepo{vals: map[string]string{
+		SettingKeyCyberSessionBlockEnabled:    "true",
+		SettingKeyCyberSessionBlockTTLSeconds: "60",
+	}}}
+	combo := &comboCacheAndStore{}
+	svc := &OpenAIGatewayService{cache: combo, settingService: settingSvc}
+
+	messages := make([]map[string]string, 300)
+	for i := range messages {
+		role := "user"
+		if i == 1 {
+			role = "assistant"
+		}
+		messages[i] = map[string]string{"role": role, "content": "history-" + strconv.Itoa(i)}
+	}
+	hitBody, err := json.Marshal(map[string]any{"prompt_cache_key": "hit-session", "messages": messages})
+	require.NoError(t, err)
+	hitCtx, _ := newCyberBlockTestCtx(nil, string(hitBody))
+	hitCtx.Request.RemoteAddr = "203.0.113.44:12345"
+	hitCtx.Request.Header.Set("User-Agent", "client/1.2.3")
+	block := CyberSessionBlock{
+		APIKeyID:    7,
+		ExplicitKey: CyberSessionExplicitBlockKey(7, hitCtx, hitBody),
+		ScopeKey:    CyberSessionScopeKey(7, "203.0.113.44", "client/1.2.3"),
+	}
+	block.Keys = append(block.Keys, block.ExplicitKey)
+	for _, transcript := range CyberSessionTranscriptBlocks(7, hitBody) {
+		block.Keys = append(block.Keys, transcript.Key)
+		block.TranscriptLengths = append(block.TranscriptLengths, transcript.Length)
+	}
+	require.Equal(t, []int{300, 299}, block.TranscriptLengths)
+	svc.MarkCyberSessionBlockPlan(context.Background(), block)
+
+	continuationMessages := append([]map[string]string(nil), messages...)
+	continuationMessages[299] = map[string]string{"role": "user", "content": "revised latest prompt"}
+	continuationMessages = append(continuationMessages,
+		map[string]string{"role": "assistant", "content": "blocked"},
+		map[string]string{"role": "user", "content": "continue"},
+	)
+	continuation, err := json.Marshal(map[string]any{"prompt_cache_key": "different-session", "messages": continuationMessages})
+	require.NoError(t, err)
+	matched := svc.FindCyberSessionBlockedForRequest(context.Background(), 7, hitCtx, continuation, "203.0.113.44", "client/1.2.3")
+	require.Equal(t, block.Keys[2], matched, "the exact 299-item prefix still blocks after a different explicit session ID and appended history")
+
+	unrelatedMessages := append([]map[string]string(nil), continuationMessages...)
+	unrelatedMessages[0] = map[string]string{"role": "user", "content": "unrelated long conversation"}
+	unrelated, err := json.Marshal(map[string]any{"prompt_cache_key": "another-session", "messages": unrelatedMessages})
+	require.NoError(t, err)
+	require.Empty(t, svc.FindCyberSessionBlockedForRequest(context.Background(), 7, hitCtx, unrelated, "203.0.113.44", "client/1.2.3"), "long history and a matching source scope alone must not block")
 }

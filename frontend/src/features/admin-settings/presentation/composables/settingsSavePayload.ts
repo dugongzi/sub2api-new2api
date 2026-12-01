@@ -321,6 +321,7 @@ function buildPaymentSettingsPayload({
   return {
     payment_enabled: form.payment_enabled,
     risk_control_enabled: form.risk_control_enabled,
+    cyber_policy_user_allowlist: form.cyber_policy_user_allowlist,
     cyber_session_block_enabled: form.cyber_session_block_enabled,
     cyber_session_block_ttl_seconds:
       Number(form.cyber_session_block_ttl_seconds) || 3600,

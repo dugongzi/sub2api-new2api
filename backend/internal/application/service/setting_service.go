@@ -89,6 +89,7 @@ type SettingService struct {
 	registrationEmailBlacklistCache atomic.Value // *registrationEmailBlacklistIndex
 	registrationEmailBlacklistSF    singleflight.Group
 
+	cyberSessionBlockRuntimeMu    sync.Mutex
 	cyberSessionBlockRuntimeCache atomic.Value // *cachedCyberSessionBlockRuntime
 	cyberSessionBlockRuntimeSF    singleflight.Group
 

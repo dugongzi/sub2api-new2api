@@ -4,26 +4,66 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/logger"
 	"github.com/gin-gonic/gin"
 )
 
-// CyberSessionBlockStore 是 cyber 会话屏蔽表的存取接口。
-// repository 层 gatewayCache 附带实现（类型断言探测接入，不改 GatewayCache
-// 共享接口）；测试 stub 不实现时屏蔽能力自动降级关闭。
+// CyberSessionBlockStore preserves the existing explicit-session store API.
+// Transcript support is an optional extension so existing decorators and test
+// doubles retain their historical block behavior.
 type CyberSessionBlockStore interface {
 	SetCyberSessionBlocked(ctx context.Context, key string, ttl time.Duration) error
 	IsCyberSessionBlocked(ctx context.Context, key string) (bool, error)
 }
 
-// CyberSessionBlockKey 派生会话屏蔽 key：仅用显式会话标识（header
-// session_id/conversation_id 或 body prompt_cache_key），混入 apiKeyID 隔离后
-// sha256。无显式标识返回空串——调用方必须放行（粒度决策：不退化到
-// user/apikey/内容派生）。
+// CyberSessionBlockPlanStore adds transcript-prefix persistence and lookup.
+type CyberSessionBlockPlanStore interface {
+	SetCyberSessionBlockPlan(ctx context.Context, block CyberSessionBlock, ttl time.Duration) error
+	CyberSessionTranscriptLengths(ctx context.Context, apiKeyID int64, scopeKey string) ([]int, error)
+	FindCyberSessionBlocked(ctx context.Context, keys []string) (string, error)
+}
+
+// CyberSessionBlock is one cyber_policy hit to persist. Keys are exact block
+// keys; TranscriptLengths records the history length of each transcript key
+// among them and, like ScopeKey, is only meaningful for transcript matching.
+type CyberSessionBlock struct {
+	APIKeyID          int64
+	ExplicitKey       string
+	ScopeKey          string
+	Keys              []string
+	TranscriptLengths []int
+}
+
+// CyberSessionExplicitBlockKey returns an inexpensive exact key when the
+// client supplies a stable session signal.
+func CyberSessionExplicitBlockKey(apiKeyID int64, c *gin.Context, body []byte) string {
+	return hashCyberSessionBlockKey(apiKeyID, explicitOpenAISessionID(c, body))
+}
+
+// CyberSessionBlockKey is retained as the historical public name for the
+// explicit-session key. It never includes transcript content.
 func CyberSessionBlockKey(apiKeyID int64, c *gin.Context, body []byte) string {
-	raw := explicitOpenAISessionID(c, body)
+	return CyberSessionExplicitBlockKey(apiKeyID, c, body)
+}
+
+// CyberSessionScopeKey is a coarse, non-blocking fingerprint used only to
+// avoid transcript parsing and MGET for sources that never produced a hit.
+func CyberSessionScopeKey(apiKeyID int64, clientIP, userAgent string) string {
+	if apiKeyID <= 0 {
+		return ""
+	}
+	raw := "cyber-scope:v1|api_key=" + strconv.FormatInt(apiKeyID, 10) +
+		"|ip=" + strings.TrimSpace(clientIP) +
+		"|ua=" + NormalizeSessionUserAgent(userAgent)
+	sum := sha256.Sum256([]byte(raw))
+	return hex.EncodeToString(sum[:])
+}
+
+func hashCyberSessionBlockKey(apiKeyID int64, raw string) string {
 	if raw == "" {
 		return ""
 	}
@@ -32,11 +72,9 @@ func CyberSessionBlockKey(apiKeyID int64, c *gin.Context, body []byte) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// cyberSessionBlockStore 探测 cache 是否具备屏蔽存储能力。
-// 注意：若未来以装饰器包装 GatewayCache（如日志/指标装饰器），该装饰器必须同时实现
-// CyberSessionBlockStore，否则会话屏蔽能力将静默降级关闭
-// （编译断言 var _ service.CyberSessionBlockStore = (*gatewayCache)(nil) 只覆盖
-// *gatewayCache 本体，无法覆盖其外层包装）。
+// cyberSessionBlockStore probes the cache for the cyber block capability.
+// Decorators around gatewayCache must preserve CyberSessionBlockStore or the
+// protective feature intentionally fails open.
 func (s *OpenAIGatewayService) cyberSessionBlockStore() CyberSessionBlockStore {
 	if s == nil || s.cache == nil {
 		return nil
@@ -48,8 +86,7 @@ func (s *OpenAIGatewayService) cyberSessionBlockStore() CyberSessionBlockStore {
 	return store
 }
 
-// CyberSessionBlockRuntime 返回 (开关, TTL)。开关默认关。
-// 委托给 SettingService.GetCyberSessionBlockRuntime，进程内缓存避免热路径 DB 往返。
+// CyberSessionBlockRuntime returns (enabled, TTL). The switch defaults off.
 func (s *OpenAIGatewayService) CyberSessionBlockRuntime(ctx context.Context) (bool, time.Duration) {
 	if s == nil || s.settingService == nil {
 		return false, time.Hour
@@ -57,8 +94,8 @@ func (s *OpenAIGatewayService) CyberSessionBlockRuntime(ctx context.Context) (bo
 	return s.settingService.GetCyberSessionBlockRuntime(ctx)
 }
 
-// MarkCyberSessionBlocked 把会话写入屏蔽表（写入点：cyber 命中后）。
-// 开关关闭、key 为空或存储不可用时静默跳过。
+// MarkCyberSessionBlocked preserves the original explicit-session write path.
+// Disabled/unavailable storage is fail-open.
 func (s *OpenAIGatewayService) MarkCyberSessionBlocked(ctx context.Context, key string) {
 	if key == "" {
 		return
@@ -76,8 +113,81 @@ func (s *OpenAIGatewayService) MarkCyberSessionBlocked(ctx context.Context, key 
 	}
 }
 
-// IsCyberSessionBlocked 查询会话是否被屏蔽（拦截点）。开关关闭、key 为空、
-// 存储不可用或查询出错时返回 false（fail-open：屏蔽是增强防护，不阻断主链路）。
+// MarkCyberSessionBlockPlan stores the W transcript extension when available.
+// Legacy stores receive only the explicit key, preserving their old behavior.
+func (s *OpenAIGatewayService) MarkCyberSessionBlockPlan(ctx context.Context, block CyberSessionBlock) {
+	if s == nil || len(block.Keys) == 0 {
+		return
+	}
+	enabled, ttl := s.CyberSessionBlockRuntime(ctx)
+	if !enabled {
+		return
+	}
+	if store, ok := s.cache.(CyberSessionBlockPlanStore); ok {
+		if err := store.SetCyberSessionBlockPlan(ctx, block, ttl); err != nil {
+			logger.LegacyPrintf("service.openai_gateway", "cyber transcript block write failed: err=%v", err)
+		}
+		return
+	}
+	if explicitKey := firstCyberSessionExplicitBlockKey(block); explicitKey != "" {
+		s.MarkCyberSessionBlocked(ctx, explicitKey)
+	}
+}
+
+func firstCyberSessionExplicitBlockKey(block CyberSessionBlock) string {
+	if len(block.Keys) == 0 {
+		return ""
+	}
+	return block.ExplicitKey
+}
+
+// FindCyberSessionBlockedForRequest applies explicit-first lookup followed by
+// scope-gated transcript matching. All failures remain fail-open.
+func (s *OpenAIGatewayService) FindCyberSessionBlockedForRequest(ctx context.Context, apiKeyID int64, c *gin.Context, body []byte, clientIP, userAgent string) string {
+	enabled, _ := s.CyberSessionBlockRuntime(ctx)
+	if !enabled {
+		return ""
+	}
+	store := s.cyberSessionBlockStore()
+	if store == nil {
+		return ""
+	}
+	if explicitKey := CyberSessionExplicitBlockKey(apiKeyID, c, body); explicitKey != "" {
+		blocked, err := store.IsCyberSessionBlocked(ctx, explicitKey)
+		if err != nil {
+			logger.LegacyPrintf("service.openai_gateway", "cyber explicit session read failed: err=%v", err)
+			return ""
+		}
+		if blocked {
+			return explicitKey
+		}
+	}
+	planStore, ok := s.cache.(CyberSessionBlockPlanStore)
+	if !ok {
+		return ""
+	}
+	lengths, err := planStore.CyberSessionTranscriptLengths(ctx, apiKeyID, CyberSessionScopeKey(apiKeyID, clientIP, userAgent))
+	if err != nil {
+		logger.LegacyPrintf("service.openai_gateway", "cyber session scope read failed: err=%v", err)
+		return ""
+	}
+	// Recompute only recorded prefix lengths: appended history still matches,
+	// while unrelated long conversations cannot be rejected by length alone.
+	keys := cyberSessionTranscriptKeysAt(apiKeyID, body, lengths)
+	if len(keys) == 0 {
+		return ""
+	}
+	key, err := planStore.FindCyberSessionBlocked(ctx, keys)
+	if err != nil {
+		logger.LegacyPrintf("service.openai_gateway", "cyber session block batch read failed: err=%v", err)
+		return ""
+	}
+	return key
+}
+
+// IsCyberSessionBlocked preserves the old single-key helper for callers and
+// tests that only need explicit-session admission. Transcript-aware callers
+// use FindCyberSessionBlockedForRequest instead.
 func (s *OpenAIGatewayService) IsCyberSessionBlocked(ctx context.Context, key string) bool {
 	if key == "" {
 		return false
