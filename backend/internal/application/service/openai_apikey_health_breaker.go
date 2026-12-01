@@ -1,7 +1,6 @@
 package service
 
 // 移植自 Wei-Shaw/sub2api@328db26f4 backend/internal/service/openai_apikey_health_breaker.go:1-130（逐字移植，仅 import 路径按 L 分层映射）。
-// 偏差：W :32 的 failoverErr.RequestScopedTransient 在 L 以 failoverErr.Scope == GatewayFailureScopeRequest 表达（L 无该字段）。
 
 import (
 	"context"
@@ -32,6 +31,7 @@ func classifyOpenAIAPIKeyHealthFailure(err error) (int, []byte, bool) {
 		// These failures already have dedicated recovery/state handling or are not
 		// attributable to the selected account.
 		if failoverErr.IsCredentialFailure() ||
+			failoverErr.RequestScopedTransient ||
 			failoverErr.Scope == GatewayFailureScopeRequest ||
 			failoverErr.RetryableOnSameAccount ||
 			failoverErr.Scope == GatewayFailureScopeProvider {

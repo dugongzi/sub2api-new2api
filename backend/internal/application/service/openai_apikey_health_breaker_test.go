@@ -5,7 +5,6 @@
 package service
 
 // 移植自 Wei-Shaw/sub2api@328db26f4 backend/internal/service/openai_apikey_health_breaker_test.go:1-140（逐字移植，仅 import 路径按 L 分层映射）。
-// 偏差：W :79 RequestScopedTransient 改为 Scope: GatewayFailureScopeRequest（同上）。
 
 import (
 	"context"
@@ -84,6 +83,7 @@ func TestClassifyOpenAIAPIKeyHealthFailureExclusions(t *testing.T) {
 	}{
 		{name: "account attributed 502", err: &UpstreamFailoverError{StatusCode: http.StatusBadGateway}, eligible: true},
 		{name: "request scoped capacity", err: &UpstreamFailoverError{StatusCode: 529, Scope: GatewayFailureScopeRequest}},
+		{name: "request transient without explicit scope", err: &UpstreamFailoverError{StatusCode: http.StatusBadGateway, RequestScopedTransient: true}},
 		{name: "provider scoped overload", err: &UpstreamFailoverError{StatusCode: 529, Scope: GatewayFailureScopeProvider}},
 		{name: "dedicated same account retry", err: &UpstreamFailoverError{StatusCode: http.StatusTooManyRequests, RetryableOnSameAccount: true}},
 		{name: "credential disable path", err: &UpstreamFailoverError{StatusCode: http.StatusUnauthorized, Stage: GatewayFailureStageAccountAuth, Scope: GatewayFailureScopeAccount}},
