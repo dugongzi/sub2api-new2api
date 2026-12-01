@@ -772,6 +772,8 @@ export default {
       inputPrice: 'Input',
       outputPrice: 'Output',
       cacheWritePrice: 'Cache Write',
+      cacheWrite30mPrice: 'Cache Write (30m)',
+      cacheWrite12hHint: 'Price for cache writes reported with a 12-hour duration.',
       cacheWrite5mPrice: 'Cache Write (5m)',
       cacheWrite1hPrice: 'Cache Write (1h)',
       cacheWrite12hPrice: 'Cache Write (12h)',

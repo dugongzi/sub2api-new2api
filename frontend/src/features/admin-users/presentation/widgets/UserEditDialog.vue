@@ -52,7 +52,8 @@
       </div>
       <div>
         <label class="input-label">{{ t('admin.users.columns.concurrency') }}</label>
-        <input v-model.number="form.concurrency" min="0" step="1" data-test="concurrency-input" :disabled="!authStore.hasPermission('users.billing')" type="number" class="input" />
+        <input :placeholder="t('admin.users.form.concurrencyPlaceholder')" aria-describedby="edit-user-concurrency-hint" v-model.number="form.concurrency" min="0" step="1" data-test="concurrency-input" :disabled="!authStore.hasPermission('users.billing')" type="number" class="input" />
+        <p id="edit-user-concurrency-hint" class="input-hint">{{ t('admin.users.form.concurrencyHint') }}</p>
       </div>
       <div>
         <label class="input-label">{{ t('admin.users.form.rpmLimit') }}</label>

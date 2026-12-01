@@ -17,6 +17,8 @@ export default {
     anthropic: 'Anthropic Messages',
     responses: 'Responses API',
     protocolHint: 'Existing accounts default to Chat Completions. Adaptive uses the provider-native endpoint for each inbound API.',
+    zhipuOrganizationPlaceholder: 'Team Coding Plan organization ID',
+    zhipuProjectPlaceholder: 'Team Coding Plan project ID',
     zhipuOrganization: 'Organization ID',
     zhipuProject: 'Project ID',
     zhipuTeamHint: 'Optional. Team Coding Plans require the organization ID; the project ID is sent when provided.',

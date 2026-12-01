@@ -27,6 +27,7 @@ vi.mock('vue-i18n', async () => {
     ...actual,
     useI18n: () => ({
       t: (key: string, params?: Record<string, string | number>) => {
+        if (key === 'admin.accounts.imagePreviewAlt') return `Test image ${params?.index}`
         if (key === 'admin.accounts.imageReceived' && params?.count) {
           return `received-${params.count}`
         }
@@ -155,7 +156,7 @@ describe('AccountTestModal', () => {
       prompt: 'draw a tiny orange cat astronaut'
     })
 
-    const preview = wrapper.find('img[alt="test-image-1"]')
+    const preview = wrapper.find('img[alt="Test image 1"]')
     expect(preview.exists()).toBe(true)
     expect(preview.attributes('src')).toBe('data:image/png;base64,QUJD')
   })

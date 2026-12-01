@@ -15,7 +15,11 @@ export const keySetupMessages = {
           modelsCount: '{count} models ready to download',
           errorDescription: 'The catalog could not be fetched with this API key.',
         },
+        routedGroup: 'Configure your client to use the {group} group.',
+        compositeGroup: 'Configure your client to use this composite routing group.',
         routedCodex: {
+          description: 'Configure Codex to send Responses requests through this group.',
+          note: 'Set SUB2API_API_KEY in the shell that runs Codex.',
           configTomlHint: 'Save config.toml and export SUB2API_API_KEY before starting Codex.'
         }
       }
@@ -37,7 +41,11 @@ export const keySetupMessages = {
           modelsCount: '已获取 {count} 个模型',
           errorDescription: '无法使用当前 API Key 获取模型目录。'
         },
+        routedGroup: '配置客户端以使用 {group} 分组。',
+        compositeGroup: '配置客户端以使用当前混合路由分组。',
         routedCodex: {
+          description: '配置 Codex 以通过当前分组发送 Responses 请求。',
+          note: '请在运行 Codex 的终端里设置 SUB2API_API_KEY。',
           configTomlHint: '保存 config.toml，并在启动 Codex 前设置 SUB2API_API_KEY。'
         }
       }

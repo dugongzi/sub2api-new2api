@@ -45,6 +45,7 @@ export default {
         samplingThereafter: '后续采样间隔',
         retentionDays: '保留天数',
         requestRetentionDays: '请求日志保留天数',
+        retentionDaysHint: '启用定时清理后，超过此期限的系统日志会被删除。',
         requestRetentionDaysHint: '选择后覆盖高级设置中的请求日志期限。永久保留也适用于计费去重记录。重置运行日志配置可恢复高级设置。',
         retentionDaysOption: '{days} 天',
         retentionDaysCustom: '自定义天数',
