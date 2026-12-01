@@ -19,6 +19,6 @@ pnpm exec vitest run src/features/keys
 pnpm run typecheck
 ```
 
-Codex 导出包含实时搜索；显式 API Key 模式启用原生图片工具并继续使用 env_key。CC Switch 的 provider 配置由 `core/utils/codexAuthConfig.ts` 序列化；现有兼容模式和默认模型不变。
+OpenAI Codex 导出默认使用 API Key 模式，启用实时搜索、原生图片工具并通过 `env_key` 读取密钥；旧版认证仍可手动选择。目录请求使用网关的 `/backend-api/codex/models`，可下载为本地 JSON，超过 1 MiB 自动切到文件模式。CC Switch 的 provider 配置由 `core/utils/codexAuthConfig.ts` 序列化；
 
 OpenCode 原生 Anthropic 导出包含 Fable/Mythos 5.2 的 adaptive 与 effort variants，Antigravity 使用独立的已验证目录。新模型开放时序见 [升级边界](../../../../docs/UPSTREAM_SYNC_20261112.md)。

@@ -417,17 +417,19 @@
 </template>
 
 <script setup lang="ts">
+import { FeatureFlags, resolveFeatureFlag } from '@/core/services/featureFlags'
 import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/stores'
 import LocaleSwitcher from '@/common/widgets/data/LocaleSwitcher.vue'
 import Icon from '@/common/widgets/icons/Icon.vue'
-import { buildGatewayUrl } from '@/core/networks/client'
+import { buildGatewayUrl, getGatewayWithApiKey } from '@/core/networks/client'
 import { formatDateLocalInput } from '@/core/utils/format'
 import { sanitizeUrl } from '@/core/utils/url'
 
 const { t, locale } = useI18n()
 const appStore = useAppStore()
+const subscriptionEnabled = computed(() => resolveFeatureFlag(appStore.cachedPublicSettings, FeatureFlags.subscription))
 
 // ==================== Site Settings (same as HomeView) ====================
 
@@ -728,7 +730,7 @@ const detailRows = computed<DetailRow[]>(() => {
   } else {
     rows.push({
       iconBg: 'bg-emerald-500/10', iconColor: 'text-emerald-500', iconSvg: ICON_CHECK,
-      label: t('keyUsage.subscriptionType'), value: data.planName || t('keyUsage.walletBalance'), valueClass: '',
+      label: subscriptionEnabled.value ? t('keyUsage.subscriptionType') : t('usage.billingType'), value: data.planName || t('keyUsage.walletBalance'), valueClass: '',
     })
 
     if (data.subscription) {
@@ -859,9 +861,7 @@ function getBrowserTimezone(): string {
 async function fetchUsage(key: string) {
   const dateParams = getDateParams()
   const url = buildGatewayUrl('/v1/usage') + (dateParams ? '?' + dateParams : '')
-  const res = await fetch(url, {
-    headers: { 'Authorization': 'Bearer ' + key },
-  })
+  const res = await getGatewayWithApiKey(url, key)
   if (!res.ok) {
     const body = await res.json().catch(() => null)
     const msg = body?.error?.message || body?.message || `${t('keyUsage.queryFailed')} (${res.status})`

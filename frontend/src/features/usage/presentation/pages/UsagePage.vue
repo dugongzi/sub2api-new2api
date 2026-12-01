@@ -111,7 +111,7 @@
               <label class="input-label">{{ t('usage.type') }}</label>
               <Select v-model="filters.request_type" :options="requestTypeOptions" @change="applyFilters" />
             </div>
-            <div class="w-full sm:w-auto sm:min-w-[200px]">
+            <div v-if="subscriptionEnabled" class="w-full sm:w-auto sm:min-w-[200px]">
               <label class="input-label">{{ t('usage.billingType') }}</label>
               <Select v-model="filters.billing_type" :options="billingTypeOptions" @change="applyFilters" />
             </div>
@@ -214,6 +214,7 @@
 </template>
 
 <script setup lang="ts">
+import { FeatureFlags, resolveFeatureFlag } from '@/core/services/featureFlags'
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/core/stores/appStore'
@@ -255,6 +256,7 @@ import { queryUsageExportPage, USAGE_EXPORT_PAGE_SIZE } from '../usageExport'
 
 const { t } = useI18n()
 const appStore = useAppStore()
+const subscriptionEnabled = computed(() => resolveFeatureFlag(appStore.cachedPublicSettings, FeatureFlags.subscription))
 
 type DistributionMetric = 'tokens' | 'actual_cost'
 type EndpointSource = 'inbound' | 'upstream' | 'path'

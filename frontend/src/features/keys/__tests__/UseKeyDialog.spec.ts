@@ -7,7 +7,8 @@ const { copyToClipboardMock } = vi.hoisted(() => ({
   copyToClipboardMock: vi.fn().mockResolvedValue(true)
 }))
 
-vi.mock('vue-i18n', () => ({
+vi.mock('vue-i18n', async (importOriginal) => ({
+  ...await importOriginal<typeof import('vue-i18n')>(),
   useI18n: () => ({
     t: (key: string) => key
   })
@@ -339,7 +340,7 @@ describe('UseKeyModal', () => {
     expect(codeBlocks).toContain('$env:SUB2API_API_KEY="sk-grok-codex-test"')
   })
 
-  it('renders GPT-5.6 Sol and goals feature in OpenAI Codex config', () => {
+  it('renders legacy OpenAI Codex config when selected', async () => {
     const wrapper = mount(UseKeyModal, {
       props: {
         show: true,
@@ -359,13 +360,14 @@ describe('UseKeyModal', () => {
       }
     })
 
+    await wrapper.get('[data-testid="codex-auth-mode-legacy"]').trigger('click')
     const codeBlocks = wrapper.findAll('pre code').map((code) => code.text())
     const configToml = codeBlocks.find((content) => content.includes('[model_providers.sub2api_openai]'))
 
     expect(configToml).toBeDefined()
     expect(configToml).toContain('model_provider = "sub2api_openai"')
-    expect(configToml).toContain('model = "gpt-5.6-sol"')
-    expect(configToml).toContain('review_model = "gpt-5.6-sol"')
+    expect(configToml).toContain('model = "gpt-6.1-sol"')
+    expect(configToml).toContain('review_model = "gpt-6.1-sol"')
     expect(configToml).not.toMatch(/^model = "gpt-5\.6"$/m)
     expect(configToml).not.toMatch(/^review_model = "gpt-5\.6"$/m)
     expect(configToml).not.toContain('model = "gpt-5.4"')
@@ -452,7 +454,7 @@ describe('UseKeyModal', () => {
     )
   })
 
-  it('renders GPT-5.6 Sol and goals feature in OpenAI Codex WebSocket config', async () => {
+  it('renders legacy OpenAI Codex WebSocket config when selected', async () => {
     const wrapper = mount(UseKeyModal, {
       props: {
         show: true,
@@ -480,12 +482,13 @@ describe('UseKeyModal', () => {
     await wsTab!.trigger('click')
     await nextTick()
 
+    await wrapper.get('[data-testid="codex-auth-mode-legacy"]').trigger('click')
     const codeBlocks = wrapper.findAll('pre code').map((code) => code.text())
     const configToml = codeBlocks.find((content) => content.includes('[model_providers.sub2api_openai]'))
 
     expect(configToml).toBeDefined()
-    expect(configToml).toContain('model = "gpt-5.6-sol"')
-    expect(configToml).toContain('review_model = "gpt-5.6-sol"')
+    expect(configToml).toContain('model = "gpt-6.1-sol"')
+    expect(configToml).toContain('review_model = "gpt-6.1-sol"')
     expect(configToml).not.toMatch(/^model = "gpt-5\.6"$/m)
     expect(configToml).not.toMatch(/^review_model = "gpt-5\.6"$/m)
     expect(configToml).not.toContain('model = "gpt-5.4"')
@@ -574,21 +577,21 @@ describe('UseKeyModal', () => {
       }
     })
 
-    await wrapper.get('[data-testid="codex-auth-mode-api-key"]').trigger('click')
+    await wrapper.get('[data-testid="codex-auth-mode-legacy"]').trigger('click')
     await wrapper.setProps({ show: false })
     await wrapper.setProps({ show: true })
     await nextTick()
 
-    expect(wrapper.get('[data-testid="codex-auth-mode-legacy"]').attributes('aria-checked')).toBe('true')
-    expect(wrapper.findAll('pre code').map((code) => code.text()).join('\n')).toContain('requires_openai_auth = true')
+    expect(wrapper.get('[data-testid="codex-auth-mode-api-key"]').attributes('aria-checked')).toBe('true')
+    expect(wrapper.findAll('pre code').map((code) => code.text()).join('\n')).toContain('requires_openai_auth = false')
 
-    await wrapper.get('[data-testid="codex-auth-mode-api-key"]').trigger('click')
+    await wrapper.get('[data-testid="codex-auth-mode-legacy"]').trigger('click')
     await wrapper.setProps({ platform: 'gemini' })
     await wrapper.setProps({ platform: 'openai' })
     await nextTick()
 
-    expect(wrapper.get('[data-testid="codex-auth-mode-legacy"]').attributes('aria-checked')).toBe('true')
-    expect(wrapper.findAll('pre code').map((code) => code.text()).join('\n')).not.toContain('x-openai-actor-authorization')
+    expect(wrapper.get('[data-testid="codex-auth-mode-api-key"]').attributes('aria-checked')).toBe('true')
+    expect(wrapper.findAll('pre code').map((code) => code.text()).join('\n')).toContain('x-openai-actor-authorization')
   })
 
   it('renders GPT-5.4 mini entry in OpenCode config', async () => {
