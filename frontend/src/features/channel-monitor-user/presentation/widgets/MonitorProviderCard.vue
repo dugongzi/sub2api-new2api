@@ -71,8 +71,9 @@
             <div class="flex items-start justify-between gap-2.5 mb-3">
               <div class="flex-1 min-w-0">
                 <span class="block text-sm font-bold truncate text-gray-900 dark:text-white leading-tight">
-                  {{ row.group_name || row.name || t('channelStatus.unnamedGroup') }}
+                  {{ row.name || row.group_name || t('channelStatus.unnamedGroup') }}
                 </span>
+                <span v-if="row.group_name && row.group_name !== row.name" class="block truncate text-xs text-gray-500 dark:text-gray-400">{{ row.group_name }}</span>
                 <span class="inline-block font-mono text-[10px] truncate text-gray-600 dark:text-gray-400 bg-gray-100/70 dark:bg-dark-800/60 px-2 py-0.5 rounded border border-gray-200/50 dark:border-dark-700/40">
                   {{ row.primary_model }}
                 </span>
@@ -81,16 +82,20 @@
                 {{ statusLabel(row.primary_status) }}
               </span>
             </div>
-            <div class="flex items-center gap-4 mb-3 text-xs">
+            <div class="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
               <div class="flex items-center gap-1.5 font-mono tabular-nums font-semibold text-gray-700 dark:text-gray-300">
                 <span class="w-1.5 h-1.5 rounded-full bg-blue-500 dark:bg-blue-400 shadow-sm"></span>
-                <span>{{ formatLatencyWithUnit(row.primary_latency_ms) }}</span>
+                <span>{{ t('monitorCommon.dialogLatency') }} {{ formatLatencyWithUnit(row.primary_latency_ms) }}</span>
+              </div>
+              <div v-if="group.mode === 'active'" class="font-mono tabular-nums text-gray-700 dark:text-gray-300">
+                {{ t('monitorCommon.endpointPing') }} {{ formatLatencyWithUnit(row.primary_ping_latency_ms) }}
               </div>
               <div class="flex items-center gap-1.5 tabular-nums font-bold" :style="availabilityColor(row)">
                 <span class="w-1.5 h-1.5 rounded-full shadow-sm" :style="availabilityColor(row)"></span>
                 <span>{{ formatPercent(resolveAvailability(row)) }}</span>
               </div>
             </div>
+            <span v-if="row.extra_models?.length" class="text-xs text-gray-500">{{ t('monitorCommon.extraModelsCount', { n: row.extra_models.length }) }}</span>
             <MonitorTimeline
               compact
               :buckets="row.timeline"
