@@ -6,7 +6,7 @@
 > - 本地 L：分支 `sync/from-source-20261123`
 > - 详细方案：[源仓库全量移植计划](UPSTREAM_FULL_PORT_PLAN_20261123.md)
 > - 缺口甄别：[上游能力缺口逐文件甄别](UPSTREAM_GAP_AUDIT_20261125.md)
-> - 最后更新：2026-12-01（P7 Task 3 F4/F6/F7/F8 已按序集成 `p7/int`，最终集成点 `a22a305be`；Task 2 F9 集成点 `4d0afe2d8`，22 项已逐项处置，完成凭据清洗、escape-aware probe、订阅 bulk-action 后端；Cyber transcript、WS preemption、Backup archive 转任务 6，Images account switch 转阶段 8；F9 集成验收及目标分支 ff 正在进行；Task 1 F1 目标分支快进点 `b5a0cfc9d`；统一 token 主链、无 resolver PricingAt/reasoning effort、Anthropic effort policy、none source、按模型 exact/prefix/suffix、SearchCount 附加费、missing-usage 采样告警，以及 admin-groups en/zh 配置 UI；后端全量任务 unit 与前端 typecheck/lint/full vitest 通过；`ent/schema` 按已知只读挂载失败在可写 archive 复验通过。P6 R1–R4 合入：备份恢复预留、guardian 父线程亲和、渠道 Ultra Fast 倍率、线下提现幂等、分组汇总过期下界，迁移 293/295/296；附录 D 无同名文件的 12 个全部处置，3 个转后期整功能移植，见第 3 节「P6」。2026-11-30：P6 G1/G2/G4/G5/G6 与 model_protocol_catalog 已合入 `sync/from-source-20261123`，D-1/D-2/D-3 完成；P0–P3 收口：F6 受限管理密钥的 OpenAI 配额/用量/Grok 探测按 W 补齐范围复查；计费任务接管在途预留；P1-1 的 fork 独有入口 decisions/agnes/multimodal 挂载预留，forced_image 判定无需；P3 `f4f8ff04d`「客户端断开统一标 499」剩余部分移植；支付 flaky 与前端 lint 依赖已修；后端全量单测 79 包、前端 vitest 441 文件 / 2764 例通过。2026-11-29：F10 推理强度分级定价验收完成，含分组超限访问控制；附录 D 计数更正为 31 已处置 / 45 未开始；在下述 2026-11-27 进度基础上，更新 Ops/F6 当前状态及迁移、Ent 静态映射边界；P4：`gemini_messages_compat_service.go` 内容级补漏（Vertex API Key/Express 端点与缓存区域路由、缓存不存在 403、绑定缓存透传契约、ForwardResult 计费字段、第三方上游 429、Vertex 冷却、配额等级短路、尾部 functionResponse 拆轮）、`openai_gateway_passthrough.go` 流式终态状态码/账号副作用/耗尽帧透传、Responses client tool 映射、`upstream_models.go` Vertex SA 模型同步与列表端点回退 已完成；D-4 Ollama Cloud reasoning 归一化、`chat_completions_metadata`、Gemini `response_format`、Grok 媒体资格端点、Anthropic `[1m]` 列表扩展、DeepSeek Anthropic thinking 补位、native Anthropic 直通链内容级补漏、SystemOne 链 + Ops 上游模型归因补齐、Bedrock 链（含新建 `ratelimit_bedrock.go`）补齐、Anthropic passthrough + composite 模型回显（含 `claude55_thinking.go`）补齐、`gateway_forward.go` 8 处 Proxy 归因 + 401 轮换重试、Anthropic Fast mode 服务档位（`speed=fast` → 2x 计费 + 只降不升，含新建 `service_tier_billing.go`）、raw CC Ops 归因 + GPT-6 Sol/Luna 请求门、Gemini chat compat（Vertex 计价倍数 + 自定义错误码 + 工具边界）已完成；D-5 已随 2026-11-29 全量单测通过，其余附录 D 缺口按缺口甄别文档 §7.1 排期；P7 Task 1 F1 已按序合入集成分支 `p7/int`（合入点 `45e0c8a31`），完成 token 主链、F10 范围外 8 项处置及前端分组策略字段；验证结果见 P7 Task 1；目标分支已于 task1 集成点 `38076121b` 按 `--ff-only` 快进，未 push）
+> - 最后更新：2026-12-01（P7 Task4 后端/前端实现、迁移与 Ent 逐项处置、全量 unit 与前端验证已通过；待合入 `p7/int` 并快进目标分支；P7 Task 3 F4/F6/F7/F8 已按序集成 `p7/int`，最终集成点 `a22a305be`；Task 2 F9 集成点 `4d0afe2d8`，22 项已逐项处置，完成凭据清洗、escape-aware probe、订阅 bulk-action 后端；Cyber transcript、WS preemption、Backup archive 转任务 6，Images account switch 转阶段 8；F9 集成验收及目标分支 ff 正在进行；Task 1 F1 目标分支快进点 `b5a0cfc9d`；统一 token 主链、无 resolver PricingAt/reasoning effort、Anthropic effort policy、none source、按模型 exact/prefix/suffix、SearchCount 附加费、missing-usage 采样告警，以及 admin-groups en/zh 配置 UI；后端全量任务 unit 与前端 typecheck/lint/full vitest 通过；`ent/schema` 按已知只读挂载失败在可写 archive 复验通过。P6 R1–R4 合入：备份恢复预留、guardian 父线程亲和、渠道 Ultra Fast 倍率、线下提现幂等、分组汇总过期下界，迁移 293/295/296；附录 D 无同名文件的 12 个全部处置，3 个转后期整功能移植，见第 3 节「P6」。2026-11-30：P6 G1/G2/G4/G5/G6 与 model_protocol_catalog 已合入 `sync/from-source-20261123`，D-1/D-2/D-3 完成；P0–P3 收口：F6 受限管理密钥的 OpenAI 配额/用量/Grok 探测按 W 补齐范围复查；计费任务接管在途预留；P1-1 的 fork 独有入口 decisions/agnes/multimodal 挂载预留，forced_image 判定无需；P3 `f4f8ff04d`「客户端断开统一标 499」剩余部分移植；支付 flaky 与前端 lint 依赖已修；后端全量单测 79 包、前端 vitest 441 文件 / 2764 例通过。2026-11-29：F10 推理强度分级定价验收完成，含分组超限访问控制；附录 D 计数更正为 31 已处置 / 45 未开始；在下述 2026-11-27 进度基础上，更新 Ops/F6 当前状态及迁移、Ent 静态映射边界；P4：`gemini_messages_compat_service.go` 内容级补漏（Vertex API Key/Express 端点与缓存区域路由、缓存不存在 403、绑定缓存透传契约、ForwardResult 计费字段、第三方上游 429、Vertex 冷却、配额等级短路、尾部 functionResponse 拆轮）、`openai_gateway_passthrough.go` 流式终态状态码/账号副作用/耗尽帧透传、Responses client tool 映射、`upstream_models.go` Vertex SA 模型同步与列表端点回退 已完成；D-4 Ollama Cloud reasoning 归一化、`chat_completions_metadata`、Gemini `response_format`、Grok 媒体资格端点、Anthropic `[1m]` 列表扩展、DeepSeek Anthropic thinking 补位、native Anthropic 直通链内容级补漏、SystemOne 链 + Ops 上游模型归因补齐、Bedrock 链（含新建 `ratelimit_bedrock.go`）补齐、Anthropic passthrough + composite 模型回显（含 `claude55_thinking.go`）补齐、`gateway_forward.go` 8 处 Proxy 归因 + 401 轮换重试、Anthropic Fast mode 服务档位（`speed=fast` → 2x 计费 + 只降不升，含新建 `service_tier_billing.go`）、raw CC Ops 归因 + GPT-6 Sol/Luna 请求门、Gemini chat compat（Vertex 计价倍数 + 自定义错误码 + 工具边界）已完成；D-5 已随 2026-11-29 全量单测通过，其余附录 D 缺口按缺口甄别文档 §7.1 排期；P7 Task 1 F1 已按序合入集成分支 `p7/int`（合入点 `45e0c8a31`），完成 token 主链、F10 范围外 8 项处置及前端分组策略字段；验证结果见 P7 Task 1；目标分支已于 task1 集成点 `38076121b` 按 `--ff-only` 快进，未 push）
 
 ## 1. 总量与当前状态
 
@@ -14,11 +14,11 @@
 | --- | ---: | ---: | ---: | --- |
 | 功能族 F1–F10 | 10 族 | F1、F3、F5、F9、F10 完成；F6、F7 后端完成；F2 冻结 | F4 与 F8 部分完成 | 🟡 进行中 |
 | **附录 D 漏列缺口** | **76 个文件**（82 甄别完毕） | **73**（65 个本地已有同名文件，8 个以本地等价实现关闭；同名不等于与 W 逐行一致） | **3**（转后期整功能移植：TypeSafe、风控白名单、Seedance） | 🟡 待逐行复核 |
-| 阶段 6 迁移重编 | 65 个无同名项（静态映射，非待新增数） | 静态映射已完成 | SQL 部署未核验 | 🟡 静态审计完成 |
-| 阶段 7 Ent schema 差异 | W/L 静态字段映射 | 12 个缺失字段已盘点（9 个非冻结、3 个 F2） | schema 变更和代码生成未验证 | 🟡 静态映射 |
+| 阶段 6 迁移重编 | W/L 固定树间 65 个无同名项 | 65 行逐项处置；23 个异名同 blob、14 个 F2 冻结、28 个语义判定（其中 1 项依赖任务 5/8 整功能移植） | 一次性 PostgreSQL 18 空库全量迁移及幂等复跑通过；未连接共享或生产库 | ✅ 处置与隔离验证完成 |
+| 阶段 7 Ent schema 差异 | W/L 固定树静态映射 12 项 | 9 个非冻结字段的 Ent/schema、现有迁移、repo/service、管理 API/DTO、鉴权快照与 Admin GroupEditor Create/Edit 已核对闭环；3 个 F2 字段保持冻结 | writable archive `ent/schema` unit 通过；无需 schema 改动或 go generate | ✅ 完成（F2 范围除外） |
 | 阶段 8 前端 | 210 个原计划文件 | F6 scoped 管理密钥面板已落位 | 其余按阶段 8 清单跟踪 | 🟡 部分完成 |
 
-阶段 6/7 边界：迁移文件名/blob/DDL 与 Ent 字段均为冻结 Git 树的静态映射，不代表 SQL 已部署、Ent schema 已修改或运行时行为已验收；迁移明细见 [全局审计范围 §5](UPSTREAM_GLOBAL_AUDIT_SCOPE_20261123.md#5-迁移缺口-63-个-w-迁移在-l-无同名文件)，Ent 映射见该文 §5.2。阶段 6 不按异名文件数量推算待新增迁移数。
+阶段 6/7 边界：基线审计是冻结 Git 树的静态映射，不表示已连接或迁移任何共享/生产数据库。P7 Task 4 在一次性 PostgreSQL 18 上验证当前迁移集空库执行与幂等；Ent 9 个非冻结字段已在当前 L schema 存在，因此不重复改 schema 或生成代码。逐项映射、差异与运行时证据见下方 P7 Task 4。审计 §5.1 的 13/14/38 是旧冻结基线分类；P7 当前集成树的重新比较为 23/14/28。
 
 口径说明：原清单 165（95 NEW / 70 EXISTS）来自 §2.1 符号正则，**结构性漏掉方法与私有函数**，实测另有 82 个文件（附录 D）。真实缺口面 = 165 + 82。
 
@@ -1010,6 +1010,114 @@ F9 本次独立单点交付处置完毕；此状态不代表下列整功能已�
 | `go test -tags unit -count=1 -p 1 ./internal/transport/http/...` | PASS：handler `73.655s`、admin `0.666s`、dto `0.038s`、quotaview `0.036s`、supportchatasset `0.016s`、managementmcp `0.311s`、server `1.808s`、middleware `0.153s`、routes `7.830s`。 |
 | `go test ...` F6/F7 repository定向（一次性 PostgreSQL/Redis） | PASS：repository `4.991s`、再次隔离运行 `0.315s`；本任务未修改 repository，既有 P0 接线保持通过。 |
 
+### P7 Task 4 — 阶段 6 迁移处置与阶段 7 Ent 读写链路（2026-12-01）
+
+**任务分支** `p7/mig`，基线 `948eb88d8`，后端/前端实现提交均已落分支，本任务在集成分支合并与快进验收中。按 W `328db26f4` 与当前 L Git 树逐文件重算：W 有 305 个 SQL；65 个 W 文件在 L 无同名项，其中 **23 个异名同 blob、14 个具名 F2 冻结、28 个语义映射**（28 项中，W238b 依赖任务 5 TypeSafe/迁移 292）。这不是“51 个新迁移”：本任务没有新增 SQL；其余文件映射到已存在的 L 迁移或已交付功能，有意分叉保留原实现。审计范围文档 §5.1 中的 13/14/38 是旧固定 L 基线快照，不是本次当前集成树的分布。
+
+**65 项迁移逐项处置**（W 文件、判定、L 对应文件及说明）：
+
+| W 文件 | 判定 | L 文件/新编号 | 说明 |
+| --- | --- | --- | --- |
+| `192_group_profit_control.sql` | 等价语义 | `198_group_profit_control.sql` | 分组利润字段已由 L198 落地；只需确认 SQL 语句效果。 |
+| `193_group_profit_control_auth_cache_invalidation.sql` | 等价语义 | `199_group_profit_control_auth_cache_invalidation.sql` | 权限缓存失效已由 L199 落地。 |
+| `194_add_usage_log_upstream_response_model.sql` | L 等价实现（异名同 blob） | `202_add_usage_log_upstream_response_model.sql` | SHA-256 blob 相同，编号/名称已在 L 重新排定。 |
+| `194_channel_monitor_v2.sql` | 冻结（F2） | `—` | 用户冻结决定，保持不移植。 |
+| `195_add_usage_log_upstream_model_mismatch_index_notx.sql` | L 等价实现（异名同 blob） | `203_add_usage_log_upstream_model_mismatch_index_notx.sql` | SHA-256 blob 相同，编号/名称已在 L 重新排定。 |
+| `195_channel_monitor_mode.sql` | 冻结（F2） | `—` | 用户冻结决定，保持不移植。 |
+| `196_channel_monitor_v2_ignored_error_categories.sql` | 冻结（F2） | `—` | 用户冻结决定，保持不移植。 |
+| `197_channel_monitor_v2_seed_popular_models.sql` | 冻结（F2） | `—` | 用户冻结决定，保持不移植。 |
+| `198_channel_monitor_v2_health_thresholds.sql` | 冻结（F2） | `—` | 用户冻结决定，保持不移植。 |
+| `199_channel_monitor_v2_fixed_rollups.sql` | 冻结（F2） | `—` | 用户冻结决定，保持不移植。 |
+| `200_channel_monitor_v2_rollup_permissions.sql` | 冻结（F2） | `—` | 用户冻结决定，保持不移植。 |
+| `201_channel_monitor_v2_refresh_5m.sql` | 冻结（F2） | `—` | 用户冻结决定，保持不移植。 |
+| `202_channel_monitor_v2_full_table_permissions.sql` | 冻结（F2） | `—` | 用户冻结决定，保持不移植。 |
+| `203_channel_monitor_v2_default_ignore_and_cache.sql` | 冻结（F2） | `—` | 用户冻结决定，保持不移植。 |
+| `204_channel_monitor_hide_throughput.sql` | 冻结（F2） | `—` | 用户冻结决定，保持不移植。 |
+| `205_channel_monitor_v2_reset_factory_cache_thresholds.sql` | 冻结（F2） | `—` | 用户冻结决定，保持不移植。 |
+| `206_channel_monitor_v2_privacy_defaults.sql` | 冻结（F2） | `—` | 用户冻结决定，保持不移植。 |
+| `217_group_video_model_prices.sql` | 字节一致异名 | `281_group_video_model_prices.sql` | W/L SHA-256 blob 相同；分组模型/分辨率视频价由 L281 直接提供。 |
+| `218_group_audio_voice_pricing.sql` | 字节一致异名 | `282_group_audio_voice_pricing.sql` | W/L SHA-256 blob 相同；三种音频分组价由 L282 直接提供。 |
+| `219_group_search_price_per_1k.sql` | 字节一致异名 | `283_group_search_price_per_1k.sql` | W/L SHA-256 blob 相同；每千次搜索价由 L283 直接提供。runtime 默认均为 $5/1k，SQL 注释中 $10 为过期说明。 |
+| `220_clear_non_grok_video_generation_config.sql` | L 有意分叉 | `284_clear_non_grok_video_generation_config.sql` | L 保留 multimodal 的视频价格，迁移额外排除该平台；同一备份/清空流程保留。 |
+| `221_group_model_pricing.sql` | L 有意分叉 | `206_group_model_pricing.sql` | W IS DISTINCT FROM TRUE 会重置显式 false；L 仅修 NULL，保留管理员显式关闭。 |
+| `224_user_platform_quotas_add_cn_providers.sql` | 等价扩展 | `243_add_cn_provider_platforms.sql` | L243 包含 Kimi/Zhipu/DeepSeek/MiniMax 的 quota 与 route 值域。 |
+| `225_backfill_codex_fingerprint_seed.sql` | 等价语义 | `286_backfill_codex_fingerprint_seed.sql` | 仅 OpenAI OAuth、enabled fingerprint modes、缺失/非法 seed 回填并幂等保留合法 UUID。 |
+| `225_channel_model_time_pricing.sql` | 等价语义 | `233_channel_model_time_pricing.sql` | 同一 nullable JSONB time_pricing 列及注释。 |
+| `226_add_usage_log_effective_model_indexes_notx.sql` | 字节一致异名 | `287_add_usage_log_effective_model_indexes_notx.sql` | 两条 requested/upstream effective model 并发索引 SQL 一致。 |
+| `226_channel_monitor_quota_mode.sql` | 冻结（F2） | `—` | 用户冻结决定，保持不移植。 |
+| `227_composite_routes_add_cn_providers.sql` | 等价扩展 | `243_add_cn_provider_platforms.sql` | L243 扩大 composite route platform CHECK，包含 W CN providers 并保留 L 扩展。 |
+| `228_channel_pricing_multipliers.sql` | L 等价实现（异名同 blob） | `266_channel_pricing_tier_multipliers.sql` | SHA-256 blob 相同，编号/名称已在 L 重新排定。 |
+| `229_plugins.sql` | L 等价实现（异名同 blob） | `274_plugins.sql` | SHA-256 blob 相同，编号/名称已在 L 重新排定。 |
+| `230_plugin_artifacts.sql` | L 等价实现（异名同 blob） | `275_plugin_artifacts.sql` | SHA-256 blob 相同，编号/名称已在 L 重新排定。 |
+| `231_add_usage_log_native_compaction_v2.sql` | 等价合并迁移 | `276_add_usage_log_persistent_fields.sql` | L276 合并增加 native_compaction_v2。 |
+| `231_add_usage_log_requested_reasoning_effort.sql` | 等价合并迁移 | `276_add_usage_log_persistent_fields.sql` | L276 合并增加 requested_reasoning_effort。 |
+| `231_user_restrict_public_groups.sql` | 字节一致异名 | `288_user_restrict_public_groups.sql` | restrict_public_groups 已落地。 |
+| `232_add_usage_log_upstream_request_id.sql` | 等价合并迁移 | `276_add_usage_log_persistent_fields.sql` | L276 增加 upstream_request_id。 |
+| `232_channel_cache_write_1h_pricing.sql` | 等价语义 | `264_cache_write_1h_pricing.sql` | 渠道 cache-write 1h 列已由 L264。 |
+| `232_group_force_openai_fast.sql` | 等价语义 | `267_group_force_openai_fast.sql` | 分组 force_openai_fast 列已落地。 |
+| `232_group_reasoning_effort_over_limit.sql` | 字节一致异名 | `280_group_reasoning_effort_over_limit.sql` | W/L SHA-256 blob 相同；reasoning effort 超限策略由 L280 直接提供。 |
+| `233_add_usage_log_upstream_request_id_index_notx.sql` | L 等价实现（异名同 blob） | `277_add_usage_log_upstream_request_id_index_notx.sql` | SHA-256 blob 相同，编号/名称已在 L 重新排定。 |
+| `233_group_free_openai_fast.sql` | 等价语义 | `268_group_free_openai_fast.sql` | 免费 fast 分组配置已落地。 |
+| `234_channel_max_reasoning_effort_multiplier.sql` | 字节一致异名 | `278_channel_max_reasoning_effort_multiplier.sql` | W/L SHA-256 blob 相同；渠道倍率由 L278 直接提供。 |
+| `234_group_codex_models_manifest_config.sql` | 字节一致异名 | `285_group_codex_models_manifest_config.sql` | W/L SHA-256 blob 相同；manifest 分组设置由 L285 直接提供。 |
+| `236_group_model_allowlist_repair.sql` | 等价修复迁移 | `290_group_model_allowlist_repair.sql` | 旧列/双列/缺列回填及 NOT NULL 默认约束修复已落地。 |
+| `237_add_minimax_platform.sql` | 等价扩展 | `243_add_cn_provider_platforms.sql` | L243 扩大值域，含 W MiniMax，并加入 L CN provider。 |
+| `238_opencode_go_platform.sql` | 等价扩展 | `244_add_opencode_go_platform.sql` | L244 扩大值域，含 OpenCode Go，并保留 L 平台。 |
+| `238_purge_unlimited_user_platform_quotas.sql` | 等价 DML | `291_purge_unlimited_user_platform_quotas.sql` | 删除日/周/月限额均 NULL 的记录。 |
+| `238b_content_moderation_engine_meta.sql` | 依赖任务 5/8 | `292_content_moderation_engine_meta.sql` | TypeSafe 审核引擎整体移植；292 保留给该功能，schema/repo/迁移随整功能同组闭环。 |
+| `239_channel_reasoning_effort_multipliers.sql` | 字节一致异名 | `279_channel_reasoning_effort_multipliers.sql` | W/L SHA-256 blob 相同；渠道/账号统计推理倍率由 L279 直接提供。 |
+| `240_affiliate_ledger_operation_id.sql` | 等价语义 | `293_affiliate_ledger_operation_id.sql` | L293 的 DDL/DML 与 W 一致，仅增加来源注释。 |
+| `241_add_payment_order_bonus_amount.sql` | L 等价实现（异名同 blob） | `247_add_payment_order_bonus_amount.sql` | SHA-256 blob 相同，编号/名称已在 L 重新排定。 |
+| `241_add_typesafe_platform.sql` | 等价语义 | `246_add_typesafe_platform.sql` | TypeSafe provider platform 扩展已落地。 |
+| `242_drop_platform_check_constraints.sql` | L 有意扩展 | `273_add_command_code_cline_platforms.sql` | L 保留并扩大平台 CHECK 值域至 TypeSafe/Multimodal/Command Code/Cline；W 的 drop-check 设计不适用。 |
+| `242_group_i18n.sql` | L 等价实现（异名同 blob） | `248_group_i18n.sql` | SHA-256 blob 相同，编号/名称已在 L 重新排定。 |
+| `243_gemini_cached_contents.sql` | L 等价实现（异名同 blob） | `269_gemini_cached_contents.sql` | SHA-256 blob 相同，编号/名称已在 L 重新排定。 |
+| `244_gemini_cached_contents_channel_usage.sql` | L 等价实现（异名同 blob） | `270_gemini_cached_contents_channel_usage.sql` | SHA-256 blob 相同，编号/名称已在 L 重新排定。 |
+| `245_gemini_cached_contents_mutation_lease.sql` | L 等价实现（异名同 blob） | `271_gemini_cached_contents_mutation_lease.sql` | SHA-256 blob 相同，编号/名称已在 L 重新排定。 |
+| `246_enable_gemini_image_generation_groups.sql` | L 等价实现（异名同 blob） | `250_enable_gemini_image_generation_groups.sql` | SHA-256 blob 相同，编号/名称已在 L 重新排定。 |
+| `247_scoped_admin_api_keys.sql` | L 等价实现（异名同 blob） | `272_scoped_admin_api_keys.sql` | SHA-256 blob 相同，编号/名称已在 L 重新排定。 |
+| `248_group_image_count_billing.sql` | 等价语义 | `251_group_image_count_billing.sql` | 分组图片按张计费字段已落地。 |
+| `249_add_usage_logs_api_key_cost_index_notx.sql` | 等价性能扩展 | `257_add_usage_logs_api_key_cost_index_notx.sql` | 相同 api_key_id/created_at 索引；L INCLUDE actual_cost 及 token 列，覆盖更完整。 |
+| `249_mcp_oauth.sql` | 等价安全扩展 | `252_mcp_oauth.sql` | 授权表/索引一致；L 增加用户状态/凭证变化时触发撤销授权。 |
+| `250_openai_cache_write_ttl.sql` | 等价语义 | `265_openai_cache_write_ttl.sql` | OpenAI cache-write TTL 配置已落地。 |
+| `251_group_force_openai_ultrafast.sql` | 字节一致重编号 | `294_group_force_openai_ultrafast.sql` | 分组 force_openai_ultrafast 列已落地。 |
+| `251_group_usage_rollup_nonblocking_build.sql` | L 有意分叉/部分 | `295_group_usage_rollup_expired_before.sql` | 仅移植 expired_before 子集；保留 L advisory lock 刷新流程，不引入 W building_until/build_dirty_from 和触发器。 |
+| `252_channel_pricing_ultrafast_multiplier.sql` | 等价语义 | `296_channel_pricing_ultrafast_multiplier.sql` | L296 的 SQL 操作与 W 一致，仅增加来源注释。 |
+
+**Ent 字段读写核对**：审计 §5.2 的 9 个非冻结字段在当前 L schema、生成代码和迁移中均已存在；另 3 个 channel monitor 字段属于 F2 冻结范围。本任务没有重复修改 schema 或生成代码。逐项追踪 DTO、管理 Create/Update、service、repository 与业务读取：
+
+| 字段 | Schema/迁移 | 读写核对及处置 |
+| --- | --- | --- |
+| `video_model_prices` | `group.go` Optional JSONB；L281 | repo 建/改/读与视频计费已存在；补管理 API、DTO 与鉴权快照。修复 group-config 命中判断传入 billing model，使具体模型价优先于渠道价，并补回归测试。 |
+| `audio_realtime_price_per_min` | Optional/Nillable/Min(0)/decimal(20,8)；L282 | repo 与 realtime 音频计价已存在；补管理 API、DTO 与鉴权快照。 |
+| `audio_tts_price_per_million_chars` | 同上；L282 | repo 与 TTS 计价已存在；补管理 API、DTO 与鉴权快照。 |
+| `audio_stt_price_per_hour` | 同上；L282 | repo 与 STT 计价已存在；补管理 API、DTO 与鉴权快照。 |
+| `search_price_per_1k` | Optional/Nillable/Min(0)/decimal(20,8)；L283 | repo 与搜索结算已存在；补管理 API、DTO 与鉴权快照。W/L runtime 默认均为 `$5/1k`；SQL 注释中 `$10/1k` 为过期说明，不改运行行为。 |
+| `force_openai_ultrafast` | Bool default false；L294 | 补管理 API/DTO、duplicate copy、鉴权快照版本 v34 与转发路径；支持模型 Ultrafast 优先，GPT-6.2 OAuth 受 entitlement/metadata 门控；不支持模型按 Fast/客户端策略继续。 |
+| `codex_models_manifest_config` | JSONB 结构体默认；L285 | 已有管理、repo、DTO 和 manifest 固定账号/回退链路；无缺口。 |
+| `max_reasoning_effort_over_limit` | MaxLen(20)、default `downgrade`；L280 | 已有管理、repo、DTO 与请求准入策略链路；无缺口。 |
+| `restrict_public_groups` | Bool default false；L288 | 已有管理、repo、DTO、授权快照与分组绑定准入链路；无缺口。 |
+
+**P7 提交**：`704356faf`（auth cache）、`ad25aed3e`（管理 API/DTO/service 与 duplicate）、`9d608c9ae`（视频模型价优先）、`cdc7d2b8d`（force Ultrafast runtime）、`d21169df7`（API 契约）、`13a79ff61`（Admin GroupEditor UI/types/i18n）。集成提交点及 p7/int 全量集成验收待合并后补记。
+
+**验收（任务分支）**：
+
+| 命令 | 实际结果 |
+| --- | --- |
+| `go test -tags unit -count=1 -p 1 ./internal/application/service/...`（Docker Go 1.26.10） | PASS：service `291.767s`；`openai_ws_v2` `3.023s`。 |
+| `go test -tags unit -count=1 -p 1 ./internal/transport/http/handler/... ./internal/transport/http/managementmcp ./internal/transport/http/server/...` | PASS：handler `72.991s`、admin `0.629s`、dto `0.038s`、quotaview `0.041s`、supportchatasset `0.014s`、managementmcp `0.284s`、server `1.797s`、middleware `0.150s`、routes `7.843s`。首次 server API contract 测试因公开 Group DTO 新增 4 个定价字段未更新期望而失败；更新 JSON fixture 后 server/... 重跑全 PASS。 |
+| `go test -tags unit -count=1 ./ent/schema/`（从 task4 HEAD `git archive` 到可写目录） | PASS：`ok .../ent/schema 4.102s`；schema 已有，无需代码生成。 |
+| `go test -tags integration -count=1 -p 1 -run TestMigrationsRunner ./internal/infrastructure/repository/`（一次性 PostgreSQL 18 + Redis 8） | PASS：`ok .../repository 5.041s`；空库全量迁移、并发 runner 与幂等验证；数据库 `p7_task4_final` 用后删除。 |
+| `go test -tags integration -count=1 -p 1 ./internal/infrastructure/repository/`（一次性 PostgreSQL 18 + Redis 8） | 两个 README 已知整包数据隔离用例失败：`TestProxyAutoAssignmentRebalancesParentsAndKeepsShadowsTogether`（want 9, got 13）、`TestProxyHealthThresholdDeactivatesAndMigrates`（want 3, got 7）；其余 repository integration 用例通过。 |
+| `go test -tags unit -count=1 -run '^TestAPIContracts/GET_/api/v1/groups/available$' ./internal/transport/http/server` | PASS：`ok .../server 0.032s`；公开 DTO fixture 已更新。 |
+| `go build ./... && go vet -tags unit ./... && go vet -tags integration ./...`（Docker Go 1.26.10） | PASS：整条命令继续进入 `go test`。 |
+| `go test -tags unit -count=1 -p 1 ./...`（只读 backend 挂载） | 全包其余单元通过；唯一已知只读例外 `ent/schema/TestAuthIdentityFoundationSchemas`：`mkdir .entc: read-only file system`。可写 archive 的同一 schema 单测通过，故无其它失败。 |
+| `corepack pnpm@11.17.0 exec vitest run --pool=forks --maxWorkers=1`（frontend） | PASS：`Test Files 458 passed (458)`；`Tests 2860 passed (2860)`；`Duration 713.33s`。 |
+| `corepack pnpm@11.17.0 run typecheck`（frontend） | PASS：`vue-tsc --noEmit` exit 0。 |
+| `corepack pnpm@11.17.0 run lint:check`（frontend） | PASS：`eslint .` exit 0。 |
+| `corepack pnpm@11.17.0 exec vitest run src/features/admin-groups/presentation/groupsVideoModelPricing.spec.ts src/features/admin-groups/__tests__/groupEditorControllers.spec.ts src/features/admin-groups/__tests__/groupsOpenAIFast.spec.ts src/features/admin-groups/__tests__/groupsEditorModularization.spec.ts src/features/admin-groups/presentation/widgets/__tests__/GroupEditorExplicitPricingFields.spec.ts src/features/admin-groups/presentation/widgets/__tests__/GroupEditorMediaPricingFields.spec.ts` | PASS：6 files / 23 tests。 |
+
+**边界**：未连接共享或生产数据库。迁移映射严格区分文件身份与 DDL/blob 等价；当前无须新增 SQL。W 的 6 字段管理能力已拆入 L Admin GroupEditor 并覆盖 Create/Edit、DTO、字段状态/清空语义；前端 TypeScript、lint 与全量 Vitest 已通过。
 ## 4. 附录 D 缺口分布（76 个需动手）
 
 | 判定 | 数量 | 处理 |

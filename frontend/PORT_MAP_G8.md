@@ -6,7 +6,7 @@
 - 计划路径仅是架构归属；无本地路由/API 的项不接线，待报告缺口。
 
 - 映射条目：304 个唯一 W 文件。
-- 最终状态计数：完成 46，部分完成 42，跳过 21，未核对 195（合计 304）。
+- 最终状态计数：完成 48，部分完成 43，跳过 19，未核对 194（合计 304）。
 - 机械差异统计：212 个 W↔L 直接文件对中，6 个逐行一致、32 个仅 import 路径变化；其余 174 个存在实质文本差异，需逐项语义审查，不按自动 diff 直接判等。
 - admin-groups 手工模型白名单前端闭环已提交：独立 resolver/state、专用候选查询、create/edit 表单、双语文案与回归覆盖已落地；L 后端已存在 `model_allowlist` 字段及候选路由；内部位置 `*` 的后端校验已由 `225eeed08`（逐字移植 W `group_model_allowlist.go`）放开。
 - “未核对”表示已找到本地 owner/候选路径但尚未完成 W↔L 语义差异审阅；不视作完成。
@@ -30,7 +30,7 @@
 | `frontend/src/views/admin/ChannelMonitorView.vue` | `features/admin-channel-monitor/presentation/pages/ChannelMonitorPage.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |
 | `frontend/src/views/admin/ChannelsView.vue` | `features/admin-channels/presentation/pages/ChannelsPage.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |
 | `frontend/src/views/admin/DashboardView.vue` | `features/admin-dashboard/presentation/pages/DashboardPage.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |
-| `frontend/src/views/admin/GroupsView.vue` | `features/admin-groups/presentation/pages/GroupsPage.vue` | 已按 L GroupEditor 边界接入 W 新增的 6 个视频/搜索/音频/Ultra Fast 分组字段（Create/Edit UI、状态、序列化）；页面其余差异仍需逐项核对 | 未核对 |
+| `frontend/src/views/admin/GroupsView.vue` | `features/admin-groups/presentation/pages/GroupsPage.vue` | 按 W 补齐 6 个视频/搜索/音频/Ultra Fast 分组字段及 Create/Edit UI、状态、序列化；页面其他部分仍需逐项核对 | 部分完成 |
 | `frontend/src/views/admin/PluginsView.vue` | `features/admin-plugins/presentation/pages/PluginsPage.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |
 | `frontend/src/views/admin/PromoCodesView.vue` | `features/admin-promo/presentation/pages/PromoCodesPage.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |
 | `frontend/src/views/admin/ProxiesView.vue` | `features/admin-proxies/presentation/pages/ProxiesPage.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |
@@ -84,7 +84,7 @@
 | `frontend/src/views/admin/__tests__/groupsProfitControl.spec.ts` | `features/admin-settings/__tests__/groupsProfitControl.spec.ts` | 按 L Page 命名映射的 W spec；本轮逐项查找同等覆盖 | 未核对 |
 | `frontend/src/views/admin/__tests__/groupsReasoningEffort.spec.ts` | `features/admin-settings/__tests__/groupsReasoningEffort.spec.ts` | 按 L Page 命名映射的 W spec；本轮逐项查找同等覆盖 | 未核对 |
 | `frontend/src/views/admin/__tests__/groupsSupportedModelScopes.spec.ts` | `features/admin-settings/__tests__/groupsSupportedModelScopes.spec.ts` | 按 L Page 命名映射的 W spec；本轮逐项查找同等覆盖 | 未核对 |
-| `frontend/src/views/admin/__tests__/groupsVideoModelPricing.spec.ts` | `features/admin-groups/__tests__/groupsVideoModelPricing.spec.ts` | 跳过：测试针对缺失的 `video_model_prices` 后端契约。 | 跳过 |
+| `frontend/src/views/admin/__tests__/groupsVideoModelPricing.spec.ts` | `features/admin-groups/presentation/groupsVideoModelPricing.spec.ts` | 覆盖规范化、可编辑 canonical/future model rows、非负有限价格序列化及未知模型族 round-trip；L 增补显式零价和清空映射测试。 | 完成 |
 | `frontend/src/views/admin/__tests__/modelAllowlistCandidates.spec.ts` | `features/admin-groups/__tests__/groupsModelsListCandidatesResolver.spec.ts` | L 已有 stale-response 测试候选；用例级差异未核完。 | 部分完成 |
 | `frontend/src/views/admin/__tests__/platformFilterCatalogUsage.spec.ts` | `features/admin-settings/__tests__/platformFilterCatalogUsage.spec.ts` | 按 L Page 命名映射的 W spec；本轮逐项查找同等覆盖 | 未核对 |
 | `frontend/src/views/admin/affiliates/AdminAffiliateInvitesView.vue` | `features/affiliate/presentation/pages/AdminAffiliateInvitesPage.vue` | W/L 行数 7/7；逐行未变 6；仅 import 路径差异。 | 完成 |
@@ -105,7 +105,7 @@
 | `frontend/src/views/admin/groupsProfitControl.ts` | `features/admin-groups/presentation/groupsProfitControl.ts` | L 等价页面/组件（需逐项差异核对） | 未核对 |
 | `frontend/src/views/admin/groupsReasoningEffort.ts` | `features/admin-groups/presentation/groupsReasoningEffort.ts` | L 等价页面/组件（需逐项差异核对） | 未核对 |
 | `frontend/src/views/admin/groupsSupportedModelScopes.ts` | `features/admin-groups/presentation/groupsSupportedModelScopesResolver.ts` | W/L 行数 7/7；逐行一致。 | 完成 |
-| `frontend/src/views/admin/groupsVideoModelPricing.ts` | `features/admin-groups/presentation/groupsVideoModelPricing.ts` | 跳过：W `video_model_prices` 没有 L 后端 Group DTO/schema/handler 支持；不向现有 endpoint 发送未知字段。 | 跳过 |
+| `frontend/src/views/admin/groupsVideoModelPricing.ts` | `features/admin-groups/presentation/groupsVideoModelPricing.ts` | 按 L GroupEditor 边界重构并保留 W canonical/future family 规范化、编辑行、序列化行为；新增 null/显式 0 与空映射语义测试。 | 完成 |
 | `frontend/src/views/admin/modelAllowlistCandidates.ts` | `features/admin-groups/presentation/groupsModelsListCandidatesResolver.ts` | W/L 行为一致；本地仅 owner/type/function 名及 GroupPlatform import 路径适配。 | 完成 |
 | `frontend/src/views/admin/ops/OpsDashboard.vue` | `features/admin-ops/presentation/pages/OpsDashboardPage.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |
 | `frontend/src/views/admin/ops/components/LogRetentionSelect.vue` | `features/admin-ops/presentation/widgets/LogRetentionSelect.vue` | 已移植；runtime retention_days 复用现有路由，保留 redis_only 禁用语义；其余 W runtime 字段未接入 | 完成 |
