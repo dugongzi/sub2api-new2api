@@ -964,6 +964,7 @@ R1–R4 合入后这 12 个的处置：
 | 统一 token 计价 | Gateway `calculateRecordUsageCostWithPricing`、OpenAI `calculateOpenAIRecordUsageTokenCost`、上下文阶梯探针 | Gateway 在正常 resolver+group 路径下的旧 bespoke calculator 已用统一 `CalculateCostUnified` 探测目录阶梯；W helper 接入后保持该行为（此调用点示例金额差 `$0`）。OpenAI 的 resolver 分支保持图像倍率、长上下文开关和响应模型定价上下文。无 resolver 或附加 service-tier/effort 的明确金额变化见上方“无 resolver 路径的倍率”。 | `9b11cffcc` |
 | Gemini 长上下文 | Gateway `calculateRecordUsageCost`（`gemini-3.1-pro`） | 旧路径取请求级 200,000 token 阈值及 2 倍长上下文倍率，新路径由目录决定是否加价。输入 210,000、输出 100、分组倍率 1.5 时，`TotalCost` 均为 `$0.4212`，`ActualCost` 从 `$0.6618` 变为 `$0.6318`，减少 `$0.0300`。 | `fb751277d` |
 | 缓存写入只有分项 | Gateway 扣款及账号成本的上下文档位 | W `gateway_usage_billing.go:1271–1286` 用 5m 与 1h 的非负分项合计补缺失总数，显式正总数优先。普通输入 500、缓存写 300+400、分档边界 1,000、普通输入单价每百万 $1/$3 时，普通输入费用由 `$0.0005` 增至 `$0.0015`。定向测试 `TestGatewayCacheWriteSplitChoosesTokenPricingInterval` 三个用例通过，`ok .../service 0.049s`。 | `4fc4d5888` |
+| OpenAI 入口的缓存写入分项 | Messages、Chat、Responses 的原生 Anthropic 转发及 OpenAI JSON/SSE 结算 | 普通输入 10、缓存读 7、5m 写 20、1h 写 30、输出 2，测试单价依次为 $0.001、$0.0001、$0.002、$0.004、$0.002，分组倍率 0.5。原先所有写入按 5m 单价计算，总价 $0.11470、实扣 $0.05735。按 W 分项后，总价 $0.17470、实扣 $0.08735，实扣增加 $0.03000。 | `a49b616d6` |
 | 无 resolver 策略 | `CalculateTokenCostForRequest` 无 resolver fallback | 旧 fallback 不应用 reasoning effort；新按目录规则应用。例：GPT-6 Astra 输入 1,000，基价 `$2e-6/token`，high effort 2x，rate multiplier 0.5：Total `$0.002→$0.004`，Actual `$0.001→$0.002`，差 `$+0.002` / `$+0.001`。时点价卡亦按 W `PricingAt` 解析。 | `89b9b6c2f` |
 | 搜索附加费 | Gateway/OpenAI usage 结算 | 旧 SearchCount 不计费；新按每千次搜索价叠加。例：每千次 `$4`、3 次、Gateway multiplier 1.5：Total 增 `$0.012`、Actual 增 `$0.018`；OpenAI 搜索倍率 2.5 时 Actual 增 `$0.030`。token 模型无价仍返回原 pricing error，search-only 可单独结算。 | `38fdd2a17` |
 | Anthropic/none/模型范围策略 | 管理端分组验证、OpenAI/Anthropic 请求策略、Messages 与 Composite target | 旧 Anthropic policy 被过滤；旧 mapping 不识别 none 且所有来源全局作用。新支持 Anthropic 平台值、none 来源、exact/prefix/suffix，并保持无范围 mapping 的全局兼容；超限 deny/downgrade 行为沿用 W。无费用算法变化，属于请求转发/准入行为变化。 | `d59402e6f`、`b367b8a2c`、`e681cfe40`、`e5ca03944`、`477cf5249` |
@@ -978,6 +979,8 @@ R1–R4 合入后这 12 个的处置：
 | Gemini v1beta、Gemini 显式缓存 | W `gemini_v1beta_handler.go` 和 `gemini_cached_contents_handler.go` 都提交给 Gateway。前者按模型目录的长上下文档位，后者另有缓存存储费。Gemini 旧请求级阈值的金额示例见上表。 |
 | OpenAI Responses、Chat、WebSocket | W 的 `calculateOpenAIRecordUsageTokenCost` 直接建立 `CostInput`，L 经 `TokenCostRequest` 进入同一类统一计算。L 继续传实际响应模型、独立图片倍率和长上下文开关。W 普通 token 的 `ActualCost` 为总费用乘倍率，L 在图片有独立倍率时拆算图片与非图片，普通 token 计算相同。结算前均无分项取整。 |
 | 模型广场 | W/L `ResolveContextPricingSchedule` 都先解析同一价卡，再以各区间的 token 数调用 `CalculateTokenCostForRequest`。这里仅探查价格，无余额结算。 |
+
+`127cdc9c5` 的转发结算及兼容性定向测试共 7 项，输出 `ok .../internal/application/service 0.071s`。`a49b616d6` 的原生 Anthropic、OpenAI 分项回填、30m/12h 及 RecordUsage 回归输出 `ok .../internal/application/service 0.286s`。`74207985a` 可写归档的 `go test -count=1 ./ent/schema/` 输出 `ok .../ent/schema 4.476s`。
 
 **F1/P7 提交**：`9b11cffcc`、`89b9b6c2f`、`d59402e6f`、`b367b8a2c`、`e681cfe40`、`38fdd2a17`、`42c143f5d`、`e5ca03944`、`477cf5249`；集成点 `45e0c8a31`。
 
