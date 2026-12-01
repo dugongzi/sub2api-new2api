@@ -4,7 +4,7 @@
 
 | W 文件 | 已核实映射 | 逐字一致 | 仅 import 路径变化 | 移植补齐 | 本地适配 | 部分完成 | 冻结（F2/F4/F8） | 未核对 |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 683 | 683 | 101 | 78 | 147 | 307 | 21 | 29 | 0 |
+| 683 | 683 | 101 | 78 | 152 | 307 | 16 | 29 | 0 |
 
 逐字一致按 Git blob ID 判定，并核对文件归属、引用方或收录入口。仅 import 路径变化的行逐字保留导入绑定和其余源码，并核对 W 和 L 的本地模块解析路径。首批的依赖映射见文末脚本，后续批次在行内记录模块拆分及实际调用。结论限于文件映射，spec 行记录测试源码及收录入口。第一批的 584 个未核对项包含原表全部 53 个多候选项。第二批在 L `811347a8f` 找到支付和微信恢复模块及各自的回归测试，共 4 个改名文件。下方复核命令保留第一批的固定版本。
 
@@ -39,7 +39,7 @@
 | `frontend/src/api/__tests__/keys.bulkUpdate.spec.ts` | `features/keys/__tests__/keysDatasource.spec.ts` | 真实批量函数通过统一 client 逐个更新并去重，回归覆盖并发上限、部分失败与空集。 | 本地适配 |
 | `frontend/src/api/__tests__/passkey.spec.ts` | `features/passkeys/__tests__/passkeyDatasource.spec.ts` | W/L Vitest 自动发现；W 用例 converts assertion options and response bytes to WebAuthn JSON → L converts assertion options and response bytes to WebAuthn JSON | 本地适配 |
 | `frontend/src/api/__tests__/payment.spec.ts` | `features/billing/__tests__/paymentDatasource.spec.ts` | blob `e38fba57fbc6` → `f066d6714ccc`。实际 Vitest mock core/networks/client，覆盖支付请求协议。 | 仅 import 路径变化 |
-| `frontend/src/api/__tests__/redeem.spec.ts` | `features/billing/__tests__/redeemDatasource.spec.ts` | L 回归断言无参 GET 和原始数组。W 的页码、每页数量与总数契约缺普通用户 API 支持。 | 部分完成 |
+| `frontend/src/api/__tests__/redeem.spec.ts` | `features/billing/__tests__/redeemDatasource.spec.ts` | 断言沿用已认证 /redeem/history，传入 page=2、page_size=20，保留总数和重复事件。 | 移植补齐 |
 | `frontend/src/api/__tests__/settings.authSourceDefaults.spec.ts` | `features/admin-settings/__tests__/settings.authSourceDefaults.spec.ts` | 平台默认值、来源配额和空值清洗。L SettingsPage.spec.ts 显式断言既有 5 平台矩阵，W 文件依据平台清单动态生成，保留 L 配额平台集合。 | 本地适配 |
 | `frontend/src/api/__tests__/settings.paymentVisibleMethods.spec.ts` | `features/admin-settings/__tests__/settings.paymentVisibleMethods.spec.ts` | Vitest 实际执行。用例 normalizes aliases into canonical source keys per visible method、rejects unknown or cross-method source values | 本地适配 |
 | `frontend/src/api/__tests__/settings.wechatConnect.spec.ts` | `features/admin-settings/__tests__/settings.wechatConnect.spec.ts` | Vitest 实际执行。用例 normalizes legacy or noisy mode values to the backend contract、maps each mode to the backend default scopes | 本地适配 |
@@ -61,7 +61,7 @@
 | `frontend/src/api/modelPlaza.ts` | `features/model-plaza/data/datasources/modelPlazaDatasource.ts` | 公开模型响应增加可选阶梯倍率类型，视频独立倍率保持可选，兼容旧服务端。 | 移植补齐 |
 | `frontend/src/api/passkey.ts` | `features/passkeys/data/datasources/passkeyDatasource.ts` | W 引用 api/index.ts:22, api/__tests__/passkey.spec.ts:21 → L 引用 features/auth/presentation/stores/authStore.ts:34, features/passkeys/presentation/widgets/ProfilePasskeyCard.vue:187 | 仅 import 路径变化 |
 | `frontend/src/api/payment.ts` | `features/billing/data/datasources/paymentDatasource.ts` | blob `e18508c53531` → `3cb3a287dce4`。请求统一经 core/networks/client，页面及订单组件直接消费。 | 仅 import 路径变化 |
-| `frontend/src/api/redeem.ts` | `features/billing/data/datasources/redeemDatasource.ts` | W 发送 page/page_size 并读取分页对象。L 普通用户 GET /redeem/history 固定取最近 25 条数组，缺分页参数及 total/pages。分页仓储仅供管理端使用。 | 部分完成 |
+| `frontend/src/api/redeem.ts` | `features/billing/data/datasources/redeemDatasource.ts` | getHistory 默认取第 1 页 20 条，返回 PaginatedResponse。 | 移植补齐 |
 | `frontend/src/api/setup.ts` | `features/setup/data/datasources/setupDatasource.ts` | App 启动与路由守卫调用 getSetupStatus，向导调用 testDatabase、testRedis、install。根路径 /setup/status、test-db、test-redis、install 对应 bootstrap/setup/handler.go，后三项经 setupGuard。 | 仅 import 路径变化 |
 | `frontend/src/api/subscriptions.ts` | `features/subscriptions/data/datasources/subscriptionsDatasource.ts` | 用户表 66（9b07cbc0a）。5 个本人订阅 GET 的路径、参数、返回 data 和类型逐项一致。后端 user.go 注册列表、active、progress、summary、:id/progress。SubscriptionsPage.spec.ts 对 5 个客户端调用逐一断言。 | 本地适配 |
 | `frontend/src/api/tokenRefresh.ts` | `core/networks/sessionRefresh.ts` | W 从 Web Storage 读取轮换令牌。L 的 /auth/refresh 接受 HttpOnly cookie，同页共享请求，跨页 Web Lock 或租约串行，每页取得自己的访问令牌。补会话版本与缓存用户 ID 校验，覆盖等待锁期间、回包与拒绝。 | 本地适配 |
@@ -265,7 +265,7 @@
 | `frontend/src/components/common/__tests__/disabledSelectors.spec.ts` | `common/widgets/forms/__tests__/disabledSelectors.spec.ts` | W/L Vitest 自动发现，W 用例 closes an open Select and can reopen when enabled again; closes an open proxy picker when the account form becomes disabled，L 用例 closes an open Select and can reopen when enabled again; closes an open proxy picker when the account form becomes disabled | 仅 import 路径变化 |
 | `frontend/src/components/common/index.ts` | `common/widgets/index.ts` | W 调用 components/common/README.md:253 → L 调用 common/widgets/README.md:253。W 十个组件和 Column 类型在 L common/widgets/index.ts 重导出。 | 本地适配 |
 | `frontend/src/components/common/types.ts` | `common/types/uiTypes.ts` | blob `fd19573dcb95`。引用方 W/L `AnnouncementReadStatusDialog.vue` | 逐字一致 |
-| `frontend/src/components/icons/Icon.vue` | `common/widgets/icons/Icon.vue` | 只读核查。W 图标表有 trophy，L 同名表缺此 glyph。mcp 路径相同，顺序不同。此公共 widget 的补齐留给其 owner。 | 部分完成 |
+| `frontend/src/components/icons/Icon.vue` | `common/widgets/icons/Icon.vue` | 7958f8063 补齐 W 的 trophy 字形，Icon.spec.ts 实测挂载奖杯并切换 mcp，1/1 通过。 | 移植补齐 |
 | `frontend/src/components/icons/index.ts` | `common/widgets/icons/index.ts` | blob `ea5ccfd44538`。Icon.vue 同级导出，账号操作菜单从此入口导入。 | 逐字一致 |
 | `frontend/src/components/keys/BulkEditKeysModal.vue` | `features/keys/presentation/widgets/BulkEditKeysDialog.vue` | 选中字段才纳入变更，支持显式清空，提交后携带每个 id 的成功或失败信息。L 经 domain/apiKeyBulkChanges 表达变更。 | 本地适配 |
 | `frontend/src/components/keys/EndpointPopover.vue` | `features/keys/presentation/widgets/EndpointPopover.vue` | 相同的端点提示与复制确认，L 接入 common widget 与 clipboard composable。 | 本地适配 |
@@ -664,7 +664,7 @@
 | `frontend/src/views/user/PaymentResultView.vue` | `features/billing/presentation/pages/PaymentResultPage.vue` | 使用已验证订单结果、完成充值后刷新余额及公开/登录凭据分支。去除未用的 catch 变量。 | 本地适配 |
 | `frontend/src/views/user/PaymentView.vue` | `features/billing/presentation/pages/PaymentPage.vue` | PaymentPage.spec.ts 覆盖缺省显示订阅、显式关闭时忽略订阅深链、重新启用时恢复页签。TestSettingsFlagsSaveAndOmission 验证购买入口设置独立保存。 | 移植补齐 |
 | `frontend/src/views/user/ProfileView.vue` | `features/profile/presentation/pages/ProfilePage.vue` | /profile 路由挂载，读取公开开关，装配概览、密码、TOTP、Passkey 和有条件的余额通知。管理员标识取自 authStore.isAdmin。 | 本地适配 |
-| `frontend/src/views/user/RedeemView.vue` | `features/billing/presentation/pages/RedeemPage.vue` | 展示最近 25 条，重复兑换事件分别显示，成功后重取历史，资料刷新失败单独提醒。缺 W 历史总数、翻页及页大小。 | 部分完成 |
+| `frontend/src/views/user/RedeemView.vue` | `features/billing/presentation/pages/RedeemPage.vue` | 页面显示总数、上一页、下一页和 20/50/100 页大小。兑换成功后回到第一页，异步请求序号阻止旧响应覆盖新页。 | 移植补齐 |
 | `frontend/src/views/user/StripePaymentView.vue` | `features/billing/presentation/pages/StripePaymentPage.vue` | 从同订单的本地快照取秘钥，额外处理浏览器拒绝访问 storage。 | 本地适配 |
 | `frontend/src/views/user/StripePopupView.vue` | `features/billing/presentation/pages/StripePopupPage.vue` | 支付状态轮询使用本地 authSession 的内存令牌，刷新凭据由 HttpOnly cookie 管理。 | 本地适配 |
 | `frontend/src/views/user/SubscriptionsView.vue` | `features/subscriptions/presentation/pages/SubscriptionsPage.vue` | 用户表 670（9b07cbc0a）。用户路由加载本人套餐列表，展示日周月用量、套餐倍率、到期与不限额。L 另有 suspended、revoked 及未知状态兜底。SubscriptionsPage.spec.ts 挂载页面验证限额与不限额套餐。 | 本地适配 |
@@ -683,7 +683,7 @@
 | `frontend/src/views/user/__tests__/PaymentResultView.spec.ts` | `features/billing/__tests__/PaymentResultPage.spec.ts` | 只在已完成的余额充值刷新用户。覆盖待完成订单轮询、失败回退，16 例通过。 | 本地适配 |
 | `frontend/src/views/user/__tests__/PaymentView.spec.ts` | `features/billing/__tests__/PaymentPage.spec.ts` | d881a6cd2 加入支付说明、订阅卡片布局、双语币种预览等回归，27 例通过。 | 移植补齐 |
 | `frontend/src/views/user/__tests__/ProfileView.spec.ts` | `features/profile/__tests__/ProfilePage.spec.ts` | 改为本地页面和 store 导入，挂载单列壳并断言概览、密码、TOTP 卡片，独立统计卡数量为零。 | 仅 import 路径变化 |
-| `frontend/src/views/user/__tests__/RedeemView.spec.ts` | `features/billing/__tests__/RedeemPage.spec.ts` | 已验证无参重取、空历史、重复事件和刷新失败。W 翻页、换页大小及分页失败回退待普通用户契约支持。 | 部分完成 |
+| `frontend/src/views/user/__tests__/RedeemView.spec.ts` | `features/billing/__tests__/RedeemPage.spec.ts` | 组件 12 例通过，覆盖翻页、大小切换、失败恢复、空页、重复兑换与刷新警告。 | 移植补齐 |
 | `frontend/src/views/user/__tests__/StripePaymentView.spec.ts` | `features/billing/__tests__/StripePaymentPage.spec.ts` | 同订单快照、过期快照、不同订单或恢复令牌以及拒绝 storage 的路径，13 例通过。 | 本地适配 |
 | `frontend/src/views/user/__tests__/UsageView.spec.ts` | `features/usage/__tests__/UsagePage.spec.ts` | 2564d05dc 接通 native_compaction_v2。UsagePage.spec.ts 从页面切换和重置筛选，核对列表、统计、模型和仪表盘请求。4c77b648b 复跑该文件 11 例通过。 | 移植补齐 |
 | `frontend/src/views/user/__tests__/UserOrdersView.filters.spec.ts` | `features/billing/__tests__/UserOrdersPage.filters.spec.ts` | d881a6cd2 行为回归覆盖按状态筛选归第一页，手动刷新保留当前页，2 例通过。 | 移植补齐 |

@@ -6,7 +6,7 @@
 - 计划路径仅是架构归属；无本地路由/API 的项不接线，待报告缺口。
 
 - 映射条目：304 个唯一 W 文件。
-- 最终状态计数：完成 293，部分完成 9，跳过 2，未核对 0（合计 304）。
+- 最终状态计数：完成 294，部分完成 8，跳过 2，未核对 0（合计 304）。
 - 机械差异统计：212 个 W↔L 直接文件对中，6 个逐行一致、32 个仅 import 路径变化；其余 174 个存在实质文本差异，需逐项语义审查，不按自动 diff 直接判等。
 - admin-groups 手工模型白名单前端闭环已提交：独立 resolver/state、专用候选查询、create/edit 表单、双语文案与回归覆盖已落地；L 后端已存在 `model_allowlist` 字段及候选路由；内部位置 `*` 的后端校验已由 `225eeed08`（逐字移植 W `group_model_allowlist.go`）放开。
 - “未核对”表示已找到本地 owner/候选路径但尚未完成 W↔L 语义差异审阅；不视作完成。
@@ -47,7 +47,7 @@
 | `frontend/src/views/admin/UsageView.vue` | `features/admin-usage/presentation/pages/UsagePage.vue` | 列表与导出请求、统计、模型、快照及 user-breakdown 共用独立布尔筛选，重置恢复 null。 | 完成 |
 | `frontend/src/views/admin/UsersView.vue` | `features/admin-users/presentation/pages/UsersPage.vue` | G8 48。批删防重，跨页选择、部分失败、状态切换及刷新竞态均有页面回归。 | 完成 |
 | `frontend/src/views/admin/__tests__/AccountsView.bulkEdit.spec.ts` | `features/admin-accounts/__tests__/AccountsPage.bulkEdit.spec.ts` | L 将单个与批量计费探测、缓存更新、ETag 协调拆至 useAccountsUpstreamBilling，页面 bulkEdit 与 upstreamQuota 测试覆盖用户入口。 | 完成 |
-| `frontend/src/views/admin/__tests__/AccountsView.lite.spec.ts` | `features/admin-accounts/presentation/pages/AccountsPage.vue` | W 在 lite=1 返回紧凑行并在编辑/测试/统计前加载详情。L account_handler.go 中 lite 参与 ETag，列表仍返回原有账号行，L 页直接传递整行。实现 W 投影需要同步后端 DTO 和前端详情加载。 W 测试 9 个，同名场景 0 个。L 无同名用例：keeps lite=1 on the initial list request / keeps existing rows mounted and busy while a manual list refresh is pending / still shows initial loading when no rows are available 差异位置 W1/L1, W5/L40, W9/L267（共 37 段）。 | 部分完成 |
+| `frontend/src/views/admin/__tests__/AccountsView.lite.spec.ts` | `features/admin-accounts/__tests__/AccountsPage.lite.spec.ts` | 20431ab9b 管理账号列表使用脱敏浅投影。8 个真实页面用例核对详情加载、同 ID 合并、失败重试、列表等待状态和旧响应。 | 完成 |
 | `frontend/src/views/admin/__tests__/AccountsView.priorityColumn.spec.ts` | `features/admin-accounts/__tests__/AccountsPage.schedulerScore.spec.ts + frontend/src/features/admin-accounts/presentation/composables/useAccountColumnPreferences.ts` | 42fa7eddc。新布局默认显示可排序优先级，保留显式隐藏以及旧布局迁移的偏好。 W 测试 3 个，同名场景 3 个。两边用例标题全部匹配。 差异位置 W4/L4, W6/L6, W14/L24（共 21 段）。 | 完成 |
 | `frontend/src/views/admin/__tests__/AccountsView.schedulerScore.spec.ts` | `features/admin-accounts/__tests__/AccountsPage.schedulerScore.spec.ts` | L 覆盖 W 所有同名调度分数场景，另有小时用量、优先级列与排序首选项迁移测试。 | 完成 |
 | `frontend/src/views/admin/__tests__/AccountsView.selectAllResults.spec.ts` | `features/admin-accounts/__tests__/AccountsPage.selectAllResults.spec.ts` | d0726e464。W 页面五个结果集选择、过滤及批量刷新场景均已在真实页面运行。 | 完成 |
