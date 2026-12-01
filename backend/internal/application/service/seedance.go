@@ -84,6 +84,11 @@ func buildSeedanceURL(base string, endpoint GrokMediaEndpoint, taskID string) (s
 // ForwardSeedance preserves the Ark protocol, including multimodal content and
 // future fields. Only model is rewritten using the account's configured mapping.
 func (s *OpenAIGatewayService) ForwardSeedance(ctx context.Context, c *gin.Context, account *Account, endpoint GrokMediaEndpoint, taskID string, body []byte) (*OpenAIForwardResult, error) {
+	return s.ForwardSeedanceWithBilling(ctx, c, account, endpoint, taskID, body, nil)
+}
+
+// ForwardSeedanceWithBilling commits billing state before publishing a successful Ark response.
+func (s *OpenAIGatewayService) ForwardSeedanceWithBilling(ctx context.Context, c *gin.Context, account *Account, endpoint GrokMediaEndpoint, taskID string, body []byte, beforeDelivery func(*OpenAIForwardResult) error) (*OpenAIForwardResult, error) {
 	if !account.SupportsOpenAIEndpointCapability(OpenAIEndpointCapabilitySeedance) || !endpoint.IsSeedance() {
 		return nil, fmt.Errorf("seedance requires an OpenAI API key account with a custom base URL")
 	}
@@ -160,6 +165,11 @@ func (s *OpenAIGatewayService) ForwardSeedance(ctx context.Context, c *gin.Conte
 		result.SeedanceTaskStatus = gjson.GetBytes(responseBody, "status").String()
 		if result.SeedanceTaskStatus == "succeeded" {
 			result.Usage.OutputTokens = max(0, int(gjson.GetBytes(responseBody, "usage.completion_tokens").Int()))
+		}
+	}
+	if beforeDelivery != nil {
+		if err := beforeDelivery(result); err != nil {
+			return nil, err
 		}
 	}
 	writeGrokMediaResponse(c, resp, responseBody, s.responseHeaderFilter)

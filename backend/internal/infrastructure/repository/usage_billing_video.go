@@ -114,8 +114,19 @@ func (r *usageBillingRepository) CaptureVideoBalance(ctx context.Context, input 
 		return result, nil
 	}
 	if record.Status != service.BalanceHoldStatusPending || record.UpstreamRequestID == "" ||
-		record.AccountID != cmd.AccountID || record.GroupID != cmd.GroupID || log.ActualCost > record.HoldAmount {
+		record.AccountID != cmd.AccountID || record.GroupID != cmd.GroupID {
 		return nil, service.ErrBalanceHoldFailed
+	}
+	amount := service.QuantizeUsageBillingAmount(log.ActualCost)
+	covered := amount
+	if amount > record.HoldAmount {
+		// Ark reports tokens after generation. Charge the uncovered portion with ordinary
+		// balance semantics in this transaction, preserving other tasks' frozen funds.
+		if record.BillingMode != string(service.BillingModeToken) || !strings.HasPrefix(record.UpstreamRequestID, "seedance:") {
+			return nil, service.ErrBalanceHoldFailed
+		}
+		covered = record.HoldAmount
+		cmd.BalanceCost = service.QuantizeUsageBillingAmount(amount - covered)
 	}
 	released, err := usageBillingHoldClaimExists(ctx, tx, service.BalanceReleaseRequestID(record.HoldKey), record.APIKeyID)
 	if err != nil {
@@ -136,9 +147,8 @@ func (r *usageBillingRepository) CaptureVideoBalance(ctx context.Context, input 
 		// require reconciliation instead of guessing or refunding a paid task.
 		return nil, fmt.Errorf("pending video hold has a previous capture claim: %s", record.HoldKey)
 	}
-	amount := service.QuantizeUsageBillingAmount(log.ActualCost)
 	funds, err := captureUsageBillingBalance(ctx, tx, &service.BalanceHoldCommand{
-		UserID: record.UserID, HoldKey: record.HoldKey, HoldAmount: record.HoldAmount, ActualAmount: amount,
+		UserID: record.UserID, HoldKey: record.HoldKey, HoldAmount: record.HoldAmount, ActualAmount: covered,
 	})
 	if err != nil {
 		return nil, err

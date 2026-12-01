@@ -4,7 +4,6 @@ import (
 	"context"
 	"mime"
 	"net/http"
-	"time"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
 	middleware "github.com/DR-lin-eng/sub2api-no2api/internal/transport/http/server/middleware"
@@ -38,9 +37,7 @@ func (h *OpenAIGatewayHandler) SeedanceTasks(c *gin.Context) {
 	h.handleGrokMedia(c, endpoint, taskID)
 }
 
-// cleanupSeedanceTerminalBilling removes only the deferred billing snapshot.
-// The in-flight balance reservation is request-scoped and is already released by
-// handleGrokMedia's defer; this architecture has no task-level reservation to persist.
+// Legacy tasks and subscriptions only carry the Redis snapshot.
 func cleanupSeedanceTerminalBilling(ctx context.Context, h *OpenAIGatewayHandler, key *service.APIKey, subject middleware.AuthSubject, result *service.OpenAIForwardResult) error {
 	if h == nil || h.gatewayService == nil || key == nil || result == nil || !service.IsSeedanceNonBillableTerminalStatus(result.SeedanceTaskStatus) {
 		return nil
@@ -62,12 +59,5 @@ func prepareSeedanceCompletionBilling(ctx context.Context, h *OpenAIGatewayHandl
 	if err != nil || !claimed {
 		return nil
 	}
-	merged := *result
-	merged.Model = pending.Model
-	merged.BillingModel = firstNonEmptyString(pending.BillingModel, pending.Model)
-	merged.UpstreamModel = firstNonEmptyString(pending.UpstreamModel, result.UpstreamModel)
-	merged.RequestID = service.StableGrokVideoBillingRequestID(taskID)
-	merged.ResponseID = taskID
-	merged.Duration = service.GrokVideoE2EDuration(pending.CreatedAt, time.Now())
-	return &merged
+	return pending.SeedanceUsage(result, taskID)
 }
