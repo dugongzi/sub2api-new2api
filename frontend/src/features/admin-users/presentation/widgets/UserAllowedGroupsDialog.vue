@@ -206,7 +206,7 @@
 import { ref, watch, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/core/stores/appStore'
-import { list as listAdminGroups } from '@/features/admin-groups/data/datasources/adminGroupQueries'
+import { getAll as getActiveGroups } from '@/features/admin-groups/data/datasources/adminGroupQueries'
 import { update as updateAdminUser } from '@/features/admin-users/data/datasources/adminUsersDatasource'
 import type { AdminUser, Group, GroupPlatform } from '@/types'
 import BaseDialog from '@/common/widgets/feedback/BaseDialog.vue'
@@ -263,10 +263,10 @@ const load = async () => {
   loaded.value = false
   loading.value = true
   try {
-    const res = await listAdminGroups(1, 1000)
+    const activeGroups = await getActiveGroups()
     if (version !== requestVersion) return
     // 只显示标准类型且活跃的分组
-    groups.value = res.items.filter((g) => g.subscription_type === 'standard' && g.status === 'active')
+    groups.value = activeGroups.filter((g) => g.subscription_type === 'standard' && g.status === 'active')
 
     // 初始化配置
     const userAllowedGroups = user.allowed_groups || []

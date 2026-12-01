@@ -3,8 +3,8 @@ import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import type { AdminUser } from '@/types'
 import UserAllowedGroupsDialog from './UserAllowedGroupsDialog.vue'
 
-const mocks = vi.hoisted(() => ({ list: vi.fn(), update: vi.fn(), showSuccess: vi.fn() }))
-vi.mock('@/features/admin-groups/data/datasources/adminGroupQueries', () => ({ list: mocks.list }))
+const mocks = vi.hoisted(() => ({ getAll: vi.fn(), update: vi.fn(), showSuccess: vi.fn() }))
+vi.mock('@/features/admin-groups/data/datasources/adminGroupQueries', () => ({ getAll: mocks.getAll }))
 vi.mock('@/features/admin-users/data/datasources/adminUsersDatasource', () => ({ update: mocks.update }))
 vi.mock('@/core/stores/appStore', () => ({ useAppStore: () => ({ showSuccess: mocks.showSuccess }) }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
@@ -24,7 +24,7 @@ const response = {
 beforeEach(() => {
   vi.clearAllMocks()
   vi.spyOn(console, 'error').mockImplementation(() => {})
-  mocks.list.mockResolvedValue(response)
+  mocks.getAll.mockResolvedValue(response.items)
   mocks.update.mockResolvedValue(undefined)
 })
 
@@ -75,6 +75,16 @@ describe('UserAllowedGroupsDialog public-group restriction', () => {
     })
   })
 
+  it('keeps an empty grant list when the restriction is enabled', async () => {
+    const wrapper = await openDialog({ restrict_public_groups: true, allowed_groups: [] })
+    expect(mocks.getAll).toHaveBeenCalledWith()
+    await wrapper.get('button.btn-primary').trigger('click')
+    await flushPromises()
+    expect(mocks.update).toHaveBeenCalledWith(1, {
+      allowed_groups: [], restrict_public_groups: true, group_rates: undefined,
+    })
+  })
+
   it('keeps existing inactive and unlisted group IDs when saving visible group changes', async () => {
     const wrapper = await openDialog({
       restrict_public_groups: true,
@@ -92,9 +102,7 @@ describe('UserAllowedGroupsDialog public-group restriction', () => {
   })
 
   it('allows enabling the restriction when there are no active standard public groups', async () => {
-    mocks.list.mockResolvedValue({
-      items: [response.items.find((group) => group.id === 7)!],
-    })
+    mocks.getAll.mockResolvedValue([response.items.find((group) => group.id === 7)!])
     const wrapper = await openDialog({ restrict_public_groups: false, allowed_groups: [7, 404] })
 
     const toggle = wrapper.get('[data-testid="restrict-public-groups-toggle"]')
@@ -112,9 +120,7 @@ describe('UserAllowedGroupsDialog public-group restriction', () => {
   })
 
   it('allows disabling an existing restriction when there are no active standard public groups', async () => {
-    mocks.list.mockResolvedValue({
-      items: [response.items.find((group) => group.id === 7)!],
-    })
+    mocks.getAll.mockResolvedValue([response.items.find((group) => group.id === 7)!])
     const wrapper = await openDialog({ restrict_public_groups: true, allowed_groups: [7, 404] })
 
     const toggle = wrapper.get('[data-testid="restrict-public-groups-toggle"]')
