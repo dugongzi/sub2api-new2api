@@ -461,7 +461,11 @@ func (h *OpenAIGatewayHandler) handleGrokMedia(c *gin.Context, endpoint service.
 						if err := cleanupSeedanceTerminalBilling(ctx, h, apiKey, subject, result); err != nil {
 							return err
 						}
-						if merged := prepareSeedanceCompletionBilling(ctx, h, apiKey, subject, requestID, result); merged != nil {
+						merged, err := prepareSeedanceCompletionBilling(ctx, h, apiKey, subject, requestID, result)
+						if err != nil {
+							return err
+						}
+						if merged != nil {
 							if err := h.gatewayService.RecordUsage(ctx, grokMediaUsageInput(c, h, apiKey, subscription, account, merged, merged.Model, body, requestID)); err != nil {
 								return errors.Join(err, h.gatewayService.ReleaseGrokVideoBilling(ctx, requestID, subject.UserID, apiKey.ID))
 							}

@@ -428,7 +428,7 @@ func RegisterGatewayRoutes(
 	for _, prefix := range []string{"/api/v3", "/v3", "/v1", ""} {
 		seedance := func(method, path string) {
 			r.Handle(method, prefix+path, bodyLimit, clientRequestID, opsErrorLogger, endpointNorm,
-				gin.HandlerFunc(apiKeyAuth), groupModelAllowlist, compositeTarget, requireGroupAnthropic,
+				gin.HandlerFunc(apiKeyAuth), gatewayModelValidation, groupModelAllowlist, compositeTarget, requireGroupAnthropic,
 				h.OpenAIGateway.SeedanceTasks)
 		}
 		seedance(http.MethodPost, "/contents/generations/tasks")
