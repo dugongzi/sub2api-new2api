@@ -90,17 +90,17 @@
 
         <div class="flex items-center justify-between border-t border-gray-100 pt-5 dark:border-dark-700">
           <div>
-            <label class="text-sm font-medium text-gray-700 dark:text-gray-300">
-              {{ t("admin.settings.gatewayForwarding.openAIVisibleOutputTTFT") }}
+            <label for="openai-ttft-mode" class="text-sm font-medium text-gray-700 dark:text-gray-300">
+              {{ t("admin.settings.gatewayForwarding.openaiTTFTMode") }}
             </label>
             <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
               {{ t("admin.settings.gatewayForwarding.openAIVisibleOutputTTFTHint") }}
             </p>
           </div>
-          <Toggle
-            v-model="form.openai_visible_output_ttft_enabled"
-            data-testid="openai-visible-output-ttft-toggle"
-          />
+          <select id="openai-ttft-mode" v-model="ttftMode" class="input w-auto" data-testid="openai-ttft-mode">
+            <option value="semantic">{{ t("admin.settings.gatewayForwarding.openaiTTFTModeSemantic") }}</option>
+            <option value="visible">{{ t("admin.settings.gatewayForwarding.openaiTTFTModeVisible") }}</option>
+          </select>
         </div>
 
         <!-- Fingerprint Unification -->
@@ -1103,6 +1103,7 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from "vue"
 import Icon from '@/common/widgets/icons/Icon.vue'
 import ProxySelector from '@/common/widgets/data/ProxySelector.vue'
 import Select from '@/common/widgets/forms/Select.vue'
@@ -1113,4 +1114,8 @@ import SettingsOpenAIImagesModeFields from './SettingsOpenAIImagesModeFields.vue
 import { useSettingsPageContext } from '@/features/admin-settings/presentation/composables/settingsPageContext'
 
 const { addClaudeOAuthSystemPromptBlock, addWebSearchProvider, apiKeyVisible, applyClaudeOAuthSystemPromptPreset, claudeOAuthSystemPromptBlockTypeOptions, claudeOAuthSystemPromptBlocks, claudeOAuthSystemPromptCacheTTLOptions, claudeOAuthSystemPromptPresetOptions, copyApiKey, expandedProviders, form, formatSubscribedAt, getClaudeOAuthPresetLabel, markClaudeOAuthSystemPromptBlockCustom, moveClaudeOAuthSystemPromptBlock, openTestDialog, parseSubscribedAt, quotaPercentage, removeClaudeOAuthSystemPromptBlock, removeWebSearchProvider, resetClaudeOAuthSystemPromptBlocks, resetWebSearchUsage, t, testWebSearchProvider, toggleClaudeOAuthSystemPromptBlock, toggleProviderExpand, webSearchConfig, webSearchProxies, wsTestDialogOpen, wsTestLoading, wsTestQuery, wsTestResult } = useSettingsPageContext()
+const ttftMode = computed({
+  get: () => form.openai_visible_output_ttft_enabled ? "visible" : "semantic",
+  set: (mode: string) => { form.openai_visible_output_ttft_enabled = mode === "visible" },
+})
 </script>

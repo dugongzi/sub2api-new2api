@@ -33,6 +33,9 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 		return
 	}
 	mergeOmittedUpdateSettingsRequest(&req, previousSettings, sentFields)
+	if _, sent := sentFields["openai_oauth_scheduling_rate_multiplier"]; !sent {
+		req.OpenAIOAuthSchedulingRateMultiplier = previousSettings.OpenAIOAuthSchedulingRateMultiplier
+	}
 
 	previousAuthSourceDefaults, err := h.settingService.GetAuthSourceDefaultSettings(c.Request.Context())
 	if err != nil {

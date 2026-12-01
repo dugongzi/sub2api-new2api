@@ -401,3 +401,29 @@ func TestSettingsFlagsSaveAndOmission(t *testing.T) {
 	require.Equal(t, "false", repo.values[service.SettingKeySubscriptionEnabled])
 	require.Equal(t, "true", repo.values[service.SettingKeyRegistrationEmailDomainQuotaEnabled])
 }
+
+func TestSettingsRestOAuthRateAndHeaderSources(t *testing.T) {
+	k := service.SettingKeyOpenAIOAuthSchedulingRateMultiplier
+	headers := service.SettingKeyForwardedClientIPHeaders
+	h, repo := newStepUpSwitchTestHandler(t, map[string]string{k: "0.7"})
+	update := func(body map[string]any) string {
+		t.Helper()
+		rec := doUpdateSettings(t, h, body, nil)
+		require.Equal(t, 200, rec.Code, rec.Body.String())
+		return rec.Body.String()
+	}
+	require.Contains(t, update(map[string]any{headers: []string{"x-real-ip", "X-Real-IP", "X-Origin-Ip"}}), `"openai_oauth_scheduling_rate_multiplier":0.7`)
+	require.Equal(t, `["X-Real-Ip","X-Origin-Ip"]`, repo.values[headers])
+	require.Equal(t, "0.7", repo.values[k])
+	require.Contains(t, update(map[string]any{k: nil}), `"openai_oauth_scheduling_rate_multiplier":null`)
+	require.Empty(t, repo.values[k])
+	require.Contains(t, repo.values[headers], "X-Origin-Ip")
+	require.Contains(t, update(map[string]any{headers: []string{}}), `"openai_oauth_scheduling_rate_multiplier":null`)
+	require.Equal(t, "[]", repo.values[headers])
+	require.Contains(t, update(map[string]any{k: 0}), `"openai_oauth_scheduling_rate_multiplier":0`)
+	require.Equal(t, "0", repo.values[k])
+	rec := doUpdateSettings(t, h, map[string]any{headers: []string{"bad header"}, k: 2}, nil)
+	require.Equal(t, 400, rec.Code)
+	require.Equal(t, "0", repo.values[k])
+	require.Equal(t, "[]", repo.values[headers])
+}

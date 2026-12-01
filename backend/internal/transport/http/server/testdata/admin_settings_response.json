@@ -95,6 +95,7 @@
       "mode": "auto_compat",
       "static_prefix_count": 0
     },
+    "forwarded_client_ip_headers": [],
     "client_ip_trusted_proxies": [],
     "codex_cli_only_allow_app_server_clients": false,
     "codex_cli_only_blacklist": "",

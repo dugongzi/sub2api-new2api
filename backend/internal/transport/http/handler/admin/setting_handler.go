@@ -189,6 +189,7 @@ func (h *SettingHandler) GetSettings(c *gin.Context) {
 		LocalCaptchaEnabled:                                    settings.LocalCaptchaEnabled,
 		APIKeyACLTrustForwardedIP:                              settings.APIKeyACLTrustForwardedIP,
 		ClientIPResolutionMode:                                 settings.ClientIPResolutionMode,
+		ForwardedClientIPHeaders:                               settings.ForwardedClientIPHeaders,
 		ClientIPTrustedProxies:                                 settings.ClientIPTrustedProxies,
 		ClientIPResolutionStatus:                               settings.ClientIPResolutionStatus,
 		LinuxDoConnectEnabled:                                  settings.LinuxDoConnectEnabled,

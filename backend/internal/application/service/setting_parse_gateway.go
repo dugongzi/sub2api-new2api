@@ -96,7 +96,7 @@ func (s *SettingService) applyGatewaySettings(result *SystemSettings, settings m
 	result.PaymentVisibleMethodAlipayEnabled = settings[SettingPaymentVisibleMethodAlipayEnabled] == "true"
 	result.PaymentVisibleMethodWxpayEnabled = settings[SettingPaymentVisibleMethodWxpayEnabled] == "true"
 	result.OpenAILowUpstreamRatePriorityEnabled = settings[SettingKeyOpenAILowUpstreamRatePriorityEnabled] == "true"
-	result.OpenAIOAuthSchedulingRateMultiplier = parseOpenAIOAuthSchedulingRateMultiplier(settings[SettingKeyOpenAIOAuthSchedulingRateMultiplier])
+	result.OpenAIOAuthSchedulingRateMultiplier = parseOpenAIOAuthSchedulingRateMultiplier(settings)
 	result.OpenAIContentSessionBurstBalanceEnabled = settings[SettingKeyOpenAIContentSessionBurstBalanceEnabled] == "true"
 	result.OpenAISessionIDRateLimitEnabled = settings[SettingKeyOpenAISessionIDRateLimitEnabled] == "true"
 	result.OpenAISessionIDRateLimitPerMinute = parseOpenAISessionIDRateLimitPerMinute(settings[SettingKeyOpenAISessionIDRateLimitPerMinute])

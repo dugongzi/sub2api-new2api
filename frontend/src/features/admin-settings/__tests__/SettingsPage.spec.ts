@@ -1310,7 +1310,7 @@ describe("admin SettingsView payment visible method controls", () => {
     for (const name of ["openai-oauth-attestation-toggle", "openai-lenovo-attribution-toggle"]) {
       expect((wrapper.get(`[data-testid="${name}"]`).element as HTMLInputElement).checked).toBe(true);
     }
-    await wrapper.get('[data-testid="openai-visible-output-ttft-toggle"]').setValue(false);
+    await wrapper.get('[data-testid="openai-ttft-mode"]').setValue("semantic");
     await wrapper.find("form").trigger("submit.prevent");
     await flushPromises();
     expect(updateSettings.mock.calls.at(-1)?.[0]).toMatchObject({ openai_oauth_attestation_enabled: true, openai_lenovo_attribution_enabled: true });
@@ -1339,7 +1339,7 @@ describe("admin SettingsView payment visible method controls", () => {
     expect((toggle.element as HTMLInputElement).checked).toBe(true);
     expect((input.element as HTMLInputElement).value).toBe(relayURL);
 
-    await reloadedView.get('[data-testid="openai-visible-output-ttft-toggle"]').setValue(false);
+    await reloadedView.get('[data-testid="openai-ttft-mode"]').setValue("semantic");
     await reloadedView.find("form").trigger("submit.prevent");
     await flushPromises();
 
@@ -1463,19 +1463,21 @@ describe("admin SettingsView payment visible method controls", () => {
     reloaded.unmount();
   });
 
-  it("switches OpenAI TTFT to the legacy measurement from gateway settings", async () => {
+  it.each([false, true])("round-trips the OpenAI TTFT mode through the local boolean setting (visible=%s)", async (visible) => {
+    getSettings.mockResolvedValueOnce({ ...baseSettingsResponse, openai_visible_output_ttft_enabled: visible });
     const wrapper = mountView();
     await flushPromises();
     await openGatewayTab(wrapper);
 
-    const toggle = wrapper.get('[data-testid="openai-visible-output-ttft-toggle"]');
-    expect((toggle.element as HTMLInputElement).checked).toBe(true);
-    await toggle.setValue(false);
+    const select = wrapper.get<HTMLSelectElement>('[data-testid="openai-ttft-mode"]');
+    expect(select.element.value).toBe(visible ? "visible" : "semantic");
+    await select.setValue(visible ? "semantic" : "visible");
     await wrapper.find("form").trigger("submit.prevent");
     await flushPromises();
 
-    const payload = updateSettings.mock.calls.at(-1)?.[0] as Record<string, unknown>;
-    expect(payload.openai_visible_output_ttft_enabled).toBe(false);
+    const payload = updateSettings.mock.calls.at(-1)?.[0];
+    expect(payload).toMatchObject({ openai_visible_output_ttft_enabled: !visible });
+    expect(payload).not.toHaveProperty("openai_ttft_mode");
   });
 
   it("shows and saves automatic public models under the enabled model plaza", async () => {
@@ -1715,6 +1717,93 @@ describe("admin SettingsView payment visible method controls", () => {
     ).toBe("120");
   });
 
+  it.each([false, true])("round-trips a cleared OAuth reference in weighted mode %s", async (weighted) => {
+    getSettings.mockResolvedValueOnce({ ...baseSettingsResponse, openai_low_upstream_rate_priority_enabled: !weighted,
+      openai_advanced_scheduler_enabled: weighted, openai_oauth_scheduling_rate_multiplier: null });
+    const wrapper = mountView();
+    await flushPromises();
+    const input = wrapper.get<HTMLInputElement>('[data-testid="openai-oauth-scheduling-rate-multiplier"]');
+    expect(input.element.value).toBe("");
+    for (const [value, expected] of [["0", 0], ["", null]] as const) {
+      await input.setValue(value);
+      await wrapper.get("form").trigger("submit.prevent");
+      await flushPromises();
+      expect(updateSettings).toHaveBeenLastCalledWith(expect.objectContaining({ openai_oauth_scheduling_rate_multiplier: expected }));
+    }
+    updateSettings.mockClear();
+    await input.setValue("-1");
+    await wrapper.get("form").trigger("submit.prevent");
+    await flushPromises();
+    expect(updateSettings).not.toHaveBeenCalled();
+  });
+
+  it("applies an explicit null OAuth rate from the save response", async () => {
+    getSettings.mockResolvedValueOnce({
+      ...baseSettingsResponse,
+      openai_advanced_scheduler_enabled: true,
+      openai_oauth_scheduling_rate_multiplier: 0.7,
+    });
+    updateSettings.mockImplementationOnce(async payload => ({
+      ...baseSettingsResponse,
+      ...payload,
+      openai_oauth_scheduling_rate_multiplier: null,
+    }));
+    const wrapper = mountView();
+    await flushPromises();
+    const input = wrapper.get<HTMLInputElement>('[data-testid="openai-oauth-scheduling-rate-multiplier"]');
+    expect(input.element.value).toBe("0.7");
+    await wrapper.get("form").trigger("submit.prevent");
+    await flushPromises();
+    expect(input.element.value).toBe("");
+    await wrapper.get("form").trigger("submit.prevent");
+    await flushPromises();
+    expect(updateSettings.mock.calls.at(-1)?.[0]).toMatchObject({ openai_oauth_scheduling_rate_multiplier: null });
+  });
+
+  it("limits proxy sources to sixteen distinct valid header names in priority order", async () => {
+    const wrapper = mountView();
+    await flushPromises();
+    await openSecurityTab(wrapper);
+    const input = wrapper.get('[data-testid="forwarded-client-ip-headers-input"]');
+    const names = Array.from({ length: 16 }, (_, i) => `X-Origin-${i}`);
+    await input.trigger("paste", { clipboardData: { getData: () => [...names, "x-origin-0", "X-Overflow"].join("\n") } });
+    expect(showError).toHaveBeenCalledWith("admin.settings.apiKeyAcl.forwardedClientIpHeadersLimit");
+    await input.setValue("X".repeat(257));
+    await input.trigger("blur");
+    expect(showError).toHaveBeenCalledWith("admin.settings.apiKeyAcl.forwardedClientIpHeaderInvalid");
+    await wrapper.get("form").trigger("submit.prevent");
+    await flushPromises();
+    expect(updateSettings.mock.calls.at(-1)?.[0]).toMatchObject({ forwarded_client_ip_headers: names });
+  });
+
+  it("edits ordered trusted proxy headers and retains them when direct mode hides the editor", async () => {
+    getSettings.mockResolvedValueOnce({ ...baseSettingsResponse, client_ip_resolution_mode: "direct",
+      forwarded_client_ip_headers: ["cf-connecting-ip", "X-Real-IP", "x-real-ip"] });
+    const wrapper = mountView();
+    await flushPromises();
+    await openSecurityTab(wrapper);
+    const input = '[data-testid="forwarded-client-ip-headers-input"]';
+    const tags = '[data-testid="forwarded-client-ip-header-tag"]';
+    const mode = wrapper.findAll(".card").find(card => card.text().includes("admin.settings.apiKeyAcl.title"))!.get("select.select-stub");
+    expect(wrapper.find(input).exists()).toBe(false);
+    await mode.setValue("trusted_proxy");
+    expect(wrapper.findAll(tags).map(tag => tag.get("span").text())).toEqual(["Cf-Connecting-Ip", "X-Real-Ip"]);
+    await wrapper.findAll(tags)[1].get("button").trigger("click");
+    await wrapper.get(input).trigger("paste", { clipboardData: { getData: () => "x-client-ip，X-CLIENT-IP;invalid header" } });
+    expect(showError).toHaveBeenCalledWith("admin.settings.apiKeyAcl.forwardedClientIpHeaderInvalid");
+    await mode.setValue("direct");
+    await wrapper.find("form").trigger("submit.prevent");
+    await flushPromises();
+    expect(updateSettings.mock.calls.at(-1)?.[0]).toMatchObject({ client_ip_resolution_mode: "direct", forwarded_client_ip_headers: ["Cf-Connecting-Ip", "X-Client-Ip"] });
+    await mode.setValue("auto_compat");
+    expect(wrapper.findAll(tags)).toHaveLength(2);
+    await wrapper.get(input).trigger("keydown", { key: "Backspace" });
+    await wrapper.get(tags).get("button").trigger("click");
+    await wrapper.find("form").trigger("submit.prevent");
+    await flushPromises();
+    expect(updateSettings.mock.calls.at(-1)?.[0]).toMatchObject({ forwarded_client_ip_headers: [] });
+  });
+
   it("submits unified client IP mode without the deprecated boolean", async () => {
     const wrapper = mountView();
     await flushPromises();
@@ -1727,11 +1816,16 @@ describe("admin SettingsView payment visible method controls", () => {
 
     await card!.get("select.select-stub").setValue("trusted_proxy");
     await card!.get("textarea").setValue("10.0.0.0/8\n203.0.113.10");
+    const header = card!.get('[data-testid="forwarded-client-ip-headers-input"]');
+    await header.setValue("X-Origin-IP");
+    await header.trigger("keydown", { key: "Enter" });
+    await header.setValue("X-Real-IP");
     await wrapper.find("form").trigger("submit.prevent");
     await flushPromises();
 
     const payload = updateSettings.mock.calls.at(-1)?.[0] as Record<string, unknown>;
     expect(payload.client_ip_resolution_mode).toBe("trusted_proxy");
+    expect(payload.forwarded_client_ip_headers).toEqual(["X-Origin-Ip", "X-Real-Ip"]);
     expect(payload.client_ip_trusted_proxies).toEqual([
       "10.0.0.0/8",
       "203.0.113.10",

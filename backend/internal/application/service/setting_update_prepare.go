@@ -98,6 +98,10 @@ func (s *SettingService) prepareSystemSettingsUpdate(ctx context.Context, settin
 	if err != nil {
 		return "", infraerrors.BadRequest("INVALID_CLIENT_IP_TRUSTED_PROXIES", err.Error())
 	}
+	settings.ForwardedClientIPHeaders, err = ip.NormalizeForwardedHeaders(settings.ForwardedClientIPHeaders)
+	if err != nil {
+		return "", infraerrors.BadRequest("INVALID_FORWARDED_CLIENT_IP_HEADERS", err.Error())
+	}
 	settings.ClientIPTrustedProxies = normalizedClientIPTrustedProxies
 	clientIPTrustedProxiesJSON, err := json.Marshal(settings.ClientIPTrustedProxies)
 	if err != nil {

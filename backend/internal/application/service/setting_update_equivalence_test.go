@@ -59,7 +59,7 @@ func newSystemSettingsUpdateFixture(svc *SettingService) *SystemSettings {
 	settings.OpsMetricsIntervalSeconds = 17
 	settings.ChannelMonitorDefaultIntervalSeconds = 31
 	settings.CyberSessionBlockTTLSeconds = 47
-	settings.OpenAIOAuthSchedulingRateMultiplier = 0.25
+	settings.OpenAIOAuthSchedulingRateMultiplier = new(0.25)
 	settings.OpenAISessionIDRateLimitEnabled = true
 	settings.OpenAISessionIDRateLimitPerMinute = 12
 	settings.OpenAIAdvancedSchedulerLBTopK = " 3 "
@@ -97,7 +97,7 @@ func TestBuildSystemSettingsUpdatesGolden(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "true", updates[SettingKeySubscriptionEnabled])
 	require.Equal(t, "false", updates[SettingKeyRegistrationEmailDomainQuotaEnabled])
-	require.Equal(t, 252, len(updates), "system setting key count")
+	require.Equal(t, 253, len(updates), "system setting key count")
 	require.Contains(t, updates, SettingKeyCyberPolicyUserAllowlist)
 	require.Empty(t, updates[SettingKeyCyberPolicyUserAllowlist])
 	require.NotContains(t, updates, SettingPaymentVisibleMethodAlipayEnabled)
@@ -122,7 +122,9 @@ func TestBuildSystemSettingsUpdatesGolden(t *testing.T) {
 	require.Equal(t, "20", updates[SettingKeyChannelMonitorTimelinePoints])
 	// Restore retired defaults only in the historical digest comparison, so all
 	// remaining settings must still match their previously shipped values.
+	require.Equal(t, "[]", updates[SettingKeyForwardedClientIPHeaders])
 	baselineUpdates := maps.Clone(updates)
+	delete(baselineUpdates, SettingKeyForwardedClientIPHeaders)
 	baselineUpdates[SettingPaymentVisibleMethodAlipayEnabled] = "false"
 	baselineUpdates[SettingPaymentVisibleMethodWxpayEnabled] = "false"
 	for _, key := range []string{
@@ -250,14 +252,14 @@ func TestBuildSystemSettingsUpdatesPreservesFirstErrorOrder(t *testing.T) {
 			name: "payment source before scheduler overrides",
 			mutate: func(settings *SystemSettings) {
 				settings.PaymentVisibleMethodAlipaySource = "invalid"
-				settings.OpenAIOAuthSchedulingRateMultiplier = -1
+				settings.OpenAIOAuthSchedulingRateMultiplier = new(float64(-1))
 			},
 			reason: "INVALID_PAYMENT_VISIBLE_METHOD_SOURCE",
 		},
 		{
 			name: "scheduler overrides before client ip mode",
 			mutate: func(settings *SystemSettings) {
-				settings.OpenAIOAuthSchedulingRateMultiplier = -1
+				settings.OpenAIOAuthSchedulingRateMultiplier = new(float64(-1))
 				settings.ClientIPResolutionMode = "invalid"
 			},
 			reason: "INVALID_OPENAI_OAUTH_SCHEDULING_RATE_MULTIPLIER",

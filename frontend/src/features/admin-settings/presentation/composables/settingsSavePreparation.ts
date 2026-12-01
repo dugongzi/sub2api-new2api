@@ -36,6 +36,7 @@ interface SettingsSavePreparationContext {
 }
 
 export type SettingsSaveValidationError =
+  | { kind: "oauthSchedulingRate" }
   | { kind: "tableDefaultPageSize" }
   | { kind: "tablePageSizeOptions" }
   | { kind: "loginAgreementDocumentRequired" }
@@ -80,6 +81,10 @@ export function prepareSettingsSave({
   syncWeChatConnectMode,
   serializeClaudeOAuthSystemPromptBlocks,
 }: SettingsSavePreparationContext): SettingsSavePreparationResult {
+  const rate = form.openai_oauth_scheduling_rate_multiplier;
+  if (rate != null && (!Number.isFinite(rate) || rate < 0)) {
+    return { ok: false, error: { kind: "oauthSchedulingRate" } };
+  }
   const normalizedTableDefaultPageSize = Math.floor(
     Number(form.table_default_page_size),
   );

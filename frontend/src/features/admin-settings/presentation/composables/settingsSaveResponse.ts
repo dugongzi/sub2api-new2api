@@ -1,3 +1,4 @@
+import { normalizeForwardedClientIpHeaders } from "./useForwardedClientIpHeaders";
 import { normalizeRechargeBonusTiers, normalizeRechargeBonusMode } from '@/features/billing/rechargeBonus'
 import type { Ref } from "vue";
 import { normalizeRegistrationEmailSuffixDomains } from "@/core/utils/registrationEmailPolicy";
@@ -45,11 +46,14 @@ export function applySettingsSaveResponse({
 }: SettingsSaveResponseContext): void {
   for (const [key, value] of Object.entries(updated)) {
     if (key === "openai_fast_policy_settings") continue;
-    if (value !== null && value !== undefined) {
+    if (value !== undefined && (value !== null || key === "openai_oauth_scheduling_rate_multiplier")) {
       (form as Record<string, unknown>)[key] = value;
     }
   }
 
+  if (updated.forwarded_client_ip_headers !== undefined) {
+    form.forwarded_client_ip_headers = normalizeForwardedClientIpHeaders(updated.forwarded_client_ip_headers);
+  }
   normalizeHumanVerificationProvider();
       form.payment_recharge_bonus_enabled = updated.payment_recharge_bonus_enabled === true;
       form.payment_recharge_bonus_tiers = normalizeRechargeBonusTiers(updated.payment_recharge_bonus_tiers);

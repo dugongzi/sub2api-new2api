@@ -609,12 +609,12 @@
         <div class="relative w-full shrink-0 sm:w-32">
           <input
             id="openai-oauth-scheduling-rate-multiplier"
-            v-model.number="form.openai_oauth_scheduling_rate_multiplier"
+            :value="form.openai_oauth_scheduling_rate_multiplier"
+            @input="updateOAuthSchedulingRate"
             class="input pr-8"
             data-testid="openai-oauth-scheduling-rate-multiplier"
             min="0"
-            required
-            step="0.01"
+            step="any"
             type="number"
           />
           <span
@@ -769,12 +769,12 @@
         <div class="relative w-full shrink-0 sm:w-32">
           <input
             id="openai-oauth-scheduling-rate-multiplier"
-            v-model.number="form.openai_oauth_scheduling_rate_multiplier"
+            :value="form.openai_oauth_scheduling_rate_multiplier"
+            @input="updateOAuthSchedulingRate"
             class="input pr-8"
             data-testid="openai-oauth-scheduling-rate-multiplier"
             min="0"
-            required
-            step="0.01"
+            step="any"
             type="number"
           />
           <span
@@ -830,4 +830,10 @@ import Toggle from '@/common/widgets/forms/Toggle.vue'
 import { useSettingsPageContext } from '@/features/admin-settings/presentation/composables/settingsPageContext'
 
 const { addCodexBlacklistRow, addCodexFingerprintRow, addCodexWhitelistRow, codexBlacklistRows, codexFingerprintNoRequired, codexFingerprintRows, codexWhitelistRows, form, ollamaCloudUsageForm, ollamaCloudUsageLoading, ollamaCloudUsageSaving, openAIAdvancedSchedulerWeightFields, removeCodexBlacklistRow, removeCodexFingerprintRow, removeCodexWhitelistRow, saveOllamaCloudUsageSettings, saveUpstreamBillingProbeSettings, schedulerV2StatusClass, schedulerV2StatusLabel, t, upstreamBillingProbeForm, upstreamBillingProbeLoading, upstreamBillingProbeSaving } = useSettingsPageContext()
+function updateOAuthSchedulingRate(event: Event) {
+  const input = event.target as HTMLInputElement
+  form.openai_oauth_scheduling_rate_multiplier = input.value === '' && !input.validity.badInput
+    ? null
+    : input.valueAsNumber
+}
 </script>

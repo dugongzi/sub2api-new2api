@@ -19,6 +19,10 @@ func buildSystemSettingsUpdate(prepared *preparedSettingsUpdate) *service.System
 	tencentCaptchaEnabled := prepared.tencentCaptchaEnabled
 	aliyunCaptchaEnabled := prepared.aliyunCaptchaEnabled
 	clientIPResolutionMode := prepared.clientIPResolutionMode
+	headers := previousSettings.ForwardedClientIPHeaders
+	if req.ForwardedClientIPHeaders != nil {
+		headers = *req.ForwardedClientIPHeaders
+	}
 	clientIPTrustedProxies := prepared.clientIPTrustedProxies
 	affiliateRebateRate := prepared.affiliateRebateRate
 	affiliateRebateFreezeHours := prepared.affiliateFreezeHours
@@ -95,6 +99,7 @@ func buildSystemSettingsUpdate(prepared *preparedSettingsUpdate) *service.System
 		// cached pre-upgrade admin page cannot re-enable the v0.1.161 regression.
 		APIKeyACLTrustForwardedIP:                          previousSettings.APIKeyACLTrustForwardedIP,
 		ClientIPResolutionMode:                             clientIPResolutionMode,
+		ForwardedClientIPHeaders:                           headers,
 		ClientIPTrustedProxies:                             clientIPTrustedProxies,
 		LinuxDoConnectEnabled:                              req.LinuxDoConnectEnabled,
 		LinuxDoConnectClientID:                             req.LinuxDoConnectClientID,
@@ -250,7 +255,7 @@ func buildSystemSettingsUpdate(prepared *preparedSettingsUpdate) *service.System
 		PaymentVisibleMethodAlipayEnabled:                  boolValueOrDefault(req.PaymentVisibleMethodAlipayEnabled, previousSettings.PaymentVisibleMethodAlipayEnabled),
 		PaymentVisibleMethodWxpayEnabled:                   boolValueOrDefault(req.PaymentVisibleMethodWxpayEnabled, previousSettings.PaymentVisibleMethodWxpayEnabled),
 		OpenAILowUpstreamRatePriorityEnabled:               boolValueOrDefault(req.OpenAILowUpstreamRatePriorityEnabled, previousSettings.OpenAILowUpstreamRatePriorityEnabled),
-		OpenAIOAuthSchedulingRateMultiplier:                float64ValueOrDefault(req.OpenAIOAuthSchedulingRateMultiplier, previousSettings.OpenAIOAuthSchedulingRateMultiplier),
+		OpenAIOAuthSchedulingRateMultiplier:                req.OpenAIOAuthSchedulingRateMultiplier,
 		OpenAIContentSessionBurstBalanceEnabled:            boolValueOrDefault(req.OpenAIContentSessionBurstBalanceEnabled, previousSettings.OpenAIContentSessionBurstBalanceEnabled),
 		OpenAISessionIDRateLimitEnabled:                    boolValueOrDefault(req.OpenAISessionIDRateLimitEnabled, previousSettings.OpenAISessionIDRateLimitEnabled),
 		OpenAISessionIDRateLimitPerMinute:                  intValueOrDefault(req.OpenAISessionIDRateLimitPerMinute, previousSettings.OpenAISessionIDRateLimitPerMinute),

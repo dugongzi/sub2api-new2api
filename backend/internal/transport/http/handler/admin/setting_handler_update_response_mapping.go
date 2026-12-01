@@ -75,6 +75,7 @@ func buildSettingsUpdateResponsePayload(
 		LocalCaptchaEnabled:                                    updatedSettings.LocalCaptchaEnabled,
 		APIKeyACLTrustForwardedIP:                              updatedSettings.APIKeyACLTrustForwardedIP,
 		ClientIPResolutionMode:                                 updatedSettings.ClientIPResolutionMode,
+		ForwardedClientIPHeaders:                               updatedSettings.ForwardedClientIPHeaders,
 		ClientIPTrustedProxies:                                 updatedSettings.ClientIPTrustedProxies,
 		ClientIPResolutionStatus:                               updatedSettings.ClientIPResolutionStatus,
 		LinuxDoConnectEnabled:                                  updatedSettings.LinuxDoConnectEnabled,
