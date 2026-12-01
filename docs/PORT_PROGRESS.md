@@ -1047,6 +1047,15 @@ F9 本次独立单点交付处置完毕；任务 5 已关闭 Cyber transcript st
 | `go test -tags unit -count=1 -p 1 ./internal/transport/http/...` | PASS：handler `73.655s`、admin `0.666s`、dto `0.038s`、quotaview `0.036s`、supportchatasset `0.016s`、managementmcp `0.311s`、server `1.808s`、middleware `0.153s`、routes `7.830s`。 |
 | `go test ...` F6/F7 repository定向（一次性 PostgreSQL/Redis） | PASS：repository `4.991s`、再次隔离运行 `0.315s`；本任务未修改 repository，既有 P0 接线保持通过。 |
 
+本轮在目标 `740ecd934` 重新比对 F6 后端。`custom_admin_key_codex_import.go`、`custom_admin_key_proxies.go` 和 service 的 `custom_admin_key_group_models.go` 在路径、注释归一化后与 W 行为一致。L 的 group handler 加了一层候选列表方法转发，users handler 调整了同一响应字段的赋值顺序。代理仓储的 SQL 和 W 一致，仅 Ent 导入路径不同。正常入口包括 Codex 导入分派、代理三种读取、用户列表和详情，以及分组模型读取和更新。
+
+| 本轮验证 | 实测结果 |
+| --- | --- |
+| `517760bbe` 上 `go test -tags unit -count=1 -p 1 -v -run ^TestScopedAdminUserResponsePreservesFullAdminResponses$ ./internal/transport/http/handler/admin` | 用户列表、详情、订阅加载选项通过，`ok .../admin 0.032s`。 |
+| `641643e61` 上 `go test -tags unit -count=1 -p 1 -v -run ^TestScopedAdminGroupModelsNormalizeAndInvalidateOnlyOnSuccess$ ./internal/application/service` | 白名单去重、失败回滚与缓存失效时机通过，`ok .../service 0.077s`。 |
+| `1817ea162` 上 `go test -p 4 -tags integration -count=1 -v -run '^Test(ProxyOptions\|SelectAccountProxy_\|ScopedAdmin(Update\|List)GroupModels)' ./internal/infrastructure/repository` | 16 个测试在一次性 PostgreSQL/Redis 中通过，`ok .../repository 1.500s`。 |
+| `go test -p 4 -tags integration -count=5 -run '^Test(SelectAccountProxy_ConcurrentLeastUsedObservesCommittedBinding\|ScopedAdminUpdateGroupModelsRollsBackOnOutboxFailure)$' ./internal/infrastructure/repository` | 并发绑定与事务回滚分别复跑五次，`ok .../repository 0.531s`。 |
+
 ### P7 Task 4 — 阶段 6 迁移处置与阶段 7 Ent 读写链路（2026-12-01）
 
 **任务分支** `p7/mig`，基线 `948eb88d8`，后端/前端实现及逐项处置已完成；其提交通过 `git merge --no-ff p7/mig` 合入 `p7/int`，集成点 **`b0ca8a605`**。目标分支快进待本次全部验证与进度审计后执行。按 W `328db26f4` 与当前 L Git 树逐文件重算：W 有 305 个 SQL；65 个 W 文件在 L 无同名项，其中 **23 个异名同 blob、14 个具名 F2 冻结、28 个语义映射**（28 项中，W238b 依赖任务 5 TypeSafe/迁移 292）。这不是“51 个新迁移”：本任务没有新增 SQL；其余文件映射到已存在的 L 迁移或已交付功能，有意分叉保留原实现。审计范围文档 §5.1 中的 13/14/38 是旧固定 L 基线快照，不是本次当前集成树的分布。
