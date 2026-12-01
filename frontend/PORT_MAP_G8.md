@@ -6,17 +6,23 @@
 - 计划路径仅是架构归属；无本地路由/API 的项不接线，待报告缺口。
 
 - 映射条目：304 个唯一 W 文件。
-- 最终状态计数：完成 48，部分完成 43，跳过 19，未核对 194（合计 304）。
+- 最终状态计数：完成 59，部分完成 39，跳过 15，未核对 191（合计 304）。
 - 机械差异统计：212 个 W↔L 直接文件对中，6 个逐行一致、32 个仅 import 路径变化；其余 174 个存在实质文本差异，需逐项语义审查，不按自动 diff 直接判等。
 - admin-groups 手工模型白名单前端闭环已提交：独立 resolver/state、专用候选查询、create/edit 表单、双语文案与回归覆盖已落地；L 后端已存在 `model_allowlist` 字段及候选路由；内部位置 `*` 的后端校验已由 `225eeed08`（逐字移植 W `group_model_allowlist.go`）放开。
 - “未核对”表示已找到本地 owner/候选路径但尚未完成 W↔L 语义差异审阅；不视作完成。
 
+
+### P7 Task6 首轮前端核对（2026-12-01）
+
+- 已核对并补齐：admin-accounts API 端点与 DTO（OpenCode Go usage、Claude reset credits）、admin-groups 三组行为 spec、admin-ops 告警分页 spec、admin-channels IntervalRow 边界 spec、affiliate records null/空态/刷新行为、admin-orders refund balance warning。
+- 已核对但保留部分完成：OpenCode Go / Claude reset usage UI 组件尚未迁移；admin-users 批量删除入口仍是后端/前端残留；Group 页面完整 W spec、Codex manifest、其余未核对条目未宣称完成。
+- 本轮 focused feature 验收：`162 files / 1044 tests` 全部 PASS；typecheck/lint 已在各分轮 PASS。
 ## G8 执行状态
 
 - 已逐目录核验本地 owner、路由和关键别名；映射项中标注“同名候选/需核对”的条目尚未全部完成语义审计，不能作为“已移植”声明。
 - 已移植 `views/admin/ops/components/LogRetentionSelect.vue` 到 admin-ops feature；改动和适配理由在最终报告登记。
 - admin-groups 手工模型白名单子任务：已提交 `64c122989f7d10392221cb53d68734ca13c73fe2`；4 个相关 spec 共 24 tests 通过，typecheck 通过。范围仅是该 feature，不代表 G8 全量完成。
-- 明确跳过：Claude reset、OpenCode Go usage、Codex pinned manifest、Affiliate offline withdrawal、bulk subscription action、backup monthly archive；相应后端接口/契约未在基点。
+- 当前仍跳过/部分完成：Codex pinned manifest、backup monthly archive；Claude reset 与 OpenCode Go usage 的 API 已补齐但 UI 尚未迁移；Affiliate offline withdrawal 后端路由已存在但 UI 仍待迁移；bulk subscription action 仍按后端/契约边界处理。
 - `components/account/OpenCodeGoProtocolRulesEditor.vue` 的多协议 profile 下拉依赖 W provider profile catalog；L 只保留现有单首选协议编辑器，平台 profile 未合并，尚未擅自扩展。
 
 
@@ -89,10 +95,10 @@
 | `frontend/src/views/admin/__tests__/platformFilterCatalogUsage.spec.ts` | `features/admin-settings/__tests__/platformFilterCatalogUsage.spec.ts` | 按 L Page 命名映射的 W spec；本轮逐项查找同等覆盖 | 未核对 |
 | `frontend/src/views/admin/affiliates/AdminAffiliateInvitesView.vue` | `features/affiliate/presentation/pages/AdminAffiliateInvitesPage.vue` | W/L 行数 7/7；逐行未变 6；仅 import 路径差异。 | 完成 |
 | `frontend/src/views/admin/affiliates/AdminAffiliateRebatesView.vue` | `features/affiliate/presentation/pages/AdminAffiliateRebatesPage.vue` | W/L 行数 7/7；逐行未变 6；仅 import 路径差异。 | 完成 |
-| `frontend/src/views/admin/affiliates/AdminAffiliateRecordsTable.vue` | `features/affiliate/presentation/widgets/AdminAffiliateRecordsTable.vue` | L 等价页面/组件（需逐项差异核对） | 未核对 |
+| `frontend/src/views/admin/affiliates/AdminAffiliateRecordsTable.vue` | `features/affiliate/presentation/widgets/AdminAffiliateRecordsTable.vue` | 已逐项核对空态、null 订单字段、withdraw/transfer 类型、刷新与错误态；L feature spec 已覆盖。 | 完成 |
 | `frontend/src/views/admin/affiliates/AdminAffiliateTransfersView.vue` | `features/affiliate/presentation/pages/AdminAffiliateTransfersPage.vue` | W/L 行数 7/7；逐行未变 6；仅 import 路径差异。 | 完成 |
-| `frontend/src/views/admin/affiliates/AffiliateOfflineWithdrawDialog.vue` | `features/affiliate/presentation/widgets/AffiliateOfflineWithdrawDialog.vue` | 跳过：后端缺 `POST /admin/affiliates/users/:user_id/withdraw`；不可伪造离线提现账务 | 跳过 |
-| `frontend/src/views/admin/affiliates/__tests__/AdminAffiliateRecordsTable.spec.ts` | `features/affiliate/__tests__/AdminAffiliateRecordsTable.spec.ts` | L 同名 spec 已存在；W offline withdraw 子用例随缺失 POST 路由跳过，其余覆盖未核完 | 部分完成 |
+| `frontend/src/views/admin/affiliates/AffiliateOfflineWithdrawDialog.vue` | `features/affiliate/presentation/widgets/AffiliateOfflineWithdrawDialog.vue` | 当前 L 后端已存在 withdraw 路由，但该 UI 仍按阶段 8 后续迁移；旧“后端缺口”已不再适用。 | 部分完成 |
+| `frontend/src/views/admin/affiliates/__tests__/AdminAffiliateRecordsTable.spec.ts` | `features/affiliate/__tests__/AdminAffiliateRecordsTable.spec.ts` | W 记录表测试已移植/适配，覆盖非订单返利、提现/转账与成功刷新；offline withdraw 子用例单独按当前 UI 边界处理。 | 完成 |
 | `frontend/src/views/admin/affiliates/__tests__/AffiliateOfflineWithdrawDialog.spec.ts` | `features/affiliate/__tests__/AffiliateOfflineWithdrawDialog.spec.ts` | 计划：按本地 Page 命名移植 spec | 跳过 |
 | `frontend/src/views/admin/affiliates/__tests__/affiliateWithdrawOperation.spec.ts` | `features/affiliate/__tests__/affiliateWithdrawOperation.spec.ts` | 计划：按本地 Page 命名移植 spec | 跳过 |
 | `frontend/src/views/admin/affiliates/affiliateWithdrawOperation.ts` | `features/affiliate/presentation/widgets/affiliateWithdrawOperation.ts` | 计划：缺失 Affiliate 页面/交互 | 跳过 |
@@ -128,7 +134,7 @@
 | `frontend/src/views/admin/ops/components/OpsSwitchRateTrendChart.vue` | `features/admin-ops/presentation/widgets/OpsSwitchRateTrendChart.vue` | W/L 行数 150/150；逐行未变 145；仅 import 路径差异。 | 完成 |
 | `frontend/src/views/admin/ops/components/OpsSystemLogTable.vue` | `features/admin-ops/presentation/widgets/OpsSystemLogTable.vue` | 部分：移植现有 retention_days 预设选择；request_retention_days / persist_access_logs 无本地路由契约，跳过 | 部分完成 |
 | `frontend/src/views/admin/ops/components/OpsThroughputTrendChart.vue` | `features/admin-ops/presentation/widgets/OpsThroughputTrendChart.vue` | L 同名候选（需差异核对） | 未核对 |
-| `frontend/src/views/admin/ops/components/__tests__/OpsAlertEventsCard.pagination.spec.ts` | `features/admin-ops/__tests__/OpsAlertEventsCard.pagination.spec.ts` | 计划：按本地 Page 命名移植 spec | 部分完成 |
+| `frontend/src/views/admin/ops/components/__tests__/OpsAlertEventsCard.pagination.spec.ts` | `features/admin-ops/__tests__/OpsAlertEventsCard.pagination.spec.ts` | W 分页竞态 spec 已移植到 admin-ops，筛选、旧请求成功/失败和分页竞态覆盖。 | 完成 |
 | `frontend/src/views/admin/ops/components/__tests__/OpsAlertRulesCard.duration.spec.ts` | `features/admin-ops/__tests__/OpsAlertRulesCard.duration.spec.ts` | 计划：按本地 Page 命名移植 spec | 部分完成 |
 | `frontend/src/views/admin/ops/components/__tests__/OpsDashboardHeader.spec.ts` | `features/admin-ops/__tests__/OpsDashboardHeader.spec.ts` | L 已有同名 spec（需核对覆盖） | 未核对 |
 | `frontend/src/views/admin/ops/components/__tests__/OpsDashboardHeader.timezone.spec.ts` | `features/admin-ops/__tests__/OpsDashboardHeader.timezone.spec.ts` | 计划：按本地 Page 命名移植 spec | 部分完成 |
@@ -228,7 +234,7 @@
 | `frontend/src/components/admin/channel/ModelTagInput.vue` | `features/admin-channels/presentation/widgets/ModelTagInput.vue` | L 同名候选（需差异核对） | 未核对 |
 | `frontend/src/components/admin/channel/PricingEntryCard.vue` | `features/admin-channels/presentation/widgets/PricingEntryCard.vue` | L 同名候选（需差异核对） | 未核对 |
 | `frontend/src/components/admin/channel/TimePricingSection.vue` | `features/admin-channels/presentation/widgets/TimePricingSection.vue` | L 同名候选（需差异核对） | 未核对 |
-| `frontend/src/components/admin/channel/__tests__/IntervalRow.spec.ts` | `features/admin-channels/__tests__/IntervalRow.spec.ts` | 计划：按 feature owner 移植 spec | 部分完成 |
+| `frontend/src/components/admin/channel/__tests__/IntervalRow.spec.ts` | `features/admin-channels/__tests__/IntervalRow.spec.ts` | W 区间 token 边界 spec 已移植到 admin-channels，科学计数法/数值/空值覆盖。 | 完成 |
 | `frontend/src/components/admin/channel/__tests__/ModelTagInput.keyboard.spec.ts` | `features/admin-channels/__tests__/ModelTagInput.keyboard.spec.ts` | L 已有同名 spec（需核对覆盖） | 未核对 |
 | `frontend/src/components/admin/channel/__tests__/PricingEntryCard.modelDefaultPrice.spec.ts` | `features/admin-channels/presentation/widgets/__tests__/PricingEntryCard.modelDefaultPrice.spec.ts` | L 已有同名 spec（需核对覆盖） | 未核对 |
 | `frontend/src/components/admin/channel/__tests__/PricingEntryCard.timePricing.spec.ts` | `features/admin-channels/presentation/widgets/__tests__/PricingEntryCard.timePricing.spec.ts` | L 已有同名 spec（需核对覆盖） | 未核对 |
@@ -237,19 +243,19 @@
 | `frontend/src/components/admin/channel/types.ts` | `features/admin-channels/presentation/widgets/types.ts` | 计划：缺失 feature widget | 部分完成 |
 | `frontend/src/components/admin/group/CodexManifestAccountsField.vue` | `features/admin-groups/presentation/widgets/CodexManifestAccountsField.vue` | 跳过：分组 pinned manifest 配置 CRUD/schema 未落入基点 | 跳过 |
 | `frontend/src/components/admin/group/GroupI18nField.vue` | `features/admin-groups/presentation/widgets/GroupI18nField.vue` | W/L 行数 179/179；逐行未变 176；仅 import 路径差异。 | 完成 |
-| `frontend/src/components/admin/group/GroupRPMOverridesModal.vue` | `features/admin-groups/presentation/widgets/GroupRPMOverridesDialog.vue` | L 等价组件；仅 Modal/Dialog 命名差异，需核对行为 | 未核对 |
+| `frontend/src/components/admin/group/GroupRPMOverridesModal.vue` | `features/admin-groups/presentation/widgets/GroupRPMOverridesDialog.vue` | L Dialog 为架构命名适配；已核对分组归属、迟到请求、失败抑制、切换和卸载行为。 | 完成 |
 | `frontend/src/components/admin/group/GroupRateMultipliersModal.vue` | `features/admin-groups/presentation/widgets/GroupRateMultipliersDialog.vue` | L 等价组件；仅 Modal/Dialog 命名差异，需核对行为 | 未核对 |
-| `frontend/src/components/admin/group/ReasoningEffortPolicyFields.vue` | `features/admin-groups/presentation/widgets/ReasoningEffortPolicyFields.vue` | L 同名候选（需差异核对） | 未核对 |
+| `frontend/src/components/admin/group/ReasoningEffortPolicyFields.vue` | `features/admin-groups/presentation/widgets/ReasoningEffortPolicyFields.vue` | 已核对 W pairs 模型与 L 扁平映射模型的等价协议语义；none/source、deny/target、范围及新增行有 spec。 | 完成 |
 | `frontend/src/components/admin/group/__tests__/CodexManifestAccountsField.spec.ts` | `features/admin-groups/__tests__/CodexManifestAccountsField.spec.ts` | 计划：按 feature owner 移植 spec | 跳过 |
-| `frontend/src/components/admin/group/__tests__/GroupI18nField.spec.ts` | `features/admin-groups/__tests__/GroupI18nField.spec.ts` | 计划：按 feature owner 移植 spec | 部分完成 |
+| `frontend/src/components/admin/group/__tests__/GroupI18nField.spec.ts` | `features/admin-groups/__tests__/GroupI18nField.spec.ts` | W spec 已移植并覆盖语言切换、默认内容、保留同语言字段、焦点与外部关闭。 | 完成 |
 | `frontend/src/components/admin/group/__tests__/GroupModal.cleanup.spec.ts` | `features/admin-groups/__tests__/GroupModal.cleanup.spec.ts` | 计划：按 feature owner 移植 spec | 部分完成 |
 | `frontend/src/components/admin/group/__tests__/GroupRPMOverridesModal.edit.spec.ts` | `features/admin-groups/__tests__/GroupRPMOverridesModal.edit.spec.ts` | 计划：按 feature owner 移植 spec | 部分完成 |
-| `frontend/src/components/admin/group/__tests__/GroupRPMOverridesModal.requests.spec.ts` | `features/admin-groups/__tests__/GroupRPMOverridesModal.requests.spec.ts` | 计划：按 feature owner 移植 spec | 部分完成 |
+| `frontend/src/components/admin/group/__tests__/GroupRPMOverridesModal.requests.spec.ts` | `features/admin-groups/__tests__/GroupRPMOverridesModal.requests.spec.ts` | W 请求竞态 spec 已移植到 L Dialog owner，5 tests 通过。 | 完成 |
 | `frontend/src/components/admin/group/__tests__/GroupRPMOverridesModal.spec.ts` | `features/admin-groups/__tests__/GroupRPMOverridesModal.spec.ts` | 计划：按 feature owner 移植 spec | 部分完成 |
 | `frontend/src/components/admin/group/__tests__/GroupRateMultipliersModal.edit.spec.ts` | `features/admin-groups/__tests__/GroupRateMultipliersModal.edit.spec.ts` | 计划：按 feature owner 移植 spec | 部分完成 |
 | `frontend/src/components/admin/group/__tests__/GroupRateMultipliersModal.requests.spec.ts` | `features/admin-groups/__tests__/GroupRateMultipliersModal.requests.spec.ts` | 计划：按 feature owner 移植 spec | 部分完成 |
 | `frontend/src/components/admin/group/__tests__/GroupRateMultipliersModal.spec.ts` | `features/admin-groups/__tests__/GroupRateMultipliersModal.spec.ts` | 计划：按 feature owner 移植 spec | 部分完成 |
-| `frontend/src/components/admin/group/__tests__/ReasoningEffortPolicyFields.spec.ts` | `features/admin-groups/__tests__/ReasoningEffortPolicyFields.spec.ts` | 计划：按 feature owner 移植 spec | 部分完成 |
+| `frontend/src/components/admin/group/__tests__/ReasoningEffortPolicyFields.spec.ts` | `features/admin-groups/__tests__/ReasoningEffortPolicyFields.spec.ts` | W 行为 spec 已按 L 协议适配，3 tests 通过。 | 完成 |
 | `frontend/src/components/admin/monitor/MonitorActionsCell.spec.ts` | `features/admin-channel-monitor/__tests__/MonitorActionsCell.spec.ts` | L 同名候选（需差异核对） | 未核对 |
 | `frontend/src/components/admin/monitor/MonitorActionsCell.vue` | `features/admin-channel-monitor/presentation/widgets/MonitorActionsCell.vue` | L 同名候选（需差异核对） | 未核对 |
 | `frontend/src/components/admin/monitor/MonitorAdvancedRequestConfig.vue` | `features/admin-channel-monitor/presentation/widgets/MonitorAdvancedRequestConfig.vue` | L 同名候选（需差异核对） | 未核对 |
@@ -270,7 +276,7 @@
 | `frontend/src/components/admin/payment/OrderStatsCards.vue` | `features/admin-orders/presentation/widgets/OrderStatsCards.vue` | L 同名候选（需差异核对） | 未核对 |
 | `frontend/src/components/admin/payment/PaymentMethodChart.vue` | `features/admin-orders/presentation/widgets/PaymentMethodChart.vue` | L 同名候选（需差异核对） | 未核对 |
 | `frontend/src/components/admin/payment/TopUsersLeaderboard.vue` | `features/admin-orders/presentation/widgets/TopUsersLeaderboard.vue` | W/L 行数 68/68；逐行未变 67；仅 import 路径差异。 | 完成 |
-| `frontend/src/components/admin/payment/__tests__/AdminRefundDialog.balance.spec.ts` | `features/admin-orders/__tests__/AdminRefundDialog.balance.spec.ts` | 计划：按 feature owner 移植 spec | 部分完成 |
+| `frontend/src/components/admin/payment/__tests__/AdminRefundDialog.balance.spec.ts` | `features/admin-orders/__tests__/AdminRefundDialog.balance.spec.ts` | W 余额告警 spec 已移植到 admin-orders，4 tests 通过。 | 完成 |
 | `frontend/src/components/admin/payment/__tests__/orderCurrencyDisplay.spec.ts` | `features/admin-orders/__tests__/orderCurrencyDisplay.spec.ts` | W/L 行数 153/153；逐行未变 148；仅 import 路径差异。 | 完成 |
 | `frontend/src/components/admin/proxy/ImportDataModal.vue` | `features/admin-proxies/presentation/widgets/ImportDataDialog.vue` | L 等价组件；仅 Modal/Dialog 命名差异，需核对行为 | 未核对 |
 | `frontend/src/components/admin/settings/AdminAccessKeysSettings.vue` | `features/admin-settings/presentation/widgets/settings-tabs/SettingsAdminAccessKeysPanel.vue` | L 等价设置面板；需核对 W 操作覆盖 | 未核对 |
@@ -315,15 +321,15 @@
 ## `F7 quota/referral supplemental`
 
 | W 文件（328db26f4） | L 对应位置/计划位置 | 对照/适配备注 | G8 状态 |
-| `frontend/src/api/__tests__/admin.accounts.opencodeGoUsage.spec.ts` | `features/admin-accounts/__tests__/admin.accounts.opencodeGoUsage.spec.ts` | 后端 OpenCode Go usage 路由未进入基点；spec 暂跳过 | 跳过 |
+| `frontend/src/api/__tests__/admin.accounts.opencodeGoUsage.spec.ts` | `features/admin-accounts/__tests__/admin.accounts.opencodeGoUsage.spec.ts` | 后端路由已在当前基线存在；L 用 supplementalAccountApis.spec.ts 覆盖请求参数、响应和错误契约。 | 完成 |
 | `frontend/src/components/account/AccountQuotaInfo.vue` | `features/admin-accounts/presentation/widgets/AccountQuotaInfo.vue` | W/L 行数 198/198；逐行未变 198；逐行一致。 | 完成 |
 | `frontend/src/components/account/CNProviderQuotaCell.vue` | `features/admin-accounts/presentation/widgets/CNProviderUsageCell.vue` | L 重命名等价候选（需核对行为） | 未核对 |
-| `frontend/src/components/account/ClaudeResetCreditsCell.vue` | `features/admin-accounts/presentation/widgets/ClaudeResetCreditsCell.vue` | 跳过：后端缺 `/admin/accounts/:id/claude/reset-credits{,/redeem}`；不接 UI | 跳过 |
+| `frontend/src/components/account/ClaudeResetCreditsCell.vue` | `features/admin-accounts/presentation/widgets/ClaudeResetCreditsCell.vue` | Claude reset API 已补齐，但对应完整 W UI 组件尚未迁移；当前不伪造 UI 完成。 | 部分完成 |
 | `frontend/src/components/account/GrokQuotaProbeCell.vue` | `features/admin-accounts/presentation/widgets/GrokQuotaProbeCell.vue` | L 同名组件（需逐项差异核对） | 未核对 |
 | `frontend/src/components/account/OpenAIQuotaResetCell.vue` | `features/admin-accounts/presentation/widgets/OpenAIQuotaResetCell.vue` | L 同名组件（需逐项差异核对） | 未核对 |
 | `frontend/src/components/account/OpenAIReferralCell.vue` | `features/admin-accounts/presentation/widgets/OpenAIReferralCell.vue` | L 同名组件（需逐项差异核对） | 完成 |
 | `frontend/src/components/account/OpenCodeGoProtocolRulesEditor.vue` | `features/admin-accounts/presentation/widgets/OpenCodeProtocolRulesEditor.vue` | L 重命名等价候选（需核对行为） | 部分完成 |
-| `frontend/src/components/account/OpenCodeGoUsageCell.vue` | `features/admin-accounts/presentation/widgets/OpenCodeGoUsageCell.vue` | 跳过：后端缺 OpenCode Go usage 管理接口；不接 UI | 跳过 |
+| `frontend/src/components/account/OpenCodeGoUsageCell.vue` | `features/admin-accounts/presentation/widgets/OpenCodeGoUsageCell.vue` | OpenCode Go usage API 已补齐，但对应完整 W UI 组件尚未迁移；当前不伪造 UI 完成。 | 部分完成 |
 | `frontend/src/components/account/QuotaBadge.vue` | `features/admin-accounts/presentation/widgets/QuotaBadge.vue` | W/L 行数 49/49；逐行未变 49；逐行一致。 | 完成 |
 | `frontend/src/components/account/QuotaDimensionRow.vue` | `features/admin-accounts/presentation/widgets/QuotaDimensionRow.vue` | W/L 行数 126/126；逐行未变 125；仅 import 路径差异。 | 完成 |
 | `frontend/src/components/account/QuotaLimitCard.vue` | `features/admin-accounts/presentation/widgets/QuotaLimitCard.vue` | W/L 行数 246/246；逐行未变 245；仅 import 路径差异。 | 完成 |
