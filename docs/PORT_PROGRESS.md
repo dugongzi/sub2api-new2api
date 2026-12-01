@@ -962,6 +962,7 @@ R1–R4 合入后这 12 个的处置：
 | 类别 | 调用点 / 处置 | W/L 旧行为与新行为 / 金额例 | 提交 |
 | --- | --- | --- | --- |
 | 统一 token 计价 | Gateway `calculateRecordUsageCostWithPricing`、OpenAI `calculateOpenAIRecordUsageTokenCost`、上下文阶梯探针 | Gateway 在正常 resolver+group 路径下的旧 bespoke calculator 已用统一 `CalculateCostUnified` 探测目录阶梯；W helper 接入后保持该行为（此调用点示例金额差 `$0`）。OpenAI 的 resolver 分支保持图像倍率、长上下文开关和响应模型定价上下文。无 resolver 或附加 service-tier/effort 的明确金额变化见上方“无 resolver 路径的倍率”。 | `9b11cffcc` |
+| Gemini 长上下文 | Gateway `calculateRecordUsageCost`（`gemini-3.1-pro`） | 旧路径取请求级 200,000 token 阈值及 2 倍长上下文倍率，新路径由目录决定是否加价。输入 210,000、输出 100、分组倍率 1.5 时，`TotalCost` 均为 `$0.4212`，`ActualCost` 从 `$0.6618` 变为 `$0.6318`，减少 `$0.0300`。 | `fb751277d` |
 | 无 resolver 策略 | `CalculateTokenCostForRequest` 无 resolver fallback | 旧 fallback 不应用 reasoning effort；新按目录规则应用。例：GPT-6 Astra 输入 1,000，基价 `$2e-6/token`，high effort 2x，rate multiplier 0.5：Total `$0.002→$0.004`，Actual `$0.001→$0.002`，差 `$+0.002` / `$+0.001`。时点价卡亦按 W `PricingAt` 解析。 | `89b9b6c2f` |
 | 搜索附加费 | Gateway/OpenAI usage 结算 | 旧 SearchCount 不计费；新按每千次搜索价叠加。例：每千次 `$4`、3 次、Gateway multiplier 1.5：Total 增 `$0.012`、Actual 增 `$0.018`；OpenAI 搜索倍率 2.5 时 Actual 增 `$0.030`。token 模型无价仍返回原 pricing error，search-only 可单独结算。 | `38fdd2a17` |
 | Anthropic/none/模型范围策略 | 管理端分组验证、OpenAI/Anthropic 请求策略、Messages 与 Composite target | 旧 Anthropic policy 被过滤；旧 mapping 不识别 none 且所有来源全局作用。新支持 Anthropic 平台值、none 来源、exact/prefix/suffix，并保持无范围 mapping 的全局兼容；超限 deny/downgrade 行为沿用 W。无费用算法变化，属于请求转发/准入行为变化。 | `d59402e6f`、`b367b8a2c`、`e681cfe40`、`e5ca03944`、`477cf5249` |
