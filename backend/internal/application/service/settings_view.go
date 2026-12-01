@@ -16,6 +16,9 @@ func firstNonEmpty(values ...string) string {
 }
 
 type SystemSettings struct {
+	SubscriptionEnabled                 bool
+	RegistrationEmailDomainQuotaEnabled bool
+
 	RegistrationEnabled              bool
 	EmailVerifyEnabled               bool
 	RegistrationEmailSuffixWhitelist []string
@@ -383,6 +386,9 @@ type DefaultSubscriptionSetting struct {
 }
 
 type PublicSettings struct {
+	SubscriptionEnabled                 bool
+	RegistrationEmailDomainQuotaEnabled bool
+
 	RegistrationEnabled              bool
 	EmailVerifyEnabled               bool
 	ForceEmailOnThirdPartySignup     bool

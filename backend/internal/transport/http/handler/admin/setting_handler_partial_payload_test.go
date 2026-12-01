@@ -3,6 +3,7 @@
 package admin
 
 import (
+	"fmt"
 	"maps"
 	"net/http"
 	"reflect"
@@ -384,4 +385,19 @@ func TestUpdateSettingsCannotWriteSynchronizedCodexVersion(t *testing.T) {
 	require.Equal(t, http.StatusOK, rec.Code)
 	require.Equal(t, "0.151.0", repo.values[service.SettingKeyOpenAICodexClientVersionSynced])
 	require.NotContains(t, repo.lastUpdates, service.SettingKeyOpenAICodexClientVersionSynced)
+}
+
+func TestSettingsFlagsSaveAndOmission(t *testing.T) {
+	h, repo := newStepUpSwitchTestHandler(t, map[string]string{service.SettingKeySubscriptionEnabled: "true", service.SettingKeyPurchaseSubscriptionEnabled: "false"})
+	for _, value := range []bool{true, false} {
+		rec := doUpdateSettings(t, h, map[string]any{"subscription_enabled": value, "registration_email_domain_quota_enabled": value}, nil)
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		require.Equal(t, fmt.Sprint(value), repo.values[service.SettingKeySubscriptionEnabled])
+		require.Equal(t, fmt.Sprint(value), repo.values[service.SettingKeyRegistrationEmailDomainQuotaEnabled])
+		require.Equal(t, "false", repo.values[service.SettingKeyPurchaseSubscriptionEnabled])
+	}
+	rec := doUpdateSettings(t, h, map[string]any{"registration_email_domain_quota_enabled": true}, nil)
+	require.Equal(t, http.StatusOK, rec.Code)
+	require.Equal(t, "false", repo.values[service.SettingKeySubscriptionEnabled])
+	require.Equal(t, "true", repo.values[service.SettingKeyRegistrationEmailDomainQuotaEnabled])
 }

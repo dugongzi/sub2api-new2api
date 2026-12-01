@@ -3,8 +3,6 @@ import { buildApiUrl } from '@/core/networks/url'
 import type { CurrentUserResponse, PublicSettings } from '@/types'
 import type { LocalCaptchaChallenge } from '../dtos/authDtos'
 
-type AuthPublicSettings = PublicSettings & { registration_email_domain_quota_enabled?: boolean }
-
 type PublicSettingsError = Error & { status?: number }
 const PUBLIC_SETTINGS_TIMEOUT_MS = 10_000
 
@@ -22,7 +20,7 @@ function isNetworkFailure(error: unknown): boolean {
   return candidate.status === 0 || candidate.code === 'ERR_NETWORK'
 }
 
-async function fetchPublicSettingsWithoutXHR(): Promise<AuthPublicSettings> {
+async function fetchPublicSettingsWithoutXHR(): Promise<PublicSettings> {
   if (typeof globalThis.fetch !== 'function') {
     throw createPublicSettingsError('Public settings fallback is unavailable', 0)
   }
@@ -74,16 +72,16 @@ async function fetchPublicSettingsWithoutXHR(): Promise<AuthPublicSettings> {
     throw createPublicSettingsError(message, response.status)
   }
 
-  return payload.data as AuthPublicSettings
+  return payload.data as PublicSettings
 }
 
 export function getCurrentUser() {
   return apiClient.get<CurrentUserResponse>('/auth/me')
 }
 
-export async function getPublicSettings(): Promise<AuthPublicSettings> {
+export async function getPublicSettings(): Promise<PublicSettings> {
   try {
-    const { data } = await apiClient.get<AuthPublicSettings>('/settings/public', {
+    const { data } = await apiClient.get<PublicSettings>('/settings/public', {
       // This endpoint is public and does not issue or consume auth cookies.
       // Omitting credentials also makes wildcard CORS responses valid in a
       // sandboxed/opaque browser context.

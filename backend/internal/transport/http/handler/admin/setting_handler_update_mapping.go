@@ -43,6 +43,9 @@ func buildSystemSettingsUpdate(prepared *preparedSettingsUpdate) *service.System
 		// 各平台账号自动停调阈值（整体替换语义）
 		AccountSchedulingThresholds: req.AccountSchedulingThresholds,
 
+		SubscriptionEnabled:                 boolValueOrDefault(req.SubscriptionEnabled, previousSettings.SubscriptionEnabled),
+		RegistrationEmailDomainQuotaEnabled: boolValueOrDefault(req.RegistrationEmailDomainQuotaEnabled, previousSettings.RegistrationEmailDomainQuotaEnabled),
+
 		RegistrationEnabled:              req.RegistrationEnabled,
 		EmailVerifyEnabled:               req.EmailVerifyEnabled,
 		RegistrationEmailSuffixWhitelist: req.RegistrationEmailSuffixWhitelist,

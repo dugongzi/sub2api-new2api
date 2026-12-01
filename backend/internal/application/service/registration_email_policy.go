@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+
+	"golang.org/x/net/publicsuffix"
 )
 
 var registrationEmailDomainPattern = regexp.MustCompile(
@@ -143,8 +145,34 @@ func registrationEmailDomainMatchesWildcard(domain string, allowed string) bool 
 func splitEmailForPolicy(raw string) (local string, domain string, ok bool) {
 	email := strings.ToLower(strings.TrimSpace(raw))
 	local, domain, found := strings.Cut(email, "@")
+	domain = strings.TrimRight(domain, ".")
 	if !found || local == "" || domain == "" || strings.Contains(domain, "@") {
 		return "", "", false
 	}
 	return local, domain, true
+}
+
+func IsRegistrationEmailSuffixLimited(email string, whitelist []string) bool {
+	return len(whitelist) > 0 && !IsRegistrationEmailSuffixAllowed(email, whitelist)
+}
+
+func RegistrationEmailDomain(email string) string {
+	_, domain, ok := splitEmailForPolicy(email)
+	if !ok {
+		return ""
+	}
+	return NormalizeRegistrationEmailDomain(domain)
+}
+
+func NormalizeRegistrationEmailDomain(domain string) string {
+	domain = strings.ToLower(strings.TrimSpace(strings.TrimPrefix(domain, "@")))
+	domain = strings.TrimRight(domain, ".")
+	if domain == "" {
+		return ""
+	}
+	registrable, err := publicsuffix.EffectiveTLDPlusOne(domain)
+	if err != nil {
+		return domain
+	}
+	return registrable
 }

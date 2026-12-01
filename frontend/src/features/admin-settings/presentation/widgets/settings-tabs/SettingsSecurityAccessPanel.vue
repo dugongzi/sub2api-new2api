@@ -27,6 +27,13 @@
         </div>
         <Toggle v-model="form.registration_enabled" />
       </div>
+      <div class="flex items-center justify-between gap-4 border-t border-gray-100 pt-4 dark:border-dark-700">
+        <div>
+          <label class="font-medium text-gray-900 dark:text-white">{{ t('admin.settings.registration.emailDomainQuota') }}</label>
+          <p class="mt-1 text-sm text-gray-500">{{ t('admin.settings.registration.emailDomainQuotaHint') }}</p>
+        </div>
+        <Toggle v-model="form.registration_email_domain_quota_enabled" :aria-label="t('admin.settings.registration.emailDomainQuota')" data-testid="registration_email_domain_quota_enabled" />
+      </div>
 
       <!-- Email Verification -->
       <div

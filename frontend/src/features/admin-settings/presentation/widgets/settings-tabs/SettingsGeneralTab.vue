@@ -353,6 +353,13 @@
 				</div>
 				<Toggle v-model="form.compact_home_enabled" data-testid="compact-home-toggle" />
 			  </div>
+      <div class="flex items-center justify-between gap-4 border-t border-gray-100 pt-4 dark:border-dark-700">
+        <div>
+          <label class="font-medium text-gray-900 dark:text-white">{{ t('admin.settings.registration.subscriptionSurface') }}</label>
+          <p class="mt-1 text-sm text-gray-500">{{ t('admin.settings.registration.subscriptionSurfaceHint') }}</p>
+        </div>
+        <Toggle v-model="form.subscription_enabled" :aria-label="t('admin.settings.registration.subscriptionSurface')" data-testid="subscription_enabled" />
+      </div>
 
 			  <!-- Hide CCS Import Button -->
               <div

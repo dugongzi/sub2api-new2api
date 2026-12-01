@@ -207,8 +207,12 @@ export default {
         emailVerification: '邮箱验证',
         emailVerificationHint: '新用户注册时需要验证邮箱',
         emailSuffixWhitelist: '邮箱域名白名单',
+        subscriptionSurface: '订阅入口',
+        subscriptionSurfaceHint: '向用户展示订阅入口和订阅状态。',
+        emailDomainQuota: '非白名单域名限量注册',
+        emailDomainQuotaHint: '白名单非空时，每个非白名单主域及其子域合计允许注册一个账号。白名单为空时不限制域名。',
         emailSuffixWhitelistHint:
-          "仅允许使用指定域名的邮箱注册账号（例如 {'@'}qq.com, {'@'}gmail.com, *.edu.cn）",
+          "可自由注册的邮箱域名，例如 {'@'}qq.com 或 *.edu.cn。留空时允许所有域名。",
         emailSuffixWhitelistPlaceholder: "{'@'}example.com, *.edu.cn",
         emailSuffixWhitelistInputHint: '留空则不限制。使用 *.edu.cn 可匹配 edu.cn 及其子域名。',
         emailBlacklist: registrationEmailBlacklist,

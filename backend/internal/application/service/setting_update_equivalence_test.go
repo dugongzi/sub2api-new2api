@@ -95,7 +95,9 @@ func TestBuildSystemSettingsUpdatesGolden(t *testing.T) {
 
 	updates, err := svc.buildSystemSettingsUpdates(context.Background(), settings)
 	require.NoError(t, err)
-	require.Equal(t, 250, len(updates), "system setting key count")
+	require.Equal(t, "true", updates[SettingKeySubscriptionEnabled])
+	require.Equal(t, "false", updates[SettingKeyRegistrationEmailDomainQuotaEnabled])
+	require.Equal(t, 252, len(updates), "system setting key count")
 	require.Contains(t, updates, SettingKeyCyberPolicyUserAllowlist)
 	require.Empty(t, updates[SettingKeyCyberPolicyUserAllowlist])
 	require.NotContains(t, updates, SettingPaymentVisibleMethodAlipayEnabled)
@@ -124,6 +126,8 @@ func TestBuildSystemSettingsUpdatesGolden(t *testing.T) {
 	baselineUpdates[SettingPaymentVisibleMethodAlipayEnabled] = "false"
 	baselineUpdates[SettingPaymentVisibleMethodWxpayEnabled] = "false"
 	for _, key := range []string{
+		SettingKeySubscriptionEnabled,
+		SettingKeyRegistrationEmailDomainQuotaEnabled,
 		SettingKeyCyberPolicyUserAllowlist,
 		SettingKeyImageIndependentSchedulingEnabled,
 		SettingKeyOpenAILocationEnabled,

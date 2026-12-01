@@ -35,6 +35,8 @@ function buildGeneralSettingsPayload({
   registrationEmailSuffixWhitelistTags,
 }: SettingsSavePayloadContext): UpdateSettingsRequest {
   return {
+    subscription_enabled: form.subscription_enabled,
+    registration_email_domain_quota_enabled: form.registration_email_domain_quota_enabled,
     registration_enabled: form.registration_enabled,
     email_verify_enabled: form.email_verify_enabled,
     registration_email_suffix_whitelist:

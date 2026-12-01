@@ -631,3 +631,26 @@ func TestSettingService_GetPublicSettings_FallsBackToConfigForWeChatOAuthCapabil
 	require.False(t, settings.WeChatOAuthMPEnabled)
 	require.False(t, settings.WeChatOAuthMobileEnabled)
 }
+
+func TestSettingsFlagsPublicAndInjected(t *testing.T) {
+	for _, tc := range []struct {
+		value      string
+		sub, quota bool
+	}{{"", true, false}, {"false", false, false}, {"true", true, true}} {
+		values := map[string]string{}
+		if tc.value != "" {
+			values[SettingKeySubscriptionEnabled] = tc.value
+			values[SettingKeyRegistrationEmailDomainQuotaEnabled] = tc.value
+		}
+		svc := NewSettingService(&settingPublicRepoStub{values: values}, &config.Config{})
+		settings, err := svc.GetPublicSettings(context.Background())
+		require.NoError(t, err)
+		require.Equal(t, tc.sub, settings.SubscriptionEnabled)
+		require.Equal(t, tc.quota, settings.RegistrationEmailDomainQuotaEnabled)
+		injected, err := svc.GetPublicSettingsForInjection(context.Background())
+		require.NoError(t, err)
+		payload := injected.(*PublicSettingsInjectionPayload)
+		require.Equal(t, tc.sub, payload.SubscriptionEnabled)
+		require.Equal(t, tc.quota, payload.RegistrationEmailDomainQuotaEnabled)
+	}
+}
