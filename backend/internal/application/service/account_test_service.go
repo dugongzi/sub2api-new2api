@@ -391,11 +391,53 @@ func (s *AccountTestService) TestAccountConnection(c *gin.Context, accountID int
 		return s.routeAntigravityTest(c, account, modelID, prompt)
 	}
 
+	if account.routesByModel() {
+		return s.testModelRoutedAccountConnection(c, account, modelID, prompt)
+	}
+
 	if account.IsTypeSafe() {
 		return s.testTypeSafeAccountConnection(c, account, prompt)
 	}
 
 	return s.testClaudeAccountConnection(c, account, modelID)
+}
+
+// Resolve the mapped model exactly as the gateway does. The Chat and Anthropic
+// probes accept the original model and apply its mapping when building the request.
+func (s *AccountTestService) testModelRoutedAccountConnection(c *gin.Context, account *Account, modelID, prompt string) error {
+	modelID = strings.TrimSpace(modelID)
+	if modelID == "" {
+		modelID = account.providerDefaultTestModel()
+		if modelID == "" {
+			modelID = openai.DefaultTestModel
+		}
+	}
+	mapped := account.GetMappedModel(modelID)
+	if account.IsOpenCodeGo() && IsOpenCodeUnsupportedModel(mapped) {
+		return s.sendErrorAndEnd(c, fmt.Sprintf("Model %q requires a native Gemini or System One endpoint", mapped))
+	}
+	protocol := account.resolveModelRoutedProtocol(mapped)
+	if s.openaiGatewayService != nil {
+		protocol = s.openaiGatewayService.resolveUpstreamProtocolFor(c.Request.Context(), account, "", mapped)
+	}
+	switch protocol {
+	case APIProtocolAnthropic:
+		return s.testCNProviderAnthropicConnection(c, account, modelID)
+	case APIProtocolResponses:
+		token := strings.TrimSpace(account.GetOpenAIProtocolAPIKey())
+		if token == "" {
+			return s.sendErrorAndEnd(c, "No API key available")
+		}
+		c.Header("Content-Type", "text/event-stream")
+		c.Header("Cache-Control", "no-cache")
+		c.Header("Connection", "keep-alive")
+		c.Header("X-Accel-Buffering", "no")
+		c.Writer.Flush()
+		s.sendEvent(c, TestEvent{Type: "test_start", Model: mapped})
+		return s.testCNProviderAdaptiveResponsesConnection(c, account, mapped, token)
+	default:
+		return s.testCNProviderChatCompletionsConnection(c, account, modelID, prompt)
+	}
 }
 
 // testClaudeAccountConnection tests an Anthropic Claude account's connection
@@ -966,7 +1008,9 @@ func (s *AccountTestService) testOpenAIChatCompletionsConnection(
 	req.Header.Set("Authorization", "Bearer "+authToken)
 
 	// 账号级请求头覆写：测试请求与真实转发保持一致的最终头
+	applyOpenCodeUpstreamUserAgent(account, apiURL, req.Header)
 	account.ApplyHeaderOverrides(req.Header)
+	applyOpenCodeSessionHeader(c, account, apiURL, req.Header, payloadBytes)
 
 	proxyURL := ""
 	if account.ProxyID != nil && account.Proxy != nil {

@@ -25,6 +25,10 @@ func normalizeOpenAIResponsesErrorEvent(payload []byte) ([]byte, bool) {
 	if eventType != "" && eventType != "error" {
 		return payload, false
 	}
+	return openAIFailedResponseFromError(payload)
+}
+
+func openAIFailedResponseFromError(payload []byte) ([]byte, bool) {
 	errorValue := gjson.GetBytes(payload, "error")
 	var errorBody json.RawMessage
 	if errorValue.IsObject() {
