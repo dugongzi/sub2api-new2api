@@ -759,7 +759,7 @@ func (h *UserHandler) GetUserPlatformQuotas(c *gin.Context) {
 		return
 	}
 	if h.userPlatformQuotaRepo == nil {
-		response.Success(c, map[string]any{"platform_quotas": []any{}})
+		response.Success(c, map[string]any{"platform_quotas": []any{}, "supported_platforms": service.AllowedQuotaPlatforms})
 		return
 	}
 	// 校验用户存在：与 PUT/POST 路径一致，不存在返回 404 而非空数组（避免 admin 界面误判用户存在）。
@@ -777,7 +777,7 @@ func (h *UserHandler) GetUserPlatformQuotas(c *gin.Context) {
 	for _, r := range records {
 		out = append(out, quotaview.LazyZeroQuotaForResponse(r, now, true)) // true = 暴露 window_start
 	}
-	response.Success(c, map[string]any{"platform_quotas": out})
+	response.Success(c, map[string]any{"platform_quotas": out, "supported_platforms": service.AllowedQuotaPlatforms})
 }
 
 type batchUserPlatformQuotasRequest struct {

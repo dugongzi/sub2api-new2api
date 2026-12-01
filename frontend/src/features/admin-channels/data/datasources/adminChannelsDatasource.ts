@@ -128,8 +128,8 @@ export interface ModelDefaultPricing {
   input_price?: number    // per-token price
   output_price?: number
   cache_write_price?: number
-  cache_write_1h_price?: number
-  cache_write_12h_price?: number
+  cache_write_1h_price?: number | null
+  cache_write_12h_price?: number | null
   cache_read_price?: number
   image_input_price?: number
   image_output_price?: number
@@ -157,5 +157,16 @@ export async function syncPricingModels(platform: string): Promise<SyncPricingMo
   return data
 }
 
-const channelsAPI = { list, getById, create, update, remove, getModelDefaultPricing, syncPricingModels }
+export interface ChannelPricingPlatform {
+  id: import('@/types').GroupPlatform
+  display_name?: string
+  litellm_provider?: string
+}
+
+export async function listPricingPlatforms(): Promise<ChannelPricingPlatform[]> {
+  const { data } = await apiClient.get<ChannelPricingPlatform[]>('/admin/channels/pricing/platforms')
+  return data
+}
+
+const channelsAPI = { list, getById, create, update, remove, getModelDefaultPricing, syncPricingModels, listPricingPlatforms }
 export default channelsAPI

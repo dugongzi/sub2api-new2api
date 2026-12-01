@@ -97,6 +97,7 @@ export interface PlatformQuotaUpdateItem {
 }
 
 export interface PlatformQuotasResponse {
+  supported_platforms?: PlatformQuotaPlatform[]
   platform_quotas: PlatformQuotaItem[]
 }
 

@@ -167,7 +167,7 @@
             :class="activeTab === section.platform ? 'channel-tab-active' : 'channel-tab-inactive'"
           >
             <PlatformIcon :platform="section.platform" size="xs" :class="platformTextClass(section.platform)" />
-            <span :class="platformTextClass(section.platform)">{{ groupPlatformLabel(t, section.platform) }}</span>
+            <span :class="platformTextClass(section.platform)">{{ channelPlatformLabel(section.platform) }}</span>
           </button>
         </div>
 
@@ -247,7 +247,7 @@
                     @change="togglePlatform(p)"
                   />
                   <PlatformIcon :platform="p" size="xs" :class="platformTextClass(p)" />
-                  <span :class="platformTextClass(p)">{{ groupPlatformLabel(t, p) }}</span>
+                  <span :class="platformTextClass(p)">{{ channelPlatformLabel(p) }}</span>
                 </label>
               </div>
             </div>
@@ -424,8 +424,9 @@
                 <div class="flex items-center gap-2">
                   <button
                     type="button"
+                    v-if="supportsPricingModelSync(section.platform)"
                     @click="syncLatestModels(sIdx)"
-                    :disabled="syncingPlatform === section.platform"
+                    :disabled="!!syncingPlatform"
                     class="text-xs text-gray-500 hover:text-primary-600 disabled:opacity-50"
                   >
                     {{ syncingPlatform === section.platform ? t('admin.channels.form.syncingModels') : t('admin.channels.form.syncLatestModels') }}
@@ -635,7 +636,7 @@ import type { BillingModelSource } from '@/core/constants/channel'
 import { adminAPI } from '@/api/admin'
 import { getAll as getAllAdminGroups } from '@/features/admin-groups/data/datasources/adminGroupQueries'
 import { groupPlatformLabel } from '@/features/admin-groups/groupsLocale'
-import type { Channel, CreateChannelRequest, UpdateChannelRequest, AccountStatsPricingRule } from '@/features/admin-channels/data/datasources/adminChannelsDatasource'
+import type { ChannelPricingPlatform, Channel, CreateChannelRequest, UpdateChannelRequest, AccountStatsPricingRule } from '@/features/admin-channels/data/datasources/adminChannelsDatasource'
 import type { PricingFormEntry } from '@/features/admin-channels/presentation/adminChannelSignals'
 import { createPricingFormEntry, findModelConflict, isValidPositiveMultiplier, validateIntervals, validateTimePricing } from '@/features/admin-channels/presentation/adminChannelSignals'
 import type { PlatformSection } from '@/features/admin-channels/presentation/channelFormCodec'
@@ -754,7 +755,14 @@ const form = reactive({
 let abortController: AbortController | null = null
 
 // ── Platform config ──
-const platformOrder = channelPlatformOrder
+const pricingPlatforms = ref<ChannelPricingPlatform[]>([])
+const platformOrder = computed(() => Array.from(new Set([...channelPlatformOrder, ...pricingPlatforms.value.map(p => p.id)])))
+const supportsPricingModelSync = (platform: GroupPlatform) => pricingPlatforms.value.some(p => p.id === platform && p.litellm_provider)
+
+function channelPlatformLabel(platform: GroupPlatform): string {
+  if (channelPlatformOrder.includes(platform)) return groupPlatformLabel(t, platform)
+  return pricingPlatforms.value.find(candidate => candidate.id === platform)?.display_name || platform
+}
 
 // ── Helpers ──
 function formatDate(value: string): string {
@@ -848,14 +856,15 @@ function addPricingEntry(sectionIdx: number) {
 const syncingPlatform = ref<string | null>(null)
 
 async function syncLatestModels(sectionIdx: number) {
-  const platform = form.platforms[sectionIdx].platform
-  if (syncingPlatform.value) return
+  const section = form.platforms[sectionIdx]
+  if (!section || syncingPlatform.value || !supportsPricingModelSync(section.platform)) return
+  const platform = section.platform
   syncingPlatform.value = platform
   try {
     const result = await adminAPI.channels.syncPricingModels(platform)
     // Collect all model names already present in this platform's pricing entries
     const existingModels = new Set<string>()
-    for (const entry of form.platforms[sectionIdx].model_pricing) {
+    for (const entry of section.model_pricing) {
       for (const m of entry.models) existingModels.add(m)
     }
     const newModels = result.models.filter(m => !existingModels.has(m))
@@ -864,7 +873,7 @@ async function syncLatestModels(sectionIdx: number) {
       return
     }
     // Add new models as a single new pricing entry (user fills in prices)
-    form.platforms[sectionIdx].model_pricing.push(createPricingFormEntry(newModels))
+    section.model_pricing.push(createPricingFormEntry(newModels))
     appStore.showSuccess(t('admin.channels.form.syncModelsSuccess', { count: newModels.length }))
   } catch (error) {
     appStore.showError(extractApiErrorMessage(error, t('admin.channels.form.syncModelsError')))
@@ -1021,7 +1030,7 @@ function formToAPI() {
 }
 
 function apiToForm(channel: Channel): PlatformSection[] {
-  return channelToPlatformSections(channel, allGroups.value, platformOrder)
+  return channelToPlatformSections(channel, allGroups.value, platformOrder.value)
 }
 
 // ── Load data ──
@@ -1185,14 +1194,14 @@ async function handleSubmit() {
   // Check for pricing entries with empty models (would be silently skipped)
   for (const section of form.platforms.filter(s => s.enabled)) {
     if (section.group_ids.length === 0) {
-      const platformLabel = groupPlatformLabel(t, section.platform)
+      const platformLabel = channelPlatformLabel(section.platform)
       appStore.showError(t('admin.channels.noGroupsSelected', { platform: platformLabel }))
       activeTab.value = section.platform
       return
     }
     for (const entry of section.model_pricing) {
       if (entry.models.length === 0) {
-        const platformLabel = groupPlatformLabel(t, section.platform)
+        const platformLabel = channelPlatformLabel(section.platform)
         appStore.showError(t('admin.channels.emptyModelsInPricing', { platform: platformLabel }))
         activeTab.value = section.platform
         return
@@ -1247,7 +1256,7 @@ async function handleSubmit() {
   // 思考等级倍率同时适用于渠道计价和独立的账号统计计价规则
   const reasoningIssue = findReasoningEffortMultiplierError(form.platforms, t)
   if (reasoningIssue) {
-    const platformLabel = groupPlatformLabel(t, reasoningIssue.platform)
+    const platformLabel = channelPlatformLabel(reasoningIssue.platform)
     const modelLabel = reasoningIssue.models.join(', ') || t('admin.channels.form.unnamed')
     appStore.showError(`${platformLabel} - ${modelLabel}: ${reasoningIssue.error}`)
     activeTab.value = reasoningIssue.platform
@@ -1260,7 +1269,7 @@ async function handleSubmit() {
       // 上游 W frontend/src/views/admin/ChannelsView.vue:1584-1587：ultrafast 倍率同样必须为正数。
       if (!isValidPositiveMultiplier(entry.fast_multiplier) || !isValidPositiveMultiplier(entry.flex_multiplier) ||
         !isValidPositiveMultiplier(entry.ultrafast_multiplier)) {
-        const platformLabel = groupPlatformLabel(t, section.platform)
+        const platformLabel = channelPlatformLabel(section.platform)
         const modelLabel = entry.models.join(', ') || t('admin.channels.form.unnamed')
         appStore.showError(`${platformLabel} - ${modelLabel}: ${t('admin.channels.form.multiplierPositive')}`)
         activeTab.value = section.platform
@@ -1269,7 +1278,7 @@ async function handleSubmit() {
       if (!entry.intervals || entry.intervals.length === 0) continue
       const intervalErr = validateIntervals(entry.intervals, entry.billing_mode, t)
       if (intervalErr) {
-        const platformLabel = groupPlatformLabel(t, section.platform)
+        const platformLabel = channelPlatformLabel(section.platform)
         const modelLabel = entry.models.join(', ') || t('admin.channels.form.unnamed')
         appStore.showError(`${platformLabel} - ${modelLabel}: ${intervalErr}`)
         activeTab.value = section.platform
@@ -1283,7 +1292,7 @@ async function handleSubmit() {
     for (const entry of section.model_pricing) {
       const timePricingError = validateTimePricing(entry.time_pricing, t)
       if (timePricingError) {
-        const platformLabel = groupPlatformLabel(t, section.platform)
+        const platformLabel = channelPlatformLabel(section.platform)
         const modelLabel = entry.models.join(', ') || t('admin.channels.form.unnamed')
         appStore.showError(`${platformLabel} - ${modelLabel}: ${timePricingError}`)
         activeTab.value = section.platform
@@ -1381,6 +1390,9 @@ onMounted(() => {
   loadChannels()
   loadGroups()
   loadWebSearchGlobalState()
+  adminAPI.channels.listPricingPlatforms().then(platforms => { pricingPlatforms.value = platforms }).catch(error => {
+    appStore.showError(extractApiErrorMessage(error, t('admin.channels.form.syncModelsError')))
+  })
   document.addEventListener('click', handleRuleAccountClickOutside)
 })
 

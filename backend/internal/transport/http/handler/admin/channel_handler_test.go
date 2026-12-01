@@ -16,6 +16,29 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestChannelHandlerPricingPlatforms(t *testing.T) {
+	recorder := httptest.NewRecorder()
+	ctx, _ := gin.CreateTestContext(recorder)
+	(&ChannelHandler{}).PricingPlatforms(ctx)
+	require.Equal(t, http.StatusOK, recorder.Code)
+	var body struct {
+		Data []struct {
+			ID          string
+			DisplayName string `json:"display_name"`
+			Provider    string `json:"litellm_provider"`
+		}
+	}
+	require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &body))
+	providers := map[string]string{}
+	for _, p := range body.Data {
+		require.NotEmpty(t, p.DisplayName)
+		providers[p.ID] = p.Provider
+	}
+	require.Equal(t, "typesafe", providers["typesafe"])
+	require.Contains(t, providers, "command_code")
+	require.Empty(t, providers["command_code"])
+}
+
 func TestChannelRequestsAcceptResponseModelBillingSource(t *testing.T) {
 	tests := []struct {
 		name    string

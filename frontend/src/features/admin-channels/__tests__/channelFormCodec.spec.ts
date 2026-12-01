@@ -195,7 +195,7 @@ describe('channel form codec', () => {
       untouched: { enabled: true },
       web_search_emulation: { stale: true, anthropic: true, openai: false },
       codex_image_generation_bridge: { openai: true },
-      bedrock_cc_compat: { anthropic: true },
+      bedrock_cc_compat: true,
     })
     expect(result.features_config).not.toBe(existingFeatures)
   })
@@ -213,7 +213,16 @@ describe('channel form codec', () => {
 
     expect(result.features_config).toStrictEqual({
       untouched: true,
+      bedrock_cc_compat: false,
       web_search_emulation: { anthropic: false },
+    })
+  })
+
+  it('serializes the six supported web search dimensions and omits unsupported new keys', () => {
+    const platforms = ['anthropic', 'openai', 'command_code', 'opencode_go', 'minimax', 'zhipu', 'gemini'] as const
+    const result = buildChannelAPIFields(platforms.map(p => makeSection(p, { web_search_emulation: true })))
+    expect(result.features_config.web_search_emulation).toEqual({
+      anthropic: true, openai: true, command_code: true, opencode_go: true, minimax: true, zhipu: true,
     })
   })
 
@@ -276,6 +285,14 @@ describe('channel form codec', () => {
     })
   })
 
+  it('preserves saved pricing and mapping before a new platform is in the local catalog', () => {
+    const channel = makeChannel({ model_mapping: { new_platform: { old: 'new' } },
+      model_pricing: [makeAPIpricing('new_platform', { models: ['new'] })] })
+    const payload = buildChannelAPIFields(channelToPlatformSections(channel, []))
+    expect(payload.model_mapping).toEqual(channel.model_mapping)
+    expect(payload.model_pricing[0]).toMatchObject({ platform: 'new_platform', models: ['new'] })
+  })
+
   it('hydrates platform sections in fixed order without changing legacy feature reads', () => {
     const groups = [
       makeGroup(1, 'composite'),
@@ -309,6 +326,7 @@ describe('channel form codec', () => {
         'deepseek',
         'minimax',
         'opencode_go',
+        'typesafe',
         'command_code',
         'cline',
         'multimodal',
@@ -316,17 +334,7 @@ describe('channel form codec', () => {
     expect(sections.map(section => section.group_ids)).toStrictEqual([
       [1, 3],
       [2, 1],
-        [1],
-        [1],
-        [1],
-        [1],
-        [1],
-      [1],
-      [1],
-      [1],
-        [1],
-        [1],
-      [1],
+      ...sections.slice(2).map(() => [1]),
     ])
     expect(sections[0].model_pricing[0]).toMatchObject({
       models: ['legacy-claude'],

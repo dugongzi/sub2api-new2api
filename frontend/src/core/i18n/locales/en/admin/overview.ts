@@ -652,6 +652,7 @@ export default {
       failedToToggle: 'Failed to update user status',
       failedToLoadApiKeys: 'Failed to load user API keys',
       emailRequired: 'Please enter email',
+      concurrencyNonNegative: 'Concurrency must be a non-negative integer',
       concurrencyMin: 'Concurrency must be at least 1',
       amountRequired: 'Please enter a valid amount',
       insufficientBalance: 'Insufficient balance',
@@ -834,6 +835,7 @@ export default {
         clearAll: 'Clear All (remove all limits)',
         clearAllConfirm: 'Clear daily / weekly / monthly limits for ALL platforms? All platforms will become "unlimited" with no local undo — you must manually re-enter values before saving.',
         reset: {
+          unavailable: 'Save a limit for this platform before resetting usage',
           button: 'Reset window',
           confirm: 'Reset the {window} usage for {platform} for this user? This is effective immediately.',
           success: 'Reset {platform} {window} usage',
