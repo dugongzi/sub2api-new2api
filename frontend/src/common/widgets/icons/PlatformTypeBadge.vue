@@ -65,6 +65,7 @@
 </template>
 
 <script setup lang="ts">
+import { normalizePlanType, openAIPlanTypeLabel } from '@/core/utils/planType'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { AccountPlatform, AccountType } from '@/types'
@@ -114,7 +115,7 @@ const typeLabel = computed(() => {
 })
 
 const normalizedPlanType = computed(() =>
-  (props.planType || '').trim().toLowerCase().replace(/[\s_-]+/g, '')
+  normalizePlanType(props.planType)
 )
 
 const openAIPlanLabels: Record<string, string> = {
@@ -129,6 +130,7 @@ const planLabel = computed(() => {
     return openAIPlanLabels[normalizedPlanType.value]
   }
   if (!normalizedPlanType.value) return ''
+  if (props.platform === 'openai') return openAIPlanTypeLabel(props.planType) || props.planType
   switch (normalizedPlanType.value) {
     case 'plus':
       return 'Plus'

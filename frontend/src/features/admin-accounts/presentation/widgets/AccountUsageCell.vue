@@ -590,7 +590,7 @@ import type {
   UpstreamQuotaQueryResult,
   WindowStats
 } from '@/types'
-import { buildOpenAIUsageRefreshKey } from '@/core/utils/accountUsageRefresh'
+import { buildAccountUsageRefreshKey } from '@/core/utils/accountUsageRefresh'
 import { formatCompactNumber, formatRelativeTime } from '@/core/utils/format'
 import { isOfficialGeminiBaseUrl } from '../geminiExplicitCache'
 import { useOpenAIQuotaDisplayState } from '@/features/admin-accounts/presentation/composables/useOpenAIQuotaDisplayState'
@@ -718,7 +718,7 @@ const {
   clearQuotaUsage: clearOpenAIQuotaUsage
 } = useOpenAIQuotaDisplayState(usageInfo)
 
-const openAIUsageRefreshKey = computed(() => buildOpenAIUsageRefreshKey(props.account))
+const accountUsageRefreshKey = computed(() => buildAccountUsageRefreshKey(props.account))
 
 const shouldAutoLoadUsageOnMount = computed(() => {
   return shouldFetchUsage.value
@@ -1421,10 +1421,14 @@ watch(
   }
 )
 
-watch([() => props.account.id, openAIUsageRefreshKey], ([accountId, nextKey], [previousAccountId, prevKey]) => {
+watch([() => props.account.id, accountUsageRefreshKey], ([accountId, nextKey], [previousAccountId, prevKey]) => {
   if (accountId !== previousAccountId) return
-  if (!prevKey || nextKey === prevKey) return
-  if (props.account.platform !== 'openai' || props.account.type !== 'oauth') return
+  if (!prevKey || nextKey === prevKey || !shouldFetchUsage.value) return
+  if (props.account.platform !== 'openai') {
+    _usageCache.delete(accountId)
+    requestAutoLoad(shouldLoadPassiveUsage.value ? 'passive' : undefined)
+    return
+  }
   if (Date.now() < suppressOpenAIUsageRefreshUntil.value) {
     suppressOpenAIUsageRefreshUntil.value = 0
     return

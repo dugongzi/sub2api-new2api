@@ -332,7 +332,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from '@/common/widgets/icons/Icon.vue'
 import { useClipboard } from '@/common/composables/useClipboard'
-import { formatScaled } from '@/core/utils/pricing'
+import { formatScaled, resolveIntervalPrices } from '@/core/utils/pricing'
 import { platformAccentColor, platformBadgeLightClass, platformLabel } from '@/core/utils/platformColors'
 import {
   BILLING_MODE_TOKEN,
@@ -529,26 +529,14 @@ function sortByContext(intervals: UserPricingInterval[]): UserPricingInterval[] 
 
 /** token 模式的阶梯定价(内联进输入/输出列)。 */
 function tokenIntervals(m: PlazaModel): UserPricingInterval[] {
-  const base = m.pricing
-  if (!base) return []
-  return sortByContext(base.intervals.map(iv => {
-    const price = (absolute: number | null | undefined, multiplier: number | null | undefined, fallback: number | null | undefined) =>
-      absolute ?? (fallback == null ? null : fallback * (multiplier ?? 1))
-    return {
-      ...iv,
-      input_price: price(iv.input_price, iv.input_multiplier, base.input_price),
-      output_price: price(iv.output_price, iv.output_multiplier, base.output_price),
-      cache_read_price: price(iv.cache_read_price, iv.cache_read_multiplier, base.cache_read_price),
-      cache_write_price: price(iv.cache_write_price, iv.cache_write_multiplier, base.cache_write_price),
-      cache_write_1h_price: iv.cache_write_1h_price ?? iv.cache_write_price ?? price(null, iv.cache_write_multiplier, base.cache_write_1h_price),
-      cache_write_12h_price: iv.cache_write_12h_price ?? (base.cache_write_12h_price == null ? null : iv.cache_write_price ?? price(null, iv.cache_write_multiplier, base.cache_write_12h_price))
-    }
-  }))
+  const pricing = m.pricing
+  return pricing ? sortByContext((pricing.intervals ?? []).map(iv => resolveIntervalPrices(iv, pricing))) : []
 }
 
 /** 官方阶梯(后端按目录规则合成,不受分组开关影响)。 */
 function officialIntervals(m: PlazaModel): UserPricingInterval[] {
-  return sortByContext(m.official_pricing?.intervals ?? [])
+  const pricing = m.official_pricing
+  return pricing ? sortByContext((pricing.intervals ?? []).map(iv => resolveIntervalPrices(iv, pricing))) : []
 }
 
 /** 任一档带缓存价才按档渲染缓存列;否则沿用平价的写入/读取两行。 */
