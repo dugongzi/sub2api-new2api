@@ -6,7 +6,7 @@
 - 计划路径仅是架构归属；无本地路由/API 的项不接线，待报告缺口。
 
 - 映射条目：304 个唯一 W 文件。
-- 最终状态计数：完成 291，部分完成 11，跳过 2，未核对 0（合计 304）。
+- 最终状态计数：完成 293，部分完成 9，跳过 2，未核对 0（合计 304）。
 - 机械差异统计：212 个 W↔L 直接文件对中，6 个逐行一致、32 个仅 import 路径变化；其余 174 个存在实质文本差异，需逐项语义审查，不按自动 diff 直接判等。
 - admin-groups 手工模型白名单前端闭环已提交：独立 resolver/state、专用候选查询、create/edit 表单、双语文案与回归覆盖已落地；L 后端已存在 `model_allowlist` 字段及候选路由；内部位置 `*` 的后端校验已由 `225eeed08`（逐字移植 W `group_model_allowlist.go`）放开。
 - “未核对”表示已找到本地 owner/候选路径但尚未完成 W↔L 语义差异审阅；不视作完成。
@@ -328,7 +328,7 @@
 | `frontend/src/components/account/GrokQuotaProbeCell.vue` | `features/admin-accounts/presentation/widgets/GrokQuotaProbeCell.vue` | 显式点击后调用 grokDatasource.queryQuota 并发出 probed，L 增加余额窗口、冷却时间和状态摘要。 | 完成 |
 | `frontend/src/components/account/OpenAIQuotaResetCell.vue` | `features/admin-accounts/presentation/widgets/OpenAIQuotaResetCell.vue` | 69ded32bc 按自动用卡开关及状态显示 checking、available、resetting、success、no_credit、failed，保留影子账号保护。 | 完成 |
 | `frontend/src/components/account/OpenAIReferralCell.vue` | `features/admin-accounts/presentation/widgets/OpenAIReferralCell.vue` | 已嵌入账号额度卡，可刷新邀请资格和剩余名额，确认邮箱后经 `openAIReferralDatasource` 发送邀请。 | 完成 |
-| `frontend/src/components/account/OpenCodeGoProtocolRulesEditor.vue` | `features/admin-accounts/presentation/widgets/OpenCodeProtocolRulesEditor.vue` | docs/PORT_PROGRESS.md §1 F8 指定 platform_catalog。L 使用静态平台定义，已保留首选、附加协议顺序和 Command Code 规则。 W 独有符号 PROTOCOL_ORDER, extra, hasModelCatalog, options, protocol。L 独有符号 defaults, extras, nextSet。 差异位置 W2/L2, W7/L54, W10/L58（共 20 段）。 | 部分完成 |
+| `frontend/src/components/account/OpenCodeGoProtocolRulesEditor.vue` | `features/admin-accounts/presentation/widgets/OpenCodeProtocolRulesEditor.vue` | 仅 F8 全局 platform_catalog 冻结。L 的 command_code、opencode_go 均有三种本地后端原生协议，c9e2fdd85 接通实际创建与编辑表单、内置分流、恢复默认及额外协议排序。 | 完成 |
 | `frontend/src/components/account/OpenCodeGoUsageCell.vue` | `features/admin-accounts/presentation/widgets/OpenCodeGoUsageCell.vue` | 0c09b4ed0 将滚动、周、月用量以及手动刷新、错误态接入账号行。 | 完成 |
 | `frontend/src/components/account/QuotaBadge.vue` | `features/admin-accounts/presentation/widgets/QuotaBadge.vue` | W/L 行数 49/49；逐行未变 49；逐行一致。 | 完成 |
 | `frontend/src/components/account/QuotaDimensionRow.vue` | `features/admin-accounts/presentation/widgets/QuotaDimensionRow.vue` | W/L 行数 126/126；逐行未变 125；仅 import 路径差异。 | 完成 |
@@ -340,7 +340,7 @@
 | `frontend/src/components/account/__tests__/OpenAIQuotaResetCell.spark_shadow.spec.ts` | `features/admin-accounts/__tests__/OpenAIQuotaResetCell.spark_shadow.spec.ts` | 覆盖影子账号、六态、关闭后隐藏历史状态与卡号隐藏。 | 完成 |
 | `frontend/src/components/account/__tests__/OpenAIReferralCell.spec.ts` | `features/admin-accounts/presentation/widgets/__tests__/OpenAIReferralCell.spec.ts` | L 已有同名 spec（需核对） | 完成 |
 | `frontend/src/components/account/__tests__/OpenAIReferralCell.transport.spec.ts` | `features/admin-accounts/presentation/widgets/__tests__/OpenAIReferralCell.transport.spec.ts` | L 已有同名 spec（需核对） | 完成 |
-| `frontend/src/components/account/__tests__/OpenCodeGoProtocolRulesEditor.spec.ts` | `features/admin-accounts/__tests__/OpenCodeProtocolRulesEditor.spec.ts` | docs/PORT_PROGRESS.md §1 F8 指定 platform_catalog。L 使用静态平台定义，已保留首选、附加协议顺序和 Command Code 规则。 W 测试 3 个，同名场景 3 个。两边用例标题全部匹配。 差异位置 W3/L3, W14/L14, W21/L21（共 14 段）。 | 部分完成 |
+| `frontend/src/components/account/__tests__/OpenCodeGoProtocolRulesEditor.spec.ts` | `features/admin-accounts/__tests__/OpenCodeProtocolRulesEditor.spec.ts` | W 三项协议操作与提示断言在本地编辑器通过。c9e2fdd85 实测两张管理表单读写 Command Code 的规则，并验证钉住的协议在修改规则后保持。 | 完成 |
 | `frontend/src/components/account/__tests__/OpenCodeGoUsageCell.spec.ts` | `features/admin-accounts/__tests__/OpenCodeGoUsageCell.spec.ts` | 0c09b4ed0 覆盖滚动、周、月用量及异常状态，刷新成功和失败均有断言。 | 完成 |
 | `frontend/src/composables/useQuotaNotifyState.ts` | `features/admin-accounts/presentation/composables/useQuotaNotifyState.ts` | 额度通知的状态由 account feature 持有。从 admin-settings 的 datasource 读取全局开关并在构建账号 extra 时写入阈值。 | 完成 |
 | `frontend/src/types/openaiReferrals.ts` | `features/admin-accounts/data/dtos/openAIReferralDtos.ts` | W/L 行数 25/25；逐行未变 25；逐行一致。 | 完成 |
