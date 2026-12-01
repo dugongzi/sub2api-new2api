@@ -1067,6 +1067,8 @@ F9 本次独立单点交付处置完毕；任务 5 已关闭 Cyber transcript st
 - `go test -tags integration -count=1 -v -run 'TestSchedulerCacheOpenAIAutoResetProjection|TestResetQuotaUsed' ./internal/infrastructure/repository` 在一次性 PostgreSQL/Redis 上通过 3 项，repository `26.315s`。
 - `corepack pnpm@11.17.0 exec vitest run OpenAIReferralCell OpenAIQuotaResetCell` 通过 3 个文件、35 个测试。
 
+**集成回归（`d96599de4`）。** `go build ./... && go vet -tags unit ./... && go vet -tags integration ./...` 均退出 0。`go test -tags unit -count=1 -p 1 ./...` 有 79 个包通过，包括 service `291.456s`、handler `83.624s`、routes `8.728s`。只读挂载的 `TestAuthIdentityFoundationSchemas` 输出 `mkdir .entc: read-only file system`，整条命令退出 1。同一提交归档到可写目录后 `go test -count=1 ./ent/schema/` 输出 `ok .../ent/schema 5.138s`。前端 `corepack pnpm@11.17.0` 的安装、typecheck、lint 全部通过，`exec vitest run` 输出 `476 passed (476)`、`2958 passed (2958)`，耗时 `820.97s`。后续入口回归复现了 Grok 同账号重试预算超限，修复后重新全验再快进。
+
 ### P7 Task 4 — 阶段 6 迁移处置与阶段 7 Ent 读写链路（2026-12-01）
 
 **任务分支** `p7/mig`，基线 `948eb88d8`，后端/前端实现及逐项处置已完成；其提交通过 `git merge --no-ff p7/mig` 合入 `p7/int`，集成点 **`b0ca8a605`**。目标分支快进待本次全部验证与进度审计后执行。按 W `328db26f4` 与当前 L Git 树逐文件重算：W 有 305 个 SQL；65 个 W 文件在 L 无同名项，其中 **23 个异名同 blob、14 个具名 F2 冻结、28 个语义映射**（28 项中，W238b 依赖任务 5 TypeSafe/迁移 292）。这不是“51 个新迁移”：本任务没有新增 SQL；其余文件映射到已存在的 L 迁移或已交付功能，有意分叉保留原实现。审计范围文档 §5.1 中的 13/14/38 是旧固定 L 基线快照，不是本次当前集成树的分布。
