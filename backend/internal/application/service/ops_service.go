@@ -226,9 +226,19 @@ func (s *OpsService) RefreshRuntimeSettings(ctx context.Context) error {
 		SettingKeyOpsMonitoringEnabled,
 		SettingKeyOpsMetricsIntervalSeconds,
 		SettingKeyOpsAdvancedSettings,
+		SettingKeyOpsRuntimeLogConfig,
 	})
 	if err != nil {
 		return err
+	}
+
+	if s.systemLogSink != nil {
+		var logConfig OpsRuntimeLogConfig
+		raw := values[SettingKeyOpsRuntimeLogConfig]
+		if raw == "" || json.Unmarshal([]byte(raw), &logConfig) == nil {
+			s.systemLogSink.SetRedisOnly(logConfig.RedisOnly)
+			s.systemLogSink.SetPersistAccessLogs(logConfig.PersistAccessLogs)
+		}
 	}
 
 	monitoringEnabled := true

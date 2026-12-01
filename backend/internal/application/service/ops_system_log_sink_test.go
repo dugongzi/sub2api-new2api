@@ -35,7 +35,7 @@ func TestOpsSystemLogSink_ShouldIndex(t *testing.T) {
 		{
 			name:  "access component",
 			event: &logger.LogEvent{Level: "info", Component: "http.access"},
-			want:  true,
+			want:  false,
 		},
 		{
 			name: "rejected access excluded from database sink",
@@ -53,7 +53,7 @@ func TestOpsSystemLogSink_ShouldIndex(t *testing.T) {
 				Component: "",
 				Fields:    map[string]any{"component": "http.access"},
 			},
-			want: true,
+			want: false,
 		},
 		{
 			name:  "audit component",
@@ -397,4 +397,41 @@ func TestNormalizeSystemLogHost(t *testing.T) {
 	if runeCount := len([]rune(got)); runeCount != maxSystemLogHostLength {
 		t.Fatalf("truncated host rune count = %d, want %d", runeCount, maxSystemLogHostLength)
 	}
+}
+
+func TestOpsAccessLogsRefreshAndDestination(t *testing.T) {
+	ctx := context.Background()
+	dbCalls := 0
+	sink, client := newRedisSystemLogSinkTest(t, &opsRepoMock{BatchInsertSystemLogsFn: func(_ context.Context, inputs []*OpsInsertSystemLogInput) (int64, error) {
+		dbCalls++
+		require.Len(t, inputs, 1)
+		require.NotContains(t, inputs[0].ExtraJSON, "test-secret")
+		return 1, nil
+	}})
+	repo := &opsRuntimeRefreshRepo{values: map[string]string{SettingKeyOpsRuntimeLogConfig: `{"persist_access_logs":true}`}}
+	svc := &OpsService{systemLogSink: sink, settingRepo: repo}
+	access := &logger.LogEvent{Level: "info", Component: "http.access", Fields: map[string]any{"access_token": "test-secret"}}
+	require.NoError(t, svc.RefreshRuntimeSettings(ctx))
+	require.True(t, sink.shouldIndex(access))
+	written, err := sink.flushBatch(ctx, []*logger.LogEvent{access})
+	require.NoError(t, err)
+	require.Equal(t, 1, written)
+	repo.fail.Store(true)
+	require.Error(t, svc.RefreshRuntimeSettings(ctx))
+	require.True(t, sink.shouldIndex(access))
+	repo.fail.Store(false)
+	repo.set(SettingKeyOpsRuntimeLogConfig, `{}`)
+	require.NoError(t, svc.RefreshRuntimeSettings(ctx))
+	require.False(t, sink.shouldIndex(access))
+	written, err = sink.flushBatch(ctx, []*logger.LogEvent{access})
+	require.NoError(t, err)
+	require.Zero(t, written)
+	repo.set(SettingKeyOpsRuntimeLogConfig, `{"redis_only":true}`)
+	require.NoError(t, svc.RefreshRuntimeSettings(ctx))
+	require.True(t, sink.shouldIndex(access))
+	written, err = sink.flushBatch(ctx, []*logger.LogEvent{access})
+	require.NoError(t, err)
+	require.Equal(t, 1, written)
+	require.Equal(t, 1, dbCalls)
+	require.NotContains(t, client.LIndex(ctx, redisSystemLogKey, 0).Val(), "test-secret")
 }

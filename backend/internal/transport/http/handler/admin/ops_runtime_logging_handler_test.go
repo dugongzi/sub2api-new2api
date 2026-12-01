@@ -147,6 +147,7 @@ func TestOpsRuntimeLoggingHandler_UpdateAndResetSuccess(t *testing.T) {
 
 	payload := map[string]any{
 		"level":               "debug",
+		"persist_access_logs": true,
 		"enable_sampling":     false,
 		"sampling_initial":    100,
 		"sampling_thereafter": 100,
@@ -164,10 +165,27 @@ func TestOpsRuntimeLoggingHandler_UpdateAndResetSuccess(t *testing.T) {
 		t.Fatalf("update status=%d, want 200, body=%s", w.Code, w.Body.String())
 	}
 
+	assertAccessFlag := func(w *httptest.ResponseRecorder, want bool) {
+		t.Helper()
+		var response struct {
+			Data struct {
+				PersistAccessLogs *bool `json:"persist_access_logs"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(w.Body.Bytes(), &response); err != nil || response.Data.PersistAccessLogs == nil || *response.Data.PersistAccessLogs != want {
+			t.Fatalf("persist_access_logs: want %v, got %s", want, w.Body.String())
+		}
+	}
+	assertAccessFlag(w, true)
+	w = httptest.NewRecorder()
+	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/runtime/logging", nil))
+	assertAccessFlag(w, true)
+
 	w = httptest.NewRecorder()
 	req = httptest.NewRequest(http.MethodPost, "/runtime/logging/reset", nil)
 	r.ServeHTTP(w, req)
 	if w.Code != http.StatusOK {
 		t.Fatalf("reset status=%d, want 200, body=%s", w.Code, w.Body.String())
 	}
+	assertAccessFlag(w, false)
 }

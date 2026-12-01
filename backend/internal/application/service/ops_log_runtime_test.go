@@ -490,7 +490,8 @@ func TestUpdateRuntimeLogConfig_PreconditionErrors(t *testing.T) {
 func TestUpdateRuntimeLogConfig_Success(t *testing.T) {
 	repo := newRuntimeSettingRepoStub()
 	svc := &OpsService{
-		settingRepo: repo,
+		settingRepo:   repo,
+		systemLogSink: NewOpsSystemLogSink(nil),
 		cfg: &config.Config{
 			Log: config.LogConfig{
 				Level:           "info",
@@ -519,13 +520,14 @@ func TestUpdateRuntimeLogConfig_Success(t *testing.T) {
 	}
 
 	next, err := svc.UpdateRuntimeLogConfig(context.Background(), &OpsRuntimeLogConfig{
-		Level:           "debug",
-		EnableSampling:  false,
-		SamplingInitial: 100,
-		SamplingNext:    100,
-		Caller:          true,
-		StacktraceLevel: "error",
-		RetentionDays:   30,
+		PersistAccessLogs: true,
+		Level:             "debug",
+		EnableSampling:    false,
+		SamplingInitial:   100,
+		SamplingNext:      100,
+		Caller:            true,
+		StacktraceLevel:   "error",
+		RetentionDays:     30,
 	}, 2)
 	if err != nil {
 		t.Fatalf("UpdateRuntimeLogConfig() error: %v", err)
@@ -535,6 +537,22 @@ func TestUpdateRuntimeLogConfig_Success(t *testing.T) {
 	}
 	if logger.CurrentLevel() != "debug" {
 		t.Fatalf("expected applied level debug, got %s", logger.CurrentLevel())
+	}
+	if !svc.systemLogSink.persistAccessLogs.Load() {
+		t.Fatal("access persistence not applied")
+	}
+	loaded, err := svc.GetRuntimeLogConfig(context.Background())
+	if err != nil || !loaded.PersistAccessLogs {
+		t.Fatalf("saved access flag: %v, %v", loaded, err)
+	}
+	svc.systemLogSink.SetPersistAccessLogs(false)
+	svc.applyRuntimeLogConfigOnStartup(context.Background())
+	if !svc.systemLogSink.persistAccessLogs.Load() {
+		t.Fatal("access persistence not restored at startup")
+	}
+	reset, err := svc.ResetRuntimeLogConfig(context.Background(), 2)
+	if err != nil || reset.PersistAccessLogs || svc.systemLogSink.persistAccessLogs.Load() {
+		t.Fatalf("reset access flag: %v, %v", reset, err)
 	}
 }
 

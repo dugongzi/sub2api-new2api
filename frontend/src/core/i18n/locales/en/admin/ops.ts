@@ -47,6 +47,8 @@ export default {
         retentionDaysOption: '{days} days',
         retentionDaysCustom: 'Custom days',
         retentionForever: 'Forever',
+        persistAccessLogs: 'Store access logs in PostgreSQL',
+        persistAccessLogsHint: 'Off by default. Warnings, errors and audit events are retained. Redis-only mode keeps its recent access logs.',
         redisOnly: 'Do not persist system logs',
         redisOnlyHint: 'Keep and display only the latest 500 entries in Redis. Entries may be lost after an app or Redis restart and are not written to the database.',
         caller: 'caller',
