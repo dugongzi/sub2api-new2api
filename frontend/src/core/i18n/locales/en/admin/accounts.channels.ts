@@ -21,6 +21,7 @@ export default {
     zhipuProject: 'Project ID',
     zhipuTeamHint: 'Optional. Team Coding Plans require the organization ID; the project ID is sent when provided.',
     refresh: 'Refresh',
+    balanceLow: 'Low balance',
     noPublicEndpoint: 'No public quota endpoint',
     window: {
       '5h': '5h',

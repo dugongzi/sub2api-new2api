@@ -17,6 +17,7 @@ import UsageProgressBar from './UsageProgressBar.vue'
 const props = defineProps<{ account: Account }>()
 const { t } = useI18n()
 
+let generation = 0
 const loading = ref(false)
 const error = ref('')
 const quotaResult = ref<CNProviderQuotaProbeResult | null>(null)
@@ -114,31 +115,47 @@ const windowLabel = (window: string) => t(`admin.accounts.cnProvider.window.${wi
 
 const refresh = async () => {
   if (loading.value || !probeAvailable.value) return
+  const version = ++generation
+  const id = props.account.id
   loading.value = true
   error.value = ''
   try {
     if (quotaVisible.value) {
-      const result = await queryCNProviderQuota(props.account.id)
+      const result = await queryCNProviderQuota(id)
+      if (generation !== version) return
+      if (result.success && result.balance?.success) {
+        quotaResult.value = result
+        balanceResult.value = result.balance
+        return
+      }
       if (result.success) quotaResult.value = result
       else error.value = result.error || t('common.error')
     }
     if (balanceVisible.value) {
-      const result = await queryCNProviderBalance(props.account.id)
+      const result = await queryCNProviderBalance(id)
+      if (generation !== version) return
       if (result.success) balanceResult.value = result
       else error.value = result.error || t('common.error')
     }
   } catch (caught) {
+    if (generation !== version) return
     error.value = caught instanceof Error ? caught.message : t('common.error')
   } finally {
-    loading.value = false
+    if (generation === version) loading.value = false
   }
 }
 
-watch(() => props.account.id, () => {
+// The table can reuse a cell for another account. Discard in-flight results from the previous row.
+watch([() => props.account.id, () => props.account.platform], () => {
+  generation++
+  loading.value = false
   quotaResult.value = null
   balanceResult.value = null
   error.value = ''
 })
+// Preserve a manual result through unrelated list updates, then accept the next persisted snapshot.
+watch(() => JSON.stringify([snapshotQuota.value, readExtraString('usage_updated_at')]), () => { quotaResult.value = null })
+watch(() => JSON.stringify([snapshotBalances.value, readExtraString('balance_updated_at')]), () => { balanceResult.value = null })
 </script>
 
 <template>
@@ -159,6 +176,10 @@ watch(() => props.account.id, () => {
     <p v-else-if="!probeAvailable" class="text-[10px] text-gray-400" :title="t('admin.accounts.cnProvider.noPublicEndpoint')">
       {{ t('admin.accounts.cnProvider.noPublicEndpoint') }}
     </p>
+
+    <span v-if="balanceVisible && account.extra?.[`${account.platform}_balance_low`] === true" class="text-xs text-amber-600">
+      {{ t('admin.accounts.cnProvider.balanceLow') }}
+    </span>
 
     <button
       v-if="probeAvailable"

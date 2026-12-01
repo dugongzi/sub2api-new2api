@@ -1,4 +1,4 @@
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { Account } from '@/types'
@@ -81,6 +81,50 @@ describe('CNProviderUsageCell', () => {
     await wrapper.get('button').trigger('click')
     await vi.waitFor(() => expect(queryQuota).toHaveBeenCalledWith(1))
     expect(wrapper.text()).toContain('22.2')
+  })
+
+  it('keeps the snapshot and low balance marker visible after a failed query', async () => {
+    queryBalance.mockRejectedValueOnce(new Error('balance unavailable'))
+    const wrapper = mountCell(account({ platform: 'deepseek', credentials: { account_mode: 'payg' },
+      extra: { deepseek_balance: 0, deepseek_balance_low: true } }))
+    expect(queryBalance).not.toHaveBeenCalled()
+    await wrapper.get('button').trigger('click')
+    await vi.waitFor(() => expect(wrapper.text()).toContain('balance unavailable'))
+    expect(wrapper.text()).toContain('CNY 0.00')
+    expect(wrapper.text()).toContain('admin.accounts.cnProvider.balanceLow')
+  })
+
+  it('ignores a late quota response after switching accounts', async () => {
+    let finish!: (value: unknown) => void
+    queryQuota.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+    const wrapper = mountCell(account({}))
+    await wrapper.get('button').trigger('click')
+    await wrapper.setProps({ account: account({ id: 2, extra: { kimi_5h_used_percent: 12 } }) })
+    finish({ success: true, tiers: [{ window: '5h', used_percent: 99 }] })
+    await flushPromises()
+    expect(wrapper.text()).toContain('12')
+    expect(wrapper.text()).not.toContain('99')
+  })
+
+  it('replaces a manual result only when the quota snapshot changes', async () => {
+    const original = account({ extra: { kimi_5h_used_percent: 12 } })
+    const wrapper = mountCell(original)
+    queryQuota.mockResolvedValueOnce({ success: true, tiers: [{ window: '5h', used_percent: 27 }] })
+    await wrapper.get('button').trigger('click')
+    await flushPromises()
+    await wrapper.setProps({ account: { ...original, name: 'new name' } })
+    expect(wrapper.text()).toContain('27')
+    await wrapper.setProps({ account: { ...original, extra: { kimi_5h_used_percent: 19 } } })
+    expect(wrapper.text()).toContain('19')
+  })
+
+  it('uses the balance included in a Command Code quota result without another request', async () => {
+    queryQuota.mockResolvedValueOnce({ success: true, tiers: [], balance: { success: true, balance: 45, currency: 'USD' } })
+    const wrapper = mountCell(account({ platform: 'command_code' }))
+    await wrapper.get('button').trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('USD 45.00')
+    expect(queryBalance).not.toHaveBeenCalled()
   })
 
   it('uses the balance endpoint for pay-as-you-go Kimi and preserves all currencies', async () => {

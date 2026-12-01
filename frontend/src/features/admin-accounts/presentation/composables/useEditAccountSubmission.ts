@@ -12,6 +12,7 @@ import { buildEditAccountUpdatePayload } from '../accountEditUpdatePayload'
 
 export interface EditAccountSubmissionContext
   extends EditAccountUpdatePayloadContext {
+  saveMediaMode: (id: number, account: Account) => Promise<boolean> | undefined
   account: () => Account | null
   antigravityMixedChannelConfirmed: Ref<boolean>
   mixedChannelWarningAction: Ref<(() => Promise<void>) | null>
@@ -136,7 +137,11 @@ export function useEditAccountSubmission(context: EditAccountSubmissionContext) 
         accountID,
         withAntigravityConfirmFlag(updatePayload),
       )
-      notifications.showSuccess(t('admin.accounts.accountUpdated'))
+      if (await context.saveMediaMode(accountID, updatedAccount) === false) {
+        notifications.showError(t('admin.accounts.grokMediaEligibility.partialSave'))
+      } else {
+        notifications.showSuccess(t('admin.accounts.accountUpdated'))
+      }
       onUpdated(updatedAccount)
       handleClose()
     } catch (error: any) {

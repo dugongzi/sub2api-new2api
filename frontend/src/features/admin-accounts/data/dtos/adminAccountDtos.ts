@@ -40,6 +40,9 @@ export interface TempUnschedulableState {
   until_unix: number
   triggered_at_unix: number
   status_code: number
+  trigger_count?: number
+  trigger_threshold?: number
+  trigger_window_minutes?: number
   matched_keyword: string
   rule_index: number
   error_message: string

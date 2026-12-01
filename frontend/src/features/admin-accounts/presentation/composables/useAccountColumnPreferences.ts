@@ -5,7 +5,6 @@ const DEFAULT_HIDDEN_COLUMNS = [
   'hourly_usage',
   'proxy',
   'notes',
-  'priority',
   'scheduler_score',
   'rate_multiplier'
 ]

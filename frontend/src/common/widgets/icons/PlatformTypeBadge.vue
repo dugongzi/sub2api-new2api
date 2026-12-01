@@ -126,6 +126,7 @@ const openAIPlanLabels: Record<string, string> = {
   edu: 'Edu', eduplus: 'Edu Plus', edupro: 'Edu Pro', unknown: 'Unknown',
 }
 const planLabel = computed(() => {
+  if (normalizedPlanType.value === 'abnormal') return t('admin.accounts.subscriptionAbnormal')
   if (props.platform === 'openai' && Object.prototype.hasOwnProperty.call(openAIPlanLabels, normalizedPlanType.value)) {
     return openAIPlanLabels[normalizedPlanType.value]
   }
@@ -154,8 +155,6 @@ const planLabel = computed(() => {
       return 'Heavy'
     case 'xbasic':
       return 'X Basic'
-    case 'abnormal':
-      return t('admin.accounts.subscriptionAbnormal')
     default:
       return props.planType
   }

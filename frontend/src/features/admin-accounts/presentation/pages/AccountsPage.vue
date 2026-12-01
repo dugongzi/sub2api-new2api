@@ -1476,13 +1476,10 @@ onMounted(async () => {
   load()
   loadUpstreamBillingProbeGlobalState()
   resumeUpstreamBillingRateRefresh()
-  try {
-    const [p, g] = await Promise.all([getAllProxies(), getAllGroups()])
-    proxies.value = p
-    groups.value = g
-  } catch (error) {
-    console.error('Failed to load proxies/groups:', error)
-  }
+  await Promise.allSettled([
+    getAllProxies().then(result => { proxies.value = result }),
+    getAllGroups().then(result => { groups.value = result })
+  ])
   window.addEventListener('scroll', handleScroll, true)
   window.addEventListener('resize', handleViewportResize)
   document.addEventListener('click', handleClickOutside)

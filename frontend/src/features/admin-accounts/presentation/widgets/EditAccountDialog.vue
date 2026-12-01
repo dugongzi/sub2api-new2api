@@ -13,6 +13,10 @@
     >
       <EditAccountCredentialFields :context="editAccountCredentialContext" />
 
+      <GrokMediaEligibilityField
+        v-if="show && account.platform === 'grok' && account.type === 'oauth'"
+        :key="account.id" ref="mediaField" :account-id="account.id" :disabled="submitting"
+      />
       <GrokModelDiagnosticsPanel v-if="show && account.platform === 'grok'" :account-id="account.id" />
 
       <OpenAIImageSizeTiersField v-if="account?.platform === 'openai'" v-model="openAIImageSizeTiers" />
@@ -75,6 +79,7 @@
 </template>
 
 <script setup lang="ts">
+import GrokMediaEligibilityField from './edit/GrokMediaEligibilityField.vue'
 import GrokModelDiagnosticsPanel from './GrokModelDiagnosticsPanel.vue'
 import { supportsAccountQuota } from '@/features/admin-accounts/presentation/accountQuota'
 import { normalizeExplicitCacheUpstreamMaxTTL } from '@/features/admin-accounts/presentation/geminiExplicitCache'
@@ -326,6 +331,7 @@ const getOpenAICompactModelMappingKey = createStableObjectKeyResolver<ModelMappi
 const getAntigravityModelMappingKey = createStableObjectKeyResolver<ModelMapping>('edit-antigravity-model-mapping')
 const getTempUnschedRuleKey = createStableObjectKeyResolver<TempUnschedRuleForm>('edit-temp-unsched-rule')
 
+const mediaField = ref<InstanceType<typeof GrokMediaEligibilityField> | null>(null)
 const showMixedChannelWarning = ref(false)
 const mixedChannelWarningDetails = ref<{ groupName: string; currentPlatform: string; otherPlatform: string } | null>(
   null
@@ -1394,6 +1400,7 @@ const {
   handleMixedChannelConfirm,
   handleSubmit,
 } = useEditAccountSubmission({
+  saveMediaMode: (id, updated) => mediaField.value?.save(id, updated),
   account: () => props.account, allowOverages, anthropicAPIKeyAuthScheme,
   anthropicPassthroughEnabled, antigravityMixedChannelConfirmed, antigravityModelMappings,
   antigravityProjectId, applyCodexWebSearchCapability, applyOpenAIEndpointCapabilities,

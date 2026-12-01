@@ -21,6 +21,7 @@ export default {
     zhipuProject: '项目 ID',
     zhipuTeamHint: '可选。团队版 Coding Plan 必须填写组织 ID；项目 ID 非空时一并发送。',
     refresh: '刷新',
+    balanceLow: '余额不足',
     noPublicEndpoint: '无公开额度接口',
     window: {
       '5h': '5 小时',
