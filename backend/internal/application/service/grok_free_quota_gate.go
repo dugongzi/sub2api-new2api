@@ -121,6 +121,10 @@ func (s *GatewayService) filterGrokFreeQuotaAccountsForGateway(ctx context.Conte
 	return filterGrokFreeQuotaAccountsCore(ctx, s.cfg, s.usageLogRepo, &gatewayGrokFreeQuotaGateCache, accounts)
 }
 
+func (s *GatewayService) grokFreeQuotaBlocksAccount(ctx context.Context, account *Account) bool {
+	return isExplicitGrokFreeOAuthAccount(account) && len(s.filterGrokFreeQuotaAccountsForGateway(ctx, []Account{*account})) == 0
+}
+
 // Process-local observations for each gateway.
 var gatewayGrokFreeQuotaGateCache sync.Map
 var openaiGrokFreeQuotaGateCache sync.Map

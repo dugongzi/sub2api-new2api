@@ -277,7 +277,7 @@ func (h *GatewayHandler) ChatCompletions(c *gin.Context) {
 				h.handleConcurrencyError(c, err, "account", streamStarted)
 				return
 			}
-			if err := h.gatewayService.EnsureAccountSchedulableAfterWait(c.Request.Context(), apiKey.GroupID, selectionSessionHash, account.ID); err != nil {
+			if err := h.gatewayService.EnsureAccountSchedulableAfterWait(c.Request.Context(), apiKey.GroupID, selectionSessionHash, account); err != nil {
 				if accountReleaseFunc != nil {
 					accountReleaseFunc()
 				}

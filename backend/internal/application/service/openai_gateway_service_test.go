@@ -756,7 +756,7 @@ func TestEnsureAccountSchedulableAfterWait_DisabledAccountClearsStickyBinding(t 
 			cache:       cache,
 		}
 
-		err := svc.EnsureAccountSchedulableAfterWait(context.Background(), &groupID, "session", disabled.ID)
+		err := svc.EnsureAccountSchedulableAfterWait(context.Background(), &groupID, "session", &disabled)
 		require.ErrorIs(t, err, ErrAccountSchedulingChanged)
 		require.NotContains(t, cache.sessionBindings, "session")
 		require.Equal(t, 1, cache.deletedSessions["session"])
@@ -769,7 +769,7 @@ func TestEnsureAccountSchedulableAfterWait_DisabledAccountClearsStickyBinding(t 
 			cache:       cache,
 		}
 
-		err := svc.EnsureAccountSchedulableAfterWait(context.Background(), &groupID, "session", disabled.ID)
+		err := svc.EnsureAccountSchedulableAfterWait(context.Background(), &groupID, "session", &disabled)
 		require.ErrorIs(t, err, ErrAccountSchedulingChanged)
 		require.NotContains(t, cache.sessionBindings, "openai:session")
 		require.Equal(t, 1, cache.deletedSessions["openai:session"])
@@ -789,7 +789,7 @@ func TestEnsureAccountSchedulableAfterWait_ActiveAccountKeepsStickyBinding(t *te
 		cache:       cache,
 	}
 
-	require.NoError(t, svc.EnsureAccountSchedulableAfterWait(context.Background(), nil, "session", active.ID))
+	require.NoError(t, svc.EnsureAccountSchedulableAfterWait(context.Background(), nil, "session", &active))
 	require.Equal(t, active.ID, cache.sessionBindings["openai:session"])
 	require.Empty(t, cache.deletedSessions)
 }
@@ -801,7 +801,7 @@ func TestEnsureAccountSchedulableAfterWait_MissingAccountClearsStickyBinding(t *
 		cache:       cache,
 	}
 
-	err := svc.EnsureAccountSchedulableAfterWait(context.Background(), nil, "session", 43)
+	err := svc.EnsureAccountSchedulableAfterWait(context.Background(), nil, "session", &Account{ID: 43})
 	require.ErrorIs(t, err, ErrAccountSchedulingChanged)
 	require.NotContains(t, cache.sessionBindings, "openai:session")
 }
@@ -814,7 +814,7 @@ func TestEnsureAccountSchedulableAfterWait_RepositoryFailureKeepsStickyBinding(t
 		cache:       cache,
 	}
 
-	err := svc.EnsureAccountSchedulableAfterWait(context.Background(), nil, "session", 44)
+	err := svc.EnsureAccountSchedulableAfterWait(context.Background(), nil, "session", &Account{ID: 44})
 	require.ErrorIs(t, err, repoErr)
 	require.NotErrorIs(t, err, ErrAccountSchedulingChanged)
 	require.Equal(t, int64(44), cache.sessionBindings["openai:session"])

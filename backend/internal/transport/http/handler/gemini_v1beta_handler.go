@@ -863,7 +863,7 @@ func (h *GatewayHandler) GeminiV1BetaModels(c *gin.Context) {
 					accountWaitCounted = false
 				}
 			}
-			if err := h.gatewayService.EnsureAccountSchedulableAfterWait(c.Request.Context(), apiKey.GroupID, sessionKey, account.ID); err != nil {
+			if err := h.gatewayService.EnsureAccountSchedulableAfterWait(c.Request.Context(), apiKey.GroupID, sessionKey, account); err != nil {
 				if accountReleaseFunc != nil {
 					accountReleaseFunc()
 				}
