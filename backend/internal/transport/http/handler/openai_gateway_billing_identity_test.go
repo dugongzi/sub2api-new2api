@@ -57,9 +57,9 @@ func TestCyberBillingPreservesPrivateRequestAndTurnIdentity(t *testing.T) {
 					turnID, ok := usageCtx.Value(ctxkey.UsageBillingRequestID).(string)
 					require.True(t, ok)
 					want = "local:" + turnID
-					h.recordCyberPolicyIfMarkedWithUsageContext(usageCtx, c, apiKey, account, nil, "gpt-5.1", true, "", service.ChannelUsageFields{}, "")
+					h.recordCyberPolicyIfMarkedWithUsageContext(usageCtx, c, apiKey, account, nil, "gpt-5.1", true, nil, service.ChannelUsageFields{}, "")
 				} else {
-					h.recordCyberPolicyIfMarked(c, apiKey, account, nil, "gpt-5.1", true, "", service.ChannelUsageFields{}, "")
+					h.recordCyberPolicyIfMarked(c, apiKey, account, nil, "gpt-5.1", true, nil, service.ChannelUsageFields{}, "")
 				}
 				select {
 				case got := <-repo.commands:
