@@ -319,7 +319,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { formatScaled } from '@/core/utils/pricing'
+import { formatScaled, resolveIntervalPrices } from '@/core/utils/pricing'
 import { platformAccentColor, platformBadgeLightClass, platformLabel } from '@/core/utils/platformColors'
 import {
   BILLING_MODE_TOKEN,
@@ -515,12 +515,14 @@ function sortByContext(intervals: UserPricingInterval[]): UserPricingInterval[] 
 
 /** token 模式的阶梯定价(内联进输入/输出列)。 */
 function tokenIntervals(m: PlazaModel): UserPricingInterval[] {
-  return sortByContext(m.pricing?.intervals ?? [])
+  const pricing = m.pricing
+  return pricing ? sortByContext((pricing.intervals ?? []).map(iv => resolveIntervalPrices(iv, pricing))) : []
 }
 
 /** 官方阶梯(后端按目录规则合成,不受分组开关影响)。 */
 function officialIntervals(m: PlazaModel): UserPricingInterval[] {
-  return sortByContext(m.official_pricing?.intervals ?? [])
+  const pricing = m.official_pricing
+  return pricing ? sortByContext((pricing.intervals ?? []).map(iv => resolveIntervalPrices(iv, pricing))) : []
 }
 
 /** 任一档带缓存价才按档渲染缓存列;否则沿用平价的写入/读取两行。 */
