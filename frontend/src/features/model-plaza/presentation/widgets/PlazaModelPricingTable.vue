@@ -535,8 +535,7 @@ function tokenIntervals(m: PlazaModel): UserPricingInterval[] {
 
 /** 官方阶梯(后端按目录规则合成,不受分组开关影响)。 */
 function officialIntervals(m: PlazaModel): UserPricingInterval[] {
-  const pricing = m.official_pricing
-  return pricing ? sortByContext((pricing.intervals ?? []).map(iv => resolveIntervalPrices(iv, pricing))) : []
+  return sortByContext(m.official_pricing?.intervals ?? [])
 }
 
 /** 任一档带缓存价才按档渲染缓存列;否则沿用平价的写入/读取两行。 */
