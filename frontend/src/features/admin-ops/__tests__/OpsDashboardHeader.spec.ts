@@ -25,7 +25,7 @@ vi.mock('vue-i18n', async (importOriginal) => {
   return {
     ...actual,
     useI18n: () => ({
-      t: (key: string) => key
+      t: (key: string, params?: { count?: number }) => params?.count != null ? `${key} ${params.count}` : key
     })
   }
 })
@@ -176,4 +176,20 @@ describe('OpsDashboardHeader', () => {
     expect(goroutineCard.text()).toContain('30K')
     expect(goroutineCard.text()).toContain('50K')
   })
+  it('shows per-request TPS percentiles, sample count and missing values', async () => {
+    const wrapper = mount(OpsDashboardHeader, {
+      props: { platform: '', groupId: null, timeRange: '1h', queryMode: 'auto', loading: false, lastUpdated: null,
+        overview: { tps: { avg: 242.7 }, output_tps: { p5: 2.35, p10: 3.7, p50: 55, avg: 277.75, sample_count: 4 } } as any },
+      global: { stubs: { Select: EmptyStub, HelpTooltip: EmptyStub, BaseDialog: EmptyStub, Icon: EmptyStub } },
+    })
+    const card = wrapper.get('[data-testid="output-tps-card"]')
+    const metric = (name: string) => card.get(`[data-testid="output-tps-${name}"]`).text()
+    expect(['p5','p10','p50','avg'].map(metric)).toEqual(['2.4','3.7','55.0','277.8'])
+    expect(metric('samples')).toContain('4')
+    await wrapper.setProps({ overview: {} as any })
+    expect(['p5','p10','p50','avg'].map(metric)).toEqual(['—','—','—','—'])
+    expect(metric('samples')).toContain('—')
+    wrapper.unmount()
+  })
+
 })

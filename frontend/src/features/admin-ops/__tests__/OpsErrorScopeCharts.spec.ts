@@ -101,6 +101,7 @@ describe('Ops SLA-scoped error charts', () => {
 
     const doughnut = wrapper.findComponent({ name: 'Doughnut' })
     expect(doughnut.exists()).toBe(true)
+    expect(wrapper.text()).toContain('admin.ops.client 2')
     expect(doughnut.props('data')).toMatchObject({
       labels: ['admin.ops.client'],
       datasets: [{ data: [2] }],
