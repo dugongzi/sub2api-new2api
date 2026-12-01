@@ -1,0 +1,140 @@
+-- Run with psql -X -f in an isolated PG18 instance. Read the production SQL
+-- relative to this file. All fixture objects and writes roll back together.
+\set ON_ERROR_STOP on
+BEGIN;
+CREATE SCHEMA mig_dml_219_fixture;
+SET LOCAL search_path = mig_dml_219_fixture, pg_catalog;
+SET LOCAL plpgsql.check_asserts = on;
+
+CREATE TABLE groups (id int PRIMARY KEY, platform text, video_price_480p numeric,
+    video_price_720p numeric, video_price_1080p numeric, video_model_prices jsonb,
+    long_context_pricing_enabled boolean, models_list_config jsonb);
+INSERT INTO groups (id, platform, video_price_480p, video_model_prices, long_context_pricing_enabled)
+VALUES (1, NULL, 0, '{"old":1}', false), (2, 'multimodal', 7, '{}', NULL), (3, 'openai', NULL, NULL, true);
+\ir ../284_clear_non_grok_video_generation_config.sql
+\ir ../284_clear_non_grok_video_generation_config.sql
+DO $$ BEGIN
+    ASSERT (SELECT count(*) = 1 FROM groups_video_price_backup_220);
+    ASSERT (SELECT video_price_480p = 0 AND video_model_prices = '{"old":1}' FROM groups_video_price_backup_220 WHERE group_id = 1);
+    ASSERT (SELECT video_price_480p IS NULL AND video_model_prices IS NULL FROM groups WHERE id = 1);
+    ASSERT (SELECT video_price_480p = 7 FROM groups WHERE id = 2);
+END $$;
+\ir ../206_group_model_pricing.sql
+DO $$ BEGIN
+    ASSERT (SELECT array_agg(long_context_pricing_enabled ORDER BY id) = ARRAY[false,true,true] FROM groups);
+END $$;
+\echo PASS W220/L284 backup replay and W221/L206 explicit false
+
+CREATE TABLE accounts (id int PRIMARY KEY, platform text, type text, deleted_at timestamptz, extra jsonb);
+INSERT INTO accounts SELECT id, platform, kind, deleted_at,
+    jsonb_build_object('codex_fingerprint_mode', mode, 'codex_fingerprint_seed', seed, 'keep', id)
+FROM (VALUES
+    (1, 'openai','oauth', NULL::timestamptz,'device','00000000-0000-0000-0000-000000000000'),
+    (2, 'openai','oauth', NULL,'session','AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA'),
+    (3, 'openai','oauth', NULL,'full','   '),
+    (4, 'openai','oauth', now(),'full',NULL),
+    (5, 'grok','oauth', NULL,'full',NULL),
+    (6, 'openai','oauth', NULL,'FULL',NULL),
+    (7, 'openai','oauth', NULL,'device','aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'),
+    (8, 'openai','apikey', NULL,'device',NULL)
+) AS samples(id,platform,kind,deleted_at,mode,seed);
+INSERT INTO accounts VALUES (9, 'openai','oauth',NULL,NULL), (10,'openai','oauth',NULL,'{"codex_fingerprint_mode":"device"}');
+CREATE TEMP TABLE before_seed AS SELECT * FROM accounts;
+\ir ../286_backfill_codex_fingerprint_seed.sql
+DO $$ BEGIN
+    ASSERT (SELECT array_agg(a.id ORDER BY a.id) = ARRAY[1,2,3,10] FROM accounts a JOIN before_seed b USING (id) WHERE a.extra IS DISTINCT FROM b.extra);
+    ASSERT (SELECT bool_and((a.extra - 'codex_fingerprint_seed') IS NOT DISTINCT FROM (b.extra - 'codex_fingerprint_seed')) FROM accounts a JOIN before_seed b USING(id));
+    ASSERT (SELECT count(DISTINCT (extra->>'codex_fingerprint_seed')::uuid) = 4
+        AND bool_and(uuid_extract_version((extra->>'codex_fingerprint_seed')::uuid) = 4) FROM accounts WHERE id IN (1,2,3,10));
+END $$;
+\ir ../286_backfill_codex_fingerprint_seed.sql
+SELECT 1 / (:'ROW_COUNT'::int = 0)::int AS fingerprint_replay_zero_updates;
+\echo PASS W225/L286 exact write set and zero-update replay
+
+-- L235 keeps the old column for rolling upgrades. L290 must recover all
+-- three historic schema shapes, including an explicit nonempty new value.
+UPDATE groups SET models_list_config = '{"old":1}';
+\ir ../235_group_model_allowlist.sql
+DO $$ BEGIN
+    ASSERT (SELECT bool_and(model_allowlist = models_list_config) FROM groups);
+END $$;
+ALTER TABLE groups ALTER COLUMN model_allowlist DROP NOT NULL;
+UPDATE groups SET model_allowlist = CASE id WHEN 1 THEN NULL WHEN 2 THEN '{}'::jsonb ELSE '{"new":2}' END;
+\ir ../290_group_model_allowlist_repair.sql
+DO $$ BEGIN
+    ASSERT (SELECT array_agg(model_allowlist ORDER BY id) = ARRAY['{"old":1}'::jsonb,'{"old":1}','{"new":2}'] FROM groups);
+END $$;
+ALTER TABLE groups DROP COLUMN model_allowlist;
+\ir ../290_group_model_allowlist_repair.sql
+DO $$ BEGIN
+    ASSERT (SELECT bool_and(model_allowlist = '{"old":1}'::jsonb) FROM groups);
+    ASSERT NOT EXISTS (SELECT FROM pg_attribute WHERE attrelid = 'groups'::regclass AND attname = 'models_list_config' AND NOT attisdropped);
+END $$;
+ALTER TABLE groups DROP COLUMN model_allowlist;
+\ir ../290_group_model_allowlist_repair.sql
+\ir ../290_group_model_allowlist_repair.sql
+INSERT INTO groups (id) VALUES (4);
+DO $$ BEGIN
+    ASSERT (SELECT count(*) = 4 AND bool_and(model_allowlist = '{}'::jsonb) FROM groups);
+    ASSERT (SELECT attnotnull FROM pg_attribute WHERE attrelid = 'groups'::regclass AND attname = 'model_allowlist');
+END $$;
+\echo PASS W235/L235 and W236/L290 old, both and missing columns
+
+CREATE TABLE user_platform_quotas (id int, daily_limit_usd numeric, weekly_limit_usd numeric, monthly_limit_usd numeric);
+INSERT INTO user_platform_quotas VALUES (1,NULL,NULL,NULL),(2,0,NULL,NULL),(3,NULL,0,NULL),(4,NULL,NULL,0);
+\ir ../291_purge_unlimited_user_platform_quotas.sql
+\ir ../291_purge_unlimited_user_platform_quotas.sql
+SELECT 1 / (:'ROW_COUNT'::int = 0)::int AS quota_replay_zero_deletions;
+DO $$ BEGIN
+    ASSERT (SELECT array_agg(id ORDER BY id) = ARRAY[2,3,4] FROM user_platform_quotas);
+END $$;
+\echo PASS W238/L291 preserves zero limits in each window
+
+CREATE TABLE content_moderation_logs (id int PRIMARY KEY);
+INSERT INTO content_moderation_logs VALUES (1);
+\ir ../292_content_moderation_engine_meta.sql
+INSERT INTO content_moderation_logs (id) VALUES (2);
+INSERT INTO content_moderation_logs VALUES (3,'{"engine":"typesafe"}');
+\ir ../292_content_moderation_engine_meta.sql
+DO $$ BEGIN
+    ASSERT (SELECT array_agg(id ORDER BY id) = ARRAY[1,2] FROM content_moderation_logs WHERE engine_meta IS NULL);
+    ASSERT (SELECT engine_meta = '{"engine":"typesafe"}'::jsonb FROM content_moderation_logs WHERE id = 3);
+    ASSERT (SELECT atttypid = 'jsonb'::regtype AND NOT attnotnull AND NOT atthasdef FROM pg_attribute WHERE attrelid = 'content_moderation_logs'::regclass AND attname = 'engine_meta');
+END $$;
+\echo PASS W238b/L292 old rows, legacy writes and JSONB replay
+
+CREATE TABLE channel_model_pricing (id int PRIMARY KEY, max_reasoning_effort_multiplier numeric);
+CREATE TABLE channel_account_stats_model_pricing (id int PRIMARY KEY);
+INSERT INTO channel_model_pricing VALUES (1,2),(2,NULL);
+UPDATE groups SET model_pricing = '[{"max_reasoning_effort_multiplier":2},{"reasoning_effort_multipliers":{},"max_reasoning_effort_multiplier":3},{"max_reasoning_effort_multiplier":"bad","keep":1}]' WHERE id = 1;
+UPDATE groups SET model_pricing = '{"keep":1}' WHERE id = 2;
+\ir ../279_channel_reasoning_effort_multipliers.sql
+DO $$ BEGIN
+    ASSERT (SELECT reasoning_effort_multipliers = '{"max":2}' FROM channel_model_pricing WHERE id = 1);
+    ASSERT (SELECT reasoning_effort_multipliers = '{}' FROM channel_model_pricing WHERE id = 2);
+END $$;
+UPDATE channel_model_pricing SET reasoning_effort_multipliers = '{}' WHERE id = 1;
+\ir ../279_channel_reasoning_effort_multipliers.sql
+DO $$ BEGIN
+    ASSERT (SELECT reasoning_effort_multipliers = '{}' FROM channel_model_pricing WHERE id = 1);
+    ASSERT (SELECT model_pricing = '[{"reasoning_effort_multipliers":{"max":2}},{"reasoning_effort_multipliers":{}},{"keep":1}]' FROM groups WHERE id = 1);
+    ASSERT (SELECT model_pricing = '{"keep":1}' FROM groups WHERE id = 2);
+END $$;
+\echo PASS W239/L279 explicit maps, entry order and cleared-map replay
+
+CREATE TABLE user_affiliate_ledger (id int PRIMARY KEY);
+INSERT INTO user_affiliate_ledger VALUES (1);
+\ir ../293_affiliate_ledger_operation_id.sql
+INSERT INTO user_affiliate_ledger (id) VALUES (2);
+INSERT INTO user_affiliate_ledger VALUES (3,'withdrawal');
+\ir ../293_affiliate_ledger_operation_id.sql
+DO $$ BEGIN
+    ASSERT (SELECT array_agg(id ORDER BY id) = ARRAY[1,2] FROM user_affiliate_ledger WHERE operation_id IS NULL);
+    BEGIN
+        INSERT INTO user_affiliate_ledger VALUES (4,'withdrawal');
+        RAISE EXCEPTION 'duplicate operation_id was accepted';
+    EXCEPTION WHEN unique_violation THEN NULL;
+    END;
+END $$;
+\echo PASS W240/L293 nullable history and unique operation_id
+ROLLBACK;
