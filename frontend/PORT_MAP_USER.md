@@ -4,9 +4,9 @@
 
 | W 文件 | 已核实映射 | 逐字一致 | 仅 import 路径变化 | 移植补齐 | 未核对 |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 683 | 112 | 92 | 18 | 2 | 571 |
+| 683 | 126 | 92 | 32 | 2 | 557 |
 
-逐字一致按 Git blob ID 判定，并核对文件归属、引用方或收录入口。仅 import 路径变化的行逐字保留导入绑定和其余源码，且每个本地导入在 W/L 均解析到表中已核实的一对文件。结论限于文件映射，spec 行记录测试源码及收录入口。第一批的 584 个未核对项包含原表全部 53 个多候选项。第二批在 L `811347a8f` 找到支付和微信恢复模块及各自的回归测试，共 4 个改名文件。下方复核命令保留第一批的固定版本。
+逐字一致按 Git blob ID 判定，并核对文件归属、引用方或收录入口。仅 import 路径变化的行逐字保留导入绑定和其余源码，并核对 W 和 L 的本地模块解析路径。首批的依赖映射见文末脚本，后续批次在行内记录模块拆分及实际调用。结论限于文件映射，spec 行记录测试源码及收录入口。第一批的 584 个未核对项包含原表全部 53 个多候选项。第二批在 L `811347a8f` 找到支付和微信恢复模块及各自的回归测试，共 4 个改名文件。下方复核命令保留第一批的固定版本。
 
 | W 文件（328db26f4） | L 路径（未核对项仅列候选） | 审计备注 | 状态 |
 | --- | --- | --- | --- |
@@ -38,7 +38,7 @@
 | `frontend/src/api/__tests__/codex.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/api/__tests__/keys.bulkUpdate.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/api/__tests__/passkey.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/api/__tests__/payment.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/api/__tests__/payment.spec.ts` | `features/billing/__tests__/paymentDatasource.spec.ts` | blob `e38fba57fbc6` → `f066d6714ccc`。实际 Vitest mock core/networks/client，覆盖支付请求协议。 | 仅 import 路径变化 |
 | `frontend/src/api/__tests__/redeem.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/api/__tests__/settings.authSourceDefaults.spec.ts` | `features/admin-settings/__tests__/settings.authSourceDefaults.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/api/__tests__/settings.paymentVisibleMethods.spec.ts` | `features/admin-settings/__tests__/settings.paymentVisibleMethods.spec.ts` | 异路径候选，需语义核对 | 未核对 |
@@ -60,7 +60,7 @@
 | `frontend/src/api/mcp.ts` | `core/i18n/locales/en/mcp.ts<br>core/i18n/locales/zh/mcp.ts` | 多候选，需按 feature/调用方消歧 | 未核对 |
 | `frontend/src/api/modelPlaza.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/api/passkey.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/api/payment.ts` | `types/payment.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/api/payment.ts` | `features/billing/data/datasources/paymentDatasource.ts` | blob `e18508c53531` → `3cb3a287dce4`。请求统一经 core/networks/client，页面及订单组件直接消费。 | 仅 import 路径变化 |
 | `frontend/src/api/redeem.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/api/setup.ts` | `__tests__/setup.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/api/subscriptions.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
@@ -295,28 +295,28 @@
 | `frontend/src/components/modelPlaza/__tests__/PlazaModelPricingTable.spec.ts` | `features/model-plaza/__tests__/PlazaModelPricingTable.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/payment/AmountInput.vue` | `features/billing/presentation/widgets/AmountInput.vue` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/payment/OrderStatusBadge.vue` | `features/billing/presentation/widgets/OrderStatusBadge.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/payment/OrderTable.vue` | `features/billing/presentation/widgets/OrderTable.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/payment/PaymentMethodSelector.vue` | `features/billing/presentation/widgets/PaymentMethodSelector.vue` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/payment/OrderTable.vue` | `features/billing/presentation/widgets/OrderTable.vue` | blob `4ae61e990eed` → `28e77273c26d`。订单表列、空态、状态徽标和币种绑定逐行核对。 | 仅 import 路径变化 |
+| `frontend/src/components/payment/PaymentMethodSelector.vue` | `features/billing/presentation/widgets/PaymentMethodSelector.vue` | blob `25e99f06be5e` → `473d4f218acc`。支付顺序、内建支付宝及微信判断解析至 providerConfigSignals。 | 仅 import 路径变化 |
 | `frontend/src/components/payment/PaymentProviderDialog.vue` | `features/billing/presentation/widgets/PaymentProviderDialog.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/payment/PaymentProviderList.vue` | `features/billing/presentation/widgets/PaymentProviderList.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/payment/PaymentQRDialog.vue` | `features/billing/presentation/widgets/PaymentQRDialog.vue` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/payment/PaymentProviderList.vue` | `features/billing/presentation/widgets/PaymentProviderList.vue` | blob `49ebc726ed33` → `7e146208b30d`。渠道类型、编辑和开关事件接至拆分后的 providerConfigSignals。 | 仅 import 路径变化 |
+| `frontend/src/components/payment/PaymentQRDialog.vue` | `features/billing/presentation/widgets/PaymentQRDialog.vue` | blob `621d8f010d16` → `a06469ef095c`。核实轮询 paymentStore、关闭清理、支付弹窗和 currencySymbol。 | 仅 import 路径变化 |
 | `frontend/src/components/payment/PaymentStatusPanel.vue` | `features/billing/presentation/widgets/PaymentStatusPanel.vue` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/payment/ProviderCard.vue` | `features/billing/presentation/widgets/ProviderCard.vue` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/payment/StripePaymentInline.vue` | `features/billing/presentation/widgets/StripePaymentInline.vue` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/payment/StripePaymentInline.vue` | `features/billing/presentation/widgets/StripePaymentInline.vue` | blob `48b0748e7497` → `f5bff414316e`。核实 Stripe 初始化及确认、请求和错误消息入口。 | 仅 import 路径变化 |
 | `frontend/src/components/payment/SubscriptionPlanCard.vue` | `features/subscriptions/presentation/widgets/SubscriptionPlanCard.vue` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/payment/ToggleSwitch.vue` | `features/billing/presentation/widgets/ToggleSwitch.vue` | blob `c74a86cd4391`。引用方 W/L `PaymentProviderDialog.vue` | 逐字一致 |
-| `frontend/src/components/payment/__tests__/AmountInput.spec.ts` | `features/billing/__tests__/AmountInput.spec.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/payment/__tests__/AmountInput.spec.ts` | `features/billing/__tests__/AmountInput.spec.ts` | blob `44e6144fd1bb` → `ee553076e378`。Vitest 收录，测试真实金额输入组件。 | 仅 import 路径变化 |
 | `frontend/src/components/payment/__tests__/PaymentMethodSelector.spec.ts` | `features/billing/__tests__/PaymentMethodSelector.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/payment/__tests__/PaymentProviderDialog.spec.ts` | `features/billing/__tests__/PaymentProviderDialog.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/payment/__tests__/PaymentQRDialog.spec.ts` | `features/billing/__tests__/PaymentQRDialog.spec.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/payment/__tests__/PaymentQRDialog.spec.ts` | `features/billing/__tests__/PaymentQRDialog.spec.ts` | blob `26269cbc39c1` → `6e6fb38fb352`。Vitest 收录，mock 指向实际组件所用的 paymentStore 及 datasource。 | 仅 import 路径变化 |
 | `frontend/src/components/payment/__tests__/PaymentStatusPanel.spec.ts` | `features/billing/__tests__/PaymentStatusPanel.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/payment/__tests__/SubscriptionPlanCard.spec.ts` | `features/subscriptions/__tests__/SubscriptionPlanCard.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/payment/__tests__/alipayDeepLink.spec.ts` | `features/billing/__tests__/alipayDeepLink.spec.ts` | blob `bbc52e200e11` → `76b270e2a363`。依赖 `components/payment/alipayDeepLink.ts`。两侧 Vitest 的 `src/**/*.{test,spec}.{js,ts,jsx,tsx}` 收录 | 仅 import 路径变化 |
-| `frontend/src/components/payment/__tests__/currency.spec.ts` | `features/billing/__tests__/currency.spec.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/payment/__tests__/currency.spec.ts` | `features/billing/__tests__/currency.spec.ts` | blob `da571f864ee9` → `b0265cab33c5`。currencyFormatter 重导出 paymentDisplay 的币种符号和格式化函数。 | 仅 import 路径变化 |
 | `frontend/src/components/payment/__tests__/paymentCountdown.spec.ts` | `features/billing/__tests__/paymentCountdown.spec.ts` | 二维码对话框、面板与独立页面均覆盖后台挂起后的校时、超时停止轮询和正常倒计时。9 个用例通过。 | 移植补齐 |
 | `frontend/src/components/payment/__tests__/paymentFlow.spec.ts` | `features/billing/__tests__/paymentFlow.spec.ts` | 异路径候选，需语义核对 | 未核对 |
 | `frontend/src/components/payment/__tests__/providerConfig.spec.ts` | `features/billing/__tests__/providerConfig.spec.ts` | 异路径候选，需语义核对 | 未核对 |
-| `frontend/src/components/payment/__tests__/validity.spec.ts` | `features/billing/__tests__/validity.spec.ts` | 异路径候选，需语义核对 | 未核对 |
+| `frontend/src/components/payment/__tests__/validity.spec.ts` | `features/billing/__tests__/validity.spec.ts` | blob `e301719fb3df` → `6eb0625331ed`。Vitest 收录并测试 presentation/utils/validity 的套餐有效期。 | 仅 import 路径变化 |
 | `frontend/src/components/payment/alipayDeepLink.ts` | `features/billing/presentation/utils/alipayDeepLink.ts` | blob `194e169a2c90`。引用方 W/L `PaymentStatusPanel.vue` | 逐字一致 |
 | `frontend/src/components/payment/currency.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/components/payment/orderUtils.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
@@ -650,7 +650,7 @@
 | `frontend/src/views/public/LegalDocumentView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/views/setup/SetupWizardView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/views/user/AffiliateView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/views/user/AirwallexPaymentView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/views/user/AirwallexPaymentView.vue` | `features/billing/presentation/pages/AirwallexPaymentPage.vue` | blob `c9af90c47c11` → `bbb266c1d924`。路由映射为 AirwallexPaymentPage，从 paymentFlowResolver 恢复支付。另有 SDK 生命周期回归。 | 仅 import 路径变化 |
 | `frontend/src/views/user/AvailableChannelsView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/views/user/BatchImageGuideView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/views/user/ChannelStatusV1View.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
@@ -660,7 +660,7 @@
 | `frontend/src/views/user/DashboardView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/views/user/KeysView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/views/user/MCPView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
-| `frontend/src/views/user/PaymentQRCodeView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/views/user/PaymentQRCodeView.vue` | `features/billing/presentation/pages/PaymentQRCodePage.vue` | blob `b535b1468226` → `f9afe2caede9`。二维码独立路由使用真实 paymentStore 和订单 API，另有挂起后恢复倒计时回归。 | 仅 import 路径变化 |
 | `frontend/src/views/user/PaymentResultView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/views/user/PaymentView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/views/user/ProfileView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
@@ -672,7 +672,7 @@
 | `frontend/src/views/user/UserOrdersView.vue` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/views/user/__tests__/AffiliateView.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/views/user/__tests__/AirwallexPaymentView.lifecycle.spec.ts` | `features/billing/__tests__/AirwallexPaymentPage.lifecycle.spec.ts` | SDK 加载和初始化期间离开页面均不跳转，留在页面正常跳转。3 个用例通过。 | 移植补齐 |
-| `frontend/src/views/user/__tests__/AirwallexPaymentView.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
+| `frontend/src/views/user/__tests__/AirwallexPaymentView.spec.ts` | `features/billing/__tests__/AirwallexPaymentPage.spec.ts` | blob `586e66960451` → `2d95da856c82`。Vitest 收录并导入真实页面，使用相同的支付恢复键。 | 仅 import 路径变化 |
 | `frontend/src/views/user/__tests__/ChannelStatusV1View.details.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/views/user/__tests__/ChannelStatusV1View.refresh.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
 | `frontend/src/views/user/__tests__/ChannelStatusView.mode.spec.ts` | `未定位` | 需定位本地 owner；如属无需求或冻结须记理由 | 未核对 |
