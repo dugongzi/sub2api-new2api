@@ -363,12 +363,67 @@ describe('API Client', () => {
     })
   })
 
+  describe('cookie refresh and 401 replay', () => {
+    beforeEach(() => {
+      window.history.replaceState({}, '', '/login')
+      sessionStorage.clear()
+      tokenStore.setAccessToken('old')
+      localStorage.setItem('auth_user', JSON.stringify({ id: 1 }))
+    })
+
+    it('shares the refresh and retries each original request once with the rotated token', async () => {
+      const seen: string[] = []
+      apiClient.defaults.adapter = async config => {
+        seen.push(`${config.url}:${config.headers.Authorization}`)
+        if (config.headers.Authorization === 'Bearer old') throw { config, response: { status: 401 } }
+        return { config, data: {}, headers: {}, status: 200, statusText: 'OK' }
+      }
+      const post = vi.spyOn(axios, 'post').mockResolvedValue({ data: { code: 0, data: { access_token: 'new', expires_in: 60 } } })
+      await Promise.all([apiClient.get('/first'), apiClient.get('/second')])
+      expect(post).toHaveBeenCalledExactlyOnceWith('/api/v1/auth/refresh', undefined, expect.objectContaining({ withCredentials: true }))
+      expect(seen.sort()).toEqual(['/first:Bearer new', '/first:Bearer old', '/second:Bearer new', '/second:Bearer old'])
+    })
+
+    it('returns a second 401 without a second refresh', async () => {
+      const adapter = vi.fn(async config => { throw { config, response: { status: 401, data: { code: 'DENIED' } } } })
+      apiClient.defaults.adapter = adapter
+      const post = vi.spyOn(axios, 'post').mockResolvedValue({ data: { code: 0, data: { access_token: 'new', expires_in: 60 } } })
+      await expect(apiClient.get('/usage')).rejects.toMatchObject({ status: 401, code: 'DENIED' })
+      expect(adapter).toHaveBeenCalledTimes(2)
+      expect(post).toHaveBeenCalledOnce()
+    })
+
+    it.each([0, 429, 500, 503, 401, 403])('handles refresh failure %s', async status => {
+      apiClient.defaults.adapter = async config => { throw { config, response: { status: 401 } } }
+      const failure = Object.assign(new axios.AxiosError('refresh failed'), { response: status ? { status } : undefined })
+      vi.spyOn(axios, 'post').mockRejectedValue(failure)
+      const expired = status === 401 || status === 403
+      await expect(apiClient.get('/usage')).rejects.toMatchObject({
+        status: expired ? 401 : status, code: expired ? 'TOKEN_REFRESH_FAILED' : 'TOKEN_REFRESH_UNAVAILABLE',
+      })
+      expect(tokenStore.getAccessToken()).toBe(expired ? null : 'old')
+      expect(sessionStorage.getItem('auth_expired')).toBe(expired ? '1' : null)
+    })
+
+    it('preserves the replacement login when an earlier refresh is rejected', async () => {
+      apiClient.defaults.adapter = async config => { throw { config, response: { status: 401 } } }
+      vi.spyOn(axios, 'post').mockImplementationOnce(async () => {
+        tokenStore.setAccessToken('replacement')
+        localStorage.setItem('auth_user', JSON.stringify({ id: 2 }))
+        throw Object.assign(new axios.AxiosError('revoked'), { response: { status: 401 } })
+      })
+      await expect(apiClient.get('/usage')).rejects.toMatchObject({ code: 'AUTH_SESSION_CHANGED' })
+      expect(tokenStore.getAccessToken()).toBe('replacement')
+      expect(sessionStorage.getItem('auth_expired')).toBeNull()
+    })
+  })
+
   // --- 网络错误 ---
 
   describe('网络错误', () => {
-    it('网络错误返回 status 0 的错误', async () => {
+    it.each(['ERR_NETWORK', 'ECONNABORTED', 'ETIMEDOUT', undefined])('网络错误保留错误码 %s', async code => {
       const adapter = vi.fn().mockRejectedValue({
-        code: 'ERR_NETWORK',
+        code,
         message: 'Network Error',
         config: { url: '/test' },
         // 没有 response
@@ -378,6 +433,7 @@ describe('API Client', () => {
       await expect(apiClient.get('/test')).rejects.toEqual(
         expect.objectContaining({
           status: 0,
+          code: code || 'ERR_NETWORK',
           message: 'Network error. Please check your connection.',
         })
       )

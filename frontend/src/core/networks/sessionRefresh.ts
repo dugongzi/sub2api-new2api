@@ -2,7 +2,8 @@ import axios from 'axios'
 import type { ApiResponse } from '@/types'
 import { getAPIBaseURL } from './url'
 import {
-  setAccessToken,
+  getSessionVersion,
+  setRefreshedAccessToken,
   setTokenExpiresAtMemory,
 } from './tokenStore'
 import { safeLocalStorage } from '@/core/utils/safeStorage'
@@ -17,9 +18,29 @@ export interface SessionRefreshResult {
 const AUTH_REFRESH_LOCK = 'sub2api-auth-refresh'
 const AUTH_REFRESH_LEASE_KEY = 'sub2api_auth_refresh_lease'
 const AUTH_REFRESH_LEASE_MS = 35000
-let refreshInFlight: Promise<SessionRefreshResult> | null = null
+let refreshInFlight: { session: string; promise: Promise<SessionRefreshResult> } | null = null
 
-async function requestSessionRefresh(): Promise<SessionRefreshResult> {
+export function currentSession(): string {
+  // Only the cached account ID matters. A profile edit is not a login change.
+  let userID: unknown
+  try {
+    userID = JSON.parse(safeLocalStorage.getItem('auth_user') || 'null')?.id
+  } catch { /* A missing or invalid profile has no account ID. */ }
+  return `${getSessionVersion()}:${userID ?? ''}`
+}
+
+export class SessionChangedError extends Error {
+  readonly status = 401
+  readonly code = 'AUTH_SESSION_CHANGED'
+  constructor() { super('Authentication session changed while refreshing.') }
+}
+
+function assertCurrent(session: string): void {
+  if (session !== currentSession()) throw new SessionChangedError()
+}
+
+async function requestSessionRefresh(session: string): Promise<SessionRefreshResult> {
+  assertCurrent(session)
   const response = await axios.post<ApiResponse<SessionRefreshResult>>(
     `${getAPIBaseURL()}/auth/refresh`,
     undefined,
@@ -29,29 +50,31 @@ async function requestSessionRefresh(): Promise<SessionRefreshResult> {
       withCredentials: true,
     },
   )
+  assertCurrent(session)
   const envelope = response.data
   if (!envelope || envelope.code !== 0 || !envelope.data) {
     throw new Error(envelope?.message || 'Token refresh failed')
   }
 
   const result = envelope.data
-  setAccessToken(result.access_token)
+  if (!result.access_token) throw new Error('Token refresh failed')
+  setRefreshedAccessToken(result.access_token)
   setTokenExpiresAtMemory(Date.now() + result.expires_in * 1000)
   return result
 }
 
-async function requestWithCrossTabLock(): Promise<SessionRefreshResult> {
+async function requestWithCrossTabLock(session: string): Promise<SessionRefreshResult> {
   if (typeof navigator !== 'undefined' && navigator.locks?.request) {
-    return navigator.locks.request(AUTH_REFRESH_LOCK, { mode: 'exclusive' }, requestSessionRefresh)
+    return navigator.locks.request(AUTH_REFRESH_LOCK, { mode: 'exclusive' }, () => requestSessionRefresh(session))
   }
-  return requestWithStorageLease()
+  return requestWithStorageLease(session)
 }
 
 function waitForLease(delayMs: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, delayMs))
 }
 
-async function requestWithStorageLease(): Promise<SessionRefreshResult> {
+async function requestWithStorageLease(session: string): Promise<SessionRefreshResult> {
   const owner = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
     ? crypto.randomUUID()
     : `${Date.now()}-${Math.random()}`
@@ -61,7 +84,7 @@ async function requestWithStorageLease(): Promise<SessionRefreshResult> {
     safeLocalStorage.getItem(AUTH_REFRESH_LEASE_KEY)
   } catch {
     // Storage can be disabled by browser policy; fall back to the request.
-    return requestSessionRefresh()
+    return requestSessionRefresh(session)
   }
 
   while (Date.now() < deadline) {
@@ -83,11 +106,11 @@ async function requestWithStorageLease(): Promise<SessionRefreshResult> {
         const confirmed = JSON.parse(safeLocalStorage.getItem(AUTH_REFRESH_LEASE_KEY) || 'null') as { owner?: string } | null
         acquired = confirmed?.owner === owner
       } catch {
-        return requestSessionRefresh()
+        return requestSessionRefresh(session)
       }
       if (acquired) {
         try {
-          return await requestSessionRefresh()
+          return await requestSessionRefresh(session)
         } finally {
           try {
             const latest = JSON.parse(safeLocalStorage.getItem(AUTH_REFRESH_LEASE_KEY) || 'null') as { owner?: string } | null
@@ -111,11 +134,14 @@ async function requestWithStorageLease(): Promise<SessionRefreshResult> {
 // same-origin tabs; older browsers use a short-lived non-secret storage lease.
 // The RT itself remains HttpOnly and is never persisted by JavaScript.
 export function refreshBrowserSession(): Promise<SessionRefreshResult> {
-  if (refreshInFlight) {
-    return refreshInFlight
-  }
-  refreshInFlight = requestWithCrossTabLock().finally(() => {
-    refreshInFlight = null
+  const session = currentSession()
+  if (refreshInFlight?.session === session) return refreshInFlight.promise
+  const promise = requestWithCrossTabLock(session).catch((error) => {
+    assertCurrent(session)
+    throw error
+  }).finally(() => {
+    if (refreshInFlight?.promise === promise) refreshInFlight = null
   })
-  return refreshInFlight
+  refreshInFlight = { session, promise }
+  return promise
 }
