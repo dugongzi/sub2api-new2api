@@ -1300,6 +1300,18 @@ F9 本次独立单点交付处置完毕；任务 5 已关闭 Cyber transcript st
 **复合分组目录与管理员媒体测试**。`59ceaf2a8` 的五个前端专项文件 71/71 通过。Docker Go 1.26.11 运行服务层、普通及管理员 handler 专项均通过，路由 `TestGatewayRoutesModelsPathsUseDistinctHandlers` 单独执行通过。前端 typecheck 和 lint:check 均 EXIT=0。
 
 **任务 6 集成验证（2026-12-02）**。`4dc08c507` 的 Docker Go build、unit vet 和 integration vet 均返回 0。`56c8cc2c8` 核销中英文设置词典各 14 个键。`286d3d687` 的月账单展示专项 59/59 通过，typecheck 返回 0。`352dbd16f` 已合入管理员只读授权能力查询和一次性浏览器回调校验，前端专项 4 个文件、74/74 通过，锁定依赖安装输出 `Already up to date`。密码授权字段返回 `false`。第三方密码授权和单账号会话凭据转换仍属功能差异。
+**任务 6 验收命令和实际结果**（2026-12-02）。前端源码验证点 `74829bb78`，后端和兑换历史契约修复点 `dd1e14437`。`git diff --name-status d3a147298..dd1e14437` 可列出这一阶段的 622 个改动文件。
+
+| 验收命令 | 输出 |
+| --- | --- |
+| `corepack pnpm@11.17.0 install --frozen-lockfile` | `Already up to date`，`Done in 589ms using pnpm v11.17.0` |
+| `corepack pnpm@11.17.0 exec vitest run --maxWorkers=2` | `Test Files 580 passed (580)`，`Tests 3950 passed (3950)`，`EXIT=0` |
+| `corepack pnpm@11.17.0 run typecheck`、`corepack pnpm@11.17.0 run lint:check` | `vue-tsc --noEmit` 和 `eslint .` 均 `EXIT=0` |
+| `go build -p 2 ./...`、`go vet -p 2 -tags unit ./...`、`go vet -p 2 -tags integration ./...` | `dd1e14437` 可写 Git 归档，Docker Go 1.26.11，三项均 `EXIT=0` |
+| `go test -count=1 ./ent/schema/` | `ok .../ent/schema 22.293s`，`EXIT=0` |
+| `go test -tags unit -count=1 -p 1 -run 'TestRedeem.*History.*Contract' ./internal/transport/http/handler` | `ok .../handler 0.494s`。`352dbd16f` 的全量执行曾在旧用例中触发空指针。`dd1e14437` 以未知参数测试旧数组契约，以显式分页参数测试分页响应和调用者隔离。 |
+| `go test -tags integration -count=1 -p 1 ./internal/infrastructure/repository/` | `352dbd16f` 整包 `FAIL 45.919s`，三个失败与交接 README 已知名单相符。 |
+| 上一命令分别追加 `-run '^TestGroupRepoSuite$'`、`-run '^TestProxyAutoAssignmentRebalancesParentsAndKeepsShadowsTogether$'`、`-run '^TestProxyHealthThresholdDeactivatesAndMigrates$'`（置于包路径前） | `dd1e14437` 的三个独立 PG18/Redis8 环境分别 `ok 3.302s`、`ok 3.232s`、`ok 2.931s`，均 `EXIT=0` |
 **当前未关闭项**。管理端已逐项核对 304 项，用户端已逐项核对 683 项。两张表共 987 项。剩余工作为部分项的接口补齐、已冻结能力的边界复查和全量验收。
 ## 4. 附录 D 缺口分布（76 个需动手）
 
