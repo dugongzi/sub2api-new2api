@@ -178,12 +178,12 @@ func (s *GatewayService) withGatewayProfitControlGate(ctx context.Context, group
 	if s == nil {
 		return ctx
 	}
-	// 移植自 W backend/internal/service/gateway_profit_control.go:17-19（328db26f4）：
-	// ctx 已带同分组门时直接复用，不再重读分组配置。
-	// 偏差：W 在该判断之前先检查 token 定价标记；L 的 resolveProfitControlGate 对同分组既有门
-	// 最终也经 installProfitControlGate 原样返回 ctx，提前返回只省去一次分组读取，结果一致。
-	if existing, ok := ctx.Value(profitControlGateCtxKey{}).(*profitControlGate); ok && existing != nil &&
-		groupID != nil && existing.groupID == *groupID {
+	// W backend/internal/service/gateway_profit_control.go:14-19 (328db26f4).
+	// Only a token request with a valid routing group may replace an inherited gate.
+	if _, ok := tokenRequestPricingAtFromContext(ctx); !ok || groupID == nil || *groupID <= 0 {
+		return ctx
+	}
+	if existing, _ := ctx.Value(profitControlGateCtxKey{}).(*profitControlGate); existing != nil && existing.groupID == *groupID {
 		return ctx
 	}
 	gate := resolveProfitControlGate(
