@@ -51,6 +51,7 @@
         <span>{{ wantsAudio ? t('admin.accounts.grok.uploadAudio') : t('admin.accounts.grok.uploadImage') }}</span>
         <input :key="grokMode" type="file" :accept="wantsAudio ? 'audio/wav,audio/x-wav' : 'image/png,image/jpeg,image/webp'"
           :disabled="status === 'connecting'" @change="chooseFile" />
+        <span aria-live="polite" data-testid="upload-filename">{{ uploadFilename ? t('common.selectedFile', { name: uploadFilename }) : t('common.noFileSelected') }}</span>
         <span v-if="fileError" role="alert" class="block text-red-600">{{ fileError }}</span>
       </label>
       <div v-if="needsModel" class="space-y-1.5">
@@ -387,6 +388,7 @@ const testModels = computed(() => isGrokKey.value ? availableModels.value.filter
 }) : availableModels.value)
 const supportsVideoTest = computed(() => !isGrokKey.value && isMediaStudioVideoModel(selectedModelId.value))
 const upload = ref('')
+const uploadFilename = ref('')
 const fileError = ref('')
 const readingFile = ref(false)
 const audioResult = ref('')
@@ -396,6 +398,7 @@ const canStart = computed(() => (!needsModel.value || !!selectedModelId.value) &
   (!wantsAudio.value || !!upload.value) && (!wantsPrompt.value || !!testPrompt.value.trim()))
 function clearFile() {
   fileVersion++
+  uploadFilename.value = ''
   upload.value = fileError.value = ''
   readingFile.value = false
 }
@@ -409,6 +412,7 @@ function chooseFile(event: Event) {
     fileError.value = t('admin.accounts.grok.invalidFile')
     return
   }
+  uploadFilename.value = file.name
   const reader = new FileReader()
   readingFile.value = true
   reader.onloadend = () => {

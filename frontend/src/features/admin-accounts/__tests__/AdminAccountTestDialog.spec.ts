@@ -27,6 +27,7 @@ vi.mock('vue-i18n', async () => {
     ...actual,
     useI18n: () => ({
       t: (key: string, params?: Record<string, string | number>) => {
+        if (key === 'common.selectedFile') return `Selected: ${params?.name}`
         if (key === 'admin.accounts.imagePreviewAlt') return `Test image ${params?.index}`
         if (key === 'admin.accounts.imageReceived' && params?.count) {
           return `received-${params.count}`
@@ -178,6 +179,8 @@ describe('AccountTestModal', () => {
     const mode = wrapper.get('[data-testid="grok-mode"]')
     await mode.setValue('stt')
     const input = wrapper.get('input[type="file"]')
+    const filename = () => wrapper.get('[data-testid="upload-filename"]').text()
+    expect(filename()).toBe('common.noFileSelected')
     const submit = () => wrapper.findAll('button').find(b => b.text().includes('admin.accounts.startTest'))!
     const choose = async (file: File) => {
       Object.defineProperty(input.element, 'files', { configurable: true, value: [file] })
@@ -190,6 +193,7 @@ describe('AccountTestModal', () => {
       expect(submit().attributes('disabled')).toBeDefined()
     }
     await choose(new File(['RIFF0000WAVE'], 'x.wav', { type: 'audio/wav' }))
+    expect(filename()).toBe('Selected: x.wav')
     await vi.waitFor(() => expect(submit().attributes('disabled')).toBeUndefined())
     vi.mocked(fetch).mockResolvedValue(createStreamResponse([
       'data: {"type":"content","text":"Local transcript"}\n\n',
