@@ -641,16 +641,19 @@ func TestSettingsFlagsPublicAndInjected(t *testing.T) {
 		if tc.value != "" {
 			values[SettingKeySubscriptionEnabled] = tc.value
 			values[SettingKeyRegistrationEmailDomainQuotaEnabled] = tc.value
+			values[SettingBalancePayDisabled] = tc.value
 		}
 		svc := NewSettingService(&settingPublicRepoStub{values: values}, &config.Config{})
 		settings, err := svc.GetPublicSettings(context.Background())
 		require.NoError(t, err)
 		require.Equal(t, tc.sub, settings.SubscriptionEnabled)
 		require.Equal(t, tc.quota, settings.RegistrationEmailDomainQuotaEnabled)
+		require.Equal(t, tc.value == "true", settings.PaymentBalanceDisabled)
 		injected, err := svc.GetPublicSettingsForInjection(context.Background())
 		require.NoError(t, err)
 		payload := injected.(*PublicSettingsInjectionPayload)
 		require.Equal(t, tc.sub, payload.SubscriptionEnabled)
 		require.Equal(t, tc.quota, payload.RegistrationEmailDomainQuotaEnabled)
+		require.Equal(t, tc.value == "true", payload.PaymentBalanceDisabled)
 	}
 }
