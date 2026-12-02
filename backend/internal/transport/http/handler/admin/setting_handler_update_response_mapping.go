@@ -232,6 +232,7 @@ func buildSettingsUpdateResponsePayload(
 		CodexCLIOnlyWhitelist:                                  updatedSettings.CodexCLIOnlyWhitelist,
 		CodexCLIOnlyAllowAppServerClients:                      updatedSettings.CodexCLIOnlyAllowAppServerClients,
 		CodexCLIOnlyEngineFingerprintSignals:                   updatedSettings.CodexCLIOnlyEngineFingerprintSignals,
+		WebSearchEmulationEnabled:                              updatedSettings.WebSearchEmulationEnabled,
 		PaymentVisibleMethodAlipaySource:                       updatedSettings.PaymentVisibleMethodAlipaySource,
 		PaymentVisibleMethodWxpaySource:                        updatedSettings.PaymentVisibleMethodWxpaySource,
 		PaymentVisibleMethodAlipayEnabled:                      updatedSettings.PaymentVisibleMethodAlipayEnabled,
@@ -329,6 +330,8 @@ func buildSettingsUpdateResponsePayload(
 		IPv6EgressUIEnabled:      updatedSettings.IPv6EgressUIEnabled,
 
 		AffiliateEnabled: updatedSettings.AffiliateEnabled,
+
+		AccountSchedulingThresholds: updatedSettings.AccountSchedulingThresholds,
 
 		RiskControlEnabled:          updatedSettings.RiskControlEnabled,
 		CyberPolicyUserAllowlist:    updatedSettings.CyberPolicyUserAllowlist,

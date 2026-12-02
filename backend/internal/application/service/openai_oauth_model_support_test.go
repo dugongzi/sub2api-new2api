@@ -196,3 +196,42 @@ func TestOpenAIOAuthSupportedModelsIgnoresMalformedSnapshot(t *testing.T) {
 	_, ok = account.OpenAIOAuthSupportedModels()
 	require.False(t, ok)
 }
+
+// A channel can supply a different upstream model while the scheduler retains
+// the public slug. Both names must be eligible on ChatGPT-backed passthrough.
+func TestOpenAIPassthroughChannelModelEligibility(t *testing.T) {
+	for _, accountType := range []string{AccountTypeOAuth, AccountTypeSetupToken, AccountTypeAPIKey} {
+		t.Run(accountType, func(t *testing.T) {
+			for _, tc := range []struct {
+				name, requested, routed string
+				filter                  bool
+				wantCodex, wantAPIKey   bool
+			}{
+				{"allowed target", "public", "gpt-5.4", false, true, true},
+				{"foreign channel target", "public", " Provider/DeEpSeEk-V4 ", false, false, true},
+				{"foreign bare ID", "public", "provider/K3-256K", false, false, true},
+				{"foreign source", "claude-opus-5", "gpt-5.4", false, false, true},
+				{"matching source keys", "public", "gpt-5.4", true, true, true},
+				{"mapping value alone", "public", "private-target", true, false, true},
+				{"target cannot grant source", "unlisted", "gpt-5.4", true, false, false},
+				{"allowlisted foreign target", "public", "deepseek-v4", true, false, true},
+				{"no channel mapping", "public", "", true, true, true},
+			} {
+				t.Run(tc.name, func(t *testing.T) {
+					a := &Account{Platform: PlatformOpenAI, Type: accountType,
+						Extra: map[string]any{"openai_passthrough": true, "openai_passthrough_model_filter": tc.filter},
+						Credentials: map[string]any{"model_mapping": map[string]any{
+							"public": "private-target", "gpt-5.4": "gpt-5.4", "deepseek-v4": "deepseek-v4",
+						}},
+					}
+					want := tc.wantCodex
+					if accountType == AccountTypeAPIKey {
+						want = tc.wantAPIKey
+					}
+					ctx := WithOpenAIForwardModel(t.Context(), tc.routed, false)
+					require.Equal(t, want, a.IsModelSupportedForRequest(tc.requested, openAIRequestModelForSupport(ctx, tc.requested)))
+				})
+			}
+		})
+	}
+}
