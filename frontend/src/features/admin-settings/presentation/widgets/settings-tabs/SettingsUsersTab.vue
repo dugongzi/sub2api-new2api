@@ -298,6 +298,7 @@
                         <td class="py-1">
                           <input
                             v-model.number="form.account_scheduling_thresholds[p]!"
+                            :data-testid="`account-scheduling-threshold-${p}`"
                             type="number"
                             step="1"
                             min="1"

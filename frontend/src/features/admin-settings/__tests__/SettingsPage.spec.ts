@@ -3248,6 +3248,42 @@ describe("admin SettingsView platform quota matrix", () => {
     getProviders.mockResolvedValue({ data: [] });
   });
 
+  it("normalizes scheduling thresholds on load, normal form save and response refill", async () => {
+    getSettings.mockResolvedValueOnce({
+      ...baseSettingsResponse,
+      account_scheduling_thresholds: { openai: 0, anthropic: 75.6, grok: 101 },
+    });
+    updateSettings.mockImplementationOnce(async (payload) => ({
+      ...baseSettingsResponse,
+      ...payload,
+      account_scheduling_thresholds: { openai: 88.9, anthropic: -1, grok: 100 },
+    }));
+    const wrapper = mountView();
+    await flushPromises();
+    await openUsersTab(wrapper);
+    const field = (platform: string) => wrapper.get<HTMLInputElement>(
+      `[data-testid="account-scheduling-threshold-${platform}"]`,
+    );
+    expect(field("openai").element.value).toBe("1");
+    expect(field("anthropic").element.value).toBe("75");
+    expect(field("grok").element.value).toBe("100");
+    expect(field("kimi").element.value).toBe("100");
+
+    await field("grok").setValue("82");
+    await field("kimi").setValue("");
+    await wrapper.get("form").trigger("submit.prevent");
+    await flushPromises();
+    expect(updateSettings).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      account_scheduling_thresholds: {
+        openai: 1, anthropic: 75, grok: 82, kimi: 100,
+        zhipu: 100, minimax: 100, opencode_go: 100, command_code: 100,
+      },
+    }));
+    expect(field("openai").element.value).toBe("88");
+    expect(field("anthropic").element.value).toBe("1");
+    expect(field("grok").element.value).toBe("100");
+  });
+
   it("从 baseSettings 加载默认平台配额数据并在 Users tab 渲染 5 平台行", async () => {
     const wrapper = mountView();
     await flushPromises();
