@@ -222,6 +222,7 @@ func (s *SettingService) GetPublicSettings(ctx context.Context) (*PublicSettings
 		SettingKeyWeChatConnectFrontendRedirectURL,
 		SettingKeyBackendModeEnabled,
 		SettingPaymentEnabled,
+		SettingBalancePayDisabled, // W setting_public.go:351 exposes the site billing mode.
 		SettingKeyOIDCConnectEnabled,
 		SettingKeyOIDCConnectProviderName,
 		SettingKeyGitHubOAuthEnabled,
@@ -371,6 +372,7 @@ func (s *SettingService) GetPublicSettings(ctx context.Context) (*PublicSettings
 		MCPEnabled:                       s.cfg != nil && s.cfg.MCP.Enabled(),
 		BackendModeEnabled:               settings[SettingKeyBackendModeEnabled] == "true",
 		PaymentEnabled:                   settings[SettingPaymentEnabled] == "true",
+		PaymentBalanceDisabled:           settings[SettingBalancePayDisabled] == "true",
 		OIDCOAuthEnabled:                 oidcEnabled,
 		OIDCOAuthProviderName:            oidcProviderName,
 		GitHubOAuthEnabled:               gitHubEnabled,
@@ -725,6 +727,7 @@ type PublicSettingsInjectionPayload struct {
 	MCPEnabled                       bool                     `json:"mcp_enabled"`
 	BackendModeEnabled               bool                     `json:"backend_mode_enabled"`
 	PaymentEnabled                   bool                     `json:"payment_enabled"`
+	PaymentBalanceDisabled           bool                     `json:"payment_balance_disabled"`
 	// Version is retained as an optional legacy field, but anonymous bootstrap
 	// payloads leave it empty. Version diagnostics use authenticated admin APIs.
 	Version string `json:"version,omitempty"`
@@ -827,6 +830,7 @@ func (s *SettingService) GetPublicSettingsForInjection(ctx context.Context) (any
 		MCPEnabled:                       settings.MCPEnabled,
 		BackendModeEnabled:               settings.BackendModeEnabled,
 		PaymentEnabled:                   settings.PaymentEnabled,
+		PaymentBalanceDisabled:           settings.PaymentBalanceDisabled,
 		Version:                          "",
 		ServerTimezone:                   timezone.Name(),
 		ServerUTCOffset:                  timezone.UTCOffset(),
