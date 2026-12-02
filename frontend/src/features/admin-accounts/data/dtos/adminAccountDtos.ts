@@ -18,6 +18,16 @@ export interface BatchUpstreamModelSyncResult {
   results: UpstreamModelSyncResult[]
 }
 
+// SSE payloads consumed by the authenticated account connection test dialog.
+export type AccountConnectionTestEvent =
+  | { type: 'test_start'; model?: string }
+  | { type: 'content' | 'status'; text: string }
+  | { type: 'image'; image_url: string; mime_type?: string }
+  | { type: 'audio'; audio_url: string; mime_type?: string }
+  | { type: 'video'; video_url: string; mime_type?: string }
+  | { type: 'test_complete'; success: boolean; error?: string }
+  | { type: 'error'; error?: string }
+
 // Returned by the account models API and the compatible models endpoint.
 export interface ClaudeModel {
   id: string

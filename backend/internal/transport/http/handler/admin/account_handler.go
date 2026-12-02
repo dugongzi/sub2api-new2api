@@ -2,6 +2,7 @@
 package admin
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -1506,10 +1507,16 @@ func (h *AccountHandler) Test(c *gin.Context) {
 		return
 	}
 
+	// Read through EOF so the limit also covers trailing bytes and chunked bodies.
+	body, err := io.ReadAll(http.MaxBytesReader(c.Writer, c.Request.Body, service.MaxAccountTestBodyBytes))
+	var tooLarge *http.MaxBytesError
+	if errors.As(err, &tooLarge) {
+		response.Error(c, http.StatusRequestEntityTooLarge, "Account test request is too large")
+		return
+	}
 	var req TestAccountRequest
-	// Allow an empty body while rejecting malformed image options.
-	if err := c.ShouldBindJSON(&req); err != nil && !errors.Is(err, io.EOF) {
-		response.BadRequest(c, "Invalid request: "+err.Error())
+	if err != nil || (len(bytes.TrimSpace(body)) != 0 && json.Unmarshal(body, &req) != nil) {
+		response.BadRequest(c, "Invalid account test request")
 		return
 	}
 

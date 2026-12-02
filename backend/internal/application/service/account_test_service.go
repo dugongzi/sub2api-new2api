@@ -58,6 +58,8 @@ type TestEvent struct {
 	Status          string `json:"status,omitempty"`
 	Code            string `json:"code,omitempty"`
 	ImageURL        string `json:"image_url,omitempty"`
+	AudioURL        string `json:"audio_url,omitempty"`
+	VideoURL        string `json:"video_url,omitempty"`
 	MimeType        string `json:"mime_type,omitempty"`
 	Data            any    `json:"data,omitempty"`
 	Success         bool   `json:"success,omitempty"`
@@ -345,6 +347,20 @@ func (s *AccountTestService) TestAccountConnection(c *gin.Context, accountID int
 		return s.sendErrorAndEnd(c, "Account not found")
 	}
 	bindAccountTestPlatform(c, account)
+	upload := accountImageTestOptions(ctx)
+	switch mode {
+	case "image", "video", "search", "tts", "stt", "realtime":
+		if !account.IsGrok() || account.Type != AccountTypeAPIKey || account.IsSyntheticUITest() {
+			return s.sendErrorAndEnd(c, "Grok test requires a Grok API key account")
+		}
+		if upload.ImageDataURL != "" && mode != "image" && mode != "video" || upload.AudioDataURL != "" && mode != "stt" {
+			return s.sendErrorAndEnd(c, "Unexpected media for account test mode")
+		}
+		return s.testGrokAPIKeyMode(c, account, modelID, prompt, mode, upload)
+	}
+	if upload.ImageDataURL != "" || upload.AudioDataURL != "" {
+		return s.sendErrorAndEnd(c, "Unexpected media for account test mode")
+	}
 
 	// Synthetic UI load-test accounts exercise the real SSE parsing and modal
 	// interactions, but intentionally do not send their placeholder credentials
@@ -384,7 +400,12 @@ func (s *AccountTestService) TestAccountConnection(c *gin.Context, accountID int
 	}
 
 	if account.Platform == PlatformGrok {
-		return s.testGrokAccountConnection(c, account, modelID)
+		switch mode {
+		case "", "default", "text":
+			return s.testGrokAccountConnection(c, account, modelID)
+		default:
+			return s.sendErrorAndEnd(c, "Unsupported Grok account test mode")
+		}
 	}
 
 	if account.Platform == PlatformAntigravity {

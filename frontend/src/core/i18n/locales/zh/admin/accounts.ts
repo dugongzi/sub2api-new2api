@@ -830,6 +830,18 @@ export default {
         modelRestrictionDisabledByPassthrough: '已开启自动透传：模型白名单/映射不会生效。',
       },
       grok: {
+        missingMedia: '测试已结束，但未收到所请求的媒体。',
+        testMode: '连接测试模式',
+        text: '文本',
+        image: '生成或编辑图片',
+        video: '生成视频',
+        search: '网页搜索',
+        tts: '语音合成',
+        stt: '音频转录',
+        realtime: '实时语音握手',
+        uploadImage: '参考图或视频首帧（可选，PNG、JPEG、WebP，最大 4 MiB）',
+        uploadAudio: '录音（WAV，最大 4 MiB）',
+        invalidFile: '请选择支持格式的非空文件，最大 4 MiB。',
         baseUrlHint: 'Grok OAuth 账号会转发到官方 xAI API Base URL。',
         apiKeyHint: 'Grok 订阅支持使用 OAuth refresh token；API Key 账号不在本次范围内。'
       },

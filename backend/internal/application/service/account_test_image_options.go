@@ -9,6 +9,8 @@ import (
 )
 
 type AccountImageTestOptions struct {
+	ImageDataURL    string                  `json:"image_data_url,omitempty"`
+	AudioDataURL    string                  `json:"audio_data_url,omitempty"`
 	OutputFormat    string                  `json:"output_format,omitempty"`
 	FrameCount      *int                    `json:"frame_count,omitempty"`
 	FrameDurationMS *int                    `json:"frame_duration_ms,omitempty"`
