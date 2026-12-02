@@ -1,0 +1,6 @@
+*
+!Dockerfile
+!pack/
+!transport/
+!pack/main.go
+!transport/main.go

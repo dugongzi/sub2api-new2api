@@ -1,0 +1,2 @@
+Binary E:/p7-fe6-verify/task8-run/sub2api-6a2b838fb revision_label=6a2b838fb sha256=70c367384571842025954b5c4bdaec17af9125fe03ac6efe62ad7ecd525fadc8
+PASS: five services, one internal network, runner shares api, zero published ports

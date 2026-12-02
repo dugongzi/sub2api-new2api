@@ -1,0 +1,108 @@
+# run.ps1 supplies a fresh project name, disposable secrets and bind sources.
+x-service: &isolated
+  pull_policy: never
+  restart: "no"
+  networks: [fixture]
+x-bind: &ro
+  type: bind
+  read_only: true
+  bind: {create_host_path: false}
+services:
+  pg:
+    <<: *isolated
+    image: postgres:18-alpine
+    container_name: p7-task8-pg
+    environment:
+      POSTGRES_DB: e2e
+      POSTGRES_PASSWORD: ${TASK8_PG_PASSWORD:?}
+    volumes: [pgdata:/var/lib/postgresql]
+    healthcheck:
+      test: [CMD, pg_isready, -U, postgres, -d, e2e]
+      interval: 2s
+      timeout: 2s
+      retries: 45
+  redis:
+    <<: *isolated
+    image: redis:8-alpine
+    container_name: p7-task8-redis
+    command: [redis-server, --save, "", --appendonly, "no"]
+    tmpfs: [/data]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+  mock:
+    <<: *isolated
+    image: python:3-alpine
+    container_name: p7-task8-mock
+    networks:
+      fixture:
+        aliases: [mock.task8.test, chatgpt.com]
+    volumes:
+      - {<<: *ro, source: ./mock.py, target: /fixture/mock.py}
+      - {<<: *ro, source: '${TASK8_STATE:?}/mock.pem', target: /fixture-certs/mock.pem}
+      - {<<: *ro, source: '${TASK8_STATE:?}/mock.key', target: /fixture-certs/mock.key}
+    entrypoint: [/bin/sh, -ec]
+    command:
+      - |
+        export FIXTURE_INTERFACE="$$(ip -4 addr show dev eth0 | awk '/inet / { print $$2; exit }')"
+        exec python -B -u /fixture/mock.py
+    healthcheck:
+      test: [CMD, python, -c, "import http.client; c=http.client.HTTPConnection('mock.task8.test',8081,timeout=2); c.request('GET','/fixture/state'); assert c.getresponse().status==200"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  api:
+    <<: *isolated
+    image: deploy-sub2api:latest
+    container_name: p7-task8-api
+    command: [/out/sub2api]
+    depends_on:
+      pg: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      mock: {condition: service_healthy}
+    environment:
+      AUTO_SETUP: "true"
+      DATA_DIR: /app/data
+      SERVER_HOST: 0.0.0.0
+      SERVER_PORT: "8080"
+      DATABASE_HOST: pg
+      DATABASE_USER: postgres
+      DATABASE_PASSWORD: ${TASK8_PG_PASSWORD:?}
+      DATABASE_DBNAME: e2e
+      DATABASE_SSLMODE: disable
+      REDIS_HOST: redis
+      ADMIN_EMAIL: admin@task8.test
+      ADMIN_PASSWORD: ${TASK8_ADMIN_PASSWORD:?}
+      JWT_SECRET: ${TASK8_JWT_SECRET:?}
+      TOTP_ENCRYPTION_KEY: ${TASK8_TOTP_KEY:?}
+      OAUTH_MODEL_SYNC_ENABLED: "false"
+      GATEWAY_OPENAI_WS_FORCE_HTTP: "true"
+      SUB2API_CONFIG_FILE: /run/task8/config.yaml
+      SSL_CERT_FILE: /run/task8/tls/ca.pem
+      HTTP_PROXY: ""
+      HTTPS_PROXY: ""
+      ALL_PROXY: ""
+      NO_PROXY: "*"
+    volumes:
+      - apidata:/app/data
+      - {<<: *ro, source: '${TASK8_BINARY:?}', target: /out/sub2api}
+      - {<<: *ro, source: '${TASK8_STATE:?}/config.yaml', target: /run/task8/config.yaml}
+      - {<<: *ro, source: '${TASK8_STATE:?}/ca.pem', target: /run/task8/tls/ca.pem}
+  runner:
+    image: python:3-alpine
+    pull_policy: never
+    restart: "no"
+    container_name: p7-task8-runner
+    network_mode: service:api
+    depends_on: [api]
+    command: [sleep, infinity]
+    volumes:
+      - {<<: *ro, source: ../task8-plugin, target: /fixture}
+networks:
+  fixture:
+    internal: true
+volumes:
+  pgdata: {}
+  apidata: {}

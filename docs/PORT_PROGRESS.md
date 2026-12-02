@@ -6,7 +6,7 @@
 > - 本地 L：分支 `sync/from-source-20261123`
 > - 详细方案：[源仓库全量移植计划](UPSTREAM_FULL_PORT_PLAN_20261123.md)
 > - 缺口甄别：[上游能力缺口逐文件甄别](UPSTREAM_GAP_AUDIT_20261125.md)
-> - 最后更新：2026-12-02。任务 1–7 已本地快进至 `sync/from-source-20261123` 的 `f31306939`。任务 8 在 `p7/debt` 进行中，F5/F7 已审计 135 条交付记录（127 个唯一路径），配置专项 7/7 通过。三条隔离 mock E2E 均在 `6a2b838fb` 通过，集成点全量验证待执行。
+> - 最后更新：2026-12-02。任务 1–8 均已集成，最终受验代码提交 `2e713c712`。第 8 项已完成技术债审计和三条隔离 E2E。README 第 8 节总验收仍有五条第三方授权映射标为部分完成，见第 3 节。
 > - 任务 6 历史验收（2026-12-02）：任务 6 阶段验收通过，前一目标提交为 `d3a147298`。已核对 987 项映射。`74829bb78` 前端全量 580 个文件、3950 个用例通过，类型检查和 lint 通过。`dd1e14437` 修复兑换历史分页契约用例，Docker 构建、两组 vet、可写 Ent schema、三个独立仓储用例通过。后端全量 unit 退出码为 0。任务 6 各命令及结果见第 3 节验收表。
 > - 历史记录：2026-12-01（P7 Task4 已按 `git merge --no-ff` 合入 `p7/int`，集成点 `b0ca8a605`；一次性迁移 runner、前端全量 458/2860 与 typecheck/lint 通过；后端全量 unit 仅有 README 已知只读 Ent schema 例外，并在可写 archive 复验通过；目标分支仍为 `fb751277d`，task2–4 待按验收结果快进；未 push。P7 Task 3 F4/F6/F7/F8 已按序集成 `p7/int`，最终集成点 `a22a305be`；Task 2 F9 集成点 `4d0afe2d8`，22 项已逐项处置，完成凭据清洗、escape-aware probe、订阅 bulk-action 后端；Cyber transcript、WS preemption、Backup archive 转任务 6，Images account switch 转阶段 8；任务 2–4 已合入 `p7/int`；`sync/from-source-20261123` 仍为 `fb751277d`，快进待后续全量验收；Task 1 F1 目标分支快进点 `b5a0cfc9d`；统一 token 主链、无 resolver PricingAt/reasoning effort、Anthropic effort policy、none source、按模型 exact/prefix/suffix、SearchCount 附加费、missing-usage 采样告警，以及 admin-groups en/zh 配置 UI；后端全量任务 unit 与前端 typecheck/lint/full vitest 通过；`ent/schema` 按已知只读挂载失败在可写 archive 复验通过。P6 R1–R4 合入：备份恢复预留、guardian 父线程亲和、渠道 Ultra Fast 倍率、线下提现幂等、分组汇总过期下界，迁移 293/295/296；附录 D 无同名文件的 12 个全部处置，3 个转后期整功能移植，见第 3 节「P6」。2026-11-30：P6 G1/G2/G4/G5/G6 与 model_protocol_catalog 已合入 `sync/from-source-20261123`，D-1/D-2/D-3 完成；P0–P3 收口：F6 受限管理密钥的 OpenAI 配额/用量/Grok 探测按 W 补齐范围复查；计费任务接管在途预留；P1-1 的 fork 独有入口 decisions/agnes/multimodal 挂载预留，forced_image 判定无需；P3 `f4f8ff04d`「客户端断开统一标 499」剩余部分移植；支付 flaky 与前端 lint 依赖已修；后端全量单测 79 包、前端 vitest 441 文件 / 2764 例通过。2026-11-29：F10 推理强度分级定价验收完成，含分组超限访问控制；附录 D 计数更正为 31 已处置 / 45 未开始；在下述 2026-11-27 进度基础上，更新 Ops/F6 当前状态及迁移、Ent 静态映射边界；P4：`gemini_messages_compat_service.go` 内容级补漏（Vertex API Key/Express 端点与缓存区域路由、缓存不存在 403、绑定缓存透传契约、ForwardResult 计费字段、第三方上游 429、Vertex 冷却、配额等级短路、尾部 functionResponse 拆轮）、`openai_gateway_passthrough.go` 流式终态状态码/账号副作用/耗尽帧透传、Responses client tool 映射、`upstream_models.go` Vertex SA 模型同步与列表端点回退 已完成；D-4 Ollama Cloud reasoning 归一化、`chat_completions_metadata`、Gemini `response_format`、Grok 媒体资格端点、Anthropic `[1m]` 列表扩展、DeepSeek Anthropic thinking 补位、native Anthropic 直通链内容级补漏、SystemOne 链 + Ops 上游模型归因补齐、Bedrock 链（含新建 `ratelimit_bedrock.go`）补齐、Anthropic passthrough + composite 模型回显（含 `claude55_thinking.go`）补齐、`gateway_forward.go` 8 处 Proxy 归因 + 401 轮换重试、Anthropic Fast mode 服务档位（`speed=fast` → 2x 计费 + 只降不升，含新建 `service_tier_billing.go`）、raw CC Ops 归因 + GPT-6 Sol/Luna 请求门、Gemini chat compat（Vertex 计价倍数 + 自定义错误码 + 工具边界）已完成；D-5 已随 2026-11-29 全量单测通过，其余附录 D 缺口按缺口甄别文档 §7.1 排期；P7 Task 1 F1 已按序合入集成分支 `p7/int`（合入点 `45e0c8a31`），完成 token 主链、F10 范围外 8 项处置及前端分组策略字段；验证结果见 P7 Task 1；目标分支已于 task1 集成点 `38076121b` 按 `--ff-only` 快进，未 push）
 
@@ -34,7 +34,7 @@
 | F4 Grok 扩展 | ✅ 完成（冻结项除外） | `062b6078e` + P7 `32179f55a`：Grok team+model / account+model 调度门控接入 legacy/advanced、sticky、槽位、失败排除、释放路径；`06ca4eb9c` 接入免费额度滚动门控与模型级冷却；`grok_model_catalog_store`、`grok_model_diagnostics` 依用户决定冻结 |
 | F5 插件系统 | ✅ 完成 | `38a05f71b`（97 文件；迁移 274/275） |
 | F6 自定义管理员密钥 | ✅ 后端与管理端已合入 | `062b6078e` 与 F7 补齐受限账号操作，step-up 2FA 已接通。安全设置页含密钥面板（`9f70758a3`），账号导入传递请求 ID（`69ded32bc`），任务 7 验证分组容量的数据库授权隔离（`4fdbbe051`）。 |
-| F7 配额自动重置与推荐返利 | ✅ 后端与管理端已合入，仅 mock 上游端到端验证通过 | `a0e7cd4ba` 接通后端，`d9ae0be2f` 接入邀请资格单元格，`69ded32bc` 接入自动用卡阈值编辑与状态展示。任务 8 的调度原因修正在 `p7/debt`。 |
+| F7 配额自动重置与推荐返利 | ✅ 后端与管理端已合入，仅 mock 上游端到端验证通过 | `a0e7cd4ba` 接通后端，`d9ae0be2f` 接入邀请资格单元格，`69ded32bc` 接入自动用卡阈值编辑与状态展示。任务 8 的调度原因修正已合入 `2e713c712`。 |
 | F8 平台目录与调度阈值 | ✅ 完成（冻结项除外） | 既有 Command Code/Cline、阈值停调与 provider profile 已落地；P7 复核 scheduler 过滤/槽位/sticky/失败排除/release；`06ca4eb9c` 按上游实际请求数与 token 窗口判定停调，兼容旧计费快照；`platform_catalog` 依用户决定冻结 |
 | F9 其余单点 | ✅ 22 项已处置 | 任务 5 接通 transcript session-block、WS session preemption、备份月度归档和生图账号回填开关。下表给出最终去向，`docs/p7-f9-inventory.md` 保留任务 2 盘点。 |
 
@@ -95,11 +95,15 @@
 
 ## 3. 当前任务与历次验收记录
 
-**当前任务 8/8（2026-12-02）**。任务 7 逐行复核附录 D 的 76 项，逐项结论在第 4 节。前七项已随 `f31306939` 本地合入目标分支。下方 P0–P7 记录按当时的集成点保留。
+**任务 8/8 验收记录（2026-12-02）**。任务 7 逐行复核附录 D 的 76 项，逐项结论在第 4 节。前七项已随 `f31306939` 本地合入目标分支。下方 P0–P7 记录按当时的集成点保留。
 
 `p7/debt` 的 `f6f767e46` 完成 F5/F7 全量追溯，并修复模型准入、仓储事务和设置回显。`fc24a52af` 对齐 W `328db26f4` 的调度排除原因。普通额度停调、等待查卡、等待消费重置卡分别报告 `quota_auto_pause`、`quota_auto_reset_credit_check`、`quota_auto_reset_pending`，并带额度窗口后缀。`b2adee5b8` 记录账号级插件路由的分叉依据。
 
 配置专项覆盖 7/7 条语句。四包定向测试在 `fc24a52af` 通过，`config 0.057s`、`admin 0.303s`、`handler 0.448s`、`service 0.833s`，`EXIT=0`。调度原因三例全部通过，`service 0.610s`。`6a2b838fb` 的账号恢复在隔离 PG18/Redis8 测过 8 个缓存发布场景及两个运行态阻塞场景，`repository 0.827s`。README 第 8 节还要求核验任务 6 保留的五条前端映射，详见本节任务 6 末尾。
+
+集成点 `2e713c712` 的 `go build -p 2 ./...`、带 `unit` 和 `integration` 标签的两组 `go vet -p 2`、`go test -count=1 ./ent/schema/`、`go test -tags unit -count=1 -p 1 ./...` 全部退出 0。可写 Ent 用时 15.223s。全量 unit 中 service 291.503s、HTTP handler 76.303s、routes 8.357s。前端按相同源码树复用 frozen install、typecheck、lint 和 Vitest 结果，580 个文件、3950 个用例全过。`sh ./tools/check-docs.sh` 输出 `Documentation checks passed.`。
+
+相同后端源码树在 `6a2b838fb` 的仓储集成整包中出现 README §5 列出的三项已知数据污染，分别在独立数据库重跑通过：`TestGroupRepoSuite` 3.325s、`TestProxyAutoAssignmentRebalancesParentsAndKeepsShadowsTogether` 3.737s、`TestProxyHealthThresholdDeactivatesAndMigrates` 3.017s。插件发现与流式网关、邀请、额度重置三条 E2E 均通过，一次性容器、网络、卷清理后数量均为 0。复验入口在 `.bin/p7-handoff/evidence/task8-runtime/run.ps1`。
 
 ### P0 — 安全止血（做之前项目即存在越权面）
 

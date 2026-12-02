@@ -1,0 +1,3 @@
+Binary E:/p7-fe6-verify/task8-run/sub2api-6a2b838fb revision_label=6a2b838fb sha256=70c367384571842025954b5c4bdaec17af9125fe03ac6efe62ad7ecd525fadc8
+Running PID 1 sha256=70c367384571842025954b5c4bdaec17af9125fe03ac6efe62ad7ecd525fadc8
+Ready: p7-task8-api:8080 (runner loopback), mock.task8.test:443, mock state :8081. Login + step-up verified.

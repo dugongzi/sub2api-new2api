@@ -1,0 +1,1 @@
+PASS project=p7-task8-3b5526d8005d6e73 containers=0 networks=0 volumes=0 local_state=False
