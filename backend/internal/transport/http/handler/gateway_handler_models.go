@@ -76,39 +76,19 @@ func (h *GatewayHandler) Models(c *gin.Context) {
 		return
 	}
 
-	// Get available models from account configurations for the selected group platform.
-	availableModels := h.gatewayService.GetAvailableModels(c.Request.Context(), groupID, platform)
-	if platform == service.PlatformAnthropic {
-		var group *service.Group
-		if apiKey != nil {
-			group = apiKey.Group
-		}
-		source := availableModels
-		if group != nil && group.ModelAllowlistEnabled() {
-			source = modelListingSource(platform, availableModels, defaultModelIDsForPlatform(platform))
-		} else if len(source) == 0 {
-			source = defaultModelIDsForPlatform(platform)
-		}
-		expanded := h.gatewayService.ExpandAnthropicLongContextModels(c.Request.Context(), group, source)
-		if len(availableModels) > 0 || len(expanded) > len(source) || (group != nil && group.ModelAllowlistEnabled()) {
-			availableModels = expanded
-		}
+	var group *service.Group
+	if apiKey != nil {
+		group = apiKey.Group
 	}
-	if apiKey != nil && apiKey.Group != nil && apiKey.Group.ModelAllowlistEnabled() {
-		source := modelListingSource(platform, availableModels, defaultModelIDsForPlatform(platform))
-		writeAllowlistedModelsList(c, platform, apiKey.Group.ModelAllowlist.FilterForListing(source))
+	availableModels := h.singleGroupListingIDs(c.Request.Context(), groupID, platform, group)
+	if group != nil && group.ModelAllowlistEnabled() {
+		writeAllowlistedModelsList(c, platform, availableModels)
 		return
 	}
-	if apiKey != nil && apiKey.Group != nil && apiKey.Group.CustomModelsListEnabled() {
-		fallbackModels := defaultModelIDsForPlatform(platform)
-		if platform == service.PlatformOpenAI && availableModels != nil {
-			fallbackModels = nil
-		}
-		availableModels = filterModelsByCustomList(customModelsListSource(platform, availableModels, fallbackModels), fallbackModels, apiKey.Group.ModelsListConfig.Models)
+	if group != nil && group.CustomModelsListEnabled() {
 		writeCustomModelsList(c, platform, availableModels)
 		return
 	}
-
 	if len(availableModels) > 0 || (platform == service.PlatformOpenAI && availableModels != nil) {
 		writeModelsList(c, platform, availableModels)
 		return
@@ -142,6 +122,36 @@ func (h *GatewayHandler) Models(c *gin.Context) {
 	}
 
 	writeModelsListResponse(c, claude.DefaultModels)
+}
+
+// singleGroupListingIDs applies the same catalogue visibility policy to both model list formats.
+func (h *GatewayHandler) singleGroupListingIDs(ctx context.Context, groupID *int64, platform string, group *service.Group) []string {
+	availableModels := h.gatewayService.GetAvailableModels(ctx, groupID, platform)
+	if platform == service.PlatformAnthropic {
+		source := availableModels
+		if group != nil && group.ModelAllowlistEnabled() {
+			source = modelListingSource(platform, availableModels, defaultModelIDsForPlatform(platform))
+		} else if len(source) == 0 {
+			source = defaultModelIDsForPlatform(platform)
+		}
+		expanded := h.gatewayService.ExpandAnthropicLongContextModels(ctx, group, source)
+		if len(availableModels) > 0 || len(expanded) > len(source) || (group != nil && group.ModelAllowlistEnabled()) {
+			availableModels = expanded
+		}
+	}
+	if group != nil && group.ModelAllowlistEnabled() {
+		source := modelListingSource(platform, availableModels, defaultModelIDsForPlatform(platform))
+		return group.ModelAllowlist.FilterForListing(source)
+	}
+	if group != nil && group.CustomModelsListEnabled() {
+		fallbackModels := defaultModelIDsForPlatform(platform)
+		if platform == service.PlatformOpenAI && availableModels != nil {
+			fallbackModels = nil
+		}
+		return filterModelsByCustomList(customModelsListSource(platform, availableModels, fallbackModels), fallbackModels, group.ModelsListConfig.Models)
+	}
+
+	return availableModels
 }
 
 func (h *GatewayHandler) apiKeyBindingsAvailableModels(ctx context.Context, bindings []service.APIKeyGroupBinding) ([]string, string) {

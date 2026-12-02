@@ -104,6 +104,18 @@ func codexAccountIdentityNamespace(account *Account) string {
 	return ""
 }
 
+// codexSessionCacheNamespace uses the local OAuth row only to partition session
+// and cache keys when credential identity is unavailable.
+func codexSessionCacheNamespace(account *Account) string {
+	if namespace := codexAccountIdentityNamespace(account); namespace != "" {
+		return namespace
+	}
+	if account != nil && account.ID > 0 && account.IsOpenAIOAuth() {
+		return fmt.Sprintf("local-row:%d", account.ID)
+	}
+	return ""
+}
+
 // isolateOpenAIUpstreamSessionID preserves the existing API-key isolation while
 // adding the selected OAuth credential namespace. A scheduler failover therefore
 // cannot send the same session/conversation identity through two upstream accounts.
@@ -112,7 +124,7 @@ func isolateOpenAIUpstreamSessionID(apiKeyID int64, account *Account, raw string
 	if raw == "" {
 		return ""
 	}
-	namespace := codexAccountIdentityNamespace(account)
+	namespace := codexSessionCacheNamespace(account)
 	if namespace == "" {
 		return isolateOpenAISessionID(apiKeyID, raw)
 	}
@@ -206,14 +218,21 @@ func codexPromptCacheKeyKind(promptCacheKey, bodySessionID, clientSessionID stri
 	return "prompt-cache"
 }
 
+func scopeCodexPromptCacheKey(account *Account, apiKeyID int64, kind, raw string) string {
+	if codexAccountIdentityNamespace(account) == "" {
+		return isolateOpenAIUpstreamSessionID(apiKeyID, account, raw)
+	}
+	return scopeCodexAccountIdentityValue(account, apiKeyID, kind, raw)
+}
+
 func applyCodexAccountIdentityClientMetadataMap(requestBody map[string]any, account *Account, apiKeyID int64, clientSessionID string) bool {
-	if requestBody == nil || codexAccountIdentityNamespace(account) == "" {
+	if requestBody == nil || codexSessionCacheNamespace(account) == "" {
 		return false
 	}
 	changed := false
 	clientMetadata, _ := requestBody["client_metadata"].(map[string]any)
 	originalBodySessionID := ""
-	if clientMetadata != nil {
+	if clientMetadata != nil && codexAccountIdentityNamespace(account) != "" {
 		originalBodySessionID, _ = clientMetadata["session_id"].(string)
 		if applyCodexAccountIdentityFields(clientMetadata, account, apiKeyID) {
 			changed = true
@@ -224,7 +243,7 @@ func applyCodexAccountIdentityClientMetadataMap(requestBody map[string]any, acco
 	}
 	if raw, ok := requestBody["prompt_cache_key"].(string); ok && strings.TrimSpace(raw) != "" {
 		kind := codexPromptCacheKeyKind(raw, originalBodySessionID, clientSessionID)
-		next := scopeCodexAccountIdentityValue(account, apiKeyID, kind, raw)
+		next := scopeCodexPromptCacheKey(account, apiKeyID, kind, raw)
 		if next != raw {
 			requestBody["prompt_cache_key"] = next
 			changed = true
@@ -237,7 +256,7 @@ func applyCodexAccountIdentityClientMetadataMap(requestBody map[string]any, acco
 // subobjects with gjson/sjson. The passthrough hot path never unmarshals the
 // potentially multi-megabyte request body.
 func applyCodexAccountIdentityClientMetadataRaw(body []byte, account *Account, apiKeyID int64, clientSessionID string) ([]byte, bool, error) {
-	if len(body) == 0 || codexAccountIdentityNamespace(account) == "" {
+	if len(body) == 0 || codexSessionCacheNamespace(account) == "" {
 		return body, false, nil
 	}
 	root := gjson.ParseBytes(body)
@@ -248,7 +267,7 @@ func applyCodexAccountIdentityClientMetadataRaw(body []byte, account *Account, a
 	next := body
 	changed := false
 	originalBodySessionID := ""
-	if cm := gjson.GetBytes(body, "client_metadata"); cm.IsObject() {
+	if cm := gjson.GetBytes(body, "client_metadata"); cm.IsObject() && codexAccountIdentityNamespace(account) != "" {
 		// 偏差：W 用 json.Unmarshal；L 的请求解码对 client_metadata 保留数值精度
 		// （decodeOpenAIRequestObject），此处沿用同一 UseNumber 解码器，避免大整数被改写。
 		clientMetadata, err := decodeCodexMetadataObject(cm.Raw)
@@ -276,7 +295,7 @@ func applyCodexAccountIdentityClientMetadataRaw(body []byte, account *Account, a
 	if promptCacheKey := gjson.GetBytes(body, "prompt_cache_key"); promptCacheKey.Type == gjson.String && strings.TrimSpace(promptCacheKey.String()) != "" {
 		raw := promptCacheKey.String()
 		kind := codexPromptCacheKeyKind(raw, originalBodySessionID, clientSessionID)
-		scoped := scopeCodexAccountIdentityValue(account, apiKeyID, kind, raw)
+		scoped := scopeCodexPromptCacheKey(account, apiKeyID, kind, raw)
 		if scoped != raw {
 			rewritten, err := sjson.SetBytes(next, "prompt_cache_key", scoped)
 			if err != nil {

@@ -24,8 +24,9 @@ func (handlers *Handlers) CodexModels(c *gin.Context) {
 		h.errorResponse(c, http.StatusUnauthorized, "invalid_request_error", "API key group is required")
 		return
 	}
-	if apiKey.Group.Platform != service.PlatformOpenAI && apiKey.Group.Platform != service.PlatformComposite {
-		h.errorResponse(c, http.StatusNotFound, "not_found_error", "Codex models manifest is only available for OpenAI or Composite groups")
+	localCatalog := apiKey.Group.Platform != service.PlatformOpenAI && apiKey.Group.Platform != service.PlatformComposite
+	if localCatalog && !canReadSingleGroupCodexCatalog(c, apiKey) {
+		h.errorResponse(c, http.StatusNotFound, "not_found_error", "Codex models manifest is unavailable for this group")
 		return
 	}
 
@@ -46,6 +47,10 @@ func (handlers *Handlers) CodexModels(c *gin.Context) {
 		}
 	}
 
+	if localCatalog {
+		handlers.Gateway.singleGroupCodexModels(c, apiKey.Group)
+		return
+	}
 	if apiKey.Group.Platform == service.PlatformComposite {
 		handlers.Gateway.compositeCodexModels(c, apiKey)
 		return

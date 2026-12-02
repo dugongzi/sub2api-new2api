@@ -36,7 +36,7 @@ func TestGatewayModelCollectionDispatch(t *testing.T) {
 			contains    string
 		}{
 			{"?client_version=1", "", 401, ""},
-			{"?client_version=1", "single", 404, "Codex models manifest is only available"},
+			{"?client_version=1", "single", 404, "Codex models manifest is unavailable"},
 			{"?client_version=1", "multi", 200, `"data":[]`},
 			{"", "multi", 200, `"data":[]`},
 			{"/invisible?client_version=1", "multi", 404, "model_not_found"},
