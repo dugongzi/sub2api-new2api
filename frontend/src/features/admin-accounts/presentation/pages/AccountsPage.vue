@@ -329,6 +329,13 @@ const setAutoRefreshInterval = (seconds: (typeof autoRefreshIntervals)[number]) 
   }
 }
 
+let listGeneration = 0
+const resetAutoRefreshCache = () => {
+  listGeneration++
+  autoRefreshETag.value = null
+  upstreamBillingRateETag.value = null
+}
+
 const {
   items: accounts,
   loading,
@@ -340,7 +347,11 @@ const {
   handlePageChange: baseHandlePageChange,
   handlePageSizeChange: baseHandlePageSizeChange
 } = useTableLoader<AccountListItem, any>({
-  fetchFn: accountQueries.list,
+  fetchFn: (page, pageSize, filters, options) => {
+    // The debounced reload can start after a poll for the previous page.
+    resetAutoRefreshCache()
+    return accountQueries.list(page, pageSize, filters, options)
+  },
   initialParams: {
     ...loadInitialAccountFilterState(),
     lite: '1',
@@ -429,13 +440,6 @@ useSwipeSelect(accountTableRef, {
   batchUpdate
 }, swipeVirtualContext)
 
-let listGeneration = 0
-const resetAutoRefreshCache = () => {
-  listGeneration++
-  autoRefreshETag.value = null
-  upstreamBillingRateETag.value = null
-}
-
 type AccountLoadOptions = {
   refreshTodayStats?: boolean
 }
@@ -443,7 +447,6 @@ type AccountLoadOptions = {
 const load = async (options: AccountLoadOptions = {}) => {
   syncAccountListDerivedParams()
   hasPendingListSync.value = false
-  resetAutoRefreshCache()
   pendingTodayStatsRefresh.value = false
   await baseLoad()
   if (options.refreshTodayStats !== false) await refreshTodayStatsBatch()
@@ -452,7 +455,6 @@ const load = async (options: AccountLoadOptions = {}) => {
 const reload = async () => {
   syncAccountListDerivedParams()
   hasPendingListSync.value = false
-  resetAutoRefreshCache()
   pendingTodayStatsRefresh.value = false
   await baseReload()
   await refreshTodayStatsBatch()
@@ -472,15 +474,14 @@ const debouncedReload = () => {
   clearSelection()
   syncAccountListDerivedParams()
   hasPendingListSync.value = false
-  resetAutoRefreshCache()
   pendingTodayStatsRefresh.value = true
+  resetAutoRefreshCache()
   baseDebouncedReload()
 }
 
 const handlePageChange = (page: number) => {
   syncAccountListDerivedParams()
   hasPendingListSync.value = false
-  resetAutoRefreshCache()
   pendingTodayStatsRefresh.value = true
   baseHandlePageChange(page)
 }
@@ -488,7 +489,6 @@ const handlePageChange = (page: number) => {
 const handlePageSizeChange = (size: number) => {
   syncAccountListDerivedParams()
   hasPendingListSync.value = false
-  resetAutoRefreshCache()
   pendingTodayStatsRefresh.value = true
   baseHandlePageSizeChange(size)
 }
@@ -502,7 +502,6 @@ const handleSort = (key: string, order: AccountSortOrder) => {
   syncAccountListDerivedParams()
   pagination.page = 1
   hasPendingListSync.value = false
-  resetAutoRefreshCache()
   pendingTodayStatsRefresh.value = true
   load()
 }
@@ -619,28 +618,12 @@ const refreshAccountsIncrementally = async () => {
     const result = await accountQueries.listWithEtag(
       pagination.page,
       pagination.page_size,
-      toRaw(params) as {
-        platform?: string
-        type?: string
-        status?: string
-        oauth_quota?: string
-    plan_type?: string
-        excel_bps?: 'enabled' | 'disabled' | ''
-        privacy_mode?: string
-        group?: string
-        search?: string
-        sort_by?: string
-        sort_order?: AccountSortOrder
-        include_hourly_usage?: string
-
-      },
+      toRaw(params),
       { etag: autoRefreshETag.value }
     )
 
     if (generation !== listGeneration) return
-    if (result.etag) {
-      autoRefreshETag.value = result.etag
-    }
+    if (!result.notModified || result.etag) autoRefreshETag.value = result.etag
     if (!result.notModified && result.data) {
       pagination.total = result.data.total || 0
       pagination.pages = result.data.pages || 0
@@ -1096,6 +1079,7 @@ const syncPaginationAfterLocalRemoval = () => {
 const patchAccountInList = (updatedAccount: Account) => {
   const index = accounts.value.findIndex(account => account.id === updatedAccount.id)
   if (index === -1) return
+  resetAutoRefreshCache()
   const mergedAccount = mergeRuntimeFields(accounts.value[index], updatedAccount)
   if (!accountMatchesFilters(mergedAccount, buildAccountQueryFilters())) {
     accounts.value = accounts.value.filter(account => account.id !== mergedAccount.id)

@@ -1,3 +1,4 @@
+import { safeLocalStorage } from '@/core/utils/safeStorage'
 export const ACCOUNT_SORT_STORAGE_KEY = 'account-table-sort'
 
 export type AccountSortOrder = 'asc' | 'desc'
@@ -26,7 +27,7 @@ const fallbackSortState = (): AccountSortState => ({
 })
 
 export const loadInitialAccountSortState = (
-  storage: Pick<Storage, 'getItem'> = localStorage,
+  storage: Pick<Storage, 'getItem'> = safeLocalStorage,
 ): AccountSortState => {
   try {
     const raw = storage.getItem(ACCOUNT_SORT_STORAGE_KEY)

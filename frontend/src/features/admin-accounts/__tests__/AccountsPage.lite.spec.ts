@@ -8,7 +8,10 @@ import DataTable from '@/common/widgets/data/DataTable.vue'
 import EditDialog from '../presentation/widgets/EditAccountDialog.vue'
 import TestDialog from '../presentation/widgets/AdminAccountTestDialog.vue'
 import StatsDialog from '../presentation/widgets/AdminAccountStatsDialog.vue'
-import type { Account } from '@/types'
+import type { Account, Group } from '@/types'
+import { safeLocalStorage } from '@/core/utils/safeStorage'
+import { loadInitialAccountFilterState, saveAccountFilterState } from '../presentation/accountFilterState'
+import { loadInitialAccountSortState } from '../presentation/accountSortState'
 
 const api = vi.hoisted(() => ({ list: vi.fn(), listWithEtag: vi.fn(), getById: vi.fn(), showError: vi.fn() }))
 vi.mock('@/api/admin', () => ({ adminAPI: {} }))
@@ -129,5 +132,124 @@ describe('compact account rows', () => {
     expect(api.list.mock.calls.map(call => call[2].lite)).toEqual(['1', '1'])
     await vi.advanceTimersByTimeAsync(7000)
     expect(api.listWithEtag.mock.calls.at(-1)?.[3]).toEqual({ etag: null })
+  })
+})
+
+describe('account list query changes', () => {
+  const startPolling = () => {
+    vi.useFakeTimers()
+    localStorage.setItem('account-auto-refresh', JSON.stringify({ enabled: true, interval_seconds: 5 }))
+  }
+  const twoPages = { ...page([row]), total: 21, pages: 2 }
+
+  it('keeps the filter and header sort preferences usable when browser storage is unavailable', () => {
+    vi.stubGlobal('localStorage', undefined)
+    try {
+      safeLocalStorage.clear()
+      expect(loadInitialAccountFilterState()).toEqual({ platform: '', status: '' })
+      expect(loadInitialAccountSortState()).toEqual({ sort_by: 'name', sort_order: 'asc' })
+      saveAccountFilterState({ platform: 'openai', status: 'active' })
+      safeLocalStorage.setItem('account-table-sort', JSON.stringify({ key: 'priority', order: 'desc' }))
+      expect(loadInitialAccountFilterState()).toEqual({ platform: 'openai', status: 'active' })
+      expect(loadInitialAccountSortState()).toEqual({ sort_by: 'priority', sort_order: 'desc' })
+    } finally {
+      safeLocalStorage.clear()
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('restores saved filters and sort on the first fetch and saves a header sort from page two', async () => {
+    localStorage.setItem('account-filter-values', JSON.stringify({ platform: 'openai', status: 'active', group: '7' }))
+    localStorage.setItem('account-table-sort', JSON.stringify({ key: 'priority', order: 'desc' }))
+    api.list.mockResolvedValue({ ...twoPages, items: [] })
+    const view = shallowMount(AccountsPage, { global: { stubs: {
+      AppLayout: { template: '<slot />' }, AccountsTableView: false, DataTable: false,
+      TablePageLayout: { template: '<slot name="table" />' },
+    } } })
+    await flushPromises()
+    expect(api.list.mock.calls[0][2]).toMatchObject({ platform: 'openai', status: 'active', group: '', sort_by: 'priority', sort_order: 'desc' })
+    const table = view.getComponent(AccountsTableView).props('context')
+    table.handlePageChange(2)
+    await flushPromises()
+    await view.get('th[aria-sort="descending"]').trigger('click')
+    await flushPromises()
+    expect(api.list.mock.lastCall?.slice(0, 3)).toEqual([1, 20, expect.objectContaining({ sort_by: 'priority', sort_order: 'asc' })])
+    expect(JSON.parse(localStorage.getItem('account-table-sort')!)).toEqual({ key: 'priority', order: 'asc' })
+  })
+
+  it('invalidates a conditional page-two request started inside the filter debounce window', async () => {
+    startPolling()
+    api.list.mockResolvedValue(twoPages)
+    const old = deferred<unknown>()
+    api.listWithEtag.mockReturnValueOnce(old.promise).mockResolvedValue({ notModified: true, etag: null })
+    const view = mountPage()
+    await flushPromises()
+    const table = view.getComponent(AccountsTableView).props('context')
+    table.handlePageChange(2)
+    await vi.advanceTimersByTimeAsync(5900)
+    table.selectPage()
+    Object.assign(table.params, { platform: 'openai', status: 'active', group: 'ungrouped', privacy_mode: '__unset__', search: 'row' })
+    table.debouncedReload()
+    expect(table.selIds.value).toEqual([])
+    expect(JSON.parse(localStorage.getItem('account-filter-values')!)).toEqual({ platform: 'openai', status: 'active' })
+    await vi.advanceTimersByTimeAsync(300)
+    expect(api.listWithEtag.mock.calls[0][0]).toBe(2)
+    expect(api.list.mock.lastCall?.slice(0, 3)).toEqual([1, 20, expect.objectContaining({ group: 'ungrouped', privacy_mode: '__unset__', search: 'row' })])
+    old.resolve({ data: page([{ ...row, id: 99 }]), etag: 'old-page' })
+    await flushPromises()
+    expect(table.accounts.value.map(account => account.id)).toEqual([1])
+    expect(table.pagination.total).toBe(21)
+    await vi.advanceTimersByTimeAsync(6000)
+    expect(api.listWithEtag.mock.lastCall).toEqual([1, 20, expect.anything(), { etag: null }])
+  })
+
+  it.each([
+    ['ungrouped', { group_ids: [], extra: { privacy_mode: ' ' } }, { groups: [{ id: 4 } as Group], group_ids: undefined }],
+    ['unset privacy', { group_ids: [], extra: {} }, { group_ids: [], extra: { privacy_mode: 'training_off' } }],
+  ] satisfies Array<[string, Partial<Account>, Partial<Account>]>)('keeps matching edits and discards old rows after a last-page %s removal', async (_, matching, outside) => {
+    startPolling()
+    const lastPage = { ...twoPages, items: [{ ...row, ...matching }] }
+    api.list.mockResolvedValue(lastPage)
+    const old = deferred<unknown>()
+    api.listWithEtag.mockReturnValueOnce(old.promise).mockResolvedValue({ notModified: true, etag: null })
+    const view = mountPage()
+    await flushPromises()
+    const table = view.getComponent(AccountsTableView).props('context')
+    Object.assign(table.params, { group: 'ungrouped', privacy_mode: '__unset__' })
+    table.handlePageChange(2)
+    await flushPromises()
+    const editor = view.getComponent(EditDialog)
+    editor.vm.$emit('updated', { ...row, ...matching, name: 'edited' })
+    expect(table.accounts.value[0].name).toBe('edited')
+    table.selectPage()
+    await vi.advanceTimersByTimeAsync(21000)
+    expect(api.listWithEtag.mock.calls[0][0]).toBe(2)
+    editor.vm.$emit('updated', { ...row, ...outside })
+    expect(table.pagination).toMatchObject({ page: 1, total: 20, pages: 1 })
+    expect(table.selIds.value).toEqual([])
+    expect(table.hasPendingListSync.value).toBe(true)
+    old.resolve({ data: lastPage, etag: 'old-edit' })
+    await flushPromises()
+    expect(table.accounts.value).toEqual([])
+    expect(table.pagination.total).toBe(20)
+  })
+
+  it('reuses the page validator on 304 and drops it after a 200 without ETag or a page-size change', async () => {
+    startPolling()
+    api.listWithEtag.mockResolvedValueOnce({ data: twoPages, etag: 'v1' })
+      .mockResolvedValueOnce({ notModified: true, etag: null })
+      .mockResolvedValueOnce({ data: page([]), etag: null })
+      .mockResolvedValue({ data: twoPages, etag: 'v2' })
+    const view = mountPage()
+    await flushPromises()
+    const table = view.getComponent(AccountsTableView).props('context')
+    await vi.advanceTimersByTimeAsync(12000)
+    expect(table.pagination.total).toBe(21)
+    await vi.advanceTimersByTimeAsync(12000)
+    table.handlePageSizeChange(50)
+    await vi.advanceTimersByTimeAsync(6000)
+    expect(api.listWithEtag.mock.calls.map(([p, size, , options]) => [p, size, options.etag])).toEqual([
+      [1, 20, null], [1, 20, 'v1'], [1, 20, 'v1'], [1, 20, null], [1, 50, null],
+    ])
   })
 })
