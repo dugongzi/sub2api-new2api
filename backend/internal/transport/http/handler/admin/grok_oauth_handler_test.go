@@ -268,14 +268,20 @@ func TestGrokSSOImportCredentialsDefaultsToOfficialBaseURL(t *testing.T) {
 	require.Equal(t, "at-2", credentials["access_token"])
 }
 
+type panickingGrokImportClient struct{ grokImportOAuthClientStub }
+
+func (panickingGrokImportClient) ConvertSSOToBuild(context.Context, string, string) (*xai.TokenResponse, error) {
+	panic("injected worker failure")
+}
+
 func TestGrokSSOImportWorkerRecoversPanic(t *testing.T) {
-	h := &GrokOAuthHandler{}
+	oauth := service.NewGrokOAuthService(nil, panickingGrokImportClient{})
+	t.Cleanup(oauth.Stop)
+	h := &GrokOAuthHandler{grokOAuthService: oauth}
 	result := h.safeCreateAccountFromSSOToken(context.Background(), GrokSSOToOAuthRequest{}, "token", 2, 3)
-	// Without a service, createAccountFromSSOToken would panic on nil service access.
-	// Recovery must convert that into a failed item and keep the worker alive.
 	require.False(t, result.created)
 	require.Equal(t, 2, result.item.Index)
-	require.Contains(t, result.item.Error, "internal worker panic")
+	require.Equal(t, "internal worker panic: injected worker failure", result.item.Error)
 }
 
 func TestGrokOAuthHandlerReconcileDefaultsToDryRun(t *testing.T) {
