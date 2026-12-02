@@ -13,6 +13,11 @@ const mockLogin = vi.fn()
 const mockLogin2FA = vi.fn()
 const mockPush = vi.fn()
 
+// appStore consumes public settings through the auth facade.
+vi.mock('@/features/auth/data/datasources/authDatasource', () => ({
+  getPublicSettings: vi.fn().mockResolvedValue({}),
+}))
+
 vi.mock('@/features/auth/data/datasources/authSessionActions', () => ({
   login: (...args: any[]) => mockLogin(...args),
   login2FA: (...args: any[]) => mockLogin2FA(...args),

@@ -4,7 +4,7 @@
 
 | W 文件 | 已核实映射 | 逐字一致 | 仅 import 路径变化 | 移植补齐 | 本地适配 | 部分完成 | 冻结（F2/F4/F8） | 未核对 |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 683 | 683 | 101 | 78 | 158 | 307 | 10 | 29 | 0 |
+| 683 | 683 | 101 | 78 | 158 | 308 | 9 | 29 | 0 |
 
 逐字一致按 Git blob ID 判定，并核对文件归属、引用方或收录入口。仅 import 路径变化的行逐字保留导入绑定和其余源码，并核对 W 和 L 的本地模块解析路径。首批的依赖映射见文末脚本，后续批次在行内记录模块拆分及实际调用。结论限于文件映射，spec 行记录测试源码及收录入口。第一批的 584 个未核对项包含原表全部 53 个多候选项。第二批在 L `811347a8f` 找到支付和微信恢复模块及各自的回归测试，共 4 个改名文件。下方复核命令保留第一批的固定版本。
 
@@ -581,7 +581,7 @@
 | `frontend/src/utils/embedded-url.ts` | `core/utils/embedded-url.ts` | L 用目标 origin 的 postMessage 传短期能力凭证，URL 清除敏感参数，src_url 仅携带 origin/path。无效 URL 返回空串。 W 调用 views/user/CustomPageView.vue:139。 L 调用 App.vue:17, common/widgets/layout/AuthLayout.vue:62。 | 本地适配 |
 | `frontend/src/utils/errorBadges.ts` | `core/utils/errorBadges.ts` | blob `3354f096f3cd`。引用方 W/L `UsageFilters.vue` | 逐字一致 |
 | `frontend/src/utils/errorCategory.ts` | `core/utils/errorCategory.ts` | phase/type 到类别的分支相同，源码差异是后端镜像路径的注释。 W 调用 views/admin/ops/components/OpsErrorLogTable.vue:192。 L 调用 features/admin-ops/presentation/widgets/OpsErrorLogTable.vue:192。 | 本地适配 |
-| `frontend/src/utils/featureFlags.ts` | `core/services/featureFlags.ts` | 纯解析器和监控 helper 已齐，AppSidebar 消费监控开关，MonitorFormDialog 消费刷新间隔。L settings DTO 实际下发 channel_monitor_enabled/default_interval_seconds，v2、隐私等可选字段目前使用缺省值。 W 调用 App.vue:12, components/common/SubscriptionProgressMini.vue:185。 L 调用 common/pages/HomePage.vue:498, common/widgets/layout/AppHeader.vue:286。 | 部分完成 |
+| `frontend/src/utils/featureFlags.ts` | `core/services/featureFlags.ts` | W 的 9 个菜单开关都能从公开 API 和首屏注入到达真实入口。452bd6d4f 补齐订阅关闭时的入口与取数。MonitorFormDialog 读取默认间隔。F2 冻结的 mode、hide_throughput、show_quota、hide_user_ranking（均带 channel_monitor_ 前缀）仅保留解析兼容，用户监控 DTO 不返回配额、吞吐和排行。 | 本地适配 |
 | `frontend/src/utils/floatingPanel.ts` | `core/utils/floatingPanel.ts` | blob `01ee00f101e5`。引用方 W/L `floatingPanel.spec.ts` | 逐字一致 |
 | `frontend/src/utils/format.ts` | `core/utils/format.ts` | 保留本地日期溢出检查及 DST 解析。补 reasoning effort 规范化和双值显示，管理端 CSV 使用 AdminUsageLog.upstream_reasoning_effort；普通用户的 DTO 只暴露请求值。 W 调用 components/account/AccountStatusIndicator.vue:166, components/account/AccountTodayStatsCell.vue:59。 L 调用 common/widgets/data/AnnouncementBell.vue:322, common/widgets/data/AnnouncementPopup.vue:96。 | 移植补齐 |
 | `frontend/src/utils/formatters.ts` | `core/utils/formatters.ts` | blob `ebffa2e681bc`。引用方 W/L `UpstreamBillingRateCell.vue` | 逐字一致 |
