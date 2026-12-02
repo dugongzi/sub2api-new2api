@@ -1,6 +1,6 @@
 # batch-06 冻结提交逐文件复核
 
-`verdicts.csv` 第 42–49 行覆盖 8 个文件，原判为 6 个 `REAL_GAP`、2 个 `PARTIAL`。按下表所列文件的职责和生产调用复核，L 已覆盖 6 项，1 项缺少 WebSocket 前置检查，1 项为 Grok 观测目录的明确分叉。测试证据来自读取测试源码与断言，本轮未执行测试或构建。
+`verdicts.csv` 第 42–49 行覆盖 8 个文件，原判为 6 个 `REAL_GAP`、2 个 `PARTIAL`。按下表所列文件的职责和生产调用复核，L 已覆盖 6 项，1 项缺少 WebSocket 前置检查，1 项为 Grok 观测目录的明确分叉。冻结版本的结论来自源码和测试断言。第 45 项另附当前工作树的定向回归结果。
 
 | CSV 行 | W 文件 | 原判 | 本次生产能力结论 |
 |---:|---|---|---|
@@ -37,7 +37,8 @@
 
 - **逐行**　W `H/openai_cyber_allowlist.go:8–18` 的两个助手在 L `:14–29` 保留。L 增加 nil 防护，并在同一文件组织会话键相关助手。`S/cyber_policy_allowlist.go:49` 将判断委托给设置服务，按用户 ID 查询。
 - **生产**　L `H/openai_gateway_cyber_policy.go:155,304` 处理 HTTP 准入及上游结果，`H/openai_gateway_websocket.go:264,738,848` 处理握手、`BeforeTurn` 和轮次结束。W `H/openai_gateway_handler.go:3080,3148` 在 `BeforeRequest` 和 `BeforeTurn` 均检查连接级拦截状态。L `openai_gateway_websocket.go:687–719` 的 `BeforeRequest` 缺少第一处检查，模型校验、审计等步骤可先于 `:738` 的拒绝执行。L 的 native 与透传调用次序分别见 `S/openai_ws_forwarder_ingress.go:1865–1871` 和 `openai_ws_v2_passthrough_adapter.go:1249–1256`。
-- **结论与测试**　确认缺口是后续轮次拒绝的时机。L 仍有握手与 `BeforeTurn` 检查。W `H/openai_cyber_allowlist_test.go:18` 覆盖名单用户继续 WS，L `H/openai_gateway_cyber_test.go:344,378,418,706` 覆盖 HTTP 流式/非流式、普通用户拦截和 WS 继续下一轮。补齐时应断言已标记连接在 `BeforeRequest` 即拒绝，且后续审计回调未执行。
+- **结论与测试**　确认缺口是后续轮次拒绝的时机。L 仍有握手与 `BeforeTurn` 检查。W `H/openai_cyber_allowlist_test.go:18` 覆盖名单用户继续 WS，L `H/openai_gateway_cyber_test.go:344,378,418,706` 覆盖 HTTP 流式/非流式、普通用户拦截和 WS 继续下一轮。
+- **工作树修复与实测**　`H/openai_gateway_websocket.go` 在 `BeforeRequest` 入口拒绝被拦截连接的下一轮。`H/openai_gateway_cyber_test.go` 在同一连接发送第二帧，断言连接关闭、上游仅收到首帧、审计调用总数为 1。与名单用户继续下一轮的正向用例一起运行 `go test -p 2 ./internal/transport/http/handler -run '^TestCyber(TranscriptWebSocketHitWritesPrefixAndBlocksLaterConnection|AllowlistedWebSocketForwardsPolicyEventAndContinuesNextTurn)$' -count=3`，结果为 `ok`。通过临时 Go overlay 仅移除新增检查后，同一回归得到 `expected: 1, actual: 2`。
 
 ## 46 · Seedance 原生任务和完成计费
 

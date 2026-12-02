@@ -14,7 +14,7 @@
 | 工作块 | 规模 | 已完成 | 未开始 | 状态 |
 | --- | ---: | ---: | ---: | --- |
 | 功能族 F1–F10 | 10 族 | F1、F3、F4、F5、F8、F9、F10 完成；F6、F7 后端完成；F2 冻结 | F6/F7 前端与其余审计按后续任务 | 🟡 进行中 |
-| **附录 D 漏列缺口** | **76 个文件**（82 甄别完毕） | **76**（TypeSafe、风控白名单、Seedance 已按任务 5 实现；逐行复核留任务 7） | **0 个未实现整功能** | 🟡 待逐行复核 |
+| **附录 D 漏列缺口** | **76 个文件**（82 甄别完毕） | **76/76 已逐行复核**（43 项 REAL_GAP、33 项 PARTIAL，逐文件结论见第 4 节） | **0 个未实现整功能** | ✅ 完成逐行复核 |
 | 阶段 6 迁移重编 | W/L 固定树间 65 个无同名项 | 65 行逐项处置；24 个异名同 blob、14 个 F2 冻结、27 个语义判定 | 一次性 PostgreSQL 18 空库全量迁移及幂等复跑通过；未连接共享或生产库 | ✅ 处置与隔离验证完成 |
 | 阶段 7 Ent schema 差异 | W/L 固定树静态映射 12 项 | 9 个非冻结字段的 Ent/schema、现有迁移、repo/service、管理 API/DTO、鉴权快照与 Admin GroupEditor Create/Edit 已核对闭环；3 个 F2 字段保持冻结 | writable archive `ent/schema` unit 通过；无需 schema 改动或 go generate | ✅ 完成（F2 范围除外） |
 | 阶段 8 前端 | 304 个 G8 映射项 + 210 个原计划用户端文件 | 已逐项核对 987 个映射项，覆盖账号、分组、运维、渠道、返利、退款与用户页面。G8 已完成 300 项、部分完成 2 项、冻结跳过 2 项。用户端已核对 683/683 项，其中 3 项部分完成、29 项属于 F2、F4 或 F8 冻结。5 项差异集中在 Grok 密码授权与单账号 SSO 会话凭据转换。账号、返利、支付、认证和运维改动已进入集成分支 | 5 个部分项的后端缺口见两张前端映射表 | 🟡 部分完成 |
@@ -1324,7 +1324,90 @@ F9 本次独立单点交付处置完毕；任务 5 已关闭 Cyber transcript st
 | EQUIV | 5 | ✅ 已关闭，无需动作 |
 | N/A | 1 | ⛔ F2 冻结 |
 
-**处置进度（2026-11-29 按 `verdicts.csv` 逐文件核对）**：76 个中 31 个已处置、45 个未开始。31 个 = 30 个本地已有同名文件且本看板有处置记录 + `usage_billing_batch_repo.go`（本地以 PostgreSQL WAL 持久队列等价实现）。45 个本地无同名文件，其中 REAL_GAP 21 个、PARTIAL 24 个。「已处置」按同名文件与看板记录判定，不等于逐行与 W 一致。
+**处置进度（2026-12-02）**：已逐行复核 76/76。`19d6d1b5f` 的 service、handler、admin handler、routes 四包专项依次 `ok 5.810s`、`0.314s`、`0.386s`、`0.341s`，`EXIT=0`。前端全量 Vitest `580 files / 3950 tests passed`，typecheck 和 lint 均退出 0。`df0b27156` 的全量 unit 找到两个 WS 会话头旧断言和一个管理密钥降权后余额重放的旧断言。`6df5e5dad` 覆盖出站缓存键、会话头与授权收窄后的 409 响应。仓储整包仅命中 README 第 5 节的三组已知失败，各用独立新库通过（2.888s、2.830s、3.269s）。`4fdbbe051` 的分组容量真实数据库隔离测试通过（3.301s）。`6df5e5dad` 三个失败用例及本地缓存隔离用例复跑，service `ok 0.608s`、admin `ok 0.901s`，`EXIT=0`。
+
+### 逐行复核表（任务 7）
+
+W `328db26f4`，L 起点 `6b01de95f`。以下 76 行对应冻结台账中的 43 个 REAL_GAP 和 33 个 PARTIAL。批次明细附函数、生产调用方及测试依据。
+
+| W 文件 | 结论 | 批次提交与明细 |
+| --- | --- | --- |
+| `backend/internal/handler/admin/platform_validation.go` | 偏差，支持本地 multimodal | [`8668ace97`](upstream-audit-20261125/review-batch-01.md) |
+| `backend/internal/service/gemini_reasoning_effort.go` | 一致，函数在 gemini_compat_thinking | [`8668ace97`](upstream-audit-20261125/review-batch-01.md) |
+| `backend/internal/service/gateway_profit_control.go` | 已补齐，无效分组与非计价请求保留原上下文 | [`8668ace97`](upstream-audit-20261125/review-batch-01.md) |
+| `backend/internal/handler/openai_page_context.go` | 偏差，公共适配器覆盖 HTTP 与 WS | [`8668ace97`](upstream-audit-20261125/review-batch-01.md) |
+| `backend/internal/service/sse_transport_limits.go` | 已补齐，扫描器按配置限制排队字节 | [`fa4a886a0`](upstream-audit-20261125/review-batch-02.md) |
+| `backend/internal/repository/custom_group_usage_rollup_repo.go` | 偏差，保留 PostgreSQL 汇总锁策略 | [`fa4a886a0`](upstream-audit-20261125/review-batch-02.md) |
+| `backend/internal/repository/billing_inflight_cache.go` | 与 W 一致 | [`fa4a886a0`](upstream-audit-20261125/review-batch-02.md) |
+| `backend/internal/service/gemini_tool_call_boundary.go` | 已补齐，Messages 流按调用 ID 分块 | [`fa4a886a0`](upstream-audit-20261125/review-batch-02.md) |
+| `backend/internal/handler/openai_models_handler.go` | 已补齐集合及详情，保留多绑定可见范围 | [`fa4a886a0`](upstream-audit-20261125/review-batch-02.md) |
+| `backend/internal/service/openai_responses_item_id.go` | 已补齐，类型前缀与调用配对 | [`fa4a886a0`](upstream-audit-20261125/review-batch-02.md) |
+| `backend/internal/service/openai_gateway_buffered_hosted_items.go` | 偏差，沿用 L 终态输出策略 | [`fa4a886a0`](upstream-audit-20261125/review-batch-02.md) |
+| `backend/internal/service/model_protocol_catalog.go` | 与 W 一致 | [`fa4a886a0`](upstream-audit-20261125/review-batch-02.md) |
+| `backend/internal/service/upstream_protocol_routing.go` | 已统一协议选择，推理回放隔离边界见明细 | [`19d6d1b5f`](upstream-audit-20261125/review-batch-03.md) |
+| `backend/internal/service/openai_compact_fallback.go` | 已补齐，模型可用性 404 与端点 404 分开判定 | [`19d6d1b5f`](upstream-audit-20261125/review-batch-03.md) |
+| `backend/internal/repository/usage_billing_batch_repo.go` | 偏差，L 采用 PostgreSQL 持久化队列 | [`19d6d1b5f`](upstream-audit-20261125/review-batch-03.md) |
+| `backend/internal/handler/admin/custom_admin_key_users.go` | 行为一致，按受限权限投影 | [`19d6d1b5f`](upstream-audit-20261125/review-batch-03.md) |
+| `backend/internal/repository/custom_account_proxy_selection.go` | 与 W 一致 | [`19d6d1b5f`](upstream-audit-20261125/review-batch-03.md) |
+| `backend/internal/repository/custom_admin_key_group_capacity.go` | 生产逻辑一致，数据库专项断言见明细 | [`19d6d1b5f`](upstream-audit-20261125/review-batch-03.md) |
+| `backend/internal/repository/custom_proxy_search.go` | 与 W 一致 | [`19d6d1b5f`](upstream-audit-20261125/review-batch-03.md) |
+| `backend/internal/repository/http_upstream_keepalive_linux.go` | 与 W 一致 | [`437a81a38`](upstream-audit-20261125/review-batch-04.md) |
+| `backend/internal/service/anthropic_models_list.go` | 与 W 一致 | [`437a81a38`](upstream-audit-20261125/review-batch-04.md) |
+| `backend/internal/service/chat_completions_metadata.go` | 与 W 一致 | [`437a81a38`](upstream-audit-20261125/review-batch-04.md) |
+| `backend/internal/service/claude55_thinking.go` | 已补齐 Bedrock 的 Sonnet 5.5 thinking | [`437a81a38`](upstream-audit-20261125/review-batch-04.md) |
+| `backend/internal/service/gemini_compat_response_format.go` | 与 W 一致 | [`437a81a38`](upstream-audit-20261125/review-batch-04.md) |
+| `backend/internal/service/gemini_upstream_transport_error.go` | 与 W 一致 | [`437a81a38`](upstream-audit-20261125/review-batch-04.md) |
+| `backend/internal/service/ollama_cloud_messages_max_tokens.go` | 与 W 一致 | [`437a81a38`](upstream-audit-20261125/review-batch-04.md) |
+| `backend/internal/service/ollama_cloud_usage_reset.go` | 与 W 一致 | [`437a81a38`](upstream-audit-20261125/review-batch-04.md) |
+| `backend/internal/service/openai_lite_mapped_gpt55.go` | 与 W 一致 | [`6a182b052`](upstream-audit-20261125/review-batch-05.md) |
+| `backend/internal/service/grok_search_count.go` | 已补齐缓冲桥接的权威计数 | [`6a182b052`](upstream-audit-20261125/review-batch-05.md) |
+| `backend/internal/handler/gateway_web_search.go` | 已补齐独立搜索按千次计价 | [`6a182b052`](upstream-audit-20261125/review-batch-05.md) |
+| `backend/internal/service/openai_codex_account_identity.go` | 偏差，缺少 OAuth 身份时使用本地账号 ID 隔离会话与缓存，不将父账号身份投射到其他账号 | [`df0b27156`](upstream-audit-20261125/review-batch-05.md) |
+| `backend/internal/service/openai_encrypted_content_lineage.go` | 行为一致，重放与转发均使用会话摘要 | [`6a182b052`](upstream-audit-20261125/review-batch-05.md) |
+| `backend/internal/service/openai_codex_model_metadata.go` | 已补齐，按单组已有可见模型构建清单，复用元数据准入与分组过滤 | [`df0b27156`](upstream-audit-20261125/review-batch-05.md) |
+| `backend/internal/service/grok_observed_models.go` | 偏差，按既定决定使用 L modelcatalog | [`6a182b052`](upstream-audit-20261125/review-batch-05.md) |
+| `backend/internal/service/openai_codex_tool_names.go` | 与 W 一致 | [`ff9ef37ee`](upstream-audit-20261125/review-batch-06.md) |
+| `backend/internal/service/openai_gateway_grok_model_input.go` | 与 W 一致 | [`ff9ef37ee`](upstream-audit-20261125/review-batch-06.md) |
+| `backend/internal/handler/admin/scoped_admin_usage_response.go` | 行为一致，管理用量按权限投影 | [`ff9ef37ee`](upstream-audit-20261125/review-batch-06.md) |
+| `backend/internal/handler/openai_cyber_allowlist.go` | 已补齐，WS 下一轮请求的权限检查前移 | [`ff9ef37ee`](upstream-audit-20261125/review-batch-06.md) |
+| `backend/internal/handler/seedance.go` | 偏差，L 保留异步预留和幂等结算 | [`ff9ef37ee`](upstream-audit-20261125/review-batch-06.md) |
+| `backend/internal/repository/account_repo_grok_models.go` | 偏差，已观测模型使用 L modelcatalog | [`ff9ef37ee`](upstream-audit-20261125/review-batch-06.md) |
+| `backend/internal/repository/custom_admin_key_group_models.go` | 与 W 一致 | [`ff9ef37ee`](upstream-audit-20261125/review-batch-06.md) |
+| `backend/internal/repository/custom_proxy_options.go` | 与 W 一致 | [`ff9ef37ee`](upstream-audit-20261125/review-batch-06.md) |
+| `backend/internal/service/backup_restore_state.go` | 与 W 一致 | [`1aacee8e6`](upstream-audit-20261125/review-batch-07.md) |
+| `backend/internal/service/custom_admin_key_group_models.go` | 与 W 一致 | [`1aacee8e6`](upstream-audit-20261125/review-batch-07.md) |
+| `backend/internal/service/custom_proxy_options.go` | 与 W 一致 | [`1aacee8e6`](upstream-audit-20261125/review-batch-07.md) |
+| `backend/internal/service/grok_stream_idle.go` | 已补齐 SSE 顶层错误字段，保留 L 原有嵌套字段 | [`fa4a886a0`](upstream-audit-20261125/review-batch-07.md) |
+| `backend/internal/service/group_codex_models_manifest.go` | 生产行为一致，专项覆盖见明细 | [`df0b27156`](upstream-audit-20261125/review-batch-07.md) |
+| `backend/internal/service/openai_responses_orphan_precheck.go` | 与 W 一致 | [`1aacee8e6`](upstream-audit-20261125/review-batch-07.md) |
+| `backend/internal/handler/admin/scoped_admin_subscription_response.go` | 已补齐，只写额度响应及订阅幂等权限绑定 | [`1aacee8e6`](upstream-audit-20261125/review-batch-07.md) |
+| `backend/internal/service/antigravity_bare429_scope.go` | 与 W 一致 | [`1aacee8e6`](upstream-audit-20261125/review-batch-07.md) |
+| `backend/internal/service/gateway_upstream_transport_error.go` | 一致。仅 logger 迁至 shared | [`36e4bb59b`](upstream-audit-20261125/review-batch-08.md) |
+| `backend/internal/service/openai_gateway_deepseek_anthropic_thinking.go` | 本地扩展与补齐。Anthropic 原生 thinking 修复由 Messages 入口在转发前调用 | [`36e4bb59b`](upstream-audit-20261125/review-batch-08.md) |
+| `backend/internal/service/openai_responses_input_compat.go` | 补齐调用。W 的截断函数在两侧均保留原文 | [`36e4bb59b`](upstream-audit-20261125/review-batch-08.md) |
+| `backend/internal/service/openai_ws_search_activation.go` | 一致。首个 response.create 后在连接锁内记录 tools 或 additional_tools 的搜索声明 | [`36e4bb59b`](upstream-audit-20261125/review-batch-08.md) |
+| `backend/internal/service/setting_openai_apikey_health.go` | 一致。归一化配置与服务配置入口一致，breaker 从该方法读取设置 | [`36e4bb59b`](upstream-audit-20261125/review-batch-08.md) |
+| `backend/internal/handler/admin/claude_reset_handler.go` | 本地扩展。setter 搬至 account_handler.go，Wire 仍注入 | [`36e4bb59b`](upstream-audit-20261125/review-batch-08.md) |
+| `backend/internal/handler/admin/custom_admin_key_codex_import.go` | 本地扩展。服务事务成功提交后再失效旧 token 缓存 | [`36e4bb59b`](upstream-audit-20261125/review-batch-08.md) |
+| `backend/internal/handler/admin/custom_admin_key_group_models.go` | 本地扩展。管理路由通过原处理器筛选可见分组 | [`36e4bb59b`](upstream-audit-20261125/review-batch-08.md) |
+| `backend/internal/handler/admin/custom_admin_key_proxies.go` | 一致。仅路径分层变化，列表、详情和选项入口仍用 scopedAdminProxyRead | [`36e4bb59b`](upstream-audit-20261125/review-batch-09.md) |
+| `backend/internal/handler/admin/scoped_admin_content_response.go` | 一致。公告和推广码使用响应投影，分别从 announcement_handler 和 promo_handler 调用 | [`36e4bb59b`](upstream-audit-20261125/review-batch-09.md) |
+| `backend/internal/service/content_moderation_typesafe.go` | 一致。仅 typesafe import 迁移 | [`36e4bb59b`](upstream-audit-20261125/review-batch-09.md) |
+| `backend/internal/service/openai_apikey_health_breaker.go` | 一致。仅独立布尔条件顺序调整 | [`36e4bb59b`](upstream-audit-20261125/review-batch-09.md) |
+| `backend/internal/service/openai_json_object_field_edit.go` | 补齐调用。文件正文与 W 一致 | [`36e4bb59b`](upstream-audit-20261125/review-batch-09.md) |
+| `backend/internal/service/openai_codex_models_pinned.go` | 本地扩展。合并清单函数导出供 composite_codex_models 复用 | [`36e4bb59b`](upstream-audit-20261125/review-batch-09.md) |
+| `backend/internal/service/openai_gateway_ollama_cloud_max_tokens.go` | 一致。仅 logger 路径变更，raw chat、Responses 转 Chat、native Responses 与 Ollama Messages 的最大 token 边界都有调用 | [`36e4bb59b`](upstream-audit-20261125/review-batch-09.md) |
+| `backend/internal/service/openai_images_balance.go` | 一致。错误分类及冷却正文一致，Images 转发按状态分类后进入冷却和切换错误分支 | [`36e4bb59b`](upstream-audit-20261125/review-batch-09.md) |
+| `backend/internal/service/grok_upstream_headers.go` | 本地分叉。公共 xai 包用 CLIUserAgentForVersion 读取既有版本字符串 | [`36e4bb59b`](upstream-audit-20261125/review-batch-10.md) |
+| `backend/internal/service/account_test_service_cn_adaptive.go` | 本地适配。候选模型、协议和测试请求走本地分层 | [`36e4bb59b`](upstream-audit-20261125/review-batch-10.md) |
+| `backend/internal/handler/admin/account_opencode_go_usage.go` | 一致。仅 service 与 response import 路径不同 | [`36e4bb59b`](upstream-audit-20261125/review-batch-10.md) |
+| `backend/internal/handler/admin/grok_media_eligibility_handler.go` | 一致。查询和设置均有管理路由，OAuth 账号筛选和 DTO 与 W 一致 | [`36e4bb59b`](upstream-audit-20261125/review-batch-10.md) |
+| `backend/internal/service/openai_responses_ingress_compat.go` | 补齐调用。兼容转换函数仅有 import 差异 | [`36e4bb59b`](upstream-audit-20261125/review-batch-10.md) |
+| `backend/internal/service/ratelimit_service_ollama_429.go` | 一致。限流识别与 probe 调度正文一致，Wire 注入 scheduler，429 分支调用 | [`36e4bb59b`](upstream-audit-20261125/review-batch-10.md) |
+| `backend/internal/repository/account_repo_opencode_go_usage.go` | 一致。仓储接口、分组锁、快照更新及自动刷新设置实现与 W 一致，服务依赖与后台筛选调用已检查 | [`36e4bb59b`](upstream-audit-20261125/review-batch-10.md) |
+| `backend/internal/service/grok_team_rate_limit.go` | 本地适配。L 把团队模型限流与模型配额条件合并为同一个调度谓词 | [`36e4bb59b`](upstream-audit-20261125/review-batch-10.md) |
+| `backend/internal/service/openai_gateway_ollama_cloud_cc_reasoning.go` | 拆文件等价。账户条件及 usage extra 判断移至 ollama_cloud_raw_chat_completions_account.go | [`36e4bb59b`](upstream-audit-20261125/review-batch-10.md) |
+| `backend/internal/service/openai_ws_execution_scope.go` | 本地扩展。增加本地 header 名常量；HTTP 与 WebSocket 均构建执行作用域，preemption 入口解析 lane | [`36e4bb59b`](upstream-audit-20261125/review-batch-10.md) |
 
 ## 5. 已知风险与技术债
 

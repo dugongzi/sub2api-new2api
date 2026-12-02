@@ -1,6 +1,6 @@
 # 任务 7 · batch-07 逐文件复核
 
-W `328db26f4`，L `6b01de95f`。`verdicts.csv` 第 50–57 行共 8 项，原判 6 个 REAL_GAP、2 个 PARTIAL。8 个对应文件均已存在。按生产行为复核，5 项一致，1 项实现一致但管理写路径缺专项测试，2 项在调用方仍有可定位的行为差异。以下为固定提交的源码及测试断言审查，未执行 Go 测试或构建。
+W `328db26f4` 与 L `6b01de95f` 为逐行复核基线。`verdicts.csv` 第 50–57 行共 8 项，原判 6 个 REAL_GAP、2 个 PARTIAL。基线复核发现第 4、7 项存在生产差异，第 5 项缺管理写入专项测试。看板 `docs/PORT_PROGRESS.md` 第 4 节将第 4、7 项的修复分别登记在 `fa4a886a0`、`1aacee8e6`。本次第 5 项的 16 个管理服务入口子用例已通过。
 
 路径约定：服务文件在 W 的 `backend/internal/service/`、L 的 `backend/internal/application/service/`。管理 handler 在 W 的 `backend/internal/handler/admin/`、L 的 `backend/internal/transport/http/handler/admin/`。L 的仓储与路由分别在 `backend/internal/infrastructure/repository/`、`backend/internal/transport/http/server/routes/`。以下行号归属所标版本，可用 `git diff 328db26f4:<W路径> 6b01de95f:<L路径>` 复核整文件。
 
@@ -22,17 +22,19 @@ W `328db26f4`，L `6b01de95f`。`verdicts.csv` 第 50–57 行共 8 项，原判
 - W/L `custom_admin_key_proxies.go:122–132,157–162` 分别接入无分页抽样及分页查询。L 仓储 `custom_proxy_options.go:17–36,38–55` 只读取候选展示字段，抽样先筛选有效代理，再数据库随机排序、限 50 个。handler 同名 DTO 投影见 `custom_admin_key_proxies.go:17–29`。
 - L `custom_proxy_options_integration_test.go:17,54,87` 分别检查字段投影、搜索匹配、有效期及 50 条上限。`custom_account_proxy_selection_test.go:17` 另查大池分页和搜索范围。
 
-### 4. `grok_stream_idle.go` — PARTIAL → 核心已接入，超时 SSE 仍有协议差异
+### 4. `grok_stream_idle.go` — 超时 SSE 已补齐（`fa4a886a0`）
 
 - W 1–47 与 L 1–48 仅一处新增，L 42 行显式赋 `GatewayFailureScopeRequest`。默认 180 秒、正配置覆盖、两分钟冷却、502、同账号最多重试一次及截止时间均保留。W/L `grok_stream_idle_test.go:12–35` 检查超时取值、错误、重试预算与非 Grok 账号。
 - W `openai_gateway_response_handling.go:186,1018–1025` 对应 L 同文件 201、1026–1034。两边在 Grok 分支做短冷却，可切换时关闭上游并返回 failover，已有输出时发送流内错误。
-- **确证差异**在已经开始输出后的错误事件。W 同文件 318–325 的 SSE JSON 顶层含 `code`、`message`、`param`，超时调用传入 `stream_timeout` 和人类可读消息。L 363–370 将 `code/message` 放在嵌套 `error` 内，二者都取 `stream_timeout`。使用 W 顶层字段的消费者读到的数据不同。前述 helper 测试只断言提交输出前的错误对象或超时值。
+- 基线 L 已开始输出后的错误事件只有嵌套 `error`。`fa4a886a0` 在 `openai_gateway_response_handling.go` 的 `sendErrorEvent` 补上 W 的 `event: error`、顶层 `code`、可读 `message` 和 `param: null`，并保留 L 原有嵌套字段。`grok_stream_idle_sse_contract_test.go::TestGrokStreamIdleSSEContract` 从 `handleStreamingResponse` 核对正常完成、输出前超时可切换、输出后超时及输出后超长行。后两者校验线上 SSE 帧只含一个错误事件及完整 JSON 字段。
 
-### 5. `group_codex_models_manifest.go` — REAL_GAP → 生产一致，缺管理写入专项回归
+### 5. `group_codex_models_manifest.go` — 生产一致，管理写入专项通过
 
 - W/L 全 86 行仅错误包路径不同。21–48 行对非 OpenAI 平台清零，剔除非正 ID 并按原序去重。55–86 行对启用配置要求 1–10 个账号，且均为组内活跃 OpenAI 账号。
 - W `admin_group.go:413,639,1085–1087` 对应 L `admin_group.go:500,734,1194–1196`，覆盖创建时拒绝立即启用、创建归一化和更新时校验。L 管理 `group_handler.go:766,918` 接入创建和更新，运行时 `openai_codex_models_handler.go:60–94` 读取配置及回退开关。
-- L `group_repo_integration_test.go:1142–1177` 和 `new_group_fields_projection_integration_test.go:27,64` 检查入库、清零和鉴权投影，`openai_models_handler_test.go:49,112,143` 以已配置组检查消费端。W `admin_service_group_test.go:2170,2280,2302,2319,2337` 还直接调用管理服务检查更新校验、非 OpenAI 清零、字段省略保留、创建启用拒绝和禁用接受。在 L 的后端测试中按配置字段、校验函数和错误码检索，未找到这组写入边界的对应断言。
+- 原有 L 仓储测试 `group_repo_integration_test.go:1142–1177` 和 `new_group_fields_projection_integration_test.go:27,64` 覆盖入库与鉴权投影，`openai_models_handler_test.go` 覆盖消费端。W 管理写入参照 `admin_service_group_test.go:2170,2280,2302,2319,2337`。
+- 新增 `admin_group_codex_manifest_write_test.go`，经 `NewAdminService` 调用 `CreateGroup` 和 `UpdateGroup`。创建 4 例覆盖立即启用被拒、禁用保留归一化选择、省略默认禁用、非 OpenAI 平台清零。更新 12 例覆盖有序去重、10 个与 11 个账号的边界、禁用保留选择、显式清空、省略保留、跨平台清零，以及空选择、组外账号、非活跃账号、异平台成员。成功断言交给仓储的配置，拒绝断言 HTTP 400、业务错误码及零次写入，同时核对成员查询的目标分组。
+- 本次在 `backend/` 执行 `go test -buildvcs=false -p 1 -vet=off -tags unit -count=1 -v ./internal/application/service/admin_group_codex_manifest_write_test.go`。两个测试及全部 16 个子用例 PASS，输出 `ok  command-line-arguments  3.039s`。
 
 ### 6. `openai_responses_orphan_precheck.go` — REAL_GAP → 一致
 
@@ -40,11 +42,11 @@ W `328db26f4`，L `6b01de95f`。`verdicts.csv` 第 50–57 行共 8 项，原判
 - W `openai_gateway_request_body.go:1740–1748` 的 WS 预检/清理在 L `openai_responses_input_compat.go:95–109`。L `openai_ws_forwarder_ingress.go:440` 和 `openai_ws_v2_passthrough_adapter.go:751,1222` 处理入口、首帧及后续帧。HTTP 路径 W `openai_gateway_forward.go:720` 调清理器，L 同文件 622–641 先预检，对移除前序响应 ID 的数组输入强制重判，再调用清理器。
 - W/L `openai_responses_orphan_precheck_test.go:16,78,118,133` 对照原清理器的结果、解码错误、输入不被修改及大转义字符串的分配数。两边均有 `openai_responses_orphan_precheck_benchmark_test.go:13`。结论限本文件的 orphan 预检。
 
-### 7. `scoped_admin_subscription_response.go` — REAL_GAP → 订阅投影已接入，两个授权边界有缺口
+### 7. `scoped_admin_subscription_response.go` — 额度响应与续期重放授权已补齐（`1aacee8e6`）
 
 - W/L 全 65 行仅 adminaccess 包路径不同。11、18、29 行实现只写判定、响应投影与递归字段白名单。W `subscription_handler.go:97,115,160,187,235,267,304,328,350` 的列表、单条、批量和续期响应在 L 同文件 97、115、162–171、198、248、281、318、342、364 行调用投影。L 也对幂等分配结果做投影。
-- **额度写响应**。W 管理 `user_handler.go:908,994` 在更新与重置后调用 `scopedAdminWriteOnly`，没有读取权限时只确认操作。L 对应调用缺失，`user_handler.go:1018–1027,1099–1108` 写后重新查询并返回额度明细。L `shared/adminaccess/catalog.go:61–62` 将读写能力分开，`routes/admin.go:475–477` 注册相应处理器。W `scoped_admin_subscription_response_test.go:56,145` 专门断言这两个权限边界，L 未见对应断言。
-- **续期重放的授权身份**。W 管理 `idempotency_helper.go:74–84` 将受限密钥 ID 和策略摘要纳入 actor。L 同文件 57–75 仅按用户主体生成 actor，L 服务 `idempotency.go:241` 将该值送入请求指纹。L 续期响应会按当下权限投影，但对同主体的密钥或策略变化缺少 W 的指纹区分。W `scoped_admin_subscription_response_test.go:76–126` 明确断言授权变化返回冲突，且仅执行一次写入。L 的 `subscription_mcp_idempotency_test.go:43` 针对分配重放，未覆盖该续期契约。
+- **额度写响应**。基线遗漏了 W `user_handler.go:908,994` 的写后权限检查。修复后的 L `user_handler.go:1017,1104` 在更新和重置成功、审计与缓存失效之后检查 `users.quotas.read`。只写密钥仅收到 ID，并跳过写后额度查询。`scoped_admin_subscription_response_test.go::TestScopedQuotaWriteResponse` 对两条入口各覆盖只写、读写、全权密钥和普通管理员，核对响应字段、仓储读取次数和缓存失效。
+- **续期重放的授权身份**。基线 L 的幂等 actor 仅标识管理员主体。修复后的 `idempotency_helper.go::adminActorScope` 将密钥 ID 和权限策略摘要送入请求指纹，对应 W 同文件 74–84 行。`scoped_admin_subscription_response_test.go::TestScopedSubscriptionExtendReplayBindsAuthorization` 核对相同密钥和授权可重放，改用另一密钥、变更策略或切换普通管理员时返回 409，续期仓储只写一次。
 - W 同测试文件 31、129 行还检查关联实体及定价字段裁剪、批量保留 ID。这些投影规则在 L 文件中可逐项对应，本次未找到同范围的 L 专项测试。
 
 ### 8. `antigravity_bare429_scope.go` — PARTIAL → 一致

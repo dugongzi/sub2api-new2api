@@ -70,3 +70,8 @@ Import-Csv docs/upstream-audit-20261125/verdicts.csv | Where-Object { $_.Batch -
  git diff '328db26f4:backend/internal/service/openai_lite_mapped_gpt55.go' '6b01de95f:backend/internal/application/service/openai_lite_mapped_gpt55.go'
  git grep -n prepareCodexAccountIdentitySource 6b01de95f -- 'backend/**/*.go' ':!*test.go'
 ```
+
+## 初审之后的修复 `df0b27156`
+
+- 对应第 4 项，OAuth 缺少可验证的上游身份时，L 按本地账号行和调用方隔离会话与提示缓存。`TestCodexLocalOAuthSessionCacheIsolation` 覆盖同调用方换账号、同账号换调用方以及同一组合重试。`TestCodexLocalOAuthSessionCacheFallbackBoundaries` 覆盖缺少账号和空会话的情况。W 的父账号身份投射仍是分叉项。
+- 对应第 6 项，单组 Codex 目录使用当前密钥获准查看的分组与模型，并复用普通模型列表的可见范围。`TestSingleGroupCodexCatalogSharesVisibility` 核对两个目录返回的模型 ID，含仅其他组可见的别名与空列表。`TestSingleGroupCodexCatalogGuardsBeforeRead` 核对读取前的准入检查。管理写入参见 `TestGroupCodexManifestCreate`、`TestGroupCodexManifestUpdate`。

@@ -45,3 +45,13 @@ W `328db26f4`，L `6b01de95f`。`verdicts.csv` 筛出 8 行（7 个 PARTIAL、1 
 ```sh
 go test -tags unit -p 1 -count=1 -run 'Test(OpenAIScanQueueConfiguredBytes|SSEQueueBudget|OpenAIResponseFlush_|GeminiParallelToolStreams|ApplyCodexOAuthTransform_|FilterCodexInput_|GatewayModelCollectionDispatch|OrdinaryModelDetail|OrdinaryPinnedModels|BufferedCompat_GrokSearchCount)' ./internal/application/service ./internal/transport/http/handler ./internal/transport/http/server/routes
 ```
+
+在 Go 1.26.11 上串行运行上述专项，退出码为 0。
+
+```text
+ok  github.com/DR-lin-eng/sub2api-no2api/internal/application/service            2.419s
+ok  github.com/DR-lin-eng/sub2api-no2api/internal/transport/http/handler         0.040s
+ok  github.com/DR-lin-eng/sub2api-no2api/internal/transport/http/server/routes   0.035s
+```
+
+共享测试 `TestBufferedCompat_GrokSearchCountFromRebuiltHostedItems` 属于 batch-05 的搜索计数回归。复验时 `openai_gateway_buffered_hosted_items_test.go:291` 已包含第三项 `searchDetails` 的空字符串和第四项 `wantSearches` 的整数 2，随上述 service 专项通过。
