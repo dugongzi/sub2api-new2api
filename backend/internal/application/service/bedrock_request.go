@@ -697,6 +697,7 @@ func isBedrockFable5(modelID string) bool {
 const defaultThinkingBudgetTokens = 10000
 
 // sanitizeBedrockThinking 修复 thinking 字段的 Bedrock 兼容性问题：
+//   - Sonnet 5.5: enabled 转为 adaptive 并移除预算，disabled 转为 between_tools
 //   - Fable 5: 仅使用 always-on adaptive thinking，不支持手动 budget_tokens
 //   - Opus 4.7+: 仅支持 "adaptive"，将 "enabled" 转换为 "adaptive" 并移除 budget_tokens
 //   - 其他模型: "enabled" 必须带 budget_tokens，缺失时补充默认值
@@ -719,6 +720,10 @@ func sanitizeBedrockThinking(body []byte, modelID string) []byte {
 			body, _ = sjson.DeleteBytes(body, "thinking.budget_tokens")
 		}
 		return body
+	}
+
+	if claude.IsSonnet55(modelID) {
+		return adaptThinkingToClaude55(body, modelID)
 	}
 
 	if isBedrockOpus47OrNewer(modelID) {

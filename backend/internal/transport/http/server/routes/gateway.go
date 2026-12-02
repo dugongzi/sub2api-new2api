@@ -54,6 +54,22 @@ func RegisterGatewayRoutes(
 	r.GET("/v1/api-key-groups", gin.HandlerFunc(apiKeyAuth), h.APIKey.GetAuthenticatedAPIKeyGroups)
 	r.GET("/v1/announcements", gin.HandlerFunc(apiKeyAuth), h.Announcement.ListForAuthenticatedAPIKey)
 
+	// W gateway.go:82-91. Multi-binding catalogues stay scoped to eligible bindings.
+	modelsHandler := func(c *gin.Context) {
+		if c.Query("client_version") != "" {
+			key, _ := middleware.GetAPIKeyFromContext(c)
+			if key == nil || len(key.GroupBindings) == 0 {
+				h.CodexModels(c)
+				return
+			}
+			bindings := service.EligibleAPIKeyGroupBindings(key)
+			if len(key.GroupBindings) == 1 && len(bindings) == 1 && key.Group != nil && bindings[0].GroupID == key.Group.ID {
+				h.CodexModels(c)
+				return
+			}
+		}
+		h.Gateway.Models(c)
+	}
 	isOpenAIResponsesCompatibleGatewayPlatform := func(c *gin.Context) bool {
 		switch getGroupPlatform(c) {
 		case service.PlatformOpenAI, service.PlatformGrok,
@@ -321,7 +337,7 @@ func RegisterGatewayRoutes(
 		// /v1/messages/count_tokens: OpenAI bridges upstream, Grok estimates
 		// locally, and Anthropic-compatible platforms retain their existing path.
 		gateway.POST("/messages/count_tokens", countTokensHandler)
-		gateway.GET("/models", h.Gateway.Models)
+		gateway.GET("/models", modelsHandler)
 		gateway.GET("/models/:model", h.Gateway.Models)
 		gateway.GET("/usage", h.Gateway.Usage)
 		gateway.POST("/live", h.OpenAIGateway.Live)
@@ -488,7 +504,7 @@ func RegisterGatewayRoutes(
 	})
 	// Keep /models as a strict alias of the local /v1/models list endpoint.
 	// The explicit ChatGPT Codex manifest remains under /backend-api/codex/models.
-	r.GET("/models", bodyLimit, clientRequestID, opsErrorLogger, endpointNorm, gin.HandlerFunc(apiKeyAuth), gatewayModelValidation, groupModelAllowlist, requireGroupAnthropic, h.Gateway.Models)
+	r.GET("/models", bodyLimit, clientRequestID, opsErrorLogger, endpointNorm, gin.HandlerFunc(apiKeyAuth), gatewayModelValidation, groupModelAllowlist, requireGroupAnthropic, modelsHandler)
 	r.GET("/models/:model", bodyLimit, clientRequestID, opsErrorLogger, endpointNorm, gin.HandlerFunc(apiKeyAuth), gatewayModelValidation, groupModelAllowlist, requireGroupAnthropic, h.Gateway.Models)
 	r.POST("/messages/count_tokens", bodyLimit, clientRequestID, opsErrorLogger, endpointNorm, gin.HandlerFunc(apiKeyAuth), gatewayModelValidation, groupModelAllowlist, compositeTarget, requireGroupAnthropic, countTokensHandler)
 	r.POST("/live", bodyLimit, clientRequestID, opsErrorLogger, endpointNorm, gin.HandlerFunc(apiKeyAuth), gatewayModelValidation, groupModelAllowlist, compositeTarget, requireGroupAnthropic, h.OpenAIGateway.Live)

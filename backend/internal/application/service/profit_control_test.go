@@ -242,3 +242,13 @@ func TestGatewayProfitControlTerminalRefreshFailureFallsBackToSelectedObject(t *
 	require.False(t, vetoed)
 	require.Empty(t, reason)
 }
+
+func TestGatewayProfitControlKeepsInheritedGateOutsideTokenGroup(t *testing.T) {
+	service := &GatewayService{}
+	ctx := context.WithValue(context.Background(), profitControlGateCtxKey{}, &profitControlGate{groupID: 1})
+	other := int64(2)
+	require.Same(t, ctx, service.withGatewayProfitControlGate(ctx, &other))
+	priced, _ := WithGatewayTokenRequestPricing(ctx)
+	invalid := int64(0)
+	require.Same(t, priced, service.withGatewayProfitControlGate(priced, &invalid))
+}

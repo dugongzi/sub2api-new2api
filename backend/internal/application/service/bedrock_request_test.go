@@ -803,6 +803,18 @@ func TestIsBedrockOpus47OrNewer(t *testing.T) {
 	}
 }
 
+func TestSanitizeBedrockThinking_Sonnet55(t *testing.T) {
+	const model = "global.anthropic.claude-sonnet-5-5"
+	t.Run("enabled drops budget and becomes adaptive", func(t *testing.T) {
+		body := []byte(`{"thinking":{"type":"enabled","budget_tokens":2048},"max_tokens":4096}`)
+		assert.JSONEq(t, `{"thinking":{"type":"adaptive"},"max_tokens":4096}`, string(sanitizeBedrockThinking(body, model)))
+	})
+	t.Run("disabled becomes between_tools", func(t *testing.T) {
+		body := []byte(`{"thinking":{"type":"disabled"},"messages":[]}`)
+		assert.JSONEq(t, `{"thinking":{"type":"between_tools"},"messages":[]}`, string(sanitizeBedrockThinking(body, model)))
+	})
+}
+
 func TestSanitizeBedrockThinking(t *testing.T) {
 	t.Run("Fable 5 将 enabled 转换为 adaptive 并移除预算", func(t *testing.T) {
 		input := `{"thinking":{"type":"enabled","budget_tokens":10000},"messages":[]}`

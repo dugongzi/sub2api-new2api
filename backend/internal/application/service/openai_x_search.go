@@ -139,14 +139,14 @@ func (s *OpenAIGatewayService) ForwardGrokXSearch(
 	s.updateGrokUsageFromResponse(modelCtx, account, resp.Header, resp.StatusCode)
 
 	result := &OpenAIForwardResult{
-		RequestID:        strings.TrimSpace(requestID),
-		ResponseID:       strings.TrimSpace(response.ID),
-		Model:            "grok-" + strings.ReplaceAll(searchName, "_", "-"),
-		UpstreamModel:    upstreamModel,
-		UpstreamEndpoint: grokChatResponsesEndpoint,
-		ResponseHeaders:  resp.Header.Clone(),
-		Duration:         time.Since(startedAt),
-		WebSearchCalls:   1,
+		RequestID:            strings.TrimSpace(requestID),
+		ResponseID:           strings.TrimSpace(response.ID),
+		Model:                "grok-" + strings.ReplaceAll(searchName, "_", "-"),
+		UpstreamModel:        upstreamModel,
+		UpstreamEndpoint:     grokChatResponsesEndpoint,
+		ResponseHeaders:      resp.Header.Clone(),
+		Duration:             time.Since(startedAt),
+		GrokStandaloneSearch: true,
 	}
 	if response.Usage != nil {
 		result.Usage = copyOpenAIUsageFromResponsesUsage(response.Usage)

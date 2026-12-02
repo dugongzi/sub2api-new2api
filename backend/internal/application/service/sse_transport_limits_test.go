@@ -4,10 +4,12 @@ import (
 	"bufio"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -309,5 +311,43 @@ func TestImageStreamLimitDoesNotFinalizePendingTerminal(t *testing.T) {
 				require.NotContains(t, rec.Body.String(), "response.completed")
 			})
 		}
+	}
+}
+
+func TestOpenAIScanQueueConfiguredBytes(t *testing.T) {
+	first := "data: {\"type\":\"response.output_text.delta\",\"delta\":\"first\"}\n\n"
+	burst := strings.Repeat("data: {\"type\":\"response.output_text.delta\",\"delta\":\"second\"}\n\n", 3) + "data: [DONE]\n\n"
+	for _, limit := range []int64{8, 4096} {
+		t.Run(fmt.Sprint(limit), func(t *testing.T) {
+			allowBurst, release, eof := make(chan struct{}), make(chan struct{}), make(chan struct{})
+			reader := &stagedOpenAISSEReadCloser{segments: [][]byte{[]byte(first), []byte(burst)}, gates: []<-chan struct{}{nil, allowBurst}, eofReached: eof}
+			recorder := newOpenAIResponseFlushRecorder()
+			recorder.blockFlush, recorder.flushBlocked, recorder.releaseFlush = 1, make(chan struct{}), release
+			unblock := sync.OnceFunc(func() { close(release) })
+			startBurst := sync.OnceFunc(func() { close(allowBurst) })
+			defer unblock()
+			defer startBurst()
+			_, errs := runOpenAIResponseFlushTestAsync(recorder, reader, config.GatewayConfig{StreamDataIntervalTimeout: 30, SSEQueueMaxBytes: limit})
+			waitOpenAIResponseFlushSignal(t, recorder.flushBlocked)
+			startBurst()
+			if limit == 8 {
+				select {
+				case <-eof:
+					t.Fatal("scanner exhausted burst while downstream was blocked")
+				case <-time.After(50 * time.Millisecond):
+				}
+			} else {
+				waitOpenAIResponseFlushSignal(t, eof)
+			}
+			unblock()
+			select {
+			case err := <-errs:
+				require.NoError(t, err)
+			case <-time.After(3 * time.Second):
+				t.Fatal("queue did not drain")
+			}
+			body, _ := recorder.snapshot()
+			require.Equal(t, first+burst, body)
+		})
 	}
 }

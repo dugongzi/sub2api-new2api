@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/platform/config"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/openai_compat"
 	"github.com/stretchr/testify/require"
 )
 
@@ -39,6 +40,42 @@ func TestResponsesProbeModelUnavailableIsInconclusive(t *testing.T) {
 	require.True(t, responsesProbeVerdictIsConclusive(404, []byte("404 page not found")))
 	require.False(t, decideResponsesProbeSupport(404, []byte("404 page not found")))
 	require.False(t, decideResponsesProbeSupport(405, nil))
+}
+
+func TestResponsesProbe404CapabilityWrite(t *testing.T) {
+	for _, tc := range []struct {
+		name            string
+		body            string
+		wantUnsupported bool
+	}{
+		{"named model unavailable", `{"error":{"message":"The model x is unavailable"}}`, false},
+		{"configured account pool", `{"error":{"message":"Model x is not supported by any configured account in this group"}}`, false},
+		{"missing endpoint", "404 page not found", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			account := Account{
+				ID: 96, Platform: PlatformOpenAI, Type: AccountTypeAPIKey,
+				Credentials: map[string]any{"api_key": "test", "base_url": "https://upstream.example"},
+				Extra:       map[string]any{openai_compat.ExtraKeyResponsesSupported: true},
+			}
+			updates := make(chan map[string]any, 1)
+			repo := &snapshotUpdateAccountRepo{stubOpenAIAccountRepo: stubOpenAIAccountRepo{accounts: []Account{account}}, updateExtraCalls: updates}
+			upstream := &httpUpstreamRecorder{resp: &http.Response{
+				StatusCode: http.StatusNotFound, Header: http.Header{}, Body: io.NopCloser(strings.NewReader(tc.body)),
+			}}
+			svc := &AccountTestService{accountRepo: repo, cfg: &config.Config{}, httpUpstream: upstream}
+			svc.ProbeOpenAIAPIKeyResponsesSupport(t.Context(), account.ID)
+
+			require.NotNil(t, upstream.lastReq)
+			require.Equal(t, "/v1/responses", upstream.lastReq.URL.Path)
+			if tc.wantUnsupported {
+				require.Len(t, updates, 1)
+				require.Equal(t, map[string]any{openai_compat.ExtraKeyResponsesSupported: false}, <-updates)
+			} else {
+				require.Empty(t, updates)
+			}
+		})
+	}
 }
 
 func TestSelectResponsesProbeModelPrefersGeneralTextModel(t *testing.T) {

@@ -21,10 +21,7 @@ import (
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
 	"go.uber.org/zap"
-	"golang.org/x/sync/semaphore"
 )
-
-const openAIStreamScanQueueByteLimit int64 = openAIStreamPreOutputBufferLimit
 
 // openaiStreamingResult streaming response result
 type openaiStreamingResult struct {
@@ -360,17 +357,19 @@ func (s *OpenAIGatewayService) handleStreamingResponseWithReasoning(ctx context.
 		eventControlOutput = false
 		eventShouldFlush = false
 	}
-	sendErrorEvent := func(reason string) {
+	sendErrorEvent := func(code, message string) {
 		if errorEventSent || clientDisconnected {
 			return
 		}
 		errorEventSent = true
-		payload := `{"type":"error","sequence_number":0,"error":{"type":"upstream_error","message":` + strconv.Quote(reason) + `,"code":` + strconv.Quote(reason) + `}}`
+		// Older clients read the symbolic reason from both nested fields.
+		quotedCode := strconv.Quote(code)
+		payload := `{"type":"error","sequence_number":0,"code":` + quotedCode + `,"message":` + strconv.Quote(message) + `,"param":null,"error":{"type":"upstream_error","message":` + quotedCode + `,"code":` + quotedCode + `}}`
 		if err := flushBuffered(); err != nil {
 			clientDisconnected = true
 			return
 		}
-		if _, err := writePendingString("data: " + payload + "\n\n"); err != nil {
+		if _, err := writePendingString("event: error\ndata: " + payload + "\n\n"); err != nil {
 			clientDisconnected = true
 			return
 		}
@@ -380,6 +379,7 @@ func (s *OpenAIGatewayService) handleStreamingResponseWithReasoning(ctx context.
 		}
 		clientOutputStarted = true
 		lastDownstreamWriteAt = time.Now()
+		MarkResponseCommitted(c)
 	}
 
 	needModelReplace := originalModel != mappedModel
@@ -503,7 +503,7 @@ func (s *OpenAIGatewayService) handleStreamingResponseWithReasoning(ctx context.
 		}
 		if errors.Is(scanErr, bufio.ErrTooLong) {
 			logger.LegacyPrintf("service.openai_gateway", "SSE line too long: account=%d max_size=%d error=%v", account.ID, maxLineSize, scanErr)
-			sendErrorEvent("response_too_large")
+			sendErrorEvent("response_too_large", "Upstream response exceeded the size limit")
 			return resultWithUsage(), scanErr, true
 		}
 		if !openAIStreamClientOutputStarted(c, clientOutputStarted) && !eventShouldFlush && !sawOutputProgressEvent {
@@ -913,34 +913,27 @@ func (s *OpenAIGatewayService) handleStreamingResponseWithReasoning(ctx context.
 		line      string
 		err       error
 		processed chan struct{}
-		weight    int64
 		dataValid bool
 	}
 	// 独立 goroutine 读取上游，避免读取阻塞影响 keepalive/超时处理。
 	// Guard 模式逐事件确认；普通流保留 16 槽排空语义。两种模式都受
 	// 字节预算限制，避免多条大 SSE 行同时驻留。
 	events := make(chan scanEvent, openAIFirstOutputEventQueueSize(guardFirstOutput))
-	queueBudget := semaphore.NewWeighted(openAIStreamScanQueueByteLimit)
+	// W openai_gateway_response_handling.go:899. Hold bytes until processing finishes locally.
+	queueBudget := newSSEQueueBudget(s.cfg)
 	scanCtx, cancelScan := context.WithCancel(context.Background())
 	defer cancelScan()
 	sendEvent := func(ev scanEvent) bool {
 		if firstOutputScanGuard.Load() {
 			ev.processed = make(chan struct{})
 		}
-		ev.weight = int64(len(ev.line))
-		if ev.weight <= 0 {
-			ev.weight = 1
-		}
-		if ev.weight > openAIStreamScanQueueByteLimit {
-			ev.weight = openAIStreamScanQueueByteLimit
-		}
-		if err := queueBudget.Acquire(scanCtx, ev.weight); err != nil {
+		if !queueBudget.acquire(len(ev.line), scanCtx.Done()) {
 			return false
 		}
 		select {
 		case events <- ev:
 		case <-scanCtx.Done():
-			queueBudget.Release(ev.weight)
+			queueBudget.release(len(ev.line))
 			return false
 		}
 		if ev.processed == nil {
@@ -957,7 +950,7 @@ func (s *OpenAIGatewayService) handleStreamingResponseWithReasoning(ctx context.
 		if ev.processed != nil {
 			close(ev.processed)
 		}
-		queueBudget.Release(ev.weight)
+		queueBudget.release(len(ev.line))
 	}
 	var lastReadAt int64
 	atomic.StoreInt64(&lastReadAt, time.Now().UnixNano())
@@ -1029,7 +1022,7 @@ func (s *OpenAIGatewayService) handleStreamingResponseWithReasoning(ctx context.
 					return resultWithUsage(), grokStreamIdleFailoverError(account, streamInterval)
 				}
 			}
-			sendErrorEvent("stream_timeout")
+			sendErrorEvent("stream_timeout", "Upstream response stream timed out")
 			return resultWithUsage(), fmt.Errorf("stream data interval timeout")
 
 		case <-firstOutputCh:

@@ -1014,6 +1014,11 @@ func (h *UserHandler) UpdateUserPlatformQuotas(c *gin.Context) {
 	}
 
 	// 返回最新状态
+	if scopedAdminWriteOnly(c, "users.quotas.read") {
+		response.Success(c, gin.H{"id": userID})
+		return
+	}
+
 	now := time.Now().UTC()
 	records2, err := h.userPlatformQuotaRepo.ListByUser(ctx, userID)
 	if err != nil {
@@ -1094,6 +1099,11 @@ func (h *UserHandler) ResetUserPlatformQuotaWindow(c *gin.Context) {
 		if err := h.billingCache.DeleteUserPlatformQuotaCache(ctx, userID, req.Platform); err != nil {
 			slog.Error("ALERT: quota cache invalidation failed after ResetExpiredWindow; 窗口重置可能延迟至 sentinel TTL(最长 1h)", "user_id", userID, "platform", req.Platform, "err", err)
 		}
+	}
+
+	if scopedAdminWriteOnly(c, "users.quotas.read") {
+		response.Success(c, gin.H{"id": userID})
+		return
 	}
 
 	records, err := h.userPlatformQuotaRepo.ListByUser(ctx, userID)

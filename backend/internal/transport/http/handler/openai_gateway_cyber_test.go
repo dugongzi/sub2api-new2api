@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/modules/securityaudit"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/platform/config"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/transport/http/server/middleware"
 	coderws "github.com/coder/websocket"
@@ -569,6 +570,7 @@ func TestCyberAllowlistedWebSocketForwardsPolicyEventAndContinuesNextTurn(t *tes
 func TestCyberTranscriptWebSocketHitWritesPrefixAndBlocksLaterConnection(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	var upstreamRequests atomic.Int32
+	secondFrame := make(chan bool, 1)
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		upstreamRequests.Add(1)
 		conn, err := coderws.Accept(w, r, nil)
@@ -582,7 +584,8 @@ func TestCyberTranscriptWebSocketHitWritesPrefixAndBlocksLaterConnection(t *test
 			return
 		}
 		_ = conn.Write(ctx, coderws.MessageText, []byte(`{"type":"response.failed","response":{"id":"resp_cyber","model":"gpt-5.1","error":{"code":"cyber_policy","message":"blocked by upstream"}}}`))
-		_, _, _ = conn.Read(ctx)
+		_, _, err = conn.Read(ctx)
+		secondFrame <- err == nil
 	}))
 	defer upstream.Close()
 
@@ -633,8 +636,10 @@ func TestCyberTranscriptWebSocketHitWritesPrefixAndBlocksLaterConnection(t *test
 		acquireAccountSlotFn: func(context.Context, int64, int, string) (bool, error) { return true, nil },
 	}
 	moderationRepo := &contentModerationHandlerTestRepo{}
+	audit := &turnCountingEngine{mode: securityaudit.ModeBlocking}
 	h := &OpenAIGatewayHandler{
-		gatewayService: gateway, billingCacheService: billingCache,
+		securityAuditCoordinator: securityaudit.NewCoordinator(nil, audit),
+		gatewayService:           gateway, billingCacheService: billingCache,
 		apiKeyService:            &service.APIKeyService{},
 		concurrencyHelper:        NewConcurrencyHelper(service.NewConcurrencyService(concurrencyCache), SSEPingFormatNone, time.Second),
 		contentModerationService: service.NewContentModerationService(settingRepo, moderationRepo, nil, nil, nil, nil, nil),
@@ -679,6 +684,20 @@ func TestCyberTranscriptWebSocketHitWritesPrefixAndBlocksLaterConnection(t *test
 	require.Equal(t, "cyber_policy", gjson.GetBytes(event, "response.error.code").String())
 	require.Eventually(t, func() bool { return blockCache.writeCount() >= 2 }, 3*time.Second, 10*time.Millisecond)
 	require.Eventually(t, func() bool { return len(moderationRepo.logSnapshot()) == 1 }, 3*time.Second, 10*time.Millisecond)
+	t.Run("blocked next turn closes before security audit", func(t *testing.T) {
+		require.EqualValues(t, 1, audit.evaluates.Load(), "first turn must exercise the audit callback")
+		require.NoError(t, first.Write(ctx, coderws.MessageText, []byte(`{"type":"response.create","model":"gpt-5.1","input":"second turn"}`)))
+		_, _, err := first.Read(ctx)
+		require.Error(t, err)
+		require.NoError(t, ctx.Err(), "timed out waiting for the blocked connection to close")
+		select {
+		case forwarded := <-secondFrame:
+			require.False(t, forwarded, "blocked turn reached the upstream")
+		case <-ctx.Done():
+			t.Fatal("upstream did not observe the connection closing")
+		}
+		require.EqualValues(t, 1, audit.evaluates.Load(), "blocked turn reached the audit callback")
+	})
 	_ = first.CloseNow()
 
 	second := dial()

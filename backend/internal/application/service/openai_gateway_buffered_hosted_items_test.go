@@ -270,22 +270,26 @@ func TestBufferedCompat_GrokSearchCountFromRebuiltHostedItems(t *testing.T) {
 	const searchDone = `{"type":"response.output_item.done","output_index":0,"item":{"type":"web_search_call","id":"ws_1","status":"completed","action":{"type":"search","query":"q"}}}`
 	const xSearchDone = `{"type":"response.output_item.done","output_index":1,"item":{"type":"x_search_call","id":"xs_1","status":"completed"}}`
 	const messageDone = `{"type":"response.output_item.done","output_index":2,"item":{"type":"message","id":"msg_1","role":"assistant","status":"completed","content":[{"type":"output_text","text":"found it"}]}}`
-	const usage = `"usage":{"input_tokens":5,"output_tokens":2,"total_tokens":7}`
-	completed := func(output string) string {
-		return `{"type":"response.completed","response":{"id":"resp_1","status":"completed","output":` + output + `,` + usage + `}}`
-	}
-	stream := func(terminalOutput string) string {
-		return bufferedItemsSSE(bufferedHostedItemsCreated, searchDone, xSearchDone, bufferedHostedItemsTextDelta, messageDone, completed(terminalOutput))
+	stream := func(terminalOutput, searchDetails string) string {
+		usage := `"usage":{"input_tokens":5,"output_tokens":2,"total_tokens":7`
+		if searchDetails != "" {
+			usage += `,"server_side_tool_usage_details":` + searchDetails
+		}
+		completed := `{"type":"response.completed","response":{"id":"resp_1","status":"completed","output":` + terminalOutput + `,` + usage + `}}}`
+		return bufferedItemsSSE(bufferedHostedItemsCreated, searchDone, xSearchDone, bufferedHostedItemsTextDelta, messageDone, completed)
 	}
 
 	cases := []struct {
 		name           string
 		terminalOutput string
+		searchDetails  string
 		wantSearches   int
 	}{
-		{"empty terminal output", `[]`, 2},
-		{"terminal output with the search items", `[{"type":"web_search_call","id":"ws_1","status":"completed"},{"type":"x_search_call","id":"xs_1","status":"completed"},{"type":"message","id":"msg_1","role":"assistant","status":"completed","content":[{"type":"output_text","text":"found it"}]}]`, 2},
-		{"terminal output without search items", `[{"type":"message","id":"msg_1","role":"assistant","status":"completed","content":[{"type":"output_text","text":"found it"}]}]`, 0},
+		{"empty terminal output", `[]`, "", 2},
+		{"usage overrides rebuilt search items", `[]`, `{"web_search_calls":2,"x_search_calls":1,"document_search_calls":2}`, 5},
+		{"explicit zero overrides rebuilt search items", `[]`, `{"web_search_calls":0}`, 0},
+		{"terminal output with the search items", `[{"type":"web_search_call","id":"ws_1","status":"completed"},{"type":"x_search_call","id":"xs_1","status":"completed"},{"type":"message","id":"msg_1","role":"assistant","status":"completed","content":[{"type":"output_text","text":"found it"}]}]`, "", 2},
+		{"terminal output without search items", `[{"type":"message","id":"msg_1","role":"assistant","status":"completed","content":[{"type":"output_text","text":"found it"}]}]`, "", 0},
 	}
 	for _, tc := range cases {
 		for _, path := range []string{"/v1/messages", "/v1/chat/completions"} {
@@ -300,7 +304,7 @@ func TestBufferedCompat_GrokSearchCountFromRebuiltHostedItems(t *testing.T) {
 				c.Request.Header.Set("Content-Type", "application/json")
 				c.Set("api_key", &APIKey{ID: 88000})
 				account := healthyGrokOAuthGatewayTestAccount(4242, "access-token")
-				svc := grokAuditOAuthService(&httpUpstreamRecorder{resp: bufferedHostedItemsSSEResponse(stream(tc.terminalOutput))}, account)
+				svc := grokAuditOAuthService(&httpUpstreamRecorder{resp: bufferedHostedItemsSSEResponse(stream(tc.terminalOutput, tc.searchDetails))}, account)
 
 				var result *OpenAIForwardResult
 				var err error

@@ -92,3 +92,18 @@ func TestNormalizeOpenAIResponsesLegacyIngressPreservesUnknownPromptShapeWhileDr
 	require.False(t, gjson.GetBytes(normalized, "input").Exists())
 	require.False(t, gjson.GetBytes(normalized, "commands").Exists())
 }
+
+func TestWebSocketLegacyIngressUsesNativeInputAndKeepsAPIKeyBody(t *testing.T) {
+	body := []byte(`{"model":"gpt-5.4","input":"native","messages":[{"role":"user","content":"legacy"}]}`)
+	account := &Account{Platform: PlatformOpenAI, Type: AccountTypeOAuth}
+	normalized, changed, err := normalizeOpenAIResponsesWebSocketCompatibilityBody(body, account, false)
+	require.NoError(t, err)
+	require.True(t, changed)
+	require.Equal(t, "native", gjson.GetBytes(normalized, "input").String())
+	require.False(t, gjson.GetBytes(normalized, "messages").Exists())
+	account.Type = AccountTypeAPIKey
+	normalized, changed, err = normalizeOpenAIResponsesWebSocketCompatibilityBody(body, account, false)
+	require.NoError(t, err)
+	require.False(t, changed)
+	require.Equal(t, body, normalized)
+}

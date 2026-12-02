@@ -3,7 +3,6 @@ package handler
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"strings"
 
@@ -77,39 +76,19 @@ func (h *GatewayHandler) Models(c *gin.Context) {
 		return
 	}
 
-	// Get available models from account configurations for the selected group platform.
-	availableModels := h.gatewayService.GetAvailableModels(c.Request.Context(), groupID, platform)
-	if platform == service.PlatformAnthropic {
-		var group *service.Group
-		if apiKey != nil {
-			group = apiKey.Group
-		}
-		source := availableModels
-		if group != nil && group.ModelAllowlistEnabled() {
-			source = modelListingSource(platform, availableModels, defaultModelIDsForPlatform(platform))
-		} else if len(source) == 0 {
-			source = defaultModelIDsForPlatform(platform)
-		}
-		expanded := h.gatewayService.ExpandAnthropicLongContextModels(c.Request.Context(), group, source)
-		if len(availableModels) > 0 || len(expanded) > len(source) || (group != nil && group.ModelAllowlistEnabled()) {
-			availableModels = expanded
-		}
+	var group *service.Group
+	if apiKey != nil {
+		group = apiKey.Group
 	}
-	if apiKey != nil && apiKey.Group != nil && apiKey.Group.ModelAllowlistEnabled() {
-		source := modelListingSource(platform, availableModels, defaultModelIDsForPlatform(platform))
-		writeAllowlistedModelsList(c, platform, apiKey.Group.ModelAllowlist.FilterForListing(source))
+	availableModels := h.singleGroupListingIDs(c.Request.Context(), groupID, platform, group)
+	if group != nil && group.ModelAllowlistEnabled() {
+		writeAllowlistedModelsList(c, platform, availableModels)
 		return
 	}
-	if apiKey != nil && apiKey.Group != nil && apiKey.Group.CustomModelsListEnabled() {
-		fallbackModels := defaultModelIDsForPlatform(platform)
-		if platform == service.PlatformOpenAI && availableModels != nil {
-			fallbackModels = nil
-		}
-		availableModels = filterModelsByCustomList(customModelsListSource(platform, availableModels, fallbackModels), fallbackModels, apiKey.Group.ModelsListConfig.Models)
+	if group != nil && group.CustomModelsListEnabled() {
 		writeCustomModelsList(c, platform, availableModels)
 		return
 	}
-
 	if len(availableModels) > 0 || (platform == service.PlatformOpenAI && availableModels != nil) {
 		writeModelsList(c, platform, availableModels)
 		return
@@ -143,6 +122,36 @@ func (h *GatewayHandler) Models(c *gin.Context) {
 	}
 
 	writeModelsListResponse(c, claude.DefaultModels)
+}
+
+// singleGroupListingIDs applies the same catalogue visibility policy to both model list formats.
+func (h *GatewayHandler) singleGroupListingIDs(ctx context.Context, groupID *int64, platform string, group *service.Group) []string {
+	availableModels := h.gatewayService.GetAvailableModels(ctx, groupID, platform)
+	if platform == service.PlatformAnthropic {
+		source := availableModels
+		if group != nil && group.ModelAllowlistEnabled() {
+			source = modelListingSource(platform, availableModels, defaultModelIDsForPlatform(platform))
+		} else if len(source) == 0 {
+			source = defaultModelIDsForPlatform(platform)
+		}
+		expanded := h.gatewayService.ExpandAnthropicLongContextModels(ctx, group, source)
+		if len(availableModels) > 0 || len(expanded) > len(source) || (group != nil && group.ModelAllowlistEnabled()) {
+			availableModels = expanded
+		}
+	}
+	if group != nil && group.ModelAllowlistEnabled() {
+		source := modelListingSource(platform, availableModels, defaultModelIDsForPlatform(platform))
+		return group.ModelAllowlist.FilterForListing(source)
+	}
+	if group != nil && group.CustomModelsListEnabled() {
+		fallbackModels := defaultModelIDsForPlatform(platform)
+		if platform == service.PlatformOpenAI && availableModels != nil {
+			fallbackModels = nil
+		}
+		return filterModelsByCustomList(customModelsListSource(platform, availableModels, fallbackModels), fallbackModels, group.ModelsListConfig.Models)
+	}
+
+	return availableModels
 }
 
 func (h *GatewayHandler) apiKeyBindingsAvailableModels(ctx context.Context, bindings []service.APIKeyGroupBinding) ([]string, string) {
@@ -329,7 +338,7 @@ func writeGrokModelsList(c *gin.Context, modelIDs []string) {
 // /models/:model retrieval. Collection responses retain their existing shape;
 // item retrieval returns the complete selected entry with all capability fields.
 func writeModelsListResponse(c *gin.Context, models any) {
-	if c == nil || c.Param("model") == "" {
+	if c.Param("model") == "" {
 		c.JSON(http.StatusOK, gin.H{"object": "list", "data": models})
 		return
 	}
@@ -338,31 +347,7 @@ func writeModelsListResponse(c *gin.Context, models any) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": gin.H{"type": "api_error", "message": "Failed to encode model catalogue"}})
 		return
 	}
-	var envelope struct {
-		Data []json.RawMessage `json:"data"`
-	}
-	if err := json.Unmarshal(body, &envelope); err != nil {
-		c.JSON(http.StatusBadGateway, gin.H{"error": gin.H{"type": "upstream_error", "message": "Invalid model catalogue"}})
-		return
-	}
-	wanted := c.Param("model")
-	for _, raw := range envelope.Data {
-		var entry struct {
-			ID string `json:"id"`
-		}
-		if err := json.Unmarshal(raw, &entry); err != nil {
-			c.JSON(http.StatusBadGateway, gin.H{"error": gin.H{"type": "upstream_error", "message": "Invalid model catalogue entry"}})
-			return
-		}
-		if entry.ID == wanted {
-			c.Data(http.StatusOK, "application/json", raw)
-			return
-		}
-	}
-	c.JSON(http.StatusNotFound, gin.H{"error": gin.H{
-		"type": "invalid_request_error", "code": "model_not_found", "param": "model",
-		"message": fmt.Sprintf("Model %q does not exist or is not available for this group", wanted),
-	}})
+	writeRetrievedModel(c, body)
 }
 
 func grokModelSupportsConfigurableReasoning(modelID string) bool {

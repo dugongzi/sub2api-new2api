@@ -215,3 +215,25 @@ func TestPinnedModelsMappingFollowsUpstreamDiscoveryForBothRepresentations(t *te
 		})
 	}
 }
+
+func TestOrdinaryModelDetailCatalogueID(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		entries []gin.H
+		status  int
+		message string
+	}{
+		{"missing id", []gin.H{{"object": "model"}}, 502, "Invalid model catalogue ID"},
+		{"invisible", []gin.H{{"id": "visible"}}, 404, "model_not_found"},
+		{"full entry", []gin.H{{"id": "wanted", "extra": "retained"}}, 200, "retained"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			rec := httptest.NewRecorder()
+			c, _ := gin.CreateTestContext(rec)
+			c.Params = gin.Params{{Key: "model", Value: "wanted"}}
+			writeModelsListResponse(c, tc.entries)
+			require.Equal(t, tc.status, rec.Code)
+			require.Contains(t, rec.Body.String(), tc.message)
+		})
+	}
+}

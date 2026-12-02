@@ -92,17 +92,27 @@ func normalizeOpenAIResponsesWebSocketCompatibilityBody(body []byte, account *Ac
 	return normalizeOpenAIResponsesWebSocketCompatibilityBodyWithConfig(nil, body, account, false)
 }
 
-func normalizeOpenAIResponsesWebSocketCompatibilityBodyWithConfig(_ *config.Config, body []byte, account *Account, _ bool) ([]byte, bool, error) {
+func normalizeOpenAIResponsesWebSocketCompatibilityBodyWithConfig(cfg *config.Config, body []byte, account *Account, _ bool) ([]byte, bool, error) {
 	if account == nil || !account.IsOpenAI() {
 		return body, false, nil
 	}
+	// W openai_gateway_request_body.go:1665-1670 applies the legacy input adapter before orphan cleanup.
+	original := body
+	legacyChanged := false
+	if account.IsOpenAIOAuthLike() {
+		var err error
+		body, legacyChanged, err = normalizeOpenAIResponsesLegacyIngressWithConfig(cfg, body)
+		if err != nil {
+			return original, false, err
+		}
+	}
 	needsOrphanCleanup := account.IsOpenAIOAuthLike() && openAIResponsesInputMayNeedOrphanCleanup(body)
 	if !needsOrphanCleanup && !openAIResponsesInputMayNeedTruncation(body) {
-		return body, false, nil
+		return body, legacyChanged, nil
 	}
 	var reqBody map[string]any
 	if err := decodeOpenAIJSONUseNumber(body, &reqBody); err != nil {
-		return body, false, fmt.Errorf("normalize websocket Responses body: %w", err)
+		return original, false, fmt.Errorf("normalize websocket Responses body: %w", err)
 	}
 	changed := false
 	if needsOrphanCleanup {
@@ -118,11 +128,11 @@ func normalizeOpenAIResponsesWebSocketCompatibilityBodyWithConfig(_ *config.Conf
 		changed = true
 	}
 	if !changed {
-		return body, false, nil
+		return body, legacyChanged, nil
 	}
 	normalized, err := marshalOpenAIUpstreamJSON(reqBody)
 	if err != nil {
-		return body, false, fmt.Errorf("serialize normalized websocket Responses body: %w", err)
+		return original, false, fmt.Errorf("serialize normalized websocket Responses body: %w", err)
 	}
 	return normalized, true, nil
 }

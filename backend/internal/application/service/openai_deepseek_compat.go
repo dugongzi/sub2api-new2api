@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/url"
+	"strconv"
 	"strings"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/apicompat"
@@ -102,45 +103,44 @@ func stripDeepSeekUnsupportedChatResponseFormat(account *Account, body []byte) [
 }
 
 func ensureDeepSeekChatReasoningPlaceholders(account *Account, body []byte) []byte {
-	if !isDeepSeekSemanticsChatUpstream(account, gjson.GetBytes(body, "model").String()) {
+	// W openai_gateway_responses_chat_fallback.go:483-531 scopes the rewrite to supported upstreams.
+	openCodeModel := account != nil && (account.IsOpenCodeGo() || isOfficialOpenCodeHost(account.GetOpenAIBaseURL())) &&
+		strings.HasPrefix(normalizeOpenCodeGoModelID(gjson.GetBytes(body, "model").String()), "deepseek")
+	if !targetsDeepSeekAPIHost(account) && !openCodeModel {
 		return body
 	}
 	messages := gjson.GetBytes(body, "messages")
 	if !messages.IsArray() {
 		return body
 	}
-	// Patch individual message objects, then splice once. Setting every path
-	// against the full request repeatedly copied all history (quadratic in the
-	// number of assistant turns).
-	var updated []byte
-	cursor := 0
-	valid := true
-	messages.ForEach(func(_, message gjson.Result) bool {
-		if strings.TrimSpace(message.Get("role").String()) != "assistant" || message.Get("reasoning_content").String() != "" {
-			return true
+	var edits []jsonObjectStringFieldEdit
+	var indexes []int
+	for i, msg := range messages.Array() {
+		if strings.TrimSpace(msg.Get("role").String()) != "assistant" {
+			continue
 		}
-		start, end := message.Index, message.Index+len(message.Raw)
-		if start < cursor || end > len(body) || !bytes.Equal(body[start:end], []byte(message.Raw)) {
-			valid = false
-			return false
+		if msg.Get("reasoning_content").String() != "" {
+			continue
 		}
-		next, err := sjson.Set(message.Raw, "reasoning_content", deepSeekChatReasoningPlaceholderText)
-		if err != nil {
-			valid = false
-			return false
-		}
-		if updated == nil {
-			updated = make([]byte, 0, len(body)+64)
-		}
-		updated = append(updated, body[cursor:start]...)
-		updated = append(updated, next...)
-		cursor = end
-		return true
-	})
-	if !valid || updated == nil {
+		edits = append(edits, jsonObjectStringFieldEdit{object: msg, value: deepSeekChatReasoningPlaceholderText})
+		indexes = append(indexes, i)
+	}
+	if len(edits) == 0 {
 		return body
 	}
-	return append(updated, body[cursor:]...)
+	if updated, ok := setStringFieldInJSONObjects(body, "reasoning_content", edits); ok {
+		return updated
+	}
+	// 无法可靠定位时逐条改写（输出相同，只是每条都复制一次请求体）。
+	updated := body
+	for _, i := range indexes {
+		next, err := sjson.SetBytes(updated, "messages."+strconv.Itoa(i)+".reasoning_content", deepSeekChatReasoningPlaceholderText)
+		if err != nil {
+			return body
+		}
+		updated = next
+	}
+	return updated
 }
 
 // normalizeDeepSeekResponsesRequestBody adapts the stateless native DeepSeek

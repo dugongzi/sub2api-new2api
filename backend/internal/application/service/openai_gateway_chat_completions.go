@@ -116,71 +116,39 @@ func (s *OpenAIGatewayService) forwardAsChatCompletions(
 	}
 
 	isResponsesShape := !gjson.GetBytes(body, "messages").Exists() && gjson.GetBytes(body, "input").Exists()
-	// Command Code / OpenCode 按模型分流，Cline 只提供 Chat Completions；入站协议
-	// 由请求体形状决定（Responses 形状按 Responses 计）。
-	if account.routesByModel() || account.IsCline() {
-		mapped := resolveOpenCodeGoMappedModel(account, body, defaultMappedModel)
+	inbound := APIProtocolChatCompletions
+	if isResponsesShape {
+		inbound = APIProtocolResponses
+	}
+	mapped := ""
+	if account.routesByModel() {
+		mapped = resolveOpenCodeGoMappedModel(account, body, defaultMappedModel)
 		if account.IsOpenCodeGo() && IsOpenCodeUnsupportedModel(mapped) {
 			return nil, writeOpenCodeUnsupportedModelError(c, false, mapped)
 		}
-		inbound := APIProtocolChatCompletions
-		if isResponsesShape {
-			inbound = APIProtocolResponses
-		}
-		// 参照 W openai_gateway_chat_completions.go:168：按模型分流时带上游模型目录（model_protocol_catalog）判定协议。
-		proto := s.resolveUpstreamProtocolFor(ctx, account, inbound, mapped)
-		if proto != APIProtocolResponses {
-			if isResponsesShape {
-				if proto == APIProtocolAnthropic {
-					return s.forwardResponsesViaNativeAnthropic(ctx, c, account, body, "")
-				}
-				var responsesReq apicompat.ResponsesRequest
-				if err := json.Unmarshal(body, &responsesReq); err != nil {
-					return nil, fmt.Errorf("parse responses-shaped chat completions request: %w", err)
-				}
-				chatReq, err := apicompat.ResponsesToChatCompletionsRequest(&responsesReq)
-				if err != nil {
-					return nil, fmt.Errorf("convert responses-shaped chat completions request: %w", err)
-				}
-				chatBody, err := json.Marshal(chatReq)
-				if err != nil {
-					return nil, fmt.Errorf("marshal converted chat completions request: %w", err)
-				}
-				return s.forwardAsRawChatCompletions(ctx, c, account, chatBody, defaultMappedModel)
-			}
-			if proto == APIProtocolAnthropic {
-				return s.forwardChatCompletionsViaNativeAnthropic(ctx, c, account, body, defaultMappedModel)
-			}
-			return s.forwardAsRawChatCompletions(ctx, c, account, body, defaultMappedModel)
-		}
 	}
-	if account.IsAdaptiveAPIProtocol() && !account.routesByModel() && !account.IsCline() {
-		if !isResponsesShape {
-			return s.forwardAsRawChatCompletions(ctx, c, account, body, defaultMappedModel)
+	convertShape := isResponsesShape && (account.routesByModel() || account.IsAdaptiveAPIProtocol() || account.IsCline())
+	switch s.resolveUpstreamProtocolFor(ctx, account, inbound, mapped) {
+	case APIProtocolAnthropic:
+		if convertShape {
+			return s.forwardResponsesViaNativeAnthropic(ctx, c, account, body, "")
 		}
-		if !account.SupportsNativeCNResponses() {
-			var responsesReq apicompat.ResponsesRequest
-			if err := json.Unmarshal(body, &responsesReq); err != nil {
+		return s.forwardChatCompletionsViaNativeAnthropic(ctx, c, account, body, defaultMappedModel)
+	case APIProtocolChatCompletions:
+		if convertShape {
+			var req apicompat.ResponsesRequest
+			if err := json.Unmarshal(body, &req); err != nil {
 				return nil, fmt.Errorf("parse responses-shaped chat completions request: %w", err)
 			}
-			chatReq, err := apicompat.ResponsesToChatCompletionsRequest(&responsesReq)
+			chat, err := apicompat.ResponsesToChatCompletionsRequest(&req)
 			if err != nil {
 				return nil, fmt.Errorf("convert responses-shaped chat completions request: %w", err)
 			}
-			chatBody, err := json.Marshal(chatReq)
+			body, err = json.Marshal(chat)
 			if err != nil {
 				return nil, fmt.Errorf("marshal converted chat completions request: %w", err)
 			}
-			return s.forwardAsRawChatCompletions(ctx, c, account, chatBody, defaultMappedModel)
 		}
-	}
-	if account.IsAnthropicProtocol() {
-		return s.forwardChatCompletionsViaNativeAnthropic(ctx, c, account, body, defaultMappedModel)
-	}
-
-	// 入口分流：APIKey 账号 + 强制或已探测确认上游不支持 Responses，走 CC 直转。
-	// 自动模式下标记缺失（未探测）按"现状即证据"原则继续走下方原 Responses 转换路径。
-	if account.Type == AccountTypeAPIKey && !account.IsOpenCodeGo() && !openai_compat.ShouldUseResponsesAPI(account.Extra) {
 		return s.forwardAsRawChatCompletions(ctx, c, account, body, defaultMappedModel)
 	}
 
