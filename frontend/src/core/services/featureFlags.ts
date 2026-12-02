@@ -75,16 +75,20 @@ import type { PublicSettings } from '@/types'
 
 export type FeatureFlagMode = 'opt-in' | 'opt-out'
 
+type BooleanSettingKey = {
+  [K in keyof PublicSettings]-?: NonNullable<PublicSettings[K]> extends boolean ? K : never
+}[keyof PublicSettings]
+
 export interface FeatureFlagDefinition {
   /** Public-settings key used for lookup. */
-  readonly key: keyof PublicSettings
+  readonly key: BooleanSettingKey
   /** Resolution mode when the key is missing/undefined. */
   readonly mode: FeatureFlagMode
   /** Short human label for logs and debug tooling. */
   readonly label: string
 }
 
-function defineFlag<K extends keyof PublicSettings>(
+function defineFlag<K extends BooleanSettingKey>(
   def: { key: K; mode: FeatureFlagMode; label: string },
 ): FeatureFlagDefinition {
   return def
@@ -185,7 +189,7 @@ export function resolveFeatureFlag(
   settings: Partial<PublicSettings> | null | undefined,
   flag: FeatureFlagDefinition,
 ): boolean {
-  const raw = settings?.[flag.key] as boolean | undefined
+  const raw = settings?.[flag.key]
   if (typeof raw === 'boolean') return raw
   // Settings not yet loaded → fall back to the flag's declared mode:
   //   opt-out → visible by default, opt-in → hidden by default.
@@ -236,10 +240,8 @@ export function isChannelMonitorThroughputHidden(): boolean {
 }
 
 /**
- * Show quota/balance snapshots on the user-facing monitor page
- * (channel_monitor_show_quota, default off). The backend strips
- * latest_quota server-side when the switch is off; this flag is
- * defense-in-depth only. Admin views always show quota.
+ * Upstream quota display preference (opt-in). The local v1 user monitor DTO
+ * carries availability and latency only. This flag grants no access to data.
  */
 export function isChannelMonitorQuotaVisible(): boolean {
   const appStore = useAppStore()

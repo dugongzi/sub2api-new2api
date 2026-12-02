@@ -1,8 +1,57 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import { useAppStore } from '@/core/stores/appStore'
 import { getChannelMonitorRefreshIntervalSeconds, isChannelMonitorV1Mode, isChannelMonitorV2Mode, isChannelMonitorThroughputHidden, isChannelMonitorQuotaVisible, isChannelMonitorUserRankingHidden, FeatureFlags, isFeatureFlagEnabled, makeSidebarFlag, resolveFeatureFlag } from '@/core/services/featureFlags'
+import { apiClient } from '@/core/networks/client'
 import type { PublicSettings } from '@/types'
+
+describe('public settings registry', () => {
+  it.each([
+    ['channelMonitor', 'channel_monitor_enabled', true],
+    ['subscription', 'subscription_enabled', true],
+    ['payment', 'payment_enabled', true],
+    ['availableChannels', 'available_channels_enabled', false],
+    ['modelPlaza', 'model_plaza_enabled', false],
+    ['pluginManagement', 'plugin_management_enabled', false],
+    ['riskControl', 'risk_control_enabled', false],
+    ['affiliate', 'affiliate_enabled', false],
+    ['mcp', 'mcp_enabled', false],
+    ['channelMonitorShare', 'channel_monitor_public_share_enabled', false],
+    ['supportChat', 'support_chat_enabled', false],
+    ['mediaStudio', 'media_studio_enabled', false],
+    ['activityCenter', 'activity_center_enabled', false],
+    ['ipv6Egress', 'ipv6_egress_ui_enabled', false],
+    ['customModelConfig', 'custom_model_config_enabled', false],
+  ] as const)('%s reads %s and defaults to %s', (name, key, fallback) => {
+    const flag = FeatureFlags[name]
+    expect(flag.key).toBe(key)
+    expect(resolveFeatureFlag({}, flag)).toBe(fallback)
+    expect(resolveFeatureFlag({ [key]: true }, flag)).toBe(true)
+    expect(resolveFeatureFlag({ [key]: false }, flag)).toBe(false)
+  })
+
+  it('uses the injected subscription setting and reapplies the public API response on refresh', async () => {
+    setActivePinia(createPinia())
+    const store = useAppStore()
+    const visible = makeSidebarFlag(FeatureFlags.subscription)
+    const get = vi.spyOn(apiClient, 'get')
+    try {
+      window.__APP_CONFIG__ = { subscription_enabled: false } as PublicSettings
+      expect(store.initFromInjectedConfig()).toBe(true)
+      expect(visible()).toBe(false)
+      get.mockResolvedValueOnce({ data: { purchase_subscription_enabled: false } })
+      await store.fetchPublicSettings(true)
+      expect(get).toHaveBeenCalledWith('/settings/public', expect.objectContaining({ withCredentials: false }))
+      expect(visible()).toBe(true)
+      get.mockResolvedValueOnce({ data: { subscription_enabled: false, purchase_subscription_enabled: true } })
+      await store.fetchPublicSettings(true)
+      expect(visible()).toBe(false)
+    } finally {
+      get.mockRestore()
+      delete window.__APP_CONFIG__
+    }
+  })
+})
 
 describe('FeatureFlags.subscription', () => {
   beforeEach(() => {

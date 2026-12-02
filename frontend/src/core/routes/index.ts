@@ -13,6 +13,7 @@ import { useNavigationLoadingState } from '@/common/composables/useNavigationLoa
 import { useRoutePrefetch } from '@/common/composables/useRoutePrefetch'
 import { getSetupStatus } from '@/features/setup/data/datasources/setupDatasource'
 import { resolveCompletedSetupRedirectPath } from './setupRedirect'
+import { FeatureFlags, resolveFeatureFlag } from '@/core/services/featureFlags'
 import { resolveSiteBillingMode } from '@/core/utils/siteBillingMode'
 import { resolveRouteDocumentTitle } from './title'
 import { isOpaqueDocument } from '@/core/utils/embedded-url'
@@ -1228,7 +1229,7 @@ router.beforeEach(async (to, _from, next) => {
     }
   }
 
-  if (to.meta.requiresSubscription && appStore.publicSettingsLoaded && appStore.cachedPublicSettings?.subscription_enabled === false) {
+  if (to.meta.requiresSubscription && appStore.publicSettingsLoaded && !resolveFeatureFlag(appStore.cachedPublicSettings, FeatureFlags.subscription)) {
     next(landingPath())
     return
   }
