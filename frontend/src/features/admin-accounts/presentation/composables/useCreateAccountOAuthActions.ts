@@ -1009,18 +1009,9 @@ export function useCreateAccountOAuthActions(context: CreateAccountOAuthActionsC
     grokOAuth.error.value = ''
 
     try {
-      const stateFromInput = oauthFlowRef.value?.oauthState || ''
-      const stateToUse = stateFromInput || grokOAuth.state.value
-      if (!stateToUse) {
-        grokOAuth.error.value = t('admin.accounts.oauth.authFailed')
-        notifications.showError(grokOAuth.error.value)
-        return
-      }
-
       const tokenInfo = await grokOAuth.exchangeAuthCode({
         code: authCode.trim(),
         sessionId: grokOAuth.sessionId.value,
-        state: stateToUse,
         proxyId: form.proxy_id
       })
       if (!tokenInfo) return

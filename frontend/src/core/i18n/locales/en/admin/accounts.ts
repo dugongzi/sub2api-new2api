@@ -1190,12 +1190,12 @@ export default {
           generateAuthUrl: 'Generate Auth URL',
           step2OpenUrl: 'Open the URL in your browser and complete authorization',
           openUrlDesc: 'Open the authorization URL in a new tab, sign in to xAI, and authorize API access.',
-          importantNotice: 'When the browser reaches the local callback URL, copy the full URL or the code query parameter back here.',
-          step3EnterCode: 'Enter Authorization URL or Code',
-          authCodeDesc: 'After authorization, paste the callback URL, query string, or authorization code:',
-          authCode: 'Authorization URL or Code',
-          authCodePlaceholder: 'Paste the full callback URL, ?code=... query string, or code value',
-          authCodeHint: 'Full callback URLs, query strings, and bare codes are accepted.',
+          importantNotice: 'Copy the callback URL from the browser address bar after authorization.',
+          step3EnterCode: 'Enter the callback URL',
+          authCodeDesc: 'Paste the callback URL or its query string, including code and state.',
+          authCode: 'Callback URL',
+          authCodePlaceholder: 'http://localhost:56121/callback?code=…&state=…',
+          authCodeHint: 'Use the callback from the authorization link you just opened.',
           refreshTokenAuth: 'Manual RT Input',
           refreshTokenDesc: 'Enter existing xAI refresh token(s). Supports batch input, one per line.',
           refreshTokenPlaceholder: 'Paste your xAI refresh token...\nSupports multiple, one per line',
@@ -1222,7 +1222,7 @@ export default {
             GROK_OAUTH_STATE_REQUIRED:
               'The callback URL is missing the OAuth state. Paste the full callback URL, not only the code.',
             GROK_OAUTH_CODE_REQUIRED:
-              'The Grok authorization code is missing. Paste the full callback URL, query string, or code value.',
+              'The callback is missing the Grok authorization code. Paste the full callback URL.',
             GROK_OAUTH_NO_REFRESH_TOKEN:
               'The Grok response did not include a refresh token. Generate a new auth URL and approve offline access again.',
             GROK_OAUTH_PROXY_NOT_AVAILABLE:

@@ -3,8 +3,12 @@
 package xai
 
 import (
+	"context"
+	"github.com/alicebob/miniredis/v2"
+	"github.com/redis/go-redis/v9"
 	"net/url"
 	"testing"
+	"time"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/urlvalidator"
 	"github.com/stretchr/testify/require"
@@ -368,4 +372,36 @@ func TestDefaultModelMappingIncludesGrokAliases(t *testing.T) {
 	require.Equal(t, "grok-imagine-image-quality", mapping["grok-imagine-edit"])
 	require.Equal(t, "grok-imagine-video", mapping["grok-imagine-video"])
 	require.Equal(t, "grok-imagine-video-1.5", mapping["grok-imagine-video-1.5"])
+}
+
+func TestGrokSessionSingleConsumer(t *testing.T) {
+	server := miniredis.RunT(t)
+	client := redis.NewClient(&redis.Options{Addr: server.Addr()})
+	t.Cleanup(func() { _ = client.Close() })
+	for name, store := range map[string]*SessionStore{"local": NewSessionStore(), "redis": NewRedisSessionStore(client)} {
+		t.Run(name, func(t *testing.T) {
+			defer store.Stop()
+			ctx := context.Background()
+			require.NoError(t, store.SetContext(ctx, "synthetic", &OAuthSession{CreatedAt: time.Now()}))
+			type outcome struct {
+				claimed bool
+				err     error
+			}
+			results := make(chan outcome, 8)
+			start := make(chan struct{})
+			for range cap(results) {
+				go func() { <-start; ok, err := store.Consume(ctx, "synthetic"); results <- outcome{ok, err} }()
+			}
+			close(start)
+			winners := 0
+			for range cap(results) {
+				r := <-results
+				require.NoError(t, r.err)
+				if r.claimed {
+					winners++
+				}
+			}
+			require.Equal(t, 1, winners)
+		})
+	}
 }

@@ -515,14 +515,9 @@ const handleExchangeCode = async () => {
     const sessionId = grokOAuth.sessionId.value
     if (!sessionId) return
 
-    const stateFromInput = oauthFlowRef.value?.oauthState || ''
-    const stateToUse = stateFromInput || grokOAuth.state.value
-    if (!stateToUse) return
-
     const tokenInfo = await grokOAuth.exchangeAuthCode({
       code: authCode.trim(),
       sessionId,
-      state: stateToUse,
       proxyId: props.account.proxy_id
     })
     if (!tokenInfo) return

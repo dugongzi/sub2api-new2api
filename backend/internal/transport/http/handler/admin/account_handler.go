@@ -1839,6 +1839,24 @@ func (h *AccountHandler) ApplyOAuthCredentials(c *gin.Context) {
 		response.ErrorFrom(c, infraerrors.BadRequest("NOT_OAUTH", "cannot apply oauth credentials to non-OAuth account"))
 		return
 	}
+	if existing.Platform == service.PlatformGrok {
+		accessToken, ok := req.Credentials["access_token"].(string)
+		if !ok || strings.TrimSpace(accessToken) == "" || req.Type != service.AccountTypeOAuth {
+			response.BadRequest(c, "Invalid Grok OAuth authorization result")
+			return
+		}
+		// Only OAuth result fields can change when applying reauthorization.
+		patch := make(map[string]any)
+		for _, key := range []string{"access_token", "refresh_token", "id_token", "token_type", "expires_at", "client_id", "scope", "email", "sub", "team_id", "subscription_tier", "entitlement_status"} {
+			if value, exists := req.Credentials[key]; exists && value != nil {
+				if text, ok := value.(string); ok && strings.TrimSpace(text) == "" {
+					continue
+				}
+				patch[key] = value
+			}
+		}
+		req.Credentials = service.MergeCredentials(existing.Credentials, patch)
+	}
 	if err := service.ValidateOpenAILongContextBillingExtra(existing.Platform, req.Extra); err != nil {
 		response.ErrorFrom(c, err)
 		return

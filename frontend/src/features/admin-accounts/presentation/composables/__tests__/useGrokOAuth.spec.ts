@@ -29,6 +29,20 @@ import { useGrokOAuth } from '@/features/admin-accounts/presentation/composables
 import { exchangeCode } from '@/features/admin-accounts/data/datasources/grokDatasource'
 
 describe('useGrokOAuth.exchangeAuthCode', () => {
+  it('uses only the state on the current callback, even after a valid paste', async () => {
+    const oauth = useGrokOAuth()
+    oauth.state.value = 'issued'
+    const submit = (code: string) => oauth.exchangeAuthCode({ sessionId: 'session-id', code })
+    const code = 'http://localhost/callback?code=example&state=issued'
+    vi.mocked(exchangeCode).mockClear().mockResolvedValueOnce({ access_token: 'synthetic' })
+    expect(await submit(code)).toEqual({ access_token: 'synthetic' })
+    expect(exchangeCode).toHaveBeenCalledWith({ session_id: 'session-id', state: 'issued', code })
+    for (const input of ['code=example', 'code=example&state=old', 'code=example&state=issued&state=old']) {
+      expect(await submit(input)).toBeNull()
+    }
+    expect(exchangeCode).toHaveBeenCalledTimes(1)
+  })
+
   it('shows a state mismatch recovery hint from structured backend errors', async () => {
     vi.mocked(exchangeCode).mockRejectedValueOnce({
       status: 400,
@@ -37,10 +51,10 @@ describe('useGrokOAuth.exchangeAuthCode', () => {
     })
     const oauth = useGrokOAuth()
 
+    oauth.state.value = 'issued'
     const tokenInfo = await oauth.exchangeAuthCode({
-      code: 'code',
-      sessionId: 'session-id',
-      state: 'wrong-state'
+      code: 'http://localhost/callback?code=example&state=issued',
+      sessionId: 'session-id'
     })
 
     expect(tokenInfo).toBeNull()

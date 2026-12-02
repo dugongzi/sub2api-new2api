@@ -1287,12 +1287,12 @@ export default {
           generateAuthUrl: '生成授权链接',
           step2OpenUrl: '在浏览器中打开链接并完成授权',
           openUrlDesc: '在新标签页中打开授权链接，登录 xAI 并授权 API 访问。',
-          importantNotice: '当浏览器跳转到本地 callback URL 后，请复制完整 URL 或 code 参数回填到这里。',
-          step3EnterCode: '输入授权链接或 Code',
-          authCodeDesc: '授权完成后，粘贴 callback URL、查询字符串或授权码：',
-          authCode: '授权链接或 Code',
-          authCodePlaceholder: '粘贴完整 callback URL、?code=... 查询字符串或 code 值',
-          authCodeHint: '支持完整 callback URL、查询字符串或裸 code。',
+          importantNotice: '授权完成后，从浏览器地址栏复制回调链接。',
+          step3EnterCode: '输入回调链接',
+          authCodeDesc: '粘贴回调链接或其查询字符串，保留 code 和 state。',
+          authCode: '回调链接',
+          authCodePlaceholder: 'http://localhost:56121/callback?code=…&state=…',
+          authCodeHint: '请使用本次打开的授权链接生成的回调。',
           refreshTokenAuth: '手动输入 RT',
           refreshTokenDesc: '输入已有的 xAI refresh token，支持批量输入（每行一个）。',
           refreshTokenPlaceholder: '粘贴您的 xAI refresh token...\n支持多个，每行一个',
@@ -1319,7 +1319,7 @@ export default {
             GROK_OAUTH_STATE_REQUIRED:
               '回调链接缺少 OAuth state。请粘贴完整 callback URL，不要只粘贴 code。',
             GROK_OAUTH_CODE_REQUIRED:
-              '缺少 Grok 授权码。请粘贴完整 callback URL、查询字符串或 code 值。',
+              '回调中缺少 Grok 授权码，请粘贴完整回调链接。',
             GROK_OAUTH_NO_REFRESH_TOKEN:
               'Grok 响应未返回 refresh token。请重新生成授权链接，并再次确认 offline access 授权。',
             GROK_OAUTH_PROXY_NOT_AVAILABLE:

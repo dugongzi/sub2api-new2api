@@ -4,6 +4,7 @@ package admin
 
 import (
 	"context"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -340,4 +341,25 @@ func TestGrokOAuthHandlerReconcileExplicitApply(t *testing.T) {
 	require.Equal(t, int64(10), reconciler.input.AfterID)
 	require.Equal(t, 25, reconciler.input.Limit)
 	require.Equal(t, time.Hour, reconciler.input.RefreshWindow)
+}
+
+type grokMissingProxyStub struct {
+	*stubAdminService
+	err error
+}
+
+func (s grokMissingProxyStub) GetProxy(context.Context, int64) (*service.Proxy, error) {
+	return nil, s.err
+}
+func TestGrokRefreshFailsClosedForMissingProxy(t *testing.T) {
+	for _, lookupErr := range []error{nil, errors.New("synthetic lookup failure")} {
+		handler := NewGrokOAuthHandler(nil, grokMissingProxyStub{newStubAdminService(), lookupErr}, nil, nil)
+		router := gin.New()
+		router.POST("/refresh", handler.RefreshToken)
+		r := httptest.NewRequest(http.MethodPost, "/refresh", strings.NewReader(`{"proxy_id":7,"refresh_token":"synthetic"}`))
+		r.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, r)
+		require.GreaterOrEqual(t, w.Code, 400)
+	}
 }
