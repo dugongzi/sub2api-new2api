@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"strings"
 	"testing"
 	"time"
 
@@ -14,14 +15,15 @@ import (
 )
 
 type grokOAuthClientStub struct {
-	refreshResponse *xai.TokenResponse
-	ssoResponse     *xai.TokenResponse
-	exchangeCalls   int
+	refreshResponse  *xai.TokenResponse
+	ssoResponse      *xai.TokenResponse
+	exchangeResponse *xai.TokenResponse
+	exchangeCalls    int
 }
 
 func (s *grokOAuthClientStub) ExchangeCode(context.Context, string, string, string, string, string) (*xai.TokenResponse, error) {
 	s.exchangeCalls++
-	return &xai.TokenResponse{}, nil
+	return s.exchangeResponse, nil
 }
 
 func (s *grokOAuthClientStub) RefreshToken(context.Context, string, string, string) (*xai.TokenResponse, error) {
@@ -71,8 +73,8 @@ func TestGrokOAuthServiceRefreshAccountTokenUsesFreshJWTSubscriptionTier(t *test
 	require.Equal(t, "free", info.SubscriptionTier)
 }
 
-func TestGrokOAuthServiceExchangeCodeRequiresStateForCallbackURLAndConsumesSession(t *testing.T) {
-	client := &grokOAuthClientStub{}
+func TestGrokOAuthServiceExchangeCodeAllowsCorrectedCallbackAfterMissingState(t *testing.T) {
+	client := &grokOAuthClientStub{exchangeResponse: &xai.TokenResponse{AccessToken: "synthetic"}}
 	svc := NewGrokOAuthService(nil, client)
 	defer svc.Stop()
 
@@ -92,9 +94,59 @@ func TestGrokOAuthServiceExchangeCodeRequiresStateForCallbackURLAndConsumesSessi
 		Code:      "code-with-state",
 		State:     auth.State,
 	})
-	require.Error(t, err)
-	require.Contains(t, err.Error(), "GROK_OAUTH_SESSION_NOT_FOUND")
-	require.Zero(t, client.exchangeCalls)
+	require.NoError(t, err)
+	require.Equal(t, 1, client.exchangeCalls)
+}
+
+func TestGrokBrowserCallbackBinding(t *testing.T) {
+	for _, tc := range []struct {
+		name, query, supplied, redirect string
+		valid                           bool
+	}{
+		{"complete", "code=example&state=STATE", "", "", true},
+		{"missing original", "code=example", "STATE", "", false},
+		{"different original", "code=example&state=other", "STATE", "", false},
+		{"ambiguous", "code=example&state=STATE&state=other", "", "", false},
+		{"missing code", "state=STATE", "STATE", "", false},
+		{"redirect differs", "code=example&state=STATE", "", "https://different.example/callback", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			client := &grokOAuthClientStub{exchangeResponse: &xai.TokenResponse{AccessToken: "synthetic"}}
+			svc := NewGrokOAuthService(nil, client)
+			t.Cleanup(svc.Stop)
+			auth, err := svc.GenerateAuthURL(context.Background(), nil, "")
+			require.NoError(t, err)
+			input := &GrokExchangeCodeInput{SessionID: auth.SessionID, Code: "http://localhost/callback?" + strings.ReplaceAll(tc.query, "STATE", auth.State), State: strings.ReplaceAll(tc.supplied, "STATE", auth.State), RedirectURI: tc.redirect}
+			result, err := svc.ExchangeCode(context.Background(), input)
+			if !tc.valid {
+				require.Error(t, err)
+				require.Nil(t, result)
+				require.Zero(t, client.exchangeCalls)
+				return
+			}
+			require.NoError(t, err)
+			require.Equal(t, "synthetic", result.AccessToken)
+			_, err = svc.ExchangeCode(context.Background(), input)
+			require.Error(t, err)
+			require.Equal(t, 1, client.exchangeCalls)
+		})
+	}
+}
+
+func TestGrokOAuthRejectsInvalidTokenResults(t *testing.T) {
+	for _, result := range []*xai.TokenResponse{nil, {}, {AccessToken: "   "}} {
+		svc := NewGrokOAuthService(nil, &grokOAuthClientStub{refreshResponse: result, exchangeResponse: result})
+		t.Cleanup(svc.Stop)
+		ctx := context.Background()
+		auth, err := svc.GenerateAuthURL(ctx, nil, "")
+		require.NoError(t, err)
+		info, err := svc.ExchangeCode(ctx, &GrokExchangeCodeInput{SessionID: auth.SessionID, Code: "example", State: auth.State})
+		require.Error(t, err)
+		require.Nil(t, info)
+		info, err = svc.RefreshToken(ctx, "synthetic", "", "")
+		require.Error(t, err)
+		require.Nil(t, info)
+	}
 }
 
 func TestGrokOAuthServiceBuildAccountCredentialsDefaultsToSubscriptionProxy(t *testing.T) {

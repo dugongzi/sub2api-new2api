@@ -1,6 +1,7 @@
 package xai
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
@@ -10,6 +11,7 @@ import (
 	"net/url"
 	"os"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/logredact"
@@ -19,19 +21,19 @@ import (
 )
 
 const (
-	OAuthIssuer         = "https://auth.x.ai"
-	DiscoveryURL        = OAuthIssuer + "/.well-known/openid-configuration"
-	DefaultAuthorizeURL = OAuthIssuer + "/oauth2/authorize"
-	DefaultTokenURL     = OAuthIssuer + "/oauth2/token"
-	DefaultBaseURL      = "https://api.x.ai/v1"
-DefaultUSEast1BaseURL = "https://us-east-1.api.x.ai/v1"
-DefaultUSWest2BaseURL = "https://us-west-2.api.x.ai/v1"
-DefaultEUWest1BaseURL = "https://eu-west-1.api.x.ai/v1"
-	DefaultCLIBaseURL   = "https://cli-chat-proxy.grok.com/v1"
-	DefaultClientID     = "b1a00492-073a-47ea-816f-4c329264a828"
-	DefaultScope        = "openid profile email offline_access grok-cli:access api:access"
-	DefaultRedirectURI  = "http://127.0.0.1:56121/callback"
-	SessionTTL          = 30 * time.Minute
+	OAuthIssuer           = "https://auth.x.ai"
+	DiscoveryURL          = OAuthIssuer + "/.well-known/openid-configuration"
+	DefaultAuthorizeURL   = OAuthIssuer + "/oauth2/authorize"
+	DefaultTokenURL       = OAuthIssuer + "/oauth2/token"
+	DefaultBaseURL        = "https://api.x.ai/v1"
+	DefaultUSEast1BaseURL = "https://us-east-1.api.x.ai/v1"
+	DefaultUSWest2BaseURL = "https://us-west-2.api.x.ai/v1"
+	DefaultEUWest1BaseURL = "https://eu-west-1.api.x.ai/v1"
+	DefaultCLIBaseURL     = "https://cli-chat-proxy.grok.com/v1"
+	DefaultClientID       = "b1a00492-073a-47ea-816f-4c329264a828"
+	DefaultScope          = "openid profile email offline_access grok-cli:access api:access"
+	DefaultRedirectURI    = "http://127.0.0.1:56121/callback"
+	SessionTTL            = 30 * time.Minute
 
 	EnvAuthorizeURL               = "XAI_OAUTH_AUTHORIZE_URL"
 	EnvTokenURL                   = "XAI_OAUTH_TOKEN_URL"
@@ -62,17 +64,36 @@ type OAuthSession struct {
 	CreatedAt     time.Time `json:"created_at"`
 }
 
-// SessionStore stores xAI OAuth flow state in Redis when configured.
-type SessionStore = oauthstate.Store[OAuthSession]
+const sessionKeyPrefix = "oauth:session:xai:"
 
-func NewSessionStore() *SessionStore {
-	return NewRedisSessionStore(nil)
+// SessionStore claims a validated Grok session once before contacting the provider.
+type SessionStore struct {
+	*oauthstate.Store[OAuthSession]
+	redis     *redis.Client
+	consumeMu sync.Mutex
 }
 
-func NewRedisSessionStore(redisClient *redis.Client) *SessionStore {
-	return oauthstate.New(redisClient, "oauth:session:xai:", SessionTTL, func(session *OAuthSession) time.Time {
+func NewSessionStore() *SessionStore { return NewRedisSessionStore(nil) }
+
+func NewRedisSessionStore(client *redis.Client) *SessionStore {
+	store := oauthstate.New(client, sessionKeyPrefix, SessionTTL, func(session *OAuthSession) time.Time {
 		return session.CreatedAt.Add(SessionTTL)
 	})
+	return &SessionStore{Store: store, redis: client}
+}
+
+func (s *SessionStore) Consume(ctx context.Context, sessionID string) (bool, error) {
+	if s.redis != nil {
+		removed, err := s.redis.Del(ctx, sessionKeyPrefix+sessionID).Result()
+		return removed == 1, err
+	}
+	s.consumeMu.Lock()
+	defer s.consumeMu.Unlock()
+	_, found, err := s.GetContext(ctx, sessionID)
+	if err != nil || !found {
+		return false, err
+	}
+	return true, s.DeleteContext(ctx, sessionID)
 }
 
 func EffectiveAuthorizeURL() string {
@@ -437,31 +458,24 @@ func ParseAuthorizationInput(raw string) AuthorizationInput {
 		return AuthorizationInput{}
 	}
 
-	if parsed, err := url.Parse(trimmed); err == nil && parsed != nil {
-		values := parsed.Query()
-		if code := strings.TrimSpace(values.Get("code")); code != "" {
-			return AuthorizationInput{
-				Code:          code,
-				State:         strings.TrimSpace(values.Get("state")),
-				RequiresState: true,
-			}
+	var query string
+	switch {
+	case strings.Contains(trimmed, "://"):
+		u, err := url.Parse(trimmed)
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+			return AuthorizationInput{RequiresState: true}
 		}
+		query = u.RawQuery
+	case strings.HasPrefix(trimmed, "?") || strings.HasPrefix(trimmed, "code=") || strings.Contains(trimmed, "&"):
+		query = strings.TrimPrefix(trimmed, "?")
+	default:
+		return AuthorizationInput{Code: trimmed}
 	}
-
-	queryCandidate := strings.TrimPrefix(trimmed, "?")
-	if strings.Contains(queryCandidate, "=") {
-		if values, err := url.ParseQuery(queryCandidate); err == nil {
-			if code := strings.TrimSpace(values.Get("code")); code != "" {
-				return AuthorizationInput{
-					Code:          code,
-					State:         strings.TrimSpace(values.Get("state")),
-					RequiresState: true,
-				}
-			}
-		}
+	values, err := url.ParseQuery(query)
+	if err != nil || len(values["code"]) != 1 || len(values["state"]) > 1 {
+		return AuthorizationInput{RequiresState: true}
 	}
-
-	return AuthorizationInput{Code: trimmed}
+	return AuthorizationInput{Code: strings.TrimSpace(values.Get("code")), State: values.Get("state"), RequiresState: true}
 }
 
 func BuildResponsesURL(baseURL string) (string, error) {

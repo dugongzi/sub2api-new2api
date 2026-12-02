@@ -59,11 +59,23 @@ export function useGrokOAuth() {
   const exchangeAuthCode = async (params: {
     code: string
     sessionId: string
-    state: string
     proxyId?: number | null
   }): Promise<GrokTokenInfo | null> => {
     const code = params.code?.trim()
-    if (!code || !params.sessionId || !params.state) {
+    // Preserve the pasted callback for the server's independent session check.
+    let query: URLSearchParams
+    try {
+      query = /^https?:\/\//i.test(code) ? new URL(code).searchParams : new URLSearchParams(code)
+    } catch {
+      error.value = t('admin.accounts.oauth.grok.missingExchangeParams')
+      return null
+    }
+    const callbackState = query.get('state')
+    if (!callbackState || query.getAll('state').length !== 1 || callbackState !== state.value) {
+      error.value = t('admin.accounts.oauth.grok.errors.GROK_OAUTH_INVALID_STATE')
+      return null
+    }
+    if (query.getAll('code').length !== 1 || !query.get('code')?.trim() || !params.sessionId) {
       error.value = t('admin.accounts.oauth.grok.missingExchangeParams')
       return null
     }
@@ -74,12 +86,17 @@ export function useGrokOAuth() {
     try {
       const payload: GrokExchangeCodeRequest = {
         session_id: params.sessionId,
-        state: params.state,
+        state: callbackState,
         code
       }
       if (params.proxyId) payload.proxy_id = params.proxyId
 
-      return await exchangeGrokCode(payload)
+      const result = await exchangeGrokCode(payload)
+      if (typeof result?.access_token !== 'string' || !result.access_token.trim()) {
+        error.value = t('admin.accounts.oauth.grok.failedToExchangeCode')
+        return null
+      }
+      return result
     } catch (err: any) {
       error.value = extractI18nErrorMessage(
         err,
@@ -107,7 +124,12 @@ export function useGrokOAuth() {
     error.value = ''
 
     try {
-      return await refreshGrokToken(refreshToken.trim(), proxyId)
+      const result = await refreshGrokToken(refreshToken.trim(), proxyId)
+      if (typeof result?.access_token !== 'string' || !result.access_token.trim()) {
+        error.value = t('admin.accounts.oauth.grok.failedToValidateRT')
+        return null
+      }
+      return result
     } catch (err: any) {
       error.value = extractI18nErrorMessage(
         err,
