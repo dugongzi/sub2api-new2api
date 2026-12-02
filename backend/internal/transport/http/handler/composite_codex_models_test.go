@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/domain"
 	middleware2 "github.com/DR-lin-eng/sub2api-no2api/internal/transport/http/server/middleware"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
@@ -33,10 +34,10 @@ func TestCompositeCodexModelsScopedToAuthenticatedKey(t *testing.T) {
 	}
 	maxRate := 1.0
 	bindings := []service.APIKeyGroupBinding{
-		{GroupID: 1, Group: &groups[0]},
-		{GroupID: 2, Group: &groups[1]},
-		{GroupID: 3, Group: &groups[2]},
-		{GroupID: 4, Group: &groups[3], EffectiveRateMultiplier: 2, MaxRateMultiplier: &maxRate},
+		{APIKeyGroupBinding: domain.APIKeyGroupBinding{GroupID: 1}, Group: &groups[0]},
+		{APIKeyGroupBinding: domain.APIKeyGroupBinding{GroupID: 2}, Group: &groups[1]},
+		{APIKeyGroupBinding: domain.APIKeyGroupBinding{GroupID: 3}, Group: &groups[2]},
+		{APIKeyGroupBinding: domain.APIKeyGroupBinding{GroupID: 4, MaxRateMultiplier: &maxRate}, Group: &groups[3], EffectiveRateMultiplier: 2},
 	}
 	schemeID := int64(42)
 	handlers := Handlers{Gateway: newGatewayModelsHandlerForTest(repo), OpenAIGateway: &OpenAIGatewayHandler{}}
@@ -52,9 +53,9 @@ func TestCompositeCodexModelsScopedToAuthenticatedKey(t *testing.T) {
 		{name: "eligible bindings", groupID: &groups[0].ID, bindings: bindings, want: []string{"route-a", "route-b"}},
 		{name: "no eligible bindings", groupID: &groups[0].ID, bindings: bindings[2:]},
 		{name: "scheme without bindings", groupID: &groups[0].ID, schemeID: &schemeID},
-		{name: "missing binding group", groupID: &groups[0].ID, bindings: []service.APIKeyGroupBinding{{GroupID: 2}}},
+		{name: "missing binding group", groupID: &groups[0].ID, bindings: []service.APIKeyGroupBinding{{APIKeyGroupBinding: domain.APIKeyGroupBinding{GroupID: 2}}}},
 		{name: "mismatched binding alongside valid binding", groupID: &groups[0].ID, bindings: []service.APIKeyGroupBinding{
-			{GroupID: 1, Group: &groups[3]}, bindings[1],
+			{APIKeyGroupBinding: domain.APIKeyGroupBinding{GroupID: 1}, Group: &groups[3]}, bindings[1],
 		}, want: []string{"route-b"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

@@ -263,3 +263,35 @@ function formatTempUnschedKeywords(value: unknown) {
   }
   return ''
 }
+
+export function getTempUnschedPresets(t: (key: string) => string) {
+  return [
+    {
+      label: t('admin.accounts.tempUnschedulable.presets.overloadLabel'),
+      rule: {
+        error_code: 529,
+        keywords: 'overloaded, too many',
+        duration_minutes: 60,
+        description: t('admin.accounts.tempUnschedulable.presets.overloadDesc')
+      }
+    },
+    {
+      label: t('admin.accounts.tempUnschedulable.presets.rateLimitLabel'),
+      rule: {
+        error_code: 429,
+        keywords: 'rate limit, too many requests',
+        duration_minutes: 10,
+        description: t('admin.accounts.tempUnschedulable.presets.rateLimitDesc')
+      }
+    },
+    {
+      label: t('admin.accounts.tempUnschedulable.presets.unavailableLabel'),
+      rule: {
+        error_code: 503,
+        keywords: 'unavailable, maintenance',
+        duration_minutes: 30,
+        description: t('admin.accounts.tempUnschedulable.presets.unavailableDesc')
+      }
+    }
+  ]
+}
