@@ -1,14 +1,24 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { post } = vi.hoisted(() => ({
+const { get, post } = vi.hoisted(() => ({
+  get: vi.fn(),
   post: vi.fn(),
 }))
 
 vi.mock('@/core/networks/client', () => ({
-  apiClient: { post },
+  apiClient: { get, post },
 }))
 
-import { createFromSSO, getGrokSSOImportTimeout } from '@/features/admin-accounts/data/datasources/grokDatasource'
+import { getCapabilities, createFromSSO, getGrokSSOImportTimeout } from '@/features/admin-accounts/data/datasources/grokDatasource'
+
+describe('admin Grok OAuth capabilities', () => {
+  it.each([false, true])('reads password_auth_enabled=%s via GET', async (enabled) => {
+    get.mockReset().mockResolvedValue({ data: { password_auth_enabled: enabled } })
+
+    expect(await getCapabilities()).toStrictEqual({ password_auth_enabled: enabled })
+    expect(get.mock.calls).toEqual([['/admin/grok/oauth/capabilities']])
+  })
+})
 
 describe('admin Grok SSO import API', () => {
   beforeEach(() => {
