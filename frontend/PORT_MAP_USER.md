@@ -4,7 +4,7 @@
 
 | W 文件 | 已核实映射 | 逐字一致 | 仅 import 路径变化 | 移植补齐 | 本地适配 | 部分完成 | 冻结（F2/F4/F8） | 未核对 |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 683 | 683 | 101 | 78 | 158 | 308 | 9 | 29 | 0 |
+| 683 | 683 | 101 | 78 | 158 | 311 | 6 | 29 | 0 |
 
 逐字一致按 Git blob ID 判定，并核对文件归属、引用方或收录入口。仅 import 路径变化的行逐字保留导入绑定和其余源码，并核对 W 和 L 的本地模块解析路径。首批的依赖映射见文末脚本，后续批次在行内记录模块拆分及实际调用。结论限于文件映射，spec 行记录测试源码及收录入口。第一批的 584 个未核对项包含原表全部 53 个多候选项。第二批在 L `811347a8f` 找到支付和微信恢复模块及各自的回归测试，共 4 个改名文件。下方复核命令保留第一批的固定版本。
 
@@ -138,7 +138,7 @@
 | `frontend/src/components/account/__tests__/CreateAccountModal.grok.spec.ts` | `features/admin-accounts/__tests__/CreateAccountModal.grok.spec.ts` | 74565798e 使创建时使用账号的实际路由模式。测试覆盖不写入默认 base_url、SSO 或密码，保留交换得到的 access_token 和 email。 | 移植补齐 |
 | `frontend/src/components/account/__tests__/CreateAccountModal.spec.ts` | `features/admin-accounts/__tests__/CreateAccountModal.spec.ts` | L 将凭据、平台与高级设置拆到 create/，到期快捷按钮在 CreateAccountAdvancedFields，月份末尾钳制在 accountExpiry。动态平台目录依 F8 冻结。 | 本地适配 |
 | `frontend/src/components/account/__tests__/EditAccountModal.grokMediaEligibility.spec.ts` | `features/admin-accounts/__tests__/EditAccountModal.grokMediaEligibility.spec.ts + frontend/src/features/admin-accounts/presentation/widgets/edit/GrokMediaEligibilityField.vue` | 13e62ed5d。编辑 Grok OAuth 时读取专用 GET，模式改变后 PUT，失败时刷新判定并提示部分保存。 W 测试 3 个，同名场景 3 个。两边用例标题全部匹配。 差异位置 W19/L19, W22/L27, W38/L35（共 12 段）。 | 移植补齐 |
-| `frontend/src/components/account/__tests__/EditAccountModal.grokUpstream.spec.ts` | `features/admin-accounts/__tests__/EditAccountModal.grokUpstream.spec.ts` | 保存的自定义上游、凭据和模型映射由 L 编辑器负责。W 的失败同步尝试、诊断快照由 docs/PORT_PROGRESS.md F4 明确冻结；L 模型观察采用 modelcatalog。 | 部分完成 |
+| `frontend/src/components/account/__tests__/EditAccountModal.grokUpstream.spec.ts` | `features/admin-accounts/__tests__/EditAccountModal.grokUpstream.spec.ts` | 414c9f175。OAuth 与 API Key 编辑器对别名和通配符的更改、删除、新建、保存与重新打开均有用例。模型观察沿用 modelcatalog，W 同步尝试和诊断快照属 F4 冻结。 | 本地适配 |
 | `frontend/src/components/account/__tests__/EditAccountModal.spec.ts` | `features/admin-accounts/__tests__/EditAccountModal.spec.ts` | 13e62ed5d 接 Grok 媒体资格。L 将编辑 payload 与提交流程分别拆至 accountEditUpdatePayload、useEditAccountSubmission，已有独立编辑器测试。动态 catalog 依 F8 冻结。 | 移植补齐 |
 | `frontend/src/components/account/__tests__/GrokModelDiagnosticsPanel.spec.ts` | `features/admin-accounts/__tests__/GrokModelDiagnosticsPanel.spec.ts` | docs/PORT_PROGRESS.md §1 F4、L1040 指定 grok_model_catalog_store/grok_model_diagnostics。L 使用已有 modelcatalog 和同步结果。W 的失败尝试、discovery source 与原始 diagnostics 合同属冻结范围。 W 测试 33 个，同名场景 0 个。L 无同名用例：keeps English and Chinese diagnostic copy isomorphic and non-empty / shows source, last success, the latest attempt, and mapping differences for a fresh catalog / renders the same sections in English 差异位置 W1/L1, W146/L22（共 2 段）。 | 冻结（F4） |
 | `frontend/src/components/account/__tests__/GrokQuotaProbeCell.spec.ts` | `features/admin-accounts/__tests__/GrokQuotaProbeCell.spec.ts` | 显式点击后调用 grokDatasource.queryQuota 并发出 probed，L 增加余额窗口、冷却时间和状态摘要。 | 本地适配 |
@@ -158,10 +158,10 @@
 | `frontend/src/components/account/__tests__/accountExpiry.spec.ts` | `features/admin-accounts/__tests__/accountExpiry.spec.ts` | W/L 19 行。归一化模块导入地址后全文相同。 | 本地适配 |
 | `frontend/src/components/account/__tests__/credentialsBuilder.cnAdaptive.spec.ts` | `features/admin-accounts/__tests__/credentialsBuilder.cnAdaptive.spec.ts` | 42fa7eddc。沿 L 的实际模块依赖复用 W 场景并运行。 W 测试 5 个，同名场景 5 个。两边用例标题全部匹配。 差异位置 W3/L3, W15/L15, W17/L17（共 8 段）。 | 移植补齐 |
 | `frontend/src/components/account/__tests__/credentialsBuilder.platformCatalog.spec.ts` | `features/admin-accounts/__tests__/credentialsBuilder.cnAdaptive.spec.ts + frontend/src/features/admin-accounts/__tests__/OpenCodeProtocolRulesEditor.spec.ts + frontend/src/features/admin-accounts/__tests__/CNProviderUsageCell.spec.ts` | W 同一 spec 测内置模式/协议/官方端点及 setPlatformCatalog 后注入 acme_router。L 由 core/constants/account.ts 提供模式地址，OpenCodeProtocolRulesEditor 恢复 Command Code 的 claude-* / gpt-* 协议。052f09e54 增补官方主机、apikey、HTTPS、默认或显式 adaptive 与按量余额守卫。新增供应商联动随 F8 冻结。 | 本地适配 |
-| `frontend/src/components/account/__tests__/credentialsBuilder.spec.ts` | `features/admin-accounts/__tests__/credentialsBuilder.spec.ts` | L 将 CN 默认协议、账户模式、URL 搬至 core/constants/account.ts，将 OpenCode 模型规则搬至 openCodeProtocolRules.ts。静态规则经 cnAdaptive 和 openCodeProtocolRules spec 验证。动态平台目录按 F8 冻结。 | 部分完成 |
+| `frontend/src/components/account/__tests__/credentialsBuilder.spec.ts` | `features/admin-accounts/__tests__/credentialsBuilder.spec.ts` | acde9c2ea。九组 Codex 订阅统计标签、内置平台请求头资格、CN 端点和协议优先级在 credentialsBuilder、cnAdaptive、openCodeProtocolRules 与编辑器用例中验证。动态目录属 F8 冻结。 | 本地适配 |
 | `frontend/src/components/account/__tests__/longContextBilling.spec.ts` | `features/admin-accounts/__tests__/longContextBilling.spec.ts` | W/L 29 行。归一化模块导入地址后全文相同。 | 本地适配 |
 | `frontend/src/components/account/accountExpiry.ts` | `features/admin-accounts/presentation/accountExpiry.ts` | 月份末尾钳制的实现相同，差异只有函数注释。 | 本地适配 |
-| `frontend/src/components/account/credentialsBuilder.ts` | `features/admin-accounts/presentation/credentialsBuilder.ts` | L 将 CN 默认协议、账户模式、URL 搬至 core/constants/account.ts，将 OpenCode 模型规则搬至 openCodeProtocolRules.ts。静态规则经 cnAdaptive 和 openCodeProtocolRules spec 验证。动态平台目录按 F8 冻结。 | 部分完成 |
+| `frontend/src/components/account/credentialsBuilder.ts` | `features/admin-accounts/presentation/credentialsBuilder.ts` | acde9c2ea。CN 内置供应商复用 isCNAccountPlatform，MiniMax API Key 可覆写请求头；OAuth 保留各平台原有限制。OpenCode 静态协议与显式清空由独立模块实现，动态目录属 F8 冻结。 | 本地适配 |
 | `frontend/src/components/account/index.ts` | `features/admin-accounts/presentation/widgets/index.ts` | W/L 13 行。归一化模块导入地址后全文相同。 | 本地适配 |
 | `frontend/src/components/account/longContextBilling.ts` | `features/admin-accounts/presentation/longContextBilling.ts` | blob `38c64391b5fb`。引用方 W/L `longContextBilling.spec.ts` | 逐字一致 |
 | `frontend/src/components/account/openaiImageSizeTiers.ts` | `features/admin-accounts/presentation/openaiImageSizeTiers.ts` | blob `6cd003c57ae2`。引用方 W/L `OpenAIImageSizeTiersField.vue` | 逐字一致 |
