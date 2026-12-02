@@ -4,7 +4,7 @@
 
 | W 文件 | 已核实映射 | 逐字一致 | 仅 import 路径变化 | 移植补齐 | 本地适配 | 部分完成 | 冻结（F2/F4/F8） | 未核对 |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 683 | 683 | 101 | 78 | 153 | 307 | 15 | 29 | 0 |
+| 683 | 683 | 101 | 78 | 154 | 307 | 14 | 29 | 0 |
 
 逐字一致按 Git blob ID 判定，并核对文件归属、引用方或收录入口。仅 import 路径变化的行逐字保留导入绑定和其余源码，并核对 W 和 L 的本地模块解析路径。首批的依赖映射见文末脚本，后续批次在行内记录模块拆分及实际调用。结论限于文件映射，spec 行记录测试源码及收录入口。第一批的 584 个未核对项包含原表全部 53 个多候选项。第二批在 L `811347a8f` 找到支付和微信恢复模块及各自的回归测试，共 4 个改名文件。下方复核命令保留第一批的固定版本。
 
@@ -186,7 +186,7 @@
 | `frontend/src/components/channels/SupportedModelChip.vue` | `features/channels-user/presentation/widgets/SupportedModelChip.vue` | USER 186，W 377c1731fa2c，L 第171行 resolveIntervalPrices。用户和管理员词表前缀可切换，视频价按秒显示。L 在调用 formatInterval 前先解析绝对价格及倍率，按基础输入/输出价计算阶梯金额。 | 本地适配 |
 | `frontend/src/components/channels/__tests__/AvailableChannelsTable.spec.ts` | `features/channels-user/__tests__/AvailableChannelsTable.spec.ts` | USER 187，W 82f8c2087fbe，L 第102行 mountTable。六例分别渲染桌面/移动视图，包括五列、滚动 wrapper、空组空模型、加载/空态及专属/峰时倍率；L mock useMediaQuery。 | 本地适配 |
 | `frontend/src/components/channels/__tests__/SupportedModelChip.spec.ts` | `features/channels-user/__tests__/SupportedModelChip.spec.ts` | USER 188，W 6da36747049d，L 第56行 shows tier prices。补仅配置 token 阶梯倍率的悬浮提示回归：基础输入/输出为每百万 $10/$50，倍率 2/1.5，结果 $20/$75。既有两套词表的视频零价和缺价覆盖保留。 | 移植补齐 |
-| `frontend/src/components/charts/EndpointDistributionChart.vue` | `common/widgets/charts/EndpointDistributionChart.vue` | 补 showAccountCost、展开表及 colspan 接线，用户页显式关闭。已实测有值、真实零、缺字段及明细可见性。L backend/internal/shared/usagestats/usage_log_types.go:110 的 EndpointStat 无 account_cost，全缺时隐藏父表成本列。EndpointDistributionChart.spec.ts 2/2。 | 部分完成 |
+| `frontend/src/components/charts/EndpointDistributionChart.vue` | `common/widgets/charts/EndpointDistributionChart.vue` | 33f6b016c 通过管理员统计提供 account_cost 并区分 0 和缺省。普通用户响应移除该字段，图表默认隐藏成本。2a26b0f2c 上的图表、设置和用量专项共 115 例通过。 | 移植补齐 |
 | `frontend/src/components/charts/GroupDistributionChart.vue` | `common/widgets/charts/GroupDistributionChart.vue` | 保留 tokens/actual_cost 排序、分组展开和成本开关，文案使用已有 dashboard.*，getUserBreakdown 从 adminDashboardDatasource 导入。GroupDistributionChart.spec.ts 3/3。 | 本地适配 |
 | `frontend/src/components/charts/ModelDistributionChart.vue` | `common/widgets/charts/ModelDistributionChart.vue` | 保留模型占比、排行 Others 聚合、用户名/邮件/编号的回退和成本列开关。合成 Others 行的 username 在 L 类型中可选，使用专门的 Others 标签。ModelDistributionChart.spec.ts 4/4。 | 本地适配 |
 | `frontend/src/components/charts/TokenUsageTrend.vue` | `common/widgets/charts/TokenUsageTrend.vue` | W 328db26f4 第4行，L 第4行 tokenUsageTrend。额外共用组件，管理和用户 UsagePage 均实际渲染。W/L 图表计算一致，L 将标题和空态移到两种路由可加载的 dashboard 语言包。 | 本地适配 |

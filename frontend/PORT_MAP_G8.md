@@ -6,7 +6,7 @@
 - 计划路径仅是架构归属；无本地路由/API 的项不接线，待报告缺口。
 
 - 映射条目：304 个唯一 W 文件。
-- 最终状态计数：完成 294，部分完成 8，跳过 2，未核对 0（合计 304）。
+- 最终状态计数：完成 296，部分完成 6，跳过 2，未核对 0（合计 304）。
 - 机械差异统计：212 个 W↔L 直接文件对中，6 个逐行一致、32 个仅 import 路径变化；其余 174 个存在实质文本差异，需逐项语义审查，不按自动 diff 直接判等。
 - admin-groups 手工模型白名单前端闭环已提交：独立 resolver/state、专用候选查询、create/edit 表单、双语文案与回归覆盖已落地；L 后端已存在 `model_allowlist` 字段及候选路由；内部位置 `*` 的后端校验已由 `225eeed08`（逐字移植 W `group_model_allowlist.go`）放开。
 - “未核对”表示已找到本地 owner/候选路径但尚未完成 W↔L 语义差异审阅；不视作完成。
@@ -29,7 +29,7 @@
 ## `views/admin`
 
 | W 文件（328db26f4） | L 对应位置/计划位置 | 对照/适配备注 | G8 状态 |
-| `frontend/src/views/admin/AccountsView.vue` | `features/admin-accounts/presentation/pages/AccountsPage.vue + frontend/src/features/admin-accounts/presentation/widgets/AccountsTableView.vue` | 优先级默认显示，代理和分组分开加载。列表详情投影见 AccountsView.lite.spec.ts 行。 W 独有符号 ACCOUNT_FILTER_STORAGE_KEY, ACCOUNT_PRIVACY_MODE_UNSET_QUERY_VALUE, ACCOUNT_SORTABLE_KEYS, ACCOUNT_SORT_STORAGE_KEY, ACCOUNT_UNGROUPED_GROUP_QUERY_VALUE。L 独有符号 accountTableViewContext, capacity, duplicateAccountResult, excelBps, handleBulkSyncUpstreamModels。 差异位置 W3/L3, W463/L11, W487/L35（共 81 段）。 | 部分完成 |
+| `frontend/src/views/admin/AccountsView.vue` | `features/admin-accounts/presentation/pages/AccountsPage.vue + frontend/src/features/admin-accounts/presentation/widgets/AccountsTableView.vue` | 0f183ce98 合入 0c5d68492。筛选和排序独立持久化，存储不可用时回退内存。未分组、空私隐、末页删除、过期轮询丢弃、304 与 200 的 ETag 均经 AccountsPage.lite.spec.ts 在集成树 14/14 验证。 | 完成 |
 | `frontend/src/views/admin/AnnouncementsView.vue` | `features/announcements/presentation/pages/AnnouncementsPage.vue` | 恢复两个 datetime-local 输入的 max。创建弹窗实测 9999-12-31T23:59 有效，10000-01-01T00:00 越界。列表 AbortController、增改删和订阅分组筛选沿用 W，L 通过 adminGroupQueries.getAll 加载分组。 | 完成 |
 | `frontend/src/views/admin/AuditLogView.vue` | `features/admin-audit/presentation/pages/AuditLogPage.vue` | 路由 /admin/audit-logs → AuditLogPage。MCP OAuth 可见选项进入 list.auth_method，AuditLogPage.spec.ts 验证。clear 先 getTotpStatus 再提交一次性验证码。 | 完成 |
 | `frontend/src/views/admin/BackupView.vue` | `features/admin-backup/presentation/pages/BackupPage.vue` | 独立挂载与设置页签共用日程、月度归档和分卷下载。删除归档传显式标志并二次确认。 | 完成 |
@@ -42,7 +42,7 @@
 | `frontend/src/views/admin/ProxiesView.vue` | `features/admin-proxies/presentation/pages/ProxiesPage.vue` | 拆为表格和六个弹窗，保留 L 自动分配。补四个质量报告目标显示名，保留未知目标原文。普通和批量操作走 adminProxiesDatasource。 | 完成 |
 | `frontend/src/views/admin/RedeemView.vue` | `features/admin-redeem/presentation/pages/RedeemPage.vue` | 订阅有效期输入范围上限由 365 改为 W 的 36500 天。L 保留多次使用、超百张生成与按当批 ID 授权导出 CSV/TXT。 | 完成 |
 | `frontend/src/views/admin/RiskControlView.vue` | `features/admin-risk-control/presentation/pages/RiskControlPage.vue` | 草稿 engine_configs 分开持久化，切换只显示所选引擎的 key。RiskControlPage.spec.ts 验证刷新、空态、提交与草稿试测。TypeSafe 默认阈值采用 L backend/internal/application/service/content_moderation_engines.go:96 的 0.8。 | 完成 |
-| `frontend/src/views/admin/SettingsView.vue` | `features/admin-settings/presentation/pages/SettingsPage.vue` | 已补逐菜单 hide_open_button 开关及中英文标签。设置读取在 setting_handler.go:273，更新为 setting_handler_update_data.go:158 的 []dto.CustomMenuItem，字段定义在 dto/settings.go:21。SettingsPage.spec.ts 验证两条菜单逆向切换后保存。Grok 文本映射、转发 IP 头列表、TTFT 模式枚举等仍依赖管理配置契约。 | 部分完成 |
+| `frontend/src/views/admin/SettingsView.vue` | `features/admin-settings/presentation/pages/SettingsPage.vue` | 菜单显示开关、OAuth 调度倍率、TTFT 两种口径及转发头优先级已通过设置页和保存映射专项。剩余字段为管理员 Grok 文本模型映射，正逐项比对本地 modelcatalog。 | 部分完成 |
 | `frontend/src/views/admin/SubscriptionsView.vue` | `features/admin-subscriptions/presentation/pages/SubscriptionsPage.vue` | SubscriptionsPage 渲染完整分组平台选择并传 list.platform，批量操作成功刷新列表，用户用量链接保留用户过滤。两个 SubscriptionsPage spec 实际挂载。 | 完成 |
 | `frontend/src/views/admin/UsageView.vue` | `features/admin-usage/presentation/pages/UsagePage.vue` | 列表与导出请求、统计、模型、快照及 user-breakdown 共用独立布尔筛选，重置恢复 null。 | 完成 |
 | `frontend/src/views/admin/UsersView.vue` | `features/admin-users/presentation/pages/UsersPage.vue` | G8 48。批删防重，跨页选择、部分失败、状态切换及刷新竞态均有页面回归。 | 完成 |
@@ -74,7 +74,7 @@
 | `frontend/src/views/admin/__tests__/ProxiesView.ipv6.spec.ts` | `features/admin-proxies/__tests__/ProxiesPage.ipv6.spec.ts` | 覆盖带方括号的 IPv6、带凭据 IPv6、域名和非法地址，提交使用去方括号的 host。 | 完成 |
 | `frontend/src/views/admin/__tests__/RedeemView.batchUpdate.spec.ts` | `features/admin-redeem/__tests__/RedeemPage.batchUpdate.spec.ts` | 勾选批改字段决定发送 payload。L 额外断言大批生成和只导出所生成的一批。 | 完成 |
 | `frontend/src/views/admin/__tests__/RiskControlView.spec.ts` | `features/admin-risk-control/__tests__/RiskControlPage.spec.ts` | 移植两引擎切换、空草稿、分别保存阈值、试测不激活。W reset 使用共享阈值，L 依据 content_moderation_engines.go:91-96 区分 TypeSafe 默认值，riskControlEngineProfiles.spec.ts 验证显式零值。 | 完成 |
-| `frontend/src/views/admin/__tests__/SettingsView.spec.ts` | `features/admin-settings/__tests__/SettingsPage.spec.ts` | 移植 W 菜单用例，断言默认 false、已有 true 及两条记录分别保存。其余已有测试覆盖验证码、支付和 OAuth 权重等。W 的 OAuth 权重显式 null 清空与 L 的更新指针和非空响应不同。 | 部分完成 |
+| `frontend/src/views/admin/__tests__/SettingsView.spec.ts` | `features/admin-settings/__tests__/SettingsPage.spec.ts` | 301ec54ce 已覆盖清空 OAuth 调度倍率、显式零、负值验证、TTFT 口径和可信代理头优先级，含大小写去重、16 项限制、保存与回读。2a26b0f2c 合并后 6 个文件 115 例通过。 | 完成 |
 | `frontend/src/views/admin/__tests__/SubscriptionsView.bulkActions.spec.ts` | `features/admin-subscriptions/__tests__/SubscriptionsPage.bulkActions.spec.ts` | W 的选择、状态、分页和分配重试场景通过，另测刷新后移除不在当前页的选择。 | 完成 |
 | `frontend/src/views/admin/__tests__/SubscriptionsView.userUsageLink.spec.ts` | `features/admin-subscriptions/__tests__/SubscriptionsPage.userUsageLink.spec.ts` | 6 个用例涵盖历史筛选、当前用户分配、输入失效、用量链接和名称回退。 | 完成 |
 | `frontend/src/views/admin/__tests__/UsageView.spec.ts` | `features/admin-usage/__tests__/UsagePage.spec.ts` | 管理页挂载用例核验列表、统计、模型、快照和排名参数，重置后移除排名条件。 | 完成 |
