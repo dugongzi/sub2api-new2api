@@ -320,6 +320,8 @@ func (h *SettingHandler) GetSettings(c *gin.Context) {
 		OpenAILocationEnabled:                                  settings.OpenAILocationEnabled,
 		OpenAILocationLatitude:                                 settings.OpenAILocationLatitude,
 		OpenAILocationLongitude:                                settings.OpenAILocationLongitude,
+		GrokDefaultTextModel:                                   settings.GrokDefaultTextModel,
+		GrokCrossClientModelMapEnabled:                         settings.GrokCrossClientModelMapEnabled,
 		OpenAIVisibleOutputTTFTEnabled:                         settings.OpenAIVisibleOutputTTFTEnabled,
 		OpenAIOAuthForceRelayEnabled:                           settings.OpenAIOAuthForceRelayEnabled,
 		OpenAIOAuthForceRelayBaseURL:                           settings.OpenAIOAuthForceRelayBaseURL,

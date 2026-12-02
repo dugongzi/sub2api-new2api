@@ -231,6 +231,8 @@ type SystemSettings struct {
 	// Performance settings
 	StreamModePerformanceEnabled   bool `json:"stream_mode_performance_enabled"`
 	OpenAIWSModeRouterV2Enabled    bool `json:"openai_ws_mode_router_v2_enabled"`
+	GrokDefaultTextModel           string `json:"grok_default_text_model"`
+	GrokCrossClientModelMapEnabled bool `json:"grok_cross_client_model_map_enabled"`
 	OpenAIVisibleOutputTTFTEnabled bool `json:"openai_visible_output_ttft_enabled"`
 
 	// Gateway forwarding behavior

@@ -361,6 +361,8 @@ export function createSettingsForm(localText: LocalText): SettingsForm {
     openai_location_enabled: false,
     openai_location_latitude: 0,
     openai_location_longitude: 0,
+    grok_default_text_model: "grok-4.5",
+    grok_cross_client_model_map_enabled: false,
     openai_visible_output_ttft_enabled: true,
     enable_fingerprint_unification: true,
     enable_metadata_passthrough: false,

@@ -269,6 +269,8 @@ function buildGatewaySettingsPayload({
     openai_location_enabled: form.openai_location_enabled,
     openai_location_latitude: Number(form.openai_location_latitude),
     openai_location_longitude: Number(form.openai_location_longitude),
+    grok_default_text_model: form.grok_default_text_model.trim() || "grok-4.5",
+    grok_cross_client_model_map_enabled: form.grok_cross_client_model_map_enabled,
     openai_visible_output_ttft_enabled:
       form.openai_visible_output_ttft_enabled,
     scheduler_v2_enabled: form.scheduler_v2_enabled,

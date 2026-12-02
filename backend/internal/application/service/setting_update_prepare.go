@@ -8,9 +8,11 @@ import (
 
 	infraerrors "github.com/DR-lin-eng/sub2api-no2api/internal/shared/errors"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/ip"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/xai"
 )
 
 func (s *SettingService) prepareSystemSettingsUpdate(ctx context.Context, settings *SystemSettings) (string, error) {
+	settings.GrokDefaultTextModel = xai.ResolveDefaultTextModel(settings.GrokDefaultTextModel)
 	// Preserve compatibility with older internal callers that construct a
 	// zero-value SystemSettings while updating an unrelated setting.
 	if settings.SchedulerV2CandidateLimit == 0 && settings.SchedulerV2ScanLimit == 0 {

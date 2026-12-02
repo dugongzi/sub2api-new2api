@@ -13,6 +13,7 @@ import (
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/antigravity"
 	infraerrors "github.com/DR-lin-eng/sub2api-no2api/internal/shared/errors"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/xai"
 )
 
 // OmittedSettingKeys marks setting keys the caller's payload never carried.
@@ -313,6 +314,10 @@ func (s *SettingService) refreshCachedSettings(settings *SystemSettings) {
 	if settings == nil {
 		return
 	}
+	publishGrokMappingSettings(xai.ModelMappingOptions{
+		DefaultText: settings.GrokDefaultTextModel,
+		EnableCrossClientMap: settings.GrokCrossClientModelMapEnabled,
+	})
 	// The IPv6 switch is persisted with the regular administrator settings but
 	// consumed by hot gateway paths through the process-local config snapshot.
 	// Keep that snapshot in sync immediately after a successful write.

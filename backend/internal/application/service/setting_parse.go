@@ -15,6 +15,7 @@ import (
 	infraerrors "github.com/DR-lin-eng/sub2api-no2api/internal/shared/errors"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/ip"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/openai"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/xai"
 )
 
 // InitializeDefaultSettings 初始化默认设置
@@ -274,6 +275,8 @@ func (s *SettingService) InitializeDefaultSettings(ctx context.Context) error {
 		SettingKeyOpenAILocationEnabled:                              "false",
 		SettingKeyOpenAILocationLatitude:                             "0",
 		SettingKeyOpenAILocationLongitude:                            "0",
+		SettingKeyGrokDefaultTextModel:                               xai.DefaultTextModel,
+		SettingKeyGrokCrossClientModelMapEnabled:                     "true",
 		SettingKeyOpenAIVisibleOutputTTFTEnabled:                     "true",
 		SettingKeyOpenAIOAuthForceRelayEnabled:                       "false",
 		SettingKeyOpenAIOAuthForceRelayBaseURL:                       DefaultOpenAIOAuthForceRelayBaseURL,

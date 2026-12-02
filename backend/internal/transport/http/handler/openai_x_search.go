@@ -109,7 +109,7 @@ func (h *OpenAIGatewayHandler) XSearch(c *gin.Context) {
 	}
 	maxResults = normalizeGrokXSearchMaxResults(maxResults)
 
-	requestedModel := xai.DefaultTextModel
+	requestedModel := xai.ResolveDefaultTextModel(xai.RuntimeModelMappingOptions().DefaultText)
 	setOpsRequestContext(c, requestedModel, false)
 	setOpsEndpointContext(c, "", int16(service.RequestTypeSync))
 	pricingCtx, pricingAt := h.gatewayService.WithOpenAIRequestPricingContext(c.Request.Context(), apiKey.GroupID)

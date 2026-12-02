@@ -219,6 +219,8 @@ func buildSystemSettingsUpdate(prepared *preparedSettingsUpdate) *service.System
 		OpenAILocationEnabled:                              boolValueOrDefault(req.OpenAILocationEnabled, previousSettings.OpenAILocationEnabled),
 		OpenAILocationLatitude:                             float64ValueOrDefault(req.OpenAILocationLatitude, previousSettings.OpenAILocationLatitude),
 		OpenAILocationLongitude:                            float64ValueOrDefault(req.OpenAILocationLongitude, previousSettings.OpenAILocationLongitude),
+		GrokDefaultTextModel:                               trimmedStringValueOrDefault(req.GrokDefaultTextModel, previousSettings.GrokDefaultTextModel),
+		GrokCrossClientModelMapEnabled:                     boolValueOrDefault(req.GrokCrossClientModelMapEnabled, previousSettings.GrokCrossClientModelMapEnabled),
 		OpenAIVisibleOutputTTFTEnabled:                     boolValueOrDefault(req.OpenAIVisibleOutputTTFTEnabled, previousSettings.OpenAIVisibleOutputTTFTEnabled),
 		OpenAIOAuthForceRelayEnabled:                       boolValueOrDefault(req.OpenAIOAuthForceRelayEnabled, previousSettings.OpenAIOAuthForceRelayEnabled),
 		OpenAIOAuthForceRelayBaseURL:                       stringSetting(req.OpenAIOAuthForceRelayBaseURL, previousSettings.OpenAIOAuthForceRelayBaseURL),

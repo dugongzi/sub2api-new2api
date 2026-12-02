@@ -515,6 +515,8 @@ export interface SystemSettings {
   openai_location_enabled: boolean;
   openai_location_latitude: number;
   openai_location_longitude: number;
+  grok_default_text_model: string;
+  grok_cross_client_model_map_enabled: boolean;
   openai_visible_output_ttft_enabled: boolean;
   custom_menu_items: CustomMenuItem[];
   custom_endpoints: CustomEndpoint[];
@@ -920,6 +922,8 @@ export interface UpdateSettingsRequest {
   openai_location_enabled?: boolean;
   openai_location_latitude?: number;
   openai_location_longitude?: number;
+  grok_default_text_model?: string;
+  grok_cross_client_model_map_enabled?: boolean;
   openai_visible_output_ttft_enabled?: boolean;
   custom_menu_items?: CustomMenuItem[];
   custom_endpoints?: CustomEndpoint[];

@@ -427,3 +427,17 @@ func TestSettingsRestOAuthRateAndHeaderSources(t *testing.T) {
 	require.Equal(t, "0", repo.values[k])
 	require.Equal(t, "[]", repo.values[headers])
 }
+
+func TestUpdateGrokTextMappingPreservesOmittedFields(t *testing.T) {
+	model := service.SettingKeyGrokDefaultTextModel
+	crossClient := service.SettingKeyGrokCrossClientModelMapEnabled
+	h, repo := newStepUpSwitchTestHandler(t, map[string]string{model: "grok-4.6", crossClient: "true"})
+	rec := doUpdateSettings(t, h, map[string]any{model: " grok-custom ", crossClient: false}, nil)
+	require.Equal(t, 200, rec.Code, rec.Body.String())
+	require.Equal(t, "grok-custom", repo.values[model])
+	require.Equal(t, "false", repo.values[crossClient])
+	rec = doUpdateSettings(t, h, map[string]any{model: "  "}, nil)
+	require.Equal(t, 200, rec.Code, rec.Body.String())
+	require.Equal(t, "grok-4.6", repo.values[model])
+	require.Equal(t, "false", repo.values[crossClient])
+}

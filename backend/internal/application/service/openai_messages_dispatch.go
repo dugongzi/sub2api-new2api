@@ -69,8 +69,9 @@ func (g *Group) ResolveMessagesDispatchModel(requestedModel string) string {
 	}
 
 	if g.Platform == PlatformGrok {
-		if claudeMessagesDispatchFamily(requestedModel) != "" {
-			return xai.DefaultModelMapping()["grok"]
+		opts := xai.RuntimeModelMappingOptions()
+		if opts.EnableCrossClientMap && claudeMessagesDispatchFamily(requestedModel) != "" {
+			return xai.ResolveDefaultTextModel(opts.DefaultText)
 		}
 		return ""
 	}

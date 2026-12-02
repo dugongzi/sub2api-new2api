@@ -94,6 +94,12 @@ func appendRuntimeSettingChanges(changed []string, before, after *service.System
 	if before.OpenAILocationLongitude != after.OpenAILocationLongitude {
 		changed = append(changed, "openai_location_longitude")
 	}
+	if before.GrokDefaultTextModel != after.GrokDefaultTextModel {
+		changed = append(changed, "grok_default_text_model")
+	}
+	if before.GrokCrossClientModelMapEnabled != after.GrokCrossClientModelMapEnabled {
+		changed = append(changed, "grok_cross_client_model_map_enabled")
+	}
 	if before.OpenAIVisibleOutputTTFTEnabled != after.OpenAIVisibleOutputTTFTEnabled {
 		changed = append(changed, "openai_visible_output_ttft_enabled")
 	}

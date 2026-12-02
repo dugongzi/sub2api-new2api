@@ -13,6 +13,48 @@
         </p>
       </div>
       <div class="space-y-5 p-6">
+        <div class="grid gap-5 border-b border-gray-100 pb-5 dark:border-dark-700 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
+          <div>
+            <label
+              for="grok-default-text-model"
+              class="text-sm font-medium text-gray-700 dark:text-gray-300"
+            >
+              {{ t("admin.settings.gatewayForwarding.grokDefaultTextModel") }}
+            </label>
+            <input
+              id="grok-default-text-model"
+              v-model.trim="form.grok_default_text_model"
+              type="text"
+              class="input mt-2 w-full"
+              list="grok-default-text-model-options"
+              data-testid="grok-default-text-model"
+              placeholder="grok-4.5"
+            />
+            <datalist id="grok-default-text-model-options">
+              <option value="grok-4.6" />
+              <option value="grok-4.5" />
+              <option value="grok-4.1-fast" />
+              <option value="grok-4" />
+            </datalist>
+            <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+              {{ t("admin.settings.gatewayForwarding.grokDefaultTextModelHint") }}
+            </p>
+          </div>
+          <div class="flex items-center justify-between gap-5 md:min-w-72">
+            <div>
+              <label class="text-sm font-medium text-gray-700 dark:text-gray-300">
+                {{ t("admin.settings.gatewayForwarding.grokCrossClientMap") }}
+              </label>
+              <p class="mt-0.5 max-w-sm text-xs text-gray-500 dark:text-gray-400">
+                {{ t("admin.settings.gatewayForwarding.grokCrossClientMapHint") }}
+              </p>
+            </div>
+            <Toggle
+              v-model="form.grok_cross_client_model_map_enabled"
+              data-testid="grok-cross-client-model-map-toggle"
+            />
+          </div>
+        </div>
         <SettingsOpenAIRequestTimezoneFields />
         <SettingsOpenAILocationFields />
         <SettingsOpenAIImagesModeFields />
