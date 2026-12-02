@@ -34,3 +34,10 @@
 pnpm exec vitest run src/features/admin-ops
 pnpm run typecheck
 ```
+
+## P7 Task6 audit record (2026-12-01)
+
+- 对照 W `328db26f4` 的 `views/admin/ops`、`components/admin/ops`、`api/admin/ops` 时，确认 `OpsAlertRulesCard.duration.spec.ts` 是 L `admin-ops` 缺失的明确回归覆盖；生产组件已有整数分钟（`sustained_minutes`/`cooldown_minutes`）和可分数阈值（`threshold`）校验。
+- 本次补充 `__tests__/OpsAlertRulesCard.duration.spec.ts`：覆盖 `1.5`/`0.5` 分钟输入拒绝、整分钟边界 `1440`/`0` 允许，以及 `1.25` 指标阈值成功提交；不修改共享 `PORT_MAP_G8.md`。
+- 已确认的后端契约缺口仍保留为明确边界：W 的 `request_retention_days`、`persist_access_logs` runtime 日志字段在当前 L 没有对应后端路由契约，因此 `OpsSystemLogTable` 只接入 `retention_days`，未伪造其余字段已完成。
+- 本记录只覆盖上述明确条目，不宣称 `admin-ops` 全部 PORT_MAP_G8 条目已完成。
