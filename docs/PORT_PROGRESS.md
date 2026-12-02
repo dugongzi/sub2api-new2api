@@ -6,18 +6,19 @@
 > - 本地 L：分支 `sync/from-source-20261123`
 > - 详细方案：[源仓库全量移植计划](UPSTREAM_FULL_PORT_PLAN_20261123.md)
 > - 缺口甄别：[上游能力缺口逐文件甄别](UPSTREAM_GAP_AUDIT_20261125.md)
-> - 最后更新：2026-12-02。任务 6 阶段验收通过，前一目标提交为 `d3a147298`。已核对 987 项映射。`74829bb78` 前端全量 580 个文件、3950 个用例通过，类型检查和 lint 通过。`dd1e14437` 修复兑换历史分页契约用例，Docker 构建、两组 vet、可写 Ent schema、三个独立仓储用例通过。后端全量 unit 退出码为 0。任务 6 各命令及结果见第 3 节验收表。
+> - 最后更新：2026-12-02。任务 1–7 已本地快进至 `sync/from-source-20261123` 的 `f31306939`。任务 8 在 `p7/debt` 进行中，F5/F7 已审计 135 条交付记录（127 个唯一路径），配置专项 7/7 通过。三条运行中 mock E2E 均尚未通过，任务 8 尚未合入。
+> - 任务 6 历史验收（2026-12-02）：任务 6 阶段验收通过，前一目标提交为 `d3a147298`。已核对 987 项映射。`74829bb78` 前端全量 580 个文件、3950 个用例通过，类型检查和 lint 通过。`dd1e14437` 修复兑换历史分页契约用例，Docker 构建、两组 vet、可写 Ent schema、三个独立仓储用例通过。后端全量 unit 退出码为 0。任务 6 各命令及结果见第 3 节验收表。
 > - 历史记录：2026-12-01（P7 Task4 已按 `git merge --no-ff` 合入 `p7/int`，集成点 `b0ca8a605`；一次性迁移 runner、前端全量 458/2860 与 typecheck/lint 通过；后端全量 unit 仅有 README 已知只读 Ent schema 例外，并在可写 archive 复验通过；目标分支仍为 `fb751277d`，task2–4 待按验收结果快进；未 push。P7 Task 3 F4/F6/F7/F8 已按序集成 `p7/int`，最终集成点 `a22a305be`；Task 2 F9 集成点 `4d0afe2d8`，22 项已逐项处置，完成凭据清洗、escape-aware probe、订阅 bulk-action 后端；Cyber transcript、WS preemption、Backup archive 转任务 6，Images account switch 转阶段 8；任务 2–4 已合入 `p7/int`；`sync/from-source-20261123` 仍为 `fb751277d`，快进待后续全量验收；Task 1 F1 目标分支快进点 `b5a0cfc9d`；统一 token 主链、无 resolver PricingAt/reasoning effort、Anthropic effort policy、none source、按模型 exact/prefix/suffix、SearchCount 附加费、missing-usage 采样告警，以及 admin-groups en/zh 配置 UI；后端全量任务 unit 与前端 typecheck/lint/full vitest 通过；`ent/schema` 按已知只读挂载失败在可写 archive 复验通过。P6 R1–R4 合入：备份恢复预留、guardian 父线程亲和、渠道 Ultra Fast 倍率、线下提现幂等、分组汇总过期下界，迁移 293/295/296；附录 D 无同名文件的 12 个全部处置，3 个转后期整功能移植，见第 3 节「P6」。2026-11-30：P6 G1/G2/G4/G5/G6 与 model_protocol_catalog 已合入 `sync/from-source-20261123`，D-1/D-2/D-3 完成；P0–P3 收口：F6 受限管理密钥的 OpenAI 配额/用量/Grok 探测按 W 补齐范围复查；计费任务接管在途预留；P1-1 的 fork 独有入口 decisions/agnes/multimodal 挂载预留，forced_image 判定无需；P3 `f4f8ff04d`「客户端断开统一标 499」剩余部分移植；支付 flaky 与前端 lint 依赖已修；后端全量单测 79 包、前端 vitest 441 文件 / 2764 例通过。2026-11-29：F10 推理强度分级定价验收完成，含分组超限访问控制；附录 D 计数更正为 31 已处置 / 45 未开始；在下述 2026-11-27 进度基础上，更新 Ops/F6 当前状态及迁移、Ent 静态映射边界；P4：`gemini_messages_compat_service.go` 内容级补漏（Vertex API Key/Express 端点与缓存区域路由、缓存不存在 403、绑定缓存透传契约、ForwardResult 计费字段、第三方上游 429、Vertex 冷却、配额等级短路、尾部 functionResponse 拆轮）、`openai_gateway_passthrough.go` 流式终态状态码/账号副作用/耗尽帧透传、Responses client tool 映射、`upstream_models.go` Vertex SA 模型同步与列表端点回退 已完成；D-4 Ollama Cloud reasoning 归一化、`chat_completions_metadata`、Gemini `response_format`、Grok 媒体资格端点、Anthropic `[1m]` 列表扩展、DeepSeek Anthropic thinking 补位、native Anthropic 直通链内容级补漏、SystemOne 链 + Ops 上游模型归因补齐、Bedrock 链（含新建 `ratelimit_bedrock.go`）补齐、Anthropic passthrough + composite 模型回显（含 `claude55_thinking.go`）补齐、`gateway_forward.go` 8 处 Proxy 归因 + 401 轮换重试、Anthropic Fast mode 服务档位（`speed=fast` → 2x 计费 + 只降不升，含新建 `service_tier_billing.go`）、raw CC Ops 归因 + GPT-6 Sol/Luna 请求门、Gemini chat compat（Vertex 计价倍数 + 自定义错误码 + 工具边界）已完成；D-5 已随 2026-11-29 全量单测通过，其余附录 D 缺口按缺口甄别文档 §7.1 排期；P7 Task 1 F1 已按序合入集成分支 `p7/int`（合入点 `45e0c8a31`），完成 token 主链、F10 范围外 8 项处置及前端分组策略字段；验证结果见 P7 Task 1；目标分支已于 task1 集成点 `38076121b` 按 `--ff-only` 快进，未 push）
 
 ## 1. 总量与当前状态
 
-| 工作块 | 规模 | 已完成 | 未开始 | 状态 |
+| 工作块 | 规模 | 已完成 | 剩余事项或验收边界 | 状态 |
 | --- | ---: | ---: | ---: | --- |
-| 功能族 F1–F10 | 10 族 | F1、F3、F4、F5、F8、F9、F10 完成；F6、F7 后端完成；F2 冻结 | F6/F7 前端与其余审计按后续任务 | 🟡 进行中 |
+| 功能族 F1–F10 | 10 族 | F2 冻结，其余 9 族的非冻结实现已进入目标分支，含 F6/F7 管理端与 F9 后续交付 | F5/F7 运行中 mock E2E 待通过，任务 8 修复待合入 | 🟡 待最终验收 |
 | **附录 D 漏列缺口** | **76 个文件**（82 甄别完毕） | **76/76 已逐行复核**（43 项 REAL_GAP、33 项 PARTIAL，逐文件结论见第 4 节） | **0 个未实现整功能** | ✅ 完成逐行复核 |
 | 阶段 6 迁移重编 | W/L 固定树间 65 个无同名项 | 65 行逐项处置；24 个异名同 blob、14 个 F2 冻结、27 个语义判定 | 一次性 PostgreSQL 18 空库全量迁移及幂等复跑通过；未连接共享或生产库 | ✅ 处置与隔离验证完成 |
 | 阶段 7 Ent schema 差异 | W/L 固定树静态映射 12 项 | 9 个非冻结字段的 Ent/schema、现有迁移、repo/service、管理 API/DTO、鉴权快照与 Admin GroupEditor Create/Edit 已核对闭环；3 个 F2 字段保持冻结 | writable archive `ent/schema` unit 通过；无需 schema 改动或 go generate | ✅ 完成（F2 范围除外） |
-| 阶段 8 前端 | 304 个 G8 映射项 + 210 个原计划用户端文件 | 已逐项核对 987 个映射项，覆盖账号、分组、运维、渠道、返利、退款与用户页面。G8 已完成 300 项、部分完成 2 项、冻结跳过 2 项。用户端已核对 683/683 项，其中 3 项部分完成、29 项属于 F2、F4 或 F8 冻结。5 项差异集中在 Grok 密码授权与单账号 SSO 会话凭据转换。账号、返利、支付、认证和运维改动已进入集成分支 | 5 个部分项的后端缺口见两张前端映射表 | 🟡 部分完成 |
+| 阶段 8 前端 | G8 304 项 + 用户端 683 项 | 任务 6 已合入。G8 完成 300、部分完成 2、冻结 2。用户端核对 683/683，其中部分完成 3、冻结 29 | 两张表共 5 条 Grok 授权差异，计入 README 第 8 节最终验收 | 🟡 部分完成 |
 
 阶段 6/7 边界：基线审计是冻结 Git 树的静态映射，不表示已连接或迁移任何共享/生产数据库。P7 Task 4 在一次性 PostgreSQL 18 上验证当前迁移集空库执行与幂等；Ent 9 个非冻结字段已在当前 L schema 存在，因此不重复改 schema 或生成代码。逐项映射、差异与运行时证据见下方 P7 Task 4。审计 §5.1 的 13/14/38 是旧冻结基线分类；P7 当前集成树的重新比较为 24/14/27。
 
@@ -32,10 +33,10 @@
 | F3 Gemini 缓存 | ✅ 完成 | `062b6078e` |
 | F4 Grok 扩展 | ✅ 完成（冻结项除外） | `062b6078e` + P7 `32179f55a`：Grok team+model / account+model 调度门控接入 legacy/advanced、sticky、槽位、失败排除、释放路径；`06ca4eb9c` 接入免费额度滚动门控与模型级冷却；`grok_model_catalog_store`、`grok_model_diagnostics` 依用户决定冻结 |
 | F5 插件系统 | ✅ 完成 | `38a05f71b`（97 文件；迁移 274/275） |
-| F6 自定义管理员密钥 | ✅ 后端完成；🟡 scoped 前端已落位 | `062b6078e` + F7 补 scoped 链路；step-up 2FA 全链路已闭合；P0 安全项已按第 3 节历史记录收口；安全设置页已接入 scoped 管理密钥面板并提交（`9f70758a3`，含四份测试文件）；2026-11-29 前端全量 vitest 通过（非浏览器 E2E） |
-| F7 配额自动重置与推荐返利 | ✅ 后端完成 | `a0e7cd4ba`（38 文件）；邀请资格单元格前端已提交（`d9ae0be2f`），其余前端组件留阶段 8 |
+| F6 自定义管理员密钥 | ✅ 后端与管理端已合入 | `062b6078e` 与 F7 补齐受限账号操作，step-up 2FA 已接通。安全设置页含密钥面板（`9f70758a3`），账号导入传递请求 ID（`69ded32bc`），任务 7 验证分组容量的数据库授权隔离（`4fdbbe051`）。 |
+| F7 配额自动重置与推荐返利 | ✅ 后端与管理端已合入，运行中 E2E 待验 | `a0e7cd4ba` 接通后端，`d9ae0be2f` 接入邀请资格单元格，`69ded32bc` 接入自动用卡阈值编辑与状态展示。任务 8 的调度原因修正在 `p7/debt`。 |
 | F8 平台目录与调度阈值 | ✅ 完成（冻结项除外） | 既有 Command Code/Cline、阈值停调与 provider profile 已落地；P7 复核 scheduler 过滤/槽位/sticky/失败排除/release；`06ca4eb9c` 按上游实际请求数与 token 窗口判定停调，兼容旧计费快照；`platform_catalog` 依用户决定冻结 |
-| F9 其余单点 | ✅ 本任务处置完成 | 22 个计划文件逐项分类；transcript session-block、WS session preemption 已由任务 5 接通；Backup monthly archive 仍待后续任务，图片设置/UI由阶段 8 完成后再清除全局待办；明细见下方 F9 清单及 `docs/p7-f9-inventory.md` |
+| F9 其余单点 | ✅ 22 项已处置 | 任务 5 接通 transcript session-block、WS session preemption、备份月度归档和生图账号回填开关。下表给出最终去向，`docs/p7-f9-inventory.md` 保留任务 2 盘点。 |
 
 **F9 清单（W `328db26f4`，按计划实际点名的 22 个文件逐项判定）**：
 
@@ -54,13 +55,13 @@
 | `credentials_sanitize.go` | 同名 + `account_service.go` | 已补齐核心链路 | `b26e63265`：Create/Update 落库清洗及测试；admin/OAuth/bulk 路径另有清洗。 |
 | `command_code.go` | 同名 + routing/probe | F8 | 平台路由与用量补齐归任务 3 F8 清单。 |
 | `cyber_policy_allowlist.go` | cyber policy handler/service | 已补齐 | 任务 5 合入白名单、HTTP 流式/非流式、WebSocket 仅记录模式与 transcript block 语义。 |
-| `backup_retention.go` | 同名 + backup service/repository/UI | 整功能缺口转任务 6 | L 已有记录写锁；月度归档配置、checkpoint、持久化和独立保留策略按 W `a9ff66338` 成组核对。 |
+| `backup_retention.go` | 同名 + backup service/repository/UI | 已补齐 | `c54e61e6f`、`048b8ca49`、`5987e2530` 接入月度归档、独立保留策略和管理页，沿用 L 备份记录存储。 |
 | `opencode_go_usage.go` | 同名 + handler/repository | 一致（适配导入） | 后台刷新、分组共享和 repo/admin 接线由 `8b0034ca2` 落地。 |
 | `openai_ws_session_preemption.go` | WS ingress/state store | 已补齐 | 任务 5 合入 Redis 原子 owner/claim/refresh/delete、close frame/cancel、failover 与跨实例测试。 |
 | `openai_cyber_transcript.go` | 同名 + session-block store | 已补齐 | 任务 5 合入 transcript prefix 写入、长度索引、scope 门控、HTTP/WS 查询与风险白名单接线。 |
 | `openai_call_output_probe.go` | shared/apicompat + wrapper | 已补齐 | `9eadaf25c`：ASCII `\u` escape-aware candidate gate，补 HTTP/WS/shared 调用与测试。 |
 | `openai_guardian_affinity.go` | 同名 | 一致（适配导入） | HTTP Responses/WS 父线程亲和见 `3fd5305c3`。 |
-| `openai_images_b64_backfill.go` | Images response + account settings/UI | PARTIAL，转任务 6/阶段 8 | L 有安全 URL 回填；W account Extra 开关与用户选择仍需接入，并验证公网目的地与响应形态。 |
+| `openai_images_b64_backfill.go` | Images response + account settings/UI | 已补齐 | `c8831386f`、`a18b7f48a` 接入账号创建/编辑、调度缓存与 `images_url_to_b64_json`。公网 HTTPS 下载有大小限制，按文件字节识别格式。 |
 | `openai_models_list.go` | 同名 + Codex models service | 一致（L cache 适配） | W/L 11 个函数逐函数比较一致，保留 modelcatalog 与 manifest/API-key cache。 |
 | `ollama_cloud_usage_rate_limit_probe.go` | 同名 | 一致 | 429/CAS 后台探测由 `8b0034ca2` 落地。 |
 
@@ -92,7 +93,13 @@
 | 搜索次数附加费 | ✅ `38fdd2a17`：Gateway/OpenAI token 费用上叠加 SearchCount；包含 search-only、token 价格错误不被掩盖及 stream/non-stream 金额测试。
 | `logOpenAISuccessMissingUsage` | ✅ `42c143f5d`：成功终态无 usage 按 W 一分钟采样告警；HTTP JSON/SSE/Chat/Messages/透传接线，计费金额不变。
 
-## 3. 下一步任务队列（按优先级）
+## 3. 当前任务与历次验收记录
+
+**当前任务 8/8（2026-12-02）**。任务 7 逐行复核附录 D 的 76 项，逐项结论在第 4 节。前七项已随 `f31306939` 本地合入目标分支。下方 P0–P7 记录按当时的集成点保留。
+
+`p7/debt` 的 `f6f767e46` 完成 F5/F7 全量追溯，并修复模型准入、仓储事务和设置回显。`fc24a52af` 对齐 W `328db26f4` 的调度排除原因。普通额度停调、等待查卡、等待消费重置卡分别报告 `quota_auto_pause`、`quota_auto_reset_credit_check`、`quota_auto_reset_pending`，并带额度窗口后缀。`b2adee5b8` 记录账号级插件路由的分叉依据。
+
+配置专项 7/7 通过。下一项验收是取得三条运行中 mock E2E 的通过结果。README 第 8 节还要求核验任务 6 保留的五条前端映射，详见本节任务 6 末尾。
 
 ### P0 — 安全止血（做之前项目即存在越权面）
 
@@ -1033,7 +1040,7 @@ R1–R4 合入后这 12 个的处置：
 | `corepack pnpm@11.17.0 install --frozen-lockfile`、`run typecheck`、`run lint:check`、`exec vitest run --pool=forks --maxWorkers=1` | 四条均退出 0。Vitest 输出 `476 passed (476)`、`2958 passed (2958)`，用时 `753.50s`。 |
 | `sh ./tools/check-docs.sh` | `Documentation checks passed.` |
 
-F9 本次独立单点交付处置完毕；任务 5 已关闭 Cyber transcript store/query 与 WS session preemption；Backup monthly archive 仍待后续任务，Images URL→b64 account switch 的 account Extra/UI 与公网下载策略登记为阶段 8 交叉输入。
+任务 2 历史交接：F9 本次独立单点交付处置完毕；任务 5 已关闭 Cyber transcript store/query 与 WS session preemption；Backup monthly archive 仍待后续任务，Images URL→b64 account switch 的 account Extra/UI 与公网下载策略登记为阶段 8 交叉输入。 两项后续交付见任务 5。
 
 ### P7 Task 3 — F4/F6/F7/F8 功能族剩余项（2026-12-01）
 
@@ -1314,7 +1321,13 @@ F9 本次独立单点交付处置完毕；任务 5 已关闭 Cyber transcript st
 | 上一命令分别追加 `-run '^TestGroupRepoSuite$'`、`-run '^TestProxyAutoAssignmentRebalancesParentsAndKeepsShadowsTogether$'`、`-run '^TestProxyHealthThresholdDeactivatesAndMigrates$'`（置于包路径前） | `dd1e14437` 的三个独立 PG18/Redis8 环境分别 `ok 3.302s`、`ok 3.232s`、`ok 2.931s`，均 `EXIT=0` |
 | `go test -tags unit -count=1 -p 1 ./...` | `dd1e14437` 全量 `EXIT=0`，`ok .../application/service 289.547s`，`ok .../transport/http/handler 75.587s` |
 
-**当前未关闭项**。管理端已逐项核对 304 项，用户端已逐项核对 683 项。两张表共 987 项。五项后端授权差异保留在前端映射表，计入 README 第 8 节的最终核验。
+**任务 6 留给最终验收的五条映射**。987 项均已核对，任务 6 的阶段验收已通过。下列五条保留「部分完成」，计入 README 第 8 节最终验收。在缺口关闭或取得明确的范围裁决前，第 8 节仍有未通过项。
+
+| 映射表 | 保留「部分完成」的 W 条目 | 后端差异 |
+| --- | --- | --- |
+| `frontend/PORT_MAP_G8.md`（2 条） | `api/admin/grok.ts`、`ReAuthAccountModal.vue` | 数据源缺第三方密码授权与单账号 SSO 会话凭据转换，重新授权对话框缺后者。 |
+| `frontend/PORT_MAP_USER.md`（3 条） | `admin.grok.spec.ts`、`OAuthAuthorizationFlow.vue`、`useAccountOAuth.ts` | 请求契约测试与 composable 缺密码授权路径，授权流程还缺单账号 SSO 会话凭据转换。 |
+
 ## 4. 附录 D 缺口分布（76 个需动手）
 
 | 判定 | 数量 | 处理 |
@@ -1413,12 +1426,12 @@ W `328db26f4`，L 起点 `6b01de95f`。以下 76 行对应冻结台账中的 43 
 
 | 项 | 状态 |
 | --- | --- |
-| F5/F7 已交付 135 文件未按 §4.1 回溯审计 | 已抽查 46 个 go 文件（A 级 34 / B 级 11 / C 级 1），见 `docs/upstream-audit-20261125/trace-report.csv`；其余待补 |
-| `validate_plugins.go`(18 行) | W 无对应文件，100% 本地自写（C 级），需人工审 |
+| F5/F7 交付溯源 | `f6f767e46` 已审计 135 条交付记录（F5 97、F7 38），去重为 127 个路径。原 46 文件抽查保留为首批记录。逐路径结论见 [追溯总表](upstream-audit-20261125/trace-report.csv)。 |
+| `validate_plugins.go` 与插件出站路由 | 配置校验为 L 拆文件实现，W 对应规则在 `config.go`。已复核加载入口、默认值、边界和错误顺序，配置专项 7/7 通过。账号级插件和代理沿用本次选中账号，凭据父账号仅提供授权，分叉依据见 `b2adee5b8` 和[逐项记录](upstream-audit-20261125/task8-trace-01.csv)。 |
 | `custom_admin_key_scope.go` 缺 82 行 | ✅ 已关闭（2026-11-26）：`ScopedAdminCodexCandidates` / `scopedCodexIdentityPredicates` / `scopedAdminBindGroups` 已随「跨组导入收口」补齐，`BindGroups` 在受限身份下改走差分绑定 |
 | `custom_admin_key_openai.go` 缺 32 行 — 2026-11-30 已修 | 原记「路由未注册，属能力缺失非泄露」有误：路由已注册且受限密钥可越权访问配额/用量。已按 W 补齐范围复查与 `scopedQuotaDTO`（65f357c6c） |
 | ✅ **已关闭**：UsageLog 缺 3 个 W 字段 | 曾为观测性缺口（非安全）。W `service.UsageLog` 有 `NativeCompactionV2 bool`、`UpstreamRequestID *string`（内存字段，不入 ent schema）；W `dto.AdminUsageLog` 有 `UpstreamReasoningEffort *string`（由 `adminUpstreamReasoningEffort(l)` 派生）。已于 `6b0548601` 随迁移 276/277 与四条 INSERT 路径补齐，全权管理员与受限密钥均可按 W 语义看到对应字段（受限密钥经显式 allowlist） |
-| F5/F7 端到端验证 | 未做（需真实环境），见计划文档 §6 |
+| F5/F7 端到端验证 | 任务 8 的三条运行中 mock E2E 均尚未通过，待取得逐条通过证据后更新最终验收。 |
 | 测试与门禁修复（2026-11-29，`344d13b29`） | 均为测试代码或门禁问题，产品行为未变：① `cmd/server/wire_gen_test.go` 调 `provideCleanup` 少 3 个参数，`cmd/server` 测试包无法编译；② `TestOpenAIModelPricingSyncForwardAndSettlement` 给只接受 low 及以上的 gpt-6.1-sol 发 `none`；③ `TestOpenAIResponsesWS_GPT61MappedEffortNoneRejectedBeforeUpstreamFrame` 的辅助函数未实现 `firstTurnCloseExpected`；④ `gateway_accept_encoding_test.go` 自赋值（vet）；⑤ 前端 9 个模块化门禁 spec 用系统路径分隔符比较，Windows 下必然失败；⑥ `client.spec.ts` 的 401 用例向本机发真实刷新请求；⑦ F6 密钥面板运行时拼接文案键前缀，静态覆盖门禁无法识别，改为完整键；⑧ F7 `OpenAIReferralCell.vue` 的动态文案键未登记审计清单 |
 | 前端 `lint:check` 依赖未声明 — 2026-11-30 已修 | `package.json` 已声明 `vue-eslint-parser` 10.4.1；`corepack pnpm@11.17.0 run lint:check` 不需 `NODE_PATH` 即通过 |
 | `TestCancelledPaymentRecoveryUsesOrderDeadline` 偶发失败 — 2026-11-30 已修 | 原因是首单 out_trade_no 由时间戳生成，与恢复单同 tick 撞号（原记「固定 `racing-payment` 单号」有误）。已给首单固定单号（b57474af9），后端全量单测通过 |
