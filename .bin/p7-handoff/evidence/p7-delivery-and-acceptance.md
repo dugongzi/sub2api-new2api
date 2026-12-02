@@ -146,8 +146,10 @@ Docker 首轮后端全量命令 `docker run ... go build ./... && go vet -tags u
 | `corepack pnpm@11.17.0 install --frozen-lockfile`、`run typecheck`、`run lint:check`、全量 Vitest | 四项退出码均为 0。`Test Files 582 passed (582)`，`Tests 3976 passed (3976)`，`Duration 439.64s`。 |
 | `go test -tags unit -count=1 -run '^TestGrokSSOImportWorkerRecoversPanic$' ./internal/transport/http/handler/admin` | 在离线 Docker 中显式注入 panic，`ok …/handler/admin 0.028s`，测试改动提交 `bf0cc45f9`。 |
 
-第 8 节逐项复核：§8.2 功能族、§8.3 后期移植、§8.4 前端映射、§8.5 附录 D、§8.6 技术债的记录满足要求。G8 共 304 项，其中完成 302、冻结 2；用户侧共 683 项，其中非冻结 654、冻结 29。两表的“部分完成”和“未核对”均为 0。§8.1 的黄色行、§8.7 的快进及受验结果、§8.8 的完成日期与提交号仍开放。
+第 8 节逐项复核：§8.2 功能族、§8.3 后期移植、§8.4 前端映射、§8.5 附录 D、§8.6 技术债的记录满足要求。G8 共 304 项，其中完成 302、冻结 2；用户侧共 683 项，其中非冻结 654、冻结 29。两表的“部分完成”和“未核对”均为 0。该轮复验后的快进及看板核对见下方最终记录。
 
 `bf0cc45f9` 的整仓复验于北京时间 20:03:26 开始，20:15:07 结束，耗时 11 分 41 秒。`go test -tags unit -count=1 -p 1 ./...` 退出 1，79 个包通过。唯一失败为 `ent/schema` 的 `TestAuthIdentityFoundationSchemas`（只读挂载）。管理端包 `ok …/handler/admin 0.676s`，完整服务包 `ok …/application/service 294.265s`。同一源码的可写副本执行 `go test -count=1 ./ent/schema/` → `ok …/ent/schema 15.601s`。原始日志位于 `E:\p7-unit-bf0cc45f9`。`sh ./tools/check-docs.sh` → `Documentation checks passed.`
 
-目标分支位于 `73b236dec`。待合入代码包括通过第三方打码服务自动通过 Grok 登录验证的实现。§8.7 的目标分支快进及 §8.8 的完成记录仍开放。
+### 最终验收（2026-12-02）
+
+本地目标分支 `sync/from-source-20261123` 从 `73b236dec` 快进至交付提交 `bd92116056a2680d1a77fbb6a30cf1961a932e36`。`git rev-list --left-right --count sync/from-source-20261123...p7/int` 输出 `0 0`。`bf0cc45f9..bd9211605` 仅修改三份 Markdown 文件，沿用上述整仓复验结果。看板第 1 节已将阶段 8 标为完成，页首已记录完成日期、交付提交和后端复验提交。README §8 八条验收标准全部满足。
