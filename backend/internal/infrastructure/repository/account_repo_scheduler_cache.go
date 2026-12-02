@@ -29,13 +29,16 @@ func (r *accountRepository) syncSchedulerAccountSnapshot(ctx context.Context, ac
 }
 
 func (r *accountRepository) syncSchedulerAccountSnapshotDetached(ctx context.Context, accountID int64) {
-	base := context.Background()
-	if ctx != nil {
-		base = context.WithoutCancel(ctx)
-	}
-	propagationCtx, cancel := context.WithTimeout(base, 2*time.Second)
+	propagationCtx, cancel := schedulerSnapshotPropagationContext(ctx)
 	defer cancel()
 	r.syncSchedulerAccountSnapshot(propagationCtx, accountID)
+}
+
+func schedulerSnapshotPropagationContext(ctx context.Context) (context.Context, context.CancelFunc) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	return context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
 }
 
 func (r *accountRepository) deleteSchedulerAccountSnapshot(ctx context.Context, accountID int64) {

@@ -174,6 +174,8 @@ func (r *accountRepository) ScopedAdminList(ctx context.Context, p pagination.Pa
 
 // ScopedAdminCommitted 提交后按实际操作删除或更新缓存，避免对已删除账户读取快照。
 func (r *accountRepository) ScopedAdminCommitted(ctx context.Context, id int64, deleted bool) {
+	ctx, cancel := schedulerSnapshotPropagationContext(ctx)
+	defer cancel()
 	if deleted {
 		r.deleteSchedulerAccountSnapshot(ctx, id)
 		return

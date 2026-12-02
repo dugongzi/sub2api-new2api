@@ -1866,7 +1866,9 @@ func (s *adminServiceImpl) ClearAccountError(ctx context.Context, id int64) (*Ac
 		return nil, err
 	}
 	if s.runtimeBlocker != nil {
-		s.runtimeBlocker.ClearAccountSchedulingBlock(id)
+		AfterAccountCommit(ctx, func(context.Context) {
+			s.runtimeBlocker.ClearAccountSchedulingBlock(id)
+		})
 	}
 	return s.accountRepo.GetByID(ctx, id)
 }
