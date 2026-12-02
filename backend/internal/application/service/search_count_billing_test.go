@@ -106,3 +106,33 @@ func TestOpenAISearchSurchargeDoesNotMaskTokenPricingError(t *testing.T) {
 
 	require.ErrorIs(t, err, ErrModelPricingUnavailable)
 }
+
+func TestStandaloneSearchBillingRates(t *testing.T) {
+	billing, resolver, key, model := searchCountBillingTestFixture()
+	svc := &OpenAIGatewayService{billingService: billing, resolver: resolver}
+	alphaRate := 0.13
+	key.Group.WebSearchPricePerCall = &alphaRate
+	zero := 0.0
+	for _, tc := range []struct {
+		name   string
+		per1k  *float64
+		result OpenAIForwardResult
+		want   float64
+	}{
+		{"configured Grok rate", key.Group.SearchPricePer1k, OpenAIForwardResult{GrokStandaloneSearch: true}, 0.004},
+		{"free Grok search", &zero, OpenAIForwardResult{GrokStandaloneSearch: true}, 0},
+		{"default Grok rate", nil, OpenAIForwardResult{GrokStandaloneSearch: true}, 0.005},
+		{"Codex alpha rate", &zero, OpenAIForwardResult{WebSearchCalls: 1}, alphaRate},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			key.Group.SearchPricePer1k = tc.per1k
+			// Standalone calls retain token usage for reporting and bill one search.
+			resolution, err := svc.calculateOpenAIRecordUsageCostWithResolution(context.Background(), &tc.result, key, []string{model},
+				1, 1, 1, 2.5, time.Time{}, UsageTokens{InputTokens: 1_000_000}, "", true, false)
+			require.NoError(t, err)
+			require.NotNil(t, resolution.Cost)
+			require.InDelta(t, tc.want, resolution.Cost.TotalCost, 1e-12)
+			require.InDelta(t, tc.want*2.5, resolution.Cost.ActualCost, 1e-12)
+		})
+	}
+}

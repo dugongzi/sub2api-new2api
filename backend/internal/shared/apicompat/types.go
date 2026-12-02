@@ -664,6 +664,9 @@ type ResponsesSummary struct {
 
 // ResponsesUsage holds token counts in Responses API format.
 type ResponsesUsage struct {
+	// Preserve xAI's authoritative search counts when a buffered bridge re-encodes the terminal response.
+	ServerSideToolUsageDetails json.RawMessage `json:"server_side_tool_usage_details,omitempty"`
+
 	// RecordedReasoningTokens preserves presence for administrator usage logs.
 	RecordedReasoningTokens  *int `json:"-"`
 	InputTokens              int  `json:"input_tokens"`
