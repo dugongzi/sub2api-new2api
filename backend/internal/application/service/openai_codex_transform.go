@@ -106,26 +106,45 @@ const (
 )
 
 func normalizeCodexCallID(id string) string {
+	return normalizeCodexCallIDForItemType("function_call", id)
+}
+
+func normalizeCodexCallIDForItemType(itemType, id string) string {
+	prefix := openAIResponsesToolCallIDPrefix(itemType) + "_"
 	candidate := id
 	switch {
 	case id == "":
 		return ""
-	case strings.HasPrefix(id, "fc"):
+	case strings.HasPrefix(id, strings.TrimSuffix(prefix, "_")):
 	case strings.HasPrefix(id, "call_"):
-		candidate = codexCallIDPrefix + strings.TrimPrefix(id, "call_")
+		candidate = prefix + strings.TrimPrefix(id, "call_")
 	default:
-		candidate = codexCallIDPrefix + id
+		candidate = prefix + trimOpenAIResponsesKnownCallIDPrefix(id)
 	}
 	if len(candidate) <= codexCallIDMaxLength {
 		return candidate
 	}
-	return compactCodexCallID(candidate)
+	return compactCodexCallIDForItemType(itemType, candidate)
+}
+
+func compactCodexCallIDForItemType(itemType, id string) string {
+	prefix := openAIResponsesToolCallIDPrefix(itemType) + "_"
+	digest := sha256.Sum256([]byte("sub2api:codex-call-id:v1:" + id))
+	encoded := hex.EncodeToString(digest[:])
+	return prefix + encoded[:codexCallIDMaxLength-len(prefix)]
+}
+
+func trimOpenAIResponsesKnownCallIDPrefix(id string) string {
+	for _, prefix := range []string{"fc_", "ctc_", "tsc_"} {
+		if strings.HasPrefix(id, prefix) {
+			return strings.TrimPrefix(id, prefix)
+		}
+	}
+	return id
 }
 
 func compactCodexCallID(id string) string {
-	digest := sha256.Sum256([]byte("sub2api:codex-call-id:v1:" + id))
-	encoded := hex.EncodeToString(digest[:])
-	return codexCallIDPrefix + encoded[:codexCallIDMaxLength-len(codexCallIDPrefix)]
+	return compactCodexCallIDForItemType("function_call", id)
 }
 
 const codexImageGenerationFunctionToolName = "image_gen.imagegen"
@@ -1539,8 +1558,53 @@ func filterCodexInput(input []any, preserveReferences bool) []any {
 	})
 }
 
+func normalizeCodexFilterCallID(itemType, id string, preserve bool) string {
+	if preserve && len(id) <= codexCallIDMaxLength {
+		return id
+	}
+	if preserve && openAIResponsesToolCallIDPrefix(itemType) == "fc" {
+		// Keep L's deterministic hash of the original call ID across transports.
+		return compactCodexCallIDForItemType(itemType, id)
+	}
+	return normalizeCodexCallIDForItemType(itemType, id)
+}
+
+// Empty call mappings mark ambiguous references across distinct tool namespaces.
+func codexReferenceIDs(input []any, preserveCallIDs bool) (map[string]string, map[string]struct{}) {
+	calls := make(map[string]string)
+	items := make(map[string]struct{})
+	for _, raw := range input {
+		item, ok := raw.(map[string]any)
+		if !ok {
+			continue
+		}
+		typ := strings.TrimSpace(firstNonEmptyString(item["type"]))
+		if typ == "item_reference" {
+			continue
+		}
+		if id, ok := item["id"].(string); ok && id != "" && !shouldStripOpenAIResponsesInputItemID(typ, id, true, true) {
+			items[id] = struct{}{}
+		}
+		id, _ := item["call_id"].(string)
+		if id == "" || !isCodexToolCallItemType(typ) {
+			continue
+		}
+		value := normalizeCodexFilterCallID(typ, id, preserveCallIDs)
+		if previous, ok := calls[id]; ok && previous != value {
+			value = ""
+		}
+		calls[id] = value
+	}
+	return calls, items
+}
+
 func filterCodexInputWithOptions(input []any, opts codexInputFilterOptions) []any {
 	filtered := make([]any, 0, len(input))
+	var referenceIDMappings map[string]string
+	var inputItemIDs map[string]struct{}
+	if opts.PreserveReferences {
+		referenceIDMappings, inputItemIDs = codexReferenceIDs(input, opts.PreserveCallIDs)
+	}
 	for _, item := range input {
 		m, ok := item.(map[string]any)
 		if !ok {
@@ -1600,10 +1664,7 @@ func filterCodexInputWithOptions(input []any, opts codexInputFilterOptions) []an
 		// 仅修正真正的 tool/function call 标识，避免误改普通 message/reasoning id；
 		// 若 item_reference 指向 legacy call_* 标识，则仅修正该引用本身。
 		fixCallIDPrefix := func(id string) string {
-			if opts.PreserveCallIDs {
-				return sanitizeOpenAIResponsesCallID(id)
-			}
-			return normalizeCodexCallID(id)
+			return normalizeCodexFilterCallID(typ, id, opts.PreserveCallIDs)
 		}
 
 		if typ == "item_reference" {
@@ -1615,10 +1676,21 @@ func filterCodexInputWithOptions(input []any, opts codexInputFilterOptions) []an
 				newItem[key] = value
 			}
 			if id, ok := newItem["id"].(string); ok {
-				if len(id) > openAIResponsesIDMaxLength && !isLikelyOpenAIResponsesToolCallReferenceID(id) {
+				trimmedID := strings.TrimSpace(id)
+				_, existing := inputItemIDs[trimmedID]
+				mapped, sameTurn := referenceIDMappings[trimmedID]
+				switch {
+				case existing || (!strings.HasPrefix(trimmedID, "call_") && len(id) <= openAIResponsesIDMaxLength):
+					// A resolvable item ID takes precedence over a call with the same ID.
+				case mapped != "":
+					newItem["id"] = mapped
+				case sameTurn:
+					// Multiple call types share this ID. Preserve the ambiguous reference.
+				case len(id) > openAIResponsesIDMaxLength && !isLikelyOpenAIResponsesToolCallReferenceID(id):
 					continue
-				}
-				if len(id) > openAIResponsesIDMaxLength || strings.HasPrefix(id, "call_") {
+				case strings.HasPrefix(trimmedID, "call_"):
+					newItem["id"] = normalizeCodexCallID(trimmedID)
+				case len(id) > openAIResponsesIDMaxLength:
 					newItem["id"] = fixCallIDPrefix(id)
 				}
 			}

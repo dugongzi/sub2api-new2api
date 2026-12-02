@@ -3,7 +3,6 @@ package handler
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"strings"
 
@@ -329,7 +328,7 @@ func writeGrokModelsList(c *gin.Context, modelIDs []string) {
 // /models/:model retrieval. Collection responses retain their existing shape;
 // item retrieval returns the complete selected entry with all capability fields.
 func writeModelsListResponse(c *gin.Context, models any) {
-	if c == nil || c.Param("model") == "" {
+	if c.Param("model") == "" {
 		c.JSON(http.StatusOK, gin.H{"object": "list", "data": models})
 		return
 	}
@@ -338,31 +337,7 @@ func writeModelsListResponse(c *gin.Context, models any) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": gin.H{"type": "api_error", "message": "Failed to encode model catalogue"}})
 		return
 	}
-	var envelope struct {
-		Data []json.RawMessage `json:"data"`
-	}
-	if err := json.Unmarshal(body, &envelope); err != nil {
-		c.JSON(http.StatusBadGateway, gin.H{"error": gin.H{"type": "upstream_error", "message": "Invalid model catalogue"}})
-		return
-	}
-	wanted := c.Param("model")
-	for _, raw := range envelope.Data {
-		var entry struct {
-			ID string `json:"id"`
-		}
-		if err := json.Unmarshal(raw, &entry); err != nil {
-			c.JSON(http.StatusBadGateway, gin.H{"error": gin.H{"type": "upstream_error", "message": "Invalid model catalogue entry"}})
-			return
-		}
-		if entry.ID == wanted {
-			c.Data(http.StatusOK, "application/json", raw)
-			return
-		}
-	}
-	c.JSON(http.StatusNotFound, gin.H{"error": gin.H{
-		"type": "invalid_request_error", "code": "model_not_found", "param": "model",
-		"message": fmt.Sprintf("Model %q does not exist or is not available for this group", wanted),
-	}})
+	writeRetrievedModel(c, body)
 }
 
 func grokModelSupportsConfigurableReasoning(modelID string) bool {
