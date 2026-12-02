@@ -29,7 +29,7 @@ func TestRedeemRecentHistoryContract(t *testing.T) {
 		status      int
 	}{
 		{"recent", "", 7, 200},
-		{"unknown parameters do not select another user or response shape", "?user_id=7&page=2&page_size=100", 8, 200},
+		{"unknown parameters preserve caller and recent-history shape", "?user_id=7&sort=oldest", 8, 200},
 		{"unauthenticated", "", 0, 401},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
