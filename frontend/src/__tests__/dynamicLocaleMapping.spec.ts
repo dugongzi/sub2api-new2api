@@ -40,6 +40,8 @@ function dynamicLocaleCalls(): Map<string, number> {
 }
 
 const auditedDynamicCalls: Record<string, number> = {
+  "features/admin-settings/presentation/widgets/settings-tabs/SettingsSiteBillingMode.vue :: `hints.${SITE_BILLING_MODE_I18N_KEYS[billingMode]}`": 1,
+  "features/admin-settings/presentation/widgets/settings-tabs/SettingsSiteBillingMode.vue :: `options.${SITE_BILLING_MODE_I18N_KEYS[mode]}`": 1,
   'common/widgets/model-attributes/ModelAttributesEditor.vue :: `admin.customModelConfig.template.attributesModalities.${modality}`': 1,
   'common/widgets/model-attributes/ModelAttributesEditor.vue :: `admin.customModelConfig.template.attributesRenderMode.hint.${group.renderMode}`': 1,
   'core/constants/account.ts :: `admin.accounts.${field}Hint`': 1,
