@@ -76,6 +76,7 @@ func TestProvideCleanup_WithMinimalDependencies_NoPanic(t *testing.T) {
 		tokenRefreshSvc,
 		accountExpirySvc,
 		service.ProvideCNProviderBalanceCheckService(nil, nil, nil, cfg),
+		nil, // claudeReleaseSync
 		nil, // codexVersionSync
 		proxyExpirySvc,
 		proxyHealthSvc,

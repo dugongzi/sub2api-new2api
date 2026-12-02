@@ -269,6 +269,7 @@ function buildGatewaySettingsPayload({
     openai_location_enabled: form.openai_location_enabled,
     openai_location_latitude: Number(form.openai_location_latitude),
     openai_location_longitude: Number(form.openai_location_longitude),
+    grok_default_base_url_mode: form.grok_default_base_url_mode || "cli",
     grok_default_text_model: form.grok_default_text_model.trim() || "grok-4.5",
     grok_cross_client_model_map_enabled: form.grok_cross_client_model_map_enabled,
     openai_visible_output_ttft_enabled:
@@ -308,6 +309,7 @@ function buildGatewaySettingsPayload({
     openai_codex_user_agent: form.openai_codex_user_agent?.trim() || "",
     openai_codex_client_version:
       form.openai_codex_client_version?.trim() || "",
+    claude_code_version_auto_sync_enabled: form.claude_code_version_auto_sync_enabled,
     openai_codex_version_auto_sync_enabled:
       form.openai_codex_version_auto_sync_enabled,
     min_codex_version: form.min_codex_version?.trim() || "",

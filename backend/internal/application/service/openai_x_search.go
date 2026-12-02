@@ -65,7 +65,7 @@ func (s *OpenAIGatewayService) ForwardGrokXSearch(
 	}
 	upstreamCtx, releaseUpstreamCtx := detachUpstreamContext(modelCtx)
 	defer releaseUpstreamCtx()
-	upstreamReq, err := buildGrokResponsesRequest(upstreamCtx, c, account, patchedBody, token, "", s.cfg)
+	upstreamReq, err := buildGrokResponsesRequest(upstreamCtx, c, account, patchedBody, token, "", s.cfg, s.settingService)
 	if err != nil {
 		return nil, fmt.Errorf("build Grok %s request: %w", searchName, err)
 	}

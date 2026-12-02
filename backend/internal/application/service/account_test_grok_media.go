@@ -164,7 +164,7 @@ func (p grokTestClient) probe(ctx context.Context, model, prompt, mode string, u
 		if !p.account.IsModelSupported(xai.DefaultTextModel) {
 			return TestEvent{}, errors.New("Search test model is disabled for this account")
 		}
-		target, err = buildGrokResponsesURL(p.account, p.service.cfg)
+		target, err = buildGrokResponsesURL(p.account, p.service.cfg, p.service.settingService)
 		payload = map[string]any{"model": p.account.GetMappedModel(xai.DefaultTextModel), "input": prompt, "tools": []map[string]string{{"type": "web_search"}}, "store": false, "stream": false}
 	case "tts":
 		if prompt == "" {

@@ -441,3 +441,37 @@ func TestUpdateGrokTextMappingPreservesOmittedFields(t *testing.T) {
 	require.Equal(t, "grok-4.6", repo.values[model])
 	require.Equal(t, "false", repo.values[crossClient])
 }
+
+func TestUpdateSettingsGrokDefaultBaseURLMode(t *testing.T) {
+	key := service.SettingKeyGrokDefaultBaseURLMode
+	h, repo := newStepUpSwitchTestHandler(t, map[string]string{key: "us-east-1"})
+	for _, tc := range []struct {
+		body map[string]any
+		want string
+	}{
+		{map[string]any{}, "us-east-1"},
+		{map[string]any{key: " EU-West-1 "}, "eu-west-1"},
+		{map[string]any{key: "unrecognized"}, "cli"},
+	} {
+		rec := doUpdateSettings(t, h, tc.body, nil)
+		require.Equal(t, 200, rec.Code, rec.Body.String())
+		require.Equal(t, tc.want, repo.values[key])
+	}
+}
+
+func TestUpdateSettingsClaudeReleaseSync(t *testing.T) {
+	key := service.SettingKeyClaudeCodeVersionAutoSyncEnabled
+	version := service.SettingKeyClaudeCodeClientVersionSynced
+	h, repo := newStepUpSwitchTestHandler(t, map[string]string{key: "true", version: "99.1.0"})
+	for _, tc := range []struct {
+		body map[string]any
+		want string
+	}{
+		{map[string]any{version: "99.9.9"}, "true"}, {map[string]any{key: false}, "false"},
+	} {
+		rec := doUpdateSettings(t, h, tc.body, nil)
+		require.Equal(t, 200, rec.Code, rec.Body.String())
+		require.Equal(t, tc.want, repo.values[key])
+		require.Equal(t, "99.1.0", repo.values[version])
+	}
+}
