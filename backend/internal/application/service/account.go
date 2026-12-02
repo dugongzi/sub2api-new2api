@@ -1094,23 +1094,25 @@ func (a *Account) IsModelSupportedForRequest(requestedModel, routedModel string)
 }
 
 func (a *Account) isModelMappingSupportedForRequest(requestedModel, routedModel string) bool {
-	// 透传模式仅替换认证、模型语义完全交由上游决定，因此放行所有模型。
-	// 该短路必须在 model_mapping 判定之前：账号从"白名单模式"切换到透传后，
-	// credentials 里常残留旧的非空 model_mapping，若不在此放行，透传账号会被
-	// model_mapping 白名单错误排除出候选集，导致 no available accounts / 404（issue #4936）。
 	if a.IsOpenAIPassthroughEnabled() {
-		// 移植自 W backend/internal/service/account.go:976-984：OAuth 与 Setup Token 透传的出口恒为
-		// chatgpt.com/backend-api/codex，异族厂商模型在那里必然是不可重试的 400，调度阶段跳过。
-		if a.IsOpenAIOAuthLike() && !isOpenAIOAuthPassthroughServableModel(requestedModel) {
+		// W schedules the channel-mapped model. L also checks the client-facing
+		// name so that a channel rewrite cannot expand existing eligibility.
+		requested := strings.TrimSpace(requestedModel)
+		routed := strings.TrimSpace(routedModel)
+		checkRouted := a.IsOpenAIOAuthLike() && routed != "" && routed != requested
+		if a.IsOpenAIOAuthLike() && !isOpenAIOAuthPassthroughServableModel(requested) {
+			return false
+		}
+		if checkRouted && !isOpenAIOAuthPassthroughServableModel(routed) {
 			return false
 		}
 		if !a.IsOpenAIPassthroughModelFilterEnabled() {
 			return true
 		}
-		// 显式开启过滤后，仅按来源键收敛候选集。真实转发仍忽略映射目标，
-		// 且原样保留透传请求体。
+		// Only source keys are allowlisted. Mapping values never grant access.
 		mapping := a.GetModelMapping()
-		return len(mapping) == 0 || mappingSupportsRequestedModel(mapping, strings.TrimSpace(requestedModel))
+		return len(mapping) == 0 || (mappingSupportsRequestedModel(mapping, requested) &&
+			(!checkRouted || mappingSupportsRequestedModel(mapping, routed)))
 	}
 	// OAuth accounts with no administrator-provided mapping may have a
 	// periodically refreshed upstream capability snapshot. Check it before

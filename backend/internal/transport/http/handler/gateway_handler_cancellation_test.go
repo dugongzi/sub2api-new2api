@@ -21,14 +21,27 @@ import (
 type countingGatewaySchedulerCache struct {
 	*fakeSchedulerCache
 	snapshotCalls atomic.Int64
+	cancelOnRead  context.CancelFunc
 }
 
 func (c *countingGatewaySchedulerCache) GetSnapshot(ctx context.Context, bucket service.SchedulerBucket) ([]*service.Account, bool, error) {
 	c.snapshotCalls.Add(1)
+	if c.cancelOnRead != nil {
+		c.cancelOnRead()
+	}
 	return c.fakeSchedulerCache.GetSnapshot(ctx, bucket)
 }
 
 func TestGatewayHandlerPreCancelledCompatibleRequestsDoNotSelectAccount(t *testing.T) {
+	testGatewayCompatibleSelectionCancellation(t, false)
+}
+
+func TestGatewayHandlerClientDisconnectDuringSelection(t *testing.T) {
+	testGatewayCompatibleSelectionCancellation(t, true)
+}
+
+func testGatewayCompatibleSelectionCancellation(t *testing.T, duringSelection bool) {
+	t.Helper()
 	gin.SetMode(gin.TestMode)
 	groupID := int64(9100)
 	group := &service.Group{ID: groupID, Hydrated: true, Platform: service.PlatformAnthropic, Status: service.StatusActive}
@@ -80,7 +93,12 @@ func TestGatewayHandlerPreCancelledCompatibleRequestsDoNotSelectAccount(t *testi
 			recorder := httptest.NewRecorder()
 			c, _ := gin.CreateTestContext(recorder)
 			ctx, cancel := context.WithCancel(context.Background())
-			cancel()
+			t.Cleanup(cancel)
+			if duringSelection {
+				schedulerCache.cancelOnRead = cancel
+			} else {
+				cancel()
+			}
 			ctx = context.WithValue(ctx, ctxkey.Group, group)
 			req := httptest.NewRequest(http.MethodPost, tt.path, bytes.NewBufferString(tt.body)).WithContext(ctx)
 			req.Header.Set("Content-Type", "application/json")
@@ -90,7 +108,11 @@ func TestGatewayHandlerPreCancelledCompatibleRequestsDoNotSelectAccount(t *testi
 
 			tt.call(c)
 
-			require.Zero(t, schedulerCache.snapshotCalls.Load(), "a cancelled request must stop before the account selector")
+			if duringSelection {
+				require.EqualValues(t, 1, schedulerCache.snapshotCalls.Load(), "cancellation during selection must stop before retry or availability diagnosis")
+			} else {
+				require.Zero(t, schedulerCache.snapshotCalls.Load(), "a cancelled request must stop before the account selector")
+			}
 			_, selected := c.Get(opsAccountIDKey)
 			require.False(t, selected)
 			require.Equal(t, statusClientClosedRequest, c.Writer.Status(), "an uncommitted cancelled request is marked 499")
