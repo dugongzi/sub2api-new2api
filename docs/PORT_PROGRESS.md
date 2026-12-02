@@ -1299,6 +1299,7 @@ F9 本次独立单点交付处置完毕；任务 5 已关闭 Cyber transcript st
 
 **复合分组目录与管理员媒体测试**。`59ceaf2a8` 的五个前端专项文件 71/71 通过。Docker Go 1.26.11 运行服务层、普通及管理员 handler 专项均通过，路由 `TestGatewayRoutesModelsPathsUseDistinctHandlers` 单独执行通过。前端 typecheck 和 lint:check 均 EXIT=0。
 
+**任务 6 集成验证（2026-12-02）**。`4dc08c507` 的 Docker Go build、unit vet 和 integration vet 均返回 0。`56c8cc2c8` 核销中英文设置词典各 14 个键。`286d3d687` 的月账单展示专项 59/59 通过，typecheck 返回 0。`352dbd16f` 已合入管理员只读授权能力查询和一次性浏览器回调校验，前端专项 4 个文件、74/74 通过，锁定依赖安装输出 `Already up to date`。密码授权字段返回 `false`。第三方密码授权和单账号会话凭据转换仍属功能差异。
 **当前未关闭项**。管理端已逐项核对 304 项，用户端已逐项核对 683 项。两张表共 987 项。剩余工作为部分项的接口补齐、已冻结能力的边界复查和全量验收。
 ## 4. 附录 D 缺口分布（76 个需动手）
 
