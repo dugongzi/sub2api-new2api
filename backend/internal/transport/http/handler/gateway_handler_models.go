@@ -55,7 +55,7 @@ func (h *GatewayHandler) Models(c *gin.Context) {
 	}
 
 	if platform == service.PlatformComposite {
-		availableModels := h.compositeAvailableModels(c.Request.Context(), groupID, true)
+		availableModels := h.compositeAvailableModels(c.Request.Context(), groupID, "", true)
 		if apiKey != nil && apiKey.Group != nil && apiKey.Group.ModelAllowlistEnabled() {
 			source := availableModels
 			if len(source) == 0 {
@@ -158,7 +158,7 @@ func (h *GatewayHandler) apiKeyBindingsAvailableModels(ctx context.Context, bind
 		groupID := group.ID
 		var groupModels []string
 		if group.Platform == service.PlatformComposite {
-			groupModels = h.compositeAvailableModels(ctx, &groupID, true)
+			groupModels = h.compositeAvailableModels(ctx, &groupID, "", true)
 		} else {
 			groupModels = h.gatewayService.GetAvailableModels(ctx, &groupID, group.Platform)
 			if len(groupModels) == 0 && (group.Platform != service.PlatformOpenAI || groupModels == nil) {
@@ -193,7 +193,7 @@ func (h *GatewayHandler) apiKeyBindingsAvailableModels(ctx context.Context, bind
 	return models, platform
 }
 
-func (h *GatewayHandler) compositeAvailableModels(ctx context.Context, groupID *int64, includeSystemOne bool) []string {
+func (h *GatewayHandler) compositeAvailableModels(ctx context.Context, groupID *int64, endpoint string, includeSystemOne bool) []string {
 	if h == nil || h.gatewayService == nil {
 		return nil
 	}
@@ -226,7 +226,7 @@ func (h *GatewayHandler) compositeAvailableModels(ctx context.Context, groupID *
 			models = append(models, model)
 		}
 	}
-	if routeModels, err := h.gatewayService.GetCompositeRouteModels(ctx, groupID, "", includeSystemOne); err == nil {
+	if routeModels, err := h.gatewayService.GetCompositeRouteModels(ctx, groupID, endpoint, includeSystemOne); err == nil {
 		for _, model := range routeModels {
 			if _, exists := seen[model]; !exists {
 				seen[model] = struct{}{}

@@ -33,7 +33,7 @@ describe('UseKeyModal', () => {
       expect(wrapper.text()).toContain('keys.useKeyModal.routedCodex.description')
       expect(wrapper.text()).toContain('keys.useKeyModal.routedCodex.note')
       expect(wrapper.text()).toContain('SUB2API_API_KEY')
-      expect(wrapper.text()).not.toContain('model_catalog_url')
+      expect(wrapper.text().includes('model_catalog_url')).toBe(platform === 'composite')
       wrapper.unmount()
     }
   )

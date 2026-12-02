@@ -148,7 +148,7 @@ func TestCodexModelsCanceledRequestDoesNotWriteResponse(t *testing.T) {
 	c.Request = httptest.NewRequest(http.MethodGet, "/v1/models", nil).WithContext(ctx)
 
 	h := &OpenAIGatewayHandler{}
-	h.CodexModels(c)
+	(&Handlers{OpenAIGateway: h}).CodexModels(c)
 
 	if c.Writer.Written() {
 		t.Fatalf("canceled request wrote an HTTP response: status=%d body=%q", recorder.Code, recorder.Body.String())
@@ -353,7 +353,7 @@ func performCodexModelsRequestForGroup(t *testing.T, handler *OpenAIGatewayHandl
 		Group:   group,
 	})
 
-	handler.CodexModels(c)
+	(&Handlers{OpenAIGateway: handler}).CodexModels(c)
 	return recorder
 }
 

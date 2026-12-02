@@ -287,3 +287,84 @@ describe('UseKeyModal', () => {
     }
   )
 })
+
+async function openCompositeCatalog() {
+  const wrapper = mount(UseKeyModal, {
+    props: { show: true, apiKey: 'key-a', baseUrl: 'https://gateway.test/prefix/v1', platform: 'composite' },
+    global: { stubs: { BaseDialog: { template: '<div><slot/><slot name="footer"/></div>' }, Icon: true } }
+  })
+  await wrapper.findAll('button').find(button => button.text().includes('cliTabs.codexCli'))!.trigger('click')
+  return {
+    wrapper,
+    config: () => wrapper.findAll('pre code').find(code => code.text().includes('[model_providers.sub2api]'))!.text(),
+    fetchCatalog: () => wrapper.get('[data-testid="codex-model-catalog-fetch"]').trigger('click')
+  }
+}
+
+describe('Composite Codex catalog', () => {
+  afterEach(() => { vi.unstubAllGlobals(); saveAsMock.mockClear() })
+
+  it('exports the selected key’s remote or downloaded catalog in the local routed provider format', async () => {
+    const manifest = { models: [{ slug: 'route-a', input_modalities: ['text'] }] }
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, text: async () => JSON.stringify(manifest) })
+    vi.stubGlobal('fetch', fetchMock)
+    const { wrapper, config, fetchCatalog } = await openCompositeCatalog()
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(config()).toContain('base_url = "https://gateway.test/prefix/v1"')
+    expect(config()).toContain('model_catalog_url = "https://gateway.test/prefix/backend-api/codex/models"')
+    expect(config()).toContain('env_key = "SUB2API_API_KEY"')
+    expect(config()).toContain('[features]\napi_key_model_discovery = true')
+    expect(config()).not.toContain('key-a')
+    await wrapper.get('[data-testid="codex-model-catalog-mode"]').setValue('file')
+    await fetchCatalog()
+    await flushPromises()
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith('https://gateway.test/prefix/backend-api/codex/models?client_version=0.158.0', expect.objectContaining({
+      credentials: 'omit', redirect: 'error', headers: { Accept: 'application/json', Authorization: 'Bearer key-a' }
+    }))
+    expect(config()).toContain('model = "route-a"\nreview_model = "route-a"')
+    expect(config()).not.toContain('api_key_model_discovery')
+    expect(config()).not.toContain('model_catalog_url')
+    expect(config()).toContain('model_catalog_json = "~/.codex/codex-models.json"')
+    await wrapper.findAll('button').find(button => button.text().trim() === 'Windows')!.trigger('click')
+    expect(config()).toContain('model_catalog_json = "~/.codex/codex-models.json"')
+    expect(wrapper.get('[data-testid="codex-model-catalog"]').text()).toContain('%userprofile%\\.codex\\codex-models.json')
+    await wrapper.findAll('button').find(button => button.text().includes('codexModelCatalog.download'))!.trigger('click')
+    expect(saveAsMock).toHaveBeenCalledWith(expect.any(Blob), 'codex-models.json')
+    expect(JSON.parse(await readBlobAsText(saveAsMock.mock.calls[0][0]))).toEqual(manifest)
+    wrapper.unmount()
+  })
+
+  it.each([
+    [['route-a', 'gpt-6.1-sol'], 'gpt-6.1-sol'],
+    [[], null]
+  ] as const)('chooses a default only from the downloaded slugs %j', async (slugs, preferred) => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, text: async () => JSON.stringify({ models: slugs.map(slug => ({ slug })) }) }))
+    const { wrapper, config, fetchCatalog } = await openCompositeCatalog()
+    await fetchCatalog()
+    await flushPromises()
+    if (preferred) expect(config()).toContain(`model = "${preferred}"\nreview_model = "${preferred}"`)
+    else expect(config()).not.toMatch(/^(review_)?model =/m)
+    wrapper.unmount()
+  })
+
+  it('ignores the previous key’s late response and keeps an authorization failure local to the selected key', async () => {
+    let finish!: (value: unknown) => void
+    const fetchMock = vi.fn().mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+      .mockResolvedValueOnce({ ok: false, status: 403 })
+    vi.stubGlobal('fetch', fetchMock)
+    const { wrapper, config, fetchCatalog } = await openCompositeCatalog()
+    await fetchCatalog()
+    await wrapper.setProps({ apiKey: 'key-b' })
+    expect(fetchMock.mock.calls[0][1].signal.aborted).toBe(true)
+    await fetchCatalog()
+    await flushPromises()
+    finish({ ok: true, text: async () => '{"models":[{"slug":"old-private-route"}]}' })
+    await flushPromises()
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(fetchMock.mock.calls[1][1].headers.Authorization).toBe('Bearer key-b')
+    expect(wrapper.text()).toContain('codexModelCatalog.errorDescription')
+    expect(wrapper.text()).not.toContain('codexModelCatalog.download')
+    expect(config()).not.toContain('old-private-route')
+    wrapper.unmount()
+  })
+})

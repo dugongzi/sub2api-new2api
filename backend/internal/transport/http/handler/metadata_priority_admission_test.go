@@ -118,7 +118,7 @@ func performCodexMetadataRequest(
 		})
 	}
 
-	handler.CodexModels(c)
+	(&Handlers{OpenAIGateway: handler}).CodexModels(c)
 	return recorder
 }
 
