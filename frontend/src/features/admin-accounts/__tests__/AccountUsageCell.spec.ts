@@ -2,7 +2,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 import AccountUsageCell from '@/features/admin-accounts/presentation/widgets/AccountUsageCell.vue'
-import type { Account } from '@/types'
+import type { Account, AccountUsageInfo } from '@/types'
 
 const { getUsage, primaryQuotaQuery, getClaudeResetCredits } = vi.hoisted(() => ({
   getUsage: vi.fn(),
@@ -1054,6 +1054,93 @@ describe('AccountUsageCell', () => {
 
     expect(wrapper.text()).toContain('admin.accounts.usageWindow.grokRequests|100|true')
     expect(wrapper.text()).toContain('admin.accounts.usageWindow.grokTokens|25|true')
+  })
+
+  describe('Grok monthly billing', () => {
+    const monthEnd = '2026-08-01T00:00:00Z'
+    const local = { requests: 12, tokens: 150, cost: 1.25 }
+    const month = { utilization: 20, remaining_seconds: 300, resets_at: monthEnd, window_stats: local }
+    let nextId = 9200
+
+    async function renderUsage(usage: Partial<AccountUsageInfo>) {
+      getUsage.mockResolvedValueOnce(usage)
+      const wrapper = mount(AccountUsageCell, {
+        props: { account: makeAccount({ id: ++nextId, platform: 'grok', type: 'oauth' }) },
+        global: { stubs: { GrokQuotaProbeCell: true, UsageProgressBar: true } },
+      })
+      await flushPromises()
+      const bar = (label: string) => wrapper.findAllComponents({ name: 'UsageProgressBar' })
+        .find(component => component.props('label') === label)
+      return { wrapper, bar }
+    }
+
+    it('shows both periods with their own local stats and prefers observed USD and percentages', async () => {
+      const monthlyLocal = { requests: 0, tokens: 0, cost: 0 }
+      const { wrapper, bar } = await renderUsage({
+        grok_billing: {
+          period_type: 'weekly', usage_percent: 8, period_end: '2026-07-12T00:00:00Z',
+          used_percent: 37, billing_period_end: monthEnd, prepaid_balance: 3.5,
+          monthly_used: 5, monthly_limit: 20, used_cents: 200, monthly_limit_cents: 30000,
+        },
+        seven_day: month, thirty_day: month, grok_local_usage_monthly: monthlyLocal,
+      })
+      expect(bar('7d')?.props('windowStats')).toEqual(local)
+      expect(bar('30d')?.props()).toMatchObject({ utilization: 37, resetsAt: monthEnd, windowStats: monthlyLocal })
+      expect(wrapper.text()).toContain('$3.50')
+      expect(wrapper.text()).toContain('$5.00 / $20.00')
+    })
+
+    it('uses the monthly window when billing or dedicated local statistics are absent', async () => {
+      const { wrapper, bar } = await renderUsage({ thirty_day: month })
+      expect(bar('30d')?.props()).toMatchObject({ utilization: 20, resetsAt: monthEnd, windowStats: local })
+      expect(wrapper.text()).not.toContain('admin.accounts.usageWindow.grokUnknown')
+      expect(wrapper.text()).not.toContain('payment.admin.monthlyLimit')
+    })
+
+    it.each([[0, 0, '$0.00'], [250, 25, '$2.50'], [1500, 100, '$15.00']] as const)(
+      'derives monthly utilization from %i cents and preserves an observed zero', async (cents, percent, amount) => {
+        const { wrapper, bar } = await renderUsage({
+          grok_billing: { monthly_limit_cents: 1000, used_cents: cents, prepaid_balance: 0, period_end: monthEnd },
+        })
+        expect(bar('30d')?.props()).toMatchObject({ utilization: percent, resetsAt: monthEnd })
+        expect(wrapper.text()).toContain(`${amount} / $10.00`)
+        expect(wrapper.text()).not.toContain('common.availableBalance')
+      },
+    )
+
+    it('replaces visible amounts when a later probe supplies a redacted billing summary', async () => {
+      const { wrapper, bar } = await renderUsage({
+        grok_billing: { prepaid_balance: 31, monthly_used: 50, monthly_limit: 100 },
+      })
+      expect(wrapper.text()).toContain('$50.00 / $100.00')
+      wrapper.getComponent({ name: 'GrokQuotaProbeCell' }).vm.$emit('probed', {
+        source: 'billing_probe', billing: { used_percent: 51, monthly_limit_cents: 10000 },
+      })
+      await flushPromises()
+      expect(bar('30d')?.props('utilization')).toBe(51)
+      expect(wrapper.text()).not.toContain('$')
+    })
+
+    it('renders a stats-redacted percentage without reconstructing amounts or local statistics', async () => {
+      const { wrapper, bar } = await renderUsage({
+        grok_billing: { used_percent: 40, monthly_limit_cents: 10000 },
+        thirty_day: { utilization: 40, resets_at: monthEnd, remaining_seconds: 300 },
+      })
+      expect(bar('30d')?.props('utilization')).toBe(40)
+      expect(bar('30d')?.props('windowStats')).toBeUndefined()
+      expect(wrapper.text()).not.toContain('$')
+    })
+
+    it.each([
+      {},
+      { grok_billing: { monthly_limit: 0, monthly_used: 2 } },
+      { grok_billing: { period_type: 'weekly', usage_percent: 8, used_percent: 8 } },
+      { thirty_day: { ...month, utilization_unknown: true } },
+    ])('omits monthly progress without a monthly observation or positive denominator', async usage => {
+      const { wrapper, bar } = await renderUsage(usage)
+      expect(bar('30d')).toBeUndefined()
+      expect(wrapper.text()).not.toContain('payment.admin.monthlyLimit')
+    })
   })
 
   it('Grok OAuth uses the official weekly billing percentage when available', async () => {
