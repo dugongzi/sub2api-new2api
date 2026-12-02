@@ -9,7 +9,13 @@ vi.mock('@/core/networks/client', () => ({
   apiClient: { get, post },
 }))
 
-import { getCapabilities, createFromSSO, getGrokSSOImportTimeout } from '@/features/admin-accounts/data/datasources/grokDatasource'
+import {
+  authorizePassword,
+  createFromSSO,
+  getCapabilities,
+  getGrokSSOImportTimeout,
+  validateSSOToken,
+} from '@/features/admin-accounts/data/datasources/grokDatasource'
 
 describe('admin Grok OAuth capabilities', () => {
   it.each([false, true])('reads password_auth_enabled=%s via GET', async (enabled) => {
@@ -17,6 +23,36 @@ describe('admin Grok OAuth capabilities', () => {
 
     expect(await getCapabilities()).toStrictEqual({ password_auth_enabled: enabled })
     expect(get.mock.calls).toEqual([['/admin/grok/oauth/capabilities']])
+  })
+})
+
+describe('admin Grok single-account authorization API', () => {
+  beforeEach(() => {
+    post.mockReset()
+  })
+
+  it('preserves password whitespace and applies the authorization timeout', async () => {
+    post.mockResolvedValueOnce({ data: { access_token: 'access-token' } })
+
+    await authorizePassword(' user@example.com ----  password with spaces  ', 7)
+
+    expect(post).toHaveBeenCalledWith(
+      '/admin/grok/oauth/password',
+      { email: 'user@example.com', password: '  password with spaces  ', proxy_id: 7 },
+      { timeout: 120_000 },
+    )
+  })
+
+  it('submits the SSO cookie as-is and applies the authorization timeout', async () => {
+    post.mockResolvedValueOnce({ data: { access_token: 'access-token' } })
+
+    await validateSSOToken('  sso-cookie  ', 7)
+
+    expect(post).toHaveBeenCalledWith(
+      '/admin/grok/oauth/sso-token',
+      { sso_token: '  sso-cookie  ', proxy_id: 7 },
+      { timeout: 120_000 },
+    )
   })
 })
 

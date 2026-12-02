@@ -1,3 +1,4 @@
+import { ref } from 'vue'
 import { supportsAccountQuota } from '@/features/admin-accounts/presentation/accountQuota'
 import type { ComputedRef, Ref } from 'vue'
 import type { useI18n } from 'vue-i18n'
@@ -29,7 +30,7 @@ import {
   createOpenAICodexPAT,
   importCodexSession
 } from '../../data/datasources/adminAccountActions'
-import { createFromSSO } from '../../data/datasources/grokDatasource'
+import { createFromSSO, getCapabilities as getGrokCapabilities } from '../../data/datasources/grokDatasource'
 import {
   applyAntigravityProjectID,
   applyInterceptWarmup,
@@ -132,6 +133,7 @@ interface CreateAccountOAuthActionsContext extends EditorFields {
 }
 
 export function useCreateAccountOAuthActions(context: CreateAccountOAuthActionsContext) {
+  const grokPasswordAuthEnabled = ref(false)
   const {
     addMethod, allowedModels, antigravityModelMappings, antigravityOAuth,
     antigravityProjectId, apiKeyBaseUrl, applyGrokOAuthUpstreamConfig,
@@ -159,6 +161,17 @@ export function useCreateAccountOAuthActions(context: CreateAccountOAuthActionsC
     antigravityOAuth.resetState()
     grokOAuth.resetState()
     oauthFlowRef.value?.reset()
+  }
+
+  // Grok password authorization is opt-in on the server; gate the entry on the capability.
+  const loadGrokPasswordCapability = async () => {
+    if (form.platform !== 'grok') return
+    try {
+      const caps = await getGrokCapabilities()
+      grokPasswordAuthEnabled.value = caps.password_auth_enabled === true
+    } catch {
+      grokPasswordAuthEnabled.value = false
+    }
   }
 
   const handleGenerateUrl = async () => {
@@ -434,6 +447,99 @@ export function useCreateAccountOAuthActions(context: CreateAccountOAuthActionsC
     } catch (error: any) {
       grokOAuth.error.value = error.response?.data?.detail || error.message || t('admin.accounts.oauth.grok.failedToConvertSSO')
       notifications.showError(grokOAuth.error.value)
+    } finally {
+      grokOAuth.loading.value = false
+    }
+  }
+
+  // Grok password authorization: one email----password per line → tokens → one account each.
+  const handleGrokAuthorizePassword = async (emailAndPassword: string) => {
+    const lines = emailAndPassword
+      .split('\n')
+      .filter(line => {
+        const separator = line.indexOf('----')
+        return separator > 0 && line.slice(0, separator).trim().length > 0 && line.slice(separator + 4).trim().length > 0
+      })
+    if (!lines.length) {
+      const message = t('admin.accounts.oauth.grok.pleaseEnterPassword')
+      grokOAuth.error.value = message
+      notifications.showError(message)
+      return
+    }
+    if (!validateGrokOAuthUpstreamConfig()) return
+
+    grokOAuth.loading.value = true
+    grokOAuth.error.value = ''
+
+    let successCount = 0
+    let failedCount = 0
+    const errors: string[] = []
+
+    try {
+      for (let i = 0; i < lines.length; i++) {
+        try {
+          const tokenInfo = await grokOAuth.authorizePassword(lines[i], form.proxy_id)
+          if (!tokenInfo) {
+            failedCount++
+            errors.push(`#${i + 1}: ${grokOAuth.error.value || t('admin.accounts.oauth.grok.failedToAuthorizePassword')}`)
+            grokOAuth.error.value = ''
+            continue
+          }
+
+          const credentials = grokOAuth.buildCredentials(tokenInfo)
+          applyGrokOAuthUpstreamConfig(credentials)
+          const extra = grokOAuth.buildExtraInfo(tokenInfo)
+          const baseName = form.name || tokenInfo.email || 'Grok OAuth Account'
+          const accountName = lines.length > 1 ? `${baseName} #${i + 1}` : baseName
+
+          const modelMapping = buildModelMappingObject(modelRestrictionMode.value, allowedModels.value, modelMappings.value)
+          if (modelMapping) {
+            credentials.model_mapping = modelMapping
+          }
+          if (!applyTempUnschedConfig(credentials)) {
+            return
+          }
+
+          await createAccount({
+            name: accountName,
+            notes: form.notes,
+            platform: 'grok',
+            type: 'oauth',
+            credentials,
+            extra,
+            proxy_id: form.proxy_id,
+            concurrency: form.concurrency,
+            load_factor: form.load_factor ?? undefined,
+            priority: form.priority,
+            rate_multiplier: form.rate_multiplier,
+            group_ids: form.group_ids,
+            expires_at: form.expires_at,
+            auto_pause_on_expired: autoPauseOnExpired.value
+          })
+          successCount++
+        } catch (error: any) {
+          failedCount++
+          const errMsg = error.response?.data?.detail || error.message || 'Unknown error'
+          errors.push(`#${i + 1}: ${errMsg}`)
+        }
+      }
+
+      if (successCount > 0 && failedCount === 0) {
+        notifications.showSuccess(
+          lines.length > 1 ? t('admin.accounts.oauth.grok.batchSuccess', { count: successCount }) : t('admin.accounts.accountCreated')
+        )
+        onCreated()
+        handleClose()
+      } else if (successCount > 0) {
+        notifications.showWarning(
+          t('admin.accounts.oauth.grok.batchPartialSuccess', { success: successCount, failed: failedCount })
+        )
+        grokOAuth.error.value = errors.join('\n')
+        onCreated()
+      } else {
+        grokOAuth.error.value = errors.join('\n')
+        notifications.showError(t('admin.accounts.oauth.grok.batchFailed'))
+      }
     } finally {
       grokOAuth.loading.value = false
     }
@@ -1280,14 +1386,17 @@ export function useCreateAccountOAuthActions(context: CreateAccountOAuthActionsC
   return {
     createAccountAndFinish,
     goBackToBasicInfo,
+    grokPasswordAuthEnabled,
     handleCookieAuth,
     handleExchangeCode,
     handleGenerateUrl,
+    handleGrokAuthorizePassword,
     handleGrokImportSSO,
     handleOpenAIImportCodexPAT,
     handleOpenAIImportCodexSession,
     handleOpenAIValidateMobileRT,
     handleValidateRefreshToken,
     handleValidateSessionToken,
+    loadGrokPasswordCapability,
   }
 }

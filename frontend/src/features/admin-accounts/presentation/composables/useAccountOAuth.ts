@@ -11,7 +11,7 @@ import type {
 } from '@/features/admin-accounts/data/datasources/adminAccountOAuthActions'
 
 export type AddMethod = AccountOAuthMethod
-export type AuthInputMethod = 'manual' | 'siwc' | 'cookie' | 'refresh_token' | 'mobile_refresh_token' | 'session_token' | 'access_token' | 'codex_session' | 'agent_identity' | 'codex_pat' | 'sso_cookie'
+export type AuthInputMethod = 'manual' | 'siwc' | 'cookie' | 'refresh_token' | 'mobile_refresh_token' | 'session_token' | 'access_token' | 'codex_session' | 'agent_identity' | 'codex_pat' | 'sso_cookie' | 'email_password'
 
 export interface OAuthState {
   authUrl: string

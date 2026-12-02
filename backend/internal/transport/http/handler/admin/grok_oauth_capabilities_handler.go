@@ -5,6 +5,10 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func (*GrokOAuthHandler) GetCapabilities(c *gin.Context) {
-	response.Success(c, gin.H{"password_auth_enabled": false})
+func (h *GrokOAuthHandler) GetCapabilities(c *gin.Context) {
+	if h == nil || h.grokOAuthService == nil {
+		response.Success(c, gin.H{"password_auth_enabled": false})
+		return
+	}
+	response.Success(c, h.grokOAuthService.GetCapabilities())
 }

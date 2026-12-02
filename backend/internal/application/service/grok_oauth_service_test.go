@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/DR-lin-eng/sub2api-no2api/internal/platform/config"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/xai"
 	"github.com/stretchr/testify/require"
 )
@@ -19,6 +20,10 @@ type grokOAuthClientStub struct {
 	ssoResponse      *xai.TokenResponse
 	exchangeResponse *xai.TokenResponse
 	exchangeCalls    int
+	loginResult      *GrokPasswordLoginResult
+	loginEmail       string
+	loginPassword    string
+	loginCalls       int
 }
 
 func (s *grokOAuthClientStub) ExchangeCode(context.Context, string, string, string, string, string) (*xai.TokenResponse, error) {
@@ -32,6 +37,13 @@ func (s *grokOAuthClientStub) RefreshToken(context.Context, string, string, stri
 
 func (s *grokOAuthClientStub) ConvertSSOToBuild(context.Context, string, string) (*xai.TokenResponse, error) {
 	return s.ssoResponse, nil
+}
+
+func (s *grokOAuthClientStub) LoginWithPassword(_ context.Context, email, password, _ string) (*GrokPasswordLoginResult, error) {
+	s.loginCalls++
+	s.loginEmail = email
+	s.loginPassword = password
+	return s.loginResult, nil
 }
 
 func TestGrokOAuthServiceRefreshTokenPreservesOriginalRefreshTokenWhenNotRotated(t *testing.T) {
@@ -182,6 +194,61 @@ func TestGrokOAuthServiceConvertFromSSOExtractsBuildClaims(t *testing.T) {
 	require.Equal(t, "user@example.com", credentials["email"])
 	require.Equal(t, "user-sub", credentials["sub"])
 	require.Equal(t, "team-1", credentials["team_id"])
+}
+
+func TestGrokOAuthServiceValidateSSOTokenReturnsOAuthTokensWithoutPersistingSSO(t *testing.T) {
+	svc := NewGrokOAuthService(nil, &grokOAuthClientStub{
+		ssoResponse: &xai.TokenResponse{
+			AccessToken:  "access-token",
+			RefreshToken: "refresh-token",
+			ExpiresIn:    3600,
+		},
+	})
+	defer svc.Stop()
+
+	info, err := svc.ValidateSSOToken(context.Background(), "  sso-cookie  ", nil)
+	require.NoError(t, err)
+	require.Equal(t, "access-token", info.AccessToken)
+	require.Equal(t, "refresh-token", info.RefreshToken)
+
+	credentials := svc.BuildAccountCredentials(info)
+	require.NotContains(t, credentials, "sso_token")
+}
+
+func TestGrokOAuthServiceAuthorizePasswordUsesLoginThenSSOAuthorize(t *testing.T) {
+	client := &grokOAuthClientStub{
+		loginResult: &GrokPasswordLoginResult{Email: "user@example.com", SSOToken: "sso-cookie"},
+		ssoResponse: &xai.TokenResponse{
+			AccessToken:  "access-token",
+			RefreshToken: "refresh-token",
+			ExpiresIn:    3600,
+		},
+	}
+	svc := NewGrokOAuthService(nil, client, &config.Config{
+		Gateway: config.GatewayConfig{Grok: config.GatewayGrokConfig{PasswordAuthEnabled: true}},
+	})
+	defer svc.Stop()
+
+	info, err := svc.AuthorizePassword(context.Background(), "  user@example.com  ", "  super-secret  ", nil)
+	require.NoError(t, err)
+	require.Equal(t, "access-token", info.AccessToken)
+	require.Equal(t, "user@example.com", info.Email)
+	require.Equal(t, 1, client.loginCalls)
+	require.Equal(t, "user@example.com", client.loginEmail)
+	require.Equal(t, "  super-secret  ", client.loginPassword)
+}
+
+func TestGrokOAuthServiceAuthorizePasswordDisabledByDefault(t *testing.T) {
+	client := &grokOAuthClientStub{loginResult: &GrokPasswordLoginResult{SSOToken: "sso-cookie"}}
+	svc := NewGrokOAuthService(nil, client)
+	defer svc.Stop()
+
+	info, err := svc.AuthorizePassword(context.Background(), "user@example.com", "secret", nil)
+	require.Error(t, err)
+	require.Nil(t, info)
+	require.Zero(t, client.loginCalls)
+
+	require.False(t, svc.GetCapabilities().PasswordAuthEnabled)
 }
 
 func makeGrokOAuthJWT(claims map[string]any) string {

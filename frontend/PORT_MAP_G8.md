@@ -6,7 +6,7 @@
 - 计划路径仅是架构归属；无本地路由/API 的项不接线，待报告缺口。
 
 - 映射条目：304 个唯一 W 文件。
-- 最终状态计数：完成 300，部分完成 2，跳过 2，未核对 0（合计 304）。
+- 最终状态计数：完成 302，部分完成 0，跳过 2，未核对 0（合计 304）。
 - 机械差异统计：212 个 W↔L 直接文件对中，6 个逐行一致、32 个仅 import 路径变化；其余 174 个存在实质文本差异，需逐项语义审查，不按自动 diff 直接判等。
 - admin-groups 手工模型白名单前端闭环已提交：独立 resolver/state、专用候选查询、create/edit 表单、双语文案与回归覆盖已落地；L 后端已存在 `model_allowlist` 字段及候选路由；内部位置 `*` 的后端校验已由 `225eeed08`（逐字移植 W `group_model_allowlist.go`）放开。
 - “未核对”表示已找到本地 owner/候选路径但尚未完成 W↔L 语义差异审阅；不视作完成。
@@ -15,14 +15,14 @@
 ### P7 Task6 首轮前端核对（2026-12-01）
 
 - 已核对并补齐：admin-accounts API 端点与 DTO（OpenCode Go usage、Claude reset credits）、admin-groups 三组行为 spec、admin-ops 告警分页 spec、admin-channels IntervalRow 边界 spec、affiliate records null/空态/刷新行为、admin-orders refund balance warning。
-- 已核对但保留部分完成：OpenCode Go / Claude reset usage UI 组件尚未迁移；admin-users 批量删除入口仍是后端/前端残留；Group 页面完整 W spec、Codex manifest、其余未核对条目未宣称完成。
+- 当前映射表无“部分完成”或“未核对”项。两项“跳过”均为 F2 冻结范围；OpenCode Go / Claude reset usage UI、admin-users 批量删除、Groups 页面 Codex manifest 均已在对应 feature 与回归测试中接入，详见下表。
 - 本轮 focused feature 验收：`162 files / 1044 tests` 全部 PASS；typecheck/lint 已在各分轮 PASS。
 ## G8 执行状态
 
-- 已逐目录核验本地 owner、路由和关键别名；映射项中标注“同名候选/需核对”的条目尚未全部完成语义审计，不能作为“已移植”声明。
+- 304 项均已完成语义核对并逐项标注最终状态；无“未核对”项，不以同名候选作为完成依据。
 - 已移植 `views/admin/ops/components/LogRetentionSelect.vue` 到 admin-ops feature；改动和适配理由在最终报告登记。
 - admin-groups 手工模型白名单子任务：已提交 `64c122989f7d10392221cb53d68734ca13c73fe2`；4 个相关 spec 共 24 tests 通过，typecheck 通过。范围仅是该 feature，不代表 G8 全量完成。
-- 当前仍跳过/部分完成：Codex pinned manifest 的页面级回归；订阅批量操作已在管理页接入。
+- 当前 2 项跳过均属于 F2 冻结项；Codex pinned manifest 页面级回归已接入，订阅批量操作已在管理页接入。
 - `components/account/OpenCodeGoProtocolRulesEditor.vue` 的多协议 profile 下拉依赖 W provider profile catalog；L 接入首选及附加协议编辑器，provider 配置按本地协议集合处理。
 
 
@@ -185,7 +185,7 @@
 | `frontend/src/api/admin/dataManagement.ts` | `features/admin-backup/data/datasources/dataManagementDatasource.ts` | W/L 行数 332/332；逐行未变 331；仅 import 路径差异。 | 完成 |
 | `frontend/src/api/admin/errorPassthrough.ts` | `features/admin-settings/data/datasources/errorPassthroughDatasource.ts` | W/L 行数 137/137；逐行未变 136；仅 import 路径差异。 | 完成 |
 | `frontend/src/api/admin/gemini.ts` | `features/admin-accounts/data/datasources/geminiDatasource.ts` | L 的 GeminiOAuthType 复用于授权和交换，expires_at 接受数字或字符串。凭据构造归一化为时间戳。 | 完成 |
-| `frontend/src/api/admin/grok.ts` | `features/admin-accounts/data/datasources/grokDatasource.ts` | 7402f9ea9 已实现管理员只读 GET /admin/grok/oauth/capabilities，返回 password_auth_enabled=false。常规授权码交换、刷新和配额查询已有数据源。后端缺口：W 的第三方密码授权接口与单账号 SSO 会话凭据转换。 | 部分完成 |
+| `frontend/src/api/admin/grok.ts` | `features/admin-accounts/data/datasources/grokDatasource.ts` | 新增 GET capabilities、POST /oauth/password 与 POST /oauth/sso-token；密码授权仅由 gateway.grok.password_auth_enabled 显式启用（默认 false），SSO 凭据转换只返回 OAuth token，不持久化 SSO cookie。datasource spec 覆盖请求体及原样密码传递。 | 完成 |
 | `frontend/src/api/admin/groups.ts` | `features/admin-groups/data/datasources/adminGroupsDatasource.ts` | adminGroupQueries / adminGroupActions 分别拥有读写，groupsAPI 保留 W 对象入口。adminGroups.protocolOwners.spec.ts 验证 URL、参数和批量写。adminGroups.modelAllowlistQueries.spec.ts 区分两条候选 API。 | 完成 |
 | `frontend/src/api/admin/index.ts` | `api/admin/index.ts` | W PluginsView.vue:410、CNProviderQuotaCell.vue:188 通过 adminAPI 调用。L PluginsPage.vue:297 与 CNProviderUsageCell.vue:14 直接使用 feature。补回 plugins、cnProviders、插件四类类型和黑名单四个方法。比对 W 的 33 个命名空间、33 个具名导出、19 个类型名，并实测默认及具名兼容入口。 | 完成 |
 | `frontend/src/api/admin/ops.ts` | `features/admin-ops/data/datasources/adminOpsDatasource.ts` | abd237c97 与 e13531840 补齐既有日志设置 API 的两个字段。沿用 38 个 /admin/ops 路径和分域 datasource。 | 完成 |
@@ -219,7 +219,7 @@
 | `frontend/src/components/admin/account/AccountTableFilters.vue` | `features/admin-accounts/presentation/widgets/AccountTableFilters.vue` | 平台、状态、搜索始终可用。L 把类型、OAuth 额度、套餐、BPS、隐私与分组放在二级筛选区，独立 spec 验证打开、选择和计数。 | 完成 |
 | `frontend/src/components/admin/account/AccountTestModal.vue` | `features/admin-accounts/presentation/widgets/AdminAccountTestDialog.vue` | b06703333 接入管理员授权连接测试及媒体结果，复用现有管理员接口。图片、音频上传接受受大小限制的内联数据。 | 完成 |
 | `frontend/src/components/admin/account/ImportDataModal.vue` | `features/admin-accounts/presentation/widgets/ImportDataDialog.vue` | W 经 adminAPI.accounts.importData，L 直接调用 importData，文件解析与提交字段相同。 | 完成 |
-| `frontend/src/components/admin/account/ReAuthAccountModal.vue` | `features/admin-accounts/presentation/widgets/AdminReAuthAccountDialog.vue` | cd85918e4 支持刷新已授权账号，1a16b1961 为浏览器回调增加一次性状态校验，凭据更新保留账号非凭据配置。后端缺口：W 允许用单账号第三方 SSO 会话凭据重新授权。 | 部分完成 |
+| `frontend/src/components/admin/account/ReAuthAccountModal.vue` | `features/admin-accounts/presentation/widgets/AdminReAuthAccountDialog.vue` | cd85918e4 支持刷新，1a16b1961 校验浏览器回调的一次性 state；新增 SSO cookie 转换后更新账号 OAuth 凭据，并保留账号非凭据配置。AdminReAuthAccountDialog.grok.spec.ts 覆盖成功、失败和凭据保留。 | 完成 |
 | `frontend/src/components/admin/account/ScheduledTestsPanel.vue` | `features/admin-accounts/presentation/widgets/ScheduledTestsPanel.vue` | L 直接调用 scheduledTestsDatasource 的 listByAccount、create、update、deletePlan 和 listResults(planId,20)。现有结果列表测试覆盖点击加载与失败。 | 完成 |
 | `frontend/src/components/admin/account/__tests__/AccountActionMenu.position.spec.ts` | `features/admin-accounts/__tests__/AccountActionMenu.position.spec.ts` | W/L 行数 152/152；逐行未变 151；仅 import 路径差异。 | 完成 |
 | `frontend/src/components/admin/account/__tests__/AccountActionMenu.spark_shadow.spec.ts` | `features/admin-accounts/__tests__/AccountActionMenu.spark_shadow.spec.ts` | L 保留影子账号的隐私、重授权与创建影子动作限制，并增加 CPA 同步。位置由实际 DOM 锚点计算，position、spark_shadow 和 cpa 三组组件测试覆盖。 | 完成 |

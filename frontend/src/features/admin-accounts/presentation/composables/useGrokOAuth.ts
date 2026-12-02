@@ -2,9 +2,11 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/core/stores/appStore'
 import {
+  authorizePassword as authorizeGrokPassword,
   exchangeCode as exchangeGrokCode,
   generateAuthUrl as generateGrokAuthUrl,
-  refreshGrokToken
+  refreshGrokToken,
+  validateSSOToken as validateGrokSSOToken
 } from '@/features/admin-accounts/data/datasources/grokDatasource'
 import type {
   GrokAuthUrlRequest,
@@ -143,6 +145,72 @@ export function useGrokOAuth() {
     }
   }
 
+  const validateSSOToken = async (
+    ssoToken: string,
+    proxyId?: number | null
+  ): Promise<GrokTokenInfo | null> => {
+    if (!ssoToken.trim()) {
+      error.value = t('admin.accounts.oauth.grok.pleaseEnterSSOToken')
+      return null
+    }
+
+    loading.value = true
+    error.value = ''
+
+    try {
+      const result = await validateGrokSSOToken(ssoToken.trim(), proxyId)
+      if (typeof result?.access_token !== 'string' || !result.access_token.trim()) {
+        error.value = t('admin.accounts.oauth.grok.failedToValidateSSO')
+        return null
+      }
+      return result
+    } catch (err: any) {
+      error.value = extractI18nErrorMessage(
+        err,
+        t,
+        'admin.accounts.oauth.grok.errors',
+        t('admin.accounts.oauth.grok.failedToValidateSSO')
+      )
+      appStore.showError(error.value)
+      return null
+    } finally {
+      loading.value = false
+    }
+  }
+
+  const authorizePassword = async (
+    emailAndPassword: string,
+    proxyId?: number | null
+  ): Promise<GrokTokenInfo | null> => {
+    if (!emailAndPassword.trim()) {
+      error.value = t('admin.accounts.oauth.grok.pleaseEnterPassword')
+      return null
+    }
+
+    loading.value = true
+    error.value = ''
+
+    try {
+      const result = await authorizeGrokPassword(emailAndPassword, proxyId)
+      if (typeof result?.access_token !== 'string' || !result.access_token.trim()) {
+        error.value = t('admin.accounts.oauth.grok.failedToAuthorizePassword')
+        return null
+      }
+      return result
+    } catch (err: any) {
+      error.value = extractI18nErrorMessage(
+        err,
+        t,
+        'admin.accounts.oauth.grok.errors',
+        t('admin.accounts.oauth.grok.failedToAuthorizePassword')
+      )
+      appStore.showError(error.value)
+      return null
+    } finally {
+      loading.value = false
+    }
+  }
+
   const buildCredentials = (tokenInfo: GrokTokenInfo): Record<string, unknown> => {
     const credentials: Record<string, unknown> = {
       access_token: tokenInfo.access_token,
@@ -158,7 +226,13 @@ export function useGrokOAuth() {
     }
     if (tokenInfo.refresh_token) credentials.refresh_token = tokenInfo.refresh_token
     if (tokenInfo.id_token) credentials.id_token = tokenInfo.id_token
-    return Object.fromEntries(Object.entries(credentials).filter(([, value]) => value !== undefined && value !== ''))
+    // Never persist the raw password/SSO credentials used to obtain the tokens.
+    const blocked = new Set(['sso_token', 'password', 'sso', 'sso-rw'])
+    return Object.fromEntries(
+      Object.entries(credentials).filter(
+        ([key, value]) => !blocked.has(key) && value !== undefined && value !== ''
+      )
+    )
   }
 
   const buildExtraInfo = (tokenInfo: GrokTokenInfo): Record<string, unknown> => {
@@ -179,6 +253,8 @@ export function useGrokOAuth() {
     generateAuthUrl,
     exchangeAuthCode,
     validateRefreshToken,
+    validateSSOToken,
+    authorizePassword,
     buildCredentials,
     buildExtraInfo
   }

@@ -644,6 +644,16 @@ gateway:
     #     name: "Custom Profile 1"
     #   profile_2:
     #     name: "Custom Profile 2"
+  # Grok OAuth options / Grok OAuth 选项
+  grok:
+    # Enable email/password 授权（默认 false，需要运营方显式开启）
+    # When false, POST /admin/grok/oauth/password returns 403 and the capability
+    # endpoint reports password_auth_enabled=false.
+    # 关闭时密码授权接口返回 403，capability 接口报告 password_auth_enabled=false。
+    password_auth_enabled: false
+    # Enable local rolling-window scheduling guard for explicitly free Grok OAuth accounts.
+    # 对显式标记为 free 的 Grok OAuth 账号启用本地滚动窗口调度保护。
+    free_quota_soft_gate_enabled: true
 
 # =============================================================================
 # Logging Configuration

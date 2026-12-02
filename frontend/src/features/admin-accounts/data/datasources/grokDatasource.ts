@@ -81,6 +81,8 @@ const GROK_SSO_IMPORT_CONCURRENCY = 3
 const GROK_SSO_IMPORT_TIMEOUT_PER_BATCH_MS = 90_000
 const GROK_SSO_IMPORT_TIMEOUT_BUFFER_MS = 90_000
 
+const GROK_AUTHORIZATION_TIMEOUT_MS = 120_000
+
 export function getGrokSSOImportTimeout(keyCount: number): number {
   const batches = Math.ceil(Math.max(1, keyCount) / GROK_SSO_IMPORT_CONCURRENCY)
   return batches * GROK_SSO_IMPORT_TIMEOUT_PER_BATCH_MS + GROK_SSO_IMPORT_TIMEOUT_BUFFER_MS
@@ -160,6 +162,41 @@ export async function refreshGrokToken(
   return data
 }
 
+export async function validateSSOToken(
+  ssoToken: string,
+  proxyId?: number | null
+): Promise<GrokTokenInfo> {
+  const payload: Record<string, unknown> = { sso_token: ssoToken }
+  if (proxyId) payload.proxy_id = proxyId
+
+  const { data } = await apiClient.post<GrokTokenInfo>(
+    '/admin/grok/oauth/sso-token',
+    payload,
+    { timeout: GROK_AUTHORIZATION_TIMEOUT_MS }
+  )
+  return data
+}
+
+export async function authorizePassword(
+  emailAndPassword: string,
+  proxyId?: number | null
+): Promise<GrokTokenInfo> {
+  const separator = '----'
+  const index = emailAndPassword.indexOf(separator)
+  const email = (index >= 0 ? emailAndPassword.slice(0, index) : emailAndPassword).trim()
+  const password = index >= 0 ? emailAndPassword.slice(index + separator.length) : ''
+
+  const payload: Record<string, unknown> = { email, password }
+  if (proxyId) payload.proxy_id = proxyId
+
+  const { data } = await apiClient.post<GrokTokenInfo>(
+    '/admin/grok/oauth/password',
+    payload,
+    { timeout: GROK_AUTHORIZATION_TIMEOUT_MS }
+  )
+  return data
+}
+
 export async function queryQuota(id: number): Promise<GrokQuotaProbeResult> {
   const { data } = await apiClient.get<GrokQuotaProbeResult>(`/admin/grok/accounts/${id}/quota`)
   return data
@@ -179,4 +216,4 @@ export async function createFromSSO(payload: GrokSSOToOAuthRequest): Promise<Gro
   return data
 }
 
-export default { getCapabilities, generateAuthUrl, exchangeCode, refreshGrokToken, queryQuota, resetQuota, createFromSSO }
+export default { getCapabilities, generateAuthUrl, exchangeCode, refreshGrokToken, validateSSOToken, authorizePassword, queryQuota, resetQuota, createFromSSO }

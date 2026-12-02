@@ -1,4 +1,5 @@
 import grokCatalog from './accounts.grok-catalog'
+import grokPasswordMessages from './accounts.grok-password'
 import upstreamUsage from './accounts.upstream-usage'
 import billingMessages from './accounts.billing'
 import accountPriority from './accountPriority'
@@ -1306,6 +1307,9 @@ export default {
           validating: '验证中...',
           validateAndCreate: '验证并创建账号',
           pleaseEnterRefreshToken: '请输入 Refresh Token',
+          pleaseEnterSSOToken: '请输入 SSO Cookie',
+          failedToValidateSSO: '验证 Grok SSO Cookie 失败',
+          ...grokPasswordMessages,
           failedToGenerateUrl: '生成 Grok 授权链接失败',
           missingExchangeParams: '缺少授权码、state 或 OAuth 会话',
           failedToExchangeCode: 'Grok 授权码兑换失败',

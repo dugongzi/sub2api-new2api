@@ -45,6 +45,7 @@
         :show-agent-identity-option="form.platform === 'openai'"
         :show-codex-pat-option="form.platform === 'openai'"
         :show-sso-option="form.platform === 'grok'"
+        :show-email-password-option="form.platform === 'grok' && grokPasswordAuthEnabled"
         :show-manual-option="true"
         :show-siwc-option="form.platform === 'openai'"
         :initial-input-method="'manual'"
@@ -59,6 +60,7 @@
         @import-codex-session="handleOpenAIImportCodexSession"
         @import-codex-pat="handleOpenAIImportCodexPAT"
         @import-sso="handleGrokImportSSO"
+        @authorize-password="handleGrokAuthorizePassword"
       />
 
     </div>
@@ -1091,6 +1093,7 @@ const handleSubmit = async () => {
       return
     }
     step.value = 2
+    void loadGrokPasswordCapability()
     return
   }
 
@@ -1317,15 +1320,18 @@ const handleSubmit = async () => {
 const {
   createAccountAndFinish,
   goBackToBasicInfo,
+  grokPasswordAuthEnabled,
   handleCookieAuth,
   handleExchangeCode,
   handleGenerateUrl,
+  handleGrokAuthorizePassword,
   handleGrokImportSSO,
   handleOpenAIImportCodexPAT,
   handleOpenAIImportCodexSession,
   handleOpenAIValidateMobileRT,
   handleValidateRefreshToken,
   handleValidateSessionToken,
+  loadGrokPasswordCapability,
 } = useCreateAccountOAuthActions({
   addMethod, allowedModels, antigravityModelMappings, antigravityOAuth, antigravityProjectId,
   apiKeyBaseUrl, applyGrokOAuthUpstreamConfig, applyOpenAIEndpointCapabilities,
