@@ -1184,23 +1184,37 @@ func TestOpenAIGatewayService_SelectAccountWithScheduler_NoAvailableErrorReports
 			},
 		},
 	}
-	cfg := &config.Config{}
-	svc := &OpenAIGatewayService{
-		accountRepo:        schedulerTestOpenAIAccountRepo{accounts: accounts},
-		cache:              &schedulerTestGatewayCache{},
-		cfg:                cfg,
-		rateLimitService:   newOpenAIAdvancedSchedulerRateLimitService("true"),
-		concurrencyService: NewConcurrencyService(schedulerTestConcurrencyCache{}),
+	for _, tc := range []struct {
+		name      string
+		enabled   bool
+		threshold float64
+		reason    string
+	}{
+		{"ordinary pause", false, 1, "quota_auto_pause_7d"},
+		{"await credit check", true, 1, "quota_auto_reset_credit_check_7d"},
+		{"await reset", true, 0.94, "quota_auto_reset_pending_7d"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			accounts[0].Extra[OpenAIAutoResetCreditEnabledExtraKey] = tc.enabled
+			accounts[0].Extra[OpenAIAutoResetCredit7dThresholdExtraKey] = tc.threshold
+			cfg := &config.Config{}
+			svc := &OpenAIGatewayService{
+				accountRepo:        schedulerTestOpenAIAccountRepo{accounts: accounts},
+				cache:              &schedulerTestGatewayCache{},
+				cfg:                cfg,
+				rateLimitService:   newOpenAIAdvancedSchedulerRateLimitService("true"),
+				concurrencyService: NewConcurrencyService(schedulerTestConcurrencyCache{}),
+			}
+			selection, decision, err := svc.SelectAccountWithScheduler(
+				ctx, &groupID, "", "", "gpt-5.4-mini", nil, OpenAIUpstreamTransportAny, false,
+			)
+			require.Error(t, err)
+			require.ErrorIs(t, err, ErrNoAvailableAccounts)
+			require.Nil(t, selection)
+			require.Equal(t, openAIAccountScheduleLayerLoadBalance, decision.Layer)
+			require.EqualError(t, err, "no available OpenAI accounts supporting model: gpt-5.4-mini (pool=1, filtered: "+tc.reason+"=1)")
+		})
 	}
-
-	selection, decision, err := svc.SelectAccountWithScheduler(
-		ctx, &groupID, "", "", "gpt-5.4-mini", nil, OpenAIUpstreamTransportAny, false,
-	)
-	require.Error(t, err)
-	require.ErrorIs(t, err, ErrNoAvailableAccounts)
-	require.Nil(t, selection)
-	require.Equal(t, openAIAccountScheduleLayerLoadBalance, decision.Layer)
-	require.EqualError(t, err, "no available OpenAI accounts supporting model: gpt-5.4-mini (pool=1, filtered: quota_auto_pause_7d=1)")
 }
 
 func TestOpenAIGatewayService_SelectAccountWithScheduler_NoAvailableErrorReportsModelNotSupported(t *testing.T) {
