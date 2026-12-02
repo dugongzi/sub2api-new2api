@@ -4,7 +4,7 @@
 
 | W 文件 | 已核实映射 | 逐字一致 | 仅 import 路径变化 | 移植补齐 | 本地适配 | 部分完成 | 冻结（F2/F4/F8） | 未核对 |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 683 | 683 | 101 | 78 | 158 | 311 | 6 | 29 | 0 |
+| 683 | 683 | 101 | 78 | 158 | 313 | 4 | 29 | 0 |
 
 逐字一致按 Git blob ID 判定，并核对文件归属、引用方或收录入口。仅 import 路径变化的行逐字保留导入绑定和其余源码，并核对 W 和 L 的本地模块解析路径。首批的依赖映射见文末脚本，后续批次在行内记录模块拆分及实际调用。结论限于文件映射，spec 行记录测试源码及收录入口。第一批的 584 个未核对项包含原表全部 53 个多候选项。第二批在 L `811347a8f` 找到支付和微信恢复模块及各自的回归测试，共 4 个改名文件。下方复核命令保留第一批的固定版本。
 
@@ -465,7 +465,7 @@
 | `frontend/src/i18n/locales/en/admin/plugins.ts` | `core/i18n/locales/en/admin/plugins.ts` | W 1d68ba6dc，L e806529f9。W 46 个叶键，L 全局同路径或已映射路径命中 46，其中 0 个文本不同、0 个占位符集合不同。W 模块自带 plugins 外层，L admin/index 以 plugins 字段注册，最终键比较使用 admin.plugins。 | 本地适配 |
 | `frontend/src/i18n/locales/en/admin/promptAudit.ts` | `core/i18n/locales/en/admin/promptAudit.ts` | W 3206cfbbe，L 583f798d4。W 212 个叶键，L 全局同路径或已映射路径命中 212，其中 1 个文本不同、0 个占位符集合不同。PromptAuditRuntimeView 使用 admin.promptAudit.runtime 分组。 | 本地适配 |
 | `frontend/src/i18n/locales/en/admin/resources.ts` | `core/i18n/locales/en/admin/resources.ts` | W 328db26f4 / 6b95adc0e，L 起点 f3569d0a6。530 个 W 叶键，4 项差异和调用复核。本次补齐 1，本地映射 3。逐键见 locale-closure-leaves.tsv。 | 移植补齐 |
-| `frontend/src/i18n/locales/en/admin/settings.ts` | `core/i18n/locales/en/admin/settings.ts` | W 328db26f4 / b3d3de35a，L 起点 f3569d0a6。1284 个 W 叶键，155 项差异和调用复核。沿用 L 文案 51，L 有意分叉 22，本地映射 29，基线已覆盖 8，功能缺口 14，冻结 F2 12，移植补齐 19。逐键见 locale-closure-leaves.tsv。 | 部分完成 |
+| `frontend/src/i18n/locales/en/admin/settings.ts` | `core/i18n/locales/en/admin/settings.ts` | W 328db26f4 / b3d3de35a，L 起点 f3569d0a6。1284 个 W 叶键，155 项差异和调用复核。沿用 L 文案 51，L 有意分叉 27，本地映射 38，基线已覆盖 8，冻结 F2 12，移植补齐 19。逐键见 locale-closure-leaves.tsv。 | 本地适配 |
 | `frontend/src/i18n/locales/en/adminAccessKeys.ts` | `core/i18n/locales/en/admin/adminAccessKeys.ts` | blob `7809ec15d708`。L 同语种 admin/index 注册到 admin.adminAccessKeys，设置页和双语回归采用此键。 | 逐字一致 |
 | `frontend/src/i18n/locales/en/batchImage.ts` | `core/i18n/locales/en/batchImage.ts` | W bfc0dc55d，L d7b227487。W 180 个叶键，L 全局同路径或已映射路径命中 180，其中 3 个文本不同、0 个占位符集合不同。批量生图由 batchImage scope 随 /batch-image 装载，保留 L 的模型与参数说明。 | 本地适配 |
 | `frontend/src/i18n/locales/en/channelMonitorV2.ts` | `—` | W d23d6cbd4，L —。W 184 个叶键，L 全局同路径或已映射路径命中 0，其中 0 个文本不同、0 个占位符集合不同。F2 冻结。W 的 184 个 v2 页面键随 v2 路由，L 使用现有 monitor 页和 channelStatus 消息。 | 冻结（F2） |
@@ -484,7 +484,7 @@
 | `frontend/src/i18n/locales/zh/admin/plugins.ts` | `core/i18n/locales/zh/admin/plugins.ts` | W 8b279bd8f，L a8d4afc2e。W 46 个叶键，L 全局同路径或已映射路径命中 46，其中 0 个文本不同、0 个占位符集合不同。W 模块自带 plugins 外层，L admin/index 以 plugins 字段注册，最终键比较使用 admin.plugins。 | 本地适配 |
 | `frontend/src/i18n/locales/zh/admin/promptAudit.ts` | `core/i18n/locales/zh/admin/promptAudit.ts` | W 1177c2de1，L d75a44d43。W 212 个叶键，L 全局同路径或已映射路径命中 212，其中 1 个文本不同、0 个占位符集合不同。PromptAuditRuntimeView 使用 admin.promptAudit.runtime 分组。 | 本地适配 |
 | `frontend/src/i18n/locales/zh/admin/resources.ts` | `core/i18n/locales/zh/admin/resources.ts` | W 328db26f4 / c07bd5a2e，L 起点 f3569d0a6。530 个 W 叶键，4 项差异和调用复核。本次补齐 1，本地映射 3。逐键见 locale-closure-leaves.tsv。 | 移植补齐 |
-| `frontend/src/i18n/locales/zh/admin/settings.ts` | `core/i18n/locales/zh/admin/settings.ts` | W 328db26f4 / 085c74e8d，L 起点 f3569d0a6。1284 个 W 叶键，156 项差异和调用复核。沿用 L 文案 50，L 有意分叉 22，本地映射 29，基线已覆盖 10，功能缺口 14，冻结 F2 12，移植补齐 19。逐键见 locale-closure-leaves.tsv。 | 部分完成 |
+| `frontend/src/i18n/locales/zh/admin/settings.ts` | `core/i18n/locales/zh/admin/settings.ts` | W 328db26f4 / 085c74e8d，L 起点 f3569d0a6。1284 个 W 叶键，156 项差异和调用复核。沿用 L 文案 50，L 有意分叉 27，本地映射 38，基线已覆盖 10，冻结 F2 12，移植补齐 19。逐键见 locale-closure-leaves.tsv。 | 本地适配 |
 | `frontend/src/i18n/locales/zh/adminAccessKeys.ts` | `core/i18n/locales/zh/admin/adminAccessKeys.ts` | blob `21c9779b076c`。L 同语种 admin/index 注册到 admin.adminAccessKeys，设置页和双语回归采用此键。 | 逐字一致 |
 | `frontend/src/i18n/locales/zh/batchImage.ts` | `core/i18n/locales/zh/batchImage.ts` | W 5aafcae77，L cf018cef8。W 180 个叶键，L 全局同路径或已映射路径命中 180，其中 3 个文本不同、0 个占位符集合不同。批量生图由 batchImage scope 随 /batch-image 装载，保留 L 的模型与参数说明。 | 本地适配 |
 | `frontend/src/i18n/locales/zh/channelMonitorV2.ts` | `—` | W 77b396b6b，L —。W 184 个叶键，L 全局同路径或已映射路径命中 0，其中 0 个文本不同、0 个占位符集合不同。F2 冻结。W 的 184 个 v2 页面键随 v2 路由，L 使用现有 monitor 页和 channelStatus 消息。 | 冻结（F2） |
