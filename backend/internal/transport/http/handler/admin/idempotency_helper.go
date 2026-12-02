@@ -2,10 +2,14 @@ package admin
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"strconv"
 	"time"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/adminaccess"
 	infraerrors "github.com/DR-lin-eng/sub2api-no2api/internal/shared/errors"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/logger"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/response"
@@ -68,6 +72,12 @@ func executeAdminIdempotentWithTimeout(
 }
 
 func adminActorScope(c *gin.Context) string {
+	if principal := adminaccess.FromContext(c.Request.Context()); principal != nil {
+		// Bind cached writes to the key and its permissions at the time of the write.
+		policy, _ := json.Marshal(principal.Policy)
+		digest := sha256.Sum256(policy)
+		return "admin-key:" + principal.KeyID + ":" + hex.EncodeToString(digest[:])
+	}
 	actorScope := "admin:0"
 	if subject, ok := middleware2.GetAuthSubjectFromContext(c); ok {
 		actorScope = "admin:" + strconv.FormatInt(subject.UserID, 10)
