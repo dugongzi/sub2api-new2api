@@ -47,7 +47,7 @@ func (s *OpenAIGatewayService) ForwardGrokXSearch(
 	}
 	requestedModel := strings.TrimSpace(gjson.GetBytes(body, "model").String())
 	if requestedModel == "" {
-		requestedModel = xai.DefaultTextModel
+		requestedModel = xai.ResolveDefaultTextModel(xai.RuntimeModelMappingOptions().DefaultText)
 	}
 	upstreamModel := xai.ResolveGrokTextResponsesModelID(strings.TrimSpace(account.GetMappedModel(requestedModel)))
 	if isGrokImageGenerationModel(upstreamModel) {

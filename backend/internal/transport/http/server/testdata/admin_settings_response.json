@@ -345,6 +345,8 @@
     "openai_request_timezone_enabled": true,
     "openai_session_id_rate_limit_enabled": false,
     "openai_session_id_rate_limit_per_minute": 0,
+    "grok_default_text_model": "grok-4.6",
+    "grok_cross_client_model_map_enabled": true,
     "openai_visible_output_ttft_enabled": true,
     "openai_ws_mode_router_v2_enabled": false,
     "ops_metrics_interval_seconds": 60,

@@ -204,6 +204,8 @@ func buildSettingsUpdateResponsePayload(
 		OpenAILocationEnabled:                                  updatedSettings.OpenAILocationEnabled,
 		OpenAILocationLatitude:                                 updatedSettings.OpenAILocationLatitude,
 		OpenAILocationLongitude:                                updatedSettings.OpenAILocationLongitude,
+		GrokDefaultTextModel:                                   updatedSettings.GrokDefaultTextModel,
+		GrokCrossClientModelMapEnabled:                         updatedSettings.GrokCrossClientModelMapEnabled,
 		OpenAIVisibleOutputTTFTEnabled:                         updatedSettings.OpenAIVisibleOutputTTFTEnabled,
 		OpenAIOAuthForceRelayEnabled:                           updatedSettings.OpenAIOAuthForceRelayEnabled,
 		OpenAIOAuthForceRelayBaseURL:                           updatedSettings.OpenAIOAuthForceRelayBaseURL,

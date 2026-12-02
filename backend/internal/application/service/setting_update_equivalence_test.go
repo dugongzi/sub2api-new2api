@@ -97,7 +97,7 @@ func TestBuildSystemSettingsUpdatesGolden(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "true", updates[SettingKeySubscriptionEnabled])
 	require.Equal(t, "false", updates[SettingKeyRegistrationEmailDomainQuotaEnabled])
-	require.Equal(t, 253, len(updates), "system setting key count")
+	require.Equal(t, 255, len(updates), "system setting key count")
 	require.Contains(t, updates, SettingKeyCyberPolicyUserAllowlist)
 	require.Empty(t, updates[SettingKeyCyberPolicyUserAllowlist])
 	require.NotContains(t, updates, SettingPaymentVisibleMethodAlipayEnabled)
@@ -124,6 +124,10 @@ func TestBuildSystemSettingsUpdatesGolden(t *testing.T) {
 	// remaining settings must still match their previously shipped values.
 	require.Equal(t, "[]", updates[SettingKeyForwardedClientIPHeaders])
 	baselineUpdates := maps.Clone(updates)
+	require.Equal(t, "grok-4.6", updates[SettingKeyGrokDefaultTextModel])
+	require.Equal(t, "true", updates[SettingKeyGrokCrossClientModelMapEnabled])
+	delete(baselineUpdates, SettingKeyGrokDefaultTextModel)
+	delete(baselineUpdates, SettingKeyGrokCrossClientModelMapEnabled)
 	delete(baselineUpdates, SettingKeyForwardedClientIPHeaders)
 	baselineUpdates[SettingPaymentVisibleMethodAlipayEnabled] = "false"
 	baselineUpdates[SettingPaymentVisibleMethodWxpayEnabled] = "false"

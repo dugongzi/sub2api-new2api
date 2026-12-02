@@ -955,6 +955,9 @@ func ProvideSettingService(scopedKeys ScopedAdminKeyRepository, settingRepo Sett
 	if err := svc.LoadGlobalTempUnschedulableSetting(context.Background()); err != nil {
 		logger.LegacyPrintf("service.setting", "Warning: load global temp unschedulable setting failed: %v", err)
 	}
+	if err := svc.loadGrokMappingSettings(context.Background()); err != nil {
+		logger.LegacyPrintf("service.setting", "Warning: load Grok text mapping settings failed: %v", err)
+	}
 	if err := svc.LoadStreamModePerformanceSetting(context.Background()); err != nil {
 		logger.LegacyPrintf("service.setting", "Warning: load stream mode performance setting failed: %v", err)
 	}

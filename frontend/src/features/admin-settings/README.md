@@ -14,6 +14,7 @@
 - `presentation/widgets/settings-tabs/SettingsOpenAILocationFields.vue`: 网关服务 → 请求转发行为中的 OpenAI 大概坐标、账号持久化偏移和缓存精度策略设置。
 - `presentation/widgets/settings-tabs/SettingsImageSchedulingFields.vue`: 网关服务调度面板中的画图模型独立调度开关，允许健康但关闭调度的账号参与画图，复用主设置的加载与统一保存。
 - `presentation/widgets/settings-tabs/SettingsGatewayForwardingPanel.vue`: 独立 OAuth attestation 与 Lenovo 归因开关；统一持久化保存和回填，运行时刷新，旧客户端省略时保留现值。
+- 网关转发面板通过主设置保存 `grok_default_text_model` 和 `grok_cross_client_model_map_enabled`。未指定账号映射时，Grok 文本别名跟随默认模型，跨客户端开关控制 GPT、Codex、o 系列和 Claude 别名。
 - `presentation/widgets/settings-tabs/SettingsOpenAIImagesModeFields.vue`: 网关生图旧版回退开关；关闭时默认使用新版 App 流程，复用主设置的读取、部分保存与回填。
 - `presentation/widgets/settings-tabs/SettingsOAuth2ProviderPanel.vue`: 完整管理员专用的 OAuth2 provider 总开关、issuer、token TTL、客户端、回调、scope 与密钥轮换面板。
 - `presentation/widgets/settings-tabs/gateway-resilience/`: Codex A/B/C、系统强制账号预热、关注模型的 Turn State 自动监测/代理探测/重放、兼容多值随机重放与质量巡检一键同步、临时不可调度、OAuth 401 自动清理、冷却、流超时、请求修正与策略设置卡片；直接复用页面 context，由网关韧性 panel 按原顺序装配。Codex 查询失败时不得显示默认关闭状态，独立强制恢复 action 必须保持可用。

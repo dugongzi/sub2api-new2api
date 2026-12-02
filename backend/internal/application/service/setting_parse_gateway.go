@@ -10,6 +10,9 @@ import (
 
 func (s *SettingService) applyGatewaySettings(result *SystemSettings, settings map[string]string) {
 	result.ImageIndependentSchedulingEnabled = strings.EqualFold(strings.TrimSpace(settings[SettingKeyImageIndependentSchedulingEnabled]), "true")
+	opts := grokMappingSettings(settings)
+	result.GrokDefaultTextModel = opts.DefaultText
+	result.GrokCrossClientModelMapEnabled = opts.EnableCrossClientMap
 	result.OpenAIImagesLegacyEnabled = strings.EqualFold(settings[SettingKeyOpenAIImagesLegacyEnabled], "true")
 	result.OpenAIRequestTimezoneEnabled, result.OpenAIRequestTimezone = s.resolveOpenAIRequestTimezoneSettings(settings)
 	result.OpenAILocationEnabled, result.OpenAILocationLatitude, result.OpenAILocationLongitude = s.resolveOpenAILocationSettings(settings)

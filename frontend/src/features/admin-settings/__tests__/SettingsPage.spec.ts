@@ -582,6 +582,8 @@ const baseSettingsResponse = {
   openai_images_legacy_enabled: false,
   openai_request_timezone_enabled: true,
   openai_request_timezone: "Asia/Singapore",
+  grok_default_text_model: "grok-4.6",
+  grok_cross_client_model_map_enabled: true,
   openai_visible_output_ttft_enabled: true,
   openai_oauth_force_relay_enabled: false,
   openai_oauth_force_relay_base_url: "https://codex-relay.oaifree.com/backend-api/codex",
@@ -1486,6 +1488,42 @@ describe("admin SettingsView payment visible method controls", () => {
     expect((reloaded.get('[data-testid="openai-request-timezone-toggle"]').element as HTMLInputElement).checked).toBe(false);
     expect((reloaded.get('[data-testid="openai-request-timezone-input"]').element as HTMLInputElement).value).toBe("Asia/Tokyo");
     reloaded.unmount();
+  });
+
+  it("loads and saves configurable Grok cross-client model mapping", async () => {
+    getSettings.mockResolvedValueOnce({
+      ...baseSettingsResponse,
+      grok_default_text_model: "grok-4.1-fast",
+      grok_cross_client_model_map_enabled: true,
+    });
+    const wrapper = mountView();
+
+    await flushPromises();
+    await openGatewayTab(wrapper);
+
+    const modelInput = wrapper.get('[data-testid="grok-default-text-model"]');
+    const mappingToggle = wrapper.get(
+      '[data-testid="grok-cross-client-model-map-toggle"]',
+    );
+    expect((modelInput.element as HTMLInputElement).value).toBe("grok-4.1-fast");
+    expect((mappingToggle.element as HTMLInputElement).checked).toBe(true);
+
+    await modelInput.setValue("grok-custom-text");
+    await mappingToggle.setValue(false);
+    await wrapper.find("form").trigger("submit.prevent");
+    await flushPromises();
+
+    const payload = updateSettings.mock.calls.at(-1)?.[0] as Record<string, unknown>;
+    expect(payload.grok_default_text_model).toBe("grok-custom-text");
+    expect(payload.grok_cross_client_model_map_enabled).toBe(false);
+    expect((modelInput.element as HTMLInputElement).value).toBe("grok-custom-text");
+    await modelInput.setValue("   ");
+    await wrapper.find("form").trigger("submit.prevent");
+    await flushPromises();
+    expect(updateSettings.mock.calls.at(-1)?.[0]).toMatchObject({
+      grok_default_text_model: "grok-4.5",
+      grok_cross_client_model_map_enabled: false,
+    });
   });
 
   it.each([false, true])("round-trips the OpenAI TTFT mode through the local boolean setting (visible=%s)", async (visible) => {

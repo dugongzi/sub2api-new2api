@@ -78,6 +78,7 @@ type Account struct {
 	modelMappingCacheCredentialsPtr uintptr
 	modelMappingCacheRawPtr         uintptr
 	modelMappingCacheRawLen         int
+	modelMappingCacheRuntimeVersion uint64
 	modelMappingCacheRawSig         uint64
 
 	// header_overrides 热路径缓存（非持久化字段，同 model_mapping 缓存先例）
@@ -844,7 +845,11 @@ func (a *Account) GetModelMapping() map[string]string {
 	rawSig := uint64(0)
 	rawSigReady := false
 
-	if a.modelMappingCacheReady &&
+	var mappingVersion uint64
+	if a.IsGrok() {
+		mappingVersion = xai.RuntimeModelMappingVersion()
+	}
+	if a.modelMappingCacheReady && a.modelMappingCacheRuntimeVersion == mappingVersion &&
 		a.modelMappingCacheCredentialsPtr == credentialsPtr &&
 		a.modelMappingCacheRawPtr == rawPtr &&
 		a.modelMappingCacheRawLen == rawLen {
@@ -860,6 +865,7 @@ func (a *Account) GetModelMapping() map[string]string {
 		rawSig = modelMappingSignature(rawMapping)
 	}
 
+	a.modelMappingCacheRuntimeVersion = mappingVersion
 	a.modelMappingCache = mapping
 	a.modelMappingCacheReady = true
 	a.modelMappingCacheCredentialsPtr = credentialsPtr

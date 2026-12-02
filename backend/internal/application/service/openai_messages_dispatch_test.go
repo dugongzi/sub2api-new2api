@@ -1,8 +1,11 @@
 package service
 
-import "testing"
+import (
+	"testing"
 
-import "github.com/stretchr/testify/require"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/xai"
+	"github.com/stretchr/testify/require"
+)
 
 func TestNormalizeOpenAIMessagesDispatchModelConfig(t *testing.T) {
 	t.Parallel()
@@ -27,13 +30,20 @@ func TestNormalizeOpenAIMessagesDispatchModelConfig(t *testing.T) {
 }
 
 func TestGroupResolveMessagesDispatchModel_GrokMapsClaudeFamilyToGrok(t *testing.T) {
-	t.Parallel()
+	original := xai.RuntimeModelMappingOptions()
+	t.Cleanup(func() { xai.SetRuntimeModelMappingOptions(original) })
+	xai.SetRuntimeModelMappingOptions(grokMappingSettings(nil))
 
 	group := &Group{Platform: PlatformGrok}
 
 	require.Equal(t, "grok-4.6", group.ResolveMessagesDispatchModel("claude-sonnet-4-5"))
 	require.Equal(t, "grok-4.6", group.ResolveMessagesDispatchModel("claude-opus-4-6"))
 	require.Equal(t, "grok-4.6", group.ResolveMessagesDispatchModel("claude-haiku-4-5"))
+	xai.SetRuntimeModelMappingOptions(grokMappingSettings(map[string]string{
+		SettingKeyGrokDefaultTextModel: " grok-custom ",
+		SettingKeyGrokCrossClientModelMapEnabled: "false",
+	}))
+	require.Empty(t, group.ResolveMessagesDispatchModel("claude-sonnet-4-5"))
 	require.Empty(t, group.ResolveMessagesDispatchModel("grok"))
 	require.Empty(t, group.ResolveMessagesDispatchModel("gpt-5.3-codex"))
 }

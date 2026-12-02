@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/xai"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/ctxkey"
 	"io"
 	"net/http"
@@ -691,6 +692,9 @@ func TestOpenAIEnsureResponsesDependencies(t *testing.T) {
 }
 
 func TestResolveOpenAIMessagesDispatchMappedModel(t *testing.T) {
+	original := xai.RuntimeModelMappingOptions()
+	t.Cleanup(func() { xai.SetRuntimeModelMappingOptions(original) })
+	xai.SetRuntimeModelMappingOptions(xai.ModelMappingOptions{EnableCrossClientMap: true})
 	t.Run("exact_claude_model_override_wins", func(t *testing.T) {
 		apiKey := &service.APIKey{
 			Group: &service.Group{
@@ -742,6 +746,9 @@ func TestResolveOpenAIMessagesDispatchMappedModel(t *testing.T) {
 }
 
 func TestResolveOpenAIMessagesDispatchMappedModelForCompositeTarget(t *testing.T) {
+	original := xai.RuntimeModelMappingOptions()
+	t.Cleanup(func() { xai.SetRuntimeModelMappingOptions(original) })
+	xai.SetRuntimeModelMappingOptions(xai.ModelMappingOptions{EnableCrossClientMap: true})
 	gin.SetMode(gin.TestMode)
 	groupID := int64(1)
 	apiKey := &service.APIKey{GroupID: &groupID, Group: &service.Group{
