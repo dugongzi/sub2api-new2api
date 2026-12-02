@@ -1,3 +1,4 @@
+import { safeLocalStorage } from '@/core/utils/safeStorage'
 import { CONCRETE_PLATFORM_OPTIONS } from '@/core/constants/platforms'
 
 const platforms = new Set<string>(CONCRETE_PLATFORM_OPTIONS.map(option => option.value))
@@ -7,7 +8,7 @@ export type AccountFilterState = { platform: string; status: string }
 const statuses = new Set(['active', 'inactive', 'error', 'rate_limited', 'temp_unschedulable', 'unschedulable'])
 
 export const loadInitialAccountFilterState = (
-  storage: Pick<Storage, 'getItem'> = localStorage,
+  storage: Pick<Storage, 'getItem'> = safeLocalStorage,
 ): AccountFilterState => {
   const fallback = { platform: '', status: '' }
   try {
@@ -25,7 +26,7 @@ export const loadInitialAccountFilterState = (
 
 export const saveAccountFilterState = (
   values: AccountFilterState,
-  storage: Pick<Storage, 'setItem'> = localStorage,
+  storage: Pick<Storage, 'setItem'> = safeLocalStorage,
 ): void => {
   try { storage.setItem(ACCOUNT_FILTER_STORAGE_KEY, JSON.stringify({ platform: values.platform, status: values.status })) }
   catch { /* Filtering remains available when storage is unavailable. */ }
