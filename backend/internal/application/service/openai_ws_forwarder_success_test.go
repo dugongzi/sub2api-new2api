@@ -914,11 +914,15 @@ func TestOpenAIGatewayService_Forward_WSv2_HeaderSessionFallbackFromPromptCacheK
 	require.NotNil(t, result)
 	require.Equal(t, "resp_prompt_cache_key", result.RequestID)
 
-	// 从缓存键回退生成的会话头也使用账号范围。
-	require.Equal(t, isolateOpenAIUpstreamSessionID(0, account, "pcache_123"), captureDialer.lastHeaders.Get("session_id"))
-	require.Empty(t, captureDialer.lastHeaders.Get("conversation_id"))
 	require.NotNil(t, captureConn.lastWrite)
-	require.True(t, gjson.Get(requestToJSONString(captureConn.lastWrite), "stream").Exists())
+	frame := requestToJSONString(captureConn.lastWrite)
+	// The fallback uses the cache key from the outgoing frame, which is already
+	// scoped to the local account. The session header has its own isolation step.
+	cacheKey := gjson.Get(frame, "prompt_cache_key").String()
+	require.Equal(t, isolateOpenAIUpstreamSessionID(0, account, "pcache_123"), cacheKey)
+	require.Equal(t, isolateOpenAIUpstreamSessionID(0, account, cacheKey), captureDialer.lastHeaders.Get("session_id"))
+	require.Empty(t, captureDialer.lastHeaders.Get("conversation_id"))
+	require.True(t, gjson.Get(frame, "stream").Exists())
 }
 
 func TestOpenAIGatewayService_Forward_WSv2_ResponseDoneUsageParsed(t *testing.T) {

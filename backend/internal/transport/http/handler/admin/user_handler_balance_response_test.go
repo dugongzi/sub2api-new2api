@@ -35,11 +35,12 @@ func TestUpdateBalanceResponseProjection(t *testing.T) {
 	for _, tc := range []struct {
 		name          string
 		first, replay *adminaccess.Principal
+		replayStatus  int
 	}{
-		{"restricted", restricted, restricted},
-		{"admin", nil, nil},
-		{"full_key", full, full},
-		{"key_restricted_before_replay", full, restricted},
+		{"restricted", restricted, restricted, http.StatusOK},
+		{"admin", nil, nil, http.StatusOK},
+		{"full_key", full, full, http.StatusOK},
+		{"key_restricted_before_replay", full, restricted, http.StatusConflict},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			previous := service.DefaultIdempotencyCoordinator()
@@ -59,10 +60,20 @@ func TestUpdateBalanceResponseProjection(t *testing.T) {
 				req.Header.Set("Idempotency-Key", "update-balance-fixture")
 				rec := httptest.NewRecorder()
 				router.ServeHTTP(rec, req)
-				require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
-				require.Equal(t, i == 1, rec.Header().Get("X-Idempotency-Replayed") == "true")
 				require.Equal(t, 1, stub.calls)
 				require.Equal(t, 15.0, stub.user.Balance)
+				wantStatus := http.StatusOK
+				if i == 1 {
+					wantStatus = tc.replayStatus
+				}
+				require.Equal(t, wantStatus, rec.Code, rec.Body.String())
+				if wantStatus == http.StatusConflict {
+					// A policy change invalidates replay of the full user response.
+					require.NotContains(t, rec.Header(), "X-Idempotency-Replayed")
+					require.JSONEq(t, `{"code":409,"reason":"IDEMPOTENCY_KEY_CONFLICT","message":"idempotency key reused with different payload"}`, rec.Body.String())
+					continue
+				}
+				require.Equal(t, i == 1, rec.Header().Get("X-Idempotency-Replayed") == "true")
 				var response struct {
 					Data json.RawMessage `json:"data"`
 				}
