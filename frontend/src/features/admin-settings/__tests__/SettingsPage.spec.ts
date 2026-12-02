@@ -1,3 +1,4 @@
+import { updateOpenCodeGoUsageSettings } from "@/features/admin-accounts/data/datasources/openCodeGoUsageDatasource";
 vi.mock("@/features/admin-settings/data/datasources/registrationEmailBlacklistDatasource", () => ({
   getRegistrationEmailBlacklist: vi.fn().mockResolvedValue({ emails: [], max: 20000 }),
   updateRegistrationEmailBlacklist: vi.fn(),
@@ -582,6 +583,7 @@ const baseSettingsResponse = {
   openai_images_legacy_enabled: false,
   openai_request_timezone_enabled: true,
   openai_request_timezone: "Asia/Singapore",
+  grok_default_base_url_mode: "cli",
   grok_default_text_model: "grok-4.6",
   grok_cross_client_model_map_enabled: true,
   openai_visible_output_ttft_enabled: true,
@@ -693,7 +695,9 @@ const baseSettingsResponse = {
   antigravity_user_agent_version: "",
   openai_codex_user_agent: "",
   openai_codex_client_version: "",
+  claude_code_client_version_synced: "",
   openai_codex_client_version_synced: "",
+  claude_code_version_auto_sync_enabled: false,
   openai_codex_version_auto_sync_enabled: true,
   payment_enabled: true,
   payment_min_amount: 1,
@@ -769,6 +773,11 @@ const baseSettingsResponse = {
     antigravity: { daily: null, weekly: null, monthly: null },
   },
 };
+
+vi.mock("@/features/admin-accounts/data/datasources/openCodeGoUsageDatasource", () => ({
+  getOpenCodeGoUsageSettings: vi.fn().mockResolvedValue({ enabled: false, debounce_minutes: 1, interval_minutes: 15 }),
+  updateOpenCodeGoUsageSettings: vi.fn(async (settings) => settings),
+}));
 
 function mountView(extraStubs: Record<string, Component | boolean> = {}) {
   return mount(SettingsView, {
@@ -1493,6 +1502,7 @@ describe("admin SettingsView payment visible method controls", () => {
   it("loads and saves configurable Grok cross-client model mapping", async () => {
     getSettings.mockResolvedValueOnce({
       ...baseSettingsResponse,
+      grok_default_base_url_mode: "us-east-1",
       grok_default_text_model: "grok-4.1-fast",
       grok_cross_client_model_map_enabled: true,
     });
@@ -1508,12 +1518,16 @@ describe("admin SettingsView payment visible method controls", () => {
     expect((modelInput.element as HTMLInputElement).value).toBe("grok-4.1-fast");
     expect((mappingToggle.element as HTMLInputElement).checked).toBe(true);
 
+    const mode = wrapper.get('[data-testid="grok-default-base-url-mode"]');
+    expect((mode.element as HTMLSelectElement).value).toBe("us-east-1");
+    await mode.setValue("eu-west-1");
     await modelInput.setValue("grok-custom-text");
     await mappingToggle.setValue(false);
     await wrapper.find("form").trigger("submit.prevent");
     await flushPromises();
 
     const payload = updateSettings.mock.calls.at(-1)?.[0] as Record<string, unknown>;
+    expect(payload.grok_default_base_url_mode).toBe("eu-west-1");
     expect(payload.grok_default_text_model).toBe("grok-custom-text");
     expect(payload.grok_cross_client_model_map_enabled).toBe(false);
     expect((modelInput.element as HTMLInputElement).value).toBe("grok-custom-text");
@@ -2471,6 +2485,7 @@ describe("admin SettingsView payment visible method controls", () => {
     getSettings.mockResolvedValueOnce({
       ...baseSettingsResponse,
       openai_codex_client_version: " 0.150.0 ",
+      claude_code_client_version_synced: "2.5.0",
       openai_codex_client_version_synced: "0.151.0",
       openai_codex_version_auto_sync_enabled: false,
     });
@@ -2484,6 +2499,8 @@ describe("admin SettingsView payment visible method controls", () => {
       (wrapper.get('[data-testid="openai-codex-client-version"]').element as HTMLInputElement)
         .value,
     ).toBe(" 0.150.0 ");
+    expect(wrapper.get('[data-testid="claude-release-version"]').text()).toBe("2.5.0");
+    await wrapper.get('[data-testid="claude-release-sync"]').setValue(true);
     expect(wrapper.get('[data-testid="openai-codex-synced-version"]').text()).toBe(
       "0.151.0",
     );
@@ -2498,6 +2515,8 @@ describe("admin SettingsView payment visible method controls", () => {
         openai_codex_version_auto_sync_enabled: false,
       }),
     );
+    expect(payload.claude_code_version_auto_sync_enabled).toBe(true);
+    expect(payload).not.toHaveProperty("claude_code_client_version_synced");
     expect(payload).not.toHaveProperty("openai_codex_client_version_synced");
   });
 
@@ -2608,6 +2627,33 @@ describe("admin SettingsView payment visible method controls", () => {
       interval_minutes: 60,
     });
     expect(showSuccess).toHaveBeenCalledWith("上游倍率自动探测设置已保存");
+  });
+
+  it("loads fail-safe-off OpenCode Go usage refresh settings and saves an explicit opt-in", async () => {
+    const wrapper = mountView();
+
+    await flushPromises();
+    await openGatewayTab(wrapper);
+
+    const card = wrapper.get('[data-testid="opencode-go-usage-global-settings"]');
+    expect(card.isVisible()).toBe(true);
+    expect(
+      (card.get('[data-testid="opencode-go-usage-global-enabled"]').element as HTMLInputElement)
+        .checked,
+    ).toBe(false);
+    expect(card.find('[data-testid="opencode-go-usage-global-interval"]').exists()).toBe(false);
+
+    await card.get('[data-testid="opencode-go-usage-global-enabled"]').setValue(true);
+    await card.get('[data-testid="opencode-go-usage-global-debounce"]').setValue(3);
+    await card.get('[data-testid="opencode-go-usage-global-interval"]').setValue(90);
+    await card.get('[data-testid="opencode-go-usage-global-save"]').trigger("click");
+    await flushPromises();
+
+    expect(updateOpenCodeGoUsageSettings).toHaveBeenCalledWith({
+      enabled: true,
+      interval_minutes: 90,
+      debounce_minutes: 3,
+    });
   });
 
   it("loads fail-safe-off Ollama Cloud usage refresh settings and saves an explicit opt-in", async () => {

@@ -11,6 +11,7 @@ import (
 func (s *SettingService) applyGatewaySettings(result *SystemSettings, settings map[string]string) {
 	result.ImageIndependentSchedulingEnabled = strings.EqualFold(strings.TrimSpace(settings[SettingKeyImageIndependentSchedulingEnabled]), "true")
 	opts := grokMappingSettings(settings)
+	result.GrokDefaultBaseURLMode = normalizeGrokDefaultBaseURLMode(settings[SettingKeyGrokDefaultBaseURLMode])
 	result.GrokDefaultTextModel = opts.DefaultText
 	result.GrokCrossClientModelMapEnabled = opts.EnableCrossClientMap
 	result.OpenAIImagesLegacyEnabled = strings.EqualFold(settings[SettingKeyOpenAIImagesLegacyEnabled], "true")
@@ -69,7 +70,9 @@ func (s *SettingService) applyGatewaySettings(result *SystemSettings, settings m
 	result.AntigravityUserAgentVersion = antigravity.NormalizeUserAgentVersion(settings[SettingKeyAntigravityUserAgentVersion])
 	result.OpenAICodexUserAgent = strings.TrimSpace(settings[SettingKeyOpenAICodexUserAgent])
 	result.OpenAICodexClientVersion = NormalizeCodexClientVersion(settings[SettingKeyOpenAICodexClientVersion])
+	result.ClaudeCodeClientVersionSynced = normalizeClaudeReleaseVersion(settings[SettingKeyClaudeCodeClientVersionSynced])
 	result.OpenAICodexClientVersionSynced = NormalizeCodexClientVersion(settings[SettingKeyOpenAICodexClientVersionSynced])
+	result.ClaudeCodeVersionAutoSyncEnabled = strings.TrimSpace(settings[SettingKeyClaudeCodeVersionAutoSyncEnabled]) == "true"
 	if value := strings.TrimSpace(settings[SettingKeyOpenAICodexVersionAutoSyncEnabled]); value != "" {
 		result.OpenAICodexVersionAutoSyncEnabled = value == "true"
 	} else {

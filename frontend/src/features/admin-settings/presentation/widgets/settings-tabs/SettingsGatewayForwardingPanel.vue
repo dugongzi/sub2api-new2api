@@ -13,6 +13,29 @@
         </p>
       </div>
       <div class="space-y-5 p-6">
+        <div class="md:col-span-2">
+          <label
+            for="grok-default-base-url-mode"
+            class="text-sm font-medium text-gray-700 dark:text-gray-300"
+          >
+            {{ t("admin.settings.gatewayForwarding.grokDefaultBaseURLMode") }}
+          </label>
+          <select
+            id="grok-default-base-url-mode"
+            v-model="form.grok_default_base_url_mode"
+            class="input mt-2 w-full"
+            data-testid="grok-default-base-url-mode"
+          >
+            <option value="cli">{{ t("admin.settings.gatewayForwarding.grokBaseURLModeCLI") }}</option>
+            <option value="api">{{ t("admin.settings.gatewayForwarding.grokBaseURLModeAPI") }}</option>
+            <option value="us-east-1">{{ t("admin.settings.gatewayForwarding.grokBaseURLModeUSEast1") }}</option>
+            <option value="us-west-2">{{ t("admin.settings.gatewayForwarding.grokBaseURLModeUSWest2") }}</option>
+            <option value="eu-west-1">{{ t("admin.settings.gatewayForwarding.grokBaseURLModeEUWest1") }}</option>
+          </select>
+          <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+            {{ t("admin.settings.gatewayForwarding.grokDefaultBaseURLModeHint") }}
+          </p>
+        </div>
         <div class="grid gap-5 border-b border-gray-100 pb-5 dark:border-dark-700 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
           <div>
             <label
@@ -656,6 +679,15 @@
         </div>
 
       </div>
+    </div>
+
+    <div class="card space-y-4 p-6">
+      <div class="flex items-center justify-between gap-4">
+        <label for="claude-release-sync" class="font-medium">{{ t('admin.settings.gatewayForwarding.claudeReleaseSync') }}</label>
+        <Toggle id="claude-release-sync" v-model="form.claude_code_version_auto_sync_enabled" data-testid="claude-release-sync" />
+      </div>
+      <p class="text-sm text-gray-500">{{ t('admin.settings.gatewayForwarding.claudeReleaseHint') }}</p>
+      <p class="font-mono" data-testid="claude-release-version">{{ form.claude_code_client_version_synced || '—' }}</p>
     </div>
 
     <!-- Web Search Emulation -->

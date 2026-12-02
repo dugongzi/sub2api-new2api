@@ -387,6 +387,8 @@
     </div>
   </div>
 
+  <SettingsOpenCodeGoUsage />
+
   <!-- Ollama Cloud Usage Settings -->
   <div class="card" data-testid="ollama-cloud-usage-global-settings">
     <div class="border-b border-gray-100 px-6 py-4 dark:border-dark-700">
@@ -825,6 +827,7 @@
 </template>
 
 <script setup lang="ts">
+import SettingsOpenCodeGoUsage from "./SettingsOpenCodeGoUsage.vue"
 import SettingsImageSchedulingFields from "./SettingsImageSchedulingFields.vue"
 import Toggle from '@/common/widgets/forms/Toggle.vue'
 import { useSettingsPageContext } from '@/features/admin-settings/presentation/composables/settingsPageContext'

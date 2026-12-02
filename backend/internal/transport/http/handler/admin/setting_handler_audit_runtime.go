@@ -94,6 +94,9 @@ func appendRuntimeSettingChanges(changed []string, before, after *service.System
 	if before.OpenAILocationLongitude != after.OpenAILocationLongitude {
 		changed = append(changed, "openai_location_longitude")
 	}
+	if before.GrokDefaultBaseURLMode != after.GrokDefaultBaseURLMode {
+		changed = append(changed, "grok_default_base_url_mode")
+	}
 	if before.GrokDefaultTextModel != after.GrokDefaultTextModel {
 		changed = append(changed, "grok_default_text_model")
 	}
@@ -162,6 +165,9 @@ func appendRuntimeSettingChanges(changed []string, before, after *service.System
 	}
 	if before.OpenAICodexClientVersion != after.OpenAICodexClientVersion {
 		changed = append(changed, "openai_codex_client_version")
+	}
+	if before.ClaudeCodeVersionAutoSyncEnabled != after.ClaudeCodeVersionAutoSyncEnabled {
+		changed = append(changed, "claude_code_version_auto_sync_enabled")
 	}
 	if before.OpenAICodexVersionAutoSyncEnabled != after.OpenAICodexVersionAutoSyncEnabled {
 		changed = append(changed, "openai_codex_version_auto_sync_enabled")

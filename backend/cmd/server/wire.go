@@ -112,6 +112,7 @@ func provideCleanup(
 	tokenRefresh *service.TokenRefreshService,
 	accountExpiry *service.AccountExpiryService,
 	cnBalanceCheck *service.CNProviderBalanceCheckService,
+	claudeReleaseSync *service.ClaudeReleaseSync,
 	codexVersionSync *service.OpenAICodexVersionSyncService,
 	proxyExpiry *service.ProxyExpiryService,
 	proxyHealth *service.ProxyHealthService,
@@ -327,6 +328,12 @@ func provideCleanup(
 			{"SchedulerSnapshotService", func() error {
 				if schedulerSnapshot != nil {
 					schedulerSnapshot.Stop()
+				}
+				return nil
+			}},
+			{"ClaudeReleaseSync", func() error {
+				if claudeReleaseSync != nil {
+					claudeReleaseSync.Stop()
 				}
 				return nil
 			}},
