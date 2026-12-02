@@ -762,6 +762,13 @@ export default {
         'Map request models to actual models. Left is the requested model, right is the actual model sent to API.',
       selectedModels: 'Selected {count} model(s)',
       supportsAllModels: '(supports all models)',
+      grokMapping: {
+        requestColumn: 'Requested model',
+        targetColumn: 'Forwarded target',
+        requestRow: 'Requested model {index}',
+        targetRow: 'Forwarded target {index}',
+        removeRow: 'Remove mapping {index}',
+      },
       requestModel: 'Request model',
       actualModel: 'Actual model',
       addMapping: 'Add Mapping',

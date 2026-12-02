@@ -152,6 +152,7 @@
             <div class="mb-4 flex gap-2">
               <button
                 type="button"
+                :aria-pressed="account.platform === 'grok' ? modelRestrictionMode === 'whitelist' : undefined"
                 @click="modelRestrictionMode = 'whitelist'"
                 :class="[
                   'flex-1 rounded-lg px-4 py-2 text-sm font-medium transition-all',
@@ -177,6 +178,7 @@
               </button>
               <button
                 type="button"
+                :aria-pressed="account.platform === 'grok' ? modelRestrictionMode === 'mapping' : undefined"
                 @click="modelRestrictionMode = 'mapping'"
                 :class="[
                   'flex-1 rounded-lg px-4 py-2 text-sm font-medium transition-all',
@@ -235,7 +237,13 @@
               </div>
 
             <!-- Model Mapping List -->
-            <div v-if="modelMappings.length > 0" class="mb-3 space-y-2">
+            <GrokMappingRows
+              v-if="account.platform === 'grok'"
+              :rows="modelMappings"
+              :row-key="getModelMappingKey"
+              @remove="removeModelMapping"
+            />
+            <div v-else-if="modelMappings.length > 0" class="mb-3 space-y-2">
               <div
                 v-for="(mapping, index) in modelMappings"
                 :key="getModelMappingKey(mapping)"
@@ -628,6 +636,7 @@
           <div class="mb-4 flex gap-2">
             <button
               type="button"
+              :aria-pressed="account.platform === 'grok' ? modelRestrictionMode === 'whitelist' : undefined"
               @click="modelRestrictionMode = 'whitelist'"
               :class="[
                 'flex-1 rounded-lg px-4 py-2 text-sm font-medium transition-all',
@@ -640,6 +649,7 @@
             </button>
             <button
               type="button"
+              :aria-pressed="account.platform === 'grok' ? modelRestrictionMode === 'mapping' : undefined"
               @click="modelRestrictionMode = 'mapping'"
               :class="[
                 'flex-1 rounded-lg px-4 py-2 text-sm font-medium transition-all',
@@ -671,7 +681,13 @@
               </p>
             </div>
 
-            <div v-if="modelMappings.length > 0" class="mb-3 space-y-2">
+            <GrokMappingRows
+              v-if="account.platform === 'grok'"
+              :rows="modelMappings"
+              :row-key="getModelMappingKey"
+              @remove="removeModelMapping"
+            />
+            <div v-else-if="modelMappings.length > 0" class="mb-3 space-y-2">
               <div
                 v-for="(mapping, index) in modelMappings"
                 :key="'oauth-' + getModelMappingKey(mapping)"
@@ -1310,6 +1326,7 @@ import CNBaseUrlPresets from '../CNBaseUrlPresets.vue'
 import GrokBaseUrlPresets from '../GrokBaseUrlPresets.vue'
 import HeaderOverrideEditor from '../HeaderOverrideEditor.vue'
 import Icon from '@/common/widgets/icons/Icon.vue'
+import GrokMappingRows from './GrokMappingRows.vue'
 import ModelWhitelistSelector from '../ModelWhitelistSelector.vue'
 import OpenCodeProtocolRulesEditor from '../OpenCodeProtocolRulesEditor.vue'
 import Toggle from '@/common/widgets/forms/Toggle.vue'

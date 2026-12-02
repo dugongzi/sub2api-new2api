@@ -52,12 +52,16 @@ vi.mock('@/features/admin-accounts/data/datasources/adminAccountQueries', () => 
   getAntigravityDefaultModelMapping: vi.fn()
 }))
 
+vi.mock('@/features/admin-accounts/data/datasources/grokMediaEligibilityDatasource', () => ({
+  getGrokMediaEligibility: vi.fn().mockResolvedValue({ mode: 'auto' })
+}))
+
 vi.mock('vue-i18n', async () => {
   const actual = await vi.importActual<typeof import('vue-i18n')>('vue-i18n')
   return {
     ...actual,
     useI18n: () => ({
-      t: (key: string) => key
+      t: (key: string, params?: { index?: number }) => params?.index ? `${key} ${params.index}` : key
     })
   }
 })
@@ -124,12 +128,51 @@ function mountModal(account: any) {
   })
 }
 
-describe('EditAccountModal Grok OAuth upstream config', () => {
+describe('EditAccountModal Grok upstream config', () => {
   beforeEach(() => {
     authIsSimpleMode.value = true
     updateAccountMock.mockReset()
     checkMixedChannelRiskMock.mockReset()
     checkMixedChannelRiskMock.mockResolvedValue({ has_risk: false })
+  })
+
+  it.each(['oauth', 'apikey'])('edits and reopens a mixed Grok %s model mapping', async (type) => {
+    const account = {
+      ...buildGrokOAuthAccount(),
+      type,
+      credentials_status: type === 'apikey' ? { has_api_key: true } : { has_access_token: true },
+      credentials: {
+        base_url: 'https://relay.example.test/v1',
+        model_mapping: { direct: 'direct', alias: 'old-target', obsolete: 'remove-me' }
+      }
+    }
+    updateAccountMock.mockResolvedValue(account)
+    const wrapper = mountModal(account)
+    const key = 'admin.accounts.grokMapping'
+    const button = (text: string) => wrapper.findAll('button').find(b => b.text().endsWith(`admin.accounts.${text}`))!
+    expect(button('modelWhitelist').attributes('aria-pressed')).toBe('true')
+    await button('modelMapping').trigger('click')
+    expect(button('modelMapping').attributes('aria-pressed')).toBe('true')
+    expect(wrapper.get<HTMLInputElement>(`[aria-label="${key}.targetRow 1"]`).element.value).toBe('old-target')
+    await wrapper.get(`[aria-label="${key}.targetRow 1"]`).setValue('updated-target')
+    await wrapper.get(`[aria-label="${key}.removeRow 2"]`).trigger('click')
+    await button('addMapping').trigger('click')
+    await wrapper.get(`[aria-label="${key}.requestRow 2"]`).setValue('custom-*')
+    await wrapper.get(`[aria-label="${key}.targetRow 2"]`).setValue('my-upstream')
+    await wrapper.get('form#edit-account-form').trigger('submit.prevent')
+    await vi.waitFor(() => expect(updateAccountMock).toHaveBeenCalledTimes(1))
+
+    const credentials = updateAccountMock.mock.calls[0][1].credentials
+    expect(credentials.model_mapping).toEqual({ direct: 'direct', alias: 'updated-target', 'custom-*': 'my-upstream' })
+    expect(credentials.base_url).toBe(account.credentials.base_url)
+    wrapper.unmount()
+
+    const reopened = mountModal({ ...account, credentials })
+    expect(reopened.getComponent({ name: 'ModelWhitelistSelector' }).props('modelValue')).toEqual(['direct'])
+    await reopened.findAll('button').find(b => b.text() === 'admin.accounts.modelMapping')!.trigger('click')
+    expect(reopened.get<HTMLInputElement>(`[aria-label="${key}.requestRow 2"]`).element.value).toBe('custom-*')
+    expect(reopened.get<HTMLInputElement>(`[aria-label="${key}.targetRow 2"]`).element.value).toBe('my-upstream')
+    reopened.unmount()
   })
 
   it('enabling the custom base URL toggle and saving persists base_url', async () => {

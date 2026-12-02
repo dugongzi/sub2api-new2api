@@ -869,6 +869,13 @@ export default {
       mapRequestModels: '将请求模型映射到实际模型。左边是请求的模型，右边是发送到 API 的实际模型。',
       selectedModels: '已选择 {count} 个模型',
       supportsAllModels: '（支持所有模型）',
+      grokMapping: {
+        requestColumn: '请求模型',
+        targetColumn: '转发至',
+        requestRow: '第 {index} 项请求模型',
+        targetRow: '第 {index} 项转发目标',
+        removeRow: '移除第 {index} 项映射',
+      },
       requestModel: '请求模型',
       actualModel: '实际模型',
       addMapping: '添加映射',
