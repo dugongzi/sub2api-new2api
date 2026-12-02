@@ -61,6 +61,22 @@ function mountGrid(items: UserMonitorView[], loading = false) {
 }
 
 describe('MonitorCardGrid provider and monitor-mode aggregation', () => {
+  it('renders public probe data without displaying private fields from an expanded payload', () => {
+    const item = {
+      ...monitor({ id: 17, name: 'Public probe' }),
+      latest_quota: { remaining: 987654321 },
+      rpm: 876543210,
+      tpm: 765432109,
+      user_ranking: [{ username: 'private-ranking-user' }],
+    }
+    const text = mountGrid([item]).text()
+    expect(text).toContain('Public probe')
+    expect(text).toContain('Group 17')
+    for (const value of ['987654321', '876543210', '765432109', 'private-ranking-user']) {
+      expect(text).not.toContain(value)
+    }
+  })
+
   it('shows the monitor identity and separate active probe metrics in a shared group', () => {
     const wrapper = mountGrid([
       monitor({ id: 1, name: 'Primary probe', primary_ping_latency_ms: 47 }),
