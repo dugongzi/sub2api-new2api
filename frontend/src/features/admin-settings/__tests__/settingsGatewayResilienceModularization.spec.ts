@@ -72,7 +72,7 @@ const cards = [
     marker: 'OpenAI Fast/Flex Policy Settings',
     component: 'SettingsOpenAIFastPolicyCard',
     file: 'SettingsOpenAIFastPolicyCard.vue',
-    templateHash: 'a10f08957f702fae37b04f9fef2c936d9909ab80ea70da48611d0ec146b810c7',
+    templateHash: '59121a745374a6e1b5e7432d9d7b8de1a1244c67a323bbe8b241766d15f6f64b',
   },
 ] as const
 
