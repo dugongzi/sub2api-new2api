@@ -97,17 +97,37 @@ describe('general settings site billing mode', () => {
     page.wrapper.unmount()
   })
 
-  it('translates the legend, options and selected hint when the locale changes', async () => {
+  it.each([
+    {
+      locale: 'en', title: 'Site billing mode', label: 'Purchase options', defaultText: 'The default is Recharge & subscription',
+      options: ['Recharge & subscription', 'Recharge only', 'Subscription only'],
+      hints: ['both balance top-ups and subscription plans', 'Existing subscriptions and subscription redeem codes', 'other balance credits still work'],
+    },
+    {
+      locale: 'zh', title: '站点计费模式', label: '购买方式', defaultText: '默认提供「充值和订阅」',
+      options: ['充值和订阅', '仅充值', '仅订阅'],
+      hints: ['余额充值和订阅套餐', '已有订阅照常计费，订阅兑换码仍可使用', '兑换码、返利等余额入账仍可使用'],
+    },
+  ])('shows the default and associates the group with both help texts in $locale', async copy => {
     const page = await openPage()
-    const group = page.wrapper.get('fieldset')
-    expect(group.text()).toContain('Site billing mode')
-    expect(group.findAll('label').map(label => label.text())).toEqual(['Recharge & subscription', 'Recharge only', 'Subscription only'])
-    page.i18n.global.locale.value = 'zh'
+    page.i18n.global.locale.value = copy.locale
     await nextTick()
-    expect(group.text()).toContain('站点计费模式')
-    expect(group.findAll('label').map(label => label.text())).toEqual(['充值和订阅', '仅充值', '仅订阅'])
-    await page.choose('subscription_only')
-    expect(group.get('p').text()).toContain('余额充值下单已关闭')
+    const group = page.wrapper.get('fieldset')
+    expect(group.element.closest('section')?.querySelector('h3')?.textContent).toBe(copy.title)
+    expect(group.get('legend').text()).toBe(copy.label)
+    expect(group.attributes('aria-describedby')?.split(/\s+/)).toEqual(['billing-mode-description', 'billing-mode-hint'])
+    const description = page.wrapper.get('#billing-mode-description')
+    const hint = group.get('#billing-mode-hint')
+    expect(description.isVisible()).toBe(true)
+    expect(hint.attributes('aria-live')).toBe('polite')
+    const radios = group.findAll<HTMLInputElement>('input[type="radio"]')
+    expect(radios.map(radio => radio.element.labels?.[0]?.textContent?.trim())).toEqual(copy.options)
+    expect(radios[0].element.checked).toBe(true)
+    for (const [index, radio] of radios.entries()) {
+      await radio.setValue(true)
+      expect(description.text()).toContain(copy.defaultText)
+      expect(hint.text()).toContain(copy.hints[index])
+    }
     page.wrapper.unmount()
   })
 })
