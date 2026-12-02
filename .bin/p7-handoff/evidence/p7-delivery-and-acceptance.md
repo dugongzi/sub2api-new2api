@@ -1,6 +1,6 @@
 # P7 八项交付及总验收复核（2026-12-02）
 
-本地 `sync/from-source-20261123` 和 `p7/int` 均为 `73b236dec7ba177feba1b48f33d54ea8ef2e77bd`。8 个阶段提交均进入目标分支。README 第 8 节总验收尚未通过。
+以下为 Grok 收尾前的阶段快照。当时本地 `sync/from-source-20261123` 和 `p7/int` 均为 `73b236dec7ba177feba1b48f33d54ea8ef2e77bd`。8 个阶段提交均进入目标分支。README 第 8 节总验收尚未通过。
 
 | README 条款 | 核实结果 |
 | --- | --- |
@@ -130,4 +130,24 @@
 - `sh ./tools/check-docs.sh`（Git Bash）→ `Documentation checks passed.`
 - Grok 定向前端 6 个文件 → `Test Files 6 passed (6)`，`Tests 44 passed (44)`。后端 Grok 定向 service 3 项、handler 3 项及 routes capability 测试分别 `ok`。
 
-本轮后端全量命令 `docker run ... go build ./... && go vet -tags unit ./... && go vet -tags integration ./... && go test -tags unit -count=1 -p 1 ./...` 未通过：`repository: open /tmp/go-build2963039121/b1117/vet.cfg: input/output error`，随后容器 `unexpected EOF`。Docker VM 日志有 `EXT4-fs (sdd): I/O error while writing superblock`；D 盘仅剩 3,899,392 bytes。重启 WSL 后 Docker Desktop 仍提示 `Docker Desktop is unable to start`。没有清理任何未知镜像、卷或文件。故 README §8.7 最终树全量验证、目标分支快进及 §8.8 最终完成 hash 仍未验收，本记录不宣告总完成。
+Docker 首轮后端全量命令 `docker run ... go build ./... && go vet -tags unit ./... && go vet -tags integration ./... && go test -tags unit -count=1 -p 1 ./...` 未通过：`repository: open /tmp/go-build2963039121/b1117/vet.cfg: input/output error`，随后容器 `unexpected EOF`。Docker VM 日志有 `EXT4-fs (sdd): I/O error while writing superblock`；D 盘仅剩 3,899,392 bytes。重启 WSL 后 Docker Desktop 仍提示 `Docker Desktop is unable to start`。没有清理任何未知镜像、卷或文件。故 README §8.7 最终树全量验证、目标分支快进及 §8.8 最终完成 hash 仍未验收，本记录不宣告总完成。
+
+### Docker 恢复后的复验（2026-12-02）
+
+`6f6862e6a` 使用本机已有的 `golang:1.26.11`，与 `backend/go.mod` 对应。原始输出位于 `E:\p7-20261202-193438-6f6862e6a`。
+
+| 命令 | 实际输出 |
+| --- | --- |
+| `go build ./...` | `EXIT build 0` |
+| `go vet -tags unit ./...` | `EXIT vet-unit 0` |
+| `go vet -tags integration ./...` | `EXIT vet-integration 0` |
+| `go test -count=1 ./ent/schema/`（可写副本） | `ok …/ent/schema 29.029s` |
+| `go test -tags unit -count=1 -p 1 ./...` | `EXIT unit 1`，78 个包通过，2 个失败。只读 Ent 错误为 `mkdir .entc: read-only file system`。`TestGrokSSOImportWorkerRecoversPanic` 实际收到 `GROK_OAUTH_CLIENT_NOT_CONFIGURED`，预期 `internal worker panic`。 |
+| `corepack pnpm@11.17.0 install --frozen-lockfile`、`run typecheck`、`run lint:check`、全量 Vitest | 四项退出码均为 0。`Test Files 582 passed (582)`，`Tests 3976 passed (3976)`，`Duration 439.64s`。 |
+| `go test -tags unit -count=1 -run '^TestGrokSSOImportWorkerRecoversPanic$' ./internal/transport/http/handler/admin` | 在离线 Docker 中显式注入 panic，`ok …/handler/admin 0.028s`，测试改动提交 `bf0cc45f9`。 |
+
+第 8 节逐项复核：§8.2 功能族、§8.3 后期移植、§8.4 前端映射、§8.5 附录 D、§8.6 技术债的记录满足要求。G8 共 304 项，其中完成 302、冻结 2；用户侧共 683 项，其中非冻结 654、冻结 29。两表的“部分完成”和“未核对”均为 0。§8.1 的黄色行、§8.7 的快进及受验结果、§8.8 的完成日期与提交号仍开放。
+
+`bf0cc45f9` 的整仓复验于北京时间 20:03:26 开始，20:15:07 结束，耗时 11 分 41 秒。`go test -tags unit -count=1 -p 1 ./...` 退出 1，79 个包通过。唯一失败为 `ent/schema` 的 `TestAuthIdentityFoundationSchemas`（只读挂载）。管理端包 `ok …/handler/admin 0.676s`，完整服务包 `ok …/application/service 294.265s`。同一源码的可写副本执行 `go test -count=1 ./ent/schema/` → `ok …/ent/schema 15.601s`。原始日志位于 `E:\p7-unit-bf0cc45f9`。`sh ./tools/check-docs.sh` → `Documentation checks passed.`
+
+目标分支位于 `73b236dec`。待合入代码包括通过第三方打码服务自动通过 Grok 登录验证的实现。§8.7 的目标分支快进及 §8.8 的完成记录仍开放。

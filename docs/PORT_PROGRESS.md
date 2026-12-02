@@ -6,7 +6,7 @@
 > - 本地 L：分支 `sync/from-source-20261123`
 > - 详细方案：[源仓库全量移植计划](UPSTREAM_FULL_PORT_PLAN_20261123.md)
 > - 缺口甄别：[上游能力缺口逐文件甄别](UPSTREAM_GAP_AUDIT_20261125.md)
-> - 最后更新：2026-12-02。任务 1–8 的既有阶段提交已集成，最终受验基线为 `73b236dec`。本轮补齐 Grok 密码授权与单账号 SSO 转换，管理端两条、用户侧三条映射已更新；44 项 Grok 前端测试、typecheck、定向 lint、后端 service/handler/routes 定向测试通过。最终全量验收及提交仍进行中。
+> - 最后更新：2026-12-02。任务 1–8 的既有阶段提交已集成，目标分支为 `73b236dec`，首轮整仓受验提交为 `6f6862e6a`，后端复验提交为 `bf0cc45f9`。本轮补齐 Grok 密码授权与单账号 SSO 转换，管理端两条、用户侧三条映射已更新；44 项 Grok 前端测试、typecheck、定向 lint、后端 service/handler/routes 定向测试通过。Docker（Go 1.26.11）整仓构建、unit/integration 两组 vet 和可写 Ent schema 已通过。前端锁定安装、类型检查、lint 及全量 582 个文件、3976 个测试通过。该轮 Docker 整仓单测退出 1，除已知只读 Ent 例外，管理端 worker 的测试原以空服务触发 panic，实际提前返回配置错误。`bf0cc45f9` 改为显式注入 panic，定向复验通过（0.028s），20:15:07 全量复验结束，79 个包通过，仅有已知的只读 Ent 例外（整仓退出 1），可写副本单独运行通过，15.601s。待合入版本含调用第三方服务自动通过 Grok 登录验证码的路径，目标分支仍为 `73b236dec`。
 > - 任务 6 历史验收（2026-12-02）：任务 6 阶段验收通过，前一目标提交为 `d3a147298`。已核对 987 项映射。`74829bb78` 前端全量 580 个文件、3950 个用例通过，类型检查和 lint 通过。`dd1e14437` 修复兑换历史分页契约用例，Docker 构建、两组 vet、可写 Ent schema、三个独立仓储用例通过。后端全量 unit 退出码为 0。任务 6 各命令及结果见第 3 节验收表。
 > - 历史记录：2026-12-01（P7 Task4 已按 `git merge --no-ff` 合入 `p7/int`，集成点 `b0ca8a605`；一次性迁移 runner、前端全量 458/2860 与 typecheck/lint 通过；后端全量 unit 仅有 README 已知只读 Ent schema 例外，并在可写 archive 复验通过；目标分支仍为 `fb751277d`，task2–4 待按验收结果快进；未 push。P7 Task 3 F4/F6/F7/F8 已按序集成 `p7/int`，最终集成点 `a22a305be`；Task 2 F9 集成点 `4d0afe2d8`，22 项已逐项处置，完成凭据清洗、escape-aware probe、订阅 bulk-action 后端；Cyber transcript、WS preemption、Backup archive 转任务 6，Images account switch 转阶段 8；任务 2–4 已合入 `p7/int`；`sync/from-source-20261123` 仍为 `fb751277d`，快进待后续全量验收；Task 1 F1 目标分支快进点 `b5a0cfc9d`；统一 token 主链、无 resolver PricingAt/reasoning effort、Anthropic effort policy、none source、按模型 exact/prefix/suffix、SearchCount 附加费、missing-usage 采样告警，以及 admin-groups en/zh 配置 UI；后端全量任务 unit 与前端 typecheck/lint/full vitest 通过；`ent/schema` 按已知只读挂载失败在可写 archive 复验通过。P6 R1–R4 合入：备份恢复预留、guardian 父线程亲和、渠道 Ultra Fast 倍率、线下提现幂等、分组汇总过期下界，迁移 293/295/296；附录 D 无同名文件的 12 个全部处置，3 个转后期整功能移植，见第 3 节「P6」。2026-11-30：P6 G1/G2/G4/G5/G6 与 model_protocol_catalog 已合入 `sync/from-source-20261123`，D-1/D-2/D-3 完成；P0–P3 收口：F6 受限管理密钥的 OpenAI 配额/用量/Grok 探测按 W 补齐范围复查；计费任务接管在途预留；P1-1 的 fork 独有入口 decisions/agnes/multimodal 挂载预留，forced_image 判定无需；P3 `f4f8ff04d`「客户端断开统一标 499」剩余部分移植；支付 flaky 与前端 lint 依赖已修；后端全量单测 79 包、前端 vitest 441 文件 / 2764 例通过。2026-11-29：F10 推理强度分级定价验收完成，含分组超限访问控制；附录 D 计数更正为 31 已处置 / 45 未开始；在下述 2026-11-27 进度基础上，更新 Ops/F6 当前状态及迁移、Ent 静态映射边界；P4：`gemini_messages_compat_service.go` 内容级补漏（Vertex API Key/Express 端点与缓存区域路由、缓存不存在 403、绑定缓存透传契约、ForwardResult 计费字段、第三方上游 429、Vertex 冷却、配额等级短路、尾部 functionResponse 拆轮）、`openai_gateway_passthrough.go` 流式终态状态码/账号副作用/耗尽帧透传、Responses client tool 映射、`upstream_models.go` Vertex SA 模型同步与列表端点回退 已完成；D-4 Ollama Cloud reasoning 归一化、`chat_completions_metadata`、Gemini `response_format`、Grok 媒体资格端点、Anthropic `[1m]` 列表扩展、DeepSeek Anthropic thinking 补位、native Anthropic 直通链内容级补漏、SystemOne 链 + Ops 上游模型归因补齐、Bedrock 链（含新建 `ratelimit_bedrock.go`）补齐、Anthropic passthrough + composite 模型回显（含 `claude55_thinking.go`）补齐、`gateway_forward.go` 8 处 Proxy 归因 + 401 轮换重试、Anthropic Fast mode 服务档位（`speed=fast` → 2x 计费 + 只降不升，含新建 `service_tier_billing.go`）、raw CC Ops 归因 + GPT-6 Sol/Luna 请求门、Gemini chat compat（Vertex 计价倍数 + 自定义错误码 + 工具边界）已完成；D-5 已随 2026-11-29 全量单测通过，其余附录 D 缺口按缺口甄别文档 §7.1 排期；P7 Task 1 F1 已按序合入集成分支 `p7/int`（合入点 `45e0c8a31`），完成 token 主链、F10 范围外 8 项处置及前端分组策略字段；验证结果见 P7 Task 1；目标分支已于 task1 集成点 `38076121b` 按 `--ff-only` 快进，未 push）
 
@@ -18,7 +18,7 @@
 | **附录 D 漏列缺口** | **76 个文件**（82 甄别完毕） | **76/76 已逐行复核**（43 项 REAL_GAP、33 项 PARTIAL，逐文件结论见第 4 节） | **0 个未实现整功能** | ✅ 完成逐行复核 |
 | 阶段 6 迁移重编 | W/L 固定树间 65 个无同名项 | 65 行逐项处置；24 个异名同 blob、14 个 F2 冻结、27 个语义判定 | 一次性 PostgreSQL 18 空库全量迁移及幂等复跑通过；未连接共享或生产库 | ✅ 处置与隔离验证完成 |
 | 阶段 7 Ent schema 差异 | W/L 固定树静态映射 12 项 | 9 个非冻结字段的 Ent/schema、现有迁移、repo/service、管理 API/DTO、鉴权快照与 Admin GroupEditor Create/Edit 已核对闭环；3 个 F2 字段保持冻结 | writable archive `ent/schema` unit 通过；无需 schema 改动或 go generate | ✅ 完成（F2 范围除外） |
-| 阶段 8 前端 | G8 304 项 + 用户端 683 项 | 任务 6 已集成。G8 完成 302、部分完成 0、冻结 2。用户端核对 683/683，其中部分完成 0、冻结 29 | 本轮补齐密码授权、SSO 转换和重新授权映射；任务最终验收及快进仍进行中 | 🟡 部分完成 |
+| 阶段 8 前端 | G8 304 项 + 用户端 683 项 | 任务 6 已集成。G8 完成 302、部分完成 0、冻结 2。用户端核对 683/683，其中部分完成 0、冻结 29 | 本轮补齐密码授权、SSO 转换和重新授权映射；代码验证见页首，待合入范围和目标分支快进仍开放 | 🟡 部分完成 |
 
 阶段 6/7 边界：基线审计是冻结 Git 树的静态映射，不表示已连接或迁移任何共享/生产数据库。P7 Task 4 在一次性 PostgreSQL 18 上验证当前迁移集空库执行与幂等；Ent 9 个非冻结字段已在当前 L schema 存在，因此不重复改 schema 或生成代码。逐项映射、差异与运行时证据见下方 P7 Task 4。审计 §5.1 的 13/14/38 是旧冻结基线分类；P7 当前集成树的重新比较为 24/14/27。
 
@@ -1289,7 +1289,7 @@ R1–R4 合入后这 12 个的处置：
 
 | 调用方 | 当前接口与缺口 |
 | --- | --- |
-| 账号列表与重授权 | 20431ab9b 提供精简账号投影，e976bdef9 对齐常规及 ETag 分页类型。414c9f175 验证编辑映射保存与重载。`1a16b1961` 补齐浏览器回调的一次性状态校验与刷新配置保留。`352dbd16f` 的四个 Docker Go 专项包均通过。单个 Grok SSO 与密码授权仍有接口差异。 |
+| 账号列表与重授权 | 20431ab9b 提供精简账号投影，e976bdef9 对齐常规及 ETag 分页类型。414c9f175 验证编辑映射保存与重载。`1a16b1961` 补齐浏览器回调的一次性状态校验与刷新配置保留。`352dbd16f` 的四个 Docker Go 专项包均通过。当时单个 Grok SSO 与密码授权有接口差异。收尾提交 `7fb8f6566` 已进入 `p7/int`，目标分支状态见页首。 |
 | 用量与仪表盘 | 已补齐。`2564d05dc` 接入用量列表、统计、模型、快照和排名的压缩筛选，保留身份范围。`c519f4786` 支持按实际费用或令牌选择趋势榜，并按指标区分缓存。 |
 | 运维运行日志 | 已补齐。`36f25a558` 合入请求日志保留配置与访问日志持久化开关，兼容已有 Redis-only 配置。两项合并后，日志面板、仪表盘和用量页面 3 文件 36 用例通过。保留期后端定向单测通过（0.216s）。 |
 | 渠道定价与用户配额 | 同步模型按 11 个已支持的平台查询。配额响应只有已保存的 `platform_quotas`，两者都缺可运行时枚举的新平台能力。W `platform_catalog` 保持冻结。 |
@@ -1310,7 +1310,7 @@ R1–R4 合入后这 12 个的处置：
 
 **复合分组目录与管理员媒体测试**。`59ceaf2a8` 的五个前端专项文件 71/71 通过。Docker Go 1.26.11 运行服务层、普通及管理员 handler 专项均通过，路由 `TestGatewayRoutesModelsPathsUseDistinctHandlers` 单独执行通过。前端 typecheck 和 lint:check 均 EXIT=0。
 
-**任务 6 集成验证（2026-12-02）**。`4dc08c507` 的 Docker Go build、unit vet 和 integration vet 均返回 0。`56c8cc2c8` 核销中英文设置词典各 14 个键。`286d3d687` 的月账单展示专项 59/59 通过，typecheck 返回 0。`352dbd16f` 已合入管理员只读授权能力查询和一次性浏览器回调校验，前端专项 4 个文件、74/74 通过，锁定依赖安装输出 `Already up to date`。密码授权字段返回 `false`。第三方密码授权和单账号会话凭据转换仍属功能差异。
+**任务 6 集成验证（2026-12-02）**。`4dc08c507` 的 Docker Go build、unit vet 和 integration vet 均返回 0。`56c8cc2c8` 核销中英文设置词典各 14 个键。`286d3d687` 的月账单展示专项 59/59 通过，typecheck 返回 0。`352dbd16f` 已合入管理员只读授权能力查询和一次性浏览器回调校验，前端专项 4 个文件、74/74 通过，锁定依赖安装输出 `Already up to date`。在该历史验证点，密码授权字段返回 `false`，第三方密码授权和单账号会话凭据转换仍属功能差异。收尾提交及受验分支见页首。
 **任务 6 验收命令和实际结果**（2026-12-02）。前端源码验证点 `74829bb78`，后端和兑换历史契约修复点 `dd1e14437`。`git diff --name-status d3a147298..dd1e14437` 可列出这一阶段的 622 个改动文件。
 
 | 验收命令 | 输出 |
