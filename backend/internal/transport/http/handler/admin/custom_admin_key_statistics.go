@@ -155,6 +155,7 @@ func (h *AccountHandler) scopedAdminStatistics(c *gin.Context) bool {
 
 func scopedUsageDTO(u *service.UsageInfo, p adminaccess.Policy, a *service.Account) gin.H {
 	stats := p.AllowsAccount("accounts.stats.read", scopedAccountResource(a))
+	identity := p.AllowsAccount("accounts.identity.read", scopedAccountResource(a))
 	window := func(w *service.UsageProgress) *service.UsageProgress {
 		if w == nil {
 			return nil
@@ -170,6 +171,7 @@ func scopedUsageDTO(u *service.UsageInfo, p adminaccess.Policy, a *service.Accou
 		"updated_at":                u.UpdatedAt,
 		"five_hour":                 window(u.FiveHour),
 		"seven_day":                 window(u.SevenDay),
+		"thirty_day":                window(u.ThirtyDay),
 		"seven_day_sonnet":          window(u.SevenDaySonnet),
 		"seven_day_fable":           window(u.SevenDayFable),
 		"gemini_shared_daily":       window(u.GeminiSharedDaily),
@@ -191,17 +193,26 @@ func scopedUsageDTO(u *service.UsageInfo, p adminaccess.Policy, a *service.Accou
 		"is_banned":                 u.IsBanned,
 		"is_forbidden":              u.IsForbidden,
 	}
-	if p.AllowsAccount("accounts.identity.read", scopedAccountResource(a)) {
+	if identity {
 		out["subscription_tier"] = u.SubscriptionTier
 		out["subscription_tier_raw"] = u.SubscriptionTierRaw
 	}
 
 	if u.GrokBilling != nil {
 		billing := *u.GrokBilling
-		if !p.AllowsAccount("accounts.identity.read", scopedAccountResource(a)) {
+		if !identity || !stats {
+			billing.TopUpMethod = ""
+			billing.IsUnifiedBillingUser = nil
+		}
+		if !identity {
 			billing.Plan = ""
 		}
 		if !stats {
+			billing.PrepaidBalance = nil
+			billing.MonthlyLimit = nil
+			billing.MonthlyUsed = nil
+			billing.OnDemandCap = nil
+			billing.OnDemandUsed = nil
 			billing.UsedCents = nil
 			billing.IncludedUsedCents = nil
 		}
