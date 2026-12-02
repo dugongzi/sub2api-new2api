@@ -1191,3 +1191,14 @@ func TestShouldAutoPauseGrokAccountByQuota(t *testing.T) {
 		})
 	}
 }
+
+func TestAccountUsageLocalOnlyWindowsMarkUnknownUtilization(t *testing.T) {
+	repo := &grokQuotaUsageLogRepo{stats: &usagestats.AccountStats{Requests: 2}}
+	svc := &AccountUsageService{usageLogRepo: repo}
+	usage := &UsageInfo{SevenDay: &UsageProgress{Utilization: 0}}
+	svc.addOpenAILocalWindowStats(context.Background(), &Account{ID: 1}, usage, time.Now())
+	require.True(t, usage.FiveHour.UtilizationUnknown)
+	require.EqualValues(t, 2, usage.FiveHour.WindowStats.Requests)
+	require.False(t, usage.SevenDay.UtilizationUnknown)
+	require.Zero(t, usage.SevenDay.Utilization)
+}

@@ -48,6 +48,8 @@ func TestBuildBillingSummaryWeeklyAndMonthly(t *testing.T) {
 		"config": {
 			"currentPeriod": {"type":"WEEKLY","start":"2026-07-09T03:25:00Z","end":"2026-07-16T03:25:00Z"},
 			"creditUsagePercent": 2.0,
+			"prepaidBalance": {"val": 12.5}, "onDemandCap": 20, "onDemandUsed": 0,
+			"topUpMethod": "manual", "isUnifiedBillingUser": false,
 			"productUsage": [{"product":"Api","usagePercent":2.0}]
 		}
 	}`)
@@ -81,6 +83,13 @@ func TestBuildBillingSummaryWeeklyAndMonthly(t *testing.T) {
 	require.Equal(t, "weekly", merged.PeriodType)
 	require.InDelta(t, 2.0, *merged.UsagePercent, 1e-9)
 	require.Equal(t, "SuperGrok", merged.Plan)
+	require.Equal(t, 12.5, *merged.PrepaidBalance)
+	require.Equal(t, 20., *merged.OnDemandCap)
+	require.Zero(t, *merged.OnDemandUsed)
+	require.Equal(t, 150., *merged.MonthlyLimit)
+	require.Equal(t, 0.78, *merged.MonthlyUsed)
+	require.Equal(t, "manual", merged.TopUpMethod)
+	require.False(t, *merged.IsUnifiedBillingUser)
 	require.InDelta(t, 15000, *merged.MonthlyLimitCents, 1e-9)
 	require.Equal(t, "2026-08-01T00:00:00Z", merged.BillingPeriodEnd)
 }

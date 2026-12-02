@@ -313,3 +313,18 @@ func TestGrokQuotaFetcherClassifiesForbiddenAndReauth(t *testing.T) {
 		})
 	}
 }
+
+func TestGrokBillingMonthlyProgressFromCachedCents(t *testing.T) {
+	now := time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC)
+	limit, used := 15000., 0.
+	u := &UsageInfo{}
+	b := &xai.BillingSummary{MonthlyLimitCents: &limit, BillingPeriodEnd: now.Add(time.Hour).Format(time.RFC3339)}
+	applyGrokBillingProgressWindows(u, b, now)
+	require.Nil(t, u.ThirtyDay)
+	b.UsedCents = &used
+	applyGrokBillingProgressWindows(u, b, now)
+	require.NotNil(t, u.ThirtyDay)
+	require.Zero(t, u.ThirtyDay.Utilization)
+	require.Equal(t, 3600, u.ThirtyDay.RemainingSeconds)
+	require.Nil(t, u.SevenDay)
+}

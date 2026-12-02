@@ -12,6 +12,7 @@ import (
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/adminaccess"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/xai"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
 )
@@ -80,6 +81,42 @@ func TestScopedAdminUsageProjectionKeepsPlatformQuotaAndHidesCosts(t *testing.T)
 	require.NotContains(t, string(raw), "SECRET")
 	require.NotContains(t, string(raw), "123")
 	require.NotNil(t, u.FiveHour.WindowStats, "裁剪不能更改共享缓存")
+}
+
+func TestScopedGrokMonthlyBillingPermissions(t *testing.T) {
+	a := &service.Account{ID: 1, Platform: "grok", Type: "oauth", GroupIDs: []int64{1}}
+	z, unified := 0., false
+	u := &service.UsageInfo{
+		ThirtyDay: &service.UsageProgress{Utilization: 25, WindowStats: &service.WindowStats{Cost: 100}},
+		GrokBilling: &xai.BillingSummary{
+			PrepaidBalance: &z, MonthlyLimit: &z, MonthlyUsed: &z, OnDemandCap: &z, OnDemandUsed: &z,
+			TopUpMethod: "manual", IsUnifiedBillingUser: &unified,
+		},
+	}
+	for _, stats := range []bool{false, true} {
+		for _, identity := range []bool{false, true} {
+			p := statisticsPolicy("accounts.usage.read")
+			p.Rules[0].Platforms = []string{"grok"}
+			if stats {
+				p.Rules[0].Permissions = append(p.Rules[0].Permissions, "accounts.stats.read")
+			}
+			if identity {
+				p.Rules[0].Permissions = append(p.Rules[0].Permissions, "accounts.identity.read")
+			}
+			out := scopedUsageDTO(u, p, a)
+			require.Equal(t, stats, out["thirty_day"].(*service.UsageProgress).WindowStats != nil)
+			b, err := json.Marshal(out["grok_billing"])
+			require.NoError(t, err)
+			var fields map[string]json.RawMessage
+			require.NoError(t, json.Unmarshal(b, &fields))
+			for _, k := range []string{"prepaid_balance", "monthly_limit", "monthly_used", "on_demand_cap", "on_demand_used"} {
+				require.Equal(t, stats, fields[k] != nil, k)
+			}
+			for _, k := range []string{"top_up_method", "is_unified_billing_user"} {
+				require.Equal(t, stats && identity, fields[k] != nil, k)
+			}
+		}
+	}
 }
 
 func TestScopedAdminOpenAIQuotaActionsAndIdentity(t *testing.T) {
