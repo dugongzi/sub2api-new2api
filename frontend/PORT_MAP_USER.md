@@ -4,7 +4,7 @@
 
 | W 文件 | 已核实映射 | 逐字一致 | 仅 import 路径变化 | 移植补齐 | 本地适配 | 部分完成 | 冻结（F2/F4/F8） | 未核对 |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 683 | 683 | 101 | 78 | 154 | 307 | 14 | 29 | 0 |
+| 683 | 683 | 101 | 78 | 156 | 307 | 12 | 29 | 0 |
 
 逐字一致按 Git blob ID 判定，并核对文件归属、引用方或收录入口。仅 import 路径变化的行逐字保留导入绑定和其余源码，并核对 W 和 L 的本地模块解析路径。首批的依赖映射见文末脚本，后续批次在行内记录模块拆分及实际调用。结论限于文件映射，spec 行记录测试源码及收录入口。第一批的 584 个未核对项包含原表全部 53 个多候选项。第二批在 L `811347a8f` 找到支付和微信恢复模块及各自的回归测试，共 4 个改名文件。下方复核命令保留第一批的固定版本。
 
@@ -269,10 +269,10 @@
 | `frontend/src/components/icons/index.ts` | `common/widgets/icons/index.ts` | blob `ea5ccfd44538`。Icon.vue 同级导出，账号操作菜单从此入口导入。 | 逐字一致 |
 | `frontend/src/components/keys/BulkEditKeysModal.vue` | `features/keys/presentation/widgets/BulkEditKeysDialog.vue` | 选中字段才纳入变更，支持显式清空，提交后携带每个 id 的成功或失败信息。L 经 domain/apiKeyBulkChanges 表达变更。 | 本地适配 |
 | `frontend/src/components/keys/EndpointPopover.vue` | `features/keys/presentation/widgets/EndpointPopover.vue` | 相同的端点提示与复制确认，L 接入 common widget 与 clipboard composable。 | 本地适配 |
-| `frontend/src/components/keys/UseKeyModal.vue` | `features/keys/presentation/widgets/UseKeyDialog.vue` | 补 Claude-only、Codex 默认 API key/旧认证、独立根路径及带 /v1 的 Responses 路径、OpenAI 远程和文件目录、路由平台配置。L 使用 env_key，保留本地 provider id。W Composite 等非 OpenAI 目录仍缺后端 manifest 支持。 | 部分完成 |
+| `frontend/src/components/keys/UseKeyModal.vue` | `features/keys/presentation/widgets/UseKeyDialog.vue` | 7405756a0 展示复合分组 Codex 目录。38345ac30 仅使用当前 API key 有资格访问的分组，并对每个分组应用白名单后汇总。 | 移植补齐 |
 | `frontend/src/components/keys/__tests__/BulkEditKeysModal.spec.ts` | `features/keys/__tests__/BulkEditKeysDialog.spec.ts` | 覆盖单字段勾选、0 值、清除 IP 与有效期、分组必选和日期 ISO 转换。 | 本地适配 |
 | `frontend/src/components/keys/__tests__/EndpointPopover.spec.ts` | `features/keys/__tests__/EndpointPopover.spec.ts` | 覆盖说明放置在 URL 上方以及点击后的复制反馈。 | 本地适配 |
-| `frontend/src/components/keys/__tests__/UseKeyModal.spec.ts` | `features/keys/__tests__/UseKeyCatalogDialog.spec.ts` | 与 UseKeyDialog.spec.ts 联合覆盖 HTTP/WS、两个 OS、上下限 1 MiB、下载内容、切换账号、Claude-only 与原生 Claude 5.5。Composite 目录的 W 成功路径缺本地接口支持。 | 部分完成 |
+| `frontend/src/components/keys/__tests__/UseKeyModal.spec.ts` | `features/keys/__tests__/UseKeyCatalogDialog.spec.ts` | UseKeyCatalogDialog.spec.ts 与 UseKeyDialog.spec.ts 覆盖远程与文件目录及切换 key 时丢弃旧响应。复合分组授权用例和路由用例在 Docker 内通过，TestGatewayRoutesModelsPathsUseDistinctHandlers 0.325s。 | 移植补齐 |
 | `frontend/src/components/layout/AppHeader.vue` | `common/widgets/layout/AppHeader.vue` | W 99a3305658 → L 0ab0a823e6。AppLayout 挂载顶栏。补窄屏模型广场图标的可访问名称、订阅关闭时不挂载徽章、购买页标题与说明。保留钱包同步失败提示和可收缩标题。 | 本地适配 |
 | `frontend/src/components/layout/AppLayout.vue` | `common/widgets/layout/AppLayout.vue` | W 4c5b0c5de0 → L f1cd2fd185。W views/user 页面及 L features/keys/presentation/pages/KeysPage.vue 组合侧栏、顶栏和默认插槽。L 管理引导增加合规状态就绪条件。 | 本地适配 |
 | `frontend/src/components/layout/AppSidebar.vue` | `common/widgets/layout/AppSidebar.vue` | W 72e0f06b1a → L df31fda64a。AppLayout 挂载，用户条目与简易管理员菜单按开关显示 MCP 图标。订阅菜单及购买标题随设置变化，保留 staff 权限过滤，渠道监控保留 L 的既有入口，F2 冻结。 | 本地适配 |

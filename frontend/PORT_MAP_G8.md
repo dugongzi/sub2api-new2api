@@ -6,7 +6,7 @@
 - 计划路径仅是架构归属；无本地路由/API 的项不接线，待报告缺口。
 
 - 映射条目：304 个唯一 W 文件。
-- 最终状态计数：完成 296，部分完成 6，跳过 2，未核对 0（合计 304）。
+- 最终状态计数：完成 298，部分完成 4，跳过 2，未核对 0（合计 304）。
 - 机械差异统计：212 个 W↔L 直接文件对中，6 个逐行一致、32 个仅 import 路径变化；其余 174 个存在实质文本差异，需逐项语义审查，不按自动 diff 直接判等。
 - admin-groups 手工模型白名单前端闭环已提交：独立 resolver/state、专用候选查询、create/edit 表单、双语文案与回归覆盖已落地；L 后端已存在 `model_allowlist` 字段及候选路由；内部位置 `*` 的后端校验已由 `225eeed08`（逐字移植 W `group_model_allowlist.go`）放开。
 - “未核对”表示已找到本地 owner/候选路径但尚未完成 W↔L 语义差异审阅；不视作完成。
@@ -217,14 +217,14 @@
 | `frontend/src/components/admin/account/AccountStatsModal.vue` | `features/admin-accounts/presentation/widgets/AdminAccountStatsDialog.vue` | 两个统计对话框均请求账号 30 天统计，L 另外展示 avg_first_token_ms 与 OpenAIUsageDetailsPanel。 | 完成 |
 | `frontend/src/components/admin/account/AccountTableActions.vue` | `features/admin-accounts/presentation/widgets/AccountTableActions.vue` | W/L 行数 22/22；逐行未变 21；仅 import 路径差异。 | 完成 |
 | `frontend/src/components/admin/account/AccountTableFilters.vue` | `features/admin-accounts/presentation/widgets/AccountTableFilters.vue` | 平台、状态、搜索始终可用。L 把类型、OAuth 额度、套餐、BPS、隐私与分组放在二级筛选区，独立 spec 验证打开、选择和计数。 | 完成 |
-| `frontend/src/components/admin/account/AccountTestModal.vue` | `features/admin-accounts/presentation/widgets/AdminAccountTestDialog.vue` | L AdminAccountTestDialog 有 OpenAI 路由和 GPT Image 输出配置。W 的 Grok 测试模式及参数面板、对应页面级测试需与 L 账号连接测试服务支持的模式联动。 | 部分完成 |
+| `frontend/src/components/admin/account/AccountTestModal.vue` | `features/admin-accounts/presentation/widgets/AdminAccountTestDialog.vue` | b06703333 接入管理员授权连接测试及媒体结果，复用现有管理员接口。图片、音频上传接受受大小限制的内联数据。 | 完成 |
 | `frontend/src/components/admin/account/ImportDataModal.vue` | `features/admin-accounts/presentation/widgets/ImportDataDialog.vue` | W 经 adminAPI.accounts.importData，L 直接调用 importData，文件解析与提交字段相同。 | 完成 |
 | `frontend/src/components/admin/account/ReAuthAccountModal.vue` | `features/admin-accounts/presentation/widgets/AdminReAuthAccountDialog.vue` | cd85918e4 将单个 Grok refresh_token 接入账号写回，保留手动 code 和 SIWC，切换账号后的过时结果丢弃。W 单 SSO 校验依赖 L registerGrokRoutes 中缺少的接口。 | 部分完成 |
 | `frontend/src/components/admin/account/ScheduledTestsPanel.vue` | `features/admin-accounts/presentation/widgets/ScheduledTestsPanel.vue` | L 直接调用 scheduledTestsDatasource 的 listByAccount、create、update、deletePlan 和 listResults(planId,20)。现有结果列表测试覆盖点击加载与失败。 | 完成 |
 | `frontend/src/components/admin/account/__tests__/AccountActionMenu.position.spec.ts` | `features/admin-accounts/__tests__/AccountActionMenu.position.spec.ts` | W/L 行数 152/152；逐行未变 151；仅 import 路径差异。 | 完成 |
 | `frontend/src/components/admin/account/__tests__/AccountActionMenu.spark_shadow.spec.ts` | `features/admin-accounts/__tests__/AccountActionMenu.spark_shadow.spec.ts` | L 保留影子账号的隐私、重授权与创建影子动作限制，并增加 CPA 同步。位置由实际 DOM 锚点计算，position、spark_shadow 和 cpa 三组组件测试覆盖。 | 完成 |
 | `frontend/src/components/admin/account/__tests__/AccountBulkActionsBar.spec.ts` | `features/admin-accounts/__tests__/AccountBulkActionsBar.spec.ts` | d0726e464 页面级五场景覆盖全选、筛选清空、失败恢复、刷新后重新选中失败行。L 还支持批量上游模型同步。 | 完成 |
-| `frontend/src/components/admin/account/__tests__/AccountTestModal.spec.ts` | `features/admin-accounts/__tests__/AdminAccountTestDialog.spec.ts` | L AdminAccountTestDialog 有 OpenAI 路由和 GPT Image 输出配置。W 的 Grok 测试模式及参数面板、对应页面级测试需与 L 账号连接测试服务支持的模式联动。 | 部分完成 |
+| `frontend/src/components/admin/account/__tests__/AccountTestModal.spec.ts` | `features/admin-accounts/__tests__/AdminAccountTestDialog.spec.ts` | AccountTestModal.spec.ts 和 AdminAccountTestDialog.spec.ts 覆盖成功、缺少媒体及权限响应。59ceaf2a8 的五文件回归 71/71，Docker 中管理员请求体和上游 mock 专项通过。 | 完成 |
 | `frontend/src/components/admin/account/__tests__/ReAuthAccountModal.grok.spec.ts` | `features/admin-accounts/__tests__/AdminReAuthAccountDialog.grok.spec.ts` | cd85918e4 的两例覆盖单账号刷新与换账号后避免写回旧结果。W 单账号 SSO 校验及密码授权的处理器在 L registerGrokRoutes 中缺失。 | 完成 |
 | `frontend/src/components/admin/account/__tests__/ScheduledTestsPanel.results.spec.ts` | `features/admin-accounts/presentation/widgets/__tests__/ScheduledTestsPanel.results.spec.ts` | L 直接调用 scheduledTestsDatasource 的 listByAccount、create、update、deletePlan 和 listResults(planId,20)。现有结果列表测试覆盖点击加载与失败。 | 完成 |
 | `frontend/src/components/admin/announcements/AnnouncementReadStatusDialog.vue` | `features/announcements/presentation/widgets/AnnouncementReadStatusDialog.vue` | 分页、搜索防抖和关闭时清理请求的实现只调整导入路径。AnnouncementsPage 的 readStatusAnnouncementId 接到对话框，关闭时中止请求并取消待执行的搜索。 | 完成 |
