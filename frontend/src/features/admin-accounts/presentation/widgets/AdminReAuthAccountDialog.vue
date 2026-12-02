@@ -133,8 +133,10 @@
         :show-siwc-option="isSIWC"
         :show-manual-option="!isSIWC"
         :show-refresh-token-option="isGrok"
-        :initial-input-method="isSIWC ? 'siwc' : isGrok ? 'refresh_token' : 'manual'"
+        :show-sso-option="isGrok"
+        :initial-input-method="grokInitialInputMethod"
         @validate-refresh-token="handleGrokRefreshToken"
+        @import-sso="handleGrokImportSSO"
         :allow-multiple="false"
         :method-label="t('admin.accounts.inputMethod')"
         :platform="isOpenAI ? 'openai' : isGemini ? 'gemini' : isAntigravity ? 'antigravity' : isGrok ? 'grok' : 'anthropic'"
@@ -294,10 +296,22 @@ const currentError = computed(() => {
 })
 
 // Computed
+const grokInitialInputMethod = computed<AuthInputMethod>(() => {
+  if (!isGrok.value) return isSIWC.value ? 'siwc' : 'manual'
+  // Grok reauth default tab: refresh_token when an RT may still work, SSO cookie otherwise.
+  const creds = (props.account?.credentials || {}) as Record<string, unknown>
+  const hasRefreshToken =
+    (typeof creds.refresh_token === 'string' && creds.refresh_token.trim() !== '') ||
+    (typeof creds.has_refresh_token === 'boolean' && creds.has_refresh_token)
+  return hasRefreshToken ? 'refresh_token' : 'sso_cookie'
+})
+
 const isManualInputMethod = computed(() => {
+  const method = oauthFlowRef.value?.inputMethod
+  if (method === 'sso_cookie' || method === 'email_password' || method === 'refresh_token') return false
   // OpenAI/Gemini/Antigravity always use manual input (no cookie auth option)
-  if (isGrok.value) return oauthFlowRef.value?.inputMethod === 'manual'
-  return isOpenAILike.value || isGemini.value || isAntigravity.value || oauthFlowRef.value?.inputMethod === 'manual'
+  if (isGrok.value) return method === 'manual'
+  return isOpenAILike.value || isGemini.value || isAntigravity.value || method === 'manual'
 })
 
 const canExchangeCode = computed(() => {
@@ -398,6 +412,17 @@ const handleGrokRefreshToken = async (value: string) => {
   const token = value.trim()
   if (!token || /[\r\n]/.test(token)) return
   const tokenInfo = await grokOAuth.validateRefreshToken(token, account.proxy_id)
+  if (tokenInfo) await applyGrokReauthorization(account.id, tokenInfo)
+}
+
+/** Re-auth a single Grok account with one SSO cookie → Build OAuth tokens. */
+const handleGrokImportSSO = async (ssoInput: string) => {
+  const account = props.account
+  if (!account || !isGrok.value || grokOAuth.loading.value) return
+  const ssoToken = ssoInput.split('\n').map((line) => line.trim()).filter(Boolean)[0]
+  if (!ssoToken) return
+
+  const tokenInfo = await grokOAuth.validateSSOToken(ssoToken, account.proxy_id)
   if (tokenInfo) await applyGrokReauthorization(account.id, tokenInfo)
 }
 

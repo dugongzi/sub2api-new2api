@@ -1,4 +1,5 @@
 import grokCatalog from './accounts.grok-catalog'
+import grokPasswordMessages from './accounts.grok-password'
 import upstreamUsage from './accounts.upstream-usage'
 import billingMessages from './accounts.billing'
 import accountPriority from './accountPriority'
@@ -114,8 +115,7 @@ export default {
       dataImportSuccess: 'Import completed: accounts {account_created}, failed {account_failed}',
       dataImportCompletedWithErrors: 'Import completed with errors: account failed {account_failed}, proxy failed {proxy_failed}',
       syncFromCrsTitle: 'Sync Accounts from CRS',
-      syncFromCrsDesc:
-        'Sync accounts from claude-relay-service (CRS) into this system (CRS is called server-to-server).',
+      syncFromCrsDesc: 'Sync accounts from claude-relay-service (CRS) into this system (CRS is called server-to-server).',
       crsVersionRequirement: '⚠️ Note: CRS version must be ≥ v1.1.240 to support this feature',
       crsBaseUrl: 'CRS Base URL',
       crsBaseUrlPlaceholder: 'e.g. http://127.0.0.1:3000',
@@ -129,8 +129,7 @@ export default {
       syncResultSummary: 'Created {created}, updated {updated}, skipped {skipped}, failed {failed}',
       syncErrors: 'Errors / Skipped Details',
       syncCompleted: 'Sync completed: created {created}, updated {updated}, skipped {skipped}',
-      syncCompletedWithErrors:
-        'Sync completed with errors: failed {failed} (created {created}, updated {updated}, skipped {skipped})',
+      syncCompletedWithErrors: 'Sync completed with errors: failed {failed} (created {created}, updated {updated}, skipped {skipped})',
       syncFailed: 'Sync failed',
       crsPreview: 'Preview',
       crsPreviewing: 'Previewing...',
@@ -1209,26 +1208,22 @@ export default {
           validating: 'Validating...',
           validateAndCreate: 'Validate & Create Account',
           pleaseEnterRefreshToken: 'Please enter Refresh Token',
+          pleaseEnterSSOToken: 'Please enter SSO cookie',
+          failedToValidateSSO: 'Failed to validate Grok SSO cookie',
+          ...grokPasswordMessages,
           failedToGenerateUrl: 'Failed to generate Grok auth URL',
           missingExchangeParams: 'Missing authorization code, state, or OAuth session',
           failedToExchangeCode: 'Failed to exchange Grok authorization code',
           failedToValidateRT: 'Failed to validate Grok refresh token',
           failedToConvertSSO: 'Failed to convert Grok SSO cookie',
           errors: {
-            GROK_OAUTH_SESSION_NOT_FOUND:
-              'Grok OAuth session was not found or has expired. Generate a new auth URL and paste the newest callback URL.',
-            GROK_OAUTH_INVALID_STATE:
-              'Grok OAuth state does not match this session. Paste the callback URL from the same generated auth link.',
-            GROK_OAUTH_STATE_REQUIRED:
-              'The callback URL is missing the OAuth state. Paste the full callback URL, not only the code.',
-            GROK_OAUTH_CODE_REQUIRED:
-              'The callback is missing the Grok authorization code. Paste the full callback URL.',
-            GROK_OAUTH_NO_REFRESH_TOKEN:
-              'The Grok response did not include a refresh token. Generate a new auth URL and approve offline access again.',
-            GROK_OAUTH_PROXY_NOT_AVAILABLE:
-              'Grok OAuth proxy lookup is unavailable. Check the selected proxy and retry.',
-            GROK_OAUTH_PROXY_NOT_FOUND:
-              'The selected proxy could not be found. Choose an available proxy and retry.'
+            GROK_OAUTH_SESSION_NOT_FOUND: 'Grok OAuth session was not found or has expired. Generate a new auth URL and paste the newest callback URL.',
+            GROK_OAUTH_INVALID_STATE: 'Grok OAuth state does not match this session. Paste the callback URL from the same generated auth link.',
+            GROK_OAUTH_STATE_REQUIRED: 'The callback URL is missing the OAuth state. Paste the full callback URL, not only the code.',
+            GROK_OAUTH_CODE_REQUIRED: 'The callback is missing the Grok authorization code. Paste the full callback URL.',
+            GROK_OAUTH_NO_REFRESH_TOKEN: 'The Grok response did not include a refresh token. Generate a new auth URL and approve offline access again.',
+            GROK_OAUTH_PROXY_NOT_AVAILABLE: 'Grok OAuth proxy lookup is unavailable. Check the selected proxy and retry.',
+            GROK_OAUTH_PROXY_NOT_FOUND: 'The selected proxy could not be found. Choose an available proxy and retry.'
           },
           oauthOnlyHint: 'Initial Grok support is OAuth subscription-backed Responses API text and reasoning traffic only.'
         },

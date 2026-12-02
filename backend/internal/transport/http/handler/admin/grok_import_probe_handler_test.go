@@ -66,6 +66,10 @@ func (grokImportOAuthClientStub) ConvertSSOToBuild(context.Context, string, stri
 	return &xai.TokenResponse{AccessToken: "access-token", RefreshToken: "refresh-token", ExpiresIn: 3600}, nil
 }
 
+func (grokImportOAuthClientStub) LoginWithPassword(context.Context, string, string, string) (*service.GrokPasswordLoginResult, error) {
+	return &service.GrokPasswordLoginResult{SSOToken: "sso-cookie"}, nil
+}
+
 func TestGrokSSOBatchImportKeepsCreatedAccountsWhenOneAutomaticProbeFails(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	adminService := newGrokImportAdminService()
