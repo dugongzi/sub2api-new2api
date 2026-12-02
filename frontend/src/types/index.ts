@@ -8,6 +8,9 @@ export * from './common'
 export * from './gateway'
 export * from './usage'
 
+export type { CodexModelsManifestConfig } from '@/features/admin-groups/data/dtos/adminGroupDtos'
+export type ReasoningEffortMatchType = NonNullable<import('./group').ReasoningEffortMapping['match_type']>
+
 // Payment types
 export type { SubscriptionPlan, PaymentOrder, CheckoutInfoResponse } from './payment'
 

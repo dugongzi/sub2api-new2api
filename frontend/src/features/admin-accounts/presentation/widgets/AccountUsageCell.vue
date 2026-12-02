@@ -382,9 +382,11 @@
           label="7d"
           :utilization="grokWeeklyBillingBar.utilization"
           :resets-at="grokWeeklyBillingBar.resetsAt"
+          :window-stats="usageInfo.grok_local_usage_7d ?? usageInfo.seven_day?.window_stats"
           :show-now-when-idle="true"
           color="indigo"
         />
+        <GrokMonthlyBilling :usage="usageInfo" />
         <UsageProgressBar
           v-if="!grokWeeklyBillingBar && !grokIsFree && grokRequestQuotaBar"
           :label="t('admin.accounts.usageWindow.grokRequests')"
@@ -600,6 +602,7 @@ import type { OpenAIUsageLiveTransport } from '../composables/useAccountsOpenAIU
 import { resolveAntigravityModelUsage, resolveAntigravityQuotaGroupBars } from '../antigravityQuotaDisplay'
 import { estimateWindowTotalCost } from '../usageWindowCost'
 import UsageProgressBar from './UsageProgressBar.vue'
+import GrokMonthlyBilling from './GrokMonthlyBilling.vue'
 import AccountQuotaInfo from './AccountQuotaInfo.vue'
 import OpenAIQuotaResetCell from './OpenAIQuotaResetCell.vue'
 import GrokQuotaProbeCell from './GrokQuotaProbeCell.vue'
@@ -1083,7 +1086,8 @@ const grokFreeTokenBar = computed(() => {
 })
 const grokQuotaUnknown = computed(() => {
   if (props.account.platform !== 'grok') return false
-  if (grokBilling.value || grokFreeTokenBar.value || grokRequestQuotaBar.value || grokTokenQuotaBar.value) return false
+  if (grokBilling.value || (usageInfo.value?.thirty_day && !usageInfo.value.thirty_day.utilization_unknown)) return false
+  if (grokFreeTokenBar.value || grokRequestQuotaBar.value || grokTokenQuotaBar.value) return false
   return usageInfo.value?.grok_quota_snapshot_state !== 'observed'
 })
 const grokQuotaUnknownLabel = computed(() => {
