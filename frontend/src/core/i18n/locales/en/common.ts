@@ -1,5 +1,7 @@
 export default {
   common: {
+    noFileSelected: 'No file selected',
+    selectedFile: 'Selected: {name}',
     fileReadFailed: 'Failed to read file',
     imageOutput: {
       download: 'Download file',

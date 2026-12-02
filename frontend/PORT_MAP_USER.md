@@ -4,7 +4,7 @@
 
 | W 文件 | 已核实映射 | 逐字一致 | 仅 import 路径变化 | 移植补齐 | 本地适配 | 部分完成 | 冻结（F2/F4/F8） | 未核对 |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 683 | 683 | 101 | 78 | 156 | 307 | 12 | 29 | 0 |
+| 683 | 683 | 101 | 78 | 158 | 307 | 10 | 29 | 0 |
 
 逐字一致按 Git blob ID 判定，并核对文件归属、引用方或收录入口。仅 import 路径变化的行逐字保留导入绑定和其余源码，并核对 W 和 L 的本地模块解析路径。首批的依赖映射见文末脚本，后续批次在行内记录模块拆分及实际调用。结论限于文件映射，spec 行记录测试源码及收录入口。第一批的 584 个未核对项包含原表全部 53 个多候选项。第二批在 L `811347a8f` 找到支付和微信恢复模块及各自的回归测试，共 4 个改名文件。下方复核命令保留第一批的固定版本。
 
@@ -469,7 +469,7 @@
 | `frontend/src/i18n/locales/en/adminAccessKeys.ts` | `core/i18n/locales/en/admin/adminAccessKeys.ts` | blob `7809ec15d708`。L 同语种 admin/index 注册到 admin.adminAccessKeys，设置页和双语回归采用此键。 | 逐字一致 |
 | `frontend/src/i18n/locales/en/batchImage.ts` | `core/i18n/locales/en/batchImage.ts` | W bfc0dc55d，L d7b227487。W 180 个叶键，L 全局同路径或已映射路径命中 180，其中 3 个文本不同、0 个占位符集合不同。批量生图由 batchImage scope 随 /batch-image 装载，保留 L 的模型与参数说明。 | 本地适配 |
 | `frontend/src/i18n/locales/en/channelMonitorV2.ts` | `—` | W d23d6cbd4，L —。W 184 个叶键，L 全局同路径或已映射路径命中 0，其中 0 个文本不同、0 个占位符集合不同。F2 冻结。W 的 184 个 v2 页面键随 v2 路由，L 使用现有 monitor 页和 channelStatus 消息。 | 冻结（F2） |
-| `frontend/src/i18n/locales/en/common.ts` | `core/i18n/locales/en/common.ts` | W 328db26f4 / 856bd5ba5，L 起点 f3569d0a6。406 个 W 叶键，12 项差异和调用复核。沿用 L 文案 3，本地映射 7，功能缺口 2。逐键见 locale-closure-leaves.tsv。 | 部分完成 |
+| `frontend/src/i18n/locales/en/common.ts` | `core/i18n/locales/en/common.ts` | W 328db26f4 / 856bd5ba5，L 起点 f3569d0a6。406 个 W 叶键，12 项差异和调用复核。沿用 L 文案 3，本地映射 7，移植补齐 2。媒体测试弹窗显示已选文件和空状态。逐键见 locale-closure-leaves.tsv。 | 移植补齐 |
 | `frontend/src/i18n/locales/en/dashboard.ts` | `core/i18n/locales/en/dashboard.ts` | W 328db26f4 / 5b41a4b23，L 起点 f3569d0a6。888 个 W 叶键，71 项差异和调用复核。L 有意分叉 8，沿用 L 文案 18，本地映射 11，本次补齐 11，冻结 F2 18，基线已覆盖 5。逐键见 locale-closure-leaves.tsv。 | 移植补齐 |
 | `frontend/src/i18n/locales/en/index.ts` | `core/i18n/locales/en/index.ts` | W f53c638492 → L d007b2a8dc。作为完整 en 词典的测试入口，MCP 模块自带 mcp 外层，adminAccessKeys 由 admin 注册。与运行时 base 同源注册 layoutBilling，排除冻结的 channelMonitorV2。 | 本地适配 |
 | `frontend/src/i18n/locales/en/landing.ts` | `core/i18n/locales/en/landing.ts` | W 7664fe6ec，L 8cb39b70f。W 178 个叶键，L 全局同路径或已映射路径命中 178，其中 1 个文本不同、0 个占位符集合不同。/key-usage 从 base 取 keyUsage.billingType，本轮修正。登录及公开页共用 base。 | 本地适配 |
@@ -488,7 +488,7 @@
 | `frontend/src/i18n/locales/zh/adminAccessKeys.ts` | `core/i18n/locales/zh/admin/adminAccessKeys.ts` | blob `21c9779b076c`。L 同语种 admin/index 注册到 admin.adminAccessKeys，设置页和双语回归采用此键。 | 逐字一致 |
 | `frontend/src/i18n/locales/zh/batchImage.ts` | `core/i18n/locales/zh/batchImage.ts` | W 5aafcae77，L cf018cef8。W 180 个叶键，L 全局同路径或已映射路径命中 180，其中 3 个文本不同、0 个占位符集合不同。批量生图由 batchImage scope 随 /batch-image 装载，保留 L 的模型与参数说明。 | 本地适配 |
 | `frontend/src/i18n/locales/zh/channelMonitorV2.ts` | `—` | W 77b396b6b，L —。W 184 个叶键，L 全局同路径或已映射路径命中 0，其中 0 个文本不同、0 个占位符集合不同。F2 冻结。W 的 184 个 v2 页面键随 v2 路由，L 使用现有 monitor 页和 channelStatus 消息。 | 冻结（F2） |
-| `frontend/src/i18n/locales/zh/common.ts` | `core/i18n/locales/zh/common.ts` | W 328db26f4 / 83556f9e1，L 起点 f3569d0a6。406 个 W 叶键，11 项差异和调用复核。沿用 L 文案 2，本地映射 7，功能缺口 2。逐键见 locale-closure-leaves.tsv。 | 部分完成 |
+| `frontend/src/i18n/locales/zh/common.ts` | `core/i18n/locales/zh/common.ts` | W 328db26f4 / 83556f9e1，L 起点 f3569d0a6。406 个 W 叶键，11 项差异和调用复核。沿用 L 文案 2，本地映射 7，移植补齐 2。媒体测试弹窗显示已选文件和空状态。逐键见 locale-closure-leaves.tsv。 | 移植补齐 |
 | `frontend/src/i18n/locales/zh/dashboard.ts` | `core/i18n/locales/zh/dashboard.ts` | W 328db26f4 / 4bbd070fa，L 起点 f3569d0a6。888 个 W 叶键，72 项差异和调用复核。L 有意分叉 8，沿用 L 文案 19，本地映射 11，本次补齐 11，冻结 F2 18，基线已覆盖 5。逐键见 locale-closure-leaves.tsv。 | 移植补齐 |
 | `frontend/src/i18n/locales/zh/index.ts` | `core/i18n/locales/zh/index.ts` | W f53c638492 → L b23cbeca49。作为完整 zh 词典的测试入口，MCP 和 adminAccessKeys 对齐中文运行时层级，layoutBilling 与 base 同源，排除冻结的 channelMonitorV2。 | 本地适配 |
 | `frontend/src/i18n/locales/zh/landing.ts` | `core/i18n/locales/zh/landing.ts` | W d06a774fb，L c941c1fee。W 178 个叶键，L 全局同路径或已映射路径命中 178，其中 2 个文本不同、0 个占位符集合不同。/key-usage 从 base 取 keyUsage.billingType，本轮修正。登录及公开页共用 base。 | 本地适配 |
