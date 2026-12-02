@@ -1,4 +1,6 @@
+import { isCNAccountPlatform } from '@/core/constants/account'
 import { openAIPlanTypeKey, openAIPlanTypeLabel, openAIPlanTypes } from '@/core/utils/planType'
+
 export function applyInterceptWarmup(
   credentials: Record<string, unknown>,
   enabled: boolean,
@@ -38,18 +40,16 @@ export interface HeaderOverrideRow {
 
 /** 请求头覆写资格（与后端 IsHeaderOverrideEligible 保持一致） */
 export function isHeaderOverrideCapable(platform: string, type: string): boolean {
-	if (
-		platform === 'anthropic' ||
-		platform === 'openai' ||
-		platform === 'kimi' ||
-		platform === 'zhipu' ||
-		platform === 'deepseek' ||
-		platform === 'opencode_go' ||
-		platform === 'command_code' ||
-		platform === 'cline' ||
-		platform === 'typesafe' ||
-		platform === 'multimodal'
-	) {
+  if (
+    platform === 'anthropic' ||
+    platform === 'openai' ||
+    isCNAccountPlatform(platform) ||
+    platform === 'opencode_go' ||
+    platform === 'command_code' ||
+    platform === 'cline' ||
+    platform === 'typesafe' ||
+    platform === 'multimodal'
+  ) {
     return type === 'apikey'
   }
   if (platform === 'grok') {

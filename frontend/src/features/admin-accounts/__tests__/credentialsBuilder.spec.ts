@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { openAIPlanTypeLabel } from '@/core/utils/planType'
 import {
   ANTIGRAVITY_PROJECT_ID_CREDENTIAL_KEY,
   HEADER_OVERRIDE_ENABLED_CREDENTIAL_KEY,
@@ -106,12 +107,12 @@ describe('isHeaderOverrideCapable', () => {
     expect(isHeaderOverrideCapable('openai', 'oauth')).toBe(false)
 	})
 
-	it('kimi/zhipu/deepseek only support apikey accounts', () => {
-		for (const platform of ['kimi', 'zhipu', 'deepseek']) {
-			expect(isHeaderOverrideCapable(platform, 'apikey')).toBe(true)
-			expect(isHeaderOverrideCapable(platform, 'oauth')).toBe(false)
-		}
-	})
+  it.each(['kimi', 'zhipu', 'deepseek', 'minimax', 'opencode_go', 'command_code', 'cline', 'typesafe', 'multimodal'])(
+    '%s only supports header overrides for API key accounts', (platform) => {
+      expect(isHeaderOverrideCapable(platform, 'apikey')).toBe(true)
+      expect(isHeaderOverrideCapable(platform, 'oauth')).toBe(false)
+    },
+  )
 
   it('grok supports both apikey and oauth accounts', () => {
     expect(isHeaderOverrideCapable('grok', 'apikey')).toBe(true)
@@ -481,5 +482,16 @@ describe('plan_type helpers', () => {
       expect(out).toEqual({ email: 'a@b.c' })
       expect('plan_type' in out).toBe(false)
     })
+  })
+})
+
+describe('Codex subscription analytics labels', () => {
+  it.each([
+    ['business', 'Business'], ['self_serve_business_prolite', 'Business'],
+    ['enterprise_cbp_automation', 'Enterprise'], ['ent26', 'Enterprise'],
+    ['edu', 'Education'], ['edu_plus', 'Education'], ['edu_pro', 'Education'],
+    ['unknown', 'Account'], ['promax', 'Pro 500']
+  ])('groups %s without changing its status label', (sku, label) => {
+    expect(openAIPlanTypeLabel(sku, 'analytics')).toBe(label)
   })
 })
