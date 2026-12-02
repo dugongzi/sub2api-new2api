@@ -53,6 +53,7 @@
         type="button"
         class="col-start-2 row-start-1 inline-flex h-9 w-9 items-center justify-center self-center text-red-600 hover:text-red-700 sm:col-start-3"
         :aria-label="t('admin.accounts.opencode.removeProtocolRule')"
+        :data-testid="`opencode-protocol-remove-${index}`"
         @click="removeRow(index)"
       >
         <Icon name="trash" size="sm" />

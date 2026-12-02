@@ -444,6 +444,26 @@ describe('EditAccountModal', () => {
     })
   })
 
+  it('saves an empty rule array when the last OpenCode rule is removed', async () => {
+    const account = {
+      ...buildAccount(),
+      platform: 'opencode_go',
+      credentials: {
+        api_key: 'key',
+        account_mode: 'go',
+        protocol_rules: [{ pattern: 'custom-*', protocol: 'responses' }],
+      },
+    }
+    updateAccountMock.mockReset().mockResolvedValue(account)
+    checkMixedChannelRiskMock.mockReset().mockResolvedValue({ has_risk: false })
+    const wrapper = mountModal(account)
+    await wrapper.get('[data-testid="opencode-protocol-remove-0"]').trigger('click')
+    await wrapper.get('form#edit-account-form').trigger('submit.prevent')
+    await flushPromises()
+    expect(updateAccountMock.mock.calls[0]?.[1]?.credentials).toHaveProperty('protocol_rules', [])
+    wrapper.unmount()
+  })
+
   it('clears Zhipu team identifiers when changing a team plan to pay as you go', async () => {
     const account = {
       ...buildAccount(),

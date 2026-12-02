@@ -57,8 +57,9 @@ export function applyCreateCNProviderCredentials(
     return
   }
 
-  if (input.platform === 'command_code') {
-    credentials.protocol_rules = normalizeOpenCodeProtocolRules(input.openCodeProtocolRules)
+  if (input.platform === 'command_code' || input.platform === 'opencode_go') {
+    const rules = normalizeOpenCodeProtocolRules(input.openCodeProtocolRules)
+    if (rules.length > 0) credentials.protocol_rules = rules
   }
 
   if (input.platform === 'opencode_go') {
@@ -67,6 +68,5 @@ export function applyCreateCNProviderCredentials(
     const urls = adaptiveBaseURLs(input)
     credentials.api_base_urls = urls
     credentials.base_url = urls.chat_completions
-    credentials.protocol_rules = normalizeOpenCodeProtocolRules(input.openCodeProtocolRules)
   }
 }

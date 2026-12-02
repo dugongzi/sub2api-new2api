@@ -6,7 +6,27 @@ import {
   updateOpenCodeProtocolRuleDefaults,
 } from '../presentation/openCodeProtocolRules'
 
+import { applyCreateCNProviderCredentials } from '../presentation/createCNProviderCredentials'
+import { hydrateCNAccountEditor } from '../presentation/hydrateCNAccountEditor'
+
 describe('OpenCode protocol rule credential round-trip', () => {
+  it.each(['command_code', 'opencode_go'] as const)('omits empty rules when creating %s credentials', (platform) => {
+    const credentials: Record<string, unknown> = {}
+    applyCreateCNProviderCredentials(credentials, {
+      platform, cnAccountMode: 'payg', cnAPIProtocol: 'adaptive', openCodeAccountMode: 'go',
+      adaptiveBaseURLs: { responses: '', chat_completions: '', anthropic: '' },
+      openCodeProtocolRules: [{ pattern: ' ', protocol: 'responses' }], zhipuOrganization: '', zhipuProject: '',
+    })
+    expect(credentials).not.toHaveProperty('protocol_rules')
+  })
+
+  it('loads defaults for a legacy GO account and preserves explicitly cleared Zen rules', () => {
+    const legacy = hydrateCNAccountEditor('opencode_go', { account_mode: 'coding' })
+    expect(legacy?.openCodeAccountMode).toBe('go')
+    expect(legacy?.openCodeProtocolRules).toEqual(defaultOpenCodeProtocolRules('go'))
+    expect(hydrateCNAccountEditor('opencode_go', { account_mode: 'zen', protocol_rules: [] })?.openCodeProtocolRules).toEqual([])
+  })
+
   it('hydrates and serializes preferred and additional protocols in backend shape', () => {
     const hydrated = parseOpenCodeProtocolRules([
       {
