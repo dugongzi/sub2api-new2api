@@ -114,3 +114,26 @@ func TestGatewayAnthropicCompatReasoningPricingUsesForwardedEffort(t *testing.T)
 		}
 	}
 }
+
+func TestGatewayForwardAsResponsesPreservesLegacyMessages(t *testing.T) {
+	for _, stream := range []bool{false, true} {
+		body, err := json.Marshal(map[string]any{
+			"model": "kimi-k3", "stream": stream,
+			"messages": []map[string]string{{"role": "user", "content": "legacy question"}},
+		})
+		require.NoError(t, err)
+		upstream := &queuedHTTPUpstreamStub{responses: []*http.Response{{
+			StatusCode: http.StatusOK,
+			Header: http.Header{"Content-Type": []string{"text/event-stream"}},
+			Body: io.NopCloser(strings.NewReader(namespaceToolAnthropicStream())),
+		}}}
+		svc := &GatewayService{cfg: &config.Config{}, httpUpstream: upstream, tlsFPProfileService: &TLSFingerprintProfileService{}}
+		c, _ := gin.CreateTestContext(httptest.NewRecorder())
+		c.Request = httptest.NewRequest(http.MethodPost, "/v1/responses", strings.NewReader(string(body)))
+		account := &Account{ID: 1, Platform: PlatformAnthropic, Type: AccountTypeAPIKey, Credentials: map[string]any{"api_key": "test-key"}}
+		_, err = svc.ForwardAsResponses(context.Background(), c, account, body, nil)
+		require.NoError(t, err)
+		require.Len(t, upstream.requestBodies, 1)
+		require.Contains(t, gjson.GetBytes(upstream.requestBodies[0], "messages.0.content").String(), "legacy question")
+	}
+}

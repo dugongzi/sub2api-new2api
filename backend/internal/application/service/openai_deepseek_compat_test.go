@@ -31,8 +31,10 @@ func TestDeepSeekNonTargetBodyRemainsByteIdentical(t *testing.T) {
 }
 
 func TestDeepSeekProviderPrefixAndHistoryPreserveUntouchedBytes(t *testing.T) {
-	account := &Account{Platform: PlatformOpenAI, Type: AccountTypeAPIKey}
+	account := &Account{Platform: PlatformOpenAI, Type: AccountTypeAPIKey, Credentials: map[string]any{"base_url": "https://opencode.ai/zen/v1"}}
 	body := []byte(`{ "model": "opencode/deepseek-v4-pro", "messages": [ {"role":"assistant","content":"one"}, {"role":"tool","content":"keep"}, {"role":"assistant","reasoning_content":"real","content":"two"}, {"role":"assistant","reasoning_content":null,"content":"three"} ], "metadata": { "literal": "keep spacing" } }`)
+	other := &Account{Platform: PlatformOpenAI, Type: AccountTypeAPIKey, Credentials: map[string]any{"base_url": "https://other.example/v1"}}
+	require.Equal(t, body, ensureDeepSeekChatReasoningPlaceholders(other, body))
 	patched := ensureDeepSeekChatReasoningPlaceholders(account, body)
 	require.Equal(t, " ", gjson.GetBytes(patched, "messages.0.reasoning_content").String())
 	require.Equal(t, "real", gjson.GetBytes(patched, "messages.2.reasoning_content").String())
