@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   buildAuthSourceDefaultsState,
+  normalizeAccountSchedulingThresholdsMap,
+  sanitizeAccountSchedulingThresholdsMap,
   type DefaultSubscriptionSetting,
 } from "@/features/admin-settings/data/dtos/systemSettingsDtos";
 import { createSettingsForm } from "@/features/admin-settings/presentation/composables/settingsForm";
@@ -22,6 +24,21 @@ function findDuplicateSubscription(
     return false;
   });
 }
+
+describe("account scheduling threshold boundaries", () => {
+  it.each([normalizeAccountSchedulingThresholdsMap, sanitizeAccountSchedulingThresholdsMap])(
+    "%s truncates and clamps finite numbers and defaults missing or non-finite values",
+    (convert) => {
+      expect(convert({
+        openai: 0, anthropic: 75.6, grok: 101, kimi: -3,
+        zhipu: NaN, minimax: Infinity, opencode_go: null,
+      })).toEqual({
+        openai: 1, anthropic: 75, grok: 100, kimi: 1,
+        zhipu: 100, minimax: 100, opencode_go: 100, command_code: 100,
+      });
+    },
+  );
+});
 
 describe("settings save preparation", () => {
   it("stops at the first validation error before later normalization", () => {

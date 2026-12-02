@@ -95,19 +95,21 @@ export const SCHEDULING_THRESHOLD_PLATFORMS: SchedulingThresholdPlatform[] = [
   "command_code",
 ]
 
-/** 归一化为全部允许平台，缺失/非法值回落 100（不启用），供模板非空绑定 */
+/** 补全允许的平台；有限数向零取整并限制在 1..100，其余值回落 100（不启用） */
 export function normalizeAccountSchedulingThresholdsMap(
   input?: AccountSchedulingThresholdsMap | null,
 ): AccountSchedulingThresholdsMap {
   const result: AccountSchedulingThresholdsMap = {}
   for (const p of SCHEDULING_THRESHOLD_PLATFORMS) {
     const v = input?.[p]
-    result[p] = typeof v === "number" && Number.isFinite(v) && v >= 1 && v <= 100 ? Math.round(v) : 100
+    result[p] = typeof v === "number" && Number.isFinite(v)
+      ? Math.min(100, Math.max(1, Math.trunc(v)))
+      : 100
   }
   return result
 }
 
-/** 提交前清洗：越界/空值回落 100，返回全平台 map */
+/** 提交与回填使用相同的阈值规则 */
 export function sanitizeAccountSchedulingThresholdsMap(
   input?: AccountSchedulingThresholdsMap | null,
 ): AccountSchedulingThresholdsMap {
