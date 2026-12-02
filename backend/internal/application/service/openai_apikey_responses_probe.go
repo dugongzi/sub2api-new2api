@@ -312,5 +312,7 @@ func isResponsesProbeModelUnavailable(status int, body []byte) bool {
 		}
 	}
 	message := strings.ToLower(extractUpstreamErrorMessage(body))
-	return strings.Contains(message, "model") && (strings.Contains(message, "does not exist") || strings.Contains(message, "model not found") || strings.Contains(message, "model is not available") || strings.Contains(message, "not supported by any configured account"))
+	// Some gateways report a model missing from the configured account pool.
+	return isExplicitOpenAIModelAvailabilityMessage(message) ||
+		(strings.Contains(message, "model") && strings.Contains(message, "not supported by any configured account"))
 }

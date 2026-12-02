@@ -16,7 +16,6 @@ import (
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/apicompat"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/claude"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/logger"
-	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/openai_compat"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/responseheaders"
 	"github.com/gin-gonic/gin"
 	"github.com/tidwall/gjson"
@@ -84,30 +83,17 @@ func (s *OpenAIGatewayService) ForwardAsAnthropic(
 	if err := s.openAIAccountRuntimeBlockedFailover(account); err != nil {
 		return nil, err
 	}
-	// Command Code / OpenCode 按模型分流，Cline 只提供 Chat Completions；
-	// Messages 入站按 Anthropic 协议参与分流。
-	if account.routesByModel() || account.IsCline() {
-		mapped := resolveOpenCodeGoMappedModel(account, body, defaultMappedModel)
+	mapped := ""
+	if account.routesByModel() {
+		mapped = resolveOpenCodeGoMappedModel(account, body, defaultMappedModel)
 		if account.IsOpenCodeGo() && IsOpenCodeUnsupportedModel(mapped) {
 			return nil, writeOpenCodeUnsupportedModelError(c, true, mapped)
 		}
-		// 参照 W openai_gateway_messages.go:73：按模型分流时带上游模型目录（model_protocol_catalog）判定协议。
-		switch s.resolveUpstreamProtocolFor(ctx, account, APIProtocolAnthropic, mapped) {
-		case APIProtocolAnthropic:
-			return s.forwardAnthropicViaNativeAnthropicEndpoint(ctx, c, account, body, defaultMappedModel)
-		case APIProtocolResponses:
-			// Continue through the Messages-to-Responses bridge below.
-		default:
-			return s.forwardAnthropicViaRawChatCompletions(ctx, c, account, body, defaultMappedModel)
-		}
-	} else if account.IsAnthropicProtocol() || account.IsAdaptiveAPIProtocol() {
-		return s.forwardAnthropicViaNativeAnthropicEndpoint(ctx, c, account, body, defaultMappedModel)
 	}
-	// 入口分流：APIKey 账号 + 上游不支持 Responses API → 走 CC 直转（与
-	// ForwardAsChatCompletions 对称）。缺少此分流时，/v1/messages 入站请求
-	// 会被无条件转为 Responses 格式发往上游 /v1/responses，导致只支持
-	// /v1/chat/completions 的第三方 OpenAI 兼容上游全部 400。
-	if account.Type == AccountTypeAPIKey && !account.routesByModel() && !account.IsCline() && !openai_compat.ShouldUseResponsesAPI(account.Extra) {
+	switch s.resolveUpstreamProtocolFor(ctx, account, APIProtocolAnthropic, mapped) {
+	case APIProtocolAnthropic:
+		return s.forwardAnthropicViaNativeAnthropicEndpoint(ctx, c, account, body, defaultMappedModel)
+	case APIProtocolChatCompletions:
 		return s.forwardAnthropicViaRawChatCompletions(ctx, c, account, body, defaultMappedModel)
 	}
 
