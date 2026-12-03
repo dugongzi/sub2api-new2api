@@ -33,6 +33,7 @@ export interface BulkEditRoutingPolicyContext {
   enableOpenAIPassthrough: Ref<boolean>
   enableOpenAIFlattenNamespaces: Ref<boolean>
   filteredPresets: ComputedRef<ModelPreset[]>
+  headerOverrideAllowVariables: Readonly<Ref<boolean>>
   headerOverrideEnabled: Ref<boolean>
   headerOverrideRows: Ref<HeaderOverrideRow[]>
   interceptWarmupRequests: Ref<boolean>

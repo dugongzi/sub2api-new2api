@@ -1,6 +1,7 @@
 import { buildGatewayUrl } from '@/core/networks/client'
 
 export type OpsUpstreamErrorEvent = {
+  reported_headers?: Record<string, string>
   at_unix_ms?: number
   platform?: string
   account_id?: number

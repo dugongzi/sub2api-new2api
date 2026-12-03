@@ -294,7 +294,7 @@ func (c *upstreamQuotaQueryClient) get(ctx context.Context, endpoint string, aut
 	reqCtx := WithHTTPUpstreamProfile(req.Context(), HTTPUpstreamProfileOpenAI)
 	req = req.WithContext(WithHTTPUpstreamRedirectsDisabled(reqCtx))
 	req.Header.Set("Accept", "application/json")
-	c.account.ApplyHeaderOverrides(req.Header)
+	c.account.ApplyHeaderOverrides(req.Context(), req.Header)
 	if authenticated {
 		req.Header.Set("Authorization", "Bearer "+c.apiKey)
 	} else {
