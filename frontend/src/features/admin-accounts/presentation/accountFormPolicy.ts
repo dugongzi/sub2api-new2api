@@ -295,3 +295,20 @@ export function getTempUnschedPresets(t: (key: string) => string) {
     }
   ]
 }
+
+export function writeTempUnschedConfig(credentials: Record<string, unknown>, enabled: boolean, formRules: TempUnschedRuleForm[]): boolean {
+  if (!enabled) {
+    delete credentials.temp_unschedulable_enabled
+    delete credentials.temp_unschedulable_rules
+    return true
+  }
+
+  const rules = buildTempUnschedRules(formRules)
+  if (rules.length === 0) {
+    return false
+  }
+
+  credentials.temp_unschedulable_enabled = true
+  credentials.temp_unschedulable_rules = rules
+  return true
+}

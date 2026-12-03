@@ -174,7 +174,7 @@ import {
   DEFAULT_POOL_MODE_RETRY_COUNT,
   DEFAULT_POOL_MODE_RETRY_STATUS_CODES,
   MAX_POOL_MODE_RETRY_COUNT,
-  buildTempUnschedRules,
+  writeTempUnschedConfig,
   createTempUnschedRule,
   parseTempUnschedRules,
   formatPoolModeRetryStatusCodes,
@@ -1278,21 +1278,9 @@ const moveTempUnschedRule = (index: number, direction: number) => {
 }
 
 const applyTempUnschedConfig = (credentials: Record<string, unknown>) => {
-  if (!tempUnschedEnabled.value) {
-    delete credentials.temp_unschedulable_enabled
-    delete credentials.temp_unschedulable_rules
-    return true
-  }
-
-  const rules = buildTempUnschedRules(tempUnschedRules.value)
-  if (rules.length === 0) {
-    appStore.showError(t('admin.accounts.tempUnschedulable.rulesInvalid'))
-    return false
-  }
-
-  credentials.temp_unschedulable_enabled = true
-  credentials.temp_unschedulable_rules = rules
-  return true
+  const valid = writeTempUnschedConfig(credentials, tempUnschedEnabled.value, tempUnschedRules.value)
+  if (!valid) appStore.showError(t('admin.accounts.tempUnschedulable.rulesInvalid'))
+  return valid
 }
 
 function loadTempUnschedRules(credentials?: Record<string, unknown>) {
