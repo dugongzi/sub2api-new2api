@@ -318,6 +318,7 @@ type OpenAIForwardResult struct {
 	// retry a later turn on a replacement account without replaying the turn
 	// that already succeeded on the old account.
 	wsAccountFailoverReplayInput []json.RawMessage
+	wsReplayOutputsComplete      bool
 }
 
 // SucceededForScheduling reports whether this result is an upstream success
