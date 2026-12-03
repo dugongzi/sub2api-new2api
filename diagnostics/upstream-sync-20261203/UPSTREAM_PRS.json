@@ -50,7 +50,8 @@
         "frontend/src/views/admin/AccountsView.vue",
         "frontend/src/views/admin/__tests__/AccountsView.lite.spec.ts"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "7e29be36f"
     },
     {
       "pr": 9045,
@@ -65,7 +66,8 @@
         "backend/internal/service/openai_gateway_passthrough.go",
         "backend/internal/service/openai_passthrough_error_forwarding_test.go"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "7cac83ab6"
     },
     {
       "pr": 9052,
@@ -172,7 +174,8 @@
         "backend/internal/handler/openai_page_context.go",
         "backend/internal/handler/openai_page_context_test.go"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "a5c26d700"
     },
     {
       "pr": 8995,
@@ -220,7 +223,8 @@
         "backend/internal/service/gateway_tool_rewrite_stream_test.go",
         "backend/internal/service/gateway_upstream_response.go"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "7cac83ab6"
     },
     {
       "pr": 9034,
@@ -238,7 +242,8 @@
         "deploy/.env.example",
         "deploy/config.example.yaml"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "3a45c2f71"
     },
     {
       "pr": 9046,
@@ -251,7 +256,8 @@
         "backend/internal/service/ratelimit_cn_frequency_429_test.go",
         "backend/internal/service/ratelimit_cn_providers.go"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "330087112"
     },
     {
       "pr": 9060,
@@ -328,7 +334,8 @@
         "backend/internal/service/antigravity_gateway_compat_test.go",
         "deploy/config.example.yaml"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "d21db27a6"
     },
     {
       "pr": 9079,
@@ -342,7 +349,8 @@
         "backend/internal/pkg/antigravity/request_transformer.go",
         "backend/internal/service/antigravity_gateway_compat_test.go"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "d21db27a6"
     },
     {
       "pr": 9080,
@@ -356,7 +364,8 @@
         "backend/internal/service/content_moderation_queue_contract_test.go",
         "backend/internal/service/content_moderation_queue_lazy_test.go"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "15d095eb7"
     },
     {
       "pr": 9081,
@@ -384,7 +393,8 @@
         "backend/internal/service/openai_codex_models_service.go",
         "backend/internal/service/openai_codex_models_service_test.go"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "c64e470dd"
     },
     {
       "pr": 9085,
@@ -447,7 +457,8 @@
         "backend/internal/service/openai_gateway_ollama_cloud_cc_reasoning_test.go",
         "backend/internal/service/openai_gateway_ollama_cloud_max_tokens_test.go"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "2688eae04"
     },
     {
       "pr": 9095,
@@ -461,7 +472,8 @@
         "backend/internal/service/openai_compat_model.go",
         "backend/internal/service/openai_messages_effort_policy_test.go"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "b71613518"
     },
     {
       "pr": 9099,
@@ -506,7 +518,8 @@
         "backend/internal/service/openai_codex_models_service.go",
         "backend/internal/service/openai_codex_models_service_test.go"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "f6ee3de97"
     },
     {
       "pr": 8987,
@@ -533,7 +546,8 @@
         "backend/internal/service/gemini_sse_comment_compat.go",
         "backend/internal/service/gemini_sse_comment_compat_test.go"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "fd072ed40"
     },
     {
       "pr": 9005,
@@ -635,7 +649,8 @@
         "backend/internal/pkg/openai/instructions_gpt6_sol.txt",
         "backend/internal/pkg/openai/instructions_test.go"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "5b5796dc6"
     },
     {
       "pr": 9117,
@@ -657,7 +672,8 @@
         "frontend/src/views/admin/RiskControlView.vue",
         "frontend/src/views/admin/__tests__/RiskControlView.spec.ts"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "0ad2dade7"
     },
     {
       "pr": 9118,
@@ -703,7 +719,8 @@
         "backend/internal/service/openai_compact_stream_bridge.go",
         "backend/internal/service/openai_compact_stream_failure_created_at_test.go"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "7cac83ab6"
     },
     {
       "pr": 8245,
@@ -730,7 +747,8 @@
         "backend/internal/pkg/antigravity/request_transformer.go",
         "backend/internal/pkg/antigravity/request_transformer_test.go"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "d21db27a6"
     },
     {
       "pr": 8254,
@@ -760,7 +778,8 @@
         "backend/internal/service/openai_gateway_responses_chat_fallback.go",
         "backend/internal/service/openai_responses_tools_failover_test.go"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "7cac83ab6"
     },
     {
       "pr": 8312,
@@ -799,7 +818,8 @@
         "frontend/src/composables/__tests__/useModelWhitelist.spec.ts",
         "frontend/src/composables/useModelWhitelist.ts"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "b71613518"
     },
     {
       "pr": 8596,
@@ -832,7 +852,8 @@
         "backend/internal/service/openai_opencode_session_test.go",
         "docs/changes/2026-11-12-request-memory.md"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "b0fb11ced"
     },
     {
       "pr": 8756,
@@ -1003,7 +1024,8 @@
         "backend/internal/service/antigravity_gateway_service.go",
         "backend/internal/service/antigravity_quota_exhausted_switch_test.go"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "2e4efd13a"
     },
     {
       "pr": 9129,
@@ -1098,7 +1120,8 @@
         "backend/internal/handler/openai_page_context.go",
         "backend/internal/handler/openai_page_context_test.go"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "5b2e5f71e"
     },
     {
       "pr": 9194,
@@ -1113,7 +1136,8 @@
         "backend/internal/service/hot_path_zero_copy_test.go",
         "backend/internal/service/openai_call_output_probe.go"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "5434d5fae"
     },
     {
       "pr": 9073,
@@ -1126,7 +1150,8 @@
         "backend/internal/repository/scheduler_cache.go",
         "backend/internal/repository/scheduler_cache_unit_test.go"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "170055890"
     },
     {
       "pr": 9137,
@@ -1232,7 +1257,8 @@
         "backend/internal/service/gemini_messages_compat_service_test.go",
         "backend/internal/service/gemini_messages_tool_schema_test.go"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "d21db27a6"
     },
     {
       "pr": 9171,
@@ -1260,7 +1286,8 @@
         "backend/internal/service/openai_ws_string_input.go",
         "backend/internal/service/openai_ws_string_input_test.go"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "6bcbd52dd"
     },
     {
       "pr": 9176,
@@ -1324,7 +1351,8 @@
         "backend/internal/service/content_moderation_test.go",
         "backend/internal/service/cyber_policy_allowlist_test.go"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "15d095eb7"
     },
     {
       "pr": 9190,
@@ -1338,7 +1366,8 @@
         "backend/internal/service/openai_gateway_chat_session_id.go",
         "backend/internal/service/openai_gateway_chat_session_id_test.go"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "d8b8b2b4a"
     },
     {
       "pr": 9195,
@@ -1426,7 +1455,8 @@
         "deploy/docker-compose.standalone.yml",
         "deploy/docker-compose.yml"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "d21db27a6"
     },
     {
       "pr": 9205,
@@ -1441,7 +1471,8 @@
         "backend/internal/service/openai_quota_service.go",
         "backend/internal/service/openai_quota_spark_window_test.go"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "e7083aae2"
     },
     {
       "pr": 9135,
@@ -1475,7 +1506,8 @@
         "backend/internal/service/openai_alpha_search.go",
         "backend/internal/service/openai_alpha_search_test.go"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "7cac83ab6"
     },
     {
       "pr": 9197,
@@ -1501,7 +1533,8 @@
         "backend/internal/service/retry_after_test.go",
         "deploy/config.example.yaml"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "6c47d076f"
     },
     {
       "pr": 9199,
@@ -1522,7 +1555,8 @@
         "backend/internal/service/openai_ws_forwarder_ingress.go",
         "backend/internal/service/openai_ws_v2_passthrough_adapter.go"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "737491dab"
     },
     {
       "pr": 9203,
@@ -1544,7 +1578,8 @@
         "backend/internal/service/openai_ws_http_bridge_resume_test.go",
         "backend/internal/service/openai_ws_http_bridge_test.go"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "2a2843c2b"
     },
     {
       "pr": 9147,
@@ -1562,7 +1597,8 @@
         "backend/internal/service/openai_ws_http_bridge.go",
         "backend/internal/service/openai_ws_v2_passthrough_adapter.go"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "963485949"
     },
     {
       "pr": 9211,
@@ -1577,7 +1613,8 @@
         ".github/release-tools/test_release_matrix.py",
         ".github/workflows/release.yml"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "0a52ebf87"
     },
     {
       "pr": 9191,
@@ -1639,7 +1676,8 @@
         "frontend/src/views/admin/RiskControlView.vue",
         "frontend/src/views/admin/__tests__/RiskControlView.spec.ts"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "1b79f86b1"
     },
     {
       "pr": null,
@@ -1732,7 +1770,8 @@
         "backend/internal/service/gemini_messages_vertex_signature_test.go",
         "backend/internal/service/gemini_messages_vertex_text_signature_test.go"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "d21db27a6"
     },
     {
       "pr": 9221,
@@ -1790,7 +1829,8 @@
         "frontend/src/i18n/locales/zh/admin/accounts.ts",
         "frontend/src/types/index.ts"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "e47cf46bc"
     },
     {
       "pr": 9222,
@@ -1804,7 +1844,8 @@
         "backend/internal/service/openai_gateway_passthrough.go",
         "backend/internal/service/openai_gateway_response_handling.go"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "7cac83ab6"
     },
     {
       "pr": 9219,
@@ -1818,7 +1859,8 @@
         "backend/internal/service/gateway_forward_as_chat_completions.go",
         "backend/internal/service/gateway_forward_as_responses.go"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "7cac83ab6"
     },
     {
       "pr": 9231,
@@ -1837,7 +1879,8 @@
         "backend/internal/service/openai_gateway_scheduling.go",
         "backend/internal/service/openai_gateway_service_test.go"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "0114a5dd0"
     },
     {
       "pr": 9213,
@@ -1858,7 +1901,8 @@
         "backend/internal/service/openai_ws_pool.go",
         "backend/internal/service/openai_ws_v2_passthrough_adapter.go"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "d964261e0"
     },
     {
       "pr": 9239,
@@ -1875,7 +1919,8 @@
         "backend/internal/handler/openai_gateway_ws_user_slot_wait_test.go",
         "backend/internal/server/routes/prompt_audit_route_coverage_test.go"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "6e95a17fb"
     },
     {
       "pr": 9237,
@@ -1890,7 +1935,8 @@
         "backend/internal/service/ratelimit_service.go",
         "backend/internal/service/ratelimit_service_model_not_found_test.go"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "c0061c0ae"
     },
     {
       "pr": 9230,
@@ -1906,7 +1952,8 @@
         "backend/internal/service/openai_codex_models_fallback.go",
         "backend/internal/service/openai_codex_models_fallback_test.go"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "ffdfb1300"
     },
     {
       "pr": 9208,
@@ -1926,7 +1973,8 @@
         "backend/internal/service/openai_ws_forwarder_ingress_session_test.go",
         "backend/internal/service/openai_ws_previous_response_fail_loud_test.go"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "f57d47baa"
     },
     {
       "pr": 9218,
