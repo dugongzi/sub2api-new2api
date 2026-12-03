@@ -1196,6 +1196,10 @@ func writeOpenAIPassthroughStructuredErrorEnvelope(
 		return
 	}
 
+	if writeOpenAIResponsesErrorAfterKeepalive(c, downstreamStatus, code, message) {
+		return
+	}
+
 	payload, _ := json.Marshal(gin.H{"error": errorPayload})
 	if writeOpenAICompactSSEBridge(c, downstreamStatus, payload) {
 		return
