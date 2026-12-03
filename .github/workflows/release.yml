@@ -39,71 +39,31 @@ jobs:
         run: |
           set -euo pipefail
 
-          if [ "$EVENT_NAME" = "push" ]; then
-            release_tag="$REF_NAME"
-          else
-            base_version=$(tr -d '\r\n' < backend/cmd/server/VERSION)
-            if [[ ! "$base_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-              echo "Invalid default version: $base_version" >&2
-              exit 1
-            fi
-
-            IFS=. read -r major minor patch <<< "$base_version"
-            git fetch --tags --force origin
-            release_tag="v${major}.${minor}.${patch}"
-            while git rev-parse -q --verify "refs/tags/${release_tag}^{commit}" >/dev/null; do
-              patch=$((patch + 1))
-              release_tag="v${major}.${minor}.${patch}"
-            done
-
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git tag "$release_tag" "$(git rev-parse HEAD)"
-            git push origin "refs/tags/$release_tag"
-          fi
-
+          committed_version=$(tr -d '\r\n' < backend/cmd/server/VERSION)
+          release_tag="v$committed_version"
           if [[ ! "$release_tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
-            echo "Invalid release tag: $release_tag" >&2
+            echo "Invalid committed VERSION: $committed_version" >&2
             exit 1
           fi
-
-          release_version=${release_tag#v}
+          if [ "$EVENT_NAME" = "push" ]; then
+            if [ "$REF_NAME" != "$release_tag" ]; then
+              echo "Tag $REF_NAME differs from committed VERSION $committed_version" >&2
+              exit 1
+            fi
+          else
+            if git show-ref --verify --quiet "refs/tags/$release_tag"; then
+              echo "Version $committed_version already has a tag. Commit the next VERSION before release." >&2
+              exit 1
+            fi
+            git tag "$release_tag" HEAD
+            git push origin "refs/tags/$release_tag"
+          fi
+          release_version=$committed_version
           echo "Using release tag: $release_tag"
           {
             echo "tag=$release_tag"
             echo "version=$release_version"
           } >> "$GITHUB_OUTPUT"
-
-  # Update VERSION file with tag version
-  update-version:
-    needs: [prepare-release]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    env:
-      RELEASE_TAG: ${{ needs.prepare-release.outputs.tag }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          ref: ${{ env.RELEASE_TAG }}
-
-      - name: Update VERSION file
-        run: |
-          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
-            echo "Invalid release tag: $RELEASE_TAG" >&2
-            exit 1
-          fi
-          VERSION=${RELEASE_TAG#v}
-          echo "$VERSION" > backend/cmd/server/VERSION
-          echo "Updated VERSION file to: $VERSION"
-
-      - name: Upload VERSION artifact
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
-        with:
-          name: version-file
-          path: backend/cmd/server/VERSION
-          retention-days: 1
 
   build-frontend:
     needs: [prepare-release]
@@ -146,7 +106,7 @@ jobs:
           retention-days: 1
 
   release:
-    needs: [prepare-release, update-version, build-frontend]
+    needs: [prepare-release, build-frontend]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -159,12 +119,6 @@ jobs:
         with:
           fetch-depth: 0
           ref: ${{ env.RELEASE_TAG }}
-
-      - name: Download VERSION artifact
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
-        with:
-          name: version-file
-          path: backend/cmd/server/
 
       - name: Download frontend artifact
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
@@ -315,35 +269,3 @@ jobs:
                 parse_mode: "Markdown",
                 disable_web_page_preview: true
               }')"
-
-  sync-version-file:
-    needs: [prepare-release, release]
-    if: ${{ needs.release.result == 'success' }}
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    env:
-      RELEASE_TAG: ${{ needs.prepare-release.outputs.tag }}
-    steps:
-      - name: Checkout default branch
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          ref: ${{ github.event.repository.default_branch }}
-
-      - name: Sync VERSION file to released tag
-        run: |
-          VERSION=${RELEASE_TAG#v}
-
-          CURRENT_VERSION=$(tr -d '\r\n' < backend/cmd/server/VERSION || true)
-          if [ "$CURRENT_VERSION" = "$VERSION" ]; then
-            echo "VERSION file already matches $VERSION"
-            exit 0
-          fi
-
-          echo "$VERSION" > backend/cmd/server/VERSION
-
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add backend/cmd/server/VERSION
-          git commit -m "chore: sync VERSION to ${VERSION} [skip ci]"
-          git push origin HEAD:${{ github.event.repository.default_branch }}

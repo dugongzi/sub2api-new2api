@@ -2,10 +2,7 @@
 
 ## Automatic release
 
-Run the `Release` workflow without inputs. It reads the default version from
-`backend/cmd/server/VERSION`, creates that tag when unused, or increments the patch
-number until it finds an unused tag. The GitHub Release body is intentionally empty
-and can be edited after publishing.
+Commit the new version in `backend/cmd/server/VERSION` before starting the `Release` workflow. A manual run creates a tag for that exact version. Pushing a tag also starts the workflow and requires its name to match the tagged commit?s VERSION. After publishing, you can edit the GitHub Release body.
 
 Binary releases from this repository are authenticated with an Ed25519 signature over
 `checksums.txt`. The updater and installer reject a release when `checksums.txt`,
