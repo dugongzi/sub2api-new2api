@@ -219,6 +219,8 @@ func (s *OpenAIGatewayService) sendCCUpstreamRequest(
 	// reasoning_content. Fill only missing fields at the shared Chat endpoint;
 	// non-DeepSeek requests remain byte-identical.
 	body = ensureDeepSeekChatReasoningPlaceholders(account, body)
+	// AI Studio rejects replayed tool calls without a Gemini thought signature.
+	body = ensureGeminiChatThoughtSignatures(account, body)
 	upstreamCtx, releaseUpstreamCtx := detachUpstreamContext(ctx)
 	upstreamReq, err := http.NewRequestWithContext(upstreamCtx, http.MethodPost, targetURL, bytes.NewReader(body))
 	releaseUpstreamCtx()
