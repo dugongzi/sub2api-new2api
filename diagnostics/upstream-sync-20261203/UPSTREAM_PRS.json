@@ -1,0 +1,1978 @@
+{
+  "local_start": "75b7ff95358cec7247fe9bd8f450a87743dbbe93",
+  "previous_port": "328db26f450edbdf9f8d4344a3ea903ac6396842",
+  "upstream_head": "874e1b337a0d3b2c9c476454909cec1df119e8a7",
+  "first_parent_entries": 113,
+  "items": [
+    {
+      "pr": 9008,
+      "sha": "4d4433df09d27e7122e58559f77098c8e077b312",
+      "subject": "Merge pull request #9008 from Brisbanehuang/codex/key-billing-group-details",
+      "contains_feat_commit": true,
+      "change": "feat(accounts): 按账号自动同步上游分组名称与备注",
+      "net_diff_sha256": "e3a9a8d1296df4ac46e5e50e3e1e8e7647f315ddc122e0580a5d356507d2d526",
+      "files": [
+        "backend/go.mod",
+        "backend/go.sum",
+        "backend/internal/handler/admin/account_handler.go",
+        "backend/internal/handler/admin/account_upstream_billing_probe.go",
+        "backend/internal/handler/admin/account_upstream_billing_probe_test.go",
+        "backend/internal/handler/gateway_key_billing.go",
+        "backend/internal/repository/account_repo.go",
+        "backend/internal/repository/account_repo_grok_managed_extra_test.go",
+        "backend/internal/repository/account_repo_ollama_cloud_usage_integration_test.go",
+        "backend/internal/repository/account_repo_opencode_go_usage_test.go",
+        "backend/internal/repository/account_repo_upstream_billing_probe_cas_test.go",
+        "backend/internal/repository/account_repo_upstream_billing_probe_update_test.go",
+        "backend/internal/repository/upstream_billing_probe_persistence_integration_test.go",
+        "backend/internal/server/api_contract_test.go",
+        "backend/internal/server/routes/admin.go",
+        "backend/internal/server/routes/gateway_key_billing_test.go",
+        "backend/internal/service/account_service.go",
+        "backend/internal/service/admin_account.go",
+        "backend/internal/service/admin_account_upstream_billing_probe_test.go",
+        "backend/internal/service/admin_service.go",
+        "backend/internal/service/api_key_service.go",
+        "backend/internal/service/crs_sync_service.go",
+        "backend/internal/service/upstream_billing_probe.go",
+        "backend/internal/service/upstream_billing_probe_multiplatform_test.go",
+        "backend/internal/service/upstream_billing_probe_test.go",
+        "frontend/src/api/__tests__/admin.accounts.upstreamBillingProbe.spec.ts",
+        "frontend/src/api/admin/accounts.ts",
+        "frontend/src/components/account/CreateAccountModal.vue",
+        "frontend/src/components/account/EditAccountModal.vue",
+        "frontend/src/components/account/UpstreamGroupSyncButton.vue",
+        "frontend/src/components/account/__tests__/CreateAccountModal.spec.ts",
+        "frontend/src/components/account/__tests__/EditAccountModal.spec.ts",
+        "frontend/src/i18n/locales/en/admin/accounts.ts",
+        "frontend/src/i18n/locales/zh/admin/accounts.ts",
+        "frontend/src/types/index.ts",
+        "frontend/src/views/admin/AccountsView.vue",
+        "frontend/src/views/admin/__tests__/AccountsView.lite.spec.ts"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9045,
+      "sha": "00c51f07d2d2707d73808fee78c149735478006e",
+      "subject": "Merge pull request #9045 from itzhan/fix/openai-passthrough-400-error-forwarding",
+      "contains_feat_commit": false,
+      "change": "fix(openai): preserve invalid_encrypted_content and apply error passthrough rules in passthrough mode",
+      "net_diff_sha256": "dfbfbaf2d32aee69bbeedf6b3840a95b98a4b7aedab9773c78a0d2e0d2d2dce9",
+      "files": [
+        "backend/internal/service/error_passthrough_runtime.go",
+        "backend/internal/service/openai_compact_stream_bridge.go",
+        "backend/internal/service/openai_gateway_passthrough.go",
+        "backend/internal/service/openai_passthrough_error_forwarding_test.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9052,
+      "sha": "348997267d756eab5729bb6b78a275a15d18796a",
+      "subject": "Merge pull request #9052 from Wei-Shaw/feat/header-override-identity-variables",
+      "contains_feat_commit": true,
+      "change": "feat(accounts): 请求头覆写支持身份上报变量",
+      "net_diff_sha256": "fd84df870fb137fd5e263cba1f60b26e8e6e94ceefeef1ede989f35c9737888a",
+      "files": [
+        "backend/internal/server/middleware/api_key_auth.go",
+        "backend/internal/server/middleware/api_key_auth_google.go",
+        "backend/internal/server/middleware/api_key_auth_test.go",
+        "backend/internal/service/account_header_override.go",
+        "backend/internal/service/account_header_override_test.go",
+        "backend/internal/service/account_header_override_vars.go",
+        "backend/internal/service/account_header_override_vars_test.go",
+        "backend/internal/service/account_test_service.go",
+        "backend/internal/service/account_test_service_cn_adaptive.go",
+        "backend/internal/service/admin_account.go",
+        "backend/internal/service/cline_usage.go",
+        "backend/internal/service/cn_provider_balance_service.go",
+        "backend/internal/service/cn_provider_quota_service.go",
+        "backend/internal/service/command_code_usage.go",
+        "backend/internal/service/gateway_anthropic_passthrough.go",
+        "backend/internal/service/gateway_count_tokens.go",
+        "backend/internal/service/gateway_service.go",
+        "backend/internal/service/gateway_upstream_request.go",
+        "backend/internal/service/grok_audio.go",
+        "backend/internal/service/grok_media.go",
+        "backend/internal/service/grok_observed_models.go",
+        "backend/internal/service/grok_quota_service.go",
+        "backend/internal/service/model_protocol_catalog.go",
+        "backend/internal/service/openai_alpha_search.go",
+        "backend/internal/service/openai_apikey_responses_probe.go",
+        "backend/internal/service/openai_codex_models_service.go",
+        "backend/internal/service/openai_embeddings.go",
+        "backend/internal/service/openai_gateway_cc_pipeline.go",
+        "backend/internal/service/openai_gateway_count_tokens.go",
+        "backend/internal/service/openai_gateway_forward.go",
+        "backend/internal/service/openai_gateway_grok.go",
+        "backend/internal/service/openai_gateway_messages_anthropic_native.go",
+        "backend/internal/service/openai_gateway_passthrough.go",
+        "backend/internal/service/openai_images.go",
+        "backend/internal/service/openai_ws_forwarder_payload.go",
+        "backend/internal/service/openai_ws_pool.go",
+        "backend/internal/service/ops_upstream_context.go",
+        "backend/internal/service/seedance.go",
+        "backend/internal/service/upstream_billing_probe.go",
+        "backend/internal/service/upstream_models.go",
+        "frontend/src/api/admin/ops.ts",
+        "frontend/src/components/account/BulkEditAccountModal.vue",
+        "frontend/src/components/account/CreateAccountModal.vue",
+        "frontend/src/components/account/EditAccountModal.vue",
+        "frontend/src/components/account/HeaderOverrideEditor.vue",
+        "frontend/src/components/account/__tests__/HeaderOverrideEditor.spec.ts",
+        "frontend/src/components/account/__tests__/credentialsBuilder.spec.ts",
+        "frontend/src/components/account/credentialsBuilder.ts",
+        "frontend/src/i18n/locales/en/admin/accounts.ts",
+        "frontend/src/i18n/locales/en/admin/ops.ts",
+        "frontend/src/i18n/locales/zh/admin/accounts.ts",
+        "frontend/src/i18n/locales/zh/admin/ops.ts",
+        "frontend/src/views/admin/ops/components/OpsErrorDetailModal.vue",
+        "frontend/src/views/admin/ops/components/__tests__/OpsErrorDetailModal.spec.ts",
+        "frontend/src/views/admin/ops/utils/__tests__/errorDetailResponse.spec.ts",
+        "frontend/src/views/admin/ops/utils/errorDetailResponse.ts"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": null,
+      "sha": "0f6671457132425d1b84f3d80536b53e02942424",
+      "subject": "chore: sync VERSION to 0.2.25 [skip ci]",
+      "contains_feat_commit": false,
+      "change": "chore: sync VERSION to 0.2.25 [skip ci]",
+      "net_diff_sha256": "ca389645712482badbaf11149364dcd0b980e08a92adbd46b5b884c735c39d2e",
+      "files": [
+        "backend/cmd/server/VERSION"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 8860,
+      "sha": "4ecec232d8bbc68489e297d32ec4f914e4328010",
+      "subject": "Merge pull request #8860 from Anankke/fix/account-usage-auto-refresh",
+      "contains_feat_commit": false,
+      "change": "fix(accounts): refetch Claude and Gemini usage cells when auto-refresh updates a row",
+      "net_diff_sha256": "8ad03e575ce0223ad77bbcae76026a41c7764c6b8ba5385618a88163f2898417",
+      "files": [
+        "frontend/src/components/account/__tests__/AccountUsageCell.spec.ts",
+        "frontend/src/utils/__tests__/accountUsageRefresh.spec.ts",
+        "frontend/src/utils/accountUsageRefresh.ts"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 8994,
+      "sha": "e3eb96c0b5f5805572e370d1107988efec1c924a",
+      "subject": "Merge pull request #8994 from wucm667/fix/issue-8991-terminal-context",
+      "contains_feat_commit": false,
+      "change": "fix(openai): normalize standalone terminal context",
+      "net_diff_sha256": "ca21afaf64fdffdcf18d6cdc0e85d9320092bca91364a536ff5edc0ff80502db",
+      "files": [
+        "backend/internal/handler/openai_page_context.go",
+        "backend/internal/handler/openai_page_context_test.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 8995,
+      "sha": "ddc855a51d19b1d978027cfbb4c6eece97d53023",
+      "subject": "Merge pull request #8995 from r266-tech/codex/show-requester-in-ops-error-detail",
+      "contains_feat_commit": false,
+      "change": "fix(ops): show requester in request error details",
+      "net_diff_sha256": "8d5591a6ac939cb09cd547f0b603b0c94b9a1f8277df09f915c73057073eee5c",
+      "files": [
+        "frontend/src/views/admin/ops/components/OpsErrorDetailModal.vue",
+        "frontend/src/views/admin/ops/components/__tests__/OpsErrorDetailModal.spec.ts"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9004,
+      "sha": "6f34149c15de58720157d2ad8b2228988a1bdb59",
+      "subject": "Merge pull request #9004 from Anankke/fix/sticky-session-rebind-cas",
+      "contains_feat_commit": false,
+      "change": "fix(gateway): do not overwrite a sticky rebind after a long forward",
+      "net_diff_sha256": "c6a0a492beb3b102615ed8bbd5a247a1ddf6a3c45d70996fa9bf47a09bb3e2b4",
+      "files": [
+        "backend/internal/handler/gateway_handler.go",
+        "backend/internal/handler/gateway_sticky_writeback_test.go",
+        "backend/internal/repository/gateway_cache.go",
+        "backend/internal/repository/gateway_cache_integration_test.go",
+        "backend/internal/repository/gateway_cache_sticky_cas_test.go",
+        "backend/internal/service/gateway_service.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9012,
+      "sha": "d081e563f74f9e1a17954231d8f1189038b61a00",
+      "subject": "Merge pull request #9012 from Anankke/fix/toolname-stream-restore",
+      "contains_feat_commit": false,
+      "change": "fix(gateway): restore tool names split across stream deltas",
+      "net_diff_sha256": "6103536d64f2fe62c0d3fe9fb35f26bfa976f4b8a2a8a74bfe9bca149e573922",
+      "files": [
+        "backend/internal/service/gateway_forward_as_chat_completions.go",
+        "backend/internal/service/gateway_forward_as_responses.go",
+        "backend/internal/service/gateway_tool_rewrite_stream.go",
+        "backend/internal/service/gateway_tool_rewrite_stream_test.go",
+        "backend/internal/service/gateway_upstream_response.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9034,
+      "sha": "a55adce0aae87c4a29d3517735ce9ce3e9dec12b",
+      "subject": "Merge pull request #9034 from r266-tech/codex/shorten-proxy-network-cooldown",
+      "contains_feat_commit": false,
+      "change": "fix(openai): recover sooner after transport reachability failures",
+      "net_diff_sha256": "ee416ad1e93149ccca4cb415d6d14ac5f109d988822cae56d89dbcd061fbf9b4",
+      "files": [
+        "backend/internal/service/gateway_upstream_transport_error.go",
+        "backend/internal/service/gemini_upstream_transport_error.go",
+        "backend/internal/service/openai_upstream_transport_error.go",
+        "backend/internal/service/openai_upstream_transport_error_handle_test.go",
+        "backend/internal/service/openai_upstream_transport_error_test.go",
+        "deploy/.env.example",
+        "deploy/config.example.yaml"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9046,
+      "sha": "62b3fa1aacdc4dab611c6ee2cf47ea36fa8fda28",
+      "subject": "Merge pull request #9046 from alfadb/fix/zhipu-overload-429-short-cooldown",
+      "contains_feat_commit": false,
+      "change": "fix(ratelimit): 智谱平台过载 429 改用秒级冷却",
+      "net_diff_sha256": "2fa00d8a56d7a0663791f22a3c2edf38a50e101c1a529ac867fcbd187dc3ade8",
+      "files": [
+        "backend/internal/service/ratelimit_cn_frequency_429_test.go",
+        "backend/internal/service/ratelimit_cn_providers.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9060,
+      "sha": "8ace90b8d0504d41f11a6f22fa12a1e2ffc9b4f6",
+      "subject": "Merge pull request #9060 from LagrangeQ/fix/gemini-empty-stream-usage",
+      "contains_feat_commit": false,
+      "change": "fix(gemini): preserve stream usage after empty metadata",
+      "net_diff_sha256": "fdf02ab97d1aeefc24189f2f01ee8c5e326d5fe760151ecdc526d4328ddc25fb",
+      "files": [
+        "backend/internal/service/gemini_messages_compat_service.go",
+        "backend/internal/service/gemini_messages_compat_service_test.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9064,
+      "sha": "f3ea22ec91f29d9326ac68b5c5601fc154121a5e",
+      "subject": "Merge pull request #9064 from PMExtra/feat/account-upstream-error-stats",
+      "contains_feat_commit": true,
+      "change": "feat(accounts): show upstream error counts in today stats and usage trend",
+      "net_diff_sha256": "d10096ca80730cd25874ef2dc596dca61a2d39189f725b1120a84f2058134fcc",
+      "files": [
+        "backend/cmd/server/wire_gen.go",
+        "backend/internal/pkg/usagestats/usage_log_types.go",
+        "backend/internal/repository/usage_log_repo_integration_test.go",
+        "backend/internal/repository/usage_log_repo_stats.go",
+        "backend/internal/service/account_usage_service.go",
+        "backend/internal/service/account_usage_upstream_errors_test.go",
+        "backend/internal/service/wire.go",
+        "frontend/src/components/account/AccountTodayStatsCell.vue",
+        "frontend/src/components/account/__tests__/AccountTodayStatsCell.spec.ts",
+        "frontend/src/components/admin/account/AccountStatsModal.vue",
+        "frontend/src/components/admin/account/__tests__/AccountStatsModal.spec.ts",
+        "frontend/src/i18n/locales/en/admin/accounts.ts",
+        "frontend/src/i18n/locales/zh/admin/accounts.ts",
+        "frontend/src/types/index.ts"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9069,
+      "sha": "be8dfee8b2967ff0f0049aa6a4d859c30a8a6760",
+      "subject": "Merge pull request #9069 from wucm667/feat/issue-9066-proxy-account-count",
+      "contains_feat_commit": false,
+      "change": "fix(accounts): show proxy account counts in account dialogs",
+      "net_diff_sha256": "365f229d25c4f27dc36c118889c9e2d057e4c4b875209f7bf17425ae7ff8b530",
+      "files": [
+        "frontend/src/components/common/__tests__/ProxySelector.testing.spec.ts",
+        "frontend/src/views/admin/AccountsView.vue",
+        "frontend/src/views/admin/__tests__/AccountsView.bulkEdit.spec.ts",
+        "frontend/src/views/admin/__tests__/AccountsView.lite.spec.ts",
+        "frontend/src/views/admin/__tests__/AccountsView.priorityColumn.spec.ts",
+        "frontend/src/views/admin/__tests__/AccountsView.schedulerScore.spec.ts",
+        "frontend/src/views/admin/__tests__/AccountsView.selectAllResults.spec.ts",
+        "frontend/src/views/admin/__tests__/AccountsView.sparkShadow.spec.ts",
+        "frontend/src/views/admin/__tests__/AccountsView.usageWindowsHint.spec.ts"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9076,
+      "sha": "2c5325ace8eb6e58d3ac808d9f62f041ab950691",
+      "subject": "Merge pull request #9076 from r266-tech/codex/optional-antigravity-stream-summaries",
+      "contains_feat_commit": true,
+      "change": "feat(antigravity): let upstream choose Gemini stream summaries",
+      "net_diff_sha256": "b44db4ab0189b88b189d28b988b819f05f35626232e8099e9b7f91f655a9b04f",
+      "files": [
+        "backend/internal/config/config.go",
+        "backend/internal/config/config_test.go",
+        "backend/internal/service/antigravity_gateway_compat.go",
+        "backend/internal/service/antigravity_gateway_compat_test.go",
+        "deploy/config.example.yaml"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9079,
+      "sha": "3dd9a2495776272fe9a935c2b52d009e6b7d2079",
+      "subject": "Merge pull request #9079 from wucm667/fix/issue-9077-versionless-identity",
+      "contains_feat_commit": false,
+      "change": "fix(antigravity): handle versionless system identity openers",
+      "net_diff_sha256": "b2075ce36ef26d5d819c81c9ccee9f24fada9112e53be034f1d98627e124307a",
+      "files": [
+        "backend/internal/pkg/antigravity/attribution_test.go",
+        "backend/internal/pkg/antigravity/request_transformer.go",
+        "backend/internal/service/antigravity_gateway_compat_test.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9080,
+      "sha": "e55f9db056281676e3ad71170638561af7164a2f",
+      "subject": "Merge pull request #9080 from bin-bash-dev/fix/content-moderation-lazy-queue",
+      "contains_feat_commit": false,
+      "change": "fix(moderation): allocate async moderation queue on demand",
+      "net_diff_sha256": "cde02244aa2422432475c798158583cf7424b30a6a4d5f664f3017b90f56ea52",
+      "files": [
+        "backend/internal/service/content_moderation.go",
+        "backend/internal/service/content_moderation_queue_contract_test.go",
+        "backend/internal/service/content_moderation_queue_lazy_test.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9081,
+      "sha": "bb7fb85cd56276a107015845fb5a95886f36d6af",
+      "subject": "Merge pull request #9081 from bin-bash-dev/fix/sse-keepalive-retry-accounting",
+      "contains_feat_commit": false,
+      "change": "fix(openai): account SSE keepalive bytes across failover attempts",
+      "net_diff_sha256": "7e252507564b91ab7e6bb0c3760c9e9692a1abced6210eaade2d66399fda7152",
+      "files": [
+        "backend/internal/handler/openai_responses_passthrough_keepalive_failover_test.go",
+        "backend/internal/service/openai_compact_sse_keepalive.go",
+        "backend/internal/service/openai_compact_sse_keepalive_test.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9084,
+      "sha": "ab00fef989db057875d3eeef9e34de8eb9d5f44b",
+      "subject": "Merge pull request #9084 from r266-tech/codex/command-code-image-modalities",
+      "contains_feat_commit": false,
+      "change": "fix(codex): include Command Code image capabilities in model catalogs",
+      "net_diff_sha256": "d7d232a2e26d13cbf87bf765a4db03bcd04291a8eef13776f470f5dd61f3968f",
+      "files": [
+        "backend/internal/service/openai_codex_models_service.go",
+        "backend/internal/service/openai_codex_models_service_test.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9085,
+      "sha": "821701e45bed105e8e98c26d5e3668f98ffee6cc",
+      "subject": "Merge pull request #9085 from adamcjm/fix/opencode-user-agent-version",
+      "contains_feat_commit": false,
+      "change": "fix(opencode): 上游 User-Agent 版本更新至 1.19.6 并支持环境变量覆盖",
+      "net_diff_sha256": "020b1f6c5b297687e48fade189ba296574482380681580df276406bd05550db5",
+      "files": [
+        "backend/internal/service/openai_opencode_session.go",
+        "backend/internal/service/openai_opencode_session_test.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9087,
+      "sha": "7b2a5f5d484e3ba054e789c1e9abe13f1170894b",
+      "subject": "Merge pull request #9087 from wucm667/fix/issue-9086-tooltip-scroll",
+      "contains_feat_commit": false,
+      "change": "fix(frontend): keep help tooltips aligned after scrolling",
+      "net_diff_sha256": "b38c5839a1d5c13642cf6e1c8175042d55682a237e1ea4a1541f8e71726c8c93",
+      "files": [
+        "frontend/src/components/common/HelpTooltip.vue",
+        "frontend/src/components/common/__tests__/HelpTooltip.spec.ts"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9088,
+      "sha": "164d7056ed95833231491820f1ab0d4f464a56bb",
+      "subject": "Merge pull request #9088 from PMExtra/feat/proxy-ip-checked-at",
+      "contains_feat_commit": true,
+      "change": "feat(proxy): show exit IP and last check time in proxy list",
+      "net_diff_sha256": "378fc51cc1420b421592b21a1b9f550bb808fea7a5445c2afab17f38c45f6c9c",
+      "files": [
+        "backend/internal/handler/dto/mappers.go",
+        "backend/internal/handler/dto/types.go",
+        "backend/internal/service/admin_proxy.go",
+        "backend/internal/service/admin_service.go",
+        "backend/internal/service/proxy.go",
+        "frontend/src/i18n/locales/en/admin/resources.ts",
+        "frontend/src/i18n/locales/zh/admin/resources.ts",
+        "frontend/src/types/index.ts",
+        "frontend/src/views/admin/ProxiesView.vue"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9093,
+      "sha": "3db5753641fb5462e27616f68e1e5e35f08377a3",
+      "subject": "Merge pull request #9093 from pood1e/feat/openai-chat-reasoning-content",
+      "contains_feat_commit": true,
+      "change": "feat(openai): let API-key accounts opt into reasoning_content on raw Chat Completions",
+      "net_diff_sha256": "194d2a2f930781f652ae1ea19f4171a828aeece3574313b990387a78b3d19e7d",
+      "files": [
+        "backend/internal/service/openai_gateway_chat_completions_raw.go",
+        "backend/internal/service/openai_gateway_ollama_cloud_cc_reasoning.go",
+        "backend/internal/service/openai_gateway_ollama_cloud_cc_reasoning_test.go",
+        "backend/internal/service/openai_gateway_ollama_cloud_max_tokens_test.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9095,
+      "sha": "76d8d976d546799972b581e7b191fa5102edde7f",
+      "subject": "Merge pull request #9095 from pood1e/fix/anthropic-bridge-deepseek-default-effort",
+      "contains_feat_commit": false,
+      "change": "fix(openai): default DeepSeek effort to high in the Anthropic bridge",
+      "net_diff_sha256": "ffe0c2c6a500c143217e7c3e6e527585490972369c481e67b44be7143df901dd",
+      "files": [
+        "backend/internal/service/openai_codex_models_service.go",
+        "backend/internal/service/openai_compat_model.go",
+        "backend/internal/service/openai_messages_effort_policy_test.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9099,
+      "sha": "eef63ee7cda5eef9dc0308bc9e1c1fdae61f41a3",
+      "subject": "Merge pull request #9099 from PMExtra/feat/channel-expose-response-model",
+      "contains_feat_commit": true,
+      "change": "feat(channel): optionally show actual response model to users",
+      "net_diff_sha256": "dead719e3ba9a2ae6cdd392eeabd08924938304aa9fef6424310c18fd8cfa9d1",
+      "files": [
+        "backend/cmd/server/wire_gen.go",
+        "backend/internal/handler/dto/mappers.go",
+        "backend/internal/handler/dto/mappers_usage_test.go",
+        "backend/internal/handler/dto/types.go",
+        "backend/internal/handler/usage_handler.go",
+        "backend/internal/handler/usage_handler_daily_test.go",
+        "backend/internal/handler/usage_handler_request_type_test.go",
+        "backend/internal/server/api_contract_test.go",
+        "backend/internal/service/channel.go",
+        "backend/internal/service/channel_expose_response_model_test.go",
+        "backend/internal/service/channel_service.go",
+        "frontend/src/components/admin/usage/UsageTable.vue",
+        "frontend/src/components/admin/usage/__tests__/UsageTable.spec.ts",
+        "frontend/src/i18n/locales/en/admin/channels.ts",
+        "frontend/src/i18n/locales/en/dashboard.ts",
+        "frontend/src/i18n/locales/zh/admin/channels.ts",
+        "frontend/src/i18n/locales/zh/dashboard.ts",
+        "frontend/src/types/index.ts",
+        "frontend/src/views/admin/ChannelsView.vue",
+        "frontend/src/views/admin/__tests__/ChannelsView.exposeResponseModel.spec.ts"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9094,
+      "sha": "81ce8356d9a289411987bdefeddc9710340d6d52",
+      "subject": "Merge pull request #9094 from pood1e/feat/declare-image-input-models",
+      "contains_feat_commit": true,
+      "change": "feat(codex): let accounts declare image-input models",
+      "net_diff_sha256": "2ef1c07bf2c4389081d7a6021dd91c59ac84aa3fd6ae04eaa5c6f7cbbf8e48c0",
+      "files": [
+        "backend/internal/service/openai_codex_models_service.go",
+        "backend/internal/service/openai_codex_models_service_test.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 8987,
+      "sha": "8ac5f4de71c9227751512092ad34c6a8cbd420e4",
+      "subject": "Merge pull request #8987",
+      "contains_feat_commit": false,
+      "change": "test: reproduce stale Antigravity cooldown after final retry",
+      "net_diff_sha256": "743b316608014b71d2cdc90fa0cec1052cabeb552fadfb7d68024e4201fad806",
+      "files": [
+        "backend/internal/service/antigravity_gateway_retry.go",
+        "backend/internal/service/antigravity_retry_reset_test.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9001,
+      "sha": "ca236afc8c226e61659bd9c7993bee338126674a",
+      "subject": "Merge pull request #9001",
+      "contains_feat_commit": false,
+      "change": "fix(antigravity): skip SSE comment keepalives for js-genai < 1.32 (Gemini CLI)",
+      "net_diff_sha256": "5e841319086d81421c5b3f8ba2dc83ddfbab3e3c73f51b7a8033ad199748ceaa",
+      "files": [
+        "backend/internal/service/gemini_sse_comment_compat.go",
+        "backend/internal/service/gemini_sse_comment_compat_test.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9005,
+      "sha": "07c52fe25b12c34467b9886d7cbe0f69b0820522",
+      "subject": "Merge pull request #9005",
+      "contains_feat_commit": false,
+      "change": "test(gateway): measure signed-history allocations in a child process",
+      "net_diff_sha256": "1ed0cb3407fc6f4665c22251a6904dfcabd2d25a76990072a472406ae660627b",
+      "files": [
+        "backend/internal/service/gateway_thinking_filter_precheck_test.go"
+      ],
+      "status": "ported_focused_checks",
+      "local_commit": "c713e684b"
+    },
+    {
+      "pr": 9027,
+      "sha": "3273ae9913551f28c3194331e19de20342ee70fb",
+      "subject": "Merge pull request #9027",
+      "contains_feat_commit": false,
+      "change": "fix(frontend): theme the MCP consent dropdowns with the common Select",
+      "net_diff_sha256": "e5391e769a4b6b98d99c53bbf78b8b981565273fd368240f0eab57159702ada5",
+      "files": [
+        "frontend/src/views/auth/MCPOAuthAuthorizeView.vue",
+        "frontend/src/views/auth/__tests__/MCPOAuthAuthorizeView.spec.ts"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9042,
+      "sha": "8feae1b49cf9f19101d82aea051007cae14b25b6",
+      "subject": "Merge pull request #9042",
+      "contains_feat_commit": true,
+      "change": "feat(usage): add toggleable username column to admin usage table and export",
+      "net_diff_sha256": "6d65621d0189437527637b88aecb842888d28a6e2cb587d00a19ede66f71d871",
+      "files": [
+        "frontend/src/components/admin/usage/UsageTable.vue",
+        "frontend/src/components/admin/usage/__tests__/UsageTable.spec.ts",
+        "frontend/src/i18n/locales/en/admin/resources.ts",
+        "frontend/src/i18n/locales/zh/admin/resources.ts",
+        "frontend/src/views/admin/UsageView.vue",
+        "frontend/src/views/admin/__tests__/UsageView.spec.ts"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9049,
+      "sha": "187d8e5bbf1bcaa11340f67531901d8f9972c291",
+      "subject": "Merge pull request #9049",
+      "contains_feat_commit": false,
+      "change": "fix(gateway): report Anthropic thinking_tokens as reasoning_tokens",
+      "net_diff_sha256": "8eed064bdf6e6ff0a2d898d34205ed9cec7248d36f56d3ebf9b997d1be8ddc25",
+      "files": [
+        "backend/internal/pkg/apicompat/anthropic_thinking_tokens_usage_test.go",
+        "backend/internal/pkg/apicompat/anthropic_to_responses_response.go",
+        "backend/internal/pkg/apicompat/types.go",
+        "backend/internal/service/gateway_forward_as_chat_completions_test.go",
+        "backend/internal/service/gateway_forward_as_responses.go",
+        "backend/internal/service/gateway_forward_as_responses_test.go",
+        "backend/internal/service/gateway_service.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9105,
+      "sha": "212f5e5dcf9f32699e64199db427651eded1a8ac",
+      "subject": "Merge pull request #9105",
+      "contains_feat_commit": false,
+      "change": "fix(antigravity): honor group mcp_xml_inject in Claude transform options",
+      "net_diff_sha256": "4755eb83ae750d06f054b5a1084dcfddfa94178e9eaac098e292d786661501e9",
+      "files": [
+        "backend/internal/service/antigravity_gateway_mcp_xml_test.go",
+        "backend/internal/service/antigravity_gateway_service.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9107,
+      "sha": "dedeb65c1d4147c2a827b3b93d4f0e2f4241f12d",
+      "subject": "Merge pull request #9107",
+      "contains_feat_commit": true,
+      "change": "feat(openai): 同步 Codex v0.172.0 内置基础提示词并补齐 5.6/6.0 模板",
+      "net_diff_sha256": "c053c2b80449b2c67f8794d2ba508a4a55cdc1ac999c27d10bb600086a4c5c6c",
+      "files": [
+        "backend/internal/pkg/openai/codex_gpt61_sol.json",
+        "backend/internal/pkg/openai/codex_gpt61_terra.json",
+        "backend/internal/pkg/openai/codex_gpt62_astra.json",
+        "backend/internal/pkg/openai/codex_gpt62_sol.json",
+        "backend/internal/pkg/openai/constants.go",
+        "backend/internal/pkg/openai/instructions_gpt5_1.txt",
+        "backend/internal/pkg/openai/instructions_gpt5_2.txt",
+        "backend/internal/pkg/openai/instructions_gpt5_5.txt",
+        "backend/internal/pkg/openai/instructions_gpt5_6.txt",
+        "backend/internal/pkg/openai/instructions_gpt6_astra.txt",
+        "backend/internal/pkg/openai/instructions_gpt6_luna.txt",
+        "backend/internal/pkg/openai/instructions_gpt6_sol.txt",
+        "backend/internal/pkg/openai/instructions_test.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9117,
+      "sha": "96148ee93ba60537db90a3363ce03b2d5e9770d7",
+      "subject": "Merge pull request #9117 from Wei-Shaw/fix/issue-8992-image-safety-risk-control",
+      "contains_feat_commit": false,
+      "change": "fix(risk-control): record image safety-system rejections in the risk center",
+      "net_diff_sha256": "5db208ac3b48a4d6414ee23ed9a81b00555ba5f0f22df71492f1a1ec4ea823fa",
+      "files": [
+        "backend/internal/handler/openai_images.go",
+        "backend/internal/handler/openai_images_safety.go",
+        "backend/internal/handler/openai_images_safety_test.go",
+        "backend/internal/repository/content_moderation_repo.go",
+        "backend/internal/repository/content_moderation_repo_test.go",
+        "backend/internal/service/content_moderation_image_safety.go",
+        "backend/internal/service/content_moderation_image_safety_test.go",
+        "frontend/src/i18n/locales/en/admin/channels.ts",
+        "frontend/src/i18n/locales/zh/admin/channels.ts",
+        "frontend/src/views/admin/RiskControlView.vue",
+        "frontend/src/views/admin/__tests__/RiskControlView.spec.ts"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9118,
+      "sha": "e38f8ad784d08e5f8be9ee7bfb70274f83a4e4a5",
+      "subject": "Merge pull request #9118 from Wei-Shaw/fix/proxy-selector-account-count",
+      "contains_feat_commit": false,
+      "change": "fix(accounts): show proxy account counts on the right and keep them fresh",
+      "net_diff_sha256": "972ab135169d722e29ae3a83a1ba93d41287bdeac7de3d6417cee492f220c3cd",
+      "files": [
+        "frontend/src/components/common/ProxySelector.vue",
+        "frontend/src/components/common/__tests__/ProxySelector.accountCount.spec.ts",
+        "frontend/src/components/common/__tests__/ProxySelector.testing.spec.ts",
+        "frontend/src/i18n/locales/en/admin/resources.ts",
+        "frontend/src/i18n/locales/zh/admin/resources.ts",
+        "frontend/src/views/admin/AccountsView.vue",
+        "frontend/src/views/admin/__tests__/AccountsView.lite.spec.ts"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 7672,
+      "sha": "2b47d8a36cf00ad3aacb55cb4227e8d3ae5307f5",
+      "subject": "Merge pull request #7672 from william-drakemond/fix/updater-require-checksum",
+      "contains_feat_commit": false,
+      "change": "fix(update): require checksum verification before installing update",
+      "net_diff_sha256": "287662437ebf22bb8385328877586a85d5b9cd109404be7dec9aa776318325af",
+      "files": [
+        "backend/internal/service/update_service.go",
+        "backend/internal/service/update_service_test.go"
+      ],
+      "status": "cancels_within_upstream_range"
+    },
+    {
+      "pr": 8217,
+      "sha": "eaf4521e78dc55ab6a4315e9e22361078d35892e",
+      "subject": "Merge pull request #8217 from r266-tech/codex/compact-failure-model",
+      "contains_feat_commit": false,
+      "change": "fix(responses): include requested model in compact failure events",
+      "net_diff_sha256": "4e093ef7d361989873d88e89e1aeee7dfdbb551e8a5a0886a70bc351a9b67d57",
+      "files": [
+        "backend/internal/service/openai_compact_sse_keepalive_test.go",
+        "backend/internal/service/openai_compact_stream_bridge.go",
+        "backend/internal/service/openai_compact_stream_failure_created_at_test.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 8245,
+      "sha": "18f8813da3af7562a4e934dfbab1078a27c893d2",
+      "subject": "Merge pull request #8245 from AndersonBY/codex/antigravity-local-usage-stats",
+      "contains_feat_commit": false,
+      "change": "fix(accounts): show local Antigravity usage statistics",
+      "net_diff_sha256": "b30d754a7790647a117f66fa5132e0c85ec83390029dbae0a6886afe2d611213",
+      "files": [
+        "frontend/src/components/account/AccountUsageCell.vue",
+        "frontend/src/components/account/__tests__/AccountUsageCell.spec.ts"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 8246,
+      "sha": "6215b9fe5fe75725c0569dbb9fc90c181b8e9104",
+      "subject": "Merge pull request #8246 from AndersonBY/codex/antigravity-parallel-tool-images",
+      "contains_feat_commit": false,
+      "change": "fix(antigravity): keep parallel tool results before media",
+      "net_diff_sha256": "432e7a539e11be2eff7e40e93a5f90279519e093091748ac6e3caefe22334d69",
+      "files": [
+        "backend/internal/pkg/antigravity/request_transformer.go",
+        "backend/internal/pkg/antigravity/request_transformer_test.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 8254,
+      "sha": "6e537028d494503ceec9c1215fdab81df6e39d1a",
+      "subject": "Merge pull request #8254 from AndersonBY/codex/fix-quota-label-overlap",
+      "contains_feat_commit": false,
+      "change": "fix(frontend): keep long quota labels clear of progress bars",
+      "net_diff_sha256": "66fea6cc1fd54890a33ad0dfc2a867594c056b3416f5ca84f1ddeffac7ec5336",
+      "files": [
+        "frontend/src/components/account/UsageProgressBar.vue",
+        "frontend/src/components/account/__tests__/UsageProgressBar.spec.ts"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 8295,
+      "sha": "1d65de5cae99136e9cf1aa26bd4536ac65552a58",
+      "subject": "Merge pull request #8295 from r266-tech/codex/fix-responses-tool-failover",
+      "contains_feat_commit": false,
+      "change": "fix(openai): fail over Sol tool requests on Chat-only accounts",
+      "net_diff_sha256": "4ab454f198994653156acfea1294288badaa483a69d2cb56c5d3f6c5652ea169",
+      "files": [
+        "backend/internal/handler/openai_gateway_handler.go",
+        "backend/internal/handler/openai_responses_tools_failover_test.go",
+        "backend/internal/service/gateway_service.go",
+        "backend/internal/service/openai_gateway_responses_chat_fallback.go",
+        "backend/internal/service/openai_responses_tools_failover_test.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 8312,
+      "sha": "25a65452f268756a81ed50f76be91b0204cdcdd5",
+      "subject": "Merge pull request #8312 from zyh-y/fix/anthropic-url-image-sources",
+      "contains_feat_commit": false,
+      "change": "fix(apicompat): preserve Anthropic URL image sources",
+      "net_diff_sha256": "4186a74685549959165c5136794d5af2d05ec010c0803dcc1ff5efa50035436f",
+      "files": [
+        "backend/internal/pkg/apicompat/anthropic_image_sources_test.go",
+        "backend/internal/pkg/apicompat/anthropic_to_responses.go",
+        "backend/internal/pkg/apicompat/types.go"
+      ],
+      "status": "ported_focused_checks",
+      "local_commit": "c713e684b"
+    },
+    {
+      "pr": 8355,
+      "sha": "f7e0191ac2340f8d50d36715ec935e8f7be9f457",
+      "subject": "Merge pull request #8355 from Yukinoshita-Yukino/codex/kimi-k31-minimal-support",
+      "contains_feat_commit": false,
+      "change": "fix(kimi): recognize K3.1 Pro models and enable Codex reasoning",
+      "net_diff_sha256": "f496131a80fb9aa7ba3a9bc1ab98ea331aadffaca842d1a12143426cbfe6c7e0",
+      "files": [
+        "backend/internal/service/composite_platform.go",
+        "backend/internal/service/composite_platform_test.go",
+        "backend/internal/service/openai_codex_models_service.go",
+        "backend/internal/service/openai_codex_models_service_test.go",
+        "backend/internal/service/openai_gateway_request_body.go",
+        "backend/internal/service/openai_gpt56_max_test.go",
+        "backend/internal/service/openai_kimi_k31_compat_test.go",
+        "backend/internal/service/openai_model_mapping.go",
+        "backend/internal/service/openai_oauth_model_support_test.go",
+        "backend/internal/service/pricing_service_test.go",
+        "backend/resources/model-pricing/model_prices_and_context_window.json",
+        "frontend/src/composables/__tests__/useModelWhitelist.spec.ts",
+        "frontend/src/composables/useModelWhitelist.ts"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 8596,
+      "sha": "7c6cbda9749e627c38e6de97fefb3ea999125b13",
+      "subject": "Merge pull request #8596 from lkon2112/fix/grok-quota-test-races",
+      "contains_feat_commit": false,
+      "change": "test(grok): synchronize free-quota refresh tests",
+      "net_diff_sha256": "17d439ea4809976d6336f1ca87ddb7474f21a51b020fd9b4f1dc9814e2d43121",
+      "files": [
+        "backend/internal/service/grok_free_quota_gate_test.go",
+        "backend/internal/service/openai_gateway_grok_search_billing_test.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 8705,
+      "sha": "affdc20c02b979a13e8b8667b9b2f4a5745ac802",
+      "subject": "Merge pull request #8705 from lzj960515/fix/request-memory-lifecycle",
+      "contains_feat_commit": false,
+      "change": "fix(gateway): reduce large request allocation and retention",
+      "net_diff_sha256": "cea8438be79c1a7282851c3bba59c2bba8b3dd3307e2920a0628ff2fc1e942cb",
+      "files": [
+        "backend/internal/pkg/requestmodel/requestmodel.go",
+        "backend/internal/pkg/requestmodel/requestmodel_test.go",
+        "backend/internal/service/hot_path_zero_copy_test.go",
+        "backend/internal/service/openai_compact_body_signal.go",
+        "backend/internal/service/openai_compact_memory_test.go",
+        "backend/internal/service/openai_opencode_session.go",
+        "backend/internal/service/openai_opencode_session_test.go",
+        "docs/changes/2026-11-12-request-memory.md"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 8756,
+      "sha": "d3ae7a17a6ffa8bff3c374434f47726115798b46",
+      "subject": "Merge pull request #8756 from r266-tech/codex/synchronize-ws-ttft-fixture",
+      "contains_feat_commit": false,
+      "change": "test(openai): synchronize WebSocket TTFT fixtures",
+      "net_diff_sha256": "657f190fc1e6500e34a5a5da87343c4aa182e8ecbe6d591431b35846a37aff10",
+      "files": [
+        "backend/internal/service/openai_ws_v2_passthrough_ttft_mode_test.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 8839,
+      "sha": "a2df5a86e9422f7cc0a7b70fdb9ea10dd9252e89",
+      "subject": "Merge pull request #8839 from r266-tech/codex/precontent-keepalive-clock-fixture",
+      "contains_feat_commit": false,
+      "change": "test(antigravity): stabilize repeated pre-content keepalives",
+      "net_diff_sha256": "53db320bd2c24ffe3a610b98aff4168522e67d2706b63b8cda3416523bff8b15",
+      "files": [
+        "backend/internal/service/antigravity_gateway_compat_test.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 8843,
+      "sha": "aaec3887d027ec78555ed64c5ae2629c46fba29a",
+      "subject": "Merge pull request #8843 from r266-tech/codex/oauth-deadline-clock-fixture",
+      "contains_feat_commit": false,
+      "change": "test(oauth): make late refresh deadline deterministic",
+      "net_diff_sha256": "2c9a0e0571237831fc3ad1f3682126e3228e9d08d777baea1496f9774fb7614e",
+      "files": [
+        "backend/internal/service/oauth_refresh_api_test.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9115,
+      "sha": "8aa4d392885f5a02e763ad0bf12daebc85bbaedf",
+      "subject": "Merge pull request #9115 from NewtonCookie/fix/anthropic-chat-usage",
+      "contains_feat_commit": false,
+      "change": "fix: sample Claude usage on chat completions",
+      "net_diff_sha256": "6c54c567088f185653da7603ae08de6fe7ae412a3712be86054538252725e8f7",
+      "files": [
+        "backend/internal/service/gateway_forward_as_chat_completions.go",
+        "backend/internal/service/gateway_forward_as_chat_completions_test.go",
+        "backend/internal/service/gateway_forward_as_responses.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9121,
+      "sha": "4233cc3d8018bf2f399c4c366d94067c42eb697e",
+      "subject": "Merge pull request #9121 from Wei-Shaw/fix/moderation-anthropic-url-image",
+      "contains_feat_commit": false,
+      "change": "fix(moderation): moderate Anthropic URL image sources",
+      "net_diff_sha256": "423129a2fa36801b0ac7bf524d0ed984333f0b8048071d58691dfab2ada36195",
+      "files": [
+        "backend/internal/service/content_moderation_input.go",
+        "backend/internal/service/content_moderation_input_test.go"
+      ],
+      "status": "ported_focused_checks",
+      "local_commit": "c713e684b"
+    },
+    {
+      "pr": 8244,
+      "sha": "099818d1645d1992430b3fa5a1585b28c5b4ae8f",
+      "subject": "Merge pull request #8244 from AndersonBY/codex/antigravity-quota-precision",
+      "contains_feat_commit": false,
+      "change": "fix(antigravity): preserve fractional quota utilization",
+      "net_diff_sha256": "c2e3d22e021ebfeb22eb415493ceef68a27107af3556d8ba988c934fa765c0f1",
+      "files": [
+        "backend/internal/service/account_usage_service.go",
+        "backend/internal/service/antigravity_quota_fetcher.go",
+        "backend/internal/service/antigravity_quota_fetcher_test.go",
+        "frontend/src/components/account/AccountUsageCell.vue",
+        "frontend/src/components/account/UsageProgressBar.vue",
+        "frontend/src/components/account/__tests__/AccountUsageCell.spec.ts",
+        "frontend/src/components/account/__tests__/UsageProgressBar.spec.ts"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 8704,
+      "sha": "8fbc096757a0c7a81eb5717ad7d56ee4b692dc3c",
+      "subject": "Merge pull request #8704 from yakwu/fix/usage-tooltip-viewport-clamp",
+      "contains_feat_commit": false,
+      "change": "fix(usage): keep token/cost detail tooltips inside the viewport",
+      "net_diff_sha256": "1be4519fc6382c1b3e2ca12e7400c0ecfef5e193eb11b19f427db3f355eece5d",
+      "files": [
+        "frontend/src/components/account/CreateAccountModal.vue",
+        "frontend/src/components/account/EditAccountModal.vue",
+        "frontend/src/components/admin/usage/UsageStatsCards.vue",
+        "frontend/src/components/admin/usage/UsageTable.vue",
+        "frontend/src/components/admin/usage/__tests__/UsageStatsCards.spec.ts",
+        "frontend/src/components/admin/usage/__tests__/UsageTable.spec.ts",
+        "frontend/src/components/common/HelpTooltip.vue",
+        "frontend/src/components/common/__tests__/HelpTooltip.spec.ts",
+        "frontend/src/utils/floatingPanel.ts",
+        "frontend/src/views/admin/GroupsView.vue"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9124,
+      "sha": "60793b1bde7cc4e9eeb6be7ade3291d1097e772c",
+      "subject": "Merge pull request #9124 from fengshao1227/fix/chat-bridge-incomplete-terminal-event",
+      "contains_feat_commit": false,
+      "change": "fix(apicompat): Chat→Responses 流在 length 截断时以 response.incomplete 收尾",
+      "net_diff_sha256": "07365c20d4d234a483aa8a6a661c3a455c8f079409eeb85ed1bd679f70e72f3b",
+      "files": [
+        "backend/internal/pkg/apicompat/chatcompletions_responses_bridge.go",
+        "backend/internal/pkg/apicompat/chatcompletions_responses_stream_lifecycle_test.go",
+        "backend/internal/pkg/apicompat/chatcompletions_responses_terminal_event_test.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9125,
+      "sha": "5b2498bac9c2daf799ee1ccd61d6b68810aee185",
+      "subject": "Merge pull request #9125 from fengshao1227/fix/anthropic-message-start-output-usage-v2",
+      "contains_feat_commit": false,
+      "change": "fix(gateway): 原生 Anthropic 流保留 message_start 已上报的 output_tokens",
+      "net_diff_sha256": "4ca3c85235f983a84c79c6f79cd3c13172f06e0cbb65eff952c5741fb63d4094",
+      "files": [
+        "backend/internal/service/gateway_anthropic_passthrough.go",
+        "backend/internal/service/gateway_message_start_output_usage_test.go",
+        "backend/internal/service/gateway_streaming_test.go",
+        "backend/internal/service/gateway_upstream_response.go",
+        "backend/internal/service/openai_gateway_native_anthropic_observation_test.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9126,
+      "sha": "2eaf0e645d8e8927f6678f9eb12faa61e6e454d1",
+      "subject": "Merge pull request #9126 from fengshao1227/fix/pending-oauth-form-always-verify-email",
+      "contains_feat_commit": false,
+      "change": "fix(auth): 第三方首登建号表单不再按全局邮箱验证开关隐藏验证码",
+      "net_diff_sha256": "f03815f9fa9ce5865bdbd5c46425742893711c5974b7c99952db6da6ae996c3f",
+      "files": [
+        "frontend/src/components/auth/PendingOAuthCreateAccountForm.vue",
+        "frontend/src/components/auth/__tests__/PendingOAuthCreateAccountForm.spec.ts"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9127,
+      "sha": "a2336680151c7b82100df2f20174296f3b9f11a3",
+      "subject": "Merge pull request #9127 from fengshao1227/fix/antigravity-quota-exhausted-switch-immediately",
+      "contains_feat_commit": false,
+      "change": "fix(antigravity): QUOTA_EXHAUSTED 429 立即冷却并切换账号，不再同号退避重试",
+      "net_diff_sha256": "4499652e5d62bb901b3f935a3a7fdea4abc6d25853967656c0db6713a0d54ea5",
+      "files": [
+        "backend/internal/service/antigravity_bare429_request_scope_test.go",
+        "backend/internal/service/antigravity_gateway_claude.go",
+        "backend/internal/service/antigravity_gateway_retry.go",
+        "backend/internal/service/antigravity_gateway_service.go",
+        "backend/internal/service/antigravity_quota_exhausted_switch_test.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9129,
+      "sha": "86bae77dab9f0955ddef242edc4a1a4639989edd",
+      "subject": "Merge pull request #9129 from william-drakemond/pr/responses-input-object-arguments",
+      "contains_feat_commit": false,
+      "change": "fix(apicompat): accept JSON object arguments in ResponsesInputItem",
+      "net_diff_sha256": "8f035f012cc97729d1556ff9ca4cadfd5f1050059a43abfd014858807d504733",
+      "files": [
+        "backend/internal/pkg/apicompat/responses_input_arguments_test.go",
+        "backend/internal/pkg/apicompat/types.go"
+      ],
+      "status": "ported_focused_checks",
+      "local_commit": "37700ef7f"
+    },
+    {
+      "pr": 9130,
+      "sha": "8d5b3fda3c57e0b6d43b51aab57e5e7aa7b70fb1",
+      "subject": "Merge pull request #9130 from william-drakemond/pr/merge-assistant-commentary-after-tool-calls",
+      "contains_feat_commit": false,
+      "change": "fix(apicompat): merge assistant commentary after tool calls",
+      "net_diff_sha256": "cb6a730fb770ab8ecdaa6137fed11caa8a9dd69eb484e90b725126f48d61b800",
+      "files": [
+        "backend/internal/pkg/apicompat/chatcompletions_responses_bridge.go",
+        "backend/internal/pkg/apicompat/chatcompletions_responses_request_invariants_test.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9131,
+      "sha": "122cda98960abe63f495796583abd6262d09635e",
+      "subject": "Merge pull request #9131 from william-drakemond/pr/chat-stream-null-tool-index",
+      "contains_feat_commit": false,
+      "change": "fix(apicompat): keep index-less parallel tool calls separate",
+      "net_diff_sha256": "032b75ad2c7dce9b114c991546dabdba79f1001bc54b1672708ae725b53112de",
+      "files": [
+        "backend/internal/pkg/apicompat/chatcompletions_responses_bridge.go",
+        "backend/internal/pkg/apicompat/chatcompletions_responses_null_tool_index_test.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9132,
+      "sha": "cd3a998434e104d250c7339536f781c662137517",
+      "subject": "Merge pull request #9132 from william-drakemond/pr/aistudio-thought-signature",
+      "contains_feat_commit": false,
+      "change": "fix(openai): add Gemini thought signatures to AI Studio tool-call history",
+      "net_diff_sha256": "a480c0dd5683b4c1d461cd6815c1b2b30a91587abe853e6a5940d6c91403809e",
+      "files": [
+        "backend/internal/service/openai_gateway_cc_pipeline.go",
+        "backend/internal/service/openai_gateway_gemini_thought_signature.go",
+        "backend/internal/service/openai_gateway_gemini_thought_signature_test.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": null,
+      "sha": "9494105c7e350937a61bd78b3f913a5a10867f58",
+      "subject": "Revert \"Merge pull request #7672 from william-drakemond/fix/updater-require-checksum\"",
+      "contains_feat_commit": false,
+      "change": "Revert \"Merge pull request #7672 from william-drakemond/fix/updater-require-checksum\"",
+      "net_diff_sha256": "07371bb6d27dfecd3daf446acc88180d89a733a9eb12d53cee443e7bffdc42b4",
+      "files": [
+        "backend/internal/service/update_service.go",
+        "backend/internal/service/update_service_test.go"
+      ],
+      "status": "cancels_within_upstream_range"
+    },
+    {
+      "pr": null,
+      "sha": "f53641e53c8da5efd959595c1eac696bdc0a3a57",
+      "subject": "chore: sync VERSION to 0.2.26 [skip ci]",
+      "contains_feat_commit": false,
+      "change": "chore: sync VERSION to 0.2.26 [skip ci]",
+      "net_diff_sha256": "a5a8f6317c0e59bd681d765d6d72dcf2fe8841d468bd907e1e3cca24133056e1",
+      "files": [
+        "backend/cmd/server/VERSION"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9152,
+      "sha": "7d32ba27f70abcef2ee454fbd53124c2dc3cc292",
+      "subject": "Merge pull request #9152 from pangxin12345/fix/codex-browser-tabs-context",
+      "contains_feat_commit": false,
+      "change": "fix(openai): normalize standalone browser tabs context",
+      "net_diff_sha256": "f28aac6ab1c3d01bcb7164aa7344e4970de155b612d76cb053c725889d7868df",
+      "files": [
+        "backend/internal/handler/openai_page_context.go",
+        "backend/internal/handler/openai_page_context_test.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9194,
+      "sha": "6ddd0fe8d4e190c6ca12ea6c3af03eefeebac184",
+      "subject": "Merge pull request #9194 from debug-zhang/fix/8609-codex-agent-context",
+      "contains_feat_commit": false,
+      "change": "fix(codex): normalize agent context outputs without call_id",
+      "net_diff_sha256": "24d3a0d00c7adf067ef9a22ad4456dbe60c491159730eee25cc9a20b7a0d04fe",
+      "files": [
+        "backend/internal/handler/openai_page_context.go",
+        "backend/internal/handler/openai_page_context_test.go",
+        "backend/internal/service/hot_path_zero_copy_test.go",
+        "backend/internal/service/openai_call_output_probe.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9073,
+      "sha": "8ff16c5cc0d4f25fa99e9d8d8773217fed88ff2c",
+      "subject": "Merge pull request #9073 from mengkzhaoyun/fix/grok-scheduler-tier-projection",
+      "contains_feat_commit": false,
+      "change": "fix(scheduler): preserve resolved Grok subscription_tier in metadata projection",
+      "net_diff_sha256": "2ebbf80611388ef97ff7b77dfc2b695b5e2d85200f9aa79cb2d5fa0d74299363",
+      "files": [
+        "backend/internal/repository/scheduler_cache.go",
+        "backend/internal/repository/scheduler_cache_unit_test.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9137,
+      "sha": "a4d580691f7fac6c6567b7ef1806e6cb79ded2e4",
+      "subject": "Merge pull request #9137 from fengshao1227/fix/tavily-bearer-auth",
+      "contains_feat_commit": false,
+      "change": "fix(websearch): authenticate Tavily with a Bearer header",
+      "net_diff_sha256": "9e53c6c943682a179a8d93aa05e1b6c1e525f64179b883ad8cd57d8d064314fb",
+      "files": [
+        "backend/internal/pkg/websearch/tavily.go",
+        "backend/internal/pkg/websearch/tavily_test.go"
+      ],
+      "status": "ported_focused_checks",
+      "local_commit": "37700ef7f"
+    },
+    {
+      "pr": 9138,
+      "sha": "1d746382e9f68a1291c33898e8da4b32d1be8880",
+      "subject": "Merge pull request #9138 from fengshao1227/fix/websearch-test-surface-provider-errors",
+      "contains_feat_commit": false,
+      "change": "fix(websearch): show why the admin web search test failed",
+      "net_diff_sha256": "d772fa1b91a7f6a5b567d14147ca826fc46d95132581d146f3179c8258714e71",
+      "files": [
+        "backend/internal/handler/admin/setting_handler_runtime.go",
+        "backend/internal/handler/admin/setting_handler_websearch_emulation_test.go",
+        "backend/internal/pkg/websearch/manager.go",
+        "backend/internal/pkg/websearch/manager_testsearch_test.go"
+      ],
+      "status": "ported_focused_checks",
+      "local_commit": "c713e684b"
+    },
+    {
+      "pr": 9140,
+      "sha": "6c55134201f7918d279f1f30e49734be182b1b1d",
+      "subject": "Merge pull request #9140 from fengshao1227/fix/responses-anthropic-budget-below-max-tokens",
+      "contains_feat_commit": false,
+      "change": "fix(apicompat): keep max_tokens above the Responses thinking budget",
+      "net_diff_sha256": "f9b64e7dcc692183ea5a7183dceb70fbac1118a33cc1f12bb764768003074ea5",
+      "files": [
+        "backend/internal/pkg/apicompat/responses_to_anthropic_request.go",
+        "backend/internal/pkg/apicompat/responses_to_anthropic_thinking_budget_test.go"
+      ],
+      "status": "ported_focused_checks",
+      "local_commit": "37700ef7f"
+    },
+    {
+      "pr": 9150,
+      "sha": "9e7647ec90fc8c3d2232057377198d64e4e60ca5",
+      "subject": "Merge pull request #9150 from r266-tech/codex/preserve-antigravity-import-options",
+      "contains_feat_commit": false,
+      "change": "fix(accounts): preserve Antigravity options on refresh token import",
+      "net_diff_sha256": "324ed6c46e78dc037255ddedfdfdf5056d225a17596eb96c51a767569b75a523",
+      "files": [
+        "frontend/src/components/account/CreateAccountModal.vue",
+        "frontend/src/components/account/__tests__/CreateAccountModal.spec.ts"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9154,
+      "sha": "35eaa252b336733d4a0c4b12a93c09370358ac25",
+      "subject": "Merge pull request #9154 from r266-tech/codex/usage-display-state",
+      "contains_feat_commit": false,
+      "change": "fix(frontend): keep usage displays tied to the current request",
+      "net_diff_sha256": "0bab4b5d93d7e447a6e8406370fd72fbb2e1f0f41ead9958efd0afca322852f0",
+      "files": [
+        "frontend/src/i18n/locales/en/dashboard.ts",
+        "frontend/src/i18n/locales/zh/dashboard.ts",
+        "frontend/src/views/user/KeysView.vue",
+        "frontend/src/views/user/UsageView.vue",
+        "frontend/src/views/user/__tests__/KeysView.spec.ts",
+        "frontend/src/views/user/__tests__/UsageView.spec.ts"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9160,
+      "sha": "8a8f1c135e751c846b891e5513ae373b9d9c1fb1",
+      "subject": "Merge pull request #9160 from r266-tech/codex/antigravity-channel-pricing-sync",
+      "contains_feat_commit": false,
+      "change": "fix(channels): include mapped Gemini models in Antigravity pricing sync",
+      "net_diff_sha256": "3f6f350865d242abd198abc777a8dde2ca22c67ad7401b9472f45baa46a7bab2",
+      "files": [
+        "backend/internal/handler/admin/channel_handler.go",
+        "backend/internal/service/gemini_carbon_pricing_test.go",
+        "backend/internal/service/pricing_service.go",
+        "backend/internal/service/pricing_service_test.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9167,
+      "sha": "e7bf40dedf5f129e3d63db9ab2fd54ac290e4e82",
+      "subject": "Merge pull request #9167 from Imccccc/upstream/vertex-tool-schema",
+      "contains_feat_commit": false,
+      "change": "fix(gemini): send only Vertex Schema fields in tool parameters",
+      "net_diff_sha256": "de9408f17058516152b3f5d57ac688e2eaee3fbed636e49f56761d4eb9b0eefc",
+      "files": [
+        "backend/internal/service/gemini_messages_compat_service.go",
+        "backend/internal/service/gemini_messages_compat_service_test.go",
+        "backend/internal/service/gemini_messages_tool_schema_test.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9171,
+      "sha": "988569acdef0bcdd2d255c90f2937a8965005b01",
+      "subject": "Merge pull request #9171 from debug-zhang/fix/codex-removed-config-keys",
+      "contains_feat_commit": false,
+      "change": "fix(frontend): drop Codex config keys removed upstream",
+      "net_diff_sha256": "baa33d176691c574a1dd9c8394fde95055e6d4857f508219aef31687e8d12331",
+      "files": [
+        "frontend/src/components/keys/UseKeyModal.vue",
+        "frontend/src/components/keys/__tests__/UseKeyModal.spec.ts"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9173,
+      "sha": "ade6442b58747e05d1a9b2bd7085580c8451d4be",
+      "subject": "Merge pull request #9173 from HuntercodeT/fix/ws-codex-string-input",
+      "contains_feat_commit": false,
+      "change": "fix(openai): convert string input to a message list on Codex WS upstream",
+      "net_diff_sha256": "930af359348ccfe6dc570ef1147efbd8c10b7063e30f19a471594c38c247918c",
+      "files": [
+        "backend/internal/service/openai_ws_forwarder_ingress.go",
+        "backend/internal/service/openai_ws_string_input.go",
+        "backend/internal/service/openai_ws_string_input_test.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9176,
+      "sha": "0e8cb9113757265b9b022c1225d2d5e27b1fb2b7",
+      "subject": "Merge pull request #9176 from r266-tech/codex/export-image-usage-costs",
+      "contains_feat_commit": false,
+      "change": "fix(usage): export numeric image cost breakdowns in admin Excel",
+      "net_diff_sha256": "f61703c6a95cdd78c0d28d4fcf3fff737aa04c6874e561793f1871050268896a",
+      "files": [
+        "frontend/src/views/admin/UsageView.vue",
+        "frontend/src/views/admin/__tests__/UsageView.spec.ts"
+      ],
+      "status": "ported_focused_checks",
+      "local_commit": "54c25bd91"
+    },
+    {
+      "pr": 9179,
+      "sha": "a07fa27e2948892acf5da738989d25befb2466eb",
+      "subject": "Merge pull request #9179 from SipengXie2024/fix/antigravity-keep-system-notices-in-place",
+      "contains_feat_commit": false,
+      "change": "fix(antigravity): keep mid-conversation system messages in place so the prompt prefix stays cacheable",
+      "net_diff_sha256": "420d9c211248ba89938eed29d036199822f75ca37f1b6a194e4b7160a6c0d76a",
+      "files": [
+        "backend/internal/pkg/antigravity/request_transformer.go",
+        "backend/internal/pkg/antigravity/system_notice_test.go"
+      ],
+      "status": "ported_focused_checks",
+      "local_commit": "c713e684b"
+    },
+    {
+      "pr": 9181,
+      "sha": "5e68375f0c53463d717b418c8b7aaf3248cd1147",
+      "subject": "Merge pull request #9181 from feeeei/fix/gemini-4-argon-carbon-regular-pricing",
+      "contains_feat_commit": false,
+      "change": "fix(billing): update Gemini 4 Argon and Carbon to regular pricing",
+      "net_diff_sha256": "6d213d2b7b442188c9cfcdeab2f06b85e1dae58bee91ca78065d03cd0f9799f1",
+      "files": [
+        "backend/internal/service/billing_service.go",
+        "backend/internal/service/gemini_carbon_pricing_test.go",
+        "backend/internal/service/pricing_service_test.go",
+        "backend/resources/model-pricing/model_prices_and_context_window.json"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9187,
+      "sha": "120f4eeac8abf162fbdc1627870f80f4e5df3caa",
+      "subject": "Merge pull request #9187 from SomeoneKong/fix/content-moderation-worker-stop",
+      "contains_feat_commit": false,
+      "change": "fix(content-moderation): add Stop so background workers can be shut down",
+      "net_diff_sha256": "dc581f6a1f2fd23a63089e1349b957c4109cde4aa386b7189a1233bcb6cca302",
+      "files": [
+        "backend/internal/service/content_moderation.go",
+        "backend/internal/service/content_moderation_cyber_test.go",
+        "backend/internal/service/content_moderation_image_safety_test.go",
+        "backend/internal/service/content_moderation_queue_contract_test.go",
+        "backend/internal/service/content_moderation_queue_lazy_test.go",
+        "backend/internal/service/content_moderation_reminder_test.go",
+        "backend/internal/service/content_moderation_runtime_cache_test.go",
+        "backend/internal/service/content_moderation_test.go",
+        "backend/internal/service/cyber_policy_allowlist_test.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9190,
+      "sha": "cdbfa172e371e4ac2e304eadc80215d1c8b11a4c",
+      "subject": "Merge pull request #9190 from pood1e/feat/openai-chat-session-id",
+      "contains_feat_commit": true,
+      "change": "feat(openai): let API-key accounts send an isolated session ID on Chat Completions",
+      "net_diff_sha256": "371285769aa75e51c7bcd307d52712ab686ae05cfe0e6a57e29418797b262ce4",
+      "files": [
+        "backend/internal/service/openai_gateway_cc_pipeline.go",
+        "backend/internal/service/openai_gateway_chat_session_id.go",
+        "backend/internal/service/openai_gateway_chat_session_id_test.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9195,
+      "sha": "252e394f5ce2b0539f7b73bc669d3c295b24aa18",
+      "subject": "Merge pull request #9195 from debug-zhang/fix/8842-scheduler-cache-write",
+      "contains_feat_commit": false,
+      "change": "perf(scheduler): skip rewriting unchanged accounts in scheduler cache",
+      "net_diff_sha256": "a1c947c69d1d4ba6a8fa7799b7812e830ccf4f7890335ec3b4e781f08eff00ed",
+      "files": [
+        "backend/internal/repository/scheduler_cache.go",
+        "backend/internal/repository/scheduler_cache_snapshot_memo_unit_test.go",
+        "backend/internal/repository/scheduler_cache_write_unit_test.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9198,
+      "sha": "2d597faf60566a0a232b7e2d1636d0db20c8caa9",
+      "subject": "Merge pull request #9198 from debug-zhang/fix/8933-http2-stream-limit",
+      "contains_feat_commit": false,
+      "change": "fix(gateway): retry OpenAI upstream once after a pre-output connection reset",
+      "net_diff_sha256": "16dae5cf0f211d7ab7cccbf5b4415f8c3186d64ace74d6885d92e6460de955b4",
+      "files": [
+        "backend/internal/service/gateway_service.go",
+        "backend/internal/service/openai_gateway_forward.go",
+        "backend/internal/service/openai_gateway_response_handling.go",
+        "backend/internal/service/openai_upstream_connection_reset.go",
+        "backend/internal/service/openai_upstream_connection_reset_retry_test.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9200,
+      "sha": "b7b5321a6a851c18c16b3cca817a98c9a65bd78e",
+      "subject": "Merge pull request #9200 from magisk-k/feat/codex-keep-hidden-auto-modes",
+      "contains_feat_commit": true,
+      "change": "feat(groups): add switch to keep upstream-hidden Codex automatic modes",
+      "net_diff_sha256": "4dd745f67827e8433fa7d34999d8725fde9a2397de39230d3eb860efc2b5a992",
+      "files": [
+        "backend/internal/domain/codex_models_manifest_config.go",
+        "backend/internal/handler/dto/group_mapper_codex_manifest_test.go",
+        "backend/internal/service/group_codex_models_manifest.go",
+        "backend/internal/service/openai_codex_models_keep_auto_modes_test.go",
+        "backend/internal/service/openai_codex_models_service.go",
+        "frontend/src/components/admin/group/CodexManifestAccountsField.vue",
+        "frontend/src/components/admin/group/__tests__/CodexManifestAccountsField.spec.ts",
+        "frontend/src/i18n/locales/en/admin/overview.ts",
+        "frontend/src/i18n/locales/zh/admin/overview.ts",
+        "frontend/src/types/index.ts",
+        "frontend/src/views/admin/GroupsView.vue",
+        "frontend/src/views/admin/__tests__/GroupsView.codexManifest.spec.ts",
+        "frontend/src/views/admin/__tests__/GroupsView.duplicate.spec.ts"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9201,
+      "sha": "d036368c8ee7deeedeec8899b0f771fb55c9b580",
+      "subject": "Merge pull request #9201 from Ikhdev1/ikhdev1/update-x-image-v045",
+      "contains_feat_commit": false,
+      "change": "fix(deps): update golang.org/x/image to v0.45.0",
+      "net_diff_sha256": "c5a1b934325f694905f87b5521bc0d9e13bbed05ed834dc1d02ec9cfc9a0902a",
+      "files": [
+        "backend/go.mod",
+        "backend/go.sum"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9204,
+      "sha": "debe9e3e21131e72cc20bb94939f8e6ca96a8a6e",
+      "subject": "Merge pull request #9204 from fengshao1227/docs/antigravity-forward-env-passthrough",
+      "contains_feat_commit": false,
+      "change": "fix(deploy): pass Antigravity endpoint and 429 cooldown env through Compose",
+      "net_diff_sha256": "6934a202dd2209a17e7f870e60790bce085b1ffe662a95855699b8a8c02731ad",
+      "files": [
+        "deploy/.env.example",
+        "deploy/config.example.yaml",
+        "deploy/docker-compose.dev.yml",
+        "deploy/docker-compose.local.yml",
+        "deploy/docker-compose.standalone.yml",
+        "deploy/docker-compose.yml"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9205,
+      "sha": "4c953d92523608d0c0eb3ebb8513e989951371fc",
+      "subject": "Merge pull request #9205 from fengshao1227/fix/openai-manual-reset-earliest-credit",
+      "contains_feat_commit": false,
+      "change": "fix(openai): spend the earliest-expiring reset credit on manual reset",
+      "net_diff_sha256": "9388484bdb988a24d54f758125949a4476f7e36d81fc5452741f581260fe369b",
+      "files": [
+        "backend/internal/service/openai_quota_manual_reset.go",
+        "backend/internal/service/openai_quota_manual_reset_test.go",
+        "backend/internal/service/openai_quota_service.go",
+        "backend/internal/service/openai_quota_spark_window_test.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9135,
+      "sha": "4cfeeb2396caf175fe33af90186c5d7dbbb58ad3",
+      "subject": "Merge pull request #9135 from NDCCCCCC/pr/account-threshold-ui",
+      "contains_feat_commit": true,
+      "change": "feat(accounts): 让所有受支持平台都能配置账号级自动停调阈值",
+      "net_diff_sha256": "59a579163874335af46a0fe53bb53fd099e34602220af791599e502a461dbf9a",
+      "files": [
+        "frontend/src/components/account/CreateAccountModal.vue",
+        "frontend/src/components/account/EditAccountModal.vue",
+        "frontend/src/components/account/__tests__/CreateAccountModal.spec.ts",
+        "frontend/src/components/account/__tests__/EditAccountModal.schedulingThreshold.spec.ts",
+        "frontend/src/i18n/locales/en/admin/accounts.ts",
+        "frontend/src/i18n/locales/zh/admin/accounts.ts"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9149,
+      "sha": "4bd5fa64807e82a5970121b3eea448756b44342e",
+      "subject": "Merge pull request #9149 from r266-tech/fix/alpha-search-apikey-400-failover",
+      "contains_feat_commit": false,
+      "change": "fix(openai): fail over standalone alpha search on API-key upstream 400",
+      "net_diff_sha256": "c31100c742c849489ed9078ab0458aa263b8b01c82d2b849e6910ed520cb2c9a",
+      "files": [
+        "backend/internal/handler/openai_alpha_search.go",
+        "backend/internal/handler/openai_alpha_search_test.go",
+        "backend/internal/handler/openai_gateway_handler.go",
+        "backend/internal/service/openai_alpha_search.go",
+        "backend/internal/service/openai_alpha_search_test.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9197,
+      "sha": "51455623cee5060c42e3e6ad90082b2b56bd9953",
+      "subject": "Merge pull request #9197 from debug-zhang/fix/9163-retry-after",
+      "contains_feat_commit": false,
+      "change": "fix(gateway): return Retry-After on rate-limit and pool-cooldown errors",
+      "net_diff_sha256": "095d352cfd7fe836f853cb6a7b91c048255f701f0b52e6e4d0293beb66792e09",
+      "files": [
+        "backend/internal/config/config.go",
+        "backend/internal/handler/gateway_handler_chat_completions.go",
+        "backend/internal/handler/gateway_handler_responses.go",
+        "backend/internal/handler/no_account_error.go",
+        "backend/internal/handler/no_account_error_test.go",
+        "backend/internal/handler/openai_gateway_credential_failover_test.go",
+        "backend/internal/handler/openai_gateway_handler.go",
+        "backend/internal/handler/openai_images_balance_test.go",
+        "backend/internal/service/gateway_model_availability.go",
+        "backend/internal/service/gateway_model_availability_test.go",
+        "backend/internal/service/openai_gateway_model_availability.go",
+        "backend/internal/service/openai_gateway_upstream_errors.go",
+        "backend/internal/service/retry_after.go",
+        "backend/internal/service/retry_after_test.go",
+        "deploy/config.example.yaml"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9199,
+      "sha": "6bc40957cf766fe91acbb6b6085fe91f66d6c520",
+      "subject": "Merge pull request #9199 from magisk-k/fix/codex-models-etag-metadata",
+      "contains_feat_commit": false,
+      "change": "fix(openai): keep Codex catalog ETag in sync with codex.response.metadata",
+      "net_diff_sha256": "03a728138558053c9a14e5215e607fc3bbcf255b003117875f69e7699e357ee2",
+      "files": [
+        "backend/internal/handler/gateway_models_test.go",
+        "backend/internal/handler/openai_codex_models_handler.go",
+        "backend/internal/service/openai_codex_models_etag.go",
+        "backend/internal/service/openai_codex_models_etag_test.go",
+        "backend/internal/service/openai_codex_models_etag_ws_test.go",
+        "backend/internal/service/openai_codex_models_pinned.go",
+        "backend/internal/service/openai_codex_models_service.go",
+        "backend/internal/service/openai_codex_models_service_test.go",
+        "backend/internal/service/openai_ws_forwarder_ingress.go",
+        "backend/internal/service/openai_ws_v2_passthrough_adapter.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9203,
+      "sha": "97b70cca2a8034b9b0b6fefac3380f38cf2524b4",
+      "subject": "Merge pull request #9203 from HuntercodeT/fix/ws-http-bridge-history-bounds",
+      "contains_feat_commit": false,
+      "change": "fix(openai): bound WebSocket HTTP bridge replay history",
+      "net_diff_sha256": "82b04605de81683fc46914ae2eca27314a76666c3e69d8ecdbe14e3d71c75904",
+      "files": [
+        "backend/internal/handler/openai_gateway_handler.go",
+        "backend/internal/service/grok_upstream_errors_test.go",
+        "backend/internal/service/openai_gateway_grok_test.go",
+        "backend/internal/service/openai_responses_created_at_test.go",
+        "backend/internal/service/openai_ws_forwarder.go",
+        "backend/internal/service/openai_ws_forwarder_ingress.go",
+        "backend/internal/service/openai_ws_http_bridge.go",
+        "backend/internal/service/openai_ws_http_bridge_history.go",
+        "backend/internal/service/openai_ws_http_bridge_history_test.go",
+        "backend/internal/service/openai_ws_http_bridge_resume_test.go",
+        "backend/internal/service/openai_ws_http_bridge_test.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9147,
+      "sha": "ce3a27912e00687172ec83e10abd738154bd5593",
+      "subject": "Merge pull request #9147 from erywim/fix/sanitize-safety-review-details",
+      "contains_feat_commit": false,
+      "change": "fix(openai): strip safety review details from client-visible failed events",
+      "net_diff_sha256": "f37671a6d9edb5cb990688c023793162462d9a800b8d9330956a0294abb5ffdb",
+      "files": [
+        "backend/internal/service/openai_gateway_failed_event_sanitize_test.go",
+        "backend/internal/service/openai_gateway_response_handling.go",
+        "backend/internal/service/openai_ws_failed_event_safety_review_test.go",
+        "backend/internal/service/openai_ws_forwarder_ingress.go",
+        "backend/internal/service/openai_ws_forwarder_v2.go",
+        "backend/internal/service/openai_ws_http_bridge.go",
+        "backend/internal/service/openai_ws_v2_passthrough_adapter.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9211,
+      "sha": "edba3eb7eb296e6f91f5c6a366fae5a0e094a958",
+      "subject": "Merge pull request #9211 from Wei-Shaw/fix/release-version-before-tag",
+      "contains_feat_commit": false,
+      "change": "fix(release): require the tagged commit to carry the release VERSION",
+      "net_diff_sha256": "2afeb82d19ca6876d32df6059fc105c726d981e59fc8b589917ff341e3312222",
+      "files": [
+        ".github/release-tools/README.md",
+        ".github/release-tools/release_matrix.py",
+        ".github/release-tools/test_release_matrix.py",
+        ".github/workflows/release.yml"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9191,
+      "sha": "380ab13810c6b77adc24a79439b8bef1854dc144",
+      "subject": "Merge pull request #9191 from lyen1688/feat/risk-control-excluded-accounts-fastpath",
+      "contains_feat_commit": true,
+      "change": "feat(risk-control): 内容审计新增排除账户豁免机制并优化同步前置拦截性能",
+      "net_diff_sha256": "b5f7f890ff8b3aa85d1bb72ea157c4b75d6ab4363ad3c0870630ea0a26bec277",
+      "files": [
+        "backend/internal/handler/admin/content_moderation_accounts_handler_test.go",
+        "backend/internal/handler/admin/content_moderation_handler.go",
+        "backend/internal/handler/batch_image_handler.go",
+        "backend/internal/handler/content_moderation_account_gate.go",
+        "backend/internal/handler/content_moderation_account_gate_test.go",
+        "backend/internal/handler/content_moderation_helper.go",
+        "backend/internal/handler/gateway_handler.go",
+        "backend/internal/handler/gateway_handler_chat_completions.go",
+        "backend/internal/handler/gateway_handler_responses.go",
+        "backend/internal/handler/gateway_systemone.go",
+        "backend/internal/handler/gateway_web_search.go",
+        "backend/internal/handler/gemini_cached_contents_handler.go",
+        "backend/internal/handler/gemini_v1beta_handler.go",
+        "backend/internal/handler/grok_audio.go",
+        "backend/internal/handler/grok_media.go",
+        "backend/internal/handler/openai_alpha_search.go",
+        "backend/internal/handler/openai_chat_completions.go",
+        "backend/internal/handler/openai_embeddings.go",
+        "backend/internal/handler/openai_gateway_count_tokens.go",
+        "backend/internal/handler/openai_gateway_handler.go",
+        "backend/internal/handler/openai_gateway_handler_test.go",
+        "backend/internal/handler/openai_images.go",
+        "backend/internal/handler/openai_live.go",
+        "backend/internal/handler/security_audit_errors.go",
+        "backend/internal/handler/security_audit_helper.go",
+        "backend/internal/pkg/typesafe/client.go",
+        "backend/internal/repository/content_moderation_accounts.go",
+        "backend/internal/repository/content_moderation_accounts_unit_test.go",
+        "backend/internal/securityaudit/coordinator.go",
+        "backend/internal/securityaudit/coordinator_legacy.go",
+        "backend/internal/securityaudit/prompt_types.go",
+        "backend/internal/server/routes/admin.go",
+        "backend/internal/service/batch_image_public.go",
+        "backend/internal/service/content_moderation.go",
+        "backend/internal/service/content_moderation_accounts.go",
+        "backend/internal/service/content_moderation_accounts_test.go",
+        "backend/internal/service/content_moderation_cyber_test.go",
+        "backend/internal/service/content_moderation_engines.go",
+        "backend/internal/service/content_moderation_fastpath.go",
+        "backend/internal/service/content_moderation_image_safety.go",
+        "backend/internal/service/content_moderation_input.go",
+        "backend/internal/service/content_moderation_test.go",
+        "backend/internal/service/content_moderation_typesafe.go",
+        "backend/internal/service/openai_live.go",
+        "frontend/src/api/admin/riskControl.ts",
+        "frontend/src/components/admin/RiskControlExcludedAccountsSelector.vue",
+        "frontend/src/components/admin/__tests__/RiskControlExcludedAccountsSelector.spec.ts",
+        "frontend/src/i18n/locales/en/admin/channels.ts",
+        "frontend/src/i18n/locales/zh/admin/channels.ts",
+        "frontend/src/views/admin/RiskControlView.vue",
+        "frontend/src/views/admin/__tests__/RiskControlView.spec.ts"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": null,
+      "sha": "ce7940a9007f77cd38294c4608d425b72bb6adda",
+      "subject": "chore: update sponsors",
+      "contains_feat_commit": false,
+      "change": "chore: update sponsors",
+      "net_diff_sha256": "45d99499b6f24906b8b6144cee233e8236fb91b72d42fe2cf256622e167fdd5f",
+      "files": [
+        "README.md",
+        "README_CN.md",
+        "README_JA.md",
+        "assets/partners/logos/NiuProxy.jpg"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": null,
+      "sha": "4f41f253f4422753ce7ba16f7ad7ab5d0bdf05e5",
+      "subject": "chore: release v0.2.27",
+      "contains_feat_commit": false,
+      "change": "chore: release v0.2.27",
+      "net_diff_sha256": "4003d37df48e2550dd060852ffdbcb00b5827c29d00273a4603d364fa1c8a87f",
+      "files": [
+        "backend/cmd/server/VERSION"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9162,
+      "sha": "667902572f6d8a064dd29cbdd05609acc549f7d6",
+      "subject": "Merge pull request #9162 from GrantElizabeth/fix/simple-mode-group-isolation",
+      "contains_feat_commit": false,
+      "change": "fix(scheduler): support opt-in group isolation in simple mode",
+      "net_diff_sha256": "8a24f6f268a8fdcf570fdcd67448e56904103178a447ffeee4c027bc4836074a",
+      "files": [
+        "backend/internal/config/config.go",
+        "backend/internal/config/config_test.go",
+        "backend/internal/repository/scheduler_snapshot_membership_integration_test.go",
+        "backend/internal/service/account.go",
+        "backend/internal/service/anthropic_models_list.go",
+        "backend/internal/service/batch_image_public.go",
+        "backend/internal/service/batch_image_public_test.go",
+        "backend/internal/service/gateway_model_availability.go",
+        "backend/internal/service/gateway_profit_control_v2_test.go",
+        "backend/internal/service/gateway_scheduling.go",
+        "backend/internal/service/gateway_scheduling_slot_release_test.go",
+        "backend/internal/service/gateway_service.go",
+        "backend/internal/service/gemini_messages_compat_service.go",
+        "backend/internal/service/gemini_models_endpoints.go",
+        "backend/internal/service/openai_account_scheduler.go",
+        "backend/internal/service/openai_account_scheduler_test.go",
+        "backend/internal/service/openai_gateway_model_availability.go",
+        "backend/internal/service/openai_gateway_scheduling.go",
+        "backend/internal/service/openai_gateway_service_test.go",
+        "backend/internal/service/openai_image_size_routing.go",
+        "backend/internal/service/openai_ws_forwarder_support.go",
+        "backend/internal/service/scheduler_snapshot_hydration_test.go",
+        "backend/internal/service/scheduler_snapshot_service.go",
+        "backend/internal/service/simple_mode_group_isolation_test.go",
+        "deploy/.env.example",
+        "deploy/config.example.yaml",
+        "deploy/docker-compose.dev.yml",
+        "deploy/docker-compose.local.yml",
+        "deploy/docker-compose.standalone.yml",
+        "deploy/docker-compose.yml"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9166,
+      "sha": "524e8df85021d4af3c0d666c9c54f67401d0375d",
+      "subject": "Merge pull request #9166 from Imccccc/upstream/vertex-messages-claude-code",
+      "contains_feat_commit": false,
+      "change": "fix(gemini): render Vertex /v1/messages responses with the antigravity processors",
+      "net_diff_sha256": "8f71867dfef3410580b32e83c54f60f3a902fb821251522c2ba050a540be5abd",
+      "files": [
+        "backend/internal/pkg/antigravity/finish_reason_test.go",
+        "backend/internal/pkg/antigravity/gemini_types.go",
+        "backend/internal/pkg/antigravity/response_transformer.go",
+        "backend/internal/pkg/antigravity/signature_part_test.go",
+        "backend/internal/pkg/antigravity/stream_transformer.go",
+        "backend/internal/pkg/antigravity/text_signature_drop_test.go",
+        "backend/internal/pkg/antigravity/thinking_signature_prefix_test.go",
+        "backend/internal/service/antigravity_gateway_streaming.go",
+        "backend/internal/service/gemini_messages_compat_service.go",
+        "backend/internal/service/gemini_messages_history_test.go",
+        "backend/internal/service/gemini_messages_vertex_finish_test.go",
+        "backend/internal/service/gemini_messages_vertex_render_test.go",
+        "backend/internal/service/gemini_messages_vertex_signature_test.go",
+        "backend/internal/service/gemini_messages_vertex_text_signature_test.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9221,
+      "sha": "db62b187dcde42e0f63f54aeed0d07a38aa00f05",
+      "subject": "Merge pull request #9221 from debug-zhang/fix/7867-user-last-used-query",
+      "contains_feat_commit": false,
+      "change": "perf(user): fetch latest usage timestamp with an index-backed lateral probe",
+      "net_diff_sha256": "5981ffcbd8142bb3251a1994e2d20fdce71dc1a6b1e5ed4b49e0723df0e70e7a",
+      "files": [
+        "backend/internal/repository/user_repo.go",
+        "backend/internal/repository/user_repo_last_used_unit_test.go",
+        "backend/internal/repository/user_repo_sort_integration_test.go"
+      ],
+      "status": "ported_focused_checks",
+      "local_commit": "c713e684b"
+    },
+    {
+      "pr": 9232,
+      "sha": "8cbd513c2774c01c59301e6c628e152a04c67d28",
+      "subject": "Merge pull request #9232 from yakwu/feat/proxy-search-by-ip",
+      "contains_feat_commit": true,
+      "change": "feat(proxies): support searching proxies by IP/host in admin proxy list",
+      "net_diff_sha256": "ba5d1ddcee745e946e8965c4a1bdc55aeaf68ab9307ab9a3cf1333fdcae09d7b",
+      "files": [
+        "backend/internal/handler/admin/admin_service_stub_test.go",
+        "backend/internal/repository/proxy_repo.go",
+        "backend/internal/repository/proxy_repo_integration_test.go",
+        "backend/internal/repository/proxy_repo_search_test.go",
+        "frontend/src/components/common/ProxySelector.vue",
+        "frontend/src/components/common/__tests__/ProxySelector.testing.spec.ts",
+        "frontend/src/i18n/locales/en/admin/resources.ts",
+        "frontend/src/i18n/locales/zh/admin/resources.ts",
+        "frontend/src/views/admin/ProxiesView.vue",
+        "frontend/src/views/admin/__tests__/ProxiesView.filters.spec.ts"
+      ],
+      "status": "ported_focused_checks",
+      "local_commit": "c713e684b"
+    },
+    {
+      "pr": 9233,
+      "sha": "38f0461163f3f714c99c6ab70b91d788f895679c",
+      "subject": "Merge pull request #9233 from Ming-Sir-69/fix/antigravity-quota-auth-status",
+      "contains_feat_commit": false,
+      "change": "fix(antigravity): distinguish expired access from reauthorization",
+      "net_diff_sha256": "dd2dc3afa6a94c7ea3179cc568b9da29a34c31902e7ff5c8bb03c738c3b125e5",
+      "files": [
+        "backend/internal/service/account_usage_antigravity_auth_test.go",
+        "backend/internal/service/account_usage_antigravity_force_test.go",
+        "backend/internal/service/account_usage_service.go",
+        "backend/internal/service/antigravity_oauth_service.go",
+        "backend/internal/service/antigravity_quota_fetcher.go",
+        "frontend/src/components/account/AccountUsageCell.vue",
+        "frontend/src/components/account/__tests__/AccountUsageCell.spec.ts",
+        "frontend/src/i18n/locales/en/admin/accounts.ts",
+        "frontend/src/i18n/locales/zh/admin/accounts.ts",
+        "frontend/src/types/index.ts"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9222,
+      "sha": "8c3de07b8e29af79722453eb6abfec5de2e50f14",
+      "subject": "Merge pull request #9222 from debug-zhang/fix/5165-stream-failed-diagnostics",
+      "contains_feat_commit": false,
+      "change": "fix(openai): record stream failures after output",
+      "net_diff_sha256": "07b1507d8a438d4d49a8f2cf550832eae0e9a8fa4982878f0896b0ea218e4ad8",
+      "files": [
+        "backend/internal/service/openai_capacity_shed_test.go",
+        "backend/internal/service/openai_gateway_passthrough.go",
+        "backend/internal/service/openai_gateway_response_handling.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9219,
+      "sha": "0a30b2e5b264218e763fa19d0a1d3d5fc0ea38f1",
+      "subject": "Merge pull request #9219 from debug-zhang/fix/8370-compat-account-error-policy",
+      "contains_feat_commit": false,
+      "change": "fix(gateway): map non-failover upstream errors in compat paths",
+      "net_diff_sha256": "6766df1d259936931b4e248e37f680b3255560b7f7d669eb2c92c2ac60f84908",
+      "files": [
+        "backend/internal/service/gateway_compat_error_policy_test.go",
+        "backend/internal/service/gateway_forward_as_chat_completions.go",
+        "backend/internal/service/gateway_forward_as_responses.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9231,
+      "sha": "e4a0116fd2909a3cb6c40457fca5c4227d0886e7",
+      "subject": "Merge pull request #9231 from debug-zhang/fix/6182-selection-failure-diagnostics",
+      "contains_feat_commit": false,
+      "change": "fix(observability): attribute selection model cooldown failures by reason",
+      "net_diff_sha256": "e3de7aeb96a834be56d791f93c0eca82363817053eb6cd93eb665cd1266e1797",
+      "files": [
+        "backend/internal/handler/no_account_error_test.go",
+        "backend/internal/service/gateway_scheduling.go",
+        "backend/internal/service/gateway_service_selection_failure_stats_test.go",
+        "backend/internal/service/model_rate_limit.go",
+        "backend/internal/service/openai_account_scheduler.go",
+        "backend/internal/service/openai_account_scheduler_test.go",
+        "backend/internal/service/openai_gateway_scheduling.go",
+        "backend/internal/service/openai_gateway_service_test.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9213,
+      "sha": "ad6c1ba138ddb721bc9d3bac949bcdf4ccc84996",
+      "subject": "Merge pull request #9213 from magisk-k/feat/codex-ws-max-message-bytes",
+      "contains_feat_commit": true,
+      "change": "feat(openai): follow the upstream WebSocket message limit for HTTP bridging",
+      "net_diff_sha256": "7d215c8d29c13e31e28cecdfb34d4a10c547f89fe3c57232917f05f576d764f2",
+      "files": [
+        "backend/internal/config/config.go",
+        "backend/internal/config/config_test.go",
+        "backend/internal/handler/openai_gateway_handler.go",
+        "backend/internal/handler/openai_gateway_handler_test.go",
+        "backend/internal/service/openai_ws_forwarder_ingress.go",
+        "backend/internal/service/openai_ws_http_bridge.go",
+        "backend/internal/service/openai_ws_message_limit.go",
+        "backend/internal/service/openai_ws_message_limit_test.go",
+        "backend/internal/service/openai_ws_pool.go",
+        "backend/internal/service/openai_ws_v2_passthrough_adapter.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9239,
+      "sha": "f4b6acf2f9866a4ca1e7811100e86dea71d3281d",
+      "subject": "Merge pull request #9239 from magisk-k/fix/openai-ws-concurrency-queue",
+      "contains_feat_commit": false,
+      "change": "fix(openai): queue WebSocket turns for user concurrency slots",
+      "net_diff_sha256": "cf3b20bd169f1ebe9dcff0d31b7d5703bfeae30af2392c0c0967a5b04f024843",
+      "files": [
+        "backend/internal/handler/gateway_helper.go",
+        "backend/internal/handler/gateway_helper_hotpath_test.go",
+        "backend/internal/handler/gateway_helper_user_slot_wait_test.go",
+        "backend/internal/handler/openai_gateway_handler.go",
+        "backend/internal/handler/openai_gateway_ws_user_slot_wait_test.go",
+        "backend/internal/server/routes/prompt_audit_route_coverage_test.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9237,
+      "sha": "acec49eaaf30bc4d6ac5a67056b3983030cbb432",
+      "subject": "Merge pull request #9237 from pood1e/fix/pool-mode-local-state",
+      "contains_feat_commit": false,
+      "change": "fix(ratelimit): keep pool-mode accounts off model and transport cooldowns",
+      "net_diff_sha256": "de1cdcd017ca2775855044dd13b9e2e627897905098bed78af4fe08220456c69",
+      "files": [
+        "backend/internal/service/openai_upstream_transport_error.go",
+        "backend/internal/service/openai_upstream_transport_error_handle_test.go",
+        "backend/internal/service/ratelimit_service.go",
+        "backend/internal/service/ratelimit_service_model_not_found_test.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9230,
+      "sha": "4644600eb1b74d61993b6f05cae95e04013225f7",
+      "subject": "Merge pull request #9230 from debug-zhang/fix/5252-codex-models-fallback",
+      "contains_feat_commit": false,
+      "change": "fix(openai): fall back to a local Codex models manifest",
+      "net_diff_sha256": "a82cd466b2b1d3918461aa12579db927ce4f5b6a0f2a94282d861ea638bded6f",
+      "files": [
+        "backend/internal/handler/openai_codex_models_fallback_test.go",
+        "backend/internal/handler/openai_codex_models_handler.go",
+        "backend/internal/handler/openai_codex_models_handler_test.go",
+        "backend/internal/service/openai_codex_models_fallback.go",
+        "backend/internal/service/openai_codex_models_fallback_test.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9208,
+      "sha": "9c72aca60c67bfc4c5d74674d5de9b5d7e3b4f8c",
+      "subject": "Merge pull request #9208 from cyhhao/fix/ws-previous-response-fail-loud",
+      "contains_feat_commit": false,
+      "change": "fix(openai-ws): fail loudly on missing or incomplete previous_response_id continuation",
+      "net_diff_sha256": "408a7c2875967bcc0de0aa772f4c7b39b3f85d5c783027fc74cb533f414ad633",
+      "files": [
+        "backend/internal/handler/openai_gateway_handler.go",
+        "backend/internal/handler/openai_ws_current_turn_replay_failover_test.go",
+        "backend/internal/handler/openai_ws_previous_response_fail_loud_test.go",
+        "backend/internal/handler/openai_ws_previous_response_sticky_weighted_test.go",
+        "backend/internal/service/openai_account_scheduler_unit.go",
+        "backend/internal/service/openai_gateway_service.go",
+        "backend/internal/service/openai_ws_forwarder_ingress.go",
+        "backend/internal/service/openai_ws_forwarder_ingress_session_test.go",
+        "backend/internal/service/openai_ws_previous_response_fail_loud_test.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9218,
+      "sha": "806534e5ca9b234d69b8e79a20173ae07c01e10e",
+      "subject": "Merge pull request #9218 from debug-zhang/fix/7435-audit-inline-base64",
+      "contains_feat_commit": false,
+      "change": "perf(securityaudit): strip inline image payloads before prompt guard scan",
+      "net_diff_sha256": "0b66d5c7a80ae0b2760a4cb7d4dd32ae985a729fb7eea3f2cc32eaf38f69729b",
+      "files": [
+        "backend/internal/securityaudit/prompt_inline_data.go",
+        "backend/internal/securityaudit/prompt_inline_data_test.go",
+        "backend/internal/securityaudit/prompt_snapshot.go"
+      ],
+      "status": "ported_focused_checks",
+      "local_commit": "c713e684b"
+    },
+    {
+      "pr": 9241,
+      "sha": "708d833d6b2e10ae3386ff1e24c6551e7737edbb",
+      "subject": "Merge pull request #9241 from feeeei/perf/openai-responses-large-body-zero-copy",
+      "contains_feat_commit": false,
+      "change": "perf(openai): 流式零拷贝计算内容会话哈希并消除 input 整段拷贝",
+      "net_diff_sha256": "0427f39579ab0fdf4702e54f09492de7cbc67d807cbb91ab483cf8aa5418656f",
+      "files": [
+        "backend/internal/handler/composite_platform.go",
+        "backend/internal/handler/gateway_inflight_reservation.go",
+        "backend/internal/handler/openai_gateway_handler.go",
+        "backend/internal/handler/openai_responses_ingress_fields_test.go",
+        "backend/internal/service/image_generation_intent.go",
+        "backend/internal/service/openai_canonical_seed_json.go",
+        "backend/internal/service/openai_canonical_seed_json_test.go",
+        "backend/internal/service/openai_compact_body_signal.go",
+        "backend/internal/service/openai_content_session_seed.go",
+        "backend/internal/service/openai_gateway_forward.go",
+        "backend/internal/service/openai_gateway_request_body.go",
+        "backend/internal/service/openai_gateway_scan_dedup_test.go",
+        "backend/internal/service/openai_gateway_scheduling.go",
+        "backend/internal/service/openai_opencode_session.go",
+        "backend/internal/service/openai_responses_ingress_compat.go",
+        "backend/internal/service/openai_responses_instructions_echo.go",
+        "backend/internal/service/openai_responses_item_id.go",
+        "backend/internal/service/openai_responses_rejected_field_retry.go",
+        "backend/internal/service/openai_routing_hint.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9033,
+      "sha": "9172ba8b95156f78b205e4537c9a1d8ae34b75be",
+      "subject": "Merge pull request #9033 from feeeei/fix/codex-heartbeat-and-external-message-namespace",
+      "contains_feat_commit": false,
+      "change": "fix(openai): 兼容长对话 Codex 定时 heartbeat 归一化与未转义 instructions",
+      "net_diff_sha256": "124f1c044fb2a5d3662ae6d42d2c93a13783d045edc2102e45d054afe3a0f390",
+      "files": [
+        "backend/internal/handler/openai_automation_bootstrap_test.go",
+        "backend/internal/handler/openai_codex_call_output_gate_test.go",
+        "backend/internal/handler/openai_gateway_handler.go",
+        "backend/internal/service/openai_codex_transform.go",
+        "backend/internal/service/openai_gateway_forward.go",
+        "backend/internal/service/openai_responses_namespace.go",
+        "backend/internal/service/openai_responses_namespace_benchmark_test.go",
+        "backend/internal/service/openai_responses_namespace_forward_test.go",
+        "backend/internal/service/openai_responses_namespace_test.go",
+        "backend/internal/service/openai_responses_rejected_field_retry.go",
+        "backend/internal/service/openai_responses_rejected_field_retry_test.go"
+      ],
+      "status": "pending_review"
+    },
+    {
+      "pr": 9158,
+      "sha": "874e1b337a0d3b2c9c476454909cec1df119e8a7",
+      "subject": "Merge pull request #9158 from feeeei/feat/chat-completions-anthropic-auto-cache",
+      "contains_feat_commit": true,
+      "change": "feat(gateway): enable top-level auto cache_control for chat completions to Anthropic",
+      "net_diff_sha256": "3d1f865c778096156b4c1ddc160a788b71e183fe3314a5ac7c0a74472e70da7c",
+      "files": [
+        "backend/internal/pkg/apicompat/anthropic_cache_control_test.go",
+        "backend/internal/pkg/apicompat/types.go",
+        "backend/internal/service/chat_completions_cache_control.go",
+        "backend/internal/service/chat_completions_cache_control_test.go",
+        "backend/internal/service/gateway_cache_ttl_order_test.go",
+        "backend/internal/service/gateway_claude_oauth_body.go",
+        "backend/internal/service/gateway_forward_as_chat_completions.go",
+        "backend/internal/service/gateway_request_json_equivalence_test.go",
+        "backend/internal/service/openai_gateway_chat_completions_anthropic_native.go"
+      ],
+      "status": "pending_review"
+    }
+  ]
+}
