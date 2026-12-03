@@ -134,7 +134,8 @@
         "frontend/src/views/admin/ops/utils/__tests__/errorDetailResponse.spec.ts",
         "frontend/src/views/admin/ops/utils/errorDetailResponse.ts"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "cc1c632bf"
     },
     {
       "pr": null,
@@ -407,7 +408,8 @@
         "backend/internal/service/openai_opencode_session.go",
         "backend/internal/service/openai_opencode_session_test.go"
       ],
-      "status": "pending_review"
+      "status": "not_ported",
+      "reason": "The upstream change alters client identity to pass a third-party anti-bot filter."
     },
     {
       "pr": 9087,
@@ -1423,7 +1425,8 @@
         "frontend/src/views/admin/__tests__/GroupsView.codexManifest.spec.ts",
         "frontend/src/views/admin/__tests__/GroupsView.duplicate.spec.ts"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "fa3245a54"
     },
     {
       "pr": 9201,
@@ -1745,7 +1748,8 @@
         "deploy/docker-compose.standalone.yml",
         "deploy/docker-compose.yml"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "43725e638"
     },
     {
       "pr": 9166,
@@ -2041,7 +2045,8 @@
         "backend/internal/service/openai_responses_rejected_field_retry.go",
         "backend/internal/service/openai_responses_rejected_field_retry_test.go"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "94081323e"
     },
     {
       "pr": 9158,
