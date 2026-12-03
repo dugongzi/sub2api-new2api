@@ -245,6 +245,20 @@ func (s *SchedulerSnapshotService) Stop() {
 }
 
 func (s *SchedulerSnapshotService) ListSchedulableAccounts(ctx context.Context, groupID *int64, platform string, hasForcePlatform bool) ([]Account, bool, error) {
+	accounts, mixed, err := s.listSchedulableAccounts(ctx, groupID, platform, hasForcePlatform)
+	if err != nil || !s.cfg.SimpleModeGroupIsolationEnabled() {
+		return accounts, mixed, err
+	}
+	scoped := make([]Account, 0, len(accounts))
+	for i := range accounts {
+		if openAIStickyAccountMatchesGroup(&accounts[i], groupID) {
+			scoped = append(scoped, accounts[i])
+		}
+	}
+	return scoped, mixed, nil
+}
+
+func (s *SchedulerSnapshotService) listSchedulableAccounts(ctx context.Context, groupID *int64, platform string, hasForcePlatform bool) ([]Account, bool, error) {
 	useMixed := (platform == PlatformAnthropic || platform == PlatformGemini) && !hasForcePlatform
 	if err := ctx.Err(); err != nil {
 		return nil, useMixed, err
@@ -2417,7 +2431,7 @@ func (s *SchedulerSnapshotService) withFallbackTimeout(ctx context.Context) (con
 }
 
 func (s *SchedulerSnapshotService) isRunModeSimple() bool {
-	return s.cfg != nil && s.cfg.RunMode == config.RunModeSimple
+	return s.cfg.UsesSharedSimpleModePool()
 }
 
 func (s *SchedulerSnapshotService) outboxPollInterval() time.Duration {

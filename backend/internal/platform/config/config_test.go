@@ -2615,3 +2615,20 @@ func TestLoad_DefaultGatewayImageStreamConfig(t *testing.T) {
 		t.Fatalf("image stream timeout = %d, want greater than ordinary stream timeout %d", cfg.Gateway.ImageStreamDataIntervalTimeout, cfg.Gateway.StreamDataIntervalTimeout)
 	}
 }
+
+func TestSimpleModeGroupIsolationOptIn(t *testing.T) {
+	for _, tc := range []struct {
+		mode                      string
+		enabled, shared, isolated bool
+	}{{RunModeSimple, false, true, false}, {RunModeSimple, true, false, true}, {RunModeStandard, true, false, false}} {
+		cfg := Config{RunMode: tc.mode, SimpleMode: SimpleModeConfig{GroupIsolation: tc.enabled}}
+		require.Equal(t, tc.shared, cfg.UsesSharedSimpleModePool())
+		require.Equal(t, tc.isolated, cfg.SimpleModeGroupIsolationEnabled())
+	}
+	resetViperWithJWTSecret(t)
+	t.Setenv("RUN_MODE", RunModeSimple)
+	t.Setenv("SIMPLE_MODE_GROUP_ISOLATION", "true")
+	cfg, err := Load()
+	require.NoError(t, err)
+	require.True(t, cfg.SimpleModeGroupIsolationEnabled())
+}

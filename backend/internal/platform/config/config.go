@@ -70,7 +70,19 @@ const DefaultUpstreamResponseReadMaxBytes int64 = 128 * 1024 * 1024
 // unbounded allocation while allowing operators to raise the cap deliberately.
 const DefaultModelsListReadMaxBytes int64 = 8 * 1024 * 1024
 
+type SimpleModeConfig struct {
+	GroupIsolation bool `mapstructure:"group_isolation" yaml:"group_isolation"`
+}
+
+func (c *Config) SimpleModeGroupIsolationEnabled() bool {
+	return c != nil && c.RunMode == RunModeSimple && c.SimpleMode.GroupIsolation
+}
+func (c *Config) UsesSharedSimpleModePool() bool {
+	return c != nil && c.RunMode == RunModeSimple && !c.SimpleMode.GroupIsolation
+}
+
 type Config struct {
+	SimpleMode              SimpleModeConfig              `mapstructure:"simple_mode" yaml:"simple_mode"`
 	MCP                     MCPConfig                     `mapstructure:"mcp"`
 	Deployment              DeploymentConfig              `mapstructure:"deployment"`
 	Server                  ServerConfig                  `mapstructure:"server"`
