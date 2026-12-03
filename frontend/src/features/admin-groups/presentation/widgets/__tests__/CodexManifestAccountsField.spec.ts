@@ -75,3 +75,11 @@ it("closes the empty search dropdown on outside click", async () => {
     wrapper.unmount();
   }
 });
+
+it("keeps hidden automatic modes independently of pinned accounts", async () => {
+  const config = { enabled: false, account_ids: [], fallback_to_scheduler: false };
+  const wrapper = mount(CodexManifestAccountsField, { props: { modelValue: config } });
+  await wrapper.get('[data-testid="codex-manifest-keep-hidden-auto-modes-toggle"]').trigger('click');
+  expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([{ ...config, keep_hidden_auto_modes: true }]);
+  wrapper.unmount();
+});
