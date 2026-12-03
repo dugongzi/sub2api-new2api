@@ -349,6 +349,41 @@ function mountModal(account = buildAccount()) {
 }
 
 describe('EditAccountModal', () => {
+  it.each(['zhipu', 'minimax', 'opencode_go', 'command_code'])(
+    'saves a scheduling threshold for %s', async platform => {
+      const account = { ...buildAccount(), platform }
+      updateAccountMock.mockReset().mockResolvedValue(account)
+      const wrapper = mountModal(account)
+      await wrapper.get('[data-testid="account-scheduling-threshold-override-enabled"]').setValue(true)
+      await wrapper.get('[data-testid="account-scheduling-threshold-override-value"]').setValue(50)
+      await wrapper.get('#edit-account-form').trigger('submit.prevent')
+      await flushPromises()
+      expect(updateAccountMock.mock.calls[0]?.[1]?.credentials.account_scheduling_threshold).toBe(50)
+      wrapper.unmount()
+    }
+  )
+
+  it('clears a stored scheduling threshold to inherit platform settings', async () => {
+    const account = buildAccount()
+    account.credentials.account_scheduling_threshold = '50'
+    updateAccountMock.mockReset().mockResolvedValue(account)
+    const wrapper = mountModal(account)
+    expect(wrapper.get<HTMLInputElement>('[data-testid="account-scheduling-threshold-override-value"]').element.value).toBe('50')
+    await wrapper.get('[data-testid="account-scheduling-threshold-override-enabled"]').setValue(false)
+    await wrapper.get('#edit-account-form').trigger('submit.prevent')
+    await flushPromises()
+    expect(updateAccountMock.mock.calls[0]?.[1]?.credentials.account_scheduling_threshold).toBeNull()
+    wrapper.unmount()
+  })
+
+  it.each([{ ...buildAccount(), platform: 'deepseek' }, buildOpenAISparkShadowAccount()])(
+    'hides the scheduling threshold for accounts without a writable threshold', account => {
+      const wrapper = mountModal(account)
+      expect(wrapper.find('[data-testid="account-scheduling-threshold-section"]').exists()).toBe(false)
+      wrapper.unmount()
+    }
+  )
+
 
   it('persists BPS per OAuth account and explicitly overrides a legacy true when disabled', async () => {
     const account = {

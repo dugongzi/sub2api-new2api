@@ -20,6 +20,11 @@
 
       <OpenAIImageSizeTiersField v-if="form.platform === 'openai'" v-model="openAIImageSizeTiers" />
 
+      <AccountSchedulingThresholdField
+        v-if="canSetSchedulingThreshold"
+        v-model:enabled="thresholdEnabled" v-model:percent="thresholdPercent" mode="create"
+      />
+
       <CreateAccountAdvancedFields :context="createAccountAdvancedContext" />
 
     </form>
@@ -86,6 +91,8 @@
 </template>
 
 <script setup lang="ts">
+import AccountSchedulingThresholdField from './AccountSchedulingThresholdField.vue'
+import { schedulingThresholdPercent, supportsSchedulingThreshold } from '../accountSchedulingThreshold'
 import { ref, reactive, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/core/stores/appStore'
@@ -503,6 +510,8 @@ const applyOpenAIEndpointCapabilities = (credentials: Record<string, unknown>) =
 
 function buildAntigravityExtra(): Record<string, unknown> | undefined {
   const extra: Record<string, unknown> = {}
+  const requestIdHeader = upstreamRequestIdHeader.value.trim()
+  if (requestIdHeader) extra.upstream_request_id_header = requestIdHeader
   if (mixedScheduling.value) extra.mixed_scheduling = true
   if (allowOverages.value) extra.allow_overages = true
   return Object.keys(extra).length > 0 ? extra : undefined
@@ -655,6 +664,12 @@ const isOAuthFlow = computed(() => {
   }
   return accountCategory.value === 'oauth-based'
 })
+
+const thresholdEnabled = ref(false)
+const thresholdPercent = ref<number | string>(100)
+const canSetSchedulingThreshold = computed(() =>
+  accountCategory.value === 'apikey' && supportsSchedulingThreshold(form.platform)
+)
 
 const isGrokSSOInputMethod = computed(() => form.platform === 'grok' && oauthFlowRef.value?.inputMethod === 'sso_cookie')
 
@@ -838,6 +853,8 @@ const submitCreateAccount = async (payload: CreateAccountRequest) => {
 
 // Methods
 const resetForm = () => {
+  thresholdEnabled.value = false
+  thresholdPercent.value = 100
   step.value = 1
   form.name = ''
   form.notes = ''
@@ -1239,6 +1256,9 @@ const handleSubmit = async () => {
     base_url: apiKeyBaseUrl.value.trim() || defaultBaseUrl,
     api_key: apiKeyValue.value.trim()
     }
+  if (canSetSchedulingThreshold.value && thresholdEnabled.value) {
+    credentials.account_scheduling_threshold = schedulingThresholdPercent(thresholdPercent.value)
+  }
   applyCreateCNProviderCredentials(credentials, {
     platform: form.platform, cnAccountMode: cnAccountMode.value, cnAPIProtocol: cnAPIProtocol.value,
     adaptiveBaseURLs: cnAdaptiveBaseURLs.value, openCodeAccountMode: openCodeAccountMode.value,

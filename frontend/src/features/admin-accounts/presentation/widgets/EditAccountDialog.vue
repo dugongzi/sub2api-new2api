@@ -21,6 +21,11 @@
 
       <OpenAIImageSizeTiersField v-if="account?.platform === 'openai'" v-model="openAIImageSizeTiers" />
 
+      <AccountSchedulingThresholdField
+        v-if="!isSparkShadow && supportsSchedulingThreshold(account.platform)"
+        v-model:enabled="thresholdEnabled" v-model:percent="thresholdPercent" mode="edit"
+      />
+
       <EditAccountAdvancedFields :context="editAccountAdvancedContext" />
 
       <EditAccountPolicyFields :context="editAccountPolicyContext" />
@@ -79,6 +84,8 @@
 </template>
 
 <script setup lang="ts">
+import AccountSchedulingThresholdField from './AccountSchedulingThresholdField.vue'
+import { readSchedulingThreshold, schedulingThresholdPercent, supportsSchedulingThreshold } from '../accountSchedulingThreshold'
 import GrokMediaEligibilityField from './edit/GrokMediaEligibilityField.vue'
 import GrokModelDiagnosticsPanel from './GrokModelDiagnosticsPanel.vue'
 import { supportsAccountQuota } from '@/features/admin-accounts/presentation/accountQuota'
@@ -208,6 +215,8 @@ const isSimpleMode = computed(() => authStore.isSimpleMode)
 
 // Spark 影子账号(parent_account_id 非空):代理恒继承母账号,不可独立编辑(外审 B/P1),
 // 故隐藏代理选择器。
+const thresholdEnabled = ref(false)
+const thresholdPercent = ref<number | string>(100)
 const isSparkShadow = computed(() => props.account?.parent_account_id != null)
 
 const handleOllamaCloudUsageUpdated = (state: OllamaCloudUsageState) => {
@@ -719,6 +728,9 @@ const syncFormFromAccount = (newAccount: Account | null) => {
   mixedChannelWarningDetails.value = null
   mixedChannelWarningRawMessage.value = ''
   mixedChannelWarningAction.value = null
+  const threshold = readSchedulingThreshold(newAccount.credentials)
+  thresholdEnabled.value = threshold !== null
+  thresholdPercent.value = threshold ?? 100
   form.name = newAccount.name
   form.notes = newAccount.notes || ''
   form.proxy_id = newAccount.proxy_id
@@ -1378,6 +1390,7 @@ const {
   handleMixedChannelConfirm,
   handleSubmit,
 } = useEditAccountSubmission({
+  schedulingThreshold: () => thresholdEnabled.value ? schedulingThresholdPercent(thresholdPercent.value) : null,
   saveMediaMode: (id, updated) => mediaField.value?.save(id, updated),
   account: () => props.account, allowOverages, anthropicAPIKeyAuthScheme,
   anthropicPassthroughEnabled, antigravityMixedChannelConfirmed, antigravityModelMappings,
