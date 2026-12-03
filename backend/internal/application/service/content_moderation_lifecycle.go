@@ -26,7 +26,8 @@ func NewContentModerationService(
 		authCacheInvalidator: authCacheInvalidator,
 		emailService:         emailService,
 		httpClient:           servertiming.InstrumentClient(nil),
-		asyncQueue:           make(chan *contentModerationTask, maxContentModerationQueueSize),
+		asyncQueueLazy:       true,
+		asyncWake:            make(chan struct{}),
 		lifecycleCtx:         lifecycleCtx,
 		lifecycleCancel:      lifecycleCancel,
 		workerCancels:        make(map[int]context.CancelFunc),
@@ -62,7 +63,7 @@ func ProvideContentModerationService(
 }
 
 func (s *ContentModerationService) resizeWorkers(count int) {
-	if s == nil || s.stopped.Load() || s.asyncQueue == nil {
+	if s == nil || s.stopped.Load() || s.queueDisabled() {
 		return
 	}
 	if count <= 0 {
@@ -111,6 +112,10 @@ func (s *ContentModerationService) Stop() {
 		}
 		s.workerMu.Unlock()
 		s.workerWG.Wait()
+		s.runtimeRefreshMu.Lock()
+		s.runtimeRefreshMu.Unlock()
+		s.asyncQueueMu.Lock()
+		defer s.asyncQueueMu.Unlock()
 		for {
 			select {
 			case <-s.asyncQueue:

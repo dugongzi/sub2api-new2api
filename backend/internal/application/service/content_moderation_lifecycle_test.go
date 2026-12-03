@@ -1,8 +1,11 @@
 package service
 
 import (
+	"context"
 	"encoding/json"
+	"github.com/stretchr/testify/require"
 	"testing"
+	"time"
 )
 
 func TestContentModerationServiceUsesConfiguredWorkersAndStops(t *testing.T) {
@@ -55,4 +58,37 @@ func TestContentModerationServicePrunesRemovedAPIKeyHealth(t *testing.T) {
 	if len(service.keyHealth) != 1 || service.keyHealth[moderationAPIKeyHash("keep")] == nil {
 		t.Fatalf("unexpected retained key health: %#v", service.keyHealth)
 	}
+}
+
+func TestContentModerationLazyQueueGrowthAndStop(t *testing.T) {
+	s := NewContentModerationService(nil, nil, nil, nil, nil, nil, nil)
+	t.Cleanup(s.Stop)
+	require.Nil(t, s.asyncQueueOf())
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	received := make(chan *contentModerationTask, 1)
+	go func() { task, _ := s.dequeueAsyncTask(ctx, 0); received <- task }()
+	cfg := &ContentModerationConfig{QueueSize: 130}
+	task := &contentModerationTask{}
+	accepted, _ := s.enqueueTask(cfg, task)
+	require.True(t, accepted)
+	require.Same(t, task, <-received)
+	require.Equal(t, 64, cap(s.asyncQueueOf()))
+	tasks := make([]*contentModerationTask, 130)
+	for i := range tasks {
+		tasks[i] = &contentModerationTask{}
+		accepted, _ := s.enqueueTask(cfg, tasks[i])
+		require.True(t, accepted)
+	}
+	require.Equal(t, 130, cap(s.asyncQueueOf()))
+	accepted, _ = s.enqueueTask(cfg, task)
+	require.False(t, accepted)
+	for _, want := range tasks {
+		got, ok := s.dequeueAsyncTask(ctx, time.Second)
+		require.True(t, ok)
+		require.Same(t, want, got)
+	}
+	s.Stop()
+	accepted, _ = s.enqueueTask(cfg, task)
+	require.False(t, accepted)
 }
