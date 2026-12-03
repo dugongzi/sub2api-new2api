@@ -2105,7 +2105,7 @@ func TestOpenAIGatewayService_OpenAIPassthrough_CompactKeepaliveContinuesAcrossT
 	upstream.onDo = func() {
 		time.Sleep(3 * keepaliveTestInterval)
 		keepalive.mu.Lock()
-		heartbeatBytes = append(heartbeatBytes, keepalive.bytes)
+		heartbeatBytes = append(heartbeatBytes, keepalive.accounting.load())
 		stoppedSamples = append(stoppedSamples, keepalive.stopped)
 		keepalive.mu.Unlock()
 	}
