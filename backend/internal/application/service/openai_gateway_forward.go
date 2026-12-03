@@ -39,7 +39,7 @@ func (s *OpenAIGatewayService) Forward(ctx context.Context, c *gin.Context, acco
 	clearOpenAIResponsesNamespaceNames(c)
 	setCodexToolNameReverse(c, nil) // 参照 W openai_gateway_forward.go:36
 	startTime := time.Now()
-	if normalizedBody, _, changed := apicompat.NormalizeCodexCallOutputBootstrap(body); changed {
+	if normalizedBody, _, changed := apicompat.NormalizeCodexTaskBootstrap(body); changed {
 		body = normalizedBody
 	}
 	// 固定渠道映射后的请求级 canonical body；账号 normalize/strip 不得改写跨 failover hint。
@@ -121,7 +121,13 @@ func (s *OpenAIGatewayService) Forward(ctx context.Context, c *gin.Context, acco
 		keepToolCallNamespaces := shouldKeepOpenAIResponsesToolCallNamespaces(
 			account, wsDecision.Transport, passthroughEnabled, compactPath, body,
 		)
-		body, err = stripOpenAIResponsesInputNamespaces(body, keepToolCallNamespaces)
+		keepExternalMessageNamespaces := shouldKeepOpenAIResponsesExternalMessageNamespaces(
+			account, wsDecision.Transport, passthroughEnabled, compactPath,
+		)
+		body, err = stripOpenAIResponsesInputNamespacesWithOptions(body, openAIResponsesInputNamespaceStripOptions{
+			keepToolCallNamespaces:        keepToolCallNamespaces,
+			keepExternalMessageNamespaces: keepExternalMessageNamespaces,
+		})
 		if err != nil {
 			setOpsUpstreamError(c, http.StatusBadRequest, err.Error(), "")
 			c.JSON(http.StatusBadRequest, gin.H{"error": gin.H{

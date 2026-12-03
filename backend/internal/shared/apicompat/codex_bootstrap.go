@@ -21,11 +21,16 @@ const (
 func NormalizeCodexCallOutputBootstrap(body []byte) ([]byte, string, bool) {
 	if normalized, changed := NormalizeCodexPageContext(body); changed {
 		body = normalized
-		if next, kind, mixed := NormalizeCodexCallOutputBootstrap(body); mixed {
+		if next, kind, mixed := NormalizeCodexTaskBootstrap(body); mixed {
 			return next, kind, true
 		}
 		return body, "page_context", true
 	}
+	return NormalizeCodexTaskBootstrap(body)
+}
+
+// NormalizeCodexTaskBootstrap converts task triggers, leaving native agent context for the forwarding protocol.
+func NormalizeCodexTaskBootstrap(body []byte) ([]byte, string, bool) {
 	if !mayContainCodexCallOutputCandidate(body, "create_thread", "send_message_to_thread", "automation_update") {
 		return body, "", false
 	}
@@ -51,33 +56,27 @@ func NormalizeCodexCallOutputBootstrap(body []byte) ([]byte, string, bool) {
 			continue
 		}
 		kind := codexCallOutputBootstrapKind(item)
-		if kind != "" && bootstrapKind != "" && kind != bootstrapKind {
-			return body, "", false
-		}
-		if kind != "" {
+		if kind != "" && bootstrapKind == "" {
 			bootstrapKind = kind
 		}
 	}
 	if bootstrapKind == "" {
 		return body, "", false
 	}
-	allowHistoricalContext := bootstrapKind == CodexBootstrapDelegation
 	if previousResponseID, exists := request["previous_response_id"]; exists {
-		value, ok := previousResponseID.(string)
-		if !ok || (!allowHistoricalContext && strings.TrimSpace(value) != "") {
+		_, ok := previousResponseID.(string)
+		if !ok {
 			return body, "", false
 		}
 	}
 
-	// Delegation can wake an existing task and coexist with unambiguous history.
-	// Automation remains bootstrap-only. Missing identifiers always leave the
-	// synthetic output ambiguous, so retain ordinary validation in that case.
+	// Task triggers may coexist with unambiguous tool history.
 	for _, raw := range input {
 		item, ok := raw.(map[string]any)
 		if !ok {
 			continue
 		}
-		if codexCallOutputBootstrapKind(item) == bootstrapKind {
+		if codexCallOutputBootstrapKind(item) != "" {
 			callIDValue, exists := item["call_id"]
 			callID, isString := callIDValue.(string)
 			if exists && (!isString || strings.TrimSpace(callID) != "") {
@@ -86,14 +85,23 @@ func NormalizeCodexCallOutputBootstrap(body []byte) ([]byte, string, bool) {
 			continue
 		}
 		typ := codexBootstrapStringField(item, "type")
+		if typ == "function_call_output" && codexBootstrapStringField(item, "namespace") == "agent" && strings.TrimSpace(codexBootstrapStringField(item, "name")) != "" {
+			_, validOutput := item["output"].(string)
+			if validOutput && hasMissingOrBlankCallID(item) {
+				continue
+			}
+		}
 		if typ == "item_reference" {
-			if allowHistoricalContext && strings.TrimSpace(codexBootstrapStringField(item, "id")) != "" {
+			if strings.TrimSpace(codexBootstrapStringField(item, "id")) != "" {
 				continue
 			}
 			return body, "", false
 		}
+		if isResponsesServerSideCallType(typ) || (typ == "tool_search_call" && strings.TrimSpace(codexBootstrapStringField(item, "id")) != "") {
+			continue
+		}
 		if strings.HasSuffix(typ, "_call") || isResponsesCallOutputType(typ) {
-			if allowHistoricalContext && strings.TrimSpace(codexBootstrapStringField(item, "call_id")) != "" {
+			if strings.TrimSpace(codexBootstrapStringField(item, "call_id")) != "" {
 				continue
 			}
 			return body, "", false
@@ -103,7 +111,7 @@ func NormalizeCodexCallOutputBootstrap(body []byte) ([]byte, string, bool) {
 	changed := false
 	for i, raw := range input {
 		item, ok := raw.(map[string]any)
-		if !ok || codexCallOutputBootstrapKind(item) != bootstrapKind {
+		if !ok || codexCallOutputBootstrapKind(item) == "" {
 			continue
 		}
 		output, ok := item["output"].(string)
@@ -350,75 +358,115 @@ func consumeUniqueJSONValue(decoder *json.Decoder) bool {
 }
 
 func validCodexAutomationHeartbeat(value string) bool {
-	decoder := xml.NewDecoder(strings.NewReader(value))
-	var rootSeen, automationIDSeen bool
-	var childName string
-	var childText bytes.Buffer
-	fields := make(map[string]string)
-	depth := 0
+	rest := strings.TrimSpace(value)
+	if !strings.HasPrefix(rest, "<heartbeat>") || !strings.HasSuffix(rest, "</heartbeat>") {
+		return false
+	}
+	inner := rest[len("<heartbeat>") : len(rest)-len("</heartbeat>")]
+
+	fields := make(map[string]string, 3)
 	for {
-		token, err := decoder.Token()
-		if err == io.EOF {
-			id := fields["automation_id"]
-			timestamp, hasTime := fields["current_time_iso"]
-			instructions, hasInstructions := fields["instructions"]
-			if hasTime != hasInstructions {
-				return false
-			}
-			if hasTime {
-				if _, err := time.Parse(time.RFC3339Nano, timestamp); err != nil || strings.TrimSpace(instructions) == "" {
-					return false
-				}
-			}
-			return rootSeen && automationIDSeen && depth == 0 &&
-				strings.TrimSpace(id) == id && validCodexAutomationID(id)
+		inner = strings.TrimSpace(inner)
+		if inner == "" {
+			break
 		}
-		if err != nil {
+		var tagName, closeTag string
+		switch {
+		case strings.HasPrefix(inner, "<automation_id>"):
+			tagName, closeTag = "automation_id", "</automation_id>"
+		case strings.HasPrefix(inner, "<current_time_iso>"):
+			tagName, closeTag = "current_time_iso", "</current_time_iso>"
+		case strings.HasPrefix(inner, "<instructions>"):
+			tagName, closeTag = "instructions", "</instructions>"
+		default:
 			return false
 		}
-		switch current := token.(type) {
-		case xml.StartElement:
-			depth++
-			if current.Name.Space != "" || len(current.Attr) != 0 || depth > 2 {
-				return false
-			}
-			if depth == 1 {
-				if rootSeen || current.Name.Local != "heartbeat" {
-					return false
-				}
-				rootSeen = true
-			} else {
-				childName = current.Name.Local
-				switch childName {
-				case "automation_id", "current_time_iso", "instructions":
-				default:
-					return false
-				}
-				if _, duplicate := fields[childName]; duplicate {
-					return false
-				}
-				childText.Reset()
-			}
-		case xml.EndElement:
-			if current.Name.Space != "" {
-				return false
-			}
-			if depth == 2 {
-				fields[childName] = childText.String()
-				automationIDSeen = automationIDSeen || childName == "automation_id"
-			}
-			depth--
-			if depth < 0 {
-				return false
-			}
-		case xml.CharData:
-			if depth == 2 {
-				_, _ = childText.Write(current)
-			} else if len(bytes.TrimSpace(current)) != 0 {
-				return false
-			}
-		case xml.Comment, xml.ProcInst, xml.Directive:
+		if _, duplicate := fields[tagName]; duplicate {
+			return false
+		}
+		inner = inner[len("<")+len(tagName)+len(">"):]
+		var end int
+		if tagName == "instructions" {
+			end = findHeartbeatInstructionsEnd(inner, fields)
+		} else {
+			end = strings.Index(inner, closeTag)
+		}
+		if end < 0 {
+			return false
+		}
+		fields[tagName] = inner[:end]
+		inner = inner[end+len(closeTag):]
+	}
+
+	id, hasID := fields["automation_id"]
+	if !hasID || strings.TrimSpace(id) != id || !validCodexAutomationID(id) {
+		return false
+	}
+	timestamp, hasTime := fields["current_time_iso"]
+	instructions, hasInstructions := fields["instructions"]
+	if hasTime != hasInstructions {
+		return false
+	}
+	if hasTime {
+		if strings.TrimSpace(timestamp) != timestamp {
+			return false
+		}
+		if _, err := time.Parse(time.RFC3339Nano, timestamp); err != nil {
+			return false
+		}
+		if strings.TrimSpace(instructions) == "" || strings.Contains(instructions, "</heartbeat>") {
 			return false
 		}
 	}
+	return true
+}
+
+func findHeartbeatInstructionsEnd(inner string, fields map[string]string) int {
+	const closeTag = "</instructions>"
+	offset := 0
+	for {
+		rel := strings.Index(inner[offset:], closeTag)
+		if rel < 0 {
+			return -1
+		}
+		end := offset + rel
+		after := strings.TrimSpace(inner[end+len(closeTag):])
+		if after == "" {
+			return end
+		}
+		if strings.HasPrefix(after, "<instructions>") {
+			return -1
+		}
+		if strings.HasPrefix(after, "<automation_id>") {
+			if _, seen := fields["automation_id"]; !seen {
+				return end
+			}
+			return -1
+		}
+		if strings.HasPrefix(after, "<current_time_iso>") {
+			if _, seen := fields["current_time_iso"]; !seen {
+				return end
+			}
+			return -1
+		}
+		offset = end + len(closeTag)
+	}
+}
+
+func isResponsesServerSideCallType(typ string) bool {
+	switch typ {
+	case "web_search_call", "x_search_call", "file_search_call", "code_interpreter_call", "image_generation_call", "mcp_call":
+		return true
+	default:
+		return false
+	}
+}
+
+func hasMissingOrBlankCallID(item map[string]any) bool {
+	callIDValue, exists := item["call_id"]
+	if !exists {
+		return true
+	}
+	callID, isString := callIDValue.(string)
+	return isString && strings.TrimSpace(callID) == ""
 }
