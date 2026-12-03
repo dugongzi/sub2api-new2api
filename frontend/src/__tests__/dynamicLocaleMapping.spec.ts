@@ -2,6 +2,9 @@ import { readFileSync } from 'node:fs'
 import { relative, resolve } from 'node:path'
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
+import en from '@/core/i18n/locales/en'
+import zh from '@/core/i18n/locales/zh'
+import { HEADER_OVERRIDE_VARIABLES } from '@/features/admin-accounts/presentation/credentialsBuilder'
 
 const srcRoot = resolve(process.cwd(), 'src')
 
@@ -76,6 +79,12 @@ const auditedDynamicCalls: Record<string, number> = {
   'features/admin-accounts/presentation/widgets/CNProviderUsageCell.vue :: `admin.accounts.cnProvider.window.${window}`': 1,
   'features/admin-accounts/presentation/widgets/CreateAccountDialog.vue :: `admin.accounts.headerOverride.${headerError}`': 2,
   'features/admin-accounts/presentation/widgets/GrokBaseUrlPresets.vue :: `admin.accounts.grokCustomBaseUrl.presets.${preset.labelKey}`': 1,
+  // Row errors, variable notes and the allowed header variables are covered below.
+  'features/admin-accounts/presentation/widgets/HeaderOverrideEditor.vue :: `admin.accounts.headerOverride.${rowErrors[index]}`': 1,
+  'features/admin-accounts/presentation/widgets/HeaderOverrideEditor.vue :: `admin.accounts.headerOverride.variableNotes.${note}`': 1,
+  'features/admin-accounts/presentation/widgets/HeaderOverrideEditor.vue :: `admin.accounts.headerOverride.variables.${part.variable}.label`': 1,
+  'features/admin-accounts/presentation/widgets/HeaderOverrideEditor.vue :: `admin.accounts.headerOverride.variables.${variable}.desc`': 1,
+  'features/admin-accounts/presentation/widgets/HeaderOverrideEditor.vue :: `admin.accounts.headerOverride.variables.${variable}.label`': 1,
   'features/admin-accounts/presentation/widgets/OpenAIQuotaResetCell.vue :: `admin.accounts.openaiQuotaReset.autoStatus.${keyByStatus[autoResetState.value.status]}`': 1,
   'features/admin-accounts/presentation/widgets/OpenAIReferralCell.vue :: `admin.accounts.openaiReferral.${keys[key]}`': 1,
   // Both values come from the component's fixed local tab/column arrays.
@@ -152,5 +161,19 @@ describe('dynamic locale mapping gate', () => {
   it('requires every dynamic translation key construction to be explicitly reviewed', () => {
     expect(Object.fromEntries([...dynamicLocaleCalls()].sort(([left], [right]) => left.localeCompare(right))))
       .toEqual(auditedDynamicCalls)
+  })
+
+  it.each([['en', en], ['zh', zh]] as const)('covers the header override editor keys in %s', (_, messages) => {
+    const keys = [
+      'invalidName', 'blockedName', 'duplicateName', 'invalidValue', 'invalidVariable', 'variableNotAllowed',
+      'variableNotes.unresolved', 'variableNotes.apiKeyOnly', 'variableNotes.websocket',
+      ...HEADER_OVERRIDE_VARIABLES.flatMap(variable => [
+        `variables.${variable}.label`,
+        `variables.${variable}.desc`,
+      ]),
+    ]
+    for (const key of keys) {
+      expect(messages).toHaveProperty(`admin.accounts.headerOverride.${key}`, expect.stringMatching(/\S/))
+    }
   })
 })
