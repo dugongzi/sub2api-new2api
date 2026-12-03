@@ -1203,8 +1203,7 @@ function generateRoutedCodexFiles(
 
   const configContent = `# Codex CLI -> Sub2API ${label} group
 model_provider = "sub2api"
-${model ? `model = "${escapeTomlBasicString(model)}"\nreview_model = "${escapeTomlBasicString(model)}"\n` : ''}${hasCatalog ? codexLocalCatalogToml.value : ''}disable_response_storage = true
-
+${model ? `model = "${escapeTomlBasicString(model)}"\nreview_model = "${escapeTomlBasicString(model)}"\n` : ''}${hasCatalog ? codexLocalCatalogToml.value : ''}
 [model_providers.sub2api]
 name = "Sub2API ${label}"
 base_url = "${escapeTomlBasicString(baseUrl)}"
