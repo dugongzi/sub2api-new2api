@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -212,35 +213,51 @@ type openAIWSToolCallReplayCollector struct {
 	allSeen      map[string]struct{}
 	allBytes     int
 	allTruncated bool
+	reserve      func(int) bool
+	disabled     bool
+	overflow     bool
 }
 
 func (c *openAIWSToolCallReplayCollector) AddEvent(eventType string, message []byte) {
+	if c.disabled || c.overflow {
+		return
+	}
+	forEachOpenAIWSReplayOutputItem(eventType, message, func(item gjson.Result) bool {
+		c.addAllItem(item)
+		if !c.overflow {
+			c.addItem(item)
+		}
+		if c.overflow {
+			c.items, c.allItems, c.seen, c.allSeen = nil, nil, nil, nil
+		}
+		return !c.overflow
+	})
+}
+
+func forEachOpenAIWSReplayOutputItem(eventType string, message []byte, add func(gjson.Result) bool) {
+	body := openAIWSPayloadStringView(message)
 	switch strings.TrimSpace(eventType) {
 	case "response.output_item.done":
-		item := gjson.GetBytes(message, "item")
-		c.addAllItem(item)
-		c.addItem(item)
+		add(gjson.Get(body, "item"))
 	case "response.completed", "response.done":
-		output := gjson.GetBytes(message, "response.output")
-		if !output.IsArray() {
-			return
-		}
-		for _, item := range output.Array() {
-			c.addAllItem(item)
-			c.addItem(item)
+		output := gjson.Get(body, "response.output")
+		if output.IsArray() {
+			output.ForEach(func(_, item gjson.Result) bool {
+				return add(item)
+			})
 		}
 	}
 }
 
 func (c *openAIWSToolCallReplayCollector) Items() []json.RawMessage {
-	return cloneOpenAIWSRawMessages(c.items)
+	return slices.Clone(c.items)
 }
 
 func (c *openAIWSToolCallReplayCollector) AllItems() []json.RawMessage {
 	if c == nil || c.allTruncated {
 		return nil
 	}
-	return cloneOpenAIWSRawMessages(c.allItems)
+	return slices.Clone(c.allItems)
 }
 
 func (c *openAIWSToolCallReplayCollector) addAllItem(item gjson.Result) {
@@ -253,6 +270,9 @@ func (c *openAIWSToolCallReplayCollector) addAllItem(item gjson.Result) {
 	}
 	if c.allTruncated || len(c.allItems) >= openAIWSAccountFailoverReplayMaxItems || c.allBytes+len(raw) > openAIWSAccountFailoverReplayMaxBytes {
 		c.allTruncated = true
+		if c.reserve != nil {
+			c.overflow = true
+		}
 		return
 	}
 	key := strings.TrimSpace(item.Get("id").String())
@@ -268,7 +288,11 @@ func (c *openAIWSToolCallReplayCollector) addAllItem(item gjson.Result) {
 	if _, ok := c.allSeen[key]; ok {
 		return
 	}
-	c.allSeen[key] = struct{}{}
+	if c.reserve != nil && !c.reserve(len(raw)+responsesWSBridgeHistoryItemOverhead+len(key)) {
+		c.overflow = true
+		return
+	}
+	c.allSeen[strings.Clone(key)] = struct{}{}
 	c.allItems = append(c.allItems, json.RawMessage(raw))
 	c.allBytes += len(raw)
 }
@@ -297,7 +321,11 @@ func (c *openAIWSToolCallReplayCollector) addItem(item gjson.Result) {
 	if _, ok := c.seen[key]; ok {
 		return
 	}
-	c.seen[key] = struct{}{}
+	if c.reserve != nil && !c.reserve(len(raw)+responsesWSBridgeHistoryItemOverhead+len(key)) {
+		c.overflow = true
+		return
+	}
+	c.seen[strings.Clone(key)] = struct{}{}
 	c.items = append(c.items, json.RawMessage(raw))
 }
 
@@ -347,7 +375,7 @@ func (s *OpenAIGatewayService) proxyOpenAIWSHTTPBridgeTurn(
 	return s.proxyOpenAIWSHTTPBridgeTurnWithFingerprint(
 		ctx, c, account, token, payload, payloadBytes, originalModel,
 		imageBillingModel, imageSizeTier, imageInputSize, grokCacheIdentity, turn,
-		fingerprintIDs, writeClientMessage,
+		fingerprintIDs, nil, writeClientMessage,
 	)
 }
 
@@ -365,6 +393,7 @@ func (s *OpenAIGatewayService) proxyOpenAIWSHTTPBridgeTurnWithFingerprint(
 	grokCacheIdentity string,
 	turn int,
 	fingerprintIDs *codexFingerprintIDs,
+	replayCollector *openAIWSToolCallReplayCollector,
 	writeClientMessage func([]byte) error,
 ) (*OpenAIForwardResult, error) {
 	if s == nil {
@@ -509,7 +538,9 @@ func (s *OpenAIGatewayService) proxyOpenAIWSHTTPBridgeTurnWithFingerprint(
 	eventCount := 0
 	tokenEventCount := 0
 	terminalEventCount := 0
-	replayCollector := &openAIWSToolCallReplayCollector{}
+	if replayCollector == nil {
+		replayCollector = &openAIWSToolCallReplayCollector{}
+	}
 	firstEventType := ""
 	lastEventType := ""
 	upstreamTerminalEvent := ""
