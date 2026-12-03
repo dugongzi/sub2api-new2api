@@ -181,7 +181,7 @@ describe("group editor controllers", () => {
     }))!;
     await controller.handleEdit(group);
     const form = controller.form;
-    expect(form.codex_models_manifest_config).toEqual(saved);
+    expect(form.codex_models_manifest_config).toEqual({ ...saved, keep_hidden_auto_modes: false });
     form.codex_models_manifest_config.account_ids.splice(0);
     await controller.dialogContext.submit();
     expect(updateGroup).not.toHaveBeenCalled();
@@ -189,13 +189,15 @@ describe("group editor controllers", () => {
     expect(saved.account_ids).toEqual([8, 3]);
     form.codex_models_manifest_config.account_ids.push(3, 5);
     form.codex_models_manifest_config.fallback_to_scheduler = false;
+    form.codex_models_manifest_config.keep_hidden_auto_modes = true;
     updateGroup.mockResolvedValue(group);
     await controller.dialogContext.submit();
     expect(updateGroup).toHaveBeenCalledWith(group.id, expect.objectContaining({
-      codex_models_manifest_config: { enabled: true, account_ids: [3, 5], fallback_to_scheduler: false },
+      codex_models_manifest_config: { enabled: true, account_ids: [3, 5], fallback_to_scheduler: false, keep_hidden_auto_modes: true },
     }));
+    expect(saved).toEqual({ enabled: true, account_ids: [8, 3], fallback_to_scheduler: true });
     await controller.handleEdit({ ...sourceGroup, id: 99 });
-    expect(form.codex_models_manifest_config).toEqual({ enabled: false, account_ids: [], fallback_to_scheduler: false });
+    expect(form.codex_models_manifest_config).toEqual({ enabled: false, account_ids: [], fallback_to_scheduler: false, keep_hidden_auto_modes: false });
   });
 
   it("enables Codex voice when legacy Desktop proof is unavailable", async () => {
