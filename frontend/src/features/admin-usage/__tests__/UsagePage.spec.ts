@@ -243,7 +243,7 @@ describe('admin UsageView request ID column visibility', () => {
     const wrapper = mountRouteFilteredUsageView()
     await flushPromises()
     list.mockResolvedValue({ items: [{
-      request_id: 'local-1', upstream_request_id: 'upstream-2', model: 'requested', upstream_model: 'sent',
+      image_input_cost: 0.00000002, image_output_cost: 0.12, request_id: 'local-1', upstream_request_id: 'upstream-2', model: 'requested', upstream_model: 'sent',
       upstream_response_model: 'returned', upstream_model_mismatch: true, reasoning_effort: 'high', upstream_reasoning_effort: 'xhigh',
     }, { request_id: 'older', model: 'original', reasoning_effort: 'low' }], total: 2 })
     await (wrapper.vm as any).exportToExcel()
@@ -258,11 +258,11 @@ describe('admin UsageView request ID column visibility', () => {
     const book = XLSX.read(buffer, { type: 'array' })
     const rows = XLSX.utils.sheet_to_json(book.Sheets.Usage, { defval: '' })
     expect(rows[0]).toMatchObject({
-      'Request ID': 'local-1', 'Upstream ID': 'upstream-2', 'usage.requestedModel': 'requested',
+      'usage.imageInputCost': 0.00000002, 'usage.imageOutputCost': 0.12, 'Request ID': 'local-1', 'Upstream ID': 'upstream-2', 'usage.requestedModel': 'requested',
       'usage.sentUpstreamModel': 'sent', 'usage.upstreamResponseModel': 'returned', 'usage.upstreamModelMismatch': 'common.yes',
       'usage.requestedReasoningEffort': 'High', 'usage.reasoningEffort': 'XHigh',
     })
-    expect(rows[1]).toMatchObject({ 'Request ID': 'older', 'Upstream ID': '', 'usage.sentUpstreamModel': 'original', 'usage.reasoningEffort': 'Low' })
+    expect(rows[1]).toMatchObject({ 'usage.imageInputCost': 0, 'usage.imageOutputCost': 0, 'Request ID': 'older', 'Upstream ID': '', 'usage.sentUpstreamModel': 'original', 'usage.reasoningEffort': 'Low' })
   })
 })
 
