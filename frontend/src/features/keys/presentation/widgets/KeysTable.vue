@@ -40,7 +40,7 @@ const {
   selectionLabel,
   handleSelectionChange,
   toggleKeyStatus,
-  usageCost,
+  usageStats,
 } = props.context
 </script>
 
@@ -133,15 +133,17 @@ const {
             <div v-else class="text-sm">
               <div class="flex items-center gap-1.5">
                 <span class="text-gray-500 dark:text-gray-400">{{ t('keys.today') }}:</span>
-                <span class="font-medium text-gray-900 dark:text-white">
-                  ${{ usageCost(row.id, 'today_actual_cost').toFixed(4) }}
+                <span v-if="usageStats[row.id]" class="font-medium text-gray-900 dark:text-white">
+                  ${{ usageStats[row.id]?.today_actual_cost.toFixed(4) }}
                 </span>
+                <span v-else :title="t('usage.statsUnavailable')">—</span>
               </div>
               <div class="mt-0.5 flex items-center gap-1.5">
                 <span class="text-gray-500 dark:text-gray-400">{{ t('keys.total') }}:</span>
-                <span class="font-medium text-gray-900 dark:text-white">
-                  ${{ usageCost(row.id, 'total_actual_cost').toFixed(4) }}
+                <span v-if="usageStats[row.id]" class="font-medium text-gray-900 dark:text-white">
+                  ${{ usageStats[row.id]?.total_actual_cost.toFixed(4) }}
                 </span>
+                <span v-else :title="t('usage.statsUnavailable')">—</span>
               </div>
               <div v-if="pendingUsage(row.id) > 0" class="mt-0.5 flex items-center gap-1.5 text-xs text-orange-600 dark:text-orange-300">
                 <span>{{ t('keys.pendingSettlement') }}:</span>

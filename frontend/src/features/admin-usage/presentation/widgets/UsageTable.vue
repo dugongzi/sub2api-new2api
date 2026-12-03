@@ -44,6 +44,10 @@
           </div>
         </template>
 
+        <template #cell-username="{ row }">
+          <span class="text-sm">{{ row.user?.username?.trim() || '-' }}</span>
+        </template>
+
         <template #cell-api_key="{ row }">
           <span class="text-sm text-gray-900 dark:text-white">{{ row.api_key?.name || '-' }}</span>
         </template>
@@ -722,7 +726,7 @@ const hasReasoningEffortMapping = (row: AdminUsageLog): boolean => {
 
 const effectiveColumns = computed(() => isAdminAudience.value
   ? props.columns
-  : props.columns.filter((column) => column.key !== 'account' && column.key !== 'reasoning_tokens' && column.key !== 'upstream_request_id'))
+  : props.columns.filter((column) => column.key !== 'username' && column.key !== 'account' && column.key !== 'reasoning_tokens' && column.key !== 'upstream_request_id'))
 const showIpGeoToolbar = computed(() => effectiveColumns.value.some((col) => col.key === 'ip_address'))
 
 const sentUpstreamModel = (row: AdminUsageLog): string => row.upstream_model?.trim() || row.model?.trim() || ''

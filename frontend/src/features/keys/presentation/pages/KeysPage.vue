@@ -403,8 +403,6 @@ const userGroupRates = ref<Record<number, number>>({})
 const isUsageStatsLoading = (apiKeyId: number) => usageStatsLoadingKeyIds.value.has(apiKeyId)
 const hasUsageStatsError = (apiKeyId: number) => usageStatsErrorKeyIds.value.has(apiKeyId)
 const pendingUsage = (apiKeyId: number) => Number(usageStats.value[apiKeyId]?.pending_actual_cost ?? 0)
-const usageCost = (apiKeyId: number, field: 'today_actual_cost' | 'total_actual_cost') =>
-  Number(usageStats.value[apiKeyId]?.[field] ?? 0)
 const quotaUsedWithPending = (apiKey: ApiKey) => {
   const settled = Number(apiKey.quota_used ?? 0)
   return settled + (pendingUsageAvailable.value ? pendingUsage(apiKey.id) : 0)
@@ -606,7 +604,12 @@ const loadUsageStatsInBatches = async (apiKeyIds: number[], signal: AbortSignal)
     response: BatchApiKeysUsageResponse
   ) => {
     receivedResponse = true
-    usageStats.value = { ...usageStats.value, ...response.stats }
+    const next = { ...usageStats.value }
+    for (const id of apiKeyIdsForResponse) {
+      if (response.stats[id]) next[id] = response.stats[id]
+      else delete next[id]
+    }
+    usageStats.value = next
     allPendingUsageAvailable =
       allPendingUsageAvailable && response.pending_usage_available !== false
     usageStatsErrorKeyIds.value = updateUsageKeySet(
@@ -1334,7 +1337,7 @@ const keysTableContext: KeysTableContext = {
   isUsageStatsLoading,
   hasUsageStatsError,
   pendingUsageAvailable,
-  usageCost,
+  usageStats,
   pendingUsage,
   quotaUsedWithPending,
   confirmResetRateLimitFromTable,
