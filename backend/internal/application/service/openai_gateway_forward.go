@@ -443,10 +443,11 @@ func (s *OpenAIGatewayService) Forward(ctx context.Context, c *gin.Context, acco
 	}
 	// Older Kimi catalogs advertised none. Let K3.1 choose its default when a Responses client echoes it.
 	if isKimiK31Model(upstreamModel) {
-		for _, path := range []string{"reasoning.effort", "reasoning_effort"} {
-			if gjson.GetBytes(body, path).String() == "none" {
-				markPatchDelete(path)
-			}
+		if requestView.ReasoningEffort == "none" {
+			markPatchDelete("reasoning.effort")
+		}
+		if requestView.ReasoningEffortTop == "none" {
+			markPatchDelete("reasoning_effort")
 		}
 	}
 	if rawEffort := requestView.ReasoningEffort; rawEffort != "" {
