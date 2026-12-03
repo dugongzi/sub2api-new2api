@@ -24,6 +24,7 @@ import (
 // OpenAIModelsResponse 承载 OpenAI /v1/models 目录（或等价的 Codex manifest）
 // 以及上游与客户端缓存元数据。字段与上游 0.2.24 冻结版本保持一致。
 type OpenAIModelsResponse struct {
+	sourceETags                  []string
 	Body                         []byte
 	ETag                         string
 	upstreamETag                 string
@@ -391,6 +392,7 @@ func cloneOpenAIModelsResponse(manifest *OpenAIModelsResponse) *OpenAIModelsResp
 		return nil
 	}
 	cloned := *manifest
+	cloned.sourceETags = append([]string(nil), manifest.sourceETags...)
 	if manifest.Body != nil {
 		cloned.Body = append([]byte(nil), manifest.Body...)
 	}

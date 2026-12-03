@@ -490,7 +490,7 @@ func (s *OpenAIGatewayService) fetchCodexModelsManifestUpstream(ctx context.Cont
 
 func codexModelsManifestBodyETag(body []byte) string {
 	sum := sha256.Sum256(body)
-	return fmt.Sprintf(`"%x"`, sum)
+	return fmt.Sprintf(`W/"%x"`, sum)
 }
 
 // 条目对齐 W openai_codex_models_service.go:2124-2133。
@@ -1449,4 +1449,11 @@ func codexModelWithVisibility(rawModel json.RawMessage, visibility string) (json
 		return nil, false, err
 	}
 	return updated, true, nil
+}
+
+// CodexModelsManifestETag computes a validator for the final client-visible body.
+func CodexModelsManifestETag(body []byte) string { return codexModelsManifestBodyETag(body) }
+
+func CodexModelsManifestETagMatches(condition, etag string) bool {
+	return codexModelsManifestETagMatches(condition, etag)
 }

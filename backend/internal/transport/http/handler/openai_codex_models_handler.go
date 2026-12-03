@@ -92,7 +92,7 @@ func (handlers *Handlers) CodexModels(c *gin.Context) {
 			if c.Request.Context().Err() != nil {
 				return
 			}
-			writeOpenAIModelsResponse(c, pinnedManifest)
+			h.writeCodexModelsResponse(c, apiKey.Group, pinnedManifest)
 			return
 		}
 	}
@@ -111,7 +111,7 @@ func (handlers *Handlers) CodexModels(c *gin.Context) {
 			return
 		}
 		if configured {
-			writeOpenAIModelsResponse(c, configuredManifest)
+			h.writeCodexModelsResponse(c, apiKey.Group, configuredManifest)
 			return
 		}
 	}
@@ -203,10 +203,7 @@ func (handlers *Handlers) CodexModels(c *gin.Context) {
 		clientManifest := *manifest
 		manifest = &clientManifest
 		if manifest.NotModified {
-			if manifest.ETag != "" {
-				c.Header("ETag", manifest.ETag)
-			}
-			c.Status(http.StatusNotModified)
+			h.writeCodexModelsResponse(c, apiKey.Group, manifest)
 			return
 		}
 		if apiKey.Group.ModelAllowlistEnabled() {
@@ -216,13 +213,11 @@ func (handlers *Handlers) CodexModels(c *gin.Context) {
 				return
 			}
 			manifest.Body = filtered
-			manifest.ETag = ""
+			manifest.ETag = service.CodexModelsManifestETag(filtered)
+			manifest.NotModified = service.CodexModelsManifestETagMatches(ifNoneMatch, manifest.ETag)
 		}
 
-		if manifest.ETag != "" {
-			c.Header("ETag", manifest.ETag)
-		}
-		c.Data(http.StatusOK, "application/json", manifest.Body)
+		h.writeCodexModelsResponse(c, apiKey.Group, manifest)
 		return
 	}
 }
@@ -254,13 +249,7 @@ func (h *OpenAIGatewayHandler) writeLocalCodexModelsFallback(c *gin.Context, gro
 	// The client gets a 200, so this is the only signal that the upstream
 	// /models endpoint is unusable for the group.
 	reqLog.Warn("openai.codex_models_local_fallback_served", zap.NamedError("upstream_error", upstreamErr))
-	c.Header("ETag", manifest.ETag)
-	if manifest.NotModified {
-		c.Status(http.StatusNotModified)
-		c.Writer.WriteHeaderNow()
-	} else {
-		c.Data(http.StatusOK, "application/json", manifest.Body)
-	}
+	h.writeCodexModelsResponse(c, group, manifest)
 	return true
 }
 
@@ -297,4 +286,11 @@ func filterCodexManifestByAllowlist(body []byte, allowlist service.GroupModelAll
 	}
 	envelope["models"], _ = json.Marshal(filtered)
 	return json.Marshal(envelope)
+}
+
+func (h *OpenAIGatewayHandler) writeCodexModelsResponse(c *gin.Context, group *service.Group, manifest *service.OpenAIModelsResponse) {
+	if group != nil && h.gatewayService != nil {
+		h.gatewayService.RecordCodexModelsManifestETag(group.ID, manifest)
+	}
+	writeOpenAIModelsResponse(c, manifest)
 }
