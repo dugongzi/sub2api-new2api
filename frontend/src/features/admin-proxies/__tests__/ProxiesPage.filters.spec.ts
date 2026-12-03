@@ -92,6 +92,50 @@ describe('proxy list filter pagination', () => {
     expect(list.mock.lastCall?.[0]).toBe(2)
     expect(wrapper.get('[data-test="page"]').text()).toBe('2')
   })
+
+  it('resets to page one and passes trimmed search query when searching by IP', async () => {
+    vi.useFakeTimers()
+    try {
+      wrapper = mountPage()
+      await flushPromises()
+      await wrapper.get('[data-test="page"]').trigger('click')
+      await flushPromises()
+      expect(list.mock.lastCall?.[0]).toBe(2)
+
+      list.mockResolvedValueOnce({
+        items: [{ id: 10, name: 'ip-matched-proxy' }],
+        total: 1,
+        pages: 1
+      })
+
+      const searchInput = wrapper.get('input[placeholder="admin.proxies.searchProxies"]')
+      await searchInput.setValue('  192.168.1.10  ')
+      await vi.advanceTimersByTimeAsync(300)
+      await flushPromises()
+
+      expect(list).toHaveBeenLastCalledWith(
+        1,
+        expect.any(Number),
+        expect.objectContaining({ search: '192.168.1.10' }),
+        { signal: expect.any(AbortSignal) }
+      )
+      expect(wrapper.get('[data-test="page"]').text()).toBe('1')
+      expect(wrapper.getComponent(ProxyTableStub).props('context').proxies.value[0].name).toBe('ip-matched-proxy')
+
+      await searchInput.setValue('   ')
+      await vi.advanceTimersByTimeAsync(300)
+      await flushPromises()
+
+      expect(list).toHaveBeenLastCalledWith(
+        1,
+        expect.any(Number),
+        expect.objectContaining({ search: undefined }),
+        { signal: expect.any(AbortSignal) }
+      )
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })
 
 it('passes quality target display names and the unknown-target fallback to the report', async () => {
