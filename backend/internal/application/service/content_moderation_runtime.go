@@ -72,7 +72,7 @@ func (s *ContentModerationService) triggerRuntimeSnapshotRefresh() {
 	if s == nil || s.runtimeRefreshDeferred() || !s.runtimeRefreshMu.TryLock() {
 		return
 	}
-	if s.runtimeRefreshDeferred() {
+	if s.stopped.Load() || s.runtimeRefreshDeferred() {
 		s.runtimeRefreshMu.Unlock()
 		return
 	}

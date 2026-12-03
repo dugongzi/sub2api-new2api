@@ -507,6 +507,9 @@ type ContentModerationService struct {
 	emailService             *EmailService
 	httpClient               *http.Client
 	moderationProxyCache     atomic.Pointer[moderationProxyURLCacheEntry]
+	asyncQueueMu             sync.RWMutex
+	asyncQueueLazy           bool
+	asyncWake                chan struct{}
 	asyncQueue               chan *contentModerationTask
 	lifecycleCtx             context.Context
 	lifecycleCancel          context.CancelFunc

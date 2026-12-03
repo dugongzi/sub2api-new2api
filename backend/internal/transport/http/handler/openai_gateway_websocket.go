@@ -151,6 +151,8 @@ func (h *OpenAIGatewayHandler) ResponsesWebSocket(c *gin.Context) {
 		c.Request = c.Request.WithContext(ctx)
 	}
 
+	clientReadLimit := service.ResolveOpenAIWSClientReadLimitBytes(h.cfg)
+	service.SetOpenAIWSClientMaxMessageBytesHeader(c.Writer.Header(), clientReadLimit)
 	wsConn, err := coderws.Accept(c.Writer, c.Request, &coderws.AcceptOptions{
 		CompressionMode: coderws.CompressionContextTakeover,
 	})
@@ -169,7 +171,7 @@ func (h *OpenAIGatewayHandler) ResponsesWebSocket(c *gin.Context) {
 	defer func() {
 		_ = wsConn.CloseNow()
 	}()
-	wsConn.SetReadLimit(service.ResolveOpenAIWSClientReadLimitBytes(h.cfg))
+	wsConn.SetReadLimit(clientReadLimit)
 
 	firstMessageTimeout := service.ResolveOpenAIWSClientFirstMessageTimeout(h.cfg)
 	msgType, firstMessage, err := service.ReadOpenAIWSClientMessage(
@@ -312,12 +314,9 @@ func (h *OpenAIGatewayHandler) ResponsesWebSocket(c *gin.Context) {
 	var currentUserRelease func()
 	var currentAccountRelease func()
 	acquireUserTurnSlot := func() (func(), bool, error) {
-		turnCtx := c.Request.Context()
-		if !h.concurrencyHelper.concurrencyService.PriorityAdmissionEnabledForRequest(turnCtx) {
-			return h.concurrencyHelper.TryAcquireUserSlotForAPIKey(turnCtx, subject.UserID, subject.Concurrency, apiKey.ID, apiKey.ConcurrencyLimit)
-		}
-		streamStarted := false
-		release, err := h.concurrencyHelper.AcquireUserSlotWithWait(c, subject.UserID, subject.Concurrency, false, &streamStarted)
+		// Reuse the bounded HTTP queue and API-key admission without SSE writes.
+		var streamStarted bool
+		release, err := h.concurrencyHelper.acquireUserSlotWithWaitTimeout(c, subject.UserID, subject.Concurrency, time.Minute, false, &streamStarted)
 		if err != nil {
 			return nil, false, err
 		}

@@ -643,16 +643,16 @@ func sanitizeOpenAIWSHistoricalReplayToolCalls(
 	currentItems []json.RawMessage,
 ) []json.RawMessage {
 	if len(previousItems) == 0 {
-		return cloneOpenAIWSRawMessages(previousItems)
+		return previousItems
 	}
 	if len(previousItems) > openAIWSAccountFailoverReplayMaxItems {
-		return cloneOpenAIWSRawMessages(previousItems)
+		return previousItems
 	}
 	totalBytes := 0
 	for _, item := range previousItems {
 		totalBytes += len(item)
 		if totalBytes > openAIWSAccountFailoverReplayMaxBytes {
-			return cloneOpenAIWSRawMessages(previousItems)
+			return previousItems
 		}
 	}
 
@@ -678,7 +678,7 @@ func sanitizeOpenAIWSHistoricalReplayToolCalls(
 				continue
 			}
 		}
-		sanitized = append(sanitized, append(json.RawMessage(nil), item...))
+		sanitized = append(sanitized, item)
 	}
 	return sanitized
 }
@@ -900,4 +900,36 @@ func shouldKeepIngressPreviousResponseIDWithStrictState(
 		return false, "non_input_changed", nil
 	}
 	return true, "strict_incremental_ok", nil
+}
+
+func combineOpenAIWSReplayItems(history, delta []json.RawMessage) []json.RawMessage {
+	if len(delta) == 0 {
+		return history
+	}
+	combined := make([]json.RawMessage, 0, len(history)+len(delta))
+	combined = append(combined, history...)
+	return append(combined, delta...)
+}
+
+func buildOpenAIWSReplayInputSequenceFromItems(
+	previousFullInput []json.RawMessage,
+	previousFullInputExists bool,
+	currentItems []json.RawMessage,
+	currentExists bool,
+	hasPreviousResponseID bool,
+) ([]json.RawMessage, bool) {
+	if !hasPreviousResponseID || !previousFullInputExists {
+		return currentItems, currentExists
+	}
+	previousFullInput = sanitizeOpenAIWSHistoricalReplayToolCalls(previousFullInput, currentItems)
+	if !currentExists || len(currentItems) == 0 {
+		return previousFullInput, true
+	}
+	if openAIWSRawItemsHasPrefix(currentItems, previousFullInput) {
+		return currentItems, true
+	}
+	merged := make([]json.RawMessage, 0, len(previousFullInput)+len(currentItems))
+	merged = append(merged, previousFullInput...)
+	merged = append(merged, currentItems...)
+	return merged, true
 }
