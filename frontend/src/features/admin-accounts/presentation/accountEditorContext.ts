@@ -430,6 +430,7 @@ export interface EditAccountAdvancedContext
   quotaNotifyGlobalEnabled: Ref<boolean>
   quotaNotifyState: QuotaNotifyState
   t: Translate
+  upstreamGroupSyncEnabled: Ref<boolean>
   upstreamBillingAutoProbeEnabled: Ref<boolean>
   upstreamBillingRateSyncEnabled: Ref<boolean>
   webSearchEmulationMode: Ref<string>

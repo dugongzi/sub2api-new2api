@@ -309,3 +309,89 @@ func TestGatewayHandlerKeyBillingInfoSharesBillingResolverCacheByPlatform(t *tes
 		})
 	}
 }
+
+type billingTextGroupRepo struct {
+	service.GroupRepository
+	group *service.Group
+	calls int
+}
+
+func (r *billingTextGroupRepo) GetByIDLite(_ context.Context, id int64) (*service.Group, error) {
+	r.calls++
+	if id != r.group.ID {
+		return nil, errors.New("unexpected group")
+	}
+	return r.group, nil
+}
+
+type billingTextUserRepo struct {
+	service.UserRepository
+	user *service.User
+}
+
+func (r billingTextUserRepo) GetByID(context.Context, int64) (*service.User, error) {
+	return r.user, nil
+}
+
+type billingTextSubscriptionRepo struct {
+	service.UserSubscriptionRepository
+	active bool
+}
+
+func (r billingTextSubscriptionRepo) GetActiveByUserIDAndGroupID(context.Context, int64, int64) (*service.UserSubscription, error) {
+	if r.active {
+		return &service.UserSubscription{}, nil
+	}
+	return nil, errors.New("expired")
+}
+
+func TestKeyBillingGroupTextRequiresCurrentAccess(t *testing.T) {
+	for _, tc := range []struct {
+		name, query                                                      string
+		restricted, exclusive, granted, subscription, activeSub, visible bool
+	}{
+		{name: "default response"}, {name: "unknown include", query: "include=other"},
+		{name: "public", query: "include=other,group", visible: true},
+		{name: "restricted public", query: "include=group", restricted: true},
+		{name: "restricted with grant", query: "include=other&include=group", restricted: true, granted: true, visible: true},
+		{name: "exclusive revoked", query: "include=group", exclusive: true},
+		{name: "exclusive granted", query: "include=group", exclusive: true, granted: true, visible: true},
+		{name: "subscription expired even with explicit grant", query: "include=group", granted: true, subscription: true},
+		{name: "active subscription", query: "include=group", subscription: true, activeSub: true, visible: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			group := &service.Group{ID: 7, Name: "private name", Description: "private description", Status: service.StatusActive, IsExclusive: tc.exclusive, RateMultiplier: 1, I18n: service.GroupI18n{"en": {Name: "Display", Description: "Details"}}, ModelRouting: map[string][]int64{"secret-routing": {100}}}
+			if tc.subscription {
+				group.SubscriptionType = service.SubscriptionTypeSubscription
+			}
+			user := &service.User{ID: 11, RestrictPublicGroups: tc.restricted}
+			if tc.granted {
+				user.AllowedGroups = []int64{group.ID}
+			}
+			groups := &billingTextGroupRepo{group: group}
+			h := newKeyBillingHandler(nil)
+			h.apiKeyService = service.NewAPIKeyService(nil, billingTextUserRepo{user: user}, groups, billingTextSubscriptionRepo{active: tc.activeSub}, nil, nil, nil)
+			c, w := newKeyBillingContext(&service.APIKey{UserID: user.ID, Key: "secret-key", GroupID: &group.ID, Group: group})
+			c.Request.URL.RawQuery = tc.query
+			c.Request.Header.Set("Accept-Language", "en")
+			h.KeyBillingInfo(c)
+			require.Equal(t, http.StatusOK, w.Code)
+			var fields map[string]any
+			require.NoError(t, json.Unmarshal(w.Body.Bytes(), &fields))
+			require.Contains(t, fields, "effective_rate_multiplier")
+			if tc.visible {
+				require.Equal(t, "Display", fields["group_name"])
+				require.Equal(t, "Details", fields["group_description"])
+			} else {
+				require.NotContains(t, fields, "group_name")
+				require.NotContains(t, fields, "group_description")
+			}
+			if tc.query == "" || tc.query == "include=other" {
+				require.Zero(t, groups.calls)
+			}
+			for _, s := range []string{"secret-key", "secret-routing", "private description", "private name", "group_id", "user_id"} {
+				require.NotContains(t, w.Body.String(), s)
+			}
+		})
+	}
+}

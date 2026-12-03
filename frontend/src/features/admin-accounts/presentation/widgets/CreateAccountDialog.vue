@@ -16,6 +16,14 @@
     >
       <CreateAccountPlatformFields :context="createAccountPlatformContext" />
 
+      <UpstreamGroupSyncButton
+        v-if="isUpstreamBillingProbeEligible(form.platform, form.type)"
+        v-model:name="form.name"
+        v-model:notes="form.notes"
+        v-model:auto="upstreamGroupSyncEnabled"
+        :source="upstreamGroupSource"
+        allow-auto
+      />
       <CreateAccountCredentialFields :context="createAccountCredentialContext" />
 
       <OpenAIImageSizeTiersField v-if="form.platform === 'openai'" v-model="openAIImageSizeTiers" />
@@ -86,7 +94,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed } from 'vue'
+import UpstreamGroupSyncButton from './UpstreamGroupSyncButton.vue'
+import { ref, reactive, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/core/stores/appStore'
 import {
@@ -287,7 +296,11 @@ const explicitCacheUpstreamEnabled = ref(false)
 const explicitCacheUpstreamMaxTTL = ref<string | number>('')
 const upstreamRequestIdHeader = ref('')
 const apiKeyValue = ref('')
+const upstreamGroupSyncEnabled = ref(false)
 const upstreamBillingAutoProbeEnabled = ref(true)
+watch(upstreamGroupSyncEnabled, enabled => { if (enabled) upstreamBillingAutoProbeEnabled.value = true })
+watch(upstreamBillingAutoProbeEnabled, enabled => { if (!enabled) upstreamGroupSyncEnabled.value = false })
+
 const autoDisableOnUpstreamInsufficientBalance = ref(false)
 
 const syncPreviewCredentials = computed(() => {
@@ -798,6 +811,10 @@ const ensureAntigravityMixedChannelConfirmed = async (onConfirm: () => Promise<v
   }
 }
 
+const upstreamGroupSource = computed(() => apiKeyBaseUrl.value.trim() && apiKeyValue.value.trim()
+  ? { platform: form.platform, base_url: apiKeyBaseUrl.value.trim(), api_key: apiKeyValue.value.trim(), proxy_id: form.proxy_id }
+  : null)
+
 const submitCreateAccount = async (payload: CreateAccountRequest) => {
   submitting.value = true
   try {
@@ -805,6 +822,10 @@ const submitCreateAccount = async (payload: CreateAccountRequest) => {
     const requestPayload = requestIdHeader
       ? { ...payload, extra: { ...(payload.extra ?? {}), upstream_request_id_header: requestIdHeader } }
       : payload
+    if (isUpstreamBillingProbeEligible(payload.platform, payload.type) && upstreamGroupSyncEnabled.value) {
+      requestPayload.upstream_billing_group_sync_enabled = true
+      requestPayload.upstream_billing_probe_enabled = true
+    }
     const account = await createAccount(withAntigravityConfirmFlag(requestPayload))
     if (
       isUpstreamBillingProbeEligible(payload.platform, payload.type) &&
@@ -859,6 +880,7 @@ const resetForm = () => {
   explicitCacheUpstreamMaxTTL.value = ''
   apiKeyValue.value = ''
   resetCNAccountEditorState()
+  upstreamGroupSyncEnabled.value = false
   upstreamBillingAutoProbeEnabled.value = true
   autoDisableOnUpstreamInsufficientBalance.value = false
   editQuotaLimit.value = null

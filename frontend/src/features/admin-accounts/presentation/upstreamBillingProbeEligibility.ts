@@ -23,3 +23,13 @@ export const areUpstreamBillingProbeTargetsEligible = (
   types.length > 0 &&
   platforms.every((platform) => UPSTREAM_BILLING_PROBE_PLATFORMS.has(platform)) &&
   types.every((type) => type === "apikey");
+
+// A stored credential can only preview its original connection.
+export function editGroupSource(account: { id: number; platform: string; proxy_id?: number | null } | null,
+  baseUrl: string, savedBaseUrl: string, key: string, proxyId: number | null) {
+  if (!account) return null
+  if (key.trim() && baseUrl.trim()) {
+    return { platform: account.platform, base_url: baseUrl.trim(), api_key: key.trim(), proxy_id: proxyId }
+  }
+  return !key.trim() && baseUrl === savedBaseUrl && proxyId === account.proxy_id ? { account_id: account.id } : null
+}

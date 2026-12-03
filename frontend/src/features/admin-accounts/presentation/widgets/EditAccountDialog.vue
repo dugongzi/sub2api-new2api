@@ -11,6 +11,14 @@
       @submit.prevent="handleSubmit"
       class="space-y-5"
     >
+      <UpstreamGroupSyncButton
+        v-if="isUpstreamBillingProbeEligible(account.platform, account.type) || (account.platform === 'antigravity' && account.type === 'upstream')"
+        v-model:name="form.name"
+        v-model:notes="form.notes"
+        v-model:auto="upstreamGroupSyncEnabled"
+        :source="upstreamGroupSource"
+        :allow-auto="isUpstreamBillingProbeEligible(account.platform, account.type)"
+      />
       <EditAccountCredentialFields :context="editAccountCredentialContext" />
 
       <GrokMediaEligibilityField
@@ -79,6 +87,9 @@
 </template>
 
 <script setup lang="ts">
+import { isUpstreamBillingProbeEligible } from '../upstreamBillingProbeEligibility'
+import { editGroupSource } from '../upstreamBillingProbeEligibility'
+import UpstreamGroupSyncButton from './UpstreamGroupSyncButton.vue'
 import GrokMediaEligibilityField from './edit/GrokMediaEligibilityField.vue'
 import GrokModelDiagnosticsPanel from './GrokModelDiagnosticsPanel.vue'
 import { supportsAccountQuota } from '@/features/admin-accounts/presentation/accountQuota'
@@ -236,6 +247,7 @@ const bedrockPresets = computed(() => getPresetMappingsByPlatform('bedrock'))
 // State
 const submitting = ref(false)
 const editBaseUrl = ref('https://api.anthropic.com')
+const savedBillingBaseUrl = ref('')
 const editApiKey = ref('')
 const editCNAccountMode = ref<'payg' | 'coding'>('payg')
 const editCNAPIProtocol = ref<'chat_completions' | 'adaptive' | 'anthropic' | 'responses'>('chat_completions')
@@ -305,7 +317,12 @@ const autoPause5hThreshold = ref<number | null>(null)
 const autoPause7dThreshold = ref<number | null>(null)
 const autoPause5hDisabled = ref(false)
 const autoPause7dDisabled = ref(false)
+const upstreamGroupSource = computed(() => editGroupSource(props.account, editBaseUrl.value, savedBillingBaseUrl.value, editApiKey.value, form.proxy_id))
+const upstreamGroupSyncEnabled = ref(false)
 const upstreamBillingAutoProbeEnabled = ref(false)
+watch(upstreamGroupSyncEnabled, enabled => { if (enabled) upstreamBillingAutoProbeEnabled.value = true })
+watch(upstreamBillingAutoProbeEnabled, enabled => { if (!enabled) upstreamGroupSyncEnabled.value = false })
+
 const upstreamBillingRateSyncEnabled = ref(false)
 const autoDisableOnUpstreamInsufficientBalance = ref(false)
 const explicitCacheUpstreamEnabled = ref(false)
@@ -771,6 +788,7 @@ const syncFormFromAccount = (newAccount: Account | null) => {
 	autoPause5hDisabled.value = extra?.auto_pause_5h_disabled === true
 	autoPause7dDisabled.value = extra?.auto_pause_7d_disabled === true
 	upstreamBillingAutoProbeEnabled.value = extra?.upstream_billing_probe_enabled === true
+  upstreamGroupSyncEnabled.value = upstreamBillingAutoProbeEnabled.value && extra?.upstream_billing_group_sync_enabled === true
 	upstreamBillingRateSyncEnabled.value =
 		upstreamBillingAutoProbeEnabled.value &&
 		extra?.upstream_billing_rate_sync_enabled === true
@@ -1104,6 +1122,7 @@ const syncFormFromAccount = (newAccount: Account | null) => {
     customErrorCodesEnabled.value = false
     selectedErrorCodes.value = []
   }
+  savedBillingBaseUrl.value = editBaseUrl.value
   editApiKey.value = ''
 }
 
@@ -1413,7 +1432,7 @@ const {
   rpmStrategy, selectedErrorCodes, sessionIdMaskingEnabled, sessionIdleTimeout,
   sessionLimitEnabled, showMixedChannelWarning, submitting, t, tlsFingerprintEnabled,
   tlsFingerprintProfileId, upstreamBillingAutoProbeEnabled, userMsgQueueMode,
-  upstreamBillingRateSyncEnabled, upstreamRequestIdHeader,
+  upstreamGroupSyncEnabled, upstreamBillingRateSyncEnabled, upstreamRequestIdHeader,
   webSearchEmulationMode, windowCostEnabled, windowCostLimit, windowCostStickyReserve,
   writeQuotaNotifyToExtra,
 })
@@ -1457,7 +1476,7 @@ const editAccountAdvancedContext = {
   openaiResponsesWebSocketV2Mode, proxies: availableProxies, quotaNotifyGlobalEnabled,
   quotaNotifyState, removeTempUnschedRule, t, tempUnschedEnabled, tempUnschedPresets,
   tempUnschedRules, toggleOpenAIEndpointCapability, upstreamBillingAutoProbeEnabled,
-  upstreamBillingRateSyncEnabled,
+  upstreamGroupSyncEnabled, upstreamBillingRateSyncEnabled,
   webSearchEmulationMode, webSearchGlobalEnabled,
 } satisfies EditAccountAdvancedContext
 
