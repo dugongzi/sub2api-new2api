@@ -314,12 +314,9 @@ func (h *OpenAIGatewayHandler) ResponsesWebSocket(c *gin.Context) {
 	var currentUserRelease func()
 	var currentAccountRelease func()
 	acquireUserTurnSlot := func() (func(), bool, error) {
-		turnCtx := c.Request.Context()
-		if !h.concurrencyHelper.concurrencyService.PriorityAdmissionEnabledForRequest(turnCtx) {
-			return h.concurrencyHelper.TryAcquireUserSlotForAPIKey(turnCtx, subject.UserID, subject.Concurrency, apiKey.ID, apiKey.ConcurrencyLimit)
-		}
-		streamStarted := false
-		release, err := h.concurrencyHelper.AcquireUserSlotWithWait(c, subject.UserID, subject.Concurrency, false, &streamStarted)
+		// Reuse the bounded HTTP queue and API-key admission without SSE writes.
+		var streamStarted bool
+		release, err := h.concurrencyHelper.acquireUserSlotWithWaitTimeout(c, subject.UserID, subject.Concurrency, time.Minute, false, &streamStarted)
 		if err != nil {
 			return nil, false, err
 		}
