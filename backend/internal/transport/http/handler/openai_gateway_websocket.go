@@ -630,6 +630,15 @@ func (h *OpenAIGatewayHandler) ResponsesWebSocket(c *gin.Context) {
 		account = latest
 		selection.Account = latest
 		ctx = admissionCtx
+		if wsDecision := checkSelectedAccountModeration(c, account.ID); wsDecision != nil && !wsDecision.AllowNextStage {
+			if accountReleaseFunc != nil {
+				accountReleaseFunc()
+			}
+			writeSecurityAuditWSError(ctx, wsConn, wsDecision)
+			closeOpenAIClientWS(wsConn, securityAuditWSCloseStatus(wsDecision), securityAuditWSCloseReason(wsDecision))
+			return
+		}
+		setOpsSelectedAccount(c, account.ID, account.Platform)
 		currentAccountRelease = wrapReleaseOnDone(ctx, accountReleaseFunc)
 		if err := h.gatewayService.BindStickySessionAfterProfitAdmission(ctx, apiKey.GroupID, sessionHash, account.ID); err != nil {
 			reqLog.Warn("openai.websocket_bind_sticky_session_after_profit_admission_failed", zap.Int64("account_id", account.ID), zap.Error(err))
@@ -969,6 +978,28 @@ func (h *OpenAIGatewayHandler) ResponsesWebSocket(c *gin.Context) {
 				wsAttemptMessage = nextAttemptMessage
 				if retryCurrentTurn {
 					previousResponseID = ""
+					retryModPayload := retryPayload
+					if len(retryModPayload) == 0 {
+						retryModPayload = wsAttemptMessage
+					}
+					retryModModel := strings.TrimSpace(gjson.GetBytes(retryModPayload, "model").String())
+					if retryModModel == "" {
+						retryModModel = reqModel
+					}
+					if retryDecision := resetWSRetryAccountModeration(
+						c,
+						reqLog,
+						h.contentModerationService,
+						apiKey,
+						subject,
+						service.ContentModerationProtocolOpenAIResponses,
+						retryModModel,
+						retryModPayload,
+					); retryDecision != nil && !retryDecision.AllowNextStage {
+						writeSecurityAuditWSError(ctx, wsConn, retryDecision)
+						closeOpenAIClientWS(wsConn, securityAuditWSCloseStatus(retryDecision), securityAuditWSCloseReason(retryDecision))
+						return
+					}
 					reqLog.Warn("openai.websocket_current_turn_failover_retry",
 						zap.Int64("account_id", account.ID),
 						zap.Int("upstream_status", failoverErr.StatusCode),

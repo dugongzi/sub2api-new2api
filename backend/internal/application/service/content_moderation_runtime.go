@@ -115,6 +115,8 @@ func (s *ContentModerationService) refreshRuntimeSnapshot(ctx context.Context) (
 			riskControlEnabled: values[SettingKeyRiskControlEnabled] == "true",
 			config:             current.config,
 			keywordMatcher:     current.keywordMatcher,
+			compiled:           current.compiled,
+			evalDigest:         current.evalDigest,
 			configDigest:       configDigest,
 			loadedAt:           time.Now(),
 		}
@@ -131,6 +133,8 @@ func (s *ContentModerationService) refreshRuntimeSnapshot(ctx context.Context) (
 		riskControlEnabled: values[SettingKeyRiskControlEnabled] == "true",
 		config:             cfg,
 		keywordMatcher:     newContentModerationKeywordMatcher(cfg.BlockedKeywords),
+		compiled:           buildModerationCompiledScope(cfg),
+		evalDigest:         computeModerationEvalDigest(cfg),
 		configDigest:       configDigest,
 		loadedAt:           time.Now(),
 	}
@@ -151,6 +155,8 @@ func (s *ContentModerationService) replaceRuntimeConfig(cfg *ContentModerationCo
 	}
 	config := cloneContentModerationConfig(cfg)
 	keywordMatcher := newContentModerationKeywordMatcher(cfg.BlockedKeywords)
+	compiled := buildModerationCompiledScope(config)
+	evalDigest := computeModerationEvalDigest(config)
 	configDigest := sha256.Sum256(raw)
 
 	s.runtimeRefreshMu.Lock()
@@ -164,6 +170,8 @@ func (s *ContentModerationService) replaceRuntimeConfig(cfg *ContentModerationCo
 		riskControlEnabled: current.riskControlEnabled,
 		config:             config,
 		keywordMatcher:     keywordMatcher,
+		compiled:           compiled,
+		evalDigest:         evalDigest,
 		configDigest:       configDigest,
 		loadedAt:           time.Now(),
 	})

@@ -2301,6 +2301,12 @@ func (a *Account) GrokMediaGenerationEligibility() (bool, string) {
 	if billing.status == 403 || billing.weeklyStatus == 403 || billing.monthlyStatus == 403 {
 		return false, "billing_forbidden"
 	}
+	switch xai.NormalizeSubscriptionTier(a.grokSchedulerSubscriptionTier()) {
+	case "free", "x_basic":
+		return false, "billing_free_tier"
+	case "supergrok", "supergrok_heavy", "supergrok_lite", "supergrok_plus", "x_premium", "x_premium_plus":
+		return true, "eligible"
+	}
 	if isKnownGrokFreeAccount(a) {
 		return false, "billing_free_tier"
 	}

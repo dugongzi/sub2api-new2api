@@ -3,8 +3,6 @@ package service
 import (
 	"context"
 	"time"
-
-	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/servertiming"
 )
 
 func NewContentModerationService(
@@ -25,7 +23,7 @@ func NewContentModerationService(
 		userRepo:             userRepo,
 		authCacheInvalidator: authCacheInvalidator,
 		emailService:         emailService,
-		httpClient:           servertiming.InstrumentClient(nil),
+		httpClient:           sharedModerationDirectHTTPClient(),
 		asyncQueueLazy:       true,
 		asyncWake:            make(chan struct{}),
 		lifecycleCtx:         lifecycleCtx,

@@ -6,6 +6,7 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -1509,6 +1510,30 @@ func BenchmarkValidateCodexModelsManifestEnvelope(b *testing.B) {
 	}
 }
 
+func TestBuildCodexModelsManifestKimiK31Reasoning(t *testing.T) {
+	models := []string{"k3.1-pro", "k3.1-pro-highspeed", "kimi/K3.1-PRO", "k3", "k3.1", "k3.1-pro-preview", "custom-alias"}
+	body, err := BuildCodexModelsManifest(models)
+	require.NoError(t, err)
+	var manifest struct {
+		Models []configuredCodexModelDescriptor `json:"models"`
+	}
+	require.NoError(t, json.Unmarshal(body, &manifest))
+	require.Len(t, manifest.Models, len(models))
+	for i, model := range manifest.Models {
+		require.Equal(t, models[i], model.Slug)
+		require.NotNil(t, model.DefaultReasoningLevel)
+		if i < 3 {
+			require.Equal(t, "high", *model.DefaultReasoningLevel)
+			require.Equal(t, []string{"low", "high", "max"}, effortsFromConfiguredCodexLevels(model.SupportedReasoningLevels))
+		} else {
+			require.Equal(t, "none", *model.DefaultReasoningLevel)
+			require.Equal(t, []string{"none"}, effortsFromConfiguredCodexLevels(model.SupportedReasoningLevels))
+		}
+		require.Equal(t, int64(configuredCodexFallbackContext), model.ContextWindow)
+		require.Equal(t, []string{"text"}, model.InputModalities)
+	}
+}
+
 // 移植自 W openai_codex_models_service_test.go:3454-3720：OAuth manifest 进入
 // openAIModelsCache 账号级缓存后的新鲜/乐观/超期/令牌变更/跨分组共享断言。
 // --- OAuth manifest 账号级缓存（统一缓存策略） ---
@@ -1777,4 +1802,12 @@ func TestFetchCodexModelsManifestOAuthSharedAcrossGroupsWithIndependentFiltering
 	require.Equal(t, []string{"model-a"}, got[91])
 	require.Equal(t, []string{"model-b"}, got[92])
 	require.EqualValues(t, 1, calls.Load(), "同一账号两个分组同时请求时只发一次上游请求")
+}
+
+func effortsFromConfiguredCodexLevels(levels []configuredCodexReasoningLevel) []string {
+	efforts := make([]string, 0, len(levels))
+	for _, level := range levels {
+		efforts = append(efforts, level.Effort)
+	}
+	return efforts
 }

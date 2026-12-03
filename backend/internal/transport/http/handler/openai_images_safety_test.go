@@ -70,7 +70,7 @@ func runOpenAIImagesWithUpstream(t *testing.T, status int, upstreamBody string) 
 	h.contentModerationService = service.NewContentModerationService(
 		&contentModerationHandlerSettingRepo{values: map[string]string{
 			service.SettingKeyRiskControlEnabled:      "true",
-			service.SettingKeyContentModerationConfig: `{"enabled":false,"mode":"off","all_groups":true}`,
+			service.SettingKeyContentModerationConfig: `{"enabled":false,"mode":"off","all_groups":true,"excluded_account_ids":[1]}`,
 		}},
 		repo, nil, nil, nil, nil, nil,
 	)

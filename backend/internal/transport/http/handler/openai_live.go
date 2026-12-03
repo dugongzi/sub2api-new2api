@@ -114,14 +114,25 @@ func (h *OpenAIGatewayHandler) Live(c *gin.Context) {
 
 	identity := liveCallIdentity(c, apiKey, subject.UserID, subscription)
 	identity.Billing = h.gatewayService.LiveBillingSnapshotForAPIKey(c.Request.Context(), apiKey)
+	liveCtx := service.WithAccountModerationHook(c.Request.Context(), func(accountID int64) error {
+		if d := checkSelectedAccountModeration(c, accountID); d != nil && !d.AllowNextStage {
+			return &accountModerationBlockedError{decision: d}
+		}
+		return nil
+	})
 	created, err := h.gatewayService.CreateLiveCall(
-		c.Request.Context(),
+		liveCtx,
 		request,
 		identity,
 		subject.Concurrency,
 		apiKey.ConcurrencyLimit,
 	)
 	if err != nil {
+		var modBlocked *accountModerationBlockedError
+		if errors.As(err, &modBlocked) && modBlocked.decision != nil {
+			h.openAISecurityAuditError(c, modBlocked.decision)
+			return
+		}
 		h.writeLiveCreateError(c, err)
 		return
 	}

@@ -25,6 +25,10 @@ func TestDetectModelPlatform(t *testing.T) {
 		{name: "learnlm", model: "learnlm-2.0-flash-experimental", platform: PlatformGemini, ok: true},
 		{name: "grok", model: "grok-4", platform: PlatformGrok, ok: true},
 		{name: "xai prefix", model: "xai/grok-4", platform: PlatformGrok, ok: true},
+		{name: "kimi k31 pro", model: "k3.1-pro", platform: PlatformKimi, ok: true},
+		{name: "kimi k31 highspeed qualified", model: "kimi-code/K3.1-PRO-HIGHSPEED", platform: PlatformKimi, ok: true},
+		{name: "unknown k31 alias", model: "k3.1", ok: false},
+		{name: "unknown k31 suffix", model: "k3.1-pro-preview", ok: false},
 		{name: "unknown", model: "llama-4-maverick", ok: false},
 	}
 

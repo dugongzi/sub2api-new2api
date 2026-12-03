@@ -56,6 +56,17 @@ var openAIOAuthForeignModelPrefixes = []string{
 	"yi-",
 }
 
+// isKimiK31Model matches only the official K3.1 Pro model IDs, including
+// provider-qualified names. Unknown aliases keep their existing behavior.
+func isKimiK31Model(model string) bool {
+	switch strings.ToLower(lastOpenAIModelSegment(model)) {
+	case "k3.1-pro", "k3.1-pro-highspeed":
+		return true
+	default:
+		return false
+	}
+}
+
 // isOpenAIOAuthServableModel 判断「空 model_mapping 的 OpenAI OAuth 账号」能否
 // 服务请求模型。只有 Codex 已知模型和 Claude Messages 的可归一化家族才放行；
 // 真正未知的模型应在调度阶段交给 API Key/显式映射账号，避免先把原始别名发到
@@ -66,7 +77,7 @@ func isOpenAIOAuthServableModel(requestedModel string) bool {
 		return true // 空模型交由上层必填校验处理
 	}
 	// Kimi Code 官方 bare model ID：无厂商前缀，prefix 黑名单挡不住。
-	if model == "k3" || model == "k3-256k" {
+	if model == "k3" || model == "k3-256k" || isKimiK31Model(model) {
 		return false
 	}
 	for _, prefix := range openAIOAuthForeignModelPrefixes {
@@ -90,7 +101,7 @@ func isOpenAIOAuthPassthroughServableModel(requestedModel string) bool {
 		return true // 空模型交由上层必填校验处理
 	}
 	// Kimi Code 官方 bare model ID：无厂商前缀，prefix 黑名单挡不住。
-	if model == "k3" || model == "k3-256k" {
+	if model == "k3" || model == "k3-256k" || isKimiK31Model(model) {
 		return false
 	}
 	// W 的 openAIOAuthForeignModelPrefixes 首项为 "claude-"；L 的同名列表为允许空映射账号
@@ -280,7 +291,7 @@ func isOpenAIOAuthSyncedModel(requestedModel string, supportedModels []string) b
 	if lowerModel == "" {
 		return true
 	}
-	if lowerModel == "k3" || lowerModel == "k3-256k" {
+	if lowerModel == "k3" || lowerModel == "k3-256k" || isKimiK31Model(lowerModel) {
 		return false
 	}
 	for _, prefix := range openAIOAuthForeignModelPrefixes {

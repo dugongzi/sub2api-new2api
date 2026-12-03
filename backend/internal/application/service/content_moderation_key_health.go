@@ -9,6 +9,23 @@ import (
 )
 
 func (s *ContentModerationService) nextUsableAPIKey(cfg *ContentModerationConfig) (string, bool) {
+	if s != nil {
+		if snap := s.runtimeSnapshot.Load(); snap != nil && snap.config == cfg && snap.compiled != nil {
+			entries := snap.compiled.apiKeys
+			if len(entries) == 0 {
+				return "", false
+			}
+			now := time.Now()
+			for i := 0; i < len(entries); i++ {
+				idx := int(s.apiKeyCursor.Add(1)-1) % len(entries)
+				entry := entries[idx]
+				if !s.isAPIKeyFrozenByHash(entry.hash, now) {
+					return entry.key, true
+				}
+			}
+			return "", false
+		}
+	}
 	keys := cfg.apiKeys()
 	if len(keys) == 0 {
 		return "", false
@@ -24,8 +41,7 @@ func (s *ContentModerationService) nextUsableAPIKey(cfg *ContentModerationConfig
 	return "", false
 }
 
-func (s *ContentModerationService) isAPIKeyFrozen(key string, now time.Time, engine ...string) bool {
-	hash := scopedModerationKeyHash(key, engine...)
+func (s *ContentModerationService) isAPIKeyFrozenByHash(hash string, now time.Time) bool {
 	if hash == "" || s == nil {
 		return false
 	}
@@ -33,6 +49,10 @@ func (s *ContentModerationService) isAPIKeyFrozen(key string, now time.Time, eng
 	defer s.keyHealthMu.Unlock()
 	state := s.keyHealth[hash]
 	return state != nil && state.FrozenUntil.After(now)
+}
+
+func (s *ContentModerationService) isAPIKeyFrozen(key string, now time.Time, engine ...string) bool {
+	return s.isAPIKeyFrozenByHash(scopedModerationKeyHash(key, engine...), now)
 }
 
 func (s *ContentModerationService) beginModerationAPIKeyCall(key string, engine ...string) {
@@ -184,6 +204,8 @@ func (s *ContentModerationService) configView(cfg *ContentModerationConfig) *Con
 		SampleRate:                     cfg.SampleRate,
 		AllGroups:                      cfg.AllGroups,
 		GroupIDs:                       append([]int64(nil), cfg.GroupIDs...),
+		ExcludedAccountIDs:             append([]int64(nil), cfg.ExcludedAccountIDs...),
+		ExcludedAccounts:               []ContentModerationExcludedAccount{},
 		RecordNonHits:                  cfg.RecordNonHits,
 		Thresholds:                     cloneFloatMap(cfg.Thresholds),
 		WorkerCount:                    cfg.WorkerCount,

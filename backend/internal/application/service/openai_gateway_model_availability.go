@@ -57,6 +57,8 @@ func (s *OpenAIGatewayService) DiagnoseModelAvailabilityForPlatform(
 	}
 
 	diag := ModelAvailabilityDiagnosis{}
+	var earliestRecovery time.Duration
+	hasUncooledCandidate := false
 	matchingModelAccounts := 0
 	rateLimitedMatchingAccounts := 0
 	now := time.Now()
@@ -70,6 +72,13 @@ func (s *OpenAIGatewayService) DiagnoseModelAvailabilityForPlatform(
 		if accounts[i].IsModelSupportedForRequest(requestedModel, routedModel) {
 			diag.HasModelSupport = true
 			matchingModelAccounts++
+			if remaining := accountCooldownRemaining(ctx, &accounts[i], routedModel); remaining > 0 {
+				if earliestRecovery == 0 || remaining < earliestRecovery {
+					earliestRecovery = remaining
+				}
+			} else {
+				hasUncooledCandidate = true
+			}
 			if accounts[i].RateLimitResetAt != nil && now.Before(*accounts[i].RateLimitResetAt) {
 				rateLimitedMatchingAccounts++
 				if diag.RateLimitResetAt == nil || accounts[i].RateLimitResetAt.Before(*diag.RateLimitResetAt) {
@@ -81,6 +90,9 @@ func (s *OpenAIGatewayService) DiagnoseModelAvailabilityForPlatform(
 	}
 	if matchingModelAccounts > 0 && matchingModelAccounts == rateLimitedMatchingAccounts {
 		diag.AllModelSupportingAccountsRateLimited = true
+	}
+	if !hasUncooledCandidate {
+		diag.RetryAfterSeconds = ceilRetryAfterSeconds(earliestRecovery, DownstreamRetryAfterMaxSeconds(s.cfg))
 	}
 	return diag
 }

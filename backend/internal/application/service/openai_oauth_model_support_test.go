@@ -51,6 +51,10 @@ func TestIsModelSupported_OpenAIOAuthEmptyMapping_RejectsForeignModels(t *testin
 		"k3",          // Kimi Code bare ID（无厂商前缀，需精确拒绝）
 		"k3-256k",     // Kimi Code bare ID
 		"provider/k3", // vendor/model 取 last segment 后仍为 k3
+		"k3.1-pro",
+		"k3.1-pro-highspeed",
+		"provider/K3.1-PRO",
+		"provider/k3.1-pro-highspeed",
 		"moonshot-v1-128k",
 		"gemini-3.0-pro",
 		"grok-4",
@@ -70,14 +74,18 @@ func TestIsModelSupported_OpenAIOAuthExplicitMappingUnchanged(t *testing.T) {
 	account := newOpenAIOAuthAccountForModelTest()
 	account.Credentials = map[string]any{
 		"model_mapping": map[string]any{
-			"deepseek-v4": "gpt-5.4",
-			"k3":          "gpt-5.4", // 显式映射优先：bare k3 仍可被账号声明支持
+			"deepseek-v4":        "gpt-5.4",
+			"k3.1-pro":           "gpt-5.4",
+			"k3.1-pro-highspeed": "gpt-5.4",
+			"k3":                 "gpt-5.4", // 显式映射优先：bare k3 仍可被账号声明支持
 		},
 	}
 
 	// 显式映射沿用原有语义：命中映射即支持，未命中即不支持。
 	require.True(t, account.IsModelSupported("deepseek-v4"))
 	require.True(t, account.IsModelSupported("k3"))
+	require.True(t, account.IsModelSupported("k3.1-pro"))
+	require.True(t, account.IsModelSupported("k3.1-pro-highspeed"))
 	require.False(t, account.IsModelSupported("glm-4.7"))
 }
 
@@ -233,5 +241,15 @@ func TestOpenAIPassthroughChannelModelEligibility(t *testing.T) {
 				})
 			}
 		})
+	}
+}
+
+func TestKimiK31OAuthPassThroughAndSynced(t *testing.T) {
+	for _, model := range []string{"k3.1-pro", "provider/K3.1-PRO-HIGHSPEED"} {
+		require.False(t, isOpenAIOAuthPassthroughServableModel(model))
+		require.False(t, isOpenAIOAuthSyncedModel(model, []string{model}))
+	}
+	for _, model := range []string{"k3.1", "k3.1-pro-preview"} {
+		require.True(t, isOpenAIOAuthPassthroughServableModel(model))
 	}
 }

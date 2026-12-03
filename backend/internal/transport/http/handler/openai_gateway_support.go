@@ -220,7 +220,7 @@ func copyOpenAIPassthroughFailoverHeaders(dst http.Header, src http.Header) {
 	if dst == nil || src == nil {
 		return
 	}
-	for _, key := range []string{"Content-Type", "Cache-Control", "Retry-After"} {
+	for _, key := range []string{"Content-Type", "Cache-Control"} {
 		values := src.Values(key)
 		if len(values) == 0 {
 			continue
@@ -298,7 +298,7 @@ func (h *OpenAIGatewayHandler) handleFailoverExhausted(c *gin.Context, failoverE
 		h.handleStreamingAwareError(c, status, errType, message, streamStarted)
 		return
 	}
-	copyFailoverRetryAfter(c, failoverErr.ResponseHeaders)
+	applyRateLimitRetryAfter(c, failoverErr, h.cfg)
 	if failoverErr.IsCredentialFailure() {
 		status, message := credentialFailoverClientResponse(failoverErr)
 		h.handleStreamingAwareError(c, status, "upstream_error", message, streamStarted)
@@ -398,6 +398,12 @@ func credentialFailoverClientResponse(failoverErr *service.UpstreamFailoverError
 		return http.StatusServiceUnavailable, service.OpenAIAgentIdentityUnavailableClientMessage
 	}
 	return http.StatusServiceUnavailable, service.GrokCredentialUnavailableClientMessage
+}
+
+func applyRateLimitRetryAfter(c *gin.Context, e *service.UpstreamFailoverError, cfg *config.Config) {
+	if e != nil && !e.IsOpenAICapacityShed() {
+		service.SetUpstreamRateLimitRetryAfter(c, e.StatusCode, e.ResponseHeaders, e.ResponseBody, cfg)
+	}
 }
 
 func copyFailoverRetryAfter(c *gin.Context, headers http.Header) {

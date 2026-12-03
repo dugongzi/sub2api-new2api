@@ -41,7 +41,7 @@ func (s *GatewayService) BuildCodexModelsManifestForGroup(
 	if effectivePlatform == "" {
 		effectivePlatform = group.Platform
 	}
-	if effectivePlatform != PlatformComposite && !isConcreteRequestPlatform(effectivePlatform) {
+	if effectivePlatform != PlatformComposite && !isCodexCatalogPlatform(effectivePlatform) {
 		return BuildCodexModelsManifest(modelIDs)
 	}
 
@@ -529,8 +529,20 @@ func newConfiguredCodexModelDescriptor(modelID string) configuredCodexModelDescr
 		InputModalities:                   []string{"text"},
 	}
 
-	if isDeepSeekCodexModel(modelID) {
+	// K3.1 Pro requires thinking; the generic "none" default is rejected upstream.
+	// Source: https://www.kimi.com/code/docs/kimi-code/models.html
+	if isKimiK31Model(modelID) {
 		defaultReasoningLevel := "high"
+		descriptor.DefaultReasoningLevel = &defaultReasoningLevel
+		descriptor.SupportedReasoningLevels = []configuredCodexReasoningLevel{
+			{Effort: "low", Description: configuredCodexReasoningLevelDescription("low")},
+			{Effort: "high", Description: configuredCodexReasoningLevelDescription("high")},
+			{Effort: "max", Description: configuredCodexReasoningLevelDescription("max")},
+		}
+	}
+
+	if isDeepSeekCodexModel(modelID) {
+		defaultReasoningLevel := deepSeekDefaultReasoningEffort
 		descriptor.DisplayName = deepSeekCodexDisplayName(modelID)
 		descriptor.Description = "DeepSeek coding and reasoning model routed through Sub2API."
 		descriptor.DefaultReasoningLevel = &defaultReasoningLevel
@@ -803,6 +815,10 @@ func deepSeekCodexDisplayName(modelID string) string {
 	}
 }
 
+// deepSeekDefaultReasoningEffort is the default level of DeepSeek's
+// low/high/max reasoning scale.
+const deepSeekDefaultReasoningEffort = "high"
+
 func isDeepSeekCodexModel(modelID string) bool {
 	return strings.HasPrefix(strings.ToLower(strings.TrimSpace(modelID)), "deepseek-")
 }
@@ -913,4 +929,8 @@ func loadCodexGroupCatalogAccounts(ctx context.Context, repo AccountRepository, 
 		return visible, catalog, nil
 	}
 	return visible, groupAccounts, nil
+}
+
+func isCodexCatalogPlatform(platform string) bool {
+	return platform == PlatformCommandCode || isConcreteRequestPlatform(platform)
 }
