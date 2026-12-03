@@ -10,6 +10,13 @@ import (
 
 const grokSchedulerTeamKey = "grok_scheduler_team_fingerprint"
 
+func (a *Account) grokSchedulerSubscriptionTier() string {
+	if tier := xai.SubscriptionTierFromJWT(a.GetCredential("access_token")); tier != "" {
+		return tier
+	}
+	return a.GetCredential("subscription_tier")
+}
+
 // ProjectGrokSchedulerMetadata enriches the detached scheduling maps. The full
 // account remains the source of truth at the selected-account recheck.
 func ProjectGrokSchedulerMetadata(source *Account, credentials, extra map[string]any) (map[string]any, map[string]any) {
@@ -18,6 +25,9 @@ func ProjectGrokSchedulerMetadata(source *Account, credentials, extra map[string
 	}
 	if extra == nil {
 		extra = make(map[string]any)
+	}
+	if tier := source.grokSchedulerSubscriptionTier(); tier != "" {
+		credentials["subscription_tier"] = tier
 	}
 	delete(credentials, "api_key")
 	delete(credentials, "plan_type")
