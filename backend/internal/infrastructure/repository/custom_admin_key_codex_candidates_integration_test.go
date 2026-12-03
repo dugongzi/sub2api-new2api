@@ -12,8 +12,9 @@ import (
 
 // 受限导入候选必须同时受分组、账户类型和平台约束，且只回身份字段。
 func TestScopedAdminCodexCandidatesRespectGroupTypeAndPlatformScope(t *testing.T) {
-	client := testEntClient(t)
-	repo := newAccountRepositoryWithSQL(client, integrationDB, nil)
+	tx := testEntTx(t)
+	client := tx.Client()
+	repo := newAccountRepositoryWithSQL(client, tx, nil)
 	prefix := scopedGroupModelsTestPrefix()
 
 	inGroup, err := client.Group.Create().SetName(prefix + "-in").SetPlatform(service.PlatformOpenAI).SetStatus(service.StatusActive).Save(t.Context())

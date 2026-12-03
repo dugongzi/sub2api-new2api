@@ -16,9 +16,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// 这些用例走真实仓储：ScopedAdminUpdateGroupModels 内部自建事务，
-// 因此使用 testEntClient（事务内再开事务会得到 ErrTxStarted），
-// 以唯一名称和显式分组 ID 隔离共享库中的其它数据。
 func scopedGroupModelsTestPrefix() string {
 	return fmt.Sprintf("scoped-models-%d", time.Now().UnixNano())
 }
@@ -32,6 +29,17 @@ func createScopedTestGroup(t *testing.T, client *dbent.Client, name string) *dbe
 	g, err := client.Group.Create().SetName(name).SetPlatform(service.PlatformOpenAI).SetStatus(service.StatusActive).Save(t.Context())
 	require.NoError(t, err)
 	return g
+}
+
+// 写入路径自行开启并提交事务，按 ID 清理测试分组及其 outbox 事件。
+func cleanupScopedGroupAfterTest(t *testing.T, groupID int64) {
+	t.Helper()
+	t.Cleanup(func() {
+		_, err := integrationDB.Exec(`DELETE FROM scheduler_outbox WHERE group_id = $1`, groupID)
+		require.NoError(t, err)
+		_, err = integrationDB.Exec(`DELETE FROM groups WHERE id = $1`, groupID)
+		require.NoError(t, err)
+	})
 }
 
 // 受限写入只落 model_allowlist：备注、倍率等敏感字段在事务内保持原值。
@@ -48,6 +56,7 @@ func TestScopedAdminUpdateGroupModelsWritesOnlyAllowlist(t *testing.T) {
 		SetStatus(service.StatusActive).
 		Save(t.Context())
 	require.NoError(t, err)
+	cleanupScopedGroupAfterTest(t, g.ID)
 
 	ctx := adminaccess.WithPrincipal(t.Context(), scopedGroupModelsPrincipal(adminaccess.Policy{
 		Rules: []adminaccess.Rule{{
@@ -85,10 +94,13 @@ func TestScopedAdminUpdateGroupModelsRejectsUnauthorizedGroup(t *testing.T) {
 	prefix := scopedGroupModelsTestPrefix()
 
 	allowed := createScopedTestGroup(t, client, prefix+"-allowed")
+	cleanupScopedGroupAfterTest(t, allowed.ID)
 	other := createScopedTestGroup(t, client, prefix+"-other")
+	cleanupScopedGroupAfterTest(t, other.ID)
 	anthropic, err := client.Group.Create().SetName(prefix + "-anthropic").
 		SetPlatform(service.PlatformAnthropic).SetStatus(service.StatusActive).Save(t.Context())
 	require.NoError(t, err)
+	cleanupScopedGroupAfterTest(t, anthropic.ID)
 
 	ctx := adminaccess.WithPrincipal(t.Context(), scopedGroupModelsPrincipal(adminaccess.Policy{
 		Rules: []adminaccess.Rule{{
@@ -109,8 +121,9 @@ func TestScopedAdminUpdateGroupModelsRejectsUnauthorizedGroup(t *testing.T) {
 
 // 列表只在授权范围内过滤，且仅对 models.read 命中的行加载白名单。
 func TestScopedAdminListGroupModelsScopesAndLoadsAllowlistOnlyWhenAuthorized(t *testing.T) {
-	client := testEntClient(t)
-	repo := newGroupRepositoryWithSQL(client, integrationDB)
+	tx := testEntTx(t)
+	client := tx.Client()
+	repo := newGroupRepositoryWithSQL(client, tx)
 	prefix := scopedGroupModelsTestPrefix()
 
 	withModels, err := client.Group.Create().SetName(prefix + "-alpha").
@@ -164,8 +177,9 @@ func TestScopedAdminListGroupModelsScopesAndLoadsAllowlistOnlyWhenAuthorized(t *
 
 // 无任何分组规则时直接返回空集，不回落到全表。
 func TestScopedAdminListGroupModelsWithoutRulesReturnsEmpty(t *testing.T) {
-	client := testEntClient(t)
-	repo := newGroupRepositoryWithSQL(client, integrationDB)
+	tx := testEntTx(t)
+	client := tx.Client()
+	repo := newGroupRepositoryWithSQL(client, tx)
 	createScopedTestGroup(t, client, scopedGroupModelsTestPrefix())
 
 	ctx := adminaccess.WithPrincipal(t.Context(), scopedGroupModelsPrincipal(adminaccess.Policy{}))
