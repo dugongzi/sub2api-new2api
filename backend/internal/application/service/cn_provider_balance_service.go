@@ -161,7 +161,7 @@ func (s *CNProviderBalanceService) queryBalanceForAccount(ctx context.Context, a
 	}
 	req.Header.Set("Authorization", "Bearer "+apiKey)
 	req.Header.Set("Accept", "application/json")
-	account.ApplyHeaderOverrides(req.Header)
+	account.ApplyHeaderOverrides(req.Context(), req.Header)
 
 	resp, err := doAccountHTTPUpstreamWithConcurrency(s.httpUpstream, req, proxyURL, account, maxInt(account.Concurrency, 1))
 	if err != nil {

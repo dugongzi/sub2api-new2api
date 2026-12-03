@@ -566,6 +566,7 @@
 
             <HeaderOverrideEditor
               :rows="headerOverrideRows"
+              :allow-variables="headerOverrideAllowVariables"
               @update:rows="headerOverrideRows = $event"
             />
           </div>
@@ -605,6 +606,7 @@ const {
   enableOpenAIPassthrough,
   filteredPresets,
   headerOverrideEnabled,
+  headerOverrideAllowVariables,
   headerOverrideRows,
   interceptWarmupRequests,
   isOpenAIModelRestrictionDisabled,

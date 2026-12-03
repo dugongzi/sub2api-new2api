@@ -443,7 +443,7 @@ func (s *OpenAIGatewayService) forwardMultimodalMedia(
 	for name, value := range adapterHeaders {
 		upstreamReq.Header.Set(resolveWireCasing(name), value)
 	}
-	account.ApplyHeaderOverrides(upstreamReq.Header)
+	account.ApplyHeaderOverrides(upstreamReq.Context(), upstreamReq.Header)
 
 	proxyURL := ""
 	if account.ProxyID != nil && account.Proxy != nil {
@@ -588,7 +588,7 @@ func (s *OpenAIGatewayService) forwardMultimodalMediaVideoContent(
 		}
 	}
 	contentReq.Header.Set("Authorization", "Bearer "+token)
-	account.ApplyHeaderOverrides(contentReq.Header)
+	account.ApplyHeaderOverrides(contentReq.Context(), contentReq.Header)
 
 	proxyURL := ""
 	if account.ProxyID != nil && account.Proxy != nil {

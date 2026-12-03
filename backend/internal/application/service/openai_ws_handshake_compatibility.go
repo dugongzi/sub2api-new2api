@@ -12,14 +12,17 @@ import (
 
 // Handshake identity is immutable for the life of an upstream socket.
 type openAIWSHandshakeCompatibilityKey struct {
-	targetURL        string
-	userAgent        string
-	originator       string
-	version          string
-	installationID   string
-	windowID         string
-	betaHeader       string
-	betaFeatures     string
+	targetURL      string
+	userAgent      string
+	originator     string
+	version        string
+	installationID string
+	windowID       string
+	betaHeader     string
+	betaFeatures   string
+	// reportedIdentity 是握手头中由请求头覆写变量（{{user_id}} 等）生成的部分。
+	// 握手头建连后不可变，上报身份不同的请求绝不能共用连接，否则用户会被张冠李戴。
+	reportedIdentity string
 	routingOverride  string
 	chatGPTAccountID string
 	fedRAMP          string
@@ -39,6 +42,7 @@ type openAIWSHandshakeCompatibilityKey struct {
 
 func openAIWSAcquireCompatibility(req openAIWSAcquireRequest) openAIWSHandshakeCompatibilityKey {
 	compatibility := normalizeOpenAIWSHandshakeCompatibility(req.Headers)
+	compatibility.reportedIdentity = req.Account.headerOverrideReportedIdentity(req.Headers)
 	// A nil header set is used by lightweight pool callers/tests that seed a
 	// connection without a real handshake. Keep that legacy zero key reusable;
 	// all production WS paths provide the final handshake headers, so routed URL

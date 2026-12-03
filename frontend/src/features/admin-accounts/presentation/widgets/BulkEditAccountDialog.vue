@@ -817,6 +817,11 @@ const enableBaseUrl = ref(false)
 const enableModelRestriction = ref(false)
 const enableCustomErrorCodes = ref(false)
 const enableInterceptWarmup = ref(false)
+// 身份上报变量仅 api_key 账号可用：所选账号里只要混有其它类型就不开放
+const headerOverrideAllowVariables = computed(() => {
+  const types = targetSelectedTypes.value ?? []
+  return types.length > 0 && types.every(type => type === 'apikey')
+})
 const enableHeaderOverride = ref(false)
 const enableProxy = ref(false)
 const enableConcurrency = ref(false)
@@ -1054,6 +1059,7 @@ const bulkEditRoutingPolicyContext = {
   enableOpenAIPassthrough,
   filteredPresets,
   headerOverrideEnabled,
+  headerOverrideAllowVariables,
   headerOverrideRows,
   interceptWarmupRequests,
   isOpenAIModelRestrictionDisabled,
@@ -1292,7 +1298,9 @@ const handleSubmit = async () => {
       appStore.showError(t('admin.accounts.headerOverride.bulkEmptyRows'))
       return
     }
-    const headerError = validateHeaderOverrideRows(headerOverrideRows.value)
+    const headerError = validateHeaderOverrideRows(headerOverrideRows.value, {
+      allowVariables: headerOverrideAllowVariables.value
+    })
     if (headerError) {
       appStore.showError(t(`admin.accounts.headerOverride.${headerError}`))
       return
