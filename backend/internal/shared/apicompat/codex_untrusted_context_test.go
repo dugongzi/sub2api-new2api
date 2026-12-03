@@ -84,7 +84,7 @@ func TestNormalizeCodexAdditionalUntrustedContextPreservesRealAndMalformedOutput
 	}
 	// Recognized external context cannot make an unrelated tool result valid.
 	body := untrustedContextRequest(t, untrustedContextItem("browser_info", "tab"),
-		untrustedContextItem("read_file", "result"))
+		map[string]any{"type": "function_call_output", "name": "read_file", "output": "result"})
 	got, changed := NormalizeCodexPageContext(body)
 	require.True(t, changed)
 	require.Equal(t, "function_call_output", gjson.GetBytes(got, "input.1.type").String())
