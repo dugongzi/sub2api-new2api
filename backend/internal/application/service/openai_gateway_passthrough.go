@@ -459,7 +459,7 @@ compactFallbackRetry:
 				transportCtx = withOpenAITransportRetryCandidate(ctx)
 			}
 			failoverErr := s.handleOpenAIUpstreamTransportError(transportCtx, c, account, err, true)
-			if typed, ok := failoverErr.(*UpstreamFailoverError); ok && !classifyUpstreamTransportError(err).Persistent {
+			if typed, ok := failoverErr.(*UpstreamFailoverError); ok && classifyUpstreamTransportError(err) == upstreamTransportTransient {
 				markOpenAIPassthroughTransportRetry(typed)
 			}
 			return nil, failoverErr
@@ -2668,7 +2668,7 @@ func (s *OpenAIGatewayService) handleStreamingResponsePassthrough(
 			return resultWithUsage(), err
 		}
 		if !openAIStreamClientOutputStarted(c, clientOutputStarted) && !sawOutputProgressEvent {
-			if classifyUpstreamTransportError(err).Persistent {
+			if classifyUpstreamTransportError(err) != upstreamTransportTransient {
 				return resultWithUsage(), s.handleOpenAIUpstreamTransportError(ctx, c, account, err, true)
 			}
 			if isOpenAITransportTimeout(err) && isOpenAITransportRetryCandidate(ctx) && !IsOpenAIStreamResponseHeaderTimeout(err) {
@@ -2752,7 +2752,7 @@ func (s *OpenAIGatewayService) handleNonStreamingResponsePassthrough(
 			return nil, err
 		}
 		failoverErr := s.handleOpenAIUpstreamTransportError(ctx, c, account, err, true)
-		if typed, ok := failoverErr.(*UpstreamFailoverError); ok && !classifyUpstreamTransportError(err).Persistent {
+		if typed, ok := failoverErr.(*UpstreamFailoverError); ok && classifyUpstreamTransportError(err) == upstreamTransportTransient {
 			markOpenAIPassthroughTransportRetry(typed)
 		}
 		return nil, failoverErr
