@@ -2,7 +2,7 @@
   <AppLayout>
     <AccountsTableView :context="accountTableViewContext" />
     <UpstreamModelSyncResultsDialog :show="showModelSyncResults" :running="syncingUpstreamModels" :results="modelSyncResults" :completed="modelSyncCompleted" :total="modelSyncTotal" @close="showModelSyncResults = false" />
-    <CreateAccountModal :show="showCreate" :proxies="proxies" :groups="groups" @close="showCreate = false" @created="reload" />
+    <CreateAccountModal :show="showCreate" :proxies="proxies" :groups="groups" @close="showCreate = false" @created="handleAccountsCreated" />
     <EditAccountModal :show="showEdit" :account="edAcc" :proxies="proxies" :groups="groups" @close="showEdit = false" @updated="handleAccountUpdated" />
     <ReAuthAccountModal :show="showReAuth" :account="reAuthAcc" @close="closeReAuthModal" @reauthorized="handleAccountUpdated" />
     <AccountTestModal :show="showTest" :account="testingAcc" @close="closeTestModal" />
@@ -46,7 +46,7 @@ import { useAppStore } from '@/core/stores/appStore'
 import { useAuthStore } from '@/features/auth'
 import * as accountQueries from '@/features/admin-accounts/data/datasources/adminAccountQueries'
 import * as accountActions from '@/features/admin-accounts/data/datasources/adminAccountActions'
-import { getAll as getAllProxies } from '@/features/admin-proxies/data/datasources/adminProxiesDatasource'
+import { getAllWithCount } from '@/features/admin-proxies/data/datasources/adminProxiesDatasource'
 import { getAll as getAllGroups } from '@/features/admin-groups/data/datasources/adminGroupQueries'
 import { useTableLoader } from '@/common/composables/useTableLoader'
 import { useSwipeSelect, type SwipeSelectVirtualContext } from '@/common/composables/useSwipeSelect'
@@ -147,6 +147,32 @@ const showImportData = ref(false)
 const showExportDataDialog = ref(false)
 const includeProxyOnExport = ref(true)
 const showBulkEdit = ref(false)
+
+// Apply the latest successful refresh even when overlapping requests finish out of order.
+let proxiesLoadSeq = 0
+let proxiesAppliedSeq = 0
+const loadProxies = async (): Promise<void> => {
+  const seq = ++proxiesLoadSeq
+  try {
+    const list: AccountProxy[] = await getAllWithCount()
+    if (seq > proxiesAppliedSeq) {
+      proxiesAppliedSeq = seq
+      proxies.value = list
+    }
+  } catch (error: unknown) {
+    console.error('Failed to load proxies:', error)
+  }
+}
+watch([showCreate, showEdit, showBulkEdit], (open: boolean[], wasOpen: boolean[] | undefined) => {
+  if (open.some((isOpen: boolean, i: number) => isOpen && !wasOpen?.[i])) void loadProxies()
+})
+// Batch creation can partially succeed and keep the dialog open for the
+// remaining items, so refresh counts on every successful creation too.
+const handleAccountsCreated = (): void => {
+  void reload()
+  void loadProxies()
+}
+
 const bulkEditTarget = ref<AccountBulkEditTarget | null>(null)
 const showTempUnsched = ref(false)
 const showDeleteDialog = ref(false)
@@ -1483,7 +1509,7 @@ onMounted(async () => {
   loadUpstreamBillingProbeGlobalState()
   resumeUpstreamBillingRateRefresh()
   await Promise.allSettled([
-    getAllProxies().then(result => { proxies.value = result }),
+    loadProxies(),
     getAllGroups().then(result => { groups.value = result })
   ])
   window.addEventListener('scroll', handleScroll, true)

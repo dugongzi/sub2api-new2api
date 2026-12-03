@@ -38,7 +38,7 @@ vi.mock('@/api/admin', () => ({
       toggleSchedulable: vi.fn()
     },
     proxies: {
-      getAll: getAllProxies
+      getAllWithCount: getAllProxies
     },
     groups: {
       getAll: getAllGroups
@@ -69,7 +69,7 @@ vi.mock('@/features/admin-accounts/data/datasources/adminAccountActions', async 
   }
 })
 
-vi.mock('@/features/admin-proxies/data/datasources/adminProxiesDatasource', () => ({ getAll: getAllProxies }))
+vi.mock('@/features/admin-proxies/data/datasources/adminProxiesDatasource', () => ({ getAllWithCount: getAllProxies }))
 vi.mock('@/features/admin-groups/data/datasources/adminGroupQueries', () => ({ getAll: getAllGroups }))
 
 vi.mock('@/core/stores/appStore', () => ({

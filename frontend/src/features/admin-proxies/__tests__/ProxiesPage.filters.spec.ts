@@ -3,11 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import ProxiesPage from '@/features/admin-proxies/presentation/pages/ProxiesPage.vue'
 
-const { list, getAllWithCount, getAutoAssignmentSettings, showError } = vi.hoisted(() => ({
-  list: vi.fn(), getAllWithCount: vi.fn(), getAutoAssignmentSettings: vi.fn(), showError: vi.fn()
+const { list, testProxy, checkProxyQuality, getAllWithCount, getAutoAssignmentSettings, showError } = vi.hoisted(() => ({
+  list: vi.fn(), testProxy: vi.fn(), checkProxyQuality: vi.fn(), getAllWithCount: vi.fn(), getAutoAssignmentSettings: vi.fn(), showError: vi.fn()
 }))
 vi.mock('@/features/admin-proxies/data/datasources/adminProxiesDatasource', () => ({
-  proxiesAPI: { list, getAllWithCount, getAutoAssignmentSettings },
+  proxiesAPI: { list, testProxy, checkProxyQuality, getAllWithCount, getAutoAssignmentSettings },
   default: { importData: vi.fn() }
 }))
 vi.mock('@/core/stores/appStore', () => ({ useAppStore: () => ({ showError, showSuccess: vi.fn() }) }))
@@ -41,7 +41,7 @@ function mountPage() {
 let wrapper: ReturnType<typeof mountPage>
 beforeEach(() => {
   vi.clearAllMocks()
-  list.mockResolvedValue({ items: [proxy], total: 100, pages: 5 })
+  list.mockResolvedValue({ items: [{ ...proxy }], total: 100, pages: 5 })
   getAllWithCount.mockResolvedValue([])
   getAutoAssignmentSettings.mockResolvedValue({ enabled: false, health_check_enabled: false, health_check_interval_minutes: 15, failure_threshold: 3 })
 })
@@ -144,4 +144,27 @@ it('passes quality target display names and the unknown-target fallback to the r
   const { qualityTargetLabel } = wrapper.getComponent({ name: 'ProxyPageDialogs' }).props('context')
   expect(['kimi', 'zhipu', 'deepseek', 'minimax', 'other'].map(qualityTargetLabel))
     .toEqual(['Kimi', 'Zhipu GLM', 'DeepSeek', 'MiniMax', 'other'])
+})
+
+it('replaces the exit IP, location and check time after connectivity and quality checks', async () => {
+  wrapper = mountPage()
+  await flushPromises()
+  const table = wrapper.getComponent(ProxyTableStub).props('context')
+  const row = table.proxies.value[0]
+  expect(row.latency_checked_at).toBeUndefined()
+  testProxy.mockResolvedValue({ success: true, ip_address: '192.0.2.1' })
+  await table.handleTestConnection(row)
+  expect(row.ip_address).toBe('192.0.2.1')
+  expect(Date.parse(row.latency_checked_at)).toBeGreaterThan(0)
+
+  checkProxyQuality.mockResolvedValueOnce({ items: [{ target: 'base_connectivity', status: 'pass' }],
+    exit_ip: '2001:db8::1', region: 'California', city: 'Oakland', base_latency_ms: 2 })
+  await table.handleQualityCheck(row)
+  expect(row).toMatchObject({ ip_address: '2001:db8::1', region: 'California', city: 'Oakland', latency_ms: 2 })
+  checkProxyQuality.mockResolvedValueOnce({ items: [{ target: 'base_connectivity', status: 'fail' }] })
+  await wrapper.get('button[title="admin.proxies.batchQualityCheck"]').trigger('click')
+  await flushPromises()
+  expect(row.latency_status).toBe('failed')
+  expect(row.ip_address).toBeUndefined()
+  expect(row.city).toBeUndefined()
 })

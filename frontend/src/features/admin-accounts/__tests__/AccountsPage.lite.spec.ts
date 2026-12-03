@@ -5,6 +5,7 @@ import AccountsTableView from '../presentation/widgets/AccountsTableView.vue'
 import AccountActionMenu from '../presentation/widgets/AccountActionMenu.vue'
 import AccountGroupsCell from '../presentation/widgets/AccountGroupsCell.vue'
 import DataTable from '@/common/widgets/data/DataTable.vue'
+import CreateDialog from '../presentation/widgets/CreateAccountDialog.vue'
 import EditDialog from '../presentation/widgets/EditAccountDialog.vue'
 import TestDialog from '../presentation/widgets/AdminAccountTestDialog.vue'
 import StatsDialog from '../presentation/widgets/AdminAccountStatsDialog.vue'
@@ -13,14 +14,14 @@ import { safeLocalStorage } from '@/core/utils/safeStorage'
 import { loadInitialAccountFilterState, saveAccountFilterState } from '../presentation/accountFilterState'
 import { loadInitialAccountSortState } from '../presentation/accountSortState'
 
-const api = vi.hoisted(() => ({ list: vi.fn(), listWithEtag: vi.fn(), getById: vi.fn(), showError: vi.fn() }))
+const api = vi.hoisted(() => ({ list: vi.fn(), listWithEtag: vi.fn(), getById: vi.fn(), getAllWithCount: vi.fn(), showError: vi.fn() }))
 vi.mock('@/api/admin', () => ({ adminAPI: {} }))
 vi.mock('../data/datasources/adminAccountQueries', async importOriginal => ({
   ...await importOriginal<typeof import('../data/datasources/adminAccountQueries')>(), ...api,
   getBatchTodayStats: async () => ({ stats: {} }),
   getUpstreamBillingProbeSettings: async () => ({ enabled: false }),
 }))
-vi.mock('@/features/admin-proxies/data/datasources/adminProxiesDatasource', () => ({ getAll: async () => [] }))
+vi.mock('@/features/admin-proxies/data/datasources/adminProxiesDatasource', () => ({ getAllWithCount: api.getAllWithCount }))
 vi.mock('@/features/admin-groups/data/datasources/adminGroupQueries', () => ({ getAll: async () => [{ id: 4, name: 'four' }, { id: 7, name: 'seven' }] }))
 vi.mock('@/core/stores/appStore', () => ({ useAppStore: () => ({ showError: api.showError }) }))
 vi.mock('@/features/auth/presentation/stores/authStore', () => ({ useAuthStore: () => ({}) }))
@@ -37,8 +38,42 @@ function deferred<T>() {
 }
 const mountPage = () => shallowMount(AccountsPage, { global: { stubs: { AppLayout: { template: '<slot />' } } } })
 enableAutoUnmount(afterEach)
-beforeEach(() => { vi.resetAllMocks(); localStorage.clear(); api.list.mockResolvedValue(page([row])) })
+beforeEach(() => { vi.resetAllMocks(); api.getAllWithCount.mockResolvedValue([]); localStorage.clear(); api.list.mockResolvedValue(page([row])) })
 afterEach(() => { vi.useRealTimers() })
+
+describe('proxy counts in account dialogs', () => {
+  it('keeps a newer successful refresh when the initial request finishes late', async () => {
+    const initial = deferred<unknown>()
+    const fresh = [{ id: 1, account_count: 0 }, { id: 2, account_count: 7 }]
+    api.getAllWithCount.mockReturnValueOnce(initial.promise).mockResolvedValueOnce(fresh)
+    const view = mountPage()
+    view.getComponent(AccountsTableView).props('context').showCreate.value = true
+    await flushPromises()
+    initial.resolve([])
+    await flushPromises()
+    expect(view.getComponent(EditDialog).props('proxies')).toEqual(fresh)
+    const create = view.getComponent(CreateDialog)
+    expect(create.props('proxies')).toEqual(fresh)
+
+    const afterCreate = [{ id: 1, account_count: 1 }]
+    api.getAllWithCount.mockResolvedValueOnce(afterCreate)
+    create.vm.$emit('created')
+    await flushPromises()
+    expect(create.props('proxies')).toEqual(afterCreate)
+  })
+
+  it('applies an older success when a later refresh fails', async () => {
+    const initial = deferred<unknown>()
+    api.getAllWithCount.mockReturnValueOnce(initial.promise).mockRejectedValueOnce(new Error('offline'))
+    const view = mountPage()
+    view.getComponent(AccountsTableView).props('context').showCreate.value = true
+    await flushPromises()
+    const counts = [{ id: 1, account_count: 0 }]
+    initial.resolve(counts)
+    await flushPromises()
+    expect(view.getComponent(CreateDialog).props('proxies')).toEqual(counts)
+  })
+})
 
 describe('compact account rows', () => {
   it('renders groups in row order and keeps loaded rows mounted during refresh', async () => {
