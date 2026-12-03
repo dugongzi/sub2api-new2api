@@ -1078,6 +1078,7 @@ func (s *OpenAIGatewayService) Forward(ctx context.Context, c *gin.Context, acco
 		firstOutputTimeout = s.openAIFirstOutputTimeoutWithContext(ctx, reasoningEffortValue)
 	}
 
+	connectionResetRetryUsed := false
 	httpInvalidEncryptedContentRetryTried := false
 	agentTaskRecoveryTried := false
 	openAIAuthRecoveryTried := false
@@ -1113,6 +1114,7 @@ func (s *OpenAIGatewayService) Forward(ctx context.Context, c *gin.Context, acco
 		}
 
 		// Send request
+		attemptOutputSizeBefore := OpenAICompactKeepaliveAdjustedWrittenSize(c)
 		upstreamReq = tlsRecovery.trace(upstreamReq)
 		upstreamStart := time.Now()
 		resp, err := s.doOpenAIResponsesWithCompressionRecovery(ctx, c, upstreamReq, proxyURL, account, reqStream, canonicalImageIntentBody, nil)
@@ -1138,6 +1140,10 @@ func (s *OpenAIGatewayService) Forward(ctx context.Context, c *gin.Context, acco
 			if retry, retryErr := tlsRecovery.retry(ctx, c, account, err); retryErr != nil {
 				return nil, retryErr
 			} else if retry {
+				continue
+			}
+			if !connectionResetRetryUsed && !openAIUpstreamRequestMayHaveReachedUpstreamViaPlugin(err) && openAIUpstreamResetRetryAllowed(c, upstreamReq, ctx, attemptOutputSizeBefore, isOpenAIUpstreamConnectionResetError(err)) && openAIPassthroughRequestReplaySafe(c, reqModel, body, canonicalImageIntentBody, false) {
+				connectionResetRetryUsed = true
 				continue
 			}
 			// Transport-level failure (proxy/DNS/TCP/TLS — no HTTP response). Convert to
@@ -1309,6 +1315,12 @@ func (s *OpenAIGatewayService) Forward(ctx context.Context, c *gin.Context, acco
 			// disconnect or replay an unsafe tool request.
 			setOpenAIStreamReplaySafe(c, openAIPassthroughRequestReplaySafe(c, reqModel, body, canonicalImageIntentBody, false))
 			streamResult, streamErr := s.handleStreamingResponseWithReasoning(ctx, resp, c, account, startTime, originalModel, upstreamModel, reasoningEffortValue)
+			var resetErr *UpstreamFailoverError
+			if !connectionResetRetryUsed && errors.As(streamErr, &resetErr) && openAIStreamReplaySafe(c) && openAIUpstreamResetRetryAllowed(c, upstreamReq, ctx, attemptOutputSizeBefore, resetErr.ConnectionResetBeforeOutput) {
+				connectionResetRetryUsed = true
+				_ = resp.Body.Close()
+				continue
+			}
 			responseErr = streamErr
 			if streamResult != nil {
 				usage = streamResult.usage
