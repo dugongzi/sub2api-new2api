@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -219,6 +220,31 @@ func TestApplyOpenCodeSessionHeaderUsesRememberedInboundBodyAfterConversion(t *t
 	require.Equal(t, "inbound-messages-session", headers2.Get(openCodeSessionHeader))
 }
 
+func TestRememberOpenCodeInboundBodyRetainsOnlySessionHint(t *testing.T) {
+	account := &Account{Platform: PlatformOpenCodeGo, Type: AccountTypeAPIKey}
+	c := newOpenCodeSessionTestContext(t, "")
+	body := []byte(`{"model":"gpt-5","prompt_cache_key":"conversation-42","input":"` + strings.Repeat("x", 2<<20) + `"}`)
+	rememberOpenCodeInboundBody(c, body)
+
+	remembered := openCodeInboundBodies(c)
+	require.Len(t, remembered, 1)
+	require.Less(t, len(remembered[0]), 256, "conversation correlation only retains the session hint")
+	headers := make(http.Header)
+	applyOpenCodeSessionHeader(c, account, "https://opencode.ai/zen/go/v1/messages", headers, []byte(`{"messages":[]}`))
+	require.Equal(t, "conversation-42", headers.Get(openCodeSessionHeader))
+}
+
+func TestRememberOpenCodeInboundBodyPreservesSessionFallback(t *testing.T) {
+	account := &Account{Platform: PlatformOpenCodeGo, Type: AccountTypeAPIKey}
+	c := newOpenCodeSessionTestContext(t, "")
+	rememberOpenCodeInboundBody(c, []byte(`{"prompt_cache_key":"previous-session"}`))
+	rememberOpenCodeInboundBody(c, []byte(`{"prompt_cache_key":"a\nb","metadata":{"user_id":"metadata-session"}}`))
+
+	headers := make(http.Header)
+	applyOpenCodeSessionHeader(c, account, "https://opencode.ai/zen/go/v1/messages", headers, []byte(`{"metadata":{"user_id":"converted-session"}}`))
+	require.Equal(t, "converted-session", headers.Get(openCodeSessionHeader))
+}
+
 func TestOpenCodeSessionIDFromPayloadIgnoresEmptyBody(t *testing.T) {
 	require.Empty(t, openCodeSessionIDFromPayload(nil))
 	require.Empty(t, openCodeSessionIDFromPayload([]byte(`{"model":"gpt-5"}`)))
@@ -349,4 +375,20 @@ func TestOpenCodeSessionIsNotForwardedToOtherUpstreams(t *testing.T) {
 			require.Empty(t, req.Header.Get(openCodeSessionHeader))
 		})
 	}
+}
+
+func TestOpenCodeSessionHintBodyKeepsSupplementaryPlaneRunes(t *testing.T) {
+	for _, sessionID := range []string{
+		"sess\U000f0001",
+		"tag\U000e0041z",
+		"flag-\U0001F3F4\U000E0067\U000E0062\U000E0065\U000E006E\U000E0067\U000E007F",
+		`quote"back\slash<&>`,
+	} {
+		t.Run(sessionID, func(t *testing.T) {
+			hint := openCodeSessionHintBody(sessionID)
+			require.True(t, json.Valid(hint), "hint must be valid JSON: %s", hint)
+			require.Equal(t, sessionID, openCodeSessionIDFromPayload(hint))
+		})
+	}
+	require.Nil(t, openCodeSessionHintBody("   "))
 }

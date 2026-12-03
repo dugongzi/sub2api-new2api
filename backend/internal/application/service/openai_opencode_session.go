@@ -1,9 +1,9 @@
 package service
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/url"
-	"strconv"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -23,7 +23,7 @@ func rememberOpenCodeInboundBody(c *gin.Context, body []byte) {
 	if c == nil || len(body) == 0 {
 		return
 	}
-	c.Set(openCodeInboundBodyContextKey, body)
+	c.Set(openCodeInboundBodyContextKey, openCodeSessionHintBody(sanitizeSessionID(openCodeSessionIDFromPayload(body))))
 }
 
 func openCodeInboundBodies(c *gin.Context) [][]byte {
@@ -153,7 +153,11 @@ func openCodeSessionHintBody(promptCacheKey string) []byte {
 	if key == "" {
 		return nil
 	}
-	return []byte(`{"prompt_cache_key":` + strconv.Quote(key) + `}`)
+	encoded, err := json.Marshal(key)
+	if err != nil {
+		return nil
+	}
+	return []byte(`{"prompt_cache_key":` + string(encoded) + `}`)
 }
 
 func existingOpenCodeSessionHeader(headers http.Header) string {
