@@ -85,6 +85,15 @@ var instructionsGPT55 string
 //go:embed instructions_gpt6_astra.txt
 var instructionsGPT6Astra string
 
+//go:embed instructions_gpt5_6.txt
+var instructionsGPT56 string
+
+//go:embed instructions_gpt6_sol.txt
+var instructionsGPT6Sol string
+
+//go:embed instructions_gpt6_luna.txt
+var instructionsGPT6Luna string
+
 // latestCodexInstructions 返回当前已知最新版本的 Codex base instructions，
 // 当前为 GPT-5.5；若 5.5 prompt 意外为空则回退到 DefaultInstructions 保证非空。
 func latestCodexInstructions() string {
@@ -104,37 +113,42 @@ func latestCodexInstructions() string {
 //
 // 任一专用 prompt 意外为空时回退链最终落到 DefaultInstructions，保证返回非空。
 func CodexBaseInstructionsForModel(model string) string {
-	if slash := strings.LastIndexByte(model, '/'); slash >= 0 {
-		model = model[slash+1:]
-	}
-	m := strings.ToLower(strings.TrimSpace(model))
-	m = strings.ReplaceAll(m, "_", "-")
-	if strings.HasPrefix(m, "gpt6") {
-		m = "gpt-6" + strings.TrimPrefix(m, "gpt6")
-	}
-	if instructions := codexGPT62Instructions[GPT62ModelID(m)]; instructions != "" {
-		return instructions
-	}
+	canonical := CanonicalizeOpenAIModelAliasSpelling(model)
 	switch {
-	case IsGPT61TerraModelSpelling(m):
+	case codexGPT62Instructions[GPT62ModelID(canonical)] != "":
+		return codexGPT62Instructions[GPT62ModelID(canonical)]
+	case IsGPT61SolModelSpelling(canonical):
+		return codexInstructionsTemplate(CodexGPT61SolMetadata)
+	case IsGPT61TerraModelSpelling(canonical):
 		return codexTerraInstructions
-	case m == "gpt-6" || m == "gpt-6-astra" || strings.HasPrefix(m, "gpt-6-astra-") ||
-		m == "gpt-6.1-sol" || strings.HasPrefix(m, "gpt-6.1-sol-") ||
-		m == "gpt-6.1-terra" || strings.HasPrefix(m, "gpt-6.1-terra-") ||
-		m == "gpt-6-sol" || strings.HasPrefix(m, "gpt-6-sol-") ||
-		m == "gpt-6-luna" || strings.HasPrefix(m, "gpt-6-luna-"):
-		if strings.TrimSpace(instructionsGPT6Astra) != "" {
+	case canonical == "gpt-6-sol" || canonical == "gpt-6-luna" || strings.HasPrefix(canonical, "gpt-6-sol-") || strings.HasPrefix(canonical, "gpt-6-luna-"):
+		if canonical == "gpt-6-sol" || strings.HasPrefix(canonical, "gpt-6-sol-") {
+			if v := strings.TrimSpace(instructionsGPT6Sol); v != "" {
+				return instructionsGPT6Sol
+			}
+		}
+		if canonical == "gpt-6-luna" || strings.HasPrefix(canonical, "gpt-6-luna-") {
+			if v := strings.TrimSpace(instructionsGPT6Luna); v != "" {
+				return instructionsGPT6Luna
+			}
+		}
+	case canonical == "gpt-6" || canonical == "gpt-6-astra" || strings.HasPrefix(canonical, "gpt-6-astra-"):
+		if v := strings.TrimSpace(instructionsGPT6Astra); v != "" {
 			return instructionsGPT6Astra
 		}
-	case strings.Contains(m, "codex"):
+	case strings.Contains(canonical, "codex"):
 		return DefaultInstructions
-	case strings.HasPrefix(m, "gpt-5.5"):
+	case strings.HasPrefix(canonical, "gpt-5.6"):
+		if v := strings.TrimSpace(instructionsGPT56); v != "" {
+			return instructionsGPT56
+		}
+	case strings.HasPrefix(canonical, "gpt-5.5"):
 		return latestCodexInstructions()
-	case strings.HasPrefix(m, "gpt-5.2"):
+	case strings.HasPrefix(canonical, "gpt-5.2"):
 		if v := strings.TrimSpace(instructionsGPT52); v != "" {
 			return instructionsGPT52
 		}
-	case strings.HasPrefix(m, "gpt-5.1"):
+	case strings.HasPrefix(canonical, "gpt-5.1"):
 		if v := strings.TrimSpace(instructionsGPT51); v != "" {
 			return instructionsGPT51
 		}

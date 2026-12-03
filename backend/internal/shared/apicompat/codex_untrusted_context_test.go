@@ -24,7 +24,7 @@ func untrustedContextRequest(t *testing.T, items ...any) []byte {
 	return body
 }
 
-var codexTextContextNamesForTest = []string{"browser_info", "goal_objective", "untrusted_context", "untrusted_content", "ide_context", "proposed_plan"}
+var codexTextContextNamesForTest = []string{"browser_info", "browser_tabs", "terminal_info", "goal_objective", "untrusted_context", "untrusted_content", "ide_context", "proposed_plan"}
 
 func TestNormalizeCodexAdditionalUntrustedContext(t *testing.T) {
 	for _, name := range codexTextContextNamesForTest {
@@ -84,7 +84,7 @@ func TestNormalizeCodexAdditionalUntrustedContextPreservesRealAndMalformedOutput
 	}
 	// Recognized external context cannot make an unrelated tool result valid.
 	body := untrustedContextRequest(t, untrustedContextItem("browser_info", "tab"),
-		untrustedContextItem("read_file", "result"))
+		map[string]any{"type": "function_call_output", "name": "read_file", "output": "result"})
 	got, changed := NormalizeCodexPageContext(body)
 	require.True(t, changed)
 	require.Equal(t, "function_call_output", gjson.GetBytes(got, "input.1.type").String())

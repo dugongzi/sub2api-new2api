@@ -115,3 +115,22 @@ func containsCodexCallOutputLiterals(body []byte, namePrefixes []string) bool {
 	}
 	return false
 }
+
+func ResponsesInputHasAgentFunctionCallOutput(body []byte) bool {
+	input := gjson.Get(unsafe.String(unsafe.SliceData(body), len(body)), "input")
+	if !input.IsArray() {
+		return false
+	}
+	found := false
+	input.ForEach(func(_, item gjson.Result) bool {
+		if !item.IsObject() || item.Get("type").String() != "function_call_output" || item.Get("namespace").String() != "agent" {
+			return true
+		}
+		if strings.TrimSpace(item.Get("call_id").String()) != "" {
+			return true
+		}
+		found = true
+		return false
+	})
+	return found
+}
