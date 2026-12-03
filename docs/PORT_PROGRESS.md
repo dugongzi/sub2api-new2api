@@ -1464,3 +1464,5 @@ pwsh -File tools/check-port-trace.ps1 -W <W仓库路径> -Sha 328db26f4 -Commits
 上次功能基线 `328db26f4`，本轮上游快照 `874e1b337`，本地起点 `75b7ff953`。第一父链 113 项，其中 108 个 PR、5 个其他提交，两个快照净变更 506 个文件。17 个 PR 含 `feat:` 或 `feat(scope):` 提交。完整 SHA、逐 PR 的净补丁 SHA-256、涉及文件和当前状态见[本轮台账](../diagnostics/upstream-sync-20261203/UPSTREAM_PRS.json)。
 
 集成分支 `sync/upstream-874e1b337` 上已移植 12 个 PR，代码检查点 `c713e684b`。工作簿导出、代理筛选和选择器共运行 26 个前端测试，`pnpm run typecheck` 通过。Go 1.26.11 下 apicompat、websearch、antigravity、securityaudit 包测试通过，带 `unit` 标签的 repository、admin handler、service 专项通过。数据库全量集成和全量构建仍待验收。#7672 及其 revert 对更新器文件的净差异为零。其余项见台账，最终目标分支合入尚待完成。
+
+本轮目标按用户指定为本地 `main`。检查点 `b80b65bfe` 已合入 52 个 PR，另有 #9201 的同版本依赖修复已在 `a3cca7f6a`。已合入项及其本地提交逐条记入本轮机器台账。六个并行工作树继续处理其余差异。已跑用量、账号、代理、鉴权、网关与调度专项；全仓验收仍在进行。

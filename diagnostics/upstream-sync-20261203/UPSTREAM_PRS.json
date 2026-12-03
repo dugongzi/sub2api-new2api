@@ -158,7 +158,8 @@
         "frontend/src/utils/__tests__/accountUsageRefresh.spec.ts",
         "frontend/src/utils/accountUsageRefresh.ts"
       ],
-      "status": "pending_review"
+      "status": "ported_focused_checks",
+      "local_commit": "704cd5301"
     },
     {
       "pr": 8994,
@@ -184,7 +185,8 @@
         "frontend/src/views/admin/ops/components/OpsErrorDetailModal.vue",
         "frontend/src/views/admin/ops/components/__tests__/OpsErrorDetailModal.spec.ts"
       ],
-      "status": "pending_review"
+      "status": "ported_focused_checks",
+      "local_commit": "eb50ae797"
     },
     {
       "pr": 9004,
@@ -201,7 +203,8 @@
         "backend/internal/repository/gateway_cache_sticky_cas_test.go",
         "backend/internal/service/gateway_service.go"
       ],
-      "status": "pending_review"
+      "status": "ported_focused_checks",
+      "local_commit": "cb62047cf"
     },
     {
       "pr": 9012,
@@ -261,7 +264,8 @@
         "backend/internal/service/gemini_messages_compat_service.go",
         "backend/internal/service/gemini_messages_compat_service_test.go"
       ],
-      "status": "pending_review"
+      "status": "ported_focused_checks",
+      "local_commit": "16b223a7e"
     },
     {
       "pr": 9064,
@@ -286,7 +290,8 @@
         "frontend/src/i18n/locales/zh/admin/accounts.ts",
         "frontend/src/types/index.ts"
       ],
-      "status": "pending_review"
+      "status": "ported_focused_checks",
+      "local_commit": "3c99d94c6"
     },
     {
       "pr": 9069,
@@ -306,7 +311,8 @@
         "frontend/src/views/admin/__tests__/AccountsView.sparkShadow.spec.ts",
         "frontend/src/views/admin/__tests__/AccountsView.usageWindowsHint.spec.ts"
       ],
-      "status": "pending_review"
+      "status": "ported_focused_checks",
+      "local_commit": "d33dbea40"
     },
     {
       "pr": 9076,
@@ -364,7 +370,8 @@
         "backend/internal/service/openai_compact_sse_keepalive.go",
         "backend/internal/service/openai_compact_sse_keepalive_test.go"
       ],
-      "status": "pending_review"
+      "status": "ported_focused_checks",
+      "local_commit": "f675acbf6"
     },
     {
       "pr": 9084,
@@ -403,7 +410,8 @@
         "frontend/src/components/common/HelpTooltip.vue",
         "frontend/src/components/common/__tests__/HelpTooltip.spec.ts"
       ],
-      "status": "pending_review"
+      "status": "ported_focused_checks",
+      "local_commit": "8ff23c6a8"
     },
     {
       "pr": 9088,
@@ -423,7 +431,8 @@
         "frontend/src/types/index.ts",
         "frontend/src/views/admin/ProxiesView.vue"
       ],
-      "status": "pending_review"
+      "status": "ported_focused_checks",
+      "local_commit": "d33dbea40"
     },
     {
       "pr": 9093,
@@ -483,7 +492,8 @@
         "frontend/src/views/admin/ChannelsView.vue",
         "frontend/src/views/admin/__tests__/ChannelsView.exposeResponseModel.spec.ts"
       ],
-      "status": "pending_review"
+      "status": "ported_focused_checks",
+      "local_commit": "94260389c"
     },
     {
       "pr": 9094,
@@ -509,7 +519,8 @@
         "backend/internal/service/antigravity_gateway_retry.go",
         "backend/internal/service/antigravity_retry_reset_test.go"
       ],
-      "status": "pending_review"
+      "status": "ported_focused_checks",
+      "local_commit": "f675acbf6"
     },
     {
       "pr": 9001,
@@ -548,7 +559,8 @@
         "frontend/src/views/auth/MCPOAuthAuthorizeView.vue",
         "frontend/src/views/auth/__tests__/MCPOAuthAuthorizeView.spec.ts"
       ],
-      "status": "pending_review"
+      "status": "ported_focused_checks",
+      "local_commit": "27bc93de7"
     },
     {
       "pr": 9042,
@@ -565,7 +577,8 @@
         "frontend/src/views/admin/UsageView.vue",
         "frontend/src/views/admin/__tests__/UsageView.spec.ts"
       ],
-      "status": "pending_review"
+      "status": "ported_focused_checks",
+      "local_commit": "5dbadaf1f"
     },
     {
       "pr": 9049,
@@ -583,7 +596,8 @@
         "backend/internal/service/gateway_forward_as_responses_test.go",
         "backend/internal/service/gateway_service.go"
       ],
-      "status": "pending_review"
+      "status": "ported_focused_checks",
+      "local_commit": "68f0b8c09"
     },
     {
       "pr": 9105,
@@ -596,7 +610,8 @@
         "backend/internal/service/antigravity_gateway_mcp_xml_test.go",
         "backend/internal/service/antigravity_gateway_service.go"
       ],
-      "status": "pending_review"
+      "status": "ported_focused_checks",
+      "local_commit": "f675acbf6"
     },
     {
       "pr": 9107,
@@ -660,7 +675,8 @@
         "frontend/src/views/admin/AccountsView.vue",
         "frontend/src/views/admin/__tests__/AccountsView.lite.spec.ts"
       ],
-      "status": "pending_review"
+      "status": "ported_focused_checks",
+      "local_commit": "d33dbea40"
     },
     {
       "pr": 7672,
@@ -700,7 +716,8 @@
         "frontend/src/components/account/AccountUsageCell.vue",
         "frontend/src/components/account/__tests__/AccountUsageCell.spec.ts"
       ],
-      "status": "pending_review"
+      "status": "ported_focused_checks",
+      "local_commit": "53f7a9919"
     },
     {
       "pr": 8246,
@@ -726,7 +743,8 @@
         "frontend/src/components/account/UsageProgressBar.vue",
         "frontend/src/components/account/__tests__/UsageProgressBar.spec.ts"
       ],
-      "status": "pending_review"
+      "status": "ported_focused_checks",
+      "local_commit": "8ff23c6a8"
     },
     {
       "pr": 8295,
@@ -794,7 +812,8 @@
         "backend/internal/service/grok_free_quota_gate_test.go",
         "backend/internal/service/openai_gateway_grok_search_billing_test.go"
       ],
-      "status": "pending_review"
+      "status": "ported_focused_checks",
+      "local_commit": "f9ed33d3b"
     },
     {
       "pr": 8705,
@@ -825,7 +844,8 @@
       "files": [
         "backend/internal/service/openai_ws_v2_passthrough_ttft_mode_test.go"
       ],
-      "status": "pending_review"
+      "status": "ported_focused_checks",
+      "local_commit": "f9ed33d3b"
     },
     {
       "pr": 8839,
@@ -837,7 +857,8 @@
       "files": [
         "backend/internal/service/antigravity_gateway_compat_test.go"
       ],
-      "status": "pending_review"
+      "status": "ported_focused_checks",
+      "local_commit": "f9ed33d3b"
     },
     {
       "pr": 8843,
@@ -849,7 +870,8 @@
       "files": [
         "backend/internal/service/oauth_refresh_api_test.go"
       ],
-      "status": "pending_review"
+      "status": "ported_focused_checks",
+      "local_commit": "f9ed33d3b"
     },
     {
       "pr": 9115,
@@ -863,7 +885,8 @@
         "backend/internal/service/gateway_forward_as_chat_completions_test.go",
         "backend/internal/service/gateway_forward_as_responses.go"
       ],
-      "status": "pending_review"
+      "status": "ported_focused_checks",
+      "local_commit": "16b223a7e"
     },
     {
       "pr": 9121,
@@ -895,7 +918,8 @@
         "frontend/src/components/account/__tests__/AccountUsageCell.spec.ts",
         "frontend/src/components/account/__tests__/UsageProgressBar.spec.ts"
       ],
-      "status": "pending_review"
+      "status": "ported_focused_checks",
+      "local_commit": "53f7a9919"
     },
     {
       "pr": 8704,
@@ -916,7 +940,8 @@
         "frontend/src/utils/floatingPanel.ts",
         "frontend/src/views/admin/GroupsView.vue"
       ],
-      "status": "pending_review"
+      "status": "ported_focused_checks",
+      "local_commit": "8ff23c6a8"
     },
     {
       "pr": 9124,
@@ -930,7 +955,8 @@
         "backend/internal/pkg/apicompat/chatcompletions_responses_stream_lifecycle_test.go",
         "backend/internal/pkg/apicompat/chatcompletions_responses_terminal_event_test.go"
       ],
-      "status": "pending_review"
+      "status": "ported_focused_checks",
+      "local_commit": "6bbe2b0e5"
     },
     {
       "pr": 9125,
@@ -946,7 +972,8 @@
         "backend/internal/service/gateway_upstream_response.go",
         "backend/internal/service/openai_gateway_native_anthropic_observation_test.go"
       ],
-      "status": "pending_review"
+      "status": "ported_focused_checks",
+      "local_commit": "16b223a7e"
     },
     {
       "pr": 9126,
@@ -959,7 +986,8 @@
         "frontend/src/components/auth/PendingOAuthCreateAccountForm.vue",
         "frontend/src/components/auth/__tests__/PendingOAuthCreateAccountForm.spec.ts"
       ],
-      "status": "pending_review"
+      "status": "ported_focused_checks",
+      "local_commit": "27bc93de7"
     },
     {
       "pr": 9127,
@@ -1002,7 +1030,8 @@
         "backend/internal/pkg/apicompat/chatcompletions_responses_bridge.go",
         "backend/internal/pkg/apicompat/chatcompletions_responses_request_invariants_test.go"
       ],
-      "status": "pending_review"
+      "status": "ported_focused_checks",
+      "local_commit": "6bbe2b0e5"
     },
     {
       "pr": 9131,
@@ -1015,7 +1044,8 @@
         "backend/internal/pkg/apicompat/chatcompletions_responses_bridge.go",
         "backend/internal/pkg/apicompat/chatcompletions_responses_null_tool_index_test.go"
       ],
-      "status": "pending_review"
+      "status": "ported_focused_checks",
+      "local_commit": "6bbe2b0e5"
     },
     {
       "pr": 9132,
@@ -1029,7 +1059,8 @@
         "backend/internal/service/openai_gateway_gemini_thought_signature.go",
         "backend/internal/service/openai_gateway_gemini_thought_signature_test.go"
       ],
-      "status": "pending_review"
+      "status": "ported_focused_checks",
+      "local_commit": "f675acbf6"
     },
     {
       "pr": null,
@@ -1152,7 +1183,8 @@
         "frontend/src/components/account/CreateAccountModal.vue",
         "frontend/src/components/account/__tests__/CreateAccountModal.spec.ts"
       ],
-      "status": "pending_review"
+      "status": "ported_focused_checks",
+      "local_commit": "c2d0ba0a6"
     },
     {
       "pr": 9154,
@@ -1169,7 +1201,8 @@
         "frontend/src/views/user/__tests__/KeysView.spec.ts",
         "frontend/src/views/user/__tests__/UsageView.spec.ts"
       ],
-      "status": "pending_review"
+      "status": "ported_focused_checks",
+      "local_commit": "5dbadaf1f"
     },
     {
       "pr": 9160,
@@ -1184,7 +1217,8 @@
         "backend/internal/service/pricing_service.go",
         "backend/internal/service/pricing_service_test.go"
       ],
-      "status": "pending_review"
+      "status": "ported_focused_checks",
+      "local_commit": "b64ff0d7f"
     },
     {
       "pr": 9167,
@@ -1211,7 +1245,8 @@
         "frontend/src/components/keys/UseKeyModal.vue",
         "frontend/src/components/keys/__tests__/UseKeyModal.spec.ts"
       ],
-      "status": "pending_review"
+      "status": "ported_focused_checks",
+      "local_commit": "27bc93de7"
     },
     {
       "pr": 9173,
@@ -1268,7 +1303,8 @@
         "backend/internal/service/pricing_service_test.go",
         "backend/resources/model-pricing/model_prices_and_context_window.json"
       ],
-      "status": "pending_review"
+      "status": "ported_focused_checks",
+      "local_commit": "93f63f361"
     },
     {
       "pr": 9187,
@@ -1316,7 +1352,8 @@
         "backend/internal/repository/scheduler_cache_snapshot_memo_unit_test.go",
         "backend/internal/repository/scheduler_cache_write_unit_test.go"
       ],
-      "status": "pending_review"
+      "status": "ported_focused_checks",
+      "local_commit": "9f1c36dd8"
     },
     {
       "pr": 9198,
@@ -1332,7 +1369,8 @@
         "backend/internal/service/openai_upstream_connection_reset.go",
         "backend/internal/service/openai_upstream_connection_reset_retry_test.go"
       ],
-      "status": "pending_review"
+      "status": "ported_focused_checks",
+      "local_commit": "5f6eb2aa5"
     },
     {
       "pr": 9200,
@@ -1369,7 +1407,9 @@
         "backend/go.mod",
         "backend/go.sum"
       ],
-      "status": "pending_review"
+      "status": "covered_local",
+      "local_commit": "a3cca7f6a",
+      "evidence": "backend/go.mod and go.sum already select and verify golang.org/x/image v0.45.0"
     },
     {
       "pr": 9204,
@@ -1418,7 +1458,8 @@
         "frontend/src/i18n/locales/en/admin/accounts.ts",
         "frontend/src/i18n/locales/zh/admin/accounts.ts"
       ],
-      "status": "pending_review"
+      "status": "ported_focused_checks",
+      "local_commit": "794323849"
     },
     {
       "pr": 9149,
@@ -1972,7 +2013,8 @@
         "backend/internal/service/gateway_request_json_equivalence_test.go",
         "backend/internal/service/openai_gateway_chat_completions_anthropic_native.go"
       ],
-      "status": "pending_review"
+      "status": "ported_focused_checks",
+      "local_commit": "9097f542f"
     }
   ]
 }
