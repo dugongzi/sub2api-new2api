@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/platform/config"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/antigravity"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/apicompat"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/ctxkey"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/gemini"
@@ -54,6 +55,19 @@ const (
 // Many clients don't send it; we inject a known dummy signature to satisfy the validator.
 // Ref: https://ai.google.dev/gemini-api/docs/thought-signatures
 const geminiDummyThoughtSignature = "skip_thought_signature_validator"
+
+// geminiVertexThinkingSignatureMarker 标记 Vertex 账号回给客户端的 thinking 块签名。
+// /v1/messages 的请求历史里，任何 Gemini 账号都只回传带这个标记的思考签名：其它账号类型的兼容渲染
+// 不输出思考签名，会话中途从 Claude 切过来时历史里的思考签名来自 Anthropic，发给 Gemini 只会换来签名校验失败。
+const geminiVertexThinkingSignatureMarker = "vertex-thought-v1:"
+
+// geminiVertexResponseOptions 是 Vertex 账号 /v1/messages 响应（流式与非流式）的渲染选项。
+// text part 的签名不回给客户端：只为承载它而输出的空 thinking 块排在文本之后时，
+// Claude Code 把最后一个块当作结果，得到空结果。Vertex 只强制校验 functionCall part 的签名。
+var geminiVertexResponseOptions = antigravity.ResponseTransformOptions{
+	ThinkingSignaturePrefix: geminiVertexThinkingSignatureMarker,
+	DropTextSignatures:      true,
+}
 
 type GeminiMessagesCompatService struct {
 	accountRepo               AccountRepository
@@ -562,7 +576,10 @@ func (s *GeminiMessagesCompatService) Forward(ctx context.Context, c *gin.Contex
 		mappedModel = account.GetMappedModel(req.Model)
 	}
 
-	geminiReq, err := convertClaudeMessagesToGeminiGenerateContent(body, mappedModel)
+	// Vertex 账号的响应由 antigravity 处理器渲染：思考内容、thoughtSignature 与缓存用量都会回传给客户端，
+	// 非流式响应同样带思考内容；回给客户端的思考签名带 geminiVertexThinkingSignatureMarker。
+	renderWithAntigravity := account.IsVertexServiceAccount()
+	geminiReq, err := convertClaudeMessagesToGeminiRequest(body, mappedModel, true)
 	if err != nil {
 		return nil, s.writeClaudeError(c, http.StatusBadRequest, "invalid_request_error", err.Error())
 	}
@@ -570,7 +587,7 @@ func (s *GeminiMessagesCompatService) Forward(ctx context.Context, c *gin.Contex
 		return nil, s.writeClaudeError(c, http.StatusBadRequest, "invalid_request_error", ImageGenerationPermissionMessage())
 	}
 	geminiReq = ensureGeminiFunctionCallThoughtSignatures(geminiReq)
-	includeThoughts := req.Stream && claudeRequestEnablesThinking(body)
+	includeThoughts := (req.Stream || renderWithAntigravity) && claudeRequestEnablesThinking(body)
 	geminiReq = applyGeminiCompatThinkingConfig(geminiReq, body, mappedModel, includeThoughts)
 	originalClaudeBody := body
 
@@ -806,7 +823,7 @@ func (s *GeminiMessagesCompatService) Forward(ctx context.Context, c *gin.Contex
 					stageName = "thinking+tools"
 					signatureRetryStage = 2
 				}
-				retryGeminiReq, txErr := convertClaudeMessagesToGeminiGenerateContent(strippedClaudeBody, mappedModel)
+				retryGeminiReq, txErr := convertClaudeMessagesToGeminiRequest(strippedClaudeBody, mappedModel, true)
 				if txErr == nil {
 					logger.LegacyPrintf("service.gemini_messages_compat", "Gemini account %d: detected signature-related 400, retrying with downgraded Claude blocks (%s)", account.ID, stageName)
 					geminiReq = applyGeminiCompatThinkingConfig(retryGeminiReq, originalClaudeBody, mappedModel, includeThoughts)
@@ -1032,7 +1049,12 @@ func (s *GeminiMessagesCompatService) Forward(ctx context.Context, c *gin.Contex
 	var firstTokenMs *int
 	clientDisconnect, streamFinished := false, false
 	if req.Stream {
-		streamRes, err := s.handleStreamingResponse(c, resp, startTime, originalModel)
+		var streamRes *geminiStreamResult
+		if renderWithAntigravity {
+			streamRes, err = s.handleStreamingResponseWithAntigravity(c, resp, startTime, originalModel)
+		} else {
+			streamRes, err = s.handleStreamingResponse(c, resp, startTime, originalModel)
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -1055,7 +1077,7 @@ func (s *GeminiMessagesCompatService) Forward(ctx context.Context, c *gin.Contex
 				usage = usageObj
 			}
 		} else {
-			usage, err = s.handleNonStreamingResponse(c, resp, originalModel)
+			usage, err = s.handleNonStreamingResponse(c, resp, originalModel, renderWithAntigravity)
 			if err != nil {
 				return nil, err
 			}
@@ -1961,7 +1983,9 @@ type geminiStreamResult struct {
 	deliveredImages  int
 }
 
-func (s *GeminiMessagesCompatService) handleNonStreamingResponse(c *gin.Context, resp *http.Response, originalModel string) (*ClaudeUsage, error) {
+// handleNonStreamingResponse 转换非流式响应。renderWithAntigravity 为 true 时响应体由 antigravity 的非流式处理器渲染，
+// 计费用量仍取自上游 usageMetadata。
+func (s *GeminiMessagesCompatService) handleNonStreamingResponse(c *gin.Context, resp *http.Response, originalModel string, renderWithAntigravity bool) (*ClaudeUsage, error) {
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
 	if err != nil {
 		return nil, s.writeClaudeError(c, http.StatusBadGateway, "upstream_error", "Failed to read upstream response")
@@ -1978,6 +2002,19 @@ func (s *GeminiMessagesCompatService) handleNonStreamingResponse(c *gin.Context,
 	observer.ObserveGemini(unwrappedBody)
 	observeGeminiImageOutputs(c, unwrappedBody)
 
+	if renderWithAntigravity {
+		claudeResp, _, err := antigravity.TransformGeminiToClaudeWithOptions(unwrappedBody, originalModel, geminiVertexResponseOptions)
+		if err != nil {
+			return nil, s.writeClaudeError(c, http.StatusBadGateway, "upstream_error", "Failed to parse upstream response")
+		}
+		c.Data(http.StatusOK, "application/json", claudeResp)
+		usage := extractGeminiUsage(unwrappedBody)
+		if usage == nil {
+			usage = &ClaudeUsage{}
+		}
+		return usage, nil
+	}
+
 	var geminiResp map[string]any
 	if err := json.Unmarshal(unwrappedBody, &geminiResp); err != nil {
 		return nil, s.writeClaudeError(c, http.StatusBadGateway, "upstream_error", "Failed to parse upstream response")
@@ -1987,6 +2024,57 @@ func (s *GeminiMessagesCompatService) handleNonStreamingResponse(c *gin.Context,
 	c.JSON(http.StatusOK, claudeResp)
 
 	return usage, nil
+}
+
+// handleStreamingResponseWithAntigravity 用 antigravity 的流式处理器把上游 SSE 渲染为 Claude SSE。
+// 计费所需的用量（含图片输出 token）、图片张数与结束标记，按 handleStreamingResponse 的口径逐行取自上游。
+func (s *GeminiMessagesCompatService) handleStreamingResponseWithAntigravity(c *gin.Context, resp *http.Response, startTime time.Time, originalModel string) (*geminiStreamResult, error) {
+	var usage *ClaudeUsage
+	finished := false
+	observeLine := func(line string) {
+		payload := strings.TrimSpace(line)
+		if !strings.HasPrefix(payload, "data:") {
+			return
+		}
+		payload = strings.TrimSpace(strings.TrimPrefix(payload, "data:"))
+		if payload == "" || payload == "[DONE]" {
+			return
+		}
+		unwrappedBytes, err := unwrapGeminiResponse([]byte(payload))
+		if err != nil {
+			return
+		}
+		observer := upstreamResponseModelObserverFromContext(c)
+		if observer == nil {
+			observer = beginUpstreamResponseModelObservation(c)
+		}
+		observer.ObserveGemini(unwrappedBytes)
+		observeGeminiImageOutputs(c, unwrappedBytes)
+		if u := extractGeminiUsage(unwrappedBytes); u != nil {
+			usage = u
+		}
+		if gjson.GetBytes(unwrappedBytes, "candidates.0.finishReason").String() != "" {
+			finished = true
+		}
+	}
+
+	streamRes, err := streamGeminiSSEAsClaude(c, resp, startTime, originalModel, s.cfg, observeLine, geminiVertexResponseOptions)
+	if err != nil {
+		return nil, err
+	}
+	// 与 handleStreamingResponse 一致：客户端断开前没有可计费输出时按读取失败返回，不记零用量。
+	if streamRes.clientDisconnect && !usage.hasObservedTokens() && observedGeminiImageOutputs(c) == 0 {
+		return nil, fmt.Errorf("stream read error: %w", context.Canceled)
+	}
+	if usage == nil {
+		usage = &ClaudeUsage{}
+	}
+	return &geminiStreamResult{
+		usage:            usage,
+		firstTokenMs:     streamRes.firstTokenMs,
+		clientDisconnect: streamRes.clientDisconnect,
+		finished:         finished,
+	}, nil
 }
 
 func writeSSE(w io.Writer, event string, data any) {
@@ -2932,6 +3020,10 @@ func mapGeminiFinishReasonToClaudeStopReason(finishReason string) string {
 }
 
 func convertClaudeMessagesToGeminiGenerateContent(body []byte, models ...string) ([]byte, error) {
+	return convertClaudeMessagesToGeminiRequest(body, firstOptionalString(models), false)
+}
+
+func convertClaudeMessagesToGeminiRequest(body []byte, model string, markedThinkingSignatures bool) ([]byte, error) {
 	var req map[string]any
 	if err := json.Unmarshal(body, &req); err != nil {
 		return nil, err
@@ -2940,7 +3032,7 @@ func convertClaudeMessagesToGeminiGenerateContent(body []byte, models ...string)
 	toolUseIDToName := make(map[string]string)
 
 	systemText := extractClaudeSystemText(req["system"])
-	contents, err := convertClaudeMessagesToGeminiContents(req["messages"], toolUseIDToName, gemini.SupportsMultimodalFunctionResponses(firstOptionalString(models)))
+	contents, err := convertClaudeMessagesToGeminiContents(req["messages"], toolUseIDToName, gemini.SupportsMultimodalFunctionResponses(model), markedThinkingSignatures)
 	if err != nil {
 		return nil, err
 	}
@@ -3022,12 +3114,15 @@ func extractClaudeSystemText(system any) string {
 
 func convertClaudeMessagesToGeminiContents(messages any, toolUseIDToName map[string]string, options ...bool) ([]any, error) {
 	multimodalToolResults := len(options) > 0 && options[0]
+	markedThinkingSignatures := len(options) > 1 && options[1]
 	arr, ok := messages.([]any)
 	if !ok {
 		return nil, errors.New("messages must be an array")
 	}
 
 	out := make([]any, 0, len(arr))
+	// prevCallIDs 是最近一条 assistant 消息里 tool_use 的 id，按调用顺序。
+	var prevCallIDs []string
 	for _, m := range arr {
 		mm, ok := m.(map[string]any)
 		if !ok {
@@ -3041,6 +3136,8 @@ func convertClaudeMessagesToGeminiContents(messages any, toolUseIDToName map[str
 		}
 
 		parts := make([]any, 0)
+		droppedThinking := false
+		var callIDs []string
 		switch content := mm["content"].(type) {
 		case string:
 			// 字符串形式的 content，保留所有内容（包括空白）
@@ -3049,25 +3146,44 @@ func convertClaudeMessagesToGeminiContents(messages any, toolUseIDToName map[str
 			// 如果只有一个 block，不过滤空白（让上游 API 报错）
 			singleBlock := len(content) == 1
 			var toolImageParts []any
-			droppedThinking := false
+			// pendingSignature 是历史思考块携带的真实 thoughtSignature，只交给紧随其后的那个 part；
+			// 该 part 自带签名时作废，并行的后续调用保留占位签名。carriedIndex 是收到它的文本 part。
+			var pendingSignature string
+			carriedIndex := -1
+			var resultPositions []int
+			var resultIDs []string
 
 			for _, block := range content {
 				bm, ok := block.(map[string]any)
 				if !ok {
 					continue
 				}
-				bt, _ := bm["type"].(string)
-				if bt == "thinking" || bt == "redacted_thinking" {
+				// 历史思考块不回传给 Gemini：Gemini 的思考连续性由 thoughtSignature 承载。
+				if bt, _ := bm["type"].(string); bt == "thinking" || bt == "redacted_thinking" {
 					droppedThinking = true
+					if sig, ok := historyThinkingSignature(bm, markedThinkingSignatures); ok {
+						// 只带签名的空思考块是 antigravity 为它前面的文本 part 补发的签名。
+						if thinking, _ := bm["thinking"].(string); strings.TrimSpace(thinking) == "" && attachSignatureToTrailingText(parts, sig, carriedIndex) {
+							continue
+						}
+						pendingSignature = sig
+					}
 					continue
 				}
+				bt, _ := bm["type"].(string)
 				switch bt {
 				case "text":
 					if text, ok := bm["text"].(string); ok {
 						// 单个 block 时保留所有内容（包括空白）
 						// 多个 blocks 时过滤掉空白
 						if singleBlock || strings.TrimSpace(text) != "" {
-							parts = append(parts, map[string]any{"text": text})
+							part := map[string]any{"text": text}
+							if pendingSignature != "" {
+								part["thoughtSignature"] = pendingSignature
+								pendingSignature = ""
+								carriedIndex = len(parts)
+							}
+							parts = append(parts, part)
 						}
 					}
 				case "tool_use":
@@ -3076,8 +3192,13 @@ func convertClaudeMessagesToGeminiContents(messages any, toolUseIDToName map[str
 					if strings.TrimSpace(id) != "" && strings.TrimSpace(name) != "" {
 						toolUseIDToName[id] = name
 					}
+					callIDs = append(callIDs, id)
 					signature, _ := bm["signature"].(string)
 					signature = strings.TrimSpace(signature)
+					if signature == "" {
+						signature = pendingSignature
+					}
+					pendingSignature = ""
 					if signature == "" {
 						signature = geminiDummyThoughtSignature
 					}
@@ -3094,19 +3215,25 @@ func convertClaudeMessagesToGeminiContents(messages any, toolUseIDToName map[str
 					if name == "" {
 						name = "tool"
 					}
-					text, images := extractClaudeToolResultContent(bm["content"])
-					if text == "" && len(images) > 0 && !multimodalToolResults {
+					text, media := extractClaudeToolResultContent(bm["content"])
+					if text == "" && len(media) > 0 && !multimodalToolResults {
 						text = "[image attached below]"
+					}
+					result := map[string]any{"content": text}
+					if isError, _ := bm["is_error"].(bool); isError {
+						result = map[string]any{"error": text}
 					}
 					response := map[string]any{
 						"name":     name,
-						"response": map[string]any{"content": text},
+						"response": result,
 					}
-					if multimodalToolResults && len(images) > 0 {
-						response["parts"] = images
+					if multimodalToolResults && len(media) > 0 {
+						response["parts"] = media
 					} else {
-						toolImageParts = append(toolImageParts, images...)
+						toolImageParts = append(toolImageParts, media...)
 					}
+					resultPositions = append(resultPositions, len(parts))
+					resultIDs = append(resultIDs, toolUseID)
 					parts = append(parts, map[string]any{"functionResponse": response})
 				case "image":
 					if src, ok := bm["source"].(map[string]any); ok {
@@ -3123,6 +3250,12 @@ func convertClaudeMessagesToGeminiContents(messages any, toolUseIDToName map[str
 							}
 						}
 					}
+				case "document":
+					if part := claudeDocumentToGeminiPart(bm); part != nil {
+						parts = append(parts, part)
+					} else if b, err := json.Marshal(bm); err == nil {
+						parts = append(parts, map[string]any{"text": string(b)})
+					}
 				default:
 					// best-effort: preserve unknown blocks as text
 					if b, err := json.Marshal(bm); err == nil {
@@ -3130,12 +3263,17 @@ func convertClaudeMessagesToGeminiContents(messages any, toolUseIDToName map[str
 					}
 				}
 			}
+			orderGeminiFunctionResponsesByCalls(parts, resultPositions, resultIDs, prevCallIDs)
 			parts = append(parts, toolImageParts...)
-			if droppedThinking && len(parts) == 0 {
-				continue
-			}
 		default:
 			// ignore
+		}
+		if gRole == "model" {
+			prevCallIDs = callIDs
+		}
+		// 只含思考块的消息去掉思考后为空，整条跳过（Gemini 拒收空 parts）。
+		if droppedThinking && len(parts) == 0 {
+			continue
 		}
 
 		out = append(out, map[string]any{
@@ -3174,6 +3312,102 @@ func convertClaudeMessagesToGeminiContents(messages any, toolUseIDToName map[str
 	return out, nil
 }
 
+func historyThinkingSignature(block map[string]any, marked bool) (string, bool) {
+	signature, _ := block["signature"].(string)
+	signature = strings.TrimSpace(signature)
+	if marked {
+		unmarked, found := strings.CutPrefix(signature, geminiVertexThinkingSignatureMarker)
+		if !found {
+			return "", false
+		}
+		signature = strings.TrimSpace(unmarked)
+	}
+	return signature, isRealGeminiThoughtSignature(signature)
+}
+
+// isRealGeminiThoughtSignature 判断历史块上的签名能否回传：空串与占位签名不算。
+func isRealGeminiThoughtSignature(signature string) bool {
+	signature = strings.TrimSpace(signature)
+	return signature != "" && signature != geminiDummyThoughtSignature
+}
+
+// attachSignatureToTrailingText 把签名挂到 parts 末尾的文本 part 上，成功时返回 true。该 part 已有签名时，
+// 只有签名是从前面思考块转来的（下标为 carriedIndex）才被覆盖：紧随文本的签名块才是这段文本自己的签名。
+func attachSignatureToTrailingText(parts []any, signature string, carriedIndex int) bool {
+	if len(parts) == 0 {
+		return false
+	}
+	last, ok := parts[len(parts)-1].(map[string]any)
+	if !ok {
+		return false
+	}
+	if _, isText := last["text"]; !isText || (last["thoughtSignature"] != nil && carriedIndex != len(parts)-1) {
+		return false
+	}
+	last["thoughtSignature"] = signature
+	return true
+}
+
+// orderGeminiFunctionResponsesByCalls 把 user 消息里的 functionResponse 按上一条 model 消息的
+// functionCall 顺序重排（按 tool_use_id 匹配），未知 id 的结果排在其后；其它 part 位置不变。
+// 发往 Vertex v1 的 functionCall/functionResponse 不带 id，同名并行调用只能按位置对应。
+func orderGeminiFunctionResponsesByCalls(parts []any, positions []int, resultIDs []string, callIDs []string) {
+	if len(positions) < 2 || len(callIDs) == 0 {
+		return
+	}
+	callOrder := make(map[string]int, len(callIDs))
+	for i, id := range callIDs {
+		if _, seen := callOrder[id]; !seen && id != "" {
+			callOrder[id] = i
+		}
+	}
+	order := make([]int, len(positions))
+	for i := range order {
+		order[i] = i
+	}
+	sort.SliceStable(order, func(a, b int) bool {
+		rankA, knownA := callOrder[resultIDs[order[a]]]
+		rankB, knownB := callOrder[resultIDs[order[b]]]
+		if knownA != knownB {
+			return knownA
+		}
+		return knownA && rankA < rankB
+	})
+	results := make([]any, len(positions))
+	for i, pos := range positions {
+		results[i] = parts[pos]
+	}
+	for i, pos := range positions {
+		parts[pos] = results[order[i]]
+	}
+}
+
+// claudeDocumentToGeminiPart 转换 document 块：base64 来源转为 inlineData，纯文本来源转为 text part；
+// 其它来源返回 nil。
+func claudeDocumentToGeminiPart(block map[string]any) map[string]any {
+	source, ok := block["source"].(map[string]any)
+	if !ok {
+		return nil
+	}
+	data, _ := source["data"].(string)
+	switch sourceType, _ := source["type"].(string); sourceType {
+	case "base64":
+		mediaType, _ := source["media_type"].(string)
+		if mediaType == "" || data == "" {
+			return nil
+		}
+		return map[string]any{"inlineData": map[string]any{"mimeType": mediaType, "data": data}}
+	case "text":
+		if data == "" {
+			return nil
+		}
+		return map[string]any{"text": data}
+	default:
+		return nil
+	}
+}
+
+// extractClaudeToolResultMediaParts 取出 tool_result 里的图片与 base64 文档，按出现顺序。
 func extractClaudeContentText(v any) string {
 	switch t := v.(type) {
 	case string:
@@ -3213,6 +3447,10 @@ func extractClaudeToolResultContent(v any) (string, []any) {
 			continue
 		}
 		switch pm["type"] {
+		case "document":
+			if media := claudeDocumentToGeminiPart(pm); media != nil {
+				images = append(images, media)
+			}
 		case "text":
 			if value, ok := pm["text"].(string); ok {
 				_, _ = text.WriteString(value)
