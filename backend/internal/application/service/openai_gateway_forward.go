@@ -429,6 +429,14 @@ func (s *OpenAIGatewayService) Forward(ctx context.Context, c *gin.Context, acco
 			markDecodedModified()
 		}
 	}
+	// Older Kimi catalogs advertised none. Let K3.1 choose its default when a Responses client echoes it.
+	if isKimiK31Model(upstreamModel) {
+		for _, path := range []string{"reasoning.effort", "reasoning_effort"} {
+			if gjson.GetBytes(body, path).String() == "none" {
+				markPatchDelete(path)
+			}
+		}
+	}
 	if rawEffort := gjson.GetBytes(body, "reasoning.effort").String(); rawEffort != "" {
 		if normalizedEffort, changed := normalizeOpenAIReasoningEffortForUpstream(rawEffort, upstreamModel); changed {
 			markPatchSet("reasoning.effort", normalizedEffort)
