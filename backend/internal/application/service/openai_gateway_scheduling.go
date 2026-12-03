@@ -147,24 +147,30 @@ func (s *OpenAIGatewayService) generateSessionHash(c *gin.Context, groupID *int6
 		return ""
 	}
 
-	sessionID := explicitOpenAIRequestSessionID(c, body)
+	sessionID := explicitOpenAIHeaderSessionID(c)
+	if sessionID == "" && isGrokRequestContext(c) {
+		sessionID = strings.TrimSpace(c.GetHeader(grokConversationIDHeader))
+	}
+	var currentHash, legacyHash string
 	contentDerived := false
-	if sessionID == "" && len(body) > 0 {
-		// Claude Code's metadata identity is a real conversation signal. It must
-		// win over the content-derived fallback, whose stable-prefix assumptions
-		// are not guaranteed for Claude Code's evolving instructions/tool state.
-		if metadataSeed := deriveClaudeCodeMetadataSessionSeed(body); metadataSeed != "" {
-			sessionID = metadataSeed
-		} else {
-			sessionID = deriveOpenAIContentSessionSeed(body)
-			contentDerived = sessionID != ""
+	if sessionID == "" {
+		if fields, ok := scanOpenAISessionRootFields(body); ok {
+			sessionID = strings.TrimSpace(fields.promptCacheKey.String())
+			if sessionID == "" {
+				sessionID = claudeCodeMetadataSessionSeed(fields.metadataUser.String(), fields.metadataSession.String())
+			}
+			if sessionID == "" {
+				currentHash, legacyHash = deriveOpenAIContentSessionHashes(fields)
+				contentDerived = currentHash != ""
+			}
 		}
 	}
-	if sessionID == "" {
+	if sessionID != "" {
+		currentHash, legacyHash = deriveOpenAISessionHashes(sessionID)
+	}
+	if currentHash == "" {
 		return ""
 	}
-
-	currentHash, legacyHash := deriveOpenAISessionHashes(sessionID)
 	metadata := openAISessionHashMetadata{
 		legacyHash:     legacyHash,
 		contentDerived: contentDerived,
