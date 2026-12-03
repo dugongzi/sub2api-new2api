@@ -1268,13 +1268,19 @@ func (s *OpenAIGatewayService) selectAccountWithLoadAwareness(ctx context.Contex
 		})
 	}
 
+	diagnosticCtx := ctx
+	diagnosis := func() error {
+		scheduler := defaultOpenAIAccountScheduler{service: s}
+		details := scheduler.selectionFailureDetails(diagnosticCtx, OpenAIAccountScheduleRequest{GroupID: groupID, Platform: platform, RequestedModel: requestedModel, ExcludedIDs: excludedIDs, RequiredCapability: requiredCapability, RequireCompact: requireCompact}, "")
+		return noAvailableOpenAISelectionError(requestedModel, false, details)
+	}
 	ctx = s.withOpenAISchedulerCandidateFilter(ctx, groupID, platform, requestedModel, requireCompact, requiredCapability)
 	accounts, err := s.listSchedulableAccounts(ctx, groupID, platform)
 	if err != nil {
 		return nil, err
 	}
 	if len(accounts) == 0 {
-		return nil, ErrNoAvailableAccounts
+		return nil, diagnosis()
 	}
 
 	isExcluded := func(accountID int64) bool {
@@ -1386,7 +1392,7 @@ func (s *OpenAIGatewayService) selectAccountWithLoadAwareness(ctx context.Contex
 	}
 
 	if len(candidates) == 0 {
-		return nil, ErrNoAvailableAccounts
+		return nil, diagnosis()
 	}
 	hasHealthyStreamAccount := s.hasHealthyOpenAIStreamAccount(ctx, candidates)
 	rateOrder := openAILegacyUpstreamRateOrder{}

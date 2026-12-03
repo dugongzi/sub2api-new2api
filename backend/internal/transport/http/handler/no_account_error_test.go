@@ -301,3 +301,12 @@ func TestClassifyNoAccountError_ModelNotFoundOmitsRetryAfter(t *testing.T) {
 	require.Empty(t, c.Writer.Header().Get("Retry-After"),
 		"a permanent model configuration error has no recovery time")
 }
+
+// Client classification comes from the group-scoped diagnosis, independently of log details.
+func TestClassifyNoAccountError_ModelRateLimitReasonBreakdown(t *testing.T) {
+	reset := time.Now().Add(time.Minute)
+	fd := &fakeDiagnoser{resp: service.ModelAvailabilityDiagnosis{HasAccountsInPool: true, HasModelSupport: true, AllModelSupportingAccountsRateLimited: true, RateLimitResetAt: &reset}}
+	cls := classifyNoAccountErrorFromGin(newTestGinContextWithRequest(), fd, &service.APIKey{GroupID: ptrInt64(7)}, "custom-model", "custom-model", service.PlatformOpenAI)
+	require.Equal(t, http.StatusTooManyRequests, cls.Status)
+	require.NotContains(t, cls.Message, "model_rate_limited_reasons")
+}
