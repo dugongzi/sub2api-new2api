@@ -348,24 +348,28 @@ type AccountUsageHistory struct {
 	Cost       float64 `json:"cost"`        // 标准计费（total_cost）
 	ActualCost float64 `json:"actual_cost"` // 账号口径费用（total_cost * account_rate_multiplier）
 	UserCost   float64 `json:"user_cost"`   // 用户口径费用（actual_cost，受分组倍率影响）
+	// UpstreamErrors 当日上游错误次数；运维监控关闭时为 nil。
+	UpstreamErrors *int64 `json:"upstream_errors,omitempty"`
 }
 
 // AccountUsageSummary represents summary statistics for an account
 type AccountUsageSummary struct {
-	Days              int      `json:"days"`
-	ActualDaysUsed    int      `json:"actual_days_used"`
-	TotalCost         float64  `json:"total_cost"`      // 账号口径费用
-	TotalUserCost     float64  `json:"total_user_cost"` // 用户口径费用
-	TotalStandardCost float64  `json:"total_standard_cost"`
-	TotalRequests     int64    `json:"total_requests"`
-	TotalTokens       int64    `json:"total_tokens"`
-	AvgDailyCost      float64  `json:"avg_daily_cost"` // 账号口径日均
-	AvgDailyUserCost  float64  `json:"avg_daily_user_cost"`
-	AvgDailyRequests  float64  `json:"avg_daily_requests"`
-	AvgDailyTokens    float64  `json:"avg_daily_tokens"`
-	AvgDurationMs     float64  `json:"avg_duration_ms"`
-	AvgFirstTokenMs   *float64 `json:"avg_first_token_ms"`
-	Today             *struct {
+	TotalUpstreamErrors *int64   `json:"total_upstream_errors,omitempty"`
+	TodayUpstreamErrors *int64   `json:"today_upstream_errors,omitempty"`
+	Days                int      `json:"days"`
+	ActualDaysUsed      int      `json:"actual_days_used"`
+	TotalCost           float64  `json:"total_cost"`      // 账号口径费用
+	TotalUserCost       float64  `json:"total_user_cost"` // 用户口径费用
+	TotalStandardCost   float64  `json:"total_standard_cost"`
+	TotalRequests       int64    `json:"total_requests"`
+	TotalTokens         int64    `json:"total_tokens"`
+	AvgDailyCost        float64  `json:"avg_daily_cost"` // 账号口径日均
+	AvgDailyUserCost    float64  `json:"avg_daily_user_cost"`
+	AvgDailyRequests    float64  `json:"avg_daily_requests"`
+	AvgDailyTokens      float64  `json:"avg_daily_tokens"`
+	AvgDurationMs       float64  `json:"avg_duration_ms"`
+	AvgFirstTokenMs     *float64 `json:"avg_first_token_ms"`
+	Today               *struct {
 		Date     string  `json:"date"`
 		Cost     float64 `json:"cost"`
 		UserCost float64 `json:"user_cost"`

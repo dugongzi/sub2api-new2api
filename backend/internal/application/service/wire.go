@@ -271,6 +271,7 @@ func ProvideAccountUsageService(
 	tlsFPProfileService *TLSFingerprintProfileService,
 	httpUpstream HTTPUpstream,
 	openAIGatewayService *OpenAIGatewayService,
+	opsService *OpsService,
 	cfg *config.Config,
 ) *AccountUsageService {
 	service := NewAccountUsageService(
@@ -290,6 +291,9 @@ func ProvideAccountUsageService(
 	if openAIGatewayService != nil {
 		service.SetCodexSimulationSettingService(openAIGatewayService.settingService)
 		service.oauthGatewayLimiter = openAIGatewayService
+	}
+	if opsService != nil {
+		service.opsMonitoring = opsService
 	}
 	service.agentIdentityWS = openAIGatewayService
 	service.cfg = cfg

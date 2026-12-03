@@ -528,9 +528,12 @@ export interface AccountUsageHistory {
   cost: number
   actual_cost: number // Account cost (account multiplier)
   user_cost: number // User/API key billed cost (group multiplier)
+  upstream_errors?: number | null
 }
 
 export interface AccountUsageSummary {
+  total_upstream_errors?: number | null
+  today_upstream_errors?: number | null
   days: number
   actual_days_used: number
   total_cost: number // Account cost (account multiplier)

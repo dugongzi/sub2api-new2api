@@ -591,6 +591,7 @@ export interface WindowStats {
   cost: number // Account cost (account multiplier)
   standard_cost?: number
   user_cost?: number
+  upstream_errors?: number | null
 }
 
 export interface UsageProgress {
