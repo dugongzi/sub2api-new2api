@@ -36,7 +36,7 @@ vi.mock('@/api/admin', () => ({
       bulkUpdate: vi.fn()
     },
     proxies: {
-      getAll: getAllProxies
+      getAllWithCount: getAllProxies
     },
     groups: {
       getAll: getAllGroups
@@ -52,7 +52,7 @@ vi.mock('../data/datasources/adminAccountQueries', async (importOriginal) => ({
 vi.mock('../data/datasources/adminAccountActions', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../data/datasources/adminAccountActions')>()), batchRefresh,
 }))
-vi.mock('@/features/admin-proxies/data/datasources/adminProxiesDatasource', () => ({ getAll: getAllProxies }))
+vi.mock('@/features/admin-proxies/data/datasources/adminProxiesDatasource', () => ({ getAllWithCount: getAllProxies }))
 vi.mock('@/features/admin-groups/data/datasources/adminGroupQueries', () => ({ getAll: getAllGroups }))
 
 vi.mock('@/core/stores/appStore', () => ({

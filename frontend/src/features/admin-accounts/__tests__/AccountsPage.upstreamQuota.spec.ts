@@ -52,7 +52,7 @@ vi.mock('@/api/admin', () => ({
       batchRefresh: vi.fn(),
       toggleSchedulable: vi.fn()
     },
-    proxies: { getAll: getAllProxies },
+    proxies: { getAllWithCount: getAllProxies },
     groups: { getAll: getAllGroups }
   }
 }))
@@ -75,7 +75,7 @@ vi.mock('@/features/admin-accounts/data/datasources/adminAccountActions', async 
   refreshOpenAIQuotaBatch
 }))
 
-vi.mock('@/features/admin-proxies/data/datasources/adminProxiesDatasource', () => ({ getAll: getAllProxies }))
+vi.mock('@/features/admin-proxies/data/datasources/adminProxiesDatasource', () => ({ getAllWithCount: getAllProxies }))
 vi.mock('@/features/admin-groups/data/datasources/adminGroupQueries', () => ({ getAll: getAllGroups }))
 
 vi.mock('@/core/stores/appStore', () => ({

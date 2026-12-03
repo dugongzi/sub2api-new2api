@@ -5,12 +5,53 @@ package service
 import (
 	"context"
 	"net/http"
+	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/platform/config"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/usagestats"
 	"github.com/stretchr/testify/require"
 )
+
+func TestGrokFreeQuotaRefreshPublishesBeforeNextSelection(t *testing.T) {
+	for _, queryFails := range []bool{false, true} {
+		name := "over_limit"
+		if queryFails {
+			name = "query_failure"
+		}
+		t.Run(name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				cfg := &config.Config{}
+				cfg.Gateway.Grok.FreeQuotaSoftGateEnabled = true
+				cfg.Gateway.Grok.FreeQuotaTokenLimit = 100
+				cfg.Gateway.Grok.FreeQuotaSoftGatePercent = 95
+				cfg.Gateway.Grok.FreeQuotaWindowHours = 24
+				usage := &grokQuotaUsageLogRepo{stats: &usagestats.AccountStats{Tokens: 95}}
+				if queryFails {
+					usage.err = context.DeadlineExceeded
+				}
+				cache := &sync.Map{}
+				defer freeQuotaRefreshInFlight.Delete(cache)
+				accounts := []Account{{ID: 1, Platform: PlatformGrok, Type: AccountTypeOAuth, Credentials: map[string]any{"plan_type": "free"}}}
+				selectAccounts := func() []Account {
+					return filterGrokFreeQuotaAccountsCore(context.Background(), cfg, usage, cache, accounts)
+				}
+				require.Equal(t, accounts, selectAccounts(), "a cache miss fails open")
+				// Both cache publication and deferred refresh cleanup finish before the next selection.
+				synctest.Wait()
+				if queryFails {
+					require.Equal(t, accounts, selectAccounts())
+				} else {
+					require.Empty(t, selectAccounts())
+				}
+				synctest.Wait()
+				require.Equal(t, 1, usage.calls)
+			})
+		})
+	}
+}
 
 func TestGrokRollingQuotaSelection(t *testing.T) {
 	ctx := context.Background()

@@ -1,5 +1,6 @@
 import type { ComputedRef, Ref } from 'vue'
 import type { Column } from '@/common/types/uiTypes'
+import type { BatchApiKeyUsageStats } from '@/features/usage/data/datasources/usageDatasource'
 import type { PublicSettings } from '@/types/common'
 import type {
   ApiKey,
@@ -77,10 +78,7 @@ export interface KeysTableContext {
   isUsageStatsLoading: (apiKeyId: number) => boolean
   hasUsageStatsError: (apiKeyId: number) => boolean
   pendingUsageAvailable: Ref<boolean>
-  usageCost: (
-    apiKeyId: number,
-    field: 'today_actual_cost' | 'total_actual_cost'
-  ) => number
+  usageStats: Readonly<Ref<Partial<Record<number, BatchApiKeyUsageStats>>>>
   pendingUsage: (apiKeyId: number) => number
   quotaUsedWithPending: (apiKey: ApiKey) => number
   confirmResetRateLimitFromTable: (key: ApiKey) => void

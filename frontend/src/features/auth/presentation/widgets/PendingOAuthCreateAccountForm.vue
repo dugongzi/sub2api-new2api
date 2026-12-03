@@ -39,7 +39,7 @@
       :disabled="isSubmitting || isSendingCode"
       :input-id="`${testIdPrefix}-local-captcha`"
     />
-    <div v-if="emailVerifyEnabled" class="flex gap-3">
+    <div class="flex gap-3">
       <input
         v-model="verifyCode"
         :data-testid="`${testIdPrefix}-create-account-verify-code`"
@@ -66,10 +66,10 @@
         }}
       </button>
     </div>
-    <p v-if="emailVerifyEnabled && sendCodeSuccess" class="text-sm text-green-600 dark:text-green-400">
+    <p v-if="sendCodeSuccess" class="text-sm text-green-600 dark:text-green-400">
       {{ t('auth.codeSentSuccess') }}
     </p>
-    <p v-else-if="emailVerifyEnabled" class="text-xs text-gray-500 dark:text-dark-400">
+    <p v-else class="text-xs text-gray-500 dark:text-dark-400">
       {{ t('auth.verificationCodeHint') }}
     </p>
     <input
@@ -153,7 +153,9 @@ const sendCodeError = ref('')
 const sendCodeSuccess = ref(false)
 const countdown = ref(0)
 const invitationCodeEnabled = ref(false)
-const emailVerifyEnabled = ref(true)
+// Pending OAuth always verifies the email code. The global setting only controls
+// whether the register endpoint also requires a fresh human-verification proof.
+const requiresSubmitCaptcha = ref(false)
 const turnstileEnabled = ref(false)
 const turnstileSiteKey = ref('')
 const humanVerificationProvider = ref<ExternalHumanVerificationProvider>('turnstile')
@@ -325,7 +327,7 @@ async function handleSubmit() {
   }
 
   let tencentProof: TencentCaptchaProof | null = null
-  if (!emailVerifyEnabled.value) {
+  if (requiresSubmitCaptcha.value) {
     if (inlineHumanVerificationRequired.value && !turnstileToken.value) {
       sendCodeError.value = t('auth.completeVerification')
       return
@@ -345,9 +347,9 @@ async function handleSubmit() {
   emit('submit', {
     email: trimmedEmail,
     password: password.value,
-    verifyCode: emailVerifyEnabled.value ? verifyCode.value.trim() : '',
+    verifyCode: verifyCode.value.trim(),
     invitationCode: invitationCode.value.trim() || undefined,
-    ...(!emailVerifyEnabled.value && inlineHumanVerificationRequired.value
+    ...(requiresSubmitCaptcha.value && inlineHumanVerificationRequired.value
       ? { captchaToken: turnstileToken.value }
       : {}),
     ...(tencentProof
@@ -356,15 +358,15 @@ async function handleSubmit() {
           tencentCaptchaRandstr: tencentProof.randstr
         }
       : {}),
-    ...(!emailVerifyEnabled.value && localCaptchaEnabled.value
+    ...(requiresSubmitCaptcha.value && localCaptchaEnabled.value
       ? { captchaId: localCaptchaId.value, captchaCode: localCaptchaCode.value }
       : {})
   })
 
-  if (!emailVerifyEnabled.value && turnstileEnabled.value) {
+  if (requiresSubmitCaptcha.value && turnstileEnabled.value) {
     resetTurnstile()
   }
-  if (!emailVerifyEnabled.value && localCaptchaEnabled.value) {
+  if (requiresSubmitCaptcha.value && localCaptchaEnabled.value) {
     void localCaptchaRef.value?.reset()
   }
 }
@@ -377,7 +379,7 @@ onMounted(async () => {
   try {
     const settings = await getPublicSettings()
     invitationCodeEnabled.value = settings.invitation_code_enabled === true
-    emailVerifyEnabled.value = settings.email_verify_enabled !== false
+    requiresSubmitCaptcha.value = settings.email_verify_enabled === false
     const verification = resolveHumanVerification(settings)
     turnstileEnabled.value = verification.external
     turnstileSiteKey.value = verification.siteKey
@@ -390,7 +392,7 @@ onMounted(async () => {
     localCaptchaEnabled.value = verification.provider === 'local'
   } catch {
     invitationCodeEnabled.value = false
-    emailVerifyEnabled.value = true
+    requiresSubmitCaptcha.value = false
     turnstileEnabled.value = false
     turnstileSiteKey.value = ''
     humanVerificationAPIEndpoint.value = ''

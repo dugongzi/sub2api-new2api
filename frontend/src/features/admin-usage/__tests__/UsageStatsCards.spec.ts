@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
+import { nextTick } from 'vue'
 
 import UsageStatsCards from '@/features/admin-usage/presentation/widgets/UsageStatsCards.vue'
 
@@ -52,6 +53,7 @@ describe('UsageStatsCards', () => {
       global: {
         stubs: {
           Icon: true,
+          Teleport: true,
         },
       },
     })
@@ -65,25 +67,26 @@ describe('UsageStatsCards', () => {
     expect(text).toContain('22')
   })
 
-  it('keeps the cache breakdown tooltip inside narrow viewports', () => {
+  it('shows the teleported cache breakdown on keyboard focus and hides it on blur', async () => {
     const wrapper = mount(UsageStatsCards, {
-      props: {
-        stats,
-      },
-      global: {
-        stubs: {
-          Icon: true,
-        },
-      },
+      attachTo: document.body,
+      props: { stats },
+      global: { stubs: { Icon: true } },
     })
-
-    const tooltip = wrapper.get('[data-testid="cache-breakdown-tooltip"]')
-    expect(tooltip.classes()).toContain('right-0')
-    expect(tooltip.classes()).toContain('sm:left-1/2')
-    expect(tooltip.classes()).toContain('sm:-translate-x-1/2')
-    expect(tooltip.classes()).toContain('hidden')
-    expect(tooltip.classes()).toContain('group-hover:block')
-    expect(tooltip.classes()).not.toContain('opacity-0')
+    try {
+      const trigger = wrapper.get<HTMLElement>('[tabindex="0"]').element
+      const tooltip = document.body.querySelector<HTMLElement>('[role="tooltip"]')!
+      expect(tooltip.parentElement).toBe(document.body)
+      expect(tooltip.style.display).toBe('none')
+      trigger.focus()
+      await nextTick()
+      expect(tooltip.style.display).not.toBe('none')
+      trigger.blur()
+      await nextTick()
+      expect(tooltip.style.display).toBe('none')
+    } finally {
+      wrapper.unmount()
+    }
   })
 
   it('ignores injected account cost for user audiences', () => {
@@ -96,6 +99,7 @@ describe('UsageStatsCards', () => {
       global: {
         stubs: {
           Icon: true,
+          Teleport: true,
         },
       },
     })
@@ -113,6 +117,7 @@ describe('UsageStatsCards', () => {
       global: {
         stubs: {
           Icon: true,
+          Teleport: true,
         },
       },
     })

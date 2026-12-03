@@ -607,6 +607,22 @@ describe('user KeysView column settings', () => {
     expect(getDashboardApiKeysUsage.mock.calls.map(([ids]) => ids)).toEqual([[1], [1]])
   })
 
+  it('shows true zero costs and clears the previous request when a refreshed key has no stats', async () => {
+    getDashboardApiKeysUsage.mockResolvedValueOnce({
+      stats: { 1: { api_key_id: 1, today_actual_cost: 0, total_actual_cost: 12 } },
+    })
+    const wrapper = await mountView()
+    const usage = () => wrapper.get('[data-test="usage"]').text()
+    expect(usage()).toContain('$0.0000')
+    expect(usage()).toContain('$12.0000')
+    await wrapper.get('button[title="Refresh"]').trigger('click')
+    await flushPromises()
+    expect(usage()).toContain('—')
+    expect(usage()).not.toContain('$0.0000')
+    expect(usage()).not.toContain('$12.0000')
+    wrapper.unmount()
+  })
+
   it('splits 25 API keys into five usage requests', async () => {
     const items = Array.from({ length: 25 }, (_, index) => ({
       ...createApiKey(),

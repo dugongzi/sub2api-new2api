@@ -30,6 +30,8 @@ const messages: Record<string, string> = {
   'admin.dashboard.day': 'Day',
   'admin.dashboard.hour': 'Hour',
   'admin.usage.failedToLoadUser': 'Failed to load user',
+  'admin.usage.user': 'User',
+  'admin.usage.username': 'Username',
   'admin.usage.requestId': 'Request ID',
   'admin.usage.upstreamRequestId': 'Upstream ID',
   'admin.users.columnSettings': 'Column settings',
@@ -238,11 +240,22 @@ describe('admin UsageView request ID column visibility', () => {
     expect(columns()).toContain('upstream_request_id')
   })
 
+  it('shows the username after the user column and lets operators hide it', async () => {
+    const wrapper = mountRouteFilteredUsageView()
+    await flushPromises()
+    const columns = () => wrapper.getComponent({ name: 'UsageTable' }).props('columns').map((c: { key: string }) => c.key)
+    expect(columns().slice(0, 2)).toEqual(['user', 'username'])
+    await wrapper.get('button[title="Column settings"]').trigger('click')
+    await wrapper.findAll('button').find(button => button.text() === 'Username')!.trigger('click')
+    expect(columns()).not.toContain('username')
+  })
+
   it('writes separately identifiable upstream diagnostics into the downloaded workbook', async () => {
     vi.useRealTimers()
     const wrapper = mountRouteFilteredUsageView()
     await flushPromises()
     list.mockResolvedValue({ items: [{
+      user: { email: 'alice@example.test', username: '  Alice  ' },
       image_input_cost: 0.00000002, image_output_cost: 0.12, request_id: 'local-1', upstream_request_id: 'upstream-2', model: 'requested', upstream_model: 'sent',
       upstream_response_model: 'returned', upstream_model_mismatch: true, reasoning_effort: 'high', upstream_reasoning_effort: 'xhigh',
     }, { request_id: 'older', model: 'original', reasoning_effort: 'low' }], total: 2 })
@@ -258,11 +271,12 @@ describe('admin UsageView request ID column visibility', () => {
     const book = XLSX.read(buffer, { type: 'array' })
     const rows = XLSX.utils.sheet_to_json(book.Sheets.Usage, { defval: '' })
     expect(rows[0]).toMatchObject({
+      User: 'alice@example.test', Username: 'Alice',
       'usage.imageInputCost': 0.00000002, 'usage.imageOutputCost': 0.12, 'Request ID': 'local-1', 'Upstream ID': 'upstream-2', 'usage.requestedModel': 'requested',
       'usage.sentUpstreamModel': 'sent', 'usage.upstreamResponseModel': 'returned', 'usage.upstreamModelMismatch': 'common.yes',
       'usage.requestedReasoningEffort': 'High', 'usage.reasoningEffort': 'XHigh',
     })
-    expect(rows[1]).toMatchObject({ 'usage.imageInputCost': 0, 'usage.imageOutputCost': 0, 'Request ID': 'older', 'Upstream ID': '', 'usage.sentUpstreamModel': 'original', 'usage.reasoningEffort': 'Low' })
+    expect(rows[1]).toMatchObject({ User: '', Username: '', 'usage.imageInputCost': 0, 'usage.imageOutputCost': 0, 'Request ID': 'older', 'Upstream ID': '', 'usage.sentUpstreamModel': 'original', 'usage.reasoningEffort': 'Low' })
   })
 })
 
