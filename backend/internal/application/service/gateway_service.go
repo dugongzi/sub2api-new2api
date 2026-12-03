@@ -1526,3 +1526,29 @@ func (s *GatewayService) debugLogGatewaySnapshot(tag string, headers http.Header
 	// 写入文件（调试用，并发写入可能交错但不影响可读性）
 	_, _ = f.WriteString(buf.String())
 }
+
+type GatewayStickySessionCompareCache interface {
+	// CompareAndBindSessionAccountID writes accountID and returns true when the
+	// key is missing, already holds accountID (only the TTL is refreshed) or
+	// holds one of replaceableAccountIDs, i.e. a value this request may have
+	// written itself. A key holding any other account was rebound by another
+	// request: it is left alone and false is returned.
+	CompareAndBindSessionAccountID(ctx context.Context, groupID int64, sessionHash string, accountID int64, replaceableAccountIDs []int64, ttl time.Duration) (bool, error)
+}
+
+// BindStickySessionUnlessRebound writes the terminal session -> account binding
+// unless another request rebound the key while this one was forwarding. The
+// write only covers values this request may have written itself: a missing key,
+// accountID (only the TTL is refreshed) and the accounts it failed over from.
+// Any other value belongs to another request and survives. Caches without the
+// compare capability fall back to the unconditional write.
+func (s *GatewayService) BindStickySessionUnlessRebound(ctx context.Context, groupID *int64, sessionHash string, accountID int64, replaceableAccountIDs []int64) error {
+	if sessionHash == "" || accountID <= 0 || s.cache == nil {
+		return nil
+	}
+	if cache, ok := s.cache.(GatewayStickySessionCompareCache); ok {
+		_, err := cache.CompareAndBindSessionAccountID(ctx, derefGroupID(groupID), sessionHash, accountID, replaceableAccountIDs, stickySessionTTL)
+		return err
+	}
+	return s.BindStickySession(ctx, groupID, sessionHash, accountID)
+}
