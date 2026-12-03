@@ -205,7 +205,7 @@ func groupCodexModelMetadata(
 			return codexModelMetadataOverride{}, false
 		}
 	}
-	if !isConcreteRequestPlatform(platform) {
+	if !isCodexCatalogPlatform(platform) {
 		return codexModelMetadataOverride{}, false
 	}
 
@@ -623,7 +623,7 @@ func resolveCodexCompositeModelTarget(
 	claimedPlatforms := make(map[string]struct{})
 	for _, account := range accounts {
 		platform := strings.TrimSpace(account.Platform)
-		if !isConcreteRequestPlatform(platform) || !codexExplicitModelMappingClaims(account, modelID) {
+		if !isCodexCatalogPlatform(platform) || !codexExplicitModelMappingClaims(account, modelID) {
 			continue
 		}
 		claimedPlatforms[platform] = struct{}{}

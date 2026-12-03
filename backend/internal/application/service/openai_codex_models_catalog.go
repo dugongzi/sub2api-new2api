@@ -41,7 +41,7 @@ func (s *GatewayService) BuildCodexModelsManifestForGroup(
 	if effectivePlatform == "" {
 		effectivePlatform = group.Platform
 	}
-	if effectivePlatform != PlatformComposite && !isConcreteRequestPlatform(effectivePlatform) {
+	if effectivePlatform != PlatformComposite && !isCodexCatalogPlatform(effectivePlatform) {
 		return BuildCodexModelsManifest(modelIDs)
 	}
 
@@ -913,4 +913,8 @@ func loadCodexGroupCatalogAccounts(ctx context.Context, repo AccountRepository, 
 		return visible, catalog, nil
 	}
 	return visible, groupAccounts, nil
+}
+
+func isCodexCatalogPlatform(platform string) bool {
+	return platform == PlatformCommandCode || isConcreteRequestPlatform(platform)
 }
