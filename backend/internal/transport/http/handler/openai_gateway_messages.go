@@ -504,7 +504,7 @@ func (h *OpenAIGatewayHandler) anthropicStreamingAwareError(c *gin.Context, stat
 func (h *OpenAIGatewayHandler) handleAnthropicFailoverExhausted(c *gin.Context, failoverErr *service.UpstreamFailoverError, streamStarted bool) {
 	if failoverErr != nil {
 		service.SetOpsUpstreamError(c, failoverErr.StatusCode, service.ExtractUpstreamErrorMessage(failoverErr.ResponseBody), "")
-		copyFailoverRetryAfter(c, failoverErr.ResponseHeaders)
+		applyRateLimitRetryAfter(c, failoverErr, h.cfg)
 		if failoverErr.IsOpenAIOAuthGatewayRateLimit() {
 			status := failoverErr.ClientStatusCode
 			if status == 0 {
