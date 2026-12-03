@@ -4,12 +4,13 @@ import OpsErrorDetailModal from '../presentation/widgets/OpsErrorDetailDialog.vu
 
 const mocks = vi.hoisted(() => ({
   getRequestErrorDetail: vi.fn(),
+  getUpstreamErrorDetail: vi.fn(),
   listRequestErrorUpstreamErrors: vi.fn()
 }))
 
 vi.mock('@/features/admin-ops/data/datasources/opsErrorQueries', () => ({
     getRequestErrorDetail: mocks.getRequestErrorDetail,
-    getUpstreamErrorDetail: vi.fn(),
+    getUpstreamErrorDetail: mocks.getUpstreamErrorDetail,
     listRequestErrorUpstreamErrors: mocks.listRequestErrorUpstreamErrors
 }))
 
@@ -73,5 +74,43 @@ describe('OpsErrorDetailModal', () => {
     expect(wrapper.text()).toContain('429')
     expect(wrapper.findAll('pre')).toHaveLength(2)
     expect(wrapper.text()).not.toContain('admin.ops.errorDetail.payloads.upstream_detail')
+  })
+
+  it('shows the requester alongside the account for a provider 400 in request details', async () => {
+    mocks.getRequestErrorDetail.mockResolvedValue({
+      id: 2,
+      created_at: '2026-11-20T00:00:00Z',
+      phase: 'upstream',
+      type: 'upstream_error',
+      error_owner: 'provider',
+      status_code: 400,
+      upstream_status_code: 400,
+      platform: 'openai',
+      account_name: 'test-provider-account',
+      user_id: 42,
+      user_email: 'requester@example.test'
+    })
+
+    const wrapper = shallowMount(OpsErrorDetailModal, {
+      props: { show: true, errorId: 2, errorType: 'request' },
+      global: {
+        stubs: {
+          BaseDialog: { template: '<div><slot /></div>' },
+          Icon: true
+        }
+      }
+    })
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('test-provider-account')
+    expect(wrapper.text()).toContain('requester@example.test')
+
+    mocks.getUpstreamErrorDetail.mockResolvedValue({
+      phase: 'upstream', error_owner: 'provider', account_id: 3, user_email: 'requester@example.test',
+    })
+    await wrapper.setProps({ errorId: 3, errorType: 'upstream' })
+    await flushPromises()
+    expect(wrapper.text()).toContain('admin.ops.errorDetail.account')
+    expect(wrapper.text()).not.toContain('requester@example.test')
   })
 })
