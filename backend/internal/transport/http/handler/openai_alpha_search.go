@@ -214,7 +214,9 @@ func (h *OpenAIGatewayHandler) AlphaSearch(c *gin.Context) {
 
 		var failoverErr *service.UpstreamFailoverError
 		if !errors.As(err, &failoverErr) {
-			h.gatewayService.ReportOpenAIAccountScheduleResult(account, account.GetMappedModel(requestedModel), false, nil, err)
+			if failoverErr.Reason != service.OpenAIAlphaSearchRejectedReason {
+				h.gatewayService.ReportOpenAIAccountScheduleResult(account, account.GetMappedModel(requestedModel), false, nil, err)
+			}
 			if c.Writer.Size() == writerSizeBeforeForward {
 				h.errorResponse(c, http.StatusBadGateway, "upstream_error", "Upstream request failed")
 			}

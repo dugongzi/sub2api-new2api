@@ -259,6 +259,7 @@ func (s *OpenAIGatewayService) handleStreamingResponseWithReasoning(ctx context.
 	sawFailedEvent := false
 	successfulTerminalEvent := false
 	terminalEventType := ""
+	afterOutputFailureRecorded := false
 	sawResponseFailedEvent := false
 	pendingErrorEvent := false
 	responsesSemanticOutputSeen := false
@@ -635,10 +636,14 @@ func (s *OpenAIGatewayService) handleStreamingResponseWithReasoning(ctx context.
 				} else {
 					// 已有语义输出时不能换号，但仍要按语义状态更新账号健康
 					// （401/403 凭据信号/429/503/529）。
+					if !afterOutputFailureRecorded {
+						s.recordOpenAIStreamUpstreamError(c, account, false, upstreamRequestID, openAIStreamFailedAfterOutputKind, dataBytes, failedMessage)
+						afterOutputFailureRecorded = true
+					}
 					s.handleOpenAIStreamTerminalAccountSideEffects(c, account, dataBytes, failedMessage, resp.Header, mappedModel)
 					if openAIStreamFailureIsExplicitlyRetryable(dataBytes, failedMessage) {
 						s.applyOpenAICapacityModelCooldownForRequest(c, account, dataBytes, mappedModel)
-						s.recordOpenAIStreamUpstreamError(c, account, false, upstreamRequestID, "http_error", dataBytes, failedMessage)
+
 						if !capacityFailoverSuppressedLogged && isOpenAIUpstreamCapacityShedEvent(dataBytes) {
 							logOpenAICapacityFailoverSuppressed(ctx, account, "native_sse", upstreamRequestID, eventType)
 							capacityFailoverSuppressedLogged = true
