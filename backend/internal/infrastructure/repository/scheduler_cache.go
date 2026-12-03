@@ -53,6 +53,17 @@ const (
 	schedulerGroupLifecycleOwnerTokenBytes = 16
 )
 
+// Compare and write in Redis so concurrent writers cannot mix full records and
+// metadata. Missing or unreadable values are repaired by the original SET.
+var writeSchedulerAccountPayloadsScript = redis.NewScript(`
+for index, key in ipairs(KEYS) do
+    if redis.pcall('GET', key) ~= ARGV[index] then
+        redis.call('SET', key, ARGV[index])
+    end
+end
+return 1
+`)
+
 var updateSchedulerLastUsedScript = redis.NewScript(`
 local updated = 0
 for index = 1, #ARGV do
@@ -1386,7 +1397,12 @@ func (c *schedulerCache) writeAccountPayloads(ctx context.Context, accounts []se
 		return nil, nil, nil
 	}
 
-	pipe := c.rdb.Pipeline()
+	chunkSize := c.writeChunkSize
+	if chunkSize <= 0 {
+		chunkSize = defaultSchedulerSnapshotWriteChunkSize
+	}
+	keys := make([]string, 0, 2*min(len(accounts), chunkSize))
+	payloads := make([]any, 0, cap(keys))
 	var cacheableAccounts []service.Account
 	var accountIDs []int64
 	if collectIDs {
@@ -1394,16 +1410,15 @@ func (c *schedulerCache) writeAccountPayloads(ctx context.Context, accounts []se
 	} else {
 		cacheableAccounts = make([]service.Account, 0, len(accounts))
 	}
-	pending := 0
 	flush := func() error {
-		if pending == 0 {
+		if len(keys) == 0 {
 			return nil
 		}
-		if _, err := pipe.Exec(ctx); err != nil {
+		if err := writeSchedulerAccountPayloadsScript.Run(ctx, c.rdb, keys, payloads...).Err(); err != nil {
 			return err
 		}
-		pipe = c.rdb.Pipeline()
-		pending = 0
+		keys = keys[:0]
+		payloads = payloads[:0]
 		return nil
 	}
 
@@ -1418,8 +1433,8 @@ func (c *schedulerCache) writeAccountPayloads(ctx context.Context, accounts []se
 		}
 
 		id := strconv.FormatInt(account.ID, 10)
-		pipe.Set(ctx, schedulerAccountKey(id), fullPayload, 0)
-		pipe.Set(ctx, schedulerAccountMetaKey(id), metaPayload, 0)
+		keys = append(keys, schedulerAccountKey(id), schedulerAccountMetaKey(id))
+		payloads = append(payloads, fullPayload, metaPayload)
 		// Do not touch the hot LastUsedAt side key here: a lagging snapshot
 		// rebuild must not overwrite a newer scheduler update.
 		if collectIDs {
@@ -1427,8 +1442,7 @@ func (c *schedulerCache) writeAccountPayloads(ctx context.Context, accounts []se
 		} else {
 			cacheableAccounts = append(cacheableAccounts, account)
 		}
-		pending++
-		if pending >= c.writeChunkSize {
+		if len(keys)/2 >= chunkSize {
 			if err := flush(); err != nil {
 				return nil, nil, err
 			}

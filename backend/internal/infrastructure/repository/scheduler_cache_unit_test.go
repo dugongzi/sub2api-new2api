@@ -54,6 +54,45 @@ func TestSchedulerCacheWriteAccountIDsSkipsUnencodableTimes(t *testing.T) {
 	require.Nil(t, invalid)
 }
 
+// An unconditional SET removes the TTL even if the stored bytes are identical.
+func TestSchedulerCacheSkipsUnchangedAccountPayloads(t *testing.T) {
+	ctx := context.Background()
+	cache, mr := newSchedulerCacheUnitWithRedis(t)
+	cache.writeChunkSize = 1
+	accounts := []service.Account{{ID: 42, Credentials: map[string]any{"secret": "a"}}, {ID: 12}}
+	ids, err := cache.writeAccountIDs(ctx, accounts)
+	require.NoError(t, err)
+	require.Equal(t, []int64{42, 12}, ids)
+	full, meta := schedulerAccountKey("42"), schedulerAccountMetaKey("42")
+	for _, key := range []string{full, meta, schedulerAccountKey("12"), schedulerAccountMetaKey("12")} {
+		mr.SetTTL(key, time.Hour)
+	}
+	cacheable, err := cache.writeAccounts(ctx, accounts)
+	require.NoError(t, err)
+	require.Equal(t, accounts, cacheable)
+	require.Equal(t, time.Hour, mr.TTL(full))
+	require.Equal(t, time.Hour, mr.TTL(meta))
+
+	accounts[0].Credentials["secret"] = "b"
+	ids, err = cache.writeAccountIDs(ctx, accounts)
+	require.NoError(t, err)
+	require.Equal(t, []int64{42, 12}, ids)
+	got, err := cache.GetAccount(ctx, 42)
+	require.NoError(t, err)
+	require.NotNil(t, got)
+	require.Equal(t, "b", got.Credentials["secret"])
+	require.Zero(t, mr.TTL(full))
+	require.Equal(t, time.Hour, mr.TTL(meta))
+	require.Equal(t, time.Hour, mr.TTL(schedulerAccountKey("12")))
+	require.Equal(t, time.Hour, mr.TTL(schedulerAccountMetaKey("12")))
+
+	mr.SetTTL(full, time.Hour)
+	mr.Del(meta)
+	require.NoError(t, cache.SetAccount(ctx, &accounts[0]))
+	require.True(t, mr.Exists(meta))
+	require.Equal(t, time.Hour, mr.TTL(full))
+}
+
 func TestSchedulerCacheSetAccountClearsUnencodablePayload(t *testing.T) {
 	ctx := context.Background()
 	cache := newSchedulerCacheUnit(t)
