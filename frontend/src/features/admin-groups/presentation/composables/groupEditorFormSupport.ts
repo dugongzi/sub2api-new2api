@@ -17,6 +17,7 @@ export const manifestFormConfig = (saved?: import("../../data/dtos/adminGroupDto
   enabled: saved?.enabled ?? false,
   account_ids: [...(saved?.account_ids ?? [])],
   fallback_to_scheduler: saved?.fallback_to_scheduler ?? false,
+  keep_hidden_auto_modes: saved?.keep_hidden_auto_modes ?? false,
 });
 
 const baseGroupFormState = () => {
