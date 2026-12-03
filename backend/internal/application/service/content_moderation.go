@@ -3,7 +3,7 @@ package service
 import (
 	"context"
 	"crypto/sha256"
-	"encoding/hex"
+	"golang.org/x/sync/singleflight"
 	"net/http"
 	"strings"
 	"sync"
@@ -140,6 +140,7 @@ type ContentModerationConfig struct {
 	SampleRate           int                            `json:"sample_rate"`
 	AllGroups            bool                           `json:"all_groups"`
 	GroupIDs             []int64                        `json:"group_ids"`
+	ExcludedAccountIDs   []int64                        `json:"excluded_account_ids,omitempty"`
 	RecordNonHits        bool                           `json:"record_non_hits"`
 	Thresholds           map[string]float64             `json:"thresholds"`
 	WorkerCount          int                            `json:"worker_count"`
@@ -180,6 +181,8 @@ type ContentModerationConfigView struct {
 	SampleRate                     int                                     `json:"sample_rate"`
 	AllGroups                      bool                                    `json:"all_groups"`
 	GroupIDs                       []int64                                 `json:"group_ids"`
+	ExcludedAccountIDs             []int64                                 `json:"excluded_account_ids"`
+	ExcludedAccounts               []ContentModerationExcludedAccount      `json:"excluded_accounts"`
 	RecordNonHits                  bool                                    `json:"record_non_hits"`
 	Thresholds                     map[string]float64                      `json:"thresholds"`
 	WorkerCount                    int                                     `json:"worker_count"`
@@ -277,6 +280,7 @@ type UpdateContentModerationConfigInput struct {
 	SampleRate                     *int                          `json:"sample_rate"`
 	AllGroups                      *bool                         `json:"all_groups"`
 	GroupIDs                       *[]int64                      `json:"group_ids"`
+	ExcludedAccountIDs             *[]int64                      `json:"excluded_account_ids"`
 	RecordNonHits                  *bool                         `json:"record_non_hits"`
 	Thresholds                     *map[string]float64           `json:"thresholds"`
 	WorkerCount                    *int                          `json:"worker_count"`
@@ -305,6 +309,7 @@ type ContentModerationModelFilter struct {
 type ContentModerationCheckInput struct {
 	riskControlLogOnly bool // Source: W 6a69dd051; captured at admission for async tasks.
 	RequestID          string
+	AccountID          int64
 	UserID             int64
 	UserEmail          string
 	APIKeyID           int64
@@ -358,15 +363,7 @@ func (in ContentModerationInput) ExcerptText() string {
 }
 
 func (in ContentModerationInput) Hash() string {
-	h := sha256.New()
-	_, _ = h.Write([]byte("text:"))
-	_, _ = h.Write([]byte(in.Text))
-	for _, image := range in.Images {
-		imageHash := sha256.Sum256([]byte(image))
-		_, _ = h.Write([]byte("\nimage:"))
-		_, _ = h.Write([]byte(hex.EncodeToString(imageHash[:])))
-	}
-	return hex.EncodeToString(h.Sum(nil))
+	return zeroCopyModerationInputHash(in)
 }
 
 type ContentModerationDecision struct {
@@ -486,6 +483,10 @@ type ContentModerationRepository interface {
 	CleanupExpiredLogs(ctx context.Context, hitBefore time.Time, nonHitBefore time.Time) (*ContentModerationCleanupResult, error)
 	// UpdateLogEmailSent 回写邮件发送结果（F7：CreateLog 先行后补 EmailSent）。
 	UpdateLogEmailSent(ctx context.Context, id int64, sent bool) error
+	// SearchModerationAccounts 按审计分组范围模糊搜索排除账户候选。
+	SearchModerationAccounts(ctx context.Context, filter ContentModerationAccountSearchFilter) ([]ContentModerationExcludedAccount, error)
+	// ListModerationAccountsByIDs 回填排除账户简要信息（已删除账户不返回）。
+	ListModerationAccountsByIDs(ctx context.Context, ids []int64) ([]ContentModerationExcludedAccount, error)
 }
 
 type ContentModerationHashCache interface {
@@ -539,6 +540,9 @@ type ContentModerationService struct {
 	runtimeRefreshRetryAt    atomic.Int64
 	keyHealthMu              sync.Mutex
 	keyHealth                map[string]*contentModerationKeyHealth
+	cleanCache               atomic.Pointer[moderationCleanCache]
+	cleanCacheTTL            time.Duration
+	inflightSync             singleflight.Group
 }
 
 type contentModerationRuntimeSnapshot struct {
@@ -546,6 +550,8 @@ type contentModerationRuntimeSnapshot struct {
 	riskControlEnabled bool
 	config             *ContentModerationConfig
 	keywordMatcher     *contentModerationKeywordMatcher
+	compiled           *moderationCompiledScope
+	evalDigest         [sha256.Size]byte
 	configDigest       [sha256.Size]byte
 	loadedAt           time.Time
 }

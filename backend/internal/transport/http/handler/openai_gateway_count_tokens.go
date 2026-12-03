@@ -127,6 +127,9 @@ func (h *OpenAIGatewayHandler) ResponsesInputTokens(c *gin.Context) {
 		}
 
 		account := selection.Account
+		if rejectSelectedAccountIfModerated(c, account.ID, selectionReleaseFunc(selection), h.openAISecurityAuditError) {
+			return
+		}
 		setOpsSelectedAccount(c, account.ID, account.Platform)
 		forwardErr := func() error {
 			if selection.Acquired && selection.ReleaseFunc != nil {
@@ -402,6 +405,9 @@ func (h *OpenAIGatewayHandler) CountTokens(c *gin.Context) {
 		}
 
 		account := selection.Account
+		if rejectSelectedAccountIfModerated(c, account.ID, selectionReleaseFunc(selection), h.anthropicSecurityAuditError) {
+			return
+		}
 		setOpsSelectedAccount(c, account.ID, account.Platform)
 		var accountRelease func()
 		if priorityAdmissionEnabled {

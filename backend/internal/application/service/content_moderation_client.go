@@ -11,8 +11,6 @@ import (
 	"net/url"
 	"strings"
 	"time"
-
-	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/httpclient"
 )
 
 func (s *ContentModerationService) callModeration(ctx context.Context, cfg *ContentModerationConfig, input any, trackKeyLoad ...bool) (*moderationAPIResult, error) {
@@ -109,10 +107,18 @@ func (s *ContentModerationService) callModerationOnceWithInput(ctx context.Conte
 
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		body, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
+		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
 		return nil, fmt.Errorf("moderation api status %d: %s", resp.StatusCode, strings.TrimSpace(string(body)))
 	}
+	respBytes, err := io.ReadAll(io.LimitReader(resp.Body, maxModerationAPIResponseBytes+1))
+	if err != nil {
+		return nil, err
+	}
+	if len(respBytes) > maxModerationAPIResponseBytes {
+		return nil, errors.New("moderation api response exceeds size limit")
+	}
 	var out moderationAPIResponse
-	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+	if err := json.Unmarshal(respBytes, &out); err != nil {
 		return nil, err
 	}
 	if len(out.Results) == 0 {
@@ -125,6 +131,7 @@ func (s *ContentModerationService) callModerationOnceWithInput(ctx context.Conte
 const contentModerationProxyURLCacheTTL = time.Minute
 
 type moderationProxyURLCacheEntry struct {
+	client    *http.Client
 	proxyID   int64
 	url       string
 	expiresAt time.Time
@@ -133,17 +140,29 @@ type moderationProxyURLCacheEntry struct {
 func (s *ContentModerationService) moderationHTTPClient(ctx context.Context, cfg *ContentModerationConfig) (*http.Client, error) {
 	if cfg == nil || cfg.ProxyID == nil {
 		if s.httpClient == nil {
-			return http.DefaultClient, nil
+			return sharedModerationDirectHTTPClient(), nil
 		}
 		return s.httpClient, nil
+	}
+	now := time.Now()
+	if prev := s.moderationProxyCache.Load(); prev != nil && prev.proxyID == *cfg.ProxyID && now.Before(prev.expiresAt) && prev.client != nil {
+		return prev.client, nil
 	}
 	proxyURL, err := s.resolveModerationProxyURL(ctx, *cfg.ProxyID)
 	if err != nil {
 		return nil, err
 	}
-	client, err := httpclient.GetClient(httpclient.Options{ProxyURL: proxyURL})
+	client, err := buildModerationProxyHTTPClient(proxyURL)
 	if err != nil {
-		return nil, fmt.Errorf("build moderation proxy client: %w", err)
+		return nil, err
+	}
+	if cur := s.moderationProxyCache.Load(); cur != nil && cur.proxyID == *cfg.ProxyID && cur.url == proxyURL {
+		s.moderationProxyCache.CompareAndSwap(cur, &moderationProxyURLCacheEntry{
+			proxyID:   cur.proxyID,
+			url:       cur.url,
+			client:    client,
+			expiresAt: cur.expiresAt,
+		})
 	}
 	return client, nil
 }

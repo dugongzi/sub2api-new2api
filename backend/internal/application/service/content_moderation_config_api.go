@@ -16,7 +16,7 @@ func (s *ContentModerationService) GetConfig(ctx context.Context) (*ContentModer
 	if err != nil {
 		return nil, err
 	}
-	return s.engineConfigView(cfg), nil
+	return s.engineConfigViewWithContext(ctx, cfg)
 }
 
 func (s *ContentModerationService) UpdateConfig(ctx context.Context, input UpdateContentModerationConfigInput) (*ContentModerationConfigView, error) {
@@ -88,6 +88,9 @@ func (s *ContentModerationService) UpdateConfig(ctx context.Context, input Updat
 	if input.GroupIDs != nil {
 		cfg.GroupIDs = normalizeInt64IDs(*input.GroupIDs)
 	}
+	if input.ExcludedAccountIDs != nil {
+		cfg.ExcludedAccountIDs = normalizeExcludedAccountIDs(*input.ExcludedAccountIDs)
+	}
 	if input.RecordNonHits != nil {
 		cfg.RecordNonHits = *input.RecordNonHits
 	}
@@ -133,7 +136,7 @@ func (s *ContentModerationService) UpdateConfig(ctx context.Context, input Updat
 	s.replaceRuntimeConfig(cfg, raw)
 	s.moderationProxyCache.Store(nil)
 	s.resizeWorkers(cfg.WorkerCount)
-	return s.engineConfigView(cfg), nil
+	return s.engineConfigViewWithContext(ctx, cfg)
 }
 
 func (s *ContentModerationService) TestAPIKeys(ctx context.Context, input TestContentModerationAPIKeysInput) (*TestContentModerationAPIKeysResult, error) {

@@ -138,3 +138,24 @@ func TestPaymentPermissionRequiresExplicitGrant(t *testing.T) {
 		})
 	}
 }
+
+func TestRiskControlExemptionsRequireFullAdmin(t *testing.T) {
+	for _, role := range []string{service.RoleAdmin, "delegated"} {
+		router := gin.New()
+		router.Use(func(c *gin.Context) {
+			c.Set(string(ContextKeyUserRole), role)
+			SetAdminPermissions(c, []string{service.PermissionAccountsManage, service.PermissionSettingsManage})
+			c.Next()
+		}, AdminPermissionMiddleware(nil))
+		for _, route := range []struct{ method, path string }{{"GET", "/api/v1/admin/risk-control/accounts/search"}, {"PUT", "/api/v1/admin/risk-control/config"}} {
+			router.Handle(route.method, route.path, func(c *gin.Context) { c.Status(http.StatusNoContent) })
+			rec := httptest.NewRecorder()
+			router.ServeHTTP(rec, httptest.NewRequest(route.method, route.path, nil))
+			want := http.StatusForbidden
+			if role == service.RoleAdmin {
+				want = http.StatusNoContent
+			}
+			require.Equal(t, want, rec.Code)
+		}
+	}
+}

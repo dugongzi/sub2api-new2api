@@ -65,6 +65,10 @@ func setSSEResponseHeaders(c *gin.Context) {
 // 此时 caller 也无法回退到 JSON（HTTP 200 已固化），通常意味着连接已经损坏，
 // 应当让请求处理函数 return，由上层关闭连接。
 func writeResponsesFailedSSE(c *gin.Context, errType, message string) bool {
+	return writeResponsesFailedSSECode(c, mapResponsesErrorCode(errType), message)
+}
+
+func writeResponsesFailedSSECode(c *gin.Context, code, message string) bool {
 	setSSEResponseHeaders(c)
 	flusher, ok := c.Writer.(http.Flusher)
 	if !ok {
@@ -81,7 +85,7 @@ func writeResponsesFailedSSE(c *gin.Context, errType, message string) bool {
 			Status:    "failed",
 			Output:    []any{},
 			Error: responsesFailedError{
-				Code:    mapResponsesErrorCode(errType),
+				Code:    code,
 				Message: message,
 			},
 		},

@@ -219,13 +219,16 @@ func (s *ContentModerationService) worker(workerCtx context.Context, id int) {
 				s.asyncProcessed.Add(1)
 				return
 			}
+			if runtimeSnapshot.isAccountExcluded(task.input.AccountID) {
+				return
+			}
 			if !cfg.Enabled || cfg.Mode == ContentModerationModeOff || len(cfg.apiKeys()) == 0 {
 				return
 			}
-			if !cfg.includesGroup(task.input.GroupID) {
+			if !runtimeSnapshot.includesGroup(task.input.GroupID) {
 				return
 			}
-			if !cfg.includesModel(task.input.Model) {
+			if !runtimeSnapshot.includesModel(task.input.Model) {
 				return
 			}
 			s.asyncActive.Add(1)
