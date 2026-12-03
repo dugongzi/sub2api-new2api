@@ -2886,6 +2886,30 @@ func (s *OpenAIGatewayService) selectAccountWithSchedulerOnce(
 	decision := OpenAIAccountScheduleDecision{}
 	scheduler := s.getOpenAIAccountScheduler(ctx)
 	if scheduler == nil {
+		// A WS continuation belongs to the account that created the response, even
+		// with the legacy scheduler. An unresolved owner is reported by ingress.
+		if requiredTransport == OpenAIUpstreamTransportResponsesWebsocketV2Ingress && platform == PlatformOpenAI && previousResponseID != "" && !previousResponseCanMove {
+			if s.checkChannelPricingRestriction(ctx, groupID, requestedModel) {
+				return nil, decision, ErrNoAvailableAccounts
+			}
+			selection, err := s.selectAccountByPreviousResponseIDForCapability(ctx, groupID, previousResponseID, requestedModel, excludedIDs, requiredCapability, requireCompact)
+			if err != nil {
+				return nil, decision, err
+			}
+			if selection != nil && selection.Account != nil {
+				privacyRequired, _ := ctx.Value(openAIPrivacyRequiredKey{}).(bool)
+				if (!privacyRequired || selection.Account.IsPrivacySet()) && s.isOpenAIAccountTransportCompatible(selection.Account, requiredTransport) {
+					decision.Layer = openAIAccountScheduleLayerPreviousResponse
+					decision.StickyPreviousHit = true
+					decision.SelectedAccountID = selection.Account.ID
+					decision.SelectedAccountType = selection.Account.Type
+					return selection, decision, nil
+				}
+				if selection.ReleaseFunc != nil {
+					selection.ReleaseFunc()
+				}
+			}
+		}
 		decision.Layer = openAIAccountScheduleLayerLoadBalance
 		// 移植自 W backend/internal/service/openai_account_scheduler.go:2386-2415（328db26f4）。
 		// 偏差：L 的 legacy 分支没有 W 的 previous_response 预选，故放在 legacy 分支开头；

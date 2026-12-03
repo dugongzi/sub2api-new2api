@@ -2,6 +2,7 @@ package handler
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -483,6 +484,7 @@ func (h *OpenAIGatewayHandler) ResponsesWebSocket(c *gin.Context) {
 		if ctx.Err() != nil {
 			return
 		}
+		strictPreviousAffinity := previousResponseID != "" && requestPlatform == service.PlatformOpenAI
 		reqLog.Debug("openai.websocket_account_selecting", zap.Int("excluded_account_count", len(failedAccountIDs)))
 		selection, scheduleDecision, err := h.gatewayService.SelectAccountWithSchedulerForCapability(
 			ctx,
@@ -494,7 +496,7 @@ func (h *OpenAIGatewayHandler) ResponsesWebSocket(c *gin.Context) {
 			requiredTransport,
 			requiredCapability,
 			false,
-			previousResponseCanMove,
+			previousResponseCanMove && !strictPreviousAffinity,
 			!imageIntent,
 			requestPlatform,
 		)
@@ -523,6 +525,14 @@ func (h *OpenAIGatewayHandler) ResponsesWebSocket(c *gin.Context) {
 			return
 		}
 
+		if strictPreviousAffinity && !scheduleDecision.StickyPreviousHit {
+			if selection.ReleaseFunc != nil {
+				selection.ReleaseFunc()
+			}
+			writePreviousResponseNotFoundWSError(ctx, wsConn)
+			closeOpenAIClientWS(wsConn, coderws.StatusPolicyViolation, "previous_response_not_found")
+			return
+		}
 		account := selection.Account
 		accountMaxConcurrency := account.Concurrency
 		accountMaxWaiting := 0
@@ -1047,4 +1057,29 @@ func advanceOpenAIWSCyberBlockState(blocked, pending, marked bool, turnErr error
 		return true, false
 	}
 	return blocked, pending
+}
+
+func writePreviousResponseNotFoundWSError(ctx context.Context, conn *coderws.Conn) {
+	if conn == nil {
+		return
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	payload, err := json.Marshal(gin.H{
+		"event_id": "evt_previous_response_not_found",
+		"type":     "error",
+		"status":   http.StatusBadRequest,
+		"error": gin.H{
+			"type":    "invalid_request_error",
+			"code":    "previous_response_not_found",
+			"message": "Previous response not found; reconnect with full input history.",
+		},
+	})
+	if err != nil {
+		payload = []byte(`{"event_id":"evt_previous_response_not_found","type":"error","status":400,"error":{"type":"invalid_request_error","code":"previous_response_not_found","message":"Previous response not found; reconnect with full input history."}}`)
+	}
+	writeCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	_ = conn.Write(writeCtx, coderws.MessageText, payload)
 }
