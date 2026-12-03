@@ -17,6 +17,7 @@ export interface UsageLog {
   request_id: string
   session_id?: string | null
   model: string
+  response_model?: string | null
   service_tier?: string | null
   reasoning_effort?: string | null
   inbound_endpoint?: string | null

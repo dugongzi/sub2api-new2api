@@ -206,6 +206,16 @@ describe('UsageTable audience boundary', () => {
     expect(wrapper.text()).not.toContain('Account billed')
   })
 
+  it('shows only the channel-authorized response model to the user', async () => {
+    const wrapper = mountAudienceTable('user')
+    await wrapper.setProps({ data: [{ ...privilegedRow, response_model: 'public-final-model' }] })
+    expect(wrapper.text()).toContain('visible-request-model')
+    expect(wrapper.text()).toContain('public-final-model')
+    expect(wrapper.text()).not.toContain('private-mapped-model')
+    expect(wrapper.text()).not.toContain('private-upstream-model')
+    expect(wrapper.text()).not.toContain('private-response-model')
+  })
+
   it('keeps admin diagnostics visible for admin audiences', async () => {
     const wrapper = mountAudienceTable('admin')
 
