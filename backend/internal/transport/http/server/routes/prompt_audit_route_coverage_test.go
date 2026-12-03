@@ -92,17 +92,18 @@ func TestResponsesWebSocketHasFirstAndSubsequentTurnPromptGates(t *testing.T) {
 	require.GreaterOrEqual(t, strings.Count(string(routeSource), `.GET("/responses"`), 2)
 	handlerSource, err := os.ReadFile(filepath.Join("..", "..", "handler", "openai_gateway_websocket.go"))
 	require.NoError(t, err)
-	require.Contains(t, string(handlerSource), `checkSecurityAuditStage`)
-	require.Contains(t, string(handlerSource), `"first_turn"`)
-	require.Contains(t, string(handlerSource), `"subsequent_turn"`)
-	wsStart := strings.Index(string(handlerSource), `func (h *OpenAIGatewayHandler) ResponsesWebSocket`)
-	require.NotEqual(t, -1, wsStart)
-	wsSource := string(handlerSource)[wsStart:]
-	require.Less(t,
-		strings.Index(wsSource, `"first_turn"`),
-		strings.Index(wsSource, `TryAcquireUserSlotForAPIKey`),
-		"the first response.create gate must precede per-request user/account slots",
-	)
+	_, wsSource, ok := strings.Cut(string(handlerSource), `func (h *OpenAIGatewayHandler) ResponsesWebSocket`)
+	require.True(t, ok)
+	beforeAdmission, hooks, ok := strings.Cut(wsSource, `userReleaseFunc, userAcquired, err := acquireUserTurnSlot()`)
+	require.True(t, ok, "missing first-turn user admission")
+	require.Contains(t, beforeAdmission, `h.checkSecurityAuditStage(c, reqLog, apiKey, subject, service.ContentModerationProtocolOpenAIResponses, reqModel, firstMessage, "first_turn"); decision != nil && !decision.AllowNextStage`)
+	_, hooks, ok = strings.Cut(hooks, `BeforeRequest: func(`)
+	require.True(t, ok)
+	beforeRequest, beforeTurn, ok := strings.Cut(hooks, `BeforeTurn: func(`)
+	require.True(t, ok)
+	require.Contains(t, beforeRequest, `h.checkSecurityAuditStage(c, reqLog, apiKey, subject, service.ContentModerationProtocolOpenAIResponses, model, payload, "subsequent_turn"); decision != nil && !decision.AllowNextStage`)
+	require.Contains(t, beforeTurn, `userReleaseFunc, userAcquired, err := acquireUserTurnSlot()`)
+
 }
 
 func TestPromptAuditAdminRoutesRejectUnauthenticatedAndNonAdminRequests(t *testing.T) {
