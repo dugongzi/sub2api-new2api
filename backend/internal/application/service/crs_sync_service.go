@@ -1197,6 +1197,7 @@ func reconcileCRSUpstreamBillingProbeExtra(
 	for _, key := range []string{
 		UpstreamBillingProbeEnabledExtraKey,
 		UpstreamBillingRateSyncEnabledExtraKey,
+		UpstreamBillingGroupSyncEnabledExtraKey,
 		UpstreamBillingProbeExtraKey,
 		OllamaCloudUsageSessionExtraKey,
 		OllamaCloudUsageAutoRefreshExtraKey,
@@ -1211,6 +1212,9 @@ func reconcileCRSUpstreamBillingProbeExtra(
 	if IsUpstreamBillingProbeIdentity(targetPlatform, targetType) {
 		if enabled, ok := existing.Extra[UpstreamBillingProbeEnabledExtraKey]; ok {
 			extra[UpstreamBillingProbeEnabledExtraKey] = enabled
+		}
+		if enabled, ok := existing.Extra[UpstreamBillingGroupSyncEnabledExtraKey].(bool); ok {
+			extra[UpstreamBillingGroupSyncEnabledExtraKey] = enabled
 		}
 		if enabled, ok := existing.Extra[UpstreamBillingRateSyncEnabledExtraKey]; ok {
 			extra[UpstreamBillingRateSyncEnabledExtraKey] = enabled

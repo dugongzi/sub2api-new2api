@@ -80,7 +80,7 @@ func openCodeGoMergeMockColumns() []string {
 		"opencode_group_unchanged", "opencode_auto", "opencode_snapshot",
 		// 偏差：W 末尾为 grok_observed_models, upstream_model_metadata（W account_repo.go:684-685）；
 		// L 的合并查询无 grok_observed_models，另有 L 独有的 location_offset / lenovo_attribution。
-		"upstream_model_metadata", "location_offset", "lenovo_attribution",
+		"upstream_model_metadata", "location_offset", "lenovo_attribution", "group_sync",
 	}
 }
 
@@ -193,9 +193,9 @@ func TestLockAndMergeAccountProbeExtraPreservesOpenCodeGoManagedState(t *testing
 			mock.ExpectQuery(`(?s)`+regexp.QuoteMeta("SELECT")+`.*`+regexp.QuoteMeta("FOR NO KEY UPDATE")).
 				WithArgs(tt.account.ID, tt.account.Platform, tt.account.Type, string(credentials), nil).
 				WillReturnRows(sqlmock.NewRows(openCodeGoMergeMockColumns()).
-					AddRow(false, false, tt.proxyUnchanged, nil, nil, nil, nil, nil, nil, tt.groupUnchanged, tt.databaseAuto, tt.databaseSnapshot, nil, nil, nil))
+					AddRow(false, false, tt.proxyUnchanged, nil, nil, nil, nil, nil, nil, tt.groupUnchanged, tt.databaseAuto, tt.databaseSnapshot, nil, nil, nil, nil))
 
-			got, err := lockAndMergeAccountProbeExtra(context.Background(), client, tt.account, nil, nil)
+			got, err := lockAndMergeAccountProbeExtra(context.Background(), client, tt.account, service.AccountBillingSettingsUpdate{})
 			require.NoError(t, err)
 			if tt.wantAuto == nil {
 				require.NotContains(t, got, service.OpenCodeGoUsageAutoRefreshExtraKey)

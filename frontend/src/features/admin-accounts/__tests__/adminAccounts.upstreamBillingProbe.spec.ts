@@ -17,6 +17,7 @@ import {
 } from '@/features/admin-accounts/data/datasources/adminAccountsDatasource'
 import { getUpstreamBillingRatesWithEtag } from '@/features/admin-accounts/data/datasources/adminAccountQueries'
 import {
+  previewUpstreamGroup,
   probeUpstreamBilling,
   probeUpstreamBillingBatch,
   queryUpstreamQuota
@@ -27,6 +28,13 @@ describe('admin account upstream billing probe API', () => {
     get.mockReset()
     post.mockReset()
     put.mockReset()
+  })
+
+  it('previews only display fields from the saved account connection', async () => {
+    const signal = new AbortController().signal
+    post.mockResolvedValueOnce({ data: { group_name: 'Team', group_description: ' ', extra: 'internal' } })
+    await expect(previewUpstreamGroup({ account_id: 7 }, signal)).resolves.toEqual({ name: 'Team' })
+    expect(post).toHaveBeenCalledWith('/admin/accounts/upstream-billing-probe/group-preview', { account_id: 7 }, { signal })
   })
 
   it('reads and updates global settings', async () => {

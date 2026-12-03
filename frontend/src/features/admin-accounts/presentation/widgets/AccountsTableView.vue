@@ -249,6 +249,7 @@
                 </template>
               </HelpTooltip>
               <span v-else class="font-medium text-gray-900 dark:text-white">{{ value }}</span>
+              <AccountGroupSyncAction :account="row" @updated="handleAccountUpdated" />
               <span
                 v-if="accountDisplayEmail(row)"
                 class="text-xs text-gray-500 dark:text-gray-400 truncate max-w-[200px]"
@@ -504,6 +505,7 @@ import AccountUsageCell from '@/features/admin-accounts/presentation/widgets/Acc
 import AccountTodayStatsCell from '@/features/admin-accounts/presentation/widgets/AccountTodayStatsCell.vue'
 import AccountHourlyUsageCell from '@/features/admin-accounts/presentation/widgets/AccountHourlyUsageCell.vue'
 import AccountGroupsCell from '@/features/admin-accounts/presentation/widgets/AccountGroupsCell.vue'
+import AccountGroupSyncAction from './AccountGroupSyncAction.vue'
 import AccountPriorityCell from '@/features/admin-accounts/presentation/widgets/AccountPriorityCell.vue'
 import AccountCapacityCell from '@/features/admin-accounts/presentation/widgets/AccountCapacityCell.vue'
 import UpstreamBillingRateCell from '@/features/admin-accounts/presentation/widgets/UpstreamBillingRateCell.vue'

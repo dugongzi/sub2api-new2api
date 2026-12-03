@@ -426,6 +426,7 @@ type CreateAccountInput struct {
 	ExpiresAt          *int64
 	AutoPauseOnExpired *bool
 	ProbeEnabled       *bool
+	GroupSyncEnabled   *bool
 	// ProxyMode 仅受限写入使用：验权后由服务层选择代理，普通创建忽略该字段。
 	ProxyMode string
 	// SkipDefaultGroupBind prevents auto-binding to platform default group when GroupIDs is empty.
@@ -460,6 +461,7 @@ type UpdateAccountInput struct {
 	ExpiresAt          *int64
 	AutoPauseOnExpired *bool
 	ProbeEnabled       *bool
+	GroupSyncEnabled   *bool
 	RateSyncEnabled    *bool
 	// ProxyMode 仅受限写入使用：验权后由服务层选择代理，普通更新忽略该字段。
 	ProxyMode             string

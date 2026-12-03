@@ -109,6 +109,7 @@ type EditorFields =
     | 'openaiFlattenNamespacesEnabled'
     | 'openaiPassthroughEnabled'
     | 'upstreamBillingAutoProbeEnabled'
+    | 'upstreamGroupSyncEnabled'
     | 'upstreamBillingRateSyncEnabled'
     | 'upstreamRequestIdHeader'
     | 'webSearchEmulationMode'
@@ -1168,6 +1169,9 @@ export function buildEditAccountUpdatePayload(
   }
   payload.auto_pause_on_expired = context.autoPauseOnExpired.value
   if (isUpstreamBillingProbeEligible(account.platform, account.type)) {
+    if (context.form.name === account.name) delete payload.name
+    if (context.form.notes === (account.notes || '')) delete payload.notes
+    payload.upstream_billing_group_sync_enabled = context.upstreamGroupSyncEnabled.value
     payload.upstream_billing_probe_enabled =
       context.upstreamBillingAutoProbeEnabled.value
     payload.upstream_billing_rate_sync_enabled =

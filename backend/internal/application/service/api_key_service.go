@@ -1335,6 +1335,36 @@ func (s *APIKeyService) IncrementUsage(ctx context.Context, keyID int64) error {
 	return nil
 }
 
+// BillingGroupInfo contains the display text for the group bound to an API key.
+type BillingGroupInfo struct {
+	Name        string `json:"group_name"`
+	Description string `json:"group_description"`
+}
+
+// GetBillingGroupInfo loads display text only when requested by the billing endpoint.
+func (s *APIKeyService) GetBillingGroupInfo(ctx context.Context, key *APIKey, language string) (*BillingGroupInfo, error) {
+	if s == nil || key == nil || key.UserID <= 0 || key.GroupID == nil || s.groupRepo == nil || s.userRepo == nil {
+		return nil, nil
+	}
+	groupID := *key.GroupID
+	group, err := s.groupRepo.GetByIDLite(ctx, groupID)
+	if err != nil {
+		return nil, err
+	}
+	if group == nil || group.ID != groupID || !group.IsActive() {
+		return nil, nil
+	}
+	user, err := s.userRepo.GetByID(ctx, key.UserID)
+	if err != nil {
+		return nil, err
+	}
+	if user == nil || user.ID != key.UserID || (group.IsSubscriptionType() && s.userSubRepo == nil) || !s.canUserBindGroup(ctx, user, group) {
+		return nil, nil
+	}
+	name, description := group.I18n.Localize(language, group.Name, group.Description)
+	return &BillingGroupInfo{Name: name, Description: description}, nil
+}
+
 // GetAvailableGroups 获取用户有权限绑定的分组列表
 // 返回用户可以选择的分组：
 // - 标准类型分组：公开的（非专属）或用户被明确允许的
