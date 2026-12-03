@@ -65,7 +65,7 @@ func newUserUsageRequestTypeTestRouter(repo *userUsageRepoCapture) *gin.Engine {
 	gin.SetMode(gin.TestMode)
 	usageSvc := service.NewUsageService(repo, nil, nil, nil)
 	keys := &dailyUsageAPIKeyRepoStub{keys: map[int64]*service.APIKey{7: {ID: 7, UserID: 987}}}
-	handler := NewUsageHandler(usageSvc, service.NewAPIKeyService(keys, nil, nil, nil, nil, nil, nil), nil, nil)
+	handler := NewUsageHandler(usageSvc, service.NewAPIKeyService(keys, nil, nil, nil, nil, nil, nil), nil, nil, nil)
 	router := gin.New()
 	router.Use(func(c *gin.Context) {
 		c.Set(string(middleware2.ContextKeyUser), middleware2.AuthSubject{UserID: 42})

@@ -88,7 +88,11 @@ function makeChannel(features: Record<string, unknown>): Channel {
   }
 }
 
-describe('ChannelsView Bedrock compatibility', () => {
+function exposeCheckbox(wrapper: View) {
+  return wrapper.get('[data-testid="channel-expose-response-model"]')
+}
+
+describe('ChannelsView channel features', () => {
   let stored: Channel[]
 
   beforeEach(() => {
@@ -200,6 +204,47 @@ describe('ChannelsView Bedrock compatibility', () => {
       group_ids: [22],
       features_config: { bedrock_cc_compat: false, future_feature: { enabled: true } }
     })
+    wrapper.unmount()
+  })
+
+  it.each([true, false])('creates and reopens a channel with expose_response_model %s', async enabled => {
+    const wrapper = mountView()
+    await flushPromises()
+    await clickButton(wrapper, 'admin.channels.createChannel')
+    expect((exposeCheckbox(wrapper).element as HTMLInputElement).checked).toBe(false)
+    await wrapper.get('input[required]').setValue('Relay')
+    await platformCheckbox(wrapper, 'anthropic').setValue(true)
+    await clickButton(wrapper, 'admin.groups.platforms.anthropic')
+    await wrapper.findAll('label').find(label => label.text().includes('Anthropic group'))!
+      .get('input[type="checkbox"]').setValue(true)
+    if (enabled) await exposeCheckbox(wrapper).setValue(true)
+
+    await wrapper.get('#channel-form').trigger('submit')
+    await flushPromises()
+    expect(showError).not.toHaveBeenCalled()
+    expect(createChannel).toHaveBeenCalledOnce()
+    expect(createChannel.mock.calls[0][0].features_config.expose_response_model).toBe(enabled)
+
+    await clickButton(wrapper, 'common.edit')
+    expect((exposeCheckbox(wrapper).element as HTMLInputElement).checked).toBe(enabled)
+    wrapper.unmount()
+  })
+
+  it('turns the toggle off on update while preserving other features', async () => {
+    stored = [makeChannel({ expose_response_model: true, future_feature: { enabled: true } })]
+    const wrapper = mountView()
+    await flushPromises()
+    await clickButton(wrapper, 'common.edit')
+    expect((exposeCheckbox(wrapper).element as HTMLInputElement).checked).toBe(true)
+    await exposeCheckbox(wrapper).setValue(false)
+
+    await wrapper.get('#channel-form').trigger('submit')
+    await flushPromises()
+    expect(showError).not.toHaveBeenCalled()
+    expect(updateChannel).toHaveBeenCalledOnce()
+    const features = updateChannel.mock.calls[0][1].features_config
+    expect(features.expose_response_model).toBe(false)
+    expect(features.future_feature).toEqual({ enabled: true })
     wrapper.unmount()
   })
 })

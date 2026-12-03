@@ -204,20 +204,17 @@
               <Select v-model="form.status" :options="statusEditOptions" />
             </div>
 
-            <!-- Model Restriction -->
-            <div>
-              <label class="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  v-model="form.restrict_models"
-                  class="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
-                />
-                <span class="input-label mb-0">{{ t('admin.channels.form.restrictModels', 'Restrict Models') }}</span>
-              </label>
-              <p class="mt-1 ml-6 text-xs text-gray-400">
-                {{ t('admin.channels.form.restrictModelsHint', 'When enabled, only models in the pricing list are allowed. Others will be rejected.') }}
-              </p>
-            </div>
+            <ChannelFeatureCheckbox
+              v-model="form.restrict_models"
+              :label="t('admin.channels.form.restrictModels')"
+              :hint="t('admin.channels.form.restrictModelsHint')"
+            />
+            <ChannelFeatureCheckbox
+              v-model="form.expose_response_model"
+              input-test-id="channel-expose-response-model"
+              :label="t('admin.channels.form.exposeResponseModel')"
+              :hint="t('admin.channels.form.exposeResponseModelHint')"
+            />
 
             <!-- Billing Basis -->
             <div>
@@ -663,6 +660,7 @@ import Select from '@/common/widgets/forms/Select.vue'
 import Icon from '@/common/widgets/icons/Icon.vue'
 import PlatformIcon from '@/common/widgets/icons/PlatformIcon.vue'
 import Toggle from '@/common/widgets/forms/Toggle.vue'
+import ChannelFeatureCheckbox from '../widgets/ChannelFeatureCheckbox.vue'
 import PricingEntryCard from '@/features/admin-channels/presentation/widgets/PricingEntryCard.vue'
 import { getPersistedPageSize } from '@/common/composables/usePersistedPageSize'
 import { useKeyedDebouncedSearch } from '@/common/composables/useKeyedDebouncedSearch'
@@ -747,6 +745,7 @@ const form = reactive({
   description: '',
   status: 'active',
   restrict_models: false,
+  expose_response_model: false,
   billing_model_source: 'channel_mapped' as BillingModelSource,
   platforms: [] as PlatformSection[],
   apply_pricing_to_account_stats: false,
@@ -1033,7 +1032,10 @@ function accountStatsRulesToAPI(): AccountStatsPricingRule[] {
 
 // ── Form ↔ API conversion ──
 function formToAPI() {
-  return buildChannelAPIFields(form.platforms, editingChannel.value?.features_config)
+  return buildChannelAPIFields(form.platforms, {
+    ...editingChannel.value?.features_config,
+    expose_response_model: form.expose_response_model,
+  })
 }
 
 function apiToForm(channel: Channel): PlatformSection[] {
@@ -1125,6 +1127,7 @@ function resetForm() {
   form.description = ''
   form.status = 'active'
   form.restrict_models = false
+  form.expose_response_model = false
   form.billing_model_source = 'channel_mapped'
   form.platforms = []
   form.apply_pricing_to_account_stats = false
@@ -1147,6 +1150,7 @@ async function openEditDialog(channel: Channel) {
   form.description = channel.description || ''
   form.status = channel.status
   form.restrict_models = channel.restrict_models || false
+  form.expose_response_model = channel.features_config?.expose_response_model === true
   form.billing_model_source = channel.billing_model_source || 'channel_mapped'
   form.apply_pricing_to_account_stats = channel.apply_pricing_to_account_stats || false
   // Must load groups first so apiToForm can map groupID → platform
