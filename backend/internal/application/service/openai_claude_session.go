@@ -16,7 +16,11 @@ func deriveClaudeCodeMetadataSessionSeed(body []byte) string {
 	if len(body) == 0 {
 		return ""
 	}
-	userID := strings.TrimSpace(gjson.GetBytes(body, "metadata.user_id").String())
+	return claudeCodeMetadataSessionSeed(gjson.GetBytes(body, "metadata.user_id").String(), gjson.GetBytes(body, "metadata.session_id").String())
+}
+
+func claudeCodeMetadataSessionSeed(userID, sessionID string) string {
+	userID = strings.TrimSpace(userID)
 	if userID != "" {
 		if parsed := ParseMetadataUserID(userID); parsed != nil && strings.TrimSpace(parsed.SessionID) != "" {
 			return strings.Join([]string{
@@ -27,7 +31,7 @@ func deriveClaudeCodeMetadataSessionSeed(body []byte) string {
 			}, "|")
 		}
 	}
-	if sessionID := strings.TrimSpace(gjson.GetBytes(body, "metadata.session_id").String()); sessionID != "" {
+	if sessionID = strings.TrimSpace(sessionID); sessionID != "" {
 		return "claude-code-metadata|" + sessionID
 	}
 	return ""

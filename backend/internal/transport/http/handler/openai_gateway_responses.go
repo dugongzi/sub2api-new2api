@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+	"unsafe"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/apicompat"
@@ -106,12 +107,13 @@ func (h *OpenAIGatewayHandler) Responses(c *gin.Context) {
 	}
 
 	// 使用 gjson 只读提取字段做校验，避免完整 Unmarshal
-	modelResult := gjson.GetBytes(body, "model")
-	if !modelResult.Exists() || modelResult.Type != gjson.String || modelResult.String() == "" {
+	service.MarkOpenAIRequestBodyJSONValidated(c)
+	ingressFields := parseOpenAIResponsesIngressFields(body)
+	if !ingressFields.ModelValid {
 		h.errorResponse(c, http.StatusBadRequest, "invalid_request_error", "model is required")
 		return
 	}
-	reqModel := modelResult.String()
+	reqModel := ingressFields.Model
 	ensureCompositeTargetPlatform(c, apiKey, reqModel)
 	if !compositeTargetPlatformAllowed(c, apiKey, reqModel,
 		service.PlatformOpenAI, service.PlatformGrok,
@@ -121,28 +123,34 @@ func (h *OpenAIGatewayHandler) Responses(c *gin.Context) {
 		h.errorResponse(c, http.StatusBadRequest, "invalid_request_error", "Model is not supported by this OpenAI-compatible endpoint for composite groups")
 		return
 	}
-	if cappedBody, changed, err := applyOpenAIReasoningEffortPolicyForRequest(c, apiKey, body); err != nil {
+	ingressBodyChanged := false
+	if cappedBody, changed, err := applyOpenAIReasoningEffortPolicyForRequestWithFields(c, apiKey, body, reqModel, ingressFields.ReasoningEffort, ingressFields.ReasoningEffortTop, ingressFields.OutputConfigEffort); err != nil {
 		respondOpenAIReasoningEffortPolicyError(c, err, h.errorResponse)
 		return
 	} else if changed {
 		body = cappedBody
+		ingressBodyChanged = true
 	}
 	if normalizedBody, bootstrapKind, changed := apicompat.NormalizeCodexCallOutputBootstrap(body); changed {
 		body = normalizedBody
+		ingressBodyChanged = true
 		reqLog.Info("openai.codex_bootstrap_normalized",
 			zap.String("kind", bootstrapKind),
 			zap.String("normalization", "call_output_to_user_message"),
 		)
 	}
 
-	reqStream, ok := parseOpenAICompatibleStream(body)
-	if !ok {
+	if ingressBodyChanged {
+		ingressFields = parseOpenAIResponsesIngressFields(body)
+	}
+	reqStream := ingressFields.Stream
+	if !ingressFields.StreamValid {
 		h.errorResponse(c, http.StatusBadRequest, "invalid_request_error", invalidStreamFieldTypeMessage)
 		return
 	}
 	forceImageTool := groupForcesOpenAIImageTool(c, apiKey) && isBareOpenAIResponsesPath(c)
 	reqLog = reqLog.With(zap.String("model", reqModel), zap.Bool("stream", reqStream))
-	previousResponseID := strings.TrimSpace(gjson.GetBytes(body, "previous_response_id").String())
+	previousResponseID := ingressFields.PreviousResponseID
 	if previousResponseID != "" {
 		previousResponseIDKind := service.ClassifyOpenAIPreviousResponseIDKind(previousResponseID)
 		reqLog = reqLog.With(
@@ -179,7 +187,7 @@ func (h *OpenAIGatewayHandler) Responses(c *gin.Context) {
 	// 使用 IsExplicitImageGenerationIntent 排除被动 image_gen namespace 声明。
 	// Codex 在所有请求中被动声明 image_gen namespace，宽泛检测会导致禁了生图的
 	// 分组中所有 Codex 请求被 403（#4447），并误占生图并发槽位。
-	imageIntent := forceImageTool || service.IsExplicitImageGenerationIntent("/v1/responses", reqModel, body)
+	imageIntent := forceImageTool || service.IsExplicitImageGenerationIntentValidated("/v1/responses", reqModel, body)
 	if imageIntent && !service.GroupAllowsImageGeneration(apiKey.Group) {
 		h.errorResponse(c, http.StatusForbidden, "permission_error", service.ImageGenerationPermissionMessage())
 		return
@@ -279,7 +287,11 @@ func (h *OpenAIGatewayHandler) Responses(c *gin.Context) {
 	}
 
 	// 余额模式在途预留：防止并发请求在预检时看到同一份余额而集体透支。
-	inflightRelease, err := reserveInflightBalance(c, h.billingCacheService, h.gatewayService, apiKey, subscription, tokenInflightEstimate(reqModel, body))
+	var inflightEstimate service.InflightEstimateRequest
+	if h.billingCacheService != nil && h.billingCacheService.InflightReservationEnabled() {
+		inflightEstimate = tokenInflightEstimate(reqModel, body)
+	}
+	inflightRelease, err := reserveInflightBalance(c, h.billingCacheService, h.gatewayService, apiKey, subscription, inflightEstimate)
 	if err != nil {
 		reqLog.Info("openai.inflight_reservation_rejected", zap.Error(err))
 		status, code, message, retryAfter := billingErrorDetails(err)
@@ -356,6 +368,18 @@ func (h *OpenAIGatewayHandler) Responses(c *gin.Context) {
 		channelMapping.Mapped,
 		channelMapping.MappedModel,
 	)
+
+	var (
+		requestPayloadHashComputed bool
+		requestPayloadHashValue    string
+	)
+	getRequestPayloadHash := func() string {
+		if !requestPayloadHashComputed {
+			requestPayloadHashValue = service.HashUsageRequestPayload(body)
+			requestPayloadHashComputed = true
+		}
+		return requestPayloadHashValue
+	}
 
 	for {
 		// Streaming Forward intentionally detaches the upstream request so usage can
@@ -499,11 +523,9 @@ func (h *OpenAIGatewayHandler) Responses(c *gin.Context) {
 			}()
 			return h.gatewayService.Forward(c.Request.Context(), c, account, attemptBody)
 		}()
-		var cyberBlockBodyHTTP []byte
 		if service.GetOpsCyberPolicy(c) != nil {
-			cyberBlockBodyHTTP = sessionHashBody
+			h.recordCyberPolicyIfMarked(c, apiKey, account, subscription, reqModel, err != nil, sessionHashBody, clientRequestedUsageFields(c, channelMapping, reqModel, ""), getRequestPayloadHash())
 		}
-		h.recordCyberPolicyIfMarked(c, apiKey, account, subscription, reqModel, err != nil, cyberBlockBodyHTTP, clientRequestedUsageFields(c, channelMapping, reqModel, ""), service.HashUsageRequestPayload(body))
 		forwardDurationMs := time.Since(forwardStart).Milliseconds()
 		upstreamLatencyMs, _ := getContextInt64(c, service.OpsUpstreamLatencyMsKey)
 		responseLatencyMs := forwardDurationMs
@@ -639,7 +661,7 @@ func (h *OpenAIGatewayHandler) Responses(c *gin.Context) {
 		// 捕获请求信息（用于异步记录，避免在 goroutine 中访问 gin.Context）
 		userAgent := c.GetHeader("User-Agent")
 		clientIP := ip.GetClientIP(c)
-		requestPayloadHash := service.HashUsageRequestPayload(body)
+		requestPayloadHash := getRequestPayloadHash()
 		inboundEndpoint := GetInboundEndpoint(c)
 		upstreamEndpoint := resolveOpenAIUpstreamEndpoint(c, account, result)
 		quotaPlatform := service.QuotaPlatform(c.Request.Context(), apiKey)
@@ -839,4 +861,93 @@ func (h *OpenAIGatewayHandler) logOpenAIRemoteCompactOutcome(c *gin.Context, sta
 		return
 	}
 	log.Warn("codex.remote_compact.failed")
+}
+
+type openAIResponsesIngressFields struct {
+	Model              string
+	ModelValid         bool
+	Stream             bool
+	StreamValid        bool
+	ServiceTier        gjson.Result
+	PreviousResponseID string
+	ReasoningEffort    string
+	ReasoningEffortTop string
+	OutputConfigEffort string
+}
+
+// parseOpenAIResponsesIngressFields 单次只读扫描 /v1/responses 顶层入口字段，
+// 提取出的字符串全部 clone 断开对原始请求体的引用；ServiceTier 仅在本次同步校验期间使用。
+func parseOpenAIResponsesIngressFields(body []byte) openAIResponsesIngressFields {
+	fields := openAIResponsesIngressFields{StreamValid: true}
+	if len(body) == 0 {
+		return fields
+	}
+	root := gjson.Parse(unsafe.String(unsafe.SliceData(body), len(body)))
+	if !root.IsObject() {
+		return fields
+	}
+	const (
+		seenModel uint8 = 1 << iota
+		seenStream
+		seenServiceTier
+		seenPrevRespID
+		seenReasoning
+		seenReasoningTop
+		seenOutputConfig
+		seenAll = seenModel | seenStream | seenServiceTier | seenPrevRespID |
+			seenReasoning | seenReasoningTop | seenOutputConfig
+	)
+	var seen uint8
+	root.ForEach(func(key, value gjson.Result) bool {
+		switch key.Str {
+		case "model":
+			if seen&seenModel == 0 {
+				seen |= seenModel
+				if value.Type == gjson.String && value.String() != "" {
+					fields.ModelValid = true
+					fields.Model = strings.Clone(value.String())
+				}
+			}
+		case "stream":
+			if seen&seenStream == 0 {
+				seen |= seenStream
+				if value.Type != gjson.True && value.Type != gjson.False {
+					fields.StreamValid = false
+				} else {
+					fields.Stream = value.Bool()
+				}
+			}
+		case "service_tier":
+			if seen&seenServiceTier == 0 {
+				seen |= seenServiceTier
+				fields.ServiceTier = value
+			}
+		case "previous_response_id":
+			if seen&seenPrevRespID == 0 {
+				seen |= seenPrevRespID
+				fields.PreviousResponseID = strings.Clone(strings.TrimSpace(value.String()))
+			}
+		case "reasoning":
+			if seen&seenReasoning == 0 {
+				if effort := value.Get("effort"); effort.Exists() {
+					seen |= seenReasoning
+					fields.ReasoningEffort = strings.Clone(strings.TrimSpace(effort.String()))
+				}
+			}
+		case "reasoning_effort":
+			if seen&seenReasoningTop == 0 {
+				seen |= seenReasoningTop
+				fields.ReasoningEffortTop = strings.Clone(strings.TrimSpace(value.String()))
+			}
+		case "output_config":
+			if seen&seenOutputConfig == 0 {
+				if effort := value.Get("effort"); effort.Exists() {
+					seen |= seenOutputConfig
+					fields.OutputConfigEffort = strings.Clone(strings.TrimSpace(effort.String()))
+				}
+			}
+		}
+		return seen != seenAll
+	})
+	return fields
 }

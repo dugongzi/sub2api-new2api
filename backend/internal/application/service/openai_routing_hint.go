@@ -113,6 +113,16 @@ func applyOpenAICodexRoutingHintFromBody(
 	body []byte,
 	wsAffinityDecision string,
 ) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if headers == nil {
+		return
+	}
+	if account == nil || !account.IsOpenAIOAuthLike() {
+		deleteOpenAIHeaderEqualFold(headers, openAICodexRoutingHintHeader)
+		return
+	}
 	fields := gjson.GetManyBytes(body, "model", "service_tier")
 	model := fields[0].String()
 	serviceTier := fields[1].String()

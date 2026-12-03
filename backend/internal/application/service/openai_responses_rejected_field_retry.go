@@ -22,24 +22,25 @@ var (
 
 type openAIResponsesRejectedFieldRetryState struct {
 	attempts       int
+	initialBody    []byte
 	seenBodyHashes map[[sha256.Size]byte]struct{}
 }
 
 func newOpenAIResponsesRejectedFieldRetryState(initialBody []byte) *openAIResponsesRejectedFieldRetryState {
-	state := &openAIResponsesRejectedFieldRetryState{
-		seenBodyHashes: make(map[[sha256.Size]byte]struct{}, maxOpenAIResponsesRejectedFieldRetries+1),
-	}
-	state.remember(initialBody)
-	return state
+	return &openAIResponsesRejectedFieldRetryState{initialBody: initialBody}
 }
 
 func (s *openAIResponsesRejectedFieldRetryState) Allow(nextBody []byte) bool {
 	if s == nil || len(nextBody) == 0 || s.attempts >= maxOpenAIResponsesRejectedFieldRetries {
 		return false
 	}
+	s.ensureInitialHash()
 	bodyHash := sha256.Sum256(nextBody)
 	if _, seen := s.seenBodyHashes[bodyHash]; seen {
 		return false
+	}
+	if s.seenBodyHashes == nil {
+		s.seenBodyHashes = make(map[[sha256.Size]byte]struct{}, maxOpenAIResponsesRejectedFieldRetries+1)
 	}
 	s.seenBodyHashes[bodyHash] = struct{}{}
 	s.attempts++
@@ -50,6 +51,7 @@ func (s *openAIResponsesRejectedFieldRetryState) remember(body []byte) {
 	if s == nil || len(body) == 0 {
 		return
 	}
+	s.ensureInitialHash()
 	if s.seenBodyHashes == nil {
 		s.seenBodyHashes = make(map[[sha256.Size]byte]struct{}, maxOpenAIResponsesRejectedFieldRetries+1)
 	}
@@ -189,4 +191,11 @@ func removeOpenAIResponsesRejectedNamespaceAtIndex(body []byte, index int) ([]by
 		return nil, "", false, fmt.Errorf("delete rejected namespace at input[%d]: %w", index, err)
 	}
 	return retryBody, "indexed namespace parameter rejection", true, nil
+}
+
+func (s *openAIResponsesRejectedFieldRetryState) ensureInitialHash() {
+	if len(s.initialBody) > 0 {
+		s.seenBodyHashes = map[[sha256.Size]byte]struct{}{sha256.Sum256(s.initialBody): {}}
+		s.initialBody = nil
+	}
 }
