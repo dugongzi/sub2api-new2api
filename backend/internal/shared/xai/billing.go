@@ -72,7 +72,7 @@ type BillingProductSummary struct {
 
 // BillingSummary is the merged weekly + monthly billing view.
 type BillingSummary struct {
-	PeriodType         string                  `json:"period_type,omitempty"`          // weekly | monthly | unknown
+	PeriodType         string                  `json:"period_type,omitempty"` // weekly | monthly | unknown
 	UsagePercent       *float64                `json:"usage_percent,omitempty"`
 	PeriodStart        string                  `json:"period_start,omitempty"`
 	PeriodEnd          string                  `json:"period_end,omitempty"`
@@ -92,7 +92,7 @@ type BillingSummary struct {
 	OnDemandUsed         *float64 `json:"on_demand_used,omitempty"`
 	TopUpMethod          string   `json:"top_up_method,omitempty"`
 	IsUnifiedBillingUser *bool    `json:"is_unified_billing_user,omitempty"`
-	Plan                 string   `json:"plan,omitempty"`                    // SuperGrok | SuperGrok Heavy | ""
+	Plan                 string   `json:"plan,omitempty"` // SuperGrok | SuperGrok Heavy | ""
 	StatusCode           int      `json:"status_code,omitempty"`
 	WeeklyStatusCode     int      `json:"weekly_status_code,omitempty"`
 	MonthlyStatusCode    int      `json:"monthly_status_code,omitempty"`

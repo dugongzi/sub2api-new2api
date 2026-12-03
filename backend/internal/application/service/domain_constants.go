@@ -737,9 +737,9 @@ const (
 	// SettingKeyCodexSimulationSettings stores the admin-managed Codex OAuth
 	// simulation switches, state TTL, and server-generated identity secret.
 	// When absent, runtime behavior falls back to gateway.codex_simulation.
-	SettingKeyCodexSimulationSettings = "codex_simulation_settings"
-	SettingKeyGrokDefaultBaseURLMode = "grok_default_base_url_mode"
-	SettingKeyGrokDefaultTextModel = "grok_default_text_model"
+	SettingKeyCodexSimulationSettings        = "codex_simulation_settings"
+	SettingKeyGrokDefaultBaseURLMode         = "grok_default_base_url_mode"
+	SettingKeyGrokDefaultTextModel           = "grok_default_text_model"
 	SettingKeyGrokCrossClientModelMapEnabled = "grok_cross_client_model_map_enabled"
 
 	// SettingKeyOpenAIVisibleOutputTTFTEnabled controls whether OpenAI TTFT is
@@ -802,10 +802,10 @@ const (
 	// 空值依次回退到自动同步值和编译期默认值。
 	SettingKeyOpenAICodexClientVersion = "openai_codex_client_version"
 	// SettingKeyOpenAICodexClientVersionSynced 由版本同步任务独占写入。
-	SettingKeyClaudeCodeClientVersionSynced = "claude_code_client_version_synced"
+	SettingKeyClaudeCodeClientVersionSynced  = "claude_code_client_version_synced"
 	SettingKeyOpenAICodexClientVersionSynced = "openai_codex_client_version_synced"
 	// SettingKeyOpenAICodexVersionAutoSyncEnabled 控制官方稳定版自动同步，默认开启。
-	SettingKeyClaudeCodeVersionAutoSyncEnabled = "claude_code_version_auto_sync_enabled"
+	SettingKeyClaudeCodeVersionAutoSyncEnabled  = "claude_code_version_auto_sync_enabled"
 	SettingKeyOpenAICodexVersionAutoSyncEnabled = "openai_codex_version_auto_sync_enabled"
 	// SettingKeyOpenAIAllowClaudeCodeCodexPlugin 已废弃：历史全局开关只作为升级迁移输入读取。
 	// 迁移后等价规则写入 SettingKeyCodexCLIOnlyWhitelist，不再参与运行时判定。

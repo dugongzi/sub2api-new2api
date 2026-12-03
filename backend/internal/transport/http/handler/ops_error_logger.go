@@ -1064,15 +1064,6 @@ func (state *opsCaptureWriterState) shouldCapture(status int) bool {
 	return !rejected && !shouldSuppressOpsBusinessLimited429(state.ctx, state.ops, status)
 }
 
-func (w *opsCaptureWriter) shouldCapture() bool {
-	state, rw := w.lockActive()
-	if state == nil {
-		return false
-	}
-	defer state.mu.RUnlock()
-	return state.shouldCapture(rw.Status())
-}
-
 func shouldSuppressOpsBusinessLimited429(c *gin.Context, ops *service.OpsService, status int) bool {
 	if ops == nil || status != http.StatusTooManyRequests || ops.RecordBusinessLimited429Enabled() {
 		return false

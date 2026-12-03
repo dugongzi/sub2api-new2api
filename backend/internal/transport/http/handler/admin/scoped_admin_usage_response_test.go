@@ -41,7 +41,8 @@ func TestScopedAdminUsageLogResponse_ExposesOnlyAllowlistedFields(t *testing.T) 
 	require.Equal(t, true, out["native_compaction_v2"])
 	require.Equal(t, &upstreamRequestID, out["upstream_request_id"])
 	require.NotNil(t, out["upstream_reasoning_effort"])
-	require.Equal(t, "xhigh", *out["upstream_reasoning_effort"].(*string))
+	expectedEffort := "xhigh"
+	require.Equal(t, &expectedEffort, out["upstream_reasoning_effort"])
 
 	// 关联资源对象仍然不可见（只保留 ID 与计费倍率快照标量）。
 	require.NotContains(t, out, "account")

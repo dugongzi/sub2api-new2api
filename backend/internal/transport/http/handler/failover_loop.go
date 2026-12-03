@@ -203,7 +203,7 @@ func (s *FailoverState) HandleFailoverError(
 		return FailoverExhausted
 	}
 
-	action := s.sameAccountRetryBudget.wait(ctx, accountID, retryLimit, failoverErr, logger.FromContext(ctx), "gateway.failover_same_account_retry")
+	action := s.wait(ctx, accountID, retryLimit, failoverErr, logger.FromContext(ctx), "gateway.failover_same_account_retry")
 	if needForceCacheBilling(s.hasBoundSession, failoverErr, action != FailoverExhausted) {
 		s.ForceCacheBilling = true
 	}

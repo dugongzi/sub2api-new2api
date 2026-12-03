@@ -89,6 +89,7 @@ func newUpstreamModelSyncUpstreamError(message string, err error) error {
 	return &UpstreamModelSyncError{Kind: UpstreamModelSyncErrorUpstream, Message: message, Err: err}
 }
 
+//nolint:unused // 保留上游持久化失败的错误构造；本地目录同步沿用原错误链。
 func newUpstreamModelSyncInternalError(message string, err error) error {
 	return &UpstreamModelSyncError{Kind: UpstreamModelSyncErrorInternal, Message: message, Err: err}
 }
@@ -1031,16 +1032,19 @@ type modelsDevModalities struct {
 
 // ---- 以下参照 W backend/internal/service/upstream_models.go 同名定义移植（model metadata 目录解析）----
 
+//nolint:unused // 移植的目录解析器用此结构解码推理选项，保留字段映射。
 type modelsDevReasoningOption struct {
 	Type   string `json:"type"`
 	Values []any  `json:"values"`
 }
 
+//nolint:unused // 移植的目录解析器用此结构解码模型限制，保留字段映射。
 type modelsDevLimit struct {
 	Context int64 `json:"context"`
 	Output  int64 `json:"output"`
 }
 
+//nolint:unused // 上游目录解析器的输入结构；模型清单 unit 测试依赖其字段映射。
 type upstreamModelCapabilityEntry struct {
 	upstreamModelEntry
 	DisplayName              string                     `json:"display_name"`
@@ -1063,6 +1067,7 @@ type upstreamModelCapabilityEntry struct {
 	MaxOutputTokensCamel     int64                      `json:"maxOutputTokens"`
 }
 
+//nolint:unused // 上游目录解析器用此谓词筛选元数据；本地同步仍使用 modelcatalog.Parse。
 func upstreamModelMetadataIsUseful(metadata UpstreamModelMetadata) bool {
 	return strings.TrimSpace(metadata.DisplayName) != "" ||
 		strings.TrimSpace(metadata.Description) != "" ||
@@ -1075,6 +1080,7 @@ func upstreamModelMetadataIsUseful(metadata UpstreamModelMetadata) bool {
 		metadata.MaxOutputTokens > 0
 }
 
+//nolint:unused // 模型清单 unit 测试验证上游解析语义；生产同步仍走 modelcatalog.Parse。
 func extractUpstreamModelCatalog(body []byte, grok bool) ([]string, map[string]UpstreamModelMetadata, error) {
 	entries, err := extractUpstreamModelRawEntries(body)
 	if err != nil {
@@ -1149,6 +1155,7 @@ func extractUpstreamModelRawEntries(body []byte) ([]json.RawMessage, error) {
 	return entries, nil
 }
 
+//nolint:unused // 保留上游能力条目到快照的转换，供模型清单 unit 测试使用。
 func upstreamMetadataFromCapabilityEntry(modelID string, entry upstreamModelCapabilityEntry) UpstreamModelMetadata {
 	levels := reasoningLevelsFromRawEntries(entry.SupportedReasoningLevels)
 	if len(levels) == 0 {
@@ -1240,6 +1247,7 @@ func upstreamMetadataFromCapabilityEntry(modelID string, entry upstreamModelCapa
 	}
 }
 
+//nolint:unused // 上游能力解析器用此函数读取原始推理级别，保留既有测试覆盖。
 func reasoningLevelsFromRawEntries(entries []json.RawMessage) []string {
 	levels := make([]string, 0, len(entries))
 	for _, raw := range entries {
@@ -1258,6 +1266,7 @@ func reasoningLevelsFromRawEntries(entries []json.RawMessage) []string {
 	return normalizeReasoningLevels(levels)
 }
 
+//nolint:unused // 上游能力解析器用此函数回退到 models.dev 推理选项。
 func reasoningLevelsFromModelsDevOptions(options []modelsDevReasoningOption) []string {
 	levels := make([]string, 0)
 	for _, option := range options {

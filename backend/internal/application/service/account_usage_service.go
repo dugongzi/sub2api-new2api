@@ -315,10 +315,10 @@ type WindowStats struct {
 // UsageProgress 使用量进度
 type UsageProgress struct {
 	UtilizationUnknown bool         `json:"utilization_unknown,omitempty"`
-	Utilization        float64      `json:"utilization"`                   // 使用率百分比 (0-100+，100表示100%)
-	ResetsAt           *time.Time   `json:"resets_at"`                     // 重置时间
-	RemainingSeconds   int          `json:"remaining_seconds"`             // 距重置剩余秒数
-	WindowStats        *WindowStats `json:"window_stats,omitempty"`        // 窗口期统计（从窗口开始到当前的使用量）
+	Utilization        float64      `json:"utilization"`            // 使用率百分比 (0-100+，100表示100%)
+	ResetsAt           *time.Time   `json:"resets_at"`              // 重置时间
+	RemainingSeconds   int          `json:"remaining_seconds"`      // 距重置剩余秒数
+	WindowStats        *WindowStats `json:"window_stats,omitempty"` // 窗口期统计（从窗口开始到当前的使用量）
 	UsedRequests       int64        `json:"used_requests,omitempty"`
 	LimitRequests      int64        `json:"limit_requests,omitempty"`
 }
@@ -365,11 +365,11 @@ type AICredit struct {
 
 // UsageInfo 账号使用量信息
 type UsageInfo struct {
-	Source             string         `json:"source,omitempty"`               // "passive" or "active"
-	UpdatedAt          *time.Time     `json:"updated_at,omitempty"`           // 更新时间
-	FiveHour           *UsageProgress `json:"five_hour"`                      // 5小时窗口
-	SevenDay           *UsageProgress `json:"seven_day,omitempty"`            // 7天窗口
-	SevenDaySonnet     *UsageProgress `json:"seven_day_sonnet,omitempty"`     // 7天Sonnet窗口
+	Source             string         `json:"source,omitempty"`           // "passive" or "active"
+	UpdatedAt          *time.Time     `json:"updated_at,omitempty"`       // 更新时间
+	FiveHour           *UsageProgress `json:"five_hour"`                  // 5小时窗口
+	SevenDay           *UsageProgress `json:"seven_day,omitempty"`        // 7天窗口
+	SevenDaySonnet     *UsageProgress `json:"seven_day_sonnet,omitempty"` // 7天Sonnet窗口
 	ThirtyDay          *UsageProgress `json:"thirty_day,omitempty"`
 	SevenDayFable      *UsageProgress `json:"seven_day_fable,omitempty"`      // 7天Fable窗口（响应头 7d_oi）
 	GeminiSharedDaily  *UsageProgress `json:"gemini_shared_daily,omitempty"`  // Gemini shared pool RPD (Google One / Code Assist)

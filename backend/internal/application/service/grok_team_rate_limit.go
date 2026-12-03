@@ -132,6 +132,8 @@ func isGrokTeamModelRateLimited(account *Account, model string, now time.Time) b
 
 // filterGrokTeamModelRateLimitedAccounts drops candidates whose team is under a
 // model-scoped rate-limit cool. Accounts without team_id pass through.
+//
+//nolint:unused // 保留上游批量团队限流过滤及其 unit 测试；本地调度走统一资格判断。
 func filterGrokTeamModelRateLimitedAccounts(accounts []Account, model string, now time.Time) []Account {
 	if len(accounts) == 0 || strings.TrimSpace(model) == "" {
 		return accounts

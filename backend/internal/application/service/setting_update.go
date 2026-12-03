@@ -315,7 +315,7 @@ func (s *SettingService) refreshCachedSettings(settings *SystemSettings) {
 		return
 	}
 	publishGrokMappingSettings(xai.ModelMappingOptions{
-		DefaultText: settings.GrokDefaultTextModel,
+		DefaultText:          settings.GrokDefaultTextModel,
 		EnableCrossClientMap: settings.GrokCrossClientModelMapEnabled,
 	})
 	// The IPv6 switch is persisted with the regular administrator settings but

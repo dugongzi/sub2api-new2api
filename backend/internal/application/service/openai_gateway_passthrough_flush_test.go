@@ -311,7 +311,7 @@ func TestOpenAIStreamingPassthroughBareErrorFallback(t *testing.T) {
 	const bare = `data: {"type":"error","error":{"code":"content_policy","message":"blocked"},"usage":{"input_tokens":3}}` + "\n\n"
 	for _, end := range []string{"eof", "done", "open"} {
 		t.Run(end, func(t *testing.T) {
-			var body io.ReadCloser = io.NopCloser(strings.NewReader(bare))
+			body := io.NopCloser(strings.NewReader(bare))
 			switch end {
 			case "done":
 				body = io.NopCloser(strings.NewReader(bare + "data: [DONE]\n\n"))

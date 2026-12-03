@@ -8,7 +8,7 @@ import (
 
 func grokMappingSettings(values map[string]string) xai.ModelMappingOptions {
 	return xai.ModelMappingOptions{
-		DefaultText: xai.ResolveDefaultTextModel(values[SettingKeyGrokDefaultTextModel]),
+		DefaultText:          xai.ResolveDefaultTextModel(values[SettingKeyGrokDefaultTextModel]),
 		EnableCrossClientMap: !isFalseSettingValue(values[SettingKeyGrokCrossClientModelMapEnabled]),
 	}
 }

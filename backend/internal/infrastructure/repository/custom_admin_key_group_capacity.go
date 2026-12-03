@@ -3,9 +3,9 @@ package repository
 import (
 	"context"
 
+	dbent "github.com/DR-lin-eng/sub2api-no2api/ent"
 	groupent "github.com/DR-lin-eng/sub2api-no2api/ent/group"
 	dbpredicate "github.com/DR-lin-eng/sub2api-no2api/ent/predicate"
-	dbent "github.com/DR-lin-eng/sub2api-no2api/ent"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/adminaccess"
 	infraerrors "github.com/DR-lin-eng/sub2api-no2api/internal/shared/errors"

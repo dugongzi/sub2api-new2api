@@ -128,7 +128,9 @@ func (s *OpenAIGatewayService) BeginOpenAIWSIngressSessionPreemptionWithClient(
 	}
 	if preemptedPrevious {
 		if stateStore := s.getOpenAIWSStateStore(); stateStore != nil {
-			stateStore.DeleteSessionTurnState(context.Background(), preemptGroupID, preemptScope)
+			if err := stateStore.DeleteSessionTurnState(context.Background(), preemptGroupID, preemptScope); err != nil {
+				logOpenAIWSModeInfo("session_preempt_delete_turn_state_failed group_id=%d err=%v", preemptGroupID, err)
+			}
 			stateStore.DeleteSessionConn(preemptGroupID, preemptScope)
 		}
 		lane := resolveOpenAIWSExecutionLane(c, firstClientMessage)
@@ -224,7 +226,9 @@ func (s *OpenAIGatewayService) beginOpenAIWSSessionPreemptContext(
 		preemptOnce.Do(func() {
 			state.preempted.Store(true)
 			if stateStore := s.getOpenAIWSStateStore(); stateStore != nil {
-				stateStore.DeleteSessionTurnState(context.Background(), key.groupID, key.sessionHash)
+				if err := stateStore.DeleteSessionTurnState(context.Background(), key.groupID, key.sessionHash); err != nil {
+					logOpenAIWSModeInfo("session_preempt_delete_turn_state_failed group_id=%d err=%v", key.groupID, err)
+				}
 				stateStore.DeleteSessionConn(key.groupID, key.sessionHash)
 			}
 			if notifyPreempted == nil {

@@ -30,7 +30,7 @@ var grokTestJobID = regexp.MustCompile(`^[a-zA-Z0-9_-]{1,128}$`)
 // files are accepted so an uploaded reference can never trigger a URL fetch.
 func decodeGrokTestFile(raw string, audio bool) ([]byte, string, error) {
 	header, data, ok := strings.Cut(raw, ",")
-	invalid := errors.New("Invalid or oversized media upload")
+	invalid := errors.New("invalid or oversized media upload")
 	if !ok || len(data) > base64.StdEncoding.EncodedLen(grokTestUploadLimit) {
 		return nil, "", invalid
 	}
@@ -69,22 +69,22 @@ type grokTestClient struct {
 func (p grokTestClient) request(ctx context.Context, method, target, contentType string, body []byte) ([]byte, error) {
 	req, err := http.NewRequestWithContext(ctx, method, target, bytes.NewReader(body))
 	if err != nil {
-		return nil, errors.New("Invalid Grok test request")
+		return nil, errors.New("invalid Grok test request")
 	}
 	req.Header.Set("Authorization", "Bearer "+p.token)
 	req.Header.Set("Content-Type", contentType)
 	resp, err := doAccountHTTPUpstream(p.service.httpUpstream, req, p.proxy, p.account)
 	if err != nil {
-		return nil, errors.New("Grok test connection failed")
+		return nil, errors.New("could not connect to Grok for the test")
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	// Provider error bodies and transport errors can contain credentials or signed URLs.
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return nil, fmt.Errorf("Grok API returned HTTP %d", resp.StatusCode)
+		return nil, fmt.Errorf("upstream Grok API returned HTTP %d", resp.StatusCode)
 	}
 	b, err := io.ReadAll(io.LimitReader(resp.Body, grokTestResponseLimit+1))
 	if err != nil || len(b) > grokTestResponseLimit {
-		return nil, errors.New("Invalid or oversized Grok response")
+		return nil, errors.New("invalid or oversized Grok response")
 	}
 	return b, nil
 }
@@ -130,13 +130,13 @@ func (p grokTestClient) probe(ctx context.Context, model, prompt, mode string, u
 	switch mode {
 	case "image", "video":
 		if model == "" || !p.account.IsModelSupported(model) || prompt == "" {
-			return TestEvent{}, errors.New("Choose a supported model and enter a prompt")
+			return TestEvent{}, errors.New("choose a supported model and enter a prompt")
 		}
 		endpoint := GrokMediaEndpointImagesGenerations
 		mappedModel := p.account.GetMappedModel(model)
 		if mode == "image" && !isGrokImageGenerationModel(mappedModel) ||
 			mode == "video" && !strings.HasPrefix(xai.CanonicalImagineVideoModel(mappedModel), "grok-imagine-video") {
-			return TestEvent{}, errors.New("Choose a model for the selected media type")
+			return TestEvent{}, errors.New("choose a model for the selected media type")
 		}
 		payload["model"] = mappedModel
 		payload["prompt"] = prompt
@@ -159,16 +159,16 @@ func (p grokTestClient) probe(ctx context.Context, model, prompt, mode string, u
 		target, err = buildGrokMediaURL(p.account, p.service.cfg, endpoint, "")
 	case "search":
 		if prompt == "" {
-			return TestEvent{}, errors.New("Enter a search query")
+			return TestEvent{}, errors.New("enter a search query")
 		}
 		if !p.account.IsModelSupported(xai.DefaultTextModel) {
-			return TestEvent{}, errors.New("Search test model is disabled for this account")
+			return TestEvent{}, errors.New("search test model is disabled for this account")
 		}
 		target, err = buildGrokResponsesURL(p.account, p.service.cfg, p.service.settingService)
 		payload = map[string]any{"model": p.account.GetMappedModel(xai.DefaultTextModel), "input": prompt, "tools": []map[string]string{{"type": "web_search"}}, "store": false, "stream": false}
 	case "tts":
 		if prompt == "" {
-			return TestEvent{}, errors.New("Enter text to synthesize")
+			return TestEvent{}, errors.New("enter text to synthesize")
 		}
 		target, err = buildGrokVoiceURL(p.account, p.service.cfg, "tts")
 		payload = map[string]any{"text": prompt, "language": "en"}
@@ -184,33 +184,33 @@ func (p grokTestClient) probe(ctx context.Context, model, prompt, mode string, u
 			_, e = part.Write(file)
 		}
 		if e != nil || w.WriteField("model", "grok-stt") != nil || w.Close() != nil {
-			return TestEvent{}, errors.New("Cannot create audio upload")
+			return TestEvent{}, errors.New("cannot create audio upload")
 		}
 		body = buf.Bytes()
 		kind = w.FormDataContentType()
 		target, err = buildGrokVoiceURL(p.account, p.service.cfg, "stt")
 	case "realtime":
 		if p.service.openaiGatewayService == nil {
-			return TestEvent{}, errors.New("Realtime service unavailable")
+			return TestEvent{}, errors.New("realtime service unavailable")
 		}
 		dialCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
 		defer cancel()
 		conn, e := p.service.openaiGatewayService.OpenGrokRealtime(dialCtx, p.account, p.token, "grok-voice-latest")
 		if e != nil {
-			return TestEvent{}, errors.New("Grok realtime handshake failed")
+			return TestEvent{}, errors.New("failed to complete Grok realtime handshake")
 		}
-		defer conn.Close()
+		defer func() { _ = conn.Close() }()
 		return TestEvent{Type: "status", Text: "WebSocket connected"}, nil
 	default:
-		return TestEvent{}, errors.New("Unsupported Grok mode")
+		return TestEvent{}, errors.New("unsupported Grok mode")
 	}
 	if err != nil {
-		return TestEvent{}, errors.New("Invalid Grok endpoint")
+		return TestEvent{}, errors.New("invalid Grok endpoint")
 	}
 	if body == nil {
 		body, err = json.Marshal(payload)
 		if err != nil {
-			return TestEvent{}, errors.New("Invalid Grok test input")
+			return TestEvent{}, errors.New("invalid Grok test input")
 		}
 	}
 	b, err := p.request(ctx, http.MethodPost, target, kind, body)
@@ -223,7 +223,7 @@ func (p grokTestClient) probe(ctx context.Context, model, prompt, mode string, u
 		img, e := base64.StdEncoding.DecodeString(data)
 		mime := http.DetectContentType(img)
 		if e != nil || (mime != "image/png" && mime != "image/jpeg" && mime != "image/webp") {
-			return TestEvent{}, errors.New("Invalid Grok image result")
+			return TestEvent{}, errors.New("invalid Grok image result")
 		}
 		return TestEvent{Type: "image", ImageURL: "data:" + mime + ";base64," + data, MimeType: mime}, nil
 	case "video":
@@ -234,7 +234,7 @@ func (p grokTestClient) probe(ctx context.Context, model, prompt, mode string, u
 			mime = "audio/mpeg"
 		}
 		if mime != "audio/mpeg" && mime != "audio/wave" && mime != "audio/ogg" && mime != "application/ogg" {
-			return TestEvent{}, errors.New("Invalid Grok audio result")
+			return TestEvent{}, errors.New("invalid Grok audio result")
 		}
 		if mime == "application/ogg" {
 			mime = "audio/ogg"
@@ -246,15 +246,15 @@ func (p grokTestClient) probe(ctx context.Context, model, prompt, mode string, u
 			for _, item := range gjson.GetBytes(b, "output").Array() {
 				for _, content := range item.Get("content").Array() {
 					if content.Get("type").String() == "output_text" {
-						text.WriteString(content.Get("text").String())
+						_, _ = text.WriteString(content.Get("text").String())
 					}
 				}
 			}
 		} else {
-			text.WriteString(gjson.GetBytes(b, "text").String())
+			_, _ = text.WriteString(gjson.GetBytes(b, "text").String())
 		}
 		if text.Len() == 0 {
-			return TestEvent{}, errors.New("Missing Grok text result")
+			return TestEvent{}, errors.New("missing Grok text result")
 		}
 		return TestEvent{Type: "content", Text: text.String()}, nil
 	}
@@ -262,11 +262,11 @@ func (p grokTestClient) probe(ctx context.Context, model, prompt, mode string, u
 
 func (p grokTestClient) waitVideo(ctx context.Context, id string) (TestEvent, error) {
 	if !grokTestJobID.MatchString(id) {
-		return TestEvent{}, errors.New("Invalid Grok video job ID")
+		return TestEvent{}, errors.New("invalid Grok video job ID")
 	}
 	target, err := buildGrokMediaURL(p.account, p.service.cfg, GrokMediaEndpointVideoStatus, id)
 	if err != nil {
-		return TestEvent{}, errors.New("Invalid Grok video status URL")
+		return TestEvent{}, errors.New("invalid Grok video status URL")
 	}
 	for {
 		b, err := p.request(ctx, http.MethodGet, target, "application/json", nil)
@@ -278,16 +278,16 @@ func (p grokTestClient) waitVideo(ctx context.Context, id string) (TestEvent, er
 			raw := gjson.GetBytes(b, "video.url").String()
 			u, e := url.Parse(raw)
 			if e != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil {
-				return TestEvent{}, errors.New("Invalid Grok video result")
+				return TestEvent{}, errors.New("invalid Grok video result")
 			}
 			return TestEvent{Type: "video", VideoURL: raw}, nil
 		case "pending", "queued", "in_progress", "processing":
 		default:
-			return TestEvent{}, errors.New("Grok video job failed")
+			return TestEvent{}, errors.New("failed to complete Grok video job")
 		}
 		select {
 		case <-ctx.Done():
-			return TestEvent{}, errors.New("Grok video test timed out")
+			return TestEvent{}, errors.New("timed out waiting for Grok video test")
 		case <-time.After(2 * time.Second):
 		}
 	}

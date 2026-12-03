@@ -390,10 +390,11 @@ func TestNewOpenAIFirstOutputTimeoutErrorRecordsCallerProxyAttribution(t *testin
 		t.Helper()
 		c, _ := gin.CreateTestContext(httptest.NewRecorder())
 		service := &OpenAIGatewayService{}
-		service.newOpenAIFirstOutputTimeoutError(
+		timeoutErr := service.newOpenAIFirstOutputTimeoutError(
 			context.Background(), c, account, proxyID, proxyName,
 			time.Now(), "gpt-5.5", "low", time.Second, "response_headers", http.Header{},
 		)
+		require.NotNil(t, timeoutErr)
 
 		raw, ok := c.Get(OpsUpstreamErrorsKey)
 		require.True(t, ok)

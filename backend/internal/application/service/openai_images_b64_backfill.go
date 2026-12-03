@@ -50,14 +50,14 @@ func (s *OpenAIGatewayService) backfillOpenAIImagesB64JSON(ctx context.Context, 
 			return true
 		}
 		remaining -= growth
-		out.Write(body[last:item.Index])
-		out.WriteString(updated)
+		_, _ = out.Write(body[last:item.Index])
+		_, _ = out.WriteString(updated)
 		last = item.Index + len(item.Raw)
 		return true
 	})
 	if last == 0 {
 		return body
 	}
-	out.Write(body[last:])
+	_, _ = out.Write(body[last:])
 	return out.Bytes()
 }

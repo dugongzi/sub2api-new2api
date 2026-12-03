@@ -40,7 +40,7 @@ func TestGroupResolveMessagesDispatchModel_GrokMapsClaudeFamilyToGrok(t *testing
 	require.Equal(t, "grok-4.6", group.ResolveMessagesDispatchModel("claude-opus-4-6"))
 	require.Equal(t, "grok-4.6", group.ResolveMessagesDispatchModel("claude-haiku-4-5"))
 	xai.SetRuntimeModelMappingOptions(grokMappingSettings(map[string]string{
-		SettingKeyGrokDefaultTextModel: " grok-custom ",
+		SettingKeyGrokDefaultTextModel:           " grok-custom ",
 		SettingKeyGrokCrossClientModelMapEnabled: "false",
 	}))
 	require.Empty(t, group.ResolveMessagesDispatchModel("claude-sonnet-4-5"))

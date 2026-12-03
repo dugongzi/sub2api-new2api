@@ -66,10 +66,11 @@ func TestGrokResponsesWaitQuotaReleasesAndReselects(t *testing.T) {
 	slots.acquireAccountSlotFn = func(ctx context.Context, id int64, _ int, _ string) (bool, error) {
 		if id == a && len(acquired) == 0 {
 			publish()
-			// Wait for the shared observation to become visible to the production selector.
+			// Poll the same post-wait check used by the handler. A separate selection can
+			// return ErrNoAvailableAccounts for reasons other than this quota observation.
 			require.Eventually(t, func() bool {
-				_, _, err := gw.SelectAccountWithSchedulerForCapability(ctx, nil, "", "", "grok", map[int64]struct{}{b: {}}, service.OpenAIUpstreamTransportAny, service.OpenAIEndpointCapabilityResponses, false, false, false, service.PlatformGrok)
-				return errors.Is(err, service.ErrNoAvailableAccounts)
+				err := gw.EnsureAccountSchedulableAfterWait(ctx, nil, "", &repo.accounts[0])
+				return errors.Is(err, service.ErrAccountSchedulingChanged)
 			}, time.Second*3, time.Millisecond*5)
 		}
 		acquired = append(acquired, id)

@@ -497,7 +497,7 @@ func (r *redeemCodeRepository) redeemHistoryPage(ctx context.Context, userID int
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	type eventKey struct {
 		id    int64
 		usage int

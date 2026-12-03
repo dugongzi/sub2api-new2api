@@ -216,6 +216,8 @@ func (s *RateLimitService) cooldownCNProviderToQuotaSnapshotReset(ctx context.Co
 // setCNProviderTempUnschedulable 写临时停调（含调度层通知与日志），供 CN 403
 // 各分支（并发限制、配额耗尽兜底）共用。告警 key 由 notifyReason 派生，保持
 // 各分支既有日志 key 稳定（<prefix>_set_temp_unschedulable_failed）。
+//
+//nolint:unused // 保留上游 CN 临时停调写入入口，不改变本地 403/429 冷却策略。
 func (s *RateLimitService) setCNProviderTempUnschedulable(ctx context.Context, account *Account, until time.Time, notifyReason, storeReason, logEvent string) {
 	s.notifyAccountSchedulingBlocked(account, until, notifyReason)
 	if err := s.accountRepo.SetTempUnschedulable(ctx, account.ID, until, storeReason); err != nil {

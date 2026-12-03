@@ -31,11 +31,11 @@ func TestGrokStreamIdleSSEContract(t *testing.T) {
 			rec := httptest.NewRecorder()
 			c, _ := gin.CreateTestContext(rec)
 			c.Request = httptest.NewRequest(http.MethodPost, "/v1/responses", nil)
-			var body io.ReadCloser = io.NopCloser(strings.NewReader(tc.stream))
+			body := io.NopCloser(strings.NewReader(tc.stream))
 			if tc.stall {
 				reader, writer := io.Pipe()
-				defer reader.Close()
-				defer writer.Close()
+				defer func() { _ = reader.Close() }()
+				defer func() { _ = writer.Close() }()
 				body = reader
 				if tc.stream != "" {
 					go func() { _, _ = io.WriteString(writer, tc.stream) }()

@@ -18,7 +18,7 @@ func TestGrokTextMappingSettingsRefreshAccountDefaults(t *testing.T) {
 	require.Equal(t, "grok-4.6", fallback.GetMappedModel("gpt-client"))
 	require.Equal(t, "grok-pinned", explicit.GetMappedModel("gpt-client"))
 	publishGrokMappingSettings(grokMappingSettings(map[string]string{
-		SettingKeyGrokDefaultTextModel: " grok-custom ",
+		SettingKeyGrokDefaultTextModel:           " grok-custom ",
 		SettingKeyGrokCrossClientModelMapEnabled: "false",
 	}))
 	require.Equal(t, "grok-custom", fallback.GetMappedModel("grok-latest"))

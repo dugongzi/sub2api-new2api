@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/gorilla/websocket"
+	"github.com/imroc/req/v3"
 	"github.com/stretchr/testify/require"
 	"github.com/tidwall/sjson"
 )
@@ -272,19 +273,22 @@ func TestOpenAIUsageBackgroundHandshakeLimitAndNoObserverCap(t *testing.T) {
 		repo.accounts[id] = a
 	}
 	var inflight, peak atomic.Int64
-	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	// Hold handshake requests at the transport boundary without opening 1000 loopback sockets.
+	client := req.C()
+	client.GetClient().Transport = req.HttpRoundTripFunc(func(r *http.Request) (*http.Response, error) {
 		n := inflight.Add(1)
 		defer inflight.Add(-1)
 		for prior := peak.Load(); n > prior && !peak.CompareAndSwap(prior, n); prior = peak.Load() {
 		}
 		<-r.Context().Done()
-	}))
-	defer api.Close()
+		return nil, r.Context().Err()
+	})
+	factory := func(context.Context, string) (*req.Client, error) { return client, nil }
 	tokens := make(map[string]string, len(repo.accounts))
 	for _, account := range repo.accounts {
 		tokens[OpenAITokenCacheKey(account)] = "fixture-token"
 	}
-	quota := NewOpenAIQuotaService(repo, nil, NewOpenAITokenProvider(repo, &stubQuotaTokenCache{tokens: tokens}, nil), newQuotaRedirectingFactory(api))
+	quota := NewOpenAIQuotaService(repo, nil, NewOpenAITokenProvider(repo, &stubQuotaTokenCache{tokens: tokens}, nil), factory)
 	svc := NewOpenAIUsageSyncService(quota, nil)
 	require.Equal(t, 1000, svc.opts.handshakes)
 	ctx, cancel := context.WithCancel(context.Background())

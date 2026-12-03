@@ -295,7 +295,7 @@ func TestPassthroughLifecycle_OrphanOutputsOnFirstAndFollowingTurns(t *testing.T
 	const standalone = `{"type":"response.create","model":"gpt-5.1",` + input + `}`
 	const continuation = `{"type":"response.create","model":"gpt-5.1","previous_response_id":"resp_prior",` + input + `}`
 	client := dialPassthroughLifecycleClientWithPayload(t, server, []byte(standalone))
-	defer client.CloseNow()
+	defer func() { _ = client.CloseNow() }()
 	for turn, frame := range []string{standalone, standalone, continuation} {
 		if turn > 0 {
 			upstream.Send(`{"type":"response.completed","response":{"id":"resp_prior","usage":{"input_tokens":1,"output_tokens":1}}}`)

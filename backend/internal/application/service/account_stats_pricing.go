@@ -17,6 +17,8 @@ import (
 // upstreamModel 是最终发往上游的模型 ID。
 // totalCost 是本次请求的客户计费（倍率前），用于优先级 2。
 // serviceTier 是最终参与用户计费的 OpenAI 服务层级，用于优先级 3。
+//
+//nolint:unused // 保留无 reasoning effort 的计费入口，unit 测试覆盖原有四级定价优先级。
 func resolveAccountStatsCost(
 	ctx context.Context,
 	channelService *ChannelService,

@@ -229,12 +229,12 @@ type SystemSettings struct {
 	BackendModeEnabled bool `json:"backend_mode_enabled"`
 
 	// Performance settings
-	StreamModePerformanceEnabled   bool `json:"stream_mode_performance_enabled"`
-	OpenAIWSModeRouterV2Enabled    bool `json:"openai_ws_mode_router_v2_enabled"`
-	GrokDefaultBaseURLMode           string `json:"grok_default_base_url_mode"`
+	StreamModePerformanceEnabled   bool   `json:"stream_mode_performance_enabled"`
+	OpenAIWSModeRouterV2Enabled    bool   `json:"openai_ws_mode_router_v2_enabled"`
+	GrokDefaultBaseURLMode         string `json:"grok_default_base_url_mode"`
 	GrokDefaultTextModel           string `json:"grok_default_text_model"`
-	GrokCrossClientModelMapEnabled bool `json:"grok_cross_client_model_map_enabled"`
-	OpenAIVisibleOutputTTFTEnabled bool `json:"openai_visible_output_ttft_enabled"`
+	GrokCrossClientModelMapEnabled bool   `json:"grok_cross_client_model_map_enabled"`
+	OpenAIVisibleOutputTTFTEnabled bool   `json:"openai_visible_output_ttft_enabled"`
 
 	// Gateway forwarding behavior
 	OpenAIRequestTimezoneEnabled           bool    `json:"openai_request_timezone_enabled"`
@@ -260,9 +260,9 @@ type SystemSettings struct {
 	AntigravityUserAgentVersion            string  `json:"antigravity_user_agent_version"`
 	OpenAICodexUserAgent                   string  `json:"openai_codex_user_agent"`
 	OpenAICodexClientVersion               string  `json:"openai_codex_client_version"`
-	ClaudeCodeClientVersionSynced         string  `json:"claude_code_client_version_synced"`
+	ClaudeCodeClientVersionSynced          string  `json:"claude_code_client_version_synced"`
 	OpenAICodexClientVersionSynced         string  `json:"openai_codex_client_version_synced"`
-	ClaudeCodeVersionAutoSyncEnabled      bool    `json:"claude_code_version_auto_sync_enabled"`
+	ClaudeCodeVersionAutoSyncEnabled       bool    `json:"claude_code_version_auto_sync_enabled"`
 	OpenAICodexVersionAutoSyncEnabled      bool    `json:"openai_codex_version_auto_sync_enabled"`
 
 	// codex_cli_only 加固

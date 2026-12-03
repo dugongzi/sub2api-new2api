@@ -2210,11 +2210,17 @@ func TestFilterCodexInput_TypedReferences(t *testing.T) {
 	call := func(typ, id string) any { return map[string]any{"type": typ, "call_id": id} }
 	ref := func(id string) any { return map[string]any{"type": "item_reference", "id": id} }
 	input := []any{call("custom_tool_call", "call_a"), ref("call_a"), call("tool_search_call", "call_b"), ref("call_b"), call("custom_tool_call", "call_b"), ref("call_prior"), map[string]any{"type": "extension", "id": "call_a"}}
+	itemID := func(item any) any {
+		t.Helper()
+		m, ok := item.(map[string]any)
+		require.True(t, ok, "expected a reference object, got %T", item)
+		return m["id"]
+	}
 	got := filterCodexInput(input, true)
-	require.Equal(t, "call_a", got[1].(map[string]any)["id"], "retained item ID wins")
-	require.Equal(t, "call_b", got[3].(map[string]any)["id"], "ambiguous reference stays opaque")
-	require.Equal(t, "fc_prior", got[5].(map[string]any)["id"])
+	require.Equal(t, "call_a", itemID(got[1]), "retained item ID wins")
+	require.Equal(t, "call_b", itemID(got[3]), "ambiguous reference stays opaque")
+	require.Equal(t, "fc_prior", itemID(got[5]))
 	got = filterCodexInput(input[:4], true)
-	require.Equal(t, "ctc_a", got[1].(map[string]any)["id"])
-	require.Equal(t, "tsc_b", got[3].(map[string]any)["id"])
+	require.Equal(t, "ctc_a", itemID(got[1]))
+	require.Equal(t, "tsc_b", itemID(got[3]))
 }

@@ -913,6 +913,8 @@ func applyCodexSimulationProfileHeaders(headers http.Header, ids *codexFingerpri
 }
 
 // 参照 W backend/internal/service/openai_codex_fingerprint.go:113-133。
+//
+//nolint:unused // 移植的 unit 夹具用此函数读取模式；保留与上游一致的解析。
 func codexFingerprintModeFromExtra(extra map[string]any) codexFingerprintMode {
 	if extra == nil {
 		return codexFingerprintOff
@@ -926,6 +928,7 @@ func codexFingerprintModeFromExtra(extra map[string]any) codexFingerprintMode {
 	}
 }
 
+//nolint:unused // 移植的 unit 夹具用此谓词准备种子；不改变生产账号初始化。
 func codexFingerprintModeRequiresSeed(mode codexFingerprintMode) bool {
 	switch mode {
 	case codexFingerprintDevice, codexFingerprintSession, codexFingerprintFull:

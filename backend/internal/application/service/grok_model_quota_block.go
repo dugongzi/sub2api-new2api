@@ -107,6 +107,7 @@ func isGrokModelQuotaBlocked(accountID int64, model string, now time.Time) bool 
 	return true
 }
 
+//nolint:unused // 保留上游批量配额过滤；本地生产调度使用 grokModelSchedulingBlockReason。
 func filterGrokModelQuotaBlockedAccounts(accounts []Account, model string, now time.Time) []Account {
 	if len(accounts) == 0 || strings.TrimSpace(model) == "" {
 		return accounts

@@ -1666,6 +1666,7 @@ func (s *OpenAIGatewayService) tempUnscheduleGrok(ctx context.Context, account *
 	}
 }
 
+//nolint:unused // 保留上游压缩历史解码分类及其 unit 测试，不扩大生产重试条件。
 func isGrokCompactionReplayDecodeError(statusCode int, body []byte) bool {
 	if (statusCode != http.StatusBadRequest && statusCode != http.StatusUnprocessableEntity) || len(body) == 0 {
 		return false
@@ -1686,6 +1687,7 @@ func isGrokCompactionReplayDecodeError(statusCode int, body []byte) bool {
 	return false
 }
 
+//nolint:unused // 保留上游历史清理及其 unit 测试，不改变生产重试请求体。
 func sanitizeGrokCompactionReplayBody(body []byte) ([]byte, bool, error) {
 	converted, err := convertOpenAICompactInputsForGrok(body)
 	if err != nil {
@@ -1722,6 +1724,7 @@ func sanitizeGrokCompactionReplayBody(body []byte) ([]byte, bool, error) {
 	return retryBody, true, nil
 }
 
+//nolint:unused // 仅供移植的 sanitizeGrokCompactionReplayBody 使用，保留重放语义。
 func dropEmptyGrokReplayReasoning(requestBody map[string]any) bool {
 	items, ok := requestBody["input"].([]any)
 	if !ok {

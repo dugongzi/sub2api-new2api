@@ -1813,7 +1813,7 @@ func buildUpstreamTransportWithTLSFingerprintForRoute(settings poolSettings, pro
 	if proxyURL == nil {
 		// 直连：使用 TLSFingerprintDialer
 		slog.Debug("tls_fingerprint_transport_direct")
-		var baseDialer func(context.Context, string, string) (net.Conn, error) = newUpstreamDialer().DialContext
+		baseDialer := newUpstreamDialer().DialContext
 		if route.Mode == platformegress.ModeIPv6Pool {
 			var err error
 			keepAliveConfig := upstreamKeepAliveConfig()
