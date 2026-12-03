@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/platform/config"
 	middleware2 "github.com/DR-lin-eng/sub2api-no2api/internal/transport/http/server/middleware"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
@@ -52,10 +53,14 @@ func (s *gatewayModelsAccountRepoStub) ListSchedulableByGroupID(ctx context.Cont
 }
 
 func newGatewayModelsHandlerForTest(repo service.AccountRepository) *GatewayHandler {
-	return &GatewayHandler{
+	return newGatewayModelsHandlerWithConfig(repo, nil)
+}
+
+func newGatewayModelsHandlerWithConfig(repo service.AccountRepository, cfg *config.Config) *GatewayHandler {
+	return &GatewayHandler{cfg: cfg,
 		gatewayService: service.NewGatewayService(
 			repo,
-			nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
+			nil, nil, nil, nil, nil, nil, nil, cfg, nil, nil, nil, nil, nil,
 			nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
 		),
 	}
@@ -797,4 +802,56 @@ func modelIDsForTest(models []gatewayModelItemForTest) []string {
 		ids = append(ids, model.ID)
 	}
 	return ids
+}
+
+type isolatedCatalogRepo struct{ gatewayModelsAccountRepoStub }
+
+func (r *isolatedCatalogRepo) ListSchedulableUngroupedByPlatforms(context.Context, []string) ([]service.Account, error) {
+	return r.byGroup[0], nil
+}
+func TestSimpleModeGroupIsolationModelReadAuthorization(t *testing.T) {
+	ids := []string{"custom-public", "custom-team-a", "custom-team-b"}
+	repo := &isolatedCatalogRepo{gatewayModelsAccountRepoStub{byGroup: map[int64][]service.Account{}}}
+	for i, id := range ids {
+		repo.byGroup[int64(i)] = []service.Account{{ID: int64(i + 1), Platform: service.PlatformOpenAI, Credentials: map[string]any{"model_mapping": map[string]any{id: id}}}}
+	}
+	h := newGatewayModelsHandlerWithConfig(repo, &config.Config{RunMode: config.RunModeSimple, SimpleMode: config.SimpleModeConfig{GroupIsolation: true}})
+	for i, id := range ids {
+		gid := int64(i)
+		key := &service.APIKey{}
+		if gid != 0 {
+			key.GroupID = &gid
+			key.Group = &service.Group{ID: gid, Platform: service.PlatformOpenAI, ModelsListConfig: service.GroupModelsListConfig{Enabled: true, Models: ids}}
+		}
+		for _, model := range append([]string{""}, ids...) {
+			rec := httptest.NewRecorder()
+			ctx, _ := gin.CreateTestContext(rec)
+			ctx.Request = httptest.NewRequest(http.MethodGet, "/v1/models/"+model, nil)
+			if model != "" {
+				ctx.Params = gin.Params{{Key: "model", Value: model}}
+			}
+			ctx.Set(string(middleware2.ContextKeyAPIKey), key)
+			h.Models(ctx)
+			if model != "" && model != id {
+				require.Equal(t, http.StatusNotFound, rec.Code)
+				continue
+			}
+			require.Equal(t, http.StatusOK, rec.Code)
+			require.Contains(t, rec.Body.String(), id)
+			for _, other := range ids {
+				if id != other {
+					require.NotContains(t, rec.Body.String(), other)
+				}
+			}
+		}
+	}
+	gid := int64(1)
+	for _, group := range []*service.Group{nil, {ID: 2}} {
+		rec := httptest.NewRecorder()
+		ctx, _ := gin.CreateTestContext(rec)
+		ctx.Request = httptest.NewRequest(http.MethodGet, "/v1/models", nil)
+		ctx.Set(string(middleware2.ContextKeyAPIKey), &service.APIKey{GroupID: &gid, Group: group})
+		h.Models(ctx)
+		require.Equal(t, http.StatusForbidden, rec.Code)
+	}
 }

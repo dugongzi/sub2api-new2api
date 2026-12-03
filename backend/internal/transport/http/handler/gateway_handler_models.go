@@ -23,9 +23,13 @@ import (
 // Falls back to default models if no whitelist is configured
 func (h *GatewayHandler) Models(c *gin.Context) {
 	apiKey, _ := middleware2.GetAPIKeyFromContext(c)
+	if h.cfg.SimpleModeGroupIsolationEnabled() && apiKey != nil && apiKey.GroupID != nil && (apiKey.Group == nil || apiKey.Group.ID != *apiKey.GroupID) && len(apiKey.GroupBindings) == 0 {
+		c.AbortWithStatus(http.StatusForbidden)
+		return
+	}
 	if apiKey != nil && len(apiKey.GroupBindings) > 0 {
 		bindings := service.EligibleAPIKeyGroupBindings(apiKey)
-		if len(bindings) != 1 || len(apiKey.GroupBindings) > 1 {
+		if len(bindings) != 1 || len(apiKey.GroupBindings) > 1 || (h.cfg.SimpleModeGroupIsolationEnabled() && (apiKey.Group == nil || apiKey.Group.ID != bindings[0].GroupID)) {
 			models, platform := h.apiKeyBindingsAvailableModels(c.Request.Context(), bindings)
 			if forcedPlatform, ok := middleware2.GetForcePlatformFromContext(c); ok && strings.TrimSpace(forcedPlatform) != "" {
 				platform = forcedPlatform

@@ -2,6 +2,8 @@
 
 This directory contains files for deploying Sub2API on Linux servers and Apple-silicon Macs.
 
+In simple mode, set `SIMPLE_MODE_GROUP_ISOLATION=true` (YAML `simple_mode.group_isolation`) to scope account selection and model catalogs to the API key?s group memberships. Unbound keys use ungrouped accounts. The default is `false`. Apply the same setting on every gateway instance.
+
 ## Deployment Methods
 
 | Method | Best For | Setup Wizard |
