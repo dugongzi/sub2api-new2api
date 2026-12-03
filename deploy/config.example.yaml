@@ -415,7 +415,7 @@ gateway:
     http_bridge_enabled: true
     # 其他请求的预分流阈值为 15 MiB；低于该值收到 1009 仍可触发一次安全 HTTP 回退。
     # 这是本地路由阈值，不代表上游限制或模型上下文窗口。
-    http_bridge_threshold_bytes: 15728640
+    http_bridge_threshold_bytes: 0  # Follow the upstream handshake limit; default to 15 MiB until known.
     # 协议 feature 开关，v2 优先于 v1
     responses_websockets: false
     responses_websockets_v2: true

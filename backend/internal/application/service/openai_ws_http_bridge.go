@@ -46,13 +46,6 @@ func (s *OpenAIGatewayService) openAIWSHTTPBridgeEnabled() bool {
 	return s != nil && s.cfg != nil && s.cfg.Gateway.OpenAIWS.HTTPBridgeEnabled
 }
 
-func (s *OpenAIGatewayService) openAIWSHTTPBridgeThresholdBytes() int64 {
-	if s == nil || s.cfg == nil || s.cfg.Gateway.OpenAIWS.HTTPBridgeThresholdBytes <= 0 {
-		return openAIWSHTTPBridgeThresholdBytesDefault
-	}
-	return s.cfg.Gateway.OpenAIWS.HTTPBridgeThresholdBytes
-}
-
 func (s *OpenAIGatewayService) shouldBridgeOpenAIWSHTTP(account *Account, payload []byte, previousResponseID string) bool {
 	if account != nil && account.Platform == PlatformGrok {
 		return true
@@ -60,14 +53,14 @@ func (s *OpenAIGatewayService) shouldBridgeOpenAIWSHTTP(account *Account, payloa
 	if strings.TrimSpace(previousResponseID) != "" {
 		return false
 	}
-	return s.shouldRouteOpenAIWSHTTPPayload(payload) && openAIWSHTTPFullInputBody(payload)
+	return s.shouldRouteOpenAIWSHTTPPayload(account, payload) && openAIWSHTTPFullInputBody(payload)
 }
 
 func (s *OpenAIGatewayService) shouldBridgeOpenAIWSPassthroughFirstMessage(account *Account, payload []byte) bool {
 	if account != nil && account.Platform == PlatformGrok {
 		return true
 	}
-	if !s.shouldRouteOpenAIWSHTTPPayload(payload) {
+	if !s.shouldRouteOpenAIWSHTTPPayload(account, payload) {
 		return false
 	}
 	if !json.Valid(payload) {

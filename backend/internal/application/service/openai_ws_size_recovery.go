@@ -133,12 +133,13 @@ func (s *OpenAIGatewayService) shouldBypassOpenAIWSForSize(ctx context.Context, 
 	if requestAlreadyFellBack {
 		return s.openAIWSHTTPRecoveryAllowed(ctx, c, account, body, canonicalBody)
 	}
-	return s.shouldRouteOpenAIWSHTTPPayload(body) && s.openAIWSHTTPRoutingAllowed(ctx, c, account, body, canonicalBody)
+	return s.shouldRouteOpenAIWSHTTPPayload(account, body) && s.openAIWSHTTPRoutingAllowed(ctx, c, account, body, canonicalBody)
 }
 
-func (s *OpenAIGatewayService) shouldRouteOpenAIWSHTTPPayload(payload []byte) bool {
+func (s *OpenAIGatewayService) shouldRouteOpenAIWSHTTPPayload(account *Account, payload []byte) bool {
+	threshold, _ := s.openAIWSHTTPBridgeThreshold(account)
 	return s.openAIWSHTTPBridgeEnabled() &&
-		(int64(len(payload)) >= s.openAIWSHTTPBridgeThresholdBytes() || openAIWSHasInlineImageInput(payload))
+		(int64(len(payload)) >= threshold || openAIWSHasInlineImageInput(payload))
 }
 
 // Inline image bytes can exceed the upstream's WS limit independently of token
@@ -222,6 +223,7 @@ func (s *OpenAIGatewayService) markOpenAIWSHTTPRecovery(c *gin.Context, account 
 	c.Set(openAIWSHTTPRecoveryAccountKey, account.ID)
 	c.Set("openai_ws_transport_decision", string(OpenAIUpstreamTransportHTTPSSE))
 	c.Set("openai_ws_transport_reason", reason)
+	threshold, _ := s.openAIWSHTTPBridgeThreshold(account)
 	logOpenAIWSModeInfo("fallback_http_sse account_id=%d reason=%s request_bytes=%d input_bytes=%d tools_bytes=%d threshold_bytes=%d",
-		account.ID, reason, len(body), len(gjson.GetBytes(body, "input").Raw), len(gjson.GetBytes(body, "tools").Raw), s.openAIWSHTTPBridgeThresholdBytes())
+		account.ID, reason, len(body), len(gjson.GetBytes(body, "input").Raw), len(gjson.GetBytes(body, "tools").Raw), threshold)
 }
