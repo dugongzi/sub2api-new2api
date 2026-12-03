@@ -2,22 +2,35 @@ package openai_ws_v2
 
 import (
 	"context"
+	"testing"
+	"testing/synctest"
+	"time"
+
 	coderws "github.com/coder/websocket"
 	"github.com/stretchr/testify/require"
-	"sync/atomic"
-	"testing"
-	"time"
 )
 
 func TestRelay_OnTurnComplete_FirstTokenMsRecordedForEveryTurn(t *testing.T) {
 	t.Parallel()
+	for _, client := range []struct {
+		name  string
+		delay time.Duration
+	}{{"immediate", 0}, {"delayed", time.Minute}} {
+		t.Run(client.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				testRelayTurnTiming(t, client.delay)
+			})
+		})
+	}
+}
+
+func testRelayTurnTiming(t *testing.T, clientDelay time.Duration) {
+	t.Helper()
 
 	clientConn := newPassthroughTestFrameConn(nil, false)
 	upstreamConn := newPassthroughTestFrameConn(nil, false)
-	firstTurnAt := time.Date(2026, time.November, 4, 9, 0, 0, 0, time.UTC)
-	secondTurnAt := firstTurnAt.Add(time.Minute)
-	var clock atomic.Int64
-	clock.Store(firstTurnAt.UnixNano())
+	firstTurnAt := time.Now()
+	var secondTurnAt time.Time
 
 	turns := make(chan RelayTurnResult, 2)
 	ctx, cancel := context.WithCancel(context.Background())
@@ -31,7 +44,6 @@ func TestRelay_OnTurnComplete_FirstTokenMsRecordedForEveryTurn(t *testing.T) {
 			upstreamConn,
 			[]byte(`{"type":"response.create","model":"gpt-5.3-codex","input":[]}`),
 			RelayOptions{
-				Now:                func() time.Time { return time.Unix(0, clock.Load()).UTC() },
 				FirstTurnStartedAt: firstTurnAt,
 				TakeNextTurnStartedAt: func() time.Time {
 					return secondTurnAt
@@ -47,10 +59,11 @@ func TestRelay_OnTurnComplete_FirstTokenMsRecordedForEveryTurn(t *testing.T) {
 	// terminal event carry response.id, the deltas in between do not.
 	sendUpstream := func(at time.Time, payload string) {
 		forwarded := len(clientConn.Writes())
-		clock.Store(at.UnixNano())
+		time.Sleep(time.Until(at))
 		upstreamConn.readCh <- passthroughTestFrame{msgType: coderws.MessageText, payload: []byte(payload)}
 		// Wait until the frame is observed and forwarded before moving the clock.
-		require.Eventually(t, func() bool { return len(clientConn.Writes()) == forwarded+1 }, time.Second, time.Millisecond)
+		synctest.Wait()
+		require.Len(t, clientConn.Writes(), forwarded+1)
 	}
 	sendTurn := func(responseID string, startAt time.Time) RelayTurnResult {
 		sendUpstream(startAt.Add(100*time.Millisecond), `{"type":"response.created","response":{"id":"`+responseID+`"}}`)
@@ -66,15 +79,20 @@ func TestRelay_OnTurnComplete_FirstTokenMsRecordedForEveryTurn(t *testing.T) {
 		}
 	}
 
-	require.Eventually(t, func() bool { return len(upstreamConn.Writes()) == 1 }, time.Second, time.Millisecond)
+	synctest.Wait()
+	require.Len(t, upstreamConn.Writes(), 1)
+	require.JSONEq(t, `{"type":"response.create","model":"gpt-5.3-codex","input":[]}`, string(upstreamConn.Writes()[0].payload))
 	firstTurn := sendTurn("resp_first", firstTurnAt)
 
-	clock.Store(secondTurnAt.UnixNano())
+	time.Sleep(clientDelay)
+	secondTurnAt = time.Now()
 	clientConn.readCh <- passthroughTestFrame{
 		msgType: coderws.MessageText,
 		payload: []byte(`{"type":"response.create","model":"gpt-5.3-codex","input":[]}`),
 	}
-	require.Eventually(t, func() bool { return len(upstreamConn.Writes()) == 2 }, time.Second, time.Millisecond)
+	synctest.Wait()
+	require.Len(t, upstreamConn.Writes(), 2)
+	require.JSONEq(t, `{"type":"response.create","model":"gpt-5.3-codex","input":[]}`, string(upstreamConn.Writes()[1].payload))
 	secondTurn := sendTurn("resp_second", secondTurnAt)
 
 	// StartedAt is the accepted response.create instant (the handshake time for
