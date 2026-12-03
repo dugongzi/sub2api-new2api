@@ -160,3 +160,16 @@ func TestOpenCodeGo429SnapshotCooldown(t *testing.T) {
 	require.Equal(t, 1, repo.rateLimitedCalls)
 	require.Equal(t, reset, repo.lastRateLimitedResetAt)
 }
+
+func TestZhipuOverload1305UsesShortCooldown(t *testing.T) {
+	repo := &rateLimitAccountRepoStub{}
+	svc := &RateLimitService{accountRepo: repo}
+	account := newCNCodingAccount(14, PlatformZhipu, map[string]any{
+		cnExtraKey(PlatformZhipu, cnExtraSuffix5hUsed):  float64(4),
+		cnExtraKey(PlatformZhipu, cnExtraSuffix5hReset): time.Now().Add(4 * time.Hour).Format(time.RFC3339),
+	})
+	svc.HandleUpstreamError(context.Background(), account, http.StatusTooManyRequests, http.Header{}, []byte(`{"error":{"code":"1305","message":"该模型当前访问量过大，请您稍后再试"}}`))
+	require.Equal(t, 1, repo.rateLimitedCalls)
+	require.Zero(t, repo.setErrorCalls)
+	require.WithinDuration(t, time.Now().Add(defaultRateLimit429CooldownSeconds*time.Second), repo.lastRateLimitedResetAt, 3*time.Second)
+}
