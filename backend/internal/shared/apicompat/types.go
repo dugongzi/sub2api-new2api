@@ -260,6 +260,11 @@ func (creation AnthropicCacheCreation) MarshalJSON() ([]byte, error) {
 	return json.Marshal(fields)
 }
 
+// AnthropicOutputTokensDetails is Anthropic's usage.output_tokens_details.
+type AnthropicOutputTokensDetails struct {
+	ThinkingTokens int `json:"thinking_tokens"`
+}
+
 // AnthropicUsage holds token counts in Anthropic format.
 type AnthropicUsage struct {
 	InputTokens              int                           `json:"input_tokens"`
@@ -267,6 +272,7 @@ type AnthropicUsage struct {
 	CacheCreationInputTokens int                           `json:"cache_creation_input_tokens"`
 	CacheReadInputTokens     int                           `json:"cache_read_input_tokens"`
 	CacheCreation            *AnthropicCacheCreation       `json:"cache_creation,omitempty"`
+	OutputTokensDetails      *AnthropicOutputTokensDetails `json:"output_tokens_details,omitempty"`
 	PromptTokens             int                           `json:"prompt_tokens,omitempty"`
 	CachedTokens             int                           `json:"cached_tokens,omitempty"`
 	PromptTokensDetails      *AnthropicPromptTokensDetails `json:"prompt_tokens_details,omitempty"`
@@ -331,6 +337,7 @@ func (usage AnthropicUsage) MarshalJSON() ([]byte, error) {
 		CacheCreationInputTokens *int                          `json:"cache_creation_input_tokens,omitempty"`
 		CacheReadInputTokens     *int                          `json:"cache_read_input_tokens,omitempty"`
 		CacheCreation            *AnthropicCacheCreation       `json:"cache_creation,omitempty"`
+		OutputTokensDetails      *AnthropicOutputTokensDetails `json:"output_tokens_details,omitempty"`
 		PromptTokens             int                           `json:"prompt_tokens,omitempty"`
 		CachedTokens             *int                          `json:"cached_tokens,omitempty"`
 		PromptTokensDetails      *AnthropicPromptTokensDetails `json:"prompt_tokens_details,omitempty"`
@@ -341,7 +348,7 @@ func (usage AnthropicUsage) MarshalJSON() ([]byte, error) {
 		CacheCreationInputTokens: cacheCreationTokens, CacheReadInputTokens: cacheReadTokens,
 		CacheCreation: usage.CacheCreation, PromptTokens: usage.PromptTokens, CachedTokens: cachedTokens,
 		PromptTokensDetails: usage.PromptTokensDetails, PromptCacheHitTokens: usage.PromptCacheHitTokens,
-		PromptCacheMissTokens: usage.PromptCacheMissTokens,
+		PromptCacheMissTokens: usage.PromptCacheMissTokens, OutputTokensDetails: usage.OutputTokensDetails,
 	})
 }
 

@@ -372,13 +372,8 @@ func (s *GatewayService) handleCCBufferedFromAnthropic(
 	}
 
 	// Update usage from accumulated delta
-	if usage.InputTokens > 0 || usage.OutputTokens > 0 {
-		finalResp.Usage = apicompat.AnthropicUsage{
-			InputTokens:              usage.InputTokens,
-			OutputTokens:             usage.OutputTokens,
-			CacheCreationInputTokens: usage.CacheCreationInputTokens,
-			CacheReadInputTokens:     usage.CacheReadInputTokens,
-		}
+	if usage.InputTokens > 0 || usage.OutputTokens > 0 || usage.ReasoningTokens != nil {
+		finalResp.Usage = bufferedAnthropicUsage(usage)
 	}
 
 	// Chain: Anthropic → Responses → Chat Completions
