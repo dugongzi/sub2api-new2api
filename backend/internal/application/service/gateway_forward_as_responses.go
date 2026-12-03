@@ -342,12 +342,28 @@ func ExtractResponsesReasoningEffortFromBody(body []byte, modelCandidates ...str
 	return &normalized
 }
 
+func bufferedAnthropicUsage(usage ClaudeUsage) apicompat.AnthropicUsage {
+	result := apicompat.AnthropicUsage{
+		InputTokens:              usage.InputTokens,
+		OutputTokens:             usage.OutputTokens,
+		CacheCreationInputTokens: usage.CacheCreationInputTokens,
+		CacheReadInputTokens:     usage.CacheReadInputTokens,
+	}
+	if usage.ReasoningTokens != nil {
+		result.OutputTokensDetails = &apicompat.AnthropicOutputTokensDetails{ThinkingTokens: *usage.ReasoningTokens}
+	}
+	return result
+}
+
 func mergeAnthropicUsage(dst *ClaudeUsage, src apicompat.AnthropicUsage) {
 	if dst == nil {
 		return
 	}
 	if src.InputTokens > 0 {
 		dst.InputTokens = src.InputTokens
+	}
+	if src.OutputTokensDetails != nil {
+		dst.ReasoningTokens = &src.OutputTokensDetails.ThinkingTokens
 	}
 	if src.OutputTokens > 0 {
 		dst.OutputTokens = src.OutputTokens
@@ -499,13 +515,8 @@ func (s *GatewayService) handleResponsesBufferedStreamingResponse(
 	}
 
 	// Update usage from accumulated delta
-	if usage.InputTokens > 0 || usage.OutputTokens > 0 {
-		finalResp.Usage = apicompat.AnthropicUsage{
-			InputTokens:              usage.InputTokens,
-			OutputTokens:             usage.OutputTokens,
-			CacheCreationInputTokens: usage.CacheCreationInputTokens,
-			CacheReadInputTokens:     usage.CacheReadInputTokens,
-		}
+	if usage.InputTokens > 0 || usage.OutputTokens > 0 || usage.ReasoningTokens != nil {
+		finalResp.Usage = bufferedAnthropicUsage(usage)
 	}
 
 	// Convert to Responses format

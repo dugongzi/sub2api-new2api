@@ -5,10 +5,8 @@ package admin
 import (
 	"context"
 	"encoding/json"
-	"maps"
 	"net/http"
 	"net/http/httptest"
-	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -746,5 +744,5 @@ func TestChannelListAdvertisesPricingSyncPlatforms(t *testing.T) {
 	require.Equal(t, 1, data.Page)
 	require.Equal(t, 5, data.PageSize)
 	require.Equal(t, 1, data.Pages)
-	require.Equal(t, slices.Sorted(maps.Keys(platformToLiteLLMProvider)), data.Platforms)
+	require.Equal(t, []string{"anthropic", "antigravity", "deepseek", "gemini", "grok", "kimi", "minimax", "openai", "opencode_go", "typesafe", "zhipu"}, data.Platforms)
 }

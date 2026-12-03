@@ -2,12 +2,12 @@ package admin
 
 import (
 	"fmt"
-	"maps"
 	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/domain"
 	infraerrors "github.com/DR-lin-eng/sub2api-no2api/internal/shared/errors"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/pagination"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/response"
@@ -456,7 +456,7 @@ func (h *ChannelHandler) List(c *gin.Context) {
 		PricingSyncPlatforms []string `json:"pricing_sync_platforms"`
 	}{
 		PaginatedData:        response.PaginatedData{Items: out, Total: pag.Total, Page: page, PageSize: pageSize, Pages: max(1, pag.Pages)},
-		PricingSyncPlatforms: slices.Sorted(maps.Keys(platformToLiteLLMProvider)),
+		PricingSyncPlatforms: pricingSyncPlatforms(),
 	})
 }
 
@@ -655,20 +655,10 @@ func (h *ChannelHandler) GetModelDefaultPricing(c *gin.Context) {
 	})
 }
 
-// platformToLiteLLMProvider maps a channel platform name to the corresponding
-// LiteLLM provider string used as the key in the pricing catalog.
-var platformToLiteLLMProvider = map[string]string{
-	service.PlatformAnthropic:   "anthropic",
-	service.PlatformOpenAI:      "openai",
-	service.PlatformGemini:      "gemini",
-	service.PlatformAntigravity: "anthropic",
-	service.PlatformGrok:        "xai",
-	service.PlatformKimi:        "moonshot",
-	service.PlatformZhipu:       "zhipu",
-	service.PlatformDeepseek:    "deepseek",
-	service.PlatformMiniMax:     "minimax",
-	service.PlatformOpenCodeGo:  "opencode-go",
-	service.PlatformTypeSafe:    "typesafe",
+func pricingSyncPlatforms() []string {
+	ids := domain.PlatformIDsWhere(func(spec domain.PlatformSpec) bool { return spec.LiteLLMProvider != "" })
+	slices.Sort(ids)
+	return ids
 }
 
 // SyncPricingModels 返回 LiteLLM 定价目录中指定平台的最新模型列表
@@ -681,14 +671,14 @@ func (h *ChannelHandler) SyncPricingModels(c *gin.Context) {
 		return
 	}
 
-	provider, ok := platformToLiteLLMProvider[platform]
-	if !ok {
+	spec, ok := domain.LookupPlatform(platform)
+	if !ok || spec.LiteLLMProvider == "" {
 		response.ErrorFrom(c, infraerrors.BadRequest("UNSUPPORTED_PLATFORM",
 			fmt.Sprintf("unsupported platform: %s", platform)).
 			WithMetadata(map[string]string{"param": "platform"}))
 		return
 	}
 
-	models := h.pricingService.ListModelNamesByProvider(provider)
+	models := h.pricingService.ListModelNamesForPlatform(spec)
 	response.Success(c, gin.H{"models": models})
 }

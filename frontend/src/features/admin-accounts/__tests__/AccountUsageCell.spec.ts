@@ -67,6 +67,53 @@ function createDeferred<T = unknown>() {
 }
 
 describe('AccountUsageCell', () => {
+  it('shows small nonzero Antigravity quota usage', async () => {
+    getUsage.mockResolvedValue({
+      antigravity_quota: {
+        'claude-sonnet-4-5': { utilization: 0.021136, reset_time: '2026-10-21T01:00:00Z' }
+      }
+    })
+    const wrapper = mount(AccountUsageCell, {
+      props: { account: makeAccount({ id: 6401 }) },
+      global: { stubs: { AccountQuotaInfo: true } }
+    })
+    await flushPromises()
+    expect(wrapper.text()).toContain('0.02%')
+    wrapper.unmount()
+  })
+
+  it('shows Antigravity local usage and separate account/user costs when the upstream query fails', async () => {
+    getUsage.mockRejectedValue(new Error('upstream quota unavailable'))
+    const wrapper = mount(AccountUsageCell, {
+      props: {
+        account: makeAccount({ id: 6401 }),
+        todayStats: { requests: 56, tokens: 5715898, cost: 2.6253228, user_cost: 0.003426 }
+      },
+      global: { stubs: { AccountQuotaInfo: true } }
+    })
+    await flushPromises()
+    expect(wrapper.text()).toContain('56 req')
+    expect(wrapper.find('[title="usage.accountBilled"]').text()).toBe('A $2.63')
+    expect(wrapper.find('[title="usage.userBilled"]').text()).toBe('· U $0.00')
+    wrapper.unmount()
+  })
+
+  it('renders zero local usage without inventing a user cost', async () => {
+    getUsage.mockResolvedValue({})
+    const wrapper = mount(AccountUsageCell, {
+      props: {
+        account: makeAccount({ id: 6402 }),
+        todayStats: { requests: 0, tokens: 0, cost: 0 }
+      },
+      global: { stubs: { AccountQuotaInfo: true } }
+    })
+    await flushPromises()
+    expect(wrapper.text()).toContain('0 req')
+    expect(wrapper.find('[title="usage.accountBilled"]').text()).toBe('A $0.00')
+    expect(wrapper.find('[title="usage.userBilled"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
   beforeEach(() => {
     getUsage.mockReset()
     primaryQuotaQuery.mockReset()
@@ -377,7 +424,7 @@ describe('AccountUsageCell', () => {
           key: 'gemini',
           name: 'Gemini Models',
           windows: [
-            { window: '5h', utilization: 60, resets_at: '2026-11-04T20:52:48Z' },
+            { window: '5h', utilization: 60.25, resets_at: '2026-11-04T20:52:48Z' },
             { window: 'weekly', utilization: 25, resets_at: '2026-11-11T15:52:48Z' }
           ]
         },
@@ -416,7 +463,7 @@ describe('AccountUsageCell', () => {
 
     const bars = wrapper.findAll('.usage-bar').map((bar) => bar.text())
     expect(bars).toEqual([
-      'admin.accounts.usageWindow.antigravityGemini5h|60|2026-11-04T20:52:48Z',
+      'admin.accounts.usageWindow.antigravityGemini5h|60.25|2026-11-04T20:52:48Z',
       'admin.accounts.usageWindow.antigravityGeminiWeekly|25|2026-11-11T15:52:48Z',
       'admin.accounts.usageWindow.antigravityOther5h|0|',
       'admin.accounts.usageWindow.antigravityOtherWeekly|10|2026-11-11T15:52:48Z',

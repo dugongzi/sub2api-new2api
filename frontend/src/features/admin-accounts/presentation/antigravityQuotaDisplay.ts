@@ -30,7 +30,7 @@ export function resolveAntigravityQuotaGroupBars(groups: AccountUsageInfo['antig
         key: `${group.key}-${window.window}`,
         label: labels[family][weekly ? 'weekly' : 'fiveHour'],
         title: group.name,
-        utilization: Math.round(window.utilization ?? 0),
+        utilization: window.utilization ?? 0,
         resetsAt: window.resets_at ?? null,
         color
       })
