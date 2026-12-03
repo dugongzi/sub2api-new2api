@@ -1174,7 +1174,7 @@ func (s *OpenAIGatewayService) ProxyResponsesWebSocketFromClient(
 		s.notifyOpenAIUsageActivity(account)
 		wroteDownstream := false
 		upstreamPayload := payload
-		if account.UsesOpenAICodexProtocol() {
+		if account.IsOpenAIOAuthLike() {
 			// 与 HTTP 路径 applyCodexOAuthTransform 对齐：codex 后端只收列表形式的 input，
 			// 字符串会被以 "Input must be a list" 拒绝。只改发往原生上游 WS 的副本，
 			// 会话内保存的客户端载荷（跨轮前缀比对、http_bridge 路径）保持原样。

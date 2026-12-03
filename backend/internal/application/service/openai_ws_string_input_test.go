@@ -141,7 +141,7 @@ func TestWSIngress_OAuthStringInputConvertedBeforeUpstream(t *testing.T) {
 		Credentials: map[string]any{"access_token": "oauth-token-1"},
 		Extra:       map[string]any{"openai_oauth_responses_websockets_v2_enabled": true},
 	}
-	require.True(t, account.UsesOpenAICodexProtocol())
+	require.True(t, account.IsOpenAIOAuthLike())
 
 	serverErrCh := make(chan error, 1)
 	wsServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
