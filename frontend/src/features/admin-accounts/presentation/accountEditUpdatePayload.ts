@@ -1,3 +1,4 @@
+import { readSchedulingThreshold, supportsSchedulingThreshold } from './accountSchedulingThreshold'
 import { applyOpenAIImageSizeTiersToExtra, type OpenAIImageSizeTier } from './openaiImageSizeTiers'
 import { supportsAccountQuota } from '@/features/admin-accounts/presentation/accountQuota'
 import { applyExplicitCacheUpstreamCredentials, isOfficialGeminiBaseUrl } from './geminiExplicitCache'
@@ -149,6 +150,7 @@ type EditorFields =
   >
 
 export interface EditAccountUpdatePayloadContext extends EditorFields {
+  schedulingThreshold: () => number | null
   openAIImageSizeTiers?: Ref<OpenAIImageSizeTier[]>
   applyCodexWebSearchCapability: (credentials: UpdatePayload) => void
   applyOpenAIEndpointCapabilities: (credentials: UpdatePayload) => void
@@ -1180,6 +1182,12 @@ export function buildEditAccountUpdatePayload(
   if (!applyGrokOAuthSettings(payload, account, context)) return null
   applyOpenAIPlanType(payload, account, context)
   applyAntigravityCredentials(payload, account, context)
+  if (!context.isSparkShadow.value && supportsSchedulingThreshold(account.platform)) {
+    const next = context.schedulingThreshold()
+    if (next !== readSchedulingThreshold(account.credentials)) {
+      (payload.credentials as UpdatePayload).account_scheduling_threshold = next
+    }
+  }
   applyAntigravityExtra(payload, account, context)
   applyAnthropicOAuthExtra(payload, account, context)
   applyAnthropicAPIKeyExtra(payload, account, context)
