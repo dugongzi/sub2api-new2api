@@ -2023,7 +2023,9 @@
         "backend/internal/service/openai_responses_rejected_field_retry.go",
         "backend/internal/service/openai_routing_hint.go"
       ],
-      "status": "pending_review"
+      "status": "ported_integrated",
+      "local_commit": "6bb4d4423",
+      "integration_fix": "a130b5f82"
     },
     {
       "pr": 9033,
