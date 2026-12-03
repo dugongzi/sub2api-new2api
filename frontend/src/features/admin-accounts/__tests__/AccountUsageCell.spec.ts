@@ -114,6 +114,23 @@ describe('AccountUsageCell', () => {
     wrapper.unmount()
   })
 
+  it.each([
+    ['access_token_expired', false, 'accessTokenExpired'],
+    ['unauthenticated', false, 'usageAuthenticationFailed'],
+    ['unauthenticated', true, 'needsReauth'],
+  ])('labels Antigravity usage error %s (reauth %s)', async (errorCode, needsReauth, label) => {
+    getUsage.mockResolvedValue({ error_code: errorCode, error: 'quota unavailable', needs_reauth: needsReauth })
+    const wrapper = mount(AccountUsageCell, {
+      props: { account: makeAccount({ id: 6403 + (needsReauth ? 2 : errorCode === 'unauthenticated' ? 1 : 0) }) },
+      global: { stubs: { AccountQuotaInfo: true } }
+    })
+    await flushPromises()
+
+    expect(wrapper.text()).toContain(`admin.accounts.${label}`)
+    expect(wrapper.text().includes('admin.accounts.needsReauth')).toBe(needsReauth)
+    wrapper.unmount()
+  })
+
   it('refetches Gemini usage when the account quota tier changes', async () => {
     const account = makeAccount({ id: 98210, platform: 'gemini', type: 'oauth', credentials: { oauth_type: 'google_one', tier_id: 'google_ai_pro' } })
     getUsage.mockResolvedValue({ gemini_shared_daily: { utilization: 31 } })
