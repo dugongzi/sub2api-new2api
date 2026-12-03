@@ -3,6 +3,7 @@ package service
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -12,6 +13,7 @@ import (
 	"time"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/platform/config"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/apicompat"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
 	"github.com/tidwall/gjson"
@@ -627,5 +629,160 @@ func TestAntigravityCompatKeepaliveAfterFirstEvent(t *testing.T) {
 		require.Equal(t, 3, strings.Count(recorder.Body.String(), ": ping\n\n"))
 		require.Contains(t, recorder.Header().Get("Content-Type"), "text/event-stream")
 		require.NoError(t, reader.Close())
+	})
+}
+
+func TestConvertAntigravityCompatResponsesToAnthropic_VersionlessCodex(t *testing.T) {
+	const identity = "You are Codex, a coding agent."
+	const task = "\n  Keep subsequent instructions and GPT-6 model ids."
+	for _, placement := range []string{"instructions", "system/string", "system/array", "developer/string", "developer/array"} {
+		for _, text := range []string{identity + task, "Example:\n" + identity, identity + "example", "You are Codex, a coding agent helping with tests."} {
+			t.Run(placement+"/"+text, func(t *testing.T) {
+				input := []map[string]any{{"role": "user", "content": identity}}
+				body := map[string]any{
+					"model": "gemini-3.1-pro-high",
+					"tools": []map[string]any{{
+						"type": "function", "name": "example", "description": identity,
+						"parameters": map[string]any{"type": "object", "properties": map[string]any{"query": map[string]string{"type": "string", "description": identity}}},
+					}},
+				}
+				if placement == "instructions" {
+					body["instructions"] = text
+				} else {
+					role, form, _ := strings.Cut(placement, "/")
+					var content any = text
+					if form == "array" {
+						content = []map[string]string{{"type": "input_text", "text": text}}
+					}
+					input = append([]map[string]any{{"role": role, "content": content}}, input...)
+				}
+				body["input"] = input
+				encoded, err := json.Marshal(body)
+				require.NoError(t, err)
+				var request apicompat.ResponsesRequest
+				require.NoError(t, json.Unmarshal(encoded, &request))
+				got, err := convertAntigravityCompatResponsesToAnthropic(&request)
+				require.NoError(t, err)
+				want := text
+				if text == identity+task {
+					want = "You are an AI agent." + task
+				}
+				var system string
+				require.NoError(t, json.Unmarshal(got.System, &system))
+				require.Equal(t, want, system)
+				require.Len(t, got.Messages, 1)
+				require.Equal(t, "user", got.Messages[0].Role)
+				var userText string
+				require.NoError(t, json.Unmarshal(got.Messages[0].Content, &userText))
+				require.Equal(t, identity, userText)
+				require.Len(t, got.Tools, 1)
+				require.Equal(t, "example", got.Tools[0].Name)
+				require.Equal(t, identity, got.Tools[0].Description)
+				require.JSONEq(t, gjson.GetBytes(encoded, "tools.0.parameters").Raw, string(got.Tools[0].InputSchema))
+			})
+		}
+	}
+}
+func TestAntigravityCompatGeminiThinkingConfig(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	t.Run("streaming responses tier suffix enables includeThoughts without thinkingLevel", func(t *testing.T) {
+		upstream := &queuedHTTPUpstreamStub{responses: []*http.Response{antigravityCompatSuccessResponse()}}
+		svc := newAntigravityCompatService(config.GatewayConfig{MaxLineSize: defaultMaxLineSize}, upstream)
+		account := newAntigravityCompatAccount(AccountTypeOAuth)
+		mapping, ok := account.Credentials["model_mapping"].(map[string]any)
+		require.True(t, ok)
+		mapping["gemini-4-argon-high"] = "gemini-4-argon-high"
+
+		body := []byte(`{"model":"gemini-4-argon-high","stream":true,"input":"inspect repository"}`)
+		c, recorder := newAntigravityCompatContext(http.MethodPost, "/v1/responses", body)
+
+		_, err := svc.ForwardAsResponses(context.Background(), c, account, body, nil)
+		require.NoError(t, err)
+		require.Equal(t, http.StatusOK, recorder.Code)
+		require.Len(t, upstream.requestBodies, 1)
+
+		cfg := gjson.GetBytes(upstream.requestBodies[0], "request.generationConfig.thinkingConfig")
+		require.True(t, cfg.Get("includeThoughts").Bool(), "thinkingConfig=%s", cfg.Raw)
+		require.False(t, cfg.Get("thinkingLevel").Exists(), "tier-suffixed model must not set thinkingLevel: %s", cfg.Raw)
+		require.False(t, cfg.Get("thinkingBudget").Exists(), "tier-suffixed model must not set thinkingBudget: %s", cfg.Raw)
+	})
+
+	t.Run("streaming chat completions tier suffix enables includeThoughts without thinkingLevel", func(t *testing.T) {
+		upstream := &queuedHTTPUpstreamStub{responses: []*http.Response{antigravityCompatSuccessResponse()}}
+		svc := newAntigravityCompatService(config.GatewayConfig{MaxLineSize: defaultMaxLineSize}, upstream)
+		account := newAntigravityCompatAccount(AccountTypeOAuth)
+		mapping, ok := account.Credentials["model_mapping"].(map[string]any)
+		require.True(t, ok)
+		mapping["gemini-4-argon-high"] = "gemini-4-argon-high"
+
+		body := []byte(`{"model":"gemini-4-argon-high","stream":true,"messages":[{"role":"user","content":"inspect repository"}]}`)
+		c, recorder := newAntigravityCompatContext(http.MethodPost, "/v1/chat/completions", body)
+
+		_, err := svc.ForwardAsChatCompletions(context.Background(), c, account, body, nil)
+		require.NoError(t, err)
+		require.Equal(t, http.StatusOK, recorder.Code)
+		require.Len(t, upstream.requestBodies, 1)
+
+		cfg := gjson.GetBytes(upstream.requestBodies[0], "request.generationConfig.thinkingConfig")
+		require.True(t, cfg.Get("includeThoughts").Bool(), "thinkingConfig=%s", cfg.Raw)
+		require.False(t, cfg.Get("thinkingLevel").Exists(), "thinkingConfig=%s", cfg.Raw)
+	})
+
+	t.Run("streaming responses explicit bare model sets thinkingLevel and includeThoughts", func(t *testing.T) {
+		upstream := &queuedHTTPUpstreamStub{responses: []*http.Response{antigravityCompatSuccessResponse()}}
+		svc := newAntigravityCompatService(config.GatewayConfig{MaxLineSize: defaultMaxLineSize}, upstream)
+		account := newAntigravityCompatAccount(AccountTypeOAuth)
+		mapping, ok := account.Credentials["model_mapping"].(map[string]any)
+		require.True(t, ok)
+		mapping["gemini-3.5-flash"] = "gemini-3.5-flash"
+
+		body := []byte(`{"model":"gemini-3.5-flash","stream":true,"reasoning":{"effort":"medium"},"input":"check"}`)
+		c, recorder := newAntigravityCompatContext(http.MethodPost, "/v1/responses", body)
+
+		_, err := svc.ForwardAsResponses(context.Background(), c, account, body, nil)
+		require.NoError(t, err)
+		require.Equal(t, http.StatusOK, recorder.Code)
+		require.Len(t, upstream.requestBodies, 1)
+
+		cfg := gjson.GetBytes(upstream.requestBodies[0], "request.generationConfig.thinkingConfig")
+		require.Equal(t, "medium", cfg.Get("thinkingLevel").String(), "thinkingConfig=%s", cfg.Raw)
+		require.True(t, cfg.Get("includeThoughts").Bool(), "thinkingConfig=%s", cfg.Raw)
+	})
+
+	t.Run("streaming chat can omit includeThoughts and keep the requested effort", func(t *testing.T) {
+		reply := antigravityCompatSuccessResponse()
+		reply.Body = io.NopCloser(strings.NewReader(`data: {"response":{"candidates":[{"content":{"parts":[{"thought":true,"text":"summary"},{"text":"answer"}]},"finishReason":"STOP"}]}}` + "\n\n"))
+		upstream := &queuedHTTPUpstreamStub{responses: []*http.Response{reply}}
+		svc := newAntigravityCompatService(config.GatewayConfig{AntigravityGeminiOmitIncludeThoughts: true}, upstream)
+		account := newAntigravityCompatAccount(AccountTypeOAuth)
+		account.Credentials["model_mapping"] = map[string]any{"gemini-3.5-flash": "gemini-3.5-flash"}
+		body := []byte(`{"model":"gemini-3.5-flash","reasoning_effort":"medium","stream":true,"messages":[{"role":"user","content":"hello"}]}`)
+		c, recorder := newAntigravityCompatContext(http.MethodPost, "/v1/chat/completions", body)
+		_, err := svc.ForwardAsChatCompletions(context.Background(), c, account, body, nil)
+		require.NoError(t, err)
+		require.Len(t, upstream.requestBodies, 1)
+		cfg := gjson.GetBytes(upstream.requestBodies[0], "request.generationConfig.thinkingConfig")
+		require.False(t, cfg.Get("includeThoughts").Exists())
+		require.Equal(t, "medium", cfg.Get("thinkingLevel").String())
+		require.Contains(t, recorder.Body.String(), `"reasoning_content":"summary"`)
+		require.Contains(t, recorder.Body.String(), `"content":"answer"`)
+	})
+
+	t.Run("non-streaming responses do not force includeThoughts", func(t *testing.T) {
+		upstream := &queuedHTTPUpstreamStub{responses: []*http.Response{antigravityCompatSuccessResponse()}}
+		svc := newAntigravityCompatService(config.GatewayConfig{MaxLineSize: defaultMaxLineSize}, upstream)
+		account := newAntigravityCompatAccount(AccountTypeOAuth)
+		mapping, ok := account.Credentials["model_mapping"].(map[string]any)
+		require.True(t, ok)
+		mapping["gemini-4-argon-high"] = "gemini-4-argon-high"
+
+		nonStreamBody := []byte(`{"model":"gemini-4-argon-high","stream":false,"input":"inspect"}`)
+		c, rec := newAntigravityCompatContext(http.MethodPost, "/v1/responses", nonStreamBody)
+		_, err := svc.ForwardAsResponses(context.Background(), c, account, nonStreamBody, nil)
+		require.NoError(t, err)
+		require.Equal(t, http.StatusOK, rec.Code)
+		require.Len(t, upstream.requestBodies, 1)
+		require.False(t, gjson.GetBytes(upstream.requestBodies[0], "request.generationConfig.thinkingConfig.includeThoughts").Bool())
 	})
 }

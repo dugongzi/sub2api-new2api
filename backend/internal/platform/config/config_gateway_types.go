@@ -146,6 +146,7 @@ type GatewayConfig struct {
 	// Gemini 同账号重试次数（不含首次请求；0 表示不重试，范围 0-10）
 	MaxSameAccountRetriesGemini int `mapstructure:"max_same_account_retries_gemini"`
 
+	AntigravityGeminiOmitIncludeThoughts bool `mapstructure:"antigravity_gemini_omit_include_thoughts"`
 	// Antigravity 429 fallback 限流时间（分钟），解析重置时间失败时使用
 	AntigravityFallbackCooldownMinutes int `mapstructure:"antigravity_fallback_cooldown_minutes"`
 	// INTERNAL 500 policy; 0 durations keep defaults, values are capped at seven days.

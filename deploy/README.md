@@ -10,6 +10,12 @@ This directory contains files for deploying Sub2API on Linux servers and Apple-s
 | **Apple container** | Native local stack on macOS 26 | Not needed (auto-setup) |
 | **Binary Install** | Production servers, systemd | Web-based wizard |
 
+## Antigravity gateway settings
+
+The four Compose templates pass `GATEWAY_ANTIGRAVITY_FORWARD_BASE_URL` and `GATEWAY_ANTIGRAVITY_FALLBACK_COOLDOWN_SECONDS` from `.env` to the server. With an empty endpoint selector, paid plans use the daily endpoint and other plans use production. `daily` and `sandbox` select daily for all plans. A positive cooldown in seconds overrides `gateway.antigravity_fallback_cooldown_minutes` (default `1`) for 429 responses without a reset time.
+
+For Antigravity Gemini Chat Completions and Responses streams, set `gateway.antigravity_gemini_omit_include_thoughts: true` in the server YAML to let the upstream choose whether to return thought summaries. The default is `false`. Requested reasoning effort is preserved.
+
 ## Files
 
 | File | Description |
