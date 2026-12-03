@@ -1459,10 +1459,15 @@ pwsh -File tools/check-port-trace.ps1 -W <W仓库路径> -Sha 328db26f4 -Commits
 3. 「已完成」只按计划文档 §4.1 判定标准计入：差异为 0 或全部登记在 import 映射 + 适配点内；落盘行数少于 W 原文且未声明裁剪的，不得计入。
 
 
-## 2026-12-03 上游增量（进行中）
+## 2026-12-03 至 12-04 上游增量
 
-上次功能基线 `328db26f4`，本轮上游快照 `874e1b337`，本地起点 `75b7ff953`。第一父链 113 项，其中 108 个 PR、5 个其他提交，两个快照净变更 506 个文件。17 个 PR 含 `feat:` 或 `feat(scope):` 提交。完整 SHA、逐 PR 的净补丁 SHA-256、涉及文件和当前状态见[本轮台账](../diagnostics/upstream-sync-20261203/UPSTREAM_PRS.json)。
+上次移植基线 `328db26f4`，本轮上游 `874e1b337`，本地起点 `75b7ff953`。按第一父链核对 113 项，包括 108 个 PR 和 5 个发布、赞助说明或撤回提交。用户指定的目标分支 `main` 在 `707086809` 集成了代码与回归测试。
 
-集成分支 `sync/upstream-874e1b337` 上已移植 12 个 PR，代码检查点 `c713e684b`。工作簿导出、代理筛选和选择器共运行 26 个前端测试，`pnpm run typecheck` 通过。Go 1.26.11 下 apicompat、websearch、antigravity、securityaudit 包测试通过，带 `unit` 标签的 repository、admin handler、service 专项通过。数据库全量集成和全量构建仍待验收。#7672 及其 revert 对更新器文件的净差异为零。其余项见台账，最终目标分支合入尚待完成。
+105 个 PR 已移植到 `main`。#9201 的 x/image 升级已在 `a3cca7f6a` 生效。#7672 被上游撤回，本轮净差异为零。#9085 涉及变更客户端身份以通过第三方防机器人筛选，本轮保留本地行为。逐项 SHA 和上游净补丁摘要见[本轮台账](../diagnostics/upstream-sync-20261203/UPSTREAM_PRS.json)。
 
-本轮目标按用户指定为本地 `main`。检查点 `b80b65bfe` 已合入 52 个 PR，另有 #9201 的同版本依赖修复已在 `a3cca7f6a`。已合入项及其本地提交逐条记入本轮机器台账。六个并行工作树继续处理其余差异。已跑用量、账号、代理、鉴权、网关与调度专项；全仓验收仍在进行。
+| 验证 | 实际结果 |
+| --- | --- |
+| Linux/amd64 Go 1.26.11，`GOMAXPROCS=4 GOFLAGS='-p=3 -count=1' make test-unit` | `c08ba25d9` 后端全量 unit 和 MCP OAuth 互操作测试通过，退出 0。该提交与本地合入点的 backend、frontend 目录一致。 |
+| `pnpm exec vitest run --maxWorkers=4 --minWorkers=1` | 587 个文件、4,056 项测试全部通过。 |
+| `pnpm run typecheck`、`go generate ./cmd/server` | 前端类型检查通过。Wire 生成后文件零差异。 |
+| Windows 原生 Go 1.26.11 | 6 个环境相关失败在移植前的 `75b7ff953` 上逐项复现，涉及 `sh`、POSIX 0600 文件权限和 1,600 个回环连接。 |
