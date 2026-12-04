@@ -44,6 +44,10 @@ func TestForwardOAuthWebSearchHistory20261009(t *testing.T) {
 				Extra:       map[string]any{"openai_passthrough": tc.passthrough},
 			}
 			input := []byte(`{"model":"gpt-6-astra","stream":true,"instructions":"fixture","input":[{"type":"web_search_call","status":"completed","action":{"type":"search","query":"q"}},{"type":"message","role":"user","content":"summarize"},{"type":"compaction_trigger"}],"tools":[],"tool_choice":"auto"}`)
+			if !tc.passthrough {
+				input = []byte(strings.Replace(string(input), `"input":[`, `"input":[{"type":"compaction_trigger"},`, 1))
+				MarkOpenAIRequestBodyJSONValidated(c)
+			}
 			result, err := svc.Forward(context.Background(), c, account, input)
 			require.NoError(t, err)
 			require.NotNil(t, result)
@@ -58,6 +62,7 @@ func TestForwardOAuthWebSearchHistory20261009(t *testing.T) {
 			require.Equal(t, "false", gjson.GetBytes(body, carrier+".0.external_web_access").Raw)
 			require.Equal(t, "none", gjson.GetBytes(body, "tool_choice").String())
 			require.Equal(t, "compaction_trigger", items[len(items)-1].Get("type").String())
+			require.Len(t, gjson.GetBytes(body, `input.#(type=="compaction_trigger")#`).Array(), 1)
 			if tc.lite {
 				require.Empty(t, gjson.GetBytes(body, "tools").Array())
 			}
