@@ -44,7 +44,8 @@
 ## 审查时点已发现的纠正项
 
 - #9213 的 8192 是 message-limit registry 的条目上限，不是消息字节限制。
-- #9191 与 #9231 对应提交均在冻结本地 main 的提交历史中。
+- #9191 原提交已在本地历史中。复核发现 Grok WebSearch 和 XSearch 共用的入口缺少选中账号后的审核，已在获取并发槽前接入现有审核逻辑（`b35379c0a`）。`go test -tags=unit ./internal/transport/http/handler -run 'Moderation|XSearch|WebSearch' -count=1` 通过（0.080s）。
+- #9231 对应提交已在冻结本地 main 的提交历史中。
 - #9211 不是单独改 VERSION 检查：上游新增矩阵工具、固定 source ref、dry-run 与旧标签显式例外；之前本地只核标签属于部分移植。
 - 最终上游版本为 `0.2.27`，本地旧 `0.1.247` 是版本落后，不是业务逻辑差异。
 
