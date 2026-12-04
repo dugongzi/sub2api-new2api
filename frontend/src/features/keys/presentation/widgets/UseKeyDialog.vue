@@ -1085,6 +1085,9 @@ web_search = "live"
 ${codexReasoningEffortTomlLine(model)}
 model_context_window = 1000000
 
+[sandbox_workspace_write]
+network_access = true
+
 [model_providers.${codexProviderId}]
 name = "OpenAI"
 base_url = "${baseUrl}"
