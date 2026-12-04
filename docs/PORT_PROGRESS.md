@@ -1493,3 +1493,5 @@ pwsh -File tools/check-port-trace.ps1 -W <W仓库路径> -Sha 328db26f4 -Commits
 干净工作树 `83838eabd` 的前端全量 587 文件、4,056 测试和类型检查通过，ESLint 报三处 `max-lines`。将工作区已有的六文件拆分应用到独立工作树后，风控页面 14 项测试、类型检查和 ESLint 均通过。拆分纳入本地提交 `aed68d70f`，已逐项比对中英文文案和七个函数体。
 
 本地 `main` 当前 `3c8f193b4`：干净 detached worktree 中后端 `go test -tags=unit ./...` 通过；前端同一提交 `vitest run --maxWorkers=4 --minWorkers=1 --silent` 通过 587 文件 / 4,056 测试，`pnpm run typecheck` 与 `pnpm run lint:check` 退出 0。
+
+本地 #9211 Docker dry-run：冻结提交 `0b7a994bf` 前端构建成功（273 资源），5 个 OS/架构二进制交叉编译成功；5 个发布归档 provenance/checksum 通过，Docker Buildx 的 linux/amd64 和 linux/arm64 OCI 输出成功。该复现未执行 GitHub Actions / GoReleaser action，也未签名发布。

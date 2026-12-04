@@ -43,7 +43,7 @@
 - **#9080：**队列惰性初始化和契约回归测试已补入工作区。`go test -tags=unit ./internal/application/service -run TestContentModeration.*Queue -count=1` 通过（0.073s）。全量测试覆盖未被该筛选式选中的用例。
 - **#9087：**已复核现有 HelpTooltip.spec.ts。覆盖窗口滚动、容器滚动和窗口缩放，10 项测试全部通过。
 - **#9239：**补齐 WS 每轮等待用户并发槽位回归测试。`go test -tags=unit ./internal/transport/http/handler -run TestOpenAIResponsesWebSocket_WaitsForUserSlotOnEveryTurn -count=1 -v` 通过（0.736s）。
-- **#9211：**本地提交 `a1b5083f3`。工具测试 12 项及 actionlint 通过。Linux 容器中全量与 simple 两种 dry-run `plan` 均成功（解析提交 `ce9e6679e`、版本 `0.2.27` 和目标矩阵）。GitHub Actions 完整构建 dry-run 与真实签名上传仍待验证。
+- **#9211：**本地提交 `a1b5083f3`。工具测试 12 项及 actionlint 通过。Docker/Linux 容器对冻结应用提交 `0b7a994bf` 完成生产前端构建（273 个资源文件），五个发布目标按 Go 1.26.11、embed tag 与 release ldflags 编译；五份归档经 `collect`、SHA256 与提交/版本 manifest 校验，`contexts` 成功。Docker Buildx 的 linux/amd64 与 linux/arm64 OCI 镜像均构建成功，未推送。GitHub Actions workflow / GoReleaser action 的实际执行仍待验证，未签名或发布。
 - **#9085：**已按冻结上游净补丁移植到模块化路径。默认 UA 为 `opencode/1.19.6`，支持 `OPENCODE_USER_AGENT_VERSION` 的三段数字版本覆盖，非法或空值回退默认。新增三组上游测试及 OpenCode/Command Code 相关回归均通过。
 
 ## 审查时点已发现的纠正项
