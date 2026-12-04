@@ -1499,3 +1499,5 @@ pwsh -File tools/check-port-trace.ps1 -W <W仓库路径> -Sha 328db26f4 -Commits
 当前代码提交 `53be61e70` 的 Docker release dry-run 本地复现：前端产物 273 个文件；Go 1.26.11 编译 linux/amd64、linux/arm64、windows/amd64、darwin/amd64、darwin/arm64 五目标成功；5 个归档通过 SHA256 与 commit/version provenance 校验，Linux image context 验证通过；Buildx 两个 Linux OCI 输出成功且未推送。GitHub Actions / GoReleaser action、签名上传和实际 Release 未运行。
 
 GoReleaser 2.20.4 在 Docker 内验证 `53be61e70`。Linux amd64 的 snapshot 实际完成构建、打包、`collect` 和 `verify --simple`。发布阶段 snapshot 读取五份已验证的归档并生成五条 SHA256 校验记录。`goreleaser check` 因上游已有归档字段被弃用而退出 2，实际 snapshot 退出 0。GitHub Actions 运行待验证。
+
+`eb7533f43` 将 Grok WebSearch 和 XSearch 共用入口的选中账号审核接到 #9191 原有的专用错误响应。专用函数放在本地搜索 handler，函数体与冻结上游一致。Docker 内 `go test -tags=unit ./internal/transport/http/handler -run 'Moderation|XSearch|WebSearch|SecurityAudit' -count=1` 通过（0.098s）。
