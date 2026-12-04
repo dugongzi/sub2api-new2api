@@ -1471,3 +1471,11 @@ pwsh -File tools/check-port-trace.ps1 -W <W仓库路径> -Sha 328db26f4 -Commits
 | `pnpm exec vitest run --maxWorkers=4 --minWorkers=1` | 587 个文件、4,056 项测试全部通过。 |
 | `pnpm run typecheck`、`go generate ./cmd/server` | 前端类型检查通过。Wire 生成后文件零差异。 |
 | Windows 原生 Go 1.26.11 | 6 个环境相关失败在移植前的 `75b7ff953` 上逐项复现，涉及 `sh`、POSIX 0600 文件权限和 1,600 个回环连接。 |
+
+### 本地 main 后续复核
+
+`9330555b4` 补齐 #9241 的 Responses HTTP 压缩触发器归一化调用。`205bcf5f4` 的转发回归覆盖重复触发器并断言只保留末尾一项，四个转发用例通过。
+
+`b35379c0a` 补齐 #9191 的 Grok WebSearch 和 XSearch 选中账号后的审核，审核在获取并发槽之前执行。`go test -tags=unit ./internal/transport/http/handler -run 'Moderation|XSearch|WebSearch' -count=1` 通过。
+
+#9232 的名称和主机/IP 搜索通过 SQL mock 测试及 11 项前端测试，数据库集成尚待执行。#9211 的 GitHub Actions dry-run 仍待验证。
