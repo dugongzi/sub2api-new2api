@@ -27,16 +27,16 @@
 - **#9171 Codex 配置：**OpenAI 普通及 WS 生成配置新增 `[sandbox_workspace_write]` 下的 `network_access = true`。`UseKeyDialog.vue` 与对应断言已提交为 `80f7ccf0c`。定向测试 19 项通过，文档检查通过。
 - **#8839 运行时前提：**补齐上游该测试所依赖的早先运行时行为：上游响应头到达后锚定首内容期限、首段内容前定时心跳、提交空响应后清除失败账号的粘性会话绑定。增加 handler/service 粘性解绑 owner 与回归测试，保留本站的流资源预算。修改：`antigravity_gateway_compat_stream*.go`、committed-no-content owner、Responses/Chat handlers。
 - **#9211 发布矩阵：**从上游冻结点恢复 `.github/release-tools/`，工作流已切到确定 source SHA、按 GoReleaser 目标矩阵分别构建、校验产物和 dry-run。保留本站更新器所要求的 Ed25519 `checksums.txt.sig`：正式完整发布保持 draft，只有签名密钥与公钥匹配、签名上传成功后才公开；dry-run 跳过登录、推送、签名、Release 发布和外部通知。按本仓库配置保留 Go 1.26.11、pnpm 11.17.0、仓库自身 GHCR 镜像名。尚未在 GitHub Actions 上实际运行 workflow。
-- **版本文件：**`backend/cmd/server/VERSION` 对齐冻结上游 `0.2.27`。
+- **版本文件：**`backend/cmd/server/VERSION` 对齐冻结上游 `0.2.27`，本地提交 `f6ead62c6`。
 
-## 尚未等同上游 / 待核验
+## 复核结果与剩余差异
 
-- **4 条非 PR 元数据：**`0f667145` 的 `0.2.25` 和 `f53641e5` 的 `0.2.26` 均被 `4f41f253` 的 `0.2.27` 覆盖，最终版本文件已对齐。`ce7940a9` 更新上游三语 README 的赞助商列表并删除旧标识。已核对本地三语 README 没有该列表，旧标识也未被 Git 跟踪，记录为无对应修改。
+- **4 条非 PR 元数据已核对：**`0f667145` 的 `0.2.25` 和 `f53641e5` 的 `0.2.26` 均被 `4f41f253` 的 `0.2.27` 覆盖，最终版本文件已对齐。`ce7940a9` 更新上游三语 README 的赞助商列表并删除旧标识。已核对本地三语 README 没有该列表，旧标识也未被 Git 跟踪，记录为无对应修改。
 - **#9004：**补齐粘性会话写回回归测试。仅在测试中补上本地 `RateLimitService` 依赖。`go test -tags=unit ./internal/transport/http/handler -run '^TestGatewayMessagesStickyWritebackAfterForward$' -count=1` 通过（1.240s）。
 - **#9080：**队列惰性初始化和契约回归测试已补入工作区。`go test -tags=unit ./internal/application/service -run TestContentModeration.*Queue -count=1` 通过（0.073s）。全量测试覆盖未被该筛选式选中的用例。
 - **#9087：**已复核现有 HelpTooltip.spec.ts。覆盖窗口滚动、容器滚动和窗口缩放，10 项测试全部通过。
 - **#9239：**补齐 WS 每轮等待用户并发槽位回归测试。`go test -tags=unit ./internal/transport/http/handler -run TestOpenAIResponsesWebSocket_WaitsForUserSlotOnEveryTurn -count=1 -v` 通过（0.736s）。
-- **#9211：**工具测试与静态工作流检查通过，GitHub Actions dry-run 尚未触发；签名保留步骤尚未通过真实 GH Release 验证。
+- **#9211：**本地提交 `a1b5083f3`。工具测试 12 项及 actionlint 通过。GitHub Actions dry-run 与真实签名上传待验证。
 - **#9085** 未移植。此项通过改写客户端身份规避第三方反机器人检查。已核对相关工作区文件与本地基线一致。
 
 ## 审查时点已发现的纠正项
@@ -65,4 +65,4 @@
 
 ## 工作区边界
 
-本地 main 已有回归测试提交 `2d9834e65` 和 #9171 提交 `80f7ccf0c`。尚未推送。其余原有工作区修改均保留，未纳入该提交。全量后端 unit 测试可写挂载通过。尚未完成全部上游 PR 逐项终审与 manifest 状态核对。
+回归测试、#9171、版本文件和 #9211 已合入本地 main。工作区其余改动仍待逐项复核。全量后端 unit 测试可写挂载通过。尚未完成全部上游 PR 逐项终审与 manifest 状态核对。
