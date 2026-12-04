@@ -1188,6 +1188,7 @@ var ProviderSet = wire.NewSet(
 	ProvideChannelMonitorService,
 	ProvideChannelMonitorRunner,
 	NewChannelMonitorRequestTemplateService,
+	ProvideModelPlazaHealthService,
 	ProvideUserPlatformQuotaUsageFlusher,
 )
 

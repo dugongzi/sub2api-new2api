@@ -31,6 +31,7 @@ func (s *ChannelService) clearCache() {
 	s.cache.Store((*channelCache)(nil))
 	s.cacheMu.Unlock()
 	s.cacheSF.Forget("channel_cache")
+	s.InvalidatePlazaCache()
 }
 
 func (s *ChannelService) notifyCacheUpdate() {

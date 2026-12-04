@@ -228,7 +228,8 @@
 <script setup lang="ts">
 import TotpStepUpDialog from '@/features/auth/totpStepUpDialog'
 import { useStepUp, isStepUpCancelled } from '@/common/composables/useStepUp'
-	import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
+	import { ref, reactive, computed, inject, onMounted, onUnmounted } from 'vue'
+	import { routeLocationKey, routerKey } from 'vue-router'
 	import { useI18n } from 'vue-i18n'
 	import { useAppStore } from '@/core/stores/appStore'
 	import { useOnboardingStore } from '@/core/stores/onboardingStore'
@@ -236,6 +237,8 @@ import { useStepUp, isStepUpCancelled } from '@/common/composables/useStepUp'
 import { getPersistedPageSize } from '@/common/composables/usePersistedPageSize'
 
 const { t } = useI18n()
+const route = inject(routeLocationKey, null)
+const router = inject(routerKey, null)
 import { getPublicSettings } from '@/features/auth/data/datasources/authQueries'
 import { userGroupsAPI } from '@/features/groups-user/data/datasources/groupsUserDatasource'
 import { keysAPI } from '@/features/keys/data/datasources/keysDatasource'
@@ -843,6 +846,31 @@ const loadAvailableRoutingSchemes = async () => {
   }
 }
 
+const applyQuickCreateQuery = () => {
+  const action = route?.query?.action
+  if (action !== 'create') return
+
+  const rawGroupId = Array.isArray(route?.query?.group_id)
+    ? route.query.group_id[0]
+    : route?.query?.group_id
+  const parsedGroupId = rawGroupId ? Number(rawGroupId) : NaN
+  if (Number.isInteger(parsedGroupId) && parsedGroupId > 0) {
+    const matched = groups.value.find((g) => g.id === parsedGroupId)
+    if (matched) {
+      formData.value.group_id = matched.id
+      formData.value.group_bindings = [{ group_id: matched.id, max_rate_multiplier: null }]
+    }
+  }
+  showCreateModal.value = true
+
+  if (router && route?.query) {
+    const rest = { ...route.query }
+    delete rest.action
+    delete rest.group_id
+    void router.replace({ query: rest })
+  }
+}
+
 const loadUserGroupRates = async () => {
   try {
     userGroupRates.value = await userGroupsAPI.getUserGroupRates()
@@ -1375,7 +1403,9 @@ const keyEditorDialogContext: KeyEditorDialogContext = {
 onMounted(() => {
   loadSavedColumns()
   loadApiKeys()
-  loadGroups()
+  void loadGroups().then(() => {
+    applyQuickCreateQuery()
+  })
   loadAvailableRoutingSchemes()
   loadUserGroupRates()
   loadPublicSettings()

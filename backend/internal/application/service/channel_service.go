@@ -167,6 +167,11 @@ type ChannelService struct {
 	cachePubSub      ChannelCachePubSub
 	stopCacheUpdates func()
 	stopCacheOnce    sync.Once
+
+	plazaCacheMu         sync.Mutex
+	plazaCacheSF         singleflight.Group
+	plazaCacheGeneration uint64
+	plazaSnapshots       map[plazaCacheKey]*plazaSnapshot
 }
 
 // NewChannelService 创建渠道服务实例。

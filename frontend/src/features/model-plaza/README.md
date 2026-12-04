@@ -16,3 +16,5 @@ backend supplements every active non-exclusive group with platform defaults and
 schedulable-account model mappings. Configured channel prices take precedence;
 the global pricing catalog is only a display fallback and does not change
 gateway availability or billing.
+
+The catalog view compares model offers across groups. The group view shows the selected group and supports quick API key creation. The client requests `?compact=1` and hydrates official prices from the shared catalog. When `health_enabled` is advertised, the page requests `/api/v1/model-plaza/health` for the visible groups.

@@ -98,6 +98,7 @@ func (r *RedisConfig) Address() string {
 }
 
 type OpsConfig struct {
+	ModelPlazaPassiveHealthEnabled bool `mapstructure:"model_plaza_passive_health_enabled"`
 	// Enabled controls whether ops features should run.
 	//
 	// NOTE: vNext still has a DB-backed feature flag (ops_monitoring_enabled) for runtime on/off.

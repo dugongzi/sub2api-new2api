@@ -1,7 +1,13 @@
 package handler
 
 import (
+	"context"
+	"crypto/sha256"
+	"encoding/json"
+	"fmt"
 	"log/slog"
+	"net/http"
+	"strings"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/response"
@@ -21,6 +27,7 @@ type ModelPlazaHandler struct {
 	gatewayService *service.GatewayService
 	apiKeyService  *service.APIKeyService
 	settingService *service.SettingService
+	healthService  *service.ModelPlazaHealthService
 }
 
 // NewModelPlazaHandler 创建模型广场 handler。
@@ -29,12 +36,14 @@ func NewModelPlazaHandler(
 	gatewayService *service.GatewayService,
 	apiKeyService *service.APIKeyService,
 	settingService *service.SettingService,
+	healthService *service.ModelPlazaHealthService,
 ) *ModelPlazaHandler {
 	return &ModelPlazaHandler{
 		channelService: channelService,
 		gatewayService: gatewayService,
 		apiKeyService:  apiKeyService,
 		settingService: settingService,
+		healthService:  healthService,
 	}
 }
 
@@ -66,6 +75,16 @@ type modelPlazaTimePricing struct {
 }
 
 // modelPlazaModel 广场模型条目：实收口径展示定价（白名单形态）+ 官方参考价。
+// modelPlazaCapabilities 模型能力元信息（compact=1 时在顶层按模型名去重返回）。
+type modelPlazaCapabilities struct {
+	Mode                  string `json:"mode,omitempty"`
+	SupportsPromptCaching bool   `json:"supports_prompt_caching,omitempty"`
+	LongContextThreshold  int    `json:"long_context_threshold,omitempty"`
+	SupportsVision        bool   `json:"supports_vision,omitempty"`
+	SupportsReasoning     bool   `json:"supports_reasoning,omitempty"`
+}
+
+// modelPlazaModel 广场模型条目：渠道定价（白名单形态）+ 官方参考价。
 type modelPlazaModel struct {
 	Name            string                     `json:"name"`
 	Platform        string                     `json:"platform"`
@@ -75,6 +94,17 @@ type modelPlazaModel struct {
 	LongContextBasis string `json:"long_context_basis,omitempty"`
 	// TimePricing 分时倍率时段，落在时段内的请求整单乘倍率；无分时省略。
 	TimePricing *modelPlazaTimePricing `json:"time_pricing,omitempty"`
+}
+
+// compactModelPlazaModel 紧凑模式的模型条目：省略重复的 official_pricing，
+// 由顶层 official_catalog 按 lowercase(name) O(1) 查表还原。
+type compactModelPlazaModel struct {
+	LongContextBasis string                     `json:"long_context_basis,omitempty"`
+	TimePricing      *modelPlazaTimePricing     `json:"time_pricing,omitempty"`
+	Name             string                     `json:"name"`
+	Platform         string                     `json:"platform"`
+	Pricing          *userSupportedModelPricing `json:"pricing"`
+	Currency         string                     `json:"currency,omitempty"`
 }
 
 // modelPlazaGroup 广场分组条目（白名单字段）。
@@ -98,12 +128,47 @@ type modelPlazaGroup struct {
 	// 分组是否启用长上下文阶梯计费；关闭时模型实付列只展示最低档/基础价。
 	LongContextPricingEnabled bool              `json:"long_context_pricing_enabled"`
 	Models                    []modelPlazaModel `json:"models"`
+	SortOrder                 int               `json:"sort_order,omitempty"`
 }
 
-// modelPlazaResponse 广场页响应。
+// compactModelPlazaGroup 紧凑模式分组条目。
+type compactModelPlazaGroup struct {
+	LongContextPricingEnabled bool                     `json:"long_context_pricing_enabled"`
+	ID                        int64                    `json:"id"`
+	Name                      string                   `json:"name"`
+	Description               string                   `json:"description"`
+	Platform                  string                   `json:"platform"`
+	SubscriptionType          string                   `json:"subscription_type"`
+	RateMultiplier            float64                  `json:"rate_multiplier"`
+	SortOrder                 int                      `json:"sort_order,omitempty"`
+	UserRateMultiplier        *float64                 `json:"user_rate_multiplier,omitempty"`
+	PeakRateEnabled           bool                     `json:"peak_rate_enabled"`
+	PeakStart                 string                   `json:"peak_start"`
+	PeakEnd                   string                   `json:"peak_end"`
+	PeakRateMultiplier        float64                  `json:"peak_rate_multiplier"`
+	IsExclusive               bool                     `json:"is_exclusive"`
+	ImageRateIndependent      bool                     `json:"image_rate_independent"`
+	ImageRateMultiplier       float64                  `json:"image_rate_multiplier"`
+	VideoRateIndependent      bool                     `json:"video_rate_independent"`
+	VideoRateMultiplier       float64                  `json:"video_rate_multiplier"`
+	Models                    []compactModelPlazaModel `json:"models"`
+}
+
+// modelPlazaResponse 广场页响应（默认全量兼容形态）。
 type modelPlazaResponse struct {
-	Description string            `json:"description"`
-	Groups      []modelPlazaGroup `json:"groups"`
+	Description   string            `json:"description"`
+	Groups        []modelPlazaGroup `json:"groups"`
+	HealthEnabled bool              `json:"health_enabled,omitempty"`
+}
+
+// compactModelPlazaResponse 广场页紧凑响应（?compact=1），通过顶层字典消除
+// 同名模型官方参考价与能力元信息在多分组下的重复序列化。
+type compactModelPlazaResponse struct {
+	Description       string                                `json:"description"`
+	OfficialCatalog   map[string]*modelPlazaOfficialPricing `json:"official_catalog"`
+	ModelCapabilities map[string]*modelPlazaCapabilities    `json:"model_capabilities,omitempty"`
+	Groups            []compactModelPlazaGroup              `json:"groups"`
+	HealthEnabled     bool                                  `json:"health_enabled,omitempty"`
 }
 
 // Get 返回模型广场数据。
@@ -125,43 +190,140 @@ func (h *ModelPlazaHandler) Get(c *gin.Context) {
 		return
 	}
 
-	groups, err := h.channelService.ListPlazaGroups(c.Request.Context(), service.PlazaListOptions{
-		AutoPublicModels: rt.AutoPublicModels,
-		ModelSource:      h.gatewayService,
-	})
+	visible, err := h.listVisibleGroups(c.Request.Context(), rt, subject.UserID, authed)
 	if err != nil {
 		response.ErrorFrom(c, err)
 		return
 	}
 
-	// allowedGroups == nil 表示匿名；登录用户恒为非 nil（可能为空集合）。
-	var allowedGroups map[int64]struct{}
-	var restrictPublicGroups bool
 	var userRates map[int64]float64
 	if authed {
-		allowedGroups, restrictPublicGroups, err = h.apiKeyService.GetUserGroupVisibility(c.Request.Context(), subject.UserID)
-		if err != nil {
-			// 可见性数据拿不到时不能静默降级成匿名视图（会错漏专属分组），直接报错。
-			response.ErrorFrom(c, err)
-			return
-		}
 		userRates, err = h.apiKeyService.GetUserGroupRates(c.Request.Context(), subject.UserID)
 		if err != nil {
-			// 专属倍率仅是展示增强，失败降级为分组默认倍率。
 			slog.Warn("model_plaza_user_rates_failed", "error", err, "user_id", subject.UserID)
 			userRates = nil
 		}
 	}
 
-	visible := filterPlazaVisibleGroups(groups, allowedGroups, restrictPublicGroups)
+	acceptLang := c.GetHeader("Accept-Language")
+	compact := isCompactPlazaQuery(c.Query("compact"))
 
-	out := toLocalizedModelPlazaGroups(visible, userRates, c.GetHeader("Accept-Language"))
+	healthEnabled := h.healthService.Enabled(c.Request.Context())
+	var payload any
+	if compact {
+		compactResponse := buildCompactModelPlazaResponse(rt.Description, visible, userRates, acceptLang)
+		compactResponse.HealthEnabled = healthEnabled
+		payload = compactResponse
+	} else {
+		payload = modelPlazaResponse{
+			Description:   rt.Description,
+			Groups:        toLocalizedModelPlazaGroups(visible, userRates, acceptLang),
+			HealthEnabled: healthEnabled,
+		}
+	}
 
 	c.Writer.Header().Add("Vary", "Accept-Language")
-	response.Success(c, modelPlazaResponse{
-		Description: rt.Description,
-		Groups:      out,
+	c.Writer.Header().Add("Vary", "Authorization")
+
+	if authed {
+		// 登录态包含专属分组与个人倍率，严禁公共/CDN 缓存。
+		c.Header("Cache-Control", "private, no-store")
+		response.Success(c, payload)
+		return
+	}
+
+	// 匿名请求：输出 ETag 与短时公共缓存头，支持 304 Not Modified。
+	body, err := json.Marshal(response.Response{
+		Code:    0,
+		Message: "success",
+		Data:    payload,
 	})
+	if err != nil {
+		response.Success(c, payload)
+		return
+	}
+	sum := sha256.Sum256(body)
+	etag := fmt.Sprintf("\"%x\"", sum[:16])
+	c.Header("ETag", etag)
+	c.Header("Cache-Control", "public, max-age=30, stale-while-revalidate=60")
+	if etagMatches(c.GetHeader("If-None-Match"), etag) {
+		c.Status(http.StatusNotModified)
+		return
+	}
+	c.Data(http.StatusOK, "application/json; charset=utf-8", body)
+}
+
+// GetHealth 返回模型广场各可见分组/模型的被动监控健康度与性能快照。
+// GET /api/v1/model-plaza/health
+func (h *ModelPlazaHandler) GetHealth(c *gin.Context) {
+	c.Writer.Header().Add("Vary", "Authorization")
+	c.Header("Cache-Control", "private, no-store")
+	ctx := c.Request.Context()
+	if h.settingService == nil || !h.healthService.Enabled(ctx) {
+		response.NotFound(c, "Model plaza health is not enabled")
+		return
+	}
+
+	rt := h.settingService.GetModelPlazaRuntime(ctx)
+	if !rt.Enabled {
+		response.NotFound(c, "Model plaza is not enabled")
+		return
+	}
+	subject, authed := middleware.GetAuthSubjectFromContext(c)
+	if rt.RequireAuth && !authed {
+		response.Unauthorized(c, "Authentication required")
+		return
+	}
+
+	snap := h.healthService.GetSnapshot(ctx)
+	if snap == nil || len(snap.Groups) == 0 {
+		c.Header("Cache-Control", "private, max-age=30")
+		response.Success(c, service.FilterPlazaHealthSnapshot(snap, nil))
+		return
+	}
+	visible, err := h.listVisibleGroups(ctx, rt, subject.UserID, authed)
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	c.Header("Cache-Control", "private, max-age=30")
+	response.Success(c, service.FilterPlazaHealthSnapshot(snap, visible))
+}
+
+func (h *ModelPlazaHandler) listVisibleGroups(ctx context.Context, rt service.ModelPlazaRuntime, userID int64, authed bool) ([]service.PlazaGroup, error) {
+	groups, err := h.channelService.ListPlazaGroups(ctx, service.PlazaListOptions{
+		AutoPublicModels: rt.AutoPublicModels,
+		ModelSource:      h.gatewayService,
+	})
+	if err != nil {
+		return nil, err
+	}
+	if !authed {
+		return filterPlazaVisibleGroups(groups, nil, false), nil
+	}
+	allowed, restrictPublic, err := h.apiKeyService.GetUserGroupVisibility(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	return filterPlazaVisibleGroups(groups, allowed, restrictPublic), nil
+}
+
+func isCompactPlazaQuery(raw string) bool {
+	v := strings.TrimSpace(strings.ToLower(raw))
+	return v == "1" || v == "true"
+}
+
+func etagMatches(ifNoneMatch, etag string) bool {
+	if strings.TrimSpace(ifNoneMatch) == "" {
+		return false
+	}
+	for _, candidate := range strings.Split(ifNoneMatch, ",") {
+		tag := strings.TrimSpace(candidate)
+		if tag == "*" || tag == etag || strings.TrimPrefix(tag, "W/") == etag {
+			return true
+		}
+	}
+	return false
 }
 
 // filterPlazaVisibleGroups 按登录态裁剪分组可见性。
@@ -181,6 +343,94 @@ func filterPlazaVisibleGroups(
 		visible = append(visible, g)
 	}
 	return visible
+}
+
+func buildCompactModelPlazaResponse(
+	description string,
+	visible []service.PlazaGroup,
+	userRates map[int64]float64,
+	acceptLanguage string,
+) compactModelPlazaResponse {
+	officialCatalog := make(map[string]*modelPlazaOfficialPricing)
+	capabilities := make(map[string]*modelPlazaCapabilities)
+	groups := make([]compactModelPlazaGroup, 0, len(visible))
+
+	for i := range visible {
+		g := &visible[i]
+		models := make([]compactModelPlazaModel, 0, len(g.Models))
+		for j := range g.Models {
+			m := &g.Models[j]
+			key := strings.ToLower(strings.TrimSpace(m.Name))
+			if key != "" {
+				if m.OfficialPricing != nil {
+					if _, exists := officialCatalog[key]; !exists {
+						officialCatalog[key] = toModelPlazaOfficialPricing(m.OfficialPricing)
+					}
+				}
+				if m.Capabilities != nil {
+					if _, exists := capabilities[key]; !exists {
+						capabilities[key] = toModelPlazaCapabilities(m.Capabilities)
+					}
+				}
+			}
+			models = append(models, compactModelPlazaModel{
+				Name:             m.Name,
+				Platform:         m.Platform,
+				Pricing:          toUserPricing(m.Pricing),
+				LongContextBasis: string(m.LongContextBasis),
+				TimePricing:      toModelPlazaTimePricing(m.TimePricing),
+			})
+		}
+
+		name, desc := g.I18n.Localize(acceptLanguage, g.Name, g.Description)
+		dto := compactModelPlazaGroup{
+			LongContextPricingEnabled: g.LongContextPricingEnabled,
+			ID:                        g.ID,
+			Name:                      name,
+			Description:               desc,
+			Platform:                  g.Platform,
+			SubscriptionType:          g.SubscriptionType,
+			RateMultiplier:            g.RateMultiplier,
+			SortOrder:                 g.SortOrder,
+			PeakRateEnabled:           g.PeakRateEnabled,
+			PeakStart:                 g.PeakStart,
+			PeakEnd:                   g.PeakEnd,
+			PeakRateMultiplier:        g.PeakRateMultiplier,
+			IsExclusive:               g.IsExclusive,
+			ImageRateIndependent:      g.ImageRateIndependent,
+			ImageRateMultiplier:       g.ImageRateMultiplier,
+			VideoRateIndependent:      g.VideoRateIndependent,
+			VideoRateMultiplier:       g.VideoRateMultiplier,
+			Models:                    models,
+		}
+		if rate, ok := userRates[g.ID]; ok {
+			dto.UserRateMultiplier = &rate
+		}
+		groups = append(groups, dto)
+	}
+
+	resp := compactModelPlazaResponse{
+		Description:     description,
+		OfficialCatalog: officialCatalog,
+		Groups:          groups,
+	}
+	if len(capabilities) > 0 {
+		resp.ModelCapabilities = capabilities
+	}
+	return resp
+}
+
+func toModelPlazaCapabilities(c *service.PlazaModelCapabilities) *modelPlazaCapabilities {
+	if c == nil {
+		return nil
+	}
+	return &modelPlazaCapabilities{
+		Mode:                  c.Mode,
+		SupportsPromptCaching: c.SupportsPromptCaching,
+		LongContextThreshold:  c.LongContextThreshold,
+		SupportsVision:        c.SupportsVision,
+		SupportsReasoning:     c.SupportsReasoning,
+	}
 }
 
 // toLocalizedModelPlazaGroups 转换可见分组，并把名称与描述换成请求首选语言的版本。
@@ -226,6 +476,7 @@ func toModelPlazaGroupDTO(g *service.PlazaGroup, userRates map[int64]float64) mo
 		VideoRateMultiplier:       g.VideoRateMultiplier,
 		LongContextPricingEnabled: g.LongContextPricingEnabled,
 		Models:                    models,
+		SortOrder:                 g.SortOrder,
 	}
 	if rate, ok := userRates[g.ID]; ok {
 		dto.UserRateMultiplier = &rate

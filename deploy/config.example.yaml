@@ -1016,6 +1016,7 @@ redis:
 # 运维监控 (可选)
 # =============================================================================
 ops:
+  model_plaza_passive_health_enabled: true
   # Enable ops monitoring features (background jobs and APIs)
   # 是否启用运维监控功能（后台任务和接口）
   # Set to false to hide ops menu in sidebar and disable all ops features

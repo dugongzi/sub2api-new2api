@@ -797,12 +797,120 @@ export default {
   // Model Plaza (public group/model pricing showcase)
   modelPlaza: {
     title: '模型广场',
-    description: '按分组浏览可用模型与价格',
+    description: '跨分组模型比价与分组选型工作台',
     loading: '加载中...',
     empty: '暂无可展示的分组',
     loadFailed: '加载模型广场失败',
-    noSearchResult: '没有匹配的模型',
+    noSearchResult: '没有匹配的模型或分组',
     anonymousHint: '登录后可查看你的专属分组与专属倍率',
+    views: {
+      models: '模型目录',
+      groups: '分组工作台'
+    },
+    commandBar: {
+      searchPlaceholder: '搜索模型名称、分组或平台...',
+      filters: '筛选',
+      filterTitle: '高级筛选',
+      resetFilters: '重置筛选',
+      billingModeLabel: '计费模式',
+      onlyExclusive: '仅看专属分组',
+      onlySubscription: '仅看订阅分组',
+      onlyHealthy: '仅看健康',
+      onlyHealthyHint: '仅展示当前状态为健康（成功率 ≥ 95% 且无延迟告警）的分组与模型',
+      basePrice: '按基准价',
+      livePeakPrice: '按当前实时价',
+      peakToggleHint: '切换按分组基准倍率或按当前服务器实时峰谷倍率展示价格',
+      viewSwitchLabel: '切换广场视图'
+    },
+    modes: {
+      token: 'Token 计费',
+      image: '生图',
+      video: '视频',
+      perRequest: '按次'
+    },
+    vendors: {
+      media: '生图与视频',
+      other: '其他'
+    },
+    capabilities: {
+      reasoning: '推理',
+      vision: '视觉'
+    },
+    peak: {
+      activeNow: '含高峰生效',
+      shortPeak: '高峰',
+      offPeakNow: '当前平谷',
+      offPeakDetail: '当前平谷（基准价）',
+      activeDetail: '当前高峰 ×{multiplier}',
+      peakMultiplierBadge: '高峰 ×{multiplier}'
+    },
+    catalog: {
+      summary: '{models} 个模型 · 覆盖 {groups} 个分组',
+      sortRecommended: '默认推荐',
+      sortPriceAsc: '实付价从低到高',
+      sortTtftAsc: '首字延迟最快 (TTFT)',
+      sortTpsDesc: '输出速度最快 (tok/s)',
+      sortGroupsDesc: '可用分组最多',
+      sortNameAsc: '名称 A-Z',
+      availableGroups: '共 {count} 个可用分组（{rate}x 起）',
+      fromSuffix: '起',
+      officialShort: '官方',
+      compareOffers: '展开比价',
+      collapseOffers: '收起比价',
+      lowestBadge: '最低',
+      actions: '操作',
+      viewGroup: '看分组',
+      createKey: '建 Key',
+      showingCount: '当前展示 {shown} / {total} 个模型',
+      loadMore: '再加载 {count} 个',
+      showAll: '显示全部'
+    },
+    workbench: {
+      filterGroupsPlaceholder: '筛分组 ({count})...',
+      noMatchingGroups: '没有匹配的分组',
+      modelCount: '{count} 模型',
+      currentGroup: '当前分组',
+      switchGroup: '切换分组',
+      selectGroupTitle: '选择分组 ({count})',
+      bindGroupCreateKey: '绑定此分组建 Key',
+      innerSearchPlaceholder: '组内搜索模型...',
+      showOfficialPrice: '官方参考价'
+    },
+    quickConnect: {
+      title: '快速接入与建 Key',
+      subtitle: '创建绑定此分组的 API Key，并复制即用接入代码',
+      selectedModel: '已选模型',
+      stepKey: '创建绑定分组的 API Key',
+      createKeyForGroup: '前往创建绑定「{group}」的 Key',
+      loginToCreateKey: '登录后创建绑定此分组的 Key',
+      createKeyHint: '跳转后将自动为您预选该分组，无需手动查找。',
+      stepSnippet: '客户端接入示例',
+      shortAction: '接入',
+      healthAlertTitle: '当前分组状态异常或存在波动',
+      healthAlertDesc: '建议切换至同模型的健康分组以获得更稳定的响应。',
+      healthyAlternatives: '健康备选分组',
+      switchGroupAction: '切换'
+    },
+    health: {
+      statusHealthy: '健康',
+      statusDegraded: '波动',
+      statusUnhealthy: '异常',
+      statusIdle: '低流量',
+      detailTitle: '实时性能与健康详情',
+      windowMeta: '近 {window} · {count} 次请求',
+      successRate: '成功率',
+      p50Ttft: '首字延迟 P50',
+      p95Ttft: '首字延迟 P95',
+      avgTps: '平均输出速度',
+      avgDuration: '平均生成耗时',
+      trend6h: '近 6 小时状态趋势',
+      bucketInterval: '每格 30 分钟',
+      now: '现在',
+      passiveNote: '基于平台真实请求被动统计，非人工探活',
+      healthyGroupsRatio: '{healthy}/{total} 分组健康',
+      groupSummary: '成功率 {rate} · 首字 {ttft}',
+      groupAlerts: '{count} 个模型异常/波动'
+    },
     filters: {
       platformLabel: '平台',
       groupLabel: '分组',
@@ -822,6 +930,7 @@ export default {
       longContextDisabledNote: '该分组未启用长上下文阶梯计费，超阈值请求仍按基础档计费，官方阶梯仅供参考'
     },
     table: {
+      health: '状态 / 性能',
       model: '模型',
       input: '输入',
       output: '输出',

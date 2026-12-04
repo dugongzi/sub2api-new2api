@@ -28,6 +28,7 @@
             </div>
           </th>
           <th
+            v-if="showOfficial !== false"
             colspan="3"
             class="border-l border-gray-100 pt-2 text-center dark:border-dark-700/60"
           >
@@ -49,11 +50,11 @@
           <th class="pz-bg px-3 py-2 font-medium">{{ t('modelPlaza.table.input') }}</th>
           <th class="pz-bg px-3 py-2 font-medium">{{ t('modelPlaza.table.output') }}</th>
           <th class="pz-bg px-3 py-2 font-medium">{{ t('modelPlaza.table.cache') }}</th>
-          <th class="border-l border-gray-100 px-3 py-2 font-medium dark:border-dark-700/60">
+          <th v-if="showOfficial !== false" class="border-l border-gray-100 px-3 py-2 font-medium dark:border-dark-700/60">
             {{ t('modelPlaza.table.input') }}
           </th>
-          <th class="px-3 py-2 font-medium">{{ t('modelPlaza.table.output') }}</th>
-          <th class="px-3 py-2 font-medium">{{ t('modelPlaza.table.cache') }}</th>
+          <th v-if="showOfficial !== false" class="px-3 py-2 font-medium">{{ t('modelPlaza.table.output') }}</th>
+          <th v-if="showOfficial !== false" class="px-3 py-2 font-medium">{{ t('modelPlaza.table.cache') }}</th>
         </tr>
       </thead>
       <tbody>
@@ -76,6 +77,8 @@
                 >
                   <Icon name="copy" size="sm" aria-hidden="true" />
                 </button>
+                <button v-if="showQuickConnect && !period" type="button" class="text-xs text-primary-600" @click="emit('quickConnect', m)">{{ t('modelPlaza.quickConnect.shortAction') }}</button>
+                <PlazaHealthBadge v-if="groupId && lookupModelHealth(health, groupId, m.name) && !period" :status="lookupModelHealth(health, groupId, m.name)!.status" clickable @click="emit('inspectHealth', groupId, groupName ?? '', m.name)" />
               </span>
               <!-- 时段徽章紧跟模型名,其余徽章排在后面,空间不足时先换行的是它们 -->
               <span
@@ -226,7 +229,7 @@
           </template>
 
           <!-- 官方价格(参考价,不乘倍率;官方有阶梯时每档一行) -->
-          <td
+          <td v-if="showOfficial !== false"
             class="border-l border-gray-100 px-3 py-2.5 align-middle font-mono text-xs text-gray-500 dark:border-dark-700/60 dark:text-dark-400"
           >
             <template v-if="officialIntervals(m).length">
@@ -241,7 +244,7 @@
             </template>
             <template v-else>{{ official(m.official_pricing?.input_price) }}</template>
           </td>
-          <td class="px-3 py-2.5 align-middle font-mono text-xs text-gray-500 dark:text-dark-400">
+          <td v-if="showOfficial !== false" class="px-3 py-2.5 align-middle font-mono text-xs text-gray-500 dark:text-dark-400">
             <template v-if="officialIntervals(m).length">
               <div
                 v-for="(iv, idx) in officialIntervals(m)"
@@ -254,7 +257,7 @@
             </template>
             <template v-else>{{ official(m.official_pricing?.output_price) }}</template>
           </td>
-          <td class="px-3 py-2.5 align-middle">
+          <td v-if="showOfficial !== false" class="px-3 py-2.5 align-middle">
             <template v-if="hasTierCachePricing(officialIntervals(m))">
               <div
                 v-for="(iv, idx) in officialIntervals(m)"
@@ -328,6 +331,10 @@
 </template>
 
 <script setup lang="ts">
+import type { PlazaHealthSnapshot } from "../../data/datasources/modelPlazaDatasource"
+import { lookupModelHealth } from "../utils/plazaHealth"
+import PlazaHealthBadge from "./PlazaHealthBadge.vue"
+const emit = defineEmits<{ quickConnect: [model: PlazaModel]; inspectHealth: [id: number, group: string, model: string] }>()
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from '@/common/widgets/icons/Icon.vue'
@@ -355,7 +362,12 @@ function reasoningEffortMultipliers(model: PlazaModel): [string, number][] {
   })
 }
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
+  showOfficial?: boolean
+  showQuickConnect?: boolean
+  groupId?: number
+  groupName?: string
+  health?: PlazaHealthSnapshot | null
   models: PlazaModel[]
   /** 分组平台;实付分区底色随平台着色,未知平台回退品牌青。 */
   platform?: string
@@ -375,7 +387,7 @@ const props = defineProps<{
    */
   peakWindow?: string
   peakRateMultiplier?: number | null
-}>()
+}>(), { showOfficial: true })
 
 const { t } = useI18n()
 const { copyToClipboard } = useClipboard()

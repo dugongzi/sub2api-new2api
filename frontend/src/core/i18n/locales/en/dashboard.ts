@@ -792,12 +792,120 @@ export default {
   // Model Plaza (public group/model pricing showcase)
   modelPlaza: {
     title: 'Model Plaza',
-    description: 'Browse available models and pricing by group',
+    description: 'Compare deduplicated models across groups or browse by group workbench',
     loading: 'Loading...',
     empty: 'No groups to display',
     loadFailed: 'Failed to load model plaza',
-    noSearchResult: 'No matching models',
+    noSearchResult: 'No matching models or groups',
     anonymousHint: 'Sign in to see your exclusive groups and personal rates',
+    views: {
+      models: 'Model Catalog',
+      groups: 'Group Workbench'
+    },
+    commandBar: {
+      searchPlaceholder: 'Search models, groups, or platforms...',
+      filters: 'Filters',
+      filterTitle: 'Filter Options',
+      resetFilters: 'Reset',
+      billingModeLabel: 'Billing Mode',
+      onlyExclusive: 'Exclusive only',
+      onlySubscription: 'Subscription only',
+      onlyHealthy: 'Healthy only',
+      onlyHealthyHint: 'Show only groups and models with healthy status (success rate ≥ 95% and no latency alert)',
+      basePrice: 'Base Price',
+      livePeakPrice: 'Live Peak Price',
+      peakToggleHint: 'Switch between base group rates and live server-timezone peak multipliers',
+      viewSwitchLabel: 'Switch plaza view'
+    },
+    modes: {
+      token: 'Token',
+      image: 'Image',
+      video: 'Video',
+      perRequest: 'Per Request'
+    },
+    vendors: {
+      media: 'Image & Video',
+      other: 'Other'
+    },
+    capabilities: {
+      reasoning: 'Reasoning',
+      vision: 'Vision'
+    },
+    peak: {
+      activeNow: 'Peak active',
+      shortPeak: 'Peak',
+      offPeakNow: 'Off-peak',
+      offPeakDetail: 'Off-peak (base rate)',
+      activeDetail: 'Peak active ×{multiplier}',
+      peakMultiplierBadge: 'Peak ×{multiplier}'
+    },
+    catalog: {
+      summary: '{models} models · across {groups} groups',
+      sortRecommended: 'Recommended',
+      sortPriceAsc: 'Lowest price first',
+      sortTtftAsc: 'Fastest TTFT',
+      sortTpsDesc: 'Fastest Output (tok/s)',
+      sortGroupsDesc: 'Most groups',
+      sortNameAsc: 'Name A-Z',
+      availableGroups: '{count} groups available (from {rate}x)',
+      fromSuffix: 'from',
+      officialShort: 'Official',
+      compareOffers: 'Compare',
+      collapseOffers: 'Collapse',
+      lowestBadge: 'Lowest',
+      actions: 'Actions',
+      viewGroup: 'View Group',
+      createKey: 'Create Key',
+      showingCount: 'Showing {shown} of {total} models',
+      loadMore: 'Load {count} more',
+      showAll: 'Show all'
+    },
+    workbench: {
+      filterGroupsPlaceholder: 'Filter groups ({count})...',
+      noMatchingGroups: 'No matching groups',
+      modelCount: '{count} models',
+      currentGroup: 'Active group',
+      switchGroup: 'Switch',
+      selectGroupTitle: 'Select Group ({count})',
+      bindGroupCreateKey: 'Create Key for Group',
+      innerSearchPlaceholder: 'Search within group...',
+      showOfficialPrice: 'Official Price'
+    },
+    quickConnect: {
+      title: 'Quick Connect & API Key',
+      subtitle: 'Create an API key bound to this group and copy a ready-to-run snippet',
+      selectedModel: 'Selected Model',
+      stepKey: 'Create an API Key bound to this group',
+      createKeyForGroup: 'Create Key for "{group}"',
+      loginToCreateKey: 'Sign in to Create Key',
+      createKeyHint: 'Redirects to API Keys with this group automatically pre-selected.',
+      stepSnippet: 'Client Code Snippet',
+      shortAction: 'Connect',
+      healthAlertTitle: 'This group is currently degraded or unhealthy',
+      healthAlertDesc: 'Consider switching to a healthy alternative group offering the same model.',
+      healthyAlternatives: 'Healthy alternatives',
+      switchGroupAction: 'Switch'
+    },
+    health: {
+      statusHealthy: 'Healthy',
+      statusDegraded: 'Degraded',
+      statusUnhealthy: 'Unhealthy',
+      statusIdle: 'Idle',
+      detailTitle: 'Live Health & Performance',
+      windowMeta: 'Last {window} · {count} requests',
+      successRate: 'Success Rate',
+      p50Ttft: 'P50 TTFT',
+      p95Ttft: 'P95 TTFT',
+      avgTps: 'Avg Output Speed',
+      avgDuration: 'Avg Duration',
+      trend6h: '6-Hour Status Trend',
+      bucketInterval: '30m per bar',
+      now: 'Now',
+      passiveNote: 'Passively aggregated from live gateway traffic (no synthetic probes)',
+      healthyGroupsRatio: '{healthy}/{total} healthy',
+      groupSummary: '{rate} · TTFT {ttft}',
+      groupAlerts: '{count} degraded/unhealthy'
+    },
     filters: {
       platformLabel: 'Platform',
       groupLabel: 'Group',
@@ -818,6 +926,7 @@ export default {
         'Long-context tier pricing is disabled for this group: requests above the threshold are billed at the base tier; official tiers are for reference only'
     },
     table: {
+      health: 'Health / Speed',
       model: 'Model',
       input: 'Input',
       output: 'Output',
