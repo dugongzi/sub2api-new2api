@@ -18,6 +18,7 @@ import (
 // 的 extra 字段设置。为 true 时，OpenAI API Key 账号在 raw CC 直转路径上启用与 Ollama
 // Cloud 相同的 reasoning 字段补齐。
 const OpenAIChatReasoningContentExtraKey = "openai_chat_reasoning_content"
+
 //
 // 账号判定 isOllamaCloudRawChatCompletionsAccount 与 accountHasOllamaCloudUsageExtra
 // 见 ollama_cloud_raw_chat_completions_account.go（P2 为 max_tokens clamp 先行移植）。

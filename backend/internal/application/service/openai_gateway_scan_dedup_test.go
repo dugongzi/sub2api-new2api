@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -206,7 +207,7 @@ func TestSetOpenAICodexRoutingHintFromBodyNonOAuthStripsHeader(t *testing.T) {
 	headers := http.Header{}
 	headers.Set("X-Codex-Routing-Hint", "stale-hint")
 
-	applyOpenAICodexRoutingHintFromBody(nil, acct, "http", headers, []byte(`{"model":"gpt-6.2-astra","service_tier":"priority"}`), "")
+	applyOpenAICodexRoutingHintFromBody(context.Background(), acct, "http", headers, []byte(`{"model":"gpt-6.2-astra","service_tier":"priority"}`), "")
 	require.Empty(t, headers.Get("X-Codex-Routing-Hint"))
 }
 
