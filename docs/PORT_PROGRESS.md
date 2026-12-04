@@ -1509,3 +1509,17 @@ Docker 干净工作树 `5bd25b6f6` 的后端 `go test -tags=unit ./...` 退出�
 GoReleaser 2.20.4 Docker snapshot 于当前 `efcc95163` 对 5 个平台均构建/打包成功；release helper 对归档 checksum/provenance 校验通过并生成 contexts。一次末尾文件清单命令仅因 BusyBox 不支持 `find -printf` 失败，独立 verify/contexts 重跑退出 0。实际 GitHub Actions、签名上传和正式发布未执行。
 
 本地 `main` 提交 `dcc475533` 的干净源码快照在 `golang:1.26.11-bookworm` Docker 容器内执行 `go test -tags=unit ./...`，整仓退出码 0。`ent/schema` 3.151s、`application/service` 301.045s、`infrastructure/repository` 15.207s、`transport/http/handler` 71.595s、`transport/http/server/routes` 7.483s。本次快照不含原工作区的未提交文件。GitHub Release 工作流的 dry-run 仍待远端验证。
+
+
+## 2026-12-04 暂不支持的上游差异
+
+按本次用户决定，下列事项暂不纳入支持范围。核对基线为本地 `24c1fbf15` 和 Wei-Shaw 上游冻结提交 `874e1b337`。
+
+| 项目 | 暂不支持的范围 |
+| --- | --- |
+| 渠道监控 V2 | V2 的管理端与用户端接口及页面，包括维度筛选、快照、矩阵、错误统计和用户排行。本地现有渠道监控继续使用。 |
+| Grok 语音网关入口 | 上游的 `/tts`、`/stt`、`/custom-voices` 系列接口和 `GET /realtime` WebSocket 入口。 |
+| 视频 API 兼容路径 | `POST /videos` 创建别名，以及 `/videos/generations/:request_id`、`/videos/edits/:request_id`、`/videos/extensions/:request_id` 的状态查询与各自的 `/content` 下载别名。本地仍提供 `/videos/:request_id` 及其 `/content` 入口。 |
+| 管理员批量查询账号用量 | `POST /admin/accounts/usage/batch`。 |
+| OpenAI OAuth 生图冷却设置 | 生图能力不可用时，通过独立管理端接口读取和设置冷却时长。 |
+| 平台目录维护机制 | 开发时由后端平台登记及协议配置生成前端内置 JSON，并用测试检查前后端目录一致性。 |
