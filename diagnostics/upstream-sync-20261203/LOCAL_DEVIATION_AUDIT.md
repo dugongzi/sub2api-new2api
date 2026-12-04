@@ -1,8 +1,8 @@
 # 上游同步审查与收尾记录
 
-日期：2026-12-04（Asia/Shanghai）  
-本地基线：`e8dbeaec7f13bcf807990736ee66392a37ae6c08`  
-上游冻结点：`874e1b337a0d3b2c9c476454909cec1df119e8a7`  
+日期：2026-12-04（Asia/Shanghai）
+本地基线：`e8dbeaec7f13bcf807990736ee66392a37ae6c08`
+上游冻结点：`874e1b337a0d3b2c9c476454909cec1df119e8a7`
 清单：`UPSTREAM_PRS.json`，共 113 项，其中 108 个 PR 条目、5 个非 PR 提交/版本条目。
 
 ## 审查范围与结论
@@ -27,11 +27,11 @@
 - **#9171 Codex 配置：**OpenAI 普通及 WS 生成配置新增 `[sandbox_workspace_write]` 下的 `network_access = true`。`UseKeyDialog.vue` 与对应断言已提交为 `80f7ccf0c`。定向测试 19 项通过，文档检查通过。
 - **#8839 运行时前提：**补齐上游该测试所依赖的早先运行时行为：上游响应头到达后锚定首内容期限、首段内容前定时心跳、提交空响应后清除失败账号的粘性会话绑定。增加 handler/service 粘性解绑 owner 与回归测试，保留本站的流资源预算。修改：`antigravity_gateway_compat_stream*.go`、committed-no-content owner、Responses/Chat handlers。
 - **#9211 发布矩阵：**从上游冻结点恢复 `.github/release-tools/`，工作流已切到确定 source SHA、按 GoReleaser 目标矩阵分别构建、校验产物和 dry-run。保留本站更新器所要求的 Ed25519 `checksums.txt.sig`：正式完整发布保持 draft，只有签名密钥与公钥匹配、签名上传成功后才公开；dry-run 跳过登录、推送、签名、Release 发布和外部通知。按本仓库配置保留 Go 1.26.11、pnpm 11.17.0、仓库自身 GHCR 镜像名。尚未在 GitHub Actions 上实际运行 workflow。
-- **版本文件：**工作区 `backend/cmd/server/VERSION` 已与冻结上游 `0.2.27` 对齐；此为本地未提交修改。
+- **版本文件：**`backend/cmd/server/VERSION` 对齐冻结上游 `0.2.27`。
 
 ## 尚未等同上游 / 待核验
 
-- **4 条非 PR 元数据：**`0f667145` 的 `0.2.25` 和 `f53641e5` 的 `0.2.26` 均被 `4f41f253` 的 `0.2.27` 覆盖，最终版本文件已对齐。`ce7940a9` 只改上游赞助商列表，本地 README 没有对应列表，此项保留差异。
+- **4 条非 PR 元数据：**`0f667145` 的 `0.2.25` 和 `f53641e5` 的 `0.2.26` 均被 `4f41f253` 的 `0.2.27` 覆盖，最终版本文件已对齐。`ce7940a9` 更新上游三语 README 的赞助商列表并删除旧标识。已核对本地三语 README 没有该列表，旧标识也未被 Git 跟踪，记录为无对应修改。
 - **#9004：**补齐粘性会话写回回归测试。仅在测试中补上本地 `RateLimitService` 依赖。`go test -tags=unit ./internal/transport/http/handler -run '^TestGatewayMessagesStickyWritebackAfterForward$' -count=1` 通过（1.240s）。
 - **#9080：**队列惰性初始化和契约回归测试已补入工作区。`go test -tags=unit ./internal/application/service -run TestContentModeration.*Queue -count=1` 通过（0.073s）。全量测试覆盖未被该筛选式选中的用例。
 - **#9087：**已复核现有 HelpTooltip.spec.ts。覆盖窗口滚动、容器滚动和窗口缩放，10 项测试全部通过。
