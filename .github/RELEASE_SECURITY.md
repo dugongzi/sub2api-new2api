@@ -2,7 +2,7 @@
 
 ## Automatic release
 
-Commit the new version in `backend/cmd/server/VERSION` before starting the `Release` workflow. A manual run creates a tag for that exact version. Pushing a tag also starts the workflow and requires its name to match the tagged commit?s VERSION. After publishing, you can edit the GitHub Release body.
+Commit the new version in `backend/cmd/server/VERSION` and tag that commit. To release an existing tag manually, select it in the `Release` workflow. A version mismatch is rejected unless a manual run explicitly enables `allow_version_mismatch`. Set `dry_run` to verify the build without publication.
 
 Binary releases from this repository are authenticated with an Ed25519 signature over
 `checksums.txt`. The updater and installer reject a release when `checksums.txt`,
