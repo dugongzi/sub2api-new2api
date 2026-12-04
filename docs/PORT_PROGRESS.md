@@ -1478,4 +1478,4 @@ pwsh -File tools/check-port-trace.ps1 -W <W仓库路径> -Sha 328db26f4 -Commits
 
 `b35379c0a` 补齐 #9191 的 Grok WebSearch 和 XSearch 选中账号后的审核，审核在获取并发槽之前执行。`go test -tags=unit ./internal/transport/http/handler -run 'Moderation|XSearch|WebSearch' -count=1` 通过。
 
-#9232 的名称和主机/IP 搜索通过 SQL mock 测试及 11 项前端测试，数据库集成尚待执行。#9211 的 GitHub Actions dry-run 仍待验证。
+#9232 的名称和主机/IP 搜索通过 SQL mock 测试及 11 项前端测试，独立 PostgreSQL 与 Redis 容器中的数据库集成测试通过（2.821s）。#9211 的 GitHub Actions dry-run 仍待验证。
