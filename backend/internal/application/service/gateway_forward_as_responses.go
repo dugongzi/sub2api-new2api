@@ -661,7 +661,7 @@ func (s *GatewayService) handleResponsesStreamingResponse(
 				)
 				return false
 			}
-			if _, err := c.Writer.Write(reverseToolNamesIfPresent(c, []byte(sse))); err != nil {
+			if _, err := io.WriteString(c.Writer, reverseToolNamesIfPresentString(c, sse)); err != nil {
 				logger.L().Info("forward_as_responses stream: client disconnected",
 					zap.String("request_id", requestID),
 				)
