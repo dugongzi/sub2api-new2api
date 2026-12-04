@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/modules/securityaudit"
 	pkghttputil "github.com/DR-lin-eng/sub2api-no2api/internal/shared/httputil"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/ip"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/logger"
@@ -206,7 +207,7 @@ func (h *OpenAIGatewayHandler) XSearch(c *gin.Context) {
 
 		account := selection.Account
 		setOpsSelectedAccount(c, account.ID, account.Platform)
-		if rejectSelectedAccountIfModerated(c, account.ID, selectionReleaseFunc(selection), h.openAISecurityAuditError) {
+		if rejectSelectedAccountIfModerated(c, account.ID, selectionReleaseFunc(selection), webSearchSecurityAuditError) {
 			return
 		}
 		accountRelease, acquireOutcome := h.acquireResponsesAccountSlot(c, apiKey.GroupID, sessionHash, selection, false, &streamStarted, reqLog)
@@ -341,4 +342,15 @@ func (h *OpenAIGatewayHandler) recordGrokXSearchUsage(
 			).Error("openai_x_search.record_usage_failed", zap.Error(err))
 		}
 	})
+}
+
+func webSearchSecurityAuditError(c *gin.Context, decision *securityaudit.Decision) {
+	if securityAuditStreamCommitted(c) {
+		writeGenericSecurityAuditSSEError(c, securityAuditStatus(decision), securityAuditErrorCode(decision), securityAuditErrorCode(decision), securityAuditMessage(decision))
+		return
+	}
+	c.JSON(securityAuditStatus(decision), gin.H{"error": gin.H{
+		"type":    securityAuditErrorCode(decision),
+		"message": securityAuditMessage(decision),
+	}})
 }

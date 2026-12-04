@@ -194,17 +194,6 @@ func selectionReleaseFunc(selection *service.AccountSelectionResult) func() {
 	return nil
 }
 
-func webSearchSecurityAuditError(c *gin.Context, decision *securityaudit.Decision) {
-	if securityAuditStreamCommitted(c) {
-		writeGenericSecurityAuditSSEError(c, securityAuditStatus(decision), securityAuditErrorCode(decision), securityAuditErrorCode(decision), securityAuditMessage(decision))
-		return
-	}
-	c.JSON(securityAuditStatus(decision), gin.H{"error": gin.H{
-		"type":    securityAuditErrorCode(decision),
-		"message": securityAuditMessage(decision),
-	}})
-}
-
 func rejectSelectedAccountIfModerated(
 	c *gin.Context,
 	accountID int64,
