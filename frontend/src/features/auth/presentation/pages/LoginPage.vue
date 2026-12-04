@@ -52,7 +52,12 @@
       </div>
 
       <!-- Login Form -->
-      <form @submit.prevent="handleLogin" class="space-y-5">
+      <form
+        class="space-y-5"
+        @focusin="promptForInput"
+        @click="promptForInput"
+        @submit.prevent="handleLogin"
+      >
         <!-- Email Input -->
         <div>
           <label for="email" class="input-label">
@@ -69,7 +74,8 @@
               required
               autofocus
               autocomplete="email"
-              :disabled="authActionDisabled"
+              :disabled="formBusy"
+              :readonly="agreementGateActive"
               class="input pl-11"
               :class="{ 'input-error': errors.email }"
               :placeholder="t('auth.emailPlaceholder')"
@@ -92,7 +98,8 @@
               :type="showPassword ? 'text' : 'password'"
               required
               autocomplete="current-password"
-              :disabled="authActionDisabled"
+              :disabled="formBusy"
+              :readonly="agreementGateActive"
               class="input pl-11 pr-11"
               :class="{ 'input-error': errors.password }"
               :placeholder="t('auth.passwordPlaceholder')"
@@ -140,7 +147,8 @@
           ref="localCaptchaRef"
           v-model:captcha-id="localCaptchaId"
           v-model:captcha-code="localCaptchaCode"
-          :disabled="authActionDisabled"
+          :disabled="formBusy"
+          :readonly="agreementGateActive"
           input-id="login-local-captcha"
         />
 
@@ -282,6 +290,7 @@ import DingTalkOAuthSection from '@/features/auth/presentation/widgets/DingTalkO
 import OidcOAuthSection from '@/features/auth/presentation/widgets/OidcOAuthSection.vue'
 import WechatOAuthSection from '@/features/auth/presentation/widgets/WechatOAuthSection.vue'
 import EmailOAuthButtons from '@/features/auth/presentation/widgets/EmailOAuthButtons.vue'
+import { useAgreementInputPrompt } from '@/features/auth/presentation/composables/useAgreementInputPrompt'
 import LoginAgreementPrompt from '@/features/auth/presentation/widgets/LoginAgreementPrompt.vue'
 import TotpLoginModal from '@/features/auth/presentation/widgets/TotpLoginDialog.vue'
 import LocalCaptchaWidget from '@/features/auth/presentation/widgets/LocalCaptchaWidget.vue'
@@ -376,6 +385,7 @@ const loginAgreementRevision = ref<string>('')
 const loginAgreementDocuments = ref<LoginAgreementDocument[]>([])
 const agreementAccepted = ref<boolean>(false)
 const showAgreementModal = ref<boolean>(false)
+const { promptForInput, finishInputPrompt } = useAgreementInputPrompt(showAgreementModal)
 
 // Turnstile
 const turnstileRef = ref<InstanceType<typeof HumanVerificationWidget> | null>(null)
@@ -410,14 +420,14 @@ const agreementGateActive = computed(
   () => loginAgreementEnabled.value && !agreementAccepted.value
 )
 
-const authActionDisabled = computed(
+const formBusy = computed(
   () =>
     isLoading.value ||
     passkeyLoading.value ||
     settingsLoading.value ||
-    !publicSettingsLoaded.value ||
-    agreementGateActive.value
+    !publicSettingsLoaded.value
 )
+const authActionDisabled = computed(() => formBusy.value || agreementGateActive.value)
 
 const showPasskeyLogin = computed(
   () => passkeyEnabled.value && typeof window.PublicKeyCredential !== 'undefined'
@@ -553,8 +563,7 @@ function applyLoginAgreementSettings(settings: {
     `${loginAgreementUpdatedAt.value}:${documents.map((doc) => `${doc.id}:${doc.title}`).join('|')}`
 
   agreementAccepted.value = !loginAgreementEnabled.value || hasAcceptedLoginAgreement(loginAgreementRevision.value)
-  showAgreementModal.value =
-    loginAgreementEnabled.value && !agreementAccepted.value && loginAgreementMode.value !== 'checkbox'
+  showAgreementModal.value = false
 }
 
 function hasAcceptedLoginAgreement(revision: string): boolean {
@@ -584,13 +593,13 @@ function acceptLoginAgreement(): void {
     )
   }
   agreementAccepted.value = true
-  showAgreementModal.value = false
+  void finishInputPrompt(true)
 }
 
 function rejectLoginAgreement(): void {
   safeLocalStorage.removeItem(LOGIN_AGREEMENT_STORAGE_KEY)
   agreementAccepted.value = false
-  showAgreementModal.value = false
+  void finishInputPrompt(false)
   appStore.showWarning(t('legal.loginAgreementPrompt.loginRejectedWarning'))
 }
 

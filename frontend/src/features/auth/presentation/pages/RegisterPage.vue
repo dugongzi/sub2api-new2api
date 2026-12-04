@@ -27,7 +27,13 @@
       </div>
 
       <!-- Registration Form -->
-      <form v-else @submit.prevent="handleRegister" class="space-y-5">
+      <form
+        v-else
+        class="space-y-5"
+        @focusin="promptForInput"
+        @click="promptForInput"
+        @submit.prevent="handleRegister"
+      >
         <!-- Email Input -->
         <div>
           <label for="email" class="input-label">
@@ -44,7 +50,8 @@
               required
               autofocus
               autocomplete="email"
-              :disabled="registrationActionDisabled"
+              :disabled="formBusy"
+              :readonly="agreementGateActive"
               class="input pl-11"
               :class="{ 'input-error': errors.email }"
               :placeholder="t('auth.emailPlaceholder')"
@@ -67,7 +74,8 @@
               :type="showPassword ? 'text' : 'password'"
               required
               autocomplete="new-password"
-              :disabled="registrationActionDisabled"
+              :disabled="formBusy"
+              :readonly="agreementGateActive"
               class="input pl-11 pr-11"
               :class="{ 'input-error': errors.password }"
               :placeholder="t('auth.createPasswordPlaceholder')"
@@ -99,7 +107,8 @@
                 :type="showConfirmPassword ? 'text' : 'password'"
                 required
                 autocomplete="new-password"
-                :disabled="registrationActionDisabled"
+                :disabled="formBusy"
+                :readonly="agreementGateActive"
                 class="input pl-11 pr-11"
                 :class="{ 'input-error': errors.confirmPassword }"
                 :placeholder="t('auth.confirmPasswordPlaceholder')"
@@ -129,7 +138,8 @@
               id="invitation_code"
               v-model="formData.invitation_code"
               type="text"
-              :disabled="registrationActionDisabled"
+              :disabled="formBusy"
+              :readonly="agreementGateActive"
               class="input pl-11 pr-10"
               :class="{
                 'border-green-500 focus:border-green-500 focus:ring-green-500': invitationValidation.valid,
@@ -166,7 +176,8 @@
         <AffiliateInvitationCodeField
           v-else-if="affiliateEnabled"
           v-model="formData.aff_code"
-          :disabled="registrationActionDisabled"
+          :disabled="formBusy"
+          :readonly="agreementGateActive"
         />
 
         <!-- Promo Code Input (Optional) -->
@@ -183,7 +194,8 @@
               id="promo_code"
               v-model="formData.promo_code"
               type="text"
-              :disabled="registrationActionDisabled"
+              :disabled="formBusy"
+              :readonly="agreementGateActive"
               class="input pl-11 pr-10"
               :class="{
                 'border-green-500 focus:border-green-500 focus:ring-green-500': promoValidation.valid,
@@ -241,7 +253,8 @@
           ref="localCaptchaRef"
           v-model:captcha-id="localCaptchaId"
           v-model:captcha-code="localCaptchaCode"
-          :disabled="registrationActionDisabled"
+          :disabled="formBusy"
+          :readonly="agreementGateActive"
           input-id="register-local-captcha"
         />
 
@@ -376,6 +389,7 @@ import LinuxDoOAuthSection from '@/features/auth/presentation/widgets/LinuxDoOAu
 import OidcOAuthSection from '@/features/auth/presentation/widgets/OidcOAuthSection.vue'
 import WechatOAuthSection from '@/features/auth/presentation/widgets/WechatOAuthSection.vue'
 import EmailOAuthButtons from '@/features/auth/presentation/widgets/EmailOAuthButtons.vue'
+import { useAgreementInputPrompt } from '@/features/auth/presentation/composables/useAgreementInputPrompt'
 import LoginAgreementPrompt from '@/features/auth/presentation/widgets/LoginAgreementPrompt.vue'
 import LocalCaptchaWidget from '@/features/auth/presentation/widgets/LocalCaptchaWidget.vue'
 import AffiliateInvitationCodeField from '@/features/auth/presentation/widgets/AffiliateInvitationCodeField.vue'
@@ -479,6 +493,7 @@ const loginAgreementRevision = ref<string>('')
 const loginAgreementDocuments = ref<LoginAgreementDocument[]>([])
 const agreementAccepted = ref<boolean>(false)
 const showAgreementModal = ref<boolean>(false)
+const { promptForInput, finishInputPrompt } = useAgreementInputPrompt(showAgreementModal)
 
 // Turnstile
 const turnstileRef = ref<InstanceType<typeof HumanVerificationWidget> | null>(null)
@@ -548,9 +563,10 @@ const agreementGateActive = computed(
   () => loginAgreementEnabled.value && !agreementAccepted.value
 )
 
-const registrationActionDisabled = computed(
-  () => isLoading.value || !settingsLoaded.value || agreementGateActive.value
+const formBusy = computed(
+  () => isLoading.value || !settingsLoaded.value
 )
+const registrationActionDisabled = computed(() => formBusy.value || agreementGateActive.value)
 
 const localCaptchaRequired = computed(
   () => settingsLoaded.value && localCaptchaEnabled.value && !turnstileEnabled.value
@@ -689,8 +705,7 @@ function applyLoginAgreementSettings(settings: {
     `${loginAgreementUpdatedAt.value}:${documents.map((doc) => `${doc.id}:${doc.title}`).join('|')}`
 
   agreementAccepted.value = !loginAgreementEnabled.value || hasAcceptedLoginAgreement(loginAgreementRevision.value)
-  showAgreementModal.value =
-    loginAgreementEnabled.value && !agreementAccepted.value && loginAgreementMode.value !== 'checkbox'
+  showAgreementModal.value = false
 }
 
 function hasAcceptedLoginAgreement(revision: string): boolean {
@@ -720,13 +735,13 @@ function acceptLoginAgreement(): void {
     )
   }
   agreementAccepted.value = true
-  showAgreementModal.value = false
+  void finishInputPrompt(true)
 }
 
 function rejectLoginAgreement(): void {
   safeLocalStorage.removeItem(LOGIN_AGREEMENT_STORAGE_KEY)
   agreementAccepted.value = false
-  showAgreementModal.value = false
+  void finishInputPrompt(false)
   appStore.showWarning(t('legal.loginAgreementPrompt.registerRejectedWarning'))
 }
 

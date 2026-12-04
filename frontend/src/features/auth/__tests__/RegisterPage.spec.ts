@@ -18,6 +18,8 @@ const publicSettings = {
   turnstile_site_key: 'site-key',
   site_name: 'Sub2API',
   registration_email_suffix_whitelist: [],
+  login_agreement_enabled: false,
+  login_agreement_documents: [],
   linuxdo_oauth_enabled: false,
   wechat_oauth_enabled: false,
   oidc_oauth_enabled: false,
@@ -72,7 +74,11 @@ function mountRegister() {
         HumanVerificationWidget: {
           template: '<div data-testid="human-verification-widget" />'
         },
-        LoginAgreementPrompt: true,
+        LoginAgreementPrompt: {
+          props: ['visible'],
+          emits: ['accept'],
+          template: '<button v-if="visible" type="button" data-testid="accept-agreement" @click="$emit(\'accept\')">I agree</button>',
+        },
         EmailOAuthButtons: true,
         LinuxDoOAuthSection: true,
         WechatOAuthSection: true,
@@ -90,6 +96,32 @@ describe('RegisterView invitation layout', () => {
     cachedSettings.promo_code_enabled = false
     getPublicSettingsMock.mockReset()
     getPublicSettingsMock.mockResolvedValue(publicSettings)
+  })
+
+
+  it('opens the agreement when a registration field is clicked and restores focus after acceptance', async () => {
+    getPublicSettingsMock.mockResolvedValueOnce({
+      ...publicSettings,
+      login_agreement_enabled: true,
+      login_agreement_mode: 'modal',
+      login_agreement_revision: 'terms-v1',
+      login_agreement_documents: [{ id: 'terms', title: 'Terms' }],
+    })
+
+    const wrapper = mountRegister()
+    await flushPromises()
+    document.body.appendChild(wrapper.element)
+    const email = wrapper.get<HTMLInputElement>('#email').element
+    expect(email.readOnly).toBe(true)
+    await wrapper.get("#email").trigger("click")
+    await flushPromises()
+    expect(wrapper.find('[data-testid="accept-agreement"]').exists()).toBe(true)
+
+    await wrapper.get('[data-testid="accept-agreement"]').trigger('click')
+    await flushPromises()
+    expect(email.readOnly).toBe(false)
+    expect(document.activeElement).toBe(email)
+    wrapper.unmount()
   })
 
   it('keeps the optional affiliate invitation field before Turnstile', async () => {

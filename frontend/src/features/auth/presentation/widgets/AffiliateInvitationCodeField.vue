@@ -11,6 +11,7 @@
         <Icon name="key" size="md" class="text-gray-400 dark:text-dark-500" />
       </div>
       <input
+        :readonly="readonly"
         id="affiliate_code"
         :value="modelValue"
         type="text"
@@ -29,6 +30,7 @@ import Icon from '@/common/widgets/icons/Icon.vue'
 
 defineProps<{
   modelValue: string
+  readonly?: boolean
   disabled?: boolean
 }>()
 

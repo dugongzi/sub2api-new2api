@@ -61,6 +61,11 @@
     <Transition name="agreement-fade">
       <div
         v-if="dialogVisible"
+        ref="dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="login-agreement-title"
+        tabindex="-1"
         class="fixed inset-0 z-[140] flex items-center justify-center overflow-y-auto bg-gray-950/60 p-4 backdrop-blur-sm"
       >
         <div class="w-full max-w-[600px] overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-black/10 dark:bg-dark-900 dark:ring-white/10">
@@ -71,7 +76,7 @@
               </span>
               <div class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center gap-2">
-                  <h2 class="text-xl font-bold tracking-normal text-gray-950 dark:text-white">
+                  <h2 id="login-agreement-title" class="text-xl font-bold tracking-normal text-gray-950 dark:text-white">
                     {{ t('legal.loginAgreementPrompt.dialogTitle') }}
                   </h2>
                   <span
@@ -143,7 +148,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from '@/common/widgets/icons/Icon.vue'
 import type { LoginAgreementDocument } from '@/types'
@@ -167,6 +172,8 @@ const emit = defineEmits<{
 }>()
 
 const dialogVisible = computed(() => props.visible && documents.value.length > 0)
+const dialog = ref<HTMLElement | null>(null)
+watch(dialog, (element) => element?.focus(), { flush: 'post' })
 const documents = computed(() => props.documents.filter((doc) => doc.title.trim()))
 const updatedAt = computed(() => props.updatedAt || '')
 const accepted = computed(() => props.accepted)

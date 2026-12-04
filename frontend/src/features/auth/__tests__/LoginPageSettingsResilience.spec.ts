@@ -144,7 +144,11 @@ function mountLogin() {
         OidcOAuthSection: true,
         WechatOAuthSection: true,
         EmailOAuthButtons: true,
-        LoginAgreementPrompt: true,
+        LoginAgreementPrompt: {
+          props: ['visible'],
+          emits: ['accept'],
+          template: '<button v-if="visible" type="button" data-testid="accept-agreement" @click="$emit(\'accept\')">I agree</button>',
+        },
         TotpLoginModal: true,
         LocalCaptchaWidget: true,
         HumanVerificationWidget: true,
@@ -224,6 +228,35 @@ describe('LoginPage public-settings resilience', () => {
     expect(fetchPublicSettingsMock).toHaveBeenNthCalledWith(2, true)
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
     expect(wrapper.get('#email').attributes('disabled')).toBeUndefined()
+  })
+
+
+  it('opens the agreement when a credential field is clicked and focuses it after acceptance', async () => {
+    fetchPublicSettingsMock.mockResolvedValue({
+      ...publicSettings,
+      login_agreement_enabled: true,
+      login_agreement_mode: 'modal',
+      login_agreement_revision: 'terms-v1',
+      login_agreement_documents: [{ id: 'terms', title: 'Terms' }],
+    })
+
+    const wrapper = mountLogin()
+    await flushPromises()
+    document.body.appendChild(wrapper.element)
+    const email = wrapper.get<HTMLInputElement>('#email').element
+    expect(email.readOnly).toBe(true)
+    expect(wrapper.find('[data-testid="accept-agreement"]').exists()).toBe(false)
+
+    await wrapper.get("#email").trigger("click")
+    await flushPromises()
+    expect(wrapper.find('[data-testid="accept-agreement"]').exists()).toBe(true)
+    expect(email.readOnly).toBe(true)
+
+    await wrapper.get('[data-testid="accept-agreement"]').trigger('click')
+    await flushPromises()
+    expect(email.readOnly).toBe(false)
+    expect(document.activeElement).toBe(email)
+    wrapper.unmount()
   })
 
   it('does not start auth requests inside an opaque sandbox and offers a top-level URL', async () => {

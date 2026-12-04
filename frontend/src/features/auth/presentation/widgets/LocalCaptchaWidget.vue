@@ -5,6 +5,7 @@
     </label>
     <div class="flex items-stretch gap-2">
       <input
+        :readonly="readonly"
         :id="inputId"
         v-model="captchaCodeModel"
         type="text"
@@ -57,6 +58,7 @@ import Icon from '@/common/widgets/icons/Icon.vue'
 const props = withDefaults(defineProps<{
   captchaId: string
   captchaCode: string
+  readonly?: boolean
   disabled?: boolean
   inputId?: string
 }>(), {
