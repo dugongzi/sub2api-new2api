@@ -1507,3 +1507,5 @@ GoReleaser 2.20.4 在 Docker 内验证 `53be61e70`。Linux amd64 的 snapshot �
 Docker 干净工作树 `5bd25b6f6` 的后端 `go test -tags=unit ./...` 退出码 0；覆盖 #9191 WebSearch/XSearch 专用拒绝 JSON 测试。前端源码自 `3c8f193b4` 起到该提交无差异；该前端快照的 587 文件/4,056 项全量测试、类型检查、lint 均通过。
 
 GoReleaser 2.20.4 Docker snapshot 于当前 `efcc95163` 对 5 个平台均构建/打包成功；release helper 对归档 checksum/provenance 校验通过并生成 contexts。一次末尾文件清单命令仅因 BusyBox 不支持 `find -printf` 失败，独立 verify/contexts 重跑退出 0。实际 GitHub Actions、签名上传和正式发布未执行。
+
+本地 `main` 提交 `dcc475533` 的干净源码快照在 `golang:1.26.11-bookworm` Docker 容器内执行 `go test -tags=unit ./...`，整仓退出码 0。`ent/schema` 3.151s、`application/service` 301.045s、`infrastructure/repository` 15.207s、`transport/http/handler` 71.595s、`transport/http/server/routes` 7.483s。本次快照不含原工作区的未提交文件。GitHub Release 工作流的 dry-run 仍待远端验证。
