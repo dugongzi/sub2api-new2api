@@ -103,26 +103,6 @@ type antigravityCompatScanEvent struct {
 	err  error
 }
 
-func (s *AntigravityGatewayService) handleAntigravityCompatStream(
-	c *gin.Context,
-	resp *http.Response,
-	startTime time.Time,
-	originalModel string,
-	adapter antigravityCompatStreamAdapter,
-	prefix string,
-) (*antigravityStreamResult, error) {
-	return s.handleAntigravityCompatStreamWithKeepaliveInterval(
-		c,
-		resp,
-		startTime,
-		originalModel,
-		adapter,
-		prefix,
-		antigravityCompatPreContentKeepaliveInterval,
-		s.antigravityCompatPreContentMaxWait(),
-	)
-}
-
 // handleAntigravityCompatStreamAfterHeaders starts reading an upstream HTTP 200 SSE
 // stream while keeping startTime for TTFT measurement and anchoring the pre-content
 // deadline at response-header arrival rather than request start.
