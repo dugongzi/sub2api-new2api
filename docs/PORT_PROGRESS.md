@@ -1497,3 +1497,5 @@ pwsh -File tools/check-port-trace.ps1 -W <W仓库路径> -Sha 328db26f4 -Commits
 本地 #9211 Docker dry-run：冻结提交 `0b7a994bf` 前端构建成功（273 资源），5 个 OS/架构二进制交叉编译成功；5 个发布归档 provenance/checksum 通过，Docker Buildx 的 linux/amd64 和 linux/arm64 OCI 输出成功。该复现未执行 GitHub Actions / GoReleaser action，也未签名发布。
 
 当前代码提交 `53be61e70` 的 Docker release dry-run 本地复现：前端产物 273 个文件；Go 1.26.11 编译 linux/amd64、linux/arm64、windows/amd64、darwin/amd64、darwin/arm64 五目标成功；5 个归档通过 SHA256 与 commit/version provenance 校验，Linux image context 验证通过；Buildx 两个 Linux OCI 输出成功且未推送。GitHub Actions / GoReleaser action、签名上传和实际 Release 未运行。
+
+GoReleaser 2.20.4 在 Docker 内验证 `53be61e70`。Linux amd64 的 snapshot 实际完成构建、打包、`collect` 和 `verify --simple`。发布阶段 snapshot 读取五份已验证的归档并生成五条 SHA256 校验记录。`goreleaser check` 因上游已有归档字段被弃用而退出 2，实际 snapshot 退出 0。GitHub Actions 运行待验证。
