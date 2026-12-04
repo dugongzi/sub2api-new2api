@@ -18,9 +18,11 @@
 | `covered_local` | 1 | 冻结本地已有相应依赖/行为 |
 | `cancels_within_upstream_range` | 2 | 上游范围内原变更被撤销，不按原补丁重复移植 |
 | `not_ported` | 0 | 无 |
-| `pending_review` | 4 | 版本和赞助信息，最终状态见下文 |
+| `superseded_in_range` | 2 | 早期版本被冻结点版本覆盖 |
+| `metadata_aligned` | 1 | 冻结版本已对齐 |
+| `local_documentation_differs` | 1 | 本地 README 赞助信息布局不同 |
 
-因此，“113 项审过”不等于 113 项都已合入：当前已核对 4 条元数据的最终状态，另有 4 条非 PR 元数据状态待归档、发布 GitHub Actions 完整构建 dry-run 与真实签名上传待验收。
+因此，“113 项审过”不等于 113 项都已合入：当前已核对 4 条元数据的最终状态，四条元数据的复核结果已归档。发布 GitHub Actions 完整构建 dry-run 与真实签名上传待验收。
 
 ## 已补入工作区的上游差异
 

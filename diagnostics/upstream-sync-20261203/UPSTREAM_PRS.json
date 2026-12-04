@@ -147,7 +147,7 @@
       "files": [
         "backend/cmd/server/VERSION"
       ],
-      "status": "pending_review"
+      "status": "superseded_in_range"
     },
     {
       "pr": 8860,
@@ -1109,7 +1109,7 @@
       "files": [
         "backend/cmd/server/VERSION"
       ],
-      "status": "pending_review"
+      "status": "superseded_in_range"
     },
     {
       "pr": 9152,
@@ -1695,7 +1695,7 @@
         "README_JA.md",
         "assets/partners/logos/NiuProxy.jpg"
       ],
-      "status": "pending_review"
+      "status": "local_documentation_differs"
     },
     {
       "pr": null,
@@ -1707,7 +1707,7 @@
       "files": [
         "backend/cmd/server/VERSION"
       ],
-      "status": "pending_review"
+      "status": "metadata_aligned"
     },
     {
       "pr": 9162,
