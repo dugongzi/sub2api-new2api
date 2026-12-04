@@ -34,8 +34,9 @@
       <!-- Admin View: Admin menu first, then personal menu -->
       <template v-if="isAdmin">
         <!-- Admin Section -->
-        <div class="sidebar-section">
-          <template v-for="item in adminNavItems" :key="item.path">
+        <div v-for="section in adminSections" :key="section.title" class="sidebar-section">
+          <h2 v-if="!sidebarCollapsed" class="sidebar-section-title">{{ t('nav.' + section.title) }}</h2>
+          <template v-for="item in section.items" :key="item.path">
             <!-- Collapsible group (has children) -->
             <template v-if="item.children?.length">
               <button
@@ -79,7 +80,7 @@
             <!-- Normal item (no children) -->
             <router-link
               v-else
-              :to="item.path"
+              :to="item.query ? { path: item.path, query: item.query } : item.path"
               class="sidebar-link mb-1"
               :class="{ 'sidebar-link-active': isActive(item.path), 'sidebar-link-collapsed': sidebarCollapsed }"
               :title="sidebarCollapsed ? item.label : undefined"
@@ -122,7 +123,7 @@
           <router-link
             v-for="item in personalNavItems"
             :key="item.path"
-            :to="item.path"
+            :to="item.query ? { path: item.path, query: item.query } : item.path"
             class="sidebar-link mb-1"
             :class="{ 'sidebar-link-active': isActive(item.path), 'sidebar-link-collapsed': sidebarCollapsed }"
             :title="sidebarCollapsed ? item.label : undefined"
@@ -148,11 +149,12 @@
 
       <!-- Regular User View -->
       <template v-else-if="!appStore.backendModeEnabled">
-        <div class="sidebar-section">
+        <div v-for="section in userSections" :key="section.title" class="sidebar-section">
+          <h2 v-if="!sidebarCollapsed" class="sidebar-section-title">{{ t('nav.' + section.title) }}</h2>
           <router-link
-            v-for="item in userNavItems"
+            v-for="item in section.items"
             :key="item.path"
-            :to="item.path"
+            :to="item.query ? { path: item.path, query: item.query } : item.path"
             class="sidebar-link mb-1"
             :class="{ 'sidebar-link-active': isActive(item.path), 'sidebar-link-collapsed': sidebarCollapsed }"
             :title="sidebarCollapsed ? item.label : undefined"
@@ -208,6 +210,7 @@
 </template>
 
 <script setup lang="ts">
+import { adminSectionOrder, groupSidebarItems, userSectionOrder } from './sidebarOrder'
 import { computed, h, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -227,6 +230,7 @@ import { safeLocalStorage } from '@/core/utils/safeStorage'
 import { useBatchImageAccess } from '@/features/batch-image/presentation/composables/useBatchImageAccess'
 
 interface NavItem {
+  query?: Record<string, string>
   path: string
   label: string
   icon: unknown
@@ -855,6 +859,7 @@ function buildSelfNavItems(withDashboard: boolean): NavItem[] {
     { path: '/media-studio', label: t('nav.mediaStudio'), icon: MediaStudioIcon, hideInSimpleMode: true, featureFlag: flagMediaStudio },
     { path: '/usage', label: t('nav.usage'), icon: ChartIcon, hideInSimpleMode: true },
     { path: '/available-channels', label: t('nav.availableChannels'), icon: ChannelIcon, hideInSimpleMode: true, featureFlag: flagAvailableChannels },
+    { path: '/model-plaza', query: { embedded: '1' }, label: t('nav.modelPlaza'), icon: ChannelIcon, featureFlag: makeSidebarFlag(FeatureFlags.modelPlaza) },
     { path: '/monitor', label: t('nav.channelStatus'), icon: SignalIcon, featureFlag: flagChannelMonitor },
     { path: '/subscriptions', label: t('nav.mySubscriptions'), icon: CreditCardIcon, hideInSimpleMode: true, featureFlag: flagSubscription },
     { path: '/purchase', label: purchaseNavLabel.value, icon: RechargeSubscriptionIcon, hideInSimpleMode: true, featureFlag: flagPayment },
@@ -893,7 +898,7 @@ const userNavItems = computed((): NavItem[] => finalizeNav(buildSelfNavItems(tru
 // Personal navigation items (for admin's "My Account" section, without Dashboard).
 // Admins access 可用渠道 from this section just like regular users — there is no
 // separate admin entry, since the page is purely a user-facing view.
-const personalNavItems = computed((): NavItem[] => finalizeNav(buildSelfNavItems(false)))
+const personalNavItems = computed(() => groupSidebarItems(finalizeNav(buildSelfNavItems(false)), userSectionOrder).flatMap(section => section.items))
 
 // Custom menu items filtered by visibility
 const customMenuItemsForUser = computed(() => {
@@ -1010,6 +1015,9 @@ const adminNavItems = computed((): NavItem[] => {
   }
   return visible
 })
+
+const adminSections = computed(() => groupSidebarItems(adminNavItems.value, adminSectionOrder))
+const userSections = computed(() => groupSidebarItems(userNavItems.value, userSectionOrder))
 
 function toggleSidebar() {
   appStore.toggleSidebar()

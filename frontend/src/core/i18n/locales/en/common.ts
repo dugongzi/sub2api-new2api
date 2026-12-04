@@ -231,6 +231,15 @@ export default {
   },
   // Navigation
   nav: {
+    sectionWorkspace: 'Workspace',
+    sectionTools: 'AI Tools & MCP',
+    sectionBilling: 'Billing & Rewards',
+    sectionAccount: 'Account & Support',
+    sectionOverview: 'Overview',
+    sectionResources: 'Supply & Routing',
+    sectionCommerce: 'Users & Commerce',
+    sectionOperations: 'Operations',
+    sectionSystem: 'Security & System',
     mcp: 'MCP Connection',
     dashboard: 'Dashboard',
     announcements: 'Announcements',

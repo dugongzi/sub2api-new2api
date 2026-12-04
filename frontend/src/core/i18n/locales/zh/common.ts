@@ -231,6 +231,15 @@ export default {
   },
   // Navigation
   nav: {
+    sectionWorkspace: '核心工作台',
+    sectionTools: 'AI 工具与集成',
+    sectionBilling: '账单与福利',
+    sectionAccount: '支持与账户',
+    sectionOverview: '概览与监控',
+    sectionResources: '资源与路由',
+    sectionCommerce: '用户与商业化',
+    sectionOperations: '运营与客服',
+    sectionSystem: '安全与系统',
     mcp: 'MCP 接入',
     dashboard: '仪表盘',
     announcements: '公告',
