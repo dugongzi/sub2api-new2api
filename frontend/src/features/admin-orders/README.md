@@ -1,6 +1,6 @@
 # Admin Orders
 
-`admin-orders` owns administrator payment configuration, dashboards, orders, refunds, channels, subscription plans, and provider-instance operations.
+`admin-orders` owns administrator payment configuration, dashboards, orders, refunds, channels, subscription plans, and provider-instance operations. It also owns the admin commerce overview and its read-only analytics API.
 
 ## Ownership
 

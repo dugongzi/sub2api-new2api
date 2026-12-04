@@ -32,6 +32,7 @@ import {
   getChannels,
   getConfig,
   getDashboard,
+  getCommerceOverview,
   getOrder,
   getOrders,
   getPlans,
@@ -68,6 +69,8 @@ describe('admin payment protocol owners', () => {
     await getPlans()
     await getProviders()
 
+    await getCommerceOverview(14)
+
     expect(get).toHaveBeenNthCalledWith(1, '/admin/payment/config')
     expect(get).toHaveBeenNthCalledWith(2, '/admin/payment/dashboard', {
       params: { days: 30 },
@@ -80,6 +83,7 @@ describe('admin payment protocol owners', () => {
     expect(get).toHaveBeenNthCalledWith(6, '/admin/payment/channels')
     expect(get).toHaveBeenNthCalledWith(7, '/admin/payment/plans')
     expect(get).toHaveBeenNthCalledWith(8, '/admin/payment/providers')
+    expect(get).toHaveBeenNthCalledWith(9, '/admin/payment/commerce-overview', { params: { days: 14 } })
   })
 
   it('keeps config, order lifecycle, and refund payloads unchanged', async () => {

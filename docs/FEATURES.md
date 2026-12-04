@@ -54,7 +54,7 @@
 | 渠道监控配置 | `/admin/channels/monitor` | 主动或被动监控、模板、手动测试和历史：[admin-channel-monitor](../frontend/src/features/admin-channel-monitor/README.md) |
 | 自定义模型 | `/admin/custom-model-config` | 能力、精确或前缀匹配、请求模板：[custom-model-config](../frontend/src/features/custom-model-config/README.md)、[配置专题](CUSTOM_MODELS_AND_MEDIA.md) |
 | 订阅管理 | `/admin/subscriptions` | 分配、批量分配、延期、撤销、恢复和额度重置：[admin-subscriptions](../frontend/src/features/admin-subscriptions/README.md) |
-| 支付管理 | `/admin/orders` 及仪表盘、套餐子页 | 订单、履约重试、退款、套餐与支付提供商：[admin-orders](../frontend/src/features/admin-orders/README.md) |
+| 支付管理 | `/admin/commerce`, `/admin/orders` 及仪表盘、套餐子页 | 订单、履约重试、退款、套餐与支付提供商：[admin-orders](../frontend/src/features/admin-orders/README.md) |
 | 卡密管理 | `/admin/redeem` | 生成、导出、状态维护和批量编辑：[admin-redeem](../frontend/src/features/admin-redeem/README.md) |
 | 优惠码 | `/admin/promo-codes` | 注册优惠码、使用上限、有效期和使用记录：[admin-promo](../frontend/src/features/admin-promo/README.md) |
 | 全站用量 | `/admin/usage` | 管理员请求明细、成本、筛选、导出和清理任务：[admin-usage](../frontend/src/features/admin-usage/README.md) |

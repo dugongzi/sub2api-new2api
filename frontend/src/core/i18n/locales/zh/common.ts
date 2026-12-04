@@ -231,6 +231,8 @@ export default {
   },
   // Navigation
   nav: {
+    searchPlaceholder: '搜索菜单...',
+    commerceOverview: '商务概览',
     accountDiagnostics: '巡检与诊断',
     networkEgress: '网络与出口',
     channelsAndModels: '渠道与模型',

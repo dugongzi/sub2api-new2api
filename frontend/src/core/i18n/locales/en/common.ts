@@ -231,6 +231,8 @@ export default {
   },
   // Navigation
   nav: {
+    searchPlaceholder: 'Search menu...',
+    commerceOverview: 'Commerce Overview',
     accountDiagnostics: 'Diagnostics',
     networkEgress: 'Network & Egress',
     channelsAndModels: 'Channels & Models',

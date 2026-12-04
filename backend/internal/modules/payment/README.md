@@ -8,6 +8,7 @@
 | `recharge_bonus.go` | 默认关闭的充值优惠、最多 20 档阶梯校验、币种精度和实付/赠送报价 |
 | `crypto.go` | 支付配置敏感字段保护 |
 | `registry.go`, `load_balancer.go` | provider 注册和实例选择 |
+| `commerce_stats.go` | ?????????????????????????? |
 | `budget.go` | 商户报价预留、UTC 日占用与硬性单笔/日限额规则 |
 | `provider/` | Stripe、支付宝、微信、Airwallex、易支付适配器 |
 | `wire.go` | 模块 provider 集合 |

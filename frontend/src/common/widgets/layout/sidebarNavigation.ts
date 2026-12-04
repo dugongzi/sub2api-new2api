@@ -353,6 +353,14 @@ export function buildAdminNavigationSections(ctx: BuildNavigationContext): NavSe
       title: t('nav.sectionCommerce'),
       items: [
         {
+          id: 'admin-commerce-overview',
+          path: '/admin/commerce',
+          label: t('nav.commerceOverview'),
+          keywords: ['commerce', 'business', 'revenue', 'orders', 'completion', 'redeem', 'recharge'],
+          icon: 'chart',
+          hideInSimpleMode: true,
+        },
+        {
           id: 'admin-users',
           path: '/admin/users',
           label: t('nav.users'),

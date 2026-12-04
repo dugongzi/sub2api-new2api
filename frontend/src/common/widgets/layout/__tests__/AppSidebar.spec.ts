@@ -240,7 +240,7 @@ describe('sidebarNavigation model & filtering', () => {
 
     const adminSections = buildAdminNavigationSections(createContext({ flags }))
     const commerce = adminSections.find((s) => s.id === 'admin-commerce')!
-    expect(commerce.items.some((i) => i.path === '/admin/commerce')).toBe(false)
+    expect(commerce.items.some((i) => i.path === '/admin/commerce')).toBe(true)
     expect(commerce.items.some((i) => i.path === '/admin/subscriptions')).toBe(false)
     const personal = adminSections.find((s) => s.id === 'admin-my-account')!
     expect(personal.items.some((i) => i.path === '/subscriptions')).toBe(false)
