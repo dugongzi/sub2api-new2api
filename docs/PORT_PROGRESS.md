@@ -1491,3 +1491,5 @@ pwsh -File tools/check-port-trace.ps1 -W <W仓库路径> -Sha 328db26f4 -Commits
 独立工作树 `98cd58cc4` 上的 Linux 后端 `go test -tags=unit ./...` 退出码 0，包含 SSE 改动。前端在当前工作区运行，`pnpm --dir frontend run test:run` 通过 587 个文件、4,056 项测试，`typecheck` 与 `lint:check` 均退出 0。
 
 干净工作树 `83838eabd` 的前端全量 587 文件、4,056 测试和类型检查通过，ESLint 报三处 `max-lines`。将工作区已有的六文件拆分应用到独立工作树后，风控页面 14 项测试、类型检查和 ESLint 均通过。拆分纳入本地提交 `aed68d70f`，已逐项比对中英文文案和七个函数体。
+
+本地 `main` 当前 `3c8f193b4`：干净 detached worktree 中后端 `go test -tags=unit ./...` 通过；前端同一提交 `vitest run --maxWorkers=4 --minWorkers=1 --silent` 通过 587 文件 / 4,056 测试，`pnpm run typecheck` 与 `pnpm run lint:check` 退出 0。
