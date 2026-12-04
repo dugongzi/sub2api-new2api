@@ -63,6 +63,12 @@
 | 发布 workflow GitHub Actions dry-run / 真正签名上传 | NOT RUN |
 | `git diff --check` | PASS |
 
+## 冻结清单完整性
+
+冻结区间的 Git 第一父链共 113 个提交，与清单顺序逐项一致，无重复。按 `git diff --binary <sha>^1 <sha>` 重算 SHA-256，113 项全部匹配，包括删除二进制赞助商标识的 `ce7940a9`。此检查验证上游补丁来源，本地实现仍须逐项复核。
+
+在独立工作树检出 `568f19aa7` 后，Antigravity、粘性写回、WS 槽位等待和内容审核队列的后端定向回归通过（service 2.952s，handler 0.474s）。
+
 ## 工作区边界
 
 回归测试、#9171、版本文件和 #9211 已合入本地 main。工作区其余改动仍待逐项复核。全量后端 unit 测试可写挂载通过。尚未完成全部上游 PR 逐项终审与 manifest 状态核对。
