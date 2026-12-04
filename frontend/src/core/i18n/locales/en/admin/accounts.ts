@@ -1,3 +1,4 @@
+import headerOverride from './accounts.header-override'
 import grokCatalog from './accounts.grok-catalog'
 import grokPasswordMessages from './accounts.grok-password'
 import upstreamUsage from './accounts.upstream-usage'
@@ -823,47 +824,7 @@ export default {
       interceptWarmupRequests: 'Intercept Warmup Requests',
       interceptWarmupRequestsDesc:
         'When enabled, warmup requests like title generation will return mock responses without consuming upstream tokens',
-      headerOverride: {
-        title: 'Header Override',
-        hint: 'Override same-named request headers on forwarding (case-insensitive)',
-        info: 'Applies to outbound requests of this account only: configured headers override client/gateway-generated headers of the same name before forwarding. Auth headers (authorization, x-api-key) and connection-control headers cannot be overridden.',
-        namePlaceholder: 'Header name (e.g. user-agent)',
-        valuePlaceholder: 'Override value (leave empty to skip)',
-        addRow: 'Add Header',
-        importJson: 'Import JSON',
-        importJsonApply: 'Parse & Fill',
-        importJsonCancel: 'Cancel',
-        importJsonHint: 'Paste a flat JSON object (header name → value). Parsing replaces the current rows.',
-        importJsonInvalid: 'Invalid JSON: expected a flat object of header name → string value',
-        copyJson: 'Copy as JSON',
-        emptyValueHint: 'Rows with an empty value are placeholders and do not override anything.',
-        bulkDisableHint: 'Saving will disable header override and clear existing configuration on the selected accounts.',
-        bulkReplaceHint: 'Saving will replace the existing header override configuration on all selected accounts with the rows below.',
-        bulkEmptyRows: 'Add at least one header row before saving, or turn the toggle off to clear existing configuration.',
-        invalidName: 'Invalid header name (only letters, digits and !#$%&\'*+-.^_`|~ are allowed)',
-        blockedName: 'This header cannot be overridden (auth and connection-control headers are managed by the system)',
-        duplicateName: 'Duplicate header name (matching is case-insensitive)',
-        invalidValue: 'Invalid header value (control characters are not allowed; max length 8192)',
-        tooManyEntries: 'Too many header override entries (max 64)',
-        invalidVariable: 'Invalid variable: pick one from "Identity variables" below; other variable names are not supported',
-        variableNotAllowed: 'OAuth accounts do not support identity variables. Remove this row or use a fixed value',
-        removeRow: 'Remove this header',
-        previewLabel: 'Sent as',
-        variablesTitle: 'Identity variables',
-        variablesHint: 'Report the gateway user behind each request to the upstream, so a request can be traced back layer by layer. Click a variable while editing a value to insert it at the cursor; otherwise a new row is added.',
-        variablesUnavailable: 'OAuth accounts do not support identity variables: subscription upstreams never receive gateway user identity. Only fixed values can be used here.',
-        variables: {
-          user_id: { label: 'User ID', desc: 'The gateway user who sent the request' },
-          api_key_id: { label: 'API Key ID', desc: 'The key used for this request; tells apart multiple keys of one user' },
-          group_id: { label: 'Group ID', desc: 'The group bound to the key; the header is not sent when no group is bound' },
-          request_id: { label: 'Request ID', desc: 'Same as the "Request ID" in error records, for direct cross-checking; characters other than letters, digits and . _ - become underscores' }
-        },
-        variableNotes: {
-          unresolved: 'When a value is unavailable (connection tests, model sync and other background requests without a user), the whole header is not sent, and a same-named header from the client is not passed through either.',
-          apiKeyOnly: 'Only applies to API key accounts. OAuth accounts never report identity.',
-          websocket: 'In OpenAI WebSocket mode handshake headers are per connection: headers containing the request ID are not sent, and requests with different reported identities never share an upstream connection.'
-        }
-      },
+      headerOverride,
       grokCustomBaseUrl: {
         title: 'Custom Upstream URL',
         hint: 'When enabled, account traffic (chat/media/probes) is forwarded to the specified address. OAuth authorization and token refresh are unaffected and stay on the official endpoints.',
