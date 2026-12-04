@@ -1505,3 +1505,5 @@ GoReleaser 2.20.4 在 Docker 内验证 `53be61e70`。Linux amd64 的 snapshot �
 #9191 的 Grok WebSearch/XSearch 账号级审核已通过 Docker 定向回归；新增测试锁定冻结上游拒绝响应 JSON 的 type/message 与 HTTP 403，`go test -tags=unit ./internal/transport/http/handler -run 'TestWebSearchSecurityAuditError_UpstreamJSON|TestAccountModerationGate' -count=1` 通过（0.205s）。
 
 Docker 干净工作树 `5bd25b6f6` 的后端 `go test -tags=unit ./...` 退出码 0；覆盖 #9191 WebSearch/XSearch 专用拒绝 JSON 测试。前端源码自 `3c8f193b4` 起到该提交无差异；该前端快照的 587 文件/4,056 项全量测试、类型检查、lint 均通过。
+
+GoReleaser 2.20.4 Docker snapshot 于当前 `efcc95163` 对 5 个平台均构建/打包成功；release helper 对归档 checksum/provenance 校验通过并生成 contexts。一次末尾文件清单命令仅因 BusyBox 不支持 `find -printf` 失败，独立 verify/contexts 重跑退出 0。实际 GitHub Actions、签名上传和正式发布未执行。
