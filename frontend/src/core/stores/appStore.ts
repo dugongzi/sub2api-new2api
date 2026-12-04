@@ -13,11 +13,36 @@ import {
   type ReleaseInfo
 } from '@/features/admin-settings/data/datasources/systemDatasource'
 import { getPublicSettings as fetchPublicSettingsAPI } from '@/features/auth/data/datasources/authDatasource'
+import { safeLocalStorage } from '@/core/utils/safeStorage'
+
+const SIDEBAR_COLLAPSED_STORAGE_KEY = 'sub2api_sidebar_collapsed'
+const SIDEBAR_GROUPS_STORAGE_KEY = 'sub2api_sidebar_groups'
+
+function readPersistedSidebarCollapsed(): boolean {
+  return safeLocalStorage.getItem(SIDEBAR_COLLAPSED_STORAGE_KEY) === 'true'
+}
+
+function readPersistedSidebarGroups(): Record<string, boolean> {
+  const raw = safeLocalStorage.getItem(SIDEBAR_GROUPS_STORAGE_KEY)
+  if (!raw) return {}
+  try {
+    const parsed = JSON.parse(raw) as unknown
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
+    const result: Record<string, boolean> = {}
+    for (const [key, value] of Object.entries(parsed as Record<string, unknown>)) {
+      if (typeof value === 'boolean') result[key] = value
+    }
+    return result
+  } catch {
+    return {}
+  }
+}
 
 export const useAppStore = defineStore('app', () => {
   // ==================== State ====================
 
-  const sidebarCollapsed = ref<boolean>(false)
+  const sidebarCollapsed = ref<boolean>(readPersistedSidebarCollapsed())
+  const sidebarGroupExpanded = ref<Record<string, boolean>>(readPersistedSidebarGroups())
   const mobileOpen = ref<boolean>(false)
   const sidebarScrollTop = ref<number>(0)
   const loading = ref<boolean>(false)
@@ -65,7 +90,7 @@ export const useAppStore = defineStore('app', () => {
    * Toggle sidebar collapsed state
    */
   function toggleSidebar(): void {
-    sidebarCollapsed.value = !sidebarCollapsed.value
+    setSidebarCollapsed(!sidebarCollapsed.value)
   }
 
   /**
@@ -74,6 +99,23 @@ export const useAppStore = defineStore('app', () => {
    */
   function setSidebarCollapsed(collapsed: boolean): void {
     sidebarCollapsed.value = collapsed
+    safeLocalStorage.setItem(SIDEBAR_COLLAPSED_STORAGE_KEY, collapsed ? 'true' : 'false')
+  }
+
+  function setSidebarGroupExpanded(groupId: string, expanded: boolean): void {
+    sidebarGroupExpanded.value = {
+      ...sidebarGroupExpanded.value,
+      [groupId]: expanded,
+    }
+    safeLocalStorage.setItem(
+      SIDEBAR_GROUPS_STORAGE_KEY,
+      JSON.stringify(sidebarGroupExpanded.value),
+    )
+  }
+
+  function clearSidebarGroupOverrides(): void {
+    sidebarGroupExpanded.value = {}
+    safeLocalStorage.removeItem(SIDEBAR_GROUPS_STORAGE_KEY)
   }
 
   /**
@@ -234,6 +276,9 @@ export const useAppStore = defineStore('app', () => {
    */
   function reset(): void {
     sidebarCollapsed.value = false
+    sidebarGroupExpanded.value = {}
+    safeLocalStorage.removeItem(SIDEBAR_COLLAPSED_STORAGE_KEY)
+    safeLocalStorage.removeItem(SIDEBAR_GROUPS_STORAGE_KEY)
     loading.value = false
     loadingCount.value = 0
     toasts.value = []
@@ -480,6 +525,7 @@ export const useAppStore = defineStore('app', () => {
   return {
     // State
     sidebarCollapsed,
+    sidebarGroupExpanded,
     mobileOpen,
     sidebarScrollTop,
     loading,
@@ -514,6 +560,8 @@ export const useAppStore = defineStore('app', () => {
     // Actions
     toggleSidebar,
     setSidebarCollapsed,
+    setSidebarGroupExpanded,
+    clearSidebarGroupOverrides,
     toggleMobileSidebar,
     setMobileOpen,
     setLoading,

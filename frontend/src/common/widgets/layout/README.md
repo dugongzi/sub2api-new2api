@@ -35,7 +35,7 @@ import { AppLayout } from '@/common/widgets/layout'
 
 ### 2. AppSidebar.vue
 
-Navigation sidebar with user and admin sections.
+Navigation sidebar with user and admin sections. `sidebarNavigation.ts` builds visible menu groups and search results. The expanded sidebar supports inline filtering, the collapsed rail opens `SidebarFlyoutMenu.vue`, and Ctrl/Cmd+K opens `SidebarCommandPalette.vue`.
 
 **Features:**
 
