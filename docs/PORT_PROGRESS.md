@@ -1485,3 +1485,5 @@ pwsh -File tools/check-port-trace.ps1 -W <W仓库路径> -Sha 328db26f4 -Commits
 `46a2f8513` 对齐 #9012 的两处 SSE 工具名恢复写入及字符串处理函数。`go test -tags=unit ./internal/application/service -run 'ToolName|ToolRewrite' -count=1` 通过（0.120s）。
 
 `56083e23c` 补齐冻结上游其余五处 Anthropic SSE 字符串恢复调用，合计七处。Anthropic 流式及工具名恢复定向测试通过（0.169s）。`57c5f6e3a` 补齐字符串与字节输出一致性用例及其测试桩，对应回归通过（0.160s）。
+
+`dcb14a432` 补齐 Anthropic SSE 跳过 JSON 解码的上游优化（`1546c0c18`）。本地 composite 模型名回显仍触发解码。补入上游两项回归，验证解码条件、原始 delta 和终态。`go test -tags=unit ./internal/application/service -run 'SSEEventNeedsJSONParse|HandleStreamingResponse|ToolName|Composite' -count=1` 退出码 0（0.264s）。
