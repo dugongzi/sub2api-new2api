@@ -11,16 +11,24 @@ import (
 )
 
 type antigravityCompatStreamSession struct {
-	processor      *antigravity.StreamingProcessor
-	adapter        antigravityCompatStreamAdapter
-	writer         *antigravityClientWriter
-	usage          *ClaudeUsage
-	budget         *antigravityStreamBudget
-	pendingEvents  []apicompat.AnthropicStreamEvent
-	firstTokenMs   *int
-	startTime      time.Time
-	meaningfulData bool
+	processor                   *antigravity.StreamingProcessor
+	adapter                     antigravityCompatStreamAdapter
+	writer                      *antigravityClientWriter
+	usage                       *ClaudeUsage
+	budget                      *antigravityStreamBudget
+	pendingEvents               []apicompat.AnthropicStreamEvent
+	firstTokenMs                *int
+	startTime                   time.Time
+	meaningfulData              bool
+	preContentKeepaliveSent     bool
+	preContentKeepaliveInterval time.Duration
 }
+
+const (
+	antigravityCompatPreContentKeepaliveInterval = 15 * time.Second
+	// Allow slow first tokens, but do not let comment-only streams reset the idle timer forever.
+	antigravityCompatPreContentMaxWait = 2 * time.Minute
+)
 
 func newAntigravityCompatStreamSession(
 	model string,
@@ -56,6 +64,17 @@ func (s *antigravityCompatStreamSession) hasMeaningfulData() bool {
 	return s.meaningfulData
 }
 
+func (s *antigravityCompatStreamSession) writePreContentKeepalive(now time.Time) {
+	// Intentional tradeoff: this commits HTTP 200 after the keepalive interval, so later upstream
+	// failures cannot fail over; report them as SSE errors to the client instead.
+	if s.hasMeaningfulData() || s.writer.Disconnected() || (!s.preContentKeepaliveSent && now.Sub(s.startTime) < s.preContentKeepaliveInterval) {
+		return
+	}
+	if s.writer.Write([]byte(": ping\n\n")) {
+		s.preContentKeepaliveSent = true
+	}
+}
+
 func (s *antigravityCompatStreamSession) finish() (*antigravityStreamResult, error) {
 	usage, err := s.processor.FinishEvents(s)
 	mergeAntigravityCompatUsage(s.usage, usage)
@@ -63,6 +82,10 @@ func (s *antigravityCompatStreamSession) finish() (*antigravityStreamResult, err
 		return nil, err
 	}
 	if !s.hasMeaningfulData() && !s.writer.Disconnected() {
+		if s.preContentKeepaliveSent {
+			s.adapter.WriteError(s.writer, "empty_stream")
+			return s.result(false), newAntigravityCompatCommittedNoContentError("empty Antigravity compatibility stream after keepalive")
+		}
 		return nil, antigravityCompatEmptyStreamError()
 	}
 	s.adapter.Finalize(s.writer)

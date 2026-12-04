@@ -25,7 +25,7 @@
 ## 已补入工作区的上游差异
 
 - **#9171 Codex 配置：**OpenAI 普通及 WS 生成配置新增 `[sandbox_workspace_write]` 下的 `network_access = true`。`UseKeyDialog.vue` 与对应断言已提交为 `80f7ccf0c`。定向测试 19 项通过，文档检查通过。
-- **#8839 运行时前提：**补齐上游该测试所依赖的早先运行时行为：上游响应头到达后锚定首内容期限、首段内容前定时心跳、提交空响应后清除失败账号的粘性会话绑定。增加 handler/service 粘性解绑 owner 与回归测试，保留本站的流资源预算。修改：`antigravity_gateway_compat_stream*.go`、committed-no-content owner、Responses/Chat handlers。
+- **#8839 Antigravity：**冻结净补丁仅把首段内容前的重复心跳测试切到 `synctest`。工作区还有来自更早上游 #8673 和 #8826 的运行时适配，涉及首段内容超时和粘性会话解绑。定向测试通过（service 1.430s，handler 0.077s）。从冻结上游补入 #8673 的慢响应头和思考分片两项回归，用例重跑通过（1.443s）。核对了响应头后的首段内容期限、已提交空流的错误类型及粘性解绑调用。流结束仍沿用本地 `FinishEvents` 的资源预算检查。
 - **#9211 发布矩阵：**从上游冻结点恢复 `.github/release-tools/`，工作流已切到确定 source SHA、按 GoReleaser 目标矩阵分别构建、校验产物和 dry-run。保留本站更新器所要求的 Ed25519 `checksums.txt.sig`：正式完整发布保持 draft，只有签名密钥与公钥匹配、签名上传成功后才公开；dry-run 跳过登录、推送、签名、Release 发布和外部通知。按本仓库配置保留 Go 1.26.11、pnpm 11.17.0、仓库自身 GHCR 镜像名。尚未在 GitHub Actions 上实际运行 workflow。
 - **版本文件：**`backend/cmd/server/VERSION` 对齐冻结上游 `0.2.27`，本地提交 `f6ead62c6`。
 

@@ -111,6 +111,53 @@ func (s *AntigravityGatewayService) handleAntigravityCompatStream(
 	adapter antigravityCompatStreamAdapter,
 	prefix string,
 ) (*antigravityStreamResult, error) {
+	return s.handleAntigravityCompatStreamWithKeepaliveInterval(
+		c,
+		resp,
+		startTime,
+		originalModel,
+		adapter,
+		prefix,
+		antigravityCompatPreContentKeepaliveInterval,
+		s.antigravityCompatPreContentMaxWait(),
+	)
+}
+
+// handleAntigravityCompatStreamAfterHeaders starts reading an upstream HTTP 200 SSE
+// stream while keeping startTime for TTFT measurement and anchoring the pre-content
+// deadline at response-header arrival rather than request start.
+func (s *AntigravityGatewayService) handleAntigravityCompatStreamAfterHeaders(
+	c *gin.Context,
+	resp *http.Response,
+	startTime time.Time,
+	originalModel string,
+	adapter antigravityCompatStreamAdapter,
+	prefix string,
+) (*antigravityStreamResult, error) {
+	return s.handleAntigravityCompatStreamWithTiming(
+		c,
+		resp,
+		startTime,
+		time.Now(),
+		originalModel,
+		adapter,
+		prefix,
+		s.antigravityCompatPreContentKeepaliveInterval(),
+		s.antigravityCompatPreContentMaxWait(),
+	)
+}
+
+func (s *AntigravityGatewayService) handleAntigravityCompatStreamWithKeepaliveInterval(
+	c *gin.Context, resp *http.Response, startTime time.Time, originalModel string,
+	adapter antigravityCompatStreamAdapter, prefix string, interval, maxPreContentWait time.Duration,
+) (*antigravityStreamResult, error) {
+	return s.handleAntigravityCompatStreamWithTiming(c, resp, startTime, startTime, originalModel, adapter, prefix, interval, maxPreContentWait)
+}
+
+func (s *AntigravityGatewayService) handleAntigravityCompatStreamWithTiming(
+	c *gin.Context, resp *http.Response, startTime, streamStart time.Time, originalModel string,
+	adapter antigravityCompatStreamAdapter, prefix string, interval, maxPreContentWait time.Duration,
+) (*antigravityStreamResult, error) {
 	flusher, ok := c.Writer.(http.Flusher)
 	if !ok {
 		return nil, errors.New("streaming not supported")
@@ -125,6 +172,8 @@ func (s *AntigravityGatewayService) handleAntigravityCompatStream(
 		c.Status(http.StatusOK)
 	}
 	session := newAntigravityCompatStreamSession(originalModel, startTime, adapter, writer)
+	session.preContentKeepaliveSent = IsResponseCommitted(c) && c.Writer.Written()
+	session.preContentKeepaliveInterval = interval
 	events, stopScanner, maxLineSize, queueBudget := s.startAntigravityCompatScanner(resp.Body)
 	defer stopScanner()
 
@@ -137,6 +186,30 @@ func (s *AntigravityGatewayService) handleAntigravityCompatStream(
 	if keepaliveTicker != nil {
 		defer keepaliveTicker.Stop()
 	}
+	keepaliveStart := startTime
+	if session.preContentKeepaliveSent {
+		keepaliveStart = streamStart
+	}
+	preContentDelay := time.Until(keepaliveStart.Add(interval))
+	if preContentDelay < 0 {
+		preContentDelay = 0
+	}
+	preContentTimer := time.NewTimer(preContentDelay)
+	defer preContentTimer.Stop()
+	preContentDeadline := streamStart.Add(maxPreContentWait)
+	deadlineDelay := time.Until(preContentDeadline)
+	if deadlineDelay < 0 {
+		deadlineDelay = 0
+	}
+	deadlineTimer := time.NewTimer(deadlineDelay)
+	defer deadlineTimer.Stop()
+	preContentTimeout := func() (*antigravityStreamResult, error) {
+		if session.preContentKeepaliveSent {
+			writeAntigravityCompatStreamError(c, adapter, writer, "stream_timeout")
+			return session.collectResult(false), newAntigravityCompatCommittedNoContentError("pre-content stream timeout")
+		}
+		return nil, antigravityCompatEmptyStreamError()
+	}
 
 	for {
 		select {
@@ -144,15 +217,18 @@ func (s *AntigravityGatewayService) handleAntigravityCompatStream(
 			if open {
 				queueBudget.release(len(event.line))
 			}
+			if !session.hasMeaningfulData() && !writer.Disconnected() && !time.Now().Before(preContentDeadline) {
+				return preContentTimeout()
+			}
 			if !open {
 				if !session.hasMeaningfulData() && !writer.Disconnected() {
-					return nil, antigravityCompatEmptyStreamError()
+					return handleAntigravityCompatEmptyStream(c, session)
 				}
 				result, finishErr := session.finish()
-				if finishErr != nil {
+				if finishErr != nil && !IsAntigravityCompatCommittedNoContent(finishErr) {
 					return s.handleAntigravityCompatLimitError(c, session, finishErr, prefix)
 				}
-				return result, nil
+				return result, finishErr
 			}
 			if event.err != nil {
 				return s.handleAntigravityCompatReadError(c, session, event.err, maxLineSize, prefix)
@@ -168,7 +244,7 @@ func (s *AntigravityGatewayService) handleAntigravityCompatStream(
 				return session.collectResult(true), nil
 			}
 			if !session.hasMeaningfulData() {
-				return nil, antigravityCompatEmptyStreamError()
+				return preContentTimeout()
 			}
 			logger.LegacyPrintf("service.antigravity_gateway", "Stream data interval timeout (%s)", prefix)
 			writeAntigravityCompatStreamError(c, adapter, writer, "stream_timeout")
@@ -178,8 +254,28 @@ func (s *AntigravityGatewayService) handleAntigravityCompatStream(
 			if session.hasMeaningfulData() && !writer.Disconnected() {
 				writer.Write([]byte(": ping\n\n"))
 			}
+		case now := <-preContentTimer.C:
+			if !session.hasMeaningfulData() && !writer.Disconnected() && !now.Before(preContentDeadline) {
+				return preContentTimeout()
+			}
+			session.writePreContentKeepalive(now)
+			if !session.hasMeaningfulData() && !writer.Disconnected() {
+				preContentTimer.Reset(interval)
+			}
+		case <-deadlineTimer.C:
+			if !session.hasMeaningfulData() && !writer.Disconnected() {
+				return preContentTimeout()
+			}
 		}
 	}
+}
+
+func handleAntigravityCompatEmptyStream(c *gin.Context, session *antigravityCompatStreamSession) (*antigravityStreamResult, error) {
+	if session.preContentKeepaliveSent {
+		writeAntigravityCompatStreamError(c, session.adapter, session.writer, "empty_stream")
+		return session.collectResult(false), newAntigravityCompatCommittedNoContentError("empty Antigravity compatibility stream after keepalive")
+	}
+	return nil, antigravityCompatEmptyStreamError()
 }
 
 func (s *AntigravityGatewayService) handleAntigravityCompatLimitError(
@@ -192,7 +288,7 @@ func (s *AntigravityGatewayService) handleAntigravityCompatLimitError(
 	if session.writer.Disconnected() {
 		return session.collectResult(true), nil
 	}
-	if !session.hasMeaningfulData() {
+	if !session.hasMeaningfulData() && !session.preContentKeepaliveSent {
 		return nil, antigravityStreamLimitFailoverError(err)
 	}
 	writeAntigravityCompatStreamError(c, session.adapter, session.writer, "response_too_large")
@@ -243,6 +339,24 @@ func (s *AntigravityGatewayService) startAntigravityCompatScanner(
 	return events, func() { close(done) }, maxLineSize, queueBudget
 }
 
+func (s *AntigravityGatewayService) antigravityCompatPreContentKeepaliveInterval() time.Duration {
+	interval := antigravityCompatPreContentKeepaliveInterval
+	if s.settingService != nil && s.settingService.cfg != nil {
+		configured := time.Duration(s.settingService.cfg.Gateway.StreamKeepaliveInterval) * time.Second
+		if configured > 0 && configured < interval {
+			interval = configured
+		}
+	}
+	return interval
+}
+
+func (s *AntigravityGatewayService) antigravityCompatPreContentMaxWait() time.Duration {
+	if timeout := s.antigravityCompatStreamTimeout(); timeout > antigravityCompatPreContentMaxWait {
+		return timeout
+	}
+	return antigravityCompatPreContentMaxWait
+}
+
 func (s *AntigravityGatewayService) antigravityCompatStreamTimeout() time.Duration {
 	if s.settingService == nil || s.settingService.cfg == nil {
 		return 0
@@ -291,6 +405,10 @@ func (s *AntigravityGatewayService) handleAntigravityCompatReadError(
 	prefix string,
 ) (*antigravityStreamResult, error) {
 	if !session.hasMeaningfulData() && !session.writer.Disconnected() {
+		if session.preContentKeepaliveSent {
+			writeAntigravityCompatStreamError(c, session.adapter, session.writer, "stream_read_error")
+			return session.collectResult(false), fmt.Errorf("stream read error: %w", err)
+		}
 		return nil, antigravityCompatEmptyStreamError()
 	}
 	if disconnect, handled := handleStreamReadError(err, session.writer.Disconnected(), prefix); handled {
@@ -331,7 +449,7 @@ func (s *AntigravityGatewayService) handleChatCompletionsStreamingFromAntigravit
 	originalModel string,
 	includeUsage bool,
 ) (*antigravityStreamResult, error) {
-	return s.handleAntigravityCompatStream(
+	return s.handleAntigravityCompatStreamAfterHeaders(
 		c,
 		resp,
 		startTime,
@@ -347,7 +465,7 @@ func (s *AntigravityGatewayService) handleResponsesStreamingFromAntigravity(
 	startTime time.Time,
 	originalModel string,
 ) (*antigravityStreamResult, error) {
-	return s.handleAntigravityCompatStream(
+	return s.handleAntigravityCompatStreamAfterHeaders(
 		c,
 		resp,
 		startTime,
