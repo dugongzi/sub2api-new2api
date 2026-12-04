@@ -1463,7 +1463,7 @@ pwsh -File tools/check-port-trace.ps1 -W <W仓库路径> -Sha 328db26f4 -Commits
 
 上次移植基线 `328db26f4`，本轮上游 `874e1b337`，本地起点 `75b7ff953`。按第一父链核对 113 项，包括 108 个 PR 和 5 个发布、赞助说明或撤回提交。用户指定的目标分支 `main` 在 `707086809` 集成了代码与回归测试。
 
-105 个 PR 已移植到 `main`。#9201 的 x/image 升级已在 `a3cca7f6a` 生效。#7672 被上游撤回，本轮净差异为零。#9085 涉及变更客户端身份以通过第三方防机器人筛选，本轮保留本地行为。逐项 SHA 和上游净补丁摘要见[本轮台账](../diagnostics/upstream-sync-20261203/UPSTREAM_PRS.json)。
+105 个 PR 已移植到 `main`。#9201 的 x/image 升级已在 `a3cca7f6a` 生效。#7672 被上游撤回，本轮净差异为零。#9085 后续已落在本地提交 `ce9e6679e`，离线定向回归通过。逐项 SHA 和上游净补丁摘要见[本轮台账](../diagnostics/upstream-sync-20261203/UPSTREAM_PRS.json)。
 
 | 验证 | 实际结果 |
 | --- | --- |
@@ -1479,3 +1479,5 @@ pwsh -File tools/check-port-trace.ps1 -W <W仓库路径> -Sha 328db26f4 -Commits
 `b35379c0a` 补齐 #9191 的 Grok WebSearch 和 XSearch 选中账号后的审核，审核在获取并发槽之前执行。`go test -tags=unit ./internal/transport/http/handler -run 'Moderation|XSearch|WebSearch' -count=1` 通过。
 
 #9232 的名称和主机/IP 搜索通过 SQL mock 测试及 11 项前端测试，独立 PostgreSQL 与 Redis 容器中的数据库集成测试通过（2.821s）。#9211 的 GitHub Actions dry-run 仍待验证。
+
+干净工作树 `a3455f210` 在 Linux 容器运行 `go test -tags=unit ./...`，退出码 0。#9211 的本地 dry-run 计划阶段已验证全量与 simple 目标矩阵，GitHub Actions 完整构建仍待验证。
