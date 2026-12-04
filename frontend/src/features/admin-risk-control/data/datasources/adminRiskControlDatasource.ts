@@ -238,6 +238,7 @@ export interface ContentModerationLog {
 }
 
 export interface ListContentModerationLogsParams {
+  id?: number
   page?: number
   page_size?: number
   result?: string

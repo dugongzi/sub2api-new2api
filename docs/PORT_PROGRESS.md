@@ -1523,3 +1523,15 @@ GoReleaser 2.20.4 Docker snapshot 于当前 `efcc95163` 对 5 个平台均构建
 | 管理员批量查询账号用量 | `POST /admin/accounts/usage/batch`。 |
 | OpenAI OAuth 生图冷却设置 | 生图能力不可用时，通过独立管理端接口读取和设置冷却时长。 |
 | 平台目录维护机制 | 开发时由后端平台登记及协议配置生成前端内置 JSON，并用测试检查前后端目录一致性。 |
+
+
+## 2026-12-04 W #7679 与风控拦截证据
+
+W #7679 的白名单能力已由本地提交 `dfee9622a`、`c588447b1` 接入。验收覆盖用户 ID 与多 API Key、配置刷新保留最近有效版本、HTTP 流式和非流式、WS 后续轮次、仅记录事件排除处罚统计。
+
+风控详情通过 `GET /api/v1/admin/risk-control/logs?id=<id>` 读取对应的完整证据文本。列表返回 240 字符摘要。关键词和模型审核保存规则实际使用的文本，上游 cyber_policy 保存对应轮次提取的用户文本和拒绝原因，Prompt Guard 保存触发拦截的送审分块。证据文本保留敏感词与凭据样式的字符串。PostgreSQL TEXT 无法存储的 NUL 写作可见的 \u0000。历史数据保留原存储内容。
+
+- Go 1.26.11 Docker 定向 `go test -tags=unit`，覆盖 securityaudit、application/service、infrastructure/repository、transport/http/handler 及 handler/admin，退出 0，五个包均输出 `ok`。
+- 独立 PostgreSQL 18 容器中运行 Prompt Audit 事件原文持久化、拦截分块和写入失败回归，退出 0，输出 `PASS`。
+- 风控页、Prompt 审计页及设置页 Vitest 16 文件、80 项通过。`pnpm --dir frontend run typecheck` 退出 0。
+- Docker 直接运行 `tools/check-docs.sh` 时 Windows CRLF 使版本匹配失败。只读挂载 LF 版临时 go.mod 后重跑，输出 `Documentation checks passed.`。

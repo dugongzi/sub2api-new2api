@@ -173,7 +173,8 @@ func TestGuardEvaluatorBlockStopsRemainingChunksButReportsPlannedTotal(t *testin
 		}, nil
 	})
 	metrics := NewAtomicMetrics()
-	evaluator := newGuardEvaluator(scanner, nil, metrics, 2, 2)
+	repo := &fakeJobRepository{}
+	evaluator := newGuardEvaluator(scanner, repo, metrics, 2, 2)
 	decision, err := evaluator.Evaluate(context.Background(), guardConfig(
 		ActiveEndpoint{ID: "one", Enabled: true, TimeoutMS: 1000, InputLimit: 3},
 	), PromptSnapshot{ScanText: "abcdefghi", PromptLength: 9})
@@ -181,6 +182,7 @@ func TestGuardEvaluatorBlockStopsRemainingChunksButReportsPlannedTotal(t *testin
 	require.Equal(t, DecisionBlock, decision.Kind)
 	require.Equal(t, 1, calls)
 	require.Equal(t, 3, decision.Result.ChunkTotal)
+	require.Equal(t, "abc", repo.recordBlockingSnapshot.FullPrompt)
 	require.Equal(t, int64(1), metrics.Snapshot().Blocked)
 }
 

@@ -764,7 +764,6 @@
   {
     "prs": [
       6303,
-      7679,
       8319,
       8476
     ],
@@ -1129,6 +1128,19 @@
     "decision": "当前统一账单探测已将 Retry-After 限幅到 24h，普通 403 为中性 HTTP 错误；没有上游独立 OpenCode Go 用量 worker，因此不恢复其平行 owner。",
     "owner_files": [
       "backend/internal/application/service/upstream_billing_probe.go"
+    ]
+  },
+  {
+    "prs": [
+      7679
+    ],
+    "status": "ported",
+    "capability_complete": true,
+    "decision": "dfee9622a 与 c588447b1 已移植按用户 ID 配置的仅记录机制、HTTP/WS 本地会话豁免、上游拒绝保留及历史处罚计数排除。独立 Prompt Guard 沿用自身配置。",
+    "owner_files": [
+      "backend/internal/application/service/cyber_policy_allowlist.go",
+      "backend/internal/transport/http/handler/openai_cyber_allowlist.go",
+      "backend/internal/infrastructure/repository/content_moderation_repo.go"
     ]
   }
 ]

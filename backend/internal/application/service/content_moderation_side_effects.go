@@ -17,6 +17,11 @@ func (s *ContentModerationService) buildLog(input ContentModerationCheckInput, c
 	if input.APIKeyID > 0 {
 		apiKeyID = &input.APIKeyID
 	}
+	excerpt := trimRunes(redactContentModerationSecrets(text), maxModerationExcerptRunes)
+	switch action {
+	case ContentModerationActionBlock, ContentModerationActionKeywordBlock, ContentModerationActionHashBlock:
+		excerpt = strings.ReplaceAll(text, "\x00", "\\u0000")
+	}
 	mode := cfg.Mode
 	if input.riskControlLogOnly {
 		mode = ContentModerationModeRiskControlLogOnly
@@ -40,7 +45,7 @@ func (s *ContentModerationService) buildLog(input ContentModerationCheckInput, c
 		HighestScore:      highestScore,
 		CategoryScores:    cloneFloatMap(scores),
 		ThresholdSnapshot: cloneFloatMap(cfg.Thresholds),
-		InputExcerpt:      trimRunes(redactContentModerationSecrets(text), maxModerationExcerptRunes),
+		InputExcerpt:      excerpt,
 		UpstreamLatencyMS: latency,
 		QueueDelayMS:      queueDelay,
 		Error:             errText,

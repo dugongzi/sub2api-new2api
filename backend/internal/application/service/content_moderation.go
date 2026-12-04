@@ -412,6 +412,7 @@ type ContentModerationLog struct {
 }
 
 type ContentModerationLogFilter struct {
+	ID         int64
 	Pagination pagination.PaginationParams
 	Result     string
 	GroupID    *int64

@@ -13,6 +13,14 @@ func ExtractContentModerationText(protocol string, body []byte) string {
 	return ExtractContentModerationInput(protocol, body).Text
 }
 
+// ExtractContentModerationEvidence keeps the decoded text of the selected turn,
+// including whitespace, without collecting inline images or request headers.
+func ExtractContentModerationEvidence(protocol string, body []byte) string {
+	var parts []string
+	extractContentModerationInputCore(protocol, body, false, false, &parts)
+	return strings.Join(parts, "\n")
+}
+
 func ExtractContentModerationInput(protocol string, body []byte) ContentModerationInput {
 	return extractContentModerationInput(protocol, body, true)
 }
@@ -510,12 +518,13 @@ func (collector moderationTextCollector) addKeywordOnlyText(text string) {
 }
 
 func (collector moderationTextCollector) addModerationText(parts *[]string, text string) {
+	original := text
 	text = strings.TrimSpace(text)
 	if text == "" {
 		return
 	}
 	if collector.keywordParts != nil {
-		*collector.keywordParts = append(*collector.keywordParts, text)
+		*collector.keywordParts = append(*collector.keywordParts, original)
 	}
 	if collector.filterReminders && strings.Contains(text, "<system-reminder>") {
 		return

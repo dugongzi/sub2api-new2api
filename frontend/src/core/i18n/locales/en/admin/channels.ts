@@ -403,6 +403,8 @@ export default {
       unbanFailed: 'Failed to unban user',
       inputDetailTitle: 'Input Summary Detail',
       inputDetailContent: 'Full Content',
+      evidenceLoadFailed: 'Could not load the original text. Showing the preview.',
+      upstreamRejection: 'Upstream rejection reason',
       matchedKeyword: 'Matched Keyword',
       queueDelay: 'Queued {ms} ms',
       allGroups: 'All Groups',

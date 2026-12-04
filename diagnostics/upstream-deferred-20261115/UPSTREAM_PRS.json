@@ -6,7 +6,7 @@
     "covered-current": 40,
     "covered-local-surface": 6,
     "not-adopted-audit-engine": 1,
-    "not-adopted-authorization-contract": 4,
+    "not-adopted-authorization-contract": 3,
     "not-adopted-automatic-replay": 1,
     "not-adopted-billing-contract": 12,
     "not-adopted-bulk-write-surface": 2,
@@ -19,7 +19,7 @@
     "not-adopted-unsafe-cache": 2,
     "not-adopted-unsafe-release": 1,
     "not-applicable": 11,
-    "ported": 52,
+    "ported": 53,
     "ported-redesigned": 5,
     "retain-local-contract": 19,
     "retain-local-error-contract": 1,
@@ -4180,14 +4180,14 @@
       "merge_sha": "fe9dadfc7d929957de908aba17c3fb0da76e8e86",
       "upstream_diff_sha256": "3bb3f167aba782c7cd34b1d447ba212a4b3a13535d21a07265474114200e47e4",
       "title": "feat: 新增可信用户风控白名单，保留审计并免除本地自动处罚",
-      "status": "not-adopted-authorization-contract",
+      "status": "ported",
       "diff_review_closed": true,
-      "capability_complete": false,
-      "decision": "不导入第二套授权存储、不恢复 legacy 全权或自动扩大资源/可信用户豁免。现有 scopes、permission groups、JWT-only 敏感动作和后台鉴权继续执行；资源 ID 范围策略及单用户公开组限制的新契约未实现。",
+      "capability_complete": true,
+      "decision": "dfee9622a 与 c588447b1 已移植按用户 ID 配置的仅记录机制、HTTP/WS 本地会话豁免、上游拒绝保留及历史处罚计数排除。独立 Prompt Guard 沿用自身配置。",
       "current_owners": [
-        "backend/internal/application/service/admin_api_keys.go",
-        "backend/internal/transport/http/server/middleware/admin_permissions.go",
-        "docs/PERMISSION_GROUPS.md"
+        "backend/internal/application/service/cyber_policy_allowlist.go",
+        "backend/internal/transport/http/handler/openai_cyber_allowlist.go",
+        "backend/internal/infrastructure/repository/content_moderation_repo.go"
       ],
       "historical_references": [
         {

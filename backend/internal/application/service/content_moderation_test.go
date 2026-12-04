@@ -412,6 +412,14 @@ func (c *contentModerationTestHashCache) snapshotDeleted() []string {
 	return out
 }
 
+func TestBuildContentModerationLog_KeepsBlockEvidence(t *testing.T) {
+	text := strings.Repeat("审核样例\n", 100) + "sk-proj-synthetic-test-abcdef123456"
+	for _, action := range []string{ContentModerationActionBlock, ContentModerationActionHashBlock, ContentModerationActionKeywordBlock} {
+		log := (&ContentModerationService{}).buildLog(ContentModerationCheckInput{}, defaultContentModerationConfig(), action, true, "test", 1, nil, text, nil, nil, "")
+		require.Equal(t, text, log.InputExcerpt)
+	}
+}
+
 func TestBuildContentModerationLog_RedactsInputExcerpt(t *testing.T) {
 	svc := &ContentModerationService{}
 	cfg := defaultContentModerationConfig()

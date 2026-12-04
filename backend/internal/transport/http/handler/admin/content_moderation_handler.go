@@ -177,6 +177,14 @@ func (h *ContentModerationHandler) ListLogs(c *gin.Context) {
 		Endpoint: c.Query("endpoint"),
 		Search:   c.Query("search"),
 	}
+	if raw := c.Query("id"); raw != "" {
+		id, err := strconv.ParseInt(raw, 10, 64)
+		if err != nil || id <= 0 {
+			response.BadRequest(c, "Invalid id")
+			return
+		}
+		filter.ID = id
+	}
 	if raw := strings.TrimSpace(c.Query("group_id")); raw != "" {
 		groupID, err := strconv.ParseInt(raw, 10, 64)
 		if err != nil || groupID <= 0 {

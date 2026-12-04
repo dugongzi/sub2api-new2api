@@ -154,7 +154,11 @@ func (s *ContentModerationService) enqueueAsync(input ContentModerationCheckInpu
 }
 
 func (s *ContentModerationService) enqueueRecord(input ContentModerationCheckInput, cfg *ContentModerationConfig, log *ContentModerationLog, inputHash string, recordHash bool, applySideEffects bool) {
-	if log == nil || s.queueDisabled() {
+	if log == nil {
+		return
+	}
+	if s.queueDisabled() {
+		s.persistRejectedRecord(cfg, log, inputHash, recordHash, applySideEffects)
 		return
 	}
 	accepted, queueSize := s.enqueueTask(cfg, &contentModerationTask{
@@ -176,6 +180,17 @@ func (s *ContentModerationService) enqueueRecord(input ContentModerationCheckInp
 		"action", log.Action,
 		"queue_size", queueSize)
 	s.asyncDropped.Add(1)
+	s.persistRejectedRecord(cfg, log, inputHash, recordHash, applySideEffects)
+}
+
+// A rejected request still needs an evidence write when the async queue cannot accept it.
+func (s *ContentModerationService) persistRejectedRecord(cfg *ContentModerationConfig, log *ContentModerationLog, inputHash string, recordHash, applySideEffects bool) {
+	switch log.Action {
+	case ContentModerationActionBlock, ContentModerationActionKeywordBlock, ContentModerationActionHashBlock:
+		ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+		defer cancel()
+		s.persistContentModerationLog(ctx, cfg, log, inputHash, recordHash, applySideEffects)
+	}
 }
 
 func (s *ContentModerationService) worker(workerCtx context.Context, id int) {

@@ -171,6 +171,7 @@ func TestRecordCyberPolicyEventLogOnlyKeepsEvidenceWithoutPenalties(t *testing.T
 	)
 	svc.RecordCyberPolicyEvent(context.Background(), CyberPolicyRecordInput{
 		LogOnly: true, UserID: 12, UserEmail: "trusted@example.com", Model: "gpt-5",
+		SubmittedText:   "  synthetic evidence\nsecond line  ",
 		UpstreamMessage: "blocked", UpstreamBody: `{"error":{"code":"cyber_policy"}}`,
 	})
 	logs := repo.snapshotLogs()
@@ -179,6 +180,7 @@ func TestRecordCyberPolicyEventLogOnlyKeepsEvidenceWithoutPenalties(t *testing.T
 	require.Equal(t, ContentModerationActionCyberPolicy, logs[0].Action)
 	require.True(t, logs[0].Flagged)
 	require.Contains(t, logs[0].Error, "cyber_policy")
+	require.Equal(t, "  synthetic evidence\nsecond line  ", logs[0].InputExcerpt)
 	require.False(t, logs[0].AutoBanned)
 	require.False(t, logs[0].EmailSent)
 	require.Zero(t, logs[0].ViolationCount)

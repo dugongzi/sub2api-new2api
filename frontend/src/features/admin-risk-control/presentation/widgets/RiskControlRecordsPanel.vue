@@ -118,7 +118,7 @@
                   type="button"
                   class="group flex w-full min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-gray-100 dark:hover:bg-dark-700"
                   :title="inputSummaryText(row)"
-                  @click="inputDetailRow = row"
+                  @click="openInputDetail(row)"
                 >
                   <span class="min-w-0 flex-1 truncate">{{ inputSummaryText(row) }}</span>
                   <Icon name="eye" size="xs" class="flex-shrink-0 text-gray-300 transition-colors group-hover:text-primary-500 dark:text-gray-500" />
@@ -147,6 +147,8 @@
     @close="inputDetailRow = null"
   >
     <div v-if="inputDetailRow" class="space-y-5">
+      <p v-if="loadingEvidence" role="status">{{ t('common.loading') }}</p>
+      <p v-else-if="evidenceFailed" role="alert">{{ t('admin.riskControl.evidenceLoadFailed') }}</p>
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div class="rounded-lg border border-gray-100 bg-gray-50 p-4 dark:border-dark-700 dark:bg-dark-800/70">
           <p class="text-xs font-medium text-gray-500 dark:text-gray-400">{{ t('admin.riskControl.table.time') }}</p>
@@ -195,6 +197,10 @@
           <template v-else>{{ ['cyber_policy', 'image_safety', 'keyword_block', 'hash_block'].includes(inputDetailRow.action) ? '-' : t('admin.riskControl.legacyAuditSource') }}</template>
         </div>
         <pre class="mt-4 max-h-[420px] overflow-auto whitespace-pre-wrap break-words rounded-lg bg-gray-950 p-4 text-sm leading-6 text-gray-100 shadow-inner dark:bg-black/50">{{ inputDetailText }}</pre>
+        <div v-if="inputDetailRow.action === 'cyber_policy' && inputDetailRow.input_excerpt && inputDetailRow.error" class="mt-4">
+          <p class="text-sm font-semibold">{{ t('admin.riskControl.upstreamRejection') }}</p>
+          <pre class="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words text-sm">{{ inputDetailRow.error }}</pre>
+        </div>
       </div>
     </div>
 
@@ -213,7 +219,7 @@ import BaseDialog from '@/common/widgets/feedback/BaseDialog.vue'
 import Pagination from '@/common/widgets/data/Pagination.vue'
 import Select from '@/common/widgets/forms/Select.vue'
 import Icon from '@/common/widgets/icons/Icon.vue'
-import type { ContentModerationLog } from '@/features/admin-risk-control/data/datasources/adminRiskControlDatasource'
+import { listLogs, type ContentModerationLog } from '@/features/admin-risk-control/data/datasources/adminRiskControlDatasource'
 import type { SelectOption } from '@/types'
 import { formatDateTime as formatDateTimeValue } from '@/core/utils/format'
 
@@ -282,6 +288,26 @@ const toFilter = computed({
   set: (value: string) => emit('updateFilter', 'to', value),
 })
 const inputDetailRow = ref<ContentModerationLog | null>(null)
+const loadingEvidence = ref(false)
+const evidenceFailed = ref(false)
+
+async function openInputDetail(row: ContentModerationLog) {
+  inputDetailRow.value = { ...row }
+  const pending = inputDetailRow.value
+  loadingEvidence.value = true
+  evidenceFailed.value = false
+  try {
+    const result = await listLogs({ id: row.id, page_size: 1 })
+    if (inputDetailRow.value !== pending) return
+    loadingEvidence.value = false
+    if (result.items[0]?.id === row.id) inputDetailRow.value = result.items[0]
+    else evidenceFailed.value = true
+  } catch {
+    if (inputDetailRow.value !== pending) return
+    evidenceFailed.value = true
+    loadingEvidence.value = false
+  }
+}
 const inputDetailText = computed(
   () => inputDetailRow.value?.input_excerpt || inputDetailRow.value?.error || '-',
 )

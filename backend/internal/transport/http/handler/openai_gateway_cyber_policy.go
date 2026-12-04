@@ -329,6 +329,17 @@ func (h *OpenAIGatewayHandler) recordCyberPolicyIfMarkedWithUsageContext(usageCt
 		ClientIP:        clientIPStr,
 		CreatedAt:       time.Now(),
 	}
+	var submittedText string
+	if cmSvc != nil {
+		protocol := service.ContentModerationProtocolOpenAIResponses
+		switch {
+		case strings.HasSuffix(inboundEndpoint, "/chat/completions"):
+			protocol = service.ContentModerationProtocolOpenAIChat
+		case strings.HasSuffix(inboundEndpoint, "/messages"):
+			protocol = service.ContentModerationProtocolAnthropicMessages
+		}
+		submittedText = service.ExtractContentModerationEvidence(protocol, cyberBlockBody)
+	}
 	usageCtx = usageRecordContext(usageCtx, context.Background())
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -346,6 +357,7 @@ func (h *OpenAIGatewayHandler) recordCyberPolicyIfMarkedWithUsageContext(usageCt
 				GroupName:       groupName,
 				Endpoint:        inboundEndpoint,
 				Model:           model,
+				SubmittedText:   submittedText,
 				UpstreamMessage: mark.Message,
 				UpstreamBody:    mark.Body,
 				UpstreamStatus:  mark.UpstreamStatus,

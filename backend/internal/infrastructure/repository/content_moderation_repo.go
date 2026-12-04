@@ -100,11 +100,15 @@ func (r *contentModerationRepository) ListLogs(ctx context.Context, filter servi
 	}
 	queryArgs := append([]any{}, args...)
 	queryArgs = append(queryArgs, params.Limit(), params.Offset())
+	inputColumn := "LEFT(l.input_excerpt, 240)"
+	if filter.ID > 0 {
+		inputColumn = "l.input_excerpt"
+	}
 	rows, err := r.db.QueryContext(ctx, `
 SELECT
     l.id, l.request_id, l.user_id, l.user_email, l.api_key_id, l.api_key_name, l.group_id, l.group_name,
     l.endpoint, l.provider, l.model, l.mode, l.action, l.flagged, l.highest_category, l.highest_score,
-    l.category_scores, l.threshold_snapshot, l.input_excerpt, l.upstream_latency_ms, l.error,
+    l.category_scores, l.threshold_snapshot, `+inputColumn+`, l.upstream_latency_ms, l.error,
     l.violation_count, l.auto_banned, l.email_sent, COALESCE(u.status, ''), l.queue_delay_ms, l.matched_keyword, l.created_at, l.engine_meta
 FROM content_moderation_logs l
 LEFT JOIN users u ON u.id = l.user_id `+whereSQL+`
@@ -281,6 +285,9 @@ func buildContentModerationLogWhere(filter service.ContentModerationLogFilter) (
 		// image_safety keeps the upstream rejection in error; it is a hit, not an
 		// audit failure. Literal must match service.ContentModerationActionImageSafety.
 		where = append(where, "l.error <> '' AND l.action <> 'image_safety'")
+	}
+	if filter.ID > 0 {
+		add("l.id = $%d", filter.ID)
 	}
 	if filter.GroupID != nil {
 		add("l.group_id = $%d", *filter.GroupID)

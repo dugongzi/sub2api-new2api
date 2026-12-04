@@ -20,6 +20,7 @@ type CyberPolicyRecordInput struct {
 	GroupName       string
 	Endpoint        string
 	Model           string
+	SubmittedText   string
 	UpstreamMessage string
 	UpstreamBody    string
 	UpstreamStatus  int
@@ -79,6 +80,7 @@ func (s *ContentModerationService) RecordCyberPolicyEvent(ctx context.Context, i
 		Flagged:         true,
 		HighestCategory: "cyber_policy",
 		HighestScore:    1.0,
+		InputExcerpt:    strings.ReplaceAll(in.SubmittedText, "\x00", "\\u0000"),
 		Error:           trimRunes(redactContentModerationSecrets(errBody), maxModerationExcerptRunes*4),
 		CreatedAt:       time.Now(),
 	}

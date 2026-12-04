@@ -31,7 +31,7 @@ const {
   showSuccess: vi.fn(),
 }))
 
-vi.mock('@/features/admin-risk-control/data/datasources/adminRiskControlDatasource', () => ({ searchAccounts }))
+vi.mock('@/features/admin-risk-control/data/datasources/adminRiskControlDatasource', () => ({ searchAccounts, listLogs }))
 
 vi.mock('@/api/admin', () => ({
   adminAPI: {
@@ -305,6 +305,14 @@ describe('admin RiskControlView', () => {
     expect(badge).toBeDefined()
     expect(badge!.classes()).toContain('bg-pink-100')
     expect(badge!.classes()).not.toContain('bg-amber-100')
+
+    const evidence = 'First line\n' + 'long original text '.repeat(25)
+    listLogs.mockResolvedValueOnce({ items: [{ ...row, input_excerpt: evidence }], total: 1, page: 1, page_size: 1, pages: 1 })
+    await wrapper.get('button[title="draw something"]').trigger('click')
+    await flushPromises()
+    expect(listLogs).toHaveBeenLastCalledWith({ id: row.id, page_size: 1 })
+    expect(wrapper.findAll('pre').map((item) => item.element.textContent)).toContain(evidence)
+    wrapper.unmount()
   })
 
   it('shows an empty key panel for an unconfigured draft engine', async () => {

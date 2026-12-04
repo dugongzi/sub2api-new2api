@@ -403,6 +403,8 @@ export default {
       unbanFailed: '解封用户失败',
       inputDetailTitle: '输入摘要详情',
       inputDetailContent: '完整内容',
+      evidenceLoadFailed: '原文加载失败，当前显示摘要。',
+      upstreamRejection: '上游拒绝原因',
       matchedKeyword: '命中关键词',
       queueDelay: '排队 {ms} ms',
       allGroups: '全部分组',
