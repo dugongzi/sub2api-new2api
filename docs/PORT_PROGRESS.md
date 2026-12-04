@@ -1483,3 +1483,5 @@ pwsh -File tools/check-port-trace.ps1 -W <W仓库路径> -Sha 328db26f4 -Commits
 干净工作树 `a3455f210` 在 Linux 容器运行 `go test -tags=unit ./...`，退出码 0。#9211 的本地 dry-run 计划阶段已验证全量与 simple 目标矩阵，GitHub Actions 完整构建仍待验证。
 
 `46a2f8513` 对齐 #9012 的两处 SSE 工具名恢复写入及字符串处理函数。`go test -tags=unit ./internal/application/service -run 'ToolName|ToolRewrite' -count=1` 通过（0.120s）。
+
+`56083e23c` 补齐冻结上游其余五处 Anthropic SSE 字符串恢复调用，合计七处。Anthropic 流式及工具名恢复定向测试通过（0.169s）。`57c5f6e3a` 补齐字符串与字节输出一致性用例及其测试桩，对应回归通过（0.160s）。
