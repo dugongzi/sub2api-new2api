@@ -14,13 +14,13 @@
 | 原清单状态 | 条目 | 当前含义 |
 |---|---:|---|
 | `ported_integrated` | 53 | 代码路径已集成；仍须以实际源码和测试作证 |
-| `ported_focused_checks` | 52 | 移植并有重点检查记录，不代表全量测试或端到端验证 |
+| `ported_focused_checks` | 53 | 移植并有重点检查记录，不代表全量测试或端到端验证 |
 | `covered_local` | 1 | 冻结本地已有相应依赖/行为 |
 | `cancels_within_upstream_range` | 2 | 上游范围内原变更被撤销，不按原补丁重复移植 |
 | `not_ported` | 0 | 无 |
 | `pending_review` | 4 | 版本和赞助信息，最终状态见下文 |
 
-因此，“113 项审过”不等于 113 项都已合入：当前已核对 4 条元数据的最终状态，另有已知差异、测试覆盖差距、完整验收及提交。
+因此，“113 项审过”不等于 113 项都已合入：当前已核对 4 条元数据的最终状态，另有 4 条非 PR 元数据状态待归档、发布 GitHub Actions 完整构建 dry-run 与真实签名上传待验收。
 
 ## 已补入工作区的上游差异
 
@@ -41,7 +41,7 @@
 - **#9080：**队列惰性初始化和契约回归测试已补入工作区。`go test -tags=unit ./internal/application/service -run TestContentModeration.*Queue -count=1` 通过（0.073s）。全量测试覆盖未被该筛选式选中的用例。
 - **#9087：**已复核现有 HelpTooltip.spec.ts。覆盖窗口滚动、容器滚动和窗口缩放，10 项测试全部通过。
 - **#9239：**补齐 WS 每轮等待用户并发槽位回归测试。`go test -tags=unit ./internal/transport/http/handler -run TestOpenAIResponsesWebSocket_WaitsForUserSlotOnEveryTurn -count=1 -v` 通过（0.736s）。
-- **#9211：**本地提交 `a1b5083f3`。工具测试 12 项及 actionlint 通过。GitHub Actions dry-run 与真实签名上传待验证。
+- **#9211：**本地提交 `a1b5083f3`。工具测试 12 项及 actionlint 通过。Linux 容器中全量与 simple 两种 dry-run `plan` 均成功（解析提交 `ce9e6679e`、版本 `0.2.27` 和目标矩阵）。GitHub Actions 完整构建 dry-run 与真实签名上传仍待验证。
 - **#9085：**已按冻结上游净补丁移植到模块化路径。默认 UA 为 `opencode/1.19.6`，支持 `OPENCODE_USER_AGENT_VERSION` 的三段数字版本覆盖，非法或空值回退默认。新增三组上游测试及 OpenCode/Command Code 相关回归均通过。
 
 ## 审查时点已发现的纠正项

@@ -408,8 +408,8 @@
         "backend/internal/service/openai_opencode_session.go",
         "backend/internal/service/openai_opencode_session_test.go"
       ],
-      "status": "not_ported",
-      "reason": "The upstream change alters client identity to pass a third-party anti-bot filter."
+      "status": "ported_focused_checks",
+      "reason": "Ported to backend/internal/application/service/openai_opencode_session.go with the three upstream version tests; focused tests passed on 2026-12-04. See LOCAL_DEVIATION_AUDIT.md."
     },
     {
       "pr": 9087,
