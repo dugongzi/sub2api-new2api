@@ -249,3 +249,19 @@ func TestSecurityAuditErrors_StreamingCommittedEmitsSSEEventsInsteadOfRawJSON(t 
 	require.Contains(t, anthOut, ": ping\n\ndata: {\"type\":\"error\"")
 	require.Contains(t, anthOut, "内容审计拦截测试")
 }
+
+func TestWebSearchSecurityAuditError_UpstreamJSON(t *testing.T) {
+	recorder := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(recorder)
+	c.Request = httptest.NewRequest(http.MethodPost, "/v1/web_search", nil)
+
+	webSearchSecurityAuditError(c, &securityaudit.Decision{Legacy: &securityaudit.LegacyDecision{
+		Blocked:    true,
+		StatusCode: http.StatusForbidden,
+		ErrorCode:  "content_policy_violation",
+		Message:    "Request blocked by content policy",
+	}})
+
+	require.Equal(t, http.StatusForbidden, recorder.Code)
+	require.JSONEq(t, `{"error":{"type":"content_policy_violation","message":"Request blocked by content policy"}}`, recorder.Body.String())
+}
