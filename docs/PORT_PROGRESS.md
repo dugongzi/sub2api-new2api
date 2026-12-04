@@ -1489,3 +1489,5 @@ pwsh -File tools/check-port-trace.ps1 -W <W仓库路径> -Sha 328db26f4 -Commits
 `dcb14a432` 补齐 Anthropic SSE 跳过 JSON 解码的上游优化（`1546c0c18`）。本地 composite 模型名回显仍触发解码。补入上游两项回归，验证解码条件、原始 delta 和终态。`go test -tags=unit ./internal/application/service -run 'SSEEventNeedsJSONParse|HandleStreamingResponse|ToolName|Composite' -count=1` 退出码 0（0.264s）。
 
 独立工作树 `98cd58cc4` 上的 Linux 后端 `go test -tags=unit ./...` 退出码 0，包含 SSE 改动。前端在当前工作区运行，`pnpm --dir frontend run test:run` 通过 587 个文件、4,056 项测试，`typecheck` 与 `lint:check` 均退出 0。
+
+干净工作树 `83838eabd` 的前端全量 587 文件、4,056 测试和类型检查通过，ESLint 报三处 `max-lines`。将工作区已有的六文件拆分应用到独立工作树后，风控页面 14 项测试、类型检查和 ESLint 均通过。拆分纳入本地提交 `aed68d70f`，已逐项比对中英文文案和七个函数体。
