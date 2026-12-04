@@ -93,6 +93,16 @@ func (s *ContentModerationService) resizeWorkers(count int) {
 	}
 }
 
+// waitRuntimeRefresh waits for an in-flight runtime snapshot refresh, which
+// holds runtimeRefreshMu until it finishes.
+func (s *ContentModerationService) waitRuntimeRefresh() {
+	if s == nil {
+		return
+	}
+	s.runtimeRefreshMu.Lock()
+	defer s.runtimeRefreshMu.Unlock()
+}
+
 // Stop releases all moderation workers and the periodic cleanup loop.
 func (s *ContentModerationService) Stop() {
 	if s == nil {
@@ -110,8 +120,7 @@ func (s *ContentModerationService) Stop() {
 		}
 		s.workerMu.Unlock()
 		s.workerWG.Wait()
-		s.runtimeRefreshMu.Lock()
-		s.runtimeRefreshMu.Unlock()
+		s.waitRuntimeRefresh()
 		s.asyncQueueMu.Lock()
 		defer s.asyncQueueMu.Unlock()
 		for {
