@@ -65,7 +65,7 @@
 | 前端 `pnpm run lint:check` | PASS，退出码 0 |
 | Actionlint（release workflow） | PASS |
 | `make check-docs` | PASS。临时将本地 go.mod 的 CRLF 转为 LF，检查完成后恢复原工作区字节格式 |
-| 后端全量 unit `go test -tags=unit ./...` | PASS，可写挂载运行退出码 0；service 304.338s，handler 72.632s，ent/schema 5.948s。 |
+| 后端全量 unit `go test -tags=unit ./...` | PASS，干净临时工作树 `a3455f210` 可写挂载运行退出码 0；service 301.074s，handler 72.339s，repository 15.647s。 |
 | 发布 workflow GitHub Actions dry-run / 真正签名上传 | NOT RUN |
 | `git diff --check` | PASS |
 
