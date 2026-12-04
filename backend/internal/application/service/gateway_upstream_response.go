@@ -1051,7 +1051,7 @@ func (s *GatewayService) handleStreamingResponse(ctx context.Context, resp *http
 		}
 		for _, rest := range toolNameRestorer.flush() {
 			block := "event: content_block_delta\ndata: " + string(rest) + "\n\n"
-			_, _ = io.WriteString(w, string(reverseToolNamesIfPresent(c, []byte(block))))
+			_, _ = io.WriteString(w, reverseToolNamesIfPresentString(c, block))
 		}
 		flusher.Flush()
 	}
@@ -1068,7 +1068,7 @@ func (s *GatewayService) handleStreamingResponse(ctx context.Context, resp *http
 		if clientDisconnected {
 			return
 		}
-		if _, werr := io.WriteString(w, string(reverseToolNamesIfPresent(c, []byte(block)))); werr != nil {
+		if _, werr := io.WriteString(w, reverseToolNamesIfPresentString(c, block)); werr != nil {
 			markDisconnected()
 			return
 		}
