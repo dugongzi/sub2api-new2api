@@ -125,6 +125,17 @@ describe('Grok password batch account creation', () => {
     getGrokCapabilitiesMock.mockResolvedValue({ password_auth_enabled: true })
   })
 
+  it('reports only persisted IDs and keeps only failed input on partial success', async () => {
+    const ctx = buildContext(grokOAuth)
+    ctx.oauthFlowRef.value = { emailPassword: '' }
+    createAccountMock.mockResolvedValueOnce({ id: 413 })
+    grokOAuth.authorizePassword.mockResolvedValueOnce(tokenInfo('same@example.com')).mockResolvedValueOnce(null)
+    await useCreateAccountOAuthActions(ctx).handleGrokAuthorizePassword('first----p1\nsecond----p2')
+    expect(ctx.onCreated).toHaveBeenCalledWith([413])
+    expect(ctx.oauthFlowRef.value.emailPassword).toBe('second----p2')
+    expect(createAccountMock).toHaveBeenCalledTimes(1)
+  })
+
   it('creates one account per line with numbered names', async () => {
     grokOAuth.authorizePassword
       .mockResolvedValueOnce(tokenInfo('a@example.com'))

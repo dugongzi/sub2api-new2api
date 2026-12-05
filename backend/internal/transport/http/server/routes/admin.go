@@ -532,6 +532,15 @@ func registerRoutingSchemeRoutes(admin *gin.RouterGroup, h *handler.Handlers) {
 }
 
 func registerAccountRoutes(admin *gin.RouterGroup, h *handler.Handlers, stepUpAuth middleware.StepUpAuthMiddleware) {
+	canvas := admin.Group("/account-group-canvas")
+	for _, scene := range []string{"graph", "navigation", "search", "candidates", "export"} {
+		canvas.GET("/"+scene, h.Admin.Account.CanvasRead(scene))
+	}
+	for _, scene := range []string{"members", "profit", "model-routing"} {
+		canvas.GET("/groups/:id/"+scene, h.Admin.Account.CanvasRead(scene))
+	}
+	canvas.GET("/details/:kind/:id", h.Admin.Account.CanvasRead("details"))
+	canvas.POST("/changes", h.Admin.Account.CanvasSave)
 	accounts := admin.Group("/accounts")
 	{
 		accounts.GET("", h.Admin.Account.List)

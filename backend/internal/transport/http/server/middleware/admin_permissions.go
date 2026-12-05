@@ -20,6 +20,11 @@ func AdminPermissionMiddleware(_ *service.SettingService) gin.HandlerFunc {
 			return
 		}
 		required := requiredAdminPermission(c.Request.Method, c.Request.URL.Path)
+		if strings.HasPrefix(path, "/api/v1/admin/account-group-canvas/") && !hasAdminPermission(c, service.PermissionGroupsManage) {
+			response.Error(c, http.StatusForbidden, "Permission required: "+service.PermissionGroupsManage)
+			c.Abort()
+			return
+		}
 		if required != "" && hasAdminPermission(c, required) {
 			c.Next()
 			return
@@ -103,7 +108,7 @@ func requiredAdminPermission(method, path string) string {
 		return ""
 	case "groups":
 		return service.PermissionGroupsManage
-	case "accounts", "account-inspection", "account-quality", "state-diagnostics", "proxies", "egress":
+	case "account-group-canvas", "accounts", "account-inspection", "account-quality", "state-diagnostics", "proxies", "egress":
 		return service.PermissionAccountsManage
 	case "openai":
 		if len(parts) == 5 && parts[1] == "accounts" && parts[3] == "usage" && (parts[4] == "ws" && method == http.MethodGet || parts[4] == "query" && method == http.MethodPost) {

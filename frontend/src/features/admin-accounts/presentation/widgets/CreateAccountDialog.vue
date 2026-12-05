@@ -239,7 +239,7 @@ const availableGroups = computed(() => props.groups)
 const availableProxies = computed(() => props.proxies)
 const emit = defineEmits<{
   close: []
-  created: []
+  created: [ids: number[]]
 }>()
 
 const appStore = useAppStore()
@@ -855,7 +855,7 @@ const submitCreateAccount = async (payload: CreateAccountRequest) => {
       }
     }
     appStore.showSuccess(t('admin.accounts.accountCreated'))
-    emit('created')
+    emit('created', [account.id])
     handleClose()
   } catch (error: any) {
     if (error.response?.status === 409 && error.response?.data?.error === 'mixed_channel_warning' && needsMixedChannelCheck(form.platform)) {
@@ -1387,7 +1387,7 @@ const {
   editWeeklyResetHour, editWeeklyResetMode, form, geminiOAuth, geminiOAuthType,
   geminiSelectedTier, grokOAuth, handleClose, interceptWarmupRequests,
   isOpenAIModelRestrictionDisabled, maxSessions, modelMappings, modelRestrictionMode,
-  notifications, oauth, oauthFlowRef, onCreated: () => emit('created'),
+  notifications, oauth, oauthFlowRef, onCreated: ids => emit('created', ids),
   openaiOAuth, rpmLimitEnabled, rpmStickyBuffer, rpmStrategy, sessionIdMaskingEnabled,
   sessionIdleTimeout, sessionLimitEnabled, step, t, tempUnschedEnabled, tempUnschedRules,
   tlsFingerprintEnabled, tlsFingerprintProfileId, userMsgQueueMode,

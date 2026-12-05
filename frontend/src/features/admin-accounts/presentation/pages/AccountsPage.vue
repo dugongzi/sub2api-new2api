@@ -1,6 +1,10 @@
 <template>
   <AppLayout>
     <AccountsTableView :context="accountTableViewContext" />
+    <Teleport to="body">
+      <AccountGroupCanvas v-if="showCanvas" ref="canvas" @close="showCanvas = false" @saved="reload" @create="kind => kind === 'account' ? showCreate = true : canvasGroups?.openCreate()" @edit="editCanvasNode" @more="(id, event) => openAccountDetail({ id }, account => openMenu(account, event))" />
+    </Teleport>
+    <CanvasGroupEditors v-if="showCanvas" ref="canvasGroups" :groups="groups" @saved="refreshCanvasGroup" />
     <UpstreamModelSyncResultsDialog :show="showModelSyncResults" :running="syncingUpstreamModels" :results="modelSyncResults" :completed="modelSyncCompleted" :total="modelSyncTotal" @close="showModelSyncResults = false" />
     <CreateAccountModal :show="showCreate" :proxies="proxies" :groups="groups" @close="showCreate = false" @created="handleAccountsCreated" />
     <EditAccountModal :show="showEdit" :account="edAcc" :proxies="proxies" :groups="groups" @close="showEdit = false" @updated="handleAccountUpdated" />
@@ -94,6 +98,22 @@ const { t } = useI18n()
 const appStore = useAppStore()
 const authStore = useAuthStore()
 
+import { defineAsyncComponent } from 'vue'
+const AccountGroupCanvas = defineAsyncComponent(() => import('../widgets/AccountGroupCanvas.vue'))
+const CanvasGroupEditors = defineAsyncComponent(() => import('@/features/admin-groups/GroupEditorHost.vue'))
+const showCanvas = ref(false)
+const canvas = ref<InstanceType<typeof AccountGroupCanvas>>()
+const canvasGroups = ref<InstanceType<typeof CanvasGroupEditors>>()
+async function editCanvasNode(kind: 'account' | 'group', id: number) {
+  try {
+    if (kind === 'group') await canvasGroups.value?.openEdit(id)
+    else await openAccountDetail({ id }, account => { edAcc.value = account; showEdit.value = true })
+  } catch (error) { appStore.showError(extractApiErrorMessage(error, t('common.error'))) }
+}
+async function refreshCanvasGroup(id?: number) {
+  canvas.value?.refreshed('group', id ? [id] : [])
+  try { groups.value = await getAllGroups() } catch (error) { appStore.showError(extractApiErrorMessage(error, t('common.error'))) }
+}
 const proxies = ref<AccountProxy[]>([])
 const groups = ref<AdminGroup[]>([])
 const accountTableRef = ref<HTMLElement | null>(null)
@@ -107,19 +127,7 @@ type AccountBulkEditTarget =
     }
   | {
       mode: 'filtered'
-      filters: {
-        platform?: string
-        type?: string
-        status?: string
-        oauth_quota?: string
-    plan_type?: string
-        excel_bps?: 'enabled' | 'disabled' | ''
-        group?: string
-        search?: string
-        privacy_mode?: string
-        sort_by?: string
-        sort_order?: AccountSortOrder
-      }
+      filters: ReturnType<typeof buildBulkEditFilterSnapshot>
       previewCount: number
       selectedPlatforms: AccountPlatform[]
       selectedTypes: AccountType[]
@@ -168,7 +176,8 @@ watch([showCreate, showEdit, showBulkEdit], (open: boolean[], wasOpen: boolean[]
 })
 // Batch creation can partially succeed and keep the dialog open for the
 // remaining items, so refresh counts on every successful creation too.
-const handleAccountsCreated = (): void => {
+const handleAccountsCreated = (ids: number[] = []): void => {
+  canvas.value?.refreshed('account', ids)
   void reload()
   void loadProxies()
 }
@@ -799,7 +808,7 @@ const {
 
 let detailGeneration = 0
 const pendingDetails = new Map<number, Promise<Account>>()
-async function openAccountDetail(row: AccountListItem, open: (detail: Account) => void) {
+async function openAccountDetail(row: Pick<AccountListItem, 'id'>, open: (detail: Account) => void) {
   const generation = ++detailGeneration
   let request = pendingDetails.get(row.id)
   if (!request) {
@@ -1123,6 +1132,7 @@ const patchAccountInList = (updatedAccount: Account) => {
   syncAccountRefs(mergedAccount)
 }
 const handleAccountUpdated = (updatedAccount: Account) => {
+  canvas.value?.refreshed('account', [updatedAccount.id])
   invalidateUpstreamQuotaState(updatedAccount.id)
   patchAccountInList(updatedAccount)
   enterAutoRefreshSilentWindow()
@@ -1380,6 +1390,7 @@ const accountTableViewContext = {
   debouncedReload,
   handleManualRefresh,
   showCreate,
+  showCanvas,
   autoRefreshDropdownRef,
   showAutoRefreshDropdown,
   showAccountToolsDropdown,

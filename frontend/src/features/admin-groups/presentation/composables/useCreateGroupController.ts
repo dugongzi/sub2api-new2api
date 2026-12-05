@@ -76,7 +76,7 @@ import type { GroupEditorRuntime } from "./useGroupEditorRuntime";
 
 interface CreateGroupControllerOptions {
   groups: Ref<AdminGroup[]>;
-  loadGroups: () => void | Promise<void>;
+  loadGroups: (createdId?: number) => void | Promise<void>;
   runtime: GroupEditorRuntime;
 }
 
@@ -494,10 +494,10 @@ export function useCreateGroupController({
       requestData.peak_rate_multiplier = normalizeRateMultiplier(
         createForm.peak_rate_multiplier,
       );
-      await create(requestData);
+      const group = await create(requestData);
       appStore.showSuccess(t("admin.groups.groupCreated"));
       closeCreateModal();
-      loadGroups();
+      loadGroups(group?.id);
       if (onboardingStore.isCurrentStep('[data-tour="group-form-submit"]')) {
         onboardingStore.nextStep(500);
       }

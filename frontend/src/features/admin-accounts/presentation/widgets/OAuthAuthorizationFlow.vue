@@ -1197,6 +1197,7 @@ defineExpose({
   codexSession: codexSessionInput,
   codexPAT: codexPATInput,
   ssoCookie: ssoCookieInput,
+  emailPassword: emailPasswordInput,
   inputMethod,
   reset: () => {
     authCodeInput.value = ''
@@ -1208,6 +1209,7 @@ defineExpose({
     codexSessionInput.value = ''
     codexPATInput.value = ''
     ssoCookieInput.value = ''
+    emailPasswordInput.value = ''
     inputMethod.value = props.initialInputMethod
     showHelpDialog.value = false
   }

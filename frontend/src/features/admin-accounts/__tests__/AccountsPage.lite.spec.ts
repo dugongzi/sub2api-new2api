@@ -41,6 +41,21 @@ enableAutoUnmount(afterEach)
 beforeEach(() => { vi.resetAllMocks(); api.getAllWithCount.mockResolvedValue([]); localStorage.clear(); api.list.mockResolvedValue(page([row])) })
 afterEach(() => { vi.useRealTimers() })
 
+it('opens the floating canvas from the button immediately after create account', async () => {
+  const view = shallowMount(AccountsPage, { global: { stubs: {
+    AppLayout: { template: '<main><slot /></main>' }, AccountsTableView: false, teleport: false,
+    TablePageLayout: { template: '<slot name="filters" />' }, AccountTableActions: false,
+    AccountGroupCanvas: { template: '<section data-test="canvas" />' }, CanvasGroupEditors: true,
+  } } })
+  const create = view.findAll('button').find(button => button.text() === 'admin.accounts.createAccount')!
+  const entry = create.element.nextElementSibling as HTMLButtonElement | null
+  expect(entry?.textContent).toBe('admin.accounts.canvas.title')
+  entry!.click()
+  await flushPromises()
+  expect(document.body.querySelector('[data-test="canvas"]')?.parentElement).toBe(document.body)
+  expect(view.getComponent(CreateDialog).props('show')).toBe(false)
+})
+
 describe('proxy counts in account dialogs', () => {
   it('keeps a newer successful refresh when the initial request finishes late', async () => {
     const initial = deferred<unknown>()

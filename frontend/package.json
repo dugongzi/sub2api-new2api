@@ -19,6 +19,7 @@
     "@airwallex/components-sdk": "^1.30.2",
     "@stripe/stripe-js": "^9.0.1",
     "@tanstack/vue-virtual": "^3.13.23",
+    "@vue-flow/core": "^1.48.2",
     "@vueuse/core": "^10.7.0",
     "axios": "^1.20.0",
     "cap-widget": "0.1.50",

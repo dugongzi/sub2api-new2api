@@ -1,0 +1,132 @@
+package repository
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/adminaccess"
+	_ "github.com/lib/pq"
+	"github.com/stretchr/testify/require"
+	"os"
+	"testing"
+)
+
+// Uses session-local tables only. CANVAS_TEST_DSN points to a PostgreSQL test DB.
+func TestCanvasPostgres(t *testing.T) {
+	dsn := os.Getenv("CANVAS_TEST_DSN")
+	if dsn == "" {
+		t.Skip("requires CANVAS_TEST_DSN")
+	}
+	db, err := sql.Open("postgres", dsn)
+	require.NoError(t, err)
+	defer db.Close()
+	db.SetMaxOpenConns(1)
+	ctx := context.Background()
+	_, err = db.Exec(`CREATE TEMP TABLE accounts(id bigint primary key,name text,platform text,type text,notes text,rate_multiplier numeric,extra jsonb,deleted_at timestamptz);
+ CREATE TEMP TABLE groups(id bigint primary key,name text,platform text,description text,rate_multiplier numeric,model_routing_enabled boolean,model_routing jsonb,deleted_at timestamptz);
+ CREATE TEMP TABLE account_groups(account_id bigint,group_id bigint,priority int,primary key(account_id,group_id));
+ CREATE TEMP TABLE scheduler_outbox(event_type text,account_id bigint,group_id bigint,payload jsonb,dedup_key text);CREATE UNIQUE INDEX ON scheduler_outbox(dedup_key) WHERE dedup_key IS NOT NULL;
+ INSERT INTO accounts VALUES(1,'one','openai','oauth',null,1,null,null),(2,'two','openai','apikey',null,2,null,null),(3,'three','openai','oauth',null,1,null,null);
+ INSERT INTO groups VALUES(1,'group','openai',null,2,true,'{"model":[2,1,20]}',null),(2,'empty','openai',null,0,false,null,null);
+ INSERT INTO account_groups VALUES(1,1,1),(2,1,2);
+ ALTER TABLE accounts ADD status text DEFAULT 'active', ADD schedulable boolean DEFAULT true, ADD overload_until timestamptz, ADD rate_limit_reset_at timestamptz, ADD temp_unschedulable_until timestamptz;
+ ALTER TABLE groups ADD status text DEFAULT 'active', ADD profit_control_enabled boolean DEFAULT true, ADD profit_min_margin numeric DEFAULT 0.1, ADD profit_safety_buffer numeric DEFAULT 0.05;
+ UPDATE accounts SET rate_limit_reset_at=now()+interval '10 minutes' WHERE id=1`)
+	require.NoError(t, err)
+	r := &accountRepository{sql: db}
+	read := func(ctx context.Context, q service.CanvasQuery) map[string]any {
+		t.Helper()
+		data, e := r.ReadCanvas(ctx, q)
+		require.NoError(t, e, q.Scene)
+		var v map[string]any
+		require.NoError(t, json.Unmarshal(data, &v))
+		return v
+	}
+	search := read(ctx, service.CanvasQuery{Scene: "search", Kind: "group", Q: "OPENAI", Limit: 1})
+	require.EqualValues(t, 2, search["total"])
+	require.Len(t, search["items"], 1)
+	detail := func(ctx context.Context, kind string, id int64) map[string]any {
+		return read(ctx, service.CanvasQuery{Scene: "details", Kind: kind, ID: id})
+	}
+	account := detail(ctx, "account", 1)
+	require.Equal(t, "rate_limited", account["status"])
+	require.Equal(t, true, account["schedulable"])
+	require.Equal(t, false, account["ungrouped"])
+	require.EqualValues(t, 1, account["relations"].([]any)[0].(map[string]any)["priority"])
+	_, err = db.Exec(`UPDATE accounts SET schedulable=false, rate_multiplier=NULL WHERE id=3`)
+	require.NoError(t, err)
+	orphan := detail(ctx, "account", 3)
+	require.Equal(t, true, orphan["ungrouped"])
+	require.Equal(t, "active", orphan["status"])
+	require.Equal(t, false, orphan["schedulable"])
+	require.NotContains(t, orphan, "rate_multiplier")
+	group := detail(ctx, "group", 1)
+	require.EqualValues(t, 0, group["min_spread"])
+	require.EqualValues(t, 1, group["max_spread"])
+	require.EqualValues(t, 0, group["min_margin"])
+	require.EqualValues(t, .1, group["profit_min_margin"])
+	require.EqualValues(t, .05, group["profit_safety_buffer"])
+	require.Nil(t, detail(ctx, "group", 2)["min_margin"])
+	hidden := adminaccess.WithPrincipal(ctx, &adminaccess.Principal{Policy: adminaccess.Policy{Rules: []adminaccess.Rule{{Permissions: []string{"accounts.read"}, AllGroups: true, AccountTypes: []string{"oauth"}}}}})
+	masked := detail(hidden, "account", 1)
+	require.NotContains(t, masked, "ungrouped")
+	require.NotContains(t, masked, "rate_multiplier")
+	require.Empty(t, masked["relations"])
+	q := service.CanvasQuery{Limit: 1, Scene: "graph"}
+	g := read(ctx, q)
+	require.Len(t, g["accounts"], 1)
+	require.Len(t, g["edges"], 1)
+	require.EqualValues(t, 1, g["edges"].([]any)[0].(map[string]any)["rate_multiplier"])
+	require.EqualValues(t, 0, g["groups"].([]any)[0].(map[string]any)["min_spread"])
+	require.Equal(t, true, g["groups"].([]any)[0].(map[string]any)["profit_control_enabled"])
+	q.FocusKind = "group"
+	q.FocusID = 2
+	require.Len(t, read(ctx, q)["groups"], 1)
+	q = service.CanvasQuery{Scene: "export", Scope: "filtered", Version: g["version"].(string)}
+	require.Len(t, read(ctx, q)["edges"], 2)
+	for _, scene := range []string{"members", "navigation", "candidates", "search", "details", "model-routing", "profit"} {
+		q = service.CanvasQuery{Scene: scene, Limit: 1, Kind: "group", ID: 1}
+		v := read(ctx, q)
+		if scene == "members" {
+			require.EqualValues(t, 2, v["total"])
+			require.Equal(t, "1", v["next_cursor"])
+		}
+		if scene == "profit" {
+			require.EqualValues(t, 0, v["min_spread"])
+		}
+	}
+	pr := &adminaccess.Principal{Policy: adminaccess.Policy{Rules: []adminaccess.Rule{{Permissions: []string{"accounts.read", "accounts.groups", "groups.list.read"}, AllGroups: true, AccountTypes: []string{"oauth"}}}}}
+	limited := adminaccess.WithPrincipal(ctx, pr)
+	q = service.CanvasQuery{Scene: "members", Kind: "group", ID: 1, Limit: 20}
+	m := read(limited, q)
+	require.EqualValues(t, 1, m["total"])
+	firstMember := m["items"].([]any)[0].(map[string]any)
+	require.Nil(t, firstMember["rate_multiplier"])
+	require.EqualValues(t, 1, firstMember["priority"])
+	require.Equal(t, "rate_limited", firstMember["status"])
+	require.Equal(t, true, firstMember["schedulable"])
+	require.EqualValues(t, 1, read(ctx, q)["items"].([]any)[0].(map[string]any)["rate_multiplier"])
+	for _, key := range []string{"min_spread", "max_spread", "min_margin", "profit_control_enabled", "profit_min_margin", "profit_safety_buffer"} {
+		require.NotContains(t, detail(limited, "group", 1), key)
+	}
+	_, err = r.ReadCanvas(limited, service.CanvasQuery{Scene: "profit", Kind: "group", ID: 1})
+	require.Error(t, err)
+	changes := service.CanvasChanges{Versions: map[int64]string{1: m["version"].(string)}, Operations: []service.CanvasOperation{{Type: "reorder", GroupID: 1, AccountIDs: []int64{1}}}}
+	_, err = r.SaveCanvas(limited, changes, false)
+	require.Error(t, err)
+	changes.Versions[1] = read(ctx, q)["version"].(string)
+	changes.Operations = []service.CanvasOperation{{Type: "add", GroupID: 1, AccountID: 3}, {Type: "reorder", GroupID: 1, AccountIDs: []int64{3, 2}}}
+	_, err = r.SaveCanvas(ctx, changes, false)
+	require.Error(t, err)
+	require.EqualValues(t, 2, read(ctx, q)["total"])
+	changes.Operations[1].AccountIDs = []int64{3, 2, 1}
+	vers, err := r.SaveCanvas(ctx, changes, false)
+	require.NoError(t, err)
+	require.Equal(t, vers[1], read(ctx, q)["version"])
+	_, err = r.SaveCanvas(ctx, changes, false)
+	require.ErrorIs(t, err, service.ErrCanvasConflict)
+	var n int
+	require.NoError(t, db.QueryRow(`SELECT count(*) FROM scheduler_outbox`).Scan(&n))
+	require.Equal(t, 2, n)
+}

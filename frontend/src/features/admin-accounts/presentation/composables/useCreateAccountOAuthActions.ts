@@ -26,7 +26,7 @@ import {
   exchangeAccountAuthCode
 } from '../../data/datasources/adminAccountOAuthActions'
 import {
-  createAccount,
+  createAccount as persistAccount,
   createOpenAICodexPAT,
   importCodexSession
 } from '../../data/datasources/adminAccountActions'
@@ -47,6 +47,7 @@ export interface OAuthFlowExposed {
   sessionToken: string
   codexSession: string
   codexPAT: string
+  emailPassword?: string
   ssoCookie: string
   inputMethod: AuthInputMethod
   reset: () => void
@@ -123,7 +124,7 @@ interface CreateAccountOAuthActionsContext extends EditorFields {
   }
   oauth: ReturnType<typeof useAccountOAuth>
   oauthFlowRef: Ref<OAuthFlowExposed | null>
-  onCreated: () => void
+  onCreated: (ids: number[]) => void
   openaiOAuth: ReturnType<typeof useOpenAIOAuth>
   step: Ref<number>
   t: ReturnType<typeof useI18n>['t']
@@ -145,7 +146,7 @@ export function useCreateAccountOAuthActions(context: CreateAccountOAuthActionsC
     editWeeklyResetDay, editWeeklyResetHour, editWeeklyResetMode, form, geminiOAuth,
     geminiOAuthType, geminiSelectedTier, grokOAuth, handleClose, interceptWarmupRequests,
     isOpenAIModelRestrictionDisabled, maxSessions, modelMappings, modelRestrictionMode,
-    notifications, oauth, oauthFlowRef, onCreated, openaiOAuth, rpmLimitEnabled,
+    notifications, oauth, oauthFlowRef, onCreated: notifyCreated, openaiOAuth, rpmLimitEnabled,
     rpmStickyBuffer, rpmStrategy, sessionIdMaskingEnabled, sessionIdleTimeout,
     sessionLimitEnabled, step, t, tempUnschedEnabled, tempUnschedRules,
     tlsFingerprintEnabled, tlsFingerprintProfileId, userMsgQueueMode,
@@ -164,6 +165,23 @@ export function useCreateAccountOAuthActions(context: CreateAccountOAuthActionsC
   }
 
   // Grok password authorization is opt-in on the server; gate the entry on the capability.
+  function remainingRows() {
+    const completed = new Set<number>()
+    return {
+      done: (index: number) => completed.add(index),
+      retain(field: 'refreshToken' | 'emailPassword' | 'sessionKey', rows: string[]) {
+        if (oauthFlowRef.value) oauthFlowRef.value[field] = rows.filter((_, i) => !completed.has(i)).join('\n')
+      }
+    }
+  }
+  const createdIds: number[] = []
+  const onCreated = () => notifyCreated(createdIds.splice(0))
+  const createAccount = async (payload: Parameters<typeof persistAccount>[0]) => {
+    const account = await persistAccount(payload)
+    if (account?.id) createdIds.push(account.id)
+    return account
+  }
+
   const loadGrokPasswordCapability = async () => {
     if (form.platform !== 'grok') return
     try {
@@ -312,6 +330,7 @@ export function useCreateAccountOAuthActions(context: CreateAccountOAuthActionsC
     const errors: string[] = []
 
     try {
+      const retry = remainingRows()
       for (let i = 0; i < refreshTokens.length; i++) {
         try {
           const tokenInfo = await grokOAuth.validateRefreshToken(refreshTokens[i], form.proxy_id)
@@ -351,6 +370,7 @@ export function useCreateAccountOAuthActions(context: CreateAccountOAuthActionsC
             expires_at: form.expires_at,
             auto_pause_on_expired: autoPauseOnExpired.value
           })
+          retry.done(i)
           successCount++
         } catch (error: any) {
           failedCount++
@@ -368,6 +388,7 @@ export function useCreateAccountOAuthActions(context: CreateAccountOAuthActionsC
         onCreated()
         handleClose()
       } else if (successCount > 0) {
+        retry.retain('refreshToken', refreshTokens)
         notifications.showWarning(t('admin.accounts.oauth.batchPartialSuccess', { success: successCount, failed: failedCount }))
         grokOAuth.error.value = errors.join('\n')
         onCreated()
@@ -419,8 +440,15 @@ export function useCreateAccountOAuthActions(context: CreateAccountOAuthActionsC
         auto_pause_on_expired: autoPauseOnExpired.value
       })
 
+      for (const item of result.created ?? []) {
+        const id = (item.account as { id?: number } | undefined)?.id
+        if (id) createdIds.push(id)
+      }
       const successCount = result.created?.length || 0
       const failedCount = result.failed?.length || 0
+      if (successCount && failedCount && oauthFlowRef.value) {
+        oauthFlowRef.value.ssoCookie = result.failed.map(item => ssoTokens[item.index - 1]).filter(Boolean).join('\n')
+      }
       if (successCount > 0 && failedCount === 0) {
         notifications.showSuccess(
           ssoTokens.length > 1
@@ -476,6 +504,7 @@ export function useCreateAccountOAuthActions(context: CreateAccountOAuthActionsC
     const errors: string[] = []
 
     try {
+      const retry = remainingRows()
       for (let i = 0; i < lines.length; i++) {
         try {
           const tokenInfo = await grokOAuth.authorizePassword(lines[i], form.proxy_id)
@@ -516,6 +545,7 @@ export function useCreateAccountOAuthActions(context: CreateAccountOAuthActionsC
             expires_at: form.expires_at,
             auto_pause_on_expired: autoPauseOnExpired.value
           })
+          retry.done(i)
           successCount++
         } catch (error: any) {
           failedCount++
@@ -531,6 +561,7 @@ export function useCreateAccountOAuthActions(context: CreateAccountOAuthActionsC
         onCreated()
         handleClose()
       } else if (successCount > 0) {
+        retry.retain('emailPassword', lines)
         notifications.showWarning(
           t('admin.accounts.oauth.grok.batchPartialSuccess', { success: successCount, failed: failedCount })
         )
@@ -719,6 +750,9 @@ export function useCreateAccountOAuthActions(context: CreateAccountOAuthActionsC
         update_existing: true
       })
 
+      for (const item of result.items ?? []) {
+        if ((item.action === 'created' || item.action === 'updated') && item.account_id) createdIds.push(item.account_id)
+      }
       const successCount = result.created + result.updated
       const params = {
         created: result.created,
@@ -780,7 +814,7 @@ export function useCreateAccountOAuthActions(context: CreateAccountOAuthActionsC
 
     try {
       const extra = buildOpenAICodexImportExtra()
-      await createOpenAICodexPAT({
+      const account = await createOpenAICodexPAT({
         access_token: trimmed,
         name: form.name,
         notes: form.notes || null,
@@ -796,6 +830,7 @@ export function useCreateAccountOAuthActions(context: CreateAccountOAuthActionsC
         extra
       })
 
+      if (account?.id) createdIds.push(account.id)
       notifications.showSuccess(t('admin.accounts.accountCreated'))
       onCreated()
       handleClose()
@@ -834,6 +869,7 @@ export function useCreateAccountOAuthActions(context: CreateAccountOAuthActionsC
     const errors: string[] = []
     const shouldCreateOpenAI = form.platform === 'openai'
 
+    const retry = remainingRows()
     try {
       for (let i = 0; i < refreshTokens.length; i++) {
         try {
@@ -893,6 +929,7 @@ export function useCreateAccountOAuthActions(context: CreateAccountOAuthActionsC
             })
           }
 
+          retry.done(i)
           successCount++
         } catch (error: any) {
           failedCount++
@@ -914,6 +951,7 @@ export function useCreateAccountOAuthActions(context: CreateAccountOAuthActionsC
         notifications.showWarning(
           t('admin.accounts.oauth.batchPartialSuccess', { success: successCount, failed: failedCount })
         )
+        retry.retain('refreshToken', refreshTokens)
         oauthClient.error.value = errors.join('\n')
         onCreated()
       } else {
@@ -954,6 +992,7 @@ export function useCreateAccountOAuthActions(context: CreateAccountOAuthActionsC
     const errors: string[] = []
 
     try {
+      const retry = remainingRows()
       for (let i = 0; i < refreshTokens.length; i++) {
         try {
           const tokenInfo = await antigravityOAuth.validateRefreshToken(
@@ -990,6 +1029,7 @@ export function useCreateAccountOAuthActions(context: CreateAccountOAuthActionsC
             auto_pause_on_expired: autoPauseOnExpired.value
           })
           await createAccount(createPayload)
+          retry.done(i)
           successCount++
         } catch (error: any) {
           failedCount++
@@ -1011,6 +1051,7 @@ export function useCreateAccountOAuthActions(context: CreateAccountOAuthActionsC
         notifications.showWarning(
           t('admin.accounts.oauth.batchPartialSuccess', { success: successCount, failed: failedCount })
         )
+        retry.retain('refreshToken', refreshTokens)
         antigravityOAuth.error.value = errors.join('\n')
         onCreated()
       } else {
@@ -1258,6 +1299,7 @@ export function useCreateAccountOAuthActions(context: CreateAccountOAuthActionsC
       let failedCount = 0
       const errors: string[] = []
 
+      const retry = remainingRows()
       for (let i = 0; i < keys.length; i++) {
         try {
           const tokenInfo = await authenticateAccountWithCookie(
@@ -1350,6 +1392,7 @@ export function useCreateAccountOAuthActions(context: CreateAccountOAuthActionsC
             auto_pause_on_expired: autoPauseOnExpired.value
           })
 
+          retry.done(i)
           successCount++
         } catch (error: any) {
           failedCount++
@@ -1368,6 +1411,7 @@ export function useCreateAccountOAuthActions(context: CreateAccountOAuthActionsC
           onCreated()
           handleClose()
         } else {
+          retry.retain('sessionKey', keys)
           onCreated()
         }
       }

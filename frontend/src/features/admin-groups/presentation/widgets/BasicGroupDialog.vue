@@ -11,7 +11,7 @@ import type { GroupPlatform } from '@/types/group'
 import GroupI18nField from './GroupI18nField.vue'
 
 const props = defineProps<{ group?: AdminGroup; platforms: { value: string; label: string }[] }>()
-const emit = defineEmits<{ close: []; saved: [] }>()
+const emit = defineEmits<{ close: []; saved: [id: number] }>()
 const { t } = useI18n()
 const app = useAppStore()
 const name = ref(props.group?.name ?? '')
@@ -29,10 +29,9 @@ async function save() {
   saving.value = true
   try {
     const fields = { name: name.value, description: description.value, i18n: i18n.value }
-    if (props.group) await update(props.group.id, fields)
-    else await create({ ...fields, platform: platform.value })
+    const saved = props.group ? await update(props.group.id, fields) : await create({ ...fields, platform: platform.value })
     app.showSuccess(t(props.group ? 'admin.groups.groupUpdated' : 'admin.groups.groupCreated'))
-    emit('saved')
+    emit('saved', saved.id)
   } catch (error) {
     app.showError(extractApiErrorMessage(error, t(props.group ? 'admin.groups.failedToUpdate' : 'admin.groups.failedToCreate')))
   } finally {

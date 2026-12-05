@@ -158,6 +158,9 @@
                 </Teleport>
               </div>
             </template>
+            <template #afterCreate>
+              <button type="button" class="btn btn-secondary" @click="showCanvas = true">{{ t('admin.accounts.canvas.title') }}</button>
+            </template>
           </AccountTableActions>
         </div>
         <div
@@ -524,6 +527,7 @@ const {
   debouncedReload,
   handleManualRefresh,
   showCreate,
+  showCanvas,
   autoRefreshDropdownRef,
   showAutoRefreshDropdown,
   showAccountToolsDropdown,

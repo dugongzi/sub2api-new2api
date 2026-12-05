@@ -39,6 +39,7 @@ export interface AccountTableViewContext {
   debouncedReload: () => void
   handleManualRefresh: () => Promise<void>
   showCreate: Ref<boolean>
+  showCanvas: Ref<boolean>
   autoRefreshDropdownRef: Ref<HTMLElement | null>
   showAutoRefreshDropdown: Ref<boolean>
   showAccountToolsDropdown: Ref<boolean>
