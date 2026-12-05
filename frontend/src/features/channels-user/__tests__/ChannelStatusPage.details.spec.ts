@@ -1,80 +1,64 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { enableAutoUnmount, flushPromises, shallowMount } from '@vue/test-utils'
+import { flushPromises, enableAutoUnmount, shallowMount } from '@vue/test-utils'
+import type { StreamChannelMonitorBoardOptions } from '@/features/channel-monitor-user/data/datasources/channelMonitorUserDatasource'
 import ChannelStatusPage from '../presentation/pages/ChannelStatusPage.vue'
 
-const mocks = vi.hoisted(() => ({ list: vi.fn(), statusBatch: vi.fn() }))
-vi.mock('@/features/channel-monitor-user/data/datasources/channelMonitorUserDatasource', () => mocks)
-vi.mock('@/core/stores/appStore', () => ({ useAppStore: () => ({ cachedPublicSettings: { channel_monitor_enabled: true }, showError: vi.fn() }) }))
+const mocks = vi.hoisted(() => ({ stream: vi.fn() }))
+vi.mock('@/features/channel-monitor-user/data/datasources/channelMonitorUserDatasource', async () => ({
+  ...await vi.importActual<typeof import('@/features/channel-monitor-user/data/datasources/channelMonitorUserDatasource')>('@/features/channel-monitor-user/data/datasources/channelMonitorUserDatasource'),
+  streamChannelMonitorBoard: (...args: unknown[]) => mocks.stream(...args),
+}))
+vi.mock('@/core/stores/appStore', () => ({ useAppStore: () => ({ cachedPublicSettings: { channel_monitor_enabled: true }, showError: vi.fn(), showSuccess: vi.fn() }) }))
 vi.mock('@/features/auth', () => ({ useAuthStore: () => ({ isAdmin: false }) }))
 vi.mock('vue-i18n', async () => ({
   ...await vi.importActual<typeof import('vue-i18n')>('vue-i18n'),
-  useI18n: () => ({ t: (key: string) => key })
+  useI18n: () => ({ t: (key: string) => key }),
 }))
 enableAutoUnmount(afterEach)
 afterEach(() => { vi.useRealTimers(); localStorage.clear() })
 
-function detail(availability: number) {
-  return { id: 1, models: [{ model: 'model', availability_15d: availability, availability_30d: availability }] }
-}
+const wrapper = () => shallowMount(ChannelStatusPage, {
+  global: { stubs: {
+    AppLayout: { template: '<div><slot /></div>' },
+    MonitorHero: { props: ['loading'], emits: ['update:window', 'refresh'], template: `<div :data-loading="loading">
+      <button class="fifteen" @click="$emit('update:window', '15d')">15d</button>
+      <button class="thirty" @click="$emit('update:window', '30d')">30d</button>
+      <button class="refresh" @click="$emit('refresh')">Refresh</button>
+    </div>` },
+  } },
+})
+
 beforeEach(() => {
   vi.useFakeTimers()
   vi.resetAllMocks()
   localStorage.clear()
   localStorage.setItem('channel-status-auto-refresh', JSON.stringify({ enabled: true, interval_seconds: 30 }))
-  mocks.list.mockImplementation(async () => ({ items: [{ id: 1, name: 'Monitor', provider: 'openai', primary_model: 'model', primary_status: 'operational', availability_7d: 99 }] }))
-  mocks.statusBatch.mockResolvedValue([detail(90)])
+  mocks.stream.mockImplementation(async (options: StreamChannelMonitorBoardOptions) => {
+    options.onMeta?.({ days: options.days, start_at: 'a', end_at: 'b', timeline_points: 20 })
+    await options.onCards?.([])
+    const result = { target_count: 0, status: 'unknown' as const }
+    options.onDone?.(result)
+    return result
+  })
 })
 
-function mountView() {
-  return shallowMount(ChannelStatusPage, {
-    global: { stubs: {
-      AppLayout: { template: '<div><slot /></div>' },
-      MonitorHero: { props: ['loading'], emits: ['update:window', 'refresh'], template: `<div :data-loading="loading">
-        <button class="fifteen" @click="$emit('update:window', '15d')">15d</button>
-        <button class="thirty" @click="$emit('update:window', '30d')">30d</button>
-        <button class="refresh" @click="$emit('refresh')">Refresh</button>
-      </div>` },
-      MonitorCardGrid: {
-        props: ['items', 'detailCache', 'window'],
-        template: `<output>{{ window === '7d' ? items[0]?.availability_7d : detailCache[1]?.models[0]?.['availability_' + window] }}</output>`,
-      }
-    } }
-  })
-}
-
-describe('channel monitor automatic detail refresh', () => {
-  it.each(['fifteen', 'thirty'])('refreshes the cached %s-day availability on timer ticks', async (tab) => {
-    const wrapper = mountView()
+describe('channel monitor window history', () => {
+  it('requests the selected 15-day history from the board endpoint', async () => {
+    const view = wrapper()
     await flushPromises()
-    await wrapper.get('.' + tab).trigger('click')
+    await view.get('.fifteen').trigger('click')
     await flushPromises()
-    expect(wrapper.get('output').text()).toBe('90')
-    mocks.statusBatch.mockResolvedValue([detail(98)])
-    await vi.advanceTimersByTimeAsync(30000)
-    await flushPromises()
-    expect(wrapper.get('output').text()).toBe('98')
-    expect(mocks.statusBatch).toHaveBeenCalledTimes(2)
-    expect(wrapper.get('[data-loading]').attributes('data-loading')).toBe('false')
+    expect(mocks.stream).toHaveBeenCalledTimes(2)
+    expect(mocks.stream.mock.calls.map(([args]) => args.days)).toEqual([7, 15])
+    expect(view.get('[data-loading]').attributes('data-loading')).toBe('false')
   })
 
-  it('keeps the seven-day view on the list endpoint without extra detail requests', async () => {
-    const wrapper = mountView()
+  it('does not make a separate legacy detail request when the 30-day window is selected', async () => {
+    const view = wrapper()
     await flushPromises()
-    await vi.advanceTimersByTimeAsync(30000)
+    await view.get('.thirty').trigger('click')
     await flushPromises()
-    expect(mocks.list).toHaveBeenCalledTimes(2)
-    expect(mocks.statusBatch).not.toHaveBeenCalled()
-    expect(wrapper.get('output').text()).toBe('99')
-  })
-
-  it('still refreshes cached availability on manual reload', async () => {
-    const wrapper = mountView()
-    await flushPromises()
-    await wrapper.get('.fifteen').trigger('click')
-    await flushPromises()
-    mocks.statusBatch.mockResolvedValue([detail(98)])
-    await wrapper.get('.refresh').trigger('click')
-    await flushPromises()
-    expect(wrapper.get('output').text()).toBe('98')
+    expect(mocks.stream).toHaveBeenCalledTimes(2)
+    expect(mocks.stream.mock.calls[1][0].days).toBe(30)
   })
 })

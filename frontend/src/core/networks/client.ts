@@ -53,6 +53,33 @@ export function getGatewayWithApiKey(url: string, apiKey: string, signal?: Abort
   return requestGatewayWithApiKey(url, apiKey, { headers: { Accept: 'application/json' }, signal })
 }
 
+/** Fetch an authenticated API response without buffering it through Axios. */
+export async function requestApiEventStream(url: string, signal?: AbortSignal): Promise<Response> {
+  const session = currentSession()
+  const request = (token: string | null) => fetch(url, {
+    method: 'GET',
+    credentials: 'include',
+    cache: 'no-store',
+    signal,
+    headers: {
+      Accept: 'text/event-stream',
+      'Accept-Language': getLocale(),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      [USER_UI_REQUEST_HEADER]: '1',
+    },
+  })
+
+  let response = await request(getAccessToken())
+  if (response.status !== 401 || signal?.aborted) return response
+  try { await response.body?.cancel() } catch { /* The unauthorized body is intentionally discarded. */ }
+  if (session !== currentSession()) throw new SessionChangedError()
+  await refreshBrowserSession()
+  if (signal?.aborted) throw new DOMException('The request was aborted', 'AbortError')
+  if (session !== currentSession()) throw new SessionChangedError()
+  response = await request(getAccessToken())
+  return response
+}
+
 type SessionRequest = InternalAxiosRequestConfig & { _retry?: boolean; _session?: string }
 
 // ==================== Request Interceptor ====================

@@ -6,3 +6,8 @@
  */
 export { useChannelMonitorFormat } from './presentation/composables/useChannelMonitorFormat'
 export type { AvailabilityRow } from './presentation/composables/useChannelMonitorFormat'
+export { default as ChannelMonitorBoardGrid } from './presentation/widgets/ChannelMonitorBoardGrid.vue'
+export { default as MonitorDetailDialog } from './presentation/widgets/MonitorDetailDialog.vue'
+export { default as MonitorHero } from './presentation/widgets/MonitorHero.vue'
+export type { MonitorWindow, OverallStatus } from './presentation/widgets/MonitorHero.vue'
+export { useChannelMonitorBoard } from './presentation/composables/useChannelMonitorBoard'

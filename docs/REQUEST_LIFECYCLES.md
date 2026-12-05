@@ -100,6 +100,25 @@ TokenVersion 和会话绑定，再通过 `RefreshTokenCache.ConsumeRefreshToken`
 Redis repository 用 Lua 将 GET 与 DEL 合为一次操作；只有一个并发调用可签发后继令牌，消费失败则拒绝签发。
 原 key、JSON、TTL、家族与绑定格式继续兼容；混合版本部署边界见 [同步与升级说明](UPSTREAM_SYNC_20261112.md)。
 
+## 渠道状态板流式查询
+
+登录状态页使用 `GET /api/v1/channel-monitors/board?days=7|15|30`，共享页使用
+`GET /api/v1/channel-status-share/board?days=7|15|30`。两条路由复用同一 application/repository 聚合，
+但分别保留登录鉴权、共享开关/可选 JWT 和公共 IP 限流。响应为 SSE：先 flush 时间窗口 metadata，
+然后按 provider、目标类型、目标 ID 的稳定顺序每批最多 20 个目标查询并 flush `cards` 事件，最后发送
+`done`；查询失败发送 `error`。事件不含 API Key、端点或模板字段，代理缓冲通过 `X-Accel-Buffering: no`
+关闭。取消请求会沿 request context 取消当批数据库查询并阻止后续分页。
+
+卡片目标是精确的 provider + channel/group，不把渠道目标与其分组目标合并。active 只通过托管 Key 绑定的
+分组归属，无法关联的手填 Key 监控不进入该板；passive 沿用自身 channel/group 目标。主动历史按主模型
+在窗口桶内取最后一次探测；被动历史按实际成功 usage/error 日志分桶，成功率是请求计数加权值。倍率取
+目标关联分组的默认倍率范围，不包含用户专属倍率。桶数复用 `channel_monitor_timeline_points` 设置。
+
+前端使用带会话刷新重试的 Fetch reader 解析 SSE，逐批更新卡片；改窗口或离开页面会中止旧流。没有收到
+`done` 的部分列表明确显示为未完整，不计算成最终总体健康状态。接口、状态和组件入口见
+[channel-monitor-user](../frontend/src/features/channel-monitor-user/README.md) 与
+`backend/internal/application/service/channel_monitor_board.go`。
+
 ## OAuth2 对外授权
 
 第三方应用从 `/oauth/authorize` 发起 Authorization Code + PKCE S256 请求。前端要求用户先登录，再通过 `/api/v1/oauth2/authorize` 读取服务端校验后的客户端与 scope 预览；用户允许后，后端将 authorization code 摘要及用户、客户端、精确回调、scope、PKCE challenge 和 TokenVersion 保存到 Redis。`/oauth/token` 原子消费 code，复查客户端、回调、PKCE 和用户状态后签发不透明 access token。`/oauth/userinfo` 每次调用都重查全局开关、客户端启用状态、当前 scope 和用户 TokenVersion，因此管理员收回授权后无需等待 token TTL。完整协议和管理端入口见 [OAuth2 对外授权服务](OAUTH2_PROVIDER.md)。

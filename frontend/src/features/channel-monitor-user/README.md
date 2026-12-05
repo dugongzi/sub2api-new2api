@@ -2,15 +2,18 @@
 
 本 feature 提供只读监控组件与 `/monitor/public` 共享页面；登录后的 `/monitor` 页面由 [channels-user](../channels-user/README.md) 组合这些组件。
 
-- [data/datasources/channelMonitorUserDatasource.ts](data/datasources/channelMonitorUserDatasource.ts)：登录接口 `/channel-monitors` 与共享接口 `/channel-status-share`，含列表、详情和批量状态。
-- [presentation/widgets](presentation/widgets/)：按 AI 类型（provider）聚合的状态卡片，卡片内分别展示主动探测与被动流量，各分组保留独立状态、可用率、延迟、时间线和详情。
+- [data/datasources/channelMonitorUserDatasource.ts](data/datasources/channelMonitorUserDatasource.ts)：登录 `/channel-monitors/board` 和共享 `/channel-status-share/board` 的 SSE 状态板，以及原有列表、详情和批量状态接口。
+- [presentation/composables/useChannelMonitorBoard.ts](presentation/composables/useChannelMonitorBoard.ts)：窗口切换、流式批次接收、取消旧请求及部分结果状态。
+- [presentation/widgets/ChannelMonitorBoardGrid.vue](presentation/widgets/ChannelMonitorBoardGrid.vue)：按 provider 展示真实渠道/分组目标卡片，分别显示主动探测和被动请求历史。
 - [presentation/composables/useChannelMonitorFormat.ts](presentation/composables/useChannelMonitorFormat.ts)：指标与时间展示。
 - [channelMonitorLocale.ts](channelMonitorLocale.ts)：共享文案入口。
 
 共享页面不是管理员数据的匿名版本；共享开关和返回内容由 [公共监控路由](../../../../backend/internal/transport/http/server/routes/channel_monitor_public.go) 及 handler 控制。`unknown`、`error`、`failed` 等状态应分别展示，不把缺失延迟当成 0ms 或健康。
 
-提供商卡片保留整卡折叠和综合健康度排序，自动刷新不重置本地折叠状态。折叠按钮提供本地化标签和展开状态；7/15/30 天可用率继续使用各自窗口的数据。
+状态板以 provider + 精确目标类型/ID 作为卡片键；渠道目标不和其分组目标合并。服务端以 keyset 分页查询目标，每批最多 20 个并在批次完成后 flush SSE；客户端逐批添加，不等待完整结果。断流保留已收到的卡片并明确标记未完成。7/15/30 天同时控制主动/被动历史分桶和被动请求成功率；被动成功率按成功/失败请求数加权，无样本保持 unknown。
 
 管理员通过 `channel_monitor_timeline_points` 配置登录页及共享页卡片的时间线柱数，范围为 1–60 的整数，默认 20。旧服务端缺少该字段或本地缓存无效时使用 20；只影响显示，不改变采样、保留时间、可用率窗口或详情数据。跨 feature 复用格式化能力的稳定入口为 [index.ts](index.ts)。
 
-从 `frontend/` 执行 `pnpm exec vitest run src/features/channel-monitor-user`，并核对后端用户/公共监控测试。新增状态需覆盖中英文及未来未知值。
+分享状态继续由后端共享开关、Optional JWT 与公共 IP 限流控制；接口只输出公开状态字段，不包含 endpoint、API Key 或请求模板。倍率采用目标分组的默认值，用户专属倍率不进入状态板。
+
+从 `frontend/` 执行 `pnpm exec vitest run src/features/channel-monitor-user src/features/channels-user`，并核对后端用户/公共监控测试及 SSE 首批实际到达验收。新增状态需覆盖中英文及未来未知值。

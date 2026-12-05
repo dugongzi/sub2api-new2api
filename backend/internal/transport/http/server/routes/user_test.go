@@ -40,4 +40,5 @@ func TestRegisterUserRoutes_SubscriptionProgressRoutes(t *testing.T) {
 	require.Contains(t, paths, "/api/v1/subscriptions/:id/progress")
 	require.Contains(t, paths, "/api/v1/activity-center/campaigns")
 	require.Contains(t, paths, "/api/v1/activity-center/campaigns/:id")
+	require.Contains(t, paths, "/api/v1/channel-monitors/board")
 }

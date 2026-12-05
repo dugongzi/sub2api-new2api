@@ -1,0 +1,111 @@
+import { mount, type VueWrapper } from '@vue/test-utils'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { ChannelMonitorBoardCard } from '@/features/channel-monitor-user/data/datasources/channelMonitorUserDatasource'
+
+vi.mock('vue-i18n', async () => ({
+  ...await vi.importActual<typeof import('vue-i18n')>('vue-i18n'),
+  useI18n: () => ({ t: (key: string, values?: Record<string, unknown>) => values ? `${key}:${JSON.stringify(values)}` : key }),
+}))
+vi.mock('@/features/channel-monitor-user/presentation/composables/useChannelMonitorFormat', () => ({
+  useChannelMonitorFormat: () => ({
+    providerLabel: (provider: string) => provider,
+    statusLabel: (status: string) => status,
+    formatLatencyWithUnit: (value: number | null) => value == null ? '—' : `${value} ms`,
+  }),
+}))
+
+import ChannelMonitorBoardGrid from '@/features/channel-monitor-user/presentation/widgets/ChannelMonitorBoardGrid.vue'
+
+const wrappers: VueWrapper[] = []
+afterEach(() => { for (const wrapper of wrappers.splice(0)) wrapper.unmount() })
+
+function card(id: number, rate: number): ChannelMonitorBoardCard {
+  return {
+    key: `openai:group:${id}`,
+    provider: 'openai',
+    target_type: 'group',
+    name: `Target ${id}`,
+    rate_min: rate,
+    rate_max: rate,
+    active_configured: true,
+    active: [{
+      monitor_id: id * 10,
+      name: `Probe ${id}`,
+      model: `model-${id}`,
+      timeline: [
+        { status: 'operational', latency_ms: 123, checked_at: '2026-01-01T00:00:00Z' },
+        { status: 'unknown', latency_ms: null, checked_at: null },
+      ],
+    }],
+    passive: {
+      configured: true,
+      monitor_ids: [id * 10 + 1],
+      success_count: 99,
+      failure_count: 1,
+      success_rate: 99,
+      status: 'degraded',
+      avg_ttft_ms: 800,
+      timeline: [{ status: 'degraded', success_count: 99, failure_count: 1, avg_ttft_ms: 800, bucket_start: '2026-01-01T00:00:00Z' }],
+    },
+  }
+}
+
+function mountGrid(cards: ChannelMonitorBoardCard[]) {
+  const wrapper = mount(ChannelMonitorBoardGrid, {
+    props: { cards, loading: false, incomplete: false },
+    global: { stubs: { ProviderIcon: true } },
+  })
+  wrappers.push(wrapper)
+  return wrapper
+}
+
+describe('ChannelMonitorBoardGrid', () => {
+  it('renders real target labels and distinct active/passive metrics', () => {
+    const wrapper = mountGrid([card(1, 1)])
+    expect(wrapper.text()).toContain('Target 1')
+    expect(wrapper.text()).toContain('model-1')
+    expect(wrapper.text()).toContain('123 ms')
+    expect(wrapper.text()).toContain('99.00%')
+    expect(wrapper.text()).toContain('monitorDetails')
+  })
+
+  it('sorts cards within each provider by the selected default multiplier', async () => {
+    const wrapper = mountGrid([card(1, 0.8), card(2, 1.2)])
+    await wrapper.get('button[aria-label="channelStatus.board.sort"]').trigger('click')
+    const descending = wrapper.findAll('button').find(button => button.text() === 'channelStatus.board.rateDesc')
+    expect(descending).toBeDefined()
+    await descending!.trigger('click')
+    const targets = wrapper.findAll('article').map(article => article.find('h3').text())
+    expect(targets).toEqual(['Target 2', 'Target 1'])
+  })
+
+  it('keeps cards with missing observations and displays not-configured separately', () => {
+    const missing = card(3, 1)
+    missing.active_configured = false
+    missing.active = []
+    missing.passive.configured = false
+    const wrapper = mountGrid([missing])
+    expect(wrapper.text()).toContain('channelStatus.board.notConfigured')
+    expect(wrapper.text()).toContain('Target 3')
+  })
+
+  it('preserves the selected platform while a refreshed stream is still arriving', async () => {
+    const rows = [card(1, 1), { ...card(2, 1), provider: 'gemini' as const }]
+    const wrapper = mountGrid(rows)
+    await wrapper.get('button[data-provider="gemini"]').trigger('click')
+    await wrapper.setProps({ cards: [], loading: true })
+    await wrapper.setProps({ cards: [rows[0]] })
+    await wrapper.setProps({ cards: rows, loading: false })
+    expect(wrapper.get('button[data-provider="gemini"]').attributes('aria-pressed')).toBe('true')
+    expect(wrapper.findAll('h3').map(node => node.text())).toEqual(['Target 2'])
+  })
+
+  it('marks partial batches as incomplete', () => {
+    const wrapper = mount(ChannelMonitorBoardGrid, {
+      props: { cards: [card(1, 1)], loading: true, incomplete: true },
+      global: { stubs: { ProviderIcon: true } },
+    })
+    wrappers.push(wrapper)
+    expect(wrapper.text()).toContain('channelStatus.board.incomplete')
+  })
+})

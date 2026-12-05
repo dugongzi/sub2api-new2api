@@ -1,6 +1,6 @@
 <template>
-  <section class="py-3 md:py-4">
-    <div class="flex items-center justify-end gap-3 flex-wrap">
+  <section class="pb-4 pt-3 max-[600px]:pb-3.5 max-[600px]:pt-2">
+    <div class="flex flex-wrap items-center justify-end gap-3 max-[600px]:flex-col max-[600px]:items-start">
       <div
         role="tablist"
         class="inline-flex p-0.5 rounded-xl bg-gray-100 dark:bg-dark-800 border border-gray-200/60 dark:border-dark-700/60 text-xs"
@@ -73,7 +73,7 @@ import Icon from '@/common/widgets/icons/Icon.vue'
 import AutoRefreshButton from '@/common/widgets/data/AutoRefreshButton.vue'
 import { channelMonitorOverallLabel } from '@/features/channel-monitor-user/presentation/channelMonitorLocale'
 export type MonitorWindow = '7d' | '15d' | '30d'
-export type OverallStatus = 'operational' | 'degraded'
+export type OverallStatus = 'operational' | 'degraded' | 'unavailable'
 
 const props = defineProps<{
   overallStatus: OverallStatus
@@ -112,8 +112,10 @@ const overallChipClass = computed(() => {
     case 'operational':
       return 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
     case 'degraded':
-    default:
       return 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300'
+    case 'unavailable':
+    default:
+      return 'bg-gray-100 text-gray-600 dark:bg-dark-700 dark:text-gray-300'
   }
 })
 
@@ -122,8 +124,10 @@ const overallDotClass = computed(() => {
     case 'operational':
       return 'bg-emerald-500 animate-pulse'
     case 'degraded':
-    default:
       return 'bg-amber-500 animate-pulse'
+    case 'unavailable':
+    default:
+      return 'bg-gray-400'
   }
 })
 

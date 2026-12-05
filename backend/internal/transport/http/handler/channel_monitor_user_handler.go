@@ -1,7 +1,11 @@
 package handler
 
 import (
+	"encoding/json"
+	"fmt"
+	"log/slog"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
@@ -230,6 +234,89 @@ func (h *ChannelMonitorUserHandler) PublicList(c *gin.Context) {
 		return
 	}
 	h.listEnabledMonitors(c)
+}
+
+// Board streams a single authenticated status-board snapshot as Server-Sent
+// Events. Each cards event is flushed only after its bounded backend batch is
+// ready; the handler never buffers the complete board response.
+func (h *ChannelMonitorUserHandler) Board(c *gin.Context) {
+	h.streamBoard(c, false)
+}
+
+// PublicBoard streams the separately permission-checked share view.
+func (h *ChannelMonitorUserHandler) PublicBoard(c *gin.Context) {
+	if !h.publicShareAllowed(c) {
+		return
+	}
+	h.streamBoard(c, true)
+}
+
+func (h *ChannelMonitorUserHandler) streamBoard(c *gin.Context, public bool) {
+	days := 7
+	if raw := c.Query("days"); raw != "" {
+		parsed, err := strconv.Atoi(raw)
+		if err != nil || (parsed != 7 && parsed != 15 && parsed != 30) {
+			response.BadRequest(c, "days must be one of 7, 15, or 30")
+			return
+		}
+		days = parsed
+	}
+	points := service.DefaultChannelMonitorTimelinePoints
+	if h.settingService != nil {
+		points = h.settingService.GetChannelMonitorTimelinePoints(c.Request.Context())
+	}
+	setChannelMonitorSSEHeaders(c)
+
+	if !public && !h.featureEnabled(c) {
+		now := time.Now().UTC()
+		if err := writeChannelMonitorSSEFrame(c, service.ChannelMonitorBoardFrame{
+			Event: "meta", Data: service.ChannelMonitorBoardMeta{Days: days, StartAt: now.Add(-time.Duration(days) * 24 * time.Hour), EndAt: now, TimelinePoints: points},
+		}); err != nil {
+			return
+		}
+		if err := writeChannelMonitorSSEFrame(c, service.ChannelMonitorBoardFrame{Event: "cards", Data: struct {
+			Items []service.ChannelMonitorBoardCard `json:"items"`
+		}{Items: []service.ChannelMonitorBoardCard{}}}); err != nil {
+			return
+		}
+		_ = writeChannelMonitorSSEFrame(c, service.ChannelMonitorBoardFrame{Event: "done", Data: service.ChannelMonitorBoardDone{TargetCount: 0, Status: service.MonitorStatusUnknown}})
+		return
+	}
+
+	err := h.monitorService.StreamStatusBoard(c.Request.Context(), days, points, func(frame service.ChannelMonitorBoardFrame) error {
+		return writeChannelMonitorSSEFrame(c, frame)
+	})
+	if err == nil || c.Request.Context().Err() != nil {
+		return
+	}
+	slog.Warn("channel monitor status-board stream failed", "error", err)
+	_ = writeChannelMonitorSSEFrame(c, service.ChannelMonitorBoardFrame{
+		Event: "error",
+		Data:  gin.H{"code": "CHANNEL_MONITOR_BOARD_FAILED", "message": "Status board data could not be loaded"},
+	})
+}
+
+func setChannelMonitorSSEHeaders(c *gin.Context) {
+	c.Header("Content-Type", "text/event-stream; charset=utf-8")
+	c.Header("Cache-Control", "no-cache, no-transform")
+	c.Header("Connection", "keep-alive")
+	c.Header("X-Accel-Buffering", "no")
+	c.Header("X-Content-Type-Options", "nosniff")
+}
+
+func writeChannelMonitorSSEFrame(c *gin.Context, frame service.ChannelMonitorBoardFrame) error {
+	if c.Request.Context().Err() != nil {
+		return c.Request.Context().Err()
+	}
+	data, err := json.Marshal(frame.Data)
+	if err != nil {
+		return fmt.Errorf("encode channel monitor board event: %w", err)
+	}
+	if _, err := fmt.Fprintf(c.Writer, "event: %s\ndata: %s\n\n", frame.Event, data); err != nil {
+		return err
+	}
+	c.Writer.Flush()
+	return c.Request.Context().Err()
 }
 
 // GetStatus GET /api/v1/channel-monitors/:id/status

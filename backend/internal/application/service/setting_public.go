@@ -422,7 +422,7 @@ const (
 const (
 	channelMonitorTimelinePointsMin      = 1
 	channelMonitorTimelinePointsMax      = 60
-	channelMonitorTimelinePointsFallback = 20
+	channelMonitorTimelinePointsFallback = DefaultChannelMonitorTimelinePoints
 )
 
 func parseChannelMonitorTimelinePoints(raw string) int {
@@ -499,6 +499,19 @@ func (s *SettingService) GetChannelMonitorRuntime(ctx context.Context) ChannelMo
 		Enabled:                !isFalseSettingValue(vals[SettingKeyChannelMonitorEnabled]),
 		DefaultIntervalSeconds: parseChannelMonitorInterval(vals[SettingKeyChannelMonitorDefaultIntervalSeconds]),
 	}
+}
+
+// GetChannelMonitorTimelinePoints returns the configured number of status-board
+// time buckets, using the same range and fallback as the public setting.
+func (s *SettingService) GetChannelMonitorTimelinePoints(ctx context.Context) int {
+	if s == nil || s.settingRepo == nil {
+		return channelMonitorTimelinePointsFallback
+	}
+	value, err := s.settingRepo.GetValue(ctx, SettingKeyChannelMonitorTimelinePoints)
+	if err != nil {
+		return channelMonitorTimelinePointsFallback
+	}
+	return parseChannelMonitorTimelinePoints(value)
 }
 
 // ChannelMonitorPublicShareRuntime is the lightweight view consumed by the

@@ -83,11 +83,6 @@ module.exports = {
       '@/features/subscriptions/presentation/widgets/PlatformUsageBreakdown.vue',
       '@/features/subscriptions/presentation/widgets/UserPlatformQuotaCell.vue',
     ],
-    'src/features/channels-user/presentation/pages/ChannelStatusPage.vue': [
-      '@/features/channel-monitor-user/presentation/widgets/MonitorCardGrid.vue',
-      '@/features/channel-monitor-user/presentation/widgets/MonitorDetailDialog.vue',
-      '@/features/channel-monitor-user/presentation/widgets/MonitorHero.vue',
-    ],
     'src/features/dashboard-user/presentation/widgets/UserDashboardQuickActions.vue': [
       '@/features/batch-image/presentation/composables/useBatchImageAccess',
     ],

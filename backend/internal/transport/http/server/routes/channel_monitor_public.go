@@ -32,6 +32,7 @@ func RegisterChannelMonitorPublicRoutes(
 	monitors.Use(gin.HandlerFunc(optionalJWT))
 	monitors.Use(middleware.BackendModeUserGuard(settingService))
 	{
+		monitors.GET("/board", h.ChannelMonitor.PublicBoard)
 		monitors.GET("", h.ChannelMonitor.PublicList)
 		monitors.POST(
 			"/status/batch",

@@ -1,145 +1,127 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ref } from 'vue'
+import type { ChannelMonitorBoardCard, StreamChannelMonitorBoardOptions } from '@/features/channel-monitor-user/data/datasources/channelMonitorUserDatasource'
 
-vi.mock('vue-i18n', async () => {
-  const actual = await vi.importActual<typeof import('vue-i18n')>('vue-i18n')
-  return {
-    ...actual,
-    useI18n: () => ({ t: (key: string) => key }),
-  }
-})
+vi.mock('vue-i18n', async () => ({
+  ...await vi.importActual<typeof import('vue-i18n')>('vue-i18n'),
+  useI18n: () => ({ t: (key: string) => key }),
+}))
 
-const cachedPublicSettings = ref<Record<string, unknown> | null>({})
+const mocks = vi.hoisted(() => ({
+  cachedPublicSettings: { value: {} as Record<string, unknown> | null },
+  showError: vi.fn(),
+  streamBoard: vi.fn(),
+}))
 vi.mock('@/core/stores/appStore', () => ({
-  useAppStore: () => ({
-    cachedPublicSettings: cachedPublicSettings.value,
-    showError: vi.fn(),
-    showSuccess: vi.fn(),
-  }),
+  useAppStore: () => ({ cachedPublicSettings: mocks.cachedPublicSettings.value, showError: mocks.showError, showSuccess: vi.fn() }),
 }))
+vi.mock('@/features/auth', () => ({ useAuthStore: () => ({ isAdmin: false }) }))
 
-vi.mock('@/features/auth', () => ({
-  useAuthStore: () => ({ isAdmin: false }),
-}))
-
-const listChannelMonitorViews = vi.fn()
-vi.mock('@/features/channel-monitor-user/data/datasources/channelMonitorUserDatasource', () => ({
-  list: (...args: unknown[]) => listChannelMonitorViews(...args),
-  statusBatch: vi.fn().mockResolvedValue([]),
+vi.mock('@/features/channel-monitor-user/data/datasources/channelMonitorUserDatasource', async () => ({
+  ...await vi.importActual<typeof import('@/features/channel-monitor-user/data/datasources/channelMonitorUserDatasource')>('@/features/channel-monitor-user/data/datasources/channelMonitorUserDatasource'),
+  streamChannelMonitorBoard: (...args: unknown[]) => mocks.streamBoard(...args),
 }))
 
 import ChannelStatusPage from '@/features/channels-user/presentation/pages/ChannelStatusPage.vue'
-import MonitorCardGrid from '@/features/channel-monitor-user/presentation/widgets/MonitorCardGrid.vue'
-import type {
-  Provider,
-  UserMonitorView,
-} from '@/features/channel-monitor-user/data/datasources/channelMonitorUserDatasource'
 
-function monitor(overrides: Partial<UserMonitorView> & { id: number }): UserMonitorView {
+function card(provider: 'openai' | 'anthropic', id: number): ChannelMonitorBoardCard {
   return {
-    name: `Monitor ${overrides.id}`,
-    provider: 'openai' as Provider,
-    group_name: `Group ${overrides.id}`,
-    primary_model: 'gpt-5.2',
-    primary_status: 'operational',
-    primary_latency_ms: 100,
-    primary_ping_latency_ms: 120,
-    availability_7d: 99.9,
-    extra_models: [],
-    timeline: [],
-    ...overrides,
+    key: `${provider}:group:${id}`,
+    provider,
+    target_type: 'group',
+    target_id: id,
+    name: `Group ${id}`,
+    rate_min: 1,
+    rate_max: 1,
+    active_configured: false,
+    active: [],
+    passive: { configured: false, monitor_ids: [], success_count: 0, failure_count: 0, success_rate: null, status: 'unknown', avg_ttft_ms: null, timeline: [] },
   }
+}
+
+interface MockResponse {
+  cards: ChannelMonitorBoardCard[]
+  status: 'operational' | 'degraded' | 'unknown'
+  complete?: boolean
+}
+const responses: MockResponse[] = []
+const mounted: VueWrapper[] = []
+
+function respond(options: StreamChannelMonitorBoardOptions, payload: MockResponse) {
+  options.onMeta?.({ days: options.days, start_at: '2026-01-01T00:00:00Z', end_at: '2026-01-08T00:00:00Z', timeline_points: 20 })
+  return Promise.resolve(options.onCards?.(payload.cards)).then(() => {
+    if (payload.complete === false) throw new Error('stream interrupted')
+    options.onDone?.({ target_count: payload.cards.length, status: payload.status })
+    return { target_count: payload.cards.length, status: payload.status }
+  })
 }
 
 async function flush() {
   await Promise.resolve()
   await new Promise(resolve => setTimeout(resolve, 0))
+  await Promise.resolve()
 }
 
-const mounted: VueWrapper[] = []
-
-afterEach(() => {
-  for (const wrapper of mounted.splice(0)) wrapper.unmount()
-})
-
-beforeEach(() => {
-  setActivePinia(createPinia())
-  cachedPublicSettings.value = { channel_monitor_timeline_points: 20 }
-  listChannelMonitorViews.mockReset()
-})
-
-async function mountPage(items: UserMonitorView[]) {
-  listChannelMonitorViews.mockResolvedValue({ items })
+function mountPage() {
   const wrapper = mount(ChannelStatusPage, {
     global: {
       plugins: [createPinia()],
       stubs: {
         AppLayout: { template: '<div><slot /></div>' },
-        MonitorHero: true,
+        MonitorHero: { props: ['overallStatus', 'autoRefresh'], emits: ['refresh', 'update:window'], template: `<div><output class="overall">{{ overallStatus }}</output><button class="refresh" @click="$emit('refresh')">refresh</button><button class="window" @click="$emit('update:window', '15d')">15d</button></div>` },
+        ChannelMonitorBoardGrid: { props: ['cards', 'loading', 'incomplete'], emits: ['monitorClick'], template: '<div class="board" :data-loading="loading" :data-incomplete="incomplete">{{ cards.length }}</div>' },
         MonitorDetailDialog: true,
       },
     },
   })
   mounted.push(wrapper)
-  await flush()
   return wrapper
 }
 
-describe('ChannelStatusPage provider filtering', () => {
-  it('shows every provider by default and forwards the configured timeline length', async () => {
-    const wrapper = await mountPage([
-      monitor({ id: 1, provider: 'openai' }),
-      monitor({ id: 2, provider: 'anthropic' }),
-    ])
+beforeEach(() => {
+  setActivePinia(createPinia())
+  mocks.cachedPublicSettings.value = { channel_monitor_enabled: true }
+  mocks.showError.mockReset()
+  mocks.streamBoard.mockReset().mockImplementation((options: StreamChannelMonitorBoardOptions) => respond(options, responses.shift() ?? { cards: [], status: 'unknown' }))
+})
+afterEach(() => {
+  for (const wrapper of mounted.splice(0)) wrapper.unmount()
+  responses.length = 0
+  localStorage.clear()
+})
 
-    const grid = wrapper.getComponent(MonitorCardGrid)
-    expect(grid.props('items')).toHaveLength(2)
-    expect(grid.props('timelinePoints')).toBe(20)
-  })
-
-  it('narrows the grid and the overall status to the selected provider', async () => {
-    const wrapper = await mountPage([
-      monitor({ id: 1, provider: 'openai', primary_status: 'operational' }),
-      monitor({ id: 2, provider: 'anthropic', primary_status: 'failed' }),
-    ])
-
-    const select = wrapper.get('#provider-filter')
-    await select.setValue('openai')
-
-    const grid = wrapper.getComponent(MonitorCardGrid)
-    expect(grid.props('items')).toHaveLength(1)
-    expect(grid.props('items')[0].provider).toBe('openai')
-    expect(wrapper.text()).toContain('channelStatus.allOperational')
-  })
-
-  it('falls back to 20 timeline points when the public setting is absent', async () => {
-    cachedPublicSettings.value = {}
-    const wrapper = await mountPage([monitor({ id: 1 })])
-    expect(wrapper.getComponent(MonitorCardGrid).props('timelinePoints')).toBe(20)
-  })
-
-  it.each([
-    [35, 35], [999, 60], [0, 1], [-3, 1], [2.9, 2],
-    [Infinity, 20], [NaN, 20], [null, 20], ['35', 20],
-  ])('bounds cached timeline value %s to %s', async (value, expected) => {
-    cachedPublicSettings.value = { channel_monitor_timeline_points: value }
-    const wrapper = await mountPage([monitor({ id: 1 })])
-    expect(wrapper.getComponent(MonitorCardGrid).props('timelinePoints')).toBe(expected)
-  })
-
-  it('returns to all providers when refresh removes the selected provider', async () => {
-    const wrapper = await mountPage([
-      monitor({ id: 1, provider: 'openai' }),
-      monitor({ id: 2, provider: 'anthropic' }),
-    ])
-    await wrapper.get('#provider-filter').setValue('openai')
-    expect(listChannelMonitorViews).toHaveBeenCalledTimes(1)
-    listChannelMonitorViews.mockResolvedValue({ items: [monitor({ id: 2, provider: 'anthropic' })] })
-    wrapper.getComponent({ name: 'MonitorHero' }).vm.$emit('refresh')
+describe('ChannelStatusPage streamed status board', () => {
+  it('renders board batches from the initial window without requesting the legacy monitor list', async () => {
+    responses.push({ cards: [card('openai', 1), card('anthropic', 2)], status: 'operational' })
+    const wrapper = mountPage()
     await flush()
-    expect((wrapper.get('#provider-filter').element as HTMLSelectElement).value).toBe('all')
-    expect(wrapper.getComponent(MonitorCardGrid).props('items')).toHaveLength(1)
+    expect(mocks.streamBoard).toHaveBeenCalledTimes(1)
+    expect(mocks.streamBoard.mock.calls[0][0].days).toBe(7)
+    expect(wrapper.get('.board').text()).toBe('2')
+    expect(wrapper.get('.overall').text()).toBe('operational')
+  })
+
+  it('requests a new server window when the 7/15/30 day selector changes', async () => {
+    responses.push(
+      { cards: [card('openai', 1)], status: 'operational' },
+      { cards: [card('openai', 1)], status: 'degraded' },
+    )
+    const wrapper = mountPage()
+    await flush()
+    await wrapper.get('.window').trigger('click')
+    await flush()
+    expect(mocks.streamBoard).toHaveBeenCalledTimes(2)
+    expect(mocks.streamBoard.mock.calls[1][0].days).toBe(15)
+    expect(wrapper.get('.overall').text()).toBe('degraded')
+  })
+
+  it('keeps partial batches marked incomplete and does not publish a final healthy state', async () => {
+    responses.push({ cards: [card('openai', 1)], status: 'operational', complete: false })
+    const wrapper = mountPage()
+    await flush()
+    expect(wrapper.get('.board').attributes('data-incomplete')).toBe('true')
+    expect(wrapper.get('.overall').text()).toBe('unavailable')
+    expect(mocks.showError).toHaveBeenCalledTimes(1)
   })
 })
