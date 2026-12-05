@@ -51,7 +51,7 @@ func (ChannelMonitor) Fields() []ent.Field {
 		field.String("api_mode").
 			Default("chat_completions").
 			MaxLen(32).
-			Comment("OpenAI request protocol: chat_completions or responses; non-OpenAI uses chat_completions"),
+			Comment("Request protocol: native platform API, OpenAI-compatible chat_completions, or responses"),
 		field.String("endpoint").
 			MaxLen(500).
 			Comment("Provider base origin for active monitors; empty for passive monitors"),

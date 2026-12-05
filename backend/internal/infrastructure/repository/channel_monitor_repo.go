@@ -3,7 +3,11 @@ package repository
 import (
 	"context"
 	"database/sql"
+	"encoding/binary"
+	"encoding/json"
 	"fmt"
+	"hash/crc64"
+	"strconv"
 	"strings"
 	"time"
 
@@ -31,6 +35,49 @@ type channelMonitorRepository struct {
 // NewChannelMonitorRepository 创建仓储实例。
 func NewChannelMonitorRepository(client *dbent.Client, db *sql.DB) service.ChannelMonitorRepository {
 	return &channelMonitorRepository{client: client, db: db}
+}
+
+// AcquireManagedAPIKeyLock serializes check-key reuse/create across server instances.
+func (r *channelMonitorRepository) AcquireManagedAPIKeyLock(ctx context.Context, ownerID, groupID int64) (func(), error) {
+	if r.db == nil || ownerID <= 0 || groupID <= 0 {
+		return nil, fmt.Errorf("managed API key lock is unavailable")
+	}
+	conn, err := r.db.Conn(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("acquire managed API key lock connection: %w", err)
+	}
+	var identity [16]byte
+	binary.LittleEndian.PutUint64(identity[:8], uint64(ownerID))
+	binary.LittleEndian.PutUint64(identity[8:], uint64(groupID))
+	lockID := int64(crc64.Checksum(identity[:], crc64.MakeTable(crc64.ECMA)))
+	if _, err := conn.ExecContext(ctx, "SELECT pg_advisory_lock($1)", lockID); err != nil {
+		_ = conn.Close()
+		return nil, fmt.Errorf("acquire managed API key advisory lock: %w", err)
+	}
+	return func() {
+		unlockCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_, _ = conn.ExecContext(unlockCtx, "SELECT pg_advisory_unlock($1)", lockID)
+		_ = conn.Close()
+	}, nil
+}
+
+// UpdateAllModelsSnapshot updates only the hidden last-known available-model snapshot.
+func (r *channelMonitorRepository) UpdateAllModelsSnapshot(ctx context.Context, monitorID int64, models []string) error {
+	if r.db == nil {
+		return fmt.Errorf("channel monitor snapshot database is unavailable")
+	}
+	encoded, err := json.Marshal(models)
+	if err != nil {
+		return fmt.Errorf("marshal all-model snapshot: %w", err)
+	}
+	_, err = r.db.ExecContext(ctx, `UPDATE channel_monitors
+		SET extra_headers = jsonb_set(COALESCE(extra_headers, '{}'::jsonb), '{sub2api:all_models_snapshot}', to_jsonb($2::text), true)
+		WHERE id = $1`, monitorID, string(encoded))
+	if err != nil {
+		return fmt.Errorf("update all-model snapshot: %w", err)
+	}
+	return nil
 }
 
 // ---------- CRUD ----------
@@ -858,7 +905,25 @@ func entToServiceMonitor(row *dbent.ChannelMonitor) *service.ChannelMonitor {
 	}
 	duplicateOperationID := headers[service.ChannelMonitorDuplicateOperationIDMetadataKey]
 	delete(headers, service.ChannelMonitorDuplicateOperationIDMetadataKey)
+	managedKeyID, _ := strconv.ParseInt(headers[service.ChannelMonitorManagedAPIKeyIDMetadataKey], 10, 64)
+	managedKeyGroupID, _ := strconv.ParseInt(headers[service.ChannelMonitorManagedAPIKeyGroupMetadataKey], 10, 64)
+	managedKeyOwnerID, _ := strconv.ParseInt(headers[service.ChannelMonitorManagedAPIKeyOwnerMetadataKey], 10, 64)
+	allModels := strings.EqualFold(headers[service.ChannelMonitorAllModelsMetadataKey], "true")
+	var allModelsSnapshot []string
+	if snapshot := headers[service.ChannelMonitorAllModelsSnapshotMetadataKey]; snapshot != "" {
+		_ = json.Unmarshal([]byte(snapshot), &allModelsSnapshot)
+	}
+	delete(headers, service.ChannelMonitorManagedAPIKeyIDMetadataKey)
+	delete(headers, service.ChannelMonitorManagedAPIKeyGroupMetadataKey)
+	delete(headers, service.ChannelMonitorManagedAPIKeyOwnerMetadataKey)
+	delete(headers, service.ChannelMonitorAllModelsMetadataKey)
+	delete(headers, service.ChannelMonitorAllModelsSnapshotMetadataKey)
 	out := &service.ChannelMonitor{
+		ManagedAPIKeyID:      managedKeyID,
+		ManagedAPIKeyGroupID: managedKeyGroupID,
+		ManagedAPIKeyOwnerID: managedKeyOwnerID,
+		AllModels:            allModels,
+		AllModelsSnapshot:    allModelsSnapshot,
 		ID:                   row.ID,
 		Name:                 row.Name,
 		Provider:             string(row.Provider),
@@ -900,15 +965,28 @@ func channelMonitorHeadersForPersistence(m *service.ChannelMonitor) map[string]s
 	if m == nil {
 		return map[string]string{}
 	}
-	headers := make(map[string]string, len(m.ExtraHeaders)+1)
+	headers := make(map[string]string, len(m.ExtraHeaders)+6)
 	for key, value := range m.ExtraHeaders {
-		if key == service.ChannelMonitorDuplicateOperationIDMetadataKey {
+		if key == service.ChannelMonitorDuplicateOperationIDMetadataKey || key == service.ChannelMonitorManagedAPIKeyIDMetadataKey || key == service.ChannelMonitorManagedAPIKeyGroupMetadataKey || key == service.ChannelMonitorManagedAPIKeyOwnerMetadataKey || key == service.ChannelMonitorAllModelsMetadataKey || key == service.ChannelMonitorAllModelsSnapshotMetadataKey {
 			continue
 		}
 		headers[key] = value
 	}
 	if operationID := strings.TrimSpace(m.DuplicateOperationID); operationID != "" {
 		headers[service.ChannelMonitorDuplicateOperationIDMetadataKey] = operationID
+	}
+	if m.AllModels {
+		headers[service.ChannelMonitorAllModelsMetadataKey] = "true"
+	}
+	if m.AllModelsSnapshot != nil {
+		if snapshot, err := json.Marshal(m.AllModelsSnapshot); err == nil {
+			headers[service.ChannelMonitorAllModelsSnapshotMetadataKey] = string(snapshot)
+		}
+	}
+	if m.ManagedAPIKeyID > 0 && m.ManagedAPIKeyGroupID > 0 && m.ManagedAPIKeyOwnerID > 0 {
+		headers[service.ChannelMonitorManagedAPIKeyIDMetadataKey] = strconv.FormatInt(m.ManagedAPIKeyID, 10)
+		headers[service.ChannelMonitorManagedAPIKeyGroupMetadataKey] = strconv.FormatInt(m.ManagedAPIKeyGroupID, 10)
+		headers[service.ChannelMonitorManagedAPIKeyOwnerMetadataKey] = strconv.FormatInt(m.ManagedAPIKeyOwnerID, 10)
 	}
 	return headers
 }

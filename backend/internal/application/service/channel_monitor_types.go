@@ -15,38 +15,47 @@ const (
 	MonitorBodyOverrideModeReplace = "replace"
 )
 
-// MonitorAPIMode 描述 OpenAI provider 的请求协议。
-//
-//   - chat_completions  OpenAI-compatible Chat Completions: /v1/chat/completions + messages
-//   - responses         OpenAI Responses API: /v1/responses + instructions/input
-//
-// 非 OpenAI provider 固定使用 chat_completions 作为占位默认值，避免为每个 provider 单独扩表。
+// MonitorAPIMode selects a provider-native request or one of the OpenAI-compatible protocols.
 const (
+	MonitorAPIModeNative          = "native"
 	MonitorAPIModeChatCompletions = "chat_completions"
 	MonitorAPIModeResponses       = "responses"
 )
 
+const (
+	ChannelMonitorManagedAPIKeyIDMetadataKey    = "sub2api:managed_api_key_id"
+	ChannelMonitorManagedAPIKeyGroupMetadataKey = "sub2api:managed_api_key_group_id"
+	ChannelMonitorManagedAPIKeyOwnerMetadataKey = "sub2api:managed_api_key_owner_id"
+	ChannelMonitorAllModelsMetadataKey          = "sub2api:all_models"
+	ChannelMonitorAllModelsSnapshotMetadataKey  = "sub2api:all_models_snapshot"
+)
+
 // ChannelMonitor 渠道监控配置（service 层模型，不直接暴露 ent 类型）。
 type ChannelMonitor struct {
-	ID              int64
-	Name            string
-	Provider        string
-	MonitorMode     string
-	ChannelID       *int64
-	GroupID         *int64
-	APIMode         string
-	Endpoint        string
-	APIKey          string // 解密后的明文 API Key（仅在 service 内部使用，handler 层不应直接序列化返回）
-	PrimaryModel    string
-	ExtraModels     []string
-	GroupName       string
-	Enabled         bool
-	IntervalSeconds int
-	JitterSeconds   int // 每次调度 ± [0, jitter] 的随机偏移（秒），0 = 固定间隔
-	LastCheckedAt   *time.Time
-	CreatedBy       int64
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
+	ManagedAPIKeyID      int64
+	ManagedAPIKeyGroupID int64
+	ManagedAPIKeyOwnerID int64
+	AllModels            bool
+	AllModelsSnapshot    []string
+	ID                   int64
+	Name                 string
+	Provider             string
+	MonitorMode          string
+	ChannelID            *int64
+	GroupID              *int64
+	APIMode              string
+	Endpoint             string
+	APIKey               string // 解密后的明文 API Key（仅在 service 内部使用，handler 层不应直接序列化返回）
+	PrimaryModel         string
+	ExtraModels          []string
+	GroupName            string
+	Enabled              bool
+	IntervalSeconds      int
+	JitterSeconds        int // 每次调度 ± [0, jitter] 的随机偏移（秒），0 = 固定间隔
+	LastCheckedAt        *time.Time
+	CreatedBy            int64
+	CreatedAt            time.Time
+	UpdatedAt            time.Time
 
 	// 请求自定义快照（来自模板拷贝 or 用户手填，运行时直接读取）
 	TemplateID       *int64            // 仅用于 UI 分组 + 一键应用，运行时不用
@@ -76,29 +85,32 @@ type ChannelMonitorListParams struct {
 
 // ChannelMonitorCreateParams 创建参数。
 type ChannelMonitorCreateParams struct {
-	Name             string
-	Provider         string
-	MonitorMode      string
-	ChannelID        *int64
-	GroupID          *int64
-	APIMode          string
-	Endpoint         string
-	APIKey           string
-	PrimaryModel     string
-	ExtraModels      []string
-	GroupName        string
-	Enabled          bool
-	IntervalSeconds  int
-	JitterSeconds    int
-	CreatedBy        int64
-	TemplateID       *int64
-	ExtraHeaders     map[string]string
-	BodyOverrideMode string
-	BodyOverride     map[string]any
+	AllModels            bool
+	ManagedAPIKeyGroupID *int64
+	Name                 string
+	Provider             string
+	MonitorMode          string
+	ChannelID            *int64
+	GroupID              *int64
+	APIMode              string
+	Endpoint             string
+	APIKey               string
+	PrimaryModel         string
+	ExtraModels          []string
+	GroupName            string
+	Enabled              bool
+	IntervalSeconds      int
+	JitterSeconds        int
+	CreatedBy            int64
+	TemplateID           *int64
+	ExtraHeaders         map[string]string
+	BodyOverrideMode     string
+	BodyOverride         map[string]any
 }
 
 // ChannelMonitorUpdateParams 更新参数（指针字段表示"未提供则不更新"）。
 type ChannelMonitorUpdateParams struct {
+	AllModels       *bool
 	Name            *string
 	Provider        *string
 	MonitorMode     *string

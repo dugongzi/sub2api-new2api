@@ -1240,9 +1240,20 @@ func ProvideChannelMonitorService(
 	encryptor SecretEncryptor,
 	channelRepo ChannelRepository,
 	groupRepo GroupRepository,
+	apiKeyService *APIKeyService,
+	gatewayService *GatewayService,
+	cfg *config.Config,
 ) *ChannelMonitorService {
 	svc := NewChannelMonitorService(repo, encryptor, channelRepo)
 	svc.SetGroupRepository(groupRepo)
+	if cfg != nil {
+		svc.managedOrigin = normalizeTrustedMonitorOrigin(cfg.Server.FrontendURL)
+		if svc.managedOrigin == "" && len(cfg.CORS.AllowedOrigins) == 1 && cfg.CORS.AllowedOrigins[0] != "*" {
+			svc.managedOrigin = normalizeTrustedMonitorOrigin(cfg.CORS.AllowedOrigins[0])
+		}
+	}
+	svc.SetManagedAPIKeyService(apiKeyService)
+	svc.SetModelSource(gatewayService)
 	return svc
 }
 

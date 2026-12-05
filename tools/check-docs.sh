@@ -156,7 +156,7 @@ for readme in README.md README_CN.md README_JA.md; do
 	fi
 done
 
-go_version=$(awk '$1 == "go" { print $2; exit }' backend/go.mod)
+go_version=$(awk '$1 == "go" { sub(/\r$/, "", $2); print $2; exit }' backend/go.mod)
 for readme in README.md README_CN.md README_JA.md; do
 	if ! grep -Fq "Go-$go_version-" "$readme"; then
 		echo "docs error: $readme Go badge does not match backend/go.mod ($go_version)" >&2

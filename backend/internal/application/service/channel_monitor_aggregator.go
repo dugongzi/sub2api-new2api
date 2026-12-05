@@ -63,6 +63,9 @@ func (s *ChannelMonitorService) ListUserView(ctx context.Context) ([]*UserMonito
 	if len(monitors) == 0 {
 		return []*UserMonitorView{}, nil
 	}
+	for _, monitor := range monitors {
+		s.expandAllPassiveModels(ctx, monitor)
+	}
 
 	ids, primaryByID, extrasByID := collectMonitorIndexes(monitors)
 	latestMap := s.batchLatest(ctx, ids)
@@ -159,6 +162,7 @@ func (s *ChannelMonitorService) GetUserDetail(ctx context.Context, id int64) (*U
 	if !m.Enabled {
 		return nil, ErrChannelMonitorNotFound
 	}
+	s.expandAllPassiveModels(ctx, m)
 
 	latest, err := s.repo.ListLatestPerModel(ctx, id)
 	if err != nil {
@@ -191,6 +195,7 @@ func (s *ChannelMonitorService) GetUserDetails(ctx context.Context, ids []int64)
 	}
 	monitorsByID := make(map[int64]*ChannelMonitor, len(monitors))
 	for _, monitor := range monitors {
+		s.expandAllPassiveModels(ctx, monitor)
 		monitorsByID[monitor.ID] = monitor
 	}
 

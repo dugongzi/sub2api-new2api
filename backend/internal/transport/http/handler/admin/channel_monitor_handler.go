@@ -38,24 +38,26 @@ func NewChannelMonitorHandler(monitorService *service.ChannelMonitorService) *Ch
 // --- Request / Response ---
 
 type channelMonitorCreateRequest struct {
-	Name             string            `json:"name" binding:"required,max=100"`
-	Provider         string            `json:"provider" binding:"required,oneof=openai anthropic gemini grok kimi zhipu deepseek minimax opencode_go"`
-	MonitorMode      string            `json:"monitor_mode" binding:"omitempty,oneof=active passive"`
-	ChannelID        *int64            `json:"channel_id" binding:"omitempty,min=1"`
-	GroupID          *int64            `json:"group_id" binding:"omitempty,min=1"`
-	APIMode          string            `json:"api_mode" binding:"omitempty,oneof=chat_completions responses"`
-	Endpoint         string            `json:"endpoint" binding:"omitempty,max=500"`
-	APIKey           string            `json:"api_key" binding:"omitempty,max=2000"`
-	PrimaryModel     string            `json:"primary_model" binding:"max=200"`
-	ExtraModels      []string          `json:"extra_models"`
-	GroupName        string            `json:"group_name" binding:"max=100"`
-	Enabled          *bool             `json:"enabled"`
-	IntervalSeconds  int               `json:"interval_seconds" binding:"required,min=15,max=3600"`
-	JitterSeconds    int               `json:"jitter_seconds" binding:"omitempty,min=0,max=3585"`
-	TemplateID       *int64            `json:"template_id"`
-	ExtraHeaders     map[string]string `json:"extra_headers"`
-	BodyOverrideMode string            `json:"body_override_mode" binding:"omitempty,oneof=off merge replace"`
-	BodyOverride     map[string]any    `json:"body_override"`
+	Name                 string            `json:"name" binding:"required,max=100"`
+	Provider             string            `json:"provider" binding:"required,oneof=openai anthropic gemini grok kimi zhipu deepseek minimax opencode_go"`
+	MonitorMode          string            `json:"monitor_mode" binding:"omitempty,oneof=active passive"`
+	ChannelID            *int64            `json:"channel_id" binding:"omitempty,min=1"`
+	GroupID              *int64            `json:"group_id" binding:"omitempty,min=1"`
+	APIMode              string            `json:"api_mode" binding:"omitempty,oneof=native chat_completions responses"`
+	Endpoint             string            `json:"endpoint" binding:"omitempty,max=500"`
+	APIKey               string            `json:"api_key" binding:"omitempty,max=2000"`
+	ManagedAPIKeyGroupID *int64            `json:"managed_api_key_group_id" binding:"omitempty,min=1"`
+	AllModels            bool              `json:"all_models"`
+	PrimaryModel         string            `json:"primary_model" binding:"max=200"`
+	ExtraModels          []string          `json:"extra_models"`
+	GroupName            string            `json:"group_name" binding:"max=100"`
+	Enabled              *bool             `json:"enabled"`
+	IntervalSeconds      int               `json:"interval_seconds" binding:"required,min=15,max=3600"`
+	JitterSeconds        int               `json:"jitter_seconds" binding:"omitempty,min=0,max=3585"`
+	TemplateID           *int64            `json:"template_id"`
+	ExtraHeaders         map[string]string `json:"extra_headers"`
+	BodyOverrideMode     string            `json:"body_override_mode" binding:"omitempty,oneof=off merge replace"`
+	BodyOverride         map[string]any    `json:"body_override"`
 }
 
 type channelMonitorUpdateRequest struct {
@@ -66,11 +68,12 @@ type channelMonitorUpdateRequest struct {
 	ClearChannel     bool               `json:"clear_channel"`
 	GroupID          *int64             `json:"group_id" binding:"omitempty,min=1"`
 	ClearGroup       bool               `json:"clear_group"`
-	APIMode          *string            `json:"api_mode" binding:"omitempty,oneof=chat_completions responses"`
+	APIMode          *string            `json:"api_mode" binding:"omitempty,oneof=native chat_completions responses"`
 	Endpoint         *string            `json:"endpoint" binding:"omitempty,max=500"`
 	APIKey           *string            `json:"api_key" binding:"omitempty,max=2000"`
 	PrimaryModel     *string            `json:"primary_model" binding:"omitempty,max=200"`
 	ExtraModels      *[]string          `json:"extra_models"`
+	AllModels        *bool              `json:"all_models"`
 	GroupName        *string            `json:"group_name" binding:"omitempty,max=100"`
 	Enabled          *bool              `json:"enabled"`
 	IntervalSeconds  *int               `json:"interval_seconds" binding:"omitempty,min=15,max=3600"`
@@ -83,30 +86,32 @@ type channelMonitorUpdateRequest struct {
 }
 
 type channelMonitorResponse struct {
-	ID                  int64                                `json:"id"`
-	Name                string                               `json:"name"`
-	Provider            string                               `json:"provider"`
-	MonitorMode         string                               `json:"monitor_mode"`
-	ChannelID           *int64                               `json:"channel_id"`
-	GroupID             *int64                               `json:"group_id"`
-	APIMode             string                               `json:"api_mode"`
-	Endpoint            string                               `json:"endpoint"`
-	APIKeyMasked        string                               `json:"api_key_masked"`
-	APIKeyDecryptFailed bool                                 `json:"api_key_decrypt_failed"`
-	PrimaryModel        string                               `json:"primary_model"`
-	ExtraModels         []string                             `json:"extra_models"`
-	GroupName           string                               `json:"group_name"`
-	Enabled             bool                                 `json:"enabled"`
-	IntervalSeconds     int                                  `json:"interval_seconds"`
-	JitterSeconds       int                                  `json:"jitter_seconds"`
-	LastCheckedAt       *string                              `json:"last_checked_at"`
-	CreatedBy           int64                                `json:"created_by"`
-	CreatedAt           string                               `json:"created_at"`
-	UpdatedAt           string                               `json:"updated_at"`
-	PrimaryStatus       string                               `json:"primary_status"`
-	PrimaryLatencyMs    *int                                 `json:"primary_latency_ms"`
-	Availability7d      float64                              `json:"availability_7d"`
-	ExtraModelsStatus   []dto.ChannelMonitorExtraModelStatus `json:"extra_models_status"`
+	ID                   int64                                `json:"id"`
+	Name                 string                               `json:"name"`
+	Provider             string                               `json:"provider"`
+	MonitorMode          string                               `json:"monitor_mode"`
+	ChannelID            *int64                               `json:"channel_id"`
+	GroupID              *int64                               `json:"group_id"`
+	APIMode              string                               `json:"api_mode"`
+	Endpoint             string                               `json:"endpoint"`
+	APIKeyMasked         string                               `json:"api_key_masked"`
+	APIKeyDecryptFailed  bool                                 `json:"api_key_decrypt_failed"`
+	ManagedAPIKeyGroupID *int64                               `json:"managed_api_key_group_id,omitempty"`
+	AllModels            bool                                 `json:"all_models"`
+	PrimaryModel         string                               `json:"primary_model"`
+	ExtraModels          []string                             `json:"extra_models"`
+	GroupName            string                               `json:"group_name"`
+	Enabled              bool                                 `json:"enabled"`
+	IntervalSeconds      int                                  `json:"interval_seconds"`
+	JitterSeconds        int                                  `json:"jitter_seconds"`
+	LastCheckedAt        *string                              `json:"last_checked_at"`
+	CreatedBy            int64                                `json:"created_by"`
+	CreatedAt            string                               `json:"created_at"`
+	UpdatedAt            string                               `json:"updated_at"`
+	PrimaryStatus        string                               `json:"primary_status"`
+	PrimaryLatencyMs     *int                                 `json:"primary_latency_ms"`
+	Availability7d       float64                              `json:"availability_7d"`
+	ExtraModelsStatus    []dto.ChannelMonitorExtraModelStatus `json:"extra_models_status"`
 	// 请求自定义快照：前端编辑 / 展示「高级设置」用
 	TemplateID       *int64            `json:"template_id"`
 	ExtraHeaders     map[string]string `json:"extra_headers"`
@@ -144,6 +149,13 @@ func maskAPIKey(plain string) string {
 	return plain[:monitorAPIKeyMaskPrefix] + monitorAPIKeyMaskSuffix
 }
 
+func positiveInt64Pointer(value int64) *int64 {
+	if value <= 0 {
+		return nil
+	}
+	return &value
+}
+
 func channelMonitorToResponse(m *service.ChannelMonitor) *channelMonitorResponse {
 	if m == nil {
 		return nil
@@ -157,29 +169,31 @@ func channelMonitorToResponse(m *service.ChannelMonitor) *channelMonitorResponse
 		headers = map[string]string{}
 	}
 	resp := &channelMonitorResponse{
-		ID:                  m.ID,
-		Name:                m.Name,
-		Provider:            m.Provider,
-		MonitorMode:         m.MonitorMode,
-		ChannelID:           m.ChannelID,
-		GroupID:             m.GroupID,
-		APIMode:             m.APIMode,
-		Endpoint:            m.Endpoint,
-		APIKeyMasked:        maskAPIKey(m.APIKey),
-		APIKeyDecryptFailed: m.APIKeyDecryptFailed,
-		PrimaryModel:        m.PrimaryModel,
-		ExtraModels:         extras,
-		GroupName:           m.GroupName,
-		Enabled:             m.Enabled,
-		IntervalSeconds:     m.IntervalSeconds,
-		JitterSeconds:       m.JitterSeconds,
-		CreatedBy:           m.CreatedBy,
-		CreatedAt:           m.CreatedAt.UTC().Format(time.RFC3339),
-		UpdatedAt:           m.UpdatedAt.UTC().Format(time.RFC3339),
-		TemplateID:          m.TemplateID,
-		ExtraHeaders:        headers,
-		BodyOverrideMode:    m.BodyOverrideMode,
-		BodyOverride:        m.BodyOverride,
+		ManagedAPIKeyGroupID: positiveInt64Pointer(m.ManagedAPIKeyGroupID),
+		AllModels:            m.AllModels,
+		ID:                   m.ID,
+		Name:                 m.Name,
+		Provider:             m.Provider,
+		MonitorMode:          m.MonitorMode,
+		ChannelID:            m.ChannelID,
+		GroupID:              m.GroupID,
+		APIMode:              m.APIMode,
+		Endpoint:             m.Endpoint,
+		APIKeyMasked:         maskAPIKey(m.APIKey),
+		APIKeyDecryptFailed:  m.APIKeyDecryptFailed,
+		PrimaryModel:         m.PrimaryModel,
+		ExtraModels:          extras,
+		GroupName:            m.GroupName,
+		Enabled:              m.Enabled,
+		IntervalSeconds:      m.IntervalSeconds,
+		JitterSeconds:        m.JitterSeconds,
+		CreatedBy:            m.CreatedBy,
+		CreatedAt:            m.CreatedAt.UTC().Format(time.RFC3339),
+		UpdatedAt:            m.UpdatedAt.UTC().Format(time.RFC3339),
+		TemplateID:           m.TemplateID,
+		ExtraHeaders:         headers,
+		BodyOverrideMode:     m.BodyOverrideMode,
+		BodyOverride:         m.BodyOverride,
 		// PrimaryStatus / PrimaryLatencyMs / Availability7d 由 List handler 在批量聚合后填充。
 	}
 	if m.LastCheckedAt != nil {
@@ -328,25 +342,27 @@ func (h *ChannelMonitorHandler) Create(c *gin.Context) {
 	}
 
 	m, err := h.monitorService.Create(c.Request.Context(), service.ChannelMonitorCreateParams{
-		Name:             req.Name,
-		Provider:         req.Provider,
-		MonitorMode:      req.MonitorMode,
-		ChannelID:        req.ChannelID,
-		GroupID:          req.GroupID,
-		APIMode:          req.APIMode,
-		Endpoint:         req.Endpoint,
-		APIKey:           req.APIKey,
-		PrimaryModel:     req.PrimaryModel,
-		ExtraModels:      req.ExtraModels,
-		GroupName:        req.GroupName,
-		Enabled:          enabled,
-		IntervalSeconds:  req.IntervalSeconds,
-		JitterSeconds:    req.JitterSeconds,
-		CreatedBy:        subject.UserID,
-		TemplateID:       req.TemplateID,
-		ExtraHeaders:     req.ExtraHeaders,
-		BodyOverrideMode: req.BodyOverrideMode,
-		BodyOverride:     req.BodyOverride,
+		Name:                 req.Name,
+		Provider:             req.Provider,
+		MonitorMode:          req.MonitorMode,
+		ChannelID:            req.ChannelID,
+		GroupID:              req.GroupID,
+		APIMode:              req.APIMode,
+		Endpoint:             req.Endpoint,
+		APIKey:               req.APIKey,
+		ManagedAPIKeyGroupID: req.ManagedAPIKeyGroupID,
+		PrimaryModel:         req.PrimaryModel,
+		ExtraModels:          req.ExtraModels,
+		AllModels:            req.AllModels,
+		GroupName:            req.GroupName,
+		Enabled:              enabled,
+		IntervalSeconds:      req.IntervalSeconds,
+		JitterSeconds:        req.JitterSeconds,
+		CreatedBy:            subject.UserID,
+		TemplateID:           req.TemplateID,
+		ExtraHeaders:         req.ExtraHeaders,
+		BodyOverrideMode:     req.BodyOverrideMode,
+		BodyOverride:         req.BodyOverride,
 	})
 	if err != nil {
 		response.ErrorFrom(c, err)
@@ -437,6 +453,7 @@ func (h *ChannelMonitorHandler) Update(c *gin.Context) {
 		APIKey:           req.APIKey,
 		PrimaryModel:     req.PrimaryModel,
 		ExtraModels:      req.ExtraModels,
+		AllModels:        req.AllModels,
 		GroupName:        req.GroupName,
 		Enabled:          req.Enabled,
 		IntervalSeconds:  req.IntervalSeconds,

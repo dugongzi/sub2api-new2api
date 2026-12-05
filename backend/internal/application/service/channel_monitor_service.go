@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"net/url"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -68,15 +70,37 @@ type ChannelMonitorGroupRepository interface {
 	GetByID(ctx context.Context, id int64) (*Group, error)
 }
 
+type ChannelMonitorManagedAPIKeyService interface {
+	GetByID(ctx context.Context, id int64) (*APIKey, error)
+	Create(ctx context.Context, userID int64, req CreateAPIKeyRequest) (*APIKey, error)
+	Delete(ctx context.Context, id int64, userID int64) error
+}
+
+type ChannelMonitorModelSource interface {
+	GetAvailableModelsWithError(ctx context.Context, groupID *int64, platform string) ([]string, error)
+}
+
+type ChannelMonitorModelSnapshotRepository interface {
+	UpdateAllModelsSnapshot(ctx context.Context, monitorID int64, models []string) error
+}
+
+type ChannelMonitorManagedAPIKeyLocker interface {
+	AcquireManagedAPIKeyLock(ctx context.Context, ownerID, groupID int64) (func(), error)
+}
+
 // ChannelMonitorService 渠道监控管理服务。
 type ChannelMonitorService struct {
 	repo        ChannelMonitorRepository
 	encryptor   SecretEncryptor
 	channelRepo ChannelRepository
 	groupRepo   ChannelMonitorGroupRepository
+	modelSource ChannelMonitorModelSource
 	// scheduler 由 wire 通过 SetScheduler 注入；CRUD 后调用对应钩子即时同步任务。
 	// 测试或未注入场景下保持 nil，所有钩子调用变为 no-op。
-	scheduler MonitorScheduler
+	scheduler       MonitorScheduler
+	managedOrigin   string
+	apiKeyService   ChannelMonitorManagedAPIKeyService
+	managedAPIKeyMu sync.Mutex
 }
 
 const maxChannelMonitorNameRunes = 100
@@ -101,6 +125,150 @@ func NewChannelMonitorService(repo ChannelMonitorRepository, encryptor SecretEnc
 // repositories while production always injects it through wire.
 func (s *ChannelMonitorService) SetGroupRepository(repo ChannelMonitorGroupRepository) {
 	s.groupRepo = repo
+}
+
+func (s *ChannelMonitorService) SetManagedAPIKeyService(apiKeyService ChannelMonitorManagedAPIKeyService) {
+	s.apiKeyService = apiKeyService
+}
+
+func (s *ChannelMonitorService) SetModelSource(source ChannelMonitorModelSource) {
+	s.modelSource = source
+}
+
+func (s *ChannelMonitorService) acquireManagedAPIKeyLock(ctx context.Context, ownerID, groupID int64) (func(), error) {
+	if ownerID <= 0 || groupID <= 0 {
+		return nil, ErrChannelMonitorManagedAPIKeyGroupInvalid
+	}
+	s.managedAPIKeyMu.Lock()
+	if locker, ok := s.repo.(ChannelMonitorManagedAPIKeyLocker); ok {
+		release, err := locker.AcquireManagedAPIKeyLock(ctx, ownerID, groupID)
+		if err != nil {
+			s.managedAPIKeyMu.Unlock()
+			return nil, fmt.Errorf("lock managed channel monitor API key: %w", err)
+		}
+		return func() { release(); s.managedAPIKeyMu.Unlock() }, nil
+	}
+	return s.managedAPIKeyMu.Unlock, nil
+}
+
+func (s *ChannelMonitorService) getOrCreateManagedAPIKey(ctx context.Context, ownerID int64, provider, endpoint, origin string, groupID int64) (*APIKey, bool, error) {
+	if s.apiKeyService == nil || s.groupRepo == nil || ownerID <= 0 || groupID <= 0 {
+		return nil, false, ErrChannelMonitorManagedAPIKeyUnavailable
+	}
+	if !sameMonitorOrigin(endpoint, origin) {
+		return nil, false, ErrChannelMonitorManagedAPIKeyOriginMismatch
+	}
+	group, err := s.groupRepo.GetByID(ctx, groupID)
+	if err != nil || group == nil || group.Status != StatusActive || group.Platform != provider {
+		return nil, false, ErrChannelMonitorManagedAPIKeyGroupInvalid
+	}
+
+	// The caller holds the per-owner/group lock through monitor persistence so
+	// concurrent requests cannot create duplicate keys before the first monitor row commits.
+	for page := 1; ; page++ {
+		items, total, err := s.repo.List(ctx, ChannelMonitorListParams{Page: page, PageSize: 200})
+		if err != nil {
+			return nil, false, fmt.Errorf("find managed channel monitor API key: %w", err)
+		}
+		for _, monitor := range items {
+			if monitor.CreatedBy != ownerID || monitor.ManagedAPIKeyGroupID != groupID || monitor.ManagedAPIKeyID <= 0 || monitor.ManagedAPIKeyOwnerID != ownerID {
+				continue
+			}
+			key, err := s.apiKeyService.GetByID(ctx, monitor.ManagedAPIKeyID)
+			if err != nil {
+				return nil, false, fmt.Errorf("load managed channel monitor API key: %w", err)
+			}
+			if key == nil || key.UserID != ownerID || key.Status != StatusActive || key.Key == "" || key.GroupID == nil || *key.GroupID != groupID {
+				return nil, false, ErrChannelMonitorManagedAPIKeyUnavailable
+			}
+			return key, false, nil
+		}
+		if int64(page*200) >= total || len(items) == 0 {
+			break
+		}
+	}
+
+	groupIDCopy := groupID
+	name := truncateMonitorName("check-" + group.Name)
+	key, err := s.apiKeyService.Create(ctx, ownerID, CreateAPIKeyRequest{Name: name, GroupID: &groupIDCopy})
+	if err != nil {
+		return nil, false, fmt.Errorf("create managed channel monitor API key: %w", err)
+	}
+	if key == nil || key.ID <= 0 || key.Key == "" {
+		return nil, false, ErrChannelMonitorManagedAPIKeyUnavailable
+	}
+	return key, true, nil
+}
+
+func normalizeTrustedMonitorOrigin(raw string) string {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil || u.Scheme == "" || u.Hostname() == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
+		return ""
+	}
+	if !strings.EqualFold(u.Scheme, "http") && !strings.EqualFold(u.Scheme, "https") {
+		return ""
+	}
+	return u.Scheme + "://" + u.Host
+}
+
+func sameMonitorOrigin(endpoint, origin string) bool {
+	endpointURL, err := url.Parse(strings.TrimSpace(endpoint))
+	if err != nil {
+		return false
+	}
+	originURL, err := url.Parse(strings.TrimSpace(origin))
+	if err != nil {
+		return false
+	}
+	if endpointURL.Scheme == "" || endpointURL.Hostname() == "" || originURL.Scheme == "" || originURL.Hostname() == "" {
+		return false
+	}
+	if endpointURL.User != nil || originURL.User != nil || originURL.Path != "" && originURL.Path != "/" || originURL.RawQuery != "" || originURL.Fragment != "" {
+		return false
+	}
+	return strings.EqualFold(endpointURL.Scheme, originURL.Scheme) && strings.EqualFold(endpointURL.Hostname(), originURL.Hostname()) && effectiveMonitorPort(endpointURL) == effectiveMonitorPort(originURL)
+}
+
+func effectiveMonitorPort(u *url.URL) string {
+	if port := u.Port(); port != "" {
+		return port
+	}
+	if strings.EqualFold(u.Scheme, "https") {
+		return "443"
+	}
+	if strings.EqualFold(u.Scheme, "http") {
+		return "80"
+	}
+	return ""
+}
+
+func truncateMonitorName(name string) string {
+	runes := []rune(strings.TrimSpace(name))
+	if len(runes) > maxChannelMonitorNameRunes {
+		runes = runes[:maxChannelMonitorNameRunes]
+	}
+	return string(runes)
+}
+
+func managedAPIKeyID(key *APIKey) int64 {
+	if key == nil {
+		return 0
+	}
+	return key.ID
+}
+
+func managedAPIKeyGroupID(key *APIKey, groupID *int64) int64 {
+	if key == nil || groupID == nil {
+		return 0
+	}
+	return *groupID
+}
+
+func managedAPIKeyOwnerID(key *APIKey, ownerID int64) int64 {
+	if key == nil {
+		return 0
+	}
+	return ownerID
 }
 
 // ---------- CRUD ----------
@@ -148,36 +316,69 @@ func (s *ChannelMonitorService) Create(ctx context.Context, p ChannelMonitorCrea
 	if err := validateExtraHeaders(p.ExtraHeaders); err != nil {
 		return nil, err
 	}
+	var managedKey *APIKey
+	managedKeyCreated := false
+	if p.ManagedAPIKeyGroupID != nil {
+		if defaultMonitorMode(p.MonitorMode) != MonitorModeActive || strings.TrimSpace(p.APIKey) != "" {
+			return nil, ErrChannelMonitorManagedAPIKeyGroupInvalid
+		}
+		releaseManagedKeyLock, lockErr := s.acquireManagedAPIKeyLock(ctx, p.CreatedBy, *p.ManagedAPIKeyGroupID)
+		if lockErr != nil {
+			return nil, lockErr
+		}
+		defer releaseManagedKeyLock()
+		var err error
+		managedKey, managedKeyCreated, err = s.getOrCreateManagedAPIKey(ctx, p.CreatedBy, p.Provider, p.Endpoint, s.managedOrigin, *p.ManagedAPIKeyGroupID)
+		if err != nil {
+			return nil, err
+		}
+		p.APIKey = managedKey.Key
+	}
+	rollbackManagedKey := func() {
+		if managedKeyCreated && managedKey != nil {
+			rollbackCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+			defer cancel()
+			if err := s.apiKeyService.Delete(rollbackCtx, managedKey.ID, p.CreatedBy); err != nil {
+				slog.Error("channel_monitor: failed to roll back generated API key", "key_id", managedKey.ID, "error", err)
+			}
+		}
+	}
 	encrypted := ""
 	if strings.TrimSpace(p.APIKey) != "" {
 		var err error
 		encrypted, err = s.encryptor.Encrypt(strings.TrimSpace(p.APIKey))
 		if err != nil {
+			rollbackManagedKey()
 			return nil, fmt.Errorf("encrypt api key: %w", err)
 		}
 	}
 	m := &ChannelMonitor{
-		Name:             strings.TrimSpace(p.Name),
-		Provider:         p.Provider,
-		MonitorMode:      defaultMonitorMode(p.MonitorMode),
-		ChannelID:        cloneInt64Pointer(p.ChannelID),
-		GroupID:          cloneInt64Pointer(p.GroupID),
-		APIMode:          defaultAPIMode(p.APIMode),
-		Endpoint:         normalizeEndpoint(p.Endpoint),
-		APIKey:           encrypted, // 注意：传入 repository 时该字段为密文
-		PrimaryModel:     normalizeMonitorPrimaryModel(p.Provider, p.PrimaryModel),
-		ExtraModels:      normalizeModels(p.ExtraModels),
-		GroupName:        strings.TrimSpace(p.GroupName),
-		Enabled:          p.Enabled,
-		IntervalSeconds:  p.IntervalSeconds,
-		JitterSeconds:    p.JitterSeconds,
-		CreatedBy:        p.CreatedBy,
-		TemplateID:       p.TemplateID,
-		ExtraHeaders:     emptyHeadersIfNil(p.ExtraHeaders),
-		BodyOverrideMode: defaultBodyMode(p.BodyOverrideMode),
-		BodyOverride:     p.BodyOverride,
+		ManagedAPIKeyID:      managedAPIKeyID(managedKey),
+		ManagedAPIKeyGroupID: managedAPIKeyGroupID(managedKey, p.ManagedAPIKeyGroupID),
+		ManagedAPIKeyOwnerID: managedAPIKeyOwnerID(managedKey, p.CreatedBy),
+		AllModels:            p.AllModels && defaultMonitorMode(p.MonitorMode) == MonitorModePassive,
+		Name:                 strings.TrimSpace(p.Name),
+		Provider:             p.Provider,
+		MonitorMode:          defaultMonitorMode(p.MonitorMode),
+		ChannelID:            cloneInt64Pointer(p.ChannelID),
+		GroupID:              cloneInt64Pointer(p.GroupID),
+		APIMode:              defaultAPIModeForProvider(p.Provider, p.APIMode),
+		Endpoint:             normalizeEndpoint(p.Endpoint),
+		APIKey:               encrypted, // 注意：传入 repository 时该字段为密文
+		PrimaryModel:         normalizeMonitorPrimaryModel(p.Provider, p.PrimaryModel),
+		ExtraModels:          normalizeModels(p.ExtraModels),
+		GroupName:            strings.TrimSpace(p.GroupName),
+		Enabled:              p.Enabled,
+		IntervalSeconds:      p.IntervalSeconds,
+		JitterSeconds:        p.JitterSeconds,
+		CreatedBy:            p.CreatedBy,
+		TemplateID:           p.TemplateID,
+		ExtraHeaders:         emptyHeadersIfNil(p.ExtraHeaders),
+		BodyOverrideMode:     defaultBodyMode(p.BodyOverrideMode),
+		BodyOverride:         p.BodyOverride,
 	}
 	if err := s.repo.Create(ctx, m); err != nil {
+		rollbackManagedKey()
 		return nil, fmt.Errorf("create channel monitor: %w", err)
 	}
 	// 不再调 s.Get 重走解密链：已知刚加密的明文，直接构造响应。
@@ -247,6 +448,11 @@ func (s *ChannelMonitorService) Duplicate(
 		ExtraHeaders:         cloneChannelMonitorHeaders(source.ExtraHeaders),
 		BodyOverrideMode:     source.BodyOverrideMode,
 		BodyOverride:         bodyOverride,
+		ManagedAPIKeyID:      source.ManagedAPIKeyID,
+		ManagedAPIKeyGroupID: source.ManagedAPIKeyGroupID,
+		ManagedAPIKeyOwnerID: source.ManagedAPIKeyOwnerID,
+		AllModels:            source.AllModels,
+		AllModelsSnapshot:    append([]string(nil), source.AllModelsSnapshot...),
 		DuplicateOperationID: operationID,
 	}
 	if err := s.repo.Create(ctx, duplicate); err != nil {
@@ -386,7 +592,11 @@ func validateCreateParams(p ChannelMonitorCreateParams) error {
 	if err := validateEndpoint(p.Endpoint); err != nil {
 		return err
 	}
-	if strings.TrimSpace(p.APIKey) == "" {
+	return validateActiveMonitorAPIKey(p)
+}
+
+func validateActiveMonitorAPIKey(p ChannelMonitorCreateParams) error {
+	if strings.TrimSpace(p.APIKey) == "" && p.ManagedAPIKeyGroupID == nil {
 		return ErrChannelMonitorMissingAPIKey
 	}
 	return nil
@@ -402,9 +612,28 @@ func (s *ChannelMonitorService) Update(ctx context.Context, id int64, p ChannelM
 		return nil, err
 	}
 
-	newPlainAPIKey, apiKeyUpdated, err := s.applyAPIKeyUpdate(existing, p.APIKey)
+	oldManagedKeyID, oldManagedKeyOwnerID := existing.ManagedAPIKeyID, existing.ManagedAPIKeyOwnerID
+	oldProvider := existing.Provider
+	apiKeyInput := p.APIKey
+	if defaultMonitorMode(existing.MonitorMode) == MonitorModePassive {
+		apiKeyInput = nil
+	}
+	newPlainAPIKey, apiKeyUpdated, err := s.applyAPIKeyUpdate(existing, apiKeyInput)
 	if err != nil {
 		return nil, err
+	}
+	if apiKeyUpdated {
+		existing.ManagedAPIKeyID, existing.ManagedAPIKeyGroupID, existing.ManagedAPIKeyOwnerID = 0, 0, 0
+	}
+	if existing.ManagedAPIKeyID > 0 && defaultMonitorMode(existing.MonitorMode) == MonitorModeActive && p.Provider != nil && *p.Provider != oldProvider {
+		return nil, ErrChannelMonitorManagedAPIKeyGroupInvalid
+	}
+	if existing.ManagedAPIKeyID > 0 && defaultMonitorMode(existing.MonitorMode) == MonitorModeActive && !sameMonitorOrigin(existing.Endpoint, s.managedOrigin) {
+		return nil, ErrChannelMonitorManagedAPIKeyOriginMismatch
+	}
+	if defaultMonitorMode(existing.MonitorMode) == MonitorModePassive {
+		existing.ManagedAPIKeyID, existing.ManagedAPIKeyGroupID, existing.ManagedAPIKeyOwnerID = 0, 0, 0
+		existing.APIKey = ""
 	}
 	if err := s.validateMonitorForUpdate(ctx, existing); err != nil {
 		return nil, err
@@ -417,6 +646,15 @@ func (s *ChannelMonitorService) Update(ctx context.Context, id int64, p ChannelM
 	// 不再调 s.Get 重走解密链：避免二次解密带来的"密文被静默清空"风险（与 Create 一致）。
 	if apiKeyUpdated {
 		existing.APIKey = newPlainAPIKey
+		existing.ManagedAPIKeyID, existing.ManagedAPIKeyGroupID, existing.ManagedAPIKeyOwnerID = 0, 0, 0
+		if oldManagedKeyID > 0 {
+			s.deleteManagedAPIKeyIfUnreferenced(ctx, oldManagedKeyID, oldManagedKeyOwnerID, existing.ID)
+		}
+	} else if defaultMonitorMode(existing.MonitorMode) == MonitorModePassive {
+		existing.APIKey = ""
+		if oldManagedKeyID > 0 {
+			s.deleteManagedAPIKeyIfUnreferenced(ctx, oldManagedKeyID, oldManagedKeyOwnerID, existing.ID)
+		}
 	} else {
 		s.decryptInPlace(existing)
 	}
@@ -447,8 +685,15 @@ func (s *ChannelMonitorService) applyAPIKeyUpdate(existing *ChannelMonitor, raw 
 
 // Delete 删除监控（历史通过外键 CASCADE 自动清理）。
 func (s *ChannelMonitorService) Delete(ctx context.Context, id int64) error {
+	monitor, err := s.repo.GetByID(ctx, id)
+	if err != nil {
+		return err
+	}
 	if err := s.repo.Delete(ctx, id); err != nil {
 		return fmt.Errorf("delete channel monitor: %w", err)
+	}
+	if monitor.ManagedAPIKeyID > 0 {
+		s.deleteManagedAPIKeyIfUnreferenced(ctx, monitor.ManagedAPIKeyID, monitor.ManagedAPIKeyOwnerID, id)
 	}
 	if s.scheduler != nil {
 		s.scheduler.Unschedule(id)
@@ -456,7 +701,31 @@ func (s *ChannelMonitorService) Delete(ctx context.Context, id int64) error {
 	return nil
 }
 
-// ListHistory 列出某个监控最近的检测历史。
+func (s *ChannelMonitorService) deleteManagedAPIKeyIfUnreferenced(ctx context.Context, keyID, ownerID, excludeMonitorID int64) {
+	if keyID <= 0 || ownerID <= 0 || s.apiKeyService == nil {
+		return
+	}
+	for page := 1; ; page++ {
+		items, total, err := s.repo.List(ctx, ChannelMonitorListParams{Page: page, PageSize: 200})
+		if err != nil {
+			slog.Error("channel_monitor: failed to count managed API key references", "key_id", keyID, "error", err)
+			return
+		}
+		for _, monitor := range items {
+			if monitor.ID != excludeMonitorID && monitor.ManagedAPIKeyID == keyID {
+				return
+			}
+		}
+		if int64(page*200) >= total || len(items) == 0 {
+			break
+		}
+	}
+	if err := s.apiKeyService.Delete(ctx, keyID, ownerID); err != nil {
+		slog.Error("channel_monitor: failed to delete unreferenced managed API key", "key_id", keyID, "owner_id", ownerID, "error", err)
+	}
+}
+
+// ListHistory 列出某个监控最近的检测历史.
 // model 为空表示返回所有模型；limit <= 0 时使用默认值，超过上限会被截断。
 func (s *ChannelMonitorService) ListHistory(ctx context.Context, id int64, model string, limit int) ([]*ChannelMonitorHistoryEntry, error) {
 	if _, err := s.repo.GetByID(ctx, id); err != nil {
@@ -492,6 +761,9 @@ func (s *ChannelMonitorService) RunCheck(ctx context.Context, id int64) ([]*Chec
 		s.persistCheckResults(ctx, m, results)
 		return results, nil
 	}
+	if m.ManagedAPIKeyID > 0 && !sameMonitorOrigin(m.Endpoint, s.managedOrigin) {
+		return nil, ErrChannelMonitorManagedAPIKeyOriginMismatch
+	}
 	if m.APIKeyDecryptFailed {
 		return nil, ErrChannelMonitorAPIKeyDecryptFailed
 	}
@@ -506,6 +778,7 @@ func (s *ChannelMonitorService) runPassiveCheck(ctx context.Context, m *ChannelM
 	}
 	now := time.Now().UTC()
 	start := now.Add(-time.Duration(m.IntervalSeconds) * time.Second)
+	s.expandAllPassiveModels(ctx, m)
 	models := append([]string{m.PrimaryModel}, m.ExtraModels...)
 	samples, err := s.repo.ComputePassiveSamples(ctx, m.ChannelID, m.GroupID, m.Provider, models, start, now)
 	if err != nil {
@@ -516,6 +789,92 @@ func (s *ChannelMonitorService) runPassiveCheck(ctx context.Context, m *ChannelM
 		results = append(results, passiveSampleToCheckResult(sample, now))
 	}
 	return results, nil
+}
+
+func (s *ChannelMonitorService) expandAllPassiveModels(ctx context.Context, monitor *ChannelMonitor) {
+	if monitor == nil || !monitor.AllModels || defaultMonitorMode(monitor.MonitorMode) != MonitorModePassive {
+		return
+	}
+	models, err := s.loadAvailablePassiveModels(ctx, monitor)
+	if err != nil {
+		slog.Warn("channel_monitor: load all passive models failed; keeping last known list", "monitor_id", monitor.ID, "error", err)
+		models = monitor.AllModelsSnapshot
+	} else if !equalModelLists(models, monitor.AllModelsSnapshot) {
+		if repo, ok := s.repo.(ChannelMonitorModelSnapshotRepository); ok && monitor.ID > 0 {
+			if err := repo.UpdateAllModelsSnapshot(ctx, monitor.ID, models); err != nil {
+				slog.Warn("channel_monitor: save all-model snapshot failed", "monitor_id", monitor.ID, "error", err)
+			}
+		}
+		monitor.AllModelsSnapshot = append([]string{}, models...)
+	}
+	monitor.ExtraModels = mergePassiveModels(monitor.PrimaryModel, monitor.ExtraModels, models)
+}
+
+func (s *ChannelMonitorService) loadAvailablePassiveModels(ctx context.Context, monitor *ChannelMonitor) ([]string, error) {
+	if s.modelSource == nil {
+		return nil, fmt.Errorf("available-model source is unavailable")
+	}
+	groupIDs := make([]int64, 0, 1)
+	if monitor.GroupID != nil {
+		groupIDs = append(groupIDs, *monitor.GroupID)
+	} else if monitor.ChannelID != nil {
+		if s.channelRepo == nil {
+			return nil, fmt.Errorf("channel repository is unavailable")
+		}
+		ids, err := s.channelRepo.GetGroupIDs(ctx, *monitor.ChannelID)
+		if err != nil {
+			return nil, fmt.Errorf("resolve channel groups: %w", err)
+		}
+		groupIDs = append(groupIDs, ids...)
+	} else {
+		return nil, ErrChannelMonitorMissingTarget
+	}
+	models := make([]string, 0)
+	for _, id := range groupIDs {
+		groupID := id
+		available, err := s.modelSource.GetAvailableModelsWithError(ctx, &groupID, monitor.Provider)
+		if err != nil {
+			return nil, fmt.Errorf("load available models for group %d: %w", id, err)
+		}
+		models = append(models, available...)
+	}
+	return normalizePassiveModels(monitor.PrimaryModel, models), nil
+}
+
+func normalizePassiveModels(primary string, models []string) []string {
+	primaryKey := strings.ToLower(strings.TrimSpace(primary))
+	seen := make(map[string]struct{}, len(models))
+	out := make([]string, 0, len(models))
+	for _, model := range models {
+		model = strings.TrimSpace(model)
+		key := strings.ToLower(model)
+		if model == "" || key == primaryKey {
+			continue
+		}
+		if _, ok := seen[key]; ok {
+			continue
+		}
+		seen[key] = struct{}{}
+		out = append(out, model)
+	}
+	sort.Strings(out)
+	return out
+}
+
+func mergePassiveModels(primary string, manual, available []string) []string {
+	return normalizePassiveModels(primary, append(append([]string(nil), manual...), available...))
+}
+
+func equalModelLists(a, b []string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
 }
 
 func passiveSampleToCheckResult(sample *ChannelMonitorPassiveSample, checkedAt time.Time) *CheckResult {
@@ -825,6 +1184,12 @@ func applyMonitorUpdate(existing *ChannelMonitor, p ChannelMonitorUpdateParams) 
 	if p.ExtraModels != nil {
 		existing.ExtraModels = normalizeModels(*p.ExtraModels)
 	}
+	if p.AllModels != nil {
+		existing.AllModels = *p.AllModels && existing.MonitorMode == MonitorModePassive
+	}
+	if existing.MonitorMode != MonitorModePassive {
+		existing.AllModels = false
+	}
 	if p.GroupName != nil {
 		existing.GroupName = strings.TrimSpace(*p.GroupName)
 	}
@@ -927,11 +1292,11 @@ func applyMonitorAdvancedUpdate(existing *ChannelMonitor, p ChannelMonitorUpdate
 		}
 		existing.ExtraHeaders = emptyHeadersIfNil(*p.ExtraHeaders)
 	}
-	newAPIMode := defaultAPIMode(existing.APIMode)
+	newAPIMode := defaultAPIModeForProvider(existing.Provider, existing.APIMode)
 	if p.APIMode != nil {
-		newAPIMode = defaultAPIMode(*p.APIMode)
-	} else if existing.Provider != MonitorProviderOpenAI {
-		newAPIMode = MonitorAPIModeChatCompletions
+		newAPIMode = defaultAPIModeForProvider(existing.Provider, *p.APIMode)
+	} else if providerChanged {
+		newAPIMode = defaultAPIModeForProvider(existing.Provider, "")
 	}
 	if err := validateAPIMode(existing.Provider, newAPIMode); err != nil {
 		return err

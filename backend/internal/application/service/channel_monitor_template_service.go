@@ -79,7 +79,7 @@ func (s *ChannelMonitorRequestTemplateService) Create(ctx context.Context, p Cha
 	t := &ChannelMonitorRequestTemplate{
 		Name:             strings.TrimSpace(p.Name),
 		Provider:         p.Provider,
-		APIMode:          defaultAPIMode(p.APIMode),
+		APIMode:          defaultAPIModeForProvider(p.Provider, p.APIMode),
 		Description:      strings.TrimSpace(p.Description),
 		ExtraHeaders:     emptyHeadersIfNil(p.ExtraHeaders),
 		BodyOverrideMode: defaultBodyMode(p.BodyOverrideMode),
@@ -179,9 +179,9 @@ func applyTemplateUpdate(existing *ChannelMonitorRequestTemplate, p ChannelMonit
 	if p.Description != nil {
 		existing.Description = strings.TrimSpace(*p.Description)
 	}
-	newAPIMode := defaultAPIMode(existing.APIMode)
+	newAPIMode := defaultAPIModeForProvider(existing.Provider, existing.APIMode)
 	if p.APIMode != nil {
-		newAPIMode = defaultAPIMode(*p.APIMode)
+		newAPIMode = defaultAPIModeForProvider(existing.Provider, *p.APIMode)
 	}
 	if err := validateAPIMode(existing.Provider, newAPIMode); err != nil {
 		return ErrChannelMonitorTemplateInvalidAPIMode
@@ -218,7 +218,7 @@ func validateBodyModeForProtocol(provider, apiMode, mode string, body map[string
 	if defaultBodyMode(mode) != MonitorBodyOverrideModeReplace {
 		return nil
 	}
-	if err := validateReplaceRequestBody(provider, defaultAPIMode(apiMode), body); err != nil {
+	if err := validateReplaceRequestBody(provider, defaultAPIModeForProvider(provider, apiMode), body); err != nil {
 		return ErrChannelMonitorInvalidRequestBody
 	}
 	return nil

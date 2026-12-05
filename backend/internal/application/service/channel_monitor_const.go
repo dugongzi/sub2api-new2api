@@ -133,6 +133,15 @@ var (
 	ErrChannelMonitorNotFound = infraerrors.NotFound(
 		"CHANNEL_MONITOR_NOT_FOUND", "channel monitor not found",
 	)
+	ErrChannelMonitorManagedAPIKeyUnavailable = infraerrors.ServiceUnavailable(
+		"CHANNEL_MONITOR_MANAGED_API_KEY_UNAVAILABLE", "managed API key service is unavailable",
+	)
+	ErrChannelMonitorManagedAPIKeyOriginMismatch = infraerrors.BadRequest(
+		"CHANNEL_MONITOR_MANAGED_API_KEY_ORIGIN_MISMATCH", "auto-created API keys may only be used with the current site origin",
+	)
+	ErrChannelMonitorManagedAPIKeyGroupInvalid = infraerrors.BadRequest(
+		"CHANNEL_MONITOR_MANAGED_API_KEY_GROUP_INVALID", "select an active group for the current platform to create a monitoring API key",
+	)
 	ErrChannelMonitorInvalidProvider = infraerrors.BadRequest(
 		"CHANNEL_MONITOR_INVALID_PROVIDER", "provider must be one of openai/anthropic/gemini/grok/kimi/zhipu/deepseek/minimax",
 	)
@@ -152,7 +161,7 @@ var (
 		"CHANNEL_MONITOR_TARGET_PROVIDER_MISMATCH", "the selected group platform must match the monitor provider",
 	)
 	ErrChannelMonitorInvalidAPIMode = infraerrors.BadRequest(
-		"CHANNEL_MONITOR_INVALID_API_MODE", "api_mode must be chat_completions or responses; responses is only supported for openai",
+		"CHANNEL_MONITOR_INVALID_API_MODE", "api_mode must be native, chat_completions, or responses; native is only valid for non-openai providers",
 	)
 	ErrChannelMonitorInvalidRequestBody = infraerrors.BadRequest(
 		"CHANNEL_MONITOR_INVALID_REQUEST_BODY", "openai-compatible replace-mode body_override must include non-empty messages for chat_completions or non-empty instructions and input for responses",

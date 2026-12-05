@@ -8,7 +8,7 @@
     <form id="channel-monitor-form" @submit.prevent="handleSubmit" class="space-y-5">
       <div>
         <label class="input-label">{{ t('admin.channelMonitor.form.name') }} <span class="text-red-500">*</span></label>
-        <input v-model="form.name" type="text" required class="input" :placeholder="t('admin.channelMonitor.form.namePlaceholder')" />
+        <input v-model="form.name" type="text" required class="input" :placeholder="t('admin.channelMonitor.form.namePlaceholder')" @input="nameTouched = true" />
       </div>
 
       <div>
@@ -22,7 +22,7 @@
             :aria-pressed="form.monitor_mode === opt.value"
             class="rounded-lg border-2 px-3 py-2 text-left transition-colors"
             :class="monitorModeButtonClass(opt.value)"
-            @click="form.monitor_mode = opt.value"
+            @click="selectMonitorMode(opt.value)"
           >
             <span class="block text-sm font-semibold">{{ opt.label }}</span>
             <span class="mt-0.5 block text-xs opacity-80">{{ opt.hint }}</span>
@@ -50,6 +50,10 @@
       </div>
 
       <div v-if="form.monitor_mode === MONITOR_MODE_PASSIVE" class="space-y-3">
+        <label class="flex items-start gap-2 text-sm text-gray-600 dark:text-gray-300">
+          <input v-model="form.all_models" type="checkbox" class="mt-0.5 rounded border-gray-300 text-primary-600 focus:ring-primary-500" />
+          <span><span class="block font-medium">{{ t('admin.channelMonitor.form.allModels') }}</span><span class="mt-0.5 block text-xs text-gray-400">{{ t('admin.channelMonitor.form.allModelsHint') }}</span></span>
+        </label>
         <div>
           <label class="input-label">{{ t('admin.channelMonitor.form.passiveTarget') }}</label>
           <div class="inline-flex rounded-md border border-gray-200 p-0.5 dark:border-dark-700">
@@ -95,11 +99,11 @@
         </div>
       </div>
 
-      <div v-if="form.monitor_mode === MONITOR_MODE_ACTIVE && form.provider === PROVIDER_OPENAI" class="rounded-lg border border-blue-100 bg-blue-50/50 p-3 dark:border-blue-500/20 dark:bg-blue-500/10">
+      <div v-if="form.monitor_mode === MONITOR_MODE_ACTIVE" class="rounded-lg border border-blue-100 bg-blue-50/50 p-3 dark:border-blue-500/20 dark:bg-blue-500/10">
         <label class="input-label">{{ t('admin.channelMonitor.form.apiMode') }}</label>
         <div class="grid gap-3 sm:grid-cols-2">
           <button
-            v-for="opt in apiModeOptions"
+            v-for="opt in visibleApiModeOptions"
             :key="opt.value"
             type="button"
             :aria-pressed="form.api_mode === opt.value"
@@ -123,7 +127,13 @@
         </div>
       </div>
 
-      <div v-if="form.monitor_mode === MONITOR_MODE_ACTIVE">
+      <div v-if="form.monitor_mode === MONITOR_MODE_ACTIVE && editing && form.managed_api_key_group_id" class="flex items-center justify-between text-xs text-gray-400"><span>{{ t('admin.channelMonitor.form.managedKeyExisting') }}</span><button type="button" class="text-primary-600 hover:underline dark:text-primary-400" @click="form.managed_api_key_group_id = null">{{ t('admin.channelMonitor.form.managedKeySwitchManual') }}</button></div>
+      <div v-if="form.monitor_mode === MONITOR_MODE_ACTIVE && !editing" class="space-y-1">
+        <label class="input-label">{{ t('admin.channelMonitor.form.managedKeyGroup') }}</label>
+        <Select v-model="managedAPIKeyGroupSelectValue" :options="groupOptions" :placeholder="t('admin.channelMonitor.form.groupPlaceholder')" />
+        <p class="text-xs text-gray-400">{{ t('admin.channelMonitor.form.managedKeyHint') }}</p>
+      </div>
+      <div v-if="form.monitor_mode === MONITOR_MODE_ACTIVE && !form.managed_api_key_group_id">
         <label class="input-label">
           {{ t('admin.channelMonitor.form.apiKey') }}<span v-if="!editing || !editing.api_key_masked" class="text-red-500"> *</span>
         </label>
@@ -131,7 +141,7 @@
           <input
             v-model="form.api_key"
             type="password"
-            :required="form.monitor_mode === MONITOR_MODE_ACTIVE && (!editing || !editing.api_key_masked)"
+            :required="form.monitor_mode === MONITOR_MODE_ACTIVE && !form.managed_api_key_group_id && (!editing || !editing.api_key_masked || hadManagedAPIKey)"
             class="input flex-1"
             :placeholder="editing ? t('admin.channelMonitor.form.apiKeyEditPlaceholder') : t('admin.channelMonitor.form.apiKeyPlaceholder')"
           />
@@ -144,24 +154,37 @@
 
       <div>
         <label class="input-label">{{ t('admin.channelMonitor.form.primaryModel') }} <span class="text-red-500">*</span></label>
-        <input
-          v-model="form.primary_model"
+        <input v-if="manualModelEntry" v-model="primaryModelSelectValue" data-testid="monitor-primary-model" class="input" :placeholder="t('admin.channelMonitor.form.primaryModelPlaceholder')" />
+        <Select v-else
+          v-model="primaryModelSelectValue"
           data-testid="monitor-primary-model"
-          type="text"
-          required
-          class="input font-medium"
-          :class="getPlatformTextClass(form.provider)"
+          :options="primaryModelOptions"
           :placeholder="t('admin.channelMonitor.form.primaryModelPlaceholder')"
+          :disabled="modelCandidatesLoading || primaryModelOptions.length === 0"
+          :loading="modelCandidatesLoading"
+          searchable
         />
+        <p v-if="modelCandidatesLoading" class="mt-1 text-xs text-gray-400">{{ t('admin.channelMonitor.form.modelOptionsLoading') }}</p>
+        <p v-else-if="modelCandidatesError" class="mt-1 text-xs text-amber-600 dark:text-amber-400">{{ t('admin.channelMonitor.form.modelOptionsError') }}</p>
+        <p v-else-if="!manualModelEntry && modelCandidates.length === 0" class="mt-1 text-xs text-gray-400">{{ t('admin.channelMonitor.form.modelOptionsEmpty') }}</p>
       </div>
 
       <div>
         <label class="input-label">{{ t('admin.channelMonitor.form.extraModels') }}</label>
-        <ModelTagInput
-          :models="form.extra_models"
-          :platform="form.provider"
+        <div v-if="form.extra_models.length > 0" class="mb-2 flex flex-wrap gap-1.5">
+          <span v-for="model in form.extra_models" :key="model" class="inline-flex items-center gap-1 rounded-md bg-gray-100 px-2 py-1 text-sm text-gray-700 dark:bg-dark-700 dark:text-gray-200">
+            {{ model }}
+            <button type="button" class="rounded px-1 text-gray-500 hover:bg-gray-200 dark:hover:bg-dark-600" :aria-label="t('admin.channelMonitor.form.removeExtraModel', { model })" @click="removeExtraModel(model)">×</button>
+          </span>
+        </div>
+        <input v-if="manualModelEntry" class="input" :placeholder="t('admin.channelMonitor.form.extraModelsPlaceholder')" @keydown.enter.prevent="addManualExtraModel" @change="addManualExtraModel" />
+        <Select v-else
+          v-model="extraModelSelectValue"
+          :options="extraModelOptions"
           :placeholder="t('admin.channelMonitor.form.extraModelsPlaceholder')"
-          @update:models="form.extra_models = $event"
+          :disabled="modelCandidatesLoading || extraModelOptions.length === 0"
+          :loading="modelCandidatesLoading"
+          searchable
         />
       </div>
 
@@ -256,7 +279,7 @@ import { getChannelMonitorRefreshIntervalSeconds } from '@/core/services/feature
 import { useAppStore } from '@/core/stores/appStore'
 import { extractApiErrorMessage } from '@/core/utils/apiError'
 import { adminAPI } from '@/api/admin'
-import { getAll as getAllAdminGroups } from '@/features/admin-groups/data/datasources/adminGroupQueries'
+import { getAll as getAllAdminGroups, getMediaStudioModels } from '@/features/admin-groups/data/datasources/adminGroupQueries'
 import { keysAPI } from '@/features/keys/data/datasources/keysDatasource'
 import { userGroupsAPI } from '@/features/groups-user/data/datasources/groupsUserDatasource'
 import type {
@@ -274,8 +297,6 @@ import type { AdminGroup, ApiKey } from '@/types'
 import BaseDialog from '@/common/widgets/feedback/BaseDialog.vue'
 import Toggle from '@/common/widgets/forms/Toggle.vue'
 import Select from '@/common/widgets/forms/Select.vue'
-import ModelTagInput from '@/features/admin-channels/presentation/widgets/ModelTagInput.vue'
-import { getPlatformTextClass } from '@/features/admin-channels/presentation/adminChannelSignals'
 import MonitorKeyPickerDialog from '@/features/admin-channel-monitor/presentation/widgets/MonitorKeyPickerDialog.vue'
 import MonitorAdvancedRequestConfig from '@/features/admin-channel-monitor/presentation/widgets/MonitorAdvancedRequestConfig.vue'
 import ProviderIcon from '@/features/channel-monitor-user/presentation/widgets/ProviderIcon.vue'
@@ -290,9 +311,9 @@ import {
     PROVIDER_DEEPSEEK,
     PROVIDER_MINIMAX,
     PROVIDER_OPENCODE_GO,
+  API_MODE_NATIVE,
   API_MODE_CHAT_COMPLETIONS,
   API_MODE_RESPONSES,
-  DEFAULT_GROK_ENDPOINT,
   DEFAULT_GROK_MODEL,
   MONITOR_MODE_ACTIVE,
   MONITOR_MODE_PASSIVE,
@@ -332,6 +353,8 @@ interface MonitorForm {
   monitor_mode: MonitorMode
   channel_id: number | null
   group_id: number | null
+  managed_api_key_group_id: number | null
+  all_models: boolean
   provider: Provider
   api_mode: APIMode
   endpoint: string
@@ -349,13 +372,18 @@ interface MonitorForm {
   body_override: Record<string, unknown> | null
 }
 
+const nameTouched = ref(false)
+const hadManagedAPIKey = ref(false)
+
 const form = reactive<MonitorForm>({
   name: '',
   monitor_mode: MONITOR_MODE_ACTIVE,
   channel_id: null,
   group_id: null,
+  managed_api_key_group_id: null,
+  all_models: false,
   provider: PROVIDER_ANTHROPIC,
-  api_mode: API_MODE_CHAT_COMPLETIONS,
+  api_mode: API_MODE_NATIVE,
   endpoint: '',
   api_key: '',
   primary_model: '',
@@ -376,6 +404,83 @@ const maxJitterSeconds = computed<number>(() => Math.max(0, (form.interval_secon
 const channelsCache = ref<Channel[]>([])
 const groupsCache = ref<AdminGroup[]>([])
 const passiveTarget = ref<'channel' | 'group'>('channel')
+const modelCandidates = ref<string[]>([])
+const modelCandidatesLoading = ref(false)
+const modelCandidatesError = ref(false)
+let modelCandidatesRequestID = 0
+
+const manualModelEntry = computed(() => form.monitor_mode === MONITOR_MODE_ACTIVE && !form.managed_api_key_group_id)
+const primaryModelOptions = computed(() => modelCandidates.value.map(model => ({ value: model, label: model })))
+
+const extraModelOptions = computed(() => modelCandidates.value
+  .filter(model => model.toLowerCase() !== form.primary_model.trim().toLowerCase())
+  .filter(model => !form.extra_models.some(selected => selected.toLowerCase() === model.toLowerCase()))
+  .map(model => ({ value: model, label: model })))
+
+const primaryModelSelectValue = computed<string | null>({
+  get: () => form.primary_model || null,
+  set: value => {
+    form.primary_model = typeof value === 'string' ? value : ''
+    form.extra_models = form.extra_models.filter(model => model.toLowerCase() !== form.primary_model.toLowerCase())
+  },
+})
+
+const extraModelSelectValue = computed<string | null>({
+  get: () => null,
+  set: value => {
+    if (typeof value !== 'string' || !value || form.extra_models.some(model => model.toLowerCase() === value.toLowerCase())) return
+    form.extra_models = [...form.extra_models, value]
+  },
+})
+
+function removeExtraModel(model: string) {
+  form.extra_models = form.extra_models.filter(selected => selected !== model)
+}
+
+function addManualExtraModel(event: Event) {
+  const input = event.target as HTMLInputElement
+  const model = input.value.trim()
+  if (model.toLowerCase() !== form.primary_model.trim().toLowerCase()) extraModelSelectValue.value = model
+  input.value = ''
+}
+
+async function loadModelCandidates() {
+  const requestID = ++modelCandidatesRequestID
+  const provider = form.provider
+  modelCandidatesLoading.value = true
+  modelCandidatesError.value = false
+
+  let groupIDs: number[]
+  if (form.monitor_mode === MONITOR_MODE_ACTIVE) {
+    groupIDs = form.managed_api_key_group_id == null ? [] : [form.managed_api_key_group_id]
+  } else if (passiveTarget.value === 'group') {
+    groupIDs = form.group_id == null ? [] : [form.group_id]
+  } else {
+    const channel = channelsCache.value.find(item => item.id === form.channel_id)
+    const channelGroupIDs = channel?.group_ids ?? []
+    groupIDs = channelGroupIDs.filter(id => groupsCache.value.some(group => group.id === id && group.platform === provider && group.status === 'active'))
+  }
+
+  if (groupIDs.length === 0) {
+    modelCandidates.value = []
+    modelCandidatesLoading.value = false
+    return
+  }
+
+  try {
+    const lists = await Promise.all(groupIDs.map(id => getMediaStudioModels(id, provider)))
+    if (requestID !== modelCandidatesRequestID || !props.show || provider !== form.provider) return
+    modelCandidates.value = [...new Set(lists.flat().map(model => model.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b))
+    if (!modelCandidates.value.includes(form.primary_model)) form.primary_model = ''
+    form.extra_models = form.extra_models.filter(model => modelCandidates.value.includes(model))
+  } catch {
+    if (requestID !== modelCandidatesRequestID || !props.show) return
+    modelCandidates.value = []
+    modelCandidatesError.value = true
+  } finally {
+    if (requestID === modelCandidatesRequestID) modelCandidatesLoading.value = false
+  }
+}
 
 const channelOptions = computed(() => channelsCache.value.map(channel => ({
   value: String(channel.id),
@@ -387,28 +492,71 @@ const channelSelectValue = computed<string>({
   set: (value: string) => {
     const id = Number(value)
     form.channel_id = Number.isSafeInteger(id) && id > 0 ? id : null
+    const selected = channelOptions.value.find(option => Number(option.value) === form.channel_id)
+    if (selected && form.monitor_mode === MONITOR_MODE_PASSIVE) applySuggestedName(passiveMonitorName(selected.label))
+    if (form.monitor_mode === MONITOR_MODE_PASSIVE && passiveTarget.value === 'channel') void loadModelCandidates()
   },
 })
 
 const groupOptions = computed(() => groupsCache.value
-  .filter(group => group.platform === form.provider)
+  .filter(group => group.platform === form.provider && group.status === 'active')
   .map(group => ({
     value: String(group.id),
     label: group.name,
   })))
+
+const managedAPIKeyGroupSelectValue = computed<string>({
+  get: () => form.managed_api_key_group_id == null ? '' : String(form.managed_api_key_group_id),
+  set: (value: string) => {
+    const id = Number(value)
+    form.managed_api_key_group_id = Number.isSafeInteger(id) && id > 0 ? id : null
+    if (form.managed_api_key_group_id != null) {
+      form.api_key = ''
+      const group = groupOptions.value.find(option => Number(option.value) === form.managed_api_key_group_id)
+      if (group) applySuggestedName(group.label)
+    }
+    void loadModelCandidates()
+  },
+})
 
 const groupSelectValue = computed<string>({
   get: () => form.group_id == null ? '' : String(form.group_id),
   set: (value: string) => {
     const id = Number(value)
     form.group_id = Number.isSafeInteger(id) && id > 0 ? id : null
+    const selected = groupOptions.value.find(option => Number(option.value) === form.group_id)
+    if (selected) applySuggestedName(form.monitor_mode === MONITOR_MODE_PASSIVE ? passiveMonitorName(selected.label) : selected.label)
+    if (form.monitor_mode === MONITOR_MODE_PASSIVE && passiveTarget.value === 'group') void loadModelCandidates()
   },
 })
+
+function passiveMonitorName(name: string): string {
+  const withoutPrefix = name.replace(/^(?:\[被动\]\s*)+/u, '').trim()
+  return `[被动]${withoutPrefix}`
+}
+
+function applySuggestedName(name: string) {
+  if (!nameTouched.value) form.name = name.slice(0, 100)
+}
+
+function selectMonitorMode(mode: MonitorMode) {
+  const previousMode = form.monitor_mode
+  form.monitor_mode = mode
+  if (previousMode !== mode) form.all_models = mode === MONITOR_MODE_PASSIVE
+  const group = groupOptions.value.find(option => Number(option.value) === form.group_id)
+  const activeGroup = groupOptions.value.find(option => Number(option.value) === form.managed_api_key_group_id)
+  const channel = channelOptions.value.find(option => Number(option.value) === form.channel_id)
+  if (mode === MONITOR_MODE_PASSIVE) {
+    if (passiveTarget.value === 'group' && group) applySuggestedName(passiveMonitorName(group.label))
+    else if (channel) applySuggestedName(passiveMonitorName(channel.label))
+  } else if (activeGroup || group) applySuggestedName((activeGroup || group)!.label)
+}
 
 function selectPassiveTarget(target: 'channel' | 'group') {
   passiveTarget.value = target
   if (target === 'channel') form.group_id = null
   else form.channel_id = null
+  void loadModelCandidates()
 }
 
 async function loadChannels() {
@@ -430,8 +578,9 @@ async function loadGroups() {
   }
 }
 
-function loadPassiveTargets() {
-  void Promise.all([loadChannels(), loadGroups()])
+async function loadPassiveTargets() {
+  await Promise.all([loadChannels(), loadGroups()])
+  await loadModelCandidates()
 }
 
 let suppressFormWatchers = false
@@ -492,6 +641,7 @@ const templateSelectValue = computed<string>({
 })
 
 const apiModeOptions = computed<{ value: APIMode; label: string; hint: string }[]>(() => [
+  { value: API_MODE_NATIVE, label: t('admin.channelMonitor.form.apiModeNative'), hint: t('admin.channelMonitor.form.apiModeNativeHint') },
   {
     value: API_MODE_CHAT_COMPLETIONS,
     label: t('admin.channelMonitor.form.apiModeChatCompletions'),
@@ -503,6 +653,7 @@ const apiModeOptions = computed<{ value: APIMode; label: string; hint: string }[
     hint: t('admin.channelMonitor.form.apiModeResponsesHint'),
   },
 ])
+const visibleApiModeOptions = computed(() => form.provider === PROVIDER_OPENAI ? apiModeOptions.value.filter(option => option.value !== API_MODE_NATIVE) : apiModeOptions.value)
 
 const monitorModeOptions = computed<{ value: MonitorMode; label: string; hint: string }[]>(() => [
   {
@@ -524,7 +675,7 @@ function monitorModeButtonClass(mode: MonitorMode): string {
 }
 
 function normalizeAPIMode(mode: APIMode | undefined | null): APIMode {
-  return mode === API_MODE_RESPONSES ? API_MODE_RESPONSES : API_MODE_CHAT_COMPLETIONS
+  return mode === API_MODE_RESPONSES ? API_MODE_RESPONSES : mode === API_MODE_NATIVE ? API_MODE_NATIVE : API_MODE_CHAT_COMPLETIONS
 }
 
 function apiModeButtonClass(mode: APIMode): string {
@@ -536,10 +687,8 @@ function apiModeButtonClass(mode: APIMode): string {
 }
 
 function templateOptionLabel(tpl: ChannelMonitorTemplate): string {
-  if (tpl.provider !== PROVIDER_OPENAI) return tpl.name
-  const labelKey = normalizeAPIMode(tpl.api_mode) === API_MODE_RESPONSES
-    ? 'admin.channelMonitor.form.apiModeResponses'
-    : 'admin.channelMonitor.form.apiModeChatCompletions'
+  const mode = normalizeAPIMode(tpl.api_mode)
+  const labelKey = mode === API_MODE_RESPONSES ? 'admin.channelMonitor.form.apiModeResponses' : mode === API_MODE_NATIVE ? 'admin.channelMonitor.form.apiModeNative' : 'admin.channelMonitor.form.apiModeChatCompletions'
   return `${tpl.name} · ${t(labelKey)}`
 }
 
@@ -570,18 +719,17 @@ const providerOptions = computed<ProviderOption[]>(() => [
 function selectProvider(provider: Provider) {
   if (form.provider === provider) return
   const previousProvider = form.provider
-  const clearGrokEndpoint =
-    previousProvider === PROVIDER_GROK && form.endpoint === DEFAULT_GROK_ENDPOINT
   const clearGrokModel =
     previousProvider === PROVIDER_GROK && form.primary_model === DEFAULT_GROK_MODEL
   form.provider = provider
   if (provider === PROVIDER_GROK) {
-    if (!form.endpoint.trim()) form.endpoint = DEFAULT_GROK_ENDPOINT
+    if (!form.endpoint.trim()) form.endpoint = window.location.origin
     if (!form.primary_model.trim()) form.primary_model = DEFAULT_GROK_MODEL
+    form.api_mode = API_MODE_NATIVE
     return
   }
-  if (clearGrokEndpoint) form.endpoint = ''
   if (clearGrokModel) form.primary_model = ''
+  form.api_mode = provider === PROVIDER_OPENAI ? API_MODE_CHAT_COMPLETIONS : API_MODE_NATIVE
 }
 
 // Clear api_key whenever provider changes to avoid cross-provider key mismatch.
@@ -592,13 +740,14 @@ function selectProvider(provider: Provider) {
 watch(() => form.provider, () => {
   if (suppressFormWatchers) return
   form.api_key = ''
-  if (form.provider !== PROVIDER_OPENAI) {
-    form.api_mode = API_MODE_CHAT_COMPLETIONS
-  }
+  if (form.provider === PROVIDER_OPENAI && form.api_mode === API_MODE_NATIVE) form.api_mode = API_MODE_CHAT_COMPLETIONS
+  else if (form.provider !== PROVIDER_OPENAI && form.api_mode !== API_MODE_NATIVE && !apiModeOptions.value.some(option => option.value === form.api_mode)) form.api_mode = API_MODE_NATIVE
   clearRequestSnapshot()
   if (form.group_id != null && !groupOptions.value.some(option => Number(option.value) === form.group_id)) {
     form.group_id = null
   }
+  if (form.managed_api_key_group_id != null && !groupOptions.value.some(option => Number(option.value) === form.managed_api_key_group_id)) form.managed_api_key_group_id = null
+  void loadModelCandidates()
 }, { flush: 'sync' })
 
 watch(() => form.api_mode, () => {
@@ -610,20 +759,31 @@ watch(() => form.api_mode, () => {
 
 watch(() => form.monitor_mode, (mode) => {
   if (!props.show) return
-  if (mode === MONITOR_MODE_PASSIVE) loadPassiveTargets()
-  else void loadTemplates()
+  if (mode === MONITOR_MODE_PASSIVE) void loadPassiveTargets()
+  else {
+    void loadTemplates()
+    void loadModelCandidates()
+  }
 })
 
 function resetForm() {
+  modelCandidatesRequestID++
+  modelCandidates.value = []
+  modelCandidatesLoading.value = false
+  modelCandidatesError.value = false
   suppressFormWatchers = true
+  nameTouched.value = false
+  hadManagedAPIKey.value = false
   form.name = ''
   form.monitor_mode = MONITOR_MODE_ACTIVE
   form.channel_id = null
   form.group_id = null
+  form.managed_api_key_group_id = null
+  form.all_models = false
   passiveTarget.value = 'channel'
   form.provider = PROVIDER_ANTHROPIC
-  form.api_mode = API_MODE_CHAT_COMPLETIONS
-  form.endpoint = ''
+  form.api_mode = API_MODE_NATIVE
+  form.endpoint = window.location.origin
   form.api_key = ''
   form.primary_model = ''
   form.extra_models = []
@@ -640,10 +800,14 @@ function resetForm() {
 
 function loadFromMonitor(m: ChannelMonitor) {
   suppressFormWatchers = true
+  nameTouched.value = true
   form.name = m.name
   form.monitor_mode = m.monitor_mode || MONITOR_MODE_ACTIVE
   form.channel_id = m.channel_id ?? null
   form.group_id = m.group_id ?? null
+  form.managed_api_key_group_id = m.managed_api_key_group_id ?? null
+  hadManagedAPIKey.value = form.managed_api_key_group_id != null
+  form.all_models = m.all_models ?? false
   passiveTarget.value = m.group_id != null ? 'group' : 'channel'
   form.provider = m.provider
   form.api_mode = normalizeAPIMode(m.api_mode)
@@ -670,8 +834,12 @@ watch(
     if (!show) return
     if (m) loadFromMonitor(m)
     else resetForm()
-    if ((m?.monitor_mode || MONITOR_MODE_ACTIVE) === MONITOR_MODE_PASSIVE) loadPassiveTargets()
-    else void loadTemplates()
+    void loadGroups()
+    if ((m?.monitor_mode || MONITOR_MODE_ACTIVE) === MONITOR_MODE_PASSIVE) void loadPassiveTargets()
+    else {
+      void loadTemplates()
+      void loadModelCandidates()
+    }
   },
   { immediate: true },
 )
@@ -716,7 +884,8 @@ function buildPayload(): CreateParams {
     monitor_mode: form.monitor_mode,
     channel_id: form.monitor_mode === MONITOR_MODE_PASSIVE && passiveTarget.value === 'channel' ? form.channel_id : null,
     group_id: form.monitor_mode === MONITOR_MODE_PASSIVE && passiveTarget.value === 'group' ? form.group_id : null,
-    api_mode: form.provider === PROVIDER_OPENAI ? form.api_mode : API_MODE_CHAT_COMPLETIONS,
+    all_models: form.monitor_mode === MONITOR_MODE_PASSIVE && form.all_models,
+    api_mode: form.api_mode,
     primary_model: form.primary_model.trim(),
     extra_models: form.extra_models,
     group_name: form.group_name.trim(),
@@ -726,7 +895,8 @@ function buildPayload(): CreateParams {
   }
   if (form.monitor_mode === MONITOR_MODE_ACTIVE) {
     payload.endpoint = form.endpoint.trim()
-    payload.api_key = form.api_key.trim()
+    if (!editing.value) payload.managed_api_key_group_id = form.managed_api_key_group_id ?? undefined
+    if (!form.managed_api_key_group_id) payload.api_key = form.api_key.trim()
     payload.template_id = form.template_id
     payload.extra_headers = form.extra_headers
     payload.body_override_mode = form.body_override_mode
@@ -745,6 +915,10 @@ async function handleSubmit() {
     appStore.showError(t('admin.channelMonitor.primaryModelRequired'))
     return
   }
+  if (form.monitor_mode === MONITOR_MODE_ACTIVE && !form.managed_api_key_group_id && !form.api_key.trim() && (!editing.value || hadManagedAPIKey.value)) {
+    appStore.showError(t('admin.channelMonitor.form.apiKeyRequired'))
+    return
+  }
   if (form.monitor_mode === MONITOR_MODE_PASSIVE &&
       (passiveTarget.value === 'channel' ? form.channel_id == null : form.group_id == null)) {
     appStore.showError(t('admin.channelMonitor.targetRequired'))
@@ -755,7 +929,7 @@ async function handleSubmit() {
   try {
     const target = editing.value
     if (target) {
-      const { api_key, ...rest } = buildPayload()
+      const { api_key, managed_api_key_group_id: _managedKeyGroupID, ...rest } = buildPayload()
       const req: UpdateParams = { ...rest }
       // Only send api_key if user typed a new value
       if (api_key) req.api_key = api_key

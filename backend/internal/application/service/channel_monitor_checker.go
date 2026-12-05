@@ -41,7 +41,7 @@ func newSSRFSafeHTTPClient(timeout time.Duration) *http.Client {
 // CheckOptions 承载一次检测的自定义入参。
 // 所有字段都是可选（零值即等价于"用默认行为"）。
 type CheckOptions struct {
-	// APIMode 仅对 OpenAI provider 生效；空串等同 chat_completions。
+	// APIMode selects the native provider API or an OpenAI-compatible protocol.
 	APIMode string
 	// ExtraHeaders 用户自定义 HTTP 头（merge 到 adapter 默认 headers，用户优先）。
 	ExtraHeaders map[string]string
@@ -255,11 +255,15 @@ var providerOpenAIResponsesAdapter = providerAdapter{
 
 // providerAdapterFor 按 provider + api_mode 选择具体 adapter。
 func providerAdapterFor(provider, apiMode string) (providerAdapter, string, bool) {
-	if provider == MonitorProviderOpenAI && defaultAPIMode(apiMode) == MonitorAPIModeResponses {
-		return providerOpenAIResponsesAdapter, MonitorAPIModeResponses, true
+	mode := defaultAPIModeForProvider(provider, apiMode)
+	if mode == MonitorAPIModeResponses {
+		return providerOpenAIResponsesAdapter, mode, isSupportedProvider(provider)
+	}
+	if mode == MonitorAPIModeChatCompletions {
+		return providerOpenAIChatAdapter, mode, isSupportedProvider(provider)
 	}
 	adapter, ok := providerAdapters[provider]
-	return adapter, MonitorAPIModeChatCompletions, ok
+	return adapter, mode, ok
 }
 
 // isSupportedProvider 校验 provider 字符串是否在 adapter 表中。
@@ -278,7 +282,7 @@ func isSupportedProvider(p string) bool {
 //   - status: HTTP 状态码
 //   - err: 网络 / 序列化错误
 func callProvider(ctx context.Context, provider, endpoint, apiKey, model, prompt string, opts *CheckOptions) (extractedText, rawBody string, status int, err error) {
-	requestedAPIMode := checkAPIMode(opts)
+	requestedAPIMode := checkAPIMode(provider, opts)
 	if err := validateAPIMode(provider, requestedAPIMode); err != nil {
 		return "", "", 0, err
 	}
@@ -291,12 +295,12 @@ func callProvider(ctx context.Context, provider, endpoint, apiKey, model, prompt
 		return "", "", 0, err
 	}
 	headers := mergeHeaders(adapter.buildHeaders(apiKey), opts)
-	full := joinURL(endpoint, monitorRequestPath(provider, endpoint, adapter, model))
+	full := joinURL(endpoint, monitorRequestPathForMode(provider, apiMode, endpoint, adapter, model))
 	respBytes, status, err := postRawJSON(ctx, full, body, headers)
 	if err != nil {
 		return "", "", status, err
 	}
-	if provider == MonitorProviderOpenAI && apiMode == MonitorAPIModeResponses {
+	if apiMode == MonitorAPIModeResponses {
 		return extractOpenAIResponsesText(respBytes), string(respBytes), status, nil
 	}
 	return extractMonitorResponseText(adapter, respBytes), string(respBytes), status, nil
@@ -468,16 +472,16 @@ var bodyMergeKeyDenyList = map[string]map[string]bool{
 	MonitorProviderGemini:    {"contents": true},
 }
 
-func checkAPIMode(opts *CheckOptions) string {
+func checkAPIMode(provider string, opts *CheckOptions) string {
 	if opts == nil {
-		return MonitorAPIModeChatCompletions
+		return defaultAPIModeForProvider(provider, "")
 	}
-	return defaultAPIMode(opts.APIMode)
+	return defaultAPIModeForProvider(provider, opts.APIMode)
 }
 
 func bodyMergeDenyKey(provider, apiMode string) string {
-	if provider == MonitorProviderOpenAI {
-		return provider + ":" + defaultAPIMode(apiMode)
+	if mode := defaultAPIModeForProvider(provider, apiMode); mode == MonitorAPIModeChatCompletions || mode == MonitorAPIModeResponses {
+		return MonitorProviderOpenAI + ":" + mode
 	}
 	if IsCNProvider(provider) {
 		return MonitorProviderOpenAI + ":" + MonitorAPIModeChatCompletions
@@ -486,10 +490,11 @@ func bodyMergeDenyKey(provider, apiMode string) string {
 }
 
 func validateReplaceRequestBody(provider, apiMode string, body map[string]any) error {
-	if provider != MonitorProviderOpenAI && provider != MonitorProviderGrok && !IsCNProvider(provider) {
+	mode := defaultAPIModeForProvider(provider, apiMode)
+	if mode == MonitorAPIModeNative && provider != MonitorProviderGrok && !IsCNProvider(provider) {
 		return nil
 	}
-	switch defaultAPIMode(apiMode) {
+	switch mode {
 	case MonitorAPIModeResponses:
 		if strings.TrimSpace(stringFromAny(body["instructions"])) == "" || !hasNonEmptyBodyValue(body["input"]) {
 			return fmt.Errorf("replace mode responses body: instructions and input are required")
@@ -555,7 +560,11 @@ func postRawJSON(ctx context.Context, fullURL string, payload []byte, headers ma
 //   - 官方域名根地址：/api/paas/v4/chat/completions
 //   - 中转站 / 本站网关：只暴露 OpenAI 兼容的 /v1/chat/completions，与 Kimi / DeepSeek 一致
 func monitorRequestPath(provider, endpoint string, adapter providerAdapter, model string) string {
-	if provider != MonitorProviderZhipu {
+	return monitorRequestPathForMode(provider, MonitorAPIModeNative, endpoint, adapter, model)
+}
+
+func monitorRequestPathForMode(provider, apiMode, endpoint string, adapter providerAdapter, model string) string {
+	if provider != MonitorProviderZhipu || defaultAPIModeForProvider(provider, apiMode) != MonitorAPIModeNative {
 		return adapter.buildPath(model)
 	}
 	u, err := url.Parse(strings.TrimSpace(endpoint))

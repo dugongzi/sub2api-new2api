@@ -1278,12 +1278,18 @@ func (s *GatewayService) listModelCatalogAccounts(ctx context.Context, groupID *
 // GetAvailableModels returns the list of models available for a group
 // It aggregates model_mapping keys from all schedulable accounts in the group
 func (s *GatewayService) GetAvailableModels(ctx context.Context, groupID *int64, platform string) []string {
+	models, _ := s.GetAvailableModelsWithError(ctx, groupID, platform)
+	return models
+}
+
+// GetAvailableModelsWithError preserves the distinction between an empty catalog and a failed lookup.
+func (s *GatewayService) GetAvailableModelsWithError(ctx context.Context, groupID *int64, platform string) ([]string, error) {
 	cacheKey := modelsListCacheKey(groupID, platform)
 	if s.modelsListCache != nil {
 		if cached, found := s.modelsListCache.Get(cacheKey); found {
 			if models, ok := cached.([]string); ok {
 				modelsListCacheHitTotal.Add(1)
-				return cloneStringSlice(models)
+				return cloneStringSlice(models), nil
 			}
 		}
 	}
@@ -1291,8 +1297,11 @@ func (s *GatewayService) GetAvailableModels(ctx context.Context, groupID *int64,
 
 	accounts, err := s.listModelCatalogAccounts(ctx, groupID)
 
-	if err != nil || len(accounts) == 0 {
-		return nil
+	if err != nil {
+		return nil, err
+	}
+	if len(accounts) == 0 {
+		return nil, nil
 	}
 
 	// Filter by platform if specified
@@ -1348,14 +1357,14 @@ func (s *GatewayService) GetAvailableModels(ctx context.Context, groupID *int64,
 					s.modelsListCache.Set(cacheKey, cloneStringSlice(filtered), s.modelsListCacheTTL)
 					modelsListCacheStoreTotal.Add(1)
 				}
-				return cloneStringSlice(filtered)
+				return cloneStringSlice(filtered), nil
 			}
 		}
 		if s.modelsListCache != nil {
 			s.modelsListCache.Set(cacheKey, []string(nil), s.modelsListCacheTTL)
 			modelsListCacheStoreTotal.Add(1)
 		}
-		return nil
+		return nil, nil
 	}
 
 	// Convert to slice
@@ -1372,7 +1381,7 @@ func (s *GatewayService) GetAvailableModels(ctx context.Context, groupID *int64,
 		s.modelsListCache.Set(cacheKey, cloneStringSlice(models), s.modelsListCacheTTL)
 		modelsListCacheStoreTotal.Add(1)
 	}
-	return cloneStringSlice(models)
+	return cloneStringSlice(models), nil
 }
 
 // GetCompositeRouteModels returns public IDs from enabled exact composite routes.

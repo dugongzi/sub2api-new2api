@@ -28,17 +28,17 @@ func validateMonitorMode(mode string) error {
 }
 
 // validateAPIMode 校验 provider 与 api_mode 的组合。
-// responses 只对 OpenAI 有意义；其它 provider 使用 chat_completions 作为默认占位。
+// native is the platform default for non-OpenAI providers; both OpenAI-compatible protocols are selectable for every provider.
 func validateAPIMode(provider, apiMode string) error {
-	apiMode = defaultAPIMode(apiMode)
+	apiMode = defaultAPIModeForProvider(provider, apiMode)
 	switch apiMode {
-	case MonitorAPIModeChatCompletions:
-		return nil
-	case MonitorAPIModeResponses:
-		if provider == "" || provider == MonitorProviderOpenAI {
-			return nil
+	case MonitorAPIModeNative:
+		if provider == MonitorProviderOpenAI {
+			return ErrChannelMonitorInvalidAPIMode
 		}
-		return ErrChannelMonitorInvalidAPIMode
+		return nil
+	case MonitorAPIModeChatCompletions, MonitorAPIModeResponses:
+		return nil
 	default:
 		return ErrChannelMonitorInvalidAPIMode
 	}
@@ -140,12 +140,22 @@ func normalizeMonitorPrimaryModel(provider, model string) string {
 	return model
 }
 
-// defaultAPIMode 空串归一为 chat_completions，保证历史数据与旧客户端兼容。
+// defaultAPIMode keeps legacy empty values compatible with the Chat Completions probe.
 func defaultAPIMode(apiMode string) string {
 	if strings.TrimSpace(apiMode) == "" {
 		return MonitorAPIModeChatCompletions
 	}
 	return strings.TrimSpace(apiMode)
+}
+
+func defaultAPIModeForProvider(provider, apiMode string) string {
+	if mode := strings.TrimSpace(apiMode); mode != "" {
+		return mode
+	}
+	if provider != MonitorProviderOpenAI {
+		return MonitorAPIModeNative
+	}
+	return MonitorAPIModeChatCompletions
 }
 
 func defaultMonitorMode(mode string) string {

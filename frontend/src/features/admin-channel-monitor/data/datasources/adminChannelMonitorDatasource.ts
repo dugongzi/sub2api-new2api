@@ -9,7 +9,7 @@ export type Provider = 'openai' | 'anthropic' | 'gemini' | 'grok' | 'kimi' | 'zh
 export type MonitorMode = 'active' | 'passive'
 export type MonitorStatus = 'operational' | 'degraded' | 'failed' | 'error' | 'unknown'
 export type BodyOverrideMode = 'off' | 'merge' | 'replace'
-export type APIMode = 'chat_completions' | 'responses'
+export type APIMode = 'native' | 'chat_completions' | 'responses'
 
 export interface ChannelMonitor {
   id: number
@@ -21,6 +21,8 @@ export interface ChannelMonitor {
   api_mode: APIMode
   endpoint: string
   api_key_masked: string
+  managed_api_key_group_id?: number | null
+  all_models?: boolean
   /**
    * True when the stored encrypted API key cannot be decrypted (e.g. the
    * encryption key has changed). Admin must re-edit the monitor to provide
@@ -84,6 +86,8 @@ export interface CreateParams {
   api_mode?: APIMode
   endpoint?: string
   api_key?: string
+  managed_api_key_group_id?: number | null
+  all_models?: boolean
   primary_model: string
   extra_models?: string[]
   group_name?: string
