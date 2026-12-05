@@ -7,4 +7,4 @@ const concretePlatforms: AccountPlatform[] = [
 ]
 
 export const CONCRETE_PLATFORM_OPTIONS = concretePlatforms.map(value => ({ value, label: platformLabel(value) }))
-export const GROUP_PLATFORM_OPTIONS = [...CONCRETE_PLATFORM_OPTIONS, { value: 'composite', label: platformLabel('composite') }]
+export const GROUP_PLATFORM_OPTIONS = [...CONCRETE_PLATFORM_OPTIONS, { value: 'composite' as const, label: platformLabel('composite') }]

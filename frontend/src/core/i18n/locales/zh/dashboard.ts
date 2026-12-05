@@ -765,7 +765,8 @@ export default {
     },
     empty: {
       title: '暂无可显示的渠道',
-      description: '管理员尚未配置可监控的渠道。'
+      description: '管理员尚未配置可监控的渠道。',
+      platform: '此平台暂无可显示的监控目标。'
     },
     share: {
       copyLink: '复制状态链接',

@@ -21,7 +21,7 @@
     </div>
 
     <div v-else-if="visibleGroups.length === 0 && !loading && !incomplete" class="rounded-xl border border-gray-200 bg-white p-8 text-center text-sm text-gray-500 dark:border-dark-700 dark:bg-dark-800 dark:text-gray-400">
-      {{ t('channelStatus.empty.description') }}
+      {{ selectedProvider === 'all' ? t('channelStatus.empty.description') : t('channelStatus.empty.platform') }}
     </div>
 
     <section v-for="group in visibleGroups" :key="group.provider" class="platform-card" :data-provider="group.provider">
@@ -93,7 +93,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type {
   ChannelMonitorBoardActiveBucket,
@@ -129,12 +129,7 @@ function closeSortOnBlur(event: FocusEvent) {
 const selectedProvider = ref('all')
 const sortByProvider = reactive<Record<string, string>>({})
 
-const platformOrder = new Map(GROUP_PLATFORM_OPTIONS.map(({ value }, index) => [value, index]))
-const providers = computed(() => [...new Set(props.cards.map(card => card.provider))].sort((a, b) =>
-  (platformOrder.get(a) ?? Infinity) - (platformOrder.get(b) ?? Infinity) || a.localeCompare(b)))
-watch([providers, () => props.loading, () => props.incomplete], ([values, loading, incomplete]) => {
-  if (!loading && !incomplete && selectedProvider.value !== 'all' && !values.some(provider => provider === selectedProvider.value)) selectedProvider.value = 'all'
-})
+const providers = GROUP_PLATFORM_OPTIONS.map(option => option.value)
 
 const visibleCards = computed(() => props.cards.filter(card => selectedProvider.value === 'all' || card.provider === selectedProvider.value))
 

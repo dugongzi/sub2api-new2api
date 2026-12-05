@@ -760,7 +760,8 @@ export default {
     },
     empty: {
       title: 'No channels available',
-      description: 'No monitored channels have been configured yet.'
+      description: 'No monitored channels have been configured yet.',
+      platform: 'No monitored targets to display for this platform.'
     },
     share: {
       copyLink: 'Copy status link',

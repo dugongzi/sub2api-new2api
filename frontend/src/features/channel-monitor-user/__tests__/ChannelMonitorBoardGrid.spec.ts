@@ -100,6 +100,22 @@ describe('ChannelMonitorBoardGrid', () => {
     expect(wrapper.findAll('h3').map(node => node.text())).toEqual(['Target 2'])
   })
 
+  it('offers every group platform in canonical order and keeps an empty selection after refresh', async () => {
+    const wrapper = mountGrid([])
+    expect(wrapper.findAll('button[data-provider]').map(button => button.attributes('data-provider'))).toEqual([
+      'anthropic', 'openai', 'gemini', 'antigravity', 'grok', 'kimi', 'zhipu', 'deepseek',
+      'minimax', 'opencode_go', 'typesafe', 'multimodal', 'command_code', 'cline', 'composite',
+    ])
+    const selected = wrapper.get('button[data-provider="composite"]')
+    await selected.trigger('click')
+    await wrapper.setProps({ cards: [card(1, 1)], loading: true })
+    expect(wrapper.text()).not.toContain('channelStatus.empty.platform')
+    await wrapper.setProps({ loading: false })
+    expect(selected.attributes('aria-pressed')).toBe('true')
+    expect(wrapper.find('article').exists()).toBe(false)
+    expect(wrapper.text()).toContain('channelStatus.empty.platform')
+  })
+
   it('marks partial batches as incomplete', () => {
     const wrapper = mount(ChannelMonitorBoardGrid, {
       props: { cards: [card(1, 1)], loading: true, incomplete: true },
