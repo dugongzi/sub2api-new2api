@@ -13,7 +13,32 @@ vi.mock('file-saver', () => ({ saveAs: vi.fn() }))
 const flowSetNodes = vi.hoisted(() => vi.fn())
 const flowSetEdges = vi.hoisted(() => vi.fn())
 vi.mock('@/common/composables/useClipboard', () => ({ useClipboard: () => ({ copyToClipboard: vi.fn() }) }))
-vi.mock('../presentation/widgets/CanvasInspector.vue', () => ({ default: { template: '<div />' } }))
+it('opens the projected group inspector in prototype order from one detail read and links candidates on click', async () => {
+  const wrapper = await openCanvas()
+  const group = { kind: 'group', id: 3, name: 'Group A', platform: 'openai', description: 'Group note', version: 'v1' }
+  const read = vi.mocked(apiClient.get).mockClear().mockImplementation(async url => {
+    if (url.endsWith('/candidates')) return { data: { items: [], total: 0, version: 'v1' } }
+    if (url.endsWith('/details/group/3')) return { data: { ...group, relations: [], routing: { enabled: false, rules: [] }, profit: { profit_control_enabled: true, profit_min_margin: 0.5, min_spread: -1, max_spread: 2, min_margin: -0.1 } } }
+    return { data: { ...group, id: 4, relations: [] } }
+  })
+  wrapper.findComponent({ name: 'VueFlow' }).vm.$emit('node-click', { node: { data: group } })
+  await flushPromises()
+  expect(read.mock.calls.map(([url]) => url)).toContain('/admin/account-group-canvas/details/group/3')
+  expect(read).toHaveBeenCalledTimes(2)
+  const inspector = wrapper.get('.inspector')
+  const text = inspector.text()
+  const order = ['Group A', 'admin.accounts.notes', 'admin.accounts.canvasInfo.profitControl', 'admin.accounts.canvas.routing', 'admin.accounts.canvasInfo.relationList'].map(key => text.indexOf(key))
+  expect(order.every((value, index) => value >= 0 && (index === 0 || value > order[index - 1]))).toBe(true)
+  expect(text).toContain('admin.accounts.canvasInfo.noRelationsShort')
+  expect(text).toContain('admin.accounts.canvasInfo.belowThreshold')
+  await inspector.get('.notes-card .btn-mini').trigger('click')
+  expect(wrapper.emitted('edit')).toEqual([['group', 3]])
+  wrapper.findComponent({ name: 'VueFlow' }).vm.$emit('node-click', { node: { data: { ...group, id: 4 } } })
+  await flushPromises()
+  expect(inspector.text()).not.toContain('admin.accounts.canvasInfo.profitControl')
+  expect(inspector.text()).not.toContain('admin.accounts.canvas.routing')
+  wrapper.unmount()
+})
 beforeEach(() => vi.clearAllMocks())
 vi.mock('@vue-flow/core', async () => {
   const { defineComponent, h, ref } = await import('vue')
@@ -90,13 +115,12 @@ it('labels staged relationships as unassigned instead of inventing priority zero
   const flow = wrapper.findComponent({ name: 'VueFlow' })
   const account = { id: 1, name: 'A', platform: 'openai', kind: 'account' }
   flow.vm.$emit('node-click', { node: { data: account } })
-  flow.vm.$emit('node-click', { node: { data: account } })
   await flushPromises()
   flow.vm.$emit('node-click', { node: { data: { id: 2, name: 'G', platform: 'openai', version: 'v1', kind: 'group' } } })
   await flushPromises()
   const staged = flowSetEdges.mock.calls.flatMap(([edges]) => edges).find(edge => edge.id === '1:2')
   expect(staged.data.priority).toBe(-1)
-  expect(staged.label).toContain('unassigned')
+  expect(staged.label).toBe('—')
   wrapper.unmount()
 })
 
@@ -113,18 +137,17 @@ it('selects the freshly loaded real relation after connecting an already-linked 
   const flow = wrapper.findComponent({ name: 'VueFlow' })
   const account = { id: 1, name: 'A', platform: 'openai', kind: 'account' }
   flow.vm.$emit('node-click', { node: { data: account } })
-  flow.vm.$emit('node-click', { node: { data: account } })
   await flushPromises()
   flow.vm.$emit('node-click', { node: { data: { id: 2, name: 'G', platform: 'openai', kind: 'group', connected: true } } })
   await flushPromises()
   const realEdge = flowSetEdges.mock.calls.flatMap(([edges]) => edges).reverse().find(edge => edge.id === '1:2')
   expect(realEdge.data.priority).toBe(7)
-  expect(realEdge.label).toBe('P7')
+  expect(realEdge.label).toBe('7')
   expect(wrapper.find('.changes').exists()).toBe(false)
   wrapper.unmount()
 })
 
-it('browses a different endpoint without staging, then starts candidates from the selected node and preserves that source across pages', async () => {
+it('starts candidates on the first node click and preserves that source across pages', async () => {
   const graph = {
     accounts: [{ id: 1, name: 'A', platform: 'openai' }],
     groups: [{ id: 2, name: 'G', platform: 'openai', version: 'v1' }],
@@ -132,23 +155,18 @@ it('browses a different endpoint without staging, then starts candidates from th
   }
   vi.mocked(apiClient.get).mockImplementation(async url => {
     if (url.endsWith('/graph')) return { data: graph }
-    if (url.endsWith('/candidates')) return { data: { items: [{ id: 3, kind: 'account', name: 'B', platform: 'openai', connected: false }], total: 2, next_cursor: 'c2', version: 'v1' } }
+    if (url.endsWith('/candidates')) return { data: { items: [{ id: 3, kind: 'account', name: 'B', platform: 'openai', connected: false }], total: 2, next_cursor: 'c2', page_size: 1, version: 'v1' } }
     return { data: { items: [], total: 0 } }
   })
   const wrapper = mount(AccountGroupCanvas, { global: { plugins: [createI18n({ legacy: false, locale: 'en', missingWarn: false, fallbackWarn: false })] } })
-  await flushPromises()
-  wrapper.vm.refreshed('account', [1])
   await flushPromises()
   vi.mocked(apiClient.get).mockClear()
   const flow = wrapper.findComponent({ name: 'VueFlow' })
   flow.vm.$emit('node-click', { node: { data: { id: 2, name: 'G', platform: 'openai', kind: 'group' } } })
   await flushPromises()
-  expect(apiClient.get).not.toHaveBeenCalledWith('/admin/account-group-canvas/candidates', expect.anything())
-  expect(wrapper.find('.batch').exists()).toBe(true)
-  flow.vm.$emit('node-click', { node: { data: { id: 2, name: 'G', platform: 'openai', kind: 'group' } } })
-  await flushPromises()
   expect(apiClient.get).toHaveBeenCalledWith('/admin/account-group-canvas/candidates', { params: { source_kind: 'group', source_id: 2 } })
   expect(wrapper.find('.batch').exists()).toBe(false)
+  expect(wrapper.get('.candidate-tools').text()).toContain('1/2')
   const next = wrapper.find('.candidate-tools').findAll('button')[1]
   await next.trigger('click')
   await flushPromises()

@@ -77,11 +77,24 @@ func TestCanvasPostgres(t *testing.T) {
 	require.EqualValues(t, .1, group["profit_min_margin"])
 	require.EqualValues(t, .05, group["profit_safety_buffer"])
 	require.Nil(t, detail(ctx, "group", 2)["min_margin"])
+	require.Equal(t, "oauth", account["type"])
+	require.Equal(t, true, group["orderable"])
+	groupProfit, ok := group["profit"].(map[string]any)
+	require.True(t, ok, "group details carry a profit projection")
+	require.EqualValues(t, .1, groupProfit["profit_min_margin"])
+	require.Contains(t, group, "routing")
 	hidden := adminaccess.WithPrincipal(ctx, &adminaccess.Principal{Policy: adminaccess.Policy{Rules: []adminaccess.Rule{{Permissions: []string{"accounts.read"}, AllGroups: true, AccountTypes: []string{"oauth"}}}}})
 	masked := detail(hidden, "account", 1)
 	require.NotContains(t, masked, "ungrouped")
 	require.NotContains(t, masked, "rate_multiplier")
 	require.Empty(t, masked["relations"])
+	restricted := adminaccess.WithPrincipal(ctx, &adminaccess.Principal{Policy: adminaccess.Policy{Rules: []adminaccess.Rule{
+		{Permissions: []string{"accounts.read"}, AllGroups: true, AccountTypes: []string{"oauth", "apikey"}},
+		{Permissions: []string{"groups.list.read"}, AllGroups: true},
+	}}})
+	restrictedGroup := detail(restricted, "group", 1)
+	require.NotContains(t, restrictedGroup, "profit")
+	require.Equal(t, false, restrictedGroup["orderable"])
 	q := service.CanvasQuery{Limit: 1, Scene: "graph"}
 	g := read(ctx, q)
 	require.Len(t, g["accounts"], 1)
@@ -106,6 +119,11 @@ func TestCanvasPostgres(t *testing.T) {
 	}
 	require.EqualValues(t, 0, graphGroup["min_spread"])
 	require.Equal(t, true, graphGroup["profit_control_enabled"])
+	require.EqualValues(t, 2, graphGroup["relation_count"])
+	require.Equal(t, true, graphGroup["orderable"])
+	require.EqualValues(t, 3, g["total_accounts"])
+	require.EqualValues(t, 4, g["total_batches"])
+	require.EqualValues(t, 1, g["page_size"])
 	q.FocusKind = "group"
 	q.FocusID = 2
 	require.Len(t, read(ctx, q)["groups"], 1)

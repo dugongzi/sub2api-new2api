@@ -91,3 +91,52 @@ export function reconcileOrder(order: number[], members: number[]): number[] {
   const preferred = new Set(order)
   return [...order.filter(id => current.has(id)), ...members.filter(id => !preferred.has(id))]
 }
+
+const edgePalette = ['#0d9488', '#7c3aed', '#2563eb', '#d97706', '#e11d48', '#0891b2', '#4f46e5', '#16a34a']
+
+/** Stable per-relation color, matching the prototype's hash over the edge id. */
+export function canvasEdgeColor(accountId: number, groupId: number) {
+  const id = `${accountId}:${groupId}`
+  let hash = 0
+  for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) >>> 0
+  return edgePalette[hash % edgePalette.length]
+}
+
+export type EdgeWarningLevel = '' | 'warn' | 'danger' | 'off'
+
+export function relationWarningLevel(
+  account: { status?: string | null; schedulable?: boolean | null },
+  group: { rate_multiplier?: number | null; profit_control_enabled?: boolean | null; profit_min_margin?: number | null },
+  spread?: number | null,
+): EdgeWarningLevel {
+  if (account.schedulable === false) return 'danger'
+  if (account.status === 'error') return 'danger'
+  if (account.status === 'inactive') return 'off'
+  if (account.status != null && ['rate_limited', 'overloaded', 'temp_unschedulable'].includes(account.status)) return 'warn'
+  if (spread != null && spread < 0) return 'danger'
+  const price = group.rate_multiplier
+  const threshold = group.profit_min_margin
+  if (group.profit_control_enabled && price != null && price > 0 && threshold != null && spread != null && spread / price < threshold) return 'danger'
+  return ''
+}
+
+export function relationBadge(level: EdgeWarningLevel, priority: number) {
+  if (level === 'off') return '×'
+  if (level === 'danger') return '!!'
+  if (level === 'warn') return '!'
+  return priority > 0 ? String(priority) : '—'
+}
+
+export function marginRangeClass(min?: number | null, max?: number | null): '' | 'good' | 'bad' | 'mixed' {
+  if (min == null || max == null) return ''
+  if (min >= 0) return 'good'
+  if (max < 0) return 'bad'
+  return 'mixed'
+}
+
+export function moveOrderItem(order: number[], accountId: number, position: number) {
+  const ids = order.filter(id => id !== accountId)
+  const index = Math.max(0, Math.min(ids.length, position - 1))
+  ids.splice(index, 0, accountId)
+  return ids
+}

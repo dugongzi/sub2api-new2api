@@ -189,3 +189,8 @@ kbd { color: var(--muted); }
 .batch.linking button { display: none; }
 .batch b::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 5px; background: var(--teal); }
 .placeholder p + p { margin-top: 18px; }
+.edge-tag { font-size: 10px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.search-foot { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); color: #9ca3af; font-size: 10.5px; }
+.change-item { display: flex; align-items: center; gap: 6px; padding: 3px 0; }
+.cdot { width: 7px; height: 7px; flex: none; border-radius: 50%; }
+.cdel { margin-left: auto; color: #9ca3af; font-size: 10px; }

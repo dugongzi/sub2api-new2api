@@ -2,15 +2,15 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import { saveAs } from 'file-saver';
 import CanvasInspector from './CanvasInspector.vue';
 import CanvasNode from './CanvasNode.vue';
+import CanvasSearch from './CanvasSearch.vue';
+import CanvasMenu from './CanvasMenu.vue';
 import PlatformIcon from '@/common/widgets/icons/PlatformIcon.vue';
 import Pagination from '@/common/widgets/data/Pagination.vue';
 import type { GroupPlatform } from '@/types';
 import { useEventListener, onClickOutside, refDebounced, useResizeObserver } from '@vueuse/core';
 import Icon from '@/common/widgets/icons/Icon.vue';
-import { GROUP_PLATFORM_OPTIONS } from '@/core/constants/platforms';
 import { platformLabel } from '@/core/utils/platformColors';
 import {
   ConnectionMode,
@@ -28,12 +28,14 @@ import {
   type Graph,
   type Kind,
   type Member,
+  type Membership,
+  type Order,
   type Page,
   type Relation,
   type Target,
 } from '../../data/datasources/accountGroupCanvas';
 import { useClipboard } from '@/common/composables/useClipboard';
-import { validEdges, canvasExportPayload, canvasSelectionIntent, canvasCandidateParams, canvasGraphParams, platformForLocate, findCanvasRelation, proposedRelationPriority, canvasExportParams, canvasCandidateSource } from '../accountGroupDraft';
+import { validEdges, canvasExportPayload, canvasCandidateParams, canvasGraphParams, platformForLocate, findCanvasRelation, proposedRelationPriority, canvasExportParams, canvasCandidateSource, canvasEdgeColor, relationWarningLevel, relationBadge, moveOrderItem } from '../accountGroupDraft';
 import { useCanvasChanges } from '../composables/useCanvasChanges';
 import { extractApiErrorMessage } from '@/core/utils/apiError';
 
@@ -57,8 +59,7 @@ const menuElement = ref<HTMLElement>();
 const contextElement = ref<HTMLElement>();
 const contextPoint = ref<{ x: number; y: number }>();
 const searchOpen = ref(false);
-const searchInput = ref<HTMLInputElement>();
-const searchKind = ref<Kind | ''>('');
+const searchKind = ref<Kind>('account');
 const searchTerm = ref('');
 const debouncedTerm = refDebounced(searchTerm, 180);
 function resetLayout() {
@@ -69,7 +70,6 @@ function resetLayout() {
 function openSearch() {
   menu.value = false;
   searchOpen.value = true;
-  void nextTick(() => searchInput.value?.focus());
 }
 function context(event: MouseEvent) {
   menu.value = false;
@@ -121,7 +121,6 @@ const visibleHits = computed(() => searchTerm.value.trim() ? searchHits.value : 
 function stepSearch(delta: number) {
   if (!visibleHits.value.length) return;
   searchIndex.value = (searchIndex.value + delta + visibleHits.value.length) % visibleHits.value.length;
-  sheet.value?.querySelectorAll('.search-result')[searchIndex.value]?.scrollIntoView({ block: 'nearest' });
 }
 const platformSelectionExplicit = ref(false);
 function synchronizeNavigation(targetKind: Kind, targetPlatform?: string) {
@@ -187,6 +186,12 @@ const orderView = ref<
 const draftGroups = new Map<number, Entity>();
 const candidateHistory = ref<(string | undefined)[]>([]);
 const currentCandidateCursor = ref<string>();
+const candidatePage = computed(() => candidateHistory.value.length + 1);
+const candidatePages = computed(() => {
+  const total = candidates.value?.total ?? 0;
+  const size = candidates.value?.page_size ?? candidates.value?.items.length ?? 1;
+  return Math.max(1, Math.ceil(total / Math.max(1, size)));
+});
 const batchNumber = computed(() => {
   const offset = Number(graph.value?.cursor || 0);
   const step = Number(graph.value?.next_cursor ?? graph.value?.prev_cursor ?? 0);
@@ -390,7 +395,7 @@ const nodes = computed<Node[]>(() => {
       type: 'entity',
       dragHandle: '.card-head',
       class: { outside: temporary, active: !!selected, pending: !!selected && linking.value, endpoint: !!selected && !!edge.value },
-      style: selected && edge.value ? { '--edge-color': relationColor(edge.value) } : {},
+      style: selected && edge.value ? { '--edge-color': edgeColor(edge.value) } : {},
       position: positions.value.get(id) ?? { x, y },
       sourcePosition: Position.Right,
       targetPosition: Position.Left,
@@ -445,31 +450,61 @@ const edgeDetails = computed(() => {
   if (!account || !group) return;
   return { account, group, relation, pending: draft.memberships.value.some(op => op.type === 'add' && op.account_id === account.id && op.group_id === group.id) };
 });
-const colors = ['#0d9488', '#7c3aed', '#2563eb', '#0891b2', '#4f46e5'];
-function negativeSpread(e: Relation) {
+function relationSpread(e: Relation) {
   const cost = entities.value.get(key('account', e.account_id))?.rate_multiplier;
   const price = entities.value.get(key('group', e.group_id))?.rate_multiplier;
-  return cost != null && price != null && price < cost;
+  return cost == null || price == null ? null : price - cost;
 }
-function relationColor(e: Relation) {
-  return negativeSpread(e) ? '#dc2626' : colors[(e.account_id + e.group_id) % colors.length];
+function relationLevel(e: Relation) {
+  const account = entities.value.get(key('account', e.account_id));
+  const group = entities.value.get(key('group', e.group_id));
+  if (!account || !group) return '' as const;
+  return relationWarningLevel(account, group, relationSpread(e));
+}
+function relationTitle(e: Relation) {
+  const account = entities.value.get(key('account', e.account_id));
+  const group = entities.value.get(key('group', e.group_id));
+  const warnings: string[] = [];
+  const spread = relationSpread(e);
+  if (spread != null && spread < 0) warnings.push(t('admin.accounts.canvasInfo.negativeSpread'));
+  if (account?.status && account.status !== 'active') warnings.push(t(`admin.accounts.canvasInfo.status.${account.status}`));
+  if (account?.schedulable === false) warnings.push(t('admin.accounts.canvasInfo.unschedulable'));
+  if ((group?.profit_control_enabled ?? group?.profit_enabled) && group?.rate_multiplier && group?.profit_min_margin != null && spread != null) {
+    const value = spread / group.rate_multiplier;
+    if (value < group.profit_min_margin) warnings.push(`${t('admin.accounts.canvasInfo.profitThreshold')}: ${(value * 100).toFixed(0)}% < ${(group.profit_min_margin * 100).toFixed(0)}%`);
+  }
+  return warnings.join('；') || `${t('admin.accounts.canvas.spread')} ${spread == null ? '—' : `${spread.toFixed(4)}×`}`;
+}
+function edgeColor(e: Relation) {
+  const level = relationLevel(e);
+  if (level === 'danger') return '#dc2626';
+  if (level === 'warn') return '#d97706';
+  if (level === 'off') return '#94a3b8';
+  return canvasEdgeColor(e.account_id, e.group_id);
 }
 const edges = computed(() =>
   relations.value.map((e) => {
     const active =
       edge.value?.account_id === e.account_id &&
       edge.value.group_id === e.group_id;
-    const color = relationColor(e);
+    const level = relationLevel(e);
+    const color = edgeColor(e);
+    const label = relationBadge(level, e.priority);
     return {
       id: `${e.account_id}:${e.group_id}`,
       source: key('account', e.account_id),
       target: key('group', e.group_id),
-      data: e,
-      label: `${negativeSpread(e) ? '! ' : ''}${e.priority < 0 ? text('unassigned') : `P${e.priority}`}`,
-      style: { stroke: color, strokeWidth: active ? 3.4 : 2, strokeDasharray: negativeSpread(e) ? '5 4' : undefined },
+      data: { ...e, level, title: relationTitle(e), label, color },
+      label,
+      style: {
+        stroke: color,
+        strokeWidth: level === 'danger' ? 2.4 : active ? 3.4 : 2,
+        strokeDasharray: level === 'danger' ? '5 4' : level === 'warn' ? '2 4' : undefined,
+        opacity: level === 'off' ? 0.55 : 1,
+      },
       zIndex: active ? 1 : 0,
       labelStyle: { fill: active ? 'white' : color, fontWeight: 700 },
-      labelBgStyle: { fill: active ? color : 'var(--surface)', stroke: color },
+      labelBgStyle: { fill: active ? color : level === 'danger' ? '#fef2f2' : level === 'warn' ? '#fffbeb' : 'var(--surface)', stroke: color },
       labelBgBorderRadius: 6,
       interactionWidth: 16,
     };
@@ -541,21 +576,23 @@ async function connect(a: Target, b: Target) {
   if (needsReload) await nextTick(() => focusNode('account', account.id));
 }
 function select(item: Target) {
-  const intent = canvasSelectionIntent(picked.value, pending.value, item);
-  if (intent === 'connect' && pending.value) {
-    void connect(pending.value, item);
+  if (!pending.value) {
+    startLinking(item);
     return;
   }
-  if (intent === 'start') {
+  if (pending.value.kind === item.kind && pending.value.id === item.id) {
     clear();
-    candidateHistory.value = [];
-    currentCandidateCursor.value = undefined;
-    void showCandidates(item);
     return;
   }
+  if (pending.value.kind === item.kind) {
+    startLinking(item);
+    return;
+  }
+  void connect(pending.value, item);
+}
+function startLinking(item: Target) {
   clear();
-  picked.value = item;
-  drawer.value = 'details';
+  void showCandidates(item);
 }
 let dragLinked = false;
 function dragStart(id?: string) {
@@ -586,6 +623,30 @@ async function members(id: number) {
     if (seq === orderSeq) issue(e);
   }
 }
+const detail = ref<Awaited<ReturnType<typeof canvasApi.details>>>();
+const detailLoading = ref(false);
+watch(() => picked.value && key(picked.value.kind, picked.value.id), async (_, __, cleanup) => {
+  let active = true;
+  cleanup(() => { active = false; });
+  detail.value = undefined;
+  orderView.value = undefined;
+  const target = picked.value;
+  detailLoading.value = !!target;
+  if (!target) return;
+  try {
+    const snapshot = await canvasApi.details(target.kind, target.id);
+    if (!active || snapshot.id !== target.id || snapshot.kind !== target.kind) return;
+    detail.value = snapshot;
+    if (snapshot.kind === 'group' && snapshot.version) {
+      orderView.value = { id: snapshot.id, version: snapshot.version, members: snapshot.relations.map(row => ({ ...row, account_id: row.id })) };
+      if (!conflicts.value.includes(snapshot.id)) draft.remember(snapshot.id, snapshot.version);
+    }
+  } catch (e) {
+    if (active) issue(e);
+  } finally {
+    if (active) detailLoading.value = false;
+  }
+}, { flush: 'sync' });
 const current = computed(
   () => orderView.value?.members.map((m) => m.account_id) ?? [],
 );
@@ -606,10 +667,19 @@ function reorder(id: number, ids: number[]) {
   if (orderView.value?.id !== id || conflicts.value.includes(id) || saving.value) return;
   draft.orders.value[id] = [...ids];
 }
-const groupPrice = computed(() => orderView.value ? draftGroups.get(orderView.value.id)?.rate_multiplier ?? entityCache.get(key('group', orderView.value.id))?.rate_multiplier ?? graph.value?.groups.find(item => item.id === orderView.value?.id)?.rate_multiplier : undefined);
-function downloadExport() {
-  if (exportReview.value) saveAs(new Blob([exportJson.value], { type: 'application/json' }), previewName.value);
+function groupOrderable(id: number) {
+  const group = entityCache.get(key('group', id)) ?? graph.value?.groups.find(item => item.id === id);
+  return group?.orderable !== false;
 }
+async function changePriority(groupId: number, accountId: number, priority: number) {
+  if (saving.value || conflicts.value.includes(groupId) || !groupOrderable(groupId)) return;
+  if (orderView.value?.id !== groupId) await members(groupId);
+  const view = orderView.value;
+  if (!view || view.id !== groupId) return;
+  const ids = draft.proposed(groupId, view.members.map(member => member.account_id));
+  draft.orders.value[groupId] = moveOrderItem(ids, accountId, priority);
+}
+const groupPrice = computed(() => orderView.value ? draftGroups.get(orderView.value.id)?.rate_multiplier ?? entityCache.get(key('group', orderView.value.id))?.rate_multiplier ?? graph.value?.groups.find(item => item.id === orderView.value?.id)?.rate_multiplier : undefined);
 function removeEdge() {
   if (!edge.value) return;
   try {
@@ -644,6 +714,17 @@ function close() {
     emit('close');
 }
 const exportPanel = ref<HTMLElement>();
+function changeColor(op: Membership | Order) {
+  return op.type === 'add' ? '#0d9488' : op.type === 'remove' ? '#dc2626' : '#d97706';
+}
+function changeKind(op: Membership | Order) {
+  return op.type === 'add' ? text('changeAdd') : op.type === 'remove' ? text('changeRemove') : text('changeModify');
+}
+function changeText(op: Membership | Order) {
+  if (op.type === 'reorder')
+    return `${entityName('group', op.group_id)}: ${op.account_ids.map(id => entityName('account', id)).join(' → ')}`;
+  return `${entityName('account', op.account_id)} → ${entityName('group', op.group_id)}`;
+}
 function closeExport() {
   exportReview.value = undefined;
   sheet.value?.focus();
@@ -801,108 +882,35 @@ onMounted(() => {
           >
             <Icon name="menu" size="sm" /> {{ viewText('menu') }}
           </button>
-          <div v-if="menu" class="popover menu">
-            <button @click="openSearch">
-              <Icon name="search" size="sm" /> {{ text('search') }}
-              <kbd>Ctrl K</kbd>
-            </button>
-            <label>
-              {{ t('admin.accounts.platform') }}
-              <select v-model="platform" @change="platformSelectionExplicit = true; changePlatform()">
-                <option value="">{{ t('common.all') }}</option>
-                <option
-                  v-for="p in GROUP_PLATFORM_OPTIONS"
-                  :key="p.value"
-                  :value="p.value"
-                >
-                  {{ p.label }}
-                </option>
-              </select>
-            </label>
-            <button @click="create('account')">
-              ＋ {{ t('admin.accounts.createAccount') }}
-            </button>
-            <button @click="create('group')">
-              ＋ {{ t('admin.groups.createGroup') }}
-            </button>
-            <button
-              @click="
-                menu = false;
-                resetLayout();
-              "
-            >
-              {{ viewText('layout') }}
-            </button>
-            <button
-              @click="
-                menu = false;
-                fitView();
-              "
-            >
-              {{ text('fit') }}
-            </button>
-            <button
-              @click="
-                menu = false;
-                resetPlatformScope();
-              "
-            >
-              {{ viewText('reset') }}
-            </button>
-            <button
-              v-for="scope in ['batch', 'filtered'] as const"
-              :key="scope"
-              :disabled="!!pending"
-              @click="exportGraph(scope)"
-            >
-              {{ text(scope === 'batch' ? 'exportBatch' : 'exportAll') }}
-            </button>
-            <button @click="close">{{ t('common.close') }}</button>
-          </div>
+          <CanvasMenu
+            v-if="menu"
+            :platform="platform"
+            :export-disabled="!!pending"
+            @update:platform="platform = $event"
+            @platform-change="platformSelectionExplicit = true; changePlatform()"
+            @search="openSearch"
+            @create="create"
+            @layout="menu = false; resetLayout()"
+            @fit="menu = false; fitView()"
+            @reset="menu = false; resetPlatformScope()"
+            @export="exportGraph('filtered')"
+            @close="close"
+          />
         </div>
       </header>
-      <div v-if="searchOpen"
-        class="search-mask"
-        @click.self="searchOpen = false"
-      >
-        <section class="search-box">
-          <div class="search-head">
-            <input
-              ref="searchInput"
-              v-model="searchTerm"
-              @keydown.down.prevent="stepSearch(1)"
-              @keydown.up.prevent="stepSearch(-1)"
-              @keydown.enter.prevent="chooseHit(visibleHits[searchIndex])"
-              :placeholder="text('search')"
-              :aria-label="text('search')"
-            />
-            <button @click="searchOpen = false">Esc</button>
-          </div>
-          <div class="controls">
-            <button
-              v-for="k in ['', 'account', 'group'] as const"
-              :key="k"
-              :aria-pressed="searchKind === k"
-              @click="searchKind = k"
-            >
-              {{ k ? text(k) : t('common.all') }}
-            </button>
-          </div>
-          <button
-            v-for="(hit, i) in visibleHits"
-            :key="key(hit.kind, hit.id)"
-            class="row search-result"
-            :class="{ current: searchIndex === i }"
-            @mouseenter="searchIndex = i"
-            @click="chooseHit(hit)"
-          >
-            <PlatformIcon :platform="hit.platform as GroupPlatform" />
-            <span><b>{{ hit.name }}</b><small>{{ text(hit.kind) }} #{{ hit.id }}</small></span>
-            <small>{{ platformLabel(hit.platform) }}</small>
-          </button>
-          <p v-if="!visibleHits.length" class="no-results">{{ t('common.noData') }}</p>
-        </section>
-      </div>
+      <CanvasSearch
+        v-if="searchOpen"
+        :term="searchTerm"
+        :kind="searchKind"
+        :hits="visibleHits"
+        :index="searchIndex"
+        @update:term="searchTerm = $event"
+        @update:kind="searchKind = $event"
+        @step="stepSearch"
+        @hover="searchIndex = $event"
+        @choose="chooseHit"
+        @close="searchOpen = false"
+      />
       <div
         v-if="contextPoint"
         ref="contextElement"
@@ -977,7 +985,7 @@ onMounted(() => {
               <PlatformIcon :platform="n.platform as GroupPlatform" />
               <span>
                 <b>{{ n.name }}</b>
-                <small>{{ platformLabel(n.platform) }} · #{{ n.id }}</small>
+                <small>{{ platformLabel(n.platform) }} · #{{ n.id }}<template v-if="kind === 'group' && n.relation_count != null"> · {{ t('admin.accounts.canvasInfo.relationCount') }} {{ n.relation_count }}</template></small>
               </span>
               <strong v-if="n.rate_multiplier != null">
                 {{ n.rate_multiplier }}×
@@ -1038,6 +1046,9 @@ onMounted(() => {
                 @edit="emit('edit', data.kind, data.id)"
               />
             </template>
+            <template #edge-label="{ data }">
+              <span class="edge-tag" :title="data.title">{{ data.label }}</span>
+            </template>
           </VueFlow>
           <button class="mobile left" @click="drawer = 'navigation'">
             ☰ {{ viewText('operations') }}
@@ -1066,7 +1077,7 @@ onMounted(() => {
             >
               ‹
             </button>
-            {{ text(pending?.kind === 'account' ? 'group' : 'account') }} · {{ candidateHistory.length + 1 }}
+            {{ text(picked?.kind === 'account' ? 'candidateGroup' : 'candidateAccount') }} {{ candidatePage }}/{{ candidatePages }}
             <button
               :disabled="!candidates.next_cursor"
               @click="
@@ -1078,7 +1089,7 @@ onMounted(() => {
             </button>
           </div>
           <div v-if="!pending" class="batch">
-            <b>{{ text('batch') }} <template v-if="graph">{{ batchNumber }}</template></b>
+            <b>{{ text('batch') }} <template v-if="graph">{{ batchNumber }}<template v-if="graph.total_batches">/{{ graph.total_batches }}</template></template></b>
             <button
               :disabled="!graph?.prev_cursor"
               :aria-label="text('previous')"
@@ -1088,7 +1099,9 @@ onMounted(() => {
             </button>
             <span v-if="graph">
               {{ text('account') }} {{ graph.accounts.length }} ·
-              {{ text('group') }} {{ graph.groups.length }}
+              {{ text('group') }} {{ graph.groups.length }} ·
+              {{ viewText('links') }} {{ relations.length }} /
+              {{ t('admin.accounts.canvas.batchTotal', { count: graph.total_accounts ?? '—' }) }}
             </span>
             <button
               :disabled="!graph?.next_cursor"
@@ -1111,57 +1124,23 @@ onMounted(() => {
               ×
             </button>
           </div>
-          <h3>{{ text('details') }}</h3>
           <template v-if="picked && !edge">
-            <div class="crumb">{{ text(picked.kind) }} <strong>{{ picked.name }}</strong></div>
-            <section class="summary-card">
-              <h4>{{ picked.name }} <small>#{{ picked.id }}</small></h4>
-              <dl><dt>{{ t('admin.accounts.platform') }}</dt><dd>{{ picked.platform }}</dd>
-                <dt>{{ text(picked.kind === 'group' ? 'price' : 'cost') }}</dt><dd>{{ picked.rate_multiplier == null ? '—' : `${picked.rate_multiplier}×` }}</dd>
-              </dl>
-              <p v-if="picked.notes || picked.description">{{ picked.notes || picked.description }}</p>
-            </section>
+            <p v-if="detailLoading" role="status">{{ t('common.loading') }}</p>
             <CanvasInspector
-              :key="key(picked.kind, picked.id)"
-              :node="picked"
+              v-if="detail"
+              :node="detail"
               show-node-actions
+              :editable="picked.kind !== 'group' || picked.orderable !== false"
               @edit="(k, id) => emit('edit', k, id)"
               @more="(id, event) => emit('more', id, event)"
               @members="members"
               @locate="locateAcrossPlatforms"
               @locate-edge="locateMemberEdge"
+              @priority="changePriority"
             />
-            <button v-if="!candidates" @click="showCandidates(picked!)">
-              {{ text('candidates') }}
-            </button>
-            <template v-if="candidates">
-              <h3>{{ text('candidates') }}</h3>
-              <button
-                v-for="n in candidates.items"
-                :key="n.id"
-                class="row"
-                @click="connect(pending!, n)"
-              >
-                {{ n.name }} #{{ n.id }} {{ n.connected ? text('linked') : '' }}
-              </button>
-              <button
-                v-if="candidateHistory.length"
-                @click="showCandidates(pending!, candidateHistory.pop())"
-              >
-                {{ text('previous') }}
-              </button>
-              <button
-                v-if="candidates.next_cursor"
-                @click="
-                  candidateHistory.push(currentCandidateCursor);
-                  showCandidates(pending!, candidates.next_cursor);
-                "
-              >
-                {{ text('next') }}
-              </button>
-            </template>
+
           </template>
-          <CanvasInspector v-else-if="edgeDetails" :edge="edgeDetails" @remove="removeEdge" @members="members" />
+          <CanvasInspector v-else-if="edgeDetails" :edge="edgeDetails" :editable="edgeDetails.group.orderable !== false" @remove="removeEdge" @members="members" @priority="changePriority" />
           <div v-else class="placeholder">
             <p
               v-for="hint in ['inspectEdge', 'inspectAccount', 'inspectGroup']"
@@ -1192,7 +1171,6 @@ onMounted(() => {
         <p>{{ previewName }}</p>
         <pre>{{ exportJson }}</pre>
         <button @click="copyToClipboard(exportJson)">{{ t('common.copy') }}</button>
-        <button @click="downloadExport">{{ text('download') }}</button>
         <button @click="closeExport">{{ t('common.close') }}</button>
       </section>
       <section v-if="review" class="review">
@@ -1208,13 +1186,10 @@ onMounted(() => {
         >
           {{ text('members') }} #{{ id }}
         </button>
-        <p v-for="(op, i) in operations" :key="i">
-          {{ text(op.type) }} · {{ entityName('group', op.group_id) }} ·
-          {{
-            op.type === 'reorder'
-              ? op.account_ids.map(id => entityName('account', id)).join(' → ')
-              : entityName('account', op.account_id)
-          }}
+        <p v-for="(op, i) in operations" :key="i" class="change-item">
+          <span class="cdot" :style="{ background: changeColor(op) }" />
+          {{ changeText(op) }}
+          <span class="cdel">{{ changeKind(op) }}</span>
         </p>
         <button :disabled="saving" @click="review = false">
           {{ t('common.cancel') }}

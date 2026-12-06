@@ -42,18 +42,23 @@ const canvasScope = `WITH policy AS (SELECT $1::jsonb p), rules AS (
  FROM g LEFT JOIN profit_stats s ON s.group_id=g.id WHERE $2
  ), nodes AS (
  SELECT a.id,a.name,a.platform,'account' kind,jsonb_strip_nulls(jsonb_build_object(
- 'id',a.id,'name',a.name,'platform',a.platform,'notes',a.notes,'kind','account',
+ 'id',a.id,'name',a.name,'platform',a.platform,'type',a.type,'notes',a.notes,'kind','account',
  'status',a.status,'schedulable',a.schedulable,'rate_multiplier',a.rate_multiplier,
  'ungrouped',CASE WHEN a.ungrouped THEN true WHEN EXISTS(SELECT FROM e WHERE e.account_id=a.id) THEN false END)) node FROM a
  UNION ALL
  SELECT g.id,g.name,g.platform,'group',jsonb_strip_nulls(jsonb_build_object('id',g.id,'name',g.name,'platform',g.platform,
- 'description',g.description,'status',g.status,'rate_multiplier',g.rate_multiplier,'version',v.version,'kind','group') || coalesce(p.fields,'{}'::jsonb))
+ 'description',g.description,'status',g.status,'rate_multiplier',g.rate_multiplier,'version',v.version,'kind','group',
+ 'relation_count',(SELECT count(*) FROM e WHERE e.group_id=g.id),'orderable',$2) || coalesce(p.fields,'{}'::jsonb))
  FROM g JOIN versions v ON g.id=v.id LEFT JOIN group_profit p ON p.id=g.id),
  params AS (SELECT $4::text platform,$5::text kind,$6::bigint id,$7::text q,$8::int off,$9::int lim,$10::text focus,$11::bigint fid),
  src AS (SELECT n.* FROM nodes n,params p WHERE n.kind=p.kind AND n.id=p.id)
 `
+
+// Route targets are intersected with both visible accounts and this group's visible edges for restricted readers.
+const canvasRoutingFields = `jsonb_build_object('enabled',g.model_routing_enabled,'rules',coalesce((SELECT jsonb_agg(jsonb_build_object('pattern',pattern,'targets',targets) ORDER BY pattern) FROM (SELECT pattern,(SELECT coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('id',a.id,'name',a.name)) ORDER BY ord),'[]') FROM jsonb_array_elements_text(ids) WITH ORDINALITY t(id,ord) LEFT JOIN a ON a.id=t.id::bigint WHERE $2 OR EXISTS(SELECT FROM e WHERE e.group_id=g.id AND e.account_id=a.id)) targets FROM jsonb_each(coalesce(g.model_routing,'{}')) rules(pattern,ids)) visible WHERE $2 OR jsonb_array_length(targets)>0),'[]'))`
+
 const canvasPage = `, page AS (SELECT *,row_number() OVER (ORDER BY connected DESC,kind,id) seq FROM hits), tally AS (SELECT count(*) total FROM page)
- SELECT jsonb_build_object('items',coalesce((SELECT jsonb_agg(node ORDER BY seq) FROM page WHERE seq>p.off AND seq<=p.off::bigint+p.lim),'[]'),'total',total,'next_cursor',CASE WHEN p.off::bigint+p.lim<total THEN (p.off::bigint+p.lim)::text END,'version',coalesce((SELECT version FROM versions WHERE id=p.id AND p.kind='group'),'')) FROM params p,tally `
+ SELECT jsonb_build_object('items',coalesce((SELECT jsonb_agg(node ORDER BY seq) FROM page WHERE seq>p.off AND seq<=p.off::bigint+p.lim),'[]'),'total',total,'page_size',p.lim,'next_cursor',CASE WHEN p.off::bigint+p.lim<total THEN (p.off::bigint+p.lim)::text END,'version',coalesce((SELECT version FROM versions WHERE id=p.id AND p.kind='group'),'')) FROM params p,tally `
 const canvasCompatible = `(a.platform=g.platform OR g.platform='composite' OR (a.platform='antigravity' AND a.mixed AND g.platform IN ('anthropic','gemini')))`
 const canvasPlatformScope = `, fa AS (SELECT a.id,row_number() OVER(ORDER BY a.id)-1 idx FROM a,params p WHERE p.platform='' OR a.platform=p.platform),
  fg AS (SELECT g.id FROM g,params p WHERE p.platform='' OR g.platform IN (p.platform,'composite') OR EXISTS(SELECT FROM e JOIN fa ON fa.id=e.account_id WHERE e.group_id=g.id)),
@@ -63,7 +68,7 @@ const canvasGraph = canvasPlatformScope + ` anchors AS (SELECT id,idx,'account' 
  batch AS (SELECT anchors.* FROM anchors,pos WHERE idx>=start AND idx<start+lim::bigint), be AS (SELECT e.* FROM e JOIN batch b ON b.kind='account' AND b.id=e.account_id),
  bn AS (SELECT n.id,n.kind,CASE WHEN $13::bool THEN n.node - ARRAY['notes','description','profit_control_enabled','profit_min_margin','profit_safety_buffer','min_spread','max_spread','min_margin'] ELSE n.node END node FROM nodes n WHERE EXISTS(SELECT FROM batch b WHERE b.kind=n.kind AND b.id=n.id) OR n.kind='group' AND EXISTS(SELECT FROM be WHERE be.group_id=n.id)),
  snapshot AS (SELECT md5(coalesce(string_agg(node::text,',' ORDER BY kind,id),'')) ver FROM nodes WHERE (kind='group' AND id IN(SELECT id FROM fg)) OR (kind='account' AND id IN(SELECT id FROM fa)))
- SELECT jsonb_build_object('accounts',coalesce((SELECT jsonb_agg(node ORDER BY id) FROM bn WHERE kind='account'),'[]'),'groups',coalesce((SELECT jsonb_agg(node ORDER BY id) FROM bn WHERE kind='group'),'[]'),'edges',coalesce((SELECT jsonb_agg(to_jsonb(be) ORDER BY account_id,group_id) FROM be),'[]'),'cursor',start::text,'next_cursor',CASE WHEN EXISTS(SELECT FROM anchors WHERE idx>=start+lim::bigint) THEN (start+lim)::text END,'prev_cursor',CASE WHEN start>0 THEN greatest(start-lim,0)::text END,'version',ver) FROM pos,snapshot WHERE start IS NOT NULL`
+ SELECT jsonb_build_object('accounts',coalesce((SELECT jsonb_agg(node ORDER BY id) FROM bn WHERE kind='account'),'[]'),'groups',coalesce((SELECT jsonb_agg(node ORDER BY id) FROM bn WHERE kind='group'),'[]'),'edges',coalesce((SELECT jsonb_agg(to_jsonb(be) ORDER BY account_id,group_id) FROM be),'[]'),'cursor',start::text,'next_cursor',CASE WHEN EXISTS(SELECT FROM anchors WHERE idx>=start+lim::bigint) THEN (start+lim)::text END,'prev_cursor',CASE WHEN start>0 THEN greatest(start-lim,0)::text END,'version',ver,'total_accounts',(SELECT count(*) FROM fa),'page_size',(SELECT lim FROM params),'total_batches',greatest(1,(SELECT (count(*)+(SELECT lim FROM params)-1)/(SELECT lim FROM params) FROM anchors))) FROM pos,snapshot WHERE start IS NOT NULL`
 
 func (r *accountRepository) ReadCanvas(ctx context.Context, q service.CanvasQuery) (result json.RawMessage, err error) {
 	pr := adminaccess.RestrictedFromContext(ctx)
@@ -99,12 +104,12 @@ func (r *accountRepository) ReadCanvas(ctx context.Context, q service.CanvasQuer
 	case "members":
 		stmt = `, members AS (SELECT e.priority,e.account_id,a.name,a.platform,a.status,a.schedulable,a.rate_multiplier FROM src JOIN e ON e.group_id=src.id JOIN a ON a.id=e.account_id), tally AS(SELECT count(*) total FROM members) SELECT jsonb_build_object('items',coalesce((SELECT jsonb_agg(to_jsonb(m) ORDER BY priority,account_id) FROM (SELECT * FROM members ORDER BY priority,account_id LIMIT $9 OFFSET $8)m),'[]'),'total',total,'next_cursor',CASE WHEN $8::bigint+$9<total THEN ($8::bigint+$9)::text END,'version',src.node->'version') FROM src,tally`
 	case "details":
-		stmt = ` SELECT src.node||jsonb_build_object('relations',coalesce((SELECT jsonb_agg(n.node || jsonb_build_object('priority',e.priority) ORDER BY e.priority,n.id) FROM e JOIN nodes n ON (n.kind='account' AND n.id=e.account_id) OR (n.kind='group' AND n.id=e.group_id) WHERE (src.kind='account' AND e.account_id=src.id AND n.kind='group') OR (src.kind='group' AND e.group_id=src.id AND n.kind='account')),'[]')) FROM src`
+		stmt = ` SELECT src.node||jsonb_build_object('relations',coalesce((SELECT jsonb_agg(n.node || jsonb_build_object('priority',e.priority) ORDER BY e.priority,n.id) FROM e JOIN nodes n ON (n.kind='account' AND n.id=e.account_id) OR (n.kind='group' AND n.id=e.group_id) WHERE (src.kind='account' AND e.account_id=src.id AND n.kind='group') OR (src.kind='group' AND e.group_id=src.id AND n.kind='account')),'[]')) || CASE WHEN src.kind='group' AND ($2 OR $12) THEN jsonb_build_object('routing',(SELECT ` + canvasRoutingFields + ` FROM g WHERE g.id=src.id)) ELSE '{}'::jsonb END || CASE WHEN src.kind='group' AND $2 THEN jsonb_build_object('profit',(SELECT p.fields FROM group_profit p WHERE p.id=src.id)) ELSE '{}'::jsonb END FROM src`
 	case "model-routing":
 		if pr != nil && !globalGroups {
 			return nil, canvasDenied()
 		}
-		stmt = ` SELECT jsonb_build_object('enabled',g.model_routing_enabled,'rules',coalesce((SELECT jsonb_agg(jsonb_build_object('pattern',pattern,'targets',coalesce((SELECT jsonb_agg(jsonb_strip_nulls(jsonb_build_object('id',a.id,'name',a.name)) ORDER BY ord) FROM jsonb_array_elements_text(ids) WITH ORDINALITY t(id,ord) LEFT JOIN a ON a.id=t.id::bigint),'[]')) ORDER BY pattern) FROM jsonb_each(coalesce(g.model_routing,'{}')) rules(pattern,ids)),'[]')) FROM g JOIN src ON src.id=g.id`
+		stmt = ` SELECT ` + canvasRoutingFields + ` FROM g JOIN src ON src.id=g.id`
 	case "profit":
 		if pr != nil {
 			return nil, canvasDenied()

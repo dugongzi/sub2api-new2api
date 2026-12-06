@@ -1,13 +1,14 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { Handle, Position } from '@vue-flow/core';
 import { useI18n } from 'vue-i18n';
 import Icon from '@/common/widgets/icons/Icon.vue';
 import PlatformIcon from '@/common/widgets/icons/PlatformIcon.vue';
 import type { GroupPlatform } from '@/types';
 import type { Target } from '../../data/datasources/accountGroupCanvas'
-import { isConfirmedUngrouped } from '../accountGroupDraft';
+import { isConfirmedUngrouped, marginRangeClass } from '../accountGroupDraft';
 
-defineProps<{
+const props = defineProps<{
   node: Target;
   outside?: boolean;
   count?: number;
@@ -15,25 +16,42 @@ defineProps<{
   linking?: boolean;
 }>();
 defineEmits<{ edit: [] }>();
-const { t, locale } = useI18n();
-const knownStatuses = new Set(['active', 'inactive', 'error', 'rate_limited', 'temp_unschedulable', 'overloaded']);
-function statusLabel(status: string) {
-  return knownStatuses.has(status) ? t(`admin.accounts.canvasInfo.status.${status}`) : status;
-}
-function formatPercent(value: number) {
-  return new Intl.NumberFormat(locale.value, { style: 'percent', maximumFractionDigits: 2 }).format(value);
-}
-function spreadRange(node: Target, batchSpread?: string) {
-  if (node.min_spread == null && node.max_spread == null) return batchSpread;
-  return `${node.min_spread == null ? '—' : `${node.min_spread}×`} … ${node.max_spread == null ? '—' : `${node.max_spread}×`}`;
-}
+const { t } = useI18n();
+
+const account = computed(() => props.node.kind === 'account');
+const ungrouped = computed(() => account.value && isConfirmedUngrouped(props.node.ungrouped));
+
+const state = computed(() => {
+  const status = props.node.status;
+  if (status == null && props.node.schedulable == null) return undefined;
+  if (props.node.schedulable === false) return { label: t('admin.accounts.canvasInfo.unschedulable'), cls: 'danger' };
+  if (status === 'error') return { label: t('admin.accounts.canvasInfo.status.error'), cls: 'danger' };
+  if (status === 'inactive') return { label: t('admin.accounts.canvasInfo.status.inactive'), cls: 'off' };
+  if (status != null && ['rate_limited', 'overloaded', 'temp_unschedulable'].includes(status))
+    return { label: t(`admin.accounts.canvasInfo.status.${status}`), cls: 'warn' };
+  if (status === 'active') return { label: t('admin.accounts.canvasInfo.status.active'), cls: 'ok' };
+  return status ? { label: status, cls: 'warn' } : undefined;
+});
+
+const range = computed(() => {
+  const min = props.node.min_spread;
+  const max = props.node.max_spread;
+  if (min != null && max != null) {
+    const fmt = (value: number) => `${value >= 0 ? '+' : ''}${Number(value.toFixed(4))}×`;
+    return { text: `${fmt(min)} ~ ${fmt(max)}`, cls: marginRangeClass(min, max) };
+  }
+  return { text: props.spread ?? '', cls: '' };
+});
+
+const relationCount = computed(() => props.node.relation_count ?? props.count ?? 0);
+const note = computed(() => props.node.notes || props.node.description || '');
 </script>
 <template>
   <article
     :class="[
       'entity-card',
       node.kind,
-      { isolated: node.kind === 'account' && isConfirmedUngrouped(node.ungrouped), 'outside-batch': outside },
+      { isolated: ungrouped, 'outside-batch': outside },
     ]"
   >
     <small v-if="outside" class="candidate">
@@ -55,56 +73,34 @@ function spreadRange(node: Target, batchSpread?: string) {
       >
         <Icon name="edit" size="xs" />
       </button>
-      <small>{{ node.platform }}</small>
+      <span class="chip">{{ node.platform }}</span>
     </div>
     <small v-if="linking" class="link-start">{{ t('admin.accounts.canvasView.linkStart') }}</small>
-    <div v-if="node.status != null || node.schedulable != null" class="runtime" :class="{ unavailable: node.schedulable === false || ['inactive', 'error'].includes(node.status ?? ''), warning: node.status != null && node.status !== 'active' && !['inactive', 'error'].includes(node.status) }">
-      <span v-if="node.status != null">{{ statusLabel(node.status) }}</span>
-      <span v-if="node.schedulable != null">{{ t(node.schedulable ? 'admin.accounts.canvasInfo.schedulable' : 'admin.accounts.canvasInfo.unschedulable') }}</span>
-    </div>
-    <div v-if="node.kind === 'group' && (node.profit_enabled != null || node.profit_control_enabled != null || node.profit_threshold != null || node.profit_min_margin != null || node.min_margin != null)" class="profit-state" :class="{ warning: node.min_margin != null && node.min_margin < 0 }">
-        {{ t('admin.accounts.canvas.profit') }}:
-        <template v-if="node.profit_enabled != null || node.profit_control_enabled != null">{{ t((node.profit_enabled ?? node.profit_control_enabled) ? 'common.enabled' : 'common.disabled') }}</template>
-        <template v-if="node.profit_threshold != null || node.profit_min_margin != null"> · {{ t('admin.accounts.canvasInfo.profitThreshold') }} {{ formatPercent((node.profit_threshold ?? node.profit_min_margin)!) }}</template>
-        <template v-if="node.min_margin != null"> · {{ t('admin.accounts.canvas.margin') }} {{ formatPercent(node.min_margin) }}</template>
-      </div>
     <div class="card-body">
-      <div class="metadata">
+      <div class="meta">
         <span>
-          {{
-            t(
-              `admin.accounts.canvas.${node.kind === 'account' ? 'cost' : 'price'}`,
-            )
-          }}
-          <b>
-            {{
-              node.rate_multiplier == null ? '—' : `${node.rate_multiplier}×`
-            }}
-          </b>
+          {{ t(`admin.accounts.canvas.${account ? 'cost' : 'price'}`) }}
+          <b>{{ node.rate_multiplier == null ? '—' : `${node.rate_multiplier}×` }}</b>
         </span>
-        <small v-if="node.kind === 'account' && isConfirmedUngrouped(node.ungrouped)">
-          {{ t('admin.accounts.canvas.isolated') }}
-        </small>
-        <span v-else-if="count != null">
-          {{ t('admin.accounts.canvasView.batchLinks') }}
-          <b>{{ count }}</b>
+        <span v-if="!account">
+          {{ t('admin.accounts.canvasInfo.relationCount') }} <b>{{ relationCount }}</b>
+        </span>
+        <span v-else class="st-badges">
+          <span v-if="state" class="st-badge" :class="state.cls" :title="state.label">{{ state.label }}</span>
+          <span v-if="ungrouped" class="st-badge ungrouped" :title="t('admin.accounts.canvas.isolated')">
+            {{ t('admin.accounts.canvas.isolated') }}
+          </span>
         </span>
       </div>
-      <small v-if="outside && node.connected" class="connected">{{ t('admin.accounts.canvas.linked') }}</small>
-      <div v-if="node.kind === 'group' && spreadRange(node, spread)" class="metadata">
-        <span>{{ t(node.min_spread != null || node.max_spread != null ? 'admin.accounts.canvasInfo.groupSpread' : 'admin.accounts.canvasInfo.batchSpread') }}</span>
-        <b>{{ spreadRange(node, spread) }}</b>
+      <div v-if="!account" class="margin-range" :class="range.cls || 'none'">
+        <span>{{ t('admin.accounts.canvasInfo.marginRangeLabel') }}</span>
+        <b>{{ range.text || t('admin.accounts.canvasInfo.noRelationsShort') }}</b>
       </div>
-      <p
-        v-if="node.notes || node.description"
-        :title="node.notes || node.description"
-      >
-        {{ node.notes || node.description }}
-      </p>
+      <div class="node-note" :title="note || undefined">{{ note || '\u00a0' }}</div>
     </div>
     <Handle
-      :type="node.kind === 'account' ? 'source' : 'target'"
-      :position="node.kind === 'account' ? Position.Right : Position.Left"
+      :type="account ? 'source' : 'target'"
+      :position="account ? Position.Right : Position.Left"
     />
   </article>
 </template>
@@ -122,13 +118,8 @@ function spreadRange(node: Target, batchSpread?: string) {
 .group {
   --accent: #7c3aed;
 }
-.runtime { display: flex; flex-wrap: wrap; gap: 6px; padding: 3px 10px; font-size: 11px; color: var(--teal); background: var(--soft); }
-.warning { color: #b45309; background: #fffbeb; padding: 3px 8px; border-top: 1px solid #fde68a; font-size: 10px; }
-.unavailable { color: #b91c1c; background: #fef2f2; padding: 3px 8px; border-top: 1px solid #fecaca; font-size: 10px; }
-.profit-state { padding: 5px 10px; color: var(--muted); background: var(--subtle); border-bottom: 1px solid var(--line); font-size: 10px; line-height: 1.5; }
-.profit-state.warning { color: #b91c1c; background: #fef2f2; border-color: #fecaca; }
 .card-head,
-.metadata {
+.meta {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -146,7 +137,7 @@ function spreadRange(node: Target, batchSpread?: string) {
   flex: none;
 }
 .card-head strong,
-.card-body p {
+.node-note {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -155,11 +146,12 @@ function spreadRange(node: Target, batchSpread?: string) {
   flex: 1;
   font-size: 12.5px;
 }
-.card-head small,
-.metadata small {
+.chip {
+  flex: none;
   border-radius: 10px;
   padding: 1px 6px;
   background: var(--subtle);
+  color: var(--muted);
   font-size: 10px;
 }
 .card-body {
@@ -168,16 +160,53 @@ function spreadRange(node: Target, batchSpread?: string) {
   color: var(--muted);
   line-height: 1.7;
 }
-.metadata {
+.meta {
   justify-content: space-between;
   gap: 4px;
+  flex-wrap: wrap;
 }
-.metadata b {
+.meta b {
   color: var(--ink);
 }
-.card-body p {
-  margin-top: 4px;
+.st-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
 }
+.st-badge {
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+  line-height: 1.6;
+}
+.st-badge.ok { background: #ecfdf5; color: #047857; }
+.st-badge.warn { background: #fffbeb; color: #b45309; }
+.st-badge.danger { background: #fef2f2; color: #dc2626; }
+.st-badge.off { background: #f1f5f9; color: #64748b; }
+.st-badge.ungrouped { background: #fff7ed; color: #c2410c; border: 1px dashed #fb923c; }
+.margin-range {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 5px;
+  padding: 3px 7px;
+  border-radius: 6px;
+  font-size: 10.5px;
+  background: var(--subtle);
+}
+.margin-range b { font-variant-numeric: tabular-nums; font-weight: 700; }
+.margin-range.good { background: #ecfdf5; color: #047857; }
+.margin-range.good b { color: #047857; }
+.margin-range.bad { background: #fef2f2; color: #dc2626; }
+.margin-range.bad b { color: #dc2626; }
+.margin-range.mixed { background: #fffbeb; color: #b45309; }
+.margin-range.mixed b { color: #b45309; }
+.margin-range.none { color: #9ca3af; }
+.node-note { margin-top: 4px; font-size: 11px; line-height: 1.7; }
 .candidate {
   position: absolute;
   right: 0;
@@ -188,17 +217,12 @@ function spreadRange(node: Target, batchSpread?: string) {
   color: white;
   font-size: 9px;
 }
-.outside-batch { border-style: dashed; }
+.outside-batch { border-style: dashed; border-color: #a78bfa; background: #faf8ff; opacity: .94; }
 .edit { display: grid; place-items: center; min-width: 24px; min-height: 24px; border-radius: 4px; }
 .edit:hover, .edit:focus-visible { color: var(--accent); background: var(--subtle); }
-.connected { color: var(--ink); }
 .link-start { display: block; padding: 2px 10px; color: var(--accent); font-weight: 700; }
-.isolated {
-  border-color: #fb923c;
-}
-.isolated .metadata small {
-  color: #b45309;
-}
+.isolated { border-color: #fb923c; background: #fffcf8; }
+.isolated .card-head { background: #fff7ed; }
 .entity-card :deep(.vue-flow__handle) {
   width: 12px;
   height: 12px;

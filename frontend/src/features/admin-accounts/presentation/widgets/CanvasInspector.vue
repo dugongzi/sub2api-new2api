@@ -1,17 +1,17 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
-import { useAuthStore } from '@/features/auth'
+import { computed } from 'vue'
 import { VueDraggable } from 'vue-draggable-plus'
 import { useI18n } from 'vue-i18n'
 import Icon from '@/common/widgets/icons/Icon.vue'
-import { extractApiErrorMessage } from '@/core/utils/apiError'
-import { canvasApi, type Kind, type Target, type Relation, type Member, type Entity } from '../../data/datasources/accountGroupCanvas'
+import PlatformIcon from '@/common/widgets/icons/PlatformIcon.vue'
+import type { GroupPlatform } from '@/types'
+import type { Kind, Relation, Member, Entity, CanvasDetails } from '../../data/datasources/accountGroupCanvas'
 import { isConfirmedUngrouped, sortMembersByMargin as sortByGrossMargin } from '../accountGroupDraft'
 
-type Panel = 'details' | 'routing' | 'profit'
 const props = defineProps<{
-  node?: Target
+  node?: CanvasDetails
   showNodeActions?: boolean
+  editable?: boolean
   edge?: { relation: Relation; account: Entity; group: Entity; pending?: boolean }
   memberOrder?: { groupId: number; members: Member[]; ids: number[]; price?: number | null; locked?: boolean }
 }>()
@@ -23,57 +23,78 @@ const emit = defineEmits<{
   locateEdge: [accountId: number, groupId: number]
   remove: [relation: Relation]
   reorder: [groupId: number, ids: number[]]
+  priority: [groupId: number, accountId: number, priority: number]
 }>()
+const { t, locale } = useI18n()
+
 const spread = computed(() => {
   const cost = props.edge?.account.rate_multiplier
   const price = props.edge?.group.rate_multiplier
   return cost == null || price == null ? null : price - cost
 })
-const warnings = computed(() => {
-  const edge = props.edge;
-  if (!edge) return [];
-  const result = [];
-  const price = edge.group.rate_multiplier;
-  const threshold = edge.group.profit_threshold ?? edge.group.profit_min_margin;
-  if (spread.value != null && spread.value < 0) result.push(t('admin.accounts.canvasInfo.negativeSpread'));
-  if ((edge.group.profit_enabled ?? edge.group.profit_control_enabled) && threshold != null && price != null && price > 0 && spread.value != null && spread.value / price < threshold) result.push(`${t('admin.accounts.canvasInfo.profitThreshold')}: ${format(spread.value / price, true)} < ${format(threshold, true)}`);
-  if (edge.account.status && edge.account.status !== 'active') result.push(statusLabel(edge.account.status));
-  if (edge.account.schedulable === false) result.push(t('admin.accounts.canvasInfo.unschedulable'));
-  return result;
-});
-const memberById = computed(() => new Map<number, Member>(props.memberOrder?.members.map(m => [m.account_id, m]) ?? []))
-const memberNames = computed(() => new Map<number, string>(props.memberOrder?.members.map(m => [m.account_id, m.name]) ?? []))
-const profitEnabled = computed(() => profit.value?.profit_enabled !== undefined ? profit.value.profit_enabled : profit.value?.profit_control_enabled)
-const profitSafetyBuffer = computed(() => profit.value?.profit_safety_buffer)
-const profitThreshold = computed(() => profit.value?.profit_threshold !== undefined ? profit.value.profit_threshold : profit.value?.profit_min_margin)
-const canSortByMargin = computed(() => {
-  const order = props.memberOrder
-  return !!order && !order.locked && order.price != null && order.ids.some(id => memberById.value.get(id)?.rate_multiplier != null)
+const margin = computed(() => {
+  const price = props.edge?.group.rate_multiplier
+  return spread.value == null || price == null || price <= 0 ? null : spread.value / price
 })
+const group = computed(() => props.node?.kind === 'group' ? props.node : undefined)
+const account = computed(() => props.node?.kind === 'account' ? props.node : undefined)
+const profit = computed(() => group.value?.profit)
+const routing = computed(() => group.value?.routing)
+const canEditPriority = computed(() => !!props.editable && !props.edge?.pending && (props.edge?.relation.priority ?? 0) > 0)
+
 const knownStatuses = new Set(['active', 'inactive', 'error', 'rate_limited', 'temp_unschedulable', 'overloaded'])
 function statusLabel(status: string) {
   return knownStatuses.has(status) ? t(`admin.accounts.canvasInfo.status.${status}`) : status
 }
-const formatPercent = (value: number) => new Intl.NumberFormat(locale.value, { style: 'percent', maximumFractionDigits: 2 }).format(value)
-function memberSpread(id: number) {
-  const cost = memberById.value.get(id)?.rate_multiplier
-  const price = props.memberOrder?.price
-  return cost == null || price == null ? null : price - cost
+function format(value: number | null | undefined, percent = false) {
+  if (value == null) return '—'
+  const formatted = new Intl.NumberFormat(locale.value, {
+    style: percent ? 'percent' : 'decimal', maximumFractionDigits: percent ? 2 : 4,
+  }).format(value)
+  return percent ? formatted : `${formatted}×`
 }
-function memberMargin(id: number) {
-  const spread = memberSpread(id)
-  const price = props.memberOrder?.price
-  return spread == null || price == null || price <= 0 ? null : spread / price
-}
-function sortMembersByMargin() {
+
+const memberRows = computed(() => {
   const order = props.memberOrder
-  if (!order || order.locked || order.price == null) return
-  const rows = order.ids.map(id => ({ id, rate_multiplier: memberById.value.get(id)?.rate_multiplier }))
-  if (!rows.some(row => row.rate_multiplier != null)) return
-  reorder(sortByGrossMargin(rows, order.price).map(row => row.id))
+  if (order) {
+    return order.ids.map((id, index) => {
+      const member = order.members.find(item => item.account_id === id)
+      return {
+        account_id: id,
+        name: member?.name || `#${id}`,
+        priority: index + 1,
+        status: member?.status ?? null,
+        schedulable: member?.schedulable ?? null,
+        rate_multiplier: member?.rate_multiplier ?? null,
+      } satisfies Member
+    })
+  }
+  return (props.node?.relations ?? [])
+    .filter(relation => relation.kind === 'account')
+    .map((relation, index) => ({
+      account_id: relation.id,
+      name: relation.name,
+      priority: relation.priority ?? index + 1,
+      status: relation.status ?? null,
+      schedulable: relation.schedulable ?? null,
+      rate_multiplier: relation.rate_multiplier ?? null,
+    } satisfies Member))
+})
+const price = computed(() => props.memberOrder?.price ?? group.value?.rate_multiplier ?? null)
+const locked = computed(() => !!props.memberOrder?.locked)
+const canReorder = computed(() => !!props.memberOrder && !locked.value && !!props.editable)
+const canSortByMargin = computed(() =>
+  canReorder.value && price.value != null && price.value > 0 && memberRows.value.some(member => member.rate_multiplier != null),
+)
+function memberSpread(member: Member) {
+  return member.rate_multiplier == null || price.value == null ? null : price.value - member.rate_multiplier
+}
+function memberDisabled(member: Member) {
+  return member.schedulable === false || member.status === 'inactive'
 }
 function reorder(ids: number[]) {
-  if (props.memberOrder && !props.memberOrder.locked) emit('reorder', props.memberOrder.groupId, ids)
+  if (!props.memberOrder || locked.value || !props.editable) return
+  emit('reorder', props.memberOrder.groupId, ids)
 }
 function move(index: number, step: number) {
   const ids = props.memberOrder?.ids.slice()
@@ -82,204 +103,250 @@ function move(index: number, step: number) {
   ids.splice(index + step, 0, id)
   reorder(ids)
 }
-const { t, locale } = useI18n()
-const authStore = useAuthStore()
-const nodeTabs = computed(() => {
-  const tabs: Panel[] = ['details']
-  if (props.node?.kind === 'group') {
-    if (authStore.hasPermission('groups.read')) tabs.push('routing')
-    if (authStore.isAdmin) tabs.push('profit')
-  }
-  return tabs
-})
-const details = ref<Awaited<ReturnType<typeof canvasApi.details>>>()
-const routing = ref<Awaited<ReturnType<typeof canvasApi.routing>>>()
-const profit = ref<Awaited<ReturnType<typeof canvasApi.profit>>>()
-const panel = ref<Panel>()
-const busy = ref(false)
-const error = ref('')
-let request = 0
-
-watch([() => props.node?.kind, () => props.node?.id, () => props.node?.version], () => {
-  request++
-  panel.value = undefined
-  busy.value = false
-  error.value = ''
-})
-
-async function inspect(next: Panel) {
-  if (!props.node) return
-  const token = ++request
-  panel.value = next
-  busy.value = true
-  error.value = ''
-  const { kind, id } = props.node
-  try {
-    if (next === 'details') {
-      const result = await canvasApi.details(kind, id)
-      if (token === request) details.value = result
-    } else if (next === 'routing') {
-      const result = await canvasApi.routing(id)
-      if (token === request) routing.value = result
-    } else {
-      const result = await canvasApi.profit(id)
-      if (token === request) profit.value = result
-    }
-  } catch (e) {
-    if (token === request) error.value = extractApiErrorMessage(e, t('common.error'))
-  } finally {
-    if (token === request) busy.value = false
-  }
+function sortMembersByMargin() {
+  if (!canSortByMargin.value) return
+  const rows = memberRows.value.map(member => ({ id: member.account_id, rate_multiplier: member.rate_multiplier }))
+  reorder(sortByGrossMargin(rows, price.value ?? undefined).map(row => row.id))
 }
-
-function format(value: number | null, percent = false) {
-  if (value == null) return '—'
-  const formatted = new Intl.NumberFormat(locale.value, {
-    style: percent ? 'percent' : 'decimal', maximumFractionDigits: percent ? 2 : 4,
-  }).format(value)
-  return percent ? formatted : `${formatted}×`
+const belowThreshold = computed(() => {
+  const threshold = profit.value?.profit_min_margin
+  if (!profit.value?.profit_control_enabled || threshold == null || price.value == null || price.value <= 0) return 0
+  return memberRows.value.filter(member => {
+    const value = memberSpread(member)
+    return value != null && value / price.value! < threshold
+  }).length
+})
+const edgeWarnings = computed(() => {
+  const edge = props.edge
+  if (!edge) return []
+  const result: string[] = []
+  const price = edge.group.rate_multiplier
+  const threshold = edge.group.profit_threshold ?? edge.group.profit_min_margin
+  if (spread.value != null && spread.value < 0) result.push(t('admin.accounts.canvasInfo.negativeSpread'))
+  if ((edge.group.profit_enabled ?? edge.group.profit_control_enabled) && threshold != null && price != null && price > 0 && margin.value != null && margin.value < threshold)
+    result.push(`${t('admin.accounts.canvasInfo.profitThreshold')}: ${format(margin.value, true)} < ${format(threshold, true)}`)
+  if (edge.account.status && edge.account.status !== 'active') result.push(statusLabel(edge.account.status))
+  if (edge.account.schedulable === false) result.push(t('admin.accounts.canvasInfo.unschedulable'))
+  return result
+})
+function editPriority(event: Event) {
+  const edge = props.edge
+  if (!edge || !canEditPriority.value) return
+  const value = Number((event.target as HTMLInputElement).value)
+  if (!Number.isInteger(value) || value < 1) return
+  emit('priority', edge.group.id, edge.account.id, value)
 }
 </script>
 
 <template>
   <div class="canvas-inspector">
-    <section v-if="node && (node.status != null || node.schedulable != null || isConfirmedUngrouped(node.ungrouped))" class="panel runtime-summary">
-      <h4>{{ t('admin.accounts.canvasInfo.runtime') }}</h4>
-      <dl>
-        <template v-if="node.status != null"><dt>{{ t('admin.accounts.canvasInfo.statusLabel') }}</dt><dd>{{ statusLabel(node.status) }}</dd></template>
-        <template v-if="node.schedulable != null"><dt>{{ t('admin.accounts.canvasInfo.schedulable') }}</dt><dd>{{ t(node.schedulable ? 'common.enabled' : 'common.disabled') }}</dd></template>
-        <template v-if="node.kind === 'account' && isConfirmedUngrouped(node.ungrouped)"><dt>{{ t('admin.accounts.canvas.isolated') }}</dt><dd>{{ t('common.yes') }}</dd></template>
-      </dl>
-    </section>
-    <section v-if="edge" class="panel">
-      <div class="crumb"><Icon name="link" size="xs" /> {{ t('admin.accounts.canvasView.edgeDetails') }} <strong>{{ edge.account.name }} → {{ edge.group.name }}</strong></div>
-      <dl>
-        <dt>{{ t('admin.accounts.canvas.cost') }}</dt><dd>{{ format(edge.account.rate_multiplier ?? null) }}</dd>
-        <dt>{{ t('admin.accounts.canvas.price') }}</dt><dd>{{ format(edge.group.rate_multiplier ?? null) }}</dd>
-        <dt>{{ t('admin.accounts.canvas.spread') }}</dt><dd :class="{ loss: spread != null && spread < 0 }">{{ format(spread) }}</dd>
-        <dt>{{ t('admin.accounts.canvasView.margin') }}</dt><dd>{{ format(spread != null && edge.group.rate_multiplier ? spread / edge.group.rate_multiplier : null, true) }}</dd>
-      </dl>
-    </section>
-    <section v-if="warnings.length" class="panel warning-card">
-      <h4>{{ t('admin.accounts.canvasInfo.warnings') }} · {{ warnings.length }}</h4>
-      <ul><li v-for="warning in warnings" :key="warning">{{ warning }}</li></ul>
-    </section>
-    <section v-if="edge" class="panel">
-      <dl><dt>{{ t('admin.accounts.canvasView.priority') }}</dt><dd>{{ edge.pending || edge.relation.priority < 0 ? t('admin.accounts.canvas.unassigned') : edge.relation.priority }}</dd>
-      </dl>
-      <div class="actions mt-2">
-        <button type="button" @click="emit('members', edge.group.id)">{{ t('admin.accounts.canvas.members') }}</button>
+    <template v-if="edge">
+      <div class="crumb">
+        <Icon name="link" size="xs" />
+        {{ t('admin.accounts.canvasView.edgeDetails') }}
+        <strong>{{ edge.account.name }} → {{ edge.group.name }}</strong>
+      </div>
+      <section class="card">
+        <h4>{{ t('admin.accounts.canvasInfo.costTitle') }}</h4>
+        <dl>
+          <dt>{{ t('admin.accounts.canvas.cost') }}</dt><dd>{{ format(edge.account.rate_multiplier) }}</dd>
+          <dt>{{ t('admin.accounts.canvas.price') }}</dt><dd>{{ format(edge.group.rate_multiplier) }}</dd>
+          <dt>{{ t('admin.accounts.canvas.spread') }}</dt><dd :class="{ loss: spread != null && spread < 0 }">{{ spread != null && spread >= 0 ? '+' : '' }}{{ format(spread) }}</dd>
+          <dt>{{ t('admin.accounts.canvasView.margin') }}</dt><dd :class="{ loss: margin != null && margin < 0 }">{{ format(margin, true) }}</dd>
+        </dl>
+        <p class="hint">{{ t('admin.accounts.canvasInfo.costBasis') }}</p>
+      </section>
+      <section v-if="edgeWarnings.length" class="card warn-card">
+        <h4>{{ t('admin.accounts.canvasInfo.warnings') }} · {{ edgeWarnings.length }}</h4>
+        <ul><li v-for="warning in edgeWarnings" :key="warning">{{ warning }}</li></ul>
+      </section>
+      <section class="card">
+        <h4>{{ t('admin.accounts.canvasInfo.groupAttributes') }}</h4>
+        <div class="field">
+          <label for="canvas-edge-priority">{{ t('admin.accounts.canvasView.priority') }}</label>
+          <input
+            id="canvas-edge-priority"
+            type="number"
+            min="1"
+            step="1"
+            :value="edge.pending ? '' : edge.relation.priority"
+            :disabled="!canEditPriority"
+            :placeholder="edge.pending ? t('admin.accounts.canvas.unassigned') : undefined"
+            @change="editPriority"
+          />
+        </div>
+        <div class="field">
+          <label>{{ t('admin.accounts.canvas.cost') }}</label>
+          <input type="text" :value="format(edge.account.rate_multiplier)" readonly />
+        </div>
+        <p class="hint">{{ t('admin.accounts.canvasInfo.priorityHint') }}</p>
+      </section>
+      <div class="actions">
+        <button type="button" :disabled="!canSortByMargin" @click="sortMembersByMargin">{{ t('admin.accounts.canvas.sortByMargin') }}</button>
         <button type="button" class="loss" @click="emit('remove', edge.relation)">{{ t('admin.accounts.canvas.remove') }}</button>
       </div>
-    </section>
-    <section v-if="memberOrder" class="panel">
-      <h4>{{ t('admin.accounts.canvas.members') }} #{{ memberOrder.groupId }}</h4>
-      <VueDraggable tag="ol" :model-value="memberOrder.ids" handle=".grip" :disabled="memberOrder.locked" @update:model-value="reorder">
-        <li v-for="(id, i) in memberOrder.ids" :key="id" class="member-row">
-          <span class="grip" aria-hidden="true">⠿</span><small>{{ i + 1 }}</small>
-          <button type="button" class="member-name locate" @click="emit('locateEdge', id, memberOrder.groupId)">{{ memberNames.get(id) || `#${id}` }}</button>
-          <span class="member-cost">{{ t('admin.accounts.canvas.cost') }} {{ memberById.get(id)?.rate_multiplier == null ? '—' : `${memberById.get(id)?.rate_multiplier}×` }}</span>
-          <span v-if="memberById.get(id)?.status != null || memberById.get(id)?.schedulable != null" class="runtime" :class="{ unavailable: memberById.get(id)?.schedulable === false || memberById.get(id)?.status === 'inactive' || memberById.get(id)?.status === 'error', warning: memberById.get(id)?.status != null && memberById.get(id)?.status !== 'active' && memberById.get(id)?.status !== 'inactive' && memberById.get(id)?.status !== 'error' }">
-            <template v-if="memberById.get(id)?.status != null">{{ statusLabel(memberById.get(id)!.status!) }}</template>
-            <template v-if="memberById.get(id)?.schedulable != null"> · {{ t(memberById.get(id)?.schedulable ? 'admin.accounts.canvasInfo.schedulable' : 'admin.accounts.canvasInfo.unschedulable') }}</template>
-          </span>
-          <span class="member-margin" :class="{ loss: memberSpread(id) != null && memberSpread(id)! < 0 }">{{ t('admin.accounts.canvas.spread') }} {{ memberSpread(id) == null ? '—' : `${memberSpread(id)}×` }} · {{ t('admin.accounts.canvasView.margin') }} {{ memberMargin(id) == null ? '—' : formatPercent(memberMargin(id)!) }}</span>
-          <button type="button" :aria-label="t('admin.accounts.canvas.up')" :disabled="!i || memberOrder.locked" @click="move(i, -1)"><Icon name="arrowUp" size="xs" /></button>
-          <button type="button" :aria-label="t('admin.accounts.canvas.down')" :disabled="i === memberOrder.ids.length - 1 || memberOrder.locked" @click="move(i, 1)"><Icon name="arrowDown" size="xs" /></button>
-        </li>
-      </VueDraggable>
-      <div class="actions member-actions">
-        <button type="button" :disabled="!canSortByMargin" @click="sortMembersByMargin">{{ t('admin.accounts.canvas.sortByMargin') }}</button>
+    </template>
+
+    <template v-else-if="node">
+      <div class="crumb">
+        <PlatformIcon :platform="node.platform as GroupPlatform" />
+        {{ t(`admin.accounts.canvas.${node.kind}`) }}
+        <strong>{{ node.name }}</strong>
       </div>
-      <p v-if="!memberOrder.ids.length">{{ t('admin.accounts.canvasInfo.noRelations') }}</p>
-    </section>
-    <div v-if="node && showNodeActions" class="node-actions actions">
-      <button type="button" class="btn btn-primary" @click="emit('edit', node.kind, node.id)"><Icon name="edit" size="sm" />{{ t('common.edit') }} · {{ t(`admin.accounts.canvas.${node.kind}`) }}</button>
-      <button v-if="node.kind === 'account'" type="button" aria-haspopup="menu" @click="emit('more', node.id, $event)">{{ t('admin.accounts.moreActions') }}</button>
-      <button v-else type="button" @click="emit('members', node.id)">{{ t('admin.accounts.canvas.members') }}</button>
-    </div>
-    <div v-if="node" class="actions">
-      <button v-for="tab in nodeTabs"
-        :key="tab" type="button" :aria-pressed="panel === tab" :disabled="busy && panel === tab" @click="inspect(tab)">
-        {{ t(`admin.accounts.canvas.${tab}`) }}
-      </button>
-    </div>
-    <section v-if="node && panel" class="panel" :aria-busy="busy">
-      <p v-if="busy" role="status">{{ t('common.loading') }}</p>
-      <p v-else-if="error" role="alert">{{ error }}</p>
-      <template v-else-if="panel === 'details' && details">
-        <h4>{{ t('admin.accounts.notes') }}</h4>
-        <p class="note">{{ (node.kind === 'account' ? details.notes : details.description) || '—' }}</p>
-        <h4>{{ t(`admin.accounts.canvasInfo.${node.kind === 'account' ? 'groups' : 'accounts'}`) }} <small>{{ details.relations?.length }}</small></h4>
-        <ul v-if="details.relations?.length" class="relations">
-          <li v-for="n in details.relations" :key="n.id">
-            <button type="button" @click="emit('locate', n.kind, n.id)"><span>{{ n.name }} <small>#{{ n.id }}</small></span><Icon name="chevronRight" size="xs" /></button>
-          </li>
-        </ul>
-        <p v-else>{{ t('admin.accounts.canvasInfo.noRelations') }}</p>
-      </template>
-      <template v-else-if="panel === 'routing' && routing">
-        <h4>{{ t('admin.accounts.canvas.routing') }} <small>{{ t(routing.enabled ? 'common.enabled' : 'common.disabled') }}</small></h4>
-        <p v-if="!routing.rules.length">{{ t('admin.accounts.canvasInfo.noRules') }}</p>
+      <section class="card">
+        <h4>{{ node.name }}</h4>
+        <dl>
+          <dt>{{ t('admin.accounts.platform') }}</dt><dd>{{ node.platform }}</dd>
+          <template v-if="account"><dt>{{ t('admin.accounts.canvasInfo.type') }}</dt><dd>{{ node.type || '—' }}</dd></template>
+          <dt>{{ t(`admin.accounts.canvas.${node.kind === 'group' ? 'price' : 'cost'}`) }}</dt><dd>{{ format(node.rate_multiplier) }}</dd>
+          <template v-if="account"><dt>{{ t('admin.accounts.canvasInfo.statusLabel') }}</dt><dd>{{ node.status ? statusLabel(node.status) : '—' }}</dd></template>
+          <dt>{{ t(`admin.accounts.canvasInfo.${account ? 'groups' : 'accounts'}`) }}</dt><dd>{{ node.relation_count ?? node.relations.length }}</dd>
+        </dl>
+        <p v-if="account && isConfirmedUngrouped(node.ungrouped)" class="loss">{{ t('admin.accounts.canvas.isolated') }}</p>
+      </section>
+      <section class="card notes-card">
+        <div class="card-head">
+          <h4>{{ t('admin.accounts.notes') }} <small>{{ account ? 'accounts.notes' : 'groups.description' }}</small></h4>
+          <button type="button" class="btn-mini" @click="emit('edit', node.kind, node.id)">
+            <Icon name="edit" size="xs" />{{ t('common.edit') }}
+          </button>
+        </div>
+        <p class="notes-text">{{ (account ? node.notes : node.description) || t('admin.accounts.canvasInfo.noNotes') }}</p>
+      </section>
+      <div v-if="showNodeActions" class="actions column">
+        <button type="button" class="btn btn-primary" @click="emit('edit', node.kind, node.id)">
+          <Icon name="edit" size="sm" />{{ t('common.edit') }} · {{ t(`admin.accounts.canvas.${node.kind}`) }}
+        </button>
+        <button v-if="account" type="button" aria-haspopup="menu" @click="emit('more', node.id, $event)">{{ t('admin.accounts.moreActions') }}</button>
+      </div>
+      <section v-if="group && profit" class="card">
+        <h4><Icon name="shield" size="xs" /> {{ t('admin.accounts.canvasInfo.profitControl') }}</h4>
+        <dl>
+          <dt>{{ t('admin.accounts.canvas.profit') }}</dt>
+          <dd>{{ t(profit.profit_control_enabled ? 'common.enabled' : 'common.disabled') }}</dd>
+          <dt>{{ t('admin.accounts.canvasInfo.profitThreshold') }}</dt>
+          <dd>{{ format(profit.profit_min_margin, true) }}</dd>
+          <template v-if="profit.profit_safety_buffer != null">
+            <dt>{{ t('admin.accounts.canvasInfo.profitSafetyBuffer') }}</dt>
+            <dd>{{ format(profit.profit_safety_buffer, true) }}</dd>
+          </template>
+          <dt>{{ t('admin.accounts.canvasInfo.spreadRange') }}</dt>
+          <dd>{{ format(profit.min_spread) }}<template v-if="profit.min_spread !== profit.max_spread"> – {{ format(profit.max_spread) }}</template></dd>
+        </dl>
+        <p class="hint" :class="{ loss: belowThreshold > 0 }">
+          {{ t('admin.accounts.canvasInfo.belowThreshold', { count: belowThreshold }) }}
+        </p>
+      </section>
+      <section v-if="group && routing" class="card">
+        <h4><Icon name="chart" size="xs" /> {{ t('admin.accounts.canvas.routing') }} <small>{{ t(routing.enabled ? 'common.enabled' : 'common.disabled') }}</small></h4>
+        <p v-if="!routing.rules.length" class="hint">{{ t('admin.accounts.canvasInfo.noRules') }}</p>
         <div v-for="rule in routing.rules" :key="rule.pattern" class="rule">
           <code>{{ rule.pattern }}</code>
           <ol v-if="rule.targets.length" class="targets">
-            <li v-for="(target,i) in rule.targets" :key="i">
-              <button type="button" :disabled="target.id == null" @click="target.id != null && emit('locate', 'account', target.id)">{{ target.id == null ? t('admin.accounts.canvasInfo.unavailableTarget') : (target.name || `#${target.id}`) }}</button>
+            <li v-for="(target, i) in rule.targets" :key="i">
+              <button type="button" :disabled="target.id == null" @click="target.id != null && emit('locate', 'account', target.id)">
+                {{ target.id == null ? t('admin.accounts.canvasInfo.unavailableTarget') : (target.name || `#${target.id}`) }}
+              </button>
             </li>
           </ol>
-          <p v-else>{{ t('admin.accounts.canvasInfo.noTargets') }}</p>
+          <p v-else class="hint">{{ t('admin.accounts.canvasInfo.noTargets') }}</p>
         </div>
-      </template>
-      <template v-else-if="panel === 'profit' && profit">
-        <h4>{{ t('admin.accounts.canvas.profit') }}</h4>
-        <dl>
-          <dt>{{ t('admin.accounts.canvasInfo.spreadRange') }}</dt>
-        <dd>{{ format(profit.min_spread) }}<template v-if="profit.min_spread !== profit.max_spread"> – {{ format(profit.max_spread) }}</template></dd>
-        <dt>{{ t('admin.accounts.canvasInfo.profitControl') }}</dt>
-        <dd>{{ profitEnabled == null ? '—' : t(profitEnabled ? 'common.enabled' : 'common.disabled') }}</dd>
-        <dt>{{ t('admin.accounts.canvasInfo.profitThreshold') }}</dt>
-        <dd>{{ format(profitThreshold ?? null, true) }}</dd>
-        <template v-if="profitSafetyBuffer != null"><dt>{{ t('admin.accounts.canvasInfo.profitSafetyBuffer') }}</dt><dd>{{ format(profitSafetyBuffer, true) }}</dd></template>
-        <dt>{{ t('admin.accounts.canvas.margin') }}</dt>
-        <dd :class="{ loss: profit.min_margin != null && profit.min_margin < 0 }">{{ format(profit.min_margin, true) }}</dd>
-        </dl>
-        <p>{{ t('admin.accounts.canvasInfo.profitBasis') }}</p>
-      </template>
-    </section>
+      </section>
+      <section v-if="group" class="card">
+        <h4>{{ t('admin.accounts.canvasInfo.relationList') }} <small>{{ t('admin.accounts.canvasInfo.relationListHint') }}</small></h4>
+        <VueDraggable
+          tag="ol"
+          class="priority-list"
+          :model-value="memberRows.map(member => member.account_id)"
+          handle=".grip"
+          :disabled="!canReorder"
+          @update:model-value="reorder"
+        >
+          <li v-for="(member, index) in memberRows" :key="member.account_id" class="priority-item">
+            <span class="grip" :class="{ disabled: !canReorder }" aria-hidden="true">⋮⋮</span>
+            <span class="seq">{{ index + 1 }}</span>
+            <button type="button" class="pname" @click="emit('locateEdge', member.account_id, group.id)">{{ member.name }}</button>
+            <span class="pmargin" :class="{ loss: (memberSpread(member) ?? 0) < 0 }">
+              {{ memberSpread(member) == null ? '—' : `${memberSpread(member)! >= 0 ? '+' : ''}${memberSpread(member)}×` }}
+            </span>
+            <span v-if="memberDisabled(member)" class="pdisabled">{{ t('admin.accounts.canvasInfo.status.inactive') }}</span>
+            <span class="pbadge">P{{ member.priority }}</span>
+            <button type="button" class="step" :aria-label="t('admin.accounts.canvas.up')" :disabled="!canReorder || !index" @click="move(index, -1)"><Icon name="arrowUp" size="xs" /></button>
+            <button type="button" class="step" :aria-label="t('admin.accounts.canvas.down')" :disabled="!canReorder || index === memberRows.length - 1" @click="move(index, 1)"><Icon name="arrowDown" size="xs" /></button>
+          </li>
+        </VueDraggable>
+        <p v-if="!memberRows.length" class="hint">{{ t('admin.accounts.canvasInfo.noRelationsShort') }}</p>
+        <p v-else-if="!canReorder" class="hint">{{ t('admin.accounts.canvasInfo.orderLocked') }}</p>
+        <div class="actions">
+          <button type="button" :disabled="!canSortByMargin" @click="sortMembersByMargin">{{ t('admin.accounts.canvas.sortByMargin') }}</button>
+        </div>
+      </section>
+      <section v-if="account && node.relations.length" class="card">
+        <h4>{{ t('admin.accounts.canvasInfo.groups') }} <small>{{ node.relations.length }}</small></h4>
+        <ul class="relations">
+          <li v-for="relation in node.relations" :key="relation.id">
+            <button type="button" @click="emit('locate', relation.kind, relation.id)">
+              <span>{{ relation.name }} <small>#{{ relation.id }}</small></span>
+              <span class="pbadge">P{{ relation.priority }}</span>
+            </button>
+          </li>
+        </ul>
+      </section>
+    </template>
+
+    <div v-else class="placeholder">
+      <p v-for="hint in ['inspectEdge', 'inspectAccount', 'inspectGroup']" :key="hint">{{ t(`admin.accounts.canvasView.${hint}`) }}</p>
+    </div>
   </div>
 </template>
 
 <style scoped>
 .canvas-inspector { font-size: .8125rem; }
-.actions { display: flex; flex-wrap: wrap; gap: .375rem; }
-.node-actions { flex-direction: column; margin-bottom: .625rem; }
-.actions button, .targets button { padding: .3rem .5rem; border: 1px solid var(--line); border-radius: .4rem; }
-.actions button[aria-pressed=true], button:hover:enabled { background: var(--subtle); color: var(--ink); }
-.panel { margin-top: .5rem; padding: .75rem; border: 1px solid var(--line); border-radius: .625rem; overflow-wrap: anywhere; }
-.crumb { display: flex; align-items: center; gap: .375rem; margin: .25rem 0 .625rem; color: var(--muted); font-size: .6875rem; }
+.card { padding: .75rem; margin-bottom: .75rem; border: 1px solid var(--line); border-radius: .625rem; background: var(--surface); overflow-wrap: anywhere; }
+.card h4 { display: flex; align-items: center; gap: .3rem; margin: 0 0 .55rem; color: var(--ink); font-size: .75rem; font-weight: 600; }
+.card h4 small { color: var(--muted); font-size: .625rem; font-weight: 400; }
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.card-head h4 { margin: 0; }
+.crumb { display: flex; align-items: center; gap: .375rem; margin: .1rem 0 .75rem; color: var(--muted); font-size: .6875rem; }
 .crumb strong { color: var(--ink); font-size: .8125rem; }
-.warning-card { border-color: #fcd34d; background: #fffbeb; color: #92400e; }
-.warning-card ul { margin-top: .4rem; list-style: disc inside; }
-.runtime-summary dd { font-weight: 650; }
-.member-row .runtime { flex-basis: 100%; }
-.member-row { flex-wrap: wrap; }
-.member-margin { flex-basis: 100%; margin-inline-start: 1.25rem; }
-.panel h4 { font-weight: 600; color: var(--ink); }
-.panel small, .panel p, dt { color: var(--muted); }
-.note { white-space: pre-wrap; margin-bottom: .75rem; }
-.relations { max-height: 18rem; overflow-y: auto; }
-.relations button { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: .25rem; padding: .35rem 0; text-align: start; }
-.member-row { display: flex; align-items: center; gap: .375rem; padding: .375rem 0; border-bottom: 1px solid var(--line); }
-.member-name { flex: 1; }
-.member-row button { padding: .375rem; }
-.member-row button:disabled { opacity: .4; }
-.grip { cursor: grab; touch-action: none; }
-.rule, dl { border-top: 1px solid var(--line); padding-top: .5rem; margin-top: .5rem; }
-.targets { list-style: decimal; padding-inline-start: 1.6rem; }
+.notes-text { margin-top: .5rem; color: #475569; font-size: .71875rem; line-height: 1.7; white-space: pre-wrap; word-break: break-word; }
+.actions { display: flex; flex-wrap: wrap; gap: .375rem; margin-top: .5rem; }
+.actions.column { flex-direction: column; margin: .25rem 0 .75rem; }
+.actions button, .targets button, .btn-mini, .step { padding: .3rem .5rem; border: 1px solid var(--line); border-radius: .4rem; background: var(--surface); }
+.btn-mini { display: inline-flex; align-items: center; gap: .25rem; font-size: .6875rem; }
+.actions button:hover:enabled, .btn-mini:hover, .step:hover:enabled, .pname:hover { background: var(--subtle); color: var(--ink); }
+dl { display: grid; grid-template-columns: 1fr auto; gap: .3rem; }
+dt { color: var(--muted); }
+dd { margin: 0; text-align: end; font-variant-numeric: tabular-nums; color: var(--ink); }
+.hint { margin-top: .45rem; color: #9ca3af; font-size: .65625rem; line-height: 1.6; }
+.warn-card { border-color: #fcd34d; background: #fffbeb; color: #92400e; }
+.warn-card h4 { color: #92400e; }
+.warn-card ul { margin-top: .4rem; list-style: disc inside; }
+.loss, [role=alert] { color: #dc2626; }
+.field { margin-bottom: .6rem; }
+.field label { display: block; margin-bottom: .3rem; color: #475569; font-size: .6875rem; font-weight: 600; }
+.field input { width: 100%; padding: .35rem .5rem; border: 1px solid var(--line); border-radius: .4rem; background: var(--surface); color: var(--ink); font: inherit; }
+.field input[readonly], .field input:disabled { background: var(--subtle); color: var(--muted); cursor: not-allowed; }
+.rule { border-top: 1px solid var(--line); padding-top: .5rem; margin-top: .5rem; }
+.rule code { color: var(--ink); font-size: .6875rem; }
+.targets { list-style: decimal; padding-inline-start: 1.4rem; }
 .targets li { margin-top: .25rem; }
 .targets button:disabled { color: var(--muted); }
-dl { display: grid; grid-template-columns: 1fr auto; gap: .35rem; }
-dd { text-align: end; font-variant-numeric: tabular-nums; }
-.loss, [role=alert] { color: var(--danger, #dc2626); }
+.relations { max-height: 16rem; overflow-y: auto; }
+.relations button { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: .5rem; padding: .35rem 0; text-align: start; }
+.relations small { color: var(--muted); }
+.priority-list { display: grid; gap: .375rem; }
+.priority-item { display: flex; align-items: center; gap: .4rem; padding: .45rem .55rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--surface); font-size: .75rem; }
+.priority-item:hover { border-color: #0d9488; }
+.grip { color: #9ca3af; letter-spacing: -2px; font-size: .8125rem; cursor: grab; touch-action: none; }
+.grip.disabled { cursor: default; opacity: .45; }
+.seq { width: 18px; height: 18px; flex: 0 0 18px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: #f3e8ff; color: #7c3aed; font-size: .6875rem; font-weight: 700; }
+.pname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: start; font-weight: 600; color: var(--ink); background: transparent; border: 0; }
+.pmargin { font-size: .6875rem; color: #0f766e; font-variant-numeric: tabular-nums; }
+.pmargin.loss { color: #dc2626; }
+.pdisabled { color: #9ca3af; font-size: .625rem; }
+.pbadge { color: #0f766e; font-size: .6875rem; font-variant-numeric: tabular-nums; }
+.step { padding: .1rem .3rem; }
+.step:disabled { opacity: .35; }
+.placeholder { padding: 1.6rem .6rem; text-align: center; line-height: 1.9; color: var(--muted); }
 </style>
