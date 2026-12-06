@@ -8,9 +8,27 @@ import (
 	"strconv"
 )
 
+// Defaults when the client omits a size, taken from the prototype (canvasBatchSize: 6, candidatePageSize: 10).
+// The client chooses the batch size per request; maxCanvasPageSize bounds the work one read can ask for.
+const (
+	defaultCanvasBatchSize     = 6
+	defaultCanvasCandidatePage = 10
+	maxCanvasPageSize          = 50
+)
+
+// canvasSize reads an optional 1..maxCanvasPageSize size parameter.
+func canvasSize(c *gin.Context, name string, fallback int) (int, bool) {
+	raw, ok := c.GetQuery(name)
+	if !ok {
+		return fallback, true
+	}
+	n, err := strconv.Atoi(raw)
+	return n, err == nil && n >= 1 && n <= maxCanvasPageSize
+}
+
 func (h *AccountHandler) CanvasRead(scene string) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		q := service.CanvasQuery{Scene: scene, Platform: c.Query("platform"), Kind: c.Query("kind"), Q: c.Query("q"), FocusKind: c.Query("focus_kind"), Simple: h.simpleMode, Limit: 20}
+		q := service.CanvasQuery{Scene: scene, Platform: c.Query("platform"), Kind: c.Query("kind"), Q: c.Query("q"), FocusKind: c.Query("focus_kind"), Simple: h.simpleMode, Limit: defaultCanvasBatchSize}
 		validKind := func(k string) bool { return k == "account" || k == "group" }
 		invalid := func() { response.ErrorFrom(c, service.ErrCanvasInvalid) }
 		var err error
@@ -24,6 +42,13 @@ func (h *AccountHandler) CanvasRead(scene string) gin.HandlerFunc {
 		}
 		switch scene {
 		case "graph", "export":
+			// A graph batch is page_size accounts (plus their linked groups); the cursor and batch count follow it.
+			size, valid := canvasSize(c, "page_size", defaultCanvasBatchSize)
+			if !valid {
+				invalid()
+				return
+			}
+			q.Limit = size
 			if scene == "export" {
 				q.Scope, q.Version = c.Query("scope"), c.Query("version")
 				if (q.Scope != "batch" && q.Scope != "filtered") || q.Version == "" {
@@ -64,6 +89,14 @@ func (h *AccountHandler) CanvasRead(scene string) gin.HandlerFunc {
 			if scene == "candidates" {
 				id = c.Query("source_id")
 				q.Kind = c.Query("source_kind")
+				// page_size is the candidate page; batch_size must match the drawn graph batch so its nodes are excluded.
+				page, pageValid := canvasSize(c, "page_size", defaultCanvasCandidatePage)
+				batch, batchValid := canvasSize(c, "batch_size", defaultCanvasBatchSize)
+				if !pageValid || !batchValid {
+					invalid()
+					return
+				}
+				q.Limit, q.BatchSize = page, batch
 				if cursor, ok := c.GetQuery("batch_cursor"); ok {
 					n, e := strconv.ParseUint(cursor, 10, 31)
 					if e != nil {

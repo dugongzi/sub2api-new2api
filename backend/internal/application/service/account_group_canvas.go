@@ -11,10 +11,10 @@ type CanvasQuery struct {
 	Scene, Kind, Platform, Q, FocusKind, Scope, Version string
 	ID, FocusID                                         int64
 	Offset, Limit                                       int
-	// BatchOffset is the graph batch cursor candidates are shown against; only used when HasBatch.
-	BatchOffset int
-	HasBatch    bool
-	Simple      bool
+	// BatchOffset and BatchSize describe the graph batch candidates are shown against; only used when HasBatch.
+	BatchOffset, BatchSize int
+	HasBatch               bool
+	Simple                 bool
 }
 type CanvasOperation struct {
 	Type       string  `json:"type"`

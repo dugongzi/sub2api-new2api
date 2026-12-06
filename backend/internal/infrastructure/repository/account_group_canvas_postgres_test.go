@@ -147,6 +147,12 @@ func TestCanvasPostgres(t *testing.T) {
 	require.EqualValues(t, 2, candidates("account", 3, false)["total"])
 	require.EqualValues(t, 1, candidates("account", 3, true)["total"], "groups drawn in the batch are not candidates")
 	require.EqualValues(t, 2, candidates("group", 1, true)["total"], "accounts drawn in the batch are not candidates")
+	// The candidate page size and the drawn batch size are independent parameters.
+	wide := read(ctx, service.CanvasQuery{Scene: "candidates", Kind: "group", ID: 1, Limit: 10, BatchSize: 1, HasBatch: true})
+	require.EqualValues(t, 2, wide["total"])
+	require.Len(t, wide["items"], 2, "a larger candidate page is not capped by the batch size")
+	whole := read(ctx, service.CanvasQuery{Scene: "candidates", Kind: "group", ID: 1, Limit: 10, BatchSize: 3, HasBatch: true})
+	require.Less(t, whole["total"].(float64), wide["total"].(float64), "a larger drawn batch excludes more of its accounts")
 	linked := candidates("group", 1, false)["items"].([]any)[0].(map[string]any)
 	require.Equal(t, true, linked["connected"])
 	require.EqualValues(t, 1, linked["link_priority"], "connected candidates carry the saved link priority so the canvas can draw that link")

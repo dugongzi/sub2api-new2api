@@ -250,13 +250,13 @@ it('starts candidates on the first node click and preserves that source across p
   const flow = wrapper.findComponent({ name: 'VueFlow' })
   flow.vm.$emit('node-click', { node: { data: { id: 2, name: 'G', platform: 'openai', kind: 'group' } } })
   await flushPromises()
-  expect(apiClient.get).toHaveBeenCalledWith('/admin/account-group-canvas/candidates', { params: { source_kind: 'group', source_id: 2, cursor: undefined, batch_cursor: '0' } })
+  expect(apiClient.get).toHaveBeenCalledWith('/admin/account-group-canvas/candidates', { params: { source_kind: 'group', source_id: 2, cursor: undefined, page_size: 10, batch_cursor: '0', batch_size: 6 } })
   expect(wrapper.find('.batch-bar [title="admin.accounts.canvasPanel.batchPrev"]').exists()).toBe(false)
   expect(wrapper.get('.candidate-pager').text()).toContain('1/2')
   const next = wrapper.find('.candidate-pager').findAll('button')[1]
   await next.trigger('click')
   await flushPromises()
-  expect(apiClient.get).toHaveBeenLastCalledWith('/admin/account-group-canvas/candidates', { params: { source_kind: 'group', source_id: 2, cursor: 'c2', batch_cursor: '0' } })
+  expect(apiClient.get).toHaveBeenLastCalledWith('/admin/account-group-canvas/candidates', { params: { source_kind: 'group', source_id: 2, cursor: 'c2', page_size: 10, batch_cursor: '0', batch_size: 6 } })
   expect(wrapper.find('.batch-bar [title="admin.accounts.canvasPanel.batchPrev"]').exists()).toBe(false)
   wrapper.unmount()
 })
@@ -310,7 +310,8 @@ describe('account group canvas draft', () => {
   it('keeps the candidate source fixed across pages', () => {
     const source = { kind: 'account' as const, id: 7 }
     expect(canvasCandidateSource(source, { kind: 'group', id: 9 })).toBe(source)
-    expect(canvasCandidateParams(source, 'next')).toEqual({ source_kind: 'account', source_id: 7, cursor: 'next' })
+    expect(canvasCandidateParams(source, 'next')).toEqual({ source_kind: 'account', source_id: 7, cursor: 'next', page_size: 10 })
+    expect(canvasCandidateParams(source, undefined, { cursor: '12', size: 12 })).toMatchObject({ batch_cursor: '12', batch_size: 12, page_size: 10 })
   })
   it('treats an omitted ungrouped value as unknown and resolves a real relation by both endpoints', () => {
     expect(isConfirmedUngrouped(true)).toBe(true)
@@ -321,9 +322,9 @@ describe('account group canvas draft', () => {
     expect(findCanvasRelation([relation], 7, 5)).toBeUndefined()
   })
   it('does not send incomplete focus parameters and preserves an explicit all-platform choice', () => {
-    expect(canvasGraphParams({ cursor: 'c1', focus_kind: 'account', platform: '' })).toEqual({ cursor: 'c1' })
-    expect(canvasGraphParams({ focus_kind: 'account', focus_id: 0, platform: '' })).toEqual({})
-    expect(canvasGraphParams({ focus_kind: 'account', focus_id: 7, platform: 'openai' })).toEqual({ focus_kind: 'account', focus_id: 7, platform: 'openai' })
+    expect(canvasGraphParams({ cursor: 'c1', focus_kind: 'account', platform: '' })).toEqual({ page_size: 6, cursor: 'c1' })
+    expect(canvasGraphParams({ focus_kind: 'account', focus_id: 0, platform: '' })).toEqual({ page_size: 6 })
+    expect(canvasGraphParams({ focus_kind: 'account', focus_id: 7, platform: 'openai' })).toEqual({ page_size: 6, focus_kind: 'account', focus_id: 7, platform: 'openai' })
     expect(platformForLocate('', true, 'openai')).toBe('')
     expect(platformForLocate('gemini', true, 'openai')).toBe('gemini')
     expect(platformForLocate('', false, 'openai')).toBe('openai')
@@ -345,7 +346,8 @@ describe('account group canvas draft', () => {
   })
   it('exports using the current platform and only includes the current batch cursor', () => {
     const graph = { accounts: [], groups: [], edges: [], version: 'v3', cursor: 'c2' }
-    expect(canvasExportParams('batch', graph, '')).toEqual({ scope: 'batch', cursor: 'c2', version: 'v3' })
+    expect(canvasExportParams('batch', graph, '')).toEqual({ scope: 'batch', cursor: 'c2', page_size: 6, version: 'v3' })
+    expect(canvasExportParams('batch', { ...graph, page_size: 9 }, '')).toMatchObject({ page_size: 9 })
     expect(canvasExportParams('filtered', graph, 'openai')).toEqual({ scope: 'filtered', platform: 'openai', version: 'v3' })
   })
   it('classifies relation warnings and badge text like the prototype', () => {

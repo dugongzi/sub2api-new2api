@@ -334,7 +334,7 @@ async function showCandidates(start: Target, cursor?: string, history?: (string 
   if (!sameSource) candidates.value = undefined;
   candidateLoading.value = true;
   try {
-    const result = await canvasApi.candidates(canvasCandidateParams(source, cursor, graph.value ? { cursor: graph.value.cursor, platform: graphPlatform.value } : undefined));
+    const result = await canvasApi.candidates(canvasCandidateParams(source, cursor, graph.value ? { cursor: graph.value.cursor, platform: graphPlatform.value, size: graph.value.page_size } : undefined));
     if (seq === candidateSeq) {
       candidates.value = result;
       for (const item of result.items) entityCache.set(key(item.kind, item.id), item);

@@ -66,8 +66,13 @@ const canvasPlatformScope = `, fa AS (SELECT a.id,row_number() OVER(ORDER BY a.i
 `
 // Groups without a visible member in scope get their own batches after the account batches, so a large
 // number of orphan groups cannot crowd the first batch.
-const canvasAnchors = ` anchors AS (SELECT id,idx,'account' kind FROM fa UNION ALL SELECT fg.id,((SELECT count(*) FROM fa)+p.lim-1)/p.lim*p.lim+row_number() OVER(ORDER BY fg.id)-1,'group' FROM fg,params p WHERE NOT EXISTS(SELECT FROM e JOIN fa ON fa.id=e.account_id WHERE e.group_id=fg.id)),`
-const canvasGraph = canvasPlatformScope + canvasAnchors + `
+// The batch size is a SQL expression: the graph's own limit, or the candidate query's separate batch_size parameter.
+func canvasAnchorsFor(batch string) string {
+	return ` anchors AS (SELECT id,idx,'account' kind FROM fa UNION ALL SELECT fg.id,((SELECT count(*) FROM fa)+` + batch + `-1)/` + batch + `*` + batch + `+row_number() OVER(ORDER BY fg.id)-1,'group' FROM fg,params p WHERE NOT EXISTS(SELECT FROM e JOIN fa ON fa.id=e.account_id WHERE e.group_id=fg.id)),`
+}
+
+var canvasAnchors = canvasAnchorsFor("p.lim")
+var canvasGraph = canvasPlatformScope + canvasAnchors + `
  pos AS (SELECT CASE WHEN p.focus='' THEN p.off ELSE coalesce((SELECT min(idx)/p.lim*p.lim FROM anchors WHERE kind=p.focus AND id=p.fid),(SELECT min(idx)/p.lim*p.lim FROM fa JOIN e ON fa.id=e.account_id WHERE p.focus='group' AND e.group_id=p.fid)) END start,p.lim FROM params p),
  batch AS (SELECT anchors.* FROM anchors,pos WHERE idx>=start AND idx<start+lim::bigint), be AS (SELECT e.* FROM e JOIN batch b ON b.kind='account' AND b.id=e.account_id),
  bn AS (SELECT n.id,n.kind,CASE WHEN $13::bool THEN n.node - ARRAY['notes','description','profit_control_enabled','profit_min_margin','profit_safety_buffer','min_spread','max_spread','min_margin'] ELSE n.node END node FROM nodes n WHERE EXISTS(SELECT FROM batch b WHERE b.kind=n.kind AND b.id=n.id) OR n.kind='group' AND EXISTS(SELECT FROM be WHERE be.group_id=n.id)),
@@ -111,8 +116,8 @@ func (r *accountRepository) ReadCanvas(ctx context.Context, q service.CanvasQuer
  hits AS (SELECT m.* FROM matched m,params p WHERE p.kind='' OR m.kind=p.kind)` + strings.Replace(canvasPage, "jsonb_build_object('items'", extra+"||jsonb_build_object('items'", 1)
 	case "candidates":
 		// With a batch cursor, candidates exclude nodes already drawn in that batch and follow its platform scope.
-		// Graph and candidate scenes share the handler's fixed limit ($9), so it is also the batch size.
-		stmt = canvasPlatformScope + canvasAnchors + ` cbatch AS (SELECT kind,id FROM anchors WHERE $13::bool AND idx>=$14::bigint AND idx<$14::bigint+$9),
+		// $9 is the candidate page size; $15 is the graph batch size, so the batch window matches what is drawn.
+		stmt = canvasPlatformScope + canvasAnchorsFor("$15::int") + ` cbatch AS (SELECT kind,id FROM anchors WHERE $13::bool AND idx>=$14::bigint AND idx<$14::bigint+$15),
  inbatch AS (SELECT kind,id FROM cbatch UNION SELECT 'group',e.group_id FROM e JOIN cbatch b ON b.kind='account' AND b.id=e.account_id)
  ,pairs AS (SELECT a.id aid,g.id gid,EXISTS(SELECT FROM e WHERE e.account_id=a.id AND e.group_id=g.id) linked FROM a,g,src WHERE ((src.kind='account' AND a.id=src.id) OR (src.kind='group' AND g.id=src.id)) AND ` + canvasCompatible + `), hits AS (SELECT n.id,n.kind,pairs.linked connected,n.node||jsonb_build_object('connected',pairs.linked,'link_priority',(SELECT e.priority FROM e WHERE e.account_id=pairs.aid AND e.group_id=pairs.gid)) node FROM pairs,src JOIN nodes n ON n.kind<>src.kind WHERE n.id=CASE WHEN n.kind='account' THEN aid ELSE gid END
  AND NOT EXISTS(SELECT FROM inbatch WHERE inbatch.kind=n.kind AND inbatch.id=n.id)
@@ -139,7 +144,11 @@ func (r *accountRepository) ReadCanvas(ctx context.Context, q service.CanvasQuer
 		args = append(args, q.Scene == "export")
 	}
 	if q.Scene == "candidates" {
-		args = append(args, q.HasBatch, q.BatchOffset)
+		batch := q.BatchSize
+		if batch < 1 {
+			batch = q.Limit
+		}
+		args = append(args, q.HasBatch, q.BatchOffset, batch)
 	}
 	rows, err := r.sql.QueryContext(ctx, canvasScope+stmt, args...)
 	if err != nil {

@@ -24,23 +24,29 @@ export function canvasCandidateSource<T extends { kind: string; id: number }>(pe
   return pending ?? fallback
 }
 
-export function canvasCandidateParams<T extends { kind: string; id: number }>(start: T, cursor?: string, batch?: { cursor?: string; platform?: string }) {
-  const params: Record<string, string | number | undefined> = { source_kind: start.kind, source_id: start.id, cursor }
+// Sizes the canvas asks the server for (prototype: canvasBatchSize 6, candidatePageSize 10); the server only bounds them.
+export const CANVAS_BATCH_SIZE = 6
+export const CANVAS_CANDIDATE_PAGE_SIZE = 10
+
+export function canvasCandidateParams<T extends { kind: string; id: number }>(start: T, cursor?: string, batch?: { cursor?: string; platform?: string; size?: number }) {
+  const params: Record<string, string | number | undefined> = { source_kind: start.kind, source_id: start.id, cursor, page_size: CANVAS_CANDIDATE_PAGE_SIZE }
   if (batch) {
     params.batch_cursor = batch.cursor || '0'
+    // Must equal the drawn batch, so candidates exclude exactly the nodes already on the canvas.
+    params.batch_size = batch.size || CANVAS_BATCH_SIZE
     if (batch.platform) params.platform = batch.platform
   }
   return params
 }
 
-export function canvasGraphParams<T extends { cursor?: string; focus_kind?: string; focus_id?: number; platform?: string }>(params: T) {
-  const result = { ...params }
+export function canvasGraphParams<T extends { cursor?: string; focus_kind?: string; focus_id?: number; platform?: string; page_size?: number }>(params: T) {
+  const result = { page_size: CANVAS_BATCH_SIZE, ...params }
   if (result.focus_kind == null || !Number.isInteger(result.focus_id) || result.focus_id! <= 0) {
     delete result.focus_kind
     delete result.focus_id
   }
   if (result.platform === '') delete result.platform
-  return Object.fromEntries(Object.entries(result).filter(([, value]) => value !== undefined)) as Partial<T>
+  return Object.fromEntries(Object.entries(result).filter(([, value]) => value !== undefined)) as Partial<T> & { page_size: number }
 }
 
 export function platformForLocate(current: string, platformExplicit: boolean, target?: string) {
@@ -64,11 +70,12 @@ export function proposedRelationPriority(relation: { account_id: number; priorit
   return relation.priority
 }
 
-export function canvasExportParams<T extends { cursor?: string; version: string }>(scope: 'batch' | 'filtered', graph: T, platform: string) {
+export function canvasExportParams<T extends { cursor?: string; version: string; page_size?: number }>(scope: 'batch' | 'filtered', graph: T, platform: string) {
   return {
     scope,
     ...(platform ? { platform } : {}),
     ...(scope === 'batch' && graph.cursor ? { cursor: graph.cursor } : {}),
+    ...(scope === 'batch' ? { page_size: graph.page_size || CANVAS_BATCH_SIZE } : {}),
     version: graph.version,
   }
 }
