@@ -34,7 +34,8 @@ import {
   type Target,
 } from '../../data/datasources/accountGroupCanvas';
 import { useClipboard } from '@/common/composables/useClipboard';
-import { validEdges, canvasExportPayload, canvasCandidateParams, canvasGraphParams, platformForLocate, findCanvasRelation, proposedRelationPriority, canvasExportParams, canvasCandidateSource, canvasEdgeColor, relationWarningLevel, relationWarnings, relationBadge, moveOrderItem, sortMembersByMargin, canvasPositionMemory, stackNearTargets } from '../accountGroupDraft';
+import { validEdges, canvasExportPayload, canvasCandidateParams, canvasGraphParams, platformForLocate, findCanvasRelation, proposedRelationPriority, canvasExportParams, canvasCandidateSource, canvasEdgeColor, relationWarningLevel, relationWarnings, relationBadge, moveOrderItem, sortMembersByMargin, canvasPositionMemory } from '../accountGroupDraft';
+import { candidateLane, clusterLayout } from '../canvasClusterLayout';
 import type { GroupPatch } from './CanvasInspector.vue';
 import { useCanvasChanges } from '../composables/useCanvasChanges';
 import { useCanvasViewport } from '../composables/useCanvasViewport';
@@ -403,43 +404,30 @@ const focusSet = computed(() => {
   for (const item of candidates.value?.items ?? []) set.add(key(item.kind, item.id));
   return set;
 });
-// Candidate lane: between the account (x=90) and group (x=800) columns, centred on the start node, so new links stay short.
-const CANDIDATE_X = 445;
-const CANDIDATE_ROW = 120;
 const nodes = computed<Node[]>(() => {
-  const rows = { account: 0, group: 0 };
-  const batchRows = new Map<string, number>();
-  for (const kind of ['account', 'group'] as const)
-    for (const item of batch.value.filter(n => n.kind === kind).sort((a, b) => a.id - b.id))
-      batchRows.set(key(kind, item.id), rows[kind]++);
   const inBatch = new Set(batch.value.map(n => key(n.kind, n.id)));
   const candidateKeys = (candidates.value?.items ?? []).map(n => key(n.kind, n.id)).filter(id => !inBatch.has(id));
   const candidateRows = new Map(candidateKeys.map((id, index) => [id, index]));
   const entries = [...entities.value.entries()];
-  // Draft-only groups (staged from an earlier candidate page) continue their column below the batch.
-  for (const [id, item] of entries)
-    if (!batchRows.has(id) && !candidateRows.has(id)) batchRows.set(id, rows[item.kind]++);
-  // Accounts keep the prototype lane (x=90, every 118px). Groups (x=800, at least 140px apart) sit next to the mean height of their
-  // linked accounts instead of in ID order, so a batch that pulls in many groups keeps links short and neighbours close.
-  // Saved relations only: staging a link must not move groups under the pointer.
-  const accountCenter = (id: string) => 70 + (batchRows.get(id) ?? 0) * 118 + 43;
+  // Batch nodes in ID order, then draft-only nodes (staged from an earlier candidate page); candidates have their own lane.
+  // Draft-only nodes keep the order they were staged in (entities insertion order), so staging another never moves earlier ones.
+  const staged = new Map(entries.map(([id], index) => [id, index]));
+  const byId = (kind: Kind) => entries.filter(([id, item]) => item.kind === kind && !candidateRows.has(id))
+    .sort(([a, x], [b, y]) => Number(inBatch.has(b)) - Number(inBatch.has(a)) || (inBatch.has(a) ? x.id - y.id : staged.get(a)! - staged.get(b)!)).map(([id]) => id);
   const linkedAccounts = new Map<string, string[]>();
   for (const e of graph.value?.edges ?? []) {
     const groupKey = key('group', e.group_id);
     linkedAccounts.set(groupKey, [...(linkedAccounts.get(groupKey) ?? []), key('account', e.account_id)]);
   }
-  const groupY = stackNearTargets(entries.filter(([id, item]) => item.kind === 'group' && !candidateRows.has(id)).map(([id]) => {
-    const ys = (linkedAccounts.get(id) ?? []).filter(k => inBatch.has(k)).map(accountCenter);
-    return { id, target: ys.length ? ys.reduce((sum, y) => sum + y, 0) / ys.length - 55 : undefined, order: batchRows.get(id) ?? 0 };
-  }), 90, 140);
-  const defaultPosition = (id: string, kind: Kind) => kind === 'account'
-    ? { x: 90, y: 70 + (batchRows.get(id) ?? 0) * 118 }
-    : { x: 800, y: groupY.get(id) ?? 90 + (batchRows.get(id) ?? 0) * 140 };
+  const layout = clusterLayout(byId('account'), byId('group'), linkedAccounts);
+  const placedAt = (id: string) => positions.value.get(id) ?? layout.get(id) ?? { x: 90, y: 70 };
   const sourceKey = pending.value && key(pending.value.kind, pending.value.id);
-  const sourceY = sourceKey ? (positions.value.get(sourceKey) ?? defaultPosition(sourceKey, pending.value!.kind)).y : 0;
+  const source = sourceKey ? placedAt(sourceKey) : { x: 90, y: 70 };
   const draftDelta = new Map<number, number>();
   for (const op of draft.memberships.value) draftDelta.set(op.group_id, (draftDelta.get(op.group_id) ?? 0) + (op.type === 'add' ? 1 : -1));
   const focus = focusSet.value;
+  // Candidates must not cover the start node or its linked nodes; dimmed unrelated cards may sit underneath.
+  const lit = entries.filter(([id]) => !candidateRows.has(id) && (!focus || focus.has(id))).map(([id]) => placedAt(id));
   return entries.map(([id, item]) => {
     const outside = !inBatch.has(id);
     const selected =
@@ -451,8 +439,8 @@ const nodes = computed<Node[]>(() => {
     const candidateRow = candidateRows.get(id);
     const temporary = candidateRow != null;
     const position = temporary
-      ? { x: CANDIDATE_X, y: sourceY + (candidateRow - (candidateKeys.length - 1) / 2) * CANDIDATE_ROW }
-      : positions.value.get(id) ?? defaultPosition(id, item.kind);
+      ? candidateLane(item.kind, source, lit, candidateRow, candidateKeys.length)
+      : placedAt(id);
     const attached = relationIndex.value.get(id) ?? [];
     const spreads =
       item.kind === 'group' && item.rate_multiplier != null
@@ -531,17 +519,19 @@ const relations = computed(() => {
 const candidateAnchor = computed(() => {
   if (!pending.value) return;
   const ids = new Set((candidates.value?.items ?? []).map(n => key(n.kind, n.id)));
-  const own = nodes.value.filter(n => ids.has(n.id) && n.position.x === CANDIDATE_X);
-  // Anchored above the candidate lane; with no candidates on this page, above the lane next to the start node.
+  // Temporary candidate nodes are the only undraggable ones.
+  const own = nodes.value.filter(n => ids.has(n.id) && n.draggable === false);
+  // Anchored above the candidate lane; with no candidates on this page, above the start node.
   const sourceNode = nodes.value.find(n => n.id === key(pending.value!.kind, pending.value!.id));
   const y = own.length ? Math.min(...own.map(n => n.position.y)) : sourceNode?.position.y;
-  if (y == null) return;
+  const x = own.length ? own[0].position.x : sourceNode?.position.x;
+  if (y == null || x == null) return;
   const { x: vx, y: vy, zoom } = viewport.value;
   const rect = paneRect();
   // Kept inside the pane so the page buttons never scroll out of reach.
   const clamp = (value: number, max?: number) => Math.max(8, max == null ? value : Math.min(value, max));
   return {
-    left: `${clamp(vx + CANDIDATE_X * zoom, rect && rect.width - 230)}px`,
+    left: `${clamp(vx + x * zoom, rect && rect.width - 230)}px`,
     top: `${clamp(vy + y * zoom - 42, rect && rect.height - 110)}px`,
   };
 });
@@ -944,7 +934,9 @@ async function locateMemberEdge(accountId: number, groupId: number) {
   await nextTick();
   revealEdge(accountId, groupId);
 }
+// A reload started by linking leaves its fit pending until the new nodes are measured; drop it so it cannot pan away from the new edge.
 function revealEdge(accountId: number, groupId: number) {
+  cancelFit();
   reveal([key('account', accountId), key('group', groupId)], 0.5);
 }
 // entityCache shares raw objects with the graph: write through the reactive refs first, or the later proxy write sees no change and node cards never redraw.
@@ -1115,9 +1107,6 @@ onMounted(() => {
             :export-disabled="!!pending"
             @update:platform="platform = $event"
             @platform-change="platformSelectionExplicit = true; changePlatform()"
-          <button type="button" class="canvas-close" :title="t('common.close')" :aria-label="t('common.close')" @click="close">
-            <Icon name="x" size="sm" />
-          </button>
             @search="openSearch"
             @create="create"
             @layout="menu = false; resetLayout()"
@@ -1126,6 +1115,9 @@ onMounted(() => {
             @export="exportGraph('filtered')"
             @close="close"
           />
+          <button type="button" class="canvas-close" :title="t('common.close')" :aria-label="t('common.close')" @click="close">
+            <Icon name="x" size="sm" />
+          </button>
         </div>
       </header>
       <CanvasSearch

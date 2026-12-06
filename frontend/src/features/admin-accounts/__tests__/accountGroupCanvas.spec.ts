@@ -144,10 +144,10 @@ it('lays out only batch nodes in stable lanes even with unordered and widely sep
     : { items: [{ id: 122, kind: 'account', name: 'navigation only', platform: 'openai' }], total: 1 } }))
   const wrapper = mount(AccountGroupCanvas, { global: { plugins: [createI18n({ legacy: false, locale: 'en', missingWarn: false, fallbackWarn: false })] } })
   await flushPromises()
-  const nodes = flowSetNodes.mock.lastCall?.[0] as { id: string; position: { y: number } }[]
-  expect(Object.fromEntries(nodes.map(n => [n.id, n.position.y]))).toEqual({
-    'account-120': 70, 'account-121': 188, 'account-50000': 306,
-  })
+  const nodes = flowSetNodes.mock.lastCall?.[0] as { id: string; position: { x: number; y: number } }[]
+  // Only batch accounts are drawn (not the navigation-only one), in ID order across one row of clusters.
+  expect([...nodes].sort((a, b) => a.position.x - b.position.x).map(n => n.id)).toEqual(['account-120', 'account-121', 'account-50000'])
+  expect(new Set(nodes.map(n => n.position.y)).size).toBe(1)
   wrapper.unmount()
 })
 
@@ -399,7 +399,11 @@ it('lays candidates in a lane beside the start node and dims unrelated nodes and
   await flushPromises()
   const nodes = flowSetNodes.mock.lastCall?.[0] as { id: string; position: { x: number; y: number }; class: Record<string, boolean> }[]
   const byId = Object.fromEntries(nodes.map(n => [n.id, n]))
-  expect(byId['group-7'].position).toEqual({ x: 445, y: byId['account-1'].position.y })
+  // Candidate groups stand right beside the start account, level with it: past its own linked group (lit),
+  // over the dimmed neighbouring cluster rather than at the far edge of the canvas.
+  expect(byId['group-7'].position.y).toBe(byId['account-1'].position.y)
+  expect(byId['group-7'].position.x).toBe(byId['group-2'].position.x + 212 + 20)
+  expect(byId['group-7'].position.x).toBeLessThan(byId['group-5'].position.x)
   expect(byId['group-2'].class.dimmed).toBe(false)
   expect(byId['account-4'].class.dimmed).toBe(true)
   expect(byId['group-5'].class.dimmed).toBe(true)
@@ -426,10 +430,12 @@ it('lays a group beside the account it serves instead of in ID order', async () 
   const accounts = [1, 2, 3, 4].map(id => ({ id, name: `A${id}`, platform: 'openai' }))
   const graph = { accounts, groups: [{ id: 9, name: 'late', platform: 'openai', version: 'v1' }, { id: 10, name: 'early', platform: 'openai', version: 'v1' }], edges: [{ account_id: 4, group_id: 9, priority: 1 }, { account_id: 1, group_id: 10, priority: 1 }], version: 'v1', cursor: '0' }
   const wrapper = await openCanvas(graph as never)
-  const nodes = flowSetNodes.mock.lastCall?.[0] as { id: string; position: { y: number } }[]
-  const y = Object.fromEntries(nodes.map(n => [n.id, n.position.y]))
-  expect(y['group-10']).toBeLessThan(y['group-9'])
-  expect(y['group-9']).toBe(70 + 3 * 118 + 43 - 55)
+  const nodes = flowSetNodes.mock.lastCall?.[0] as { id: string; position: { x: number; y: number } }[]
+  const at = Object.fromEntries(nodes.map(n => [n.id, n.position]))
+  // Each group joins the cluster of the only account it serves, right of that account.
+  expect(at['group-10'].x).toBe(at['account-1'].x + 282)
+  expect(at['group-9'].x).toBe(at['account-4'].x + 282)
+  expect(at['group-9'].x).toBeGreaterThan(at['group-10'].x)
   wrapper.unmount()
 })
 
