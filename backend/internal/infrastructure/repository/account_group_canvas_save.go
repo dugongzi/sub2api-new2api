@@ -71,7 +71,7 @@ func (r *accountRepository) SaveCanvas(ctx context.Context, c service.CanvasChan
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	// Existing account editors and bulk imports also write account_groups. This lock
 	// covers their INSERT/DELETE even when those callers do not take a group lock.
 	if _, err = tx.ExecContext(ctx, `LOCK TABLE account_groups IN SHARE ROW EXCLUSIVE MODE`); err != nil {
@@ -107,13 +107,11 @@ func (r *accountRepository) SaveCanvas(ctx context.Context, c service.CanvasChan
 			var id int64
 			var p int
 			if err = rows.Scan(&id, &p); err != nil {
-				rows.Close()
-				return nil, err
+				return nil, errors.Join(err, rows.Close())
 			}
 			m[id] = p
 		}
-		err = rows.Err()
-		rows.Close()
+		err = errors.Join(rows.Err(), rows.Close())
 		if err != nil {
 			return nil, err
 		}
@@ -166,7 +164,8 @@ func (r *accountRepository) SaveCanvas(ctx context.Context, c service.CanvasChan
 			}
 			a := accounts[op.AccountID]
 			p := platforms[op.GroupID]
-			if p != a.Platform && p != "composite" && !(a.Platform == "antigravity" && a.mixed && (p == "anthropic" || p == "gemini")) {
+			mixedPlatformCompatible := a.Platform == "antigravity" && a.mixed && (p == "anthropic" || p == "gemini")
+			if p != a.Platform && p != "composite" && !mixedPlatformCompatible {
 				return nil, service.ErrCanvasInvalid
 			}
 			priority := 0

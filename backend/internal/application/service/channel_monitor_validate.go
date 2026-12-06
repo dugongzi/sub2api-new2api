@@ -140,14 +140,6 @@ func normalizeMonitorPrimaryModel(provider, model string) string {
 	return model
 }
 
-// defaultAPIMode keeps legacy empty values compatible with the Chat Completions probe.
-func defaultAPIMode(apiMode string) string {
-	if strings.TrimSpace(apiMode) == "" {
-		return MonitorAPIModeChatCompletions
-	}
-	return strings.TrimSpace(apiMode)
-}
-
 func defaultAPIModeForProvider(provider, apiMode string) string {
 	if mode := strings.TrimSpace(apiMode); mode != "" {
 		return mode

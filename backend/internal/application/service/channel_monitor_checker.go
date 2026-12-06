@@ -555,14 +555,6 @@ func postRawJSON(ctx context.Context, fullURL string, payload []byte, headers ma
 	return respBody, resp.StatusCode, nil
 }
 
-// monitorRequestPath 返回探测请求路径。智谱按 endpoint 区分：
-//   - 已带 /paas/v4（含 Coding Plan 的 /api/coding/paas/v4）：只追加 /chat/completions
-//   - 官方域名根地址：/api/paas/v4/chat/completions
-//   - 中转站 / 本站网关：只暴露 OpenAI 兼容的 /v1/chat/completions，与 Kimi / DeepSeek 一致
-func monitorRequestPath(provider, endpoint string, adapter providerAdapter, model string) string {
-	return monitorRequestPathForMode(provider, MonitorAPIModeNative, endpoint, adapter, model)
-}
-
 func monitorRequestPathForMode(provider, apiMode, endpoint string, adapter providerAdapter, model string) string {
 	if provider != MonitorProviderZhipu || defaultAPIModeForProvider(provider, apiMode) != MonitorAPIModeNative {
 		return adapter.buildPath(model)

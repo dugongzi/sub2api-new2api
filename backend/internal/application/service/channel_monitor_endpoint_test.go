@@ -111,8 +111,8 @@ func TestMonitorRequestPath_Zhipu(t *testing.T) {
 		"https://notbigmodel.cn":                      providerOpenAIPath,
 		"https://relay.example.com/v1":                providerOpenAIPath,
 	} {
-		require.Equal(t, want, monitorRequestPath(MonitorProviderZhipu, endpoint, adapter, "glm-5.3-flash"), endpoint)
+		require.Equal(t, want, monitorRequestPathForMode(MonitorProviderZhipu, MonitorAPIModeNative, endpoint, adapter, "glm-5.3-flash"), endpoint)
 	}
 	require.Equal(t, providerOpenAIPath,
-		monitorRequestPath(MonitorProviderDeepseek, "https://birdapi.up.railway.app", providerAdapters[MonitorProviderDeepseek], "m"))
+		monitorRequestPathForMode(MonitorProviderDeepseek, MonitorAPIModeNative, "https://birdapi.up.railway.app", providerAdapters[MonitorProviderDeepseek], "m"))
 }

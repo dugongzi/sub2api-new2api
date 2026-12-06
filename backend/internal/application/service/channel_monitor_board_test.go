@@ -127,9 +127,13 @@ func TestStreamStatusBoardMergesOnlyExactTargetsAndWeightsRequests(t *testing.T)
 	if len(frames) != 3 || frames[0].Event != "meta" || frames[1].Event != "cards" || frames[2].Event != "done" {
 		t.Fatalf("frames = %#v", frames)
 	}
-	items := frames[1].Data.(struct {
+	cards, ok := frames[1].Data.(struct {
 		Items []ChannelMonitorBoardCard `json:"items"`
-	}).Items
+	})
+	if !ok {
+		t.Fatalf("cards data type = %T", frames[1].Data)
+	}
+	items := cards.Items
 	if len(items) != 2 {
 		t.Fatalf("cards = %d, want distinct exact targets", len(items))
 	}
@@ -178,10 +182,13 @@ func TestStreamStatusBoardEmitsTargetPagesBeforeLoadingNextPage(t *testing.T) {
 	var batchSizes []int
 	err := svc.StreamStatusBoard(context.Background(), 15, 20, func(frame ChannelMonitorBoardFrame) error {
 		if frame.Event == "cards" {
-			items := frame.Data.(struct {
+			cards, ok := frame.Data.(struct {
 				Items []ChannelMonitorBoardCard `json:"items"`
-			}).Items
-			batchSizes = append(batchSizes, len(items))
+			})
+			if !ok {
+				t.Fatalf("cards data type = %T", frame.Data)
+			}
+			batchSizes = append(batchSizes, len(cards.Items))
 		}
 		return nil
 	})
@@ -256,10 +263,13 @@ func TestStatusBoardFiltersPassiveModelsByExactTargetPolicy(t *testing.T) {
 	var batches []ChannelMonitorBoardCard
 	if err := svc.StreamStatusBoard(context.Background(), 7, 20, func(frame ChannelMonitorBoardFrame) error {
 		if frame.Event == channelMonitorBoardEventCards {
-			items := frame.Data.(struct {
+			cards, ok := frame.Data.(struct {
 				Items []ChannelMonitorBoardCard `json:"items"`
-			}).Items
-			batches = append(batches, items...)
+			})
+			if !ok {
+				t.Fatalf("cards data type = %T", frame.Data)
+			}
+			batches = append(batches, cards.Items...)
 		}
 		return nil
 	}); err != nil {

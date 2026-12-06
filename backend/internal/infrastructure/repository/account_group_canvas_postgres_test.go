@@ -20,7 +20,7 @@ func TestCanvasPostgres(t *testing.T) {
 	}
 	db, err := sql.Open("postgres", dsn)
 	require.NoError(t, err)
-	defer db.Close()
+	t.Cleanup(func() { _ = db.Close() })
 	db.SetMaxOpenConns(1)
 	ctx := context.Background()
 	_, err = db.Exec(`CREATE TEMP TABLE accounts(id bigint primary key,name text,platform text,type text,notes text,rate_multiplier numeric,extra jsonb,deleted_at timestamptz);
@@ -53,7 +53,16 @@ func TestCanvasPostgres(t *testing.T) {
 	require.Equal(t, "rate_limited", account["status"])
 	require.Equal(t, true, account["schedulable"])
 	require.Equal(t, false, account["ungrouped"])
-	require.EqualValues(t, 1, account["relations"].([]any)[0].(map[string]any)["priority"])
+	relations, ok := account["relations"].([]any)
+	if !ok {
+		t.Fatalf("account relations type = %T", account["relations"])
+	}
+	require.Len(t, relations, 1)
+	relation, ok := relations[0].(map[string]any)
+	if !ok {
+		t.Fatalf("account relation type = %T", relations[0])
+	}
+	require.EqualValues(t, 1, relation["priority"])
 	_, err = db.Exec(`UPDATE accounts SET schedulable=false, rate_multiplier=NULL WHERE id=3`)
 	require.NoError(t, err)
 	orphan := detail(ctx, "account", 3)
@@ -76,14 +85,35 @@ func TestCanvasPostgres(t *testing.T) {
 	q := service.CanvasQuery{Limit: 1, Scene: "graph"}
 	g := read(ctx, q)
 	require.Len(t, g["accounts"], 1)
-	require.Len(t, g["edges"], 1)
-	require.EqualValues(t, 1, g["edges"].([]any)[0].(map[string]any)["rate_multiplier"])
-	require.EqualValues(t, 0, g["groups"].([]any)[0].(map[string]any)["min_spread"])
-	require.Equal(t, true, g["groups"].([]any)[0].(map[string]any)["profit_control_enabled"])
+	edges, ok := g["edges"].([]any)
+	if !ok {
+		t.Fatalf("graph edges type = %T", g["edges"])
+	}
+	require.Len(t, edges, 1)
+	edge, ok := edges[0].(map[string]any)
+	if !ok {
+		t.Fatalf("graph edge type = %T", edges[0])
+	}
+	require.EqualValues(t, 1, edge["rate_multiplier"])
+	groups, ok := g["groups"].([]any)
+	if !ok {
+		t.Fatalf("graph groups type = %T", g["groups"])
+	}
+	require.Len(t, groups, 1)
+	graphGroup, ok := groups[0].(map[string]any)
+	if !ok {
+		t.Fatalf("graph group type = %T", groups[0])
+	}
+	require.EqualValues(t, 0, graphGroup["min_spread"])
+	require.Equal(t, true, graphGroup["profit_control_enabled"])
 	q.FocusKind = "group"
 	q.FocusID = 2
 	require.Len(t, read(ctx, q)["groups"], 1)
-	q = service.CanvasQuery{Scene: "export", Scope: "filtered", Version: g["version"].(string)}
+	graphVersion, ok := g["version"].(string)
+	if !ok {
+		t.Fatalf("graph version type = %T", g["version"])
+	}
+	q = service.CanvasQuery{Scene: "export", Scope: "filtered", Version: graphVersion}
 	require.Len(t, read(ctx, q)["edges"], 2)
 	for _, scene := range []string{"members", "navigation", "candidates", "search", "details", "model-routing", "profit"} {
 		q = service.CanvasQuery{Scene: scene, Limit: 1, Kind: "group", ID: 1}
@@ -101,21 +131,48 @@ func TestCanvasPostgres(t *testing.T) {
 	q = service.CanvasQuery{Scene: "members", Kind: "group", ID: 1, Limit: 20}
 	m := read(limited, q)
 	require.EqualValues(t, 1, m["total"])
-	firstMember := m["items"].([]any)[0].(map[string]any)
+	items, ok := m["items"].([]any)
+	if !ok {
+		t.Fatalf("member items type = %T", m["items"])
+	}
+	require.NotEmpty(t, items)
+	firstMember, ok := items[0].(map[string]any)
+	if !ok {
+		t.Fatalf("member item type = %T", items[0])
+	}
 	require.Nil(t, firstMember["rate_multiplier"])
 	require.EqualValues(t, 1, firstMember["priority"])
 	require.Equal(t, "rate_limited", firstMember["status"])
 	require.Equal(t, true, firstMember["schedulable"])
-	require.EqualValues(t, 1, read(ctx, q)["items"].([]any)[0].(map[string]any)["rate_multiplier"])
+	fullMemberView := read(ctx, q)
+	fullItems, ok := fullMemberView["items"].([]any)
+	if !ok {
+		t.Fatalf("full member items type = %T", fullMemberView["items"])
+	}
+	require.NotEmpty(t, fullItems)
+	fullMember, ok := fullItems[0].(map[string]any)
+	if !ok {
+		t.Fatalf("full member item type = %T", fullItems[0])
+	}
+	require.EqualValues(t, 1, fullMember["rate_multiplier"])
 	for _, key := range []string{"min_spread", "max_spread", "min_margin", "profit_control_enabled", "profit_min_margin", "profit_safety_buffer"} {
 		require.NotContains(t, detail(limited, "group", 1), key)
 	}
 	_, err = r.ReadCanvas(limited, service.CanvasQuery{Scene: "profit", Kind: "group", ID: 1})
 	require.Error(t, err)
-	changes := service.CanvasChanges{Versions: map[int64]string{1: m["version"].(string)}, Operations: []service.CanvasOperation{{Type: "reorder", GroupID: 1, AccountIDs: []int64{1}}}}
+	limitedVersion, ok := m["version"].(string)
+	if !ok {
+		t.Fatalf("limited member version type = %T", m["version"])
+	}
+	changes := service.CanvasChanges{Versions: map[int64]string{1: limitedVersion}, Operations: []service.CanvasOperation{{Type: "reorder", GroupID: 1, AccountIDs: []int64{1}}}}
 	_, err = r.SaveCanvas(limited, changes, false)
 	require.Error(t, err)
-	changes.Versions[1] = read(ctx, q)["version"].(string)
+	fullVersionView := read(ctx, q)
+	fullVersion, ok := fullVersionView["version"].(string)
+	if !ok {
+		t.Fatalf("full member version type = %T", fullVersionView["version"])
+	}
+	changes.Versions[1] = fullVersion
 	changes.Operations = []service.CanvasOperation{{Type: "add", GroupID: 1, AccountID: 3}, {Type: "reorder", GroupID: 1, AccountIDs: []int64{3, 2}}}
 	_, err = r.SaveCanvas(ctx, changes, false)
 	require.Error(t, err)

@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/adminaccess"
 )
@@ -64,7 +65,7 @@ const canvasGraph = canvasPlatformScope + ` anchors AS (SELECT id,idx,'account' 
  snapshot AS (SELECT md5(coalesce(string_agg(node::text,',' ORDER BY kind,id),'')) ver FROM nodes WHERE (kind='group' AND id IN(SELECT id FROM fg)) OR (kind='account' AND id IN(SELECT id FROM fa)))
  SELECT jsonb_build_object('accounts',coalesce((SELECT jsonb_agg(node ORDER BY id) FROM bn WHERE kind='account'),'[]'),'groups',coalesce((SELECT jsonb_agg(node ORDER BY id) FROM bn WHERE kind='group'),'[]'),'edges',coalesce((SELECT jsonb_agg(to_jsonb(be) ORDER BY account_id,group_id) FROM be),'[]'),'cursor',start::text,'next_cursor',CASE WHEN EXISTS(SELECT FROM anchors WHERE idx>=start+lim::bigint) THEN (start+lim)::text END,'prev_cursor',CASE WHEN start>0 THEN greatest(start-lim,0)::text END,'version',ver) FROM pos,snapshot WHERE start IS NOT NULL`
 
-func (r *accountRepository) ReadCanvas(ctx context.Context, q service.CanvasQuery) (json.RawMessage, error) {
+func (r *accountRepository) ReadCanvas(ctx context.Context, q service.CanvasQuery) (result json.RawMessage, err error) {
 	pr := adminaccess.RestrictedFromContext(ctx)
 	policy := adminaccess.Policy{}
 	globalGroups := false
@@ -120,14 +121,17 @@ func (r *accountRepository) ReadCanvas(ctx context.Context, q service.CanvasQuer
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() {
+		if closeErr := rows.Close(); closeErr != nil {
+			err = errors.Join(err, closeErr)
+		}
+	}()
 	if !rows.Next() {
 		if err := rows.Err(); err != nil {
 			return nil, err
 		}
 		return nil, service.ErrGroupNotFound
 	}
-	var result json.RawMessage
 	if err = rows.Scan(&result); err != nil {
 		return nil, err
 	}

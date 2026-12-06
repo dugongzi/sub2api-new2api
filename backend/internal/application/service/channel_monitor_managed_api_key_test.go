@@ -132,12 +132,10 @@ func TestManagedChannelMonitorKeyCreatesOnceForConcurrentSameGroup(t *testing.T)
 				return
 			}
 			defer release()
-			key, created, err := svc.getOrCreateManagedAPIKey(context.Background(), 7, MonitorProviderAnthropic, "https://status.example/v1", "https://status.example", 12)
+			key, _, err := svc.getOrCreateManagedAPIKey(context.Background(), 7, MonitorProviderAnthropic, "https://status.example/v1", "https://status.example", 12)
 			if err != nil {
 				errCh <- err
 				return
-			}
-			if created && i != 0 { /* creation order is intentionally nondeterministic */
 			}
 			repo.add(&ChannelMonitor{ID: int64(i + 1), CreatedBy: 7, ManagedAPIKeyID: key.ID, ManagedAPIKeyGroupID: 12, ManagedAPIKeyOwnerID: 7})
 		}(i)
