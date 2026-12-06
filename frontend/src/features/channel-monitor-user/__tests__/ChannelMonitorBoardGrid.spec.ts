@@ -69,6 +69,14 @@ describe('ChannelMonitorBoardGrid', () => {
     expect(wrapper.text()).toContain('monitorDetails')
   })
 
+  it('preserves small upstream multiplier precision instead of rounding to two decimals', () => {
+    const wrapper = mountGrid([card(1, 0.055)])
+
+    expect(wrapper.get('.multiplier').text()).toContain('0.055x')
+    expect(wrapper.get('.rate-range').text()).toContain('0.055x')
+    expect(wrapper.text()).not.toContain('0.06x')
+  })
+
   it('keeps arrival order while streaming and sorts by latency once complete', async () => {
     const slow = card(1, 1), fast = card(2, 1)
     slow.active[0].timeline[0].latency_ms = 900

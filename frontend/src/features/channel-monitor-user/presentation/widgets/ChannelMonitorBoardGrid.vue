@@ -105,6 +105,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { formatMultiplier } from '@/core/utils/formatters'
 import type {
   ChannelMonitorBoardActiveBucket,
   ChannelMonitorBoardCard,
@@ -196,14 +197,14 @@ function latestActive(probe: ChannelMonitorBoardCard['active'][number]): Channel
 
 function formatRateRange(min: number | null, max: number | null): string {
   if (min == null || max == null) return ''
-  const lower = `${min.toFixed(2)}x`
-  return Math.abs(min - max) < 0.000001 ? lower : `${lower}–${max.toFixed(2)}x`
+  const lower = `${formatMultiplier(min)}x`
+  return Math.abs(min - max) < 0.000001 ? lower : `${lower}–${formatMultiplier(max)}x`
 }
 
 function groupRateRange(cards: ChannelMonitorBoardCard[]): string {
   const rates = cards.flatMap(card => [card.rate_min, card.rate_max]).filter((rate): rate is number => rate != null)
   if (rates.length === 0) return ''
-  return `${Math.min(...rates).toFixed(2)}x – ${Math.max(...rates).toFixed(2)}x`
+  return `${formatMultiplier(Math.min(...rates))}x – ${formatMultiplier(Math.max(...rates))}x`
 }
 
 function statusBarClass(status: string): string {
