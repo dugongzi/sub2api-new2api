@@ -83,6 +83,7 @@ export interface GroupEditorFormState {
   profit_control_enabled: boolean;
   profit_min_margin_percent: number | string;
   profit_safety_buffer_percent: number | string;
+  profit_use_account_rate: boolean;
   claude_code_only: boolean;
   is_distillation_group: boolean;
   fallback_group_id: number | null;

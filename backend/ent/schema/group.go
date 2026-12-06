@@ -322,6 +322,9 @@ func (Group) Fields() []ent.Field {
 			SchemaType(map[string]string{dialect.Postgres: "decimal(10,4)"}).
 			Default(0).
 			Comment("利润控制安全缓冲，小数"),
+		field.Bool("profit_use_account_rate").
+			Default(false).
+			Comment("利润控制成本口径：false=上游倍率（探测值，其次手填值，未知回退账号倍率），true=账号倍率"),
 	}
 }
 

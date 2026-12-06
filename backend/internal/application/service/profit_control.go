@@ -29,10 +29,11 @@ type tokenRequestPricingAtCtxKey struct{}
 type tokenRequestBillingGroupCtxKey struct{}
 
 type profitControlGate struct {
-	groupID   int64
-	platform  string
-	threshold float64
-	pricingAt time.Time
+	groupID        int64
+	platform       string
+	threshold      float64
+	pricingAt      time.Time
+	useAccountRate bool
 }
 
 // WithGatewayTokenRequestPricing freezes token pricing for the request. Media-only
@@ -152,10 +153,11 @@ func resolveProfitControlGate(
 		downstream * (1 - group.ProfitMinMargin - group.ProfitSafetyBuffer),
 	)
 	return &profitControlGate{
-		groupID:   group.ID,
-		platform:  group.Platform,
-		threshold: threshold,
-		pricingAt: pricingAt,
+		groupID:        group.ID,
+		platform:       group.Platform,
+		threshold:      threshold,
+		pricingAt:      pricingAt,
+		useAccountRate: group.ProfitUseAccountRate,
 	}
 }
 
@@ -251,12 +253,12 @@ func profitControlVetoReason(ctx context.Context, account *Account) (bool, strin
 	if gate == nil || account == nil {
 		return false, ""
 	}
-	if account.RateMultiplier == nil || math.IsNaN(*account.RateMultiplier) ||
-		math.IsInf(*account.RateMultiplier, 0) || *account.RateMultiplier < 0 {
+	cost, _, ok := ProfitControlAccountCost(account, gate.useAccountRate)
+	if !ok {
 		openAIProfitControlObserverInstance.recordVeto(gate.groupID, gate.platform, gate.threshold, profitControlFilterReasonInvalidRate)
 		return true, profitControlFilterReasonInvalidRate
 	}
-	if profitControlOverThreshold(*account.RateMultiplier, gate.threshold) {
+	if profitControlOverThreshold(cost, gate.threshold) {
 		openAIProfitControlObserverInstance.recordVeto(gate.groupID, gate.platform, gate.threshold, profitControlFilterReasonThreshold)
 		return true, profitControlFilterReasonThreshold
 	}
@@ -456,4 +458,57 @@ func (o *openAIProfitControlObserver) maybeLog(groupID int64, platform string, t
 		"veto_invalid_account_rate_total", s.vetoInvalidRate.Load(),
 		"refresh_failure_total", s.refreshFailures.Load(),
 	)
+}
+
+// Profit cost sources name where ProfitControlAccountCost took the rate from.
+const (
+	ProfitCostSourceProbe   = "probe"
+	ProfitCostSourceManual  = "manual"
+	ProfitCostSourceAccount = "account"
+)
+
+// ProfitControlAccountCost returns the cost multiplier profit control compares with the
+// group threshold. By default that is what the upstream charges: the base rate the probe
+// reported (peak excluded), else the admin-entered upstream rate. Groups that opt into
+// the account rate, and accounts whose upstream rate is unknown, use rate_multiplier.
+// ok is false when the chosen rate is missing or invalid.
+func ProfitControlAccountCost(account *Account, useAccountRate bool) (float64, string, bool) {
+	if account == nil {
+		return 0, "", false
+	}
+	if !useAccountRate {
+		if rate, ok := probedUpstreamRate(account.Extra); ok {
+			return rate, ProfitCostSourceProbe, true
+		}
+		if rate, ok := manualUpstreamRate(account.Extra); ok {
+			return rate, ProfitCostSourceManual, true
+		}
+	}
+	if account.RateMultiplier == nil || math.IsNaN(*account.RateMultiplier) ||
+		math.IsInf(*account.RateMultiplier, 0) || *account.RateMultiplier < 0 {
+		return 0, ProfitCostSourceAccount, false
+	}
+	return *account.RateMultiplier, ProfitCostSourceAccount, true
+}
+
+func probedUpstreamRate(extra map[string]any) (float64, bool) {
+	snapshot, ok := readOpenAIUpstreamBillingScheduleSnapshot(extra)
+	if !ok {
+		return 0, false
+	}
+	rate, ok := resolveAccountExtraNumber(snapshot.data, "resolved_rate_multiplier")
+	if !ok || math.IsNaN(rate) || math.IsInf(rate, 0) || rate <= 0 {
+		return 0, false
+	}
+	return rate, true
+}
+
+// manualUpstreamRate reads the admin-entered rate; validateUpstreamBillingManualRate
+// guarantees a JSON number on write.
+func manualUpstreamRate(extra map[string]any) (float64, bool) {
+	rate, ok := resolveAccountExtraNumber(extra, UpstreamBillingManualRateExtraKey)
+	if !ok || math.IsNaN(rate) || math.IsInf(rate, 0) || rate < 0 {
+		return 0, false
+	}
+	return rate, true
 }

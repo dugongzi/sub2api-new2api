@@ -1697,6 +1697,8 @@ func filterSchedulerExtra(extra map[string]any) map[string]any {
 		service.AutoDisableOnUpstreamInsufficientBalanceExtraKey,
 		"model_rate_limits",
 		service.UpstreamBillingProbeExtraKey,
+		// Profit control falls back to the admin-entered upstream rate when no probed rate exists.
+		service.UpstreamBillingManualRateExtraKey,
 		service.GrokMediaEligibleExtraKey,
 		"grok_billing_snapshot",
 		service.OAuthSupportedModelsExtraKey,

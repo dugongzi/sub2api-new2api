@@ -11,12 +11,21 @@ import (
 
 // One statement gives each scene a consistent PostgreSQL snapshot. The scope CTEs
 // are shared with the writer so membership tokens use the same account ordering.
+// On the canvas an account's rate_multiplier is its cost, matching service.ProfitControlAccountCost:
+// the upstream-declared rate the probe reported, else the admin-entered upstream rate, else the
+// account's own multiplier (cost_source names which). Groups with profit_use_account_rate cost
+// their members by account_rate_multiplier instead. Nested CASE keeps each cast behind its type check.
+const canvasProbedRate = `CASE WHEN jsonb_typeof(a.extra#>'{upstream_billing_probe,data,resolved_rate_multiplier}')='number' THEN CASE WHEN (a.extra#>>'{upstream_billing_probe,data,resolved_rate_multiplier}')::numeric>0 THEN (a.extra#>>'{upstream_billing_probe,data,resolved_rate_multiplier}')::numeric END END`
+const canvasManualRate = `CASE WHEN jsonb_typeof(a.extra->'upstream_billing_manual_rate')='number' THEN CASE WHEN (a.extra->>'upstream_billing_manual_rate')::numeric>=0 THEN (a.extra->>'upstream_billing_manual_rate')::numeric END END`
+
 const canvasScope = `WITH policy AS (SELECT $1::jsonb p), rules AS (
  SELECT jsonb_strip_nulls(value) r FROM policy,jsonb_array_elements(p->'rules')
 ), a AS (
  SELECT a.id,a.name,a.platform,a.type,a.notes,a.schedulable,
  NOT EXISTS(SELECT FROM account_groups actual JOIN groups ag ON ag.id=actual.group_id AND ag.deleted_at IS NULL WHERE actual.account_id=a.id) ungrouped,
- CASE WHEN a.status <> 'active' THEN a.status WHEN a.temp_unschedulable_until > now() THEN 'temp_unschedulable' WHEN a.rate_limit_reset_at > now() THEN 'rate_limited' WHEN a.overload_until > now() THEN 'overloaded' ELSE a.status END status, CASE WHEN $2 THEN a.rate_multiplier END rate_multiplier,
+ CASE WHEN a.status <> 'active' THEN a.status WHEN a.temp_unschedulable_until > now() THEN 'temp_unschedulable' WHEN a.rate_limit_reset_at > now() THEN 'rate_limited' WHEN a.overload_until > now() THEN 'overloaded' ELSE a.status END status, CASE WHEN $2 THEN a.rate_multiplier END account_rate_multiplier,
+ CASE WHEN $2 THEN coalesce(` + canvasProbedRate + `,` + canvasManualRate + `,a.rate_multiplier) END rate_multiplier,
+ CASE WHEN $2 THEN CASE WHEN (` + canvasProbedRate + `) IS NOT NULL THEN 'probe' WHEN (` + canvasManualRate + `) IS NOT NULL THEN 'manual' WHEN a.rate_multiplier IS NOT NULL THEN 'account' END END cost_source,
  coalesce(a.extra->'mixed_scheduling'='true'::jsonb,false) mixed, (a.auto_pause_on_expired AND a.expires_at < now()) expired FROM accounts a WHERE a.deleted_at IS NULL AND ($2 OR EXISTS (
  SELECT 1 FROM rules WHERE r->'permissions' ? 'accounts.read' AND r->'account_types' ? a.type AND
  (coalesce(jsonb_array_length(r->'platforms'),0)=0 OR r->'platforms' ? a.platform) AND
@@ -24,10 +33,10 @@ const canvasScope = `WITH policy AS (SELECT $1::jsonb p), rules AS (
  EXISTS(SELECT FROM account_groups e WHERE e.account_id=a.id AND ((r->>'all_groups')::bool OR r->'group_ids' @> to_jsonb(ARRAY[e.group_id]))))))
 ), g AS (
  SELECT g.id,g.name,g.platform, CASE WHEN $2 OR $12 THEN g.description END description, CASE WHEN $2 OR $12 THEN g.rate_multiplier END rate_multiplier,
- g.status,g.require_oauth_only,g.profit_control_enabled,g.profit_min_margin,g.profit_safety_buffer,g.model_routing_enabled,g.model_routing FROM groups g WHERE g.deleted_at IS NULL AND (NOT $3 OR g.platform <> 'composite') AND ($2 OR $12 OR EXISTS(
+ g.status,g.require_oauth_only,g.profit_control_enabled,g.profit_min_margin,g.profit_safety_buffer,g.profit_use_account_rate,g.model_routing_enabled,g.model_routing FROM groups g WHERE g.deleted_at IS NULL AND (NOT $3 OR g.platform <> 'composite') AND ($2 OR $12 OR EXISTS(
  SELECT FROM rules WHERE r->'permissions' ? 'groups.list.read' AND ((r->>'all_groups')::bool OR r->'group_ids' @> to_jsonb(ARRAY[g.id])) AND
  (coalesce(jsonb_array_length(r->'platforms'),0)=0 OR r->'platforms' ? g.platform)))
-), e AS (SELECT x.account_id,x.group_id,x.priority,a.rate_multiplier FROM account_groups x JOIN a ON a.id=x.account_id JOIN g ON g.id=x.group_id
+), e AS (SELECT x.account_id,x.group_id,x.priority,CASE WHEN g.profit_use_account_rate THEN a.account_rate_multiplier ELSE a.rate_multiplier END rate_multiplier FROM account_groups x JOIN a ON a.id=x.account_id JOIN g ON g.id=x.group_id
  WHERE $2 OR EXISTS(SELECT FROM rules WHERE r->'permissions' ? 'accounts.read' AND r->'account_types' ? a.type AND
  (coalesce(jsonb_array_length(r->'platforms'),0)=0 OR r->'platforms' ? a.platform) AND ((r->>'all_groups')::bool OR r->'group_ids' @> to_jsonb(ARRAY[g.id])))),
  versions AS (SELECT g.id, md5(coalesce(string_agg(e.account_id::text||':'||e.priority::text,',' ORDER BY e.account_id),'')) version FROM g LEFT JOIN e ON e.group_id=g.id GROUP BY g.id),
@@ -38,13 +47,13 @@ const canvasScope = `WITH policy AS (SELECT $1::jsonb p), rules AS (
  FROM e JOIN g ON g.id=e.group_id WHERE $2 GROUP BY e.group_id
  ), group_profit AS (
  SELECT g.id,jsonb_build_object('profit_control_enabled',g.profit_control_enabled,
- 'profit_min_margin',g.profit_min_margin,'profit_safety_buffer',g.profit_safety_buffer,
+ 'profit_min_margin',g.profit_min_margin,'profit_safety_buffer',g.profit_safety_buffer,'profit_use_account_rate',g.profit_use_account_rate,
  'min_spread',s.min_spread,'max_spread',s.max_spread,'min_margin',s.min_margin) fields
  FROM g LEFT JOIN profit_stats s ON s.group_id=g.id WHERE $2
  ), nodes AS (
  SELECT a.id,a.name,a.platform,'account' kind,jsonb_strip_nulls(jsonb_build_object(
  'id',a.id,'name',a.name,'platform',a.platform,'type',a.type,'notes',a.notes,'kind','account',
- 'status',a.status,'schedulable',a.schedulable,'rate_multiplier',a.rate_multiplier,'expired',CASE WHEN a.expired THEN true END,
+ 'status',a.status,'schedulable',a.schedulable,'rate_multiplier',a.rate_multiplier,'account_rate_multiplier',a.account_rate_multiplier,'cost_source',a.cost_source,'expired',CASE WHEN a.expired THEN true END,
  'ungrouped',CASE WHEN a.ungrouped THEN true WHEN EXISTS(SELECT FROM e WHERE e.account_id=a.id) THEN false END)) node FROM a
  UNION ALL
  SELECT g.id,g.name,g.platform,'group',jsonb_strip_nulls(jsonb_build_object('id',g.id,'name',g.name,'platform',g.platform,
@@ -76,7 +85,7 @@ var canvasAnchors = canvasAnchorsFor("p.lim")
 var canvasGraph = canvasPlatformScope + canvasAnchors + `
  pos AS (SELECT CASE WHEN p.focus='' THEN p.off ELSE coalesce((SELECT min(idx)/p.lim*p.lim FROM anchors WHERE kind=p.focus AND id=p.fid),(SELECT min(idx)/p.lim*p.lim FROM fa JOIN e ON fa.id=e.account_id WHERE p.focus='group' AND e.group_id=p.fid)) END start,p.lim FROM params p),
  batch AS (SELECT anchors.* FROM anchors,pos WHERE idx>=start AND idx<start+lim::bigint), be AS (SELECT e.* FROM e JOIN batch b ON b.kind='account' AND b.id=e.account_id),
- bn AS (SELECT n.id,n.kind,CASE WHEN $13::bool THEN n.node - ARRAY['notes','description','profit_control_enabled','profit_min_margin','profit_safety_buffer','min_spread','max_spread','min_margin'] ELSE n.node END node FROM nodes n WHERE EXISTS(SELECT FROM batch b WHERE b.kind=n.kind AND b.id=n.id) OR n.kind='group' AND EXISTS(SELECT FROM be WHERE be.group_id=n.id)),
+ bn AS (SELECT n.id,n.kind,CASE WHEN $13::bool THEN n.node - ARRAY['notes','description','profit_control_enabled','profit_min_margin','profit_safety_buffer','profit_use_account_rate','min_spread','max_spread','min_margin'] ELSE n.node END node FROM nodes n WHERE EXISTS(SELECT FROM batch b WHERE b.kind=n.kind AND b.id=n.id) OR n.kind='group' AND EXISTS(SELECT FROM be WHERE be.group_id=n.id)),
  snapshot AS (SELECT md5(coalesce(string_agg(node::text,',' ORDER BY kind,id),'')) ver FROM nodes WHERE (kind='group' AND id IN(SELECT id FROM fg)) OR (kind='account' AND id IN(SELECT id FROM fa)))
  SELECT jsonb_build_object('accounts',coalesce((SELECT jsonb_agg(node ORDER BY id) FROM bn WHERE kind='account'),'[]'),'groups',coalesce((SELECT jsonb_agg(node ORDER BY id) FROM bn WHERE kind='group'),'[]'),'edges',coalesce((SELECT jsonb_agg(to_jsonb(be) ORDER BY account_id,group_id) FROM be),'[]'),'cursor',start::text,'next_cursor',CASE WHEN EXISTS(SELECT FROM anchors WHERE idx>=start+lim::bigint) THEN (start+lim)::text END,'prev_cursor',CASE WHEN start>0 THEN greatest(start-lim,0)::text END,'version',ver,'total_accounts',(SELECT count(*) FROM fa),'page_size',(SELECT lim FROM params),'total_batches',greatest(1,(SELECT max(idx)/(SELECT lim FROM params)+1 FROM anchors))) FROM pos,snapshot WHERE start IS NOT NULL`
 
@@ -124,7 +133,7 @@ func (r *accountRepository) ReadCanvas(ctx context.Context, q service.CanvasQuer
  AND NOT EXISTS(SELECT FROM inbatch WHERE inbatch.kind=n.kind AND inbatch.id=n.id)
  AND (NOT $13::bool OR (n.kind='account' AND n.id IN(SELECT id FROM fa)) OR (n.kind='group' AND n.id IN(SELECT id FROM fg)))) ` + canvasPage + ` WHERE EXISTS(SELECT FROM src)`
 	case "members":
-		stmt = `, members AS (SELECT e.priority,e.account_id,a.name,a.platform,a.status,a.schedulable,a.rate_multiplier FROM src JOIN e ON e.group_id=src.id JOIN a ON a.id=e.account_id), tally AS(SELECT count(*) total FROM members) SELECT jsonb_build_object('items',coalesce((SELECT jsonb_agg(to_jsonb(m) ORDER BY priority,account_id) FROM (SELECT * FROM members ORDER BY priority,account_id LIMIT $9 OFFSET $8)m),'[]'),'total',total,'next_cursor',CASE WHEN $8::bigint+$9<total THEN ($8::bigint+$9)::text END,'version',src.node->'version') FROM src,tally`
+		stmt = `, members AS (SELECT e.priority,e.account_id,a.name,a.platform,a.status,a.schedulable,e.rate_multiplier,CASE WHEN (src.node->>'profit_use_account_rate')::bool THEN CASE WHEN e.rate_multiplier IS NOT NULL THEN 'account' END ELSE a.cost_source END cost_source FROM src JOIN e ON e.group_id=src.id JOIN a ON a.id=e.account_id), tally AS(SELECT count(*) total FROM members) SELECT jsonb_build_object('items',coalesce((SELECT jsonb_agg(to_jsonb(m) ORDER BY priority,account_id) FROM (SELECT * FROM members ORDER BY priority,account_id LIMIT $9 OFFSET $8)m),'[]'),'total',total,'next_cursor',CASE WHEN $8::bigint+$9<total THEN ($8::bigint+$9)::text END,'version',src.node->'version') FROM src,tally`
 	case "details":
 		stmt = ` SELECT src.node||jsonb_build_object('relations',coalesce((SELECT jsonb_agg(n.node || jsonb_build_object('priority',e.priority) ORDER BY e.priority,n.id) FROM e JOIN nodes n ON (n.kind='account' AND n.id=e.account_id) OR (n.kind='group' AND n.id=e.group_id) WHERE (src.kind='account' AND e.account_id=src.id AND n.kind='group') OR (src.kind='group' AND e.group_id=src.id AND n.kind='account')),'[]')) || CASE WHEN src.kind='group' AND ($2 OR $12) THEN jsonb_build_object('routing',(SELECT ` + canvasRoutingFields + ` FROM g WHERE g.id=src.id)) ELSE '{}'::jsonb END || CASE WHEN src.kind='group' AND $2 THEN jsonb_build_object('profit',(SELECT p.fields FROM group_profit p WHERE p.id=src.id)) ELSE '{}'::jsonb END FROM src`
 	case "model-routing":

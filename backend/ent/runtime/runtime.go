@@ -1536,6 +1536,10 @@ func init() {
 	groupDescProfitSafetyBuffer := groupFields[68].Descriptor()
 	// group.DefaultProfitSafetyBuffer holds the default value on creation for the profit_safety_buffer field.
 	group.DefaultProfitSafetyBuffer = groupDescProfitSafetyBuffer.Default.(float64)
+	// groupDescProfitUseAccountRate is the schema descriptor for profit_use_account_rate field.
+	groupDescProfitUseAccountRate := groupFields[69].Descriptor()
+	// group.DefaultProfitUseAccountRate holds the default value on creation for the profit_use_account_rate field.
+	group.DefaultProfitUseAccountRate = groupDescProfitUseAccountRate.Default.(bool)
 	grouproutingschemeMixin := schema.GroupRoutingScheme{}.Mixin()
 	grouproutingschemeMixinHooks1 := grouproutingschemeMixin[1].Hooks()
 	grouproutingscheme.Hooks[0] = grouproutingschemeMixinHooks1[0]

@@ -313,6 +313,7 @@ export function useCreateGroupController({
     createForm.profit_control_enabled = false;
     createForm.profit_min_margin_percent = 0;
     createForm.profit_safety_buffer_percent = 0;
+    createForm.profit_use_account_rate = false;
     createForm.claude_code_only = false;
     createForm.fallback_group_id = null;
     createForm.fallback_group_id_on_invalid_request = null;
@@ -407,6 +408,7 @@ export function useCreateGroupController({
         profit_safety_buffer: profitControlEnabled
           ? profitPercentToDecimal(profitSafetyBufferPercent)
           : 0,
+        profit_use_account_rate: createForm.profit_use_account_rate,
         daily_limit_usd: normalizeOptionalLimit(createForm.daily_limit_usd),
         weekly_limit_usd: normalizeOptionalLimit(createForm.weekly_limit_usd),
         monthly_limit_usd: normalizeOptionalLimit(createForm.monthly_limit_usd),
@@ -565,6 +567,7 @@ export function useCreateGroupController({
         createForm.profit_control_enabled = false;
         createForm.profit_min_margin_percent = 0;
         createForm.profit_safety_buffer_percent = 0;
+        createForm.profit_use_account_rate = false;
       }
       resetDisabledBatchImagePricing(createForm);
       resetModelsListState(modelsListState);

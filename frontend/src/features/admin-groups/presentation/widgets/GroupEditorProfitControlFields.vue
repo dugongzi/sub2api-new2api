@@ -57,6 +57,20 @@ const { form } = context;
           :title="t('admin.groups.profitControl.safetyBufferHint')"
         />
       </div>
+      <div class="sm:col-span-2">
+        <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+          <input
+            v-model="form.profit_use_account_rate"
+            type="checkbox"
+            data-testid="group-profit-use-account-rate"
+            class="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+          />
+          <span>{{ t("admin.groups.profitControl.useAccountRate") }}</span>
+        </label>
+        <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+          {{ t("admin.groups.profitControl.useAccountRateHint") }}
+        </p>
+      </div>
     </div>
   </div>
 </template>

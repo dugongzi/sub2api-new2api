@@ -42,6 +42,7 @@ import { useCanvasViewport } from '../composables/useCanvasViewport';
 import { extractApiErrorMessage } from '@/core/utils/apiError';
 import { updateAccount } from '../../data/datasources/adminAccountActions';
 import { update as updateGroup } from '@/features/admin-groups/data/datasources/adminGroupActions';
+import { canvasCost } from '../canvasCost';
 
 const emit = defineEmits<{
   close: [];
@@ -193,7 +194,7 @@ const orderedMemberRows = computed<Member[]>(() => {
       account_id: id,
       name: entityName('account', id),
       platform: entityCache.get(key('account', id))?.platform,
-      rate_multiplier: entityCache.get(key('account', id))?.rate_multiplier,
+      rate_multiplier: canvasCost(entityCache.get(key('account', id)), orderView.value ? entityCache.get(key('group', orderView.value.id)) : null),
     }),
     priority: index + 1,
   }));
@@ -445,9 +446,7 @@ const nodes = computed<Node[]>(() => {
     const spreads =
       item.kind === 'group' && item.rate_multiplier != null
         ? attached.flatMap((e) => {
-            const cost = entities.value.get(
-              key('account', e.account_id),
-            )?.rate_multiplier;
+            const cost = canvasCost(entities.value.get(key('account', e.account_id)), item);
             return cost == null
               ? []
               : [item.rate_multiplier! - cost];
@@ -544,8 +543,9 @@ const edgeDetails = computed(() => {
   return { account, group, relation, pending: draft.memberships.value.some(op => op.type === 'add' && op.account_id === account.id && op.group_id === group.id) };
 });
 function relationSpread(e: Relation) {
-  const cost = entities.value.get(key('account', e.account_id))?.rate_multiplier;
-  const price = entities.value.get(key('group', e.group_id))?.rate_multiplier;
+  const group = entities.value.get(key('group', e.group_id));
+  const cost = canvasCost(entities.value.get(key('account', e.account_id)), group);
+  const price = group?.rate_multiplier;
   return cost == null || price == null ? null : price - cost;
 }
 function relationLevel(e: Relation) {

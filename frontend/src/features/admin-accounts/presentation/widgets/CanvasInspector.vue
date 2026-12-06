@@ -8,6 +8,9 @@ import { platformIconClass } from '@/core/utils/platformColors'
 import type { GroupPlatform } from '@/types'
 import type { Kind, Relation, Member, Entity, CanvasDetails } from '../../data/datasources/accountGroupCanvas'
 import { isConfirmedUngrouped, relationWarnings } from '../accountGroupDraft'
+import { canvasCost } from '../canvasCost'
+
+const costSourceKey = { probe: 'costSourceProbe', manual: 'costSourceManual', account: 'costSourceAccount' } as const
 
 export type GroupPatch = { profit_control_enabled?: boolean; profit_min_margin?: number; model_routing_enabled?: boolean }
 
@@ -47,7 +50,7 @@ function statusLabel(status: string) {
 }
 
 const spread = computed(() => {
-  const cost = props.edge?.account.rate_multiplier
+  const cost = canvasCost(props.edge?.account, props.edge?.group)
   const price = props.edge?.group.rate_multiplier
   return cost == null || price == null ? null : price - cost
 })
@@ -184,7 +187,7 @@ watch(() => props.node && `${props.node.kind}-${props.node.id}`, () => cancelNot
       </div>
       <div class="card">
         <h4>{{ p('costTitle') }}</h4>
-        <div class="kv"><span>{{ p('accountCostReadonly') }}</span><b>{{ times(edge.account.rate_multiplier) }}</b></div>
+        <div class="kv"><span>{{ p('accountCostReadonly') }}</span><b>{{ times(canvasCost(edge.account, edge.group)) }}</b></div>
         <div class="kv"><span>{{ p('groupPrice') }}</span><b>{{ times(edge.group.rate_multiplier) }}</b></div>
         <div class="kv"><span>{{ p('marginSpace') }}</span><b :class="spread != null && spread < 0 ? 'bad' : 'good'">{{ signed(spread) }}</b></div>
         <div class="hint">{{ p('costHint') }}</div>
@@ -211,7 +214,7 @@ watch(() => props.node && `${props.node.kind}-${props.node.id}`, () => cancelNot
         </div>
         <div class="field">
           <label>{{ p('cost') }} <small>{{ p('costFromAccount') }}</small></label>
-          <input type="text" class="readonly" :value="times(edge.account.rate_multiplier)" readonly />
+          <input type="text" class="readonly" :value="times(canvasCost(edge.account, edge.group))" readonly />
         </div>
         <div class="hint">{{ p('costNoOverride') }}</div>
       </div>
@@ -231,7 +234,12 @@ watch(() => props.node && `${props.node.kind}-${props.node.id}`, () => cancelNot
         <h4>{{ account.name }}</h4>
         <div class="kv"><span>{{ p('platform') }}</span><b>{{ account.platform }}</b></div>
         <div class="kv"><span>{{ p('type') }}</span><b>{{ account.type || '—' }}</b></div>
-        <div class="kv"><span>{{ p('costReadonly') }}</span><b>{{ times(account.rate_multiplier) }}</b></div>
+        <div class="kv">
+          <span>{{ p('costReadonly') }}<small v-if="account.cost_source" class="cost-source">{{ p(costSourceKey[account.cost_source]) }}</small></span>
+          <b>{{ times(account.rate_multiplier) }}</b>
+        </div>
+        <div v-if="account.cost_source === 'account'" class="hint">{{ p('costUnknownHint') }}</div>
+        <div v-if="account.account_rate_multiplier != null && account.cost_source !== 'account'" class="kv"><span>{{ p('accountRate') }}</span><b>{{ times(account.account_rate_multiplier) }}</b></div>
         <div class="kv"><span>{{ p('status') }}</span><b>{{ account.status ? statusLabel(account.status) : '—' }}</b></div>
         <div class="kv"><span>{{ p('linkedGroups') }}</span><b>{{ account.relation_count ?? account.relations.length }}</b></div>
       </div>
@@ -425,6 +433,7 @@ watch(() => props.node && `${props.node.kind}-${props.node.id}`, () => cancelNot
 .kv { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 0; font-size: 11.5px; }
 .kv span { color: var(--muted); }
 .kv b { color: var(--text); font-variant-numeric: tabular-nums; }
+.kv .cost-source { margin-left: 5px; color: var(--faint); font-size: 10px; }
 .kv .good { color: var(--ok); }
 .kv .bad { color: var(--danger); }
 .field { margin: 0 0 11px; }

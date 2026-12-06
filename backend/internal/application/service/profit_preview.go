@@ -12,6 +12,9 @@ import (
 const (
 	ProfitPreviewRateSourceManual        = "manual"
 	ProfitPreviewRateSourceUpstreamProbe = "upstream_probe_sync"
+	// Upstream-rate costing (the default, see ProfitControlAccountCost).
+	ProfitPreviewRateSourceUpstreamRate   = "upstream_probe_rate"
+	ProfitPreviewRateSourceUpstreamManual = "upstream_manual_rate"
 
 	ProfitPreviewWarningProbeMissing     = "probe_snapshot_missing"
 	ProfitPreviewWarningProbeStale       = "probe_snapshot_stale"
@@ -64,8 +67,8 @@ type ProfitPreviewGroupReport struct {
 	Verdicts             []ProfitPreviewAccountVerdict `json:"verdicts"`
 }
 
-// PreviewProfitAdmission evaluates the five supported platform groups. Probe
-// state explains rate provenance only; admission always uses Account.RateMultiplier.
+// PreviewProfitAdmission evaluates the five supported platform groups with the same
+// cost basis as the live gate (ProfitControlAccountCost).
 func PreviewProfitAdmission(inputs []ProfitPreviewGroupInput, evalAt time.Time) []ProfitPreviewGroupReport {
 	reports := make([]ProfitPreviewGroupReport, 0, len(inputs))
 	for _, input := range inputs {
@@ -110,7 +113,7 @@ func PreviewProfitAdmission(inputs []ProfitPreviewGroupInput, evalAt time.Time) 
 			if account == nil {
 				continue
 			}
-			verdict := previewAccountProfitAdmission(account, effectiveGate, report.ThresholdDefault, report.ThresholdMinD, evalAt)
+			verdict := previewAccountProfitAdmission(account, effectiveGate, group.ProfitUseAccountRate, report.ThresholdDefault, report.ThresholdMinD, evalAt)
 			admittedDefault := verdict.Class == ProfitPreviewClassAdmitted
 			admittedMinD := admittedDefault && !verdict.RejectedUnderMinD
 			for _, model := range input.Models {
@@ -136,26 +139,28 @@ func PreviewProfitAdmission(inputs []ProfitPreviewGroupInput, evalAt time.Time) 
 	return reports
 }
 
-func previewAccountProfitAdmission(account *Account, effectiveGate bool, thresholdDefault, thresholdMinD float64, evalAt time.Time) ProfitPreviewAccountVerdict {
+func previewAccountProfitAdmission(account *Account, effectiveGate, useAccountRate bool, thresholdDefault, thresholdMinD float64, evalAt time.Time) ProfitPreviewAccountVerdict {
 	verdict := ProfitPreviewAccountVerdict{
 		AccountID:  account.ID,
 		Name:       account.Name,
 		Platform:   account.Platform,
 		RateSource: ProfitPreviewRateSourceManual,
 	}
-	if enabled, _ := account.Extra[UpstreamBillingRateSyncEnabledExtraKey].(bool); enabled {
+	cost, source, validRate := ProfitControlAccountCost(account, useAccountRate)
+	if source == ProfitCostSourceProbe {
+		verdict.RateSource = ProfitPreviewRateSourceUpstreamRate
+		verdict.Warnings = append(verdict.Warnings, profitPreviewProbeWarnings(account, evalAt)...)
+	} else if source == ProfitCostSourceManual {
+		verdict.RateSource = ProfitPreviewRateSourceUpstreamManual
+	} else if enabled, _ := account.Extra[UpstreamBillingRateSyncEnabledExtraKey].(bool); enabled {
 		verdict.RateSource = ProfitPreviewRateSourceUpstreamProbe
 		verdict.Warnings = append(verdict.Warnings, profitPreviewProbeWarnings(account, evalAt)...)
 	} else if account.RateMultiplier != nil && *account.RateMultiplier == 1 {
 		verdict.Warnings = append(verdict.Warnings, ProfitPreviewWarningManualRateOne)
 	}
 
-	validRate := account.RateMultiplier != nil &&
-		!math.IsNaN(*account.RateMultiplier) &&
-		!math.IsInf(*account.RateMultiplier, 0) &&
-		*account.RateMultiplier >= 0
 	if validRate {
-		rate := *account.RateMultiplier
+		rate := cost
 		verdict.AccountRate = &rate
 	}
 	switch {
@@ -163,11 +168,11 @@ func previewAccountProfitAdmission(account *Account, effectiveGate bool, thresho
 		verdict.Class = ProfitPreviewClassAdmitted
 	case !validRate:
 		verdict.Class = ProfitPreviewClassRejectedInvalidRate
-	case profitControlOverThreshold(*account.RateMultiplier, thresholdDefault):
+	case profitControlOverThreshold(cost, thresholdDefault):
 		verdict.Class = ProfitPreviewClassRejectedThreshold
 	default:
 		verdict.Class = ProfitPreviewClassAdmitted
-		verdict.RejectedUnderMinD = profitControlOverThreshold(*account.RateMultiplier, thresholdMinD)
+		verdict.RejectedUnderMinD = profitControlOverThreshold(cost, thresholdMinD)
 	}
 	return verdict
 }

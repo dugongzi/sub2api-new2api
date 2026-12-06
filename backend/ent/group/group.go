@@ -160,6 +160,8 @@ const (
 	FieldProfitMinMargin = "profit_min_margin"
 	// FieldProfitSafetyBuffer holds the string denoting the profit_safety_buffer field in the database.
 	FieldProfitSafetyBuffer = "profit_safety_buffer"
+	// FieldProfitUseAccountRate holds the string denoting the profit_use_account_rate field in the database.
+	FieldProfitUseAccountRate = "profit_use_account_rate"
 	// EdgeAPIKeys holds the string denoting the api_keys edge name in mutations.
 	EdgeAPIKeys = "api_keys"
 	// EdgeRedeemCodes holds the string denoting the redeem_codes edge name in mutations.
@@ -307,6 +309,7 @@ var Columns = []string{
 	FieldProfitControlEnabled,
 	FieldProfitMinMargin,
 	FieldProfitSafetyBuffer,
+	FieldProfitUseAccountRate,
 }
 
 var (
@@ -464,6 +467,8 @@ var (
 	DefaultProfitMinMargin float64
 	// DefaultProfitSafetyBuffer holds the default value on creation for the "profit_safety_buffer" field.
 	DefaultProfitSafetyBuffer float64
+	// DefaultProfitUseAccountRate holds the default value on creation for the "profit_use_account_rate" field.
+	DefaultProfitUseAccountRate bool
 )
 
 // OrderOption defines the ordering options for the Group queries.
@@ -782,6 +787,11 @@ func ByProfitMinMargin(opts ...sql.OrderTermOption) OrderOption {
 // ByProfitSafetyBuffer orders the results by the profit_safety_buffer field.
 func ByProfitSafetyBuffer(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldProfitSafetyBuffer, opts...).ToFunc()
+}
+
+// ByProfitUseAccountRate orders the results by the profit_use_account_rate field.
+func ByProfitUseAccountRate(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldProfitUseAccountRate, opts...).ToFunc()
 }
 
 // ByAPIKeysCount orders the results by api_keys count.

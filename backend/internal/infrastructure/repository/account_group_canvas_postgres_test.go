@@ -27,11 +27,11 @@ func TestCanvasPostgres(t *testing.T) {
  CREATE TEMP TABLE groups(id bigint primary key,name text,platform text,description text,rate_multiplier numeric,model_routing_enabled boolean,model_routing jsonb,deleted_at timestamptz);
  CREATE TEMP TABLE account_groups(account_id bigint,group_id bigint,priority int,primary key(account_id,group_id));
  CREATE TEMP TABLE scheduler_outbox(event_type text,account_id bigint,group_id bigint,payload jsonb,dedup_key text);CREATE UNIQUE INDEX ON scheduler_outbox(dedup_key) WHERE dedup_key IS NOT NULL;
- INSERT INTO accounts VALUES(1,'one','openai','oauth',null,1,null,null),(2,'two','openai','apikey',null,2,null,null),(3,'three','openai','oauth',null,1,null,null);
+ INSERT INTO accounts VALUES(1,'one','openai','oauth',null,5,'{"upstream_billing_probe":{"status":"ok","data":{"resolved_rate_multiplier":1}},"upstream_billing_manual_rate":3}',null),(2,'two','openai','apikey',null,2,'{"upstream_billing_manual_rate":2}',null),(3,'three','openai','oauth',null,1,'{"upstream_billing_probe":{"data":{"resolved_rate_multiplier":"x"}},"upstream_billing_manual_rate":"y"}',null);
  INSERT INTO groups VALUES(1,'group','openai',null,2,true,'{"model":[2,1,20]}',null),(2,'empty','openai',null,0,false,null,null);
  INSERT INTO account_groups VALUES(1,1,1),(2,1,2);
  ALTER TABLE accounts ADD status text DEFAULT 'active', ADD schedulable boolean DEFAULT true, ADD overload_until timestamptz, ADD rate_limit_reset_at timestamptz, ADD temp_unschedulable_until timestamptz, ADD expires_at timestamptz, ADD auto_pause_on_expired boolean DEFAULT true;
- ALTER TABLE groups ADD status text DEFAULT 'active', ADD require_oauth_only boolean DEFAULT false, ADD profit_control_enabled boolean DEFAULT true, ADD profit_min_margin numeric DEFAULT 0.1, ADD profit_safety_buffer numeric DEFAULT 0.05;
+ ALTER TABLE groups ADD status text DEFAULT 'active', ADD require_oauth_only boolean DEFAULT false, ADD profit_control_enabled boolean DEFAULT true, ADD profit_min_margin numeric DEFAULT 0.1, ADD profit_safety_buffer numeric DEFAULT 0.05, ADD profit_use_account_rate boolean DEFAULT false;
  UPDATE accounts SET rate_limit_reset_at=now()+interval '10 minutes' WHERE id=1`)
 	require.NoError(t, err)
 	r := &accountRepository{sql: db}
@@ -67,6 +67,16 @@ func TestCanvasPostgres(t *testing.T) {
 		t.Fatalf("account relation type = %T", relations[0])
 	}
 	require.EqualValues(t, 1, relation["priority"])
+	// The canvas cost is the upstream rate: a probed rate beats the manual one, and the account's own multiplier stays separate.
+	require.EqualValues(t, 1, account["rate_multiplier"])
+	require.Equal(t, "probe", account["cost_source"])
+	require.EqualValues(t, 5, account["account_rate_multiplier"])
+	manual := detail(ctx, "account", 2)
+	require.EqualValues(t, 2, manual["rate_multiplier"])
+	require.Equal(t, "manual", manual["cost_source"])
+	unknown := detail(ctx, "account", 3)
+	require.EqualValues(t, 1, unknown["rate_multiplier"], "non-numeric upstream rates fall back to the account rate")
+	require.Equal(t, "account", unknown["cost_source"])
 	_, err = db.Exec(`UPDATE accounts SET schedulable=false, rate_multiplier=NULL WHERE id=3`)
 	require.NoError(t, err)
 	orphan := detail(ctx, "account", 3)
@@ -86,6 +96,22 @@ func TestCanvasPostgres(t *testing.T) {
 	require.EqualValues(t, 0, group["min_margin"])
 	require.EqualValues(t, .1, group["profit_min_margin"])
 	require.EqualValues(t, .05, group["profit_safety_buffer"])
+	require.Equal(t, false, group["profit_use_account_rate"])
+	// A group that opts into the account rate costs its members by rate_multiplier (5 and 2 against a price of 2).
+	_, err = db.Exec(`UPDATE groups SET profit_use_account_rate=true WHERE id=1`)
+	require.NoError(t, err)
+	byAccount := detail(ctx, "group", 1)
+	require.EqualValues(t, -3, byAccount["min_spread"])
+	require.EqualValues(t, 0, byAccount["max_spread"])
+	byAccountMembers, ok := read(ctx, service.CanvasQuery{Scene: "members", Kind: "group", ID: 1, Limit: 20})["items"].([]any)
+	require.True(t, ok)
+	require.NotEmpty(t, byAccountMembers)
+	firstByAccount, ok := byAccountMembers[0].(map[string]any)
+	require.True(t, ok)
+	require.EqualValues(t, 5, firstByAccount["rate_multiplier"])
+	require.Equal(t, "account", firstByAccount["cost_source"])
+	_, err = db.Exec(`UPDATE groups SET profit_use_account_rate=false WHERE id=1`)
+	require.NoError(t, err)
 	require.Nil(t, detail(ctx, "group", 2)["min_margin"])
 	require.Equal(t, "oauth", account["type"])
 	require.Equal(t, true, group["orderable"])

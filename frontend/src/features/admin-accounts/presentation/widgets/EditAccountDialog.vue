@@ -337,6 +337,7 @@ const autoDisableOnUpstreamInsufficientBalance = ref(false)
 const explicitCacheUpstreamEnabled = ref(false)
 const explicitCacheUpstreamMaxTTL = ref<string | number>('')
 const upstreamRequestIdHeader = ref('')
+const upstreamManualRate = ref<string | number>('')
 
 watch(upstreamBillingRateSyncEnabled, (enabled) => {
   if (enabled) upstreamBillingAutoProbeEnabled.value = true
@@ -787,6 +788,7 @@ const syncFormFromAccount = (newAccount: Account | null) => {
   allowOverages.value = false
   const extra = newAccount.extra as Record<string, unknown> | undefined
   upstreamRequestIdHeader.value = typeof extra?.upstream_request_id_header === 'string' ? extra.upstream_request_id_header : ''
+  upstreamManualRate.value = typeof extra?.upstream_billing_manual_rate === 'number' ? extra.upstream_billing_manual_rate : ''
 	excelBpsEnabled.value = false
 	mixedScheduling.value = extra?.mixed_scheduling === true
 	allowOverages.value = extra?.allow_overages === true
@@ -1433,7 +1435,7 @@ const {
   rpmStrategy, selectedErrorCodes, sessionIdMaskingEnabled, sessionIdleTimeout,
   sessionLimitEnabled, showMixedChannelWarning, submitting, t, tlsFingerprintEnabled,
   tlsFingerprintProfileId, upstreamBillingAutoProbeEnabled, userMsgQueueMode,
-  upstreamGroupSyncEnabled, upstreamBillingRateSyncEnabled, upstreamRequestIdHeader,
+  upstreamGroupSyncEnabled, upstreamBillingRateSyncEnabled, upstreamRequestIdHeader, upstreamManualRate,
   webSearchEmulationMode, windowCostEnabled, windowCostLimit, windowCostStickyReserve,
   writeQuotaNotifyToExtra,
 })
@@ -1460,7 +1462,7 @@ const editAccountCredentialContext = {
 } satisfies EditAccountCredentialContext
 
 const editAccountAdvancedContext = {
-  account: activeAccount, upstreamRequestIdHeader, addTempUnschedRule, anthropicAPIKeyAuthScheme,
+  account: activeAccount, upstreamRequestIdHeader, upstreamManualRate, addTempUnschedRule, anthropicAPIKeyAuthScheme,
   anthropicPassthroughEnabled, codexFingerprintMode, codexFingerprintModeOptions,
   codexPrewarmContinuationEnabled, codexThinkingTagNormalizationEnabled, codexCLIOnlyAppServerEnabled, codexCLIOnlyEnabled,
   codexImageToolBadgeClass, codexImageToolBadgeLabel, codexImageToolMode, codexImageToolOptions,

@@ -279,6 +279,7 @@ type CreateGroupInput struct {
 	ProfitControlEnabled         bool
 	ProfitMinMargin              *float64
 	ProfitSafetyBuffer           *float64
+	ProfitUseAccountRate         *bool
 	ImagePrice1K                 *float64
 	ImagePrice2K                 *float64
 	ImagePrice4K                 *float64
@@ -361,6 +362,7 @@ type UpdateGroupInput struct {
 	ProfitControlEnabled         *bool
 	ProfitMinMargin              *float64
 	ProfitSafetyBuffer           *float64
+	ProfitUseAccountRate         *bool
 	ImagePrice1K                 *float64
 	ImagePrice2K                 *float64
 	ImagePrice4K                 *float64

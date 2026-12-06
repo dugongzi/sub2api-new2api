@@ -112,6 +112,7 @@ type EditorFields =
     | 'upstreamGroupSyncEnabled'
     | 'upstreamBillingRateSyncEnabled'
     | 'upstreamRequestIdHeader'
+    | 'upstreamManualRate'
     | 'webSearchEmulationMode'
   > &
   Pick<
@@ -1217,5 +1218,27 @@ export function buildEditAccountUpdatePayload(
     payload.extra = extra
   }
 
+  applyUpstreamManualRate(payload, account, context)
+
   return payload
+}
+
+// The upstream rate is what the upstream charges; the probe reports it when the upstream exposes
+// its billing endpoint. Otherwise the admin enters it here. It never touches the account's own
+// rate_multiplier.
+function applyUpstreamManualRate(
+  payload: UpdatePayload,
+  account: Account,
+  context: Pick<EditAccountUpdatePayloadContext, 'upstreamManualRate'>,
+): void {
+  if (!isUpstreamBillingProbeEligible(account.platform, account.type)) return
+  const raw = context.upstreamManualRate.value
+  const text = typeof raw === 'number' ? String(raw) : raw.trim()
+  const value = text === '' ? null : Number(text)
+  const stored = typeof account.extra?.upstream_billing_manual_rate === 'number' ? account.extra.upstream_billing_manual_rate : null
+  if (value === stored || (value !== null && (!Number.isFinite(value) || value < 0))) return
+  const extra: UpdatePayload = { ...((payload.extra as UpdatePayload | undefined) || account.extra || {}) }
+  if (value === null) delete extra.upstream_billing_manual_rate
+  else extra.upstream_billing_manual_rate = value
+  payload.extra = extra
 }

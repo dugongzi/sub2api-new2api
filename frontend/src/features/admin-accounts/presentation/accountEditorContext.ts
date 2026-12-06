@@ -388,6 +388,7 @@ export interface EditAccountAdvancedContext
     > {
   account: ComputedRef<Account>
   upstreamRequestIdHeader: Ref<string>
+  upstreamManualRate: Ref<string | number>
   anthropicAPIKeyAuthScheme: Ref<'x_api_key' | 'authorization_bearer'>
   anthropicPassthroughEnabled: Ref<boolean>
   codexCLIOnlyAppServerEnabled: Ref<boolean>

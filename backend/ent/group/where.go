@@ -365,6 +365,11 @@ func ProfitSafetyBuffer(v float64) predicate.Group {
 	return predicate.Group(sql.FieldEQ(FieldProfitSafetyBuffer, v))
 }
 
+// ProfitUseAccountRate applies equality check predicate on the "profit_use_account_rate" field. It's identical to ProfitUseAccountRateEQ.
+func ProfitUseAccountRate(v bool) predicate.Group {
+	return predicate.Group(sql.FieldEQ(FieldProfitUseAccountRate, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.Group {
 	return predicate.Group(sql.FieldEQ(FieldCreatedAt, v))
@@ -2708,6 +2713,16 @@ func ProfitSafetyBufferLT(v float64) predicate.Group {
 // ProfitSafetyBufferLTE applies the LTE predicate on the "profit_safety_buffer" field.
 func ProfitSafetyBufferLTE(v float64) predicate.Group {
 	return predicate.Group(sql.FieldLTE(FieldProfitSafetyBuffer, v))
+}
+
+// ProfitUseAccountRateEQ applies the EQ predicate on the "profit_use_account_rate" field.
+func ProfitUseAccountRateEQ(v bool) predicate.Group {
+	return predicate.Group(sql.FieldEQ(FieldProfitUseAccountRate, v))
+}
+
+// ProfitUseAccountRateNEQ applies the NEQ predicate on the "profit_use_account_rate" field.
+func ProfitUseAccountRateNEQ(v bool) predicate.Group {
+	return predicate.Group(sql.FieldNEQ(FieldProfitUseAccountRate, v))
 }
 
 // HasAPIKeys applies the HasEdge predicate on the "api_keys" edge.

@@ -35,6 +35,10 @@ const (
 	UpstreamBillingProbeExtraKey            = "upstream_billing_probe"
 	UpstreamBillingProbeEnabledExtraKey     = "upstream_billing_probe_enabled"
 	UpstreamBillingRateSyncEnabledExtraKey  = "upstream_billing_rate_sync_enabled"
+	// UpstreamBillingManualRateExtraKey is the admin-entered upstream rate for upstreams whose
+	// billing endpoint cannot be probed. It is a cost reference only and never touches
+	// accounts.rate_multiplier.
+	UpstreamBillingManualRateExtraKey = "upstream_billing_manual_rate"
 	// Sort metadata is written only after the probe payload has passed the
 	// service's multiplier, clock-window, and timezone validation.
 	UpstreamBillingProbeSortMetadataVersionKey = "_sort_metadata_version"
@@ -1231,3 +1235,33 @@ func safeProbeError(err error) string {
 	}
 	return "probe_failed"
 }
+
+// validateUpstreamBillingManualRate accepts an absent key or a finite, non-negative JSON number.
+func validateUpstreamBillingManualRate(extra map[string]any) error {
+	value, ok := extra[UpstreamBillingManualRateExtraKey]
+	if !ok {
+		return nil
+	}
+	var rate float64
+	switch v := value.(type) {
+	case float64:
+		rate = v
+	case json.Number:
+		parsed, err := v.Float64()
+		if err != nil {
+			return errInvalidUpstreamBillingManualRate
+		}
+		rate = parsed
+	default:
+		return errInvalidUpstreamBillingManualRate
+	}
+	if math.IsNaN(rate) || math.IsInf(rate, 0) || rate < 0 || rate > upstreamBillingRateSyncMaxMultiplier {
+		return errInvalidUpstreamBillingManualRate
+	}
+	return nil
+}
+
+var errInvalidUpstreamBillingManualRate = infraerrors.BadRequest(
+	"INVALID_UPSTREAM_BILLING_MANUAL_RATE",
+	"upstream_billing_manual_rate must be a non-negative number",
+)

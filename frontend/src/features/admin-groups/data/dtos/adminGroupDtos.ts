@@ -27,6 +27,7 @@ export interface AdminGroup extends Group {
   profit_control_enabled: boolean
   profit_min_margin: number
   profit_safety_buffer: number
+  profit_use_account_rate?: boolean
   model_routing: Record<string, number[]> | null
   model_routing_enabled: boolean
   mcp_xml_inject: boolean
@@ -145,6 +146,7 @@ export interface CreateGroupRequest {
   profit_control_enabled?: boolean
   profit_min_margin?: number
   profit_safety_buffer?: number
+  profit_use_account_rate?: boolean
   claude_code_only?: boolean
   is_distillation_group?: boolean
   fallback_group_id?: number | null

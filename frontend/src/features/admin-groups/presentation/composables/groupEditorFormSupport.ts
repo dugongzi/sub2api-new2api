@@ -64,6 +64,7 @@ const baseGroupFormState = () => {
     profit_control_enabled: false,
     profit_min_margin_percent: 0,
     profit_safety_buffer_percent: 0,
+    profit_use_account_rate: false,
     claude_code_only: false,
     is_distillation_group: false,
     fallback_group_id: null as number | null,

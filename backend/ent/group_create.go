@@ -982,6 +982,20 @@ func (_c *GroupCreate) SetNillableProfitSafetyBuffer(v *float64) *GroupCreate {
 	return _c
 }
 
+// SetProfitUseAccountRate sets the "profit_use_account_rate" field.
+func (_c *GroupCreate) SetProfitUseAccountRate(v bool) *GroupCreate {
+	_c.mutation.SetProfitUseAccountRate(v)
+	return _c
+}
+
+// SetNillableProfitUseAccountRate sets the "profit_use_account_rate" field if the given value is not nil.
+func (_c *GroupCreate) SetNillableProfitUseAccountRate(v *bool) *GroupCreate {
+	if v != nil {
+		_c.SetProfitUseAccountRate(*v)
+	}
+	return _c
+}
+
 // AddAPIKeyIDs adds the "api_keys" edge to the APIKey entity by IDs.
 func (_c *GroupCreate) AddAPIKeyIDs(ids ...int64) *GroupCreate {
 	_c.mutation.AddAPIKeyIDs(ids...)
@@ -1311,6 +1325,10 @@ func (_c *GroupCreate) defaults() error {
 		v := group.DefaultProfitSafetyBuffer
 		_c.mutation.SetProfitSafetyBuffer(v)
 	}
+	if _, ok := _c.mutation.ProfitUseAccountRate(); !ok {
+		v := group.DefaultProfitUseAccountRate
+		_c.mutation.SetProfitUseAccountRate(v)
+	}
 	return nil
 }
 
@@ -1535,6 +1553,9 @@ func (_c *GroupCreate) check() error {
 	}
 	if _, ok := _c.mutation.ProfitSafetyBuffer(); !ok {
 		return &ValidationError{Name: "profit_safety_buffer", err: errors.New(`ent: missing required field "Group.profit_safety_buffer"`)}
+	}
+	if _, ok := _c.mutation.ProfitUseAccountRate(); !ok {
+		return &ValidationError{Name: "profit_use_account_rate", err: errors.New(`ent: missing required field "Group.profit_use_account_rate"`)}
 	}
 	return nil
 }
@@ -1850,6 +1871,10 @@ func (_c *GroupCreate) createSpec() (*Group, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.ProfitSafetyBuffer(); ok {
 		_spec.SetField(group.FieldProfitSafetyBuffer, field.TypeFloat64, value)
 		_node.ProfitSafetyBuffer = value
+	}
+	if value, ok := _c.mutation.ProfitUseAccountRate(); ok {
+		_spec.SetField(group.FieldProfitUseAccountRate, field.TypeBool, value)
+		_node.ProfitUseAccountRate = value
 	}
 	if nodes := _c.mutation.APIKeysIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
@@ -3132,6 +3157,18 @@ func (u *GroupUpsert) UpdateProfitSafetyBuffer() *GroupUpsert {
 // AddProfitSafetyBuffer adds v to the "profit_safety_buffer" field.
 func (u *GroupUpsert) AddProfitSafetyBuffer(v float64) *GroupUpsert {
 	u.Add(group.FieldProfitSafetyBuffer, v)
+	return u
+}
+
+// SetProfitUseAccountRate sets the "profit_use_account_rate" field.
+func (u *GroupUpsert) SetProfitUseAccountRate(v bool) *GroupUpsert {
+	u.Set(group.FieldProfitUseAccountRate, v)
+	return u
+}
+
+// UpdateProfitUseAccountRate sets the "profit_use_account_rate" field to the value that was provided on create.
+func (u *GroupUpsert) UpdateProfitUseAccountRate() *GroupUpsert {
+	u.SetExcluded(group.FieldProfitUseAccountRate)
 	return u
 }
 
@@ -4496,6 +4533,20 @@ func (u *GroupUpsertOne) AddProfitSafetyBuffer(v float64) *GroupUpsertOne {
 func (u *GroupUpsertOne) UpdateProfitSafetyBuffer() *GroupUpsertOne {
 	return u.Update(func(s *GroupUpsert) {
 		s.UpdateProfitSafetyBuffer()
+	})
+}
+
+// SetProfitUseAccountRate sets the "profit_use_account_rate" field.
+func (u *GroupUpsertOne) SetProfitUseAccountRate(v bool) *GroupUpsertOne {
+	return u.Update(func(s *GroupUpsert) {
+		s.SetProfitUseAccountRate(v)
+	})
+}
+
+// UpdateProfitUseAccountRate sets the "profit_use_account_rate" field to the value that was provided on create.
+func (u *GroupUpsertOne) UpdateProfitUseAccountRate() *GroupUpsertOne {
+	return u.Update(func(s *GroupUpsert) {
+		s.UpdateProfitUseAccountRate()
 	})
 }
 
@@ -6026,6 +6077,20 @@ func (u *GroupUpsertBulk) AddProfitSafetyBuffer(v float64) *GroupUpsertBulk {
 func (u *GroupUpsertBulk) UpdateProfitSafetyBuffer() *GroupUpsertBulk {
 	return u.Update(func(s *GroupUpsert) {
 		s.UpdateProfitSafetyBuffer()
+	})
+}
+
+// SetProfitUseAccountRate sets the "profit_use_account_rate" field.
+func (u *GroupUpsertBulk) SetProfitUseAccountRate(v bool) *GroupUpsertBulk {
+	return u.Update(func(s *GroupUpsert) {
+		s.SetProfitUseAccountRate(v)
+	})
+}
+
+// UpdateProfitUseAccountRate sets the "profit_use_account_rate" field to the value that was provided on create.
+func (u *GroupUpsertBulk) UpdateProfitUseAccountRate() *GroupUpsertBulk {
+	return u.Update(func(s *GroupUpsert) {
+		s.UpdateProfitUseAccountRate()
 	})
 }
 

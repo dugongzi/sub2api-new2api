@@ -18,7 +18,7 @@ export default {
     noNotes: '暂无备注 · 点「编辑」添加',
   },
   canvasPanel: {
-    groupDetails: '分组详情', platform: '平台', type: '类型', costReadonly: '成本倍率（只读）', status: '状态', linkedGroups: '关联分组',
+    groupDetails: '分组详情', platform: '平台', type: '类型', costReadonly: '成本倍率（只读）', costSourceProbe: '上游探测', costSourceManual: '手动填写', costSourceAccount: '账号倍率', costUnknownHint: '上游倍率未知，暂按账号倍率计算；上游不支持探测时，请在编辑账号里填写上游倍率。', accountRate: '账号倍率', status: '状态', linkedGroups: '关联分组',
     price: '售价倍率', linkedAccounts: '关联账号', notes: '备注', notesSourceAccount: '管理员备注', notesSourceGroup: '分组描述', edit: '编辑', cancel: '取消', save: '保存',
     notesPlaceholder: '写点备注，方便团队识别…', notesEmpty: '暂无备注 · 点「编辑」添加',
     operations: '操作', editAccount: '编辑账号', more: '更多', editGroup: '编辑分组',

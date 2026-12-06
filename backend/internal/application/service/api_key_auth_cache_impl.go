@@ -685,6 +685,7 @@ func (s *APIKeyService) snapshotFromAPIKey(ctx context.Context, apiKey *APIKey) 
 			ProfitControlEnabled:            apiKey.Group.ProfitControlEnabled,
 			ProfitMinMargin:                 apiKey.Group.ProfitMinMargin,
 			ProfitSafetyBuffer:              apiKey.Group.ProfitSafetyBuffer,
+			ProfitUseAccountRate:            apiKey.Group.ProfitUseAccountRate,
 			RequirePrivacySet:               apiKey.Group.RequirePrivacySet,
 		}
 	}
@@ -809,6 +810,7 @@ func (s *APIKeyService) snapshotToAPIKey(key string, snapshot *APIKeyAuthSnapsho
 			ProfitControlEnabled:            snapshot.Group.ProfitControlEnabled,
 			ProfitMinMargin:                 snapshot.Group.ProfitMinMargin,
 			ProfitSafetyBuffer:              snapshot.Group.ProfitSafetyBuffer,
+			ProfitUseAccountRate:            snapshot.Group.ProfitUseAccountRate,
 			RequirePrivacySet:               snapshot.Group.RequirePrivacySet,
 		}
 		apiKey.Group.compileModelPricingIndex()
@@ -895,6 +897,7 @@ func apiKeyAuthGroupSnapshotFromGroup(group *Group) *APIKeyAuthGroupSnapshot {
 		ProfitControlEnabled:            group.ProfitControlEnabled,
 		ProfitMinMargin:                 group.ProfitMinMargin,
 		ProfitSafetyBuffer:              group.ProfitSafetyBuffer,
+		ProfitUseAccountRate:            group.ProfitUseAccountRate,
 	}
 }
 
@@ -965,6 +968,7 @@ func apiKeyGroupFromAuthSnapshot(snapshot *APIKeyAuthGroupSnapshot) *Group {
 		ProfitControlEnabled:            snapshot.ProfitControlEnabled,
 		ProfitMinMargin:                 snapshot.ProfitMinMargin,
 		ProfitSafetyBuffer:              snapshot.ProfitSafetyBuffer,
+		ProfitUseAccountRate:            snapshot.ProfitUseAccountRate,
 	}
 	group.compileModelPricingIndex()
 	return group

@@ -1055,6 +1055,23 @@ describe('EditAccountModal', () => {
     expect(payload).not.toHaveProperty('rate_multiplier')
   })
 
+  it('stores a manual upstream rate in extra without touching the account rate', async () => {
+    const account = buildAccount()
+    account.rate_multiplier = 1.25
+    updateAccountMock.mockReset()
+    checkMixedChannelRiskMock.mockReset()
+    checkMixedChannelRiskMock.mockResolvedValue({ has_risk: false })
+    updateAccountMock.mockResolvedValue(account)
+
+    const wrapper = mountModal(account)
+    await wrapper.get('[data-testid="upstream-billing-manual-rate"]').setValue('0.7')
+    await wrapper.get('form#edit-account-form').trigger('submit.prevent')
+
+    const payload = updateAccountMock.mock.calls[0]?.[1]
+    expect(payload?.extra?.upstream_billing_manual_rate).toBe(0.7)
+    expect(payload?.rate_multiplier).toBe(1.25)
+  })
+
   it('clears OpenAI APIKey Responses override when set back to auto', async () => {
     const account = buildAccount()
     account.extra = {

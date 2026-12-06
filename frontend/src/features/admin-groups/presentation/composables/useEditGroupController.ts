@@ -325,6 +325,7 @@ export function useEditGroupController({
     editForm.profit_safety_buffer_percent = profitDecimalToPercent(
       group.profit_safety_buffer,
     );
+    editForm.profit_use_account_rate = group.profit_use_account_rate ?? false;
     editForm.claude_code_only = group.claude_code_only || false;
     editForm.is_distillation_group = group.is_distillation_group || false;
     editForm.fallback_group_id = group.fallback_group_id;
@@ -399,6 +400,7 @@ export function useEditGroupController({
     editForm.profit_control_enabled = false;
     editForm.profit_min_margin_percent = 0;
     editForm.profit_safety_buffer_percent = 0;
+    editForm.profit_use_account_rate = false;
     editForm.video_rate_independent = false;
     editForm.video_rate_multiplier = 1;
     editForm.video_price_480p = null;
@@ -495,6 +497,7 @@ export function useEditGroupController({
         profit_safety_buffer: profitControlEnabled
           ? profitPercentToDecimal(profitSafetyBufferPercent)
           : 0,
+        profit_use_account_rate: editForm.profit_use_account_rate,
         daily_limit_usd: normalizeOptionalLimit(editForm.daily_limit_usd),
         weekly_limit_usd: normalizeOptionalLimit(editForm.weekly_limit_usd),
         monthly_limit_usd: normalizeOptionalLimit(editForm.monthly_limit_usd),
@@ -654,6 +657,7 @@ export function useEditGroupController({
         editForm.profit_control_enabled = false;
         editForm.profit_min_margin_percent = 0;
         editForm.profit_safety_buffer_percent = 0;
+        editForm.profit_use_account_rate = false;
       }
       resetDisabledBatchImagePricing(editForm);
       if (editingGroup.value) {
