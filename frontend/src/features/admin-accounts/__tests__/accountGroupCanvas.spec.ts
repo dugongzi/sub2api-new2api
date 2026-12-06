@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('@/core/networks/client', () => ({ apiClient: { get: vi.fn(), post: vi.fn() } }))
 import { apiClient } from '@/core/networks/client'
 import { canvasApi } from '../data/datasources/accountGroupCanvas'
-import { reconcileOrder, validEdges, stageMembership, shouldStageMembership, sortMembersByMargin, canvasExportPayload, canvasSelectionIntent, canvasGraphParams, canvasCandidateParams, platformForLocate, proposedRelationPriority, canvasExportParams, canvasCandidateSource, findCanvasRelation, isConfirmedUngrouped } from '../presentation/accountGroupDraft'
+import { reconcileOrder, validEdges, stageMembership, shouldStageMembership, sortMembersByMargin, canvasExportPayload, canvasSelectionIntent, canvasGraphParams, canvasCandidateParams, platformForLocate, proposedRelationPriority, canvasExportParams, canvasCandidateSource, findCanvasRelation, isConfirmedUngrouped, relationWarningLevel, relationBadge, canvasEdgeColor, marginRangeClass, moveOrderItem } from '../presentation/accountGroupDraft'
 
 import { flushPromises, mount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
@@ -261,5 +261,31 @@ describe('account group canvas draft', () => {
     const graph = { accounts: [], groups: [], edges: [], version: 'v3', cursor: 'c2' }
     expect(canvasExportParams('batch', graph, '')).toEqual({ scope: 'batch', cursor: 'c2', version: 'v3' })
     expect(canvasExportParams('filtered', graph, 'openai')).toEqual({ scope: 'filtered', platform: 'openai', version: 'v3' })
+  })
+  it('classifies relation warnings and badge text like the prototype', () => {
+    expect(relationWarningLevel({ status: 'active', schedulable: true }, { rate_multiplier: 1 }, 0.2)).toBe('')
+    expect(relationWarningLevel({ status: 'active', schedulable: true }, { rate_multiplier: 1 }, -0.1)).toBe('danger')
+    expect(relationWarningLevel({ status: 'overloaded', schedulable: true }, { rate_multiplier: 1 }, 0.2)).toBe('warn')
+    expect(relationWarningLevel({ status: 'inactive', schedulable: true }, { rate_multiplier: 1 }, 0.2)).toBe('off')
+    expect(relationWarningLevel({ status: 'active', schedulable: false }, { rate_multiplier: 1 }, 0.2)).toBe('danger')
+    expect(relationWarningLevel({ status: 'active', schedulable: true }, { rate_multiplier: 1, profit_control_enabled: true, profit_min_margin: 0.5 }, 0.2)).toBe('danger')
+    expect(relationBadge('danger', 4)).toBe('!!')
+    expect(relationBadge('warn', 4)).toBe('!')
+    expect(relationBadge('off', 4)).toBe('×')
+    expect(relationBadge('', 4)).toBe('4')
+    expect(relationBadge('', -1)).toBe('—')
+  })
+  it('keeps edge colors stable and colors the whole-group margin range', () => {
+    expect(canvasEdgeColor(1, 2)).toBe(canvasEdgeColor(1, 2))
+    expect(new Set([canvasEdgeColor(1, 2), canvasEdgeColor(2, 3), canvasEdgeColor(3, 4)]).size).toBeGreaterThan(1)
+    expect(marginRangeClass(0.1, 0.3)).toBe('good')
+    expect(marginRangeClass(-0.3, -0.1)).toBe('bad')
+    expect(marginRangeClass(-0.1, 0.3)).toBe('mixed')
+    expect(marginRangeClass(null, 0.3)).toBe('')
+  })
+  it('moves an account to the requested priority position', () => {
+    expect(moveOrderItem([1, 2, 3], 3, 1)).toEqual([3, 1, 2])
+    expect(moveOrderItem([1, 2, 3], 1, 3)).toEqual([2, 3, 1])
+    expect(moveOrderItem([1, 2, 3], 2, 99)).toEqual([1, 3, 2])
   })
 })

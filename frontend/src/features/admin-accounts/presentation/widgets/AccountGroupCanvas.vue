@@ -6,6 +6,7 @@ import CanvasInspector from './CanvasInspector.vue';
 import CanvasNode from './CanvasNode.vue';
 import CanvasSearch from './CanvasSearch.vue';
 import CanvasMenu from './CanvasMenu.vue';
+import CanvasEdge from './CanvasEdge.vue';
 import PlatformIcon from '@/common/widgets/icons/PlatformIcon.vue';
 import Pagination from '@/common/widgets/data/Pagination.vue';
 import type { GroupPlatform } from '@/types';
@@ -495,6 +496,7 @@ const edges = computed(() =>
       source: key('account', e.account_id),
       target: key('group', e.group_id),
       data: { ...e, level, title: relationTitle(e), label, color },
+      type: 'canvas',
       label,
       style: {
         stroke: color,
@@ -733,11 +735,11 @@ function escape() {
   if (exportReview.value) closeExport();
   else if (menu.value) menu.value = false;
   else if (review.value) review.value = false;
-  else if (drawer.value) drawer.value = undefined;
   else if (picked.value || edge.value) {
     clear();
     void nextTick(initialized);
   }
+  else if (drawer.value) drawer.value = undefined;
   else close();
 }
 async function locateAcrossPlatforms(kind: Kind, id: number) {
@@ -1046,8 +1048,8 @@ onMounted(() => {
                 @edit="emit('edit', data.kind, data.id)"
               />
             </template>
-            <template #edge-label="{ data }">
-              <span class="edge-tag" :title="data.title">{{ data.label }}</span>
+            <template #edge-canvas="edgeProps">
+              <CanvasEdge v-bind="edgeProps" />
             </template>
           </VueFlow>
           <button class="mobile left" @click="drawer = 'navigation'">
