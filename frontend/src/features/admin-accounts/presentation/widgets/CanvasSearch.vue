@@ -103,23 +103,23 @@ function sub(hit: Target) {
 
 <style scoped>
 .search-overlay { position: fixed; inset: 0; z-index: 80; display: grid; align-items: start; justify-items: center; padding-top: 11vh; background: rgba(15, 23, 42, .42); backdrop-filter: blur(2px); }
-.search-box { width: min(560px, 92vw); overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: 0 24px 60px rgba(15, 23, 42, .24); }
+.search-box { width: min(560px, 92vw); overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: 0 24px 60px color-mix(in srgb, var(--shadow) 24%, transparent); }
 .search-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); color: var(--muted); }
 .search-head input { flex: 1; min-width: 0; height: 30px; border: 0; outline: 0; background: transparent; font: inherit; font-size: 14px; color: var(--ink); }
-.search-head input::placeholder { color: #9ca3af; }
-.tool { height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: #475569; font-size: 12px; white-space: nowrap; cursor: pointer; }
+.search-head input::placeholder { color: var(--faint); }
+.tool { height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--ink-4); font-size: 12px; white-space: nowrap; cursor: pointer; }
 .tool:hover { background: var(--subtle); color: var(--ink); }
 .tool.icon { width: 32px; padding: 0; font-size: 18px; line-height: 1; }
 .search-types { display: flex; gap: 6px; padding: 10px 14px 6px; }
-.search-type { height: 28px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: #64748b; font: inherit; font-size: 12px; cursor: pointer; }
-.search-type.active { border-color: #0d9488; background: #f0fdfa; color: #0f766e; font-weight: 700; }
+.search-type { height: 28px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--muted-2); font: inherit; font-size: 12px; cursor: pointer; }
+.search-type.active { border-color: var(--c-account); background: var(--soft); color: var(--teal); font-weight: 700; }
 .search-results { max-height: 340px; overflow: auto; padding: 6px 8px 10px; }
 .search-result { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border: 0; border-radius: 8px; background: transparent; font: inherit; text-align: left; cursor: pointer; }
-.search-result:hover, .search-result.active { background: #f0fdfa; }
+.search-result:hover, .search-result.active { background: var(--soft); }
 .sr-main { display: grid; gap: 2px; flex: 1; min-width: 0; }
 .sr-main b { font-size: 13px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sr-main small { font-size: 11px; color: #64748b; }
-.sr-platform { font-size: 10px; padding: 2px 6px; border-radius: 999px; background: var(--subtle); color: #64748b; }
-.search-empty { padding: 26px 10px; text-align: center; color: #9ca3af; font-size: 12px; }
-.search-foot { padding: 9px 14px; border-top: 1px solid var(--line); color: #9ca3af; font-size: 11px; text-align: center; }
+.sr-main small { font-size: 11px; color: var(--muted-2); }
+.sr-platform { font-size: 10px; padding: 2px 6px; border-radius: 999px; background: var(--subtle); color: var(--muted-2); }
+.search-empty { padding: 26px 10px; text-align: center; color: var(--faint); font-size: 12px; }
+.search-foot { padding: 9px 14px; border-top: 1px solid var(--line); color: var(--faint); font-size: 11px; text-align: center; }
 </style>

@@ -50,13 +50,13 @@ const m = (key: string, values?: Record<string, unknown>) => t(`admin.accounts.c
 </template>
 
 <style scoped>
-.menu-pop { position: absolute; right: 0; top: 38px; z-index: 40; width: 230px; padding: 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); box-shadow: 0 16px 38px rgba(15, 23, 42, .14); }
-.menu-item { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 34px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: #374151; font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
+.menu-pop { position: absolute; right: 0; top: 38px; z-index: 40; width: 230px; padding: 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); box-shadow: 0 16px 38px color-mix(in srgb, var(--shadow) 14%, transparent); }
+.menu-item { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 34px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: var(--ink-2); font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
 .menu-item:hover:enabled { background: var(--subtle); color: var(--ink); }
 .menu-item:disabled { opacity: .4; cursor: not-allowed; }
 .menu-item :deep(svg) { color: var(--muted); }
-.menu-item kbd { margin-left: auto; padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px; background: var(--subtle); color: #9ca3af; font-size: 10px; font-family: inherit; }
+.menu-item kbd { margin-left: auto; padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px; background: var(--subtle); color: var(--faint); font-size: 10px; font-family: inherit; }
 .menu-sep { height: 1px; margin: 5px 4px; background: var(--line); }
 .menu-field { display: block; padding: 7px 10px; font-size: 11px; color: var(--muted); }
-.tool { width: 100%; height: 32px; margin-top: 5px; padding: 0 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: #475569; font: inherit; font-size: 12px; }
+.tool { width: 100%; height: 32px; margin-top: 5px; padding: 0 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--ink-4); font: inherit; font-size: 12px; }
 </style>

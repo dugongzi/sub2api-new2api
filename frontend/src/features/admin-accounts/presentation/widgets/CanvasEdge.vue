@@ -15,9 +15,9 @@ const data = computed(() => (props.data ?? {}) as { label?: string; title?: stri
 // Selection is the canvas's own state; vue-flow's internal `selected` does not follow it.
 const selected = computed(() => !!data.value.active)
 const warned = computed(() => data.value.level === 'danger' || data.value.level === 'warn')
-const badgeFill = computed(() => data.value.level === 'off' ? '#fff' : warned.value ? (data.value.level === 'danger' ? '#fef2f2' : '#fffbeb') : selected.value ? data.value.color : '#fff')
-const badgeStroke = computed(() => data.value.level === 'off' ? '#cbd5e1' : data.value.color)
-const badgeText = computed(() => data.value.level === 'off' ? '#94a3b8' : !warned.value && selected.value ? '#fff' : data.value.color)
+const badgeFill = computed(() => data.value.level === 'off' ? 'var(--surface)' : warned.value ? (data.value.level === 'danger' ? 'var(--danger-bg)' : 'var(--warn-bg)') : selected.value ? data.value.color : 'var(--surface)')
+const badgeStroke = computed(() => data.value.level === 'off' ? 'var(--off-line)' : data.value.color)
+const badgeText = computed(() => data.value.level === 'off' ? 'var(--off-mid)' : !warned.value && selected.value ? 'var(--on-accent)' : data.value.color)
 </script>
 
 <template>
@@ -26,8 +26,8 @@ const badgeText = computed(() => data.value.level === 'off' ? '#94a3b8' : !warne
     <BaseEdge :path="path[0]" :style="{ ...style, opacity: undefined, strokeWidth: `calc(${style?.strokeWidth ?? 2}px * var(--lod-k, 1))` }" :marker-end="markerEnd" :interaction-width="16" />
     <g v-if="data.label" :transform="`translate(${path[1]}, ${path[2]})`">
       <g class="canvas-edge-badge">
-        <rect x="-15" y="-10" width="30" height="20" rx="10" :fill="badgeFill" :stroke="badgeStroke" stroke-width="1.4" />
-        <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" :fill="badgeText" font-size="10" font-weight="700">{{ data.label }}</text>
+        <rect x="-15" y="-10" width="30" height="20" rx="10" :style="{ fill: badgeFill, stroke: badgeStroke }" stroke-width="1.4" />
+        <text x="0" y="1" text-anchor="middle" dominant-baseline="middle" :style="{ fill: badgeText }" font-size="10" font-weight="700">{{ data.label }}</text>
       </g>
     </g>
   </g>

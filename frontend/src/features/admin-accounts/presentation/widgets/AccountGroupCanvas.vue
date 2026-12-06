@@ -576,9 +576,9 @@ function relationTitle(e: Relation) {
 }
 function edgeColor(e: Relation) {
   const level = relationLevel(e);
-  if (level === 'danger') return '#dc2626';
-  if (level === 'warn') return '#d97706';
-  if (level === 'off') return '#94a3b8';
+  if (level === 'danger') return 'var(--danger)';
+  if (level === 'warn') return 'var(--warn-mid)';
+  if (level === 'off') return 'var(--off-mid)';
   return canvasEdgeColor(e.account_id, e.group_id);
 }
 const edges = computed(() => {
@@ -610,8 +610,8 @@ const edges = computed(() => {
         filter: active ? `drop-shadow(0 0 3px ${color})` : undefined,
       },
       zIndex: active ? 2 : related && focus ? 1 : 0,
-      labelStyle: { fill: active ? 'white' : color, fontWeight: 700 },
-      labelBgStyle: { fill: active ? color : level === 'danger' ? '#fef2f2' : level === 'warn' ? '#fffbeb' : 'var(--surface)', stroke: color },
+      labelStyle: { fill: active ? 'var(--on-accent)' : color, fontWeight: 700 },
+      labelBgStyle: { fill: active ? (level === 'danger' ? 'var(--danger-solid)' : level === 'warn' ? 'var(--warn-solid)' : level === 'off' ? 'var(--off-solid)' : color) : level === 'danger' ? 'var(--danger-bg)' : level === 'warn' ? 'var(--warn-bg)' : 'var(--surface)', stroke: color },
       labelBgBorderRadius: 6,
       interactionWidth: 16,
     };
@@ -873,7 +873,7 @@ function close() {
 }
 const exportPanel = ref<HTMLElement>();
 function changeColor(op: Membership | Order) {
-  return op.type === 'add' ? '#0d9488' : op.type === 'remove' ? '#dc2626' : '#d97706';
+  return op.type === 'add' ? 'var(--c-account)' : op.type === 'remove' ? 'var(--danger)' : 'var(--warn-mid)';
 }
 function changeKind(op: Membership | Order) {
   return op.type === 'add' ? text('changeAdd') : op.type === 'remove' ? text('changeRemove') : text('changeModify');
@@ -1427,7 +1427,7 @@ main {
   color: var(--muted);
 }
 .canvas :deep(.outside .entity-card) {
-  border: 1px dashed #a78bfa;
+  border: 1px dashed var(--violet-mid);
 }
 .canvas :deep(.active .entity-card) {
   border-color: var(--accent);
@@ -1437,24 +1437,24 @@ main {
   font-size: 10px;
 }
 .canvas :deep(.vue-flow__connection-path) {
-  stroke: #0d9488;
+  stroke: var(--c-account);
   stroke-dasharray: 5 4;
 }
-.batch-bar { position: absolute; left: 14px; bottom: 46px; z-index: 5; display: inline-flex; align-items: center; gap: 6px; padding: 6px 9px; border: 1px solid var(--line); border-radius: 9px; background: #fffffff2; box-shadow: 0 2px 8px #0f172a12; font-size: 11px; color: var(--muted); }
-.batch-toggle { display: inline-flex; align-items: center; gap: 5px; font-weight: 650; color: #334155; white-space: nowrap; }
-.batch-toggle::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #0d9488; }
-.canvas .batch-btn { width: 22px; height: 22px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: #475569; font-size: 15px; line-height: 1; }
-.canvas .batch-btn:hover:enabled { border-color: #0d9488; color: #0d9488; background: #fff; }
+.batch-bar { position: absolute; left: 14px; bottom: 46px; z-index: 5; display: inline-flex; align-items: center; gap: 6px; padding: 6px 9px; border: 1px solid var(--line); border-radius: 9px; background: color-mix(in srgb, var(--surface) 95%, transparent); box-shadow: 0 2px 8px color-mix(in srgb, var(--shadow) 7%, transparent); font-size: 11px; color: var(--muted); }
+.batch-toggle { display: inline-flex; align-items: center; gap: 5px; font-weight: 650; color: var(--ink-3); white-space: nowrap; }
+.batch-toggle::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--c-account); }
+.canvas .batch-btn { width: 22px; height: 22px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink-4); font-size: 15px; line-height: 1; }
+.canvas .batch-btn:hover:enabled { border-color: var(--c-account); color: var(--c-account); background: var(--surface); }
 .canvas .batch-btn:disabled { opacity: .4; cursor: not-allowed; }
-.batch-info { font-variant-numeric: tabular-nums; font-weight: 700; color: #0f766e; min-width: 48px; text-align: center; }
+.batch-info { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--teal); min-width: 48px; text-align: center; }
 .batch-detail { padding-left: 6px; border-left: 1px solid var(--line); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.candidate-pager { position: absolute; z-index: 6; display: inline-flex; align-items: center; gap: 4px; padding: 5px 7px; border: 1px solid #ddd6fe; border-radius: 9px; background: #fffffff5; box-shadow: 0 2px 8px #0f172a12; color: #7c3aed; white-space: nowrap; }
-.canvas .candidate-pager .batch-btn { border-color: #ddd6fe; color: #7c3aed; }
-.candidate-pager .batch-info { min-width: 58px; color: #7c3aed; }
-.canvas-hint { position: absolute; left: 14px; bottom: 14px; z-index: 4; padding: 7px 11px; border: 1px solid var(--line); border-radius: 8px; background: #fffffff0; color: var(--muted); font-size: 11px; pointer-events: none; }
-.zoom-info { position: absolute; right: 14px; bottom: 14px; z-index: 4; padding: 5px 9px; border: 1px solid var(--line); border-radius: 8px; background: #fffffff0; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; pointer-events: none; }
-.canvas .change-fab { position: absolute; right: 14px; top: 14px; z-index: 5; display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border: 1px solid #fbbf24; border-radius: 9px; background: #fffbeb; color: #92400e; font-size: 12px; font-weight: 650; box-shadow: 0 3px 10px #0f172a14; }
-.canvas .change-fab:hover { background: #fef3c7; color: #92400e; }
+.candidate-pager { position: absolute; z-index: 6; display: inline-flex; align-items: center; gap: 4px; padding: 5px 7px; border: 1px solid var(--violet-line); border-radius: 9px; background: color-mix(in srgb, var(--surface) 96%, transparent); box-shadow: 0 2px 8px color-mix(in srgb, var(--shadow) 7%, transparent); color: var(--c-group); white-space: nowrap; }
+.canvas .candidate-pager .batch-btn { border-color: var(--violet-line); color: var(--c-group); }
+.candidate-pager .batch-info { min-width: 58px; color: var(--c-group); }
+.canvas-hint { position: absolute; left: 14px; bottom: 14px; z-index: 4; padding: 7px 11px; border: 1px solid var(--line); border-radius: 8px; background: color-mix(in srgb, var(--surface) 94%, transparent); color: var(--muted); font-size: 11px; pointer-events: none; }
+.zoom-info { position: absolute; right: 14px; bottom: 14px; z-index: 4; padding: 5px 9px; border: 1px solid var(--line); border-radius: 8px; background: color-mix(in srgb, var(--surface) 94%, transparent); color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; pointer-events: none; }
+.canvas .change-fab { position: absolute; right: 14px; top: 14px; z-index: 5; display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border: 1px solid var(--warn-line); border-radius: 9px; background: var(--warn-bg); color: var(--warn-ink); font-size: 12px; font-weight: 650; box-shadow: 0 3px 10px color-mix(in srgb, var(--shadow) 8%, transparent); }
+.canvas .change-fab:hover { background: var(--warn-bg-2); color: var(--warn-ink); }
 .mobile { position: absolute; z-index: 4; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--muted); font-size: 11px; }
 </style>
 <style scoped src="./accountGroupCanvasControls.css"></style>
