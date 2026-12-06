@@ -30,8 +30,8 @@ func TestCanvasPostgres(t *testing.T) {
  INSERT INTO accounts VALUES(1,'one','openai','oauth',null,1,null,null),(2,'two','openai','apikey',null,2,null,null),(3,'three','openai','oauth',null,1,null,null);
  INSERT INTO groups VALUES(1,'group','openai',null,2,true,'{"model":[2,1,20]}',null),(2,'empty','openai',null,0,false,null,null);
  INSERT INTO account_groups VALUES(1,1,1),(2,1,2);
- ALTER TABLE accounts ADD status text DEFAULT 'active', ADD schedulable boolean DEFAULT true, ADD overload_until timestamptz, ADD rate_limit_reset_at timestamptz, ADD temp_unschedulable_until timestamptz;
- ALTER TABLE groups ADD status text DEFAULT 'active', ADD profit_control_enabled boolean DEFAULT true, ADD profit_min_margin numeric DEFAULT 0.1, ADD profit_safety_buffer numeric DEFAULT 0.05;
+ ALTER TABLE accounts ADD status text DEFAULT 'active', ADD schedulable boolean DEFAULT true, ADD overload_until timestamptz, ADD rate_limit_reset_at timestamptz, ADD temp_unschedulable_until timestamptz, ADD expires_at timestamptz, ADD auto_pause_on_expired boolean DEFAULT true;
+ ALTER TABLE groups ADD status text DEFAULT 'active', ADD require_oauth_only boolean DEFAULT false, ADD profit_control_enabled boolean DEFAULT true, ADD profit_min_margin numeric DEFAULT 0.1, ADD profit_safety_buffer numeric DEFAULT 0.05;
  UPDATE accounts SET rate_limit_reset_at=now()+interval '10 minutes' WHERE id=1`)
 	require.NoError(t, err)
 	r := &accountRepository{sql: db}
@@ -46,6 +46,10 @@ func TestCanvasPostgres(t *testing.T) {
 	search := read(ctx, service.CanvasQuery{Scene: "search", Kind: "group", Q: "OPENAI", Limit: 1})
 	require.EqualValues(t, 2, search["total"])
 	require.Len(t, search["items"], 1)
+	nav := read(ctx, service.CanvasQuery{Scene: "navigation", Kind: "group", Limit: 15})
+	require.EqualValues(t, 2, nav["total"])
+	require.Equal(t, map[string]any{"account": float64(3), "group": float64(2)}, nav["totals"])
+	require.NotContains(t, search, "totals")
 	detail := func(ctx context.Context, kind string, id int64) map[string]any {
 		return read(ctx, service.CanvasQuery{Scene: "details", Kind: kind, ID: id})
 	}
@@ -70,6 +74,12 @@ func TestCanvasPostgres(t *testing.T) {
 	require.Equal(t, "active", orphan["status"])
 	require.Equal(t, false, orphan["schedulable"])
 	require.NotContains(t, orphan, "rate_multiplier")
+	require.NotContains(t, orphan, "expired")
+	_, err = db.Exec(`UPDATE accounts SET expires_at=now()-interval '1 day' WHERE id=2; UPDATE groups SET require_oauth_only=true WHERE id=2`)
+	require.NoError(t, err)
+	require.Equal(t, true, detail(ctx, "account", 2)["expired"])
+	require.Equal(t, true, detail(ctx, "group", 2)["require_oauth_only"])
+	require.NotContains(t, detail(ctx, "group", 1), "require_oauth_only")
 	group := detail(ctx, "group", 1)
 	require.EqualValues(t, 0, group["min_spread"])
 	require.EqualValues(t, 1, group["max_spread"])
@@ -112,11 +122,12 @@ func TestCanvasPostgres(t *testing.T) {
 	if !ok {
 		t.Fatalf("graph groups type = %T", g["groups"])
 	}
-	require.Len(t, groups, 1)
+	require.Len(t, groups, 1, "orphan groups get their own batch after the account batches")
 	graphGroup, ok := groups[0].(map[string]any)
 	if !ok {
 		t.Fatalf("graph group type = %T", groups[0])
 	}
+	require.EqualValues(t, 1, graphGroup["id"])
 	require.EqualValues(t, 0, graphGroup["min_spread"])
 	require.Equal(t, true, graphGroup["profit_control_enabled"])
 	require.EqualValues(t, 2, graphGroup["relation_count"])
@@ -126,7 +137,19 @@ func TestCanvasPostgres(t *testing.T) {
 	require.EqualValues(t, 1, g["page_size"])
 	q.FocusKind = "group"
 	q.FocusID = 2
-	require.Len(t, read(ctx, q)["groups"], 1)
+	orphanBatch := read(ctx, q)
+	require.Equal(t, "3", orphanBatch["cursor"])
+	require.Len(t, orphanBatch["groups"], 1)
+	require.Empty(t, orphanBatch["accounts"])
+	candidates := func(kind string, id int64, batch bool) map[string]any {
+		return read(ctx, service.CanvasQuery{Scene: "candidates", Kind: kind, ID: id, Limit: 1, HasBatch: batch})
+	}
+	require.EqualValues(t, 2, candidates("account", 3, false)["total"])
+	require.EqualValues(t, 1, candidates("account", 3, true)["total"], "groups drawn in the batch are not candidates")
+	require.EqualValues(t, 2, candidates("group", 1, true)["total"], "accounts drawn in the batch are not candidates")
+	linked := candidates("group", 1, false)["items"].([]any)[0].(map[string]any)
+	require.Equal(t, true, linked["connected"])
+	require.EqualValues(t, 1, linked["link_priority"], "connected candidates carry the saved link priority so the canvas can draw that link")
 	graphVersion, ok := g["version"].(string)
 	if !ok {
 		t.Fatalf("graph version type = %T", g["version"])

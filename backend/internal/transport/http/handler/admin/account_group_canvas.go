@@ -64,9 +64,21 @@ func (h *AccountHandler) CanvasRead(scene string) gin.HandlerFunc {
 			if scene == "candidates" {
 				id = c.Query("source_id")
 				q.Kind = c.Query("source_kind")
+				if cursor, ok := c.GetQuery("batch_cursor"); ok {
+					n, e := strconv.ParseUint(cursor, 10, 31)
+					if e != nil {
+						invalid()
+						return
+					}
+					q.BatchOffset, q.HasBatch = int(n), true
+				}
 			}
 			if scene == "details" {
 				q.Kind = c.Param("kind")
+			}
+			// Member rows are light; larger pages keep a big group's full order to one or two reads instead of dozens.
+			if scene == "members" {
+				q.Limit = 200
 			}
 			q.ID, err = strconv.ParseInt(id, 10, 64)
 			if err != nil || q.ID <= 0 || !validKind(q.Kind) {

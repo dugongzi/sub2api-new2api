@@ -37,7 +37,10 @@ func TestCanvasReadQueryContract(t *testing.T) {
 		{"/navigation?kind=unknown", service.CanvasQuery{}},
 		{"/candidates?source_kind=unknown&source_id=7", service.CanvasQuery{}},
 		{"/candidates?source_kind=account&source_id=7", service.CanvasQuery{Scene: "candidates", Kind: "account", ID: 7, Limit: 20}},
+		{"/candidates?source_kind=group&source_id=7&batch_cursor=40&platform=openai", service.CanvasQuery{Scene: "candidates", Kind: "group", ID: 7, Platform: "openai", Limit: 20, BatchOffset: 40, HasBatch: true}},
+		{"/candidates?source_kind=group&source_id=7&batch_cursor=-1", service.CanvasQuery{}},
 		{"/details/other/7", service.CanvasQuery{}},
+		{"/groups/7/members?cursor=200", service.CanvasQuery{Scene: "members", Kind: "group", ID: 7, Offset: 200, Limit: 200}},
 		{"/graph?platform=gemini&focus_kind=group&focus_id=17", service.CanvasQuery{Scene: "graph", Platform: "gemini", FocusKind: "group", FocusID: 17, Limit: 20}},
 		{"/graph?focus_kind=account", service.CanvasQuery{}},
 		{"/graph?focus_id=17", service.CanvasQuery{}},
@@ -54,6 +57,7 @@ func TestCanvasReadQueryContract(t *testing.T) {
 				r.GET("/"+scene, h.CanvasRead(scene))
 			}
 			r.GET("/details/:kind/:id", h.CanvasRead("details"))
+			r.GET("/groups/:id/members", h.CanvasRead("members"))
 			w := httptest.NewRecorder()
 			r.ServeHTTP(w, httptest.NewRequest("GET", tc.path, nil))
 			if tc.want.Scene == "" {
