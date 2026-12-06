@@ -142,7 +142,9 @@ const visibleGroups = computed(() => {
   }
   return [...groups.entries()].map(([provider, cards]) => ({
     provider,
-    cards: sortCards(cards, sortByProvider[provider] ?? 'latency-asc'),
+    // While the stream is still arriving, keep arrival order so cards already on screen do not
+    // jump as later batches land; sort once the board is complete, or as soon as the user picks a sort.
+    cards: props.loading && !sortByProvider[provider] ? cards : sortCards(cards, sortByProvider[provider] ?? 'latency-asc'),
     rateRange: groupRateRange(cards),
   }))
 })

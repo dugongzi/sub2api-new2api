@@ -69,6 +69,18 @@ describe('ChannelMonitorBoardGrid', () => {
     expect(wrapper.text()).toContain('monitorDetails')
   })
 
+  it('keeps arrival order while streaming and sorts by latency once complete', async () => {
+    const slow = card(1, 1), fast = card(2, 1)
+    slow.active[0].timeline[0].latency_ms = 900
+    fast.active[0].timeline[0].latency_ms = 100
+    const wrapper = mountGrid([slow, fast])
+    await wrapper.setProps({ loading: true })
+    const names = () => wrapper.findAll('.channel-card h3').map(node => node.text())
+    expect(names()).toEqual(['Target 1', 'Target 2'])
+    await wrapper.setProps({ loading: false })
+    expect(names()).toEqual(['Target 2', 'Target 1'])
+  })
+
   it('sorts cards within each provider by the selected default multiplier', async () => {
     const wrapper = mountGrid([card(1, 0.8), card(2, 1.2)])
     await wrapper.get('button[aria-label="channelStatus.board.sort"]').trigger('click')
