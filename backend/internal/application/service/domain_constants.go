@@ -608,6 +608,9 @@ const (
 	// account rows and scheduler snapshots remain backward compatible.
 	AccountQualityOriginalGroupsExtraKey = "account_quality_original_group_ids"
 	AccountQualityRoutingGroupExtraKey   = "account_quality_routing_group_id"
+	// AccountQualityOriginalGroupModelsExtraKey keeps each original membership's model list
+	// while the account sits in the degraded group, so a restore brings the narrowing back.
+	AccountQualityOriginalGroupModelsExtraKey = "account_quality_original_group_models"
 
 	// SettingKeyOllamaCloudUsageSettings stores the opt-in global runner switch and interval.
 	SettingKeyOllamaCloudUsageSettings = "ollama_cloud_usage_settings"

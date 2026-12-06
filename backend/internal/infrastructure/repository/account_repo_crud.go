@@ -138,11 +138,14 @@ func (r *accountRepository) CreateWithAccountGroups(ctx context.Context, account
 		for i := range groups {
 			groups[i].AccountID = account.ID
 			groupIDs = append(groupIDs, groups[i].GroupID)
-			builders = append(builders, txClient.AccountGroup.Create().
+			builder := txClient.AccountGroup.Create().
 				SetAccountID(account.ID).
 				SetGroupID(groups[i].GroupID).
-				SetPriority(groups[i].Priority),
-			)
+				SetPriority(groups[i].Priority)
+			if len(groups[i].Models) > 0 {
+				builder.SetModels(groups[i].Models)
+			}
+			builders = append(builders, builder)
 		}
 		if _, err := txClient.AccountGroup.CreateBulk(builders...).Save(ctx); err != nil {
 			return err

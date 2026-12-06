@@ -648,7 +648,7 @@ func (s *BatchImagePublicService) ListModels(ctx context.Context, owner BatchIma
 				if _, err := s.Pricing.BatchImageUnitPrice(ctx, &BatchImageJob{Provider: providerName, Model: model}); err != nil {
 					continue
 				}
-				if !account.IsModelSupported(model) {
+				if !account.IsModelSupported(model) || !account.MembershipAllowsModel(owner.GroupID, model) {
 					continue
 				}
 				if modelsByProvider[providerName] == nil {
@@ -957,7 +957,7 @@ func (s *BatchImagePublicService) selectProviderAndAccount(ctx context.Context, 
 		})
 		for i := range accounts {
 			account := accounts[i]
-			if !account.IsSchedulable() || !account.IsModelSupported(model) {
+			if !account.IsSchedulable() || !account.IsModelSupported(model) || !account.MembershipAllowsModel(owner.GroupID, model) {
 				continue
 			}
 			if provider.SupportsAccount(&account) {

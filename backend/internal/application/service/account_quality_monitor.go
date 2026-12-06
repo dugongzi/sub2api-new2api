@@ -3,7 +3,9 @@ package service
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -558,12 +560,12 @@ func (s *AccountQualityMonitoringService) switchQualityGroup(ctx context.Context
 	}
 	marker, exists := account.Extra[AccountQualityOriginalGroupsExtraKey]
 	if !exists || marker == nil {
-		if err := writeQualityExtraErr(s.accountRepo, ctx, account.ID, map[string]any{AccountQualityOriginalGroupsExtraKey: original, AccountQualityRoutingGroupExtraKey: *targetID}); err != nil {
+		if err := writeQualityExtraErr(s.accountRepo, ctx, account.ID, map[string]any{AccountQualityOriginalGroupsExtraKey: original, AccountQualityRoutingGroupExtraKey: *targetID, AccountQualityOriginalGroupModelsExtraKey: qualityMembershipModelsSnapshot(account)}); err != nil {
 			return err
 		}
 	}
 	if err := s.accountRepo.BindGroups(ctx, account.ID, []int64{*targetID}); err != nil {
-		writeQualityExtra(s.accountRepo, ctx, account.ID, map[string]any{AccountQualityOriginalGroupsExtraKey: nil, AccountQualityRoutingGroupExtraKey: nil})
+		writeQualityExtra(s.accountRepo, ctx, account.ID, map[string]any{AccountQualityOriginalGroupsExtraKey: nil, AccountQualityRoutingGroupExtraKey: nil, AccountQualityOriginalGroupModelsExtraKey: nil})
 		return err
 	}
 	result.QualityAction = "switched_group"
@@ -590,7 +592,7 @@ func (s *AccountQualityMonitoringService) restoreQualityGroups(ctx context.Conte
 			if err := s.accountRepo.BindGroups(ctx, account.ID, []int64{*sourceGroupID}); err != nil {
 				return err
 			}
-			writeQualityExtra(s.accountRepo, ctx, account.ID, map[string]any{AccountQualityOriginalGroupsExtraKey: nil, AccountQualityRoutingGroupExtraKey: nil})
+			writeQualityExtra(s.accountRepo, ctx, account.ID, map[string]any{AccountQualityOriginalGroupsExtraKey: nil, AccountQualityRoutingGroupExtraKey: nil, AccountQualityOriginalGroupModelsExtraKey: nil})
 			result.QualityAction = "restored_group"
 			return nil
 		}
@@ -603,7 +605,8 @@ func (s *AccountQualityMonitoringService) restoreQualityGroups(ctx context.Conte
 			if err := s.accountRepo.BindGroups(ctx, account.ID, ids); err != nil {
 				return err
 			}
-			writeQualityExtra(s.accountRepo, ctx, account.ID, map[string]any{AccountQualityOriginalGroupsExtraKey: nil, AccountQualityRoutingGroupExtraKey: nil})
+			restoreQualityMembershipModels(ctx, s.accountRepo, account)
+			writeQualityExtra(s.accountRepo, ctx, account.ID, map[string]any{AccountQualityOriginalGroupsExtraKey: nil, AccountQualityRoutingGroupExtraKey: nil, AccountQualityOriginalGroupModelsExtraKey: nil})
 			result.QualityAction = "restored_group"
 			return nil
 		}
@@ -619,7 +622,8 @@ func (s *AccountQualityMonitoringService) restoreQualityGroups(ctx context.Conte
 	if err := s.accountRepo.BindGroups(ctx, account.ID, original); err != nil {
 		return err
 	}
-	writeQualityExtra(s.accountRepo, ctx, account.ID, map[string]any{AccountQualityOriginalGroupsExtraKey: nil, AccountQualityRoutingGroupExtraKey: nil})
+	restoreQualityMembershipModels(ctx, s.accountRepo, account)
+	writeQualityExtra(s.accountRepo, ctx, account.ID, map[string]any{AccountQualityOriginalGroupsExtraKey: nil, AccountQualityRoutingGroupExtraKey: nil, AccountQualityOriginalGroupModelsExtraKey: nil})
 	result.QualityAction = "restored_group"
 	return nil
 }
@@ -638,4 +642,80 @@ func sameGroupIDs(left, right []int64) bool {
 		}
 	}
 	return true
+}
+
+// accountGroupModelsRestorer re-applies membership model lists after a rebind.
+type accountGroupModelsRestorer interface {
+	RestoreAccountGroupModels(ctx context.Context, accountID int64, models map[int64][]string) error
+}
+
+// qualityMembershipModelsSnapshot records the narrowed memberships before a degrade rebind
+// drops their rows. Keys are group IDs as strings so the map survives the JSON extra.
+func qualityMembershipModelsSnapshot(account *Account) map[string][]string {
+	if account == nil {
+		return nil
+	}
+	snapshot := map[string][]string{}
+	for _, membership := range account.AccountGroups {
+		if len(membership.Models) > 0 {
+			snapshot[strconv.FormatInt(membership.GroupID, 10)] = append([]string(nil), membership.Models...)
+		}
+	}
+	if len(snapshot) == 0 {
+		return nil
+	}
+	return snapshot
+}
+
+// restoreQualityMembershipModels puts back the model lists saved at degrade time. Failure
+// is logged, not returned: the group restore itself already succeeded.
+func restoreQualityMembershipModels(ctx context.Context, repo AccountRepository, account *Account) {
+	restorer, ok := repo.(accountGroupModelsRestorer)
+	if !ok || account == nil {
+		return
+	}
+	models := parseQualityMembershipModels(account.Extra[AccountQualityOriginalGroupModelsExtraKey])
+	if len(models) == 0 {
+		return
+	}
+	if err := restorer.RestoreAccountGroupModels(ctx, account.ID, models); err != nil {
+		slog.Warn("account_quality_restore_group_models_failed", "account_id", account.ID, "error", err)
+	}
+}
+
+func parseQualityMembershipModels(raw any) map[int64][]string {
+	out := map[int64][]string{}
+	add := func(key string, list []string) {
+		id, err := strconv.ParseInt(key, 10, 64)
+		if err != nil || id <= 0 {
+			return
+		}
+		if normalized, ok := NormalizeMembershipModels(list); ok && len(normalized) > 0 {
+			out[id] = normalized
+		}
+	}
+	switch typed := raw.(type) {
+	case map[string][]string:
+		for key, list := range typed {
+			add(key, list)
+		}
+	case map[string]any:
+		for key, value := range typed {
+			items, ok := value.([]any)
+			if !ok {
+				if list, isStrings := value.([]string); isStrings {
+					add(key, list)
+				}
+				continue
+			}
+			list := make([]string, 0, len(items))
+			for _, item := range items {
+				if model, ok := item.(string); ok {
+					list = append(list, model)
+				}
+			}
+			add(key, list)
+		}
+	}
+	return out
 }

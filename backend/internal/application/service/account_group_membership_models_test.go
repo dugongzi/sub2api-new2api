@@ -45,6 +45,21 @@ func TestNormalizeMembershipModelsFoldsCaseAndTreatsStarAsInherit(t *testing.T) 
 	require.Empty(t, models, "a lone * pattern allows everything, which is the same as inheriting")
 }
 
+func TestDuplicateAccountGroupsKeepsMembershipModels(t *testing.T) {
+	groups, ids := duplicateAccountGroups(&Account{AccountGroups: []AccountGroup{{GroupID: 3, Priority: 2, Models: []string{"claude-sonnet-*"}}}})
+	require.Equal(t, []int64{3}, ids)
+	require.Equal(t, []string{"claude-sonnet-*"}, groups[0].Models)
+}
+
+func TestQualityMembershipModelsSurviveTheExtraRoundTrip(t *testing.T) {
+	snapshot := qualityMembershipModelsSnapshot(&Account{AccountGroups: []AccountGroup{{GroupID: 4, Models: []string{"gpt-5"}}, {GroupID: 5}}})
+	require.Equal(t, map[string][]string{"4": {"gpt-5"}}, snapshot)
+	require.Equal(t, map[int64][]string{4: {"gpt-5"}}, parseQualityMembershipModels(snapshot))
+	// Read back from the JSON extra column the values arrive as []any.
+	require.Equal(t, map[int64][]string{4: {"gpt-5"}}, parseQualityMembershipModels(map[string]any{"4": []any{"gpt-5"}, "bad": []any{"x"}}))
+	require.Nil(t, qualityMembershipModelsSnapshot(&Account{AccountGroups: []AccountGroup{{GroupID: 5}}}))
+}
+
 func TestGetAvailableModelsListsConcreteMembershipEntriesBehindWildcardMappings(t *testing.T) {
 	groupID := int64(94)
 	repo := &modelsListAccountRepoStub{

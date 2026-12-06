@@ -161,7 +161,8 @@ func (handlers *Handlers) CodexModels(c *gin.Context) {
 			if accountRelease != nil {
 				defer accountRelease()
 			}
-			if apiKey.Group.ModelAllowlistEnabled() || service.CodexManifestProjectionEnabled(account) {
+			// A filtered manifest gets its own ETag, so the upstream validator must not be forwarded.
+			if apiKey.Group.ModelAllowlistEnabled() || service.MembershipNarrowsModels(account, apiKey.Group) || service.CodexManifestProjectionEnabled(account) {
 				return h.gatewayService.FetchCodexModelsManifest(c.Request.Context(), account, c.Query("client_version"), "")
 			}
 			return h.gatewayService.FetchCodexModelsManifest(c.Request.Context(), account, c.Query("client_version"), c.GetHeader("If-None-Match"))
@@ -190,7 +191,7 @@ func (handlers *Handlers) CodexModels(c *gin.Context) {
 		}
 		if service.CodexManifestProjectionEnabled(account) {
 			ifNoneMatch := c.GetHeader("If-None-Match")
-			if apiKey.Group.ModelAllowlistEnabled() {
+			if apiKey.Group.ModelAllowlistEnabled() || service.MembershipNarrowsModels(account, apiKey.Group) {
 				ifNoneMatch = ""
 			}
 			manifest, err = service.ProjectCodexModelsManifestForAccount(manifest, account, apiKey.Group, ifNoneMatch)
@@ -205,6 +206,16 @@ func (handlers *Handlers) CodexModels(c *gin.Context) {
 		if manifest.NotModified {
 			h.writeCodexModelsResponse(c, apiKey.Group, manifest)
 			return
+		}
+		if service.MembershipNarrowsModels(account, apiKey.Group) {
+			filtered, filterErr := service.FilterCodexModelsBodyByMembership(manifest.Body, account, apiKey.Group)
+			if filterErr != nil {
+				h.errorResponse(c, http.StatusBadGateway, "upstream_error", "invalid Codex models manifest")
+				return
+			}
+			manifest.Body = filtered
+			manifest.ETag = service.CodexModelsManifestETag(filtered)
+			manifest.NotModified = service.CodexModelsManifestETagMatches(ifNoneMatch, manifest.ETag)
 		}
 		if apiKey.Group.ModelAllowlistEnabled() {
 			filtered, filterErr := filterCodexManifestByAllowlist(manifest.Body, apiKey.Group.ModelAllowlist)
