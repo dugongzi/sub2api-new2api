@@ -25,7 +25,7 @@ func TestCanvasPostgres(t *testing.T) {
 	ctx := context.Background()
 	_, err = db.Exec(`CREATE TEMP TABLE accounts(id bigint primary key,name text,platform text,type text,notes text,rate_multiplier numeric,extra jsonb,deleted_at timestamptz);
  CREATE TEMP TABLE groups(id bigint primary key,name text,platform text,description text,rate_multiplier numeric,model_routing_enabled boolean,model_routing jsonb,deleted_at timestamptz);
- CREATE TEMP TABLE account_groups(account_id bigint,group_id bigint,priority int,primary key(account_id,group_id));
+ CREATE TEMP TABLE account_groups(account_id bigint,group_id bigint,priority int,models jsonb,primary key(account_id,group_id));
  CREATE TEMP TABLE scheduler_outbox(event_type text,account_id bigint,group_id bigint,payload jsonb,dedup_key text);CREATE UNIQUE INDEX ON scheduler_outbox(dedup_key) WHERE dedup_key IS NOT NULL;
  INSERT INTO accounts VALUES(1,'one','openai','oauth',null,5,'{"upstream_billing_probe":{"status":"ok","data":{"resolved_rate_multiplier":1}},"upstream_billing_manual_rate":3}',null),(2,'two','openai','apikey',null,2,'{"upstream_billing_manual_rate":2}',null),(3,'three','openai','oauth',null,1,'{"upstream_billing_probe":{"data":{"resolved_rate_multiplier":"x"}},"upstream_billing_manual_rate":"y"}',null);
  INSERT INTO groups VALUES(1,'group','openai',null,2,true,'{"model":[2,1,20]}',null),(2,'empty','openai',null,0,false,null,null);
@@ -267,4 +267,57 @@ func TestCanvasPostgres(t *testing.T) {
 	var n int
 	require.NoError(t, db.QueryRow(`SELECT count(*) FROM scheduler_outbox`).Scan(&n))
 	require.Equal(t, 2, n)
+
+	// A membership model list is saved per (group, account), projected on details, members and edges, and an empty list clears it.
+	modelsVersion, ok := read(ctx, q)["version"].(string)
+	require.True(t, ok)
+	_, err = r.SaveCanvas(ctx, service.CanvasChanges{Versions: map[int64]string{2: modelsVersion}, Operations: []service.CanvasOperation{{Type: "models", GroupID: 2, AccountID: 1, Models: []string{"gpt-5"}}}}, false)
+	require.Error(t, err, "a model list needs an existing membership")
+	_, err = r.SaveCanvas(ctx, service.CanvasChanges{Versions: map[int64]string{1: modelsVersion}, Operations: []service.CanvasOperation{{Type: "models", GroupID: 1, AccountID: 1, Models: []string{"gpt-5", "o3*"}}}}, false)
+	require.NoError(t, err)
+	var stored string
+	require.NoError(t, db.QueryRow(`SELECT models::text FROM account_groups WHERE account_id=1 AND group_id=1`).Scan(&stored))
+	require.JSONEq(t, `["gpt-5","o3*"]`, stored)
+	_, err = r.SaveCanvas(ctx, service.CanvasChanges{Versions: map[int64]string{1: modelsVersion}, Operations: []service.CanvasOperation{{Type: "models", GroupID: 1, AccountID: 1, Models: []string{"o3"}}}}, false)
+	require.ErrorIs(t, err, service.ErrCanvasConflict, "a models edit changes the group version, so a stale draft conflicts")
+	modelRelations, ok := detail(ctx, "account", 1)["relations"].([]any)
+	require.True(t, ok)
+	modelRelation, ok := modelRelations[0].(map[string]any)
+	require.True(t, ok)
+	require.Equal(t, []any{"gpt-5", "o3*"}, modelRelation["models"])
+	modelMembers, ok := read(ctx, q)["items"].([]any)
+	require.True(t, ok)
+	foundMember := false
+	for _, raw := range modelMembers {
+		member, ok := raw.(map[string]any)
+		require.True(t, ok)
+		if member["account_id"] == float64(1) {
+			foundMember = true
+			require.Equal(t, []any{"gpt-5", "o3*"}, member["models"])
+		} else {
+			require.Nil(t, member["models"])
+		}
+	}
+	require.True(t, foundMember)
+	latestGraphVersion, ok := read(ctx, service.CanvasQuery{Limit: 1, Scene: "graph"})["version"].(string)
+	require.True(t, ok)
+	exportEdges, ok := read(ctx, service.CanvasQuery{Scene: "export", Scope: "filtered", Version: latestGraphVersion})["edges"].([]any)
+	require.True(t, ok)
+	foundEdge := false
+	for _, raw := range exportEdges {
+		edge, ok := raw.(map[string]any)
+		require.True(t, ok)
+		if edge["account_id"] == float64(1) && edge["group_id"] == float64(1) {
+			foundEdge = true
+			require.Equal(t, []any{"gpt-5", "o3*"}, edge["models"])
+		}
+	}
+	require.True(t, foundEdge)
+	clearVersion, ok := read(ctx, q)["version"].(string)
+	require.True(t, ok)
+	_, err = r.SaveCanvas(ctx, service.CanvasChanges{Versions: map[int64]string{1: clearVersion}, Operations: []service.CanvasOperation{{Type: "models", GroupID: 1, AccountID: 1, Models: []string{}}}}, false)
+	require.NoError(t, err)
+	var cleared sql.NullString
+	require.NoError(t, db.QueryRow(`SELECT models::text FROM account_groups WHERE account_id=1 AND group_id=1`).Scan(&cleared))
+	require.False(t, cleared.Valid, "an empty list stores NULL so the account's own models apply")
 }

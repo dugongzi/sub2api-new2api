@@ -257,6 +257,7 @@ func (r *accountRepository) loadAccountGroups(ctx context.Context, accountIDs []
 				AccountID: ag.AccountID,
 				GroupID:   ag.GroupID,
 				Priority:  ag.Priority,
+				Models:    ag.Models,
 				CreatedAt: ag.CreatedAt,
 				Group:     groupSvc,
 			}

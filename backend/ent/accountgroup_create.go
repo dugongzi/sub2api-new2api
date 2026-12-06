@@ -50,6 +50,12 @@ func (_c *AccountGroupCreate) SetNillablePriority(v *int) *AccountGroupCreate {
 	return _c
 }
 
+// SetModels sets the "models" field.
+func (_c *AccountGroupCreate) SetModels(v []string) *AccountGroupCreate {
+	_c.mutation.SetModels(v)
+	return _c
+}
+
 // SetCreatedAt sets the "created_at" field.
 func (_c *AccountGroupCreate) SetCreatedAt(v time.Time) *AccountGroupCreate {
 	_c.mutation.SetCreatedAt(v)
@@ -165,6 +171,10 @@ func (_c *AccountGroupCreate) createSpec() (*AccountGroup, *sqlgraph.CreateSpec)
 	if value, ok := _c.mutation.Priority(); ok {
 		_spec.SetField(accountgroup.FieldPriority, field.TypeInt, value)
 		_node.Priority = value
+	}
+	if value, ok := _c.mutation.Models(); ok {
+		_spec.SetField(accountgroup.FieldModels, field.TypeJSON, value)
+		_node.Models = value
 	}
 	if value, ok := _c.mutation.CreatedAt(); ok {
 		_spec.SetField(accountgroup.FieldCreatedAt, field.TypeTime, value)
@@ -298,6 +308,24 @@ func (u *AccountGroupUpsert) AddPriority(v int) *AccountGroupUpsert {
 	return u
 }
 
+// SetModels sets the "models" field.
+func (u *AccountGroupUpsert) SetModels(v []string) *AccountGroupUpsert {
+	u.Set(accountgroup.FieldModels, v)
+	return u
+}
+
+// UpdateModels sets the "models" field to the value that was provided on create.
+func (u *AccountGroupUpsert) UpdateModels() *AccountGroupUpsert {
+	u.SetExcluded(accountgroup.FieldModels)
+	return u
+}
+
+// ClearModels clears the value of the "models" field.
+func (u *AccountGroupUpsert) ClearModels() *AccountGroupUpsert {
+	u.SetNull(accountgroup.FieldModels)
+	return u
+}
+
 // UpdateNewValues updates the mutable fields using the new values that were set on create.
 // Using this option is equivalent to using:
 //
@@ -389,6 +417,27 @@ func (u *AccountGroupUpsertOne) AddPriority(v int) *AccountGroupUpsertOne {
 func (u *AccountGroupUpsertOne) UpdatePriority() *AccountGroupUpsertOne {
 	return u.Update(func(s *AccountGroupUpsert) {
 		s.UpdatePriority()
+	})
+}
+
+// SetModels sets the "models" field.
+func (u *AccountGroupUpsertOne) SetModels(v []string) *AccountGroupUpsertOne {
+	return u.Update(func(s *AccountGroupUpsert) {
+		s.SetModels(v)
+	})
+}
+
+// UpdateModels sets the "models" field to the value that was provided on create.
+func (u *AccountGroupUpsertOne) UpdateModels() *AccountGroupUpsertOne {
+	return u.Update(func(s *AccountGroupUpsert) {
+		s.UpdateModels()
+	})
+}
+
+// ClearModels clears the value of the "models" field.
+func (u *AccountGroupUpsertOne) ClearModels() *AccountGroupUpsertOne {
+	return u.Update(func(s *AccountGroupUpsert) {
+		s.ClearModels()
 	})
 }
 
@@ -626,6 +675,27 @@ func (u *AccountGroupUpsertBulk) AddPriority(v int) *AccountGroupUpsertBulk {
 func (u *AccountGroupUpsertBulk) UpdatePriority() *AccountGroupUpsertBulk {
 	return u.Update(func(s *AccountGroupUpsert) {
 		s.UpdatePriority()
+	})
+}
+
+// SetModels sets the "models" field.
+func (u *AccountGroupUpsertBulk) SetModels(v []string) *AccountGroupUpsertBulk {
+	return u.Update(func(s *AccountGroupUpsert) {
+		s.SetModels(v)
+	})
+}
+
+// UpdateModels sets the "models" field to the value that was provided on create.
+func (u *AccountGroupUpsertBulk) UpdateModels() *AccountGroupUpsertBulk {
+	return u.Update(func(s *AccountGroupUpsert) {
+		s.UpdateModels()
+	})
+}
+
+// ClearModels clears the value of the "models" field.
+func (u *AccountGroupUpsertBulk) ClearModels() *AccountGroupUpsertBulk {
+	return u.Update(func(s *AccountGroupUpsert) {
+		s.ClearModels()
 	})
 }
 

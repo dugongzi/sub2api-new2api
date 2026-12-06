@@ -32,10 +32,21 @@ func canvasOrderValid(members map[int64]int, ids []int64) bool {
 	}
 	return true
 }
-func canvasVersion(m map[int64]int) string {
+
+// canvasModelsKeySQL renders a membership's model list as the canvasVersion key; NULL,
+// empty and non-array values give an empty string.
+const canvasModelsKeySQL = `coalesce((SELECT string_agg(t.m, chr(31) ORDER BY t.o) FROM jsonb_array_elements_text(CASE WHEN jsonb_typeof(e.models)='array' THEN e.models END) WITH ORDINALITY AS t(m,o)),'')`
+
+// canvasVersion hashes each member's priority and, when set, its model list (entries joined
+// by U+001F). It must match the versions CTE in account_group_canvas_read.go.
+func canvasVersion(m map[int64]int, models map[int64]string) string {
 	parts := make([]string, 0, len(m))
 	for _, id := range slices.Sorted(maps.Keys(m)) {
-		parts = append(parts, fmt.Sprintf("%d:%d", id, m[id]))
+		part := fmt.Sprintf("%d:%d", id, m[id])
+		if key := models[id]; key != "" {
+			part += ":" + key
+		}
+		parts = append(parts, part)
 	}
 	sum := md5.Sum([]byte(strings.Join(parts, ",")))
 	return hex.EncodeToString(sum[:])
@@ -80,6 +91,7 @@ func (r *accountRepository) SaveCanvas(ctx context.Context, c service.CanvasChan
 	pr := adminaccess.RestrictedFromContext(ctx)
 	members := map[int64]map[int64]int{}
 	before := map[int64]map[int64]int{}
+	memberModels := map[int64]map[int64]string{}
 	platforms := map[int64]string{}
 	accounts := map[int64]canvasAccount{}
 	for _, gid := range slices.Sorted(maps.Keys(c.Versions)) {
@@ -98,19 +110,25 @@ func (r *accountRepository) SaveCanvas(ctx context.Context, c service.CanvasChan
 			return nil, canvasDenied()
 		}
 		platforms[gid] = platform
-		rows, err := tx.QueryContext(ctx, `SELECT e.account_id,e.priority FROM account_groups e JOIN accounts a ON a.id=e.account_id WHERE e.group_id=$1 AND a.deleted_at IS NULL`, gid)
+		rows, err := tx.QueryContext(ctx, `SELECT e.account_id,e.priority,`+canvasModelsKeySQL+` FROM account_groups e JOIN accounts a ON a.id=e.account_id WHERE e.group_id=$1 AND a.deleted_at IS NULL`, gid)
 		if err != nil {
 			return nil, err
 		}
 		m := map[int64]int{}
+		mk := map[int64]string{}
 		for rows.Next() {
 			var id int64
 			var p int
-			if err = rows.Scan(&id, &p); err != nil {
+			var key string
+			if err = rows.Scan(&id, &p, &key); err != nil {
 				return nil, errors.Join(err, rows.Close())
 			}
 			m[id] = p
+			if key != "" {
+				mk[id] = key
+			}
 		}
+		memberModels[gid] = mk
 		err = errors.Join(rows.Err(), rows.Close())
 		if err != nil {
 			return nil, err
@@ -129,12 +147,18 @@ func (r *accountRepository) SaveCanvas(ctx context.Context, c service.CanvasChan
 				}
 			}
 		}
-		if version := canvasVersion(visible); version != c.Versions[gid] {
+		if version := canvasVersion(visible, mk); version != c.Versions[gid] {
 			return nil, service.ErrCanvasConflict.WithMetadata(map[string]string{"group_id": fmt.Sprint(gid), "version": version})
 		}
 		members[gid] = m
 		before[gid] = maps.Clone(m)
 	}
+	// Membership model allowlists are applied after adds and reorders so one save can add and narrow.
+	type membershipModels struct {
+		groupID, accountID int64
+		models             []string
+	}
+	var modelUpdates []membershipModels
 	for _, op := range c.Operations {
 		m := members[op.GroupID]
 		ids := op.AccountIDs
@@ -182,10 +206,16 @@ func (r *accountRepository) SaveCanvas(ctx context.Context, c service.CanvasChan
 			for i, id := range ids {
 				m[id] = i + 1
 			}
+		case "models":
+			if !exists {
+				return nil, service.ErrCanvasConflict
+			}
+			models, _ := service.NormalizeMembershipModels(op.Models)
+			modelUpdates = append(modelUpdates, membershipModels{groupID: op.GroupID, accountID: op.AccountID, models: models})
 		}
 	}
 	changed := map[int64][]int64{}
-	versions := map[int64]string{}
+	visibleByGroup := map[int64]map[int64]int{}
 	for gid, m := range members {
 		old := before[gid]
 		for id := range old {
@@ -209,7 +239,40 @@ func (r *accountRepository) SaveCanvas(ctx context.Context, c service.CanvasChan
 			}
 			changed[id] = append(changed[id], gid)
 		}
-		versions[gid] = canvasVersion(visible)
+		visibleByGroup[gid] = visible
+		for id := range memberModels[gid] {
+			if _, ok := m[id]; !ok {
+				delete(memberModels[gid], id)
+			}
+		}
+	}
+	for _, u := range modelUpdates {
+		if _, ok := members[u.groupID][u.accountID]; !ok {
+			return nil, service.ErrCanvasConflict
+		}
+		var stored any
+		if len(u.models) > 0 {
+			encoded, err := json.Marshal(u.models)
+			if err != nil {
+				return nil, err
+			}
+			stored = string(encoded)
+		}
+		if _, err = tx.ExecContext(ctx, `UPDATE account_groups SET models=$3::jsonb WHERE group_id=$1 AND account_id=$2`, u.groupID, u.accountID, stored); err != nil {
+			return nil, err
+		}
+		if !slices.Contains(changed[u.accountID], u.groupID) {
+			changed[u.accountID] = append(changed[u.accountID], u.groupID)
+		}
+		if len(u.models) > 0 {
+			memberModels[u.groupID][u.accountID] = strings.Join(u.models, "\x1f")
+		} else {
+			delete(memberModels[u.groupID], u.accountID)
+		}
+	}
+	versions := map[int64]string{}
+	for gid, visible := range visibleByGroup {
+		versions[gid] = canvasVersion(visible, memberModels[gid])
 	}
 	// The canvas protocol has no mixed-channel confirmation. Require the regular
 	// editor when an addition would leave both incompatible channels in a group.

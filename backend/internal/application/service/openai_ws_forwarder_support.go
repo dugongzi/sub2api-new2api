@@ -842,6 +842,9 @@ func (s *OpenAIGatewayService) resolveAccountByPreviousResponseIDForCapability(
 	if requestedModel != "" && !supportsOpenAIRequestModel(account, requestedModel, openAIRequestModelForSupport(ctx, requestedModel), requireCompact) {
 		return 0, nil, "", nil
 	}
+	if !account.MembershipAllowsModel(groupID, requestedModel) {
+		return 0, nil, "", nil
+	}
 	if !account.SupportsOpenAIEndpointCapability(requiredCapability) {
 		return 0, nil, "", nil
 	}
@@ -874,6 +877,9 @@ func (s *OpenAIGatewayService) resolveAccountByPreviousResponseIDForCapability(
 			return 0, nil, "", nil
 		}
 		if requestedModel != "" && !supportsOpenAIRequestModel(latest, requestedModel, openAIRequestModelForSupport(ctx, requestedModel), requireCompact) {
+			return 0, nil, "", nil
+		}
+		if !latest.MembershipAllowsModel(groupID, requestedModel) {
 			return 0, nil, "", nil
 		}
 		if !latest.SupportsOpenAIEndpointCapability(requiredCapability) {

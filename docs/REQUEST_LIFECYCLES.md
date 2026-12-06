@@ -45,6 +45,8 @@ OpenAI 文本 Responses 流式请求在本地校验和安全检查通过后、�
 
 模型字段在鉴权之后、分组白名单和合成路由改写之前必须通过 `GatewayModelValidation`。JSON 顶层 `model`、`session` 和 `session.model` 的重复键（含大小写与转义别名），以及 multipart 重复 `model`/`session` 字段返回协议兼容的 400；该检查不依赖模型白名单开关。Responses WebSocket 在每个原始客户端帧读入时执行同一检查，歧义帧以 1008 关闭，避免调度、上游解析和计费分别采用首值或末值。工具 schema 和消息内容中的模型字段不属于这一边界。
 
+账号在某分组内可再配置成员级模型白名单（`account_groups.models`）。为空时继承账号自身的模型；非空时与账号支持的模型取交集，按客户端书写的模型名匹配（锚定、大小写不敏感、`*` 通配）。网关与 OpenAI 调度的候选判定、previous_response 粘连、复核路径、Responses WebSocket 后续换模型、批量图片任务选号，以及 `/v1/models` 与 Codex `/models` 清单都按“当前调度分组 + 该账号”的白名单过滤；没有分组的简易模式共享池不受它约束。白名单变化会改变画布分组版本，并在复制账号、复制分组和质检降级后恢复时保留。
+
 用户端 API Key 创建与分组修改统一校验每个 `group_id`/`group_bindings` 候选的 active 状态及用户授权；原绑定列表完全不变时，改名或编辑自有 Key 的消费上限仍允许保存，已经停用的旧候选由运行时路由过滤。`quota` 是 Key 的自设消费上限，余额与订阅扣费不因调整它而豁免。
 
 API Key 的 IP 白名单/黑名单随鉴权快照预编译；较大的规则集使用 [IP 前缀布隆过滤器](../backend/internal/shared/ip/README.md) 快速排除不匹配的网络，可能命中时仍执行精确 CIDR 比较。通用与 Gemini 原生入口共用该规则，无额外 DB/Redis 查询，黑名单优先与拒绝响应保持原有语义。

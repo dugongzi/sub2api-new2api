@@ -32,6 +32,11 @@ func (AccountGroup) Fields() []ent.Field {
 		field.Int64("group_id"),
 		field.Int("priority").
 			Default(50),
+		// models narrows which models this account serves inside this group. Empty inherits the
+		// account's own model support; a non-empty list is intersected with it.
+		field.JSON("models", []string{}).
+			Optional().
+			SchemaType(map[string]string{dialect.Postgres: "jsonb"}),
 		field.Time("created_at").
 			Immutable().
 			Default(time.Now).

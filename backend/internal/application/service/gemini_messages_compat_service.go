@@ -141,7 +141,7 @@ func (s *GeminiMessagesCompatService) SelectAccountForModelWithExclusions(ctx co
 		if account == nil || (account.Platform != platform && (!useMixedScheduling || account.Platform != PlatformAntigravity || !account.IsMixedSchedulingEnabled())) {
 			return false
 		}
-		return requestedModel == "" || s.isModelSupportedByAccount(account, requestedModel) && account.IsSchedulableForModelWithContext(requestCtx, requestedModel)
+		return requestedModel == "" || s.isModelSupportedByAccount(account, requestedModel) && membershipAllowsModelInContext(requestCtx, account, requestedModel) && account.IsSchedulableForModelWithContext(requestCtx, requestedModel)
 	})
 
 	cacheKey := "gemini:" + sessionHash
@@ -297,6 +297,9 @@ func (s *GeminiMessagesCompatService) isAccountUsableForRequestWithPrecheck(
 	// 检查模型支持
 	// Check model support
 	if requestedModel != "" && !s.isModelSupportedByAccount(account, requestedModel) {
+		return false
+	}
+	if !membershipAllowsModelInContext(ctx, account, requestedModel) {
 		return false
 	}
 

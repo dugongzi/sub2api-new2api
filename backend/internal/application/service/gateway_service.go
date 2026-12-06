@@ -1322,23 +1322,51 @@ func (s *GatewayService) GetAvailableModelsWithError(ctx context.Context, groupI
 	hasUnobservedOAuth := false
 
 	for _, acc := range accounts {
+		// A membership model list narrows what this account offers inside the group.
+		var membership GroupModelAllowlist
+		if groupID != nil {
+			membership = acc.MembershipModelAllowlist(*groupID)
+		}
 		if acc.IsOAuth() && !acc.HasExplicitModelMapping() {
 			if supportedModels, ok := acc.OAuthSupportedModels(); ok {
 				hasSnapshot = true
 				for _, model := range supportedModels {
-					modelSet[model] = struct{}{}
+					if membership.Allows(model) {
+						modelSet[model] = struct{}{}
+					}
 				}
 				continue
 			}
-			hasUnobservedOAuth = true
+			if !membership.Enabled {
+				hasUnobservedOAuth = true
+			}
 		}
 		mapping := acc.GetModelMapping()
 		if len(mapping) > 0 {
 			hasExplicitMapping = true
 			for model := range mapping {
-				modelSet[model] = struct{}{}
+				if membership.Allows(model) {
+					modelSet[model] = struct{}{}
+				}
+			}
+			// Wildcard mapping keys never match a concrete membership entry; list the
+			// concrete entries the mapping does serve instead.
+			for _, model := range membership.Models {
+				if model = strings.TrimSpace(model); model != "" && !strings.Contains(model, "*") && acc.IsModelSupported(model) {
+					modelSet[model] = struct{}{}
+				}
 			}
 			continue
+		}
+		// Without its own list the account serves anything; the membership list is then
+		// the whole offer, minus wildcard patterns that name no concrete model.
+		if membership.Enabled {
+			hasExplicitMapping = true
+			for _, model := range membership.Models {
+				if model = strings.TrimSpace(model); model != "" && !strings.Contains(model, "*") {
+					modelSet[model] = struct{}{}
+				}
+			}
 		}
 	}
 

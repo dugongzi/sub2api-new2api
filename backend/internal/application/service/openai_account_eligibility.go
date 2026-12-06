@@ -57,6 +57,9 @@ func isOpenAICompatibleAccountEligibleForRequest(ctx context.Context, account *A
 	if requestedModel != "" && !supportsOpenAIRequestModel(account, requestedModel, openAIRequestModelForSupport(ctx, requestedModel), requireCompact) {
 		return false
 	}
+	if !membershipAllowsModelInContext(ctx, account, requestedModel) {
+		return false
+	}
 	if account.IsGrok() && requiredCapability == OpenAIEndpointCapabilityGrokMediaGeneration {
 		eligible, reason := account.GrokMediaGenerationEligibility()
 		if !eligible {

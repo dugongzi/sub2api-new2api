@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strings"
+
 	infraerrors "github.com/DR-lin-eng/sub2api-no2api/internal/shared/errors"
 )
 
@@ -21,7 +23,41 @@ type CanvasOperation struct {
 	AccountID  int64   `json:"account_id"`
 	GroupID    int64   `json:"group_id"`
 	AccountIDs []int64 `json:"account_ids"`
+	// Models is the "models" operation's per-membership allowlist; empty clears it.
+	Models []string `json:"models,omitempty"`
 }
+
+// Limits for a membership model allowlist.
+const (
+	canvasMaxMembershipModels = 200
+	canvasMaxModelNameLength  = 200
+)
+
+// NormalizeMembershipModels trims, drops empties and de-duplicates a membership allowlist
+// case-insensitively (matching is case-insensitive) while keeping its order. A pattern of
+// only * allows everything, so a list holding one means "inherit" and normalizes to empty.
+// ok is false when it exceeds the limits.
+func NormalizeMembershipModels(models []string) ([]string, bool) {
+	out := make([]string, 0, len(models))
+	seen := make(map[string]bool, len(models))
+	for _, model := range models {
+		model = strings.TrimSpace(model)
+		key := strings.ToLower(model)
+		if model == "" || seen[key] {
+			continue
+		}
+		if len(model) > canvasMaxModelNameLength {
+			return nil, false
+		}
+		if strings.Trim(model, "*") == "" {
+			return []string{}, true
+		}
+		seen[key] = true
+		out = append(out, model)
+	}
+	return out, len(out) <= canvasMaxMembershipModels
+}
+
 type CanvasChanges struct {
 	Versions   map[int64]string  `json:"group_versions"`
 	Operations []CanvasOperation `json:"operations"`
@@ -42,11 +78,18 @@ func (c CanvasChanges) Validate() error {
 		seen[op.GroupID] = true
 		switch op.Type {
 		case "add", "remove":
+			if op.AccountID <= 0 || op.AccountIDs != nil || op.Models != nil {
+				return ErrCanvasInvalid
+			}
+		case "models":
 			if op.AccountID <= 0 || op.AccountIDs != nil {
 				return ErrCanvasInvalid
 			}
+			if _, ok := NormalizeMembershipModels(op.Models); !ok {
+				return ErrCanvasInvalid
+			}
 		case "reorder":
-			if op.AccountID != 0 || op.AccountIDs == nil {
+			if op.AccountID != 0 || op.AccountIDs == nil || op.Models != nil {
 				return ErrCanvasInvalid
 			}
 		default:

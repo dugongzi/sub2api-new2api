@@ -23,12 +23,11 @@ import '@vue-flow/core/dist/style.css';
 import '@vue-flow/core/dist/theme-default.css';
 import {
   canvasApi,
+  type CanvasOperation,
   type Entity,
   type Graph,
   type Kind,
   type Member,
-  type Membership,
-  type Order,
   type Page,
   type Relation,
   type Target,
@@ -540,8 +539,19 @@ const edgeDetails = computed(() => {
   const account = entities.value.get(key('account', relation.account_id));
   const group = entities.value.get(key('group', relation.group_id));
   if (!account || !group) return;
-  return { account, group, relation, pending: draft.memberships.value.some(op => op.type === 'add' && op.account_id === account.id && op.group_id === group.id) };
+  const savedModels = relation.models ?? [];
+  const models = draft.stagedModels(group.id, account.id) ?? savedModels;
+  return { account, group, relation, models, savedModels, locked: saving.value || conflicts.value.includes(group.id), pending: draft.memberships.value.some(op => op.type === 'add' && op.account_id === account.id && op.group_id === group.id) };
 });
+function changeModels(groupId: number, accountId: number, models: string[]) {
+  if (saving.value || conflicts.value.includes(groupId) || !groupOrderable(groupId)) return;
+  const relation = findCanvasRelation(relations.value, accountId, groupId);
+  try {
+    draft.setModels(groupId, accountId, models, relation?.models ?? [], version(groupId));
+  } catch (e) {
+    issue(e);
+  }
+}
 function relationSpread(e: Relation) {
   const group = entities.value.get(key('group', e.group_id));
   const cost = canvasCost(entities.value.get(key('account', e.account_id)), group);
@@ -862,13 +872,17 @@ function close() {
     emit('close');
 }
 const exportPanel = ref<HTMLElement>();
-function changeColor(op: Membership | Order) {
+function changeColor(op: CanvasOperation) {
   return op.type === 'add' ? 'var(--c-account)' : op.type === 'remove' ? 'var(--danger)' : 'var(--warn-mid)';
 }
-function changeKind(op: Membership | Order) {
-  return op.type === 'add' ? text('changeAdd') : op.type === 'remove' ? text('changeRemove') : text('changeModify');
+function changeKind(op: CanvasOperation) {
+  return op.type === 'add' ? text('changeAdd') : op.type === 'remove' ? text('changeRemove') : op.type === 'models' ? text('changeModels') : text('changeModify');
 }
-function changeText(op: Membership | Order) {
+function changeText(op: CanvasOperation) {
+  if (op.type === 'models') {
+    const list = op.models.length ? op.models.join(', ') : text('modelsInherit');
+    return `${entityName('account', op.account_id)} → ${entityName('group', op.group_id)}: ${list}`;
+  }
   if (op.type === 'reorder') {
     // A big group's full order would fill the dialog; show the head of the new order and the member count.
     const head = op.account_ids.slice(0, 3).map(id => entityName('account', id)).join(' → ');
@@ -876,7 +890,7 @@ function changeText(op: Membership | Order) {
   }
   return `${entityName('account', op.account_id)} → ${entityName('group', op.group_id)}`;
 }
-const changeKey = (op: Membership | Order) => `${op.type}-${op.group_id}-${op.type === 'reorder' ? 'order' : op.account_id}`;
+const changeKey = (op: CanvasOperation) => `${op.type}-${op.group_id}-${op.type === 'reorder' ? 'order' : op.account_id}`;
 function closeExport() {
   exportReview.value = undefined;
   sheet.value?.focus();
@@ -1318,6 +1332,7 @@ onMounted(() => {
             @locate-edge="locateMemberEdge"
             @reorder="reorder"
             @priority="changePriority"
+            @models="changeModels"
             @remove="removeEdge"
             @sort-group="sortGroupByMargin"
           />

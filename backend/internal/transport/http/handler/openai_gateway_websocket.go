@@ -752,6 +752,11 @@ func (h *OpenAIGatewayHandler) ResponsesWebSocket(c *gin.Context) {
 				if turn > 1 && !mappedModelUnchanged && !account.IsModelSupported(model) && !account.IsModelSupported(mapping.MappedModel) {
 					return "", newOpenAIWSUnsupportedModelSwitchError(mapping.MappedModel)
 				}
+				// A later turn may switch models; the account must still be allowed that model
+				// inside the group it was scheduled for.
+				if turn > 1 && !account.MembershipAllowsModel(apiKey.GroupID, model) {
+					return "", newOpenAIWSUnsupportedModelSwitchError(mapping.MappedModel)
+				}
 				turnChannelMapping.Store(turn, model, mapping)
 				return mapping.MappedModel, nil
 			},

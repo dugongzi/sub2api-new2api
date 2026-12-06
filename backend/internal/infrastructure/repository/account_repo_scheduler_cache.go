@@ -183,6 +183,17 @@ func (r *accountRepository) BindGroups(ctx context.Context, accountID int64, gro
 		txClient = r.client
 	}
 
+	// Rebinding replaces the rows; keep the per-group model narrowing of groups that stay bound.
+	keptModels := make(map[int64][]string)
+	existingRows, err := txClient.AccountGroup.Query().Where(dbaccountgroup.AccountIDEQ(accountID)).All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, row := range existingRows {
+		if len(row.Models) > 0 {
+			keptModels[row.GroupID] = row.Models
+		}
+	}
 	if _, err := txClient.AccountGroup.Delete().Where(dbaccountgroup.AccountIDEQ(accountID)).Exec(ctx); err != nil {
 		return err
 	}
@@ -196,11 +207,14 @@ func (r *accountRepository) BindGroups(ctx context.Context, accountID int64, gro
 
 	builders := make([]*dbent.AccountGroupCreate, 0, len(groupIDs))
 	for i, groupID := range groupIDs {
-		builders = append(builders, txClient.AccountGroup.Create().
+		builder := txClient.AccountGroup.Create().
 			SetAccountID(accountID).
 			SetGroupID(groupID).
-			SetPriority(i+1),
-		)
+			SetPriority(i + 1)
+		if models, ok := keptModels[groupID]; ok {
+			builder = builder.SetModels(models)
+		}
+		builders = append(builders, builder)
 	}
 
 	if _, err := txClient.AccountGroup.CreateBulk(builders...).Save(ctx); err != nil {
@@ -217,4 +231,32 @@ func (r *accountRepository) BindGroups(ctx context.Context, accountID int64, gro
 		logger.LegacyPrintf("repository.account", "[SchedulerOutbox] enqueue bind groups failed: account=%d err=%v", accountID, err)
 	}
 	return nil
+}
+
+// RestoreAccountGroupModels re-applies membership model lists on rows that exist now.
+// Lists for groups the account is no longer bound to are ignored.
+func (r *accountRepository) RestoreAccountGroupModels(ctx context.Context, accountID int64, models map[int64][]string) error {
+	if len(models) == 0 {
+		return nil
+	}
+	if scoped := r.accountTransactionScope(ctx); scoped != r {
+		r = scoped
+	}
+	changed := make([]int64, 0, len(models))
+	for groupID, list := range models {
+		affected, err := r.client.AccountGroup.Update().
+			Where(dbaccountgroup.AccountIDEQ(accountID), dbaccountgroup.GroupIDEQ(groupID)).
+			SetModels(list).
+			Save(ctx)
+		if err != nil {
+			return err
+		}
+		if affected > 0 {
+			changed = append(changed, groupID)
+		}
+	}
+	if len(changed) == 0 {
+		return nil
+	}
+	return enqueueSchedulerOutbox(ctx, r.sql, service.SchedulerOutboxEventAccountGroupsChanged, &accountID, nil, buildSchedulerGroupPayload(changed))
 }

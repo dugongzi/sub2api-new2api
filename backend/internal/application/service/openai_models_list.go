@@ -511,8 +511,50 @@ func projectAccountModelsBody(body []byte, account *Account, group *Group, codex
 	if err != nil {
 		return nil, err
 	}
+	if group != nil {
+		projected, err = filterModelsBodyByMembership(projected, account.MembershipModelAllowlist(group.ID), codex)
+		if err != nil {
+			return nil, err
+		}
+	}
 	filtered, _, err := filterRetiredOpenAIPublicModelsBody(projected, []Account{*account}, codex)
 	return filtered, err
+}
+
+// filterModelsBodyByMembership drops entries the account may not serve inside the group.
+// The body is returned untouched when the membership lists no models.
+func filterModelsBodyByMembership(body []byte, membership GroupModelAllowlist, codex bool) ([]byte, error) {
+	if !membership.Enabled {
+		return body, nil
+	}
+	field, idField := "data", "id"
+	if codex {
+		field, idField = "models", "slug"
+	}
+	envelope, entries, err := modelCatalogEntries(body, field)
+	if err != nil {
+		return nil, err
+	}
+	kept := make([]json.RawMessage, 0, len(entries))
+	for _, raw := range entries {
+		var entry map[string]json.RawMessage
+		if json.Unmarshal(raw, &entry) != nil {
+			continue
+		}
+		var id string
+		if json.Unmarshal(entry[idField], &id) != nil || !membership.Allows(id) {
+			continue
+		}
+		kept = append(kept, raw)
+	}
+	if len(kept) == len(entries) {
+		return body, nil
+	}
+	envelope[field], err = json.Marshal(kept)
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(envelope)
 }
 
 // projectAccountModelAliases 保留源条目的元数据，绝不修改共享响应，
@@ -828,4 +870,18 @@ func (s *OpenAIGatewayService) fetchScheduledOpenAIModels(ctx context.Context, g
 		excluded[account.ID] = struct{}{}
 	}
 	return nil, lastErr
+}
+
+// MembershipNarrowsModels reports whether the account's membership in group lists models.
+func MembershipNarrowsModels(account *Account, group *Group) bool {
+	return account != nil && group != nil && account.MembershipModelAllowlist(group.ID).Enabled
+}
+
+// FilterCodexModelsBodyByMembership drops Codex manifest entries the account may not serve
+// inside group. The body is returned untouched when the membership lists no models.
+func FilterCodexModelsBodyByMembership(body []byte, account *Account, group *Group) ([]byte, error) {
+	if !MembershipNarrowsModels(account, group) {
+		return body, nil
+	}
+	return filterModelsBodyByMembership(body, account.MembershipModelAllowlist(group.ID), true)
 }

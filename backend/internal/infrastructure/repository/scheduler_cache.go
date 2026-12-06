@@ -1555,6 +1555,7 @@ func filterSchedulerAccountGroups(accountGroups []service.AccountGroup) []servic
 			AccountID: ag.AccountID,
 			GroupID:   ag.GroupID,
 			Priority:  ag.Priority,
+			Models:    ag.Models,
 			CreatedAt: ag.CreatedAt,
 		})
 	}

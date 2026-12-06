@@ -9,6 +9,7 @@ import type { GroupPlatform } from '@/types'
 import type { Kind, Relation, Member, Entity, CanvasDetails } from '../../data/datasources/accountGroupCanvas'
 import { isConfirmedUngrouped, relationWarnings } from '../accountGroupDraft'
 import { canvasCost } from '../canvasCost'
+import CanvasMemberModels from './CanvasMemberModels.vue'
 
 const costSourceKey = { probe: 'costSourceProbe', manual: 'costSourceManual', account: 'costSourceAccount' } as const
 
@@ -17,7 +18,7 @@ export type GroupPatch = { profit_control_enabled?: boolean; profit_min_margin?:
 const props = defineProps<{
   node?: CanvasDetails
   editable?: boolean
-  edge?: { relation: Relation; account: Entity; group: Entity; pending?: boolean }
+  edge?: { relation: Relation; account: Entity; group: Entity; pending?: boolean; locked?: boolean; models?: string[]; savedModels?: string[] }
   memberOrder?: { groupId: number; members: Member[]; ids: number[]; price?: number | null; locked?: boolean }
   saveNote?: (kind: Kind, id: number, text: string) => Promise<boolean>
   saveGroup?: (id: number, patch: GroupPatch) => Promise<boolean>
@@ -30,6 +31,7 @@ const emit = defineEmits<{
   remove: [relation: Relation]
   reorder: [groupId: number, ids: number[]]
   priority: [groupId: number, accountId: number, priority: number]
+  models: [groupId: number, accountId: number, models: string[]]
   sortGroup: [groupId: number]
 }>()
 const { t } = useI18n()
@@ -63,6 +65,13 @@ const edgeWarnings = computed(() => {
     text: p(warning.key, warning.values?.status ? { ...warning.values, status: statusLabel(warning.values.status) } : warning.values),
   }))
 })
+// Pending edges have no membership row yet; a locked edge (saving or conflicted group) refuses edits.
+const canEditModels = computed(() => !!props.editable && !props.edge?.pending && !props.edge?.locked)
+function editModels(models: string[]) {
+  const edge = props.edge
+  if (!edge || !canEditModels.value) return
+  emit('models', edge.group.id, edge.account.id, models)
+}
 function editPriority(event: Event) {
   const edge = props.edge
   if (!edge || !canEditPriority.value) return
@@ -212,6 +221,13 @@ watch(() => props.node && `${props.node.kind}-${props.node.id}`, () => cancelNot
             @change="editPriority"
           />
         </div>
+        <CanvasMemberModels
+          :account-id="edge.account.id"
+          :models="edge.models ?? []"
+          :disabled="!canEditModels"
+          :pending="edge.pending"
+          @change="editModels"
+        />
         <div class="field">
           <label>{{ p('cost') }} <small>{{ p('costFromAccount') }}</small></label>
           <input type="text" class="readonly" :value="times(canvasCost(edge.account, edge.group))" readonly />

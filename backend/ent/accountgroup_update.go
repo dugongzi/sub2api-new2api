@@ -9,6 +9,7 @@ import (
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"entgo.io/ent/dialect/sql/sqljson"
 	"entgo.io/ent/schema/field"
 	"github.com/DR-lin-eng/sub2api-no2api/ent/account"
 	"github.com/DR-lin-eng/sub2api-no2api/ent/accountgroup"
@@ -75,6 +76,24 @@ func (_u *AccountGroupUpdate) SetNillablePriority(v *int) *AccountGroupUpdate {
 // AddPriority adds value to the "priority" field.
 func (_u *AccountGroupUpdate) AddPriority(v int) *AccountGroupUpdate {
 	_u.mutation.AddPriority(v)
+	return _u
+}
+
+// SetModels sets the "models" field.
+func (_u *AccountGroupUpdate) SetModels(v []string) *AccountGroupUpdate {
+	_u.mutation.SetModels(v)
+	return _u
+}
+
+// AppendModels appends value to the "models" field.
+func (_u *AccountGroupUpdate) AppendModels(v []string) *AccountGroupUpdate {
+	_u.mutation.AppendModels(v)
+	return _u
+}
+
+// ClearModels clears the value of the "models" field.
+func (_u *AccountGroupUpdate) ClearModels() *AccountGroupUpdate {
+	_u.mutation.ClearModels()
 	return _u
 }
 
@@ -160,6 +179,17 @@ func (_u *AccountGroupUpdate) sqlSave(ctx context.Context) (_node int, err error
 	}
 	if value, ok := _u.mutation.AddedPriority(); ok {
 		_spec.AddField(accountgroup.FieldPriority, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.Models(); ok {
+		_spec.SetField(accountgroup.FieldModels, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedModels(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, accountgroup.FieldModels, value)
+		})
+	}
+	if _u.mutation.ModelsCleared() {
+		_spec.ClearField(accountgroup.FieldModels, field.TypeJSON)
 	}
 	if _u.mutation.AccountCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -288,6 +318,24 @@ func (_u *AccountGroupUpdateOne) AddPriority(v int) *AccountGroupUpdateOne {
 	return _u
 }
 
+// SetModels sets the "models" field.
+func (_u *AccountGroupUpdateOne) SetModels(v []string) *AccountGroupUpdateOne {
+	_u.mutation.SetModels(v)
+	return _u
+}
+
+// AppendModels appends value to the "models" field.
+func (_u *AccountGroupUpdateOne) AppendModels(v []string) *AccountGroupUpdateOne {
+	_u.mutation.AppendModels(v)
+	return _u
+}
+
+// ClearModels clears the value of the "models" field.
+func (_u *AccountGroupUpdateOne) ClearModels() *AccountGroupUpdateOne {
+	_u.mutation.ClearModels()
+	return _u
+}
+
 // SetAccount sets the "account" edge to the Account entity.
 func (_u *AccountGroupUpdateOne) SetAccount(v *Account) *AccountGroupUpdateOne {
 	return _u.SetAccountID(v.ID)
@@ -402,6 +450,17 @@ func (_u *AccountGroupUpdateOne) sqlSave(ctx context.Context) (_node *AccountGro
 	}
 	if value, ok := _u.mutation.AddedPriority(); ok {
 		_spec.AddField(accountgroup.FieldPriority, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.Models(); ok {
+		_spec.SetField(accountgroup.FieldModels, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedModels(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, accountgroup.FieldModels, value)
+		})
+	}
+	if _u.mutation.ModelsCleared() {
+		_spec.ClearField(accountgroup.FieldModels, field.TypeJSON)
 	}
 	if _u.mutation.AccountCleared() {
 		edge := &sqlgraph.EdgeSpec{
