@@ -81,6 +81,18 @@ describe('ChannelMonitorBoardGrid', () => {
     expect(names()).toEqual(['Target 2', 'Target 1'])
   })
 
+  it('shows an animated end-of-board indicator while more stream batches are loading', async () => {
+    const wrapper = mountGrid([card(1, 1)])
+
+    expect(wrapper.find('[data-testid="channel-monitor-stream-loading"]').exists()).toBe(false)
+    await wrapper.setProps({ loading: true })
+
+    const indicator = wrapper.get('[data-testid="channel-monitor-stream-loading"]')
+    expect(indicator.attributes('role')).toBe('status')
+    expect(indicator.text()).toContain('channelStatus.board.loadingMore')
+    expect(indicator.find('.stream-spinner').exists()).toBe(true)
+  })
+
   it('sorts cards within each provider by the selected default multiplier', async () => {
     const wrapper = mountGrid([card(1, 0.8), card(2, 1.2)])
     await wrapper.get('button[aria-label="channelStatus.board.sort"]').trigger('click')

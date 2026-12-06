@@ -707,6 +707,7 @@ export default {
     board: {
       targetCount: '{n} targets',
       channelCount: '{n} channels',
+      loadingMore: 'Loading more channels…',
       multiplier: 'Multiplier',
       active: 'Active',
       passive: 'Passive',

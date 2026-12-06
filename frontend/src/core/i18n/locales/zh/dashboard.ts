@@ -712,6 +712,7 @@ export default {
     board: {
       targetCount: '{n} 个目标',
       channelCount: '{n} 个渠道',
+      loadingMore: '正在继续加载渠道…',
       multiplier: '倍率',
       active: '主动',
       passive: '被动',

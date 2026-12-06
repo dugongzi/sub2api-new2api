@@ -1,5 +1,5 @@
 <template>
-  <div v-if="eligible" class="inline-flex w-fit min-w-[8rem] flex-col items-start gap-1" data-testid="upstream-information">
+  <div v-if="eligible || hasManualRate" class="inline-flex w-fit min-w-[8rem] flex-col items-start gap-1" data-testid="upstream-information">
     <div class="flex h-6 min-w-[7rem] items-center gap-1" data-testid="upstream-rate-row">
       <HelpTooltip class="-ml-1" width-class="w-max max-w-[calc(100vw-2rem)]" data-testid="upstream-billing-details">
         <template #trigger>
@@ -12,7 +12,10 @@
         </span>
         </template>
         <div class="space-y-1">
-        <template v-if="hasEffectiveRate && data">
+        <p v-if="manualRate != null" data-testid="upstream-billing-manual-rate-active">
+          {{ t('admin.accounts.upstreamBilling.manualRateActive', { value: formatMultiplier(manualRate) }) }}
+        </p>
+        <template v-if="hasDetectedRate && data">
           <p>{{ t('admin.accounts.upstreamBilling.groupRate', { value: data.group_rate_multiplier }) }}</p>
           <p v-if="data.user_rate_multiplier != null">
             {{ t('admin.accounts.upstreamBilling.userRate', { value: data.user_rate_multiplier }) }}
@@ -32,7 +35,7 @@
           <p>{{ t('admin.accounts.upstreamBilling.effectiveRate', { value: currentEffectiveRate ?? '-' }) }}</p>
           <p>{{ t('admin.accounts.upstreamBilling.updatedAt', { value: formatDate(snapshot?.received_at) }) }}</p>
         </template>
-        <template v-else-if="stale && lastDetectedRate != null">
+        <template v-else-if="eligible && stale && lastDetectedRate != null">
           <p data-testid="upstream-billing-last-rate">
             {{ t('admin.accounts.upstreamBilling.lastDetectedRate', { value: lastDetectedRate }) }}
           </p>
@@ -43,21 +46,21 @@
             {{ t('admin.accounts.upstreamBilling.elapsedSince', { value: elapsedSinceLastSuccess }) }}
           </p>
         </template>
-        <p v-else>{{ statusLabel || '-' }}</p>
+        <p v-else-if="eligible && !hasManualRate">{{ statusLabel || '-' }}</p>
         <p
-          v-if="probeEnabled && globalProbeEnabled !== false && nextProbeAt"
+          v-if="eligible && probeEnabled && globalProbeEnabled !== false && nextProbeAt"
           data-testid="upstream-billing-next-probe"
         >
           {{ t('admin.accounts.upstreamBilling.nextProbeAt', { value: formatDate(nextProbeAt) }) }}
         </p>
-        <p class="mt-2 border-t border-white/15 pt-2" data-testid="upstream-billing-probe-state">
+        <p v-if="eligible" class="mt-2 border-t border-white/15 pt-2" data-testid="upstream-billing-probe-state">
           {{ t('admin.accounts.upstreamBilling.accountProbeState') }}
           <span :class="probeEnabled ? 'text-emerald-400' : 'text-red-400'">
             {{ probeEnabled ? t('admin.accounts.upstreamBilling.enabled') : t('admin.accounts.upstreamBilling.disabled') }}
           </span>
         </p>
         <p
-          v-if="globalProbeEnabled === false"
+          v-if="eligible && globalProbeEnabled === false"
           class="mt-1"
           data-testid="upstream-billing-global-probe-state"
         >
@@ -66,10 +69,11 @@
         </p>
         </div>
       </HelpTooltip>
-      <span v-if="hasEffectiveRate && statusLabel" :class="statusClass" class="whitespace-nowrap text-[10px] font-medium">
+      <span v-if="hasDetectedRate && statusLabel && !hasManualRate" :class="statusClass" class="whitespace-nowrap text-[10px] font-medium">
         {{ statusLabel }}
       </span>
       <button
+        v-if="eligible"
         type="button"
         class="inline-flex h-6 w-6 flex-shrink-0 items-center justify-center rounded transition-colors hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-blue-900/30"
         :class="rateActionClass"
@@ -82,7 +86,7 @@
         <Icon :name="rateActionIcon" size="xs" :class="{ 'animate-spin': probing }" />
       </button>
     </div>
-    <div class="flex h-6 min-w-[7rem] items-center gap-1" data-testid="upstream-quota-row" :aria-busy="quotaLoading">
+    <div v-if="eligible" class="flex h-6 min-w-[7rem] items-center gap-1" data-testid="upstream-quota-row" :aria-busy="quotaLoading">
       <HelpTooltip
         v-if="quota || quotaError"
         class="-ml-1"
@@ -199,6 +203,11 @@ const CLOCK_SKEW_TOLERANCE_MS = 5 * 60 * 1000
 const eligible = computed(() =>
   isUpstreamBillingProbeEligible(props.account.platform, props.account.type)
 )
+const manualRate = computed(() => {
+  const value = props.account.extra?.upstream_billing_manual_rate
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null
+})
+const hasManualRate = computed(() => manualRate.value !== null)
 const snapshot = computed<UpstreamBillingProbeSnapshot | undefined>(() => props.account.extra?.upstream_billing_probe)
 const data = computed(() => snapshot.value?.data)
 const quota = computed(() => props.quotaResult?.quota ?? null)
@@ -300,8 +309,11 @@ const statusClass = computed(() => {
   if (snapshot.value.status === 'failed') return 'text-red-600 dark:text-red-400'
   return ''
 })
-const hasEffectiveRate = computed(() => effectiveRate.value !== '-')
-const primaryValue = computed(() => hasEffectiveRate.value ? effectiveRate.value : statusLabel.value || '-')
+const hasDetectedRate = computed(() => effectiveRate.value !== '-')
+const hasEffectiveRate = computed(() => hasManualRate.value || hasDetectedRate.value)
+const primaryValue = computed(() => manualRate.value !== null
+  ? `${formatMultiplier(manualRate.value)}x`
+  : hasDetectedRate.value ? effectiveRate.value : statusLabel.value || '-')
 const isFiniteNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
 const quotaWindows = computed<UpstreamQuotaWindow[]>(() => [
   ...(quota.value?.windows ?? []),

@@ -67,9 +67,9 @@ func TestCanvasPostgres(t *testing.T) {
 		t.Fatalf("account relation type = %T", relations[0])
 	}
 	require.EqualValues(t, 1, relation["priority"])
-	// The canvas cost is the upstream rate: a probed rate beats the manual one, and the account's own multiplier stays separate.
-	require.EqualValues(t, 1, account["rate_multiplier"])
-	require.Equal(t, "probe", account["cost_source"])
+	// A manually entered upstream rate beats the probe, and the account's own multiplier stays separate.
+	require.EqualValues(t, 3, account["rate_multiplier"])
+	require.Equal(t, "manual", account["cost_source"])
 	require.EqualValues(t, 5, account["account_rate_multiplier"])
 	manual := detail(ctx, "account", 2)
 	require.EqualValues(t, 2, manual["rate_multiplier"])
@@ -91,25 +91,25 @@ func TestCanvasPostgres(t *testing.T) {
 	require.Equal(t, true, detail(ctx, "group", 2)["require_oauth_only"])
 	require.NotContains(t, detail(ctx, "group", 1), "require_oauth_only")
 	group := detail(ctx, "group", 1)
-	require.EqualValues(t, 0, group["min_spread"])
-	require.EqualValues(t, 1, group["max_spread"])
-	require.EqualValues(t, 0, group["min_margin"])
+	require.EqualValues(t, -1, group["min_spread"])
+	require.EqualValues(t, 0, group["max_spread"])
+	require.EqualValues(t, -.5, group["min_margin"])
 	require.EqualValues(t, .1, group["profit_min_margin"])
 	require.EqualValues(t, .05, group["profit_safety_buffer"])
 	require.Equal(t, false, group["profit_use_account_rate"])
-	// A group that opts into the account rate costs its members by rate_multiplier (5 and 2 against a price of 2).
+	// A group that opts into the account rate still honors manual upstream rates (3 and 2 against a price of 2).
 	_, err = db.Exec(`UPDATE groups SET profit_use_account_rate=true WHERE id=1`)
 	require.NoError(t, err)
 	byAccount := detail(ctx, "group", 1)
-	require.EqualValues(t, -3, byAccount["min_spread"])
+	require.EqualValues(t, -1, byAccount["min_spread"])
 	require.EqualValues(t, 0, byAccount["max_spread"])
 	byAccountMembers, ok := read(ctx, service.CanvasQuery{Scene: "members", Kind: "group", ID: 1, Limit: 20})["items"].([]any)
 	require.True(t, ok)
 	require.NotEmpty(t, byAccountMembers)
 	firstByAccount, ok := byAccountMembers[0].(map[string]any)
 	require.True(t, ok)
-	require.EqualValues(t, 5, firstByAccount["rate_multiplier"])
-	require.Equal(t, "account", firstByAccount["cost_source"])
+	require.EqualValues(t, 3, firstByAccount["rate_multiplier"])
+	require.Equal(t, "manual", firstByAccount["cost_source"])
 	_, err = db.Exec(`UPDATE groups SET profit_use_account_rate=false WHERE id=1`)
 	require.NoError(t, err)
 	require.Nil(t, detail(ctx, "group", 2)["min_margin"])
@@ -143,7 +143,7 @@ func TestCanvasPostgres(t *testing.T) {
 	if !ok {
 		t.Fatalf("graph edge type = %T", edges[0])
 	}
-	require.EqualValues(t, 1, edge["rate_multiplier"])
+	require.EqualValues(t, 3, edge["rate_multiplier"])
 	groups, ok := g["groups"].([]any)
 	if !ok {
 		t.Fatalf("graph groups type = %T", g["groups"])
@@ -154,7 +154,7 @@ func TestCanvasPostgres(t *testing.T) {
 		t.Fatalf("graph group type = %T", groups[0])
 	}
 	require.EqualValues(t, 1, graphGroup["id"])
-	require.EqualValues(t, 0, graphGroup["min_spread"])
+	require.EqualValues(t, -1, graphGroup["min_spread"])
 	require.Equal(t, true, graphGroup["profit_control_enabled"])
 	require.EqualValues(t, 2, graphGroup["relation_count"])
 	require.Equal(t, true, graphGroup["orderable"])
@@ -204,7 +204,7 @@ func TestCanvasPostgres(t *testing.T) {
 			require.Equal(t, "1", v["next_cursor"])
 		}
 		if scene == "profit" {
-			require.EqualValues(t, 0, v["min_spread"])
+			require.EqualValues(t, -1, v["min_spread"])
 		}
 	}
 	pr := &adminaccess.Principal{Policy: adminaccess.Policy{Rules: []adminaccess.Rule{{Permissions: []string{"accounts.read", "accounts.groups", "groups.list.read"}, AllGroups: true, AccountTypes: []string{"oauth"}}}}}
@@ -235,7 +235,8 @@ func TestCanvasPostgres(t *testing.T) {
 	if !ok {
 		t.Fatalf("full member item type = %T", fullItems[0])
 	}
-	require.EqualValues(t, 1, fullMember["rate_multiplier"])
+	require.EqualValues(t, 3, fullMember["rate_multiplier"])
+	require.Equal(t, "manual", fullMember["cost_source"])
 	for _, key := range []string{"min_spread", "max_spread", "min_margin", "profit_control_enabled", "profit_min_margin", "profit_safety_buffer"} {
 		require.NotContains(t, detail(limited, "group", 1), key)
 	}

@@ -86,6 +86,16 @@
         </article>
       </div>
     </section>
+    <div
+      v-if="loading && cards.length > 0"
+      class="stream-loading"
+      role="status"
+      aria-live="polite"
+      data-testid="channel-monitor-stream-loading"
+    >
+      <span class="stream-spinner" aria-hidden="true"></span>
+      <span>{{ t('channelStatus.board.loadingMore') }}</span>
+    </div>
     <footer v-if="visibleGroups.length" class="legend">
       <span v-for="status in ['operational', 'degraded', 'failed', 'unknown']" :key="status"><i :class="statusBarClass(status)"></i>{{ statusLabel(status as ChannelMonitorBoardActiveBucket['status']) }}</span>
     </footer>
@@ -294,6 +304,10 @@ function passiveTooltip(point: ChannelMonitorBoardPassiveBucket): string {
 .legend { display: flex; flex-wrap: wrap; gap: 13px; margin-top: 18px; color: var(--muted); font-size: 11px; }
 .legend span { display: inline-flex; align-items: center; gap: 5px; }
 .legend i { width: 6px; height: 6px; border-radius: 50%; }
+.stream-loading { display: flex; align-items: center; justify-content: center; gap: 9px; margin: 12px 0; padding: 12px; border: 1px dashed var(--line); border-radius: 10px; color: var(--muted); font-size: 12px; }
+.stream-spinner { width: 16px; height: 16px; flex: none; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: channel-monitor-spin .8s linear infinite; }
+@keyframes channel-monitor-spin { to { transform: rotate(360deg); } }
+@media(prefers-reduced-motion: reduce) { .stream-spinner { animation: none; } }
 @media(max-width: 640px) { .rate-range small { display: none; } .platform-head { gap: 6px; } }
 @media(max-width: 600px) { .filters { align-items: flex-start; flex-direction: column; gap: 8px; } .platform-options button { padding-inline: 9px; } }
 </style>

@@ -468,22 +468,27 @@ const (
 )
 
 // ProfitControlAccountCost returns the cost multiplier profit control compares with the
-// group threshold. By default that is what the upstream charges: the base rate the probe
-// reported (peak excluded), else the admin-entered upstream rate. Groups that opt into
-// the account rate, and accounts whose upstream rate is unknown, use rate_multiplier.
+// group threshold. The admin-entered upstream rate always takes precedence. Otherwise,
+// groups that opt into the account rate use rate_multiplier; other groups prefer the
+// base rate the probe reported (peak excluded), falling back to rate_multiplier.
 // ok is false when the chosen rate is missing or invalid.
 func ProfitControlAccountCost(account *Account, useAccountRate bool) (float64, string, bool) {
 	if account == nil {
 		return 0, "", false
 	}
-	if !useAccountRate {
-		if rate, ok := probedUpstreamRate(account.Extra); ok {
-			return rate, ProfitCostSourceProbe, true
-		}
-		if rate, ok := manualUpstreamRate(account.Extra); ok {
-			return rate, ProfitCostSourceManual, true
-		}
+	if rate, ok := manualUpstreamRate(account.Extra); ok {
+		return rate, ProfitCostSourceManual, true
 	}
+	if useAccountRate {
+		return accountRateCost(account)
+	}
+	if rate, ok := probedUpstreamRate(account.Extra); ok {
+		return rate, ProfitCostSourceProbe, true
+	}
+	return accountRateCost(account)
+}
+
+func accountRateCost(account *Account) (float64, string, bool) {
 	if account.RateMultiplier == nil || math.IsNaN(*account.RateMultiplier) ||
 		math.IsInf(*account.RateMultiplier, 0) || *account.RateMultiplier < 0 {
 		return 0, ProfitCostSourceAccount, false

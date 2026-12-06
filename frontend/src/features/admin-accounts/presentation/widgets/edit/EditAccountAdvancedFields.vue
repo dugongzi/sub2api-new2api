@@ -260,7 +260,7 @@
               :aria-label="t('admin.accounts.upstreamBilling.syncRate')"
             />
           </div>
-          <div v-if="isUpstreamBillingProbeEligible(account.platform, account.type)" class="mt-3">
+          <div class="mt-3">
             <label class="input-label">{{ t('admin.accounts.upstreamBilling.manualRate') }}</label>
             <input
               v-model="upstreamManualRate"

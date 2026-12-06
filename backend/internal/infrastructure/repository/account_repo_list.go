@@ -875,8 +875,12 @@ func upstreamBillingRateSortExpression(extra string) string {
 	// Legacy snapshots use the last observed effective rate until the next probe
 	// stamps validated sort metadata. This keeps the transition query parallel
 	// and avoids repeatedly validating clocks and timezones for every list row.
-	return "CASE WHEN " + status + " IN ('ok', 'failed') THEN CASE WHEN " + normalizedSnapshot + " THEN " + dynamicRate +
+	probedRate := "CASE WHEN " + status + " IN ('ok', 'failed') THEN CASE WHEN " + normalizedSnapshot + " THEN " + dynamicRate +
 		" WHEN jsonb_typeof(" + effectiveJSON + ") = 'number' THEN (" + effective + ")::double precision END END"
+	manualRateJSON := extra + "->'upstream_billing_manual_rate'"
+	manualRateText := extra + "->>'upstream_billing_manual_rate'"
+	manualRate := "CASE WHEN jsonb_typeof(" + manualRateJSON + ") = 'number' THEN CASE WHEN (" + manualRateText + ")::numeric BETWEEN 0 AND 100 THEN (" + manualRateText + ")::double precision END END"
+	return "coalesce(" + manualRate + ", " + probedRate + ")"
 }
 
 func (r *accountRepository) ListByGroup(ctx context.Context, groupID int64) ([]service.Account, error) {

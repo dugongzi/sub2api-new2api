@@ -10,7 +10,7 @@ export default {
     profitBasis: '成本差额等于分组售价倍率减去账号成本倍率。最低毛利率取组内差额与售价之比的最小值，售价为零时无法计算。',
     type: '类型', relationCount: '关联账号', marginRangeLabel: '利润区间', noRelationsShort: '暂无关联',
     costTitle: '成本与毛利（实时计算）',
-    costBasis: '成本倍率取上游针对该账号声明的倍率，不随分组变化。毛利 = 售价倍率 − 成本倍率；毛利为负时建议降低优先级或取消关联。',
+    costBasis: '成本倍率优先取账号手动填写的上游倍率；未设置时按分组选项回退到探测倍率或账号倍率。毛利 = 售价倍率 − 成本倍率；毛利为负时建议降低优先级或取消关联。',
     groupAttributes: '分组内属性', priorityHint: '优先级数字越小越优先，保存后按新顺序调度。',
     relationList: '关联列表', relationListHint: '按住 ⋮⋮ 拖动调整；序号即优先级。',
     orderLocked: '当前权限无法查看全部成员，不能调整组内顺序。',

@@ -10,7 +10,7 @@ export default {
     profitBasis: 'Spread is group price minus account cost. Minimum margin is the lowest member spread divided by the group price. It is undefined when the price is zero.',
     type: 'Type', relationCount: 'Linked accounts', marginRangeLabel: 'Margin range', noRelationsShort: 'No links',
     costTitle: 'Cost and margin (live)',
-    costBasis: 'Cost is the upstream multiplier declared for this account and does not change per group. Margin = price − cost. When negative, lower the priority or remove the link.',
+    costBasis: 'Cost always prefers the manual upstream rate for the account. When unset, the group setting falls back to the probed rate or account rate. Margin = price − cost. When negative, lower the priority or remove the link.',
     groupAttributes: 'Group attributes', priorityHint: 'Lower numbers are scheduled first and are saved as the group order.',
     relationList: 'Linked accounts', relationListHint: 'Drag ⋮⋮ to reorder; the index is the priority.',
     orderLocked: 'Your permissions do not expose every member, so the group order cannot be changed.',

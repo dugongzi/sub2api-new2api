@@ -431,6 +431,7 @@ export interface Account {
     upstream_billing_probe_enabled?: boolean
     upstream_billing_rate_sync_enabled?: boolean
     upstream_billing_probe?: UpstreamBillingProbeSnapshot
+    upstream_billing_manual_rate?: number
     auto_disable_on_upstream_insufficient_balance?: boolean
     auto_reset_credit_enabled?: boolean
     auto_reset_credit_5h_threshold?: number

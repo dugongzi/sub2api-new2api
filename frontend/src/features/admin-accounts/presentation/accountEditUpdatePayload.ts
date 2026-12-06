@@ -1223,15 +1223,13 @@ export function buildEditAccountUpdatePayload(
   return payload
 }
 
-// The upstream rate is what the upstream charges; the probe reports it when the upstream exposes
-// its billing endpoint. Otherwise the admin enters it here. It never touches the account's own
-// rate_multiplier.
+// An admin-entered upstream rate is an explicit cost override; it is independent of probe state
+// and the account's own rate_multiplier.
 function applyUpstreamManualRate(
   payload: UpdatePayload,
   account: Account,
   context: Pick<EditAccountUpdatePayloadContext, 'upstreamManualRate'>,
 ): void {
-  if (!isUpstreamBillingProbeEligible(account.platform, account.type)) return
   const raw = context.upstreamManualRate.value
   const text = typeof raw === 'number' ? String(raw) : raw.trim()
   const value = text === '' ? null : Number(text)

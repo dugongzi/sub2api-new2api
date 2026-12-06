@@ -183,3 +183,36 @@ func (s *AccountRepoSuite) TestListWithFilters_SortByCurrentUpstreamBillingRateD
 		}
 	}
 }
+
+func (s *AccountRepoSuite) TestListWithFilters_ManualUpstreamRateTakesSortPrecedence() {
+	mustCreateAccount(s.T(), s.client, &service.Account{
+		Name:  "manual-upstream-rate",
+		Extra: map[string]any{service.UpstreamBillingManualRateExtraKey: 0.0},
+	})
+	mustCreateAccount(s.T(), s.client, &service.Account{
+		Name: "probed-upstream-rate",
+		Extra: map[string]any{
+			service.UpstreamBillingProbeExtraKey: map[string]any{
+				"status": service.UpstreamBillingProbeStatusOK,
+				"data":   map[string]any{"effective_rate_multiplier": 2.0},
+			},
+		},
+	})
+
+	for _, tc := range []struct {
+		order string
+		want  []string
+	}{
+		{order: "asc", want: []string{"manual-upstream-rate", "probed-upstream-rate"}},
+		{order: "desc", want: []string{"probed-upstream-rate", "manual-upstream-rate"}},
+	} {
+		accounts, _, err := s.repo.ListWithFilters(s.ctx, pagination.PaginationParams{
+			Page: 1, PageSize: 10, SortBy: "upstream_billing_rate", SortOrder: tc.order,
+		}, "", "", "", "", 0, "")
+		s.Require().NoError(err)
+		s.Require().Len(accounts, len(tc.want))
+		for i, name := range tc.want {
+			s.Require().Equal(name, accounts[i].Name)
+		}
+	}
+}

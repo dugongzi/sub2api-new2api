@@ -1185,7 +1185,7 @@ export default {
         safetyBuffer: 'Safety buffer (%)',
         safetyBufferHint: 'Added to min margin and deducted from the downstream multiplier; defaults to 0',
         useAccountRate: 'Cost by account rate',
-        useAccountRateHint: 'By default the cost is the upstream rate (the probed rate first, then the upstream rate entered on the account, else the account rate). Check this to use the account rate instead.',
+        useAccountRateHint: 'A manually entered upstream rate always takes precedence. Otherwise, the probed rate and then the account rate are used by default. When checked, accounts without a manual rate use the account rate.',
         marginRangeError: 'Min gross margin must be between 0 and 99.99',
         bufferRangeError: 'Safety buffer must be between 0 and 99.99',
         sumTooHigh: 'Min gross margin plus safety buffer must be less than 100%, otherwise every account would be excluded'

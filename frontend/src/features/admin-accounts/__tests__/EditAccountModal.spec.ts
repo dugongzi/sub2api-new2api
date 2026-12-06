@@ -1072,6 +1072,30 @@ describe('EditAccountModal', () => {
     expect(payload?.rate_multiplier).toBe(1.25)
   })
 
+  it('shows and saves a manual upstream rate for DeepSeek accounts', async () => {
+    const account = { ...buildAccount(), platform: 'deepseek' }
+    updateAccountMock.mockReset().mockResolvedValue(account)
+    checkMixedChannelRiskMock.mockReset().mockResolvedValue({ has_risk: false })
+
+    const wrapper = mountModal(account)
+    const input = wrapper.get('[data-testid="upstream-billing-manual-rate"]')
+    await input.setValue('0.7')
+    await wrapper.get('#edit-account-form').trigger('submit.prevent')
+    await flushPromises()
+
+    expect(updateAccountMock.mock.calls[0]?.[1]?.extra?.upstream_billing_manual_rate).toBe(0.7)
+    wrapper.unmount()
+  })
+
+  it.each(['oauth', 'setup-token', 'upstream', 'bedrock', 'service_account'])(
+    'shows the manual upstream rate editor for %s credentials', async type => {
+      const account = { ...buildAccount(), platform: 'deepseek', type } as any
+      const wrapper = mountModal(account)
+      expect(wrapper.find('[data-testid="upstream-billing-manual-rate"]').exists()).toBe(true)
+      wrapper.unmount()
+    }
+  )
+
   it('clears OpenAI APIKey Responses override when set back to auto', async () => {
     const account = buildAccount()
     account.extra = {

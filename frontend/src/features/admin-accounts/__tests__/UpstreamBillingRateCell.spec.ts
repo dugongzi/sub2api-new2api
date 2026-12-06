@@ -273,6 +273,47 @@ describe('UpstreamBillingRateCell', () => {
     expect(wrapper.text()).toBe('-')
   })
 
+  it('shows the configured manual rate on accounts without upstream probing', () => {
+    const wrapper = mount(UpstreamBillingRateCell, {
+      props: {
+        account: makeAccount({
+          platform: 'deepseek',
+          type: 'apikey',
+          extra: { upstream_billing_manual_rate: 0.7 }
+        }),
+        now: Date.now()
+      }
+    })
+
+    expect(wrapper.get('[data-testid="upstream-billing-rate"]').text()).toBe('0.70x')
+    expect(wrapper.find('[data-testid="upstream-billing-probe"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="upstream-quota-query"]').exists()).toBe(false)
+  })
+
+  it('shows a manual rate ahead of a probed rate and preserves zero', async () => {
+    const wrapper = mount(UpstreamBillingRateCell, {
+      props: {
+        account: makeAccount({
+          extra: {
+            upstream_billing_manual_rate: 0,
+            upstream_billing_probe: {
+              status: 'ok',
+              data: billingData,
+              received_at: '2026-07-13T00:00:00Z',
+              fresh_until: '2026-07-14T00:00:00Z',
+              last_attempt_at: '2026-07-13T00:00:00Z',
+              next_probe_at: '2026-07-13T00:30:00Z'
+            }
+          }
+        }),
+        now: Date.now()
+      }
+    })
+
+    expect(wrapper.get('[data-testid="upstream-billing-rate"]').text()).toBe('0.0x')
+    expect(wrapper.find('[data-testid="upstream-billing-probe"]').exists()).toBe(true)
+  })
+
   it('supports API-key probes on every explicitly supported platform', async () => {
     const wrapper = mount(UpstreamBillingRateCell, {
       props: { account: makeAccount(), now: Date.now() }

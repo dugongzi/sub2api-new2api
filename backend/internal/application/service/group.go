@@ -135,7 +135,7 @@ type Group struct {
 	ProfitControlEnabled bool
 	ProfitMinMargin      float64
 	ProfitSafetyBuffer   float64
-	// ProfitUseAccountRate makes profit control cost accounts by rate_multiplier instead of the upstream rate.
+	// ProfitUseAccountRate uses rate_multiplier when no manual upstream rate is set; the manual rate always wins.
 	ProfitUseAccountRate bool
 
 	CreatedAt time.Time
