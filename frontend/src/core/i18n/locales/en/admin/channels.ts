@@ -606,6 +606,8 @@ export default {
         monitorModeActiveHint: 'Send a lightweight upstream probe on each interval.',
         monitorModePassive: 'Passive',
         monitorModePassiveHint: 'Send no probes; derive status from real channel or group request success and latency.',
+        allModels: 'Automatically include all available models from the channel or group',
+        allModelsHint: 'Follow the available model list automatically; models without request history show no data and are not probed.',
         passiveTarget: 'Observed scope',
         targetChannel: 'By channel',
         targetGroup: 'By group',

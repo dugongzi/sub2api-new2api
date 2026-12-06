@@ -1192,7 +1192,7 @@ onMounted(() => {
         <p>{{ previewName }}</p>
         <pre>{{ exportJson }}</pre>
         <button @click="copyToClipboard(exportJson)">{{ t('common.copy') }}</button>
-        <button @click="downloadExport">{{ t('common.download') }}</button>
+        <button @click="downloadExport">{{ text('download') }}</button>
         <button @click="closeExport">{{ t('common.close') }}</button>
       </section>
       <section v-if="review" class="review">
