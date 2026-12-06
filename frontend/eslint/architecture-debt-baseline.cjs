@@ -51,8 +51,6 @@ module.exports = {
       '@/features/channel-monitor-user/presentation/composables/useChannelMonitorFormat',
     ],
     'src/features/admin-channel-monitor/presentation/widgets/MonitorFormDialog.vue': [
-      '@/features/admin-channels/presentation/adminChannelSignals',
-      '@/features/admin-channels/presentation/widgets/ModelTagInput.vue',
       '@/features/channel-monitor-user/presentation/composables/useChannelMonitorFormat',
       '@/features/channel-monitor-user/presentation/widgets/ProviderIcon.vue',
     ],
