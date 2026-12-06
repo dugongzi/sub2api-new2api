@@ -1115,6 +1115,9 @@ onMounted(() => {
             :export-disabled="!!pending"
             @update:platform="platform = $event"
             @platform-change="platformSelectionExplicit = true; changePlatform()"
+          <button type="button" class="canvas-close" :title="t('common.close')" :aria-label="t('common.close')" @click="close">
+            <Icon name="x" size="sm" />
+          </button>
             @search="openSearch"
             @create="create"
             @layout="menu = false; resetLayout()"

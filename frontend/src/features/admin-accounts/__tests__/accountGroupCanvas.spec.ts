@@ -109,6 +109,13 @@ it('toggles full screen and falls back to the framed sheet when the browser leav
   wrapper.unmount()
 })
 
+it('closes from the always-visible header close button', async () => {
+  const wrapper = await openCanvas()
+  await wrapper.get('header .canvas-close').trigger('click')
+  expect(wrapper.emitted('close')).toHaveLength(1)
+  wrapper.unmount()
+})
+
 it('redraws the node card with a saved note without reopening the canvas', async () => {
   const account = { id: 7, name: 'Acc', platform: 'openai', notes: 'old note' }
   const wrapper = await openCanvas({ accounts: [account], groups: [], edges: [], version: 'v1', cursor: '15' } as never)

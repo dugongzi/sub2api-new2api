@@ -300,7 +300,8 @@ pre.json { max-height: 62vh; overflow: auto; margin: 0; padding: 14px; border-ra
 .canvas-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 /* Full screen: the sheet fills the viewport; the pane resize observer refits the graph. */
 .tools { display: flex; align-items: center; gap: 8px; }
-.tools > .fullscreen-toggle { justify-content: center; width: 32px; padding: 0; }
+.tools > .fullscreen-toggle, .tools > .canvas-close { justify-content: center; width: 32px; padding: 0; }
+.canvas .tools > .canvas-close:hover { border-color: var(--danger-line); background: var(--danger-bg); color: var(--danger); }
 /* Focus mode: with a selection, unrelated nodes fade so the selection's links stand out in large batches. */
 .canvas :deep(.vue-flow__node.dimmed) { opacity: .28; transition: opacity .15s; }
 .canvas :deep(.vue-flow__node.dimmed:hover) { opacity: .7; }
