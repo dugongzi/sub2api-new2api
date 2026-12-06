@@ -1043,6 +1043,7 @@ function dismiss() {
 useEventListener(sheet, 'keydown', shortcut);
 // Full screen fills the viewport and asks the browser for document-level full screen, so dialogs teleported to body stay visible.
 const fullscreen = ref(false);
+const fullscreenLabel = computed(() => fullscreen.value ? t('admin.accounts.canvasMenu.exitFullscreen') : t('admin.accounts.canvasMenu.fullscreen'));
 async function toggleFullscreen() {
   fullscreen.value = !fullscreen.value;
   const root = document.documentElement;
@@ -1088,8 +1089,8 @@ onMounted(() => {
             type="button"
             class="fullscreen-toggle"
             :aria-pressed="fullscreen"
-            :title="t(`admin.accounts.canvasMenu.${fullscreen ? 'exitFullscreen' : 'fullscreen'}`)"
-            :aria-label="t(`admin.accounts.canvasMenu.${fullscreen ? 'exitFullscreen' : 'fullscreen'}`)"
+            :title="fullscreenLabel"
+            :aria-label="fullscreenLabel"
             @click="toggleFullscreen"
           >
             <Icon :name="fullscreen ? 'compress' : 'expand'" size="sm" />

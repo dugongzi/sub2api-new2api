@@ -4,9 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"strings"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/adminaccess"
+	"strings"
 )
 
 // One statement gives each scene a consistent PostgreSQL snapshot. The scope CTEs
@@ -64,6 +64,7 @@ const canvasCompatible = `(a.platform=g.platform OR g.platform='composite' OR (a
 const canvasPlatformScope = `, fa AS (SELECT a.id,row_number() OVER(ORDER BY a.id)-1 idx FROM a,params p WHERE p.platform='' OR a.platform=p.platform),
  fg AS (SELECT g.id FROM g,params p WHERE p.platform='' OR g.platform IN (p.platform,'composite') OR EXISTS(SELECT FROM e JOIN fa ON fa.id=e.account_id WHERE e.group_id=g.id)),
 `
+
 // Groups without a visible member in scope get their own batches after the account batches, so a large
 // number of orphan groups cannot crowd the first batch.
 // The batch size is a SQL expression: the graph's own limit, or the candidate query's separate batch_size parameter.
