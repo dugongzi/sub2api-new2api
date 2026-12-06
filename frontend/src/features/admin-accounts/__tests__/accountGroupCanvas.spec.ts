@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('@/core/networks/client', () => ({ apiClient: { get: vi.fn(), post: vi.fn(), put: vi.fn() } }))
 import { apiClient } from '@/core/networks/client'
 import { canvasApi } from '../data/datasources/accountGroupCanvas'
-import { reconcileOrder, validEdges, stageMembership, shouldStageMembership, sortMembersByMargin, canvasExportPayload, canvasSelectionIntent, canvasGraphParams, canvasCandidateParams, platformForLocate, proposedRelationPriority, canvasExportParams, canvasCandidateSource, findCanvasRelation, isConfirmedUngrouped, relationWarningLevel, relationBadge, canvasEdgeColor, marginRangeClass, moveOrderItem } from '../presentation/accountGroupDraft'
+import { stackNearTargets, reconcileOrder, validEdges, stageMembership, shouldStageMembership, sortMembersByMargin, canvasExportPayload, canvasSelectionIntent, canvasGraphParams, canvasCandidateParams, platformForLocate, proposedRelationPriority, canvasExportParams, canvasCandidateSource, findCanvasRelation, isConfirmedUngrouped, relationWarningLevel, relationBadge, canvasEdgeColor, marginRangeClass, moveOrderItem } from '../presentation/accountGroupDraft'
 
 import { flushPromises, mount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
@@ -27,20 +27,27 @@ it('opens the projected group inspector in prototype order from one detail read 
   expect(read).toHaveBeenCalledTimes(2)
   const inspector = wrapper.get('.inspector')
   const text = inspector.text()
-  const order = ['Group A', 'admin.accounts.notes', 'admin.accounts.canvasInfo.profitControl', 'admin.accounts.canvas.routing', 'admin.accounts.canvasInfo.relationList'].map(key => text.indexOf(key))
+  const P = 'admin.accounts.canvasPanel.'
+  const order = [P + 'groupDetails', 'Group A', P + 'notes', P + 'operations', P + 'profitTitle', P + 'routingTitle', P + 'relationList', P + 'notLinked'].map(key => text.indexOf(key))
   expect(order.every((value, index) => value >= 0 && (index === 0 || value > order[index - 1]))).toBe(true)
-  expect(text).toContain('admin.accounts.canvasInfo.noRelationsShort')
-  expect(text).toContain('admin.accounts.canvasInfo.belowThreshold')
-  await inspector.get('.notes-card .btn-mini').trigger('click')
+  expect(inspector.get('.action-row .btn-primary').text()).toContain(P + 'editGroup')
+  expect(text).toContain(P + 'profitBelow')
+  expect(inspector.get('.btn-primary').classes()).toContain('btn')
+  await inspector.get('.notes-card .notes-edit').trigger('click')
   await inspector.get('.notes-card textarea').setValue('Group note edited')
+  vi.mocked(apiClient.put).mockRejectedValueOnce(new Error('boom'))
+  await inspector.get('.notes-card .notes-actions .btn-primary').trigger('click')
+  await flushPromises()
+  expect((inspector.get('.notes-card textarea').element as HTMLTextAreaElement).value).toBe('Group note edited')
   vi.mocked(apiClient.put).mockResolvedValue({ data: {} } as never)
-  await inspector.get('.notes-card .notes-actions .primary').trigger('click')
+  await inspector.get('.notes-card .notes-actions .btn-primary').trigger('click')
   await flushPromises()
   expect(vi.mocked(apiClient.put)).toHaveBeenCalledWith('/admin/groups/3', { description: 'Group note edited' })
+  expect(inspector.find('.notes-card textarea').exists()).toBe(false)
   wrapper.findComponent({ name: 'VueFlow' }).vm.$emit('node-click', { node: { data: { ...group, id: 4 } } })
   await flushPromises()
-  expect(inspector.text()).not.toContain('admin.accounts.canvasInfo.profitControl')
-  expect(inspector.text()).not.toContain('admin.accounts.canvas.routing')
+  expect(inspector.text()).toContain(P + 'fieldHidden')
+  expect(inspector.findAll('.toggle input').every(input => (input.element as HTMLInputElement).disabled)).toBe(true)
   wrapper.unmount()
 })
 beforeEach(() => vi.clearAllMocks())
@@ -61,10 +68,22 @@ vi.mock('@vue-flow/core', async () => {
 it('displays zero cost and notes, but not a fabricated multiplier when withheld', async () => {
   const node = { kind: 'account' as const, id: 1, name: 'A', platform: 'openai', notes: 'note', rate_multiplier: 0 }
   const wrapper = mount(CanvasNode, { props: { node }, global: { plugins: [createI18n({ legacy: false, locale: 'en', missingWarn: false, fallbackWarn: false })], stubs: { Handle: true } } })
-  expect(wrapper.text()).toContain('0×')
+  expect(wrapper.text()).toContain('0x')
   expect(wrapper.text()).toContain('note')
   await wrapper.setProps({ node: { ...node, rate_multiplier: undefined } })
-  expect(wrapper.text()).not.toContain('×')
+  expect(wrapper.text()).not.toContain('0x')
+  expect(wrapper.text()).toContain('—')
+})
+
+it('shows the draft-adjusted link count and separates hidden cost from no links', async () => {
+  const node = { kind: 'group' as const, id: 2, name: 'G', platform: 'openai', relation_count: 2 }
+  const wrapper = mount(CanvasNode, { props: { node, delta: 1 }, global: { plugins: [createI18n({ legacy: false, locale: 'en', missingWarn: false, fallbackWarn: false })], stubs: { Handle: true } } })
+  expect(wrapper.get('.meta').text()).toContain('3')
+  expect(wrapper.get('.margin-range').text()).toContain('admin.accounts.canvasPanel.metricHidden')
+  await wrapper.setProps({ node: { ...node, relation_count: 0 }, delta: 0 })
+  expect(wrapper.get('.margin-range').text()).toContain('admin.accounts.canvasInfo.noRelationsShort')
+  await wrapper.setProps({ node: { ...node, min_spread: -0.5, max_spread: 1.25 } })
+  expect(wrapper.get('.margin-range').text()).toContain('-0.5x ~ +1.25x')
 })
 
 async function openCanvas(graph = { accounts: [], groups: [], edges: [], version: 'v1', cursor: '15' }) {
@@ -73,6 +92,43 @@ async function openCanvas(graph = { accounts: [], groups: [], edges: [], version
   await flushPromises()
   return wrapper
 }
+
+it('toggles full screen and falls back to the framed sheet when the browser leaves full screen', async () => {
+  const wrapper = await openCanvas()
+  const request = vi.fn(async () => { Object.defineProperty(document, 'fullscreenElement', { configurable: true, value: document.documentElement }) })
+  Object.defineProperty(document.documentElement, 'requestFullscreen', { configurable: true, value: request })
+  await wrapper.get('.fullscreen-toggle').trigger('click')
+  await flushPromises()
+  expect(request).toHaveBeenCalled()
+  expect(wrapper.get('.canvas-mask').classes()).toContain('full')
+  expect(wrapper.get('.fullscreen-toggle').attributes('aria-pressed')).toBe('true')
+  Object.defineProperty(document, 'fullscreenElement', { configurable: true, value: null })
+  document.dispatchEvent(new Event('fullscreenchange'))
+  await flushPromises()
+  expect(wrapper.get('.canvas-mask').classes()).not.toContain('full')
+  wrapper.unmount()
+})
+
+it('redraws the node card with a saved note without reopening the canvas', async () => {
+  const account = { id: 7, name: 'Acc', platform: 'openai', notes: 'old note' }
+  const wrapper = await openCanvas({ accounts: [account], groups: [], edges: [], version: 'v1', cursor: '15' } as never)
+  const read = vi.mocked(apiClient.get).getMockImplementation()!
+  vi.mocked(apiClient.get).mockImplementation(async (url, ...rest) => url.endsWith('/details/account/7')
+    ? { data: { ...account, kind: 'account', relations: [] } } as never
+    : read(url, ...rest))
+  wrapper.findComponent({ name: 'VueFlow' }).vm.$emit('node-click', { node: { data: { ...account, kind: 'account' } } })
+  await flushPromises()
+  const inspector = wrapper.get('.inspector')
+  await inspector.get('.notes-card .notes-edit').trigger('click')
+  await inspector.get('.notes-card textarea').setValue('new note')
+  vi.mocked(apiClient.put).mockResolvedValue({ data: {} } as never)
+  await inspector.get('.notes-card .notes-actions .btn-primary').trigger('click')
+  await flushPromises()
+  expect(vi.mocked(apiClient.put)).toHaveBeenCalledWith('/admin/accounts/7', { notes: 'new note' })
+  const nodes = flowSetNodes.mock.lastCall?.[0] as { id: string; data: { notes?: string } }[]
+  expect(nodes.find(node => node.id === 'account-7')?.data.notes).toBe('new note')
+  wrapper.unmount()
+})
 
 it('lays out only batch nodes in stable lanes even with unordered and widely separated IDs', async () => {
   const accounts = [50000, 120, 121].map(id => ({ id, name: String(id), platform: 'openai' }))
@@ -83,7 +139,7 @@ it('lays out only batch nodes in stable lanes even with unordered and widely sep
   await flushPromises()
   const nodes = flowSetNodes.mock.lastCall?.[0] as { id: string; position: { y: number } }[]
   expect(Object.fromEntries(nodes.map(n => [n.id, n.position.y]))).toEqual({
-    'account-120': 80, 'account-121': 200, 'account-50000': 440,
+    'account-120': 70, 'account-121': 188, 'account-50000': 306,
   })
   wrapper.unmount()
 })
@@ -99,11 +155,30 @@ it('refreshes both navigation and current graph without a created id', async () 
   wrapper.unmount()
 })
 
-it('opens empty global search with slash', async () => {
+it('opens global search with slash and lists the first matches of the chosen type from one read', async () => {
   const wrapper = await openCanvas()
+  vi.mocked(apiClient.get).mockClear()
   await wrapper.get('.canvas').trigger('keydown', { key: '/' })
+  await flushPromises()
   expect(wrapper.find('.search-box input').exists()).toBe(true)
-  expect(wrapper.find('.no-results').exists()).toBe(true)
+  expect(vi.mocked(apiClient.get).mock.calls.filter(([url]) => String(url).endsWith('/search'))).toHaveLength(1)
+  expect(wrapper.find('.search-empty').exists()).toBe(true)
+  expect(wrapper.get('.search-head button').attributes('aria-label')).toBe('admin.accounts.canvasSearch.close')
+  expect(wrapper.get('.search-type.active').attributes('aria-selected')).toBe('true')
+  wrapper.unmount()
+})
+
+it('keeps Ctrl+K inside the modal canvas instead of reaching the app command palette', async () => {
+  vi.mocked(apiClient.get).mockImplementation(async url => ({ data: url.endsWith('/graph') ? { accounts: [], groups: [], edges: [], version: 'v1', cursor: '0' } : { items: [], total: 0 } }))
+  const wrapper = mount(AccountGroupCanvas, { attachTo: document.body, global: { plugins: [createI18n({ legacy: false, locale: 'en', missingWarn: false, fallbackWarn: false })] } })
+  await flushPromises()
+  const palette = vi.fn()
+  document.addEventListener('keydown', palette)
+  wrapper.get('.canvas').element.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true }))
+  await flushPromises()
+  document.removeEventListener('keydown', palette)
+  expect(palette).not.toHaveBeenCalled()
+  expect(wrapper.find('.search-box input').exists()).toBe(true)
   wrapper.unmount()
 })
 
@@ -168,14 +243,14 @@ it('starts candidates on the first node click and preserves that source across p
   const flow = wrapper.findComponent({ name: 'VueFlow' })
   flow.vm.$emit('node-click', { node: { data: { id: 2, name: 'G', platform: 'openai', kind: 'group' } } })
   await flushPromises()
-  expect(apiClient.get).toHaveBeenCalledWith('/admin/account-group-canvas/candidates', { params: { source_kind: 'group', source_id: 2 } })
-  expect(wrapper.find('.batch').exists()).toBe(false)
-  expect(wrapper.get('.candidate-tools').text()).toContain('1/2')
-  const next = wrapper.find('.candidate-tools').findAll('button')[1]
+  expect(apiClient.get).toHaveBeenCalledWith('/admin/account-group-canvas/candidates', { params: { source_kind: 'group', source_id: 2, cursor: undefined, batch_cursor: '0' } })
+  expect(wrapper.find('.batch-bar [title="admin.accounts.canvasPanel.batchPrev"]').exists()).toBe(false)
+  expect(wrapper.get('.candidate-pager').text()).toContain('1/2')
+  const next = wrapper.find('.candidate-pager').findAll('button')[1]
   await next.trigger('click')
   await flushPromises()
-  expect(apiClient.get).toHaveBeenLastCalledWith('/admin/account-group-canvas/candidates', { params: { source_kind: 'group', source_id: 2, cursor: 'c2' } })
-  expect(wrapper.find('.batch').exists()).toBe(false)
+  expect(apiClient.get).toHaveBeenLastCalledWith('/admin/account-group-canvas/candidates', { params: { source_kind: 'group', source_id: 2, cursor: 'c2', batch_cursor: '0' } })
+  expect(wrapper.find('.batch-bar [title="admin.accounts.canvasPanel.batchPrev"]').exists()).toBe(false)
   wrapper.unmount()
 })
 
@@ -270,7 +345,11 @@ describe('account group canvas draft', () => {
     expect(relationWarningLevel({ status: 'active', schedulable: true }, { rate_multiplier: 1 }, 0.2)).toBe('')
     expect(relationWarningLevel({ status: 'active', schedulable: true }, { rate_multiplier: 1 }, -0.1)).toBe('danger')
     expect(relationWarningLevel({ status: 'overloaded', schedulable: true }, { rate_multiplier: 1 }, 0.2)).toBe('warn')
-    expect(relationWarningLevel({ status: 'inactive', schedulable: true }, { rate_multiplier: 1 }, 0.2)).toBe('off')
+    expect(relationWarningLevel({ status: 'overloaded', schedulable: true }, { rate_multiplier: 1 }, -0.1)).toBe('danger')
+    expect(relationWarningLevel({ status: 'inactive', schedulable: true }, { rate_multiplier: 1 }, 0.2)).toBe('danger')
+    expect(relationWarningLevel({ status: 'active', expired: true }, { rate_multiplier: 1 }, 0.2)).toBe('danger')
+    expect(relationWarningLevel({ status: 'active', type: 'apikey' }, { rate_multiplier: 1, require_oauth_only: true }, 0.2)).toBe('danger')
+    expect(relationWarningLevel({ status: 'active', type: 'oauth' }, { rate_multiplier: 1, require_oauth_only: true }, 0.2)).toBe('')
     expect(relationWarningLevel({ status: 'active', schedulable: false }, { rate_multiplier: 1 }, 0.2)).toBe('danger')
     expect(relationWarningLevel({ status: 'active', schedulable: true }, { rate_multiplier: 1, profit_control_enabled: true, profit_min_margin: 0.5 }, 0.2)).toBe('danger')
     expect(relationBadge('danger', 4)).toBe('!!')
@@ -292,4 +371,75 @@ describe('account group canvas draft', () => {
     expect(moveOrderItem([1, 2, 3], 1, 3)).toEqual([2, 3, 1])
     expect(moveOrderItem([1, 2, 3], 2, 99)).toEqual([1, 3, 2])
   })
+})
+
+it('lays candidates in a lane beside the start node and dims unrelated nodes and edges', async () => {
+  const graph = {
+    accounts: [{ id: 1, name: 'A', platform: 'openai' }, { id: 4, name: 'B', platform: 'openai' }],
+    groups: [{ id: 2, name: 'G', platform: 'openai', version: 'v1' }, { id: 5, name: 'H', platform: 'openai', version: 'v1' }],
+    edges: [{ account_id: 1, group_id: 2, priority: 1 }, { account_id: 4, group_id: 5, priority: 1 }], version: 'v1', cursor: '0',
+  }
+  vi.mocked(apiClient.get).mockImplementation(async url => {
+    if (url.endsWith('/graph')) return { data: graph }
+    if (url.endsWith('/candidates')) return { data: { items: [{ id: 7, kind: 'group', name: 'C', platform: 'openai', version: 'v1', connected: false }], total: 1, version: 'v1' } }
+    return { data: { items: [], total: 0 } }
+  })
+  const wrapper = mount(AccountGroupCanvas, { global: { plugins: [createI18n({ legacy: false, locale: 'en', missingWarn: false, fallbackWarn: false })] } })
+  await flushPromises()
+  wrapper.findComponent({ name: 'VueFlow' }).vm.$emit('node-click', { node: { data: { ...graph.accounts[0], kind: 'account' } } })
+  await flushPromises()
+  const nodes = flowSetNodes.mock.lastCall?.[0] as { id: string; position: { x: number; y: number }; class: Record<string, boolean> }[]
+  const byId = Object.fromEntries(nodes.map(n => [n.id, n]))
+  expect(byId['group-7'].position).toEqual({ x: 445, y: byId['account-1'].position.y })
+  expect(byId['group-2'].class.dimmed).toBe(false)
+  expect(byId['account-4'].class.dimmed).toBe(true)
+  expect(byId['group-5'].class.dimmed).toBe(true)
+  const edges = flowSetEdges.mock.lastCall?.[0] as { id: string; style: { opacity: number } }[]
+  expect(edges.find(e => e.id === '1:2')?.style.opacity).toBe(1)
+  expect(edges.find(e => e.id === '4:5')?.style.opacity).toBe(0.12)
+  const top = Math.max(...(flowSetEdges.mock.lastCall?.[0] as { zIndex: number }[]).map(e => e.zIndex))
+  expect((byId['group-7'] as unknown as { zIndex: number }).zIndex).toBeGreaterThan((byId['group-2'] as unknown as { zIndex: number }).zIndex)
+  expect((byId['group-2'] as unknown as { zIndex: number }).zIndex).toBeGreaterThan(top)
+  wrapper.unmount()
+})
+
+it('stacks groups next to their accounts with minimum spacing and puts unlinked groups last', () => {
+  const ys = stackNearTargets([
+    { id: 'g1', target: 400, order: 0 },
+    { id: 'g2', order: 1 },
+    { id: 'g3', target: 380, order: 2 },
+    { id: 'g4', target: 10, order: 3 },
+  ], 90, 140)
+  expect(Object.fromEntries(ys)).toEqual({ g4: 90, g3: 380, g1: 520, g2: 660 })
+})
+
+it('lays a group beside the account it serves instead of in ID order', async () => {
+  const accounts = [1, 2, 3, 4].map(id => ({ id, name: `A${id}`, platform: 'openai' }))
+  const graph = { accounts, groups: [{ id: 9, name: 'late', platform: 'openai', version: 'v1' }, { id: 10, name: 'early', platform: 'openai', version: 'v1' }], edges: [{ account_id: 4, group_id: 9, priority: 1 }, { account_id: 1, group_id: 10, priority: 1 }], version: 'v1', cursor: '0' }
+  const wrapper = await openCanvas(graph as never)
+  const nodes = flowSetNodes.mock.lastCall?.[0] as { id: string; position: { y: number } }[]
+  const y = Object.fromEntries(nodes.map(n => [n.id, n.position.y]))
+  expect(y['group-10']).toBeLessThan(y['group-9'])
+  expect(y['group-9']).toBe(70 + 3 * 118 + 43 - 55)
+  wrapper.unmount()
+})
+
+it('draws the saved link to an out-of-batch candidate that is already connected', async () => {
+  const graph = { accounts: [{ id: 1, name: 'A', platform: 'openai' }], groups: [{ id: 2, name: 'G', platform: 'openai', version: 'v1' }], edges: [{ account_id: 1, group_id: 2, priority: 1 }], version: 'v1', cursor: '0' }
+  vi.mocked(apiClient.get).mockImplementation(async url => {
+    if (url.endsWith('/graph')) return { data: graph }
+    if (url.endsWith('/candidates')) return { data: { items: [
+      { id: 30, kind: 'account', name: 'other batch', platform: 'openai', connected: true, link_priority: 4 },
+      { id: 31, kind: 'account', name: 'unlinked', platform: 'openai', connected: false },
+    ], total: 2, version: 'v1' } }
+    return { data: { items: [], total: 0 } }
+  })
+  const wrapper = mount(AccountGroupCanvas, { global: { plugins: [createI18n({ legacy: false, locale: 'en', missingWarn: false, fallbackWarn: false })] } })
+  await flushPromises()
+  wrapper.findComponent({ name: 'VueFlow' }).vm.$emit('node-click', { node: { data: { ...graph.groups[0], kind: 'group' } } })
+  await flushPromises()
+  const edges = flowSetEdges.mock.lastCall?.[0] as { id: string; data: { priority: number } }[]
+  expect(edges.find(e => e.id === '30:2')?.data.priority).toBe(4)
+  expect(edges.some(e => e.id === '31:2')).toBe(false)
+  wrapper.unmount()
 })

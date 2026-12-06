@@ -49,7 +49,7 @@ it('opens the floating canvas from the button immediately after create account',
   } } })
   const create = view.findAll('button').find(button => button.text() === 'admin.accounts.createAccount')!
   const entry = create.element.nextElementSibling as HTMLButtonElement | null
-  expect(entry?.textContent).toBe('admin.accounts.canvas.title')
+  expect(entry?.textContent).toBe('⚙ admin.accounts.canvasMenu.entry')
   entry!.click()
   await flushPromises()
   expect(document.body.querySelector('[data-test="canvas"]')?.parentElement).toBe(document.body)

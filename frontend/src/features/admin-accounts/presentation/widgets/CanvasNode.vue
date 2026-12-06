@@ -4,6 +4,7 @@ import { Handle, Position } from '@vue-flow/core';
 import { useI18n } from 'vue-i18n';
 import Icon from '@/common/widgets/icons/Icon.vue';
 import PlatformIcon from '@/common/widgets/icons/PlatformIcon.vue';
+import { platformIconClass } from '@/core/utils/platformColors';
 import type { GroupPlatform } from '@/types';
 import type { Target } from '../../data/datasources/accountGroupCanvas'
 import { isConfirmedUngrouped, marginRangeClass } from '../accountGroupDraft';
@@ -12,7 +13,8 @@ const props = defineProps<{
   node: Target;
   outside?: boolean;
   count?: number;
-  spread?: string;
+  delta?: number;
+  spread?: { min: number; max: number };
   linking?: boolean;
 }>();
 defineEmits<{ edit: [] }>();
@@ -20,6 +22,8 @@ const { t } = useI18n();
 
 const account = computed(() => props.node.kind === 'account');
 const ungrouped = computed(() => account.value && isConfirmedUngrouped(props.node.ungrouped));
+const fmt = (value: number) => Number(value).toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
+const signed = (value: number) => `${value >= 0 ? '+' : ''}${fmt(value)}x`;
 
 const state = computed(() => {
   const status = props.node.status;
@@ -29,21 +33,22 @@ const state = computed(() => {
   if (status === 'inactive') return { label: t('admin.accounts.canvasInfo.status.inactive'), cls: 'off' };
   if (status != null && ['rate_limited', 'overloaded', 'temp_unschedulable'].includes(status))
     return { label: t(`admin.accounts.canvasInfo.status.${status}`), cls: 'warn' };
+  if (status && status !== 'active') return { label: status, cls: 'warn' };
+  if (props.node.expired) return { label: t('admin.accounts.canvasInfo.status.expired'), cls: 'danger' };
   if (status === 'active') return { label: t('admin.accounts.canvasInfo.status.active'), cls: 'ok' };
-  return status ? { label: status, cls: 'warn' } : undefined;
+  return undefined;
 });
 
+const relationCount = computed(() => Math.max(0, (props.node.relation_count ?? props.count ?? 0) + (props.delta ?? 0)));
 const range = computed(() => {
-  const min = props.node.min_spread;
-  const max = props.node.max_spread;
-  if (min != null && max != null) {
-    const fmt = (value: number) => `${value >= 0 ? '+' : ''}${Number(value.toFixed(4))}×`;
-    return { text: `${fmt(min)} ~ ${fmt(max)}`, cls: marginRangeClass(min, max) };
-  }
-  return { text: props.spread ?? '', cls: '' };
+  const server = props.node.min_spread != null && props.node.max_spread != null ? { min: props.node.min_spread, max: props.node.max_spread } : undefined;
+  // Unsaved membership drafts change the range, so the locally drawn relations win while a draft is pending.
+  const value = props.delta && props.spread ? props.spread : server ?? props.spread;
+  if (value) return { text: `${signed(value.min)} ~ ${signed(value.max)}`, cls: marginRangeClass(value.min, value.max) };
+  // Members exist but cost is not visible to this reader: say so instead of claiming there are no links.
+  if (relationCount.value > 0) return { text: t('admin.accounts.canvasPanel.metricHidden'), cls: '' };
+  return { text: t('admin.accounts.canvasInfo.noRelationsShort'), cls: '' };
 });
-
-const relationCount = computed(() => props.node.relation_count ?? props.count ?? 0);
 const note = computed(() => props.node.notes || props.node.description || '');
 </script>
 <template>
@@ -53,13 +58,14 @@ const note = computed(() => props.node.notes || props.node.description || '');
       node.kind,
       { isolated: ungrouped, 'outside-batch': outside },
     ]"
+    :data-state="state?.cls"
   >
     <small v-if="outside" class="candidate">
       {{ t('admin.accounts.canvas.candidate') }}
     </small>
     <div class="card-head">
       <i />
-      <PlatformIcon :platform="node.platform as GroupPlatform" />
+      <PlatformIcon :platform="node.platform as GroupPlatform" :class="platformIconClass(node.platform)" />
       <strong :title="node.name">{{ node.name }}</strong>
       <button
         v-if="node.kind === 'group'"
@@ -75,12 +81,11 @@ const note = computed(() => props.node.notes || props.node.description || '');
       </button>
       <span class="chip">{{ node.platform }}</span>
     </div>
-    <small v-if="linking" class="link-start">{{ t('admin.accounts.canvasView.linkStart') }}</small>
     <div class="card-body">
       <div class="meta">
         <span>
-          {{ t(`admin.accounts.canvas.${account ? 'cost' : 'price'}`) }}
-          <b>{{ node.rate_multiplier == null ? '—' : `${node.rate_multiplier}×` }}</b>
+          {{ t(`admin.accounts.canvasPanel.${account ? 'cost' : 'price'}`) }}
+          <b>{{ node.rate_multiplier == null ? '—' : `${fmt(node.rate_multiplier)}x` }}</b>
         </span>
         <span v-if="!account">
           {{ t('admin.accounts.canvasInfo.relationCount') }} <b>{{ relationCount }}</b>
@@ -94,7 +99,7 @@ const note = computed(() => props.node.notes || props.node.description || '');
       </div>
       <div v-if="!account" class="margin-range" :class="range.cls || 'none'">
         <span>{{ t('admin.accounts.canvasInfo.marginRangeLabel') }}</span>
-        <b>{{ range.text || t('admin.accounts.canvasInfo.noRelationsShort') }}</b>
+        <b>{{ range.text }}</b>
       </div>
       <div class="node-note" :title="note || undefined">{{ note || '\u00a0' }}</div>
     </div>
@@ -115,6 +120,7 @@ const note = computed(() => props.node.notes || props.node.description || '');
   box-shadow: 0 2px 8px #0f172a12;
   color: var(--ink);
 }
+.entity-card:hover { box-shadow: 0 6px 18px rgba(15, 23, 42, .12); }
 .group {
   --accent: #7c3aed;
 }
@@ -126,7 +132,7 @@ const note = computed(() => props.node.notes || props.node.description || '');
 }
 .card-head {
   padding: 9px 10px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 50%, var(--surface));
   cursor: grab;
 }
 .card-head i {
@@ -162,9 +168,10 @@ const note = computed(() => props.node.notes || props.node.description || '');
 }
 .meta {
   justify-content: space-between;
-  gap: 4px;
-  flex-wrap: wrap;
+  gap: 6px;
 }
+/* Prototype: badges squeeze the cost text into an ellipsis; wrapping would grow the node and misplace edges. */
+.meta > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .meta b {
   color: var(--ink);
 }
@@ -209,24 +216,43 @@ const note = computed(() => props.node.notes || props.node.description || '');
 .node-note { margin-top: 4px; font-size: 11px; line-height: 1.7; }
 .candidate {
   position: absolute;
-  right: 0;
-  top: -12px;
+  right: -1px;
+  top: -11px;
   padding: 1px 6px;
   border-radius: 7px;
   background: #7c3aed;
   color: white;
   font-size: 9px;
+  line-height: 14px;
 }
 .outside-batch { border-style: dashed; border-color: #a78bfa; background: #faf8ff; opacity: .94; }
 .edit { display: grid; place-items: center; min-width: 24px; min-height: 24px; border-radius: 4px; }
-.edit:hover, .edit:focus-visible { color: var(--accent); background: var(--subtle); }
-.link-start { display: block; padding: 2px 10px; color: var(--accent); font-weight: 700; }
+.edit:hover, .edit:focus-visible { color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
 .isolated { border-color: #fb923c; background: #fffcf8; }
 .isolated .card-head { background: #fff7ed; }
 .entity-card :deep(.vue-flow__handle) {
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
   border: 2px solid var(--surface);
   background: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+  cursor: crosshair;
+  transition: scale .12s;
 }
+.entity-card :deep(.vue-flow__handle:hover) { scale: 1.22; }
+.group :deep(.vue-flow__handle) { cursor: default; }
+/* Compact level of detail (canvas zoom below 60%): icon and name only, scaled by --lod-k to stay readable; status survives as a coloured edge. */
+:global(.lod-compact) .entity-card { border-width: calc(1px * var(--lod-k)); }
+:global(.lod-compact) .card-body,
+:global(.lod-compact) .chip,
+:global(.lod-compact) .edit,
+:global(.lod-compact) .card-head i { display: none; }
+:global(.lod-compact) .card-head { gap: .3em; padding: .35em .5em; border-bottom: 0; font-size: calc(12.5px * var(--lod-k)); }
+:global(.lod-compact) .card-head strong { display: -webkit-box; font-size: 1em; line-height: 1.2; white-space: normal; word-break: break-all; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+:global(.lod-compact) .card-head :deep(svg) { width: 1em; height: 1em; flex: none; }
+:global(.lod-compact) .candidate { top: calc(-12px * var(--lod-k)); font-size: calc(9px * var(--lod-k)); }
+:global(.lod-compact) .entity-card[data-state='danger'] { border-left: calc(5px * var(--lod-k)) solid #dc2626; }
+:global(.lod-compact) .entity-card[data-state='warn'] { border-left: calc(5px * var(--lod-k)) solid #d97706; }
+:global(.lod-compact) .entity-card[data-state='off'] { border-left: calc(5px * var(--lod-k)) solid #94a3b8; }
+:global(.lod-compact) .isolated { border-left: calc(5px * var(--lod-k)) dashed #fb923c; }
 </style>

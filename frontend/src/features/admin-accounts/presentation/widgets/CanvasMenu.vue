@@ -17,32 +17,46 @@ const emit = defineEmits<{
   close: []
 }>()
 const { t } = useI18n()
-const text = (key: string) => t(`admin.accounts.canvas.${key}`)
-const viewText = (key: string) => t(`admin.accounts.canvasView.${key}`)
+const m = (key: string, values?: Record<string, unknown>) => t(`admin.accounts.canvasMenu.${key}`, values ?? {})
 </script>
 
 <template>
-  <div class="popover menu">
-    <button @click="emit('search')">
-      <Icon name="search" size="sm" /> {{ text('search') }}
-      <kbd>Ctrl K</kbd>
+  <div class="menu-pop" role="menu">
+    <button type="button" class="menu-item" role="menuitem" @click="emit('search')">
+      <Icon name="search" size="sm" />{{ m('search') }}<kbd>Ctrl K</kbd>
     </button>
-    <label>
-      {{ t('admin.accounts.platform') }}
+    <div class="menu-sep" />
+    <label class="menu-field">{{ m('platform') }}
       <select
+        class="tool"
         :value="platform"
+        :aria-label="m('platform')"
         @change="emit('update:platform', ($event.target as HTMLSelectElement).value); emit('platformChange')"
       >
-        <option value="">{{ t('common.all') }}</option>
-        <option v-for="p in GROUP_PLATFORM_OPTIONS" :key="p.value" :value="p.value">{{ p.label }}</option>
+        <option v-for="p in GROUP_PLATFORM_OPTIONS" :key="p.value" :value="p.value">{{ m('platformOption', { name: p.label }) }}</option>
+        <option value="">{{ m('allPlatforms') }}</option>
       </select>
     </label>
-    <button @click="emit('create', 'account')">＋ {{ t('admin.accounts.createAccount') }}</button>
-    <button @click="emit('create', 'group')">＋ {{ t('admin.groups.createGroup') }}</button>
-    <button @click="emit('layout')">{{ viewText('layout') }}</button>
-    <button @click="emit('fit')">{{ text('fit') }}</button>
-    <button @click="emit('reset')">{{ viewText('reset') }}</button>
-    <button :disabled="exportDisabled" @click="emit('export')">{{ text('exportJson') }}</button>
-    <button @click="emit('close')">{{ t('common.close') }}</button>
+    <div class="menu-sep" />
+    <button type="button" class="menu-item" role="menuitem" @click="emit('create', 'account')"><Icon name="plus" size="sm" />{{ m('addAccount') }}</button>
+    <button type="button" class="menu-item" role="menuitem" @click="emit('create', 'group')"><Icon name="folder" size="sm" />{{ m('addGroup') }}</button>
+    <button type="button" class="menu-item" role="menuitem" @click="emit('layout')"><Icon name="grid" size="sm" />{{ m('layout') }}</button>
+    <button type="button" class="menu-item" role="menuitem" @click="emit('fit')"><Icon name="fit" size="sm" />{{ m('fit') }}</button>
+    <div class="menu-sep" />
+    <button type="button" class="menu-item" role="menuitem" @click="emit('reset')"><Icon name="x" size="sm" />{{ m('clearSearch') }}</button>
+    <button type="button" class="menu-item" role="menuitem" :disabled="exportDisabled" @click="emit('export')"><Icon name="download" size="sm" />{{ m('export') }}</button>
+    <button type="button" class="menu-item" role="menuitem" @click="emit('close')"><Icon name="x" size="sm" />{{ m('close') }}</button>
   </div>
 </template>
+
+<style scoped>
+.menu-pop { position: absolute; right: 0; top: 38px; z-index: 40; width: 230px; padding: 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); box-shadow: 0 16px 38px rgba(15, 23, 42, .14); }
+.menu-item { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 34px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: #374151; font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
+.menu-item:hover:enabled { background: var(--subtle); color: var(--ink); }
+.menu-item:disabled { opacity: .4; cursor: not-allowed; }
+.menu-item :deep(svg) { color: var(--muted); }
+.menu-item kbd { margin-left: auto; padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px; background: var(--subtle); color: #9ca3af; font-size: 10px; font-family: inherit; }
+.menu-sep { height: 1px; margin: 5px 4px; background: var(--line); }
+.menu-field { display: block; padding: 7px 10px; font-size: 11px; color: var(--muted); }
+.tool { width: 100%; height: 32px; margin-top: 5px; padding: 0 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: #475569; font: inherit; font-size: 12px; }
+</style>

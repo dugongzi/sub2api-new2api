@@ -159,7 +159,7 @@
               </div>
             </template>
             <template #afterCreate>
-              <button type="button" class="btn btn-secondary" @click="showCanvas = true">{{ t('admin.accounts.canvas.title') }}</button>
+              <button type="button" class="btn btn-primary" @click="showCanvas = true">⚙ {{ t('admin.accounts.canvasMenu.entry') }}</button>
             </template>
           </AccountTableActions>
         </div>
