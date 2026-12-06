@@ -43,6 +43,27 @@ export function useCanvasChanges(message: (key: string) => string) {
   function discard() {
     memberships.value = []; orders.value = {}; versions.value = {}; conflicts.value = []
   }
+  // A custom order equal to the server order (after staged adds/removes) is not a change.
+  function setOrder(group: number, current: number[], ids: number[]) {
+    const custom = orders.value[group]
+    delete orders.value[group]
+    const base = proposed(group, current)
+    if (base.length === ids.length && base.every((id, index) => id === ids[index])) {
+      if (!groups.value.includes(group)) delete versions.value[group]
+      return
+    }
+    orders.value[group] = custom && custom.length === ids.length && custom.every((id, index) => id === ids[index]) ? custom : [...ids]
+  }
+  // Undo one listed change; a group left without changes no longer needs its version or conflict.
+  function revert(op: Membership | Order) {
+    if (saving.value) return
+    if (op.type === 'reorder') delete orders.value[op.group_id]
+    else memberships.value = memberships.value.filter(item => item.account_id !== op.account_id || item.group_id !== op.group_id)
+    if (!groups.value.includes(op.group_id)) {
+      delete versions.value[op.group_id]
+      conflicts.value = conflicts.value.filter(id => id !== op.group_id)
+    }
+  }
   async function save() {
     if (saving.value || !operations.value.length || conflicts.value.length) return false
     saving.value = true
@@ -73,5 +94,5 @@ export function useCanvasChanges(message: (key: string) => string) {
     if (new Set(members.map(m => m.account_id)).size !== members.length) throw new Error(message('incomplete'))
     return { members, version }
   }
-  return { memberships, orders, operations, conflicts, saving, stage, remember, proposed, accept, discard, save, readMembers }
+  return { memberships, orders, operations, conflicts, saving, stage, remember, proposed, accept, discard, setOrder, revert, save, readMembers }
 }

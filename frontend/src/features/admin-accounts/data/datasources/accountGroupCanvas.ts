@@ -2,8 +2,8 @@ import { apiClient } from '@/core/networks/client'
 
 const root = '/admin/account-group-canvas'
 export type Kind = 'account' | 'group'
-export interface Entity { id: number; name: string; platform: string; type?: string; version?: string; status?: string | null; schedulable?: boolean | null; ungrouped?: boolean | null; min_spread?: number | null; max_spread?: number | null; min_margin?: number | null; profit_enabled?: boolean | null; profit_threshold?: number | null; profit_control_enabled?: boolean | null; profit_min_margin?: number | null; profit_safety_buffer?: number | null; rate_multiplier?: number | null; priority?: number | null; relation_count?: number | null; orderable?: boolean | null; notes?: string; description?: string }
-export interface Target extends Entity { kind: Kind; connected?: boolean }
+export interface Entity { id: number; name: string; platform: string; type?: string; version?: string; status?: string | null; schedulable?: boolean | null; ungrouped?: boolean | null; min_spread?: number | null; max_spread?: number | null; min_margin?: number | null; profit_enabled?: boolean | null; profit_threshold?: number | null; profit_control_enabled?: boolean | null; profit_min_margin?: number | null; profit_safety_buffer?: number | null; rate_multiplier?: number | null; priority?: number | null; relation_count?: number | null; orderable?: boolean | null; expired?: boolean | null; require_oauth_only?: boolean | null; notes?: string; description?: string }
+export interface Target extends Entity { kind: Kind; connected?: boolean; /** Candidates only: priority of the saved link to the start node. */ link_priority?: number | null }
 export interface CanvasDetails extends Target {
   relations: (Target & { priority: number })[]
   routing?: { enabled: boolean; rules: { pattern: string; targets: { id?: number; name?: string }[] }[] }
@@ -14,7 +14,7 @@ export interface Graph { accounts: Entity[]; groups: Entity[]; edges: Relation[]
 export interface Membership { type: 'add' | 'remove'; group_id: number; account_id: number }
 export interface Order { type: 'reorder'; group_id: number; account_ids: number[] }
 export interface Member { rate_multiplier?: number | null; platform?: string; status?: string | null; schedulable?: boolean | null; ungrouped?: boolean | null; account_id: number; name: string; priority: number }
-export interface Page<T> { items: T[]; next_cursor?: string; total: number; page_size?: number; version: string }
+export interface Page<T> { items: T[]; next_cursor?: string; total: number; page_size?: number; version: string; totals?: Record<Kind, number> }
 type Params = Record<string, string | number | undefined>
 async function read<T>(path: string, params: Params = {}): Promise<T> {
   return (await apiClient.get<T>(`${root}/${path}`, { params })).data

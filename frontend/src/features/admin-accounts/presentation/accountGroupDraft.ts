@@ -24,8 +24,13 @@ export function canvasCandidateSource<T extends { kind: string; id: number }>(pe
   return pending ?? fallback
 }
 
-export function canvasCandidateParams<T extends { kind: string; id: number }>(start: T, cursor?: string) {
-  return { source_kind: start.kind, source_id: start.id, cursor }
+export function canvasCandidateParams<T extends { kind: string; id: number }>(start: T, cursor?: string, batch?: { cursor?: string; platform?: string }) {
+  const params: Record<string, string | number | undefined> = { source_kind: start.kind, source_id: start.id, cursor }
+  if (batch) {
+    params.batch_cursor = batch.cursor || '0'
+    if (batch.platform) params.platform = batch.platform
+  }
+  return params
 }
 
 export function canvasGraphParams<T extends { cursor?: string; focus_kind?: string; focus_id?: number; platform?: string }>(params: T) {
@@ -103,21 +108,33 @@ export function canvasEdgeColor(accountId: number, groupId: number) {
 }
 
 export type EdgeWarningLevel = '' | 'warn' | 'danger' | 'off'
+/** Session-only node coordinates keyed by canvas node id, kept across reopening the canvas. */
+export const canvasPositionMemory = new Map<string, { x: number; y: number }>()
+type WarningAccount = { status?: string | null; schedulable?: boolean | null; expired?: boolean | null; type?: string; rate_multiplier?: number | null }
+type WarningGroup = { rate_multiplier?: number | null; profit_control_enabled?: boolean | null; profit_enabled?: boolean | null; profit_min_margin?: number | null; profit_threshold?: number | null; require_oauth_only?: boolean | null }
+export interface RelationWarning { level: 'danger' | 'warn'; key: string; values?: Record<string, string> }
 
-export function relationWarningLevel(
-  account: { status?: string | null; schedulable?: boolean | null },
-  group: { rate_multiplier?: number | null; profit_control_enabled?: boolean | null; profit_min_margin?: number | null },
-  spread?: number | null,
-): EdgeWarningLevel {
-  if (account.schedulable === false) return 'danger'
-  if (account.status === 'error') return 'danger'
-  if (account.status === 'inactive') return 'off'
-  if (account.status != null && ['rate_limited', 'overloaded', 'temp_unschedulable'].includes(account.status)) return 'warn'
-  if (spread != null && spread < 0) return 'danger'
+const fmtMultiplier = (value: number) => Number(value).toFixed(2).replace(/0+$/, '').replace(/\.$/, '')
+
+/** Prototype warning list for one link; keys live under admin.accounts.canvasPanel, `status` values are raw account statuses. */
+export function relationWarnings(account: WarningAccount, group: WarningGroup, spread?: number | null): RelationWarning[] {
+  const result: RelationWarning[] = []
   const price = group.rate_multiplier
-  const threshold = group.profit_min_margin
-  if (group.profit_control_enabled && price != null && price > 0 && threshold != null && spread != null && spread / price < threshold) return 'danger'
-  return ''
+  const threshold = group.profit_threshold ?? group.profit_min_margin
+  if (spread != null && spread < 0) result.push({ level: 'danger', key: 'warnNegative', values: { value: fmtMultiplier(spread) } })
+  if (account.status === 'overloaded') result.push({ level: 'warn', key: 'warnOverloaded' })
+  else if (account.status && account.status !== 'active') result.push({ level: 'danger', key: 'warnStatus', values: { status: account.status } })
+  if (account.schedulable === false) result.push({ level: 'danger', key: 'warnUnschedulable' })
+  if (account.expired) result.push({ level: 'danger', key: 'warnExpired' })
+  if (group.require_oauth_only && account.type === 'apikey') result.push({ level: 'danger', key: 'warnOauthOnly' })
+  if ((group.profit_enabled ?? group.profit_control_enabled) && threshold != null && price != null && price > 0 && spread != null && spread / price < threshold)
+    result.push({ level: 'danger', key: 'warnMargin', values: { rate: (spread / price * 100).toFixed(0), min: (threshold * 100).toFixed(0) } })
+  return result
+}
+
+export function relationWarningLevel(account: WarningAccount, group: WarningGroup, spread?: number | null): EdgeWarningLevel {
+  const levels = relationWarnings(account, group, spread).map(warning => warning.level)
+  return levels.includes('danger') ? 'danger' : levels.includes('warn') ? 'warn' : ''
 }
 
 export function relationBadge(level: EdgeWarningLevel, priority: number) {
@@ -139,4 +156,18 @@ export function moveOrderItem(order: number[], accountId: number, position: numb
   const index = Math.max(0, Math.min(ids.length, position - 1))
   ids.splice(index, 0, accountId)
   return ids
+}
+
+// Places a column of items near target heights (e.g. groups next to the accounts they serve):
+// ordered by target then original order, each pushed down just enough to keep `gap`; items without a target follow at the end.
+export function stackNearTargets(items: { id: string; target?: number; order: number }[], start: number, gap: number) {
+  const sorted = [...items].sort((a, b) => (a.target ?? Infinity) - (b.target ?? Infinity) || a.order - b.order)
+  const result = new Map<string, number>()
+  let next = start
+  for (const item of sorted) {
+    const y = Math.max(next, item.target ?? next)
+    result.set(item.id, y)
+    next = y + gap
+  }
+  return result
 }
