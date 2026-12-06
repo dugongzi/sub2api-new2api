@@ -38,6 +38,6 @@ const badgeText = computed(() => data.value.level === 'off' ? '#94a3b8' : !warne
 .canvas-edge :deep(.vue-flow__edge-path) { transition: stroke-width .12s; }
 .canvas-edge.hoverable:hover :deep(.vue-flow__edge-path) { stroke-width: calc(2.8px * var(--lod-k, 1)) !important; }
 /* Compact level of detail: priority badges are unreadable clutter; only the selected edge keeps its badge, scaled up. */
-:global(.lod-compact) .canvas-edge:not(.active) .canvas-edge-badge { display: none; }
-:global(.lod-compact) .canvas-edge.active .canvas-edge-badge { transform: scale(var(--lod-k)); transform-box: fill-box; transform-origin: center; }
+.lod-compact .canvas-edge:not(.active) .canvas-edge-badge { display: none; }
+.lod-compact .canvas-edge.active .canvas-edge-badge { transform: scale(var(--lod-k)); transform-box: fill-box; transform-origin: center; }
 </style>

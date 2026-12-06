@@ -242,17 +242,17 @@ const note = computed(() => props.node.notes || props.node.description || '');
 .entity-card :deep(.vue-flow__handle:hover) { scale: 1.22; }
 .group :deep(.vue-flow__handle) { cursor: default; }
 /* Compact level of detail (canvas zoom below 60%): icon and name only, scaled by --lod-k to stay readable; status survives as a coloured edge. */
-:global(.lod-compact) .entity-card { border-width: calc(1px * var(--lod-k)); }
-:global(.lod-compact) .card-body,
-:global(.lod-compact) .chip,
-:global(.lod-compact) .edit,
-:global(.lod-compact) .card-head i { display: none; }
-:global(.lod-compact) .card-head { gap: .3em; padding: .35em .5em; border-bottom: 0; font-size: calc(12.5px * var(--lod-k)); }
-:global(.lod-compact) .card-head strong { display: -webkit-box; font-size: 1em; line-height: 1.2; white-space: normal; word-break: break-all; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-:global(.lod-compact) .card-head :deep(svg) { width: 1em; height: 1em; flex: none; }
-:global(.lod-compact) .candidate { top: calc(-12px * var(--lod-k)); font-size: calc(9px * var(--lod-k)); }
-:global(.lod-compact) .entity-card[data-state='danger'] { border-left: calc(5px * var(--lod-k)) solid #dc2626; }
-:global(.lod-compact) .entity-card[data-state='warn'] { border-left: calc(5px * var(--lod-k)) solid #d97706; }
-:global(.lod-compact) .entity-card[data-state='off'] { border-left: calc(5px * var(--lod-k)) solid #94a3b8; }
-:global(.lod-compact) .isolated { border-left: calc(5px * var(--lod-k)) dashed #fb923c; }
+.lod-compact .entity-card { border-width: calc(1px * var(--lod-k)); }
+.lod-compact .card-body,
+.lod-compact .chip,
+.lod-compact .edit,
+.lod-compact .card-head i { display: none; }
+.lod-compact .card-head { gap: .3em; padding: .35em .5em; border-bottom: 0; font-size: calc(12.5px * var(--lod-k)); }
+.lod-compact .card-head strong { display: -webkit-box; font-size: 1em; line-height: 1.2; white-space: normal; word-break: break-all; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.lod-compact .card-head :deep(svg) { width: 1em; height: 1em; flex: none; }
+.lod-compact .candidate { top: calc(-12px * var(--lod-k)); font-size: calc(9px * var(--lod-k)); }
+.lod-compact .entity-card[data-state='danger'] { border-left: calc(5px * var(--lod-k)) solid #dc2626; }
+.lod-compact .entity-card[data-state='warn'] { border-left: calc(5px * var(--lod-k)) solid #d97706; }
+.lod-compact .entity-card[data-state='off'] { border-left: calc(5px * var(--lod-k)) solid #94a3b8; }
+.lod-compact .isolated { border-left: calc(5px * var(--lod-k)) dashed #fb923c; }
 </style>
