@@ -187,6 +187,7 @@ frontend/coverage/
 aicodex
 output/
 .bin/
+.workbuddy/
 
 !docs/UPSTREAM_SYNC_20261013.md
 !docs/UPSTREAM_SOURCE_SYNC_PLAN_20261123.md
