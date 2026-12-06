@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-vi.mock('@/core/networks/client', () => ({ apiClient: { get: vi.fn(), post: vi.fn() } }))
+vi.mock('@/core/networks/client', () => ({ apiClient: { get: vi.fn(), post: vi.fn(), put: vi.fn() } }))
 import { apiClient } from '@/core/networks/client'
 import { canvasApi } from '../data/datasources/accountGroupCanvas'
 import { reconcileOrder, validEdges, stageMembership, shouldStageMembership, sortMembersByMargin, canvasExportPayload, canvasSelectionIntent, canvasGraphParams, canvasCandidateParams, platformForLocate, proposedRelationPriority, canvasExportParams, canvasCandidateSource, findCanvasRelation, isConfirmedUngrouped, relationWarningLevel, relationBadge, canvasEdgeColor, marginRangeClass, moveOrderItem } from '../presentation/accountGroupDraft'
@@ -32,7 +32,11 @@ it('opens the projected group inspector in prototype order from one detail read 
   expect(text).toContain('admin.accounts.canvasInfo.noRelationsShort')
   expect(text).toContain('admin.accounts.canvasInfo.belowThreshold')
   await inspector.get('.notes-card .btn-mini').trigger('click')
-  expect(wrapper.emitted('edit')).toEqual([['group', 3]])
+  await inspector.get('.notes-card textarea').setValue('Group note edited')
+  vi.mocked(apiClient.put).mockResolvedValue({ data: {} } as never)
+  await inspector.get('.notes-card .notes-actions .primary').trigger('click')
+  await flushPromises()
+  expect(vi.mocked(apiClient.put)).toHaveBeenCalledWith('/admin/groups/3', { description: 'Group note edited' })
   wrapper.findComponent({ name: 'VueFlow' }).vm.$emit('node-click', { node: { data: { ...group, id: 4 } } })
   await flushPromises()
   expect(inspector.text()).not.toContain('admin.accounts.canvasInfo.profitControl')

@@ -39,6 +39,8 @@ import { useClipboard } from '@/common/composables/useClipboard';
 import { validEdges, canvasExportPayload, canvasCandidateParams, canvasGraphParams, platformForLocate, findCanvasRelation, proposedRelationPriority, canvasExportParams, canvasCandidateSource, canvasEdgeColor, relationWarningLevel, relationBadge, moveOrderItem } from '../accountGroupDraft';
 import { useCanvasChanges } from '../composables/useCanvasChanges';
 import { extractApiErrorMessage } from '@/core/utils/apiError';
+import { updateAccount } from '../../data/datasources/adminAccountActions';
+import { update as updateGroup } from '@/features/admin-groups/data/datasources/adminGroupActions';
 
 const emit = defineEmits<{
   close: [];
@@ -769,6 +771,23 @@ async function locateMemberEdge(accountId: number, groupId: number) {
   drawer.value = 'details';
   await nextTick(() => focusNode('account', accountId));
 }
+async function saveNote(kind: Kind, id: number, text: string) {
+  try {
+    if (kind === 'account') await updateAccount(id, { notes: text })
+    else await updateGroup(id, { description: text })
+    const cached = entityCache.get(key(kind, id))
+    if (cached) {
+      if (kind === 'account') cached.notes = text
+      else cached.description = text
+    }
+    if (detail.value && detail.value.kind === kind && detail.value.id === id) {
+      detail.value = await canvasApi.details(kind, id)
+    }
+    error.value = ''
+  } catch (e) {
+    issue(e)
+  }
+}
 function refreshed(kind: Kind, ids: number[]) {
   if (kind === 'account') created.value = ids;
   if (ids.length) void locateAcrossPlatforms(kind, ids[0]);
@@ -1139,6 +1158,7 @@ onMounted(() => {
               @locate="locateAcrossPlatforms"
               @locate-edge="locateMemberEdge"
               @priority="changePriority"
+              @note="saveNote"
             />
 
           </template>

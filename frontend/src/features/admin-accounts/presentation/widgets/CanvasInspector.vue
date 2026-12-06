@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { VueDraggable } from 'vue-draggable-plus'
 import { useI18n } from 'vue-i18n'
 import Icon from '@/common/widgets/icons/Icon.vue'
@@ -24,6 +24,7 @@ const emit = defineEmits<{
   remove: [relation: Relation]
   reorder: [groupId: number, ids: number[]]
   priority: [groupId: number, accountId: number, priority: number]
+  note: [kind: Kind, id: number, text: string]
 }>()
 const { t, locale } = useI18n()
 
@@ -136,6 +137,25 @@ function editPriority(event: Event) {
   if (!Number.isInteger(value) || value < 1) return
   emit('priority', edge.group.id, edge.account.id, value)
 }
+const editingNote = ref(false)
+const noteDraft = ref('')
+const noteText = computed(() => (account.value ? account.value.notes : group.value?.description) ?? '')
+function startNoteEdit() {
+  noteDraft.value = noteText.value
+  editingNote.value = true
+}
+function cancelNoteEdit() {
+  editingNote.value = false
+  noteDraft.value = ''
+}
+function saveNoteEdit() {
+  if (!props.node) return
+  emit('note', props.node.kind, props.node.id, noteDraft.value.trim())
+  editingNote.value = false
+  noteDraft.value = ''
+}
+watch(() => props.node?.kind, () => cancelNoteEdit())
+watch(() => props.node?.id, () => cancelNoteEdit())
 </script>
 
 <template>
@@ -207,11 +227,18 @@ function editPriority(event: Event) {
       <section class="card notes-card">
         <div class="card-head">
           <h4>{{ t('admin.accounts.notes') }} <small>{{ account ? 'accounts.notes' : 'groups.description' }}</small></h4>
-          <button type="button" class="btn-mini" @click="emit('edit', node.kind, node.id)">
+          <button v-if="!editingNote" type="button" class="btn-mini" @click="startNoteEdit">
             <Icon name="edit" size="xs" />{{ t('common.edit') }}
           </button>
         </div>
-        <p class="notes-text">{{ (account ? node.notes : node.description) || t('admin.accounts.canvasInfo.noNotes') }}</p>
+        <template v-if="editingNote">
+          <textarea v-model="noteDraft" class="notes-input" rows="3" />
+          <div class="notes-actions">
+            <button type="button" class="btn-mini" @click="cancelNoteEdit">{{ t('common.cancel') }}</button>
+            <button type="button" class="btn-mini primary" @click="saveNoteEdit">{{ t('common.save') }}</button>
+          </div>
+        </template>
+        <p v-else class="notes-text">{{ noteText || t('admin.accounts.canvasInfo.noNotes') }}</p>
       </section>
       <div v-if="showNodeActions" class="actions column">
         <button type="button" class="btn btn-primary" @click="emit('edit', node.kind, node.id)">
@@ -310,6 +337,9 @@ function editPriority(event: Event) {
 .crumb { display: flex; align-items: center; gap: .375rem; margin: .1rem 0 .75rem; color: var(--muted); font-size: .6875rem; }
 .crumb strong { color: var(--ink); font-size: .8125rem; }
 .notes-text { margin-top: .5rem; color: #475569; font-size: .71875rem; line-height: 1.7; white-space: pre-wrap; word-break: break-word; }
+.notes-input { width: 100%; margin-top: .5rem; padding: .4rem .5rem; border: 1px solid var(--line); border-radius: .4rem; background: var(--surface); color: var(--ink); font: inherit; font-size: .71875rem; line-height: 1.7; resize: vertical; }
+.notes-actions { display: flex; justify-content: flex-end; gap: .375rem; margin-top: .4rem; }
+.notes-actions .primary { background: var(--ink); border-color: var(--ink); color: var(--surface); }
 .actions { display: flex; flex-wrap: wrap; gap: .375rem; margin-top: .5rem; }
 .actions.column { flex-direction: column; margin: .25rem 0 .75rem; }
 .actions button, .targets button, .btn-mini, .step { padding: .3rem .5rem; border: 1px solid var(--line); border-radius: .4rem; background: var(--surface); }
