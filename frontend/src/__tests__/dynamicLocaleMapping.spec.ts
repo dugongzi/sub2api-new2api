@@ -91,6 +91,7 @@ const auditedDynamicCalls: Record<string, number> = {
   // Per-widget helpers p() / m() / n() / s() take literal keys of their own canvas namespace.
   'features/admin-accounts/presentation/widgets/CanvasInspector.vue :: `admin.accounts.canvasInfo.status.${status}`': 1,
   'features/admin-accounts/presentation/widgets/CanvasInspector.vue :: `admin.accounts.canvasPanel.${key}`': 1,
+  'features/admin-accounts/presentation/widgets/CanvasMemberModels.vue :: `admin.accounts.canvasPanel.${key}`': 1,
   'features/admin-accounts/presentation/widgets/CanvasMenu.vue :: `admin.accounts.canvasMenu.${key}`': 1,
   'features/admin-accounts/presentation/widgets/CanvasNavigation.vue :: `admin.accounts.canvasNav.${key}`': 1,
   "features/admin-accounts/presentation/widgets/CanvasNode.vue :: `admin.accounts.canvasPanel.${account ? 'cost' : 'price'}`": 1,
