@@ -19,7 +19,7 @@ export default {
   },
   canvasPanel: {
     groupDetails: '分组详情', platform: '平台', type: '类型', costReadonly: '成本倍率（只读）', status: '状态', linkedGroups: '关联分组',
-    price: '售价倍率', linkedAccounts: '关联账号', notes: '备注', edit: '编辑', cancel: '取消', save: '保存',
+    price: '售价倍率', linkedAccounts: '关联账号', notes: '备注', notesSourceAccount: '管理员备注', notesSourceGroup: '分组描述', edit: '编辑', cancel: '取消', save: '保存',
     notesPlaceholder: '写点备注，方便团队识别…', notesEmpty: '暂无备注 · 点「编辑」添加',
     operations: '操作', editAccount: '编辑账号', more: '更多', editGroup: '编辑分组',
     memberGroups: '所属分组', memberGroupsHint: '· 点击定位到画布分组', notLinked: '尚未关联',

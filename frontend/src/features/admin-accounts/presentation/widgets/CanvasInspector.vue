@@ -250,7 +250,7 @@ watch(() => props.node && `${props.node.kind}-${props.node.id}`, () => cancelNot
     <template v-if="!edge && node">
       <div class="card notes-card">
         <div class="notes-head">
-          <h4>{{ p('notes') }}<small>{{ account ? 'accounts.notes' : 'groups.description' }}</small></h4>
+          <h4>{{ p('notes') }}<small>{{ p(account ? 'notesSourceAccount' : 'notesSourceGroup') }}</small></h4>
           <button v-if="!editingNote" type="button" class="btn notes-edit" :disabled="!saveNote || noteHidden" @click="startNoteEdit">
             <Icon name="edit" size="xs" /> {{ p('edit') }}
           </button>
@@ -404,7 +404,7 @@ watch(() => props.node && `${props.node.kind}-${props.node.id}`, () => cancelNot
 .card h4 small { color: var(--faint); font-weight: 400; }
 .notes-card .notes-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .notes-card .notes-head h4 { margin: 0; }
-.notes-card .notes-head h4 small { margin-left: 5px; color: var(--faint); font-size: 10px; font-weight: 400; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+.notes-card .notes-head h4 small { margin-left: 5px; color: var(--faint); font-size: 10px; font-weight: 400; }
 .notes-card .notes-edit { min-height: 26px; padding: 0 9px; font-size: 11px; color: var(--primary-hover); border-color: var(--border); }
 .notes-card .notes-text { margin-top: 8px; color: var(--ink-4); font-size: 11.5px; line-height: 1.7; white-space: pre-wrap; word-break: break-word; }
 .notes-card .notes-empty { color: var(--faint); font-style: italic; }
