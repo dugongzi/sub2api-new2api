@@ -11,27 +11,11 @@ import codexMessages from './accounts.codex'
 import bulkActionsMessages from './accounts.bulk-actions'
 import channelMessages from './accounts.channels'
 
+import accountCanvas from './accountCanvas'
+
 export default {
     accounts: {
-      canvasInfo: {
-        negativeSpread: 'Group price is below account cost', warnings: 'Warnings', runtime: 'Runtime status', statusLabel: 'Account status',
-        groups: 'Visible groups', accounts: 'Visible accounts', noRelations: 'No visible memberships',
-        noRules: 'No model routing rules configured', noTargets: 'No target accounts for this rule', unavailableTarget: 'Target account unavailable',
-        spreadRange: 'Whole-group price minus cost range', groupSpread: 'Whole-group spread', batchSpread: 'Spread in this batch',
-        profitControl: 'Profit control', profitThreshold: 'Margin threshold', profitSafetyBuffer: 'Safety buffer', schedulable: 'Schedulable', unschedulable: 'Not schedulable',
-        status: { active: 'Active', inactive: 'Inactive', error: 'Error', rate_limited: 'Rate limited', temp_unschedulable: 'Temporarily unschedulable', overloaded: 'Overloaded' },
-        profitBasis: 'Spread is group price minus account cost. Minimum margin is the lowest member spread divided by the group price. It is undefined when the price is zero.',
-        type: 'Type', relationCount: 'Linked accounts', marginRangeLabel: 'Margin range', noRelationsShort: 'No links',
-        costTitle: 'Cost and margin (live)',
-        costBasis: 'Cost is the upstream multiplier declared for this account and does not change per group. Margin = price − cost. When negative, lower the priority or remove the link.',
-        groupAttributes: 'Group attributes', priorityHint: 'Lower numbers are scheduled first and are saved as the group order.',
-        relationList: 'Linked accounts', relationListHint: 'Drag ⋮⋮ to reorder; the index is the priority.',
-        orderLocked: 'Your permissions do not expose every member, so the group order cannot be changed.',
-        belowThreshold: '{count} links are below the minimum margin',
-        noNotes: 'No notes. Use Edit to add some.',
-      },
-      canvasView: { margin: 'Gross margin', inspectEdge: 'Click a relationship to view cost, margin and group priority.', inspectAccount: 'Click an account to view its details or edit it.', inspectGroup: 'Click a group to inspect its members and model routing.', exportPreview: 'Export preview', linkStart: 'Connection start', edgeDetails: 'Relationship details', title: 'Account configuration · Group relationships', subtitle: 'Manage each account’s group memberships individually', menu: 'Menu', note: 'Click a node, then a candidate to connect them, or drag between ports. Drag a title to move a node, select an edge for details, scroll to zoom, and drag the background to pan. Press Ctrl / ⌘ + K to search.', hint: 'Click to connect · Right-click to create · Drag titles to move · Scroll to zoom', legend: 'Legend', overview: 'Batch overview', links: 'Relationships', batchLinks: 'In batch', operations: 'Actions', layout: 'Auto layout', reset: 'Clear filters', priority: 'Group priority' },
-      canvas: { routing: 'Model routing', profit: 'Group profitability', spread: 'Price minus cost', margin: 'Minimum margin', exportBatch: 'Export this batch', exportAll: 'Export filtered graph', search: 'Search all batches', title: 'Account group canvas', account: 'Account', group: 'Group', navigation: 'Find nodes', details: 'Relationship details', candidates: 'Connection candidates', linked: 'Connected', candidate: 'Outside batch', members: 'Order all members', add: 'Add membership', remove: 'Remove membership', reorder: 'Reorder members', review: 'Pending changes', conflict: 'Memberships may have changed. Compare each group with its latest members and confirm the draft.', rebase: 'Accept draft order', current: 'Server order', discard: 'Discard draft', fit: 'Fit view', empty: 'No nodes in this batch', choose: 'Select a node to inspect it or connect to another node', incomplete: 'The member list changed or is incomplete. Reload it.', unavailable: 'Group version unavailable. Refresh and try again.', cost: 'Account cost multiplier', price: 'Group price multiplier', previous: 'Previous', next: 'Next', up: 'Move up', down: 'Move down', batch: 'Batch', isolated: 'Ungrouped', created: 'Created accounts', closeDraft: 'Close and discard unsaved relationship changes?', sortByMargin: 'Sort this group by gross margin', unassigned: 'Unassigned', download: 'Download', exportJson: 'Export JSON', searchEmpty: 'No matches', searchHint: '↑↓ select · Enter locate · Esc close', candidateGroup: 'Candidate groups', candidateAccount: 'Candidate accounts', batchTotal: '{count} accounts total', changeAdd: 'Add', changeRemove: 'Remove', changeModify: 'Reorder' },
+      ...accountCanvas,
       accountSchedulingThresholdOverride: 'Account Auto-Pause Threshold Override',
       accountSchedulingThresholdOverrideHint: 'Override the platform auto-pause threshold for this account only. Disable to use platform settings.',
       accountSchedulingThresholdOverrideValue: 'Account threshold percent',
