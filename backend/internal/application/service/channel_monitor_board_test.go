@@ -173,7 +173,7 @@ func TestStreamStatusBoardMergesOnlyExactTargetsAndWeightsRequests(t *testing.T)
 }
 
 func TestStreamStatusBoardEmitsTargetPagesBeforeLoadingNextPage(t *testing.T) {
-	targets := make([]*ChannelMonitorBoardTarget, 21)
+	targets := make([]*ChannelMonitorBoardTarget, 51)
 	for i := range targets {
 		targets[i] = &ChannelMonitorBoardTarget{Provider: MonitorProviderOpenAI, TargetType: ChannelMonitorBoardTargetGroup, TargetID: int64(i + 1), Name: fmt.Sprintf("group-%02d", i+1)}
 	}
@@ -195,11 +195,12 @@ func TestStreamStatusBoardEmitsTargetPagesBeforeLoadingNextPage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(batchSizes, []int{20, 1}) {
-		t.Fatalf("streamed batch sizes = %#v, want [20 1]", batchSizes)
+	// A small first page paints quickly; pages then double up to the batch size.
+	if !reflect.DeepEqual(batchSizes, []int{2, 4, 8, 16, 20, 1}) {
+		t.Fatalf("streamed batch sizes = %#v, want [2 4 8 16 20 1]", batchSizes)
 	}
-	if repo.targetCalls != 2 {
-		t.Fatalf("target page queries = %d, want 2", repo.targetCalls)
+	if repo.targetCalls != 6 {
+		t.Fatalf("target page queries = %d, want 6", repo.targetCalls)
 	}
 }
 

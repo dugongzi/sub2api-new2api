@@ -44,20 +44,21 @@ func (s *ChannelMonitorService) StreamStatusBoard(
 	var cursor *ChannelMonitorBoardCursor
 	targetCount := 0
 	allStatuses := make([]string, 0)
+	batchSize := channelMonitorBoardFirstBatchSize
 	for {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		targets, err := repo.ListStatusBoardTargets(ctx, cursor, channelMonitorBoardBatchSize+1)
+		targets, err := repo.ListStatusBoardTargets(ctx, cursor, batchSize+1)
 		if err != nil {
 			return fmt.Errorf("list status board targets: %w", err)
 		}
 		if len(targets) == 0 {
 			break
 		}
-		hasMore := len(targets) > channelMonitorBoardBatchSize
+		hasMore := len(targets) > batchSize
 		if hasMore {
-			targets = targets[:channelMonitorBoardBatchSize]
+			targets = targets[:batchSize]
 		}
 		if err := s.emitStatusBoardBatch(ctx, repo, targets, targetCount, start, end, timelinePoints, &allStatuses, emit); err != nil {
 			return err
@@ -68,6 +69,7 @@ func (s *ChannelMonitorService) StreamStatusBoard(
 		if !hasMore {
 			break
 		}
+		batchSize = min(batchSize*2, channelMonitorBoardBatchSize)
 	}
 	return emit(ChannelMonitorBoardFrame{
 		Event: channelMonitorBoardEventDone,

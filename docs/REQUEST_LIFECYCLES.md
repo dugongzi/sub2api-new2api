@@ -105,7 +105,8 @@ Redis repository 用 Lua 将 GET 与 DEL 合为一次操作；只有一个并发
 登录状态页使用 `GET /api/v1/channel-monitors/board?days=7|15|30`，共享页使用
 `GET /api/v1/channel-status-share/board?days=7|15|30`。两条路由复用同一 application/repository 聚合，
 但分别保留登录鉴权、共享开关/可选 JWT 和公共 IP 限流。响应为 SSE：先 flush 时间窗口 metadata，
-然后按 provider、目标类型、目标 ID 的稳定顺序每批最多 20 个目标查询并 flush `cards` 事件，最后发送
+然后按 provider、目标类型、目标 ID 的稳定顺序分批查询并 flush `cards` 事件（首批 2 个目标以尽快出首屏，之后每批翻倍，
+最多 20 个），最后发送
 `done`；查询失败发送 `error`。事件不含 API Key、端点或模板字段，代理缓冲通过 `X-Accel-Buffering: no`
 关闭。取消请求会沿 request context 取消当批数据库查询并阻止后续分页。
 

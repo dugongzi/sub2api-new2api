@@ -11,6 +11,8 @@ const (
 	ChannelMonitorBoardTargetGroup      = "group"
 	DefaultChannelMonitorTimelinePoints = 20
 	channelMonitorBoardBatchSize        = 20
+	// The first page is small so the first cards paint quickly; pages then double up to the batch size.
+	channelMonitorBoardFirstBatchSize = 2
 )
 
 // ChannelMonitorBoardTarget identifies the exact target represented by one
