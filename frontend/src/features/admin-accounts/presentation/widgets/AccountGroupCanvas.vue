@@ -33,7 +33,7 @@ import {
   type Target,
 } from '../../data/datasources/accountGroupCanvas';
 import { useClipboard } from '@/common/composables/useClipboard';
-import { validEdges, canvasExportPayload, canvasCandidateParams, canvasGraphParams, platformForLocate, findCanvasRelation, proposedRelationPriority, canvasExportParams, canvasCandidateSource, canvasEdgeColor, relationWarningLevel, relationWarnings, relationBadge, moveOrderItem, sortMembersByMargin, canvasPositionMemory } from '../accountGroupDraft';
+import { formatCanvasMultiplier, validEdges, canvasExportPayload, canvasCandidateParams, canvasGraphParams, platformForLocate, findCanvasRelation, proposedRelationPriority, canvasExportParams, canvasCandidateSource, canvasEdgeColor, relationWarningLevel, relationWarnings, relationBadge, moveOrderItem, sortMembersByMargin, canvasPositionMemory } from '../accountGroupDraft';
 import { candidateLane, clusterLayout } from '../canvasClusterLayout';
 import type { GroupPatch } from './CanvasInspector.vue';
 import { useCanvasChanges } from '../composables/useCanvasChanges';
@@ -572,7 +572,7 @@ function relationTitle(e: Relation) {
   const warnings = account && group
     ? relationWarnings(account, group, spread).map(w => t(`admin.accounts.canvasPanel.${w.key}`, w.values?.status ? { ...w.values, status: status(w.values.status) } : w.values ?? {}))
     : [];
-  return warnings.join('；') || t('admin.accounts.canvasPanel.marginTitle', { value: spread == null ? '—' : `${Number(spread.toFixed(2))}x` });
+  return warnings.join('；') || t('admin.accounts.canvasPanel.marginTitle', { value: spread == null ? '—' : `${formatCanvasMultiplier(spread)}x` });
 }
 function edgeColor(e: Relation) {
   const level = relationLevel(e);

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatCanvasMultiplier } from '../accountGroupDraft'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from '@/common/widgets/icons/Icon.vue'
@@ -24,7 +25,6 @@ const emit = defineEmits<{
 }>()
 const { t } = useI18n()
 const n = (key: string, values?: Record<string, unknown>) => t(`admin.accounts.canvasNav.${key}`, values ?? {})
-const fmt = (value: number) => Number(value).toFixed(2).replace(/0+$/, '').replace(/\.$/, '')
 const pages = computed(() => Math.max(1, Math.ceil(props.total / props.pageSize)))
 </script>
 
@@ -76,7 +76,7 @@ const pages = computed(() => Math.max(1, Math.ceil(props.total / props.pageSize)
             <PlatformIcon :platform="item.platform as GroupPlatform" :class="platformIconClass(item.platform)" size="xs" />
             <span class="nm" :title="item.name">{{ item.name }}</span>
           </span>
-          <span v-if="item.rate_multiplier != null" class="g-rate">{{ fmt(item.rate_multiplier) }}x</span>
+          <span v-if="item.rate_multiplier != null" class="g-rate">{{ formatCanvasMultiplier(item.rate_multiplier) }}x</span>
         </div>
         <div v-if="kind === 'group'" class="g-meta">{{ n('relationCount', { count: item.relation_count ?? 0 }) }}</div>
       </div>

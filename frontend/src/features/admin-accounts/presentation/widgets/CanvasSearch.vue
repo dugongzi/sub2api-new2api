@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatCanvasMultiplier } from '../accountGroupDraft'
 import { nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from '@/common/widgets/icons/Icon.vue'
@@ -24,7 +25,6 @@ const emit = defineEmits<{
 }>()
 const { t } = useI18n()
 const s = (key: string, values?: Record<string, unknown>) => t(`admin.accounts.canvasSearch.${key}`, values ?? {})
-const fmt = (value: number) => Number(value).toFixed(2).replace(/0+$/, '').replace(/\.$/, '')
 const input = ref<HTMLInputElement>()
 
 nextTick(() => {
@@ -42,7 +42,7 @@ function chooseKind(value: Kind) {
   input.value?.focus()
 }
 function sub(hit: Target) {
-  const rate = hit.rate_multiplier == null ? '—' : `${fmt(hit.rate_multiplier)}x`
+  const rate = hit.rate_multiplier == null ? '—' : `${formatCanvasMultiplier(hit.rate_multiplier)}x`
   return hit.kind === 'account' ? s('accountSub', { rate }) : s('groupSub', { rate, count: hit.relation_count ?? 0 })
 }
 </script>

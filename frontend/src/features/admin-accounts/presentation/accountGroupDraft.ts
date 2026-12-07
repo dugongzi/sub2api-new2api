@@ -121,14 +121,14 @@ type WarningAccount = { status?: string | null; schedulable?: boolean | null; ex
 type WarningGroup = { rate_multiplier?: number | null; profit_control_enabled?: boolean | null; profit_enabled?: boolean | null; profit_min_margin?: number | null; profit_threshold?: number | null; require_oauth_only?: boolean | null }
 export interface RelationWarning { level: 'danger' | 'warn'; key: string; values?: Record<string, string> }
 
-const fmtMultiplier = (value: number) => Number(value).toFixed(2).replace(/0+$/, '').replace(/\.$/, '')
+export const formatCanvasMultiplier = (value: number) => String(Number(value.toPrecision(15)))
 
 /** Prototype warning list for one link; keys live under admin.accounts.canvasPanel, `status` values are raw account statuses. */
 export function relationWarnings(account: WarningAccount, group: WarningGroup, spread?: number | null): RelationWarning[] {
   const result: RelationWarning[] = []
   const price = group.rate_multiplier
   const threshold = group.profit_threshold ?? group.profit_min_margin
-  if (spread != null && spread < 0) result.push({ level: 'danger', key: 'warnNegative', values: { value: fmtMultiplier(spread) } })
+  if (spread != null && spread < 0) result.push({ level: 'danger', key: 'warnNegative', values: { value: formatCanvasMultiplier(spread) } })
   if (account.status === 'overloaded') result.push({ level: 'warn', key: 'warnOverloaded' })
   else if (account.status && account.status !== 'active') result.push({ level: 'danger', key: 'warnStatus', values: { status: account.status } })
   if (account.schedulable === false) result.push({ level: 'danger', key: 'warnUnschedulable' })

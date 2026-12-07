@@ -7,7 +7,7 @@ import PlatformIcon from '@/common/widgets/icons/PlatformIcon.vue';
 import { platformIconClass } from '@/core/utils/platformColors';
 import type { GroupPlatform } from '@/types';
 import type { Target } from '../../data/datasources/accountGroupCanvas'
-import { isConfirmedUngrouped, marginRangeClass } from '../accountGroupDraft';
+import { formatCanvasMultiplier, isConfirmedUngrouped, marginRangeClass } from '../accountGroupDraft';
 
 const props = defineProps<{
   node: Target;
@@ -22,8 +22,7 @@ const { t } = useI18n();
 
 const account = computed(() => props.node.kind === 'account');
 const ungrouped = computed(() => account.value && isConfirmedUngrouped(props.node.ungrouped));
-const fmt = (value: number) => Number(value).toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
-const signed = (value: number) => `${value >= 0 ? '+' : ''}${fmt(value)}x`;
+const signed = (value: number) => `${value >= 0 ? '+' : ''}${formatCanvasMultiplier(value)}x`;
 
 const state = computed(() => {
   const status = props.node.status;
@@ -85,7 +84,7 @@ const note = computed(() => props.node.notes || props.node.description || '');
       <div class="meta">
         <span>
           {{ t(`admin.accounts.canvasPanel.${account ? 'cost' : 'price'}`) }}
-          <b>{{ node.rate_multiplier == null ? '—' : `${fmt(node.rate_multiplier)}x` }}</b>
+          <b>{{ node.rate_multiplier == null ? '—' : `${formatCanvasMultiplier(node.rate_multiplier)}x` }}</b>
         </span>
         <span v-if="!account">
           {{ t('admin.accounts.canvasInfo.relationCount') }} <b>{{ relationCount }}</b>

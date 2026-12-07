@@ -7,7 +7,7 @@ import PlatformIcon from '@/common/widgets/icons/PlatformIcon.vue'
 import { platformIconClass } from '@/core/utils/platformColors'
 import type { GroupPlatform } from '@/types'
 import type { Kind, Relation, Member, Entity, CanvasDetails } from '../../data/datasources/accountGroupCanvas'
-import { isConfirmedUngrouped, relationWarnings } from '../accountGroupDraft'
+import { formatCanvasMultiplier, isConfirmedUngrouped, relationWarnings } from '../accountGroupDraft'
 import { canvasCost } from '../canvasCost'
 import CanvasMemberModels from './CanvasMemberModels.vue'
 
@@ -37,9 +37,8 @@ const emit = defineEmits<{
 const { t } = useI18n()
 const p = (key: string, values?: Record<string, unknown>) => t(`admin.accounts.canvasPanel.${key}`, values ?? {})
 
-const fmt = (value: number) => Number(value).toFixed(2).replace(/0+$/, '').replace(/\.$/, '')
-const times = (value: number | null | undefined) => value == null ? '—' : `${fmt(value)}x`
-const signed = (value: number | null | undefined) => value == null ? '—' : `${value >= 0 ? '+' : ''}${fmt(value)}x`
+const times = (value: number | null | undefined) => value == null ? '—' : `${formatCanvasMultiplier(value)}x`
+const signed = (value: number | null | undefined) => value == null ? '—' : `${value >= 0 ? '+' : ''}${formatCanvasMultiplier(value)}x`
 
 const group = computed(() => props.node?.kind === 'group' ? props.node : undefined)
 const account = computed(() => props.node?.kind === 'account' ? props.node : undefined)
