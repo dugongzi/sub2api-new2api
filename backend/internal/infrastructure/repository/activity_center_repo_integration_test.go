@@ -227,3 +227,52 @@ func TestActivityGenericParticipationUsesValidJSON(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "recorded", record.ResultStatus)
 }
+
+func TestActivityRechargeRules(t *testing.T) {
+	ctx := context.Background()
+	repo, svc, id, user := activityTestSetup(t, activitycenter.CampaignTypeCustom, activitycenter.ActivityConfig{})
+	initial, err := svc.RechargeRules(ctx)
+	require.NoError(t, err)
+	save := func(global string, overrides ...activitycenter.CampaignMinimum) {
+		t.Helper()
+		r, err := svc.RechargeRules(ctx)
+		require.NoError(t, err)
+		r.Minimum = global
+		r.Campaigns = overrides
+		require.NoError(t, svc.SaveRechargeRules(ctx, *r))
+	}
+	defer save(initial.Minimum)
+	progress := func() activitycenter.RechargeProgress {
+		t.Helper()
+		p, err := repo.RechargeProgress(ctx, user, []int64{id})
+		require.NoError(t, err)
+		return p[id]
+	}
+	require.True(t, progress().Eligible)
+	_, err = integrationDB.Exec(`UPDATE users SET total_recharged=35 WHERE id=$1`, user)
+	require.NoError(t, err)
+	save("50")
+	require.Equal(t, "15", progress().Remaining)
+	_, err = svc.Participate(ctx, id, activitycenter.ParticipateInput{UserID: user})
+	require.ErrorIs(t, err, activitycenter.ErrRechargeRequired)
+	var count int
+	require.NoError(t, integrationDB.QueryRow(`SELECT count(*) FROM act_participation_records WHERE campaign_id=$1`, id).Scan(&count))
+	require.Zero(t, count)
+	require.ErrorIs(t, svc.SaveRechargeRules(ctx, *initial), activitycenter.ErrRechargeRulesChanged)
+	for _, minimum := range []string{"100", "35.00000001", "35", "0"} {
+		save("50", activitycenter.CampaignMinimum{ID: id, Minimum: &minimum})
+		require.Equal(t, minimum == "35" || minimum == "0", progress().Eligible)
+	}
+	save("50", activitycenter.CampaignMinimum{ID: id})
+	require.False(t, progress().Eligible)
+	_, err = integrationDB.Exec(`UPDATE users SET total_recharged=50 WHERE id=$1`, user)
+	require.NoError(t, err)
+	_, err = svc.Participate(ctx, id, activitycenter.ParticipateInput{UserID: user})
+	require.NoError(t, err)
+	r, err := svc.RechargeRules(ctx)
+	require.NoError(t, err)
+	r.Minimum = "999"
+	r.Campaigns = []activitycenter.CampaignMinimum{{ID: 9223372036854775807}}
+	require.ErrorIs(t, svc.SaveRechargeRules(ctx, *r), activitycenter.ErrRechargeRulesChanged)
+	require.Equal(t, "50", progress().Minimum)
+}

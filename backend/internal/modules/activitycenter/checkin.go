@@ -118,6 +118,9 @@ func (s *Service) Checkin(ctx context.Context, campaignID, userID int64) (*Recor
 		if err != nil {
 			return err
 		}
+		if err := s.checkRecharge(txCtx, userID, campaignID); err != nil {
+			return err
+		}
 		config, err := ParseCheckinConfig(campaign)
 		if err != nil {
 			return err

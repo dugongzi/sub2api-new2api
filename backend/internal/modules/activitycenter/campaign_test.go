@@ -11,6 +11,7 @@ import (
 )
 
 type fakeCampaignRepo struct {
+	rechargeLocked bool
 	items          map[int64]*Campaign
 	records        []Record
 	checkinRecords []CheckinRecord
@@ -567,4 +568,35 @@ func TestCampaignRecordsFilterBeforePaginationAndPreserveOwnership(t *testing.T)
 	require.Len(t, records, 1)
 	require.EqualValues(t, 1, records[0].UserID)
 	require.EqualValues(t, 10, records[0].CampaignID)
+}
+
+func (r *fakeCampaignRepo) RechargeProgress(_ context.Context, _ int64, ids []int64) (map[int64]RechargeProgress, error) {
+	out := map[int64]RechargeProgress{}
+	for _, id := range ids {
+		out[id] = RechargeProgress{Eligible: !r.rechargeLocked}
+	}
+	return out, nil
+}
+func (r *fakeCampaignRepo) RechargeRules(context.Context) (*RechargeRules, error) {
+	return &RechargeRules{}, nil
+}
+func (r *fakeCampaignRepo) SaveRechargeRules(context.Context, RechargeRules) error { return nil }
+
+func TestRechargeGatePrecedesCheckinAndInflation(t *testing.T) {
+	ctx := context.Background()
+	repo := newFakeCampaignRepo()
+	svc := NewService(repo)
+	repo.rechargeLocked = true
+	repo.items[1] = &Campaign{ID: 1, Type: CampaignTypeCheckin, Status: CampaignStatusActive}
+	_, _, err := svc.Checkin(ctx, 1, 7)
+	require.ErrorIs(t, err, ErrRechargeRequired)
+	require.Empty(t, repo.checkinRecords)
+	repo.items[2] = &Campaign{ID: 2, Type: CampaignTypeInflate, Status: CampaignStatusActive, ConfigJSON: `{"inflate":{"min_value":"1","max_value":"100","min_inflate_pct":"10","max_inflate_pct":"10"}}`}
+	amount, id, _, _, _, err := svc.ResolveInflatedBalance(ctx, 7, 10)
+	require.NoError(t, err)
+	require.Equal(t, 10.0, amount)
+	require.Zero(t, id)
+	for _, invalid := range []string{"-1", "0.000000001", "1000000000000", "NaN"} {
+		require.Error(t, svc.SaveRechargeRules(ctx, RechargeRules{Minimum: invalid}))
+	}
 }

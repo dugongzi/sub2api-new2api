@@ -648,6 +648,8 @@ func registerAnnouncementRoutes(admin *gin.RouterGroup, h *handler.Handlers) {
 func registerActivityCenterRoutes(admin *gin.RouterGroup, h *handler.Handlers) {
 	activityCenter := admin.Group("/activity-center")
 	{
+		activityCenter.GET("/recharge-rules", h.Admin.ActivityCenter.RechargeRules)
+		activityCenter.PUT("/recharge-rules", h.Admin.ActivityCenter.SaveRechargeRules)
 		activityCenter.GET("/records", h.Admin.ActivityCenter.ListRecords)
 		campaigns := activityCenter.Group("/campaigns")
 		{

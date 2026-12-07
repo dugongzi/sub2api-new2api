@@ -298,3 +298,24 @@ func parseActivityCampaignID(c *gin.Context) (int64, bool) {
 	}
 	return id, true
 }
+
+func (h *ActivityCenterHandler) RechargeRules(c *gin.Context) {
+	r, err := h.service.RechargeRules(c.Request.Context())
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	response.Success(c, r)
+}
+func (h *ActivityCenterHandler) SaveRechargeRules(c *gin.Context) {
+	var r activitycenter.RechargeRules
+	if err := c.ShouldBindJSON(&r); err != nil {
+		response.BadRequest(c, "Invalid recharge rules")
+		return
+	}
+	if err := h.service.SaveRechargeRules(c.Request.Context(), r); err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	response.Success(c, gin.H{})
+}

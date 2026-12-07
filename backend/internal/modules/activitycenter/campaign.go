@@ -52,6 +52,7 @@ var (
 )
 
 type Campaign struct {
+	Recharge   RechargeProgress
 	ID         int64
 	Title      string
 	Subtitle   string
@@ -100,6 +101,7 @@ type RecordFilters struct {
 }
 
 type Repository interface {
+	RechargeRepository
 	Create(ctx context.Context, campaign *Campaign) error
 	GetByID(ctx context.Context, id int64) (*Campaign, error)
 	GetVisibleByID(ctx context.Context, id int64, now time.Time) (*Campaign, error)
@@ -427,6 +429,11 @@ func (s *Service) GetVisibleForUser(ctx context.Context, id, userID int64) (*Cam
 	if !filterCampaignPoolsForUser(item, groupIDs) {
 		return nil, ErrCampaignNotVisible
 	}
+	progress, err := s.repo.RechargeProgress(ctx, userID, []int64{id})
+	if err != nil {
+		return nil, err
+	}
+	item.Recharge = progress[id]
 	return item, nil
 }
 
@@ -460,6 +467,9 @@ func (s *Service) ListVisibleForUser(ctx context.Context, userID int64) ([]Campa
 			out = append(out, items[i])
 		}
 	}
+	if err := s.loadRecharge(ctx, userID, out); err != nil {
+		return nil, err
+	}
 	return out, nil
 }
 
@@ -473,6 +483,9 @@ func (s *Service) ResolveInflatedBalance(ctx context.Context, userID int64, amou
 	}
 	if len(items) == 0 {
 		return amount, 0, "", "", 0, nil
+	}
+	if err := s.loadRecharge(ctx, userID, items); err != nil {
+		return 0, 0, "", "", 0, err
 	}
 	groups, err := s.repo.ListUserAllowedGroupIDs(ctx, userID)
 	if err != nil {
@@ -488,6 +501,9 @@ func (s *Service) ResolveInflatedBalance(ctx context.Context, userID int64, amou
 	var campaignID int64
 	var campaignTitle, campaignType string
 	for _, campaign := range items {
+		if !campaign.Recharge.Eligible {
+			continue
+		}
 		if campaign.Type != CampaignTypeInflate && campaign.Type != CampaignTypeRedeem {
 			continue
 		}
@@ -570,6 +586,9 @@ func (s *Service) Participate(ctx context.Context, campaignID int64, input Parti
 		now := time.Now()
 		campaign, err := s.repo.GetVisibleByID(txCtx, campaignID, now)
 		if err != nil {
+			return err
+		}
+		if err := s.checkRecharge(txCtx, input.UserID, campaignID); err != nil {
 			return err
 		}
 		if campaign.Type != CampaignTypeLottery {

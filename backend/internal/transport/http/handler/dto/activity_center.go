@@ -37,15 +37,16 @@ type ActivityPrizeStockStat struct {
 }
 
 type UserActivityCampaign struct {
-	ID         int64      `json:"id"`
-	Title      string     `json:"title"`
-	Subtitle   string     `json:"subtitle"`
-	BannerHTML string     `json:"banner_html"`
-	Type       string     `json:"type"`
-	ConfigJSON string     `json:"config_json"`
-	StartsAt   *time.Time `json:"starts_at,omitempty"`
-	EndsAt     *time.Time `json:"ends_at,omitempty"`
-	Content    string     `json:"content"`
+	Recharge   activitycenter.RechargeProgress `json:"recharge"`
+	ID         int64                           `json:"id"`
+	Title      string                          `json:"title"`
+	Subtitle   string                          `json:"subtitle"`
+	BannerHTML string                          `json:"banner_html"`
+	Type       string                          `json:"type"`
+	ConfigJSON string                          `json:"config_json"`
+	StartsAt   *time.Time                      `json:"starts_at,omitempty"`
+	EndsAt     *time.Time                      `json:"ends_at,omitempty"`
+	Content    string                          `json:"content"`
 }
 
 type ActivityParticipationRecord struct {
@@ -163,6 +164,7 @@ func UserActivityCampaignFromService(campaign *activitycenter.Campaign) *UserAct
 		return nil
 	}
 	return &UserActivityCampaign{
+		Recharge:   campaign.Recharge,
 		ID:         campaign.ID,
 		Title:      campaign.Title,
 		Subtitle:   campaign.Subtitle,
