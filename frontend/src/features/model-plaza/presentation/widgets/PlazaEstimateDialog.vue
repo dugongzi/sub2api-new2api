@@ -14,7 +14,7 @@
       </div>
       <div class="grid gap-3 sm:grid-cols-2">
         <label v-for="field in mainFields" :key="field" class="block text-sm">
-          {{ t('modelPlaza.estimate.' + field) }}
+          {{ fieldLabels[field] }}
           <input v-model.number="counts[field]" class="input mt-1 w-full" type="number" min="0" max="10000000" step="1" required :data-testid="'plaza-estimate-' + field" />
         </label>
       </div>
@@ -23,14 +23,14 @@
         <p class="my-2 text-xs text-gray-500">{{ t('modelPlaza.estimate.cacheHint') }}</p>
         <div class="grid gap-3 sm:grid-cols-2">
           <label v-for="field in cacheFields" :key="field" class="block text-sm">
-            {{ t('modelPlaza.estimate.' + field) }}
+            {{ fieldLabels[field] }}
             <input v-model.number="counts[field]" class="input mt-1 w-full" type="number" min="0" max="10000000" step="1" required :data-testid="'plaza-estimate-' + field" />
           </label>
         </div>
       </details>
       </template>
       <div v-else class="grid gap-3 sm:grid-cols-2">
-        <label>{{ t('modelPlaza.estimate.count_' + mode) }}<input v-model.number="count" type="number" min="1" max="10000" step="1" required class="input mt-1" /></label>
+        <label>{{ countLabel }}<input v-model.number="count" type="number" min="1" max="10000" step="1" required class="input mt-1" /></label>
         <label v-if="mode === 'video'">{{ t('modelPlaza.estimate.duration') }}<input v-model.number="duration" type="number" min="1" max="15" required class="input mt-1" /></label>
         <label v-if="mode === 'per_request' && model.pricing?.intervals?.length && !tiers.length">{{ t('modelPlaza.estimate.input_tokens') }}<input v-model.number="counts.input_tokens" type="number" min="0" max="10000000" required class="input mt-1" /></label>
         <label v-if="tiers.length">{{ t('modelPlaza.estimate.size') }}<select v-model="size" class="input mt-1"><option v-for="tier in tiers" :key="tier">{{ tier }}</option></select></label>
@@ -40,9 +40,9 @@
       <p v-if="error" role="alert" class="text-sm text-red-600">{{ error }}</p>
       <section v-if="result" aria-live="polite" class="space-y-2 rounded-xl bg-gray-50 p-4 dark:bg-dark-800" data-testid="plaza-estimate-result">
         <p class="text-lg font-semibold">{{ t('modelPlaza.estimate.total') }} {{ money(result.total_cost) }}</p>
-        <p v-if="result.units">{{ t('modelPlaza.estimate.units_' + mode, { n: result.units }) }}</p>
+        <p v-if="result.units">{{ unitsLabel(result.units) }}</p>
         <dl v-if="isToken" class="grid grid-cols-2 gap-2 text-sm">
-          <template v-for="field in costFields" :key="field"><dt>{{ t('modelPlaza.estimate.' + field) }}</dt><dd class="text-right font-mono">{{ money(result[field]) }}</dd></template>
+          <template v-for="field in costFields" :key="field"><dt>{{ fieldLabels[field] }}</dt><dd class="text-right font-mono">{{ money(result[field]) }}</dd></template>
         </dl>
         <p class="text-xs text-gray-500">{{ t('modelPlaza.estimate.rates', { group: result.group_rate, peak: result.peak_multiplier, time: result.time_multiplier }) }}</p>
         <p v-if="isToken" class="text-xs text-gray-500">{{ t('modelPlaza.estimate.context', { tokens: result.context_tokens, tier: result.context_tier || t('modelPlaza.estimate.baseTier') }) }}</p>
@@ -79,6 +79,28 @@ const cacheFields = computed(() => {
 })
 const mode = computed(() => props.model?.pricing?.billing_mode || 'token')
 const isToken = computed(() => mode.value === 'token')
+const fieldLabels = computed(() => ({
+  input_tokens: t('modelPlaza.estimate.input_tokens'),
+  output_tokens: t('modelPlaza.estimate.output_tokens'),
+  cache_read_tokens: t('modelPlaza.estimate.cache_read_tokens'),
+  cache_write_tokens: t('modelPlaza.estimate.cache_write_tokens'),
+  cache_write_1h_tokens: t('modelPlaza.estimate.cache_write_1h_tokens'),
+  cache_write_12h_tokens: t('modelPlaza.estimate.cache_write_12h_tokens'),
+  input_cost: t('modelPlaza.estimate.input_cost'),
+  output_cost: t('modelPlaza.estimate.output_cost'),
+  cache_write_cost: t('modelPlaza.estimate.cache_write_cost'),
+  cache_read_cost: t('modelPlaza.estimate.cache_read_cost'),
+}))
+const countLabel = computed(() => {
+  if (mode.value === 'image') return t('modelPlaza.estimate.count_image')
+  if (mode.value === 'video') return t('modelPlaza.estimate.count_video')
+  return t('modelPlaza.estimate.count_per_request')
+})
+function unitsLabel(n: number) {
+  if (mode.value === 'image') return t('modelPlaza.estimate.units_image', { n })
+  if (mode.value === 'video') return t('modelPlaza.estimate.units_video', { n })
+  return t('modelPlaza.estimate.units_per_request', { n })
+}
 const count = ref(1)
 const duration = ref(1)
 const size = ref('')
