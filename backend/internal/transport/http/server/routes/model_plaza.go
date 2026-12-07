@@ -27,5 +27,6 @@ func RegisterModelPlazaRoutes(
 	{
 		plaza.GET("", h.ModelPlaza.Get)
 		plaza.GET("/health", h.ModelPlaza.GetHealth)
+		plaza.POST("/estimate", h.ModelPlaza.Estimate)
 	}
 }
