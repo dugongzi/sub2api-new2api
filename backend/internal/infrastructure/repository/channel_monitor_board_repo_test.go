@@ -127,7 +127,7 @@ func TestAggregateStatusBoardPassivePostgresSeparatesRecentRecoveryFromHistory(t
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 	db.SetMaxOpenConns(1)
 	_, err = db.Exec(`
 		CREATE TEMP TABLE groups(id bigint primary key, platform text);
