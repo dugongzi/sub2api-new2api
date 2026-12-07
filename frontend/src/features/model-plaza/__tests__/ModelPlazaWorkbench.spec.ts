@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import { createPinia, setActivePinia } from 'pinia'
+import PlazaEstimateDialog from '../presentation/widgets/PlazaEstimateDialog.vue'
+import * as plazaApi from '../data/datasources/modelPlazaDatasource'
 import ModelPlazaContent from '../presentation/widgets/ModelPlazaContent.vue'
 import {
   hydrateModelPlazaResponse,
@@ -429,4 +431,49 @@ describe('ModelPlazaContent dual workbench & URL sync', () => {
     expect(wrapper.findAll('[data-testid="plaza-catalog-row"]')).toHaveLength(2)
     expect(router.currentRoute.value.query.healthy).toBe('1')
   })
+})
+
+describe('Plaza estimate', () => {
+  it('sends only counts and replaces a quote when inputs change', async () => {
+    const model = makeModel('example', 'openai')
+    const group = makeGroup(1, 'public', 'openai', 1, [model])
+    const api = vi.spyOn(plazaApi, 'estimateModelPlaza').mockResolvedValue({
+      input_cost: 0.2, output_cost: 0.16, cache_write_cost: 0, cache_read_cost: 0,
+      total_cost: 0.36, group_rate: 1, peak_multiplier: 1, time_multiplier: 1,
+      context_tokens: 100000, context_tier: '', pricing_at: '2026-12-07T00:00:00Z'
+    })
+    const wrapper = mount(PlazaEstimateDialog, { props: { show: true, model, group }, global: { stubs: { BaseDialog: { template: '<div><slot /></div>' } } } })
+    try {
+      await wrapper.get('textarea').setValue('private sample')
+      await wrapper.get('button[type="button"]').trigger('click')
+      expect((wrapper.get('[data-testid="plaza-estimate-input_tokens"]').element as HTMLInputElement).value).toBe('4')
+      await wrapper.get('[data-testid="plaza-estimate-input_tokens"]').setValue(100000)
+      await wrapper.get('[data-testid="plaza-estimate-output_tokens"]').setValue(20000)
+      await wrapper.get('form').trigger('submit')
+      await flushPromises()
+      expect(api.mock.calls[0][0]).toEqual({ model: 'example', platform: 'openai', group_id: 1, input_tokens: 100000, output_tokens: 20000, cache_read_tokens: 0, cache_write_tokens: 0, cache_write_1h_tokens: 0, cache_write_12h_tokens: 0 })
+      expect(wrapper.get('[data-testid="plaza-estimate-result"]').text()).toContain('0.36')
+      await wrapper.get('[data-testid="plaza-estimate-output_tokens"]').setValue(10000)
+      expect(wrapper.find('[data-testid="plaza-estimate-result"]').exists()).toBe(false)
+    } finally { wrapper.unmount(); api.mockRestore() }
+  })
+})
+
+it('quotes two five-second videos using the selected resolution', async () => {
+  const model = makeModel('example-video', 'openai')
+  model.pricing!.billing_mode = 'video'
+  const group = makeGroup(1, 'media', 'openai', 1, [model])
+  const api = vi.spyOn(plazaApi, 'estimateModelPlaza').mockResolvedValue({ units: 10, billing_mode: 'video', total_cost: 1, input_cost: 0, output_cost: 0, cache_read_cost: 0, cache_write_cost: 0, group_rate: 1, peak_multiplier: 1, time_multiplier: 1, context_tokens: 0, context_tier: '720p', pricing_at: '2026-12-07T00:00:00Z' })
+  const wrapper = mount(PlazaEstimateDialog, { props: { show: true, model, group }, global: { stubs: { BaseDialog: { template: '<div><slot /></div>' } } } })
+  try {
+    expect(wrapper.find('textarea').exists()).toBe(false)
+    const fields = wrapper.findAll('input[type="number"]')
+    await fields[0].setValue(2)
+    await fields[1].setValue(5)
+    await wrapper.get('select').setValue('720p')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(api.mock.calls[0][0]).toMatchObject({ count: 2, duration_seconds: 5, size_tier: '720p' })
+    expect(wrapper.get('[data-testid="plaza-estimate-result"]').text()).toContain('units_video')
+  } finally { wrapper.unmount(); api.mockRestore() }
 })

@@ -52,6 +52,7 @@
         :health="health ?? null"
         :realtime-peak="realtimePeak"
         :server-utc-offset="serverUtcOffset"
+        @estimate="(g, m) => $emit('estimate', g, m)"
         @quick-connect="(g, m) => $emit('quickConnect', g, m)"
         @inspect-health="(id, gn, mn) => $emit('inspectHealth', id, gn, mn)"
       />
@@ -128,6 +129,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   'update:selectedGroupId': [groupId: number]
+  estimate: [group: ModelPlazaGroup, model: PlazaModel]
   quickConnect: [group: ModelPlazaGroup, model: PlazaModel | null]
   inspectHealth: [groupId: number, groupName: string, modelName: string]
 }>()

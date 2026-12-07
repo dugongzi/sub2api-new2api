@@ -199,3 +199,37 @@ export async function getModelPlazaHealth(options?: {
 export const modelPlazaAPI = { getModelPlaza, getModelPlazaHealth }
 
 export default modelPlazaAPI
+
+export interface PlazaEstimateInput {
+  count?: number
+  duration_seconds?: number
+  size_tier?: string
+  group_id: number
+  model: string
+  platform: string
+  input_tokens: number
+  output_tokens: number
+  cache_read_tokens: number
+  cache_write_tokens: number
+  cache_write_1h_tokens: number
+  cache_write_12h_tokens: number
+}
+export interface PlazaEstimate {
+  units?: number
+  billing_mode?: string
+  input_cost: number
+  output_cost: number
+  cache_write_cost: number
+  cache_read_cost: number
+  total_cost: number
+  group_rate: number
+  peak_multiplier: number
+  time_multiplier: number
+  context_tokens: number
+  context_tier: string
+  pricing_at: string
+}
+export async function estimateModelPlaza(input: PlazaEstimateInput, signal?: AbortSignal): Promise<PlazaEstimate> {
+  const { data } = await apiClient.post<PlazaEstimate>('/model-plaza/estimate', input, { signal })
+  return data
+}

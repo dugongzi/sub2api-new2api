@@ -179,6 +179,7 @@
         :video-rate-multiplier="group.video_rate_multiplier"
         :show-official="showOfficialColumns"
         :show-quick-connect="true"
+        @estimate="$emit('estimate', group, $event)"
         @quick-connect="$emit('quickConnect', group, $event)"
         @inspect-health="(id, gn, mn) => $emit('inspectHealth', id, gn, mn)"
       />
@@ -245,6 +246,7 @@ const props = defineProps<{
 }>()
 
 defineEmits<{
+  estimate: [group: ModelPlazaGroup, model: PlazaModel]
   quickConnect: [group: ModelPlazaGroup, model: PlazaModel | null]
   inspectHealth: [groupId: number, groupName: string, modelName: string]
 }>()

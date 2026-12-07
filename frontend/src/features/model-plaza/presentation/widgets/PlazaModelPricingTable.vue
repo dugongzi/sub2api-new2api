@@ -77,6 +77,7 @@
                 >
                   <Icon name="copy" size="sm" aria-hidden="true" />
                 </button>
+                <button v-if="groupId && !period && m.pricing" type="button" class="text-xs text-primary-600" @click="emit('estimate', m)">{{ t('modelPlaza.estimate.calculate') }}</button>
                 <button v-if="showQuickConnect && !period" type="button" class="text-xs text-primary-600" @click="emit('quickConnect', m)">{{ t('modelPlaza.quickConnect.shortAction') }}</button>
                 <PlazaHealthBadge v-if="groupId && lookupModelHealth(health, groupId, m.name) && !period" :status="lookupModelHealth(health, groupId, m.name)!.status" clickable @click="emit('inspectHealth', groupId, groupName ?? '', m.name)" />
               </span>
@@ -334,7 +335,7 @@
 import type { PlazaHealthSnapshot } from "../../data/datasources/modelPlazaDatasource"
 import { lookupModelHealth } from "../utils/plazaHealth"
 import PlazaHealthBadge from "./PlazaHealthBadge.vue"
-const emit = defineEmits<{ quickConnect: [model: PlazaModel]; inspectHealth: [id: number, group: string, model: string] }>()
+const emit = defineEmits<{ estimate: [model: PlazaModel]; quickConnect: [model: PlazaModel]; inspectHealth: [id: number, group: string, model: string] }>()
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from '@/common/widgets/icons/Icon.vue'

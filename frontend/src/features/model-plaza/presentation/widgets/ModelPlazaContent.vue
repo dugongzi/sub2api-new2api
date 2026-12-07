@@ -87,6 +87,7 @@
         :total-group-count="filteredGroups.length"
         @update:vendor="selectedVendor = $event"
         @open-group="jumpToGroupWorkbench"
+        @estimate="openEstimate"
         @quick-connect="openQuickConnect"
         @inspect-health="openHealthDetail"
       />
@@ -101,10 +102,13 @@
         :server-utc-offset="serverUtcOffset"
         :embedded="embedded"
         @update:selected-group-id="selectedGroupId = $event"
+        @estimate="openEstimate"
         @quick-connect="openQuickConnect"
         @inspect-health="openHealthDetail"
       />
     </template>
+
+    <PlazaEstimateDialog v-if="estimate" :show="true" :group="estimate.group" :model="estimate.model" @close="estimate = null" />
 
     <!-- Slide-over Quick Connect & Create Key Drawer -->
     <PlazaQuickConnectDrawer
@@ -143,6 +147,7 @@ import PlazaCommandBar, {
 } from './PlazaCommandBar.vue'
 import PlazaModelCatalogView, { type VendorFilter } from './PlazaModelCatalogView.vue'
 import PlazaMasterDetailView from './PlazaMasterDetailView.vue'
+import PlazaEstimateDialog from './PlazaEstimateDialog.vue'
 import PlazaQuickConnectDrawer from './PlazaQuickConnectDrawer.vue'
 import PlazaHealthDetailDialog from './PlazaHealthDetailDialog.vue'
 import type {
@@ -230,6 +235,8 @@ const onlySubscription = ref<boolean>(queryString('subscription') === '1')
 const onlyHealthy = ref<boolean>(queryString('healthy') === '1')
 const realtimePeak = ref<boolean>(queryString('peak') === '1')
 
+const estimate = ref<{group: ModelPlazaGroup; model: PlazaModel} | null>(null)
+function openEstimate(group: ModelPlazaGroup, model: PlazaModel) { estimate.value = { group, model } }
 const quickConnectOpen = ref(false)
 const quickConnectGroup = ref<ModelPlazaGroup | null>(null)
 const quickConnectModel = ref<PlazaModel | null>(null)

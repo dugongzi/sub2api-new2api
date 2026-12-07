@@ -418,6 +418,7 @@
                       >
                         {{ t('modelPlaza.catalog.viewGroup') }}
                       </button>
+                      <button v-if="offer.model.pricing" type="button" class="btn btn-secondary text-xs" @click="$emit('estimate', offer.group, offer.model)">{{ t('modelPlaza.estimate.calculate') }}</button>
                       <button
                         type="button"
                         data-testid="plaza-offer-create-key"
@@ -524,6 +525,7 @@ const props = defineProps<{
 defineEmits<{
   'update:vendor': [value: VendorFilter]
   openGroup: [groupId: number]
+  estimate: [group: ModelPlazaGroup, model: PlazaModel]
   quickConnect: [group: ModelPlazaGroup, model: PlazaModel]
   inspectHealth: [groupId: number, groupName: string, modelName: string]
 }>()
