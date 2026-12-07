@@ -21,7 +21,7 @@ FROM (
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	out := make(map[int64]activitycenter.RechargeProgress, len(ids))
 	for rows.Next() {
 		var id int64
@@ -41,7 +41,7 @@ ORDER BY c.id`)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	rules := activitycenter.RechargeRules{Campaigns: []activitycenter.CampaignMinimum{}}
 	for rows.Next() {
 		var id sql.NullInt64
@@ -61,7 +61,7 @@ func (r *activityCenterRepository) SaveRechargeRules(ctx context.Context, rules 
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	res, err := tx.ExecContext(ctx, `UPDATE act_recharge_policy SET minimum=$1, revision=revision+1 WHERE revision=$2`, rules.Minimum, rules.Revision)
 	if err != nil {
 		return err
