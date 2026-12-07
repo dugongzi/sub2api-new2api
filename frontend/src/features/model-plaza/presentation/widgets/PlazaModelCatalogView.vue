@@ -341,12 +341,15 @@
 
                   <!-- Cache Prices -->
                   <td v-if="entry.billingMode === BILLING_MODE_TOKEN" class="px-3 py-2.5 font-mono text-[11px] text-gray-600 dark:text-dark-300">
-                    <template v-if="offer.paidCacheWritePerMillion != null || offer.paidCacheWrite1hPerMillion != null || offer.paidCacheReadPerMillion != null">
+                    <template v-if="offer.paidCacheWritePerMillion != null || offer.paidCacheWrite1hPerMillion != null || offer.paidCacheWrite12hPerMillion != null || offer.paidCacheReadPerMillion != null">
                       <span v-if="offer.paidCacheWritePerMillion != null">
                         {{ t('modelPlaza.table.cacheWrite') }} {{ formatMoney(offer.paidCacheWritePerMillion, offer.currency) }}
                       </span>
                       <span v-if="offer.paidCacheWrite1hPerMillion != null" class="ml-1 text-gray-400">
                         (1h {{ formatMoney(offer.paidCacheWrite1hPerMillion, offer.currency) }})
+                      </span>
+                      <span v-if="offer.paidCacheWrite12hPerMillion != null" class="ml-1 text-gray-400">
+                        (12h {{ formatMoney(offer.paidCacheWrite12hPerMillion, offer.currency) }})
                       </span>
                       <span v-if="offer.paidCacheReadPerMillion != null" class="ml-2">
                         {{ t('modelPlaza.table.cacheRead') }} {{ formatMoney(offer.paidCacheReadPerMillion, offer.currency) }}

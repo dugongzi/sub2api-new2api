@@ -352,11 +352,7 @@ func (s *ChannelService) fillDisplayPricing(ctx context.Context, m *PlazaModel, 
 	}
 	if s.billingService != nil {
 		resolver := NewModelPricingResolver(s, s.billingService)
-		sched, err := s.billingService.ResolveContextPricingSchedule(ctx, resolver, ContextPricingScheduleInput{
-			Model:    m.Name,
-			Group:    g,
-			Platform: m.Platform,
-		})
+		sched, err := s.plazaTokenSchedule(ctx, resolver, m.Name, g, m.Platform)
 		if err == nil && sched != nil && len(sched.Tiers) > 0 {
 			m.Pricing = plazaPricingFromSchedule(m.Pricing, sched)
 			if len(sched.Tiers) > 1 {
@@ -518,7 +514,7 @@ func (s *ChannelService) lookupOfficialPricing(ctx context.Context, modelName st
 		}
 		result.CacheWrite12hPrice = mp.CacheCreation12hPricePerToken
 		resolver := NewModelPricingResolver(s, s.billingService)
-		sched, schedErr := s.billingService.ResolveContextPricingSchedule(ctx, resolver, ContextPricingScheduleInput{Model: modelName})
+		sched, schedErr := s.plazaTokenSchedule(ctx, resolver, modelName, nil, "")
 		if schedErr == nil && sched != nil && len(sched.Tiers) > 1 {
 			result.Intervals = plazaIntervalsFromTiers(sched.Tiers)
 		}
