@@ -186,6 +186,24 @@ describe('ActivityCenterDetailPage', () => {
     expect(firstRotation % 360).toBeCloseTo(secondRotation % 360, 5)
   })
 
+  it('reflects recharge progress after refresh and preserves pool restrictions', async () => {
+    const campaign = await getByIdMock()
+    for (const [total, eligible, canDraw] of [['35', false, true], ['50', true, true], ['50', true, false]] as const) {
+      const config = JSON.parse(campaign.config_json)
+      config.lottery.pools[0].can_draw = canDraw
+      getByIdMock.mockResolvedValueOnce({ ...campaign, config_json: JSON.stringify(config), recharge: {
+        minimum: '50', total, remaining: eligible ? '0' : '15', eligible,
+      } })
+      const wrapper = mountPage()
+      await flushPromises()
+      expect(wrapper.text()).toContain(eligible ? 'activityCenter.recharge.unlocked' : 'activityCenter.recharge.locked')
+      const label = canDraw ? 'activityCenter.lottery.drawNow' : 'activityCenter.lottery.notEligible'
+      const draw = wrapper.findAll('button').find(button => button.text().includes(label))!
+      expect(draw.element.disabled).toBe(!eligible || !canDraw)
+      wrapper.unmount()
+    }
+  })
+
   it('shows a friendly message when the daily limit is reached', async () => {
     participateMock.mockRejectedValueOnce({
       code: 'ACTIVITY_CAMPAIGN_DAILY_LIMIT',

@@ -66,7 +66,24 @@ export async function listRecords(
   return data
 }
 
+export interface RechargeRules {
+  revision: number
+  minimum: string
+  campaigns: { id: number; title: string; minimum: string | null }[]
+}
+
+export async function getRechargeRules() {
+  const { data } = await apiClient.get<RechargeRules>('/admin/activity-center/recharge-rules')
+  return data
+}
+
+export async function saveRechargeRules(rules: RechargeRules) {
+  await apiClient.put('/admin/activity-center/recharge-rules', rules)
+}
+
 const activityCenterAPI = {
+  getRechargeRules,
+  saveRechargeRules,
   list,
   getById,
   create,

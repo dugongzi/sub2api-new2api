@@ -15,6 +15,7 @@
           <Select v-model="filters.type" :options="typeOptions" class="w-40" @change="reload" />
           <Select v-model="filters.status" :options="statusOptions" class="w-36" @change="reload" />
           <div class="flex flex-1 flex-wrap items-center justify-end gap-2">
+            <button class="btn btn-secondary" type="button" @click="showRechargeRules = true">{{ t('activityCenter.recharge.settings') }}</button>
             <button @click="reload" :disabled="loading" class="btn btn-secondary" :title="t('common.refresh')">
               <Icon name="refresh" size="md" :class="loading ? 'animate-spin' : ''" />
             </button>
@@ -106,6 +107,7 @@
       </template>
     </TablePageLayout>
 
+    <RechargeRulesDialog v-if="showRechargeRules" @close="showRechargeRules = false" />
     <BaseDialog
       :show="showRecordsDialog"
       mode="dialog"
@@ -490,6 +492,7 @@ import AppLayout from '@/common/widgets/layout/AppLayout.vue'
 import TablePageLayout from '@/common/widgets/layout/TablePageLayout.vue'
 import DataTable from '@/common/widgets/data/DataTable.vue'
 import Pagination from '@/common/widgets/data/Pagination.vue'
+import RechargeRulesDialog from '../widgets/RechargeRulesDialog.vue'
 import BaseDialog from '@/common/widgets/feedback/BaseDialog.vue'
 import ConfirmDialog from '@/common/widgets/feedback/ConfirmDialog.vue'
 import EmptyState from '@/common/widgets/feedback/EmptyState.vue'
@@ -500,6 +503,7 @@ import ActivityCardCodeDialog from '../widgets/ActivityCardCodeDialog.vue'
 import { completeCheckinCalendar } from '../checkinCalendar'
 
 const { t } = useI18n()
+const showRechargeRules = ref(false)
 const appStore = useAppStore()
 const route = useRoute()
 const router = useRouter()

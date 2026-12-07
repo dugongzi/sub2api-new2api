@@ -16,6 +16,7 @@
 
       <section v-else-if="campaign" :class="['grid gap-4', campaign.type === 'checkin' ? 'lg:grid-cols-[minmax(0,1fr)_280px]' : 'lg:grid-cols-[minmax(0,1fr)_340px]']">
         <div class="space-y-4">
+          <RechargeProgress :progress="campaign.recharge" />
           <div v-if="campaign.type === 'lottery'" class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-dark-700 dark:bg-dark-900/90">
             <div class="flex items-center justify-between gap-3">
               <h2 class="text-lg font-semibold text-gray-900 dark:text-white">{{ t('activityCenter.lottery.title') }}</h2>
@@ -82,7 +83,7 @@
                         <button
                           type="button"
                           class="absolute left-1/2 top-1/2 z-10 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border-[3px] border-white bg-primary-500 text-white shadow-[0_10px_20px_rgba(15,23,42,0.14)] transition-transform hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-90 dark:border-dark-900 dark:bg-primary-400"
-                          :disabled="wheelState(pool.id).spinning || pool.prizes.length === 0 || pool.can_draw === false"
+                          :disabled="campaign.recharge?.eligible === false || wheelState(pool.id).spinning || pool.prizes.length === 0 || pool.can_draw === false"
                           @click="drawPool(pool)"
                         >
                           <Icon name="sparkles" size="xs" />
@@ -140,7 +141,7 @@
                     <p class="mt-1 text-sm text-gray-500 dark:text-dark-400">{{ t('activityCenter.checkin.streak', { count: checkinStatus.streak_days }) }}</p>
                   </div>
                 </div>
-                <button type="button" :class="['btn min-h-11 w-full shrink-0 sm:w-40', checkinStatus.checked_today ? 'bg-emerald-600 text-white hover:bg-emerald-600 dark:bg-emerald-700' : 'btn-primary']" :disabled="checkinLoading" @click="submitCheckin">
+                <button type="button" :class="['btn min-h-11 w-full shrink-0 sm:w-40', checkinStatus.checked_today ? 'bg-emerald-600 text-white hover:bg-emerald-600 dark:bg-emerald-700' : 'btn-primary']" :disabled="campaign.recharge?.eligible === false || checkinLoading" @click="submitCheckin">
                   <Icon :name="checkinStatus.checked_today ? 'checkCircle' : 'gift'" size="sm" class="mr-2" />
                   {{ checkinStatus.checked_today ? t('activityCenter.checkin.checked') : (checkinLoading ? t('activityCenter.checkin.submitting') : t('activityCenter.checkin.submit')) }}
                 </button>
@@ -319,6 +320,7 @@ import activityCenterAPI from '@/features/activity-center/data/datasources/activ
 import type { ActivityCampaignConfig, ActivityCheckinConfig, ActivityCheckinLeaderboardEntry, ActivityCheckinReward, ActivityCheckinStatus, ActivityInflateConfig, ActivityLotteryPool, ActivityLotteryPrize, ActivityParticipationRecord, UserActivityCampaign } from '@/types'
 
 import AppLayout from '@/common/widgets/layout/AppLayout.vue'
+import RechargeProgress from '../widgets/RechargeProgress.vue'
 import Icon from '@/common/widgets/icons/Icon.vue'
 import { activityText } from '@/features/activity-center/presentation/activityCenterText'
 
@@ -414,7 +416,7 @@ async function loadCheckinLeaderboard() {
 }
 
 async function submitCheckin() {
-  if (!campaign.value || checkinLoading.value || checkinStatus.value.checked_today) return
+  if (!campaign.value || campaign.value.recharge?.eligible === false || checkinLoading.value || checkinStatus.value.checked_today) return
   checkinLoading.value = true
   try {
     const result = await activityCenterAPI.checkin(campaign.value.id)
@@ -447,7 +449,7 @@ async function redeemCode() {
     await activityCenterAPI.redeemCode(code)
     redeemCodeInput.value = ''
     appStore.showSuccess(t('activityCenter.inflate.success'))
-    await loadRecords()
+    await loadCampaign()
   } catch (error: any) {
     appStore.showError(extractI18nErrorMessage(error, t, 'activityCenter.errors', t('activityCenter.inflate.failed')))
   } finally {
@@ -545,7 +547,7 @@ function wait(ms: number) {
 }
 
 async function drawPool(pool: ActivityLotteryPool) {
-  if (pool.can_draw === false || pool.prizes.length === 0) return
+  if (campaign.value?.recharge?.eligible === false || pool.can_draw === false || pool.prizes.length === 0) return
   const state = wheelState(pool.id)
   if (state.spinning) return
 

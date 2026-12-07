@@ -1,5 +1,17 @@
 export default {
   activityCenter: {
+    recharge: {
+      settings: 'Activity settings',
+      global: 'Global minimum cumulative recharge',
+      campaigns: 'Activity exceptions',
+      inherit: 'Use global minimum',
+      custom: 'Custom minimum',
+      effective: 'Effective minimum: {amount}',
+      locked: 'Cumulative recharge {total} / {minimum}. Recharge {remaining} more to unlock.',
+      unlocked: 'Recharge requirement met ({total} / {minimum}).',
+      loadError: 'Could not load activity settings',
+      saveError: 'Could not save activity settings',
+    },
     title: 'Activity Center',
     description: 'Browse activities, lotteries, and rewards currently open to you.',
     refresh: 'Refresh view',
@@ -52,6 +64,7 @@ export default {
       noPrizes: 'No prizes configured',
     },
     errors: {
+      ACTIVITY_RECHARGE_REQUIRED: 'Recharge requirement not met. Refresh the activity to see the remaining amount.',
       ACTIVITY_CAMPAIGN_ALREADY_CHECKED_IN: 'You have already checked in today',
       ACTIVITY_CAMPAIGN_DAILY_LIMIT: 'You have already drawn today. Please come back tomorrow.',
       ACTIVITY_CAMPAIGN_NO_PRIZE: 'There are no prizes available in this pool.',

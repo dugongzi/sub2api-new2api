@@ -563,6 +563,7 @@ export interface ActivityCampaign {
 }
 
 export interface UserActivityCampaign {
+  recharge?: { minimum: string; total: string; remaining: string; eligible: boolean }
   id: number
   title: string
   subtitle: string

@@ -13,6 +13,8 @@ const { listMock, listRecordsMock, createMock, getAllGroupsMock } = vi.hoisted((
 
 vi.mock('@/features/activity-center/data/datasources/adminActivityCenterDatasource', () => ({
   default: {
+    getRechargeRules: vi.fn().mockResolvedValue({ revision: 4, minimum: '50', campaigns: [{ id: 1, title: 'Free check-in', minimum: null }, { id: 2, title: 'Lottery', minimum: '80' }] }),
+    saveRechargeRules: vi.fn(),
     list: listMock,
     create: createMock,
     update: vi.fn(),
@@ -119,6 +121,24 @@ describe('AdminActivityCenterPage', () => {
         Icon: { template: '<i />' },
       },
     },
+  })
+
+  it('saves an explicit zero and clears another override in the same request', async () => {
+    const api = (await import('../data/datasources/adminActivityCenterDatasource')).default
+    const wrapper = mountPage()
+    await wrapper.findAll('button').find(button => button.text().includes('activityCenter.recharge.settings'))!.trigger('click')
+    await flushPromises()
+    const form = wrapper.get('#activity-recharge-rules')
+    const rows = form.findAll('fieldset')
+    expect(rows[0].get('select').element.value).toBe('inherit')
+    expect(rows[1].get('input').element.value).toBe('80')
+    await rows[0].get('select').setValue('custom')
+    await rows[0].get('input').setValue('0')
+    await rows[1].get('select').setValue('inherit')
+    await form.trigger('submit')
+    expect(api.saveRechargeRules).toHaveBeenCalledWith({ revision: 4, minimum: '50', campaigns: [
+      { id: 1, title: 'Free check-in', minimum: '0' }, { id: 2, title: 'Lottery', minimum: null },
+    ] })
   })
 
   it('saves concrete lottery pool and prize config', async () => {

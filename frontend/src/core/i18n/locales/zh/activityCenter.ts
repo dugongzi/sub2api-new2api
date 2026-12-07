@@ -1,5 +1,17 @@
 export default {
   activityCenter: {
+    recharge: {
+      settings: '后台配置',
+      global: '全局累计充值门槛',
+      campaigns: '单活动例外',
+      inherit: '继承全局',
+      custom: '自定义金额',
+      effective: '生效门槛：{amount}',
+      locked: '已累计充值 {total} / {minimum}，还差 {remaining} 即可解锁。',
+      unlocked: '累计充值已达标（{total} / {minimum}）。',
+      loadError: '加载活动配置失败',
+      saveError: '保存活动配置失败',
+    },
     title: '活动中心',
     description: '查看当前可参与的活动、抽奖和奖励内容。',
     refresh: '刷新视图',
@@ -52,6 +64,7 @@ export default {
       noPrizes: '暂无奖品配置',
     },
     errors: {
+      ACTIVITY_RECHARGE_REQUIRED: '累计充值未达标，请刷新活动查看还需充值的金额。',
       ACTIVITY_CAMPAIGN_ALREADY_CHECKED_IN: '今天已经签到过了',
       ACTIVITY_CAMPAIGN_DAILY_LIMIT: '今天已经抽过了，明天再来吧',
       ACTIVITY_CAMPAIGN_NO_PRIZE: '当前奖池暂无可发放的奖品',

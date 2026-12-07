@@ -79,6 +79,7 @@
                 </span>
               </div>
 
+              <RechargeProgress :progress="campaign.recharge" />
               <div class="mt-3 flex flex-wrap gap-2 text-xs text-gray-500 dark:text-dark-400">
                 <span v-if="campaign.starts_at || campaign.ends_at" class="rounded-full bg-gray-100 px-2.5 py-1 dark:bg-dark-800">
                   {{ activityTimeRange(campaign) }}
@@ -124,6 +125,7 @@ import activityCenterAPI from '@/features/activity-center/data/datasources/activ
 import type { ActivityCampaignConfig, UserActivityCampaign } from '@/types'
 
 import AppLayout from '@/common/widgets/layout/AppLayout.vue'
+import RechargeProgress from '../widgets/RechargeProgress.vue'
 import Icon from '@/common/widgets/icons/Icon.vue'
 import { activityText } from '@/features/activity-center/presentation/activityCenterText'
 
