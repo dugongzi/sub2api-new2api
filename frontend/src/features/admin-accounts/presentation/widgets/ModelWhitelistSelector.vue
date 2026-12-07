@@ -347,8 +347,6 @@ const syncUpstreamModels = async () => {
 
     if (isGrok.value) {
       observedModels.value = upstreamModels
-      appStore.showInfo(t('admin.accounts.grokCatalog.available', { count: upstreamModels.length }))
-      return
     }
     const newModels = [...props.modelValue]
     let addedCount = 0

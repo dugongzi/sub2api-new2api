@@ -110,12 +110,12 @@ it('allows an identity mapping in the whitelist', async () => {
   expect(wrapper.emitted('update:modelValue')).toEqual([[['gpt-latest']]])
 })
 
-it('offers Grok catalog IDs without changing the selected whitelist', async () => {
-  syncMock.mockResolvedValue({ models: ['grok-custom-new'] })
+it('merges Grok catalog IDs into the selected whitelist', async () => {
+  syncMock.mockResolvedValue({ models: ['grok-existing-custom', 'grok-custom-new', 'grok-custom-new'] })
   const wrapper = mountSelector({ platform: 'grok', accountId: 1, modelValue: ['grok-existing-custom'] })
   const sync = wrapper.findAll('button').find(button => button.text() === 'admin.accounts.syncUpstreamModels')!
   await sync.trigger('click'); await flushPromises()
-  expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+  expect(wrapper.emitted('update:modelValue')).toEqual([[['grok-existing-custom', 'grok-custom-new']]])
   await wrapper.get('div.cursor-pointer').trigger('click')
   expect(wrapper.text()).toContain('grok-custom-new')
   expect(wrapper.text()).toContain('grok-existing-custom')
