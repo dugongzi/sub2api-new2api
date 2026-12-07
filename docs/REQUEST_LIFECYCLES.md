@@ -114,13 +114,17 @@ Redis repository 用 Lua 将 GET 与 DEL 合为一次操作；只有一个并发
 `done`；查询失败发送 `error`。事件不含 API Key、端点或模板字段，代理缓冲通过 `X-Accel-Buffering: no`
 关闭。取消请求会沿 request context 取消当批数据库查询并阻止后续分页。
 
-卡片目标是精确的 provider + channel/group，不把渠道目标与其分组目标合并。active 只通过托管 Key 绑定的
-分组归属，无法关联的手填 Key 监控不进入该板；passive 沿用自身 channel/group 目标。主动历史按主模型
-在窗口桶内取最后一次探测；被动历史按实际成功 usage/error 日志分桶，成功率是请求计数加权值。倍率取
-目标关联分组的默认倍率范围，不包含用户专属倍率。桶数复用 `channel_monitor_timeline_points` 设置。
+卡片目标是精确的 provider + channel/group，不把渠道目标与其分组目标合并；卡片 `key` 由部署持久化的 JWT
+secret 对目标三元组做 HMAC，目标改名不改变 DOM 身份，服务端不向浏览器暴露原始目标 ID。active 只通过托管 Key
+绑定的分组归属，无法关联的手填 Key 监控不进入该板；passive 沿用自身 channel/group 目标。主动历史按主模型
+在窗口桶内取最后一次探测；被动历史按实际成功 usage/error 日志分桶，成功率是请求计数加权值。被动卡片另外用固定
+最近 15 分钟窗口计算当前健康：至少 10 条合格请求后才按 90%/99% 阈值判定，样本不足或无样本显示 unknown；
+历史成功率和当前健康状态分别展示，避免长时间停机的旧失败记录压住恢复后的当前状态。倍率取目标关联分组的
+默认倍率范围，不包含用户专属倍率。桶数复用 `channel_monitor_timeline_points` 设置。
 
-前端使用带会话刷新重试的 Fetch reader 解析 SSE，逐批更新卡片；改窗口或离开页面会中止旧流。没有收到
-`done` 的部分列表明确显示为未完整，不计算成最终总体健康状态。接口、状态和组件入口见
+前端使用带会话刷新重试的 Fetch reader 解析 SSE，逐批更新卡片；同一时间窗口的自动/手动刷新不清空已完成快照，
+新批次按稳定 key 原位替换，完整收到 `done` 后才对账删除本轮缺席的旧卡，因此筛选、排序、详情和滚动位置不因
+刷新闪烁。改窗口或离开页面会中止旧流。没有收到 `done` 的部分列表明确显示为未完整，不计算成最终总体健康状态。接口、状态和组件入口见
 [channel-monitor-user](../frontend/src/features/channel-monitor-user/README.md) 与
 `backend/internal/application/service/channel_monitor_board.go`。
 

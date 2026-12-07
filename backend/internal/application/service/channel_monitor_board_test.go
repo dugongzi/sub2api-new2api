@@ -95,6 +95,7 @@ func TestStreamStatusBoardMergesOnlyExactTargetsAndWeightsRequests(t *testing.T)
 	end := time.Now().UTC()
 	groupSample := &ChannelMonitorBoardPassiveSample{Target: *group, Bucket: 7, SuccessCount: 99, FailureCount: 1, AvgTTFTMs: boardIntPointer(120), TTFTSumMs: 12000, TTFTCount: 100}
 	groupSampleSecondModel := &ChannelMonitorBoardPassiveSample{Target: *group, Bucket: 8, SuccessCount: 0, FailureCount: 1}
+	groupRecentSample := &ChannelMonitorBoardPassiveSample{Target: *group, IsRecent: true, SuccessCount: 14, FailureCount: 0, AvgTTFTMs: boardIntPointer(820), TTFTSumMs: 11480, TTFTCount: 14}
 	channelSample := &ChannelMonitorBoardPassiveSample{Target: *channel, Bucket: 8, SuccessCount: 1, FailureCount: 0, AvgTTFTMs: boardIntPointer(200), TTFTSumMs: 200, TTFTCount: 1}
 	repo := &channelMonitorBoardRepoStub{
 		targets: []*ChannelMonitorBoardTarget{channel, group},
@@ -108,7 +109,7 @@ func TestStreamStatusBoardMergesOnlyExactTargetsAndWeightsRequests(t *testing.T)
 			},
 		},
 		activeSamples:  []*ChannelMonitorBoardActiveSample{{MonitorID: 1, Bucket: 19, Status: MonitorStatusOperational, LatencyMs: boardIntPointer(120), CheckedAt: end.Add(-time.Minute)}},
-		passiveSamples: []*ChannelMonitorBoardPassiveSample{groupSample, groupSampleSecondModel, channelSample},
+		passiveSamples: []*ChannelMonitorBoardPassiveSample{groupSample, groupSampleSecondModel, groupRecentSample, channelSample},
 	}
 	svc := &ChannelMonitorService{
 		repo:        repo,
@@ -150,6 +151,9 @@ func TestStreamStatusBoardMergesOnlyExactTargetsAndWeightsRequests(t *testing.T)
 	}
 	if groupCard.Passive.Status != MonitorStatusDegraded {
 		t.Fatalf("passive status = %s, want degraded", groupCard.Passive.Status)
+	}
+	if groupCard.Passive.RecentHealth.Status != MonitorStatusOperational || groupCard.Passive.RecentHealth.SampleCount != 14 {
+		t.Fatalf("recent passive health = %+v, want operational with 14 samples", groupCard.Passive.RecentHealth)
 	}
 	if len(groupCard.Active[0].Timeline) != 20 || groupCard.Active[0].Timeline[0].Status != MonitorStatusUnknown || groupCard.Active[0].Timeline[19].LatencyMs == nil {
 		t.Fatalf("active buckets were not padded/assigned: %+v", groupCard.Active[0].Timeline)
@@ -222,6 +226,43 @@ func TestStreamStatusBoardStopsAfterEmitterCancellation(t *testing.T) {
 		t.Fatalf("target page queries = %d, want no next query after emitter failed", repo.targetCalls)
 	}
 }
+
+func TestChannelMonitorBoardRecentHealthUsesMinimumSampleFloor(t *testing.T) {
+	tests := []struct {
+		name       string
+		success    int64
+		failure    int64
+		ttft       *int
+		wantStatus string
+		wantRate   *float64
+	}{
+		{name: "no requests is unknown", wantStatus: MonitorStatusUnknown},
+		{name: "few successes remain unknown", success: 9, wantStatus: MonitorStatusUnknown, wantRate: boardFloatPointer(100)},
+		{name: "recovered after enough requests", success: 14, wantStatus: MonitorStatusOperational, wantRate: boardFloatPointer(100)},
+		{name: "ten percent failures are degraded", success: 9, failure: 1, wantStatus: MonitorStatusDegraded, wantRate: boardFloatPointer(90)},
+		{name: "below ninety percent is failed", success: 8, failure: 2, wantStatus: MonitorStatusFailed, wantRate: boardFloatPointer(80)},
+		{name: "slow recent successes are degraded", success: 10, ttft: boardIntPointer(7000), wantStatus: MonitorStatusDegraded, wantRate: boardFloatPointer(100)},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			health := channelMonitorBoardRecentHealth(&ChannelMonitorBoardPassiveSample{
+				SuccessCount: test.success, FailureCount: test.failure, AvgTTFTMs: test.ttft,
+			})
+			if health.Status != test.wantStatus || health.WindowSeconds != 15*60 || health.MinSamples != 10 {
+				t.Fatalf("recent health = %+v", health)
+			}
+			if test.wantRate == nil {
+				if health.SuccessRate != nil {
+					t.Fatalf("success rate = %v, want nil", *health.SuccessRate)
+				}
+			} else if health.SuccessRate == nil || *health.SuccessRate != *test.wantRate {
+				t.Fatalf("success rate = %v, want %v", health.SuccessRate, *test.wantRate)
+			}
+		})
+	}
+}
+
+func boardFloatPointer(value float64) *float64 { return &value }
 
 func TestBoardOverallStatusDoesNotTreatUnknownAsHealthy(t *testing.T) {
 	if got := boardOverallStatus([]string{MonitorStatusOperational, MonitorStatusUnknown}); got != MonitorStatusUnknown {

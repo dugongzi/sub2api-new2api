@@ -7,10 +7,12 @@ import (
 )
 
 const (
-	ChannelMonitorBoardTargetChannel    = "channel"
-	ChannelMonitorBoardTargetGroup      = "group"
-	DefaultChannelMonitorTimelinePoints = 20
-	channelMonitorBoardBatchSize        = 20
+	ChannelMonitorBoardTargetChannel             = "channel"
+	ChannelMonitorBoardTargetGroup               = "group"
+	DefaultChannelMonitorTimelinePoints          = 20
+	ChannelMonitorBoardRecentWindowSeconds       = 15 * 60
+	ChannelMonitorBoardRecentMinSamples    int64 = 10
+	channelMonitorBoardBatchSize                 = 20
 	// The first page is small so the first cards paint quickly; pages then double up to the batch size.
 	channelMonitorBoardFirstBatchSize = 2
 )
@@ -71,6 +73,7 @@ type ChannelMonitorBoardActiveSample struct {
 type ChannelMonitorBoardPassiveSample struct {
 	Target       ChannelMonitorBoardTarget
 	Bucket       int
+	IsRecent     bool
 	SuccessCount int64
 	FailureCount int64
 	AvgTTFTMs    *int
@@ -107,7 +110,21 @@ type ChannelMonitorBoardPassive struct {
 	SuccessRate  *float64                           `json:"success_rate"`
 	Status       string                             `json:"status"`
 	AvgTTFTMs    *int                               `json:"avg_ttft_ms"`
+	RecentHealth ChannelMonitorBoardRecentHealth    `json:"recent_health"`
 	Timeline     []ChannelMonitorBoardPassiveBucket `json:"timeline"`
+}
+
+// ChannelMonitorBoardRecentHealth summarizes request samples from the fixed
+// recent-health window, independent of the selected historical timeline range.
+type ChannelMonitorBoardRecentHealth struct {
+	WindowSeconds int      `json:"window_seconds"`
+	MinSamples    int64    `json:"min_samples"`
+	Status        string   `json:"status"`
+	SampleCount   int64    `json:"sample_count"`
+	SuccessCount  int64    `json:"success_count"`
+	FailureCount  int64    `json:"failure_count"`
+	SuccessRate   *float64 `json:"success_rate"`
+	AvgTTFTMs     *int     `json:"avg_ttft_ms"`
 }
 
 type ChannelMonitorBoardCard struct {

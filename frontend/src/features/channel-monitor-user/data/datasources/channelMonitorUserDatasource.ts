@@ -80,6 +80,17 @@ export interface ChannelMonitorBoardProbe {
   timeline: ChannelMonitorBoardActiveBucket[]
 }
 
+export interface ChannelMonitorBoardRecentHealth {
+  window_seconds: number
+  min_samples: number
+  status: MonitorStatus
+  sample_count: number
+  success_count: number
+  failure_count: number
+  success_rate: number | null
+  avg_ttft_ms: number | null
+}
+
 export interface ChannelMonitorBoardPassive {
   configured: boolean
   monitor_ids: number[]
@@ -88,6 +99,8 @@ export interface ChannelMonitorBoardPassive {
   success_rate: number | null
   status: MonitorStatus
   avg_ttft_ms: number | null
+  /** Optional for compatibility with older backend nodes. */
+  recent_health?: ChannelMonitorBoardRecentHealth
   timeline: ChannelMonitorBoardPassiveBucket[]
 }
 
@@ -122,6 +135,12 @@ export class ChannelMonitorBoardStreamError extends Error {
   }
 }
 
+export class ChannelMonitorBoardHTTPError extends Error {
+  constructor(readonly status: number, message: string) {
+    super(message)
+    this.name = 'ChannelMonitorBoardHTTPError'
+  }
+}
 export class ChannelMonitorBoardIncompleteError extends Error {
   constructor() {
     super('Channel monitor status stream ended before completion')
@@ -151,7 +170,7 @@ export async function streamChannelMonitorBoard(options: StreamChannelMonitorBoa
       const body = await response.json() as { message?: string; data?: { message?: string } }
       message = body.message || body.data?.message || message
     } catch { /* Non-JSON proxy errors use the status fallback. */ }
-    throw new Error(message)
+    throw new ChannelMonitorBoardHTTPError(response.status, message)
   }
   if (!response.body) throw new Error('The channel status stream has no response body')
 

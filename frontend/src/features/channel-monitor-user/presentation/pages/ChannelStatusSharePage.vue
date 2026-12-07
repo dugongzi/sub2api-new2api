@@ -18,6 +18,7 @@
         <ChannelMonitorBoardGrid
           :cards="cards"
           :loading="loading"
+          :initial-loading="initialLoading"
           :incomplete="incomplete"
           @monitor-click="openMonitorDetail"
         />
@@ -52,7 +53,7 @@ import { useChannelMonitorBoard } from '@/features/channel-monitor-user/presenta
 const { t } = useI18n()
 const appStore = useAppStore()
 const currentWindow = ref<MonitorWindow>('7d')
-const { cards, loading, incomplete, overallStatus, reload, cancel } = useChannelMonitorBoard(true, computed(() => Number.parseInt(currentWindow.value, 10) as 7 | 15 | 30), (error) => {
+const { cards, loading, initialLoading, incomplete, overallStatus, reload, cancel } = useChannelMonitorBoard(true, computed(() => Number.parseInt(currentWindow.value, 10) as 7 | 15 | 30), (error) => {
   appStore.showError(extractApiErrorMessage(error, t('channelStatus.loadError')))
 })
 const showDetail = ref(false)
@@ -62,7 +63,7 @@ const autoRefresh = useAutoRefresh({
   storageKey: 'channel-status-share-auto-refresh',
   intervals: [30, 60, 120] as const,
   defaultInterval: DEFAULT_INTERVAL_SECONDS,
-  onRefresh: () => reload(),
+  onRefresh: () => reload({ silent: true }),
   shouldPause: () => document.hidden || loading.value,
 })
 

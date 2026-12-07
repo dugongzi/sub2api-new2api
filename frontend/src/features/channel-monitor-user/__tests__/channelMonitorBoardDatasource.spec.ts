@@ -9,6 +9,7 @@ vi.mock('@/core/networks/client', () => ({
 
 import {
   ChannelMonitorBoardIncompleteError,
+  ChannelMonitorBoardHTTPError,
   ChannelMonitorBoardStreamError,
   streamChannelMonitorBoard,
 } from '@/features/channel-monitor-user/data/datasources/channelMonitorUserDatasource'
@@ -65,5 +66,13 @@ describe('channel monitor board SSE datasource', () => {
       'event: error\ndata: {"code":"BOARD_FAILED","message":"query failed"}\n\n',
     ]))
     await expect(streamChannelMonitorBoard({ days: 30 })).rejects.toBeInstanceOf(ChannelMonitorBoardStreamError)
+  })
+
+  it('preserves the HTTP status on non-stream access errors for share revocation handling', async () => {
+    requestApiEventStream.mockResolvedValue(new Response('not found', { status: 404 }))
+
+    const error = await streamChannelMonitorBoard({ shared: true, days: 7 }).catch(value => value)
+    expect(error).toBeInstanceOf(ChannelMonitorBoardHTTPError)
+    expect(error.status).toBe(404)
   })
 })

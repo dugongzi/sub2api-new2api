@@ -16,7 +16,7 @@
       {{ t('channelStatus.board.incomplete') }}
     </div>
 
-    <div v-if="loading && cards.length === 0" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-live="polite">
+    <div v-if="(initialLoading ?? true) && loading && cards.length === 0" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-live="polite">
       <div v-for="slot in 3" :key="slot" class="h-40 animate-pulse rounded-xl border border-gray-200 bg-white/70 dark:border-dark-700 dark:bg-dark-800/60"></div>
     </div>
 
@@ -36,7 +36,7 @@
           </button>
           <div v-if="openSort === group.provider" class="sort-menu">
             <strong>{{ t('channelStatus.board.sort') }}</strong>
-            <button v-for="[value, label] in sortOptions" :key="value" type="button" :aria-pressed="(sortByProvider[group.provider] ?? 'latency-asc') === value" @click="sortByProvider[group.provider] = value; openSort = null">{{ t(label) }}</button>
+            <button v-for="[value, label] in sortOptions" :key="value" type="button" :aria-pressed="(sortByProvider[group.provider] ?? 'latency-asc') === value" @click="selectSort(group.provider, value)">{{ t(label) }}</button>
           </div>
         </div>
       </header>
@@ -71,7 +71,22 @@
             <div class="probe-meta" :title="card.passive.configured ? passiveSummary(card) : undefined">
               <span class="mode passive">{{ t('channelStatus.board.passive') }}</span>
               <span v-if="!card.passive.configured">{{ t('channelStatus.board.notConfigured') }}</span>
-              <span v-else>{{ t('channelStatus.board.requestSuccessRate') }} <strong :class="statusTextClass(card.passive.status)">{{ card.passive.success_rate == null ? t('monitorCommon.status.unknown') : `${card.passive.success_rate.toFixed(2)}%` }}</strong></span>
+              <span v-else>
+                <template v-if="card.passive.recent_health">
+                  {{ t('channelStatus.board.recentRequestSuccessRate', { minutes: Math.round(passiveHealth(card).window_seconds / 60) }) }}
+                  <strong :class="statusTextClass(passiveHealth(card).status)">{{ recentSuccessRateText(card) }}</strong>
+                  <small v-if="card.passive.success_rate != null" class="ml-1 text-gray-500 dark:text-gray-400">
+                    {{ t('channelStatus.board.windowSuccessRate', { rate: card.passive.success_rate.toFixed(2) }) }}
+                  </small>
+                  <small v-if="passiveHealth(card).sample_count < passiveHealth(card).min_samples" class="ml-1">
+                    {{ t('channelStatus.board.samplesPending', { count: passiveHealth(card).sample_count, min: passiveHealth(card).min_samples }) }}
+                  </small>
+                </template>
+                <template v-else>
+                  {{ t('channelStatus.board.requestSuccessRate') }}
+                  <strong :class="statusTextClass(passiveHealth(card).status)">{{ recentSuccessRateText(card) }}</strong>
+                </template>
+              </span>
               <div v-if="card.passive.configured" class="ml-auto flex flex-wrap gap-1">
                 <button v-for="id in card.passive.monitor_ids" :key="id" type="button" class="detail-trigger" :title="t('channelStatus.board.monitorDetails', { id })" @click="emit('monitorClick', { monitorId: id, card, mode: 'passive' })"><span aria-hidden="true">↗</span><span class="sr-only">{{ t('channelStatus.board.monitorDetails', { id }) }}</span></button>
               </div>
@@ -103,7 +118,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatMultiplier } from '@/core/utils/formatters'
 import type {
@@ -120,6 +135,7 @@ import { platformLabel } from '@/core/utils/platformColors'
 const props = defineProps<{
   cards: ChannelMonitorBoardCard[]
   loading: boolean
+  initialLoading?: boolean
   incomplete: boolean
 }>()
 
@@ -130,6 +146,7 @@ const emit = defineEmits<{
 const { t } = useI18n()
 const { statusLabel, formatLatencyWithUnit } = useChannelMonitorFormat()
 const openSort = ref<Provider | null>(null)
+const frozenOrderByProvider = ref(new Map<Provider, string[]>())
 const sortOptions = [
   ['latency-asc', 'channelStatus.board.latencyAsc'], ['latency-desc', 'channelStatus.board.latencyDesc'],
   ['rate-asc', 'channelStatus.board.rateAsc'], ['rate-desc', 'channelStatus.board.rateDesc'],
@@ -137,10 +154,32 @@ const sortOptions = [
 function closeSortOnBlur(event: FocusEvent) {
   if (!(event.currentTarget as HTMLElement).contains(event.relatedTarget as Node | null)) openSort.value = null
 }
+function selectSort(provider: Provider, value: string) {
+  sortByProvider[provider] = value
+  frozenOrderByProvider.value.delete(provider)
+  openSort.value = null
+}
 const selectedProvider = ref('all')
 const sortByProvider = reactive<Record<string, string>>({})
 
 const providers = GROUP_PLATFORM_OPTIONS.map(option => option.value)
+
+watch(() => props.loading, isLoading => {
+  if (!isLoading) {
+    frozenOrderByProvider.value = new Map()
+    return
+  }
+  const groups = new Map<Provider, ChannelMonitorBoardCard[]>()
+  for (const card of props.cards) {
+    const items = groups.get(card.provider) ?? []
+    items.push(card)
+    groups.set(card.provider, items)
+  }
+  frozenOrderByProvider.value = new Map([...groups].map(([provider, cards]) => [
+    provider,
+    sortCards(cards, sortByProvider[provider] ?? 'latency-asc').map(card => card.key),
+  ]))
+}, { flush: 'sync' })
 
 const visibleCards = computed(() => props.cards.filter(card => selectedProvider.value === 'all' || card.provider === selectedProvider.value))
 
@@ -153,12 +192,21 @@ const visibleGroups = computed(() => {
   }
   return [...groups.entries()].map(([provider, cards]) => ({
     provider,
-    // While the stream is still arriving, keep arrival order so cards already on screen do not
-    // jump as later batches land; sort once the board is complete, or as soon as the user picks a sort.
-    cards: props.loading && !sortByProvider[provider] ? cards : sortCards(cards, sortByProvider[provider] ?? 'latency-asc'),
+    cards: visibleCardsForProvider(provider, cards),
     rateRange: groupRateRange(cards),
   }))
 })
+
+function visibleCardsForProvider(provider: Provider, cards: ChannelMonitorBoardCard[]): ChannelMonitorBoardCard[] {
+  if (!props.loading) return sortCards(cards, sortByProvider[provider] ?? 'latency-asc')
+  if (sortByProvider[provider]) return sortCards(cards, sortByProvider[provider])
+  const frozenOrder = frozenOrderByProvider.value.get(provider)
+  if (!frozenOrder) return cards
+  const rank = new Map(frozenOrder.map((key, index) => [key, index]))
+  return [...cards].sort((left, right) =>
+    (rank.get(left.key) ?? Number.MAX_SAFE_INTEGER) - (rank.get(right.key) ?? Number.MAX_SAFE_INTEGER)
+  )
+}
 
 function sortCards(cards: ChannelMonitorBoardCard[], mode: string): ChannelMonitorBoardCard[] {
   const descending = mode.endsWith('-desc')
@@ -238,8 +286,30 @@ function formatRelative(value: string): string {
 }
 
 function passiveSummary({ passive }: ChannelMonitorBoardCard): string {
-  const counts = t('channelStatus.board.requestCounts', { success: passive.success_count, failed: passive.failure_count })
-  return passive.avg_ttft_ms == null ? counts : `${counts} · TTFT ${formatLatencyWithUnit(passive.avg_ttft_ms)}`
+  const health = passive.recent_health
+  const success = health?.success_count ?? passive.success_count
+  const failure = health?.failure_count ?? passive.failure_count
+  const avgTTFT = health?.avg_ttft_ms ?? passive.avg_ttft_ms
+  const counts = t('channelStatus.board.requestCounts', { success, failed: failure })
+  return avgTTFT == null ? counts : `${counts} · TTFT ${formatLatencyWithUnit(avgTTFT)}`
+}
+
+function passiveHealth(card: ChannelMonitorBoardCard) {
+  return card.passive.recent_health ?? {
+    window_seconds: 0,
+    min_samples: 0,
+    status: card.passive.status,
+    sample_count: card.passive.success_count + card.passive.failure_count,
+    success_count: card.passive.success_count,
+    failure_count: card.passive.failure_count,
+    success_rate: card.passive.success_rate,
+    avg_ttft_ms: card.passive.avg_ttft_ms,
+  }
+}
+
+function recentSuccessRateText(card: ChannelMonitorBoardCard): string {
+  const rate = passiveHealth(card).success_rate
+  return rate == null ? t('monitorCommon.status.unknown') : `${rate.toFixed(2)}%`
 }
 
 function passiveTooltip(point: ChannelMonitorBoardPassiveBucket): string {

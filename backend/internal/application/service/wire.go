@@ -1247,6 +1247,7 @@ func ProvideChannelMonitorService(
 	svc := NewChannelMonitorService(repo, encryptor, channelRepo)
 	svc.SetGroupRepository(groupRepo)
 	if cfg != nil {
+		svc.SetStatusBoardKeySecret(cfg.JWT.Secret)
 		svc.managedOrigin = normalizeTrustedMonitorOrigin(cfg.Server.FrontendURL)
 		if svc.managedOrigin == "" && len(cfg.CORS.AllowedOrigins) == 1 && cfg.CORS.AllowedOrigins[0] != "*" {
 			svc.managedOrigin = normalizeTrustedMonitorOrigin(cfg.CORS.AllowedOrigins[0])

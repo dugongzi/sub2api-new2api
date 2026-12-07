@@ -45,6 +45,16 @@ function card(id: number, rate: number): ChannelMonitorBoardCard {
       success_rate: 99,
       status: 'degraded',
       avg_ttft_ms: 800,
+      recent_health: {
+        window_seconds: 900,
+        min_samples: 10,
+        status: 'degraded',
+        sample_count: 100,
+        success_count: 99,
+        failure_count: 1,
+        success_rate: 99,
+        avg_ttft_ms: 800,
+      },
       timeline: [{ status: 'degraded', success_count: 99, failure_count: 1, avg_ttft_ms: 800, bucket_start: '2026-01-01T00:00:00Z' }],
     },
   }
@@ -69,6 +79,31 @@ describe('ChannelMonitorBoardGrid', () => {
     expect(wrapper.text()).toContain('monitorDetails')
   })
 
+  it('uses recent passive health instead of the long historical window for the headline', async () => {
+    const item = card(1, 1)
+    item.passive.success_count = 980
+    item.passive.failure_count = 20
+    item.passive.success_rate = 98
+    item.passive.status = 'degraded'
+    item.passive.recent_health = {
+      window_seconds: 900,
+      min_samples: 10,
+      status: 'operational',
+      sample_count: 14,
+      success_count: 14,
+      failure_count: 0,
+      success_rate: 100,
+      avg_ttft_ms: 820,
+    }
+    const wrapper = mountGrid([item])
+
+    expect(wrapper.text()).toContain('channelStatus.board.recentRequestSuccessRate:{"minutes":15}')
+    expect(wrapper.text()).toContain('100.00%')
+    expect(wrapper.text()).toContain('channelStatus.board.windowSuccessRate:{"rate":"98.00"}')
+    expect(wrapper.text()).toContain('channelStatus.board.windowSuccessRate:{"rate":"98.00"}')
+    expect(wrapper.get('.mode.passive').element.parentElement?.className).not.toContain('text-amber')
+  })
+
   it('preserves small upstream multiplier precision instead of rounding to two decimals', () => {
     const wrapper = mountGrid([card(1, 0.055)])
 
@@ -77,16 +112,34 @@ describe('ChannelMonitorBoardGrid', () => {
     expect(wrapper.text()).not.toContain('0.06x')
   })
 
-  it('keeps arrival order while streaming and sorts by latency once complete', async () => {
+  it('preserves the displayed order while streaming and applies current latency sort after completion', async () => {
     const slow = card(1, 1), fast = card(2, 1)
     slow.active[0].timeline[0].latency_ms = 900
     fast.active[0].timeline[0].latency_ms = 100
     const wrapper = mountGrid([slow, fast])
     await wrapper.setProps({ loading: true })
     const names = () => wrapper.findAll('.channel-card h3').map(node => node.text())
-    expect(names()).toEqual(['Target 1', 'Target 2'])
+    expect(names()).toEqual(['Target 2', 'Target 1'])
     await wrapper.setProps({ loading: false })
     expect(names()).toEqual(['Target 2', 'Target 1'])
+  })
+
+  it('retains card DOM nodes and displayed order while refreshed card data arrives', async () => {
+    const first = card(1, 1)
+    const second = card(2, 1)
+    const wrapper = mountGrid([first, second])
+    const originalNodes = wrapper.findAll('.channel-card').map(node => node.element)
+    const updatedFirst = { ...first, name: 'Target 1 refreshed' }
+    const updatedSecond = { ...second, name: 'Target 2 refreshed' }
+
+    await wrapper.setProps({ cards: [updatedFirst, updatedSecond], loading: true })
+
+    expect(wrapper.findAll('.channel-card').map(node => node.element)).toEqual(originalNodes)
+    expect(wrapper.findAll('.channel-card h3').map(node => node.text())).toEqual(['Target 1 refreshed', 'Target 2 refreshed'])
+
+    await wrapper.setProps({ cards: [updatedFirst, updatedSecond] })
+    expect(wrapper.findAll('.channel-card').map(node => node.element)).toEqual(originalNodes)
+    expect(wrapper.findAll('.channel-card h3').map(node => node.text())).toEqual(['Target 1 refreshed', 'Target 2 refreshed'])
   })
 
   it('shows an animated end-of-board indicator while more stream batches are loading', async () => {

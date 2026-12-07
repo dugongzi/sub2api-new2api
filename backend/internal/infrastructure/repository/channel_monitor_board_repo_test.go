@@ -2,11 +2,14 @@ package repository
 
 import (
 	"context"
+	"database/sql"
+	"os"
 	"testing"
 	"time"
 
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
+	_ "github.com/lib/pq"
 )
 
 func newStatusBoardSQLMock(t *testing.T) (*channelMonitorRepository, sqlmock.Sqlmock) {
@@ -92,19 +95,97 @@ func TestAggregateStatusBoardPassiveUsesBatchedRequestCounts(t *testing.T) {
 	start := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 	end := start.Add(7 * 24 * time.Hour)
 	target := service.ChannelMonitorBoardTarget{Provider: "openai", TargetType: service.ChannelMonitorBoardTargetChannel, TargetID: 8, Name: "Production"}
-	mock.ExpectQuery(`(?s)WITH requested_models AS.*usage_agg AS.*error_agg AS.*FULL OUTER JOIN`).
-		WithArgs(sqlmock.AnyArg(), sqlmock.AnyArg(), sqlmock.AnyArg(), sqlmock.AnyArg(), start, end, 20, sqlmock.AnyArg()).
-		WillReturnRows(sqlmock.NewRows([]string{"target_type", "target_id", "provider", "bucket", "success_count", "failure_count", "avg_ttft_ms", "ttft_sum_ms", "ttft_count"}).
-			AddRow("channel", int64(8), "openai", 19, int64(99), int64(2), int64(120), int64(12000), int64(100)))
+	mock.ExpectQuery(`(?s)WITH requested_models AS.*usage_agg AS.*error_agg AS.*recent_usage_agg AS.*recent_error_agg AS.*FULL OUTER JOIN`).
+		WithArgs(sqlmock.AnyArg(), sqlmock.AnyArg(), sqlmock.AnyArg(), sqlmock.AnyArg(), start, end, 20, sqlmock.AnyArg(), end.Add(-15*time.Minute)).
+		WillReturnRows(sqlmock.NewRows([]string{"target_type", "target_id", "provider", "bucket", "success_count", "failure_count", "avg_ttft_ms", "ttft_sum_ms", "ttft_count", "is_recent"}).
+			AddRow("channel", int64(8), "openai", 19, int64(99), int64(2), int64(120), int64(12000), int64(100), false).
+			AddRow("channel", int64(8), "openai", nil, int64(14), int64(0), int64(820), int64(11480), int64(14), true))
 
 	samples, err := repo.AggregateStatusBoardPassive(context.Background(), []service.ChannelMonitorBoardPassiveModels{{Target: target, Models: []string{"gpt-4.1", "gpt-4.1-mini"}}}, start, end, 20)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(samples) != 1 || samples[0].SuccessCount != 99 || samples[0].FailureCount != 2 || samples[0].Target.Key() != target.Key() {
+	if len(samples) != 2 || samples[0].SuccessCount != 99 || samples[0].FailureCount != 2 || samples[0].IsRecent || samples[0].Target.Key() != target.Key() {
 		t.Fatalf("passive samples = %#v", samples)
+	}
+	if !samples[1].IsRecent || samples[1].SuccessCount != 14 || samples[1].FailureCount != 0 {
+		t.Fatalf("recent passive sample = %#v", samples[1])
 	}
 	if err := mock.ExpectationsWereMet(); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// CANVAS_TEST_DSN enables a real PostgreSQL execution check of the paired
+// historical/recent aggregates. The query uses only session-local test tables.
+func TestAggregateStatusBoardPassivePostgresSeparatesRecentRecoveryFromHistory(t *testing.T) {
+	dsn := os.Getenv("CANVAS_TEST_DSN")
+	if dsn == "" {
+		t.Skip("requires CANVAS_TEST_DSN")
+	}
+	db, err := sql.Open("postgres", dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	db.SetMaxOpenConns(1)
+	_, err = db.Exec(`
+		CREATE TEMP TABLE groups(id bigint primary key, platform text);
+		CREATE TEMP TABLE channel_groups(channel_id bigint, group_id bigint);
+		CREATE TEMP TABLE usage_logs(
+			group_id bigint, channel_id bigint, requested_model text, model text,
+			created_at timestamptz, actual_cost numeric, first_token_ms bigint,
+			image_count int, video_count int
+		);
+		CREATE TEMP TABLE ops_error_logs(
+			group_id bigint, platform text, requested_model text, model text,
+			created_at timestamptz, status_code int, is_business_limited boolean,
+			is_count_tokens boolean
+		);
+		INSERT INTO groups VALUES (10, 'openai');
+	`)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	end := time.Now().UTC().Truncate(time.Second)
+	for i := 0; i < 14; i++ {
+		_, err = db.Exec(`INSERT INTO usage_logs VALUES (10, NULL, 'gpt-4.1', 'gpt-4.1', $1, 1, 820, 0, 0)`, end.Add(-10*time.Minute))
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	for i := 0; i < 20; i++ {
+		_, err = db.Exec(`INSERT INTO ops_error_logs VALUES (10, 'openai', 'gpt-4.1', 'gpt-4.1', $1, 500, false, false)`, end.Add(-20*time.Minute))
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	start := end.Add(-7 * 24 * time.Hour)
+	target := service.ChannelMonitorBoardTarget{Provider: "openai", TargetType: service.ChannelMonitorBoardTargetGroup, TargetID: 10, Name: "recovered"}
+	samples, err := (&channelMonitorRepository{db: db}).AggregateStatusBoardPassive(
+		context.Background(),
+		[]service.ChannelMonitorBoardPassiveModels{{Target: target, Models: []string{"gpt-4.1"}}},
+		start, end, 20,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var historicalSuccess, historicalFailure int64
+	var recent *service.ChannelMonitorBoardPassiveSample
+	for _, sample := range samples {
+		if sample.IsRecent {
+			recent = sample
+			continue
+		}
+		historicalSuccess += sample.SuccessCount
+		historicalFailure += sample.FailureCount
+	}
+	if historicalSuccess != 14 || historicalFailure != 20 {
+		t.Fatalf("historical traffic = %d successes/%d failures, want 14/20", historicalSuccess, historicalFailure)
+	}
+	if recent == nil || recent.SuccessCount != 14 || recent.FailureCount != 0 || recent.AvgTTFTMs == nil || *recent.AvgTTFTMs != 820 {
+		t.Fatalf("recent traffic = %+v, want 14 recovered successes and no stale failures", recent)
 	}
 }

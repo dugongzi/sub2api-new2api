@@ -90,11 +90,12 @@ type ChannelMonitorManagedAPIKeyLocker interface {
 
 // ChannelMonitorService 渠道监控管理服务。
 type ChannelMonitorService struct {
-	repo        ChannelMonitorRepository
-	encryptor   SecretEncryptor
-	channelRepo ChannelRepository
-	groupRepo   ChannelMonitorGroupRepository
-	modelSource ChannelMonitorModelSource
+	repo           ChannelMonitorRepository
+	encryptor      SecretEncryptor
+	channelRepo    ChannelRepository
+	groupRepo      ChannelMonitorGroupRepository
+	modelSource    ChannelMonitorModelSource
+	boardKeySecret string
 	// scheduler 由 wire 通过 SetScheduler 注入；CRUD 后调用对应钩子即时同步任务。
 	// 测试或未注入场景下保持 nil，所有钩子调用变为 no-op。
 	scheduler       MonitorScheduler
@@ -133,6 +134,12 @@ func (s *ChannelMonitorService) SetManagedAPIKeyService(apiKeyService ChannelMon
 
 func (s *ChannelMonitorService) SetModelSource(source ChannelMonitorModelSource) {
 	s.modelSource = source
+}
+
+// SetStatusBoardKeySecret configures the deployment secret used to derive
+// opaque, stable status-board card keys.
+func (s *ChannelMonitorService) SetStatusBoardKeySecret(secret string) {
+	s.boardKeySecret = secret
 }
 
 func (s *ChannelMonitorService) acquireManagedAPIKeyLock(ctx context.Context, ownerID, groupID int64) (func(), error) {

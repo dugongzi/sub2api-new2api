@@ -311,10 +311,16 @@ func (r *channelMonitorRepository) AggregateStatusBoardPassive(
 		return out, nil
 	}
 	widthSeconds := end.Sub(start).Seconds() / float64(buckets)
+	recentStart := end.Add(-time.Duration(service.ChannelMonitorBoardRecentWindowSeconds) * time.Second)
+	if recentStart.Before(start) {
+		recentStart = start
+	}
 	const q = `
 		WITH requested_models AS (
 			SELECT target_type, target_id, provider, model, LOWER(model) AS model_key
 			FROM unnest($1::text[], $2::bigint[], $3::text[], $4::text[]) AS t(target_type, target_id, provider, model)
+		), requested_targets AS (
+			SELECT DISTINCT target_type, target_id, provider FROM requested_models
 		), usage_agg AS (
 			SELECT t.target_type, t.target_id, t.provider,
 				FLOOR(EXTRACT(EPOCH FROM (ul.created_at - $5::timestamptz)) / $8::float8)::int AS bucket,
@@ -347,17 +353,60 @@ func (r *channelMonitorRepository) AggregateStatusBoardPassive(
 			  AND COALESCE(e.status_code, 0) >= 400
 			  AND e.is_business_limited = FALSE AND e.is_count_tokens = FALSE
 			GROUP BY t.target_type, t.target_id, t.provider, bucket
+		), recent_usage_agg AS (
+			SELECT t.target_type, t.target_id, t.provider,
+				COUNT(*)::bigint AS success_count,
+				COALESCE(SUM(ul.first_token_ms) FILTER (
+					WHERE ul.first_token_ms IS NOT NULL AND COALESCE(ul.image_count, 0) = 0 AND COALESCE(ul.video_count, 0) = 0
+				), 0)::bigint AS ttft_sum_ms,
+				COUNT(ul.first_token_ms) FILTER (
+					WHERE ul.first_token_ms IS NOT NULL AND COALESCE(ul.image_count, 0) = 0 AND COALESCE(ul.video_count, 0) = 0
+				)::bigint AS ttft_count
+			FROM usage_logs ul
+			JOIN groups g ON g.id = ul.group_id
+			JOIN requested_models t ON t.provider = g.platform
+				AND t.model_key = LOWER(COALESCE(NULLIF(ul.requested_model, ''), ul.model))
+				AND ((t.target_type = 'channel' AND ul.channel_id = t.target_id)
+					OR (t.target_type = 'group' AND ul.group_id = t.target_id))
+			WHERE ul.created_at >= $9 AND ul.created_at < $6 AND ul.actual_cost > 0
+			GROUP BY t.target_type, t.target_id, t.provider
+		), recent_error_agg AS (
+			SELECT t.target_type, t.target_id, t.provider, COUNT(*)::bigint AS failure_count
+			FROM ops_error_logs e
+			JOIN requested_models t ON t.provider = e.platform
+				AND t.model_key = LOWER(COALESCE(NULLIF(e.requested_model, ''), e.model))
+				AND ((t.target_type = 'channel' AND EXISTS (
+					SELECT 1 FROM channel_groups cg WHERE cg.channel_id = t.target_id AND cg.group_id = e.group_id
+				)) OR (t.target_type = 'group' AND e.group_id = t.target_id))
+			WHERE e.created_at >= $9 AND e.created_at < $6
+			  AND COALESCE(e.status_code, 0) >= 400
+			  AND e.is_business_limited = FALSE AND e.is_count_tokens = FALSE
+			GROUP BY t.target_type, t.target_id, t.provider
+		), recent_stats AS (
+			SELECT t.target_type, t.target_id, t.provider,
+				COALESCE(u.success_count, 0)::bigint AS success_count,
+				COALESCE(e.failure_count, 0)::bigint AS failure_count,
+				CASE WHEN COALESCE(u.ttft_count, 0) > 0 THEN ROUND(u.ttft_sum_ms::numeric / u.ttft_count)::int ELSE NULL END AS avg_ttft_ms,
+				COALESCE(u.ttft_sum_ms, 0)::bigint AS ttft_sum_ms,
+				COALESCE(u.ttft_count, 0)::bigint AS ttft_count
+			FROM requested_targets t
+			LEFT JOIN recent_usage_agg u USING (target_type, target_id, provider)
+			LEFT JOIN recent_error_agg e USING (target_type, target_id, provider)
 		)
 		SELECT COALESCE(u.target_type, e.target_type), COALESCE(u.target_id, e.target_id), COALESCE(u.provider, e.provider),
 			COALESCE(u.bucket, e.bucket), COALESCE(u.success_count, 0), COALESCE(e.failure_count, 0),
 			CASE WHEN COALESCE(u.ttft_count, 0) > 0 THEN ROUND(u.ttft_sum_ms::numeric / u.ttft_count)::int ELSE NULL END,
-			COALESCE(u.ttft_sum_ms, 0), COALESCE(u.ttft_count, 0)
+			COALESCE(u.ttft_sum_ms, 0), COALESCE(u.ttft_count, 0), FALSE AS is_recent
 		FROM usage_agg u
 		FULL OUTER JOIN error_agg e USING (target_type, target_id, provider, bucket)
 		WHERE COALESCE(u.bucket, e.bucket) >= 0 AND COALESCE(u.bucket, e.bucket) < $7
-		ORDER BY 1, 2, 4
+		UNION ALL
+		SELECT target_type, target_id, provider, NULL::int AS bucket,
+			success_count, failure_count, avg_ttft_ms, ttft_sum_ms, ttft_count, TRUE AS is_recent
+		FROM recent_stats
+		ORDER BY 1, 2, 10, 4
 	`
-	rows, err := r.db.QueryContext(ctx, q, pq.Array(types), pq.Array(ids), pq.Array(providers), pq.Array(models), start, end, buckets, widthSeconds)
+	rows, err := r.db.QueryContext(ctx, q, pq.Array(types), pq.Array(ids), pq.Array(providers), pq.Array(models), start, end, buckets, widthSeconds, recentStart)
 	if err != nil {
 		return nil, fmt.Errorf("query channel monitor status-board passive buckets: %w", err)
 	}
@@ -366,13 +415,17 @@ func (r *channelMonitorRepository) AggregateStatusBoardPassive(
 		var targetType, provider string
 		var targetID int64
 		sample := &service.ChannelMonitorBoardPassiveSample{}
+		var bucket sql.NullInt64
 		var avgTTFT sql.NullInt64
-		if err := rows.Scan(&targetType, &targetID, &provider, &sample.Bucket, &sample.SuccessCount, &sample.FailureCount,
-			&avgTTFT, &sample.TTFTSumMs, &sample.TTFTCount); err != nil {
+		if err := rows.Scan(&targetType, &targetID, &provider, &bucket, &sample.SuccessCount, &sample.FailureCount,
+			&avgTTFT, &sample.TTFTSumMs, &sample.TTFTCount, &sample.IsRecent); err != nil {
 			return nil, fmt.Errorf("scan channel monitor status-board passive bucket: %w", err)
 		}
+		if bucket.Valid {
+			sample.Bucket = int(bucket.Int64)
+		}
 		target, ok := targetByTuple[boardTuple(provider, targetType, targetID)]
-		if !ok || sample.Bucket < 0 || sample.Bucket >= buckets {
+		if !ok || (!sample.IsRecent && (sample.Bucket < 0 || sample.Bucket >= buckets)) {
 			continue
 		}
 		sample.Target = target

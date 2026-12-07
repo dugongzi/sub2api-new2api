@@ -151,11 +151,19 @@ func (s *ChannelMonitorService) emitStatusBoardBatch(
 		activeByMonitor[sample.MonitorID][sample.Bucket] = sample
 	}
 	passiveByTarget := make(map[string]map[int]*ChannelMonitorBoardPassiveSample, len(targets))
+	passiveRecentByTarget := make(map[string]*ChannelMonitorBoardPassiveSample, len(targets))
 	for _, sample := range passiveSamples {
-		if sample == nil || sample.Bucket < 0 || sample.Bucket >= points {
+		if sample == nil {
 			continue
 		}
 		key := sample.Target.Key()
+		if sample.IsRecent {
+			passiveRecentByTarget[key] = sample
+			continue
+		}
+		if sample.Bucket < 0 || sample.Bucket >= points {
+			continue
+		}
 		if passiveByTarget[key] == nil {
 			passiveByTarget[key] = make(map[int]*ChannelMonitorBoardPassiveSample)
 		}
@@ -166,10 +174,18 @@ func (s *ChannelMonitorService) emitStatusBoardBatch(
 	cards := make([]ChannelMonitorBoardCard, 0, len(targets))
 	for _, target := range targets {
 		card := ChannelMonitorBoardCard{
-			Key: fmt.Sprintf("card-%d", firstCardIndex+len(cards)+1), Provider: target.Provider, TargetType: target.TargetType,
+			Key: channelMonitorBoardCardKey(s.boardKeySecret, *target, firstCardIndex+len(cards)+1), Provider: target.Provider, TargetType: target.TargetType,
 			Name: target.Name, RateMin: target.RateMin, RateMax: target.RateMax,
-			Active:  make([]ChannelMonitorBoardProbe, 0),
-			Passive: ChannelMonitorBoardPassive{Configured: passiveConfigured[target.Key()], Status: MonitorStatusUnknown},
+			Active: make([]ChannelMonitorBoardProbe, 0),
+			Passive: ChannelMonitorBoardPassive{
+				Configured: passiveConfigured[target.Key()],
+				Status:     MonitorStatusUnknown,
+				RecentHealth: ChannelMonitorBoardRecentHealth{
+					WindowSeconds: ChannelMonitorBoardRecentWindowSeconds,
+					MinSamples:    ChannelMonitorBoardRecentMinSamples,
+					Status:        MonitorStatusUnknown,
+				},
+			},
 		}
 		for _, monitor := range monitorsByTarget[target.Key()] {
 			if monitor.MonitorMode != MonitorModeActive || monitor.PrimaryModel == "" {
@@ -231,7 +247,8 @@ func (s *ChannelMonitorService) emitStatusBoardBatch(
 				}
 				card.Passive.Status = passiveStatus(rate, avgTTFT)
 			}
-			*allStatuses = append(*allStatuses, card.Passive.Status)
+			card.Passive.RecentHealth = channelMonitorBoardRecentHealth(passiveRecentByTarget[target.Key()])
+			*allStatuses = append(*allStatuses, card.Passive.RecentHealth.Status)
 		} else {
 			card.Passive.Timeline = make([]ChannelMonitorBoardPassiveBucket, 0)
 		}
@@ -242,6 +259,28 @@ func (s *ChannelMonitorService) emitStatusBoardBatch(
 	}{Items: cards}})
 }
 
+func channelMonitorBoardRecentHealth(sample *ChannelMonitorBoardPassiveSample) ChannelMonitorBoardRecentHealth {
+	health := ChannelMonitorBoardRecentHealth{
+		WindowSeconds: ChannelMonitorBoardRecentWindowSeconds,
+		MinSamples:    ChannelMonitorBoardRecentMinSamples,
+		Status:        MonitorStatusUnknown,
+	}
+	if sample == nil {
+		return health
+	}
+	health.SuccessCount = sample.SuccessCount
+	health.FailureCount = sample.FailureCount
+	health.SampleCount = sample.SuccessCount + sample.FailureCount
+	health.AvgTTFTMs = sample.AvgTTFTMs
+	if health.SampleCount > 0 {
+		rate := passiveSuccessRate(health.SuccessCount, health.FailureCount)
+		health.SuccessRate = &rate
+		if health.SampleCount >= health.MinSamples {
+			health.Status = passiveStatus(rate, health.AvgTTFTMs)
+		}
+	}
+	return health
+}
 func filterBoardModels(models []string, allowed map[string]struct{}) []string {
 	filtered := make([]string, 0, len(models))
 	for _, model := range models {
