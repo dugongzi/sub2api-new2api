@@ -23,8 +23,10 @@ it('opens the projected group inspector in prototype order from one detail read 
   })
   wrapper.findComponent({ name: 'VueFlow' }).vm.$emit('node-click', { node: { data: group } })
   await flushPromises()
+  await wrapper.get('[data-testid="node-details"]').trigger('click')
+  await flushPromises()
   expect(read.mock.calls.map(([url]) => url)).toContain('/admin/account-group-canvas/details/group/3')
-  expect(read).toHaveBeenCalledTimes(2)
+  expect(read).toHaveBeenCalledTimes(1)
   const inspector = wrapper.get('.inspector')
   const text = inspector.text()
   const P = 'admin.accounts.canvasPanel.'
@@ -45,6 +47,8 @@ it('opens the projected group inspector in prototype order from one detail read 
   expect(vi.mocked(apiClient.put)).toHaveBeenCalledWith('/admin/groups/3', { description: 'Group note edited' })
   expect(inspector.find('.notes-card textarea').exists()).toBe(false)
   wrapper.findComponent({ name: 'VueFlow' }).vm.$emit('node-click', { node: { data: { ...group, id: 4 } } })
+  await flushPromises()
+  await wrapper.get('[data-testid="node-details"]').trigger('click')
   await flushPromises()
   expect(inspector.text()).toContain(P + 'fieldHidden')
   expect(inspector.findAll('.toggle input').every(input => (input.element as HTMLInputElement).disabled)).toBe(true)
@@ -125,6 +129,8 @@ it('redraws the node card with a saved note without reopening the canvas', async
     : read(url, ...rest))
   wrapper.findComponent({ name: 'VueFlow' }).vm.$emit('node-click', { node: { data: { ...account, kind: 'account' } } })
   await flushPromises()
+  await wrapper.get('[data-testid="node-details"]').trigger('click')
+  await flushPromises()
   const inspector = wrapper.get('.inspector')
   await inspector.get('.notes-card .notes-edit').trigger('click')
   await inspector.get('.notes-card textarea').setValue('new note')
@@ -202,6 +208,8 @@ it('labels staged relationships as unassigned instead of inventing priority zero
   const account = { id: 1, name: 'A', platform: 'openai', kind: 'account' }
   flow.vm.$emit('node-click', { node: { data: account } })
   await flushPromises()
+  await wrapper.get('[data-testid="node-pair"]').trigger('click')
+  await flushPromises()
   flow.vm.$emit('node-click', { node: { data: { id: 2, name: 'G', platform: 'openai', version: 'v1', kind: 'group' } } })
   await flushPromises()
   const staged = flowSetEdges.mock.calls.flatMap(([edges]) => edges).find(edge => edge.id === '1:2')
@@ -224,6 +232,8 @@ it('selects the freshly loaded real relation after connecting an already-linked 
   const account = { id: 1, name: 'A', platform: 'openai', kind: 'account' }
   flow.vm.$emit('node-click', { node: { data: account } })
   await flushPromises()
+  await wrapper.get('[data-testid="node-pair"]').trigger('click')
+  await flushPromises()
   flow.vm.$emit('node-click', { node: { data: { id: 2, name: 'G', platform: 'openai', kind: 'group', connected: true } } })
   await flushPromises()
   const realEdge = flowSetEdges.mock.calls.flatMap(([edges]) => edges).reverse().find(edge => edge.id === '1:2')
@@ -233,7 +243,7 @@ it('selects the freshly loaded real relation after connecting an already-linked 
   wrapper.unmount()
 })
 
-it('starts candidates on the first node click and preserves that source across pages', async () => {
+it('starts candidates only after explicitly choosing pairing and preserves that source across pages', async () => {
   const graph = {
     accounts: [{ id: 1, name: 'A', platform: 'openai' }],
     groups: [{ id: 2, name: 'G', platform: 'openai', version: 'v1' }],
@@ -249,6 +259,9 @@ it('starts candidates on the first node click and preserves that source across p
   vi.mocked(apiClient.get).mockClear()
   const flow = wrapper.findComponent({ name: 'VueFlow' })
   flow.vm.$emit('node-click', { node: { data: { id: 2, name: 'G', platform: 'openai', kind: 'group' } } })
+  await flushPromises()
+  expect(vi.mocked(apiClient.get).mock.calls.some(([url]) => url.endsWith('/candidates'))).toBe(false)
+  await wrapper.get('[data-testid="node-pair"]').trigger('click')
   await flushPromises()
   expect(apiClient.get).toHaveBeenCalledWith('/admin/account-group-canvas/candidates', { params: { source_kind: 'group', source_id: 2, cursor: undefined, page_size: 10, batch_cursor: '0', batch_size: 6 } })
   expect(wrapper.find('.batch-bar [title="admin.accounts.canvasPanel.batchPrev"]').exists()).toBe(false)
@@ -397,6 +410,8 @@ it('lays candidates in a lane beside the start node and dims unrelated nodes and
   await flushPromises()
   wrapper.findComponent({ name: 'VueFlow' }).vm.$emit('node-click', { node: { data: { ...graph.accounts[0], kind: 'account' } } })
   await flushPromises()
+  await wrapper.get('[data-testid="node-pair"]').trigger('click')
+  await flushPromises()
   const nodes = flowSetNodes.mock.lastCall?.[0] as { id: string; position: { x: number; y: number }; class: Record<string, boolean> }[]
   const byId = Object.fromEntries(nodes.map(n => [n.id, n]))
   // Candidate groups stand right beside the start account, level with it: past its own linked group (lit),
@@ -452,6 +467,8 @@ it('draws the saved link to an out-of-batch candidate that is already connected'
   const wrapper = mount(AccountGroupCanvas, { global: { plugins: [createI18n({ legacy: false, locale: 'en', missingWarn: false, fallbackWarn: false })] } })
   await flushPromises()
   wrapper.findComponent({ name: 'VueFlow' }).vm.$emit('node-click', { node: { data: { ...graph.groups[0], kind: 'group' } } })
+  await flushPromises()
+  await wrapper.get('[data-testid="node-pair"]').trigger('click')
   await flushPromises()
   const edges = flowSetEdges.mock.lastCall?.[0] as { id: string; data: { priority: number } }[]
   expect(edges.find(e => e.id === '30:2')?.data.priority).toBe(4)

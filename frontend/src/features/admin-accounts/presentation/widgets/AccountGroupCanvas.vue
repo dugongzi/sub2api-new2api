@@ -89,7 +89,9 @@ function openSearch() {
   searchIndex.value = 0;
   searchOpen.value = true;
 }
+const actionNode = ref<Target>();
 function context(event: MouseEvent) {
+  actionNode.value = undefined;
   menu.value = false;
   contextPoint.value = {
     x: Math.max(0, Math.min(event.clientX, window.innerWidth - 180)),
@@ -100,8 +102,9 @@ onClickOutside(menuElement, () => {
   menu.value = false;
 });
 onClickOutside(contextElement, () => {
+  actionNode.value = undefined;
   contextPoint.value = undefined;
-});
+}, { ignore: ['.vue-flow__node'] });
 const graph = ref<Graph>();
 const entityCache = new Map<string, Entity>();
 const picked = ref<Target>();
@@ -237,6 +240,8 @@ const issue = (e: unknown) => {
   error.value = extractApiErrorMessage(e, t('common.error'));
 };
 function clear() {
+  actionNode.value = undefined;
+  contextPoint.value = undefined;
   pending.value = undefined;
   candidateHistory.value = [];
   currentCandidateCursor.value = undefined;
@@ -693,28 +698,30 @@ async function connect(a: Target, b: Target) {
   await nextTick();
   revealEdge(account.id, group.id);
 }
-function select(item: Target) {
-  const kindText = (value: Kind) => toastText(value === 'account' ? 'account' : 'group');
-  if (!pending.value) {
-    startLinking(item);
-    toast(toastText('picked', { kind: kindText(item.kind), name: item.name, other: kindText(item.kind === 'account' ? 'group' : 'account') }));
+function select(item: Target, event?: MouseEvent | TouchEvent) {
+  if (pending.value && pending.value.kind !== item.kind) {
+    void connect(pending.value, item);
     return;
   }
-  if (pending.value.kind === item.kind && pending.value.id === item.id) {
-    clear();
-    toast(toastText('cleared'));
-    return;
-  }
-  if (pending.value.kind === item.kind) {
-    startLinking(item);
-    toast(toastText('repicked'));
-    return;
-  }
-  void connect(pending.value, item);
-}
-function startLinking(item: Target) {
   clear();
-  void showCandidates(item);
+  actionNode.value = item;
+  const point = event && ('changedTouches' in event ? event.changedTouches[0] : event);
+  contextPoint.value = {
+    x: Math.max(0, Math.min(point?.clientX ?? window.innerWidth / 2, window.innerWidth - 200)),
+    y: Math.max(0, Math.min(point?.clientY ?? window.innerHeight / 2, window.innerHeight - 160)),
+  };
+}
+function chooseNodeAction(action: 'details' | 'pair' | 'edit') {
+  const item = actionNode.value;
+  if (!item) return;
+  clear();
+  picked.value = item;
+  if (action === 'details') drawer.value = 'details';
+  if (action === 'edit') emit('edit', item.kind, item.id);
+  if (action === 'pair') {
+    void showCandidates(item);
+    toast(toastText('picked', { kind: toastText(item.kind), name: item.name, other: toastText(item.kind === 'account' ? 'group' : 'account') }));
+  }
 }
 // Drag linking (prototype port drag): nothing is loaded while the pointer is down, so the view and nodes stay still under it.
 // A drop on any part of an opposite-kind card counts, not only on its small port; Esc aborts the drag.
@@ -724,11 +731,11 @@ let dragAborted = false;
 function dragStart(id?: string) {
   dragLinked = false;
   dragAborted = false;
-  dragSource = id ? entities.value.get(id) : undefined;
+  dragSource = pending.value && id === key(pending.value.kind, pending.value.id) ? pending.value : undefined;
   if (dragSource) cancelFit();
 }
 function dragConnect(link: Connection) {
-  if (dragAborted) return;
+  if (dragAborted || !dragSource || link.source !== key(dragSource.kind, dragSource.id) && link.target !== key(dragSource.kind, dragSource.id)) return;
   const a = entities.value.get(link.source),
     b = entities.value.get(link.target);
   if (!a || !b || a.kind === b.kind) return;
@@ -1051,7 +1058,7 @@ function shortcut(event: KeyboardEvent) {
 }
 function dismiss() {
   if (searchOpen.value) searchOpen.value = false;
-  else if (contextPoint.value) contextPoint.value = undefined;
+  else if (contextPoint.value) { contextPoint.value = undefined; actionNode.value = undefined; }
   else escape();
 }
 useEventListener(sheet, 'keydown', shortcut);
@@ -1156,6 +1163,13 @@ onMounted(() => {
         role="menu"
         :style="{ left: contextPoint.x + 'px', top: contextPoint.y + 'px' }"
       >
+        <template v-if="actionNode">
+          <div class="ctx-tip">{{ actionNode.name }}</div>
+          <button type="button" role="menuitem" class="ctx-item" data-testid="node-details" @click="chooseNodeAction('details')">{{ t('admin.accounts.canvasView.nodeDetails') }}</button>
+          <button type="button" role="menuitem" class="ctx-item" data-testid="node-pair" :disabled="saving" @click="chooseNodeAction('pair')">{{ t('admin.accounts.canvasView.startPair') }}</button>
+          <button type="button" role="menuitem" class="ctx-item" @click="chooseNodeAction('edit')">{{ t('admin.accounts.canvasPanel.edit') }}</button>
+        </template>
+        <template v-else>
         <div class="ctx-tip">{{ t('admin.accounts.canvasMenu.createTip') }}</div>
         <button type="button" class="ctx-item" role="menuitem" @click="create('account')">
           <Icon name="user" size="sm" />{{ t('admin.accounts.canvasMenu.addAccount') }}
@@ -1163,6 +1177,7 @@ onMounted(() => {
         <button type="button" class="ctx-item" role="menuitem" @click="create('group')">
           <Icon name="folder" size="sm" />{{ t('admin.accounts.canvasMenu.addGroup') }}
         </button>
+        </template>
       </div>
       <p v-if="error" class="canvas-error" role="alert">
         {{ error }}
@@ -1217,7 +1232,9 @@ onMounted(() => {
             only-render-visible-elements
             :connection-mode="ConnectionMode.Loose"
             @nodes-initialized="onNodesInitialized"
-            @node-click="select($event.node.data)"
+            :nodes-connectable="linking"
+            :connect-on-click="false"
+            @node-click="select($event.node.data, $event.event)"
             @nodes-change="persistMoves"
             @edge-click="
               clear();
