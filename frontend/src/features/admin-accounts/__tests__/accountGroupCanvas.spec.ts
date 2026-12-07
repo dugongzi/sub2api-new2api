@@ -475,3 +475,25 @@ it('draws the saved link to an out-of-batch candidate that is already connected'
   expect(edges.some(e => e.id === '31:2')).toBe(false)
   wrapper.unmount()
 })
+
+it('updates the drawn account rate after saving its editor while the canvas stays open', async () => {
+  const account = { id: 7, kind: 'account', name: 'A', platform: 'openai', rate_multiplier: 2, cost_source: 'probe' }
+  const wrapper = await openCanvas({ accounts: [account], groups: [], edges: [], version: 'v1', cursor: '15' } as never)
+  let saved: Partial<typeof account> = account
+  vi.mocked(apiClient.get).mockImplementation(async () => ({ data: { id: 7, kind: 'account', name: 'A', platform: 'openai', ...saved, relations: [] } }) as never)
+  wrapper.findComponent({ name: 'VueFlow' }).vm.$emit('node-click', { node: { data: account } })
+  await flushPromises()
+  await wrapper.get('[data-testid="node-details"]').trigger('click')
+  await flushPromises()
+  const drawn = () => (flowSetNodes.mock.lastCall?.[0] as { id: string; data: Partial<typeof account> }[]).find(n => n.id === 'account-7')?.data
+  expect(drawn()).toMatchObject({ rate_multiplier: 2, cost_source: 'probe' })
+  saved = { rate_multiplier: 0.5, cost_source: 'manual' }
+  wrapper.vm.accountUpdated(7)
+  await flushPromises()
+  expect(drawn()).toMatchObject(saved)
+  saved = {}
+  wrapper.vm.accountUpdated(7)
+  await flushPromises()
+  expect(drawn()).toMatchObject({ rate_multiplier: null, cost_source: null })
+  wrapper.unmount()
+})

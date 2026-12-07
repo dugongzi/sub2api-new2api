@@ -1132,7 +1132,7 @@ const patchAccountInList = (updatedAccount: Account) => {
   syncAccountRefs(mergedAccount)
 }
 const handleAccountUpdated = (updatedAccount: Account) => {
-  canvas.value?.refreshed('account', [updatedAccount.id])
+  canvas.value?.accountUpdated(updatedAccount.id)
   invalidateUpstreamQuotaState(updatedAccount.id)
   patchAccountInList(updatedAccount)
   enterAutoRefreshSilentWindow()

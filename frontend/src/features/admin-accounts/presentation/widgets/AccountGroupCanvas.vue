@@ -788,7 +788,8 @@ async function members(id: number) {
 }
 const detail = ref<Awaited<ReturnType<typeof canvasApi.details>>>();
 const detailLoading = ref(false);
-watch(() => picked.value && key(picked.value.kind, picked.value.id), async (_, __, cleanup) => {
+const detailRevision = ref(0);
+watch([() => picked.value && key(picked.value.kind, picked.value.id), detailRevision], async (_, __, cleanup) => {
   let active = true;
   cleanup(() => { active = false; });
   detail.value = undefined;
@@ -799,6 +800,17 @@ watch(() => picked.value && key(picked.value.kind, picked.value.id), async (_, _
   try {
     const snapshot = await canvasApi.details(target.kind, target.id);
     if (!active || snapshot.id !== target.id || snapshot.kind !== target.kind) return;
+    if (snapshot.kind === 'account') {
+      // The graph and inspector are separate projections. The server omits null
+      // prices, so explicitly clear old rates when the new projection lacks them.
+      const { relations: _relations, kind: _kind, ...entity } = snapshot;
+      patchEntity('account', snapshot.id, {
+        ...entity,
+        rate_multiplier: snapshot.rate_multiplier ?? null,
+        account_rate_multiplier: snapshot.account_rate_multiplier ?? null,
+        cost_source: snapshot.cost_source ?? null,
+      });
+    }
     detail.value = snapshot;
     if (snapshot.kind === 'group' && snapshot.version) {
       orderView.value = { id: snapshot.id, version: snapshot.version, members: snapshot.relations.map(row => ({ ...row, account_id: row.id })) };
@@ -1014,7 +1026,14 @@ function refreshed(kind: Kind, ids: number[]) {
     void load(graph.value?.cursor);
   }
 }
-defineExpose({ refreshed });
+function accountUpdated(id: number) {
+  if (picked.value?.kind === 'account' && picked.value.id === id) {
+    detailRevision.value++;
+  } else {
+    void locateAcrossPlatforms('account', id);
+  }
+}
+defineExpose({ refreshed, accountUpdated });
 function changePlatform() {
   platformSelectionExplicit.value = true;
   navTotals.value = {};
