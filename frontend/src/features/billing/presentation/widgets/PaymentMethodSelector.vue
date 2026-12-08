@@ -38,11 +38,25 @@
           </span>
         </span>
       </button>
+      <button
+        v-for="[id, links] in shops"
+        :key="id"
+        type="button"
+        data-testid="card-shop-button"
+        class="flex h-[60px] min-w-0 items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-3 transition-colors hover:border-gray-400 dark:border-dark-600 dark:bg-dark-800 dark:hover:border-dark-500"
+        @click="emit('openShop', links[0])"
+      >
+        <span class="flex shrink-0 -space-x-2">
+          <img v-for="link in links" :key="link.method" :src="methodIcon(link.method)" :alt="t('payment.methods.' + link.method)" class="h-7 w-7 object-contain" />
+        </span>
+        <span class="truncate text-base font-semibold" :title="links[0].name">{{ links[0].name }}</span>
+      </button>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import type { CardShopLink } from '../../paymentContracts'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { METHOD_ORDER, isBuiltInAlipayMethod, isBuiltInWxpayMethod } from '../providerConfigSignals'
@@ -60,13 +74,25 @@ export interface PaymentMethodOption {
 }
 
 const props = defineProps<{
+  shopLinks?: CardShopLink[]
   methods: PaymentMethodOption[]
   selected: string
 }>()
 
 const emit = defineEmits<{
+  openShop: [link: CardShopLink]
   select: [type: string]
 }>()
+
+const shops = computed(() => {
+  const groups = new Map<number, CardShopLink[]>()
+  for (const link of props.shopLinks ?? []) {
+    const group = groups.get(link.provider_id)
+    if (group) group.push(link)
+    else groups.set(link.provider_id, [link])
+  }
+  return groups
+})
 
 const { t } = useI18n()
 

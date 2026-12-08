@@ -39,18 +39,6 @@
           </div>
           <!-- Top-up Tab -->
           <template v-else-if="activeTab === 'recharge'">
-            <div v-if="rechargeCardShopLinks.length" class="card p-5">
-              <div class="mb-3">
-                <h3 class="text-base font-semibold text-gray-900 dark:text-white">{{ t('payment.cardShopTitle') }}</h3>
-                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ t('payment.cardShopHint') }}</p>
-              </div>
-              <div class="grid gap-2 sm:grid-cols-2">
-                <button v-for="link in rechargeCardShopLinks" :key="`${link.provider_id}-${link.method}`" type="button" class="btn btn-secondary flex items-center justify-between" @click="openCardShop(link)">
-                  <span>{{ link.name }} - {{ link.method === 'alipay' ? t('payment.methods.alipay') : t('payment.methods.wxpay') }}</span><span aria-hidden="true">&gt;</span>
-                </button>
-              </div>
-              <button type="button" class="mt-3 text-sm text-primary-600 hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300" @click="router.push('/redeem')">{{ t('payment.cardShopRedeemLink') }}</button>
-            </div>
             <!-- Recharge Account Card -->
             <div class="card p-5">
               <p class="text-xs font-medium text-gray-400 dark:text-gray-500">{{ t('payment.rechargeAccount') }}</p>
@@ -60,8 +48,8 @@
             <div v-if="enabledMethods.length === 0 && rechargeCardShopLinks.length === 0" class="card py-16 text-center">
               <p class="text-gray-500 dark:text-gray-400">{{ t('payment.notAvailable') }}</p>
             </div>
-            <template v-else-if="enabledMethods.length > 0">
-            <div class="card p-6">
+            <template v-else>
+            <div v-if="enabledMethods.length" class="card p-6">
               <!-- 充值赠送活动文案（后台 Markdown 配置，空则不渲染） -->
               <div
                 v-if="renderedBonusNotice"
@@ -81,14 +69,17 @@
               />
               <p v-if="amountError" class="mt-2 text-xs text-amber-600 dark:text-amber-300">{{ amountError }}</p>
             </div>
-            <div v-if="enabledMethods.length >= 1" class="card p-6">
+            <div v-if="enabledMethods.length || rechargeCardShopLinks.length" class="card p-6">
               <PaymentMethodSelector
                 :methods="methodOptions"
+                :shop-links="rechargeCardShopLinks"
+                @open-shop="openCardShop"
                 :selected="selectedMethod"
                 @select="selectedMethod = $event"
               />
             </div>
-            <div v-if="validAmount > 0" class="card p-6">
+            <CardShopRedeemForm v-if="cardShopRedeemScene === 'recharge'" />
+            <div v-if="enabledMethods.length && validAmount > 0" class="card p-6">
               <div class="space-y-2 text-sm">
                 <div class="flex justify-between">
                   <span class="text-gray-500 dark:text-gray-400">{{ t('payment.paymentAmount') }}</span>
@@ -119,7 +110,7 @@
                 </p>
               </div>
             </div>
-            <button :class="['btn w-full py-3 text-base font-medium', paymentButtonClass]" :disabled="!canSubmit || submitting" @click="handleSubmitRecharge">
+            <button v-if="enabledMethods.length" :class="['btn w-full py-3 text-base font-medium', paymentButtonClass]" :disabled="!canSubmit || submitting" @click="handleSubmitRecharge">
               <span v-if="submitting" class="flex items-center justify-center gap-2">
                 <span class="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></span>
                 {{ t('common.processing') }}
@@ -130,18 +121,6 @@
           </template>
           <!-- Subscribe Tab -->
           <template v-else-if="activeTab === 'subscription'">
-            <div v-if="subscriptionCardShopLinks.length" class="card p-5">
-              <div class="mb-3">
-                <h3 class="text-base font-semibold text-gray-900 dark:text-white">{{ t('payment.cardShopTitle') }}</h3>
-                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ t('payment.cardShopHint') }}</p>
-              </div>
-              <div class="grid gap-2 sm:grid-cols-2">
-                <button v-for="link in subscriptionCardShopLinks" :key="`${link.provider_id}-${link.method}`" type="button" class="btn btn-secondary flex items-center justify-between" @click="openCardShop(link)">
-                  <span>{{ link.name }} - {{ link.method === 'alipay' ? t('payment.methods.alipay') : t('payment.methods.wxpay') }}</span><span aria-hidden="true">&gt;</span>
-                </button>
-              </div>
-              <button type="button" class="mt-3 text-sm text-primary-600 hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300" @click="router.push('/redeem')">{{ t('payment.cardShopRedeemLink') }}</button>
-            </div>
             <!-- Subscription confirm (inline, replaces plan list) -->
             <template v-if="selectedPlan">
               <div class="card p-5">
@@ -196,13 +175,16 @@
                   </div>
                 </div>
               </div>
-              <div v-if="enabledMethods.length >= 1" class="card p-6">
+              <div v-if="enabledMethods.length || subscriptionCardShopLinks.length" class="card p-6">
                 <PaymentMethodSelector
                   :methods="subMethodOptions"
+                  :shop-links="subscriptionCardShopLinks"
+                  @open-shop="openCardShop"
                   :selected="selectedMethod"
                   @select="selectedMethod = $event"
                 />
               </div>
+              <CardShopRedeemForm v-if="cardShopRedeemScene === 'subscription'" />
               <div v-if="feeRate > 0 && selectedPlan.price > 0" class="card p-6">
                 <div class="space-y-2 text-sm">
                   <div class="flex justify-between">
@@ -219,7 +201,7 @@
                   </div>
                 </div>
               </div>
-              <button :class="['btn w-full py-3 text-base font-medium', paymentButtonClass]" :disabled="!canSubmitSubscription || submitting" @click="confirmSubscribe">
+              <button v-if="enabledMethods.length" :class="['btn w-full py-3 text-base font-medium', paymentButtonClass]" :disabled="!canSubmitSubscription || submitting" @click="confirmSubscribe">
                 <span v-if="submitting" class="flex items-center justify-center gap-2">
                   <span class="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></span>
                   {{ t('common.processing') }}
@@ -237,6 +219,10 @@
               <div v-else-if="checkout.plans.length > 0" :class="planGridClass">
                 <SubscriptionPlanCard v-for="plan in checkout.plans" :key="plan.id" :plan="plan" :active-subscriptions="activeSubscriptions" @select="selectPlan" />
               </div>
+              <div v-if="subscriptionCardShopLinks.length" class="card p-6">
+                <PaymentMethodSelector :methods="[]" selected="" :shop-links="subscriptionCardShopLinks" @open-shop="openCardShop" />
+              </div>
+              <CardShopRedeemForm v-if="cardShopRedeemScene === 'subscription'" />
               <!-- Active subscriptions (compact, below plan list) -->
               <div v-if="activeSubscriptions.length > 0">
                 <p class="mb-2 text-xs font-medium text-gray-400 dark:text-gray-500">{{ t('payment.activeSubscription') }}</p>
@@ -322,6 +308,7 @@ import AppLayout from '@/common/widgets/layout/AppLayout.vue'
 import { formatBalanceRechargeMultiplier, formatRechargeBonusNumber, normalizeRechargeBonusMode, normalizeRechargeBonusTiers, quoteRechargeBonus } from '@/features/billing/rechargeBonus'
 import AmountInput from '@/features/billing/presentation/widgets/AmountInput.vue'
 import PaymentMethodSelector from '@/features/billing/presentation/widgets/PaymentMethodSelector.vue'
+import CardShopRedeemForm from '@/features/billing/presentation/widgets/CardShopRedeemForm.vue'
 import { METHOD_ORDER, getPaymentPopupFeatures, isBuiltInAlipayMethod, isBuiltInWxpayMethod } from '@/features/billing/presentation/providerConfigSignals'
 import {
   PAYMENT_RECOVERY_STORAGE_KEY,
@@ -381,6 +368,7 @@ const activeTab = ref<'recharge' | 'subscription'>('recharge')
 const amount = ref<number | null>(null)
 const selectedMethod = ref('')
 const selectedPlan = ref<SubscriptionPlan | null>(null)
+const cardShopRedeemScene = ref<CardShopLink['scene'] | null>(null)
 const previewImage = ref('')
 
 const paymentPhase = ref<'select' | 'paying'>('select')
@@ -588,6 +576,7 @@ const enabledMethods = computed(() => Object.keys(visibleMethods.value))
 
 function openCardShop(link: CardShopLink): void {
   if (typeof window !== 'undefined') window.open(link.url, '_blank', 'noopener,noreferrer')
+  cardShopRedeemScene.value = link.scene
 }
 const validAmount = computed(() => amount.value ?? 0)
 const balanceRechargeMultiplier = computed(() => {

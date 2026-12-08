@@ -314,19 +314,19 @@ describe('PaymentView card shop links', () => {
   it('opens the configured payment-method link without creating an internal order', async () => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null)
     const wrapper = shallowMount(PaymentView, {
-      global: { stubs: { AppLayout: { template: '<div><slot /></div>' }, Teleport: true, Transition: false } },
+      global: { stubs: { PaymentMethodSelector: false, AppLayout: { template: '<div><slot /></div>' }, Teleport: true, Transition: false } },
     })
     await flushPromises()
-    const shopButton = wrapper.findAll('button').find(button => button.text().includes('Example Shop') && button.text().includes('payment.methods.alipay'))
-    expect(shopButton).toBeDefined()
-    expect(wrapper.text()).toContain('payment.tabTopUp')
-    await shopButton!.trigger('click')
+    const grid = wrapper.get('[data-testid="payment-method-grid"]')
+    const buttons = grid.findAll('button')
+    expect(buttons).toHaveLength(1)
+    expect(buttons[0].text()).toBe('Example Shop')
+    expect(buttons[0].findAll('img').map(icon => icon.attributes('alt'))).toEqual(['payment.methods.alipay', 'payment.methods.wxpay'])
+    expect(buttons[0].findAll('img').every(icon => !icon.classes().includes('bg-white'))).toBe(true)
+    await buttons[0].trigger('click')
     expect(open).toHaveBeenCalledWith('https://cards.example/alipay', '_blank', 'noopener,noreferrer')
+    expect(wrapper.find('card-shop-redeem-form-stub').exists()).toBe(true)
     expect(createOrder).not.toHaveBeenCalled()
-    const redeemButton = wrapper.findAll('button').find(button => button.text() === 'payment.cardShopRedeemLink')
-    expect(redeemButton).toBeDefined()
-    await redeemButton!.trigger('click')
-    expect(routerPush).toHaveBeenCalledWith('/redeem')
     wrapper.unmount()
     open.mockRestore()
   })

@@ -1,0 +1,159 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>充值支付方式预览</title>
+  <style>
+    :root { color-scheme: light dark; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: #f5f7fb; color: #172033; padding: 48px 20px; }
+    .page { max-width: 760px; margin: 0 auto; }
+    .eyebrow { color: #64748b; font-size: 13px; font-weight: 650; letter-spacing: .04em; }
+    h1 { font-size: 27px; letter-spacing: -.03em; margin: 8px 0 8px; }
+    .intro { color: #64748b; line-height: 1.65; margin: 0 0 26px; font-size: 14px; }
+    .panel { background: #fff; border: 1px solid #e5eaf2; border-radius: 18px; padding: 24px; box-shadow: 0 12px 34px #23375d0d; }
+    .account { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 15px 17px; border-radius: 12px; background: #f8fafc; margin-bottom: 22px; }
+    .muted { color: #718096; font-size: 12px; }
+    .balance { color: #159765; font-weight: 700; margin-top: 5px; }
+    .amount-label, .section-label { font-size: 14px; font-weight: 700; margin: 0 0 12px; }
+    .amount { font-size: 28px; font-weight: 750; letter-spacing: -.03em; }
+    .currency { font-size: 16px; margin-right: 5px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 24px; }
+    .chip { border: 1px solid #dce3ed; color: #536176; border-radius: 9px; background: white; font-size: 13px; padding: 8px 13px; cursor: pointer; }
+    .chip.active { color: #2563eb; border-color: #78a5ff; background: #eff6ff; }
+    .method-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px; }
+    .method { min-height: 70px; width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; border: 1px solid #dce2eb; border-radius: 12px; background: #fff; color: #293548; cursor: pointer; padding: 11px 12px; text-align: left; transition: .16s ease; }
+    .method:hover { border-color: #a8b4c5; transform: translateY(-1px); }
+    .method.selected { border-color: #5b8def; background: #f2f7ff; box-shadow: 0 0 0 2px #5b8def18; }
+    .method-name { min-width: 0; font-size: 14px; line-height: 1.3; font-weight: 680; }
+    .method-sub { display: block; color: #8792a3; font-size: 11px; font-weight: 450; margin-top: 3px; }
+    .icons { display: flex; flex: 0 0 auto; align-items: center; padding-left: 6px; }
+    .icons img { width: 31px; height: 31px; object-fit: contain; }
+    .icons img + img { margin-left: -10px; }
+    .single-icon { width: 31px; height: 31px; object-fit: contain; flex: 0 0 auto; }
+    .redeem-card { margin-top: 18px; border: 1px solid #dbe7fb; border-radius: 12px; background: #f8fbff; padding: 17px; }
+    .redeem-card[hidden] { display: none; }
+    .redeem-card h3 { margin: 0 0 12px; font-size: 15px; }
+    .redeem-card label { display:block; margin-bottom:6px; font-size:13px; font-weight:650; }
+    .redeem-row { display:flex; gap:8px; }
+    .redeem-row input { min-width:0; flex:1; border:1px solid #dce3ed; border-radius:9px; padding:11px 12px; color:inherit; background:transparent; font:inherit; }
+    .redeem-row button { border:0; border-radius:9px; background:#4f7ff0; color:white; font-weight:650; padding:0 16px; cursor:pointer; }
+    .choice-title { color: #67768b; font-size: 12px; margin: 0 0 9px; }
+    .choices { display: flex; gap: 8px; }
+    .choice { display: flex; align-items: center; gap: 7px; border: 1px solid #dce3ed; border-radius: 9px; background: #fff; color: #344256; padding: 8px 12px; font-size: 13px; cursor: pointer; }
+    .choice:hover { border-color: #93b3ed; background: #f5f9ff; }
+    .choice img { width: 20px; height: 20px; }
+    .pay { width: 100%; margin-top: 22px; padding: 14px; color: #fff; border: 0; border-radius: 11px; background: #4f7ff0; font-size: 15px; font-weight: 700; }
+    .note { margin: 13px 2px 0; color: #7b8798; font-size: 12px; line-height: 1.6; }
+    .toast { min-height: 20px; margin-top: 10px; color: #2563eb; font-size: 13px; }
+    .tag { display: inline-flex; align-items: center; border-radius: 999px; padding: 5px 9px; background: #edf4ff; color: #3868bc; font-size: 11px; font-weight: 650; }
+    @media (max-width: 560px) {
+      body { padding: 25px 13px; }
+      .panel { padding: 18px; }
+      .method-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .method { justify-content: flex-start; }
+      .method-name { font-size: 13px; }
+    }
+    @media (prefers-color-scheme: dark) {
+      body { background: #111827; color: #e6edf7; }
+      .panel { background: #1b2432; border-color: #303c4c; box-shadow: 0 14px 38px #0003; }
+      .intro, .eyebrow, .muted, .note { color: #9ba9bb; }
+      .account { background: #151e2b; }
+      .method { background: #202b3a; color: #e5edf7; border-color: #3b485a; }
+      .method.selected { background: #1c304e; border-color: #5b8def; }
+      .method-sub { color: #a0adbd; }
+
+      .chip, .choice { color: #d4deeb; background: #202b3a; border-color: #3b485a; }
+      .chip.active { color: #a9c5ff; background: #1d3151; border-color: #5b8def; }
+      .redeem-card { background: #18263a; border-color: #344a69; }
+      .redeem-row input { border-color:#3b485a; }
+      .choice-title { color: #a4b3c7; }
+      .choice:hover { background: #22344d; }
+      .tag { background: #203656; color: #b9d0ff; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <div class="eyebrow">CHECKOUT · UI PREVIEW</div>
+    <h1>充值</h1>
+    <p class="intro">发卡网作为一种支付方式，直接放在原支付方式选择区。按钮展示后台配置的商家名称，以及该商家支持的支付图标。</p>
+
+    <section class="panel" aria-label="充值支付预览">
+      <div class="account">
+        <div><div class="muted">充值账户</div><div style="font-weight:650;margin-top:4px">demo_user</div></div>
+        <div style="text-align:right"><div class="muted">当前余额</div><div class="balance">¥ 12.50</div></div>
+      </div>
+
+      <div class="amount-label">充值金额</div>
+      <div class="amount"><span class="currency">¥</span><span id="amount">100.00</span></div>
+      <div class="chips" aria-label="充值金额选项">
+        <button class="chip" data-amount="20">¥20</button><button class="chip" data-amount="50">¥50</button>
+        <button class="chip active" data-amount="100">¥100</button><button class="chip" data-amount="200">¥200</button>
+      </div>
+
+      <h2 class="section-label">支付方式</h2>
+      <div class="method-grid" id="methods">
+        <button class="method" data-method="alipay" aria-label="支付宝">
+          <img class="single-icon" src="frontend/src/assets/icons/alipay.svg" alt="" />
+          <span class="method-name">支付宝</span>
+        </button>
+        <button class="method" data-method="wxpay" aria-label="微信支付">
+          <img class="single-icon" src="frontend/src/assets/icons/wxpay.svg" alt="" />
+          <span class="method-name">微信支付</span>
+        </button>
+        <button class="method" data-method="cardshop" id="shopButton">
+          <span class="icons" aria-hidden="true">
+            <img src="frontend/src/assets/icons/alipay.svg" alt="" />
+            <img src="frontend/src/assets/icons/wxpay.svg" alt="" />
+          </span>
+          <span class="method-name">链动小铺<span class="method-sub">发卡网</span></span>
+        </button>
+        <button class="method" data-method="stripe" aria-label="信用卡">
+          <span style="display:grid;place-items:center;width:31px;height:31px;border-radius:8px;background:#635bdb;color:white;font-size:18px;font-weight:800">S</span>
+          <span class="method-name">信用卡<span class="method-sub">Stripe</span></span>
+        </button>
+      </div>
+
+      <button class="pay" id="payButton">创建订单 ? &#165;100.00</button>
+      <section class="redeem-card" id="redeemForm" hidden>
+        <h3>已有卡密？前往兑换</h3>
+        <form id="redeemSubmit">
+          <label for="redeemCode">兑换码</label>
+          <div class="redeem-row"><input id="redeemCode" placeholder="请输入兑换码" required /><button type="submit">立即兑换</button></div>
+        </form>
+      </section>
+      <div class="toast" id="message" role="status"></div>
+      <p class="note"><span class="tag">交互预览</span> 点击「链动小铺」会打开示例购卡链接，并在页面展示兑换码输入框。</p>
+    </section>
+  </main>
+  <script>
+    const shop = document.querySelector('#shopButton')
+    const redeemForm = document.querySelector('#redeemForm')
+    const message = document.querySelector('#message')
+    const amountNode = document.querySelector('#amount')
+    document.querySelectorAll('.chip').forEach(button => button.addEventListener('click', () => {
+      document.querySelectorAll('.chip').forEach(item => item.classList.remove('active'))
+      button.classList.add('active')
+      amountNode.textContent = Number(button.dataset.amount).toFixed(2)
+      document.querySelector('#payButton').textContent = `\u521b\u5efa\u8ba2\u5355 ? ?${amountNode.textContent}`
+    }))
+    shop.addEventListener('click', () => {
+      window.open('https://example.com/card-shop', '_blank', 'noopener,noreferrer')
+      redeemForm.hidden = false
+      shop.classList.add('selected')
+      message.textContent = 'Card shop opened. Enter the purchased code below.'
+    })
+    document.querySelectorAll('.method:not(#shopButton)').forEach(button => button.addEventListener('click', () => {
+      document.querySelectorAll('.method').forEach(item => item.classList.remove('selected'))
+      button.classList.add('selected')
+      message.textContent = `Selected: ${button.getAttribute('aria-label')}`
+    }))
+    document.querySelector('#redeemSubmit').addEventListener('submit', event => {
+      event.preventDefault()
+      message.textContent = 'Preview: redeem code submitted.'
+    })
+  </script>
+</body>
+</html>
