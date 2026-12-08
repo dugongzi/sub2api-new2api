@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import PaymentProviderDialog from '@/features/billing/presentation/widgets/PaymentProviderDialog.vue'
 import { STRIPE_SDK_API_VERSION } from '@/features/billing/presentation/providerConfigSignals'
@@ -9,6 +9,11 @@ const showError = vi.hoisted(() => vi.fn())
 
 const messages: Record<string, string> = {
   'admin.settings.payment.providerConfig': 'Credentials',
+  'admin.settings.payment.cardShopConfigHint': 'Configure purchase URLs.',
+  'admin.settings.payment.cardShopMethodRequired': 'Select a method.',
+  'admin.settings.payment.cardShopDefaultUrlRequired': 'Add a scene URL.',
+  'admin.settings.payment.cardShopUrlInvalid': 'HTTPS URL required.',
+  'admin.settings.payment.cardShopOverrideNeedsDefault': 'Add the scene URL first.',
   'admin.settings.payment.modeAsync': 'Async payment',
   'admin.settings.payment.modeSync': 'Synchronous redirect (popup)',
   'admin.settings.payment.modeQRCode': 'QR Code',
@@ -69,6 +74,7 @@ function mountDialog(options: { editing?: ProviderInstance | null } = {}) {
       saving: false,
       editing: options.editing ?? null,
       allKeyOptions: [
+        { value: 'cardshop', label: 'Card Shop' },
         { value: 'easypay', label: 'EasyPay' },
         { value: 'alipay', label: 'Alipay' },
         { value: 'wxpay', label: 'WeChat Pay' },
@@ -76,6 +82,7 @@ function mountDialog(options: { editing?: ProviderInstance | null } = {}) {
         { value: 'airwallex', label: 'Airwallex' },
       ],
       enabledKeyOptions: [
+        { value: 'cardshop', label: 'Card Shop' },
         { value: 'easypay', label: 'EasyPay' },
         { value: 'alipay', label: 'Alipay' },
         { value: 'wxpay', label: 'WeChat Pay' },
@@ -104,6 +111,57 @@ function mountDialog(options: { editing?: ProviderInstance | null } = {}) {
     },
   })
 }
+
+describe('PaymentProviderDialog card shop configuration', () => {
+  it('saves separate scene defaults and optional payment-method links without refund settings', async () => {
+    const wrapper = mountDialog()
+    ;(wrapper.vm as unknown as { reset: (key: string) => void }).reset('cardshop')
+    await nextTick()
+
+    await wrapper.find('input[type="text"]').setValue('Example Shop')
+    const inputs = wrapper.findAll('input[type="url"]')
+    expect(inputs).toHaveLength(6)
+    await inputs[0].setValue('https://cards.example/recharge')
+    await inputs[1].setValue('https://cards.example/recharge-alipay')
+    await inputs[3].setValue('https://cards.example/subscription')
+    await wrapper.find('form').trigger('submit.prevent')
+
+    const payload = wrapper.emitted('save')?.[0]?.[0] as {
+      config: Record<string, string>
+      supported_types: string[]
+      refund_enabled: boolean
+      allow_user_refund: boolean
+    }
+    expect(payload.config).toMatchObject({
+      recharge: 'https://cards.example/recharge',
+      recharge_alipay: 'https://cards.example/recharge-alipay',
+      subscription: 'https://cards.example/subscription',
+    })
+    expect(payload.supported_types).toEqual(['alipay', 'wxpay'])
+    expect(payload.refund_enabled).toBe(false)
+    expect(payload.allow_user_refund).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('rejects invalid or incomplete card shop links before save', async () => {
+    const wrapper = mountDialog()
+    ;(wrapper.vm as unknown as { reset: (key: string) => void }).reset('cardshop')
+    await nextTick()
+    await wrapper.find('input[type="text"]').setValue('Example Shop')
+    const urls = wrapper.findAll('input[type="url"]')
+    await urls[1].setValue('https://cards.example/alipay')
+    await urls[3].setValue('https://cards.example/subscription')
+    await wrapper.find('form').trigger('submit.prevent')
+    await flushPromises()
+    expect(wrapper.emitted('save')).toBeUndefined()
+    expect(showError).toHaveBeenCalledWith('Add the scene URL first.')
+
+    await urls[0].setValue('https://cards.example/recharge')
+    await wrapper.find('form').trigger('submit.prevent')
+    expect(wrapper.emitted('save')).toBeDefined()
+    wrapper.unmount()
+  })
+})
 
 describe('PaymentProviderDialog callback URLs', () => {
   it.each([

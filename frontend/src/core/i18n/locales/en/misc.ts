@@ -311,6 +311,7 @@ export default {
     actualPay: 'Actual Payment',
     createOrder: 'Confirm Payment',
     methods: {
+      cardshop: 'Card Shop',
       easypay: 'EasyPay',
       alipay: 'Alipay',
       wxpay: 'WeChat Pay',
@@ -397,6 +398,9 @@ export default {
     rechargeAccount: 'Recharge Account',
     activeSubscription: 'Active Subscription',
     noActiveSubscription: 'No active subscription',
+    cardShopTitle: 'Buy from card shop',
+    cardShopHint: 'Purchase a card on the third-party card shop, then return here to redeem it.',
+    cardShopRedeemLink: 'Have a card? Redeem it',
     tabTopUp: 'Top Up',
     billingUnavailable: 'Balance top-ups and subscription purchases are currently unavailable.',
     tabSubscribe: 'Subscribe',

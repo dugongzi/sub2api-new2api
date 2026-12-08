@@ -296,6 +296,42 @@ async function mountSubscriptionPlanList(planCount: number) {
   return wrapper
 }
 
+describe('PaymentView card shop links', () => {
+  beforeEach(() => {
+    routeState.path = '/purchase'
+    routeState.query = {}
+    createOrder.mockReset()
+    getCheckoutInfo.mockReset().mockResolvedValue(checkoutInfoFixture({
+      methods: {},
+      balance_disabled: true,
+      card_shop_links: [
+        { provider_id: 9, name: 'Example Shop', scene: 'recharge', method: 'alipay', url: 'https://cards.example/alipay' },
+        { provider_id: 9, name: 'Example Shop', scene: 'recharge', method: 'wxpay', url: 'https://cards.example/wechat' },
+      ],
+    }))
+  })
+
+  it('opens the configured payment-method link without creating an internal order', async () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+    const wrapper = shallowMount(PaymentView, {
+      global: { stubs: { AppLayout: { template: '<div><slot /></div>' }, Teleport: true, Transition: false } },
+    })
+    await flushPromises()
+    const shopButton = wrapper.findAll('button').find(button => button.text().includes('Example Shop') && button.text().includes('payment.methods.alipay'))
+    expect(shopButton).toBeDefined()
+    expect(wrapper.text()).toContain('payment.tabTopUp')
+    await shopButton!.trigger('click')
+    expect(open).toHaveBeenCalledWith('https://cards.example/alipay', '_blank', 'noopener,noreferrer')
+    expect(createOrder).not.toHaveBeenCalled()
+    const redeemButton = wrapper.findAll('button').find(button => button.text() === 'payment.cardShopRedeemLink')
+    expect(redeemButton).toBeDefined()
+    await redeemButton!.trigger('click')
+    expect(routerPush).toHaveBeenCalledWith('/redeem')
+    wrapper.unmount()
+    open.mockRestore()
+  })
+})
+
 describe('PaymentView help text', () => {
   beforeEach(() => {
     vi.useRealTimers()

@@ -37,6 +37,7 @@ export interface CallbackPaths {
 
 /** Maps provider key → available payment types. */
 export const PROVIDER_SUPPORTED_TYPES: Record<string, string[]> = {
+  cardshop: ['alipay', 'wxpay'],
   easypay: ['alipay', 'wxpay'],
   alipay: ['alipay'],
   wxpay: ['wxpay'],
@@ -126,6 +127,14 @@ export const PROVIDER_CALLBACK_PATHS: Record<string, CallbackPaths> = {
 
 /** Per-provider config fields (excludes notifyUrl/returnUrl which are handled separately). */
 export const PROVIDER_CONFIG_FIELDS: Record<string, ConfigFieldDef[]> = {
+  cardshop: [
+    { key: 'recharge', label: '', sensitive: false, optional: true, clearable: true },
+    { key: 'recharge_alipay', label: '', sensitive: false, optional: true, clearable: true },
+    { key: 'recharge_wxpay', label: '', sensitive: false, optional: true, clearable: true },
+    { key: 'subscription', label: '', sensitive: false, optional: true, clearable: true },
+    { key: 'subscription_alipay', label: '', sensitive: false, optional: true, clearable: true },
+    { key: 'subscription_wxpay', label: '', sensitive: false, optional: true, clearable: true },
+  ],
   easypay: [
     { key: 'pid', label: 'PID', sensitive: false },
     { key: 'pkey', label: 'PKey', sensitive: true },

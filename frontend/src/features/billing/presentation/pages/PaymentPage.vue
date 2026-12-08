@@ -39,16 +39,28 @@
           </div>
           <!-- Top-up Tab -->
           <template v-else-if="activeTab === 'recharge'">
+            <div v-if="rechargeCardShopLinks.length" class="card p-5">
+              <div class="mb-3">
+                <h3 class="text-base font-semibold text-gray-900 dark:text-white">{{ t('payment.cardShopTitle') }}</h3>
+                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ t('payment.cardShopHint') }}</p>
+              </div>
+              <div class="grid gap-2 sm:grid-cols-2">
+                <button v-for="link in rechargeCardShopLinks" :key="`${link.provider_id}-${link.method}`" type="button" class="btn btn-secondary flex items-center justify-between" @click="openCardShop(link)">
+                  <span>{{ link.name }} - {{ t(`payment.methods.${link.method}`) }}</span><span aria-hidden="true">&gt;</span>
+                </button>
+              </div>
+              <button type="button" class="mt-3 text-sm text-primary-600 hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300" @click="router.push('/redeem')">{{ t('payment.cardShopRedeemLink') }}</button>
+            </div>
             <!-- Recharge Account Card -->
             <div class="card p-5">
               <p class="text-xs font-medium text-gray-400 dark:text-gray-500">{{ t('payment.rechargeAccount') }}</p>
               <p class="mt-1 text-base font-semibold text-gray-900 dark:text-white">{{ user?.username || '' }}</p>
               <p class="mt-0.5 text-sm font-medium text-green-600 dark:text-green-400">{{ t('payment.currentBalance') }}: {{ user?.balance?.toFixed(2) || '0.00' }}</p>
             </div>
-            <div v-if="enabledMethods.length === 0" class="card py-16 text-center">
+            <div v-if="enabledMethods.length === 0 && rechargeCardShopLinks.length === 0" class="card py-16 text-center">
               <p class="text-gray-500 dark:text-gray-400">{{ t('payment.notAvailable') }}</p>
             </div>
-            <template v-else>
+            <template v-else-if="enabledMethods.length > 0">
             <div class="card p-6">
               <!-- 充值赠送活动文案（后台 Markdown 配置，空则不渲染） -->
               <div
@@ -118,6 +130,18 @@
           </template>
           <!-- Subscribe Tab -->
           <template v-else-if="activeTab === 'subscription'">
+            <div v-if="subscriptionCardShopLinks.length" class="card p-5">
+              <div class="mb-3">
+                <h3 class="text-base font-semibold text-gray-900 dark:text-white">{{ t('payment.cardShopTitle') }}</h3>
+                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ t('payment.cardShopHint') }}</p>
+              </div>
+              <div class="grid gap-2 sm:grid-cols-2">
+                <button v-for="link in subscriptionCardShopLinks" :key="`${link.provider_id}-${link.method}`" type="button" class="btn btn-secondary flex items-center justify-between" @click="openCardShop(link)">
+                  <span>{{ link.name }} - {{ t(`payment.methods.${link.method}`) }}</span><span aria-hidden="true">&gt;</span>
+                </button>
+              </div>
+              <button type="button" class="mt-3 text-sm text-primary-600 hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300" @click="router.push('/redeem')">{{ t('payment.cardShopRedeemLink') }}</button>
+            </div>
             <!-- Subscription confirm (inline, replaces plan list) -->
             <template v-if="selectedPlan">
               <div class="card p-5">
@@ -206,11 +230,11 @@
             </template>
             <!-- Plan list -->
             <template v-else>
-              <div v-if="checkout.plans.length === 0" class="card py-16 text-center">
+              <div v-if="checkout.plans.length === 0 && subscriptionCardShopLinks.length === 0" class="card py-16 text-center">
                 <Icon name="gift" size="xl" class="mx-auto mb-3 text-gray-300 dark:text-dark-600" />
                 <p class="text-gray-500 dark:text-gray-400">{{ t('payment.noPlans') }}</p>
               </div>
-              <div v-else :class="planGridClass">
+              <div v-else-if="checkout.plans.length > 0" :class="planGridClass">
                 <SubscriptionPlanCard v-for="plan in checkout.plans" :key="plan.id" :plan="plan" :active-subscriptions="activeSubscriptions" @select="selectPlan" />
               </div>
               <!-- Active subscriptions (compact, below plan list) -->
@@ -293,7 +317,7 @@ import { paymentAPI } from '@/features/billing/data/datasources/paymentDatasourc
 import { extractApiErrorMessage, extractI18nErrorMessage } from '@/core/utils/apiError'
 import { isMobileDevice } from '@/core/utils/device'
 import { hasPeakRate, formatPeakRateWindow, serverTimezoneLabel, type PeakRateFields } from '@/core/utils/peak-rate'
-import type { SubscriptionPlan, CheckoutInfoResponse, CreateOrderResult, OrderType } from '@/features/billing/paymentContracts'
+import type { SubscriptionPlan, CheckoutInfoResponse, CreateOrderResult, OrderType, CardShopLink } from '@/features/billing/paymentContracts'
 import AppLayout from '@/common/widgets/layout/AppLayout.vue'
 import { formatBalanceRechargeMultiplier, formatRechargeBonusNumber, normalizeRechargeBonusMode, normalizeRechargeBonusTiers, quoteRechargeBonus } from '@/features/billing/rechargeBonus'
 import AmountInput from '@/features/billing/presentation/widgets/AmountInput.vue'
@@ -534,17 +558,20 @@ function onPaymentSettled() {
 // All checkout data from single API call
 const checkout = ref<CheckoutInfoResponse>({
   methods: {}, global_min: 0, global_max: 0,
-  plans: [], balance_disabled: false, balance_recharge_multiplier: 1, subscription_usd_to_cny_rate: 0, recharge_fee_rate: 0, help_text: '', help_image_url: '', stripe_publishable_key: '',
+  plans: [], card_shop_links: [], balance_disabled: false, balance_recharge_multiplier: 1, subscription_usd_to_cny_rate: 0, recharge_fee_rate: 0, help_text: '', help_image_url: '', stripe_publishable_key: '',
 })
 
 const renderedBonusNotice = computed(() => checkout.value.recharge_bonus_enabled ? renderPaymentHelp(checkout.value.recharge_bonus_notice || '') : '')
 const renderedHelpText = computed(() => renderPaymentHelp(checkout.value.help_text || ''))
 
 const subscriptionEnabled = computed(() => resolveFeatureFlag(appStore.cachedPublicSettings, FeatureFlags.subscription))
+const cardShopLinksForScene = (scene: CardShopLink['scene']) => (checkout.value.card_shop_links || []).filter(link => link.scene === scene && link.url)
+const rechargeCardShopLinks = computed(() => cardShopLinksForScene('recharge'))
+const subscriptionCardShopLinks = computed(() => cardShopLinksForScene('subscription'))
 
 const tabs = computed(() => {
   const result: { key: 'recharge' | 'subscription'; label: string }[] = []
-  if (!checkout.value.balance_disabled) result.push({ key: 'recharge', label: t('payment.tabTopUp') })
+  if (!checkout.value.balance_disabled || rechargeCardShopLinks.value.length > 0) result.push({ key: 'recharge', label: t('payment.tabTopUp') })
   if (subscriptionEnabled.value) result.push({ key: 'subscription', label: t('payment.tabSubscribe') })
   return result
 })
@@ -558,6 +585,10 @@ watch(tabs, (available) => {
 
 const visibleMethods = computed(() => getVisibleMethods(checkout.value.methods))
 const enabledMethods = computed(() => Object.keys(visibleMethods.value))
+
+function openCardShop(link: CardShopLink): void {
+  if (typeof window !== 'undefined') window.open(link.url, '_blank', 'noopener,noreferrer')
+}
 const validAmount = computed(() => amount.value ?? 0)
 const balanceRechargeMultiplier = computed(() => {
   const multiplier = checkout.value.balance_recharge_multiplier

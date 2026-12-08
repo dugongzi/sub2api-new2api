@@ -32,8 +32,10 @@
       <!-- Toggles + Payment mode + Supported types (single row) -->
       <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
         <ToggleSwitch :label="t('common.enabled')" :checked="form.enabled" @toggle="form.enabled = !form.enabled" />
-        <ToggleSwitch :label="t('admin.settings.payment.refundEnabled')" :checked="form.refund_enabled" @toggle="form.refund_enabled = !form.refund_enabled; if (!form.refund_enabled) form.allow_user_refund = false" />
-        <ToggleSwitch v-if="form.refund_enabled" :label="t('admin.settings.payment.allowUserRefund')" :checked="form.allow_user_refund" @toggle="form.allow_user_refund = !form.allow_user_refund" />
+        <template v-if="form.provider_key !== 'cardshop'">
+          <ToggleSwitch :label="t('admin.settings.payment.refundEnabled')" :checked="form.refund_enabled" @toggle="form.refund_enabled = !form.refund_enabled; if (!form.refund_enabled) form.allow_user_refund = false" />
+          <ToggleSwitch v-if="form.refund_enabled" :label="t('admin.settings.payment.allowUserRefund')" :checked="form.allow_user_refund" @toggle="form.allow_user_refund = !form.allow_user_refund" />
+        </template>
         <div v-if="supportsPaymentMode" class="flex items-center gap-2">
           <span class="text-xs font-medium text-gray-500 dark:text-gray-400">{{ t('admin.settings.payment.paymentMode') }}</span>
           <div class="flex gap-1.5">
@@ -69,6 +71,8 @@
           </div>
         </div>
       </div>
+
+      <p v-if="form.provider_key === 'cardshop'" class="text-xs leading-relaxed text-gray-500 dark:text-gray-400">{{ t('admin.settings.payment.cardShopConfigHint') }}</p>
 
       <p v-if="form.provider_key === 'easypay'" class="text-xs leading-relaxed text-gray-500 dark:text-gray-400">
         {{ t('admin.settings.payment.easypayPaymentModeHint') }}
@@ -204,7 +208,7 @@
             />
             <input
               v-else
-              type="text"
+              :type="form.provider_key === 'cardshop' ? 'url' : 'text'"
               v-model="config[field.key]"
               class="input"
               :placeholder="field.defaultValue || ''"
@@ -488,7 +492,11 @@ const availableTypes = computed(() => {
 })
 
 const resolvedFields = computed(() => {
-  const fields = PROVIDER_CONFIG_FIELDS[form.provider_key] || []
+  const supportedMethods = new Set(form.supported_types)
+  const fields = (PROVIDER_CONFIG_FIELDS[form.provider_key] || []).filter(field => {
+    const methodOverride = field.key.match(/_(alipay|wxpay)$/)
+    return !methodOverride || supportedMethods.has(methodOverride[1])
+  })
   return fields.map(f => ({
     ...f,
     label: f.label || t(`admin.settings.payment.field_${f.key}`),
@@ -561,6 +569,7 @@ const paymentGuide = computed<PaymentGuide | null>(() => {
 })
 
 const limitableTypes = computed(() => {
+  if (form.provider_key === 'cardshop') return []
   // Stripe: single "stripe" entry (one set of shared limits)
   if (form.provider_key === 'stripe') {
     return [{ value: 'stripe', label: 'Stripe' }]
@@ -679,6 +688,13 @@ function handleSave() {
     emitValidationError(t('admin.settings.payment.validationNameRequired'))
     return
   }
+  if (form.provider_key === 'cardshop' && form.enabled) {
+    const validationError = validateCardShopConfig()
+    if (validationError) {
+      emitValidationError(validationError)
+      return
+    }
+  }
   if (form.provider_key === 'easypay') {
     const validationError = validateEasyPayCustomMethods()
     if (validationError) {
@@ -707,14 +723,19 @@ function handleSave() {
       .map(field => field.key),
   )
   const filteredConfig: Record<string, string> = {}
+  const activeConfigKeys = new Set(resolvedFields.value.map(field => field.key))
   for (const [k, v] of Object.entries(config)) {
+    if (form.provider_key === 'cardshop' && !activeConfigKeys.has(k)) {
+      if (clearableConfigKeys.has(k)) filteredConfig[k] = ''
+      continue
+    }
     if (!v || !v.trim()) {
       if (clearableConfigKeys.has(k)) {
         filteredConfig[k] = ''
       }
       continue
     }
-    filteredConfig[k] = v
+    filteredConfig[k] = form.provider_key === 'cardshop' ? v.trim() : v
   }
   if (form.provider_key === 'easypay') {
     filteredConfig.customMethods = serializeEasyPayCustomMethods(normalizedEasyPayCustomMethods())
@@ -765,6 +786,31 @@ function syncEasyPayCustomMethods(): string[] {
     }
   }
   return customTypes
+}
+
+function validateCardShopConfig(): string | null {
+  if (form.supported_types.length === 0) return t('admin.settings.payment.cardShopMethodRequired')
+  if (!config.recharge?.trim() && !config.subscription?.trim()) return t('admin.settings.payment.cardShopDefaultUrlRequired')
+
+  const isValidHttpsURL = (value: string): boolean => {
+    try {
+      const url = new URL(value.trim())
+      return url.protocol === 'https:' && Boolean(url.hostname) && !url.username && !url.password
+    } catch {
+      return false
+    }
+  }
+  for (const scene of ['recharge', 'subscription']) {
+    const defaultUrl = config[scene]?.trim() || ''
+    if (defaultUrl && !isValidHttpsURL(defaultUrl)) return t('admin.settings.payment.cardShopUrlInvalid')
+    for (const method of form.supported_types) {
+      const override = config[`${scene}_${method}`]?.trim() || ''
+      if (!override) continue
+      if (!defaultUrl) return t('admin.settings.payment.cardShopOverrideNeedsDefault')
+      if (!isValidHttpsURL(override)) return t('admin.settings.payment.cardShopUrlInvalid')
+    }
+  }
+  return null
 }
 
 function validateEasyPayCustomMethods(): string | null {

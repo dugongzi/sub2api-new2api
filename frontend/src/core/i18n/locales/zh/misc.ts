@@ -335,6 +335,7 @@ export default {
     actualPay: '实付金额',
     createOrder: '确认支付',
     methods: {
+      cardshop: '发卡网',
       easypay: '易支付',
       alipay: '支付宝',
       wxpay: '微信支付',
@@ -421,6 +422,9 @@ export default {
     rechargeAccount: '充值账户',
     activeSubscription: '当前订阅',
     noActiveSubscription: '暂无有效订阅',
+    cardShopTitle: '去发卡网购卡',
+    cardShopHint: '在第三方发卡网购买卡密，完成后回本站兑换。',
+    cardShopRedeemLink: '已有卡密？前往兑换',
     tabTopUp: '充值',
     billingUnavailable: '当前无法充值或购买订阅。',
     tabSubscribe: '订阅',

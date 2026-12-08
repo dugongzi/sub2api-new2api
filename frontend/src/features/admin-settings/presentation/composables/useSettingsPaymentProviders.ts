@@ -25,6 +25,7 @@ export function useSettingsPaymentProviders(
   // ==================== Provider Management ====================
 
   const allPaymentTypes = computed(() => [
+    { value: "cardshop", label: t("payment.methods.cardshop") },
     { value: "easypay", label: t("payment.methods.easypay") },
     { value: "alipay", label: t("payment.methods.alipay") },
     { value: "wxpay", label: t("payment.methods.wxpay") },
@@ -82,6 +83,7 @@ export function useSettingsPaymentProviders(
   > | null>(null);
 
   const providerKeyOptions = computed(() => [
+    { value: "cardshop", label: t("admin.settings.payment.providerCardShop") },
     { value: "easypay", label: t("admin.settings.payment.providerEasypay") },
     { value: "alipay", label: t("admin.settings.payment.providerAlipay") },
     { value: "wxpay", label: t("admin.settings.payment.providerWxpay") },
@@ -133,7 +135,7 @@ export function useSettingsPaymentProviders(
   function getProviderVisibleMethods(
     provider: ProviderEnablementCandidate,
   ): Array<"alipay" | "wxpay"> {
-    if (!provider.enabled) {
+    if (!provider.enabled || provider.provider_key === "cardshop") {
       return [];
     }
 

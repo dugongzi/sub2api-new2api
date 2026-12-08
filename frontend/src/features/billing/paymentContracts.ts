@@ -67,7 +67,16 @@ export interface MethodLimitsResponse {
 }
 
 /** Response from /payment/checkout-info API — single call for the payment page */
+export interface CardShopLink {
+  provider_id: number
+  name: string
+  scene: 'recharge' | 'subscription'
+  method: 'alipay' | 'wxpay'
+  url: string
+}
+
 export interface CheckoutInfoResponse {
+  card_shop_links?: CardShopLink[]
   methods: Record<string, MethodLimit>
   global_min: number
   global_max: number
