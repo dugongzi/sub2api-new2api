@@ -46,7 +46,7 @@
               </div>
               <div class="grid gap-2 sm:grid-cols-2">
                 <button v-for="link in rechargeCardShopLinks" :key="`${link.provider_id}-${link.method}`" type="button" class="btn btn-secondary flex items-center justify-between" @click="openCardShop(link)">
-                  <span>{{ link.name }} - {{ t(`payment.methods.${link.method}`) }}</span><span aria-hidden="true">&gt;</span>
+                  <span>{{ link.name }} - {{ link.method === 'alipay' ? t('payment.methods.alipay') : t('payment.methods.wxpay') }}</span><span aria-hidden="true">&gt;</span>
                 </button>
               </div>
               <button type="button" class="mt-3 text-sm text-primary-600 hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300" @click="router.push('/redeem')">{{ t('payment.cardShopRedeemLink') }}</button>
@@ -137,7 +137,7 @@
               </div>
               <div class="grid gap-2 sm:grid-cols-2">
                 <button v-for="link in subscriptionCardShopLinks" :key="`${link.provider_id}-${link.method}`" type="button" class="btn btn-secondary flex items-center justify-between" @click="openCardShop(link)">
-                  <span>{{ link.name }} - {{ t(`payment.methods.${link.method}`) }}</span><span aria-hidden="true">&gt;</span>
+                  <span>{{ link.name }} - {{ link.method === 'alipay' ? t('payment.methods.alipay') : t('payment.methods.wxpay') }}</span><span aria-hidden="true">&gt;</span>
                 </button>
               </div>
               <button type="button" class="mt-3 text-sm text-primary-600 hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300" @click="router.push('/redeem')">{{ t('payment.cardShopRedeemLink') }}</button>
