@@ -63,7 +63,7 @@ const note = computed(() => props.node.notes || props.node.description || '');
       {{ t('admin.accounts.canvas.candidate') }}
     </small>
     <div class="card-head">
-      <span class="kind-label">{{ t(`admin.accounts.canvas.${node.kind}`) }}</span>
+      <span class="kind-label">{{ node.kind === 'account' ? t('admin.accounts.canvas.account') : t('admin.accounts.canvas.group') }}</span>
       <PlatformIcon :platform="node.platform as GroupPlatform" :class="platformIconClass(node.platform)" />
       <strong :title="node.name">{{ node.name }}</strong>
       <button
