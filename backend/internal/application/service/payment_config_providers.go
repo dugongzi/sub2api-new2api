@@ -181,7 +181,7 @@ func (s *PaymentConfigService) countPendingOrdersByPlan(ctx context.Context, pla
 }
 
 var validProviderKeys = map[string]bool{
-	payment.TypeEasyPay: true, payment.TypeAlipay: true, payment.TypeWxpay: true, payment.TypeStripe: true, payment.TypeAirwallex: true,
+	payment.TypeCardShop: true, payment.TypeEasyPay: true, payment.TypeAlipay: true, payment.TypeWxpay: true, payment.TypeStripe: true, payment.TypeAirwallex: true,
 }
 
 func (s *PaymentConfigService) CreateProviderInstance(ctx context.Context, req CreateProviderInstanceRequest) (*dbent.PaymentProviderInstance, error) {
@@ -194,10 +194,16 @@ func (s *PaymentConfigService) CreateProviderInstance(ctx context.Context, req C
 			return nil, err
 		}
 	}
-	if err := s.validateVisibleMethodEnablementConflicts(ctx, 0, req.ProviderKey, typesStr, req.Enabled); err != nil {
-		return nil, err
+	if req.ProviderKey != payment.TypeCardShop {
+		if err := s.validateVisibleMethodEnablementConflicts(ctx, 0, req.ProviderKey, typesStr, req.Enabled); err != nil {
+			return nil, err
+		}
 	}
-	if req.Enabled {
+	if req.ProviderKey == payment.TypeCardShop && req.Enabled {
+		if err := validateCardShop(req.Config, typesStr); err != nil {
+			return nil, err
+		}
+	} else if req.Enabled {
 		if err := s.validateProviderConfig(req.ProviderKey, req.Config); err != nil {
 			return nil, err
 		}
@@ -206,11 +212,12 @@ func (s *PaymentConfigService) CreateProviderInstance(ctx context.Context, req C
 	if err != nil {
 		return nil, err
 	}
-	allowUserRefund := req.AllowUserRefund && req.RefundEnabled
+	refundEnabled := req.RefundEnabled && req.ProviderKey != payment.TypeCardShop
+	allowUserRefund := req.AllowUserRefund && refundEnabled
 	return s.entClient.PaymentProviderInstance.Create().
 		SetProviderKey(req.ProviderKey).SetName(req.Name).SetConfig(enc).
 		SetSupportedTypes(typesStr).SetEnabled(req.Enabled).SetPaymentMode(req.PaymentMode).
-		SetSortOrder(req.SortOrder).SetLimits(req.Limits).SetRefundEnabled(req.RefundEnabled).
+		SetSortOrder(req.SortOrder).SetLimits(req.Limits).SetRefundEnabled(refundEnabled).
 		SetAllowUserRefund(allowUserRefund).
 		Save(ctx)
 }
@@ -316,8 +323,10 @@ func (s *PaymentConfigService) UpdateProviderInstance(ctx context.Context, id in
 	if req.SupportedTypes != nil {
 		nextSupportedTypes = joinTypes(req.SupportedTypes)
 	}
-	if err := s.validateVisibleMethodEnablementConflicts(ctx, id, current.ProviderKey, nextSupportedTypes, nextEnabled); err != nil {
-		return nil, err
+	if current.ProviderKey != payment.TypeCardShop {
+		if err := s.validateVisibleMethodEnablementConflicts(ctx, id, current.ProviderKey, nextSupportedTypes, nextEnabled); err != nil {
+			return nil, err
+		}
 	}
 	var mergedConfig map[string]string
 	if req.Config != nil {
@@ -369,7 +378,11 @@ func (s *PaymentConfigService) UpdateProviderInstance(ctx context.Context, id in
 	if req.Enabled != nil {
 		finalEnabled = *req.Enabled
 	}
-	if finalEnabled {
+	if current.ProviderKey == payment.TypeCardShop && finalEnabled {
+		if err := validateCardShop(configToValidate, nextSupportedTypes); err != nil {
+			return nil, err
+		}
+	} else if finalEnabled {
 		if err := s.validateProviderConfig(current.ProviderKey, configToValidate); err != nil {
 			return nil, err
 		}
@@ -424,7 +437,10 @@ func (s *PaymentConfigService) UpdateProviderInstance(ctx context.Context, id in
 	if req.Limits != nil {
 		u.SetLimits(*req.Limits)
 	}
-	if req.RefundEnabled != nil {
+	if current.ProviderKey == payment.TypeCardShop {
+		u.SetRefundEnabled(false)
+		u.SetAllowUserRefund(false)
+	} else if req.RefundEnabled != nil {
 		u.SetRefundEnabled(*req.RefundEnabled)
 		// Cascade: turning off refund_enabled also disables allow_user_refund
 		if !*req.RefundEnabled {
@@ -450,6 +466,10 @@ func (s *PaymentConfigService) UpdateProviderInstance(ctx context.Context, id in
 	if req.PaymentMode != nil {
 		u.SetPaymentMode(*req.PaymentMode)
 	}
+	if current.ProviderKey == payment.TypeCardShop {
+		u.SetRefundEnabled(false)
+		u.SetAllowUserRefund(false)
+	}
 	return u.Save(ctx)
 }
 
@@ -459,6 +479,7 @@ func (s *PaymentConfigService) GetUserRefundEligibleInstanceIDs(ctx context.Cont
 		Where(
 			paymentproviderinstance.RefundEnabledEQ(true),
 			paymentproviderinstance.AllowUserRefundEQ(true),
+			paymentproviderinstance.ProviderKeyNEQ(payment.TypeCardShop),
 		).Select(paymentproviderinstance.FieldID).All(ctx)
 	if err != nil {
 		return nil, err

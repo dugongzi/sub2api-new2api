@@ -227,7 +227,7 @@ func (s *PaymentConfigService) resolveEnabledVisibleMethodInstance(
 	}
 
 	instances, err := s.entClient.PaymentProviderInstance.Query().
-		Where(paymentproviderinstance.EnabledEQ(true)).
+		Where(paymentproviderinstance.EnabledEQ(true), paymentproviderinstance.ProviderKeyNEQ(payment.TypeCardShop)).
 		Order(paymentproviderinstance.BySortOrder()).
 		All(ctx)
 	if err != nil {

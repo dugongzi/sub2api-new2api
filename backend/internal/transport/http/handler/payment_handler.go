@@ -141,7 +141,16 @@ func (h *PaymentHandler) GetCheckoutInfo(c *gin.Context) {
 		})
 	}
 
+	var links []service.CardShopLink
+	if cfg.Enabled {
+		links, err = h.configService.CardShopLinks(ctx)
+		if err != nil {
+			response.ErrorFrom(c, err)
+			return
+		}
+	}
 	response.Success(c, checkoutInfoResponse{
+		CardShopLinks:                 links,
 		Methods:                       limitsResp.Methods,
 		GlobalMin:                     limitsResp.GlobalMin,
 		GlobalMax:                     limitsResp.GlobalMax,
@@ -163,6 +172,7 @@ func (h *PaymentHandler) GetCheckoutInfo(c *gin.Context) {
 }
 
 type checkoutInfoResponse struct {
+	CardShopLinks                 []service.CardShopLink          `json:"card_shop_links,omitempty"`
 	RechargeBonusEnabled          bool                            `json:"recharge_bonus_enabled"`
 	Methods                       map[string]service.MethodLimits `json:"methods"`
 	GlobalMin                     float64                         `json:"global_min"`

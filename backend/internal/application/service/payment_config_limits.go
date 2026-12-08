@@ -17,7 +17,7 @@ import (
 // Stripe sub-types (card, link) are aggregated under "stripe".
 func (s *PaymentConfigService) GetAvailableMethodLimits(ctx context.Context) (*MethodLimitsResponse, error) {
 	instances, err := s.entClient.PaymentProviderInstance.Query().
-		Where(paymentproviderinstance.EnabledEQ(true)).All(ctx)
+		Where(paymentproviderinstance.EnabledEQ(true), paymentproviderinstance.ProviderKeyNEQ(payment.TypeCardShop)).All(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("query provider instances: %w", err)
 	}
@@ -78,7 +78,7 @@ func (s *PaymentConfigService) pcApplyEnabledVisibleMethodInstances(ctx context.
 // GetMethodLimits returns per-payment-type limits from enabled provider instances.
 func (s *PaymentConfigService) GetMethodLimits(ctx context.Context, types []string) ([]MethodLimits, error) {
 	instances, err := s.entClient.PaymentProviderInstance.Query().
-		Where(paymentproviderinstance.EnabledEQ(true)).All(ctx)
+		Where(paymentproviderinstance.EnabledEQ(true), paymentproviderinstance.ProviderKeyNEQ(payment.TypeCardShop)).All(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("query provider instances: %w", err)
 	}
@@ -109,7 +109,7 @@ func (s *PaymentConfigService) ValidateMethodCurrencyConsistency(ctx context.Con
 	}
 
 	instances, err := s.entClient.PaymentProviderInstance.Query().
-		Where(paymentproviderinstance.EnabledEQ(true)).All(ctx)
+		Where(paymentproviderinstance.EnabledEQ(true), paymentproviderinstance.ProviderKeyNEQ(payment.TypeCardShop)).All(ctx)
 	if err != nil {
 		return "", fmt.Errorf("query provider instances: %w", err)
 	}

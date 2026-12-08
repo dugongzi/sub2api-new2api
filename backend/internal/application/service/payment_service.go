@@ -257,7 +257,7 @@ func (s *PaymentService) RefreshProviders(ctx context.Context) {
 
 func (s *PaymentService) loadProviders(ctx context.Context) {
 	instances, err := s.entClient.PaymentProviderInstance.Query().
-		Where(paymentproviderinstance.EnabledEQ(true)).
+		Where(paymentproviderinstance.EnabledEQ(true), paymentproviderinstance.ProviderKeyNEQ(payment.TypeCardShop)).
 		All(ctx)
 	if err != nil {
 		slog.Error("[PaymentService] failed to query provider instances", "error", err)

@@ -124,7 +124,7 @@ func (lb *DefaultLoadBalancer) queryEnabledInstances(
 	paymentType PaymentType,
 ) ([]*dbent.PaymentProviderInstance, error) {
 	query := lb.db.PaymentProviderInstance.Query().
-		Where(paymentproviderinstance.Enabled(true))
+		Where(paymentproviderinstance.Enabled(true), paymentproviderinstance.ProviderKeyNEQ(TypeCardShop))
 	if providerKey != "" {
 		query = query.Where(paymentproviderinstance.ProviderKey(providerKey))
 	}
