@@ -47,7 +47,7 @@
         @click="emit('openShop', links[0])"
       >
         <span class="flex shrink-0 -space-x-2">
-          <img v-for="link in links" :key="link.method" :src="methodIcon(link.method)" :alt="t('payment.methods.' + link.method)" class="h-7 w-7 object-contain" />
+          <img v-for="link in links" :key="link.method" :src="methodIcon(link.method)" :alt="cardShopMethodLabel(link.method)" class="h-7 w-7 object-contain" />
         </span>
         <span class="truncate text-base font-semibold" :title="links[0].name">{{ links[0].name }}</span>
       </button>
@@ -118,6 +118,10 @@ function methodIcon(type: string): string {
   if (isBuiltInWxpayMethod(type)) return METHOD_ICONS.wxpay
   if (type === 'airwallex') return METHOD_ICONS.airwallex
   return METHOD_ICONS[type] || paymentIcon
+}
+
+function cardShopMethodLabel(method: CardShopLink['method']): string {
+  return method === 'alipay' ? t('payment.methods.alipay') : t('payment.methods.wxpay')
 }
 
 function methodLabel(method: PaymentMethodOption): string {
