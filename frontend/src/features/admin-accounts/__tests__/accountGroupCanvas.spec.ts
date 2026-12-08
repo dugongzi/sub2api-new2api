@@ -73,6 +73,7 @@ it('displays zero cost and notes, but not a fabricated multiplier when withheld'
   const node = { kind: 'account' as const, id: 1, name: 'A', platform: 'openai', notes: 'note', rate_multiplier: 0 }
   const wrapper = mount(CanvasNode, { props: { node }, global: { plugins: [createI18n({ legacy: false, locale: 'en', missingWarn: false, fallbackWarn: false })], stubs: { Handle: true } } })
   expect(wrapper.text()).toContain('0x')
+  expect(wrapper.text()).toContain('admin.accounts.canvas.account')
   expect(wrapper.text()).toContain('note')
   await wrapper.setProps({ node: { ...node, rate_multiplier: undefined } })
   expect(wrapper.text()).not.toContain('0x')
@@ -82,6 +83,7 @@ it('displays zero cost and notes, but not a fabricated multiplier when withheld'
 it('shows the draft-adjusted link count and separates hidden cost from no links', async () => {
   const node = { kind: 'group' as const, id: 2, name: 'G', platform: 'openai', relation_count: 2 }
   const wrapper = mount(CanvasNode, { props: { node, delta: 1 }, global: { plugins: [createI18n({ legacy: false, locale: 'en', missingWarn: false, fallbackWarn: false })], stubs: { Handle: true } } })
+  expect(wrapper.text()).toContain('admin.accounts.canvas.group')
   expect(wrapper.get('.meta').text()).toContain('3')
   expect(wrapper.get('.margin-range').text()).toContain('admin.accounts.canvasPanel.metricHidden')
   await wrapper.setProps({ node: { ...node, relation_count: 0 }, delta: 0 })
@@ -117,6 +119,48 @@ it('closes from the always-visible header close button', async () => {
   const wrapper = await openCanvas()
   await wrapper.get('header .canvas-close').trigger('click')
   expect(wrapper.emitted('close')).toHaveLength(1)
+  wrapper.unmount()
+})
+
+it('probes an account rate from the readonly canvas and refreshes details after success', async () => {
+  const account = { id: 7, kind: 'account', name: 'A', platform: 'openai', type: 'apikey', rate_multiplier: null }
+  const wrapper = await openCanvas({ accounts: [account], groups: [], edges: [], version: 'v1', cursor: '15' } as never)
+  const read = vi.mocked(apiClient.get).getMockImplementation()!
+  vi.mocked(apiClient.get).mockImplementation(async (url, ...rest) => url.endsWith('/details/account/7')
+    ? { data: { ...account, relations: [] } } as never
+    : read(url, ...rest))
+  vi.mocked(apiClient.post).mockResolvedValue({ data: { account_id: 7, snapshot: { status: 'ok' } } } as never)
+  wrapper.findComponent({ name: 'VueFlow' }).vm.$emit('node-click', { node: { data: account } })
+  await flushPromises()
+  await wrapper.get('[data-testid="node-details"]').trigger('click')
+  await flushPromises()
+
+  await wrapper.get('[data-testid="canvas-sync-rate"]').trigger('click')
+  await flushPromises()
+  expect(apiClient.post).toHaveBeenCalledWith('/admin/accounts/7/upstream-billing-probe')
+  expect(apiClient.get).toHaveBeenCalledWith('/admin/account-group-canvas/details/account/7', { params: {} })
+  expect(wrapper.find('[data-testid="canvas-manual-rate"]').exists()).toBe(false)
+  wrapper.unmount()
+})
+
+it('offers manual upstream rate configuration when the canvas probe fails', async () => {
+  const account = { id: 7, kind: 'account', name: 'A', platform: 'openai', type: 'apikey', rate_multiplier: 1 }
+  const wrapper = await openCanvas({ accounts: [account], groups: [], edges: [], version: 'v1', cursor: '15' } as never)
+  const read = vi.mocked(apiClient.get).getMockImplementation()!
+  vi.mocked(apiClient.get).mockImplementation(async (url, ...rest) => url.endsWith('/details/account/7')
+    ? { data: { ...account, relations: [] } } as never
+    : read(url, ...rest))
+  vi.mocked(apiClient.post).mockResolvedValue({ data: { account_id: 7, snapshot: { status: 'unsupported' } } } as never)
+  wrapper.findComponent({ name: 'VueFlow' }).vm.$emit('node-click', { node: { data: account } })
+  await flushPromises()
+  await wrapper.get('[data-testid="node-details"]').trigger('click')
+  await flushPromises()
+  await wrapper.get('[data-testid="canvas-sync-rate"]').trigger('click')
+  await flushPromises()
+
+  expect(wrapper.text()).toContain('admin.accounts.canvasPanel.manualRateFallback')
+  await wrapper.get('[data-testid="canvas-manual-rate"]').trigger('click')
+  expect(wrapper.emitted('edit')).toContainEqual(['account', 7])
   wrapper.unmount()
 })
 

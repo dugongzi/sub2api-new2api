@@ -1360,6 +1360,7 @@ onMounted(() => {
             :edge="picked && !edge ? undefined : edgeDetails"
             :editable="picked && !edge ? picked.kind !== 'group' || picked.orderable !== false : edgeDetails?.group.orderable !== false"
             :member-order="memberOrder"
+            @rate-synced="detailRevision++"
             :save-note="saveNote"
             :save-group="saveGroup"
             @edit="(k, id) => emit('edit', k, id)"

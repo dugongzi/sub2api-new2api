@@ -18,6 +18,7 @@ export default {
     noNotes: 'No notes. Use Edit to add some.',
   },
   canvasPanel: {
+    syncRate: 'Sync upstream rate', manualRateFallback: 'Sync failed. Open account settings to configure the rate manually.',
     groupDetails: 'Group details', platform: 'Platform', type: 'Type', costReadonly: 'Cost multiplier (read-only)', costSourceProbe: 'Probed upstream', costSourceManual: 'Entered manually', costSourceAccount: 'Account rate', costUnknownHint: 'Upstream rate unknown, so the account rate is used; if the upstream cannot be probed, enter its rate in the account editor.', accountRate: 'Account rate', status: 'Status', linkedGroups: 'Linked groups',
     price: 'Price multiplier', linkedAccounts: 'Linked accounts', notes: 'Notes', notesSourceAccount: 'Admin note', notesSourceGroup: 'Group description', edit: 'Edit', cancel: 'Cancel', save: 'Save',
     notesPlaceholder: 'Add a note to help your team identify it…', notesEmpty: 'No notes · click “Edit” to add',

@@ -63,7 +63,7 @@ const note = computed(() => props.node.notes || props.node.description || '');
       {{ t('admin.accounts.canvas.candidate') }}
     </small>
     <div class="card-head">
-      <i />
+      <span class="kind-label">{{ t(`admin.accounts.canvas.${node.kind}`) }}</span>
       <PlatformIcon :platform="node.platform as GroupPlatform" :class="platformIconClass(node.platform)" />
       <strong :title="node.name">{{ node.name }}</strong>
       <button
@@ -134,13 +134,7 @@ const note = computed(() => props.node.notes || props.node.description || '');
   border-bottom: 1px solid color-mix(in srgb, var(--line) 50%, var(--surface));
   cursor: grab;
 }
-.card-head i {
-  height: 8px;
-  width: 8px;
-  border-radius: 3px;
-  background: var(--accent);
-  flex: none;
-}
+.kind-label { flex: none; font-weight: 700; color: var(--accent); font-size: .85em; }
 .card-head strong,
 .node-note {
   overflow: hidden;
@@ -244,8 +238,7 @@ const note = computed(() => props.node.notes || props.node.description || '');
 .lod-compact .entity-card { border-width: calc(1px * var(--lod-k)); }
 .lod-compact .card-body,
 .lod-compact .chip,
-.lod-compact .edit,
-.lod-compact .card-head i { display: none; }
+.lod-compact .edit { display: none; }
 .lod-compact .card-head { gap: .3em; padding: .35em .5em; border-bottom: 0; font-size: calc(12.5px * var(--lod-k)); }
 .lod-compact .card-head strong { display: -webkit-box; font-size: 1em; line-height: 1.2; white-space: normal; word-break: break-all; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .lod-compact .card-head :deep(svg) { width: 1em; height: 1em; flex: none; }

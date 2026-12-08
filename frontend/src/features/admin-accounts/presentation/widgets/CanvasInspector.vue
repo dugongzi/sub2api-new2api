@@ -8,6 +8,9 @@ import { platformIconClass } from '@/core/utils/platformColors'
 import type { GroupPlatform } from '@/types'
 import type { Kind, Relation, Member, Entity, CanvasDetails } from '../../data/datasources/accountGroupCanvas'
 import { formatCanvasMultiplier, isConfirmedUngrouped, relationWarnings } from '../accountGroupDraft'
+import { probeUpstreamBilling } from '../../data/datasources/adminAccountActions'
+import { isUpstreamBillingProbeEligible } from '../upstreamBillingProbeEligibility'
+import type { AccountPlatform, AccountType } from '@/types'
 import { canvasCost } from '../canvasCost'
 import CanvasMemberModels from './CanvasMemberModels.vue'
 
@@ -25,6 +28,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{
   edit: [kind: Kind, id: number]
+  rateSynced: []
   more: [accountId: number, event: MouseEvent]
   locate: [kind: Kind, id: number]
   locateEdge: [accountId: number, groupId: number]
@@ -42,6 +46,24 @@ const signed = (value: number | null | undefined) => value == null ? '—' : `${
 
 const group = computed(() => props.node?.kind === 'group' ? props.node : undefined)
 const account = computed(() => props.node?.kind === 'account' ? props.node : undefined)
+const probing = ref(false)
+const probeFailed = ref(false)
+watch(() => account.value?.id, () => { probeFailed.value = false })
+async function syncRate(id: number) {
+  if (probing.value) return
+  probing.value = true
+  probeFailed.value = false
+  try {
+    const result = await probeUpstreamBilling(id)
+    if (account.value?.id !== id) return
+    if (!result.error && result.snapshot?.status === 'ok') emit('rateSynced')
+    else probeFailed.value = true
+  } catch {
+    if (account.value?.id === id) probeFailed.value = true
+  } finally {
+    probing.value = false
+  }
+}
 const profit = computed(() => group.value?.profit)
 const routing = computed(() => group.value?.routing)
 
@@ -253,7 +275,15 @@ watch(() => props.node && `${props.node.kind}-${props.node.id}`, () => cancelNot
           <span>{{ p('costReadonly') }}<small v-if="account.cost_source" class="cost-source">{{ p(costSourceKey[account.cost_source]) }}</small></span>
           <b>{{ times(account.rate_multiplier) }}</b>
         </div>
-        <div v-if="account.cost_source === 'account'" class="hint">{{ p('costUnknownHint') }}</div>
+        <button v-if="isUpstreamBillingProbeEligible(account.platform as AccountPlatform, account.type as AccountType)"
+          type="button" class="rate-action" data-testid="canvas-sync-rate" :disabled="probing" @click="syncRate(account.id)">
+          {{ probing ? t('common.loading') : p('syncRate') }}
+        </button>
+        <div v-if="probeFailed" class="hint" role="status">
+          {{ p('manualRateFallback') }}
+          <button type="button" class="rate-action" data-testid="canvas-manual-rate" @click="emit('edit', 'account', account.id)">{{ t('admin.accounts.upstreamBilling.manualRate') }}</button>
+        </div>
+        <div v-else-if="account.cost_source === 'account'" class="hint">{{ p('costUnknownHint') }}</div>
         <div v-if="account.account_rate_multiplier != null && account.cost_source !== 'account'" class="kv"><span>{{ p('accountRate') }}</span><b>{{ times(account.account_rate_multiplier) }}</b></div>
         <div class="kv"><span>{{ p('status') }}</span><b>{{ account.status ? statusLabel(account.status) : '—' }}</b></div>
         <div class="kv"><span>{{ p('linkedGroups') }}</span><b>{{ account.relation_count ?? account.relations.length }}</b></div>
@@ -448,6 +478,7 @@ watch(() => props.node && `${props.node.kind}-${props.node.id}`, () => cancelNot
 .kv { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 0; font-size: 11.5px; }
 .kv span { color: var(--muted); }
 .kv b { color: var(--text); font-variant-numeric: tabular-nums; }
+.rate-action { color: var(--c-account); text-decoration: underline; }
 .kv .cost-source { margin-left: 5px; color: var(--faint); font-size: 10px; }
 .kv .good { color: var(--ok); }
 .kv .bad { color: var(--danger); }
