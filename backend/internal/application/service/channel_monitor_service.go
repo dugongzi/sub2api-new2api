@@ -383,6 +383,7 @@ func (s *ChannelMonitorService) Create(ctx context.Context, p ChannelMonitorCrea
 		ExtraHeaders:         emptyHeadersIfNil(p.ExtraHeaders),
 		BodyOverrideMode:     defaultBodyMode(p.BodyOverrideMode),
 		BodyOverride:         p.BodyOverride,
+		StreamEnabled:        p.StreamEnabled,
 	}
 	if err := s.repo.Create(ctx, m); err != nil {
 		rollbackManagedKey()
@@ -455,6 +456,7 @@ func (s *ChannelMonitorService) Duplicate(
 		ExtraHeaders:         cloneChannelMonitorHeaders(source.ExtraHeaders),
 		BodyOverrideMode:     source.BodyOverrideMode,
 		BodyOverride:         bodyOverride,
+		StreamEnabled:        source.StreamEnabled,
 		ManagedAPIKeyID:      source.ManagedAPIKeyID,
 		ManagedAPIKeyGroupID: source.ManagedAPIKeyGroupID,
 		ManagedAPIKeyOwnerID: source.ManagedAPIKeyOwnerID,
@@ -784,10 +786,12 @@ func (s *ChannelMonitorService) runPassiveCheck(ctx context.Context, m *ChannelM
 		return nil, err
 	}
 	now := time.Now().UTC()
-	start := now.Add(-time.Duration(m.IntervalSeconds) * time.Second)
+	// 右端回退 settlement lag，避免把尚未落库的成功请求当成缺失而拉低成功率。
+	end := now.Add(-monitorPassiveSettlementLag)
+	start := end.Add(-time.Duration(m.IntervalSeconds) * time.Second)
 	s.expandAllPassiveModels(ctx, m)
 	models := append([]string{m.PrimaryModel}, m.ExtraModels...)
-	samples, err := s.repo.ComputePassiveSamples(ctx, m.ChannelID, m.GroupID, m.Provider, models, start, now)
+	samples, err := s.repo.ComputePassiveSamples(ctx, m.ChannelID, m.GroupID, m.Provider, models, start, end)
 	if err != nil {
 		return nil, err
 	}
@@ -899,6 +903,18 @@ func passiveSampleToCheckResult(sample *ChannelMonitorPassiveSample, checkedAt t
 		result.Message = "no request samples in this window"
 		return result
 	}
+	// 样本不足时不做成功率判定：低流量窗口里单次失败就能算出 0%，直接判红属于误判。
+	if total < monitorPassiveMinSamples {
+		result.Status = MonitorStatusUnknown
+		result.Message = fmt.Sprintf(
+			"insufficient request samples in this window: requests=%d, succeeded=%d, failed=%d, min_required=%d",
+			total,
+			sample.SuccessCount,
+			sample.FailureCount,
+			monitorPassiveMinSamples,
+		)
+		return result
+	}
 	successRate := float64(sample.SuccessCount) * 100 / float64(total)
 	result.Status = passiveStatus(successRate, sample.AvgTTFTMs)
 	result.Message = fmt.Sprintf(
@@ -964,6 +980,7 @@ func (s *ChannelMonitorService) runChecksConcurrent(ctx context.Context, m *Chan
 		ExtraHeaders:     m.ExtraHeaders,
 		BodyOverrideMode: m.BodyOverrideMode,
 		BodyOverride:     m.BodyOverride,
+		StreamEnabled:    m.StreamEnabled,
 	}
 
 	var eg errgroup.Group
@@ -1298,6 +1315,9 @@ func applyMonitorAdvancedUpdate(existing *ChannelMonitor, p ChannelMonitorUpdate
 			return err
 		}
 		existing.ExtraHeaders = emptyHeadersIfNil(*p.ExtraHeaders)
+	}
+	if p.StreamEnabled != nil {
+		existing.StreamEnabled = *p.StreamEnabled
 	}
 	newAPIMode := defaultAPIModeForProvider(existing.Provider, existing.APIMode)
 	if p.APIMode != nil {

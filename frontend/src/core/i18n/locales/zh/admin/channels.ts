@@ -684,7 +684,9 @@ export default {
         bodyJsonFormat: '格式化',
         bodyJsonHint: '失焦时自动解析校验。留空等价于没有覆盖。',
         bodyJsonError: 'JSON 解析失败',
-        bodyJsonObjectError: '请求体必须是一个 JSON 对象（不能是数组或基本类型）'
+        bodyJsonObjectError: '请求体必须是一个 JSON 对象（不能是数组或基本类型）',
+        streamEnabled: '流式请求',
+        streamEnabledHint: '开启后监控探测会以 SSE 流式方式发起；关闭时使用普通 JSON 请求。仅影响探测本身，不改变网关转发行为。'
       },
       templateField: {
         label: '请求模板',

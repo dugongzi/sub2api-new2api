@@ -37,6 +37,8 @@ const (
 	monitorMessageMaxBytes = 500
 	// monitorResponseMaxBytes 单次模型响应最大读取字节，防止 OOM。
 	monitorResponseMaxBytes = 64 * 1024
+	// monitorSSEScannerInitialBytes SSE 行扫描器的初始缓冲区大小。
+	monitorSSEScannerInitialBytes = 4096
 	// monitorErrorBodySnippetMaxBytes 非 2xx 响应时保留上游 body 片段的最大字节数。
 	// 留 300 字节足够覆盖典型结构化错误（如 `{"error":{"message":"..."}}`），
 	// 又给 "upstream HTTP <status>: " 前缀留出余量，避免最终被 monitorMessageMaxBytes (500) 截得太狠。
@@ -55,6 +57,8 @@ const (
 	providerAnthropicPath = "/v1/messages"
 	// providerGeminiPathTemplate Gemini generateContent 路径模板（含 model 占位）。
 	providerGeminiPathTemplate = "/v1beta/models/%s:generateContent"
+	// providerGeminiStreamPathTemplate Gemini 流式 generateContent 路径模板（alt=sse 返回 SSE）。
+	providerGeminiStreamPathTemplate = "/v1beta/models/%s:streamGenerateContent?alt=sse"
 
 	// MonitorProviderOpenAI / Anthropic / Gemini / Grok provider 字符串常量（也是 ent enum 的实际值）。
 	MonitorProviderOpenAI    = "openai"
@@ -86,6 +90,14 @@ const (
 	// the current interval. Slow successful windows are degraded as well.
 	monitorPassiveOperationalRate = 99.0
 	monitorPassiveDegradedRate    = 90.0
+
+	// monitorPassiveMinSamples 是单监控被动检测与看板 bucket/card 判定的最小样本门槛。
+	// 窗口样本不足时状态必须保持 unknown，避免低流量窗口里零星失败直接把渠道判成红色。
+	monitorPassiveMinSamples int64 = 5
+
+	// monitorPassiveSettlementLag 从检测窗口右端回退，吸收 usage_logs / ops_error_logs
+	// 的异步落库延迟，避免"错误已落库、成功还没落库"造成的瞬时全红。
+	monitorPassiveSettlementLag = 30 * time.Second
 
 	// monitorAvailability7Days / 15 / 30 用于聚合查询窗口。
 	monitorAvailability7Days  = 7

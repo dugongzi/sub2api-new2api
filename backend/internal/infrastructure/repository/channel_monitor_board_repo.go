@@ -337,20 +337,21 @@ func (r *channelMonitorRepository) AggregateStatusBoardPassive(
 				AND t.model_key = LOWER(COALESCE(NULLIF(ul.requested_model, ''), ul.model))
 				AND ((t.target_type = 'channel' AND ul.channel_id = t.target_id)
 					OR (t.target_type = 'group' AND ul.group_id = t.target_id))
-			WHERE ul.created_at >= $5 AND ul.created_at < $6 AND ul.actual_cost > 0
+			WHERE ul.created_at >= $5 AND ul.created_at < $6
 			GROUP BY t.target_type, t.target_id, t.provider, bucket
 		), error_agg AS (
 			SELECT t.target_type, t.target_id, t.provider,
 				FLOOR(EXTRACT(EPOCH FROM (e.created_at - $5::timestamptz)) / $8::float8)::int AS bucket,
 				COUNT(*)::bigint AS failure_count
 			FROM ops_error_logs e
-			JOIN requested_models t ON t.provider = e.platform
+			JOIN groups g ON g.id = e.group_id
+			JOIN requested_models t ON t.provider = g.platform
 				AND t.model_key = LOWER(COALESCE(NULLIF(e.requested_model, ''), e.model))
 				AND ((t.target_type = 'channel' AND EXISTS (
 					SELECT 1 FROM channel_groups cg WHERE cg.channel_id = t.target_id AND cg.group_id = e.group_id
 				)) OR (t.target_type = 'group' AND e.group_id = t.target_id))
 			WHERE e.created_at >= $5 AND e.created_at < $6
-			  AND COALESCE(e.status_code, 0) >= 400
+			  AND (COALESCE(e.status_code, 0) >= 500 OR COALESCE(e.status_code, 0) IN (408, 429))
 			  AND e.is_business_limited = FALSE AND e.is_count_tokens = FALSE
 			GROUP BY t.target_type, t.target_id, t.provider, bucket
 		), recent_usage_agg AS (
@@ -368,18 +369,19 @@ func (r *channelMonitorRepository) AggregateStatusBoardPassive(
 				AND t.model_key = LOWER(COALESCE(NULLIF(ul.requested_model, ''), ul.model))
 				AND ((t.target_type = 'channel' AND ul.channel_id = t.target_id)
 					OR (t.target_type = 'group' AND ul.group_id = t.target_id))
-			WHERE ul.created_at >= $9 AND ul.created_at < $6 AND ul.actual_cost > 0
+			WHERE ul.created_at >= $9 AND ul.created_at < $6
 			GROUP BY t.target_type, t.target_id, t.provider
 		), recent_error_agg AS (
 			SELECT t.target_type, t.target_id, t.provider, COUNT(*)::bigint AS failure_count
 			FROM ops_error_logs e
-			JOIN requested_models t ON t.provider = e.platform
+			JOIN groups g ON g.id = e.group_id
+			JOIN requested_models t ON t.provider = g.platform
 				AND t.model_key = LOWER(COALESCE(NULLIF(e.requested_model, ''), e.model))
 				AND ((t.target_type = 'channel' AND EXISTS (
 					SELECT 1 FROM channel_groups cg WHERE cg.channel_id = t.target_id AND cg.group_id = e.group_id
 				)) OR (t.target_type = 'group' AND e.group_id = t.target_id))
 			WHERE e.created_at >= $9 AND e.created_at < $6
-			  AND COALESCE(e.status_code, 0) >= 400
+			  AND (COALESCE(e.status_code, 0) >= 500 OR COALESCE(e.status_code, 0) IN (408, 429))
 			  AND e.is_business_limited = FALSE AND e.is_count_tokens = FALSE
 			GROUP BY t.target_type, t.target_id, t.provider
 		), recent_stats AS (

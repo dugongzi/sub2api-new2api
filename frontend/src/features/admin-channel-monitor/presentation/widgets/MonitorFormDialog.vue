@@ -238,6 +238,14 @@
             @update:body-override-mode="form.body_override_mode = $event"
             @update:body-override="form.body_override = $event"
           />
+
+          <div class="flex items-center justify-between">
+            <div>
+              <label class="input-label mb-0">{{ t('admin.channelMonitor.advanced.streamEnabled') }}</label>
+              <p class="mt-1 text-xs text-gray-400">{{ t('admin.channelMonitor.advanced.streamEnabledHint') }}</p>
+            </div>
+            <Toggle v-model="form.stream_enabled" />
+          </div>
         </div>
       </details>
     </form>
@@ -370,6 +378,7 @@ interface MonitorForm {
   extra_headers: Record<string, string>
   body_override_mode: BodyOverrideMode
   body_override: Record<string, unknown> | null
+  stream_enabled: boolean
 }
 
 const nameTouched = ref(false)
@@ -396,6 +405,7 @@ const form = reactive<MonitorForm>({
   extra_headers: {},
   body_override_mode: 'off',
   body_override: null,
+  stream_enabled: false,
 })
 
 // jitter 上限与后端校验一致：interval - jitter 不得低于最小检测间隔 15 秒。
@@ -697,6 +707,8 @@ function clearRequestSnapshot() {
   form.extra_headers = {}
   form.body_override_mode = 'off'
   form.body_override = null
+  // 流式开关与 api_mode 强相关（Gemini native 走不同路径），随请求快照一并重置。
+  form.stream_enabled = false
 }
 
 interface ProviderOption {
@@ -795,6 +807,7 @@ function resetForm() {
   form.extra_headers = {}
   form.body_override_mode = 'off'
   form.body_override = null
+  form.stream_enabled = false
   suppressFormWatchers = false
 }
 
@@ -823,6 +836,7 @@ function loadFromMonitor(m: ChannelMonitor) {
   form.extra_headers = { ...(m.extra_headers || {}) }
   form.body_override_mode = m.body_override_mode || 'off'
   form.body_override = m.body_override ? { ...m.body_override } : null
+  form.stream_enabled = m.stream_enabled ?? false
   suppressFormWatchers = false
 }
 
@@ -901,6 +915,7 @@ function buildPayload(): CreateParams {
     payload.extra_headers = form.extra_headers
     payload.body_override_mode = form.body_override_mode
     payload.body_override = form.body_override
+    payload.stream_enabled = form.stream_enabled
   }
   return payload
 }

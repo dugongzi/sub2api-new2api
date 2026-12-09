@@ -69,6 +69,8 @@ type openAICaptureHandler struct {
 	status                    int
 	rawResponse               string
 	responsesLeadingReasoning bool
+	// streamChunks 为 true 时以 SSE 形式返回 challenge 答案，用于流式探测断言。
+	streamChunks bool
 }
 
 func (h *openAICaptureHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -81,6 +83,15 @@ func (h *openAICaptureHandler) ServeHTTP(w http.ResponseWriter, r *http.Request)
 
 	if h.status == 0 {
 		h.status = http.StatusOK
+	}
+	if h.streamChunks {
+		answer := answerFromOpenAIRequest(parsed)
+		w.Header().Set("Content-Type", "text/event-stream")
+		w.WriteHeader(h.status)
+		chunk := `{"choices":[{"delta":{"content":"` + answer + `"}}]}`
+		_, _ = w.Write([]byte("data: " + chunk + "\n\n"))
+		_, _ = w.Write([]byte("data: [DONE]\n\n"))
+		return
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(h.status)
@@ -195,6 +206,25 @@ func TestRunCheckForModel_OpenAI_DefaultChatRequest(t *testing.T) {
 	}
 	if h.lastHeaders.Get("Authorization") != "Bearer sk-openai" {
 		t.Errorf("expected bearer auth header, got %q", h.lastHeaders.Get("Authorization"))
+	}
+}
+
+// TestRunCheckForModel_OpenAI_StreamingRequest 验证开启 StreamEnabled 后：
+// 请求体注入 stream=true、Accept 切换为 text/event-stream，并能从 SSE 增量中聚合出答案。
+func TestRunCheckForModel_OpenAI_StreamingRequest(t *testing.T) {
+	h := &openAICaptureHandler{streamChunks: true}
+	endpoint := setupFakeOpenAI(t, h)
+
+	res := runCheckForModel(context.Background(), MonitorProviderOpenAI, endpoint, "sk-openai", "gpt-test", &CheckOptions{StreamEnabled: true})
+
+	if res.Status != MonitorStatusOperational {
+		t.Fatalf("streaming request should pass challenge, got status=%s message=%q", res.Status, res.Message)
+	}
+	if h.lastBody["stream"] != true {
+		t.Errorf("streaming chat body should set stream=true, got %v", h.lastBody["stream"])
+	}
+	if got := h.lastHeaders.Get("Accept"); got != "text/event-stream" {
+		t.Errorf("streaming request should send Accept=text/event-stream, got %q", got)
 	}
 }
 

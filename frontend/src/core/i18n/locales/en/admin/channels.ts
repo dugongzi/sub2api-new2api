@@ -684,7 +684,9 @@ export default {
         bodyJsonFormat: 'Format',
         bodyJsonHint: 'Parsed on blur. Empty means no override.',
         bodyJsonError: 'JSON parse failed',
-        bodyJsonObjectError: 'Body must be a JSON object (no arrays or primitives)'
+        bodyJsonObjectError: 'Body must be a JSON object (no arrays or primitives)',
+        streamEnabled: 'Streaming request',
+        streamEnabledHint: 'When enabled, monitor probes are sent as SSE streams; otherwise a plain JSON request is used. Affects only the probe itself, not gateway forwarding.'
       },
       templateField: {
         label: 'Request template',

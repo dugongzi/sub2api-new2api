@@ -1,6 +1,7 @@
 package service
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -50,6 +51,9 @@ type CheckOptions struct {
 	// BodyOverride 在 merge 模式下做浅合并（key 命中黑名单时静默丢弃），
 	// 在 replace 模式下直接当作完整 body。
 	BodyOverride map[string]any
+	// StreamEnabled 控制探测请求是否以流式（SSE）方式发起。
+	// 仅影响监控探测请求本身，不改变网关的真实转发行为。
+	StreamEnabled bool
 }
 
 // runCheckForModel 对单个 (provider, model) 做一次完整检测。
@@ -162,6 +166,9 @@ type providerAdapter struct {
 	buildHeaders func(apiKey string) map[string]string
 	textPath     string // gjson 提取响应文本的 path
 	extractText  func([]byte) string
+	// streamPath 可选：流式请求使用不同的路径（如 Gemini 的 :streamGenerateContent）。
+	// 为 nil 时流式与非流式共用 buildPath。
+	streamPath func(model string) string
 }
 
 // providerAdapters 全部已支持的 provider。键值即 MonitorProvider* 字符串。
@@ -207,7 +214,8 @@ var providerAdapters = map[string]providerAdapter{
 		buildHeaders: func(apiKey string) map[string]string {
 			return map[string]string{"x-goog-api-key": apiKey}
 		},
-		textPath: "candidates.0.content.parts.0.text",
+		textPath:   "candidates.0.content.parts.0.text",
+		streamPath: func(model string) string { return fmt.Sprintf(providerGeminiStreamPathTemplate, model) },
 	},
 }
 
@@ -294,16 +302,25 @@ func callProvider(ctx context.Context, provider, endpoint, apiKey, model, prompt
 	if err != nil {
 		return "", "", 0, err
 	}
+	stream := streamEnabled(opts)
 	headers := mergeHeaders(adapter.buildHeaders(apiKey), opts)
-	full := joinURL(endpoint, monitorRequestPathForMode(provider, apiMode, endpoint, adapter, model))
-	respBytes, status, err := postRawJSON(ctx, full, body, headers)
+	full := joinURL(endpoint, monitorRequestPath(provider, apiMode, endpoint, adapter, model, stream))
+	respBytes, status, err := postRawJSON(ctx, full, body, headers, stream)
 	if err != nil {
 		return "", "", status, err
+	}
+	if status >= 200 && status < 300 && isEventStreamBody(respBytes) {
+		return extractSSEMonitorText(provider, apiMode, respBytes), string(respBytes), status, nil
 	}
 	if apiMode == MonitorAPIModeResponses {
 		return extractOpenAIResponsesText(respBytes), string(respBytes), status, nil
 	}
 	return extractMonitorResponseText(adapter, respBytes), string(respBytes), status, nil
+}
+
+// streamEnabled 归一取 opts.StreamEnabled；nil opts 视为非流式。
+func streamEnabled(opts *CheckOptions) bool {
+	return opts != nil && opts.StreamEnabled
 }
 
 func extractMonitorResponseText(adapter providerAdapter, respBytes []byte) string {
@@ -415,6 +432,9 @@ func mergeHeaders(base map[string]string, opts *CheckOptions) map[string]string 
 //     bodyMergeKeyDenyList[provider] 的 key 会被静默丢弃，避免破坏 challenge / model 路由
 //   - replace: 直接 marshal BodyOverride 作为完整 body
 //
+// 当 opts.StreamEnabled 为真且该协议支持 stream 字段时，会在最终 body 上强制写入
+// `"stream": true`（replace 模式除外：用户 body 完全自定义）。
+//
 // 任何 mode 返回的 []byte 都已经是合法 JSON，可直接送入 postRawJSON。
 func buildRequestBody(adapter providerAdapter, provider, apiMode, model, prompt string, opts *CheckOptions) ([]byte, error) {
 	mode := bodyOverrideMode(opts)
@@ -437,26 +457,41 @@ func buildRequestBody(adapter providerAdapter, provider, apiMode, model, prompt 
 	if err != nil {
 		return nil, fmt.Errorf("marshal default body: %w", err)
 	}
-	if mode != MonitorBodyOverrideModeMerge || opts == nil || len(opts.BodyOverride) == 0 {
+
+	mergeRequested := mode == MonitorBodyOverrideModeMerge && opts != nil && len(opts.BodyOverride) > 0
+	streamRequested := streamEnabled(opts) && supportsStreamBodyField(provider, apiMode)
+	if !mergeRequested && !streamRequested {
 		return defaultBody, nil
 	}
 
-	var defaultMap map[string]any
-	if err := json.Unmarshal(defaultBody, &defaultMap); err != nil {
-		return nil, fmt.Errorf("unmarshal default body for merge: %w", err)
+	var bodyMap map[string]any
+	if err := json.Unmarshal(defaultBody, &bodyMap); err != nil {
+		return nil, fmt.Errorf("unmarshal default body for override: %w", err)
 	}
-	deny := bodyMergeKeyDenyList[bodyMergeDenyKey(provider, apiMode)]
-	for k, v := range opts.BodyOverride {
-		if deny[k] {
-			continue
+	if mergeRequested {
+		deny := bodyMergeKeyDenyList[bodyMergeDenyKey(provider, apiMode)]
+		for k, v := range opts.BodyOverride {
+			if deny[k] {
+				continue
+			}
+			bodyMap[k] = v
 		}
-		defaultMap[k] = v
 	}
-	merged, err := json.Marshal(defaultMap)
+	// stream 在 bodyMergeKeyDenyList 里被保护，用户无法通过 merge 覆盖，只能由该开关控制。
+	if streamRequested {
+		bodyMap["stream"] = true
+	}
+	merged, err := json.Marshal(bodyMap)
 	if err != nil {
-		return nil, fmt.Errorf("marshal merged body: %w", err)
+		return nil, fmt.Errorf("marshal overridden body: %w", err)
 	}
 	return merged, nil
+}
+
+// supportsStreamBodyField 判断该 provider/api_mode 是否通过 body 的 stream 字段开启流式。
+// Gemini native 改用 :streamGenerateContent 路径切换流式，body 不接受 stream 字段。
+func supportsStreamBodyField(provider, apiMode string) bool {
+	return defaultAPIModeForProvider(provider, apiMode) != MonitorAPIModeNative || provider != MonitorProviderGemini
 }
 
 // bodyMergeKeyDenyList 在 merge 模式下，禁止用户覆盖这些 provider-specific 的关键字段。
@@ -531,13 +566,21 @@ func hasNonEmptyBodyValue(v any) bool {
 
 // postRawJSON 发送 POST + 已序列化好的 JSON 字节，限制响应体大小，返回响应字节、HTTP status、错误。
 // adapter 自行 marshal 是为了精确控制字段顺序与类型，所以这里直接收 []byte 而不是 any。
-func postRawJSON(ctx context.Context, fullURL string, payload []byte, headers map[string]string) ([]byte, int, error) {
+//
+// stream 为真时声明 Accept: text/event-stream，并按 SSE 逐行读取：遇到
+// [DONE] / message_stop / response.completed 立即结束，不再等上游关闭连接。
+// 上游实际返回普通 JSON 时，退化为整段读取后照常走非流式解析。
+func postRawJSON(ctx context.Context, fullURL string, payload []byte, headers map[string]string, stream bool) ([]byte, int, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, fullURL, bytes.NewReader(payload))
 	if err != nil {
 		return nil, 0, fmt.Errorf("build request: %w", err)
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Accept", "application/json")
+	if stream {
+		req.Header.Set("Accept", "text/event-stream")
+	} else {
+		req.Header.Set("Accept", "application/json")
+	}
 	for k, v := range headers {
 		req.Header.Set(k, v)
 	}
@@ -548,11 +591,136 @@ func postRawJSON(ctx context.Context, fullURL string, payload []byte, headers ma
 	}
 	defer func() { _ = resp.Body.Close() }()
 
+	if stream || strings.Contains(strings.ToLower(resp.Header.Get("Content-Type")), "text/event-stream") {
+		respBody, readErr := readSSEBody(resp.Body)
+		if readErr != nil {
+			return nil, resp.StatusCode, readErr
+		}
+		return respBody, resp.StatusCode, nil
+	}
+
 	respBody, err := io.ReadAll(io.LimitReader(resp.Body, monitorResponseMaxBytes))
 	if err != nil {
 		return nil, resp.StatusCode, fmt.Errorf("read body: %w", err)
 	}
 	return respBody, resp.StatusCode, nil
+}
+
+// readSSEBody 逐行读取 SSE 响应体，累计到 monitorResponseMaxBytes 上限后停止写入。
+// 遇到流结束标记立即 break，避免上游发完 [DONE] 后仍保持连接导致等到请求超时。
+func readSSEBody(body io.Reader) ([]byte, error) {
+	var buf bytes.Buffer
+	scanner := bufio.NewScanner(body)
+	scanner.Buffer(make([]byte, 0, monitorSSEScannerInitialBytes), monitorResponseMaxBytes)
+	for scanner.Scan() {
+		line := scanner.Bytes()
+		if room := monitorResponseMaxBytes - buf.Len(); room > 0 {
+			if len(line) > room {
+				line = line[:room]
+			}
+			_, _ = buf.Write(line)
+			_ = buf.WriteByte('\n')
+		}
+		if isSSEStreamEnd(line) {
+			break
+		}
+	}
+	// 扫描器报错（含单行超长）时，只要已经拿到内容就继续用已聚合的部分。
+	if err := scanner.Err(); err != nil && buf.Len() == 0 {
+		return nil, fmt.Errorf("read stream: %w", err)
+	}
+	return buf.Bytes(), nil
+}
+
+// isSSEStreamEnd 判断该 SSE 行是否为流结束标记。
+func isSSEStreamEnd(line []byte) bool {
+	trimmed := bytes.TrimSpace(line)
+	switch {
+	case bytes.HasPrefix(trimmed, []byte("data:")):
+		return bytes.Equal(bytes.TrimSpace(trimmed[len("data:"):]), []byte("[DONE]"))
+	case bytes.HasPrefix(trimmed, []byte("event:")):
+		event := string(bytes.TrimSpace(trimmed[len("event:"):]))
+		return event == "message_stop" || event == "response.completed"
+	default:
+		return false
+	}
+}
+
+// isEventStreamBody 判断响应体是否以 SSE 的 data 行开头。
+func isEventStreamBody(body []byte) bool {
+	return bytes.HasPrefix(bytes.TrimSpace(body), []byte("data:"))
+}
+
+// extractSSEMonitorText 聚合 SSE 响应体中所有 data 行的增量文本。
+func extractSSEMonitorText(provider, apiMode string, raw []byte) string {
+	var chunks []string
+	for _, line := range bytes.Split(raw, []byte("\n")) {
+		trimmed := bytes.TrimSpace(line)
+		if !bytes.HasPrefix(trimmed, []byte("data:")) {
+			continue
+		}
+		payload := bytes.TrimSpace(trimmed[len("data:"):])
+		if len(payload) == 0 || bytes.Equal(payload, []byte("[DONE]")) {
+			continue
+		}
+		chunks = append(chunks, extractSSEDeltaText(provider, apiMode, payload))
+	}
+	return strings.Join(chunks, "")
+}
+
+// extractSSEDeltaText 从单个 SSE data JSON 中取出该事件的增量文本。
+func extractSSEDeltaText(provider, apiMode string, payload []byte) string {
+	switch defaultAPIModeForProvider(provider, apiMode) {
+	case MonitorAPIModeResponses:
+		eventType := gjson.GetBytes(payload, "type").String()
+		if eventType == "response.output_text.delta" {
+			return gjson.GetBytes(payload, "delta").String()
+		}
+		// response.completed 携带完整 response 对象，作为 delta 缺失时的兜底。
+		if eventType == "response.completed" {
+			if resp := gjson.GetBytes(payload, "response"); resp.IsObject() {
+				return extractOpenAIResponsesText([]byte(resp.Raw))
+			}
+		}
+		return ""
+	case MonitorAPIModeNative:
+		switch provider {
+		case MonitorProviderAnthropic:
+			if text := gjson.GetBytes(payload, "delta.text").String(); text != "" {
+				return text
+			}
+			return gjson.GetBytes(payload, "content_block.text").String()
+		case MonitorProviderGemini:
+			return extractGeminiSSEText(payload)
+		}
+	}
+	// OpenAI 兼容 chat（含 Grok / 智谱 / 国内厂商 native 模式）。
+	if text := gjson.GetBytes(payload, "choices.0.delta.content").String(); text != "" {
+		return text
+	}
+	return gjson.GetBytes(payload, "choices.0.message.content").String()
+}
+
+// extractGeminiSSEText 串联 Gemini 流式 chunk 中 candidates[0].content.parts 的文本。
+func extractGeminiSSEText(payload []byte) string {
+	parts := gjson.GetBytes(payload, "candidates.0.content.parts")
+	if !parts.IsArray() {
+		return gjson.GetBytes(payload, "candidates.0.content.parts.0.text").String()
+	}
+	var chunks []string
+	parts.ForEach(func(_, part gjson.Result) bool {
+		chunks = append(chunks, part.Get("text").String())
+		return true
+	})
+	return strings.Join(chunks, "")
+}
+
+// monitorRequestPath 选择请求路径：流式且 adapter 声明了 streamPath 时优先使用。
+func monitorRequestPath(provider, apiMode, endpoint string, adapter providerAdapter, model string, stream bool) string {
+	if stream && adapter.streamPath != nil {
+		return adapter.streamPath(model)
+	}
+	return monitorRequestPathForMode(provider, apiMode, endpoint, adapter, model)
 }
 
 func monitorRequestPathForMode(provider, apiMode, endpoint string, adapter providerAdapter, model string) string {

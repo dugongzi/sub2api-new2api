@@ -152,6 +152,13 @@ func TestStreamStatusBoardMergesOnlyExactTargetsAndWeightsRequests(t *testing.T)
 	if groupCard.Passive.Status != MonitorStatusDegraded {
 		t.Fatalf("passive status = %s, want degraded", groupCard.Passive.Status)
 	}
+	// 有足够样本的桶正常判定；只有零星失败的桶必须保持 unknown，不能染色成红。
+	if got := groupCard.Passive.Timeline[7].Status; got != MonitorStatusOperational {
+		t.Fatalf("bucket 7 status = %s, want operational", got)
+	}
+	if got := groupCard.Passive.Timeline[8].Status; got != MonitorStatusUnknown {
+		t.Fatalf("bucket 8 status = %s, want unknown for insufficient samples", got)
+	}
 	if groupCard.Passive.RecentHealth.Status != MonitorStatusOperational || groupCard.Passive.RecentHealth.SampleCount != 14 {
 		t.Fatalf("recent passive health = %+v, want operational with 14 samples", groupCard.Passive.RecentHealth)
 	}

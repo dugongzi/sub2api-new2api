@@ -287,6 +287,9 @@ func (r *channelMonitorRepository) MarkChecked(ctx context.Context, id int64, ch
 // Conversation latency is the average TTFT of non-image/video requests.
 // Exactly one target is set: channelID resolves error rows through
 // channel_groups, while groupID filters both logs directly.
+//
+// usage_logs 只在响应成功后写入，因此成功样本不再按 actual_cost 过滤：零价/免费分组
+// 的成功请求 actual_cost 为 0，若被排除会让整窗只剩失败样本，误判成红色。
 func (r *channelMonitorRepository) ComputePassiveSamples(
 	ctx context.Context,
 	channelID, groupID *int64,
@@ -326,7 +329,6 @@ func (r *channelMonitorRepository) ComputePassiveSamples(
 		       OR ($2::BIGINT IS NOT NULL AND ul.group_id = $2))
 		      AND ul.created_at >= $5
 		      AND ul.created_at < $6
-		      AND ul.actual_cost > 0
 		      AND LOWER(COALESCE(NULLIF(ul.requested_model, ''), ul.model)) IN (
 		          SELECT model_key FROM requested_models
 		      )
@@ -336,6 +338,7 @@ func (r *channelMonitorRepository) ComputePassiveSamples(
 		    SELECT LOWER(COALESCE(NULLIF(e.requested_model, ''), e.model)) AS model_key,
 		           COUNT(*) AS failure_count
 		    FROM ops_error_logs e
+		    JOIN groups g ON g.id = e.group_id AND g.platform = $3
 		    WHERE (($1::BIGINT IS NOT NULL AND EXISTS (
 		               SELECT 1 FROM channel_groups cg
 		               WHERE cg.channel_id = $1 AND cg.group_id = e.group_id
@@ -344,7 +347,7 @@ func (r *channelMonitorRepository) ComputePassiveSamples(
 		      AND e.platform = $3
 		      AND e.created_at >= $5
 		      AND e.created_at < $6
-		      AND COALESCE(e.status_code, 0) >= 400
+		      AND (COALESCE(e.status_code, 0) >= 500 OR COALESCE(e.status_code, 0) IN (408, 429))
 		      AND e.is_business_limited = FALSE
 		      AND e.is_count_tokens = FALSE
 		      AND LOWER(COALESCE(NULLIF(e.requested_model, ''), e.model)) IN (
@@ -909,6 +912,7 @@ func entToServiceMonitor(row *dbent.ChannelMonitor) *service.ChannelMonitor {
 	managedKeyGroupID, _ := strconv.ParseInt(headers[service.ChannelMonitorManagedAPIKeyGroupMetadataKey], 10, 64)
 	managedKeyOwnerID, _ := strconv.ParseInt(headers[service.ChannelMonitorManagedAPIKeyOwnerMetadataKey], 10, 64)
 	allModels := strings.EqualFold(headers[service.ChannelMonitorAllModelsMetadataKey], "true")
+	streamEnabled := strings.EqualFold(headers[service.ChannelMonitorStreamEnabledMetadataKey], "true")
 	var allModelsSnapshot []string
 	if snapshot := headers[service.ChannelMonitorAllModelsSnapshotMetadataKey]; snapshot != "" {
 		_ = json.Unmarshal([]byte(snapshot), &allModelsSnapshot)
@@ -918,6 +922,7 @@ func entToServiceMonitor(row *dbent.ChannelMonitor) *service.ChannelMonitor {
 	delete(headers, service.ChannelMonitorManagedAPIKeyOwnerMetadataKey)
 	delete(headers, service.ChannelMonitorAllModelsMetadataKey)
 	delete(headers, service.ChannelMonitorAllModelsSnapshotMetadataKey)
+	delete(headers, service.ChannelMonitorStreamEnabledMetadataKey)
 	out := &service.ChannelMonitor{
 		ManagedAPIKeyID:      managedKeyID,
 		ManagedAPIKeyGroupID: managedKeyGroupID,
@@ -944,6 +949,7 @@ func entToServiceMonitor(row *dbent.ChannelMonitor) *service.ChannelMonitor {
 		ExtraHeaders:         headers,
 		BodyOverrideMode:     row.BodyOverrideMode,
 		BodyOverride:         row.BodyOverride,
+		StreamEnabled:        streamEnabled,
 		DuplicateOperationID: duplicateOperationID,
 	}
 	if row.ChannelID != nil {
@@ -967,7 +973,7 @@ func channelMonitorHeadersForPersistence(m *service.ChannelMonitor) map[string]s
 	}
 	headers := make(map[string]string, len(m.ExtraHeaders)+6)
 	for key, value := range m.ExtraHeaders {
-		if key == service.ChannelMonitorDuplicateOperationIDMetadataKey || key == service.ChannelMonitorManagedAPIKeyIDMetadataKey || key == service.ChannelMonitorManagedAPIKeyGroupMetadataKey || key == service.ChannelMonitorManagedAPIKeyOwnerMetadataKey || key == service.ChannelMonitorAllModelsMetadataKey || key == service.ChannelMonitorAllModelsSnapshotMetadataKey {
+		if key == service.ChannelMonitorDuplicateOperationIDMetadataKey || key == service.ChannelMonitorManagedAPIKeyIDMetadataKey || key == service.ChannelMonitorManagedAPIKeyGroupMetadataKey || key == service.ChannelMonitorManagedAPIKeyOwnerMetadataKey || key == service.ChannelMonitorAllModelsMetadataKey || key == service.ChannelMonitorAllModelsSnapshotMetadataKey || key == service.ChannelMonitorStreamEnabledMetadataKey {
 			continue
 		}
 		headers[key] = value
@@ -977,6 +983,9 @@ func channelMonitorHeadersForPersistence(m *service.ChannelMonitor) map[string]s
 	}
 	if m.AllModels {
 		headers[service.ChannelMonitorAllModelsMetadataKey] = "true"
+	}
+	if m.StreamEnabled {
+		headers[service.ChannelMonitorStreamEnabledMetadataKey] = "true"
 	}
 	if m.AllModelsSnapshot != nil {
 		if snapshot, err := json.Marshal(m.AllModelsSnapshot); err == nil {

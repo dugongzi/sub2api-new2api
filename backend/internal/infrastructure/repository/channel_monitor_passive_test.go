@@ -15,7 +15,7 @@ func TestChannelMonitorRepositoryComputePassiveSamples(t *testing.T) {
 	start := time.Date(2026, 7, 18, 1, 0, 0, 0, time.UTC)
 	end := start.Add(time.Minute)
 
-	mock.ExpectQuery(`(?s)WITH requested_models AS .*AVG\(ul.first_token_ms\).*COALESCE\(ul.image_count, 0\) = 0.*COALESCE\(ul.video_count, 0\) = 0.*FROM usage_logs ul.*ul.channel_id = \$1.*ul.group_id = \$2.*ul.actual_cost > 0.*FROM ops_error_logs e.*FROM channel_groups cg.*e.group_id = \$2.*COALESCE\(e.status_code, 0\) >= 400.*e.is_business_limited = FALSE.*e.is_count_tokens = FALSE`).
+	mock.ExpectQuery(`(?s)WITH requested_models AS .*AVG\(ul.first_token_ms\).*COALESCE\(ul.image_count, 0\) = 0.*COALESCE\(ul.video_count, 0\) = 0.*FROM usage_logs ul.*ul.channel_id = \$1.*ul.group_id = \$2.*ul.created_at < \$6.*FROM ops_error_logs e.*JOIN groups g ON g.id = e.group_id AND g.platform = \$3.*FROM channel_groups cg.*e.group_id = \$2.*COALESCE\(e.status_code, 0\) >= 500 OR COALESCE\(e.status_code, 0\) IN \(408, 429\).*e.is_business_limited = FALSE.*e.is_count_tokens = FALSE`).
 		WithArgs(int64(7), nil, "openai", sqlmock.AnyArg(), start, end).
 		WillReturnRows(sqlmock.NewRows([]string{
 			"model", "success_count", "failure_count", "avg_ttft_ms",

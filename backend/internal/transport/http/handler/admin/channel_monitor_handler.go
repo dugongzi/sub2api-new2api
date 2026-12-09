@@ -58,6 +58,7 @@ type channelMonitorCreateRequest struct {
 	ExtraHeaders         map[string]string `json:"extra_headers"`
 	BodyOverrideMode     string            `json:"body_override_mode" binding:"omitempty,oneof=off merge replace"`
 	BodyOverride         map[string]any    `json:"body_override"`
+	StreamEnabled        bool              `json:"stream_enabled"`
 }
 
 type channelMonitorUpdateRequest struct {
@@ -83,6 +84,7 @@ type channelMonitorUpdateRequest struct {
 	ExtraHeaders     *map[string]string `json:"extra_headers"`
 	BodyOverrideMode *string            `json:"body_override_mode" binding:"omitempty,oneof=off merge replace"`
 	BodyOverride     *map[string]any    `json:"body_override"`
+	StreamEnabled    *bool              `json:"stream_enabled"`
 }
 
 type channelMonitorResponse struct {
@@ -117,6 +119,7 @@ type channelMonitorResponse struct {
 	ExtraHeaders     map[string]string `json:"extra_headers"`
 	BodyOverrideMode string            `json:"body_override_mode"`
 	BodyOverride     map[string]any    `json:"body_override"`
+	StreamEnabled    bool              `json:"stream_enabled"`
 }
 
 type channelMonitorCheckResultResponse struct {
@@ -194,6 +197,7 @@ func channelMonitorToResponse(m *service.ChannelMonitor) *channelMonitorResponse
 		ExtraHeaders:         headers,
 		BodyOverrideMode:     m.BodyOverrideMode,
 		BodyOverride:         m.BodyOverride,
+		StreamEnabled:        m.StreamEnabled,
 		// PrimaryStatus / PrimaryLatencyMs / Availability7d 由 List handler 在批量聚合后填充。
 	}
 	if m.LastCheckedAt != nil {
@@ -363,6 +367,7 @@ func (h *ChannelMonitorHandler) Create(c *gin.Context) {
 		ExtraHeaders:         req.ExtraHeaders,
 		BodyOverrideMode:     req.BodyOverrideMode,
 		BodyOverride:         req.BodyOverride,
+		StreamEnabled:        req.StreamEnabled,
 	})
 	if err != nil {
 		response.ErrorFrom(c, err)
@@ -463,6 +468,7 @@ func (h *ChannelMonitorHandler) Update(c *gin.Context) {
 		ExtraHeaders:     req.ExtraHeaders,
 		BodyOverrideMode: req.BodyOverrideMode,
 		BodyOverride:     req.BodyOverride,
+		StreamEnabled:    req.StreamEnabled,
 	})
 	if err != nil {
 		response.ErrorFrom(c, err)

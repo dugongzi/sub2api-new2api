@@ -19,6 +19,7 @@ type passiveChannelMonitorRepoStub struct {
 	provider        string
 	models          []string
 	window          time.Duration
+	windowEnd       time.Time
 	history         []*ChannelMonitorHistoryRow
 	markedCheckedAt time.Time
 	created         *ChannelMonitor
@@ -66,6 +67,7 @@ func (r *passiveChannelMonitorRepoStub) ComputePassiveSamples(
 	r.provider = provider
 	r.models = append([]string(nil), models...)
 	r.window = endTime.Sub(startTime)
+	r.windowEnd = endTime
 	return r.samples, nil
 }
 
@@ -109,6 +111,8 @@ func TestChannelMonitorRunCheckPassiveUsesRealRequestSamples(t *testing.T) {
 	require.Equal(t, MonitorProviderOpenAI, repo.provider)
 	require.Equal(t, []string{"gpt-5.4", "gpt-5.4-mini", "gpt-5.3", "gpt-5.2", "gpt-5.1"}, repo.models)
 	require.Equal(t, time.Minute, repo.window)
+	// 窗口右端必须回退 settlement lag，避免把未落库的成功请求当成缺失。
+	require.GreaterOrEqual(t, time.Since(repo.windowEnd), monitorPassiveSettlementLag)
 	require.Len(t, results, 5)
 	require.Equal(t, MonitorStatusOperational, results[0].Status)
 	require.Equal(t, MonitorStatusDegraded, results[1].Status)
@@ -121,6 +125,32 @@ func TestChannelMonitorRunCheckPassiveUsesRealRequestSamples(t *testing.T) {
 	require.Len(t, repo.history, 5)
 	require.Equal(t, MonitorStatusUnknown, repo.history[4].Status)
 	require.False(t, repo.markedCheckedAt.IsZero())
+}
+
+func TestChannelMonitorRunCheckPassiveLowSampleStaysUnknown(t *testing.T) {
+	channelID := int64(7)
+	repo := &passiveChannelMonitorRepoStub{
+		monitor: &ChannelMonitor{
+			ID:              44,
+			MonitorMode:     MonitorModePassive,
+			ChannelID:       &channelID,
+			Provider:        MonitorProviderOpenAI,
+			PrimaryModel:    "gpt-5.4",
+			IntervalSeconds: 60,
+		},
+		// 低频窗口里只有失败：样本不足时必须保持 unknown，而不是直接判红。
+		samples: []*ChannelMonitorPassiveSample{{Model: "gpt-5.4", SuccessCount: 0, FailureCount: 2}},
+	}
+	svc := NewChannelMonitorService(repo, nil)
+
+	results, err := svc.RunCheck(context.Background(), 44)
+
+	require.NoError(t, err)
+	require.Len(t, results, 1)
+	require.Equal(t, MonitorStatusUnknown, results[0].Status)
+	require.Contains(t, results[0].Message, "insufficient request samples")
+	require.Len(t, repo.history, 1)
+	require.Equal(t, MonitorStatusUnknown, repo.history[0].Status)
 }
 
 func TestChannelMonitorPassiveCreateRequiresOneTargetButNotProbeCredentials(t *testing.T) {

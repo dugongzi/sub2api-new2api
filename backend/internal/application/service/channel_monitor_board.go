@@ -222,7 +222,7 @@ func (s *ChannelMonitorService) emitStatusBoardBatch(
 					bucket.SuccessCount = sample.SuccessCount
 					bucket.FailureCount = sample.FailureCount
 					bucket.AvgTTFTMs = sample.AvgTTFTMs
-					if sample.SuccessCount+sample.FailureCount > 0 {
+					if sample.SuccessCount+sample.FailureCount >= monitorPassiveMinSamples {
 						bucket.Status = passiveStatus(passiveSuccessRate(sample.SuccessCount, sample.FailureCount), sample.AvgTTFTMs)
 					}
 					successTotal += sample.SuccessCount
@@ -245,7 +245,10 @@ func (s *ChannelMonitorService) emitStatusBoardBatch(
 					avgTTFT = &v
 					card.Passive.AvgTTFTMs = avgTTFT
 				}
-				card.Passive.Status = passiveStatus(rate, avgTTFT)
+				// 与单监控检测/看板 bucket 一致：样本不足时只暴露成功率，不判状态。
+				if total >= monitorPassiveMinSamples {
+					card.Passive.Status = passiveStatus(rate, avgTTFT)
+				}
 			}
 			card.Passive.RecentHealth = channelMonitorBoardRecentHealth(passiveRecentByTarget[target.Key()])
 			*allStatuses = append(*allStatuses, card.Passive.RecentHealth.Status)

@@ -155,6 +155,11 @@ func TestAggregateStatusBoardPassivePostgresSeparatesRecentRecoveryFromHistory(t
 			t.Fatal(err)
 		}
 	}
+	// 零价分组的成功请求 actual_cost 为 0，也必须计入成功样本。
+	_, err = db.Exec(`INSERT INTO usage_logs VALUES (10, NULL, 'gpt-4.1', 'gpt-4.1', $1, 0, 820, 0, 0)`, end.Add(-10*time.Minute))
+	if err != nil {
+		t.Fatal(err)
+	}
 	for i := 0; i < 20; i++ {
 		_, err = db.Exec(`INSERT INTO ops_error_logs VALUES (10, 'openai', 'gpt-4.1', 'gpt-4.1', $1, 500, false, false)`, end.Add(-20*time.Minute))
 		if err != nil {
@@ -182,10 +187,10 @@ func TestAggregateStatusBoardPassivePostgresSeparatesRecentRecoveryFromHistory(t
 		historicalSuccess += sample.SuccessCount
 		historicalFailure += sample.FailureCount
 	}
-	if historicalSuccess != 14 || historicalFailure != 20 {
-		t.Fatalf("historical traffic = %d successes/%d failures, want 14/20", historicalSuccess, historicalFailure)
+	if historicalSuccess != 15 || historicalFailure != 20 {
+		t.Fatalf("historical traffic = %d successes/%d failures, want 15/20", historicalSuccess, historicalFailure)
 	}
-	if recent == nil || recent.SuccessCount != 14 || recent.FailureCount != 0 || recent.AvgTTFTMs == nil || *recent.AvgTTFTMs != 820 {
-		t.Fatalf("recent traffic = %+v, want 14 recovered successes and no stale failures", recent)
+	if recent == nil || recent.SuccessCount != 15 || recent.FailureCount != 0 || recent.AvgTTFTMs == nil || *recent.AvgTTFTMs != 820 {
+		t.Fatalf("recent traffic = %+v, want 15 recovered successes and no stale failures", recent)
 	}
 }

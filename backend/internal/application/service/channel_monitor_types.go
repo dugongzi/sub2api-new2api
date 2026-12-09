@@ -28,6 +28,9 @@ const (
 	ChannelMonitorManagedAPIKeyOwnerMetadataKey = "sub2api:managed_api_key_owner_id"
 	ChannelMonitorAllModelsMetadataKey          = "sub2api:all_models"
 	ChannelMonitorAllModelsSnapshotMetadataKey  = "sub2api:all_models_snapshot"
+	// ChannelMonitorStreamEnabledMetadataKey 复用 extra_headers JSONB 存放"是否以流式发起探测"开关，
+	// 避免为单个布尔值新增 migration；repository 读写时会像其他内部元数据一样剔除。
+	ChannelMonitorStreamEnabledMetadataKey = "sub2api:stream_enabled"
 )
 
 // ChannelMonitor 渠道监控配置（service 层模型，不直接暴露 ent 类型）。
@@ -62,6 +65,9 @@ type ChannelMonitor struct {
 	ExtraHeaders     map[string]string // 与 adapter 默认 headers 合并，用户优先
 	BodyOverrideMode string            // off / merge / replace
 	BodyOverride     map[string]any    // 仅 mode != off 时使用
+	// StreamEnabled 控制探测请求是否以流式（SSE）发起；仅影响监控探测本身，
+	// 不改变网关的真实转发行为。
+	StreamEnabled bool
 
 	// DuplicateOperationID is internal persistence metadata used to recover an
 	// already committed duplicate after an ambiguous idempotency-store failure.
@@ -106,6 +112,7 @@ type ChannelMonitorCreateParams struct {
 	ExtraHeaders         map[string]string
 	BodyOverrideMode     string
 	BodyOverride         map[string]any
+	StreamEnabled        bool
 }
 
 // ChannelMonitorUpdateParams 更新参数（指针字段表示"未提供则不更新"）。
@@ -135,6 +142,7 @@ type ChannelMonitorUpdateParams struct {
 	ExtraHeaders     *map[string]string
 	BodyOverrideMode *string
 	BodyOverride     *map[string]any
+	StreamEnabled    *bool
 }
 
 // CheckResult 单个模型一次检测的结果。
