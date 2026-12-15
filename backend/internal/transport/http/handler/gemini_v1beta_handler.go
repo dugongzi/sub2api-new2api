@@ -40,6 +40,8 @@ func (h *GatewayHandler) GeminiV1BetaListModels(c *gin.Context) {
 		googleError(c, http.StatusUnauthorized, "Invalid API key")
 		return
 	}
+	listQuery,err := service.ParseGeminiListModelsQuery(c.Query("pageSize"), c.Query("pageToken"))
+ if err != nil { googleError(c,http.StatusBadRequest,err.Error());return }
 	// 检查平台：优先使用强制平台（/antigravity 路由），否则要求 gemini 分组（composite 分组允许路由到 antigravity）
 	forcePlatform, hasForcePlatform := middleware.GetForcePlatformFromContext(c)
 	effectivePlatform := effectiveAPIKeyPlatform(c, apiKey)
@@ -175,7 +177,7 @@ func (h *GatewayHandler) GeminiV1BetaListModels(c *gin.Context) {
 		defer accountRelease()
 	}
 
-	res, err := h.geminiCompatService.ForwardAIStudioGET(c.Request.Context(), account, "/v1beta/models")
+	res, err := h.geminiCompatService.ForwardAIStudioGETWithQuery(c.Request.Context(), account, listQuery)
 	if err != nil {
 		googleError(c, http.StatusBadGateway, err.Error())
 		return
@@ -185,7 +187,7 @@ func (h *GatewayHandler) GeminiV1BetaListModels(c *gin.Context) {
 		c.JSON(http.StatusOK, gemini.ModelsListResponse{Models: filterGeminiModels(mergeGeminiModelLists(gemini.DefaultModels(), fallbackAgModels))})
 		return
 	}
-	if res.StatusCode == http.StatusOK && len(fallbackAgModels) > 0 {
+	if res.StatusCode == http.StatusOK && len(fallbackAgModels) > 0 && listQuery.PageToken == "" {
 		if merged, ok := appendUpstreamGeminiModels(res.Body, fallbackAgModels); ok {
 			res.Body = merged
 		}

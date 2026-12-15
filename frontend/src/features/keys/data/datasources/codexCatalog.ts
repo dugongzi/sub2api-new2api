@@ -6,7 +6,6 @@ export interface CodexModelsManifestResult {
   responseBytes: number
 }
 
-const DEFAULT_CODEX_CLIENT_VERSION = '0.158.0'
 
 function normalizeGatewayRoot(baseUrl: string): string {
   const fallback = typeof window !== 'undefined' ? window.location.origin : ''
@@ -16,9 +15,9 @@ function normalizeGatewayRoot(baseUrl: string): string {
 
 export function buildCodexModelsManifestUrl(
   baseUrl: string,
-  clientVersion = DEFAULT_CODEX_CLIENT_VERSION
+  clientVersion?: string
 ): string {
-  const params = new URLSearchParams({ client_version: clientVersion })
+  const params = new URLSearchParams(clientVersion ? { client_version: clientVersion } : { format: 'codex' })
   return `${buildCodexModelCatalogUrl(baseUrl)}?${params.toString()}`
 }
 

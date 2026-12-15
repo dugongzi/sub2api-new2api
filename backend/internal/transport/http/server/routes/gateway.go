@@ -56,7 +56,7 @@ func RegisterGatewayRoutes(
 
 	// W gateway.go:82-91. Multi-binding catalogues stay scoped to eligible bindings.
 	modelsHandler := func(c *gin.Context) {
-		if c.Query("client_version") != "" {
+		if c.Query("format") == "codex" || c.Query("client_version") != "" {
 			key, _ := middleware.GetAPIKeyFromContext(c)
 			if key == nil || len(key.GroupBindings) == 0 {
 				h.CodexModels(c)

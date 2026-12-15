@@ -13,6 +13,7 @@ import (
 	"math"
 	mathrand "math/rand"
 	"net/http"
+"net/url"
 	"regexp"
 	"sort"
 	"strings"
@@ -2479,6 +2480,10 @@ func (s *GeminiMessagesCompatService) handleNativeNonStreamingResponseObserved(c
 //
 // This is used to support Gemini SDKs that call models listing endpoints before generation.
 func (s *GeminiMessagesCompatService) ForwardAIStudioGET(ctx context.Context, account *Account, path string) (*UpstreamHTTPResult, error) {
+	return s.forwardAIStudioGETWithQuery(ctx,account,path,nil)
+}
+
+func (s *GeminiMessagesCompatService) forwardAIStudioGETWithQuery(ctx context.Context, account *Account, path string, query url.Values) (*UpstreamHTTPResult,error) {
 	if account == nil {
 		return nil, errors.New("account is nil")
 	}
@@ -2493,7 +2498,8 @@ func (s *GeminiMessagesCompatService) ForwardAIStudioGET(ctx context.Context, ac
 	if err != nil {
 		return nil, err
 	}
-	fullURL := strings.TrimRight(normalizedBaseURL, "/") + path
+	fullURL,err := buildGeminiModelsEndpointURL(normalizedBaseURL,path,query)
+	if err != nil { return nil,err }
 
 	var proxyURL string
 	if account.ProxyID != nil && account.Proxy != nil {
