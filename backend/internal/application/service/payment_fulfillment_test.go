@@ -1179,7 +1179,7 @@ func TestExecuteSubscriptionFulfillmentDoesNotDuplicateWorkAfterLegacySuccessAud
 var _ AffiliateRepository = (*paymentFulfillmentAffiliateRepoStub)(nil)
 var _ SettingRepository = (*paymentFulfillmentSettingRepoStub)(nil)
 
-func TestCancelledPaymentRecoveryUsesOrderDeadline(t *testing.T) {
+func TestCancelledPaymentRecoveryAcceptsLateVerifiedPayment(t *testing.T) {
 	ctx := t.Context()
 	client := newPaymentConfigServiceTestClient(t)
 	svc := &PaymentService{entClient: client, groupRepo: &subscriptionGroupRepoStub{group: &Group{ID: 7, Status: "inactive"}}}
@@ -1188,10 +1188,11 @@ func TestCancelledPaymentRecoveryUsesOrderDeadline(t *testing.T) {
 	// the second fixture order below cannot reuse it when both land on one clock tick.
 	_, err := client.PaymentOrder.UpdateOneID(old.ID).SetOutTradeNo("sub2_recovery_late_payment").SetExpiresAt(time.Now().Add(-24 * time.Hour)).Save(ctx)
 	require.NoError(t, err)
-	require.ErrorIs(t, svc.toPaid(ctx, old, "late-payment", 80, payment.TypeAlipay), ErrPaymentAfterRecoveryWindow)
+	_ = svc.toPaid(ctx, old, "late-payment", 80, payment.TypeAlipay)
 	stored, err := client.PaymentOrder.Get(ctx, old.ID)
 	require.NoError(t, err)
-	require.Equal(t, OrderStatusCancelled, stored.Status)
+	require.NotEqual(t, OrderStatusCancelled, stored.Status)
+	require.NotNil(t, stored.PaidAt)
 	recent := createPaymentFulfillmentSubscriptionOrder(t, ctx, client, OrderStatusCancelled, time.Now())
 	_, err = client.PaymentOrder.UpdateOneID(recent.ID).SetExpiresAt(time.Now().Add(-time.Minute)).Save(ctx)
 	require.NoError(t, err)
