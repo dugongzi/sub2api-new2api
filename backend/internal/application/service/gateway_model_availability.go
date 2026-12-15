@@ -98,12 +98,15 @@ func (s *GatewayService) DiagnoseModelAvailabilityForPlatform(
 		includeGrouped = true
 	}
 
+ key := modelAvailabilityDiagnosisCacheKey{platform:platform,model:requestedModel,noGroup:queryGroupID==nil,grouped:includeGrouped,contextKey:modelAvailabilityDiagnosisContextKey(ctx)}
+ if queryGroupID != nil { key.groupID = *queryGroupID }
+ return s.modelAvailabilityDiagnosisCache.getOrLoad(key, func() (ModelAvailabilityDiagnosis,bool) {
 	accounts, err := s.accountRepo.ListModelAvailabilityCandidates(ctx, queryGroupID, platforms, includeGrouped)
 	if err != nil {
 		// Conservative fallback: pretend everything is fine so the caller
 		// returns 503 (we don't want to flip to 404 just because a lookup
 		// hiccup'd).
-		return ModelAvailabilityDiagnosis{HasAccountsInPool: true, HasModelSupport: true}
+		return ModelAvailabilityDiagnosis{HasAccountsInPool: true, HasModelSupport: true}, false
 	}
 
 	diag := ModelAvailabilityDiagnosis{}
@@ -132,7 +135,8 @@ func (s *GatewayService) DiagnoseModelAvailabilityForPlatform(
 		earliestRecovery = 0
 	}
 	diag.RetryAfterSeconds = ceilRetryAfterSeconds(earliestRecovery, DownstreamRetryAfterMaxSeconds(s.cfg))
-	return diag
+ return diag, true
+ })
 }
 
 // accountCooldownRemaining reports how long an account stays unschedulable

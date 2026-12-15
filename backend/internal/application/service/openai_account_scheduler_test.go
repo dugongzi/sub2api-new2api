@@ -1788,7 +1788,7 @@ func TestOpenAIGatewayService_OpenAIAccountSchedulerMetrics_DisabledNoOp(t *test
 	require.Equal(t, OpenAIAccountSchedulerMetricsSnapshot{}, snapshot)
 }
 
-func TestOpenAIGatewayService_SelectAccountWithScheduler_SkipsQuarantinedSharedProxy(t *testing.T) {
+func TestOpenAIGatewayService_SelectAccountWithScheduler_KeepsHealthyAccountOnSharedProxy(t *testing.T) {
 	resetOpenAIAdvancedSchedulerSettingCacheForTest()
 
 	proxyA := int64(4698)
@@ -1813,7 +1813,7 @@ func TestOpenAIGatewayService_SelectAccountWithScheduler_SkipsQuarantinedSharedP
 		}),
 	}
 	now := time.Now()
-	svc.openaiProxyStreamCircuit.recordFailure(proxyA, now, now)
+	svc.openaiProxyStreamCircuit.recordFailure(openAIProxyStreamCircuitKey{469801, proxyA}, now, now)
 
 	selection, _, err := svc.SelectAccountWithScheduler(
 		context.Background(), nil, "", "", "gpt-5.6-sol", nil, OpenAIUpstreamTransportAny, false,
@@ -1821,7 +1821,7 @@ func TestOpenAIGatewayService_SelectAccountWithScheduler_SkipsQuarantinedSharedP
 	require.NoError(t, err)
 	require.NotNil(t, selection)
 	require.NotNil(t, selection.Account)
-	require.Equal(t, int64(469803), selection.Account.ID)
+	require.Equal(t, int64(469802), selection.Account.ID)
 }
 
 func TestOpenAIGatewayService_SelectAccountWithScheduler_FailsOpenWhenAllProxiesQuarantined(t *testing.T) {
@@ -1846,7 +1846,8 @@ func TestOpenAIGatewayService_SelectAccountWithScheduler_FailsOpenWhenAllProxies
 		}),
 	}
 	now := time.Now()
-	tripped, _ := svc.openaiProxyStreamCircuit.recordFailure(proxyA, now, now)
+	tripped, _ := svc.openaiProxyStreamCircuit.recordFailure(openAIProxyStreamCircuitKey{505601,proxyA}, now, now)
+ svc.openaiProxyStreamCircuit.recordFailure(openAIProxyStreamCircuitKey{505602,proxyA}, now, now)
 	require.True(t, tripped)
 
 	selection, _, err := svc.SelectAccountWithScheduler(
@@ -1857,7 +1858,7 @@ func TestOpenAIGatewayService_SelectAccountWithScheduler_FailsOpenWhenAllProxies
 	require.NotNil(t, selection.Account)
 	require.NotNil(t, selection.Account.ProxyID)
 	require.Equal(t, proxyA, *selection.Account.ProxyID)
-	require.True(t, svc.openaiProxyStreamCircuit.isBlocked(proxyA, time.Now()))
+	require.True(t, svc.openaiProxyStreamCircuit.isBlocked(openAIProxyStreamCircuitKey{selection.Account.ID,proxyA}, time.Now()))
 }
 
 func TestOpenAIGatewayService_SelectAccountWithScheduler_SessionStickyRateLimitedAccountFallsBackToFreshCandidate(t *testing.T) {

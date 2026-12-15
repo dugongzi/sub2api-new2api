@@ -259,7 +259,8 @@ type GatewayOpenAIHTTP2Config struct {
 }
 
 // GatewayOpenAIProxyStreamCircuitConfig controls the bounded, in-process
-// proxy-ID circuit used for incomplete OpenAI Responses SSE streams.
+// account-and-proxy circuit used for incomplete OpenAI Responses SSE streams.
+// A stream failure only isolates the account that owns the failed request.
 type GatewayOpenAIProxyStreamCircuitConfig struct {
 	Enabled bool `mapstructure:"enabled"`
 	// Disabled is an emergency kill switch accepted for upstream compatibility.

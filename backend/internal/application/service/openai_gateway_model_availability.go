@@ -42,6 +42,9 @@ func (s *OpenAIGatewayService) DiagnoseModelAvailabilityForPlatform(
 		queryGroupID = nil
 		includeGrouped = true
 	}
+ key := modelAvailabilityDiagnosisCacheKey{platform:platform,model:requestedModel + "\x00" + routedModel,noGroup:queryGroupID==nil,grouped:includeGrouped,contextKey:modelAvailabilityDiagnosisContextKey(ctx)}
+ if queryGroupID != nil { key.groupID = *queryGroupID }
+ return s.modelAvailabilityDiagnosisCache.getOrLoad(key, func() (ModelAvailabilityDiagnosis,bool) {
 	accounts, err := s.accountRepo.ListModelAvailabilityCandidates(
 		ctx,
 		queryGroupID,
@@ -51,7 +54,7 @@ func (s *OpenAIGatewayService) DiagnoseModelAvailabilityForPlatform(
 	if err != nil {
 		// Conservative fallback so the caller keeps returning 503; we do not
 		// want a transient lookup failure to flip into 404 model_not_found.
-		return ModelAvailabilityDiagnosis{HasAccountsInPool: true, HasModelSupport: true}
+		return ModelAvailabilityDiagnosis{HasAccountsInPool: true, HasModelSupport: true}, false
 	}
 
 	diag := ModelAvailabilityDiagnosis{}
@@ -92,5 +95,6 @@ func (s *OpenAIGatewayService) DiagnoseModelAvailabilityForPlatform(
 	if !hasUncooledCandidate {
 		diag.RetryAfterSeconds = ceilRetryAfterSeconds(earliestRecovery, DownstreamRetryAfterMaxSeconds(s.cfg))
 	}
-	return diag
+ return diag, true
+ })
 }
