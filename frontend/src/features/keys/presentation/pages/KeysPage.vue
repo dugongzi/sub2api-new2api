@@ -174,40 +174,40 @@
       @close="closeUseKeyModal"
     />
 
-    <!-- CCS Client Selection Dialog for Antigravity -->
+    <!-- CCS Client Selection Dialog for Antigravity and Codex -->
     <BaseDialog
       :show="showCcsClientSelect"
-      :title="t('keys.ccsClientSelect.title')"
+      :title="selectingCodexTransport ? t('keys.ccsClientSelect.transportTitle') : t('keys.ccsClientSelect.title')"
       width="narrow"
       @close="closeCcsClientSelect"
     >
       <div class="space-y-4">
-        <p class="text-sm text-gray-600 dark:text-gray-400">
+        <p v-if="!selectingCodexTransport" class="text-sm text-gray-600 dark:text-gray-400">
           {{ t('keys.ccsClientSelect.description') }}
 	        </p>
 	        <div class="grid grid-cols-2 gap-3">
 	          <button
-	            @click="handleCcsClientSelect('claude')"
+	            @click="handleCcsClientSelect(selectingCodexTransport ? 'codex-http' : 'claude')"
 	            class="flex flex-col items-center gap-2 p-4 rounded-xl border-2 border-gray-200 dark:border-dark-600 hover:border-primary-500 dark:hover:border-primary-500 hover:bg-primary-50 dark:hover:bg-primary-900/20 transition-all"
 	          >
 	            <Icon name="terminal" size="xl" class="text-gray-600 dark:text-gray-400" />
 	            <span class="font-medium text-gray-900 dark:text-white">{{
-	              t('keys.ccsClientSelect.claudeCode')
+	              selectingCodexTransport ? t('keys.ccsClientSelect.codexHttp') : t('keys.ccsClientSelect.claudeCode')
 	            }}</span>
 	            <span class="text-xs text-gray-500 dark:text-gray-400">{{
-	              t('keys.ccsClientSelect.claudeCodeDesc')
+	              selectingCodexTransport ? t('keys.ccsClientSelect.codexHttpDesc') : t('keys.ccsClientSelect.claudeCodeDesc')
 	            }}</span>
 	          </button>
 	          <button
-	            @click="handleCcsClientSelect('gemini')"
+	            @click="handleCcsClientSelect(selectingCodexTransport ? 'codex-websocket' : 'gemini')"
 	            class="flex flex-col items-center gap-2 p-4 rounded-xl border-2 border-gray-200 dark:border-dark-600 hover:border-primary-500 dark:hover:border-primary-500 hover:bg-primary-50 dark:hover:bg-primary-900/20 transition-all"
 	          >
 	            <Icon name="sparkles" size="xl" class="text-gray-600 dark:text-gray-400" />
 	            <span class="font-medium text-gray-900 dark:text-white">{{
-	              t('keys.ccsClientSelect.geminiCli')
+	              selectingCodexTransport ? t('keys.ccsClientSelect.codexWebSocket') : t('keys.ccsClientSelect.geminiCli')
 	            }}</span>
 	            <span class="text-xs text-gray-500 dark:text-gray-400">{{
-	              t('keys.ccsClientSelect.geminiCliDesc')
+	              selectingCodexTransport ? t('keys.ccsClientSelect.codexWebSocketDesc') : t('keys.ccsClientSelect.geminiCliDesc')
 	            }}</span>
 	          </button>
 	        </div>
@@ -1274,11 +1274,16 @@ const resetRateLimitUsage = async () => {
   }
 }
 
+const selectingCodexTransport = computed(() => {
+  const row = pendingCcsRow.value
+  return (row?.routing_scheme?.platform ?? row?.group?.platform) === 'openai'
+})
+
 const importToCcswitch = (row: ApiKey) => {
   const platform = row.routing_scheme?.platform ?? row.group?.platform ?? 'anthropic'
 
   // For antigravity platform, show client selection dialog
-  if (platform === 'antigravity') {
+  if (platform === 'antigravity' || platform === 'openai') {
     pendingCcsRow.value = row
     showCcsClientSelect.value = true
     return

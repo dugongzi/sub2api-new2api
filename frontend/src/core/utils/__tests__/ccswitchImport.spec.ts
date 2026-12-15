@@ -13,6 +13,16 @@ function paramsFromDeeplink(deeplink: string): URLSearchParams {
 }
 
 describe('ccswitchImport utils', () => {
+  it.each(['codex-http', 'codex-websocket'] as const)('sets transport for %s', (clientType) => {
+    const link = buildCcSwitchImportDeeplink({
+      platform: 'openai', clientType, baseUrl: 'https://example.com',
+      providerName: 'test', apiKey: 'sk-test', usageScript: CC_SWITCH_USAGE_SCRIPT
+    })
+    const params = paramsFromDeeplink(link)
+    const payload = JSON.parse(atob(params.get('config') || '')) as { config: string }
+    expect(payload.config).toContain(`supports_websockets = ${clientType === 'codex-websocket'}`)
+  })
+
   it('defaults OpenAI CC Switch imports to the current Codex model', () => {
     expect(OPENAI_CC_SWITCH_CODEX_MODEL).toBe('gpt-6.1-sol')
   })
