@@ -1311,7 +1311,7 @@ func (s *OpenAIGatewayService) Forward(ctx context.Context, c *gin.Context, acco
 				})
 
 				shouldDisable := s.handleFailoverSideEffects(ctx, resp, account, respBody, upstreamModel)
-				return nil, newOpenAIUpstreamFailoverError(
+				return nil, newOpenAIUpstreamFailoverErrorForAccount(account,
 					resp.StatusCode,
 					resp.Header,
 					respBody,
@@ -1413,7 +1413,7 @@ func (s *OpenAIGatewayService) Forward(ctx context.Context, c *gin.Context, acco
 						shouldDisable := s.handleFailoverSideEffects(ctx, compactResp, account, compactBody, upstreamModel)
 						// 偏差：W 使用 s.newOpenAIAccountFailoverError(account, ...)；L 无该符号，沿用本函数既有的
 						// newOpenAIUpstreamFailoverError（同参数去掉 account / shouldDisable）。
-						return nil, newOpenAIUpstreamFailoverError(
+						return nil, newOpenAIUpstreamFailoverErrorForAccount(account,
 							compactResp.StatusCode, compactResp.Header, compactBody, signal.message,
 							!shouldDisable && account.IsPoolMode() && (account.IsPoolModeRetryableStatus(compactResp.StatusCode) || isOpenAITransientProcessingError(compactResp.StatusCode, signal.message, compactBody)),
 						)

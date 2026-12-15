@@ -529,6 +529,8 @@ compactFallbackRetry:
 		return nil, s.handleErrorResponsePassthrough(ctx, resp, c, account, body, probeBody)
 	}
 	defer func() { _ = resp.Body.Close() }()
+	actualResponseModel := gjson.GetBytes(body,"model").String()
+	if actualResponseModel == "" { actualResponseModel = upstreamPassthroughModel }
 	serviceTier := extractOpenAIServiceTierFromBody(body)
 	responseCtx := ctx
 	if replaySafe {
@@ -542,7 +544,7 @@ compactFallbackRetry:
 	var imageOutputSizes []string
 	if reqStream {
 		result, err := s.handleStreamingResponsePassthrough(
-			responseCtx, resp, c, account, startTime, reqModel, upstreamPassthroughModel, reasoningEffortValue,
+			responseCtx, resp, c, account, startTime, reqModel, actualResponseModel, reasoningEffortValue,
 		)
 		if err != nil {
 			// 移植自 W openai_gateway_passthrough.go:446-464：compact fallback 信号 → 同账号单次重试，否则按标准错误路径收口。
@@ -577,7 +579,7 @@ compactFallbackRetry:
 		imageCount = result.imageCount
 		imageOutputSizes = result.imageOutputSizes
 	} else {
-		result, err := s.handleNonStreamingResponsePassthrough(responseCtx, resp, c, account, reqModel, upstreamPassthroughModel)
+		result, err := s.handleNonStreamingResponsePassthrough(responseCtx, resp, c, account, reqModel, actualResponseModel)
 		if err != nil {
 			// 移植自 W openai_gateway_passthrough.go:473-491：compact fallback 信号 → 同账号单次重试，否则按标准错误路径收口。
 			// 偏差：L 在请求循环 break 之后才处理响应，W 的 continue 在此改为回跳 compactFallbackRetry 标签。
