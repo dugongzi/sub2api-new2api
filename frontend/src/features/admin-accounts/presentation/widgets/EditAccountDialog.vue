@@ -19,6 +19,13 @@
         :source="upstreamGroupSource"
         :allow-auto="isUpstreamBillingProbeEligible(account.platform, account.type)"
       />
+
+      <label v-if="form.platform === 'openai' && account?.type === 'apikey'" class="flex items-start gap-3 rounded-lg border p-3">
+        <input v-model="openAIIgnoreDefaultTierDowngrade" :disabled="!isCustomOpenAIBaseUrl(editBaseUrl)" type="checkbox" />
+        <span>{{ t('admin.accounts.openai.ignoreDefaultServiceTierDowngrade') }}
+          <small class="block">{{ t('admin.accounts.openai.ignoreDefaultServiceTierDowngradeDesc') }}</small>
+        </span>
+      </label>
       <EditAccountCredentialFields :context="editAccountCredentialContext" />
 
       <GrokMediaEligibilityField
@@ -92,6 +99,8 @@
 </template>
 
 <script setup lang="ts">
+import { isCustomOpenAIBaseUrl } from '../openaiServiceTierBilling'
+
 import AccountSchedulingThresholdField from './AccountSchedulingThresholdField.vue'
 import { readSchedulingThreshold, schedulingThresholdPercent, supportsSchedulingThreshold } from '../accountSchedulingThreshold'
 import { isUpstreamBillingProbeEligible } from '../upstreamBillingProbeEligibility'
@@ -400,6 +409,7 @@ const openAIImageSizeTiers = ref<OpenAIImageSizeTier[]>([...OPENAI_IMAGE_SIZE_TI
 // OAuth-only compatibility switch; default preserves namespace declarations.
 const openaiFlattenNamespacesEnabled = ref(false)
 const openAILongContextBillingEnabled = ref(false)
+const openAIIgnoreDefaultTierDowngrade = ref(false)
 // OpenAI 订阅档位（Plus/Pro/Free）手动覆盖值,存于 credentials.plan_type;'' 表示清空/自动识别
 const editPlanType = ref<string>('')
 const openAICompactMode = ref<OpenAICompactMode>('auto')
@@ -834,6 +844,7 @@ const syncFormFromAccount = (newAccount: Account | null) => {
     openaiPassthroughEnabled.value = extra?.openai_passthrough === true || extra?.openai_oauth_passthrough === true
     openaiFlattenNamespacesEnabled.value =
       newAccount.type === 'oauth' && extra?.openai_responses_flatten_namespaces === true
+    openAIIgnoreDefaultTierDowngrade.value = newAccount.type === "apikey" && extra?.openai_ignore_default_service_tier_downgrade === true
     const longContextBillingValue = extra?.openai_long_context_billing_enabled
     openAILongContextBillingEnabled.value = longContextBillingValue === true
     // plan_type 手动覆盖仅 OAuth 有实际调度语义(IsOpenAIChatGPTSubscription 要求 oauth),故只对 oauth 回填
@@ -1399,6 +1410,7 @@ const {
   handleMixedChannelConfirm,
   handleSubmit,
 } = useEditAccountSubmission({
+  openAIIgnoreDefaultTierDowngrade,
   schedulingThreshold: () => thresholdEnabled.value ? schedulingThresholdPercent(thresholdPercent.value) : null,
   saveMediaMode: (id, updated) => mediaField.value?.save(id, updated),
   account: () => props.account, allowOverages, anthropicAPIKeyAuthScheme,

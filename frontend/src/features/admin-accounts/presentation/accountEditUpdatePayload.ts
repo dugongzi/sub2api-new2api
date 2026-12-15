@@ -152,6 +152,7 @@ type EditorFields =
   >
 
 export interface EditAccountUpdatePayloadContext extends EditorFields {
+ openAIIgnoreDefaultTierDowngrade?: Ref<boolean>
   schedulingThreshold: () => number | null
   openAIImageSizeTiers?: Ref<OpenAIImageSizeTier[]>
   applyCodexWebSearchCapability: (credentials: UpdatePayload) => void
@@ -974,6 +975,8 @@ function applyOpenAIExtra(
   } else {
     delete extra.codex_thinking_tag_normalization_enabled
   }
+  if (account.type === "apikey" && context.openAIIgnoreDefaultTierDowngrade?.value) extra.openai_ignore_default_service_tier_downgrade = true
+  else delete extra.openai_ignore_default_service_tier_downgrade
   if (context.isSparkShadow.value) {
     delete extra.openai_long_context_billing_enabled
   } else {

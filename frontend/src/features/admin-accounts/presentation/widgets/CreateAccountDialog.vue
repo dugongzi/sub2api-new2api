@@ -24,6 +24,13 @@
         :source="upstreamGroupSource"
         allow-auto
       />
+
+      <label v-if="form.platform === 'openai' && accountCategory === 'apikey'" class="flex items-start gap-3 rounded-lg border p-3">
+        <input v-model="openAIIgnoreDefaultTierDowngrade" :disabled="!isCustomOpenAIBaseUrl(apiKeyBaseUrl)" type="checkbox" />
+        <span>{{ t('admin.accounts.openai.ignoreDefaultServiceTierDowngrade') }}
+          <small class="block">{{ t('admin.accounts.openai.ignoreDefaultServiceTierDowngradeDesc') }}</small>
+        </span>
+      </label>
       <CreateAccountCredentialFields :context="createAccountCredentialContext" />
 
       <OpenAIImageSizeTiersField v-if="form.platform === 'openai'" v-model="openAIImageSizeTiers" />
@@ -99,6 +106,8 @@
 </template>
 
 <script setup lang="ts">
+import { isCustomOpenAIBaseUrl } from '../openaiServiceTierBilling'
+
 import AccountSchedulingThresholdField from './AccountSchedulingThresholdField.vue'
 import { schedulingThresholdPercent, supportsSchedulingThreshold } from '../accountSchedulingThreshold'
 import UpstreamGroupSyncButton from './UpstreamGroupSyncButton.vue'
@@ -386,6 +395,7 @@ const openAIImageSizeTiers = ref<OpenAIImageSizeTier[]>([...OPENAI_IMAGE_SIZE_TI
 // OAuth-only compatibility switch; default preserves namespace declarations.
 const openaiFlattenNamespacesEnabled = ref(false)
 const openAILongContextBillingEnabled = ref(false)
+const openAIIgnoreDefaultTierDowngrade = ref(false)
 const openAILongContextBillingTouched = ref(false)
 const openAICompactMode = ref<OpenAICompactMode>('auto')
 const openAIResponsesMode = ref<OpenAIResponsesMode>('auto')
@@ -937,6 +947,7 @@ const resetForm = () => {
   openAIImageSizeTiers.value = [...OPENAI_IMAGE_SIZE_TIERS]
   openaiFlattenNamespacesEnabled.value = false
   openAILongContextBillingEnabled.value = false
+  openAIIgnoreDefaultTierDowngrade.value = false
   openAILongContextBillingTouched.value = false
   openAICompactMode.value = 'auto'
   openAIResponsesMode.value = 'auto'
@@ -1009,7 +1020,7 @@ const buildOpenAIExtra = (base?: Record<string, unknown>): Record<string, unknow
     openAIImageSizeTiers, accountCategory, openaiOAuthResponsesWebSocketV2Mode,
     openaiAPIKeyResponsesWebSocketV2Mode, openaiPassthroughEnabled, openaiFlattenNamespacesEnabled,
     codexPrewarmContinuationEnabled, codexFingerprintMode, customBaseUrlEnabled,
-    customBaseUrl, codexThinkingTagNormalizationEnabled, openAILongContextBillingEnabled,
+    customBaseUrl, codexThinkingTagNormalizationEnabled, openAILongContextBillingEnabled, openAIIgnoreDefaultTierDowngrade,
     codexCLIOnlyEnabled, codexCLIOnlyAppServerEnabled, openAICompactMode,
     openAITextGenerationCapabilityEnabled, openAIResponsesMode, openAIForceImageAPIEnabled, openAIImagesUrlToB64JsonEnabled,
   }, base)

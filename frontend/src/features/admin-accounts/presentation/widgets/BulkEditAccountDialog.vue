@@ -48,6 +48,12 @@
         </label>
       </div>
 
+
+      <div v-if="allOpenAIAPIKey" class="rounded-lg border p-3">
+        <label class="flex gap-3"><input v-model="enableIgnoreDefaultTier" type="checkbox" />{{ t('admin.accounts.openai.ignoreDefaultServiceTierDowngrade') }}</label>
+        <label v-if="enableIgnoreDefaultTier" class="mt-2 flex gap-3"><input v-model="ignoreDefaultTierEnabled" type="checkbox" />{{ t('common.enabled') }}</label>
+        <p class="text-sm">{{ t('admin.accounts.openai.ignoreDefaultServiceTierDowngradeDesc') }}</p>
+      </div>
       <div v-if="allOpenAIAPIKey" class="border-t border-gray-200 pt-4 dark:border-dark-600">
         <div class="mb-3 flex items-center justify-between gap-4">
           <div class="flex-1">
@@ -836,6 +842,8 @@ const enableOpenAIFlattenNamespaces = ref(false)
 const excelBpsMode = ref<'unchanged' | 'enabled' | 'disabled'>('unchanged')
 const enableOpenAICustomRelay = ref(false)
 const enableOpenAILongContextBilling = ref(false)
+const enableIgnoreDefaultTier = ref(false)
+const ignoreDefaultTierEnabled = ref(false)
 const enableTLSFingerprint = ref(false)
 const enableOpenAIEndpointCapabilities = ref(false)
 const enableOpenAIResponsesMode = ref(false)
@@ -1129,6 +1137,8 @@ const buildUpdatePayload = (): Record<string, unknown> | null => {
     enableOpenAICustomRelay: enableOpenAICustomRelay.value,
     openAICustomRelayEnabled: openAICustomRelayEnabled.value,
     openAICustomRelayURL: openAICustomRelayURL.value,
+    enableIgnoreDefaultTier: enableIgnoreDefaultTier.value,
+    ignoreDefaultTierEnabled: ignoreDefaultTierEnabled.value,
     enableOpenAILongContextBilling: enableOpenAILongContextBilling.value,
     openAILongContextBillingEnabled: openAILongContextBillingEnabled.value,
     enableTLSFingerprint: enableTLSFingerprint.value,
@@ -1239,6 +1249,7 @@ const handleSubmit = async () => {
     enableOpenAIFlattenNamespaces.value ||
     (allOpenAIOAuthOnly.value && excelBpsMode.value !== 'unchanged') ||
     enableOpenAICustomRelay.value ||
+    enableIgnoreDefaultTier.value ||
     enableOpenAILongContextBilling.value ||
     enableTLSFingerprint.value ||
     enableOpenAIEndpointCapabilities.value ||
@@ -1421,6 +1432,8 @@ watch(
       excelBpsMode.value = 'unchanged'
       enableOpenAICustomRelay.value = false
       enableOpenAILongContextBilling.value = false
+      enableIgnoreDefaultTier.value = false
+      ignoreDefaultTierEnabled.value = false
       enableTLSFingerprint.value = false
       enableOpenAIEndpointCapabilities.value = false
       enableOpenAIResponsesMode.value = false

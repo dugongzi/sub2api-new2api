@@ -32,6 +32,8 @@ export interface BulkAccountUpdatePayloadState {
   enableOpenAICustomRelay: boolean
   openAICustomRelayEnabled: boolean
   openAICustomRelayURL: string
+  enableIgnoreDefaultTier?: boolean
+  ignoreDefaultTierEnabled?: boolean
   enableOpenAILongContextBilling: boolean
   openAILongContextBillingEnabled: boolean
   enableTLSFingerprint: boolean
@@ -140,6 +142,8 @@ export function buildBulkAccountUpdatePayload(
       ? state.openAICustomRelayURL.trim()
       : null
   }
+
+  if (state.enableIgnoreDefaultTier) { ensureExtra().openai_ignore_default_service_tier_downgrade = state.ignoreDefaultTierEnabled === true }
 
   if (state.enableOpenAILongContextBilling) {
     ensureExtra().openai_long_context_billing_enabled = state.openAILongContextBillingEnabled
