@@ -1563,3 +1563,10 @@ Local start `9ef4a3ff1`, upstream range `874e1b337..b0d971761`. The first-parent
 - `7a70f607b` isolates proxy circuit state by account and proxy while retaining local atomic snapshots and stale-observation protection. It adds a bounded 5-second diagnosis cache with singleflight and route-aware keys. `03bb72597` restores prior model reasoning normalization exposed by broader tests. Combined regression tests returned `ok 5.658s`. Shared OpenAI and protocol tests returned `ok 0.010s` and `ok 0.116s`.
 - The first broad run failed in shared default-model ordering, JSON replacement-character representation and earlier-model reasoning normalization. These have focused passing reruns. The full service suite must still be rerun against the final tree. Handler suite output was `ok 68.329s`.
 - Frontend lint finished without ESLint errors, and Git Bash documentation validation returned `Documentation checks passed.`. Final validation is still required after remaining changes.
+
+### 2026-12-15 Image and Gemini validation
+
+- `35e75a9c2` adapts #9253, preserving the fork's App Images default. Docker `go test -mod=mod -tags=unit -run TestGPTImage26 ./internal/application/service` returned `ok 0.067s` (`backend/verify-images-final.log`).
+- `30e85fb20` adapts #9278. Docker `go test -mod=mod -tags=unit -run TestGemini\|TestGPTImage26\|TestAnthropicEventToResponses_AppendTextAnnotations ./internal/shared/apicompat ./internal/application/service ./internal/transport/http/handler ./internal/infrastructure/repository` returned `ok 0.018s`, `ok 14.390s`, `ok 0.069s`, `ok 1.795s` (`backend/verify-gemini5.log`). Earlier PDF-only regression failed because text documents were classified as media. The converter now preserves their text in the function response.
+- Added the actual HTTP Responses handler regression. `go test -mod=mod -tags=unit -run TestGatewayHandlerResponses_RoutesGeminiGroupNativelyWithPreviousResponseID ./internal/transport/http/handler` returned `ok 0.039s` (`backend/verify-gemini-handler.log`).
+- #7114 and #9274 remain in adaptation. No final integration or push has occurred.

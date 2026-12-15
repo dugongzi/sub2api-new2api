@@ -97,7 +97,9 @@
       "pr": 9253,
       "sha": "af6a5c3d0c7cc1bd4531cfedf2ce43670d2d1e88",
       "title": "Merge pull request #9253 from Wei-Shaw/fix/9156-gpt-image-26-unified-generations",
-      "status": "pending"
+      "status": "adapted-focused-tests-passed-full-verification-pending",
+      "local_commit": "35e75a9c2",
+      "capability_complete": false
     },
     {
       "pr": 8560,
@@ -169,7 +171,9 @@
       "pr": 9278,
       "sha": "e0685ff08ea64e1fb5add8c72d4486f058efc4a2",
       "title": "Merge pull request #9278 from Wei-Shaw/fix/gemini-compat-pdf-responses-grounding",
-      "status": "pending"
+      "status": "adapted-focused-tests-passed-full-verification-pending",
+      "local_commit": "30e85fb20",
+      "capability_complete": false
     },
     {
       "pr": 9286,
