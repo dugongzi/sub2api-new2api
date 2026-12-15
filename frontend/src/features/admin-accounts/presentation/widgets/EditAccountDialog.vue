@@ -20,7 +20,7 @@
         :allow-auto="isUpstreamBillingProbeEligible(account.platform, account.type)"
       />
 
-      <label v-if="form.platform === 'openai' && account?.type === 'apikey'" class="flex items-start gap-3 rounded-lg border p-3">
+      <label v-if="account.platform === 'openai' && account.type === 'apikey'" class="flex items-start gap-3 rounded-lg border p-3">
         <input v-model="openAIIgnoreDefaultTierDowngrade" :disabled="!isCustomOpenAIBaseUrl(editBaseUrl)" type="checkbox" />
         <span>{{ t('admin.accounts.openai.ignoreDefaultServiceTierDowngrade') }}
           <small class="block">{{ t('admin.accounts.openai.ignoreDefaultServiceTierDowngradeDesc') }}</small>

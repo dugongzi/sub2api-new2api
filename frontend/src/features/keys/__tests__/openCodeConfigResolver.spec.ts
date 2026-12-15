@@ -21,8 +21,8 @@ const baselines: OpenCodeBaseline[] = [
   },
   {
     platform: 'openai',
-    bytes: 7267,
-    sha256: '16f6cf345c770259a6f3ff724ab5ca7c48686a5ed6726e2d1dfe21a81bffe0cb',
+    bytes: 8964,
+    sha256: '5c8219cbd820a115bf5037efbb9e560cb1e1618fa588fb21c8861456b3f8afaf',
     providerKeys: ['options', 'models']
   },
   {
@@ -74,6 +74,11 @@ describe('OpenCode config resolver', () => {
     expect(Object.keys(parsed)).toEqual(
       platform === 'openai' ? ['provider', 'agent', '$schema'] : ['provider', '$schema']
     )
+    if (platform === 'openai') {
+      for (const model of ['gpt-6.3-astra', 'gpt-6.2-sol', 'gpt-6.2-astra']) {
+        expect(parsed.provider.openai.models[model].variants).toEqual({ low: {}, medium: {}, high: {}, xhigh: {}, max: {} })
+      }
+    }
     expect(Object.keys(parsed.provider)).toEqual([platform])
     expect(Object.keys(parsed.provider[platform])).toEqual(providerKeys)
   })

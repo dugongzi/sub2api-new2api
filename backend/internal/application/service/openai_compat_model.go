@@ -1,12 +1,29 @@
 package service
 
 import (
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/openai"
 	"strings"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/apicompat"
 )
 
+func isOpenAIGPT6EffortSuffix(suffix string) bool {
+	switch suffix {
+	case "none", "minimal", "low", "medium", "high", "xhigh", "max":
+		return true
+	default:
+		return false
+	}
+}
+
 func NormalizeOpenAICompatRequestedModel(model string) string {
+	if base := openai.GPT63ModelID(model); base != "" {
+		canonical := openai.CanonicalizeOpenAIModelAliasSpelling(model)
+		if suffix, ok := strings.CutPrefix(canonical, base+"-"); ok && !isOpenAIGPT6EffortSuffix(suffix) && suffix != "openai-compact" {
+			return canonical
+		}
+		return base
+	}
 	if base := gpt61CompatBase(model); base != "" {
 		return base
 	}
@@ -27,9 +44,9 @@ func applyOpenAICompatModelNormalization(req *apicompat.AnthropicRequest) {
 		return
 	}
 
-	if base := gpt61CompatBase(req.Model); base != "" {
+	if base := NormalizeOpenAICompatRequestedModel(req.Model); base != "" && (openai.GPT63ModelID(req.Model) != "" || gpt61CompatBase(req.Model) != "") {
 		canonical := canonicalizeOpenAIModelAliasSpelling(req.Model)
-		if effort, ok := strings.CutPrefix(canonical, base+"-"); ok && effort != "openai-compact" {
+		if effort, ok := strings.CutPrefix(canonical, base+"-"); ok && isOpenAIGPT6EffortSuffix(effort) {
 			req.Model = base
 			if req.OutputConfig == nil || strings.TrimSpace(req.OutputConfig.Effort) == "" {
 				req.OutputConfig = &apicompat.AnthropicOutputConfig{Effort: effort}
@@ -115,10 +132,7 @@ func openAIReasoningEffortToClaudeOutputEffort(effort string) string {
 	}
 }
 
-// openAICompatAnthropicReasoningEffort resolves the effort emitted by the
-// Anthropic bridge after the final upstream model is known. Anthropic's max is
-// normally translated to OpenAI xhigh, but GPT-5.6 accepts the original max
-// value on Responses and Chat Completions.
+// 协议转换后按最终上游模型恢复客户端显式指定的 max，旧模型继续使用 xhigh。
 func openAICompatAnthropicReasoningEffort(req *apicompat.AnthropicRequest, upstreamModel, convertedEffort string) string {
 	if convertedEffort == "none" {
 		return convertedEffort

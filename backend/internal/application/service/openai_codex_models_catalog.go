@@ -529,6 +529,15 @@ func newConfiguredCodexModelDescriptor(modelID string) configuredCodexModelDescr
 		InputModalities:                   []string{"text"},
 	}
 
+	if openai.GPT63ModelID(modelID) != "" {
+		if err := json.Unmarshal(openai.CodexGPT63AstraMetadata, &descriptor); err != nil {
+			panic(err)
+		}
+		descriptor.officialMetadata = openai.CodexGPT63AstraMetadata
+		descriptor.Slug = modelID
+		return descriptor
+	}
+
 	// K3.1 Pro requires thinking; the generic "none" default is rejected upstream.
 	// Source: https://www.kimi.com/code/docs/kimi-code/models.html
 	if isKimiK31Model(modelID) {
@@ -633,7 +642,7 @@ func newConfiguredCodexModelDescriptor(modelID string) configuredCodexModelDescr
 		// the bundled official snapshot. Explicit upstream metadata still wins.
 		descriptor.ContextWindow = 500_000
 		// The two 6.2 descriptors now occupy the first two slots.
-		descriptor.Priority = 3
+		descriptor.Priority = 5
 	}
 	var metadata json.RawMessage
 	switch openai.GPT62ModelID(modelID) {
@@ -648,6 +657,7 @@ func newConfiguredCodexModelDescriptor(modelID string) configuredCodexModelDescr
 		}
 		descriptor.Slug = modelID
 		descriptor.officialMetadata = metadata
+		descriptor.Priority++
 	}
 	if openai.IsGPT61TerraModelSpelling(modelID) {
 		// The Codex descriptor differs from the API model page: Codex offers
@@ -657,6 +667,7 @@ func newConfiguredCodexModelDescriptor(modelID string) configuredCodexModelDescr
 		}
 		descriptor.Slug = modelID
 		descriptor.officialMetadata = openai.CodexGPT61TerraMetadata
+		descriptor.Priority = 4
 	}
 	return descriptor
 }

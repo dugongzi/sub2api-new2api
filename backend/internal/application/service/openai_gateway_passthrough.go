@@ -281,6 +281,15 @@ func (s *OpenAIGatewayService) forwardOpenAIPassthroughOnce(
 	if policyModel == "" {
 		policyModel = reqModel
 	}
+	if cappedBody, changed, ceilingErr := enforceOpenAIGPT63PersistentCeilingFromContext(ctx, account, policyModel, body); ceilingErr != nil {
+		if IsReasoningEffortPolicyDenied(ceilingErr) {
+			writeOpenAIReasoningEffortPolicyDeniedResponse(c, ceilingErr)
+		}
+		return nil, ceilingErr
+	} else if changed {
+		body = cappedBody
+		reasoningEffort = extractOpenAIReasoningEffortFromBody(body, policyModel, reqModel)
+	}
 	updatedBody, policyErr := s.applyOpenAIFastPolicyToBody(ctx, account, policyModel, body)
 	if policyErr != nil {
 		var blocked *OpenAIFastBlockedError
@@ -529,8 +538,10 @@ compactFallbackRetry:
 		return nil, s.handleErrorResponsePassthrough(ctx, resp, c, account, body, probeBody)
 	}
 	defer func() { _ = resp.Body.Close() }()
-	actualResponseModel := gjson.GetBytes(body,"model").String()
-	if actualResponseModel == "" { actualResponseModel = upstreamPassthroughModel }
+	actualResponseModel := gjson.GetBytes(body, "model").String()
+	if actualResponseModel == "" {
+		actualResponseModel = upstreamPassthroughModel
+	}
 	serviceTier := extractOpenAIServiceTierFromBody(body)
 	responseCtx := ctx
 	if replaySafe {

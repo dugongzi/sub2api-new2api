@@ -868,6 +868,13 @@ func (s *PricingService) extractBaseName(model string) string {
 // 5. gpt-5.4* -> 业务静态兜底价
 // 6. 最终回退到 DefaultTestModel (gpt-5.1-codex)
 func (s *PricingService) matchOpenAIModel(model string) *LiteLLMModelPricing {
+	if base := openai.GPT63ModelID(model); base != "" {
+		if price, ok := s.pricingData[base]; ok {
+			return price
+		}
+		return &LiteLLMModelPricing{InputCostPerToken: 8e-6, OutputCostPerToken: 40e-6, CacheReadInputTokenCost: 0.4e-6, CacheCreationInputTokenCost: 10e-6}
+	}
+
 	// GPT-6 models have dedicated official price cards. If an exact catalog entry
 	// is absent, use the matching static price before generic family fallbacks.
 	if strings.HasPrefix(canonicalizeOpenAIModelAliasSpelling(model), "gpt-6") {

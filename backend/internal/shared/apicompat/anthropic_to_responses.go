@@ -3,6 +3,7 @@ package apicompat
 import (
 	"encoding/json"
 	"fmt"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/openai"
 	"strings"
 )
 
@@ -16,6 +17,16 @@ func AnthropicToResponses(req *AnthropicRequest) (*ResponsesRequest, error) {
 
 // AnthropicToResponsesWithMinOutputTokens applies a configured compatibility floor.
 func AnthropicToResponsesWithMinOutputTokens(req *AnthropicRequest, minOutputTokens int) (*ResponsesRequest, error) {
+	if openai.GPT63ModelID(req.Model) != "" {
+		if req.OutputConfig != nil {
+			if err := openai.ValidateGPT63ReasoningEffort(req.Model, req.OutputConfig.Effort); err != nil {
+				return nil, err
+			}
+		}
+		if err := openai.ValidateGPT63ReasoningEffort(req.Model, anthropicReasoningEffort(req)); err != nil {
+			return nil, err
+		}
+	}
 	input, err := convertAnthropicToResponsesInput(req.System, req.Messages)
 	if err != nil {
 		return nil, err
@@ -62,7 +73,7 @@ func AnthropicToResponsesWithMinOutputTokens(req *AnthropicRequest, minOutputTok
 
 	// An explicit thinking disable takes precedence over output_config.effort.
 	effort := anthropicReasoningEffort(req)
-	if effort != "none" && req.OutputConfig != nil && isGPT61CompatModel(req.Model) {
+	if effort != "none" && req.OutputConfig != nil && (isGPT61CompatModel(req.Model) || openai.GPT63ModelID(req.Model) != "") {
 		switch req.OutputConfig.Effort {
 		case "none", "low", "medium", "high", "xhigh", "max":
 			effort = req.OutputConfig.Effort
@@ -488,6 +499,7 @@ func boolPtr(v bool) *bool {
 // All gpt-5.x models are reasoning-only; the Responses API returns
 // "Unsupported parameter: temperature" if these fields are present.
 func isReasoningModel(model string) bool {
+ if openai.GPT63ModelID(model) != "" { return true }
 	major, ok := openAIModelGeneration(model)
 	return ok && major >= 5
 }
