@@ -104,3 +104,32 @@ func TestOpenAICapacityRetryHintAfterEmptyEvents(t *testing.T) {
 		}
 	}
 }
+
+func TestOpenAICapacityLongRetryHintSwitchesAccount(t *testing.T) {
+	for _, tc := range []struct {
+		header string
+		delay  time.Duration
+		retry  bool
+	}{
+		{"1.5", 1500 * time.Millisecond, true}, {"8", 8 * time.Second, true}, {"326", 326 * time.Second, false}, {"1e100", time.Duration(1<<63 - 1), false},
+	} {
+		failure := newOpenAIUpstreamFailoverError(503, http.Header{"Retry-After": []string{tc.header}}, []byte(`{"error":{"code":"server_is_overloaded"}}`), "", false)
+		require.Equal(t, tc.retry, failure.RetryableOnSameAccount)
+		require.Equal(t, tc.delay, failure.UpstreamRetryAfter)
+		require.False(t, failure.ShouldReportAccountScheduleFailure())
+		require.True(t, failure.IsOpenAICapacityShed())
+	}
+}
+
+func TestOpenAICapacityShedClientDelayFieldsRemoved(t *testing.T) {
+	payload := []byte(`{"type":"response.failed","response":{"error":{"code":"server_is_overloaded","message":"retry later","headers":{"Retry-After":"326","X-Request-Id":"request"},"retry_after":326,"retry_after_ms":326000,"resets_at":123,"resets_in_seconds":326}}}`)
+	sanitized, changed := sanitizeOpenAICapacityShedErrorCodeForClient(payload)
+	require.True(t, changed)
+	require.NotContains(t, string(sanitized), "326")
+	require.Contains(t, string(sanitized), "X-Request-Id")
+	require.Contains(t, string(sanitized), "retry later")
+	quota := []byte(`{"error":{"code":"rate_limit_exceeded","headers":{"retry-after":"326"}}}`)
+	untouched, changed := sanitizeOpenAICapacityShedErrorCodeForClient(quota)
+	require.False(t, changed)
+	require.Equal(t, quota, untouched)
+}

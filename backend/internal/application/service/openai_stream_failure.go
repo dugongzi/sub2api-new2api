@@ -370,10 +370,14 @@ func openAIResponseFailureShouldFailover(payload []byte, message string) bool {
 }
 
 func openAIStreamFailedEventRetryableOnSameAccount(account *Account, payload []byte, message string) bool {
+	return openAIStreamFailedEventRetryableOnSameAccountWithHeaders(account, nil, payload, message)
+}
+
+func openAIStreamFailedEventRetryableOnSameAccountWithHeaders(account *Account, headers http.Header, payload []byte, message string) bool {
 	if account == nil {
 		return false
 	}
-	if isOpenAIUpstreamCapacityShedEvent(payload) {
+	if isOpenAIUpstreamCapacityShedEvent(payload) && openAIRequestScopedUpstreamRetryDelay(headers, payload) <= openAIRequestScopedRetryMaxDelay {
 		return true
 	}
 	if !account.IsPoolMode() {

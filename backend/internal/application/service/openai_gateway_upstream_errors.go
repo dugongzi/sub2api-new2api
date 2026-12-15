@@ -7,8 +7,9 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strconv"
 	"strings"
-"strconv"
+	"time"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/platform/config"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/logger"
@@ -401,11 +402,17 @@ func newOpenAIUpstreamFailoverError(
 	retryableOnSameAccount bool,
 ) *UpstreamFailoverError {
 	requestScopedCapacity := isOpenAIRequestScopedCapacityShed(upstreamMsg, responseBody)
+	var upstreamRetryAfter time.Duration
+	if requestScopedCapacity {
+		upstreamRetryAfter = openAIRequestScopedUpstreamRetryDelay(responseHeaders, responseBody)
+	}
 	failoverErr := &UpstreamFailoverError{
 		StatusCode:             statusCode,
 		ResponseBody:           responseBody,
 		ResponseHeaders:        responseHeaders.Clone(),
-		RetryableOnSameAccount: retryableOnSameAccount || requestScopedCapacity,
+		RetryableOnSameAccount: retryableOnSameAccount || (requestScopedCapacity && upstreamRetryAfter <= openAIRequestScopedRetryMaxDelay),
+		UpstreamRetryAfter:     upstreamRetryAfter,
+		OpenAICapacityShed:     requestScopedCapacity,
 	}
 	if requestScopedCapacity {
 		failoverErr.Scope = GatewayFailureScopeRequest
@@ -441,7 +448,7 @@ func (e *UpstreamFailoverError) IsOpenAIRequestBodyTooLarge() bool {
 // IsOpenAICapacityShed reports whether typed client fields were derived from a
 // recognized provider overload rather than supplied by an unrelated failure.
 func (e *UpstreamFailoverError) IsOpenAICapacityShed() bool {
-	return e != nil && e.Scope == GatewayFailureScopeRequest && isOpenAIRequestScopedCapacityShed("", e.ResponseBody)
+	return e != nil && e.Scope == GatewayFailureScopeRequest && (e.OpenAICapacityShed || isOpenAIRequestScopedCapacityShed("", e.ResponseBody))
 }
 
 func (e *UpstreamFailoverError) IsOpenAIInvalidPromptPolicyError() bool {
@@ -501,13 +508,15 @@ func (s *OpenAIGatewayService) handleErrorResponse(
 	body = s.redactAgentIdentitySensitiveBody(ctx, account, body)
 	MarkOpenAIVerificationRecommendation(c, body, resp.StatusCode)
 	upstreamMsg := sanitizeUpstreamErrorMessage(strings.TrimSpace(extractUpstreamErrorMessage(body)))
- if account != nil && account.Platform == PlatformGrok {
- if exceeded,ok := detectGrokContextLengthExceeded(resp.StatusCode,body); ok {
- if window:=grokContextWindowForClient(resp.Header,exceeded.Window); window>0 {c.Header(grokContextWindowHeader,strconv.FormatInt(window,10))}
- writeOpenAIContextLengthExceededError(c,resp.StatusCode,exceeded.Message)
- return nil,fmt.Errorf("upstream error: %d context_length_exceeded",resp.StatusCode)
- }
- }
+	if account != nil && account.Platform == PlatformGrok {
+		if exceeded, ok := detectGrokContextLengthExceeded(resp.StatusCode, body); ok {
+			if window := grokContextWindowForClient(resp.Header, exceeded.Window); window > 0 {
+				c.Header(grokContextWindowHeader, strconv.FormatInt(window, 10))
+			}
+			writeOpenAIContextLengthExceededError(c, resp.StatusCode, exceeded.Message)
+			return nil, fmt.Errorf("upstream error: %d context_length_exceeded", resp.StatusCode)
+		}
+	}
 	// Context overflow belongs to this request. Account policies and generic
 	// error rewrites must not hide the reason clients need to compact their input.
 	if resp.StatusCode == http.StatusBadRequest && isOpenAIContextWindowError(upstreamMsg, body) {

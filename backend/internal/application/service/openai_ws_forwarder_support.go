@@ -1026,7 +1026,9 @@ func newOpenAIWSOverloadFailoverError(headers http.Header, payload []byte, messa
 		err.SameAccountRetryDelay = openAIRequestScopedRetryDelay(headers, payload)
 	}
 	err.Scope = GatewayFailureScopeRequest
-	err.RetryableOnSameAccount = true
+	err.OpenAICapacityShed = true
+	err.UpstreamRetryAfter = openAIRequestScopedUpstreamRetryDelay(headers, payload)
+	err.RetryableOnSameAccount = err.UpstreamRetryAfter <= openAIRequestScopedRetryMaxDelay
 	return err
 }
 

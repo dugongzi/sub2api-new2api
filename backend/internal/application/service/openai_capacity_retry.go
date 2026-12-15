@@ -16,6 +16,10 @@ const openAIRequestScopedRetryMaxDelay = 8 * time.Second
 // Only capacity failures call this parser. Successful requests and ordinary
 // errors keep their existing retry policy and incur no hint parsing cost.
 func openAIRequestScopedRetryDelay(headers http.Header, body []byte) time.Duration {
+	return min(openAIRequestScopedUpstreamRetryDelay(headers, body), openAIRequestScopedRetryMaxDelay)
+}
+
+func openAIRequestScopedUpstreamRetryDelay(headers http.Header, body []byte) time.Duration {
 	for _, key := range []string{"Retry-After", "Retry-After-Ms"} {
 		unit := time.Second
 		if key == "Retry-After-Ms" {
@@ -56,15 +60,15 @@ func parseOpenAICapacityRetryDelay(raw string, unit time.Duration) time.Duration
 		}
 		// Clamp before converting: very large finite hints must not overflow
 		// time.Duration into a negative value and trigger an immediate retry.
-		if value >= float64(openAIRequestScopedRetryMaxDelay)/float64(unit) {
-			return openAIRequestScopedRetryMaxDelay
+		if value >= float64(time.Duration(1<<63-1))/float64(unit) {
+			return time.Duration(1<<63 - 1)
 		}
 		return time.Duration(value * float64(unit))
 	}
 	if unit == time.Second {
 		if resetAt, err := http.ParseTime(raw); err == nil {
 			if delay := time.Until(resetAt); delay > 0 {
-				return min(delay, openAIRequestScopedRetryMaxDelay)
+				return delay
 			}
 		}
 	}

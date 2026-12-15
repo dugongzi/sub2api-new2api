@@ -686,6 +686,8 @@ type UpstreamFailoverError struct {
 	StatusCode                  int
 	ResponseBody                []byte        // 上游响应体，用于错误透传规则匹配
 	ResponseHeaders             http.Header   // 上游响应头，用于透传 cf-ray/cf-mitigated/content-type 等诊断信息
+	UpstreamRetryAfter          time.Duration // Uncapped provider recovery hint for diagnostics.
+	OpenAICapacityShed          bool          // Retains classification after sanitized passthrough bodies.
 	SameAccountRetryDelay       time.Duration // 请求级容量错误的上游等待提示，不改变重试次数
 	SameAccountRetryMax         int           // Optional per-error cap on same-account replays.
 	SameAccountRetryDeadline    time.Time     // Optional deadline for same-account retries.
