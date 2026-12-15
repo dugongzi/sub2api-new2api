@@ -349,6 +349,19 @@ function mountModal(account = buildAccount()) {
 }
 
 describe('EditAccountModal', () => {
+  it('loads and saves the OAuth Codex compression override', async () => {
+    const account = { ...buildOpenAIOAuthParentAccount(), extra: { codex_request_compression_enabled: false } }
+    updateAccountMock.mockReset().mockResolvedValue(account)
+    const wrapper = mountModal(account)
+    const toggle = wrapper.get<HTMLInputElement>('[data-testid="codex-request-compression"]')
+    expect(toggle.element.checked).toBe(false)
+    await toggle.setValue(true)
+    await wrapper.get('#edit-account-form').trigger('submit.prevent')
+    await flushPromises()
+    expect(updateAccountMock.mock.calls[0]?.[1]?.extra?.codex_request_compression_enabled).toBe(true)
+    wrapper.unmount()
+  })
+
   it.each(['zhipu', 'minimax', 'opencode_go', 'command_code'])(
     'saves a scheduling threshold for %s', async platform => {
       const account = { ...buildAccount(), platform }

@@ -1,4 +1,7 @@
 export default {
+  codexRequestCompression: 'Codex 请求压缩（zstd）',
+  codexRequestCompressionDesc: '压缩 OAuth Codex 上游请求。沿用现有账号默认开启的行为，上游中转不支持 zstd 请求体时可关闭。',
+
         ignoreDefaultServiceTierDowngrade: '忽略上游 default 档位降级',
         ignoreDefaultServiceTierDowngradeDesc:
           '默认关闭。仅对自定义地址生效。若 Codex 中转始终回显 service_tier=default，开启后按出站 Fast / Ultrafast 档位计费。仍接受显式 flex 降级，不会升档。直连 OpenAI 官方 API 时始终按实际档位结算。',

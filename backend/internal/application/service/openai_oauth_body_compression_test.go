@@ -180,3 +180,16 @@ func BenchmarkOpenAIOAuthCodexBodyCompression(b *testing.B) {
 		}
 	})
 }
+
+func TestCodexCompressionUpstreamKeyCompatibility(t *testing.T) {
+	for _, tc := range []struct {
+		extra map[string]any
+		want  bool
+	}{
+		{nil, true}, {map[string]any{"codex_request_compression": false}, false},
+		{map[string]any{"codex_request_compression": true}, true},
+		{map[string]any{CodexRequestCompressionExtraKey: false, "codex_request_compression": true}, false},
+	} {
+		require.Equal(t, tc.want, isCodexRequestCompressionEnabled(&Account{Platform: PlatformOpenAI, Type: AccountTypeOAuth, Extra: tc.extra}))
+	}
+}

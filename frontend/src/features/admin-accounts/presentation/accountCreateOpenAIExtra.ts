@@ -4,6 +4,7 @@ import { applyOpenAIImageSizeTiersToExtra, type OpenAIImageSizeTier } from './op
 
 interface CreateOpenAIExtraState {
   openAIIgnoreDefaultTierDowngrade?: Ref<boolean>
+  codexRequestCompressionEnabled?: Ref<boolean>
   form: { platform: string; type: string }
   openAIImageSizeTiers: Ref<OpenAIImageSizeTier[]>
   accountCategory: Ref<string>
@@ -85,6 +86,9 @@ export function buildCreateOpenAIExtra(state: CreateOpenAIExtraState, base?: Rec
     extra.codex_thinking_tag_normalization_enabled = true
   } else {
     delete extra.codex_thinking_tag_normalization_enabled
+  }
+  if (form.type === 'oauth' && state.codexRequestCompressionEnabled) {
+    extra.codex_request_compression_enabled = state.codexRequestCompressionEnabled.value
   }
   extra.openai_long_context_billing_enabled = openAILongContextBillingEnabled.value
   if (state.openAIIgnoreDefaultTierDowngrade?.value) extra.openai_ignore_default_service_tier_downgrade = true

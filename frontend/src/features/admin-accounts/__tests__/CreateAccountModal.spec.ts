@@ -181,6 +181,20 @@ async function openCodexImportStep(toggleClicks = 0, requestIdHeader?: string) {
 }
 
 describe('CreateAccountModal creation options', () => {
+  it('persists an explicit disabled Codex compression override', async () => {
+    const wrapper = mountModal()
+    await selectButtonByText(wrapper, 'OpenAI')
+    const toggle = wrapper.get<HTMLInputElement>('[data-testid="codex-request-compression"]')
+    expect(toggle.element.checked).toBe(true)
+    await toggle.setValue(false)
+    await wrapper.get('form#create-account-form input[type="text"]').setValue('Codex compression')
+    await wrapper.get('form#create-account-form').trigger('submit.prevent')
+    await wrapper.get('[data-testid="import-codex-session"]').trigger('click')
+    await flushPromises()
+    expect(importCodexSessionMock.mock.calls[0]?.[0]?.extra?.codex_request_compression_enabled).toBe(false)
+    wrapper.unmount()
+  })
+
   beforeEach(() => {
     createAccountMock.mockReset().mockResolvedValue({ id: 43, platform: 'gemini', type: 'apikey' })
     probeUpstreamBillingMock.mockReset().mockResolvedValue({})

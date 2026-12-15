@@ -153,6 +153,7 @@ type EditorFields =
 
 export interface EditAccountUpdatePayloadContext extends EditorFields {
  openAIIgnoreDefaultTierDowngrade?: Ref<boolean>
+  codexRequestCompressionEnabled?: Ref<boolean>
   schedulingThreshold: () => number | null
   openAIImageSizeTiers?: Ref<OpenAIImageSizeTier[]>
   applyCodexWebSearchCapability: (credentials: UpdatePayload) => void
@@ -974,6 +975,9 @@ function applyOpenAIExtra(
     }
   } else {
     delete extra.codex_thinking_tag_normalization_enabled
+  }
+  if (account.type === 'oauth' && context.codexRequestCompressionEnabled) {
+    extra.codex_request_compression_enabled = context.codexRequestCompressionEnabled.value
   }
   if (account.type === "apikey" && context.openAIIgnoreDefaultTierDowngrade?.value) extra.openai_ignore_default_service_tier_downgrade = true
   else delete extra.openai_ignore_default_service_tier_downgrade

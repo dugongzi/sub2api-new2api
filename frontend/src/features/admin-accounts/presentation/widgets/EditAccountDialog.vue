@@ -26,6 +26,12 @@
           <small class="block">{{ t('admin.accounts.openai.ignoreDefaultServiceTierDowngradeDesc') }}</small>
         </span>
       </label>
+      <label v-if="account.platform === 'openai' && account.type === 'oauth'" class="flex items-start gap-3 rounded-lg border p-3">
+        <input v-model="codexRequestCompressionEnabled" data-testid="codex-request-compression" type="checkbox" />
+        <span>{{ t('admin.accounts.openai.codexRequestCompression') }}
+          <small class="block">{{ t('admin.accounts.openai.codexRequestCompressionDesc') }}</small>
+        </span>
+      </label>
       <EditAccountCredentialFields :context="editAccountCredentialContext" />
 
       <GrokMediaEligibilityField
@@ -409,6 +415,7 @@ const openAIImageSizeTiers = ref<OpenAIImageSizeTier[]>([...OPENAI_IMAGE_SIZE_TI
 // OAuth-only compatibility switch; default preserves namespace declarations.
 const openaiFlattenNamespacesEnabled = ref(false)
 const openAILongContextBillingEnabled = ref(false)
+const codexRequestCompressionEnabled = ref(true)
 const openAIIgnoreDefaultTierDowngrade = ref(false)
 // OpenAI 订阅档位（Plus/Pro/Free）手动覆盖值,存于 credentials.plan_type;'' 表示清空/自动识别
 const editPlanType = ref<string>('')
@@ -844,6 +851,7 @@ const syncFormFromAccount = (newAccount: Account | null) => {
     openaiPassthroughEnabled.value = extra?.openai_passthrough === true || extra?.openai_oauth_passthrough === true
     openaiFlattenNamespacesEnabled.value =
       newAccount.type === 'oauth' && extra?.openai_responses_flatten_namespaces === true
+    codexRequestCompressionEnabled.value = (extra?.codex_request_compression_enabled ?? extra?.codex_request_compression) !== false
     openAIIgnoreDefaultTierDowngrade.value = newAccount.type === "apikey" && extra?.openai_ignore_default_service_tier_downgrade === true
     const longContextBillingValue = extra?.openai_long_context_billing_enabled
     openAILongContextBillingEnabled.value = longContextBillingValue === true
@@ -1410,7 +1418,7 @@ const {
   handleMixedChannelConfirm,
   handleSubmit,
 } = useEditAccountSubmission({
-  openAIIgnoreDefaultTierDowngrade,
+  openAIIgnoreDefaultTierDowngrade, codexRequestCompressionEnabled,
   schedulingThreshold: () => thresholdEnabled.value ? schedulingThresholdPercent(thresholdPercent.value) : null,
   saveMediaMode: (id, updated) => mediaField.value?.save(id, updated),
   account: () => props.account, allowOverages, anthropicAPIKeyAuthScheme,
