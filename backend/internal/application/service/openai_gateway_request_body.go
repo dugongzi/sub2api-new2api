@@ -2271,11 +2271,18 @@ func normalizeOpenAIReasoningEffort(raw string) string {
 }
 
 func normalizeOpenAIReasoningEffortForModel(raw, model string) string {
-	effort := normalizeReasoningEffortMappingSource(raw)
-	if effort == "max" && usesLegacyOpenAIMaxEffort(model) {
-		return "xhigh"
+ if openai.GPT63ModelID(model) != "" { return normalizeReasoningEffortMappingSource(raw) }
+	rawNormalized := strings.ToLower(strings.TrimSpace(raw))
+	if (rawNormalized == "none" || rawNormalized == "minimal") && normalizeKnownOpenAICodexModel(model) == "gpt-6.1-terra" {
+		return "none"
 	}
-	return effort
+	if (rawNormalized == "none" || rawNormalized == "minimal") && (isOpenAIGPT6AstraModel(model) || isOpenAIGPT61SolModel(model)) {
+		return "low"
+	}
+	if rawNormalized == "max" && supportsOpenAIReasoningEffortMax(model) {
+		return "max"
+	}
+	return normalizeOpenAIReasoningEffort(raw)
 }
 
 func normalizeOpenAIReasoningEffortForUpstream(raw, model string) (string, bool) {
