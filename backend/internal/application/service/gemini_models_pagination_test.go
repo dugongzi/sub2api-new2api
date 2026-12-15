@@ -1,5 +1,11 @@
 package service
-import ("testing";"strings";"github.com/stretchr/testify/require")
+
+import (
+	"github.com/stretchr/testify/require"
+	"strings"
+	"testing"
+)
+
 func TestParseGeminiListModelsQuery(t *testing.T) {
 	q, err := ParseGeminiListModelsQuery("", "")
 	require.NoError(t, err)

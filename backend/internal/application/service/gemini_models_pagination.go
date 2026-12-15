@@ -1,6 +1,13 @@
 package service
 
-import ("errors";"fmt";"net/url";"strconv";"strings";"context")
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/url"
+	"strconv"
+	"strings"
+)
 
 const maxGeminiListModelsPageTokenLen = 4096
 
@@ -86,9 +93,10 @@ func buildGeminiModelsEndpointURL(normalizedBaseURL, sanitizedPath string, query
 	return u.String(), nil
 }
 
-
-func (s *GeminiMessagesCompatService) ForwardAIStudioGETWithQuery(ctx context.Context, account *Account, query GeminiListModelsQuery) (*UpstreamHTTPResult,error) {
- values,err := query.toURLValues()
- if err != nil { return nil,err }
- return s.forwardAIStudioGETWithQuery(ctx,account,"/v1beta/models",values)
+func (s *GeminiMessagesCompatService) ForwardAIStudioGETWithQuery(ctx context.Context, account *Account, query GeminiListModelsQuery) (*UpstreamHTTPResult, error) {
+	values, err := query.toURLValues()
+	if err != nil {
+		return nil, err
+	}
+	return s.forwardAIStudioGETWithQuery(ctx, account, "/v1beta/models", values)
 }

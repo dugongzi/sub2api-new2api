@@ -200,6 +200,8 @@ func (h *GatewayHandler) Responses(c *gin.Context) {
 		APIKeyID:  apiKey.ID,
 	}
 	sessionHash := h.gatewayService.GenerateSessionHash(parsedReq)
+ if effectiveAPIKeyPlatform(c,apiKey) == service.PlatformGemini && sessionHash != "" { sessionHash = "gemini:"+sessionHash }
+ service.SetOpenAIHTTPResponseOwner(c,subject.UserID,apiKey.ID)
 
 	// 3. Account selection + failover loop
 	fs := NewFailoverState(h.maxAccountSwitches, false)
@@ -332,7 +334,14 @@ func (h *GatewayHandler) Responses(c *gin.Context) {
 		}
 		var result *service.ForwardResult
 		setActualUpstreamEndpoint(c, "")
-		if shouldUseAntigravityCompat(account) {
+        if account.Platform == service.PlatformGemini {
+          if h.geminiCompatService == nil {
+            h.responsesErrorResponse(c,http.StatusBadGateway,"upstream_error","Gemini compatibility service is not configured")
+            if accountReleaseFunc != nil { accountReleaseFunc() }
+            return
+          }
+          result,err = h.geminiCompatService.ForwardAsResponses(requestCtx,c,account,forwardBody)
+        } else if shouldUseAntigravityCompat(account) {
 			if h.antigravityGatewayService == nil {
 				h.responsesErrorResponse(c, http.StatusBadGateway, "upstream_error", "Antigravity compatibility service is not configured")
 				if accountReleaseFunc != nil {
