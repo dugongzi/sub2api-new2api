@@ -3004,7 +3004,7 @@ func (s *OpenAIGatewayService) handleNonStreamingResponsePassthrough(
 	// Some upstreams (e.g. other sub2api instances) may return SSE even when
 	// stream=false was requested. Without this conversion the client would
 	// receive raw SSE text or a terminal event with empty output.
-	if isEventStreamResponse(resp.Header) || bodyHasSSEFraming(body) {
+	if _, hasUsage := extractOpenAIUsageFromJSONBytes(body); bodyHasSSEFraming(body) || (isEventStreamResponse(resp.Header) && !hasUsage) {
 		return s.handlePassthroughSSEToJSONWithAccount(resp, c, body, originalModel, mappedModel, account)
 	}
 	if failurePayload, failure := extractOpenAIJSONFailureEnvelope(body); failure {
@@ -3056,6 +3056,10 @@ func (s *OpenAIGatewayService) handleNonStreamingResponsePassthrough(
 	body = restoreCodexToolNamesFromContext(c, body) // W passthrough.go:2404
 	body = restoreOpenAIResponsesInstructionsEchoInResponse(c, body)
 	if !writeOpenAICompactSSEBridge(c, resp.StatusCode, body) {
+		if isEventStreamResponse(resp.Header) {
+			contentType = "application/json"
+			c.Writer.Header().Set("Content-Type", contentType)
+		}
 		c.Data(resp.StatusCode, contentType, body)
 	}
 	return &openaiNonStreamingResultPassthrough{

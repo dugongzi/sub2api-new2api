@@ -337,6 +337,7 @@ func (s *httpUpstreamService) doTrustedRouteWithVirtualClientKey(req *http.Reque
 		resp, err = servertiming.Do(experimentalHTTPClientForRequest(entry.experimentalReqClient, req), req)
 	} else {
 		client := entry.clientForRequest(req)
+		client = s.httpClientWithGzip(client)
 		resp, err = servertiming.Do(client, req)
 	}
 	if err != nil {
@@ -431,6 +432,7 @@ func (s *httpUpstreamService) doTrustedWithTLSRouteAndVirtualClientKey(req *http
 		resp, err = servertiming.Do(experimentalHTTPClientForRequest(entry.experimentalReqClient, req), req)
 	} else {
 		client := entry.clientForRequest(req)
+		client = s.httpClientWithGzip(client)
 		resp, err = servertiming.Do(client, req)
 	}
 	if err != nil {

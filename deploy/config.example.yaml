@@ -247,6 +247,11 @@ security:
 # 网关配置
 # =============================================================================
 gateway:
+  # Upstream hosts whose replayable JSON request bodies are gzip-compressed.
+  # Empty disables the feature. Exact hosts and "*.example.com" wildcards are supported.
+  # 需要 gzip 压缩上游 JSON 请求体的主机白名单（空=关闭）。
+  # 支持精确主机名和 "*.example.com" 通配。
+  upstream_gzip_request_hosts: []
   # Minimum max_output_tokens when converting Chat Completions or Anthropic requests to Responses (minimum 16, default 128)
   # Chat Completions 或 Anthropic 请求转换为 Responses 时的最小 max_output_tokens（最小 16，默认 128）
   min_output_tokens: 128

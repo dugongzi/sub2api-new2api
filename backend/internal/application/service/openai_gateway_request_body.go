@@ -2273,6 +2273,9 @@ func normalizeOpenAIReasoningEffortForUpstream(raw, model string) (string, bool)
 // has a distinct max level. Other models retain the legacy max -> xhigh
 // normalization for compatibility with their upstream contract.
 func supportsOpenAIReasoningEffortMax(model string) bool {
+	if strings.EqualFold(strings.ReplaceAll(lastOpenAIModelSegment(model), "_", "-"), "minimax-m4") {
+		return true
+	}
 	if isOpenAIGPT56Model(model) || isOpenAIGPT6Model(model) {
 		return true
 	}
