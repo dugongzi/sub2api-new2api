@@ -2,7 +2,7 @@
   <BaseDialog :show="show" :title="t('admin.users.attributes.title')" width="wide" @close="emit('close')">
     <div class="space-y-4">
       <!-- Header with Add Button -->
-      <div class="flex items-center justify-between">
+      <div class="flex flex-wrap items-center justify-between gap-3">
         <p class="text-sm text-gray-500 dark:text-dark-400">
           {{ t('admin.users.attributes.description') }}
         </p>
@@ -48,7 +48,7 @@
 
           <!-- Attribute Info -->
           <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2 [overflow-wrap:anywhere]">
               <span class="font-medium text-gray-900 dark:text-white">{{ attr.name }}</span>
               <span class="rounded bg-gray-100 px-1.5 py-0.5 font-mono text-xs text-gray-500 dark:bg-dark-700 dark:text-dark-400">
                 {{ attr.key }}
@@ -143,7 +143,7 @@
       <!-- Options (for select/multi_select) -->
       <div v-if="form.type === 'select' || form.type === 'multi_select'" class="space-y-2">
         <label class="input-label">{{ t('admin.users.attributes.options') }}</label>
-        <div v-for="(option, index) in form.options" :key="getOptionKey(option)" class="flex items-center gap-2">
+        <div v-for="(option, index) in form.options" :key="getOptionKey(option)" class="flex flex-wrap items-center gap-2 [overflow-wrap:anywhere]">
           <input
             v-model="option.value"
             type="text"
@@ -196,11 +196,11 @@
 
       <!-- Required & Enabled -->
       <div class="flex items-center gap-6">
-        <label class="flex items-center gap-2">
+        <label class="flex flex-wrap items-center gap-2 [overflow-wrap:anywhere]">
           <input v-model="form.required" type="checkbox" class="h-4 w-4 rounded border-gray-300 text-primary-600" />
           <span class="text-sm text-gray-700 dark:text-gray-300">{{ t('admin.users.attributes.required') }}</span>
         </label>
-        <label class="flex items-center gap-2">
+        <label class="flex flex-wrap items-center gap-2 [overflow-wrap:anywhere]">
           <input v-model="form.enabled" type="checkbox" class="h-4 w-4 rounded border-gray-300 text-primary-600" />
           <span class="text-sm text-gray-700 dark:text-gray-300">{{ t('admin.users.attributes.enabled') }}</span>
         </label>

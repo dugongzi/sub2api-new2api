@@ -494,6 +494,7 @@ export default {
 
     // Users Management
     users: {
+    sortAllMatchingUsers: '对全部匹配用户排序',
       title: '用户管理',
       description: '管理用户账户和权限',
       createUser: '创建用户',

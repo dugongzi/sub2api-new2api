@@ -494,6 +494,7 @@ export default {
 
     // Users
     users: {
+    sortAllMatchingUsers: 'Sort all matching users',
       title: 'User Management',
       description: 'Manage users and their permissions',
       createUser: 'Create User',
