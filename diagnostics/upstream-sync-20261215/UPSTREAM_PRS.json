@@ -1,0 +1,223 @@
+{
+  "baseline": "874e1b337",
+  "upstream": "b0d971761",
+  "local_start": "9ef4a3ff1",
+  "pull_requests": [
+    {
+      "pr": 9250,
+      "sha": "f8c9792d7b9d385ccec60fd3f8651753104d4722",
+      "title": "Merge pull request #9250 from HuntercodeT/fix/deps-dompurify-3.5.0",
+      "status": "covered-local-newer-dependency"
+    },
+    {
+      "pr": 9225,
+      "sha": "725b235f97c8f704e03c293f4ea897eebe2790c5",
+      "title": "Merge pull request #9225 from debug-zhang/fix/3210-api-key-existence-oracle",
+      "status": "adapted-reverification-running"
+    },
+    {
+      "pr": 9146,
+      "sha": "5720d10c3813e248303217ca8f440da4bc196cb4",
+      "title": "Merge pull request #9146 from erywim/fix/balance-low-notify-dedup",
+      "status": "adapted-reverification-running"
+    },
+    {
+      "pr": 9247,
+      "sha": "ec68ce4f87cb73387a3745c13e34fe57f18e505b",
+      "title": "Merge pull request #9247 from Sjeary/fix/users-global-usage-sort",
+      "status": "pending"
+    },
+    {
+      "pr": 9223,
+      "sha": "7a09fbf16770d07cae1e98dd4805fb0a6908d9cc",
+      "title": "Merge pull request #9223 from r266-tech/codex/ccswitch-codex-transport",
+      "status": "pending"
+    },
+    {
+      "pr": 9078,
+      "sha": "49ef0328a5d8146cc18c458bfcf122327add562b",
+      "title": "Merge pull request #9078 from xidongyuandong/fix/codex-catalog-auto-refresh-v0.2.25",
+      "status": "pending"
+    },
+    {
+      "pr": 9224,
+      "sha": "d63c48cf624d7407b3072e9847d44bce8860e309",
+      "title": "Merge pull request #9224 from debug-zhang/fix/8966-reasoning-only-completed",
+      "status": "pending"
+    },
+    {
+      "pr": 9217,
+      "sha": "57ddb49706a3038ce1b36e21b749e89d0e2fbddc",
+      "title": "Merge pull request #9217 from debug-zhang/fix/5010-proxy-circuit-diagnosis",
+      "status": "pending"
+    },
+    {
+      "pr": 9236,
+      "sha": "484625a239c348a4014cd1a8b6b95ef9f8f996b8",
+      "title": "Merge pull request #9236 from r266-tech/codex/antigravity-retry-after",
+      "status": "adapted-reverification-running"
+    },
+    {
+      "pr": 8302,
+      "sha": "f7ec8b3ceef2076f2d8ee8e5ec702cbf099149d9",
+      "title": "Merge pull request #8302 from xz-dev/fix/http-bridge-unresolved-previous-response-id",
+      "status": "adapted-first-batch"
+    },
+    {
+      "pr": 9256,
+      "sha": "a2cd083dcec1a9dcc8a337c34ea05c5deda7fc40",
+      "title": "Merge pull request #9256 from Wei-Shaw/fix/ws-bridge-reconcile-8302",
+      "status": "adapted-first-batch"
+    },
+    {
+      "pr": 9252,
+      "sha": "cd412f6c099603edcbc7cdce3cd9ab58b801c287",
+      "title": "Merge pull request #9252 from Wei-Shaw/fix/9183-capacity-shed-long-retry-after",
+      "status": "pending"
+    },
+    {
+      "pr": 9253,
+      "sha": "af6a5c3d0c7cc1bd4531cfedf2ce43670d2d1e88",
+      "title": "Merge pull request #9253 from Wei-Shaw/fix/9156-gpt-image-26-unified-generations",
+      "status": "pending"
+    },
+    {
+      "pr": 8560,
+      "sha": "9ac8925fe9930ddf9f395eca843750a27a89362d",
+      "title": "Merge pull request #8560 from weicheng59/fix/openai-capacity-shed-strip-retry-after",
+      "status": "pending"
+    },
+    {
+      "pr": 9214,
+      "sha": "2f39007e8641daab51310f84a29d8037bb17741b",
+      "title": "Merge pull request #9214 from dzolv/fix/ws-http-bridge-window-and-delegation",
+      "status": "pending"
+    },
+    {
+      "pr": 9251,
+      "sha": "4f621a5a10c1e99882d5af4adc96de64f5f2ad2b",
+      "title": "Merge pull request #9251 from dzolv/fix/gemini-list-models-pagination",
+      "status": "pending"
+    },
+    {
+      "pr": 9254,
+      "sha": "3f99496496323d2af30ad0ec044451ef2e58a3ea",
+      "title": "Merge pull request #9254 from Sjeary/fix/users-mobile-layout",
+      "status": "pending"
+    },
+    {
+      "pr": 9255,
+      "sha": "c589c121ec918e82055efca348a69a11f23f2aa2",
+      "title": "Merge pull request #9255 from zanyatta/fix/xai-input-too-large",
+      "status": "pending"
+    },
+    {
+      "pr": 9258,
+      "sha": "eb413d9b3922be9fd7374abe18741b8b86189561",
+      "title": "Merge pull request #9258 from zriyox/fix/payment-expired-order-recovery",
+      "status": "pending"
+    },
+    {
+      "pr": 7114,
+      "sha": "b8de02a482449412a4cc56827464da896d47952f",
+      "title": "Merge pull request #7114 from alfadb/feature/composite-ollama-unified",
+      "status": "pending"
+    },
+    {
+      "pr": 9269,
+      "sha": "8cd45b9990521fbf343bc9eb0dfbd40b76b0ad81",
+      "title": "Merge pull request #9269 from Wei-Shaw/fix/vue-i18n-ghsa-9qc3-h48f-7h96",
+      "status": "covered-local-newer-dependency"
+    },
+    {
+      "pr": 9274,
+      "sha": "1e69e6b8e062246b3002ebefb1d1fcef339943bc",
+      "title": "Merge pull request #9274 from Wei-Shaw/fix/pr7114-p0-p1-regressions",
+      "status": "pending"
+    },
+    {
+      "pr": 9278,
+      "sha": "e0685ff08ea64e1fb5add8c72d4486f058efc4a2",
+      "title": "Merge pull request #9278 from Wei-Shaw/fix/gemini-compat-pdf-responses-grounding",
+      "status": "pending"
+    },
+    {
+      "pr": 9286,
+      "sha": "22ae534d65d2f75355e7c24a5a39f70616ab0efe",
+      "title": "Merge pull request #9286 from debug-zhang/docs/nginx-client-body-timeout",
+      "status": "adapted-first-batch"
+    },
+    {
+      "pr": 9287,
+      "sha": "aedd0e325a176d0627b641343a3913e528d7022f",
+      "title": "Merge pull request #9287 from debug-zhang/fix/9245-retry-limit-log-semantics",
+      "status": "pending"
+    },
+    {
+      "pr": 9284,
+      "sha": "1314a9ef7d13091286720d9982b85cc2d958d108",
+      "title": "Merge pull request #9284 from debug-zhang/fix/sse-reader-panic-recovery",
+      "status": "adapted-first-batch"
+    },
+    {
+      "pr": 9275,
+      "sha": "cb7d83cd00a22a0c6019bd21c61b25d3ce513c2b",
+      "title": "Merge pull request #9275 from erywim/fix/non-streaming-responses-usage",
+      "status": "adapted-first-batch"
+    },
+    {
+      "pr": 9212,
+      "sha": "4d3d893e3b28c5156285db4ac1fd926298f75ac2",
+      "title": "Merge pull request #9212 from magisk-k/feat/codex-request-zstd",
+      "status": "pending"
+    },
+    {
+      "pr": 9261,
+      "sha": "ef245b0b5931ebff52ce8ffeef856866b2cc3b83",
+      "title": "Merge pull request #9261 from adamcjm/feat/upstream-gzip-request",
+      "status": "adapted-first-batch"
+    },
+    {
+      "pr": 9295,
+      "sha": "365fdc37f9c734988e4d95a12c746626365e0422",
+      "title": "Merge pull request #9295 from QWEA0/fix/minimax-m4-billing-effort",
+      "status": "adapted-first-batch"
+    },
+    {
+      "pr": 9264,
+      "sha": "50481942071ea7b0a68e407d324b00730eb719e2",
+      "title": "Merge pull request #9264 from wc4440222/fix/glm54-low-reasoning-effort",
+      "status": "adapted-first-batch"
+    },
+    {
+      "pr": 7924,
+      "sha": "741c287a78c0d70dbfeaed0c7d2ee7a84f962495",
+      "title": "Merge pull request #7924 from xuhaihan/feat/openai-auto-reset-trigger-windows",
+      "status": "pending"
+    },
+    {
+      "pr": 9330,
+      "sha": "06b3593160b0b7659c19fea636b19c3a8725318c",
+      "title": "Merge pull request #9330 from r266-tech/codex/openai-cooldown-model-aliases",
+      "status": "pending"
+    },
+    {
+      "pr": 9361,
+      "sha": "b87e267281b2be14ae63535719a7eae2e24a28b1",
+      "title": "Merge pull request #9361 from apple050620312/chore/go-1.27.5-go-2026-7052",
+      "status": "adapted-first-batch"
+    },
+    {
+      "pr": 9367,
+      "sha": "cb0813959bfbe43702f7eaf4067589bafa0b2f4e",
+      "title": "Merge pull request #9367 from Wei-Shaw/feat/openai-apikey-ignore-default-tier-downgrade",
+      "status": "pending"
+    },
+    {
+      "pr": 9376,
+      "sha": "1fbcfbedb2318a3aa16905e007e6820ac9cf5868",
+      "title": "Merge pull request #9376 from Wei-Shaw/feat/openai-gpt-6.3-astra",
+      "status": "pending"
+    }
+  ]
+}

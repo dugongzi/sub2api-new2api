@@ -1536,10 +1536,12 @@ W #7679 的白名单能力已由本地提交 `dfee9622a`、`c588447b1` 接入。
 - 风控页、Prompt 审计页及设置页 Vitest 16 文件、80 项通过。`pnpm --dir frontend run typecheck` 退出 0。
 - Docker 直接运行 `tools/check-docs.sh` 时 Windows CRLF 使版本匹配失败。只读挂载 LF 版临时 go.mod 后重跑，输出 `Documentation checks passed.`。
 
-## 2026-12-15 ??????????
+## 2026-12-15 upstream sync in progress
 
-???? `9ef4a3ff1`????? `874e1b337..b0d971761`????? 36 ? PR ? 5 ?????????????????????????????
+Local start `9ef4a3ff1`, upstream range `874e1b337..b0d971761`. The first-parent interval contains 36 PRs and 5 other commits. This is a partial integration. The per-PR ledger is diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json.
 
-- ????? #9361?#9261?#9264?#9295?#9284?#9275?#8302?#9256?#9286 ? CLA ???????????? Action SHA?Gzip ?? `gateway.upstream_gzip_request_hosts` ??????????????? deploy/EDGE_SECURITY.md?
-- Docker Go 1.27.5?backend ??? `go test -tags=unit -run 'Test.*(NonStreaming|Gzip|GZip|NormalizeGLM|MiniMaxM4|MinimaxM4|OpenAIStreamReaderRecoversPanic|HTTPBridge|HttpBridge)' ./internal/application/service ./internal/infrastructure/repository`?service ?? ok 6.768s?repository ?? ok (cached)?Git Bash ?? `bash tools/check-docs.sh` ?? Documentation checks passed.
-- #9250 ? #9269 ?????????? DOMPurify 3.5.1?vue-i18n 11.4.25 ???
+- First batch commit `3de6e5960` covers Go 1.27.5, opt-in upstream Gzip, GLM reasoning, MiniMax M4 billing, SSE panic recovery, JSON usage under an SSE content type, WebSocket HTTP bridge continuation, deployment timeout guidance and CLA comment filtering. The pinned Action SHA is retained.
+- Docker Go 1.27.5, backend working directory, `go test -tags=unit -run 'Test.*(NonStreaming|Gzip|GZip|NormalizeGLM|MiniMaxM4|MinimaxM4|OpenAIStreamReaderRecoversPanic|HTTPBridge|HttpBridge)' ./internal/application/service ./internal/infrastructure/repository` passed. Service output was `ok 6.768s`, repository output was `ok (cached)`.
+- Git Bash `bash tools/check-docs.sh` output was `Documentation checks passed.`.
+- DOMPurify 3.5.1 and vue-i18n 11.4.25 already cover #9250 and #9269.
+- Temporary worktrees outside the repository disappeared during execution. Only committed changes survived. Work resumed under .bin/upstream-20261215, with per-batch commits to preserve progress. Previously passing uncommitted work must be reconstructed and reverified.
