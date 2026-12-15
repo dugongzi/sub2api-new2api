@@ -164,8 +164,12 @@ func (b *sameAccountRetryBudget) wait(ctx context.Context, accountID int64, limi
 	if !retry {
 		return FailoverExhausted
 	}
+	remaining := time.Duration(0)
+	if !b.deadline.IsZero() {
+		remaining = max(time.Until(b.deadline), 0)
+	}
 	log.Warn(event, zap.Int64("account_id", accountID), zap.Int("upstream_status", failure.StatusCode),
-		zap.Int("retry_limit", limit), zap.Int("retry_count", count), zap.Duration("retry_delay", delay))
+		zap.Int("retry_limit", limit), zap.Int("retry_count", count), zap.Duration("retry_delay", delay), zap.Duration("retry_budget_remaining", remaining))
 	if !sleepWithContext(ctx, delay) || ctx.Err() != nil {
 		return FailoverCanceled
 	}
