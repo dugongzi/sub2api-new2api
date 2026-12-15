@@ -13,31 +13,41 @@
       "pr": 9225,
       "sha": "725b235f97c8f704e03c293f4ea897eebe2790c5",
       "title": "Merge pull request #9225 from debug-zhang/fix/3210-api-key-existence-oracle",
-      "status": "adapted-reverification-running"
+      "status": "adapted-focused-tests-passed-full-verification-pending",
+      "local_commit": "cf6ba5aad",
+      "capability_complete": false
     },
     {
       "pr": 9146,
       "sha": "5720d10c3813e248303217ca8f440da4bc196cb4",
       "title": "Merge pull request #9146 from erywim/fix/balance-low-notify-dedup",
-      "status": "adapted-reverification-running"
+      "status": "adapted-focused-tests-passed-full-verification-pending",
+      "local_commit": "cf6ba5aad",
+      "capability_complete": false
     },
     {
       "pr": 9247,
       "sha": "ec68ce4f87cb73387a3745c13e34fe57f18e505b",
       "title": "Merge pull request #9247 from Sjeary/fix/users-global-usage-sort",
-      "status": "pending"
+      "status": "adapted-focused-tests-passed-full-verification-pending",
+      "local_commit": "306d95c4f",
+      "capability_complete": false
     },
     {
       "pr": 9223,
       "sha": "7a09fbf16770d07cae1e98dd4805fb0a6908d9cc",
       "title": "Merge pull request #9223 from r266-tech/codex/ccswitch-codex-transport",
-      "status": "pending"
+      "status": "adapted-focused-tests-passed-full-verification-pending",
+      "local_commit": "987bdc3a5",
+      "capability_complete": false
     },
     {
       "pr": 9078,
       "sha": "49ef0328a5d8146cc18c458bfcf122327add562b",
       "title": "Merge pull request #9078 from xidongyuandong/fix/codex-catalog-auto-refresh-v0.2.25",
-      "status": "pending"
+      "status": "adapted-focused-tests-passed-full-verification-pending",
+      "local_commit": "df2bd3402",
+      "capability_complete": false
     },
     {
       "pr": 9224,
@@ -55,7 +65,9 @@
       "pr": 9236,
       "sha": "484625a239c348a4014cd1a8b6b95ef9f8f996b8",
       "title": "Merge pull request #9236 from r266-tech/codex/antigravity-retry-after",
-      "status": "adapted-reverification-running"
+      "status": "adapted-focused-tests-passed-full-verification-pending",
+      "local_commit": "cf6ba5aad",
+      "capability_complete": false
     },
     {
       "pr": 8302,
@@ -97,19 +109,25 @@
       "pr": 9251,
       "sha": "4f621a5a10c1e99882d5af4adc96de64f5f2ad2b",
       "title": "Merge pull request #9251 from dzolv/fix/gemini-list-models-pagination",
-      "status": "pending"
+      "status": "adapted-focused-tests-passed-full-verification-pending",
+      "local_commit": "df2bd3402",
+      "capability_complete": false
     },
     {
       "pr": 9254,
       "sha": "3f99496496323d2af30ad0ec044451ef2e58a3ea",
       "title": "Merge pull request #9254 from Sjeary/fix/users-mobile-layout",
-      "status": "pending"
+      "status": "adapted-focused-tests-passed-full-verification-pending",
+      "local_commit": "d0e76e821",
+      "capability_complete": false
     },
     {
       "pr": 9255,
       "sha": "c589c121ec918e82055efca348a69a11f23f2aa2",
       "title": "Merge pull request #9255 from zanyatta/fix/xai-input-too-large",
-      "status": "pending"
+      "status": "adapted-focused-tests-passed-full-verification-pending",
+      "local_commit": "323254693",
+      "capability_complete": false
     },
     {
       "pr": 9258,
@@ -199,7 +217,9 @@
       "pr": 9330,
       "sha": "06b3593160b0b7659c19fea636b19c3a8725318c",
       "title": "Merge pull request #9330 from r266-tech/codex/openai-cooldown-model-aliases",
-      "status": "pending"
+      "status": "adapted-focused-tests-passed-full-verification-pending",
+      "local_commit": "7c8960c37",
+      "capability_complete": false
     },
     {
       "pr": 9361,
@@ -211,13 +231,17 @@
       "pr": 9367,
       "sha": "cb0813959bfbe43702f7eaf4067589bafa0b2f4e",
       "title": "Merge pull request #9367 from Wei-Shaw/feat/openai-apikey-ignore-default-tier-downgrade",
-      "status": "pending"
+      "status": "adapted-focused-tests-passed-full-verification-pending",
+      "local_commit": "dc516281c",
+      "capability_complete": false
     },
     {
       "pr": 9376,
       "sha": "1fbcfbedb2318a3aa16905e007e6820ac9cf5868",
       "title": "Merge pull request #9376 from Wei-Shaw/feat/openai-gpt-6.3-astra",
-      "status": "pending"
+      "status": "adapted-focused-tests-passed-full-verification-pending",
+      "local_commit": "52cb443e2",
+      "capability_complete": false
     }
   ]
 }

@@ -1545,3 +1545,10 @@ Local start `9ef4a3ff1`, upstream range `874e1b337..b0d971761`. The first-parent
 - Git Bash `bash tools/check-docs.sh` output was `Documentation checks passed.`.
 - DOMPurify 3.5.1 and vue-i18n 11.4.25 already cover #9250 and #9269.
 - Temporary worktrees outside the repository disappeared during execution. Only committed changes survived. Work resumed under .bin/upstream-20261215, with per-batch commits to preserve progress. Previously passing uncommitted work must be reconstructed and reverified.
+
+### 2026-12-15 additional adaptation batches
+
+- Commits `cf6ba5aad` through `dc516281c` adapt Antigravity Retry-After, balance notification deduplication, generic custom-key rejection, Grok context errors, Gemini pagination, Codex catalog format, CC Switch transport selection, server-side user usage sorting, responsive usage detail, mapped-model cooldown and custom relay tier handling. Focused logs are retained in the active worktree. Full regression and final integration remain pending.
+- `52cb443e2` adds GPT-6.3 Astra normalization, dated snapshots, reasoning ceilings including Persistent mode, sampling cleanup, fallback/catalog pricing, long-context subscription exemptions, Codex metadata and frontend model options. Docker Go 1.27.5 `go test -mod=mod -tags=unit -run TestGPT63 ./internal/shared/openai ./internal/shared/apicompat ./internal/application/service ./internal/transport/http/handler` passed. Actual package output was `ok 0.009s`, `ok 0.011s`, `ok 5.263s`, and `ok 0.061s [no tests to run]`. The command does not cover handler tests without GPT63 in their names.
+- Frontend GPT-6.3 configuration and whitelist checks passed with 3 files and 46 tests. `pnpm --dir frontend run typecheck` had exposed the prior tier UI's invalid `form.platform` reference in EditAccountDialog.vue. It now reads `account.platform`, and rerunning typecheck produced no TypeScript errors.
+- Reasoning-only completion focused service tests passed with `ok 5.182s`. WebSocket window/delegation changes are under validation. The final target branch has not received these batches and nothing has been pushed.
