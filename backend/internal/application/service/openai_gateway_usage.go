@@ -177,8 +177,7 @@ func resolveOpenAIBillingServiceTier(account *Account, requested, observed *stri
 	if resolution.Observed == "" || resolution.Observed == resolution.Requested {
 		return resolution
 	}
-	if account != nil && account.IsOpenAI() &&
-		(account.Type == AccountTypeOAuth || account.Type == AccountTypeSetupToken) &&
+	if account != nil && account.IgnoresOpenAIDefaultServiceTierDowngrade() &&
 		resolution.Observed == "default" {
 		return resolution
 	}

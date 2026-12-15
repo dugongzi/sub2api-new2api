@@ -11,6 +11,7 @@ import (
 )
 
 type bulkOpenAISettings struct {
+	ignoreDefaultServiceTierDowngrade bool
 	longContextBilling      bool
 	endpointCapabilities    bool
 	responsesMode           bool
@@ -20,7 +21,7 @@ type bulkOpenAISettings struct {
 }
 
 func (s bulkOpenAISettings) any() bool {
-	return s.longContextBilling || s.endpointCapabilities || s.responsesMode || s.customRelay
+	return s.ignoreDefaultServiceTierDowngrade || s.longContextBilling || s.endpointCapabilities || s.responsesMode || s.customRelay
 }
 
 func normalizeBulkOpenAISettings(input *BulkUpdateAccountsInput) (bulkOpenAISettings, error) {
@@ -31,6 +32,13 @@ func normalizeBulkOpenAISettings(input *BulkUpdateAccountsInput) (bulkOpenAISett
 
 	if _, exists := input.Extra[openAILongContextBillingEnabledKey]; exists {
 		settings.longContextBilling = true
+	}
+
+	if _, exists := input.Extra[OpenAIIgnoreDefaultServiceTierDowngradeExtraKey]; exists {
+		settings.ignoreDefaultServiceTierDowngrade = true
+		if err := ValidateOpenAIIgnoreDefaultServiceTierDowngradeExtra(PlatformOpenAI, input.Extra); err != nil {
+			return settings, err
+		}
 	}
 
 	if raw, exists := input.Credentials[openAIEndpointCapabilitiesCredentialKey]; exists {
@@ -171,6 +179,14 @@ func invalidBulkOpenAIResponsesMode() error {
 	)
 }
 
+func validateOpenAITierEndpoint(credentials map[string]any) error {
+	baseURL, _ := credentials["base_url"].(string)
+	if !isCustomOpenAITierEndpoint(baseURL) {
+		return infraerrors.BadRequest("OPENAI_TIER_CUSTOM_ENDPOINT_REQUIRED", "ignoring default service_tier downgrade requires a custom HTTP(S) base URL")
+	}
+	return nil
+}
+
 func validateBulkOpenAISettingsTargets(
 	input *BulkUpdateAccountsInput,
 	settings bulkOpenAISettings,
@@ -197,6 +213,21 @@ func validateBulkOpenAISettingsTargets(
 				return 0, invalidBulkOpenAITarget(accountID, "long-context billing requires an OpenAI OAuth, setup-token, or API-key account")
 			} else if account.IsShadow() {
 				inheritedCount++
+			}
+		}
+
+		if settings.ignoreDefaultServiceTierDowngrade {
+			if account.Platform != PlatformOpenAI || account.Type != AccountTypeAPIKey {
+				return 0, invalidBulkOpenAITarget(accountID, "ignoring default service_tier downgrade requires an OpenAI API-key account")
+			}
+			if input.Extra[OpenAIIgnoreDefaultServiceTierDowngradeExtraKey] == true {
+				credentials := account.Credentials
+				if _, changed := input.Credentials["base_url"]; changed {
+					credentials = input.Credentials
+				}
+				if err := validateOpenAITierEndpoint(credentials); err != nil {
+					return 0, invalidBulkOpenAITarget(accountID, err.Error())
+				}
 			}
 		}
 
