@@ -452,6 +452,7 @@ func TestBuildCodexModelsManifestForGroupMergesOpenCodeGoSyncedMetadata(t *testi
 		[]string{publicModel},
 	)
 	require.NoError(t, err)
+	require.Contains(t, repo.platforms, PlatformOllamaCloud)
 	require.Contains(t, repo.platforms, PlatformOpenCodeGo)
 	require.Contains(t, repo.platforms, PlatformCommandCode)
 
@@ -782,6 +783,8 @@ func TestBuildCodexModelsManifestForGroupFallsBackToSchedulableWhenAvailabilityL
 	}
 	svc := &GatewayService{accountRepo: repo}
 
+	// composite 归属模型下跨平台声明返回稳定候选池（去重升序）而非裸 Ambiguous；
+	// 只有 OpenAI 网关族的 OAuth 声明方会被标记 OpenAIGatewayOAuthClaimed。
 	body, err := svc.BuildCodexModelsManifestForGroup(
 		context.Background(), &Group{ID: groupID, Platform: PlatformOpenAI}, "", []string{"my-coder"},
 	)

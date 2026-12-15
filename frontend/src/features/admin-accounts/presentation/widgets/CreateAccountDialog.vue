@@ -38,6 +38,7 @@
         </span>
       </label>
       <CreateAccountCredentialFields :context="createAccountCredentialContext" />
+ <OllamaCloudAccountFields v-if="form.platform === 'ollama_cloud'" v-model="ollamaSettings" />
 
       <OpenAIImageSizeTiersField v-if="form.platform === 'openai'" v-model="openAIImageSizeTiers" />
 
@@ -112,6 +113,8 @@
 </template>
 
 <script setup lang="ts">
+import OllamaCloudAccountFields from './OllamaCloudAccountFields.vue'
+import { defaultOllamaCloudSettings, applyOllamaCloudCredentials } from '../ollamaCloudCredentials'
 import { isCustomOpenAIBaseUrl } from '../openaiServiceTierBilling'
 
 import AccountSchedulingThresholdField from './AccountSchedulingThresholdField.vue'
@@ -309,6 +312,7 @@ const currentOAuthError = computed(() => {
 const oauthFlowRef = ref<OAuthFlowExposed | null>(null)
 
 // State
+const ollamaSettings = ref(defaultOllamaCloudSettings())
 const step = ref(1)
 const submitting = ref(false)
 const accountCategory = ref<'oauth-based' | 'apikey' | 'bedrock' | 'service_account'>('oauth-based') // UI selection for account category
@@ -1308,6 +1312,7 @@ const handleSubmit = async () => {
     openCodeProtocolRules: openCodeProtocolRules.value, zhipuOrganization: zhipuOrganization.value,
     zhipuProject: zhipuProject.value,
   })
+  if (form.platform === 'ollama_cloud' && !applyOllamaCloudCredentials(credentials,ollamaSettings.value)) { appStore.showError(t('admin.accounts.ollamaCloud.accountMode.monthlyCreditUsdInvalid')); return }
   if (form.platform === 'gemini') {
     credentials.tier_id = geminiTierAIStudio.value
     applyExplicitCacheUpstreamCredentials(

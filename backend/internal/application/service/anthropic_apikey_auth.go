@@ -30,7 +30,7 @@ func (a *Account) GetAnthropicAPIKeyAuthScheme() string {
 
 // isOllamaCloudAnthropicAuthBaseURL 逐字移植自 W backend/internal/service/anthropic_apikey_auth.go:41-43。
 func isOllamaCloudAnthropicAuthBaseURL(baseURL string) bool {
-	return isOllamaCloudBaseURL(strings.TrimRight(strings.TrimSpace(baseURL), "/"))
+	return isOllamaCloudOutboundBaseURL(baseURL)
 }
 
 // setAnthropicAPIKeyAuthHeader 的 Ollama Cloud 强制 Bearer 分支移植自 W

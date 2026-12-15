@@ -29,7 +29,7 @@ export interface DefaultSubscriptionSetting {
 }
 
 // ── 平台限额类型 ──────────────────────────────────────────────────
-export type PlatformType = "anthropic" | "openai" | "gemini" | "antigravity" | "grok" | "kimi" | "zhipu" | "deepseek" | "minimax" | "opencode_go" | 'typesafe' | 'multimodal' | 'command_code' | 'cline'
+export type PlatformType = "anthropic" | "openai" | "gemini" | "antigravity" | "grok" | "kimi" | "zhipu" | "deepseek" | "minimax" | "opencode_go" | 'typesafe' | 'multimodal' | 'command_code' | 'cline' | 'ollama_cloud'
 export type QuotaWindowType = "daily" | "weekly" | "monthly"
 
 /** 单平台三档限额；null = 不限制，undefined = 未填（等价 null） */
@@ -42,18 +42,19 @@ export interface PlatformQuotaLimits {
 /** 全平台默认限额 map（key = PlatformType） */
 export type DefaultPlatformQuotasMap = Partial<Record<PlatformType, PlatformQuotaLimits>>
 
-const PLATFORMS: PlatformType[] = ["anthropic", "openai", "gemini", "antigravity", "grok", "kimi", "zhipu", "deepseek", "minimax", "opencode_go", "typesafe", "multimodal", "command_code", "cline"]
+const PLATFORMS: PlatformType[] = ["anthropic", "openai", "gemini", "antigravity", "grok", "kimi", "zhipu", "deepseek", "minimax", "opencode_go", "typesafe", "multimodal", "command_code", "cline", "ollama_cloud"]
 
 /** 归一化为全 4 平台 × 3 窗口（缺失填 null），供模板非空绑定 */
 export function normalizePlatformQuotasMap(input?: DefaultPlatformQuotasMap | null): DefaultPlatformQuotasMap {
+  const normalizeOne = (src?: PlatformQuotaLimits): PlatformQuotaLimits => ({
+    daily:   typeof src?.daily === "number" ? src.daily : null,
+    weekly:  typeof src?.weekly === "number" ? src.weekly : null,
+    monthly: typeof src?.monthly === "number" ? src.monthly : null,
+  })
   const result: DefaultPlatformQuotasMap = {}
   for (const p of PLATFORMS) {
     const src = input?.[p]
-    result[p] = {
-      daily:   typeof src?.daily === "number" ? src.daily : null,
-      weekly:  typeof src?.weekly === "number" ? src.weekly : null,
-      monthly: typeof src?.monthly === "number" ? src.monthly : null,
-    }
+    result[p] = normalizeOne(src)
   }
   return result
 }
@@ -61,10 +62,13 @@ export function normalizePlatformQuotasMap(input?: DefaultPlatformQuotasMap | nu
 /** 提交前清洗：非有限数/负数/空字符串 → null（保留 0 = 显式禁用），返回全 4 平台嵌套 map */
 export function sanitizePlatformQuotasMap(input?: DefaultPlatformQuotasMap | null): DefaultPlatformQuotasMap {
   const clean = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null)
+  const sanitizeOne = (src?: PlatformQuotaLimits): PlatformQuotaLimits => ({
+    daily: clean(src?.daily), weekly: clean(src?.weekly), monthly: clean(src?.monthly),
+  })
   const result: DefaultPlatformQuotasMap = {}
   for (const p of PLATFORMS) {
     const src = input?.[p]
-    result[p] = { daily: clean(src?.daily), weekly: clean(src?.weekly), monthly: clean(src?.monthly) }
+    result[p] = sanitizeOne(src)
   }
   return result
 }
@@ -80,6 +84,7 @@ export type SchedulingThresholdPlatform =
   | "minimax"
   | "opencode_go"
   | "command_code"
+  | "ollama_cloud"
 
 /** 平台 → 用量百分比阈值（1..100，100 = 不启用） */
 export type AccountSchedulingThresholdsMap = Partial<Record<SchedulingThresholdPlatform, number | null>>
@@ -93,6 +98,7 @@ export const SCHEDULING_THRESHOLD_PLATFORMS: SchedulingThresholdPlatform[] = [
   "minimax",
   "opencode_go",
   "command_code",
+  "ollama_cloud",
 ]
 
 /** 补全允许的平台；有限数向零取整并限制在 1..100，其余值回落 100（不启用） */

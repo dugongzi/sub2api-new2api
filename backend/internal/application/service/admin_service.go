@@ -754,6 +754,7 @@ type adminServiceImpl struct {
 	affiliateService        adminRechargeAffiliateAccruer
 	runtimeStateCleaner     AccountRuntimeStateCleaner
 	compositeRouteRepo      CompositeModelRouteRepository
+	billingService          *BillingService
 	compositeResolver       *CompositeRouteResolver
 	cfg                     *config.Config
 }
@@ -781,6 +782,7 @@ func NewAdminService(
 	proxyLatencyCache ProxyLatencyCache,
 	authCacheInvalidator APIKeyAuthCacheInvalidator,
 	channelCacheInvalidator ChannelCacheInvalidator,
+	billingService *BillingService,
 	entClient *dbent.Client,
 	settingService *SettingService,
 	defaultSubAssigner DefaultSubscriptionAssigner,
@@ -794,22 +796,23 @@ func NewAdminService(
 	cfg *config.Config,
 ) AdminService {
 	return &adminServiceImpl{
-		userRepo:                userRepo,
-		groupRepo:               groupRepo,
-		groupDuplicateRepo:      groupRepo,
-		emptyGroupDeleteRepo:    groupRepo,
-		accountRepo:             accountRepo,
-		accountDuplicateRepo:    accountRepo,
-		accountBillingRepo:      accountRepo,
-		proxyRepo:               proxyRepo,
-		apiKeyRepo:              apiKeyRepo,
-		redeemCodeRepo:          redeemCodeRepo,
-		userGroupRateRepo:       userGroupRateRepo,
-		userRPMCache:            userRPMCache,
-		billingCacheService:     billingCacheService,
-		proxyProber:             proxyProber,
-		proxyLatencyCache:       proxyLatencyCache,
-		authCacheInvalidator:    authCacheInvalidator,
+		userRepo:             userRepo,
+		groupRepo:            groupRepo,
+		groupDuplicateRepo:   groupRepo,
+		emptyGroupDeleteRepo: groupRepo,
+		accountRepo:          accountRepo,
+		accountDuplicateRepo: accountRepo,
+		accountBillingRepo:   accountRepo,
+		proxyRepo:            proxyRepo,
+		apiKeyRepo:           apiKeyRepo,
+		redeemCodeRepo:       redeemCodeRepo,
+		userGroupRateRepo:    userGroupRateRepo,
+		userRPMCache:         userRPMCache,
+		billingCacheService:  billingCacheService,
+		proxyProber:          proxyProber,
+		proxyLatencyCache:    proxyLatencyCache,
+		authCacheInvalidator: authCacheInvalidator, billingService: billingService,
+
 		channelCacheInvalidator: channelCacheInvalidator,
 		entClient:               entClient,
 		settingService:          settingService,

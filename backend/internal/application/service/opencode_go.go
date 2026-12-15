@@ -89,6 +89,7 @@ func writeOpenCodeUnsupportedModelError(c *gin.Context, isAnthropic bool, model 
 				},
 			})
 		} else {
+			MarkResponseCommitted(c)
 			c.JSON(http.StatusBadRequest, gin.H{
 				"error": gin.H{
 					"type":    "invalid_request_error",

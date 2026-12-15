@@ -4,7 +4,7 @@ vi.mock('@/features/admin-accounts/data/datasources/adminAccountQueries', () => 
   getAntigravityDefaultModelMapping: vi.fn()
 }))
 
-import { buildModelMappingObject, getModelsByPlatform, getPresetMappingsByPlatform, splitModelMappingObject } from '../useModelWhitelist'
+import { buildModelMappingObject, claudeModels, getModelsByPlatform, getPresetMappingsByPlatform, splitModelMappingObject } from '../useModelWhitelist'
 
 describe('useModelWhitelist', () => {
   it('Kimi Coding Plan model options include exact K3.1 IDs', () => {

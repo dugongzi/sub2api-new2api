@@ -1174,6 +1174,7 @@ function generateRoutedCodexFiles(
     deepseek: 'deepseek-v4-pro',
     minimax: 'MiniMax-M3',
     opencode_go: 'glm-5.3',
+    ollama_cloud: 'gpt-oss:120b',
     composite: 'gpt-6.1-sol'
   }
   const preferred = preferredModels[platform] || ''
@@ -1197,6 +1198,7 @@ function generateRoutedCodexFiles(
     command_code: 'Command Code',
     cline: 'Cline',
     multimodal: 'Multimodal',
+    ollama_cloud: 'Ollama Cloud',
     composite: 'Composite'
   }
   const label = labels[platform]

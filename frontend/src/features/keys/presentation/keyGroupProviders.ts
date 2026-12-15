@@ -19,6 +19,7 @@ const PROVIDER_BY_PLATFORM: Record<GroupPlatform, KeyGroupProvider> = {
   command_code: 'other',
   cline: 'other',
   multimodal: 'other',
+  ollama_cloud: 'other',
   composite: 'other',
 }
 

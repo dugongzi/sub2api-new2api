@@ -553,6 +553,8 @@ type AccountSelectionResult struct {
 	WaitPlan                  *AccountWaitPlan // nil means no wait allowed
 	PriorityAdmissionTerminal bool             // low tier failed its only account probe
 	profitGate                *profitControlGate
+	EffectiveGroup            *Group
+	SelectionCtx              context.Context
 }
 
 func (r *AccountSelectionResult) ProfitGateActive() bool {
@@ -774,44 +776,44 @@ func (s *GatewayService) TempUnscheduleRetryableError(ctx context.Context, accou
 
 // GatewayService handles API gateway operations
 type GatewayService struct {
- modelAvailabilityDiagnosisCache modelAvailabilityDiagnosisCache
-	accountRepo           AccountRepository
-	groupRepo             GroupRepository
-	usageLogRepo          UsageLogRepository
-	usageBillingRepo      UsageBillingRepository
-	userRepo              UserRepository
-	userSubRepo           UserSubscriptionRepository
-	userGroupRateRepo     UserGroupRateRepository
-	cache                 GatewayCache
-	digestStore           *DigestSessionStore
-	cfg                   *config.Config
-	schedulerSnapshot     *SchedulerSnapshotService
-	billingService        *BillingService
-	rateLimitService      *RateLimitService
-	billingCacheService   *BillingCacheService
-	identityService       *IdentityService
-	httpUpstream          HTTPUpstream
-	deferredService       *DeferredService
-	concurrencyService    *ConcurrencyService
-	claudeTokenProvider   *ClaudeTokenProvider
-	sessionLimitCache     SessionLimitCache // 会话数量限制缓存（仅 Anthropic OAuth/SetupToken）
-	rpmCache              RPMCache          // RPM 计数缓存（仅 Anthropic OAuth/SetupToken）
-	userGroupRateResolver *userGroupRateResolver
-	userGroupRateCache    *gocache.Cache
-	userGroupRateSF       singleflight.Group
-	modelsListCache       *gocache.Cache
-	modelsListCacheTTL    time.Duration
-	settingService        *SettingService
-	responseHeaderFilter  *responseheaders.CompiledHeaderFilter
-	debugModelRouting     atomic.Bool
-	debugClaudeMimic      atomic.Bool
-	channelService        *ChannelService
-	resolver              *ModelPricingResolver
-	compositeResolver     *CompositeRouteResolver
-	debugGatewayBodyFile  atomic.Pointer[os.File] // non-nil when SUB2API_DEBUG_GATEWAY_BODY is set
-	tlsFPProfileService   *TLSFingerprintProfileService
-	balanceNotifyService  *BalanceNotifyService
-	userPlatformQuotaRepo UserPlatformQuotaRepository
+	modelAvailabilityDiagnosisCache modelAvailabilityDiagnosisCache
+	accountRepo                     AccountRepository
+	groupRepo                       GroupRepository
+	usageLogRepo                    UsageLogRepository
+	usageBillingRepo                UsageBillingRepository
+	userRepo                        UserRepository
+	userSubRepo                     UserSubscriptionRepository
+	userGroupRateRepo               UserGroupRateRepository
+	cache                           GatewayCache
+	digestStore                     *DigestSessionStore
+	cfg                             *config.Config
+	schedulerSnapshot               *SchedulerSnapshotService
+	billingService                  *BillingService
+	rateLimitService                *RateLimitService
+	billingCacheService             *BillingCacheService
+	identityService                 *IdentityService
+	httpUpstream                    HTTPUpstream
+	deferredService                 *DeferredService
+	concurrencyService              *ConcurrencyService
+	claudeTokenProvider             *ClaudeTokenProvider
+	sessionLimitCache               SessionLimitCache // 会话数量限制缓存（仅 Anthropic OAuth/SetupToken）
+	rpmCache                        RPMCache          // RPM 计数缓存（仅 Anthropic OAuth/SetupToken）
+	userGroupRateResolver           *userGroupRateResolver
+	userGroupRateCache              *gocache.Cache
+	userGroupRateSF                 singleflight.Group
+	modelsListCache                 *gocache.Cache
+	modelsListCacheTTL              time.Duration
+	settingService                  *SettingService
+	responseHeaderFilter            *responseheaders.CompiledHeaderFilter
+	debugModelRouting               atomic.Bool
+	debugClaudeMimic                atomic.Bool
+	channelService                  *ChannelService
+	resolver                        *ModelPricingResolver
+	compositeResolver               *CompositeRouteResolver
+	debugGatewayBodyFile            atomic.Pointer[os.File] // non-nil when SUB2API_DEBUG_GATEWAY_BODY is set
+	tlsFPProfileService             *TLSFingerprintProfileService
+	balanceNotifyService            *BalanceNotifyService
+	userPlatformQuotaRepo           UserPlatformQuotaRepository
 }
 
 // NewGatewayService creates a new GatewayService
@@ -893,6 +895,9 @@ func NewGatewayService(
 	svc.debugClaudeMimic.Store(parseDebugEnvBool(os.Getenv("SUB2API_DEBUG_CLAUDE_MIMIC")))
 	if path := strings.TrimSpace(os.Getenv(debugGatewayBodyEnv)); path != "" {
 		svc.initDebugGatewayBodyFile(path)
+	}
+	if svc.compositeResolver != nil {
+		svc.compositeResolver.SetModelOwnershipResolver(svc.resolveCompositeModelOwnership)
 	}
 	return svc
 }
@@ -1407,7 +1412,6 @@ func (s *GatewayService) GetAvailableModelsWithError(ctx context.Context, groupI
 	if platform == PlatformOpenAI {
 		models = filterRetiredOpenAIModelIDs(accounts, models)
 	}
-
 	if s.modelsListCache != nil {
 		s.modelsListCache.Set(cacheKey, cloneStringSlice(models), s.modelsListCacheTTL)
 		modelsListCacheStoreTotal.Add(1)
@@ -1447,6 +1451,8 @@ func (s *GatewayService) InvalidateAvailableModelsCache(groupID *int64, platform
 	if s == nil || s.modelsListCache == nil {
 		return
 	}
+	// composite 归属缓存与模型列表共用 modelsListCache：账号 mapping / 白名单变更时
+	// 一并失效，配置变更立即生效而不必等 TTL。
 
 	normalizedPlatform := strings.TrimSpace(platform)
 	// 完整匹配时精准失效；否则按维度批量失效。
@@ -1591,4 +1597,122 @@ func (s *GatewayService) BindStickySessionUnlessRebound(ctx context.Context, gro
 		return err
 	}
 	return s.BindStickySession(ctx, groupID, sessionHash, accountID)
+}
+
+func compositeOwnershipQueryPlatforms() []string {
+	return domain.ConcretePlatformIDs()
+}
+
+func (s *GatewayService) resolveCompositeModelOwnership(ctx context.Context, groupID int64, model string) (CompositeModelOwnership, error) {
+	model = strings.TrimSpace(model)
+	if s == nil || s.accountRepo == nil || groupID <= 0 || model == "" {
+		return CompositeModelOwnership{}, nil
+	}
+
+	cacheKey := compositeModelOwnershipCacheKey(groupID, model)
+	if s.modelsListCache != nil {
+		if cached, found := s.modelsListCache.Get(cacheKey); found {
+			if ownership, ok := cached.(CompositeModelOwnership); ok {
+				return cloneCompositeModelOwnership(ownership), nil
+			}
+		}
+	}
+
+	// 归属取决于配置而非运行时健康：限流/临时不可调度不应让同一模型在
+	// 「唯一归属」与「歧义」之间来回翻转，否则配置错误只会间歇暴露。
+	accounts, err := s.accountRepo.ListModelAvailabilityCandidates(ctx, &groupID, compositeOwnershipQueryPlatforms(), false)
+	if err != nil {
+		return CompositeModelOwnership{}, err
+	}
+
+	strongPlatforms := make(map[string]struct{})
+	wildcardPlatforms := make(map[string]struct{})
+	ownership := CompositeModelOwnership{}
+	for i := range accounts {
+		account := &accounts[i]
+		platform := strings.TrimSpace(account.Platform)
+		if !isConcreteRequestPlatform(platform) {
+			continue
+		}
+		switch CompositeAccountClaimStrength(account, model) {
+		case CompositeClaimExplicit:
+			strongPlatforms[platform] = struct{}{}
+			// OpenAI 网关族的 OAuth / setup-token 凭据只能走 OpenAI 网关：歧义请求
+			// 落到默认 Anthropic handler 时会把这些凭据送进不匹配的协议管线。
+			ownership.OpenAIGatewayOAuthClaimed = ownership.OpenAIGatewayOAuthClaimed ||
+				(account.IsOAuth() && domain.UsesOpenAIGateway(platform))
+		case CompositeClaimWildcard:
+			wildcardPlatforms[platform] = struct{}{}
+		}
+	}
+
+	claimedPlatforms := strongPlatforms
+	requiredStrength := CompositeClaimExplicit
+	if len(claimedPlatforms) == 0 {
+		claimedPlatforms = wildcardPlatforms
+		requiredStrength = CompositeClaimWildcard
+	}
+
+	if len(claimedPlatforms) > 0 {
+		ownership.RequiredClaimStrength = requiredStrength
+	}
+	switch len(claimedPlatforms) {
+	case 1:
+		for platform := range claimedPlatforms {
+			ownership.TargetPlatform = platform
+		}
+		ownership.Matched = true
+	default:
+		if len(claimedPlatforms) > 1 {
+			candidates := make([]string, 0, len(claimedPlatforms))
+			for platform := range claimedPlatforms {
+				candidates = append(candidates, platform)
+			}
+			ownership.Matched = true
+			ownership.CandidatePlatforms = normalizeCompositeCandidatePlatforms(candidates)
+		}
+	}
+	if s.modelsListCache != nil {
+		s.modelsListCache.Set(cacheKey, cloneCompositeModelOwnership(ownership), s.modelsListCacheTTL)
+	}
+	return ownership, nil
+}
+
+func cloneCompositeModelOwnership(ownership CompositeModelOwnership) CompositeModelOwnership {
+	ownership.CandidatePlatforms = cloneStringSlice(ownership.CandidatePlatforms)
+	return ownership
+}
+
+func explicitModelMappingClaims(account Account, model string) bool {
+	if account.Credentials == nil || model == "" {
+		return false
+	}
+	mapped, ok := stringMappingFromRaw(account.Credentials["model_mapping"])[model]
+	return ok && strings.TrimSpace(mapped) != ""
+}
+
+func (s *GatewayService) invalidateCompositeModelOwnershipCache(groupID *int64) {
+	for key := range s.modelsListCache.Items() {
+		if !strings.HasPrefix(key, compositeModelOwnershipCachePrefix) {
+			continue
+		}
+		if groupID == nil {
+			s.modelsListCache.Delete(key)
+			continue
+		}
+		parts := strings.SplitN(strings.TrimPrefix(key, compositeModelOwnershipCachePrefix), "|", 2)
+		if len(parts) != 2 {
+			continue
+		}
+		cachedGroupID, err := strconv.ParseInt(parts[0], 10, 64)
+		if err == nil && cachedGroupID == *groupID {
+			s.modelsListCache.Delete(key)
+		}
+	}
+}
+
+const compositeModelOwnershipCachePrefix = "composite-owner|"
+
+func compositeModelOwnershipCacheKey(groupID int64, model string) string {
+	return fmt.Sprintf("%s%d|%s", compositeModelOwnershipCachePrefix, groupID, strings.TrimSpace(model))
 }

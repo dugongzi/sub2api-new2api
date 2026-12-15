@@ -5,7 +5,7 @@
  * instead of defining their own color mappings.
  */
 
-export type Platform = 'anthropic' | 'openai' | 'antigravity' | 'gemini' | 'grok' | 'kimi' | 'zhipu' | 'deepseek' | 'minimax' | 'opencode_go' | 'typesafe' | 'command_code' | 'cline' | 'multimodal' | 'composite'
+export type Platform = 'anthropic' | 'openai' | 'antigravity' | 'gemini' | 'grok' | 'kimi' | 'zhipu' | 'deepseek' | 'minimax' | 'opencode_go' | 'typesafe' | 'command_code' | 'cline' | 'ollama_cloud' | 'multimodal' | 'composite'
 
 // ── Badge (bg + text + border, for inline badges with border) ───────
 const BADGE: Record<Platform, string> = {
@@ -23,6 +23,7 @@ const BADGE: Record<Platform, string> = {
   command_code: 'bg-slate-500/10 text-slate-700 border-slate-500/30 dark:text-slate-300',
   cline: 'bg-violet-500/10 text-violet-700 border-violet-500/30 dark:text-violet-300',
   multimodal: 'bg-fuchsia-500/10 text-fuchsia-600 border-fuchsia-500/30 dark:text-fuchsia-400',
+  ollama_cloud: 'bg-stone-500/10 text-stone-600 border-stone-500/30 dark:text-stone-300',
   composite: 'bg-cyan-500/10 text-cyan-700 border-cyan-500/30 dark:text-cyan-300',
 }
 const BADGE_DEFAULT = 'bg-slate-500/10 text-slate-600 border-slate-500/30 dark:text-slate-400'
@@ -43,6 +44,7 @@ const BADGE_LIGHT: Record<Platform, string> = {
   command_code: 'bg-slate-500/10 text-slate-700 dark:bg-slate-500/10 dark:text-slate-300',
   cline: 'bg-violet-500/10 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300',
   multimodal: 'bg-fuchsia-500/10 text-fuchsia-600 dark:bg-fuchsia-500/10 dark:text-fuchsia-300',
+  ollama_cloud: 'bg-stone-500/10 text-stone-600 dark:bg-stone-500/10 dark:text-stone-300',
   composite: 'bg-cyan-500/10 text-cyan-700 dark:bg-cyan-500/10 dark:text-cyan-300',
 }
 
@@ -62,6 +64,7 @@ const BORDER: Record<Platform, string> = {
   command_code: 'border-slate-500/20 dark:border-slate-500/20',
   cline: 'border-violet-500/20 dark:border-violet-500/20',
   multimodal: 'border-fuchsia-500/20 dark:border-fuchsia-500/20',
+  ollama_cloud: 'border-stone-500/20 dark:border-stone-500/20',
   composite: 'border-cyan-500/20 dark:border-cyan-500/20',
 }
 const BORDER_DEFAULT = 'border-gray-200 dark:border-dark-700'
@@ -82,6 +85,7 @@ const BORDER_STRONG: Record<Platform, string> = {
   command_code: 'border-slate-500/35 dark:border-slate-500/30',
   cline: 'border-violet-500/35 dark:border-violet-500/30',
   multimodal: 'border-fuchsia-500/35 dark:border-fuchsia-500/30',
+  ollama_cloud: 'border-stone-500/35 dark:border-stone-500/30',
   composite: 'border-cyan-500/35 dark:border-cyan-500/30',
 }
 const BORDER_STRONG_DEFAULT = 'border-gray-300 dark:border-dark-600'
@@ -103,6 +107,7 @@ const ACCENT: Record<Platform, string> = {
   command_code: '#64748b', // slate-500
   cline: '#8b5cf6', // violet-500
   multimodal: '#d946ef', // fuchsia-500
+  ollama_cloud: '#78716c', // stone-500
   composite: '#06b6d4', // cyan-500
 }
 const ACCENT_DEFAULT = '#14b8a6' // primary-500 (teal)
@@ -123,6 +128,7 @@ const ACCENT_BAR: Record<Platform, string> = {
   command_code: 'bg-gradient-to-r from-slate-400 to-slate-500',
   cline: 'bg-gradient-to-r from-violet-400 to-violet-500',
   multimodal: 'bg-gradient-to-r from-fuchsia-400 to-fuchsia-500',
+  ollama_cloud: 'bg-gradient-to-r from-stone-400 to-stone-500',
   composite: 'bg-gradient-to-r from-slate-500 to-cyan-500',
 }
 const ACCENT_BAR_DEFAULT = 'bg-gradient-to-r from-primary-400 to-primary-500'
@@ -143,6 +149,7 @@ const TEXT: Record<Platform, string> = {
   command_code: 'text-slate-700 dark:text-slate-300',
   cline: 'text-violet-700 dark:text-violet-300',
   multimodal: 'text-fuchsia-600 dark:text-fuchsia-400',
+  ollama_cloud: 'text-stone-600 dark:text-stone-300',
   composite: 'text-cyan-700 dark:text-cyan-300',
 }
 const TEXT_DEFAULT = 'text-primary-600 dark:text-primary-400'
@@ -163,6 +170,7 @@ const ICON: Record<Platform, string> = {
   command_code: 'text-slate-500 dark:text-slate-300',
   cline: 'text-violet-500 dark:text-violet-300',
   multimodal: 'text-fuchsia-500 dark:text-fuchsia-400',
+  ollama_cloud: 'text-stone-500 dark:text-stone-300',
   composite: 'text-cyan-600 dark:text-cyan-300',
 }
 const ICON_DEFAULT = 'text-primary-500 dark:text-primary-400'
@@ -183,6 +191,7 @@ const BUTTON: Record<Platform, string> = {
   command_code: 'bg-slate-500 text-white hover:bg-slate-600 active:bg-slate-700 dark:bg-slate-500/80 dark:hover:bg-slate-500',
   cline: 'bg-violet-600 text-white hover:bg-violet-700 active:bg-violet-800 dark:bg-violet-600/80 dark:hover:bg-violet-600',
   multimodal: 'bg-fuchsia-600 text-white hover:bg-fuchsia-700 active:bg-fuchsia-800 dark:bg-fuchsia-600/80 dark:hover:bg-fuchsia-600',
+  ollama_cloud: 'bg-stone-600 text-white hover:bg-stone-700 active:bg-stone-800 dark:bg-stone-600/80 dark:hover:bg-stone-600',
   composite: 'bg-cyan-700 text-white hover:bg-cyan-800 active:bg-cyan-900 dark:bg-cyan-600 dark:hover:bg-cyan-500',
 }
 const BUTTON_DEFAULT = 'bg-primary-500 text-white hover:bg-primary-600 dark:bg-primary-600 dark:hover:bg-primary-500'
@@ -203,6 +212,7 @@ const DISCOUNT: Record<Platform, string> = {
   command_code: 'bg-slate-100 text-slate-800 dark:bg-slate-900/40 dark:text-slate-300',
   cline: 'bg-violet-100 text-violet-800 dark:bg-violet-900/40 dark:text-violet-300',
   multimodal: 'bg-fuchsia-100 text-fuchsia-700 dark:bg-fuchsia-900/40 dark:text-fuchsia-300',
+  ollama_cloud: 'bg-stone-100 text-stone-800 dark:bg-stone-900/40 dark:text-stone-300',
   composite: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/40 dark:text-cyan-300',
 }
 const DISCOUNT_DEFAULT = 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300'
@@ -223,6 +233,7 @@ const GRADIENT: Record<Platform, string> = {
   command_code: 'from-slate-500 to-slate-600',
   cline: 'from-violet-500 to-violet-600',
   multimodal: 'from-fuchsia-500 to-fuchsia-600',
+  ollama_cloud: 'from-stone-600 to-stone-800',
   composite: 'from-slate-600 to-cyan-600',
 }
 const GRADIENT_DEFAULT = 'from-primary-500 to-primary-600'
@@ -243,6 +254,7 @@ const GRADIENT_TEXT: Record<Platform, string> = {
   command_code: 'text-slate-100',
   cline: 'text-violet-100',
   multimodal: 'text-fuchsia-100',
+  ollama_cloud: 'text-stone-100',
   composite: 'text-cyan-100',
 }
 const GRADIENT_TEXT_DEFAULT = 'text-primary-100'
@@ -262,6 +274,7 @@ const GRADIENT_SUBTEXT: Record<Platform, string> = {
   command_code: 'text-slate-200',
   cline: 'text-violet-200',
   multimodal: 'text-fuchsia-200',
+  ollama_cloud: 'text-stone-200',
   composite: 'text-cyan-200',
 }
 const GRADIENT_SUBTEXT_DEFAULT = 'text-primary-200'

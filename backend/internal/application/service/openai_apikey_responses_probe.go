@@ -104,7 +104,8 @@ func selectResponsesProbeModel(account *Account) string {
 // ProbeOpenAIAPIKeyResponsesSupport 探测 OpenAI APIKey 账号上游是否支持
 // /v1/responses 端点，并将结果持久化到 accounts.extra.openai_responses_supported。
 //
-// 调用时机：账号创建/更新后，且仅当 platform=openai && type=apikey 时。
+// 调用时机：账号创建/更新后，且仅当 platform=openai / 国产供应商 / ollama_cloud
+// && type=apikey 时。
 //
 // 探测策略（参见包文档 internal/shared/openai_compat）：
 //   - 上游 404 / 405 → 端点不存在,写 false
@@ -113,6 +114,8 @@ func selectResponsesProbeModel(account *Account) string {
 //   - 其他非 2xx（401/422/400/5xx 等）→ 端点存在但无法判定工具能力,保守写 true
 //   - 网络层失败（连接错误、超时）→ 不写标记，保持 unknown
 //     （后续请求仍按"现状即证据"默认走 Responses）
+//
+// 例外：国产供应商与 ollama_cloud 不走网络探测，直接按协议落标（见分支内注释）。
 //
 // 该方法是幂等的：重复调用会以最新探测结果覆盖标记。
 //

@@ -182,6 +182,10 @@ var providerAdapters = map[string]providerAdapter{
 	MonitorProviderDeepseek: providerOpenAIChatAdapter,
 	MonitorProviderMiniMax:  providerOpenAIChatAdapter,
 	MonitorProviderOpenCode: providerOpenAIChatAdapter,
+	// ollama_cloud：官方 OpenAI 兼容 Chat Completions（/v1/chat/completions），
+	// 与国产 3 家同构；api_mode 仍只支持 chat_completions（responses 探活
+	// 仅 openai，见 validateAPIMode）。
+	MonitorProviderOllamaCloud: providerOllamaCloudChatAdapter,
 	MonitorProviderAnthropic: {
 		buildPath: func(string) string { return providerAnthropicPath },
 		buildBody: func(model, prompt string) ([]byte, error) {
@@ -224,6 +228,9 @@ var providerOpenAIChatAdapter = newOpenAICompatibleChatAdapter(providerOpenAIPat
 
 //nolint:gochecknoglobals // 适配器表是只读静态数据，初始化后不变更。
 var providerGrokChatAdapter = newOpenAICompatibleChatAdapter(providerGrokPath)
+
+//nolint:gochecknoglobals // 适配器表是只读静态数据，初始化后不变更。
+var providerOllamaCloudChatAdapter = newOpenAICompatibleChatAdapter(providerOpenAIPath)
 
 func newOpenAICompatibleChatAdapter(path string) providerAdapter {
 	return providerAdapter{

@@ -1,9 +1,5 @@
 package service
 
-import (
-	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/openai_compat"
-)
-
 // isOllamaCloudRawChatCompletionsAccount 判定账号是否以 raw CC 直转方式出站到
 // Ollama Cloud：openai 平台 + APIKey + openai_responses_mode 归一化后为
 // force_chat_completions，且带 Ollama Cloud usage extra 或 base_url 指向 ollama.com。
@@ -12,36 +8,18 @@ import (
 // （applyOllamaCloudRawChatCompletionsRequest/Response/SSELine 与
 // normalizeOllamaCloudChatCompletions*）在同名文件的本地版本中，见
 // openai_gateway_ollama_cloud_cc_reasoning.go。
-func isOllamaCloudRawChatCompletionsAccount(account *Account) bool {
-	if account == nil || account.Platform != PlatformOpenAI || account.Type != AccountTypeAPIKey {
+// isOllamaCloudDeepSeekUpstream 判断本次出站是否命中 Ollama Cloud 上托管的
+// DeepSeek 模型：出站 base_url 是 Ollama Cloud（GetOpenAIBaseURL，与
+// clampOllamaCloudUpstreamMaxTokens 的取值一致）且映射后的出站模型是 DeepSeek 系。
+// 不看 platform / account.Type / responses-mode，不读 usage extra；同一分组内
+// 官方 DeepSeek 账号（api.deepseek.com）不命中，保持字节级透传。后续其它出站
+// 路径复用同一判定。nil account / 空模型返回 false。
+func isOllamaCloudDeepSeekUpstream(account *Account, upstreamModel string) bool {
+	if account == nil {
 		return false
 	}
-	mode, _ := account.Extra[openai_compat.ExtraKeyResponsesMode].(string)
-	if openai_compat.NormalizeResponsesSupportMode(mode) != openai_compat.ResponsesSupportModeForceChatCompletions {
+	if !isOllamaCloudOutboundBaseURL(account.GetOpenAIBaseURL()) {
 		return false
 	}
-	if accountHasOllamaCloudUsageExtra(account) {
-		return true
-	}
-	if account.Credentials == nil {
-		return false
-	}
-	baseURL, _ := account.Credentials["base_url"].(string)
-	return isOllamaCloudBaseURL(baseURL)
-}
-
-func accountHasOllamaCloudUsageExtra(account *Account) bool {
-	if account == nil || account.Extra == nil {
-		return false
-	}
-	for _, key := range []string{
-		OllamaCloudUsageSessionExtraKey,
-		OllamaCloudUsageAutoRefreshExtraKey,
-		OllamaCloudUsageSnapshotExtraKey,
-	} {
-		if _, ok := account.Extra[key]; ok {
-			return true
-		}
-	}
-	return false
+	return isDeepSeekModel(upstreamModel)
 }

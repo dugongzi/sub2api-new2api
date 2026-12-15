@@ -33,6 +33,7 @@
         </span>
       </label>
       <EditAccountCredentialFields :context="editAccountCredentialContext" />
+ <OllamaCloudAccountFields v-if="account.platform === 'ollama_cloud'" v-model="ollamaSettings" />
 
       <GrokMediaEligibilityField
         v-if="show && account.platform === 'grok' && account.type === 'oauth'"
@@ -105,6 +106,8 @@
 </template>
 
 <script setup lang="ts">
+import OllamaCloudAccountFields from './OllamaCloudAccountFields.vue'
+import { defaultOllamaCloudSettings } from '../ollamaCloudCredentials'
 import { isCustomOpenAIBaseUrl } from '../openaiServiceTierBilling'
 
 import AccountSchedulingThresholdField from './AccountSchedulingThresholdField.vue'
@@ -1066,6 +1069,20 @@ const syncFormFromAccount = (newAccount: Account | null) => {
 
     // Load model mappings and detect mode
     loadModelRestrictionFromMapping(credentials.model_mapping as Record<string, unknown> | undefined)
+    if (
+      newAccount.platform === 'ollama_cloud' &&
+      allowedModels.value.length === 0 &&
+      modelMappings.value.length === 0 &&
+      Array.isArray((newAccount.extra as Record<string, unknown> | undefined)?.allowed_models)
+    ) {
+      const extraAllowed = ((newAccount.extra as Record<string, unknown>).allowed_models as unknown[])
+        .filter((item): item is string => typeof item === 'string' && item.trim() !== '')
+        .map((item) => item.trim())
+      if (extraAllowed.length > 0) {
+        allowedModels.value = Array.from(new Set(extraAllowed))
+        modelRestrictionMode.value = 'whitelist'
+      }
+    }
 
     // Load pool mode
     poolModeEnabled.value = credentials.pool_mode === true
@@ -1416,12 +1433,15 @@ function normalizeTLSFingerprintProfileID(value: unknown): number | null {
   return parsed
 }
 
+const ollamaSettings = ref(defaultOllamaCloudSettings())
+watch(() => [props.show,props.account] as const, ([show,account]) => { if (show && account) ollamaSettings.value = defaultOllamaCloudSettings(account.credentials) }, {immediate:true})
 const {
   handleClose,
   handleMixedChannelCancel,
   handleMixedChannelConfirm,
   handleSubmit,
 } = useEditAccountSubmission({
+ ollamaSettings: () => ollamaSettings.value,
   openAIIgnoreDefaultTierDowngrade, codexRequestCompressionEnabled,
   schedulingThreshold: () => thresholdEnabled.value ? schedulingThresholdPercent(thresholdPercent.value) : null,
   saveMediaMode: (id, updated) => mediaField.value?.save(id, updated),

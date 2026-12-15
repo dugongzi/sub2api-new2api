@@ -259,7 +259,8 @@ type OpenAIForwardResult struct {
 	// Empty when no mapping was applied (requested model was used as-is).
 	UpstreamModel string
 	// UpstreamResponseModel is the raw model declared by the upstream response.
-	UpstreamResponseModel string
+	UpstreamResponseModel       string
+	UpstreamResponseServiceTier string
 	// UpstreamResponseModelConflict records conflicting declarations in one turn.
 	UpstreamResponseModelConflict bool
 	// UpstreamEndpoint is the actual upstream API path used for this request.
@@ -469,43 +470,43 @@ var ErrNoAvailableCompactAccounts = errors.New("no available accounts support /r
 
 // OpenAIGatewayService handles OpenAI API gateway operations
 type OpenAIGatewayService struct {
- modelAvailabilityDiagnosisCache modelAvailabilityDiagnosisCache
-	accountRepo             AccountRepository
-	usageLogRepo            UsageLogRepository
-	usageBillingRepo        UsageBillingRepository
-	userRepo                UserRepository
-	userSubRepo             UserSubscriptionRepository
-	cache                   GatewayCache
-	cfg                     *config.Config
-	codexDetector           CodexClientRestrictionDetector
-	schedulerSnapshot       *SchedulerSnapshotService
-	concurrencyService      *ConcurrencyService
-	billingService          *BillingService
-	rateLimitService        *RateLimitService
-	billingCacheService     *BillingCacheService
-	userGroupRateResolver   *userGroupRateResolver
-	httpUpstream            HTTPUpstream
-	pluginManager           *PluginManager
-	deferredService         *DeferredService
-	usageSync               *OpenAIUsageSyncService
-	openAITokenProvider     *OpenAITokenProvider
-	grokTokenProvider       *GrokTokenProvider
-	toolCorrector           *CodexToolCorrector
-	openaiWSResolver        OpenAIWSProtocolResolver
-	resolver                *ModelPricingResolver
-	channelService          *ChannelService
-	balanceNotifyService    *BalanceNotifyService
-	settingService          *SettingService
-	proxyRepo               ProxyRepository
-	codexAutoProbeLock      LeaderLockCache
-	userPlatformQuotaRepo   UserPlatformQuotaRepository
-	customModelCapabilities CustomModelCapabilityResolver
-	liveAttestation         liveattestation.Provider
-	liveAttestationCipher   SecretEncryptor
-	liveBillingOnce         sync.Once
-	liveBillingCancel       context.CancelFunc
-	videoHoldSweepOnce      sync.Once
-	videoHoldSweepCancel    context.CancelFunc
+	modelAvailabilityDiagnosisCache modelAvailabilityDiagnosisCache
+	accountRepo                     AccountRepository
+	usageLogRepo                    UsageLogRepository
+	usageBillingRepo                UsageBillingRepository
+	userRepo                        UserRepository
+	userSubRepo                     UserSubscriptionRepository
+	cache                           GatewayCache
+	cfg                             *config.Config
+	codexDetector                   CodexClientRestrictionDetector
+	schedulerSnapshot               *SchedulerSnapshotService
+	concurrencyService              *ConcurrencyService
+	billingService                  *BillingService
+	rateLimitService                *RateLimitService
+	billingCacheService             *BillingCacheService
+	userGroupRateResolver           *userGroupRateResolver
+	httpUpstream                    HTTPUpstream
+	pluginManager                   *PluginManager
+	deferredService                 *DeferredService
+	usageSync                       *OpenAIUsageSyncService
+	openAITokenProvider             *OpenAITokenProvider
+	grokTokenProvider               *GrokTokenProvider
+	toolCorrector                   *CodexToolCorrector
+	openaiWSResolver                OpenAIWSProtocolResolver
+	resolver                        *ModelPricingResolver
+	channelService                  *ChannelService
+	balanceNotifyService            *BalanceNotifyService
+	settingService                  *SettingService
+	proxyRepo                       ProxyRepository
+	codexAutoProbeLock              LeaderLockCache
+	userPlatformQuotaRepo           UserPlatformQuotaRepository
+	customModelCapabilities         CustomModelCapabilityResolver
+	liveAttestation                 liveattestation.Provider
+	liveAttestationCipher           SecretEncryptor
+	liveBillingOnce                 sync.Once
+	liveBillingCancel               context.CancelFunc
+	videoHoldSweepOnce              sync.Once
+	videoHoldSweepCancel            context.CancelFunc
 
 	openaiWSPoolOnce               sync.Once
 	openaiWSStateStoreOnce         sync.Once
@@ -768,6 +769,11 @@ func (s *OpenAIGatewayService) checkChannelPricingRestriction(ctx context.Contex
 	if groupID == nil || s.channelService == nil || requestedModel == "" {
 		return false
 	}
+	if openAICompositePoolActive(ctx) {
+		return checkCompositePoolChannelPricingRestriction(ctx, func(candCtx context.Context) bool {
+			return s.checkChannelPricingRestriction(candCtx, groupID, requestedModel)
+		})
+	}
 	mapping := s.channelService.ResolveChannelMapping(ctx, *groupID, requestedModel)
 	billingModel := billingModelForRestriction(mapping.BillingModelSource, requestedModel, mapping.MappedModel)
 	if billingModel == "" {
@@ -777,14 +783,26 @@ func (s *OpenAIGatewayService) checkChannelPricingRestriction(ctx context.Contex
 }
 
 func (s *OpenAIGatewayService) isUpstreamModelRestrictedByChannel(ctx context.Context, groupID int64, account *Account, requestedModel string, requireCompact bool) bool {
-	if s.channelService == nil {
+	if s.channelService == nil || account == nil {
 		return false
 	}
+	poolActive := openAICompositePoolActive(ctx)
 	if forwardModel, ok := openAIForwardModelFromContext(ctx); ok {
 		requestedModel = forwardModel.model
 		requireCompact = forwardModel.useCompactModelMapping
 	}
-	upstreamModel := resolveOpenAIAccountUpstreamModelForRequest(account, requestedModel, requireCompact)
+	if poolActive && account.Platform != "" {
+		ctx = WithResolvedTargetPlatform(ctx, account.Platform)
+		if mapping := s.channelService.ResolveChannelMapping(ctx, groupID, requestedModel); mapping.Mapped {
+			requestedModel = mapping.MappedModel
+		}
+	}
+	var upstreamModel string
+	if account.Platform == PlatformAntigravity {
+		upstreamModel = mapAntigravityModel(account, requestedModel)
+	} else {
+		upstreamModel = resolveOpenAIAccountUpstreamModelForRequest(account, requestedModel, requireCompact)
+	}
 	if upstreamModel == "" {
 		return false
 	}

@@ -20,7 +20,7 @@ export function isCNAccountPlatform(platform: string): platform is CNAccountPlat
 }
 
 export function cnSupportsNativeResponses(platform: string): boolean {
-  return platform === 'kimi' || platform === 'deepseek' || platform === 'minimax' || platform === 'opencode_go'
+  return platform === 'ollama_cloud' || platform === 'kimi' || platform === 'deepseek' || platform === 'minimax' || platform === 'opencode_go'
 }
 
 export function defaultCNBaseURL(
@@ -30,6 +30,7 @@ export function defaultCNBaseURL(
 ): string {
   if (protocol === 'anthropic') {
     switch (platform) {
+      case 'ollama_cloud': return 'https://ollama.com'
       case 'kimi': return mode === 'coding' ? 'https://api.kimi.com/coding' : 'https://api.moonshot.cn/anthropic'
       case 'zhipu': return 'https://open.bigmodel.cn/api/anthropic'
       case 'deepseek': return 'https://api.deepseek.com/anthropic'
@@ -40,6 +41,7 @@ export function defaultCNBaseURL(
   }
 
   switch (platform) {
+    case 'ollama_cloud': return 'https://ollama.com/v1'
     case 'kimi': return mode === 'coding' ? 'https://api.kimi.com/coding/v1' : 'https://api.moonshot.cn/v1'
     case 'zhipu': return mode === 'coding'
       ? 'https://open.bigmodel.cn/api/coding/paas/v4'

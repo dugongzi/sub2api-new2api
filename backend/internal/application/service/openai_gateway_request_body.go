@@ -2271,7 +2271,9 @@ func normalizeOpenAIReasoningEffort(raw string) string {
 }
 
 func normalizeOpenAIReasoningEffortForModel(raw, model string) string {
- if openai.GPT63ModelID(model) != "" { return normalizeReasoningEffortMappingSource(raw) }
+	if openai.GPT63ModelID(model) != "" {
+		return normalizeReasoningEffortMappingSource(raw)
+	}
 	rawNormalized := strings.ToLower(strings.TrimSpace(raw))
 	if (rawNormalized == "none" || rawNormalized == "minimal") && normalizeKnownOpenAICodexModel(model) == "gpt-6.1-terra" {
 		return "none"

@@ -18,6 +18,7 @@ export const PROVIDER_ZHIPU: Provider = 'zhipu'
 export const PROVIDER_DEEPSEEK: Provider = 'deepseek'
 export const PROVIDER_MINIMAX: Provider = 'minimax'
 export const PROVIDER_OPENCODE_GO: Provider = 'opencode_go'
+export const PROVIDER_OLLAMA_CLOUD: Provider = 'ollama_cloud'
 
 export const DEFAULT_GROK_MODEL = 'grok-4.5'
 
@@ -35,9 +36,10 @@ export const PROVIDERS: readonly Provider[] = [
     PROVIDER_GROK,
     PROVIDER_KIMI,
     PROVIDER_ZHIPU,
-    PROVIDER_DEEPSEEK,
-    PROVIDER_MINIMAX,
-    PROVIDER_OPENCODE_GO,
+  PROVIDER_DEEPSEEK,
+  PROVIDER_MINIMAX,
+  PROVIDER_OPENCODE_GO,
+  PROVIDER_OLLAMA_CLOUD,
 ]
 
 export const API_MODES: readonly APIMode[] = [

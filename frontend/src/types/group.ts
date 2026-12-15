@@ -18,6 +18,7 @@ export type GroupPlatform =
   | 'minimax'
   | 'opencode_go' | 'typesafe'
   | 'command_code' | 'cline'
+  | 'ollama_cloud'
   | 'multimodal'
   | 'composite'
 

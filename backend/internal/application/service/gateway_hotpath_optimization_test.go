@@ -475,6 +475,7 @@ func TestGetAvailableModels_UsesShortCacheAndSupportsInvalidation(t *testing.T) 
 	resetGatewayHotpathStatsForTest()
 
 	groupID := int64(9)
+	rateLimitedReset := time.Now().Add(30 * time.Minute)
 	repo := &modelsListAccountRepoStub{
 		byGroup: map[int64][]Account{
 			groupID: {
