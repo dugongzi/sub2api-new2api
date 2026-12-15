@@ -928,7 +928,7 @@ func (s *BillingService) initFallbackPricing() {
 
 // getFallbackPricing 根据模型系列获取回退价格
 func (s *BillingService) getFallbackPricing(model string) *ModelPricing {
-	if strings.EqualFold(model, "gpt-image-2.6-flare") || strings.EqualFold(model, "gpt-image-2.6-sunburst") {
+	if isGPTImage26Model(model) {
 		p := openAIGPTImage25FallbackPricing
 		return &ModelPricing{InputPricePerToken: p.InputCostPerToken, CacheReadPricePerToken: p.CacheReadInputTokenCost, ImageInputPricePerToken: p.InputCostPerImageToken, ImageCacheReadPricePerToken: p.CacheReadInputImageTokenCost, ImageOutputPricePerToken: p.OutputCostPerImageToken}
 	}

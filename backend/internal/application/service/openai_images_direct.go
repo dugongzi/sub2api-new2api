@@ -1,6 +1,7 @@
 package service
 
 import (
+"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -13,16 +14,14 @@ import (
 
 type openAIImagesNativeEndpointContextKey struct{}
 
-func usesCodexDirectImages(model string) bool {
-	switch strings.TrimSpace(model) {
-	case "gpt-image-2.6-flare", "gpt-image-2.6-sunburst":
-		return true
-	}
-	return false
-}
+func usesCodexDirectImages(model string) bool { return isGPTImage26Model(model) }
 
 // 正式转发与后台测试共用同一份端点选择和请求构造。
 func buildOpenAIImagesOAuthPayload(parsed *OpenAIImagesRequest, model string) ([]byte, string, error) {
+ return buildOpenAIImagesOAuthPayloadForContext(context.Background(),parsed,model)
+}
+
+func buildOpenAIImagesOAuthPayloadForContext(ctx context.Context, parsed *OpenAIImagesRequest, model string) ([]byte,string,error) {
 	if parsed == nil {
 		return nil, "", fmt.Errorf("parsed images request is required")
 	}
@@ -83,8 +82,10 @@ func buildOpenAIImagesOAuthPayload(parsed *OpenAIImagesRequest, model string) ([
 	}
 
 	endpoint := "/images/generations"
-	if parsed.IsEdits() {
+	if parsed.IsEdits() && !isOpenAIImagesForceUnifiedGenerations(ctx) {
 		endpoint = "/images/edits"
+	}
+	if parsed.IsEdits() || parsed.HasImageInputs() {
 		images := make([]map[string]string, 0, len(parsed.InputImageURLs)+len(parsed.Uploads))
 		for _, imageURL := range parsed.InputImageURLs {
 			if imageURL = strings.TrimSpace(imageURL); imageURL != "" {
@@ -316,3 +317,22 @@ func mergeCodexDirectImagesUsage(dst *OpenAIUsage, src OpenAIUsage) {
 		dst.SVGUsage = src.SVGUsage
 	}
 }
+
+func withOpenAIImagesForceUnifiedGenerations(ctx context.Context) context.Context {
+	return context.WithValue(ctx, openAIImagesForceUnifiedGenerationsContextKey{}, true)
+}
+
+func isOpenAIImagesForceUnifiedGenerations(ctx context.Context) bool {
+	if ctx == nil {
+		return false
+	}
+	forced, _ := ctx.Value(openAIImagesForceUnifiedGenerationsContextKey{}).(bool)
+	return forced
+}
+
+func isGPTImage26Model(model string) bool {
+	normalized := strings.ToLower(strings.TrimSpace(model))
+	return normalized == "gpt-image-2.6" || strings.HasPrefix(normalized, "gpt-image-2.6-")
+}
+
+type openAIImagesForceUnifiedGenerationsContextKey struct{}

@@ -972,7 +972,7 @@ func (s *PricingService) matchOpenAIModel(model string) *LiteLLMModelPricing {
 	}
 
 	if isOpenAIImageGenerationModel(model) {
-		if model == "gpt-image-2.6-flare" || model == "gpt-image-2.6-sunburst" || model == "gpt-image-2.5-flare" || model == "gpt-image-2.5-flare-2026-09-08" ||
+		if isGPTImage26Model(model) || model == "gpt-image-2.5-flare" || model == "gpt-image-2.5-flare-2026-09-08" ||
 			model == "gpt-image-2.5-sunburst" || model == "gpt-image-2.5-sunburst-2026-09-08" {
 			logger.LegacyPrintf("service.pricing", "[Pricing] OpenAI image fallback matched %s -> gpt-image-2.5(static)", model)
 			return openAIGPTImage25FallbackPricing
