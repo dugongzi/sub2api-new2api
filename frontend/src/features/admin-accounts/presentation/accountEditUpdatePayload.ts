@@ -119,6 +119,8 @@ type EditorFields =
     EditAccountPolicyContext,
     | 'allowOverages'
     | 'autoPause5hDisabled'
+    | 'autoResetCredit5hDisabled'
+    | 'autoResetCredit7dDisabled'
     | 'autoResetCreditEnabled'
     | 'autoResetCredit5hThreshold'
     | 'autoResetCredit7dThreshold'
@@ -1040,6 +1042,8 @@ function applyOpenAIExtra(
 
   if (account.type === 'oauth' && !context.isSparkShadow.value) {
     extra.auto_reset_credit_enabled = context.autoResetCreditEnabled.value
+    extra.auto_reset_credit_5h_disabled = context.autoResetCredit5hDisabled.value
+    extra.auto_reset_credit_7d_disabled = context.autoResetCredit7dDisabled.value
     // A disabled input may still contain an invalid draft. Keep its saved threshold.
     if (validResetCreditThreshold(context.autoResetCredit5hThreshold.value)) {
       extra.auto_reset_credit_5h_threshold = context.autoResetCredit5hThreshold.value / 100
@@ -1164,8 +1168,12 @@ export function buildEditAccountUpdatePayload(
 ): UpdatePayload | null {
   if (account.platform === 'openai' && account.type === 'oauth' && !context.isSparkShadow.value &&
       context.autoResetCreditEnabled.value &&
-      ![context.autoResetCredit5hThreshold.value, context.autoResetCredit7dThreshold.value].every(validResetCreditThreshold)) {
+      ((!context.autoResetCredit5hDisabled.value && !validResetCreditThreshold(context.autoResetCredit5hThreshold.value)) || (!context.autoResetCredit7dDisabled.value && !validResetCreditThreshold(context.autoResetCredit7dThreshold.value)))) {
     context.notifications.showError(context.t('admin.accounts.autoResetCredit.thresholdInvalid'))
+    return null
+  }
+  if (account.platform === 'openai' && account.type === 'oauth' && !context.isSparkShadow.value && context.autoResetCreditEnabled.value && context.autoResetCredit5hDisabled.value && context.autoResetCredit7dDisabled.value) {
+    context.notifications.showError(context.t('admin.accounts.autoResetCredit.conditionRequired'))
     return null
   }
   const payload: UpdatePayload = { ...context.form }

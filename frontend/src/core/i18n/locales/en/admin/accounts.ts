@@ -872,6 +872,9 @@ export default {
 	  autoPause7dThreshold: '7d Usage Threshold (%)',
 	  autoPauseThresholdHint: 'Leave empty or set 0 to use the global default threshold (configured in Ops settings); set a value to override the global default. Reaching the threshold only skips the account during scheduling and does not modify schedulable.',
       autoResetCredit: {
+        conditionRequired: 'Select at least one reset trigger window.',
+        disabled5h: 'Disable 5h reset trigger',
+        disabled7d: 'Disable 7d reset trigger',
         title: 'Automatically use reset credits',
         hint: 'Uses the earliest-expiring available credit only when actual usage reaches a threshold. Off by default; the account remains paused if no credit is available or reset fails.',
         threshold5h: '5h auto-reset threshold (%)',

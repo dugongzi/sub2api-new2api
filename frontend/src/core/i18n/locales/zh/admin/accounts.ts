@@ -980,6 +980,9 @@ export default {
 	  autoPause7dThreshold: '7d 用量阈值(%)',
 	  autoPauseThresholdHint: '留空或填 0 表示使用全局默认阈值（在运维设置中配置）；填具体值则覆盖全局默认。达到阈值后仅在调度时跳过账号，不修改 schedulable。',
       autoResetCredit: {
+        conditionRequired: '请至少选择一个自动用卡触发窗口。',
+        disabled5h: '禁用 5h 用卡触发',
+        disabled7d: '禁用 7d 用卡触发',
         title: '自动使用重置卡',
         hint: '仅在实际用量达到阈值时使用最早到期的可用卡；默认关闭。无卡或失败时账号保持暂停。',
         threshold5h: '5h 自动用卡阈值(%)',

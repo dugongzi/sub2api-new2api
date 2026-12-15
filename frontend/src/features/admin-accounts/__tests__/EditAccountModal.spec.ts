@@ -349,6 +349,30 @@ function mountModal(account = buildAccount()) {
 }
 
 describe('EditAccountModal', () => {
+  it('saves independent automatic reset trigger windows', async () => {
+    const account = { ...buildOpenAIOAuthParentAccount(), extra: { auto_reset_credit_enabled: true, auto_reset_credit_5h_disabled: true } }
+    updateAccountMock.mockReset().mockResolvedValue(account)
+    const wrapper = mountModal(account)
+    expect(wrapper.get<HTMLInputElement>('[data-testid="auto-reset-credit-5h-disabled"]').element.checked).toBe(true)
+    expect(wrapper.get('[data-testid="auto-reset-credit-5h-threshold"]').attributes('disabled')).toBeDefined()
+    await wrapper.get('#edit-account-form').trigger('submit.prevent')
+    await flushPromises()
+    expect(updateAccountMock.mock.calls[0]?.[1]?.extra).toMatchObject({ auto_reset_credit_5h_disabled: true, auto_reset_credit_7d_disabled: false })
+    wrapper.unmount()
+  })
+
+  it('requires at least one enabled automatic reset window', async () => {
+    const account = { ...buildOpenAIOAuthParentAccount(), extra: { auto_reset_credit_enabled: true } }
+    updateAccountMock.mockReset().mockResolvedValue(account)
+    const wrapper = mountModal(account)
+    await wrapper.get('[data-testid="auto-reset-credit-5h-disabled"]').setValue(true)
+    await wrapper.get('[data-testid="auto-reset-credit-7d-disabled"]').setValue(true)
+    await wrapper.get('#edit-account-form').trigger('submit.prevent')
+    await flushPromises()
+    expect(updateAccountMock).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
   it('loads and saves the OAuth Codex compression override', async () => {
     const account = { ...buildOpenAIOAuthParentAccount(), extra: { codex_request_compression_enabled: false } }
     updateAccountMock.mockReset().mockResolvedValue(account)
