@@ -53,13 +53,17 @@
       "pr": 9224,
       "sha": "d63c48cf624d7407b3072e9847d44bce8860e309",
       "title": "Merge pull request #9224 from debug-zhang/fix/8966-reasoning-only-completed",
-      "status": "pending"
+      "status": "adapted-focused-tests-passed-full-verification-pending",
+      "local_commit": "4a5310947",
+      "capability_complete": false
     },
     {
       "pr": 9217,
       "sha": "57ddb49706a3038ce1b36e21b749e89d0e2fbddc",
       "title": "Merge pull request #9217 from debug-zhang/fix/5010-proxy-circuit-diagnosis",
-      "status": "pending"
+      "status": "adapted-focused-tests-passed-full-verification-pending",
+      "local_commit": "7a70f607b",
+      "capability_complete": false
     },
     {
       "pr": 9236,
@@ -85,7 +89,9 @@
       "pr": 9252,
       "sha": "cd412f6c099603edcbc7cdce3cd9ab58b801c287",
       "title": "Merge pull request #9252 from Wei-Shaw/fix/9183-capacity-shed-long-retry-after",
-      "status": "pending"
+      "status": "adapted-focused-tests-passed-full-verification-pending",
+      "local_commit": "02536075b",
+      "capability_complete": false
     },
     {
       "pr": 9253,
@@ -97,13 +103,17 @@
       "pr": 8560,
       "sha": "9ac8925fe9930ddf9f395eca843750a27a89362d",
       "title": "Merge pull request #8560 from weicheng59/fix/openai-capacity-shed-strip-retry-after",
-      "status": "pending"
+      "status": "adapted-focused-tests-passed-full-verification-pending",
+      "local_commit": "02536075b",
+      "capability_complete": false
     },
     {
       "pr": 9214,
       "sha": "2f39007e8641daab51310f84a29d8037bb17741b",
       "title": "Merge pull request #9214 from dzolv/fix/ws-http-bridge-window-and-delegation",
-      "status": "pending"
+      "status": "adapted-focused-tests-passed-full-verification-pending",
+      "local_commit": "a1d7a9f5b",
+      "capability_complete": false
     },
     {
       "pr": 9251,
@@ -133,7 +143,9 @@
       "pr": 9258,
       "sha": "eb413d9b3922be9fd7374abe18741b8b86189561",
       "title": "Merge pull request #9258 from zriyox/fix/payment-expired-order-recovery",
-      "status": "pending"
+      "status": "adapted-focused-tests-passed-full-verification-pending",
+      "local_commit": "d9d44abe7",
+      "capability_complete": false
     },
     {
       "pr": 7114,
@@ -169,7 +181,9 @@
       "pr": 9287,
       "sha": "aedd0e325a176d0627b641343a3913e528d7022f",
       "title": "Merge pull request #9287 from debug-zhang/fix/9245-retry-limit-log-semantics",
-      "status": "pending"
+      "status": "adapted-focused-tests-passed-full-verification-pending",
+      "local_commit": "a1d7a9f5b",
+      "capability_complete": false
     },
     {
       "pr": 9284,
@@ -187,7 +201,9 @@
       "pr": 9212,
       "sha": "4d3d893e3b28c5156285db4ac1fd926298f75ac2",
       "title": "Merge pull request #9212 from magisk-k/feat/codex-request-zstd",
-      "status": "pending"
+      "status": "adapted-focused-tests-passed-full-verification-pending",
+      "local_commit": "132ad1281",
+      "capability_complete": false
     },
     {
       "pr": 9261,
@@ -211,7 +227,9 @@
       "pr": 7924,
       "sha": "741c287a78c0d70dbfeaed0c7d2ee7a84f962495",
       "title": "Merge pull request #7924 from xuhaihan/feat/openai-auto-reset-trigger-windows",
-      "status": "pending"
+      "status": "adapted-focused-tests-passed-full-verification-pending",
+      "local_commit": "f89c8760e",
+      "capability_complete": false
     },
     {
       "pr": 9330,
