@@ -218,6 +218,7 @@ export function useCreateAccountEditorPolicy(context: CreateAccountEditorPolicyC
           addMethod.value = 'oauth'
           modelRestrictionMode.value = 'whitelist'
         }
+      if (newPlatform === 'ollama_cloud') { form.type='apikey';modelRestrictionMode.value='whitelist';allowedModels.value=[...getModelsByPlatform('ollama_cloud')] }
       if (newPlatform === 'typesafe') { accountCategory.value = 'apikey'; form.type = 'apikey'; modelRestrictionMode.value = 'mapping'; modelMappings.value = [{ from: 'jev-latest', to: 'jev-latest' }] }
         if (newPlatform === 'multimodal') {
           accountCategory.value = 'apikey'

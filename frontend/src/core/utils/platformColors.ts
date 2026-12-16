@@ -291,6 +291,7 @@ function isPlatform(p: string): p is Platform {
       case 'kimi':
       case 'zhipu':
       case 'deepseek':
+      case 'ollama_cloud':
       case 'minimax':
       case 'opencode_go':
       case 'typesafe':
@@ -366,6 +367,7 @@ export function platformLabel(p: string): string {
       case 'kimi': return 'Kimi'
       case 'zhipu': return 'Zhipu GLM'
       case 'deepseek': return 'DeepSeek'
+      case 'ollama_cloud': return 'Ollama Cloud'
       case 'minimax': return 'MiniMax'
       case 'typesafe': return 'TypeSafe / Jev'
       case 'command_code': return 'Command Code'

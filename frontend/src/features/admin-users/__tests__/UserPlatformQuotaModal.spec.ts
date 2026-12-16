@@ -48,7 +48,7 @@ import UserPlatformQuotaModal from '@/features/admin-users/presentation/widgets/
 import type { UserSubscription } from '@/types'
 
 // 与后端 AllowedQuotaPlatforms 同源：平台清单中的全部具体平台。
-const QUOTA_PLATFORMS = platformQuotaPlatforms()
+
 
 function makeUser(overrides: { subscriptions?: UserSubscription[] } = {}) {
   return { id: 99, email: 'u@example.com', ...overrides } as any
@@ -130,8 +130,8 @@ describe('UserPlatformQuotaModal', () => {
     })
     const w = await mountAndOpen()
     const inputs = w.findAll('input[type=number]')
-    // 14 platforms x 3 windows, including TypeSafe, Multimodal, Command Code and Cline.
-    expect(inputs.length).toBe(42)
+    // 15 platforms x 3 windows, including TypeSafe, Multimodal, Command Code and Cline.
+    expect(inputs.length).toBe(45)
     // 第一个 input 是 anthropic.daily = 10
     expect((inputs[0].element as HTMLInputElement).value).toBe('10')
   })
@@ -153,7 +153,7 @@ describe('UserPlatformQuotaModal', () => {
     expect(apiMocks.updatePlatformQuotas).toHaveBeenCalledTimes(1)
     const [uid, payload] = apiMocks.updatePlatformQuotas.mock.calls[0]
     expect(uid).toBe(99)
-    expect(payload).toHaveLength(14)
+    expect(payload).toHaveLength(15)
     const openai = payload.find((p: any) => p.platform === 'openai')
     expect(openai.weekly_limit_usd).toBe(20)
     expect(payload.find((p: any) => p.platform === 'typesafe')).toEqual({

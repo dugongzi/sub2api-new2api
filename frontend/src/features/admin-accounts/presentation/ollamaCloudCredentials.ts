@@ -15,7 +15,10 @@ export function applyOllamaCloudCredentials(credentials: Record<string, unknown>
  if (settings.mode === 'ollama_credits' && (!Number.isFinite(credit) || credit <= 0)) return false
  credentials.account_mode = settings.mode
  credentials.api_protocol = settings.protocol
- if (settings.mode === 'ollama_credits') credentials.monthly_credit_usd = credit
+ if (settings.mode === 'ollama_credits') {
+   credentials.monthly_credit_usd = credit
+   credentials.account_scheduling_threshold = null
+ }
  else delete credentials.monthly_credit_usd
  if (settings.protocol === 'adaptive') {
  credentials.api_base_urls = {...settings.baseURLs}

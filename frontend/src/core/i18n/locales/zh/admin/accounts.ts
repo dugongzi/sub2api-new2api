@@ -223,6 +223,12 @@ export default {
       },
       usageWindowsHint: '“5h / 7d”是上游账号（如 OpenAI ChatGPT、Claude）官方的滚动用量窗口限制，由上游对账号设定，并非 sub2api 配置，也与你映射的模型无关。窗口滚动到期后用量会自动重置，无法在 sub2api 端解除该限制。',
       ollamaCloud: {
+ monitorCheckMode: '检测方式',
+ monitorProbe: '请求探测',
+ monitorQuota: '额度快照',
+ monitorBoth: '额度与请求探测',
+ monitorAccountId: '关联账号 ID',
+
  apiProtocol: '上游 API 协议',
         title: 'Ollama Cloud 用量',
         accountMode: {

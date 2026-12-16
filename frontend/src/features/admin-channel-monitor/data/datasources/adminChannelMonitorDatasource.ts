@@ -12,6 +12,8 @@ export type BodyOverrideMode = 'off' | 'merge' | 'replace'
 export type APIMode = 'native' | 'chat_completions' | 'responses'
 
 export interface ChannelMonitor {
+ check_mode?: 'probe' | 'quota' | 'quota_probe'
+ account_id?: number | null
   id: number
   name: string
   provider: Provider
@@ -80,6 +82,8 @@ export interface ListResponse {
 }
 
 export interface CreateParams {
+ check_mode?: 'probe' | 'quota' | 'quota_probe'
+ account_id?: number | null
   name: string
   provider: Provider
   monitor_mode?: MonitorMode
@@ -105,12 +109,14 @@ export interface CreateParams {
 
 // Update request: api_key 空串 = 不修改；clear_template=true 时把 template_id 置空
 export type UpdateParams = Partial<CreateParams> & {
+  clear_account?: boolean
   clear_template?: boolean
   clear_channel?: boolean
   clear_group?: boolean
 }
 
 export interface CheckResult {
+ quota?: MonitorQuotaSnapshot
   model: string
   status: MonitorStatus
   latency_ms: number | null
@@ -124,6 +130,7 @@ export interface RunNowResponse {
 }
 
 export interface HistoryItem {
+ quota?: MonitorQuotaSnapshot
   id: number
   model: string
   status: MonitorStatus
@@ -305,3 +312,5 @@ export const channelMonitorAPI = {
 }
 
 export default channelMonitorAPI
+
+export interface MonitorQuotaSnapshot { source: string; success: boolean; fetched_at: string; balance?: number; currency?: string; plan_level?: string; balance_low?: boolean; error?: string; tiers?: Array<{window:string;label?:string;used_percent:number;reset_at?:string}> }

@@ -1754,7 +1754,6 @@ describe('EditAccountModal OpenAI 自动使用重置卡', () => {
 
 describe('EditAccountModal ollama_cloud regressions', () => {
   beforeEach(() => {
-    resetPlatformCatalog()
     authIsSimpleMode.value = true
     updateAccountMock.mockReset()
     checkMixedChannelRiskMock.mockReset().mockResolvedValue({ has_risk: false })
@@ -1818,12 +1817,7 @@ describe('EditAccountModal ollama_cloud regressions', () => {
     updateAccountMock.mockResolvedValue(account)
     const wrapper = mountModal(account)
 
-    const creditsBtn = wrapper
-      .get('[data-testid="edit-generic-account-mode"]')
-      .findAll('button')
-      .find((btn) => btn.text().includes('admin.accounts.ollamaCloud.accountMode.credits'))
-    expect(creditsBtn).toBeDefined()
-    await creditsBtn!.trigger('click')
+    await wrapper.get('[data-testid="ollama-cloud-account-fields"] select').setValue('ollama_credits')
     await flushPromises()
 
     await wrapper.get('form#edit-account-form').trigger('submit.prevent')

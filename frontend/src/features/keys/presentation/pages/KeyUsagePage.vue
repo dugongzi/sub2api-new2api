@@ -555,13 +555,20 @@ function getRingOffset(ring: RingItem): number {
   return CIRCUMFERENCE - (Math.min(ring.pct, 100) / 100) * CIRCUMFERENCE
 }
 
+let ringAnimationVersion = 0
+let ringDisposed = false
 function triggerRingAnimation(items: RingItem[]) {
+  const version = ++ringAnimationVersion
+  const inactive = () => ringDisposed || version !== ringAnimationVersion
   ringAnimated.value = false
   displayPcts.value = items.map(() => 0)
 
   nextTick(() => {
+    if (inactive()) return
     requestAnimationFrame(() => {
+      if (inactive()) return
       setTimeout(() => {
+        if (inactive()) return
         ringAnimated.value = true
 
         // Animate percentage numbers
@@ -570,6 +577,7 @@ function triggerRingAnimation(items: RingItem[]) {
         const targets = items.map(item => item.isBalance ? 0 : item.pct)
 
         function tick() {
+          if (inactive()) return
           const elapsed = performance.now() - startTime
           const p = Math.min(elapsed / duration, 1)
           const ease = 1 - Math.pow(1 - p, 3)
@@ -935,6 +943,7 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  ringDisposed = true
   if (resetTimer) clearInterval(resetTimer)
 })
 </script>

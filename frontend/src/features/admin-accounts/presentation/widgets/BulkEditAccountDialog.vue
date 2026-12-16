@@ -655,31 +655,16 @@
 import { ref, watch, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/core/stores/appStore'
-import {
-  bulkUpdate,
-  checkMixedChannelRisk
-} from '@/features/admin-accounts/data/datasources/adminAccountActions'
+import { bulkUpdate, checkMixedChannelRisk } from '@/features/admin-accounts/data/datasources/adminAccountActions'
 import type { Proxy as ProxyConfig, AdminGroup, AccountPlatform, AccountType, OpenAICompactMode, OpenAIEndpointCapability, OpenAIResponsesMode } from '@/types'
 import BaseDialog from '@/common/widgets/feedback/BaseDialog.vue'
 import ConfirmDialog from '@/common/widgets/feedback/ConfirmDialog.vue'
 import Select from '@/common/widgets/forms/Select.vue'
 import GroupSelector from '@/common/widgets/data/GroupSelector.vue'
 import Icon from '@/common/widgets/icons/Icon.vue'
-import {
-  getPresetMappingsByPlatform
-} from '@/features/admin-accounts/presentation/composables/useModelWhitelist'
-import {
-  isHeaderOverrideCapable,
-  validateHeaderOverrideRows,
-  type HeaderOverrideRow
-} from '@/features/admin-accounts/presentation/credentialsBuilder'
-import {
-  OPENAI_WS_MODE_CTX_POOL,
-  OPENAI_WS_MODE_OFF,
-  OPENAI_WS_MODE_PASSTHROUGH,
-  OPENAI_WS_MODE_HTTP_BRIDGE,
-  resolveOpenAIWSModeConcurrencyHintKey
-} from '@/core/utils/openaiWsMode'
+import { getPresetMappingsByPlatform } from '@/features/admin-accounts/presentation/composables/useModelWhitelist'
+import { isHeaderOverrideCapable, validateHeaderOverrideRows, type HeaderOverrideRow } from '@/features/admin-accounts/presentation/credentialsBuilder'
+import { OPENAI_WS_MODE_CTX_POOL, OPENAI_WS_MODE_OFF, OPENAI_WS_MODE_PASSTHROUGH, OPENAI_WS_MODE_HTTP_BRIDGE, resolveOpenAIWSModeConcurrencyHintKey } from '@/core/utils/openaiWsMode'
 import type { OpenAIWSMode } from '@/core/utils/openaiWsMode'
 import { buildBulkAccountUpdatePayload } from '@/features/admin-accounts/presentation/accountBulkUpdatePayload'
 import { type CodexFingerprintMode, type ModelMapping } from '@/features/admin-accounts/presentation/accountFormPolicy'

@@ -137,7 +137,12 @@ const balanceLabel = computed(() => {
 
 const eligibleReasonLabel = computed(() => {
   const reason = state.value?.eligible_reason
-  return reason ? t(`admin.accounts.ollamaCloud.eligibleReason.${reason}`) : ''
+  switch (reason) {
+    case 'wrong_account_type': return t('admin.accounts.ollamaCloud.eligibleReason.wrong_account_type')
+    case 'platform_not_eligible': return t('admin.accounts.ollamaCloud.eligibleReason.platform_not_eligible')
+    case 'unsupported_base_url': return t('admin.accounts.ollamaCloud.eligibleReason.unsupported_base_url')
+    default: return ''
+  }
 })
 
 const snapshotTimeLabel = computed(() => {

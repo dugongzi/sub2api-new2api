@@ -24,6 +24,7 @@ const allNullQuotas: DefaultPlatformQuotasMap = {
   typesafe: { daily: null, weekly: null, monthly: null },
   multimodal: { daily: null, weekly: null, monthly: null },
   command_code: { daily: null, weekly: null, monthly: null },
+  ollama_cloud: { daily: null, weekly: null, monthly: null },
   cline: { daily: null, weekly: null, monthly: null },
 }
 
@@ -251,7 +252,7 @@ describe("normalizePlatformQuotasMap", () => {
 
   it("无参数时返回全平台全 null", () => {
     const result = normalizePlatformQuotasMap();
-    expect(Object.keys(result)).toHaveLength(14);
+    expect(Object.keys(result)).toHaveLength(15);
     for (const v of Object.values(result)) {
       expect(v).toEqual({ daily: null, weekly: null, monthly: null });
     }
@@ -346,7 +347,7 @@ describe("sanitizePlatformQuotasMap", () => {
 
   it("缺失平台填充为全 null", () => {
     const result = sanitizePlatformQuotasMap({});
-    expect(Object.keys(result)).toHaveLength(14);
+    expect(Object.keys(result)).toHaveLength(15);
     for (const v of Object.values(result)) {
       expect(v).toEqual({ daily: null, weekly: null, monthly: null });
     }

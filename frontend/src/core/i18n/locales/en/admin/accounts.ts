@@ -1,3 +1,4 @@
+import ollamaCloud from './accounts.ollama-cloud'
 import headerOverride from './accounts.header-override'
 import grokCatalog from './accounts.grok-catalog'
 import grokPasswordMessages from './accounts.grok-password'
@@ -277,72 +278,7 @@ export default {
         error5xx: '5xx'
       },
       usageWindowsHint: '"5h / 7d" are the upstream account\'s official rolling usage windows (e.g. OpenAI ChatGPT, Claude). They are imposed by the upstream provider on the account itself — not configured by sub2api, and unrelated to the models you map. Usage resets automatically once each window rolls over, and the limit cannot be lifted from within sub2api.',
-      ollamaCloud: {
- apiProtocol: 'Upstream API protocol',
-        title: 'Ollama Cloud usage',
-        accountMode: {
-          title: 'Account mode',
-          legacy: 'Legacy (rolling window)',
-          legacyDesc: 'Metered and monitored via the official 5h / 7d rolling windows',
-          credits: 'Credits (monthly pool)',
-          creditsDesc: 'Metered and monitored via a monthly USD credit pool',
-          monthlyCreditUsd: 'Monthly credit (USD)',
-          monthlyCreditUsdPlaceholder: 'e.g. 60',
-          monthlyCreditUsdInvalid: 'Monthly credit must be a positive number'
-        },
-        sessionSecurityHint: 'The browser session is encrypted at rest and sent only to the fixed official settings URL.',
-        configured: 'Configured',
-        notConfigured: 'Not configured',
-        notRefreshed: 'Not refreshed',
-        encryptionKeyRequired: 'Set a persistent TOTP_ENCRYPTION_KEY before storing a browser session.',
-        sessionLabel: 'Ollama browser Cookie',
-        sessionPlaceholder: 'wos-session=...; __Secure-authjs.session-token.0=...',
-        writeOnlyHint: 'Write-only. The saved value cannot be viewed and an empty value never replaces it.',
-        deleteSession: 'Delete session',
-        deleteConfirm: 'Delete the stored Ollama browser session and its usage snapshot?',
-        refreshNow: 'Refresh usage',
-        autoRefresh: 'Automatic usage refresh',
-        autoRefreshHint: 'Runs only when the account switch and the global switch are both enabled.',
-        plan: 'Plan',
-        fiveHour: '5 hour',
-        fiveHourShort: '5h',
-        sevenDay: '7 day',
-        sevenDayShort: '7d',
-        balance: 'Balance',
-        monthlyPoolShort: 'Pool',
-        models: 'Models',
-        status: 'Status',
-        updatedAt: 'Updated',
-        ok: 'Current',
-        unauthorized: 'Session expired',
-        failed: 'Refresh failed',
-        windowWithReset: '{percent} used, resets {reset}',
-        eligibleReason: {
-          platform_not_eligible: 'Platform is not in the Ollama Cloud usage allowlist',
-          wrong_account_type: 'Only API key accounts support usage queries',
-          unsupported_base_url: 'base_url is not the official ollama.com host; usage is unavailable'
-        },
-        loadFailed: 'Failed to load Ollama Cloud usage settings',
-        sessionSaved: 'Ollama browser session saved',
-        sessionSaveFailed: 'Failed to save Ollama browser session',
-        sessionDeleted: 'Ollama browser session deleted',
-        sessionDeleteFailed: 'Failed to delete Ollama browser session',
-        autoRefreshFailed: 'Failed to update automatic usage refresh',
-        refreshSuccess: 'Ollama Cloud usage refreshed',
-        refreshFailed: 'Failed to refresh Ollama Cloud usage',
-        errors: {
-          request_failed: 'Request failed',
-          empty_response: 'Empty response',
-          response_host_mismatch: 'Unexpected response host',
-          redirect_blocked: 'Official settings redirected the request',
-          unauthorized: 'Browser session expired',
-          http_error: 'Official settings returned an error',
-          response_read_failed: 'Failed to read the response',
-          response_too_large: 'Settings page exceeded the response limit',
-          invalid_html: 'Settings page format was not recognized',
-          OLLAMA_CLOUD_USAGE_REFRESH_RATE_LIMITED: 'Refresh is limited. Try again in {retry_after_seconds} seconds.'
-        }
-      },
+      ollamaCloud,
       upstreamBilling: billingMessages,
       allPrivacyModes: 'All Privacy States',
       privacyUnset: 'Unset',

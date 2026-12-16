@@ -189,7 +189,7 @@ describe('ChannelMonitorBoardGrid', () => {
     const wrapper = mountGrid([])
     expect(wrapper.findAll('button[data-provider]').map(button => button.attributes('data-provider'))).toEqual([
       'anthropic', 'openai', 'gemini', 'antigravity', 'grok', 'kimi', 'zhipu', 'deepseek',
-      'minimax', 'opencode_go', 'typesafe', 'multimodal', 'command_code', 'cline', 'composite',
+      'ollama_cloud', 'minimax', 'opencode_go', 'typesafe', 'multimodal', 'command_code', 'cline', 'composite',
     ])
     const selected = wrapper.get('button[data-provider="composite"]')
     await selected.trigger('click')

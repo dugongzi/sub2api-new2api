@@ -125,12 +125,8 @@ import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/core/stores/appStore'
 import { useAuthStore } from '@/features/auth'
 import { syncUpstreamModels } from '@/features/admin-accounts/data/datasources/adminAccountActions'
-import {
-  getWebSearchEmulationConfig
-} from '@/features/admin-settings/data/datasources/adminSettingsQueries'
-import {
-  list as listTLSFingerprintProfiles
-} from '@/features/admin-settings/data/datasources/tlsFingerprintProfileDatasource'
+import { getWebSearchEmulationConfig } from '@/features/admin-settings/data/datasources/adminSettingsQueries'
+import { list as listTLSFingerprintProfiles } from '@/features/admin-settings/data/datasources/tlsFingerprintProfileDatasource'
 import { useQuotaNotifyState } from '@/features/admin-accounts/presentation/composables/useQuotaNotifyState'
 import type {
   Account,
@@ -143,43 +139,13 @@ import type {
 } from '@/types'
 import BaseDialog from '@/common/widgets/feedback/BaseDialog.vue'
 import ConfirmDialog from '@/common/widgets/feedback/ConfirmDialog.vue'
-import {
-  buildPlanTypeOptions,
-  readPlanType,
-  isCustomGrokBaseUrl,
-  isHeaderOverrideCapable,
-  splitHeaderOverridesObject,
-  HEADER_OVERRIDE_ENABLED_CREDENTIAL_KEY,
-  HEADER_OVERRIDES_CREDENTIAL_KEY,
-  type HeaderOverrideRow
-} from '@/features/admin-accounts/presentation/credentialsBuilder'
+import { buildPlanTypeOptions, readPlanType, isCustomGrokBaseUrl, isHeaderOverrideCapable, splitHeaderOverridesObject, HEADER_OVERRIDE_ENABLED_CREDENTIAL_KEY, HEADER_OVERRIDES_CREDENTIAL_KEY, type HeaderOverrideRow } from '@/features/admin-accounts/presentation/credentialsBuilder'
 import { formatDateTime, formatDateTimeLocalInput, parseDateTimeLocalInput } from '@/core/utils/format'
 import { createStableObjectKeyResolver } from '@/core/utils/stableObjectKey'
-import {
-  CN_ACCOUNT_PLATFORM_LABELS,
-  VERTEX_LOCATION_OPTIONS,
-  defaultCNAdaptiveBaseURLs,
-  defaultAPIKeyBaseURL,
-  isCNAccountPlatform,
-  type CNAdaptiveBaseURLs,
-} from '@/core/constants/account'
+import { CN_ACCOUNT_PLATFORM_LABELS, VERTEX_LOCATION_OPTIONS, defaultCNAdaptiveBaseURLs, defaultAPIKeyBaseURL, isCNAccountPlatform, type CNAdaptiveBaseURLs } from '@/core/constants/account'
 import { defaultCommandCodeProtocolRules, defaultOpenCodeProtocolRules, parseOpenCodeProtocolRules, type OpenCodeProtocolRule } from '@/features/admin-accounts/presentation/openCodeProtocolRules'
-import {
-  OPENAI_WS_MODE_CTX_POOL,
-  OPENAI_WS_MODE_OFF,
-  OPENAI_WS_MODE_PASSTHROUGH,
-  OPENAI_WS_MODE_HTTP_BRIDGE,
-  resolveOpenAIWSModeConcurrencyHintKey,
-  type OpenAIWSMode,
-  resolveOpenAIWSModeFromExtra
-} from '@/core/utils/openaiWsMode'
-import {
-  getPresetMappingsByPlatform,
-  commonErrorCodes,
-  buildModelMappingObject,
-  splitModelMappingObject,
-  isValidWildcardPattern
-} from '@/features/admin-accounts/presentation/composables/useModelWhitelist'
+import { OPENAI_WS_MODE_CTX_POOL, OPENAI_WS_MODE_OFF, OPENAI_WS_MODE_PASSTHROUGH, OPENAI_WS_MODE_HTTP_BRIDGE, resolveOpenAIWSModeConcurrencyHintKey, type OpenAIWSMode, resolveOpenAIWSModeFromExtra } from '@/core/utils/openaiWsMode'
+import { getPresetMappingsByPlatform, commonErrorCodes, buildModelMappingObject, splitModelMappingObject, isValidWildcardPattern } from '@/features/admin-accounts/presentation/composables/useModelWhitelist'
 import EditAccountCredentialFields from './edit/EditAccountCredentialFields.vue'
 import EditAccountAdvancedFields from './edit/EditAccountAdvancedFields.vue'
 import OpenAIImageSizeTiersField from './OpenAIImageSizeTiersField.vue'
@@ -188,28 +154,7 @@ import EditAccountPolicyFields from './edit/EditAccountPolicyFields.vue'
 import { useEditAccountSubmission } from '../composables/useEditAccountSubmission'
 import { useCPATestConnection } from '../composables/useCPATestConnection'
 import { useEditAccountModelMappings } from '../composables/useEditAccountModelMappings'
-import {
-  DEFAULT_POOL_MODE_RETRY_COUNT,
-  DEFAULT_POOL_MODE_RETRY_STATUS_CODES,
-  MAX_POOL_MODE_RETRY_COUNT,
-  writeTempUnschedConfig,
-  createTempUnschedRule,
-  parseTempUnschedRules,
-  formatPoolModeRetryStatusCodes,
-  getCodexFingerprintModeOptions,
-  isOpenAIPersonalAccessTokenCredentials,
-  moveTempUnschedRule as moveTempUnschedRuleInPlace,
-  normalizeCodexFingerprintMode,
-  normalizeOpenAIEndpointCapabilities,
-  normalizePoolModeRetryCount,
-  readCodexWebSearchEnabled,
-  readOpenAIEndpointCapabilities,
-  removeModelMapping as removeModelMappingAt,
-  type CodexFingerprintMode,
-  type ModelMapping,
-  type TempUnschedRuleForm,
-  getTempUnschedPresets,
-} from '@/features/admin-accounts/presentation/accountFormPolicy'
+import { DEFAULT_POOL_MODE_RETRY_COUNT, DEFAULT_POOL_MODE_RETRY_STATUS_CODES, MAX_POOL_MODE_RETRY_COUNT, writeTempUnschedConfig, createTempUnschedRule, parseTempUnschedRules, formatPoolModeRetryStatusCodes, getCodexFingerprintModeOptions, isOpenAIPersonalAccessTokenCredentials, moveTempUnschedRule as moveTempUnschedRuleInPlace, normalizeCodexFingerprintMode, normalizeOpenAIEndpointCapabilities, normalizePoolModeRetryCount, readCodexWebSearchEnabled, readOpenAIEndpointCapabilities, removeModelMapping as removeModelMappingAt, type CodexFingerprintMode, type ModelMapping, type TempUnschedRuleForm, getTempUnschedPresets } from '@/features/admin-accounts/presentation/accountFormPolicy'
 import type {
   EditAccountAdvancedContext,
   EditAccountCredentialContext,

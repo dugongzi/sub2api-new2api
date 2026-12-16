@@ -40,7 +40,7 @@ export interface PlatformQuotaLimits {
 }
 
 /** 全平台默认限额 map（key = PlatformType） */
-export type DefaultPlatformQuotasMap = Partial<Record<PlatformType, PlatformQuotaLimits>>
+export type DefaultPlatformQuotasMap = Partial<Record<string, PlatformQuotaLimits>>
 
 const PLATFORMS: PlatformType[] = ["anthropic", "openai", "gemini", "antigravity", "grok", "kimi", "zhipu", "deepseek", "minimax", "opencode_go", "typesafe", "multimodal", "command_code", "cline", "ollama_cloud"]
 
@@ -52,7 +52,8 @@ export function normalizePlatformQuotasMap(input?: DefaultPlatformQuotasMap | nu
     monthly: typeof src?.monthly === "number" ? src.monthly : null,
   })
   const result: DefaultPlatformQuotasMap = {}
-  for (const p of PLATFORMS) {
+  for (const p of new Set([...PLATFORMS, ...Object.keys(input ?? {})])) {
+    if (!/^[a-z0-9][a-z0-9_-]*$/i.test(p)) continue
     const src = input?.[p]
     result[p] = normalizeOne(src)
   }
@@ -66,7 +67,8 @@ export function sanitizePlatformQuotasMap(input?: DefaultPlatformQuotasMap | nul
     daily: clean(src?.daily), weekly: clean(src?.weekly), monthly: clean(src?.monthly),
   })
   const result: DefaultPlatformQuotasMap = {}
-  for (const p of PLATFORMS) {
+  for (const p of new Set([...PLATFORMS, ...Object.keys(input ?? {})])) {
+    if (!/^[a-z0-9][a-z0-9_-]*$/i.test(p)) continue
     const src = input?.[p]
     result[p] = sanitizeOne(src)
   }

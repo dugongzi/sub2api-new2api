@@ -188,6 +188,11 @@ export function useEditAccountSubmission(context: EditAccountSubmissionContext) 
       if (currentAccount.platform === 'ollama_cloud' && context.ollamaSettings) {
        const credentials = {...currentAccount.credentials, ...(updatePayload.credentials as Record<string,unknown> || {})}
        if (!applyOllamaCloudCredentials(credentials,context.ollamaSettings())) { notifications.showError(t('admin.accounts.ollamaCloud.accountMode.monthlyCreditUsdInvalid')); return }
+       if (credentials.model_mapping && Object.keys(credentials.model_mapping).length > 0) {
+         const extra = { ...currentAccount.extra, ...(updatePayload.extra as Record<string, unknown>) }
+         delete extra.allowed_models
+         updatePayload.extra = extra
+       }
        updatePayload.credentials = credentials
       }
 

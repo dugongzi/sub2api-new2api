@@ -3276,7 +3276,7 @@ describe("admin SettingsView platform quota matrix", () => {
     expect(updateSettings).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
       account_scheduling_thresholds: {
         openai: 1, anthropic: 75, grok: 82, kimi: 100,
-        zhipu: 100, minimax: 100, opencode_go: 100, command_code: 100,
+        zhipu: 100, minimax: 100, opencode_go: 100, command_code: 100, ollama_cloud: 100,
       },
     }));
     expect(field("openai").element.value).toBe("88");
