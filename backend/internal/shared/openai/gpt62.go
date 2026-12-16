@@ -30,6 +30,8 @@ func CanonicalizeOpenAIModelAliasSpelling(model string) string {
 		{"gpt-61terra", "gpt-6.1-terra"},
 		{"gpt-62sol", "gpt-6.2-sol"},
 		{"gpt-62astra", "gpt-6.2-astra"},
+		{"gpt-63astra", "gpt-6.3-astra"},
+		{"gpt-6.3astra", "gpt-6.3-astra"},
 		{"gpt-6.1sol", "gpt-6.1-sol"},
 		{"gpt-6.1terra", "gpt-6.1-terra"},
 		{"gpt-6.2sol", "gpt-6.2-sol"},
@@ -51,10 +53,16 @@ func GPT61ModelID(model string) string {
 
 // ResponsesToolModelID returns the model whose tools require the Responses API.
 func ResponsesToolModelID(model string) string {
+	if id := GPT63ModelID(model); id != "" {
+		return id
+	}
 	return reasoningModelID(model, "gpt-6.1-sol", "gpt-6.1-terra", "gpt-6.2-sol", "gpt-6.2-astra")
 }
 
 func ValidateGPT61ReasoningEffort(model, effort string) error {
+	if err := ValidateGPT63ReasoningEffort(model, effort); err != nil {
+		return err
+	}
 	base := GPT61ModelID(model)
 	if base == "" {
 		base = GPT62ModelID(model)

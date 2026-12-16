@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/openai"
+	"github.com/tidwall/gjson"
 	"net/http"
 	"strings"
 	"time"
@@ -83,6 +85,17 @@ func (s *OpenAIGatewayService) forwardResponsesViaRawChatCompletions(
 	}
 	billingModel := resolveOpenAIForwardModel(account, originalModel, "")
 	upstreamModel := normalizeOpenAIModelForUpstream(account, billingModel)
+	if cappedBody, changed, policyErr := enforceOpenAIGPT63PersistentCeilingFromContext(ctx, account, upstreamModel, body); policyErr != nil {
+		if IsReasoningEffortPolicyDenied(policyErr) {
+			writeOpenAIReasoningEffortPolicyDeniedResponse(c, policyErr)
+		}
+		return nil, policyErr
+	} else if changed {
+		body = cappedBody
+		if responsesReq.Reasoning != nil {
+			responsesReq.Reasoning.Effort = gjson.GetBytes(body, "reasoning.effort").String()
+		}
+	}
 	if err := validateGPT61CompatRequest(body, upstreamModel); err != nil {
 		writeOpenAIResponsesFallbackError(c, http.StatusBadRequest, "invalid_request_error", err.Error())
 		return nil, err
@@ -120,6 +133,10 @@ func (s *OpenAIGatewayService) forwardResponsesViaRawChatCompletions(
 	// 国产模型默认 effort 补充：需要 mappedModel 判定，推迟到 billingModel 算出之后。
 	reasoningEffort = ApplyThinkingEnabledFallback(reasoningEffort, body, billingModel)
 	chatReq.Model = upstreamModel
+	if openai.GPT63ModelID(upstreamModel) != "" || openai.GPT62ModelID(upstreamModel) != "" {
+		chatReq.Temperature = nil
+		chatReq.TopP = nil
+	}
 	if clientStream {
 		chatReq.StreamOptions = &apicompat.ChatStreamOptions{IncludeUsage: true}
 	}
@@ -131,6 +148,9 @@ func (s *OpenAIGatewayService) forwardResponsesViaRawChatCompletions(
 	chatBody = stripDeepSeekUnsupportedChatResponseFormat(account, chatBody)
 	// /v1/responses 降级到 raw CC 的出站与 forwardAsRawChatCompletions 共用同一个
 	// 独立 Ollama Cloud token 钩子；chatReq.Model 已是模型映射后的 upstreamModel。
+	// reasoning 归一化与 raw 路径同序：先归一化 request（历史 assistant 消息的
+	// reasoning_content → reasoning）再 clamp max_tokens。
+	chatBody = applyRawChatCompletionsReasoningCompatRequest(account, upstreamModel, chatBody)
 	chatBody = clampOllamaCloudUpstreamMaxTokens(account, chatBody)
 	chatBody, err = s.applyOpenAIFastPolicyToBody(ctx, account, upstreamModel, chatBody)
 	if err != nil {
@@ -172,15 +192,16 @@ func (s *OpenAIGatewayService) forwardResponsesViaRawChatCompletions(
 	}
 
 	if compactRequest {
-		return s.bufferCompatCompactAsResponses(c, resp, originalModel, compactClientStream, billingModel, upstreamModel, reasoningEffort, serviceTier, startTime, deepSeekCompact)
+		return s.bufferCompatCompactAsResponses(account, c, resp, originalModel, compactClientStream, billingModel, upstreamModel, reasoningEffort, serviceTier, startTime, deepSeekCompact)
 	}
 	if clientStream {
-		return s.streamChatCompletionsAsResponses(c, resp, originalModel, customTools, toolSearch, namespaceTools, billingModel, upstreamModel, reasoningEffort, serviceTier, startTime, account.IsCodexThinkingTagNormalizationEnabled())
+		return s.streamChatCompletionsAsResponses(c, resp, account, originalModel, customTools, toolSearch, namespaceTools, billingModel, upstreamModel, reasoningEffort, serviceTier, startTime, account.IsCodexThinkingTagNormalizationEnabled())
 	}
-	return s.bufferChatCompletionsAsResponses(c, resp, originalModel, customTools, toolSearch, namespaceTools, billingModel, upstreamModel, reasoningEffort, serviceTier, startTime, account.IsCodexThinkingTagNormalizationEnabled())
+	return s.bufferChatCompletionsAsResponses(c, resp, account, originalModel, customTools, toolSearch, namespaceTools, billingModel, upstreamModel, reasoningEffort, serviceTier, startTime, account.IsCodexThinkingTagNormalizationEnabled())
 }
 
 func (s *OpenAIGatewayService) bufferCompatCompactAsResponses(
+	account *Account,
 	c *gin.Context,
 	resp *http.Response,
 	originalModel string,
@@ -193,7 +214,7 @@ func (s *OpenAIGatewayService) bufferCompatCompactAsResponses(
 	deepSeekCompact bool,
 ) (*OpenAIForwardResult, error) {
 	requestID := resp.Header.Get("x-request-id")
-	ccResp, usage, err := s.readCCUpstreamJSONResponse(c, resp, writeOpenAIResponsesFallbackError)
+	ccResp, usage, err := s.readCCUpstreamJSONResponse(c, resp, account, upstreamModel, writeOpenAIResponsesFallbackError)
 	if err != nil {
 		return nil, err
 	}
@@ -264,6 +285,7 @@ func (s *OpenAIGatewayService) bufferCompatCompactAsResponses(
 func (s *OpenAIGatewayService) bufferChatCompletionsAsResponses(
 	c *gin.Context,
 	resp *http.Response,
+	account *Account,
 	originalModel string,
 	customTools map[string]bool,
 	toolSearch bool,
@@ -276,7 +298,7 @@ func (s *OpenAIGatewayService) bufferChatCompletionsAsResponses(
 	normalizeLiteralThinking bool,
 ) (*OpenAIForwardResult, error) {
 	requestID := resp.Header.Get("x-request-id")
-	ccResp, usage, err := s.readCCUpstreamJSONResponse(c, resp, writeOpenAIResponsesFallbackError)
+	ccResp, usage, err := s.readCCUpstreamJSONResponse(c, resp, account, upstreamModel, writeOpenAIResponsesFallbackError)
 	if err != nil {
 		return nil, err
 	}
@@ -304,6 +326,7 @@ func (s *OpenAIGatewayService) bufferChatCompletionsAsResponses(
 func (s *OpenAIGatewayService) streamChatCompletionsAsResponses(
 	c *gin.Context,
 	resp *http.Response,
+	account *Account,
 	originalModel string,
 	customTools map[string]bool,
 	toolSearch bool,
@@ -350,7 +373,7 @@ func (s *OpenAIGatewayService) streamChatCompletionsAsResponses(
 		c.Writer.Flush()
 	}
 
-	scan := s.scanCCStream(resp, "openai responses chat fallback", requestID, startTime, func(chunk *apicompat.ChatCompletionsChunk) {
+	scan := s.scanCCStream(account, upstreamModel, resp, "openai responses chat fallback", requestID, startTime, func(chunk *apicompat.ChatCompletionsChunk) {
 		writeEvents(apicompat.ChatCompletionsChunkToResponsesEvents(chunk, state))
 	})
 

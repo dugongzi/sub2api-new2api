@@ -16,6 +16,10 @@ func (s *OpenAIGatewayService) buildUpstreamRequest(ctx context.Context, c *gin.
 }
 
 func (s *OpenAIGatewayService) buildUpstreamRequestWithFingerprint(ctx context.Context, c *gin.Context, account *Account, body []byte, token string, isStream bool, promptCacheKey string, isCodexCLI bool, fingerprintIDs *codexFingerprintIDs) (*http.Request, error) {
+	if err := s.enforceOllamaCloudRequestPricingPreflight(ctx, c, account, body); err != nil {
+		return nil, err
+	}
+
 	// A Gin context can be reused across account failover attempts. The caller's
 	// explicit plan is the source of truth for this attempt, including nil when
 	// the selected account has convergence disabled.
@@ -39,6 +43,11 @@ func (s *OpenAIGatewayService) buildUpstreamRequestWithFingerprint(ctx context.C
 			baseURL = account.GetCNProtocolBaseURL(APIProtocolResponses)
 		}
 		if baseURL == "" {
+			if account.IsMultiProtocolAPIKey() {
+				// 多协议网关缺 base 时必须显式失败：回落官方域名会把第三方 key
+				// 明文发到 api.openai.com。
+				return nil, fmt.Errorf("account %d has no openai responses base url", account.ID)
+			}
 			targetURL = openaiPlatformAPIURL
 		} else {
 			validatedURL, err := s.validateUpstreamBaseURL(baseURL)
@@ -46,6 +55,7 @@ func (s *OpenAIGatewayService) buildUpstreamRequestWithFingerprint(ctx context.C
 				return nil, err
 			}
 			targetURL = buildOpenAIResponsesURLForPlatform(account.Platform, validatedURL)
+
 		}
 	default:
 		targetURL = openaiPlatformAPIURL
@@ -76,7 +86,11 @@ func (s *OpenAIGatewayService) buildUpstreamRequestWithFingerprint(ctx context.C
 	}
 
 	body = normalizeNativeCNResponsesRequestBody(account, body)
-	body = normalizeDeepSeekResponsesRequestBody(account, body)
+	var normalizeErr error
+	body, normalizeErr = normalizeDeepSeekResponsesRequestBody(account, body)
+	if normalizeErr != nil {
+		return nil, normalizeErr
+	}
 	if account.Platform == PlatformOpenAI {
 		if sanitized, changed, sanitizeErr := sanitizeOpenAIResponsesAccessPrograms(body); sanitizeErr != nil {
 			return nil, sanitizeErr

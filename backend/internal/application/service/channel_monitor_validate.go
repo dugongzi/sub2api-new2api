@@ -144,6 +144,9 @@ func defaultAPIModeForProvider(provider, apiMode string) string {
 	if mode := strings.TrimSpace(apiMode); mode != "" {
 		return mode
 	}
+	if provider == MonitorProviderOllamaCloud {
+		return MonitorAPIModeChatCompletions
+	}
 	if provider != MonitorProviderOpenAI {
 		return MonitorAPIModeNative
 	}

@@ -318,7 +318,7 @@ describe('Composite Codex catalog', () => {
     await wrapper.get('[data-testid="codex-model-catalog-mode"]').setValue('file')
     await fetchCatalog()
     await flushPromises()
-    expect(fetchMock).toHaveBeenCalledExactlyOnceWith('https://gateway.test/prefix/backend-api/codex/models?client_version=0.158.0', expect.objectContaining({
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith('https://gateway.test/prefix/backend-api/codex/models?format=codex', expect.objectContaining({
       credentials: 'omit', redirect: 'error', headers: { Accept: 'application/json', Authorization: 'Bearer key-a' }
     }))
     expect(config()).toContain('model = "route-a"\nreview_model = "route-a"')

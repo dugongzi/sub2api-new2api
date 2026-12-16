@@ -119,6 +119,8 @@ type EditorFields =
     EditAccountPolicyContext,
     | 'allowOverages'
     | 'autoPause5hDisabled'
+    | 'autoResetCredit5hDisabled'
+    | 'autoResetCredit7dDisabled'
     | 'autoResetCreditEnabled'
     | 'autoResetCredit5hThreshold'
     | 'autoResetCredit7dThreshold'
@@ -152,6 +154,8 @@ type EditorFields =
   >
 
 export interface EditAccountUpdatePayloadContext extends EditorFields {
+ openAIIgnoreDefaultTierDowngrade?: Ref<boolean>
+  codexRequestCompressionEnabled?: Ref<boolean>
   schedulingThreshold: () => number | null
   openAIImageSizeTiers?: Ref<OpenAIImageSizeTier[]>
   applyCodexWebSearchCapability: (credentials: UpdatePayload) => void
@@ -974,6 +978,11 @@ function applyOpenAIExtra(
   } else {
     delete extra.codex_thinking_tag_normalization_enabled
   }
+  if (account.type === 'oauth' && context.codexRequestCompressionEnabled) {
+    extra.codex_request_compression_enabled = context.codexRequestCompressionEnabled.value
+  }
+  if (account.type === "apikey" && context.openAIIgnoreDefaultTierDowngrade?.value) extra.openai_ignore_default_service_tier_downgrade = true
+  else delete extra.openai_ignore_default_service_tier_downgrade
   if (context.isSparkShadow.value) {
     delete extra.openai_long_context_billing_enabled
   } else {
@@ -1033,6 +1042,8 @@ function applyOpenAIExtra(
 
   if (account.type === 'oauth' && !context.isSparkShadow.value) {
     extra.auto_reset_credit_enabled = context.autoResetCreditEnabled.value
+    extra.auto_reset_credit_5h_disabled = context.autoResetCredit5hDisabled.value
+    extra.auto_reset_credit_7d_disabled = context.autoResetCredit7dDisabled.value
     // A disabled input may still contain an invalid draft. Keep its saved threshold.
     if (validResetCreditThreshold(context.autoResetCredit5hThreshold.value)) {
       extra.auto_reset_credit_5h_threshold = context.autoResetCredit5hThreshold.value / 100
@@ -1157,8 +1168,12 @@ export function buildEditAccountUpdatePayload(
 ): UpdatePayload | null {
   if (account.platform === 'openai' && account.type === 'oauth' && !context.isSparkShadow.value &&
       context.autoResetCreditEnabled.value &&
-      ![context.autoResetCredit5hThreshold.value, context.autoResetCredit7dThreshold.value].every(validResetCreditThreshold)) {
+      ((!context.autoResetCredit5hDisabled.value && !validResetCreditThreshold(context.autoResetCredit5hThreshold.value)) || (!context.autoResetCredit7dDisabled.value && !validResetCreditThreshold(context.autoResetCredit7dThreshold.value)))) {
     context.notifications.showError(context.t('admin.accounts.autoResetCredit.thresholdInvalid'))
+    return null
+  }
+  if (account.platform === 'openai' && account.type === 'oauth' && !context.isSparkShadow.value && context.autoResetCreditEnabled.value && context.autoResetCredit5hDisabled.value && context.autoResetCredit7dDisabled.value) {
+    context.notifications.showError(context.t('admin.accounts.autoResetCredit.conditionRequired'))
     return null
   }
   const payload: UpdatePayload = { ...context.form }

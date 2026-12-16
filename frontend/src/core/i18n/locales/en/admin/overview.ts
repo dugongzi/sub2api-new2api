@@ -494,6 +494,7 @@ export default {
 
     // Users
     users: {
+    sortAllMatchingUsers: 'Sort all matching users',
       title: 'User Management',
       description: 'Manage users and their permissions',
       createUser: 'Create User',
@@ -1073,6 +1074,7 @@ export default {
         minimax: 'MiniMax',
         opencode_go: 'OpenCode',
         typesafe: 'TypeSafe / Jev',
+        ollama_cloud: 'Ollama Cloud',
         command_code: 'Command Code',
         cline: 'Cline',
         multimodal: 'Multimodal',
@@ -1247,6 +1249,7 @@ export default {
         matchType: 'Match',
         endpoint: 'Endpoint',
         targetPlatform: 'Target Platform',
+        candidatePlatforms: 'Candidate Platforms',
         upstreamModel: 'Upstream Model',
         upstreamModelHint: 'Leave empty to pass the original requested model through: under prefix match each matched model forwards verbatim (e.g. deepseek-v4-flash and deepseek-v4-pro each forwarded as-is); set a value to forward every matched request to that fixed model.',
         passthroughRequestedModel: 'Requested model (passthrough)',
@@ -1282,6 +1285,8 @@ export default {
         },
         sources: {
           route: 'Route',
+          accountModel: 'Account Mapping',
+          accountPool: 'Account Pool',
           detector: 'Detector'
         }
       },

@@ -1535,3 +1535,49 @@ W #7679 的白名单能力已由本地提交 `dfee9622a`、`c588447b1` 接入。
 - 独立 PostgreSQL 18 容器中运行 Prompt Audit 事件原文持久化、拦截分块和写入失败回归，退出 0，输出 `PASS`。
 - 风控页、Prompt 审计页及设置页 Vitest 16 文件、80 项通过。`pnpm --dir frontend run typecheck` 退出 0。
 - Docker 直接运行 `tools/check-docs.sh` 时 Windows CRLF 使版本匹配失败。只读挂载 LF 版临时 go.mod 后重跑，输出 `Documentation checks passed.`。
+
+## 2026-12-15 upstream sync in progress
+
+Local start `9ef4a3ff1`, upstream range `874e1b337..b0d971761`. The first-parent interval contains 36 PRs and 5 other commits. This is a partial integration. The per-PR ledger is diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json.
+
+- First batch commit `3de6e5960` covers Go 1.27.5, opt-in upstream Gzip, GLM reasoning, MiniMax M4 billing, SSE panic recovery, JSON usage under an SSE content type, WebSocket HTTP bridge continuation, deployment timeout guidance and CLA comment filtering. The pinned Action SHA is retained.
+- Docker Go 1.27.5, backend working directory, `go test -tags=unit -run 'Test.*(NonStreaming|Gzip|GZip|NormalizeGLM|MiniMaxM4|MinimaxM4|OpenAIStreamReaderRecoversPanic|HTTPBridge|HttpBridge)' ./internal/application/service ./internal/infrastructure/repository` passed. Service output was `ok 6.768s`, repository output was `ok (cached)`.
+- Git Bash `bash tools/check-docs.sh` output was `Documentation checks passed.`.
+- DOMPurify 3.5.1 and vue-i18n 11.4.25 already cover #9250 and #9269.
+- Temporary worktrees outside the repository disappeared during execution. Only committed changes survived. Work resumed under .bin/upstream-20261215, with per-batch commits to preserve progress. Previously passing uncommitted work must be reconstructed and reverified.
+
+### 2026-12-15 additional adaptation batches
+
+- Commits `cf6ba5aad` through `dc516281c` adapt Antigravity Retry-After, balance notification deduplication, generic custom-key rejection, Grok context errors, Gemini pagination, Codex catalog format, CC Switch transport selection, server-side user usage sorting, responsive usage detail, mapped-model cooldown and custom relay tier handling. Focused logs are retained in the active worktree. Full regression and final integration remain pending.
+- `52cb443e2` adds GPT-6.3 Astra normalization, dated snapshots, reasoning ceilings including Persistent mode, sampling cleanup, fallback/catalog pricing, long-context subscription exemptions, Codex metadata and frontend model options. Docker Go 1.27.5 `go test -mod=mod -tags=unit -run TestGPT63 ./internal/shared/openai ./internal/shared/apicompat ./internal/application/service ./internal/transport/http/handler` passed. Actual package output was `ok 0.009s`, `ok 0.011s`, `ok 5.263s`, and `ok 0.061s [no tests to run]`. The command does not cover handler tests without GPT63 in their names.
+- Frontend GPT-6.3 configuration and whitelist checks passed with 3 files and 46 tests. `pnpm --dir frontend run typecheck` had exposed the prior tier UI's invalid `form.platform` reference in EditAccountDialog.vue. It now reads `account.platform`, and rerunning typecheck produced no TypeScript errors.
+- Reasoning-only completion focused service tests passed with `ok 5.182s`. WebSocket window/delegation changes are under validation. The final target branch has not received these batches and nothing has been pushed.
+
+### 2026-12-15 continued verification
+
+- `4a5310947` covers reasoning-only empty completion handling. `a1d7a9f5b` covers delegated WebSocket window transitions and retry budget diagnostics. Docker focused service tests returned `ok 4.855s`, handler tests returned `ok 0.063s`. The local ordinary OAuth metadata boundary is retained: client window identity controls local replay state and is omitted from the outbound metadata projection.
+- `02536075b` handles long capacity retry hints and removes capacity-only delay fields before forwarding errors. Focused service tests returned `ok 0.223s`.
+- `132ad1281` exposes zstd overrides. The local default remains enabled for ordinary OAuth accounts, its canonical extra key takes precedence, and the upstream key is accepted for imported settings. Focused service tests returned `ok 0.136s`. Account create/edit Vitest returned `2 files, 121 tests passed`.
+- `d9d44abe7` permits verified successful payments to recover expired/cancelled orders without a time limit, preserves amount/provider checks and idempotent fulfillment, and keeps uncertain expiry queries pending for up to one hour. Focused service tests returned `ok 0.453s`. Checkout admission retains its bounded unpaid-order reservation period.
+- `f89c8760e` adds independent 5h/7d automatic-reset triggers, configuration refresh checks and scheduler projection fields. Focused service/repository tests returned `ok 0.195s` and `ok 0.078s`. Account editor Vitest returned `80 tests passed`. Typecheck finished without TypeScript errors.
+- `7a70f607b` isolates proxy circuit state by account and proxy while retaining local atomic snapshots and stale-observation protection. It adds a bounded 5-second diagnosis cache with singleflight and route-aware keys. `03bb72597` restores prior model reasoning normalization exposed by broader tests. Combined regression tests returned `ok 5.658s`. Shared OpenAI and protocol tests returned `ok 0.010s` and `ok 0.116s`.
+- The first broad run failed in shared default-model ordering, JSON replacement-character representation and earlier-model reasoning normalization. These have focused passing reruns. The full service suite must still be rerun against the final tree. Handler suite output was `ok 68.329s`.
+- Frontend lint finished without ESLint errors, and Git Bash documentation validation returned `Documentation checks passed.`. Final validation is still required after remaining changes.
+
+### 2026-12-15 Image and Gemini validation
+
+- `35e75a9c2` adapts #9253, preserving the fork's App Images default. Docker `go test -mod=mod -tags=unit -run TestGPTImage26 ./internal/application/service` returned `ok 0.067s` (`backend/verify-images-final.log`).
+- `30e85fb20` adapts #9278. Docker `go test -mod=mod -tags=unit -run TestGemini\|TestGPTImage26\|TestAnthropicEventToResponses_AppendTextAnnotations ./internal/shared/apicompat ./internal/application/service ./internal/transport/http/handler ./internal/infrastructure/repository` returned `ok 0.018s`, `ok 14.390s`, `ok 0.069s`, `ok 1.795s` (`backend/verify-gemini5.log`). Earlier PDF-only regression failed because text documents were classified as media. The converter now preserves their text in the function response.
+- Added the actual HTTP Responses handler regression. `go test -mod=mod -tags=unit -run TestGatewayHandlerResponses_RoutesGeminiGroupNativelyWithPreviousResponseID ./internal/transport/http/handler` returned `ok 0.039s` (`backend/verify-gemini-handler.log`).
+- #7114 and #9274 remain in adaptation. No final integration or push has occurred.
+
+### 2026-12-16 上游 v0.2.29 集成复验
+
+范围为 `874e1b337..b0d971761`，207 个提交、409 个文件。36 个合并 PR 中有 6 个分支明确标注 feat 或 feature。另有 5 个主线提交，CLA 评论过滤已移植，两个赞助条目本地均不存在，版本文件按上游最终值同步。未创建发布标签。按本地分层适配，不将上游旧目录覆盖到现有代码。
+
+- #7114 和 #9274 从 `ffd5a9518` 继续适配。处理 Ollama Cloud 双模式账号、分组候选、上下文归属、HTTP 与 WebSocket 续话、跨组计费归属、按平台限制、额度监控与数据库迁移 389、390。保留本地 Multimodal、监控原生协议与显式渠道定价。原始 PENDING_HUNKS.json 记录首次应用时的冲突，不能作为验收状态。
+- 前端第一批提交 `28be79f39`。完整复验在 frontend 执行 `vue-tsc --noEmit`、`eslint .`、`vitest run`、`vite build`，退出码均为 0。602 个文件、4213 项测试通过，ESLint 报告 1 项未使用导入警告。构建输出 `built in 1m 14s`。
+- 后端使用 Docker Go 1.27.5，工作目录 backend。`go test -mod=mod -tags=unit ./...` 通过 80 个包，其中 service 371.732s，handler 71.346s，routes 7.559s，repository 15.061s。随后更新预检和媒体平台判断，定向复验 service 6.150s，handler 0.593s，routes 0.400s。`go build -mod=mod -o /tmp/sub2api ./cmd/server` 退出码 0。
+- 未执行线上供应商请求、生产数据库迁移或发布。单元测试结果不代表所有上游运行环境均已验收。
+
+最终代码提交 `13bb974d5`。最后一轮 `go test -mod=mod -tags=unit ./...` 退出码 0，80 个包通过，service 304.363s、handler 71.074s、routes 7.714s、repository 15.105s。隔离 PostgreSQL 17 最小表结构连续执行迁移 389 和 390 两次，旧行保留，新增平台可写，查询结果 `providers=2, remaining=7`。前端未使用导入已清理，单文件 ESLint 退出码 0，`vitest run useModelWhitelist.spec.ts` 返回 19 passed。Git Bash `bash tools/check-docs.sh` 返回 `Documentation checks passed.`。本地集成目标为 main，未推送。

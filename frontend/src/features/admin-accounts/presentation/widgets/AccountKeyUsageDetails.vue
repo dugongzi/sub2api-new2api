@@ -1,7 +1,10 @@
 <template>
   <div class="space-y-1">
-    <OllamaCloudUsageCell
-      v-if="account.ollama_cloud_usage?.eligible"
+      <!-- 按 state 存在与否挂载（不再要求 eligible）：ollama_cloud 本体平台
+           不合格时后端也下发 state（带 eligible_reason），cell 负责展示可解释
+           提示；legacy 宿主平台仍是仅 eligible 下发，行为不变。 -->
+      <OllamaCloudUsageCell
+        v-if="account.ollama_cloud_usage"
       @updated="emit('ollama-usage-updated', $event)"
       :account="account"
     />

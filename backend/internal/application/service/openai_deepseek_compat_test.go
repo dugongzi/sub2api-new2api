@@ -60,7 +60,8 @@ func BenchmarkDeferredDeepSeekHistory(b *testing.B) {
 
 func TestNormalizeDeepSeekResponsesIsStatelessAndAliasesImages(t *testing.T) {
 	body := []byte(`{"model":"deepseek-reasoner","store":true,"previous_response_id":"resp_old","input":[{"type":"message","role":"user","content":[{"type":"image_url","image_url":{"url":"https://example.test/a.png"}}]}]}`)
-	patched := normalizeDeepSeekResponsesRequestBody(deepSeekCompatAccount(), body)
+	patched, err := normalizeDeepSeekResponsesRequestBody(deepSeekCompatAccount(), body)
+	require.NoError(t, err)
 	require.False(t, gjson.GetBytes(patched, "store").Bool())
 	require.False(t, gjson.GetBytes(patched, "previous_response_id").Exists())
 	require.Equal(t, "input_image", gjson.GetBytes(patched, "input.0.content.0.type").String())

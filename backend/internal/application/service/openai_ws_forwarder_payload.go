@@ -296,6 +296,32 @@ func setOpenAIWSTurnMetadata(payload map[string]any, turnMetadata string) {
 	}
 }
 
+func setOpenAIWSWindowIDMetadata(payload map[string]any, windowID string) {
+	if len(payload) == 0 {
+		return
+	}
+	id := strings.TrimSpace(windowID)
+	if id == "" {
+		return
+	}
+	switch existing := payload["client_metadata"].(type) {
+	case map[string]any:
+		existing["x-codex-window-id"] = id
+		payload["client_metadata"] = existing
+	case map[string]string:
+		next := make(map[string]any, len(existing)+1)
+		for k, v := range existing {
+			next[k] = v
+		}
+		next["x-codex-window-id"] = id
+		payload["client_metadata"] = next
+	default:
+		payload["client_metadata"] = map[string]any{
+			"x-codex-window-id": id,
+		}
+	}
+}
+
 func (s *OpenAIGatewayService) isOpenAIWSStoreRecoveryAllowed(account *Account) bool {
 	if account != nil && account.IsOpenAIWSAllowStoreRecoveryEnabled() {
 		return true
@@ -626,9 +652,18 @@ func openAIWSRawItemsHasPrefix(items []json.RawMessage, prefix []json.RawMessage
 
 func openAIWSRawItemsHasFunctionCallOutput(items []json.RawMessage) bool {
 	for _, item := range items {
-		if isCodexToolCallOutputItemType(gjson.GetBytes(item, "type").String()) {
-			return true
+		itemType := gjson.GetBytes(item, "type").String()
+		if !isCodexToolCallOutputItemType(itemType) {
+			continue
 		}
+		if isStandaloneNamedFunctionCallOutput(
+			itemType,
+			gjson.GetBytes(item, "call_id").String(),
+			gjson.GetBytes(item, "name").String(),
+		) {
+			continue
+		}
+		return true
 	}
 	return false
 }
@@ -700,6 +735,9 @@ func openAIWSRawItemsHaveToolCallContextForOutputs(items []json.RawMessage) bool
 				contextCallIDs[callID] = struct{}{}
 			}
 		case isCodexToolCallOutputItemType(itemType):
+			if isStandaloneNamedFunctionCallOutput(itemType, callID, gjson.GetBytes(item, "name").String()) {
+				continue
+			}
 			if callID == "" {
 				return false
 			}
@@ -727,14 +765,21 @@ func openAIWSRawPayloadHasToolCallOutput(payload []byte) bool {
 	}
 	if input.IsArray() {
 		for _, item := range input.Array() {
-			if isCodexToolCallOutputItemType(item.Get("type").String()) {
-				return true
+			itemType := item.Get("type").String()
+			if !isCodexToolCallOutputItemType(itemType) {
+				continue
 			}
+			if isStandaloneNamedFunctionCallOutput(itemType, item.Get("call_id").String(), item.Get("name").String()) {
+				continue
+			}
+			return true
 		}
 		return false
 	}
 	if input.Type == gjson.JSON {
-		return isCodexToolCallOutputItemType(input.Get("type").String())
+		itemType := input.Get("type").String()
+		return isCodexToolCallOutputItemType(itemType) &&
+			!isStandaloneNamedFunctionCallOutput(itemType, input.Get("call_id").String(), input.Get("name").String())
 	}
 	return false
 }
@@ -934,4 +979,42 @@ func buildOpenAIWSReplayInputSequenceFromItems(
 	merged = append(merged, previousFullInput...)
 	merged = append(merged, currentItems...)
 	return merged, true
+}
+
+func openAIWSPayloadCodexWindowID(payload []byte) string {
+	if len(payload) == 0 {
+		return ""
+	}
+	if windowID := strings.TrimSpace(gjson.GetBytes(payload, "client_metadata.x-codex-window-id").String()); windowID != "" {
+		return windowID
+	}
+	turnMetadata := strings.TrimSpace(gjson.GetBytes(payload, "client_metadata.x-codex-turn-metadata").String())
+	if turnMetadata == "" {
+		return ""
+	}
+	return strings.TrimSpace(gjson.Get(turnMetadata, "window_id").String())
+}
+
+func normalizeOpenAIWSContextWindowBoundary(
+	payload []byte,
+	previousWindowID string,
+) ([]byte, openAIWSContextWindowBoundary, error) {
+	currentWindowID := openAIWSPayloadCodexWindowID(payload)
+	boundary := openAIWSContextWindowBoundary{WindowID: currentWindowID}
+	if previousWindowID == "" || currentWindowID == "" || currentWindowID == previousWindowID {
+		return payload, boundary, nil
+	}
+	boundary.Changed = true
+	updated, removed, err := dropPreviousResponseIDFromRawPayload(payload)
+	if err != nil {
+		return payload, boundary, err
+	}
+	boundary.PreviousResponseIDRemoved = removed
+	return updated, boundary, nil
+}
+
+type openAIWSContextWindowBoundary struct {
+	WindowID                  string
+	Changed                   bool
+	PreviousResponseIDRemoved bool
 }

@@ -2,6 +2,8 @@ package handler
 
 import (
 	"context"
+	"go.uber.org/zap"
+	"go.uber.org/zap/zaptest/observer"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -984,4 +986,36 @@ func TestFailoverClientGone(t *testing.T) {
 	t.Run("nil安全", func(t *testing.T) {
 		require.False(t, failoverClientGone(nil))
 	})
+}
+
+func TestSameAccountRetryLogsEffectiveBudget(t *testing.T) {
+	for _, tc := range []struct {
+		name                       string
+		configured, errorMax, want int
+		window                     bool
+	}{
+		{"account cap", 3, 0, 3, false}, {"error cap", 7, 2, 2, false},
+		{"account remains stricter", 2, 5, 2, false}, {"deadline and count", 3, 0, 3, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			core, observed := observer.New(zap.WarnLevel)
+			budget := &sameAccountRetryBudget{}
+			failure := &service.UpstreamFailoverError{RetryableOnSameAccount: true, SameAccountRetryMax: tc.errorMax}
+			if tc.window {
+				failure.SameAccountRetryDeadline = time.Now().Add(time.Minute)
+			}
+			ctx, cancel := context.WithCancel(context.Background())
+			cancel()
+			require.Equal(t, FailoverCanceled, budget.wait(ctx, 1, tc.configured, failure, zap.New(core), "retry"))
+			require.Len(t, observed.All(), 1)
+			fields := observed.All()[0].ContextMap()
+			require.EqualValues(t, tc.want, fields["retry_limit"])
+			require.EqualValues(t, 1, fields["retry_count"])
+			if tc.window {
+				require.Positive(t, fields["retry_budget_remaining"])
+			} else {
+				require.Zero(t, fields["retry_budget_remaining"])
+			}
+		})
+	}
 }

@@ -213,11 +213,12 @@ export function useCreateAccountEditorPolicy(context: CreateAccountEditorPolicyC
         form.concurrency = 1
         form.load_factor = null
         }
-        if (isCNAccountPlatform(newPlatform) || newPlatform === 'opencode_go' || newPlatform === 'command_code' || newPlatform === 'cline') {
+        if (isCNAccountPlatform(newPlatform) || newPlatform === 'opencode_go' || newPlatform === 'command_code' || newPlatform === 'cline' || newPlatform === 'ollama_cloud') {
           accountCategory.value = 'apikey'
           addMethod.value = 'oauth'
           modelRestrictionMode.value = 'whitelist'
         }
+      if (newPlatform === 'ollama_cloud') { form.type='apikey';modelRestrictionMode.value='whitelist';allowedModels.value=[...getModelsByPlatform('ollama_cloud')] }
       if (newPlatform === 'typesafe') { accountCategory.value = 'apikey'; form.type = 'apikey'; modelRestrictionMode.value = 'mapping'; modelMappings.value = [{ from: 'jev-latest', to: 'jev-latest' }] }
         if (newPlatform === 'multimodal') {
           accountCategory.value = 'apikey'

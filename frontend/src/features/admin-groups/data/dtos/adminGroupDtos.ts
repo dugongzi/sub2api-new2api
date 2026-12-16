@@ -56,7 +56,7 @@ export type CompositeRouteEndpoint =
   | 'images'
   | 'gemini'
 
-export type CompositeRouteSource = 'route' | 'detector' | string
+export type CompositeRouteSource = 'route' | 'account_model' | 'account_pool' | 'detector' | string
 
 export interface CompositeModelRoute {
   id: number
@@ -65,6 +65,7 @@ export interface CompositeModelRoute {
   match_type: CompositeRouteMatchType
   target_platform: Exclude<GroupPlatform, 'composite'>
   upstream_model: string
+  candidate_platforms?: Array<Exclude<GroupPlatform, 'composite'>>
   endpoint: CompositeRouteEndpoint
   priority: number
   enabled: boolean
@@ -96,6 +97,7 @@ export interface CompositeRouteDecision {
   public_model: string
   target_platform: Exclude<GroupPlatform, 'composite'> | ''
   upstream_model: string
+  candidate_platforms?: Array<Exclude<GroupPlatform, 'composite'>>
   endpoint: CompositeRouteEndpoint
   route?: CompositeModelRoute
   reason?: string

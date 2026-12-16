@@ -276,7 +276,7 @@ User selects amount and payment method
 - Before marking an order as expired, the background job queries the upstream payment status first
 - If the user has actually paid but the callback was delayed, the system will reconcile automatically
 - The background job runs every 60 seconds to check for timed-out orders
-- A payment can recover an order only through the order's `expires_at` plus a 30-minute recovery window. `updated_at` changes from reconciliation writes and is not used as the deadline. Payments received after the window are acknowledged and recorded for manual reconciliation without automatic crediting.
+- Verified successful payments recover expired or cancelled orders regardless of elapsed time. Provider identity, merchant metadata, amount checks and upstream confirmation remain required. Expiry retains pending orders for up to one hour when the provider status query fails, then expires them while continuing to accept verified late success. The 30-minute unpaid-order reservation period applies only to checkout admission limits.
 
 ### Refund and Concurrency Rules
 

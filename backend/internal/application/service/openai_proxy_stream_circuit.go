@@ -39,17 +39,19 @@ type openAIProxyStreamCircuitEntry struct {
 	lastFailureAt        time.Time
 }
 
+type openAIProxyStreamCircuitKey struct { accountID, proxyID int64 }
+
 type openAIProxyStreamBlockedSnapshot struct {
-	blockedUntilByProxy map[int64]time.Time
+	blockedUntilByProxy map[openAIProxyStreamCircuitKey]time.Time
 }
 
-// openAIProxyStreamCircuit is an in-process, proxy-ID keyed circuit. It is
+// openAIProxyStreamCircuit is an in-process, account-and-proxy keyed circuit. It is
 // intentionally bounded and ephemeral: a restart clears observations, while a
 // tripped entry expires automatically after its TTL.
 type openAIProxyStreamCircuit struct {
 	mu              sync.Mutex
 	settings        openAIProxyStreamCircuitSettings
-	entries         map[int64]openAIProxyStreamCircuitEntry
+	entries         map[openAIProxyStreamCircuitKey]openAIProxyStreamCircuitEntry
 	blockedSnapshot atomic.Pointer[openAIProxyStreamBlockedSnapshot]
 }
 
@@ -100,7 +102,7 @@ func newOpenAIProxyStreamCircuit(settings openAIProxyStreamCircuitSettings) *ope
 	}
 	return &openAIProxyStreamCircuit{
 		settings: settings,
-		entries:  make(map[int64]openAIProxyStreamCircuitEntry),
+		entries:  make(map[openAIProxyStreamCircuitKey]openAIProxyStreamCircuitEntry),
 	}
 }
 
@@ -116,8 +118,8 @@ func (s *OpenAIGatewayService) getOpenAIProxyStreamCircuit() *openAIProxyStreamC
 	return s.openaiProxyStreamCircuit
 }
 
-func (c *openAIProxyStreamCircuit) recordFailure(proxyID int64, requestStartedAt, observedAt time.Time) (bool, time.Time) {
-	if c == nil || c.settings.disabled || proxyID <= 0 {
+func (c *openAIProxyStreamCircuit) recordFailure(proxyID openAIProxyStreamCircuitKey, requestStartedAt, observedAt time.Time) (bool, time.Time) {
+	if c == nil || c.settings.disabled || proxyID.accountID <= 0 || proxyID.proxyID <= 0 {
 		return false, time.Time{}
 	}
 	if observedAt.IsZero() {
@@ -173,8 +175,8 @@ func (c *openAIProxyStreamCircuit) recordFailure(proxyID int64, requestStartedAt
 	return tripped, entry.blockedUntil
 }
 
-func (c *openAIProxyStreamCircuit) recordSuccess(proxyID int64, requestStartedAt, observedAt time.Time) bool {
-	if c == nil || proxyID <= 0 {
+func (c *openAIProxyStreamCircuit) recordSuccess(proxyID openAIProxyStreamCircuitKey, requestStartedAt, observedAt time.Time) bool {
+	if c == nil || proxyID.accountID <= 0 || proxyID.proxyID <= 0 {
 		return false
 	}
 	if observedAt.IsZero() {
@@ -210,8 +212,8 @@ func (c *openAIProxyStreamCircuit) recordSuccess(proxyID int64, requestStartedAt
 	return exists
 }
 
-func (c *openAIProxyStreamCircuit) isBlocked(proxyID int64, now time.Time) bool {
-	if c == nil || c.settings.disabled || proxyID <= 0 {
+func (c *openAIProxyStreamCircuit) isBlocked(proxyID openAIProxyStreamCircuitKey, now time.Time) bool {
+	if c == nil || c.settings.disabled || proxyID.accountID <= 0 || proxyID.proxyID <= 0 {
 		return false
 	}
 	snapshot := c.blockedSnapshot.Load()
@@ -238,7 +240,7 @@ func (c *openAIProxyStreamCircuit) activeBlockCount(now time.Time) int {
 }
 
 func (c *openAIProxyStreamCircuit) publishBlockedSnapshotLocked(now time.Time) {
-	blocked := make(map[int64]time.Time)
+	blocked := make(map[openAIProxyStreamCircuitKey]time.Time)
 	for proxyID, entry := range c.entries {
 		if !entry.blockedUntil.IsZero() && now.Before(entry.blockedUntil) {
 			blocked[proxyID] = entry.blockedUntil
@@ -267,15 +269,15 @@ func (c *openAIProxyStreamCircuit) ensureCapacityLocked(now time.Time) bool {
 	if len(c.entries) < c.settings.maxEntries {
 		return changedBlockedSnapshot
 	}
-	var oldestProxyID int64
+	var oldestProxyID openAIProxyStreamCircuitKey
 	var oldest time.Time
 	for proxyID, entry := range c.entries {
-		if oldestProxyID == 0 || entry.lastTouched.Before(oldest) {
+		if oldestProxyID.proxyID == 0 || entry.lastTouched.Before(oldest) {
 			oldestProxyID = proxyID
 			oldest = entry.lastTouched
 		}
 	}
-	if oldestProxyID > 0 {
+	if oldestProxyID.proxyID > 0 {
 		changedBlockedSnapshot = changedBlockedSnapshot || !c.entries[oldestProxyID].blockedUntil.IsZero()
 		delete(c.entries, oldestProxyID)
 	}
@@ -295,7 +297,7 @@ func (s *OpenAIGatewayService) recordOpenAIProxyStreamDisconnect(account *Accoun
 		return
 	}
 	circuit := s.getOpenAIProxyStreamCircuit()
-	tripped, until := circuit.recordFailure(proxyID, requestStartedAt, time.Now())
+	tripped, until := circuit.recordFailure(openAIProxyStreamCircuitKey{account.ID, proxyID}, requestStartedAt, time.Now())
 	if !tripped {
 		return
 	}
@@ -315,7 +317,7 @@ func (s *OpenAIGatewayService) clearOpenAIProxyStreamDisconnect(account *Account
 		return
 	}
 	if circuit := s.getOpenAIProxyStreamCircuit(); circuit != nil {
-		circuit.recordSuccess(proxyID, requestStartedAt, time.Now())
+		circuit.recordSuccess(openAIProxyStreamCircuitKey{account.ID, proxyID}, requestStartedAt, time.Now())
 	}
 }
 
@@ -345,7 +347,7 @@ func (s *OpenAIGatewayService) isOpenAIProxyStreamQuarantined(ctx context.Contex
 		return false
 	}
 	circuit := s.getOpenAIProxyStreamCircuit()
-	return circuit != nil && circuit.isBlocked(proxyID, time.Now())
+	return circuit != nil && circuit.isBlocked(openAIProxyStreamCircuitKey{account.ID, proxyID}, time.Now())
 }
 
 func (s *OpenAIGatewayService) logOpenAIProxyStreamQuarantineFailOpen(requestedModel string, blockedProxies int) {

@@ -79,10 +79,10 @@ func TestExtractCCReasoningEffortFromBody(t *testing.T) {
 		require.Equal(t, "xhigh", *got)
 	})
 
-	t.Run("DeepSeek max", func(t *testing.T) {
+	t.Run("unknown model preserves max", func(t *testing.T) {
 		got := extractCCReasoningEffortFromBody([]byte(`{"reasoning_effort":"Max"}`))
 		require.NotNil(t, got)
-		require.Equal(t, "xhigh", *got)
+		require.Equal(t, "max", *got)
 	})
 
 	t.Run("DeepSeek max with model preserves native level", func(t *testing.T) {

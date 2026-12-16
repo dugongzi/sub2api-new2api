@@ -28,6 +28,7 @@ func ProvideOpenAIGatewayService(
 	openAITokenProvider *OpenAITokenProvider,
 	grokTokenProvider *GrokTokenProvider,
 	resolver *ModelPricingResolver,
+	compositeResolver *CompositeRouteResolver,
 	channelService *ChannelService,
 	balanceNotifyService *BalanceNotifyService,
 	settingService *SettingService,
@@ -59,6 +60,7 @@ func ProvideOpenAIGatewayService(
 		settingService,
 		userPlatformQuotaRepo,
 	)
+	svc.SetCompositeRouteResolver(compositeResolver)
 	svc.customModelCapabilities = customModelCapabilities
 	svc.proxyRepo = proxyRepo
 	svc.codexAutoProbeLock = lockCache

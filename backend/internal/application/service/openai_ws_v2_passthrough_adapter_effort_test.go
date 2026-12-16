@@ -19,7 +19,7 @@ func TestWSPassthroughUsageMeta_InitFromFirstFrame_MappedModelCandidate(t *testi
 	require.Equal(t, "max", *got, "mapped model gpt-5.6-sol should preserve max")
 }
 
-func TestWSPassthroughUsageMeta_InitFromFirstFrame_NonGPT56FallsBackToXHigh(t *testing.T) {
+func TestWSPassthroughUsageMeta_InitFromFirstFrame_LegacyMax(t *testing.T) {
 	body := []byte(`{"type":"response.create","model":"gpt-5.4","reasoning":{"effort":"max"}}`)
 
 	meta := newOpenAIWSPassthroughUsageMeta("gpt-5.4", body)

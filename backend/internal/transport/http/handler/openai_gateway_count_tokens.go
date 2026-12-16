@@ -62,7 +62,7 @@ func (h *OpenAIGatewayHandler) ResponsesInputTokens(c *gin.Context) {
 	if !compositeTargetPlatformAllowed(c, apiKey, reqModel,
 		service.PlatformOpenAI, service.PlatformGrok,
 		service.PlatformKimi, service.PlatformZhipu, service.PlatformDeepseek, service.PlatformMiniMax,
-		service.PlatformOpenCodeGo,
+		service.PlatformOpenCodeGo, service.PlatformOllamaCloud, service.PlatformCommandCode, service.PlatformCline,
 	) {
 		h.errorResponse(c, http.StatusBadRequest, "invalid_request_error", "Model is not supported by this OpenAI-compatible endpoint for composite groups")
 		return
@@ -86,6 +86,9 @@ func (h *OpenAIGatewayHandler) ResponsesInputTokens(c *gin.Context) {
 	}
 
 	channelMapping, _ := h.gatewayService.ResolveChannelMappingAndRestrict(c.Request.Context(), apiKey.GroupID, reqModel)
+	if compositePoolAttemptPolicyApplies(c, apiKey) {
+		channelMapping = service.ChannelMappingResult{MappedModel: reqModel}
+	}
 	routingModel := reqModel
 	forwardBody := body
 	if channelMapping.Mapped {
@@ -131,11 +134,19 @@ func (h *OpenAIGatewayHandler) ResponsesInputTokens(c *gin.Context) {
 			return
 		}
 		setOpsSelectedAccount(c, account.ID, account.Platform)
+		attemptBody := forwardBody
+		if compositePoolAttemptPolicyApplies(c, apiKey) {
+			attemptMapping := h.gatewayService.CompositePoolAttemptChannelMapping(
+				compositePoolAttemptContext(c.Request.Context(), account), apiKey.GroupID, reqModel)
+			if attemptMapping.Mapped {
+				attemptBody = h.gatewayService.ReplaceModelInBody(body, attemptMapping.MappedModel)
+			}
+		}
 		forwardErr := func() error {
 			if selection.Acquired && selection.ReleaseFunc != nil {
 				defer selection.ReleaseFunc()
 			}
-			return h.gatewayService.ForwardResponsesInputTokens(c.Request.Context(), c, account, forwardBody)
+			return h.gatewayService.ForwardResponsesInputTokens(c.Request.Context(), c, account, attemptBody)
 		}()
 		if forwardErr == nil {
 			return
@@ -306,7 +317,7 @@ func (h *OpenAIGatewayHandler) CountTokens(c *gin.Context) {
 	if !compositeTargetPlatformAllowed(c, apiKey, reqModel,
 		service.PlatformOpenAI,
 		service.PlatformKimi, service.PlatformZhipu, service.PlatformDeepseek, service.PlatformMiniMax,
-		service.PlatformOpenCodeGo,
+		service.PlatformOpenCodeGo, service.PlatformOllamaCloud, service.PlatformCommandCode, service.PlatformCline,
 	) {
 		h.anthropicErrorResponse(c, http.StatusBadRequest, "invalid_request_error", "Model is not supported by this OpenAI-compatible endpoint for composite groups")
 		return
@@ -335,6 +346,9 @@ func (h *OpenAIGatewayHandler) CountTokens(c *gin.Context) {
 	}
 
 	channelMapping, _ := h.gatewayService.ResolveChannelMappingAndRestrict(c.Request.Context(), apiKey.GroupID, reqModel)
+	if compositePoolAttemptPolicyApplies(c, apiKey) {
+		channelMapping = service.ChannelMappingResult{MappedModel: reqModel}
+	}
 	mappedBodyForMessages := newOpenAIModelMappedBodyCache(body, h.gatewayService.ReplaceModelInBody)
 
 	subscription, _ := middleware2.GetSubscriptionFromContext(c)

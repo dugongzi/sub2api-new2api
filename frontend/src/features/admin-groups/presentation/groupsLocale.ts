@@ -36,6 +36,8 @@ const compositeEndpointKeys = {
 } as const
 
 const compositeSourceKeys = {
+  account_model: 'admin.groups.compositeRoutes.sources.accountModel',
+  account_pool: 'admin.groups.compositeRoutes.sources.accountPool',
   route: 'admin.groups.compositeRoutes.sources.route',
   detector: 'admin.groups.compositeRoutes.sources.detector',
 } as const

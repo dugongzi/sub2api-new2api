@@ -28,6 +28,8 @@ func resolveOpenAIForwardModel(account *Account, requestedModel, messagesDispatc
 // Codex 上游不可能服务这些模型：转发阶段 normalizeOpenAIModelForUpstream
 // 对未知模型原样透传，上游必然返回不可重试的 400。
 var openAIOAuthForeignModelPrefixes = []string{
+	"gpt-oss:",
+	"gpt-oss-",
 	"deepseek-",
 	"glm-",
 	"kimi-",

@@ -49,7 +49,7 @@ func newPaymentRecoveryWindowOrder(t *testing.T, ctx context.Context, client *db
 	return order
 }
 
-func TestLatePaymentUsesExpiresAtAfterTradeNoRefresh(t *testing.T) {
+func TestLatePaymentRecoversAfterTradeNoRefresh(t *testing.T) {
 	ctx := context.Background()
 	client := newPaymentConfigServiceTestClient(t)
 	order := newPaymentRecoveryWindowOrder(t, ctx, client, OrderStatusExpired, time.Now().Add(-3*time.Hour), time.Now(), nil)
@@ -61,42 +61,44 @@ func TestLatePaymentUsesExpiresAtAfterTradeNoRefresh(t *testing.T) {
 		Save(ctx)
 	require.NoError(t, err)
 
-	svc := &PaymentService{entClient: client}
+	svc, userRepo := newLateRecoveryTestService(client, order)
 	err = svc.HandlePaymentNotification(ctx, &payment.PaymentNotification{
 		OrderID: order.OutTradeNo,
 		TradeNo: "upstream-trade",
 		Amount:  order.PayAmount,
 		Status:  payment.NotificationStatusSuccess,
 	}, payment.TypeAlipay)
-	require.ErrorIs(t, err, ErrPaymentAfterRecoveryWindow)
+	require.NoError(t, err)
+	require.Equal(t, order.Amount, userRepo.getByIDUser.Balance)
 
 	stored, err := client.PaymentOrder.Get(ctx, order.ID)
 	require.NoError(t, err)
-	require.Equal(t, OrderStatusExpired, stored.Status)
-	require.Nil(t, stored.PaidAt)
+	require.Equal(t, OrderStatusCompleted, stored.Status)
+	require.NotNil(t, stored.PaidAt)
 	count, err := client.PaymentAuditLog.Query().
-		Where(paymentauditlog.OrderIDEQ(strconv.FormatInt(order.ID, 10)), paymentauditlog.ActionEQ("PAYMENT_AFTER_EXPIRY")).
+		Where(paymentauditlog.OrderIDEQ(strconv.FormatInt(order.ID, 10)), paymentauditlog.ActionEQ("ORDER_RECOVERED")).
 		Count(ctx)
 	require.NoError(t, err)
 	require.Equal(t, 1, count)
 }
 
-func TestUnpaidFailedOrderCannotBeRevivedAfterRecoveryWindow(t *testing.T) {
+func TestUnpaidFailedOrderRecoversAfterReservationWindow(t *testing.T) {
 	ctx := context.Background()
 	client := newPaymentConfigServiceTestClient(t)
 	order := newPaymentRecoveryWindowOrder(t, ctx, client, OrderStatusFailed, time.Now().Add(-2*time.Hour), time.Now(), nil)
 
-	svc := &PaymentService{entClient: client}
+	svc, userRepo := newLateRecoveryTestService(client, order)
 	err := svc.HandlePaymentNotification(ctx, &payment.PaymentNotification{
 		OrderID: order.OutTradeNo, TradeNo: "late-failed-trade", Amount: order.PayAmount,
 		Status: payment.NotificationStatusSuccess,
 	}, payment.TypeAlipay)
-	require.ErrorIs(t, err, ErrPaymentAfterRecoveryWindow)
+	require.NoError(t, err)
+	require.Equal(t, order.Amount, userRepo.getByIDUser.Balance)
 
 	stored, err := client.PaymentOrder.Get(ctx, order.ID)
 	require.NoError(t, err)
-	require.Equal(t, OrderStatusFailed, stored.Status)
-	require.Nil(t, stored.PaidAt)
+	require.Equal(t, OrderStatusCompleted, stored.Status)
+	require.NotNil(t, stored.PaidAt)
 }
 
 func TestAlreadyProcessedDoesNotFulfillUnpaidFailedOrder(t *testing.T) {
@@ -114,7 +116,7 @@ func TestAlreadyProcessedDoesNotFulfillUnpaidFailedOrder(t *testing.T) {
 func TestUnpaidFailedOrderRequiresUpstreamConfirmation(t *testing.T) {
 	ctx := context.Background()
 	client := newPaymentConfigServiceTestClient(t)
-	order := newPaymentRecoveryWindowOrder(t, ctx, client, OrderStatusFailed, time.Now().Add(-time.Minute), time.Now(), nil)
+	order := newPaymentRecoveryWindowOrder(t, ctx, client, OrderStatusFailed, time.Now().Add(-24*time.Hour), time.Now(), nil)
 	calls := 0
 	prov := paymentConfirmTestProvider{
 		paymentFulfillmentTestProvider: paymentFulfillmentTestProvider{key: payment.TypeAlipay},
@@ -134,7 +136,7 @@ func TestUnpaidFailedOrderRequiresUpstreamConfirmation(t *testing.T) {
 	require.Equal(t, OrderStatusFailed, stored.Status)
 }
 
-func TestExpirySweepClosesLatePaidPendingOrderWithoutFulfillment(t *testing.T) {
+func TestExpirySweepFulfillsVerifiedLatePaidOrder(t *testing.T) {
 	ctx := context.Background()
 	client := newPaymentConfigServiceTestClient(t)
 	order := newPaymentRecoveryWindowOrder(t, ctx, client, OrderStatusPending, time.Now().Add(-2*time.Hour), time.Now(), nil)
@@ -148,13 +150,69 @@ func TestExpirySweepClosesLatePaidPendingOrderWithoutFulfillment(t *testing.T) {
 	}
 	registry := payment.NewRegistry()
 	registry.Register(provider)
-	svc := &PaymentService{entClient: client, registry: registry, providersLoaded: true}
+	svc, userRepo := newLateRecoveryTestService(client, order)
+	svc.registry = registry
+	svc.providersLoaded = true
 
 	expired, err := svc.ExpireTimedOutOrders(ctx)
 	require.NoError(t, err)
-	require.Equal(t, 1, expired)
+	require.Equal(t, 0, expired)
+	require.Equal(t, order.Amount, userRepo.getByIDUser.Balance)
 	stored, err := client.PaymentOrder.Get(ctx, order.ID)
 	require.NoError(t, err)
-	require.Equal(t, OrderStatusExpired, stored.Status)
-	require.Nil(t, stored.PaidAt)
+	require.Equal(t, OrderStatusCompleted, stored.Status)
+	require.NotNil(t, stored.PaidAt)
+}
+
+func newLateRecoveryTestService(client *dbent.Client, order *dbent.PaymentOrder) (*PaymentService, *mockUserRepo) {
+	userRepo := &mockUserRepo{getByIDUser: &User{ID: order.UserID, Email: order.UserEmail}}
+	userRepo.updateBalanceFn = func(_ context.Context, _ int64, amount float64) error {
+		userRepo.getByIDUser.Balance += amount
+		return nil
+	}
+	repo := &paymentOrderLifecycleRedeemRepo{codesByCode: map[string]*RedeemCode{order.RechargeCode: {ID: 1, Code: order.RechargeCode, Type: RedeemTypeBalance, Value: order.Amount, Status: StatusUnused}}}
+	return &PaymentService{entClient: client, redeemService: NewRedeemService(repo, userRepo, nil, nil, nil, client, nil, nil)}, userRepo
+}
+
+func TestVerifiedLateRecoveryIsIdempotentAcrossStatuses(t *testing.T) {
+	for _, status := range []string{OrderStatusExpired, OrderStatusCancelled, OrderStatusFailed, OrderStatusPending} {
+		t.Run(status, func(t *testing.T) {
+			ctx := t.Context()
+			client := newPaymentConfigServiceTestClient(t)
+			order := newPaymentRecoveryWindowOrder(t, ctx, client, status, time.Now().Add(-24*time.Hour), time.Now(), nil)
+			svc, userRepo := newLateRecoveryTestService(client, order)
+			n := &payment.PaymentNotification{OrderID: order.OutTradeNo, TradeNo: "late-trade", Amount: order.PayAmount, Status: payment.NotificationStatusSuccess}
+			require.NoError(t, svc.HandlePaymentNotification(ctx, n, payment.TypeAlipay))
+			require.NoError(t, svc.HandlePaymentNotification(ctx, n, payment.TypeAlipay))
+			require.Equal(t, order.Amount, userRepo.getByIDUser.Balance)
+			stored, err := client.PaymentOrder.Get(ctx, order.ID)
+			require.NoError(t, err)
+			require.Equal(t, OrderStatusCompleted, stored.Status)
+		})
+	}
+}
+
+func TestExpiryUnknownProviderStatusRetriesForOneHour(t *testing.T) {
+	for _, elapsed := range []time.Duration{10 * time.Minute, 2 * time.Hour} {
+		t.Run(elapsed.String(), func(t *testing.T) {
+			ctx := t.Context()
+			client := newPaymentConfigServiceTestClient(t)
+			order := newPaymentRecoveryWindowOrder(t, ctx, client, OrderStatusPending, time.Now().Add(-elapsed), time.Now(), nil)
+			provider := &paymentOrderLifecycleQueryProvider{key: payment.TypeAlipay}
+			registry := payment.NewRegistry()
+			registry.Register(provider)
+			svc := &PaymentService{entClient: client, registry: registry, providersLoaded: true}
+			count, err := svc.ExpireTimedOutOrders(ctx)
+			require.NoError(t, err)
+			stored, err := client.PaymentOrder.Get(ctx, order.ID)
+			require.NoError(t, err)
+			if elapsed < time.Hour {
+				require.Zero(t, count)
+				require.Equal(t, OrderStatusPending, stored.Status)
+			} else {
+				require.Equal(t, 1, count)
+				require.Equal(t, OrderStatusExpired, stored.Status)
+			}
+		})
+	}
 }

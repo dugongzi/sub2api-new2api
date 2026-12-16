@@ -6,6 +6,10 @@ import (
 )
 
 type GatewayConfig struct {
+	// UpstreamGzipRequestHosts: 需要 gzip 压缩上游请求体的主机名白名单（默认空=关闭）。
+	// 仅对可重放的 application/json 请求体生效；用于只接受 gzip 编码的上游（如 opencode.ai）。
+	UpstreamGzipRequestHosts []string `mapstructure:"upstream_gzip_request_hosts"`
+
 	// Opt out only of persistent OpenAI transport-error account cooldown.
 	DisableOpenAITransportErrorCooldown bool `mapstructure:"disable_openai_transport_error_cooldown"`
 	// MinOutputTokens is the output floor for compatibility conversions.
@@ -255,7 +259,8 @@ type GatewayOpenAIHTTP2Config struct {
 }
 
 // GatewayOpenAIProxyStreamCircuitConfig controls the bounded, in-process
-// proxy-ID circuit used for incomplete OpenAI Responses SSE streams.
+// account-and-proxy circuit used for incomplete OpenAI Responses SSE streams.
+// A stream failure only isolates the account that owns the failed request.
 type GatewayOpenAIProxyStreamCircuitConfig struct {
 	Enabled bool `mapstructure:"enabled"`
 	// Disabled is an emergency kill switch accepted for upstream compatibility.

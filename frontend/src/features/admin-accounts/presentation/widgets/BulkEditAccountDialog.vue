@@ -48,6 +48,12 @@
         </label>
       </div>
 
+
+      <div v-if="allOpenAIAPIKey" class="rounded-lg border p-3">
+        <label class="flex gap-3"><input v-model="enableIgnoreDefaultTier" type="checkbox" />{{ t('admin.accounts.openai.ignoreDefaultServiceTierDowngrade') }}</label>
+        <label v-if="enableIgnoreDefaultTier" class="mt-2 flex gap-3"><input v-model="ignoreDefaultTierEnabled" type="checkbox" />{{ t('common.enabled') }}</label>
+        <p class="text-sm">{{ t('admin.accounts.openai.ignoreDefaultServiceTierDowngradeDesc') }}</p>
+      </div>
       <div v-if="allOpenAIAPIKey" class="border-t border-gray-200 pt-4 dark:border-dark-600">
         <div class="mb-3 flex items-center justify-between gap-4">
           <div class="flex-1">
@@ -649,31 +655,16 @@
 import { ref, watch, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/core/stores/appStore'
-import {
-  bulkUpdate,
-  checkMixedChannelRisk
-} from '@/features/admin-accounts/data/datasources/adminAccountActions'
+import { bulkUpdate, checkMixedChannelRisk } from '@/features/admin-accounts/data/datasources/adminAccountActions'
 import type { Proxy as ProxyConfig, AdminGroup, AccountPlatform, AccountType, OpenAICompactMode, OpenAIEndpointCapability, OpenAIResponsesMode } from '@/types'
 import BaseDialog from '@/common/widgets/feedback/BaseDialog.vue'
 import ConfirmDialog from '@/common/widgets/feedback/ConfirmDialog.vue'
 import Select from '@/common/widgets/forms/Select.vue'
 import GroupSelector from '@/common/widgets/data/GroupSelector.vue'
 import Icon from '@/common/widgets/icons/Icon.vue'
-import {
-  getPresetMappingsByPlatform
-} from '@/features/admin-accounts/presentation/composables/useModelWhitelist'
-import {
-  isHeaderOverrideCapable,
-  validateHeaderOverrideRows,
-  type HeaderOverrideRow
-} from '@/features/admin-accounts/presentation/credentialsBuilder'
-import {
-  OPENAI_WS_MODE_CTX_POOL,
-  OPENAI_WS_MODE_OFF,
-  OPENAI_WS_MODE_PASSTHROUGH,
-  OPENAI_WS_MODE_HTTP_BRIDGE,
-  resolveOpenAIWSModeConcurrencyHintKey
-} from '@/core/utils/openaiWsMode'
+import { getPresetMappingsByPlatform } from '@/features/admin-accounts/presentation/composables/useModelWhitelist'
+import { isHeaderOverrideCapable, validateHeaderOverrideRows, type HeaderOverrideRow } from '@/features/admin-accounts/presentation/credentialsBuilder'
+import { OPENAI_WS_MODE_CTX_POOL, OPENAI_WS_MODE_OFF, OPENAI_WS_MODE_PASSTHROUGH, OPENAI_WS_MODE_HTTP_BRIDGE, resolveOpenAIWSModeConcurrencyHintKey } from '@/core/utils/openaiWsMode'
 import type { OpenAIWSMode } from '@/core/utils/openaiWsMode'
 import { buildBulkAccountUpdatePayload } from '@/features/admin-accounts/presentation/accountBulkUpdatePayload'
 import { type CodexFingerprintMode, type ModelMapping } from '@/features/admin-accounts/presentation/accountFormPolicy'
@@ -836,6 +827,8 @@ const enableOpenAIFlattenNamespaces = ref(false)
 const excelBpsMode = ref<'unchanged' | 'enabled' | 'disabled'>('unchanged')
 const enableOpenAICustomRelay = ref(false)
 const enableOpenAILongContextBilling = ref(false)
+const enableIgnoreDefaultTier = ref(false)
+const ignoreDefaultTierEnabled = ref(false)
 const enableTLSFingerprint = ref(false)
 const enableOpenAIEndpointCapabilities = ref(false)
 const enableOpenAIResponsesMode = ref(false)
@@ -1103,6 +1096,7 @@ const bulkEditCapacityContext = {
 
 const buildUpdatePayload = (): Record<string, unknown> | null => {
   return buildBulkAccountUpdatePayload({
+    selectedPlatforms: props.selectedPlatforms,
     openAIImageSizeTiersUpdate: allOpenAIPassthroughCapable.value ? openAIImageSizeTiersUpdate.value : null,
     enableProxy: enableProxy.value,
     proxyId: proxyId.value,
@@ -1129,6 +1123,8 @@ const buildUpdatePayload = (): Record<string, unknown> | null => {
     enableOpenAICustomRelay: enableOpenAICustomRelay.value,
     openAICustomRelayEnabled: openAICustomRelayEnabled.value,
     openAICustomRelayURL: openAICustomRelayURL.value,
+    enableIgnoreDefaultTier: enableIgnoreDefaultTier.value,
+    ignoreDefaultTierEnabled: ignoreDefaultTierEnabled.value,
     enableOpenAILongContextBilling: enableOpenAILongContextBilling.value,
     openAILongContextBillingEnabled: openAILongContextBillingEnabled.value,
     enableTLSFingerprint: enableTLSFingerprint.value,
@@ -1239,6 +1235,7 @@ const handleSubmit = async () => {
     enableOpenAIFlattenNamespaces.value ||
     (allOpenAIOAuthOnly.value && excelBpsMode.value !== 'unchanged') ||
     enableOpenAICustomRelay.value ||
+    enableIgnoreDefaultTier.value ||
     enableOpenAILongContextBilling.value ||
     enableTLSFingerprint.value ||
     enableOpenAIEndpointCapabilities.value ||
@@ -1421,6 +1418,8 @@ watch(
       excelBpsMode.value = 'unchanged'
       enableOpenAICustomRelay.value = false
       enableOpenAILongContextBilling.value = false
+      enableIgnoreDefaultTier.value = false
+      ignoreDefaultTierEnabled.value = false
       enableTLSFingerprint.value = false
       enableOpenAIEndpointCapabilities.value = false
       enableOpenAIResponsesMode.value = false

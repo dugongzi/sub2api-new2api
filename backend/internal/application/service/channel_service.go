@@ -11,6 +11,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/DR-lin-eng/sub2api-no2api/internal/domain"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/ctxkey"
 	infraerrors "github.com/DR-lin-eng/sub2api-no2api/internal/shared/errors"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/pagination"
@@ -381,11 +382,7 @@ func isPlatformPricingMatch(groupPlatform, pricingPlatform string) bool {
 // fallback used before a request target has been resolved.
 func matchingPlatforms(groupPlatform string) []string {
 	if groupPlatform == PlatformComposite {
-		return []string{
-			PlatformAnthropic, PlatformGemini, PlatformOpenAI, PlatformAntigravity, PlatformGrok,
-			PlatformKimi, PlatformZhipu, PlatformDeepseek, PlatformMiniMax, PlatformOpenCodeGo,
-			PlatformMultimodal,
-		}
+		return domain.ConcretePlatformIDs()
 	}
 	return []string{groupPlatform}
 }
@@ -634,15 +631,25 @@ func resolveMapping(lk *channelLookup, groupID int64, model string) ChannelMappi
 }
 
 // checkRestricted 基于已查找的渠道信息检查模型是否被限制。
-// 只在本平台的定价列表中查找。
+// 只在本平台的定价列表中查找；匹配顺序与 lookupChannelPricingNormalized 对齐
+// （字面 → Codex 归一 → 剥 ":tag"），避免基础名渠道价能计费却被模型限制误拦截。
 func checkRestricted(lk *channelLookup, groupID int64, model string) bool {
 	if !lk.channel.RestrictModels {
 		return false
 	}
-	modelLower := strings.ToLower(model)
-	// 使用与查找定价相同的跨平台逻辑
+	modelLower := strings.ToLower(strings.TrimSpace(model))
 	if lookupPricingAcrossPlatforms(lk.cache, groupID, lk.platform, modelLower) != nil {
 		return false
+	}
+	if normalized := normalizeKnownOpenAICodexModel(model); normalized != "" && !strings.EqualFold(normalized, strings.TrimSpace(model)) {
+		if lookupPricingAcrossPlatforms(lk.cache, groupID, lk.platform, strings.ToLower(normalized)) != nil {
+			return false
+		}
+	}
+	if stripped, ok := normalizePricingModelNameForLookup(model); ok {
+		if lookupPricingAcrossPlatforms(lk.cache, groupID, lk.platform, strings.ToLower(stripped)) != nil {
+			return false
+		}
 	}
 	return true
 }

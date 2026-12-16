@@ -4,6 +4,7 @@ package ent
 
 import (
 	"encoding/json"
+	"encoding/json/jsontext"
 	"fmt"
 	"strings"
 	"time"
@@ -32,7 +33,7 @@ type ChatMessage struct {
 	// ReplyToID holds the value of the "reply_to_id" field.
 	ReplyToID *int64 `json:"reply_to_id,omitempty"`
 	// Metadata holds the value of the "metadata" field.
-	Metadata json.RawMessage `json:"metadata,omitempty"`
+	Metadata jsontext.Value `json:"metadata,omitempty"`
 	// IdempotencyKey holds the value of the "idempotency_key" field.
 	IdempotencyKey *string `json:"idempotency_key,omitempty"`
 	// 管理员撤回消息的时间；原始内容仅保留用于服务端审计

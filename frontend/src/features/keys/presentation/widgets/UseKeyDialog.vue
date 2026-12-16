@@ -369,6 +369,7 @@ const defaultClientTab = computed(() => {
       case 'zhipu':
       case 'deepseek':
       case 'minimax':
+      case 'ollama_cloud':
       case 'opencode_go':
         return 'codex'
     case 'gemini':
@@ -519,6 +520,7 @@ const clientTabs = computed((): TabConfig[] => {
       case 'zhipu':
       case 'deepseek':
       case 'minimax':
+      case 'ollama_cloud':
       case 'opencode_go':
         return [
           { id: 'claude', label: t('keys.useKeyModal.cliTabs.claudeCode'), icon: TerminalIcon },
@@ -568,7 +570,7 @@ const currentTabs = computed(() => {
   return shellTabs
 })
 
-const routedCodexGroups = ['anthropic', 'gemini', 'antigravity', 'deepseek', 'minimax', 'composite'] as const
+const routedCodexGroups = ['anthropic', 'gemini', 'antigravity', 'deepseek', 'minimax', 'ollama_cloud', 'composite'] as const
 const usesRoutedCodex = computed(() => activeClientTab.value === 'codex' && routedCodexGroups.some(group => group === props.platform))
 
 const platformDescription = computed(() => {
@@ -1174,6 +1176,7 @@ function generateRoutedCodexFiles(
     deepseek: 'deepseek-v4-pro',
     minimax: 'MiniMax-M3',
     opencode_go: 'glm-5.3',
+    ollama_cloud: 'gpt-oss:120b',
     composite: 'gpt-6.1-sol'
   }
   const preferred = preferredModels[platform] || ''
@@ -1197,6 +1200,7 @@ function generateRoutedCodexFiles(
     command_code: 'Command Code',
     cline: 'Cline',
     multimodal: 'Multimodal',
+    ollama_cloud: 'Ollama Cloud',
     composite: 'Composite'
   }
   const label = labels[platform]

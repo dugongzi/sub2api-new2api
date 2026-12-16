@@ -402,6 +402,9 @@ func (r *channelMonitorRepository) InsertHistoryBatch(ctx context.Context, rows 
 			SetStatus(channelmonitorhistory.Status(row.Status)).
 			SetMessage(row.Message).
 			SetCheckedAt(row.CheckedAt)
+		if row.Quota != nil {
+			c = c.SetQuota(row.Quota)
+		}
 		if row.LatencyMs != nil {
 			c = c.SetLatencyMs(*row.LatencyMs)
 		}
@@ -440,6 +443,7 @@ func (r *channelMonitorRepository) ListHistory(ctx context.Context, monitorID in
 	out := make([]*service.ChannelMonitorHistoryEntry, 0, len(rows))
 	for _, row := range rows {
 		entry := &service.ChannelMonitorHistoryEntry{
+			Quota:         row.Quota,
 			ID:            row.ID,
 			Model:         row.Model,
 			Status:        string(row.Status),
@@ -923,7 +927,16 @@ func entToServiceMonitor(row *dbent.ChannelMonitor) *service.ChannelMonitor {
 	delete(headers, service.ChannelMonitorAllModelsMetadataKey)
 	delete(headers, service.ChannelMonitorAllModelsSnapshotMetadataKey)
 	delete(headers, service.ChannelMonitorStreamEnabledMetadataKey)
+	checkMode := headers[service.ChannelMonitorCheckModeMetadataKey]
+	accountID, _ := strconv.ParseInt(headers[service.ChannelMonitorAccountIDMetadataKey], 10, 64)
+	delete(headers, service.ChannelMonitorCheckModeMetadataKey)
+	delete(headers, service.ChannelMonitorAccountIDMetadataKey)
+	var linkedAccountID *int64
+	if accountID > 0 {
+		linkedAccountID = &accountID
+	}
 	out := &service.ChannelMonitor{
+		CheckMode: checkMode, AccountID: linkedAccountID,
 		ManagedAPIKeyID:      managedKeyID,
 		ManagedAPIKeyGroupID: managedKeyGroupID,
 		ManagedAPIKeyOwnerID: managedKeyOwnerID,
@@ -977,6 +990,12 @@ func channelMonitorHeadersForPersistence(m *service.ChannelMonitor) map[string]s
 			continue
 		}
 		headers[key] = value
+	}
+	if m.CheckMode != "" {
+		headers[service.ChannelMonitorCheckModeMetadataKey] = m.CheckMode
+	}
+	if m.AccountID != nil {
+		headers[service.ChannelMonitorAccountIDMetadataKey] = strconv.FormatInt(*m.AccountID, 10)
 	}
 	if operationID := strings.TrimSpace(m.DuplicateOperationID); operationID != "" {
 		headers[service.ChannelMonitorDuplicateOperationIDMetadataKey] = operationID

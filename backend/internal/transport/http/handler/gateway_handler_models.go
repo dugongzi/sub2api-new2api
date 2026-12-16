@@ -125,6 +125,13 @@ func (h *GatewayHandler) Models(c *gin.Context) {
 		return
 	}
 
+	// ollama_cloud 账号侧清单缺失时回落实测默认目录（DefaultOllamaCloudModelIDs），
+	// 不得回落 Claude 默认模型。
+	if platform == service.PlatformOllamaCloud {
+		writeModelsList(c, platform, service.DefaultOllamaCloudModelIDs())
+		return
+	}
+
 	writeModelsListResponse(c, claude.DefaultModels)
 }
 
@@ -216,7 +223,7 @@ func (h *GatewayHandler) compositeAvailableModels(ctx context.Context, groupID *
 	for _, platform := range []string{
 		service.PlatformAnthropic, service.PlatformGemini, service.PlatformOpenAI, service.PlatformAntigravity, service.PlatformGrok,
 		service.PlatformKimi, service.PlatformZhipu, service.PlatformDeepseek, service.PlatformMiniMax,
-		service.PlatformOpenCodeGo, service.PlatformTypeSafe, service.PlatformMultimodal,
+		service.PlatformOpenCodeGo, service.PlatformTypeSafe, service.PlatformMultimodal, service.PlatformOllamaCloud,
 	} {
 		if platform == service.PlatformTypeSafe && !includeSystemOne {
 			continue
@@ -519,13 +526,15 @@ func defaultModelIDsForPlatform(platform string) []string {
 		return []string{"jev-latest"}
 	case service.PlatformOpenCodeGo:
 		return service.DefaultOpenCodeGoModelIDs()
+	case service.PlatformOllamaCloud:
+		return service.DefaultOllamaCloudModelIDs()
 	case service.PlatformComposite:
 		ids := make([]string, 0)
 		seen := make(map[string]struct{})
 		for _, concretePlatform := range []string{
 			service.PlatformAnthropic, service.PlatformGemini, service.PlatformOpenAI, service.PlatformAntigravity, service.PlatformGrok,
 			service.PlatformKimi, service.PlatformZhipu, service.PlatformDeepseek, service.PlatformMiniMax,
-			service.PlatformOpenCodeGo, service.PlatformMultimodal,
+			service.PlatformOpenCodeGo, service.PlatformMultimodal, service.PlatformOllamaCloud,
 		} {
 			for _, id := range defaultModelIDsForPlatform(concretePlatform) {
 				if _, ok := seen[id]; ok {

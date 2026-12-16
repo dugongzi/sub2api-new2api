@@ -19,7 +19,21 @@
         :source="upstreamGroupSource"
         :allow-auto="isUpstreamBillingProbeEligible(account.platform, account.type)"
       />
+
+      <label v-if="account.platform === 'openai' && account.type === 'apikey'" class="flex items-start gap-3 rounded-lg border p-3">
+        <input v-model="openAIIgnoreDefaultTierDowngrade" :disabled="!isCustomOpenAIBaseUrl(editBaseUrl)" type="checkbox" />
+        <span>{{ t('admin.accounts.openai.ignoreDefaultServiceTierDowngrade') }}
+          <small class="block">{{ t('admin.accounts.openai.ignoreDefaultServiceTierDowngradeDesc') }}</small>
+        </span>
+      </label>
+      <label v-if="account.platform === 'openai' && account.type === 'oauth'" class="flex items-start gap-3 rounded-lg border p-3">
+        <input v-model="codexRequestCompressionEnabled" data-testid="codex-request-compression" type="checkbox" />
+        <span>{{ t('admin.accounts.openai.codexRequestCompression') }}
+          <small class="block">{{ t('admin.accounts.openai.codexRequestCompressionDesc') }}</small>
+        </span>
+      </label>
       <EditAccountCredentialFields :context="editAccountCredentialContext" />
+ <OllamaCloudAccountFields v-if="account.platform === 'ollama_cloud'" v-model="ollamaSettings" />
 
       <GrokMediaEligibilityField
         v-if="show && account.platform === 'grok' && account.type === 'oauth'"
@@ -92,6 +106,10 @@
 </template>
 
 <script setup lang="ts">
+import OllamaCloudAccountFields from './OllamaCloudAccountFields.vue'
+import { defaultOllamaCloudSettings } from '../ollamaCloudCredentials'
+import { isCustomOpenAIBaseUrl } from '../openaiServiceTierBilling'
+
 import AccountSchedulingThresholdField from './AccountSchedulingThresholdField.vue'
 import { readSchedulingThreshold, schedulingThresholdPercent, supportsSchedulingThreshold } from '../accountSchedulingThreshold'
 import { isUpstreamBillingProbeEligible } from '../upstreamBillingProbeEligibility'
@@ -107,12 +125,8 @@ import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/core/stores/appStore'
 import { useAuthStore } from '@/features/auth'
 import { syncUpstreamModels } from '@/features/admin-accounts/data/datasources/adminAccountActions'
-import {
-  getWebSearchEmulationConfig
-} from '@/features/admin-settings/data/datasources/adminSettingsQueries'
-import {
-  list as listTLSFingerprintProfiles
-} from '@/features/admin-settings/data/datasources/tlsFingerprintProfileDatasource'
+import { getWebSearchEmulationConfig } from '@/features/admin-settings/data/datasources/adminSettingsQueries'
+import { list as listTLSFingerprintProfiles } from '@/features/admin-settings/data/datasources/tlsFingerprintProfileDatasource'
 import { useQuotaNotifyState } from '@/features/admin-accounts/presentation/composables/useQuotaNotifyState'
 import type {
   Account,
@@ -125,43 +139,13 @@ import type {
 } from '@/types'
 import BaseDialog from '@/common/widgets/feedback/BaseDialog.vue'
 import ConfirmDialog from '@/common/widgets/feedback/ConfirmDialog.vue'
-import {
-  buildPlanTypeOptions,
-  readPlanType,
-  isCustomGrokBaseUrl,
-  isHeaderOverrideCapable,
-  splitHeaderOverridesObject,
-  HEADER_OVERRIDE_ENABLED_CREDENTIAL_KEY,
-  HEADER_OVERRIDES_CREDENTIAL_KEY,
-  type HeaderOverrideRow
-} from '@/features/admin-accounts/presentation/credentialsBuilder'
+import { buildPlanTypeOptions, readPlanType, isCustomGrokBaseUrl, isHeaderOverrideCapable, splitHeaderOverridesObject, HEADER_OVERRIDE_ENABLED_CREDENTIAL_KEY, HEADER_OVERRIDES_CREDENTIAL_KEY, type HeaderOverrideRow } from '@/features/admin-accounts/presentation/credentialsBuilder'
 import { formatDateTime, formatDateTimeLocalInput, parseDateTimeLocalInput } from '@/core/utils/format'
 import { createStableObjectKeyResolver } from '@/core/utils/stableObjectKey'
-import {
-  CN_ACCOUNT_PLATFORM_LABELS,
-  VERTEX_LOCATION_OPTIONS,
-  defaultCNAdaptiveBaseURLs,
-  defaultAPIKeyBaseURL,
-  isCNAccountPlatform,
-  type CNAdaptiveBaseURLs,
-} from '@/core/constants/account'
+import { CN_ACCOUNT_PLATFORM_LABELS, VERTEX_LOCATION_OPTIONS, defaultCNAdaptiveBaseURLs, defaultAPIKeyBaseURL, isCNAccountPlatform, type CNAdaptiveBaseURLs } from '@/core/constants/account'
 import { defaultCommandCodeProtocolRules, defaultOpenCodeProtocolRules, parseOpenCodeProtocolRules, type OpenCodeProtocolRule } from '@/features/admin-accounts/presentation/openCodeProtocolRules'
-import {
-  OPENAI_WS_MODE_CTX_POOL,
-  OPENAI_WS_MODE_OFF,
-  OPENAI_WS_MODE_PASSTHROUGH,
-  OPENAI_WS_MODE_HTTP_BRIDGE,
-  resolveOpenAIWSModeConcurrencyHintKey,
-  type OpenAIWSMode,
-  resolveOpenAIWSModeFromExtra
-} from '@/core/utils/openaiWsMode'
-import {
-  getPresetMappingsByPlatform,
-  commonErrorCodes,
-  buildModelMappingObject,
-  splitModelMappingObject,
-  isValidWildcardPattern
-} from '@/features/admin-accounts/presentation/composables/useModelWhitelist'
+import { OPENAI_WS_MODE_CTX_POOL, OPENAI_WS_MODE_OFF, OPENAI_WS_MODE_PASSTHROUGH, OPENAI_WS_MODE_HTTP_BRIDGE, resolveOpenAIWSModeConcurrencyHintKey, type OpenAIWSMode, resolveOpenAIWSModeFromExtra } from '@/core/utils/openaiWsMode'
+import { getPresetMappingsByPlatform, commonErrorCodes, buildModelMappingObject, splitModelMappingObject, isValidWildcardPattern } from '@/features/admin-accounts/presentation/composables/useModelWhitelist'
 import EditAccountCredentialFields from './edit/EditAccountCredentialFields.vue'
 import EditAccountAdvancedFields from './edit/EditAccountAdvancedFields.vue'
 import OpenAIImageSizeTiersField from './OpenAIImageSizeTiersField.vue'
@@ -170,28 +154,7 @@ import EditAccountPolicyFields from './edit/EditAccountPolicyFields.vue'
 import { useEditAccountSubmission } from '../composables/useEditAccountSubmission'
 import { useCPATestConnection } from '../composables/useCPATestConnection'
 import { useEditAccountModelMappings } from '../composables/useEditAccountModelMappings'
-import {
-  DEFAULT_POOL_MODE_RETRY_COUNT,
-  DEFAULT_POOL_MODE_RETRY_STATUS_CODES,
-  MAX_POOL_MODE_RETRY_COUNT,
-  writeTempUnschedConfig,
-  createTempUnschedRule,
-  parseTempUnschedRules,
-  formatPoolModeRetryStatusCodes,
-  getCodexFingerprintModeOptions,
-  isOpenAIPersonalAccessTokenCredentials,
-  moveTempUnschedRule as moveTempUnschedRuleInPlace,
-  normalizeCodexFingerprintMode,
-  normalizeOpenAIEndpointCapabilities,
-  normalizePoolModeRetryCount,
-  readCodexWebSearchEnabled,
-  readOpenAIEndpointCapabilities,
-  removeModelMapping as removeModelMappingAt,
-  type CodexFingerprintMode,
-  type ModelMapping,
-  type TempUnschedRuleForm,
-  getTempUnschedPresets,
-} from '@/features/admin-accounts/presentation/accountFormPolicy'
+import { DEFAULT_POOL_MODE_RETRY_COUNT, DEFAULT_POOL_MODE_RETRY_STATUS_CODES, MAX_POOL_MODE_RETRY_COUNT, writeTempUnschedConfig, createTempUnschedRule, parseTempUnschedRules, formatPoolModeRetryStatusCodes, getCodexFingerprintModeOptions, isOpenAIPersonalAccessTokenCredentials, moveTempUnschedRule as moveTempUnschedRuleInPlace, normalizeCodexFingerprintMode, normalizeOpenAIEndpointCapabilities, normalizePoolModeRetryCount, readCodexWebSearchEnabled, readOpenAIEndpointCapabilities, removeModelMapping as removeModelMappingAt, type CodexFingerprintMode, type ModelMapping, type TempUnschedRuleForm, getTempUnschedPresets } from '@/features/admin-accounts/presentation/accountFormPolicy'
 import type {
   EditAccountAdvancedContext,
   EditAccountCredentialContext,
@@ -319,6 +282,8 @@ const grokClientToolCacheEnabled = ref(true)
 
 const interceptWarmupRequests = ref(false)
 const autoPauseOnExpired = ref(false)
+const autoResetCredit5hDisabled = ref(false)
+const autoResetCredit7dDisabled = ref(false)
 const autoResetCreditEnabled = ref(false)
 const autoResetCredit5hThreshold = ref(100)
 const autoResetCredit7dThreshold = ref(100)
@@ -400,6 +365,8 @@ const openAIImageSizeTiers = ref<OpenAIImageSizeTier[]>([...OPENAI_IMAGE_SIZE_TI
 // OAuth-only compatibility switch; default preserves namespace declarations.
 const openaiFlattenNamespacesEnabled = ref(false)
 const openAILongContextBillingEnabled = ref(false)
+const codexRequestCompressionEnabled = ref(true)
+const openAIIgnoreDefaultTierDowngrade = ref(false)
 // OpenAI 订阅档位（Plus/Pro/Free）手动覆盖值,存于 credentials.plan_type;'' 表示清空/自动识别
 const editPlanType = ref<string>('')
 const openAICompactMode = ref<OpenAICompactMode>('auto')
@@ -793,6 +760,8 @@ const syncFormFromAccount = (newAccount: Account | null) => {
 	mixedScheduling.value = extra?.mixed_scheduling === true
 	allowOverages.value = extra?.allow_overages === true
 	autoResetCreditEnabled.value = extra?.auto_reset_credit_enabled === true
+	autoResetCredit5hDisabled.value = extra?.auto_reset_credit_5h_disabled === true
+	autoResetCredit7dDisabled.value = extra?.auto_reset_credit_7d_disabled === true
 	autoResetCredit5hThreshold.value =
 		typeof extra?.auto_reset_credit_5h_threshold === 'number' ? extra.auto_reset_credit_5h_threshold * 100 : 100
 	autoResetCredit7dThreshold.value =
@@ -834,6 +803,8 @@ const syncFormFromAccount = (newAccount: Account | null) => {
     openaiPassthroughEnabled.value = extra?.openai_passthrough === true || extra?.openai_oauth_passthrough === true
     openaiFlattenNamespacesEnabled.value =
       newAccount.type === 'oauth' && extra?.openai_responses_flatten_namespaces === true
+    codexRequestCompressionEnabled.value = (extra?.codex_request_compression_enabled ?? extra?.codex_request_compression) !== false
+    openAIIgnoreDefaultTierDowngrade.value = newAccount.type === "apikey" && extra?.openai_ignore_default_service_tier_downgrade === true
     const longContextBillingValue = extra?.openai_long_context_billing_enabled
     openAILongContextBillingEnabled.value = longContextBillingValue === true
     // plan_type 手动覆盖仅 OAuth 有实际调度语义(IsOpenAIChatGPTSubscription 要求 oauth),故只对 oauth 回填
@@ -1043,6 +1014,20 @@ const syncFormFromAccount = (newAccount: Account | null) => {
 
     // Load model mappings and detect mode
     loadModelRestrictionFromMapping(credentials.model_mapping as Record<string, unknown> | undefined)
+    if (
+      newAccount.platform === 'ollama_cloud' &&
+      allowedModels.value.length === 0 &&
+      modelMappings.value.length === 0 &&
+      Array.isArray((newAccount.extra as Record<string, unknown> | undefined)?.allowed_models)
+    ) {
+      const extraAllowed = ((newAccount.extra as Record<string, unknown>).allowed_models as unknown[])
+        .filter((item): item is string => typeof item === 'string' && item.trim() !== '')
+        .map((item) => item.trim())
+      if (extraAllowed.length > 0) {
+        allowedModels.value = Array.from(new Set(extraAllowed))
+        modelRestrictionMode.value = 'whitelist'
+      }
+    }
 
     // Load pool mode
     poolModeEnabled.value = credentials.pool_mode === true
@@ -1393,19 +1378,23 @@ function normalizeTLSFingerprintProfileID(value: unknown): number | null {
   return parsed
 }
 
+const ollamaSettings = ref(defaultOllamaCloudSettings())
+watch(() => [props.show,props.account] as const, ([show,account]) => { if (show && account) ollamaSettings.value = defaultOllamaCloudSettings(account.credentials) }, {immediate:true})
 const {
   handleClose,
   handleMixedChannelCancel,
   handleMixedChannelConfirm,
   handleSubmit,
 } = useEditAccountSubmission({
+ ollamaSettings: () => ollamaSettings.value,
+  openAIIgnoreDefaultTierDowngrade, codexRequestCompressionEnabled,
   schedulingThreshold: () => thresholdEnabled.value ? schedulingThresholdPercent(thresholdPercent.value) : null,
   saveMediaMode: (id, updated) => mediaField.value?.save(id, updated),
   account: () => props.account, allowOverages, anthropicAPIKeyAuthScheme,
   anthropicPassthroughEnabled, antigravityMixedChannelConfirmed, antigravityModelMappings,
   antigravityProjectId, applyCodexWebSearchCapability, applyOpenAIEndpointCapabilities,
   applyOpenAIModelMappingCredentials, applyTempUnschedConfig,
-  autoResetCreditEnabled, autoResetCredit5hThreshold, autoResetCredit7dThreshold,
+  autoResetCreditEnabled, autoResetCredit5hThreshold, autoResetCredit7dThreshold, autoResetCredit5hDisabled, autoResetCredit7dDisabled,
   autoDisableOnUpstreamInsufficientBalance, autoPause5hDisabled, autoPause5hThreshold,
   autoPause7dDisabled, autoPause7dThreshold, autoPauseOnExpired, baseRpm,
   buildModelRestrictionMapping, cacheTTLOverrideEnabled, cacheTTLOverrideTarget,
@@ -1485,7 +1474,7 @@ const editAccountAdvancedContext = {
 
 const editAccountPolicyContext = {
   account: activeAccount, addOpenAICompactModelMapping, allowOverages, isSimpleMode,
-  autoResetCreditEnabled, autoResetCredit5hThreshold, autoResetCredit7dThreshold,
+  autoResetCreditEnabled, autoResetCredit5hThreshold, autoResetCredit7dThreshold, autoResetCredit5hDisabled, autoResetCredit7dDisabled,
   autoPause5hDisabled, autoPause5hThreshold, autoPause7dDisabled, autoPause7dThreshold,
   autoPauseOnExpired, baseRpm, cacheTTLOverrideEnabled, cacheTTLOverrideTarget, customBaseUrl,
   customBaseUrlEnabled, editPlanType, excelBpsEnabled, form, formatDateTime, getOpenAICompactModelMappingKey,

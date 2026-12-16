@@ -94,3 +94,37 @@ func logServiceTierBillingDowngrade(component string, account *Account, requestI
 	}
 	slog.Info("billing.service_tier_downgraded", attrs...)
 }
+
+func ResolveOpenAIServiceTierBilling(account *Account, requested, observed string) ServiceTierBillingResolution {
+	if account != nil && account.IgnoresOpenAIDefaultServiceTierDowngrade() && codexOAuthResponseTierIsNonAuthoritative(observed) {
+		return ServiceTierBillingResolution{
+			Requested: normalizeBillingServiceTier(requested),
+			Observed:  normalizeBillingServiceTier(observed),
+			Billing:   normalizeBillingServiceTier(requested),
+		}
+	}
+	return ResolveBillingServiceTier(requested, observed)
+}
+
+func codexOAuthResponseTierIsNonAuthoritative(observed string) bool {
+	switch normalizeBillingServiceTier(observed) {
+	case "default":
+		return true
+	default:
+		return false
+	}
+}
+
+// ApplyOpenAIServiceTierBillingResolution lowers result.ServiceTier only when
+// the selected credential's upstream response tier is authoritative.
+func ApplyOpenAIServiceTierBillingResolution(account *Account, result *OpenAIForwardResult) ServiceTierBillingResolution {
+	if result == nil {
+		return ServiceTierBillingResolution{}
+	}
+	resolution := ResolveOpenAIServiceTierBilling(account, optionalStringValue(result.ServiceTier), optionalStringValue(result.Usage.ServiceTier))
+	if resolution.Downgraded {
+		billing := resolution.Billing
+		result.ServiceTier = &billing
+	}
+	return resolution
+}

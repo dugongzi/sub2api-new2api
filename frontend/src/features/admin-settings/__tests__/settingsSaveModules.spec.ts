@@ -34,7 +34,7 @@ describe("account scheduling threshold boundaries", () => {
         zhipu: NaN, minimax: Infinity, opencode_go: null,
       })).toEqual({
         openai: 1, anthropic: 75, grok: 100, kimi: 1,
-        zhipu: 100, minimax: 100, opencode_go: 100, command_code: 100,
+        zhipu: 100, minimax: 100, opencode_go: 100, command_code: 100, ollama_cloud: 100,
       });
     },
   );

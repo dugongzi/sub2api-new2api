@@ -1280,3 +1280,9 @@ func TestSchedulerMetadataGrokQuotaAllowlist(t *testing.T) {
 	require.NotNil(t, q["retry_after_seconds"])
 	require.NotNil(t, q["requests"].(map[string]any)["remaining"])
 }
+
+func TestSchedulerExtraKeepsAutoResetDisabledWindows(t *testing.T) {
+ extra := filterSchedulerExtra(map[string]any{service.OpenAIAutoResetCredit5hDisabledExtraKey:true, service.OpenAIAutoResetCredit7dDisabledExtraKey:true})
+ require.Equal(t,true,extra[service.OpenAIAutoResetCredit5hDisabledExtraKey])
+ require.Equal(t,true,extra[service.OpenAIAutoResetCredit7dDisabledExtraKey])
+}

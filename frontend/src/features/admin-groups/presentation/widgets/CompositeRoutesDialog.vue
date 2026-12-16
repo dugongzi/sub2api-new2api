@@ -246,13 +246,17 @@
                 v-if="previewDecision.matched"
                 class="space-y-1 text-gray-700 dark:text-gray-300"
               >
-                <div>
+                <div v-if="previewDecision.candidate_platforms?.length">
+                  {{ t('admin.groups.compositeRoutes.candidatePlatforms') }}:
+                  {{ previewDecision.candidate_platforms.map(p => formatPlatform(p)).join(', ') }}
+                </div>
+                <div v-else>
                   {{ t('admin.groups.compositeRoutes.targetPlatform') }}:
                   {{ formatPlatform(previewDecision.target_platform) }}
                 </div>
                 <div class="break-all">
                   {{ t('admin.groups.compositeRoutes.upstreamModel') }}:
-                  {{ previewDecision.upstream_model }}
+                  {{ previewDecision.upstream_model || previewDecision.public_model }}
                 </div>
               </div>
               <div v-else class="text-gray-500 dark:text-gray-400">

@@ -7,8 +7,10 @@ import (
 	"errors"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/modules/typesafe"
 	"log/slog"
+	"math"
 	"net/url"
 	"reflect"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -209,6 +211,13 @@ const (
 	// AccountAutoEnableSourceOpenAIOAuthFailure identifies the OAuth failure circuit.
 	AccountAutoEnableSourceOpenAIOAuthFailure = "openai_oauth_failure_circuit"
 )
+
+// OpenAIIgnoreDefaultServiceTierDowngradeExtraKey opts an OpenAI API-key account
+// into treating terminal "default" response service_tier echoes as
+// non-authoritative (matching the private ChatGPT/Codex OAuth backend contract).
+// Intended for API-key accounts backed by Codex relays or third-party Codex
+// upstreams so Fast/Ultrafast requests are not downgraded to Standard billing.
+const OpenAIIgnoreDefaultServiceTierDowngradeExtraKey = "openai_ignore_default_service_tier_downgrade"
 
 const (
 	OpenAIEndpointCapabilityChatCompletions OpenAIEndpointCapability = "chat_completions"
@@ -463,8 +472,28 @@ func (a *Account) IsCNProvider() bool {
 	return a != nil && IsCNProvider(a.Platform)
 }
 
+// IsOllamaCloud 报告账号平台是否为 Ollama Cloud。
+func (a *Account) IsOllamaCloud() bool {
+	return a != nil && IsOllamaCloud(a.Platform)
+}
+
+// GetOllamaCloudAccountMode 返回 Ollama Cloud 账号的额度模式
+// （AccountModeOllamaLegacy / AccountModeOllamaCredits）。非 ollama_cloud 平台
+// 或非 apikey 类型返回空串；credentials 未设置或值不认识时默认 legacy
+// （保守：legacy 有 5h/7d 滚动窗口 → 受阈值停调保护，默认 credits 会让存量
+// legacy 账号失去保护）。与 GetAccountMode（国产 payg/coding 白名单）互不影响。
+func (a *Account) GetOllamaCloudAccountMode() string {
+	if a == nil || !a.IsOllamaCloud() || a.Type != AccountTypeAPIKey {
+		return ""
+	}
+	if strings.TrimSpace(a.GetCredential("account_mode")) == AccountModeOllamaCredits {
+		return AccountModeOllamaCredits
+	}
+	return AccountModeOllamaLegacy
+}
+
 func (a *Account) IsOpenAICompatible() bool {
-	return a != nil && (a.Platform == PlatformOpenAI || a.Platform == PlatformGrok || a.IsCNProvider() || a.IsOpenCodeGo() || a.IsMultimodal())
+	return a != nil && (a.Platform == PlatformOpenAI || a.Platform == PlatformGrok || a.IsCNProvider() || a.IsOpenCodeGo() || a.IsOllamaCloud() || a.IsMultimodal())
 }
 
 func (a *Account) GeminiOAuthType() string {
@@ -585,6 +614,44 @@ func (a *Account) GetCredentialAsInt64(key string) int64 {
 	case string:
 		if i, err := strconv.ParseInt(strings.TrimSpace(v), 10, 64); err == nil {
 			return i
+		}
+	}
+	return 0
+}
+
+// GetCredentialAsFloat64 返回浮点型凭据值，缺失、无法解析或非有限值（NaN/±Inf，
+// strconv.ParseFloat 接受 "Inf"/"NaN"）时返回 0。与 GetCredentialAsInt64 同样的类型
+// 容忍（JSONB 数字为 float64/json.Number，运营也可能手写成字符串），供 Ollama Cloud
+// monthly_credit_usd 等金额键读取；非有限值进入 DTO 会让 JSON 序列化失败。
+func (a *Account) GetCredentialAsFloat64(key string) float64 {
+	if f := a.getCredentialAsFloat64(key); !math.IsNaN(f) && !math.IsInf(f, 0) {
+		return f
+	}
+	return 0
+}
+
+func (a *Account) getCredentialAsFloat64(key string) float64 {
+	if a == nil || a.Credentials == nil {
+		return 0
+	}
+	val, ok := a.Credentials[key]
+	if !ok || val == nil {
+		return 0
+	}
+	switch v := val.(type) {
+	case float64:
+		return v
+	case int64:
+		return float64(v)
+	case int:
+		return float64(v)
+	case json.Number:
+		if f, err := v.Float64(); err == nil {
+			return f
+		}
+	case string:
+		if f, err := strconv.ParseFloat(strings.TrimSpace(v), 64); err == nil {
+			return f
 		}
 	}
 	return 0
@@ -1132,7 +1199,31 @@ func (a *Account) isModelMappingSupportedForRequest(requestedModel, routedModel 
 		if a.Platform == PlatformDeepseek {
 			return isDeepseekServableModel(firstNonEmptyModel(routedModel, requestedModel))
 		}
+		// ollama_cloud 运行时白名单：空映射时 extra.allowed_models 清单就是
+		// 唯一可出站白名单；既无映射也无清单则 deny-all（不支持任何模型）。
+		// 与保存期门禁 validateOllamaCloudAccountModelPricingGate 的「mapping
+		// 或清单至少其一」语义对齐。空映射下请求的公开模型名即出站名
+		// （ResolveMappedModel 原样透传），清单项又是按出站名断言过定价的，
+		// 因此对公开名做精确匹配即可；保存期门禁已确保清单不含通配符
+		// （通配符串无法解析到定价，保存即被拒）。
+		if a.IsOllamaCloud() {
+			allowed := ollamaCloudOutboundModelNames(a)
+			if len(allowed) == 0 {
+				return false
+			}
+			trimmed := strings.TrimSpace(requestedModel)
+			for _, model := range allowed {
+				if model == trimmed {
+					return true
+				}
+			}
+			return false
+		}
 		return true // 无映射 = 允许所有
+	}
+	if a.IsOllamaCloud() {
+		mapped, matched := a.ResolveMappedModel(requestedModel)
+		return matched && strings.TrimSpace(mapped) != ""
 	}
 	models := []string{requestedModel}
 	if a.IsOpenAIOAuth() && strings.TrimSpace(routedModel) != "" && strings.TrimSpace(routedModel) != strings.TrimSpace(requestedModel) {
@@ -1670,6 +1761,41 @@ func (a *Account) IsOpenAILongContextBillingEnabled() bool {
 	return ok && enabled
 }
 
+// IsOpenAIIgnoreDefaultServiceTierDowngradeEnabled reports whether an OpenAI
+// API-key account explicitly ignores terminal "default" response service_tier
+// downgrades during billing.
+func (a *Account) IsOpenAIIgnoreDefaultServiceTierDowngradeEnabled() bool {
+	if a == nil || !a.IsOpenAIApiKey() || a.Extra == nil {
+		return false
+	}
+	enabled, ok := a.Extra[OpenAIIgnoreDefaultServiceTierDowngradeExtraKey].(bool)
+	if !ok || !enabled {
+		return false
+	}
+	return isCustomOpenAITierEndpoint(a.GetOpenAIBaseURL())
+}
+
+func isCustomOpenAITierEndpoint(baseURL string) bool {
+	endpoint, err := url.Parse(strings.TrimSpace(baseURL))
+	if err != nil || (endpoint.Scheme != "https" && endpoint.Scheme != "http") {
+		return false
+	}
+	host := strings.TrimSuffix(endpoint.Hostname(), ".")
+	return host != "" && !strings.EqualFold(host, "api.openai.com")
+}
+
+// IgnoresOpenAIDefaultServiceTierDowngrade reports whether terminal "default"
+// response service_tier values from this account's upstream are non-authoritative
+// for billing. ChatGPT/Codex OAuth-like credentials always use the private Codex
+// contract; OpenAI API-key credentials opt in explicitly when backed by a Codex
+// relay or third-party Codex upstream.
+func (a *Account) IgnoresOpenAIDefaultServiceTierDowngrade() bool {
+	if a == nil {
+		return false
+	}
+	return a.IsOpenAIOAuthLike() || a.IsOpenAIIgnoreDefaultServiceTierDowngradeEnabled()
+}
+
 func (a *Account) IsAnthropic() bool {
 	return a.Platform == PlatformAnthropic
 }
@@ -1792,6 +1918,11 @@ func (a *Account) GetOpenAIBaseURL() string {
 	if a.Platform == PlatformMultimodal {
 		return a.GetMultimodalBaseURL()
 	}
+	if a.IsMultiProtocolAPIKey() {
+		// 多协议网关的缺省端点必须由 provider profile 给出：回落官方域名会把第三方
+		// key 明文发到 api.openai.com。
+		return ""
+	}
 	return "https://api.openai.com"
 }
 
@@ -1828,6 +1959,9 @@ func (a *Account) GetAPIProtocol() string {
 		}
 	case APIProtocolChatCompletions:
 		return APIProtocolChatCompletions
+	}
+	if profile := a.providerProfile(); profile != nil && profile.DefaultAPIProtocol != "" {
+		return profile.DefaultAPIProtocol
 	}
 	// 按模型分流的供应商（多模型聚合平台）未显式配置时默认 adaptive。
 	if a.routesByModel() {
@@ -3668,4 +3802,22 @@ func (a *Account) QuotaDimensionOrDefault() string {
 		return QuotaDimensionGlobal
 	}
 	return a.QuotaDimension
+}
+
+func (a *Account) matchesSchedulingGroup(groupID *int64) bool {
+	if a == nil {
+		return false
+	}
+	if groupID == nil {
+		return len(a.GroupIDs) == 0 && len(a.AccountGroups) == 0
+	}
+	if slices.Contains(a.GroupIDs, *groupID) {
+		return true
+	}
+	for _, binding := range a.AccountGroups {
+		if binding.GroupID == *groupID {
+			return true
+		}
+	}
+	return false
 }

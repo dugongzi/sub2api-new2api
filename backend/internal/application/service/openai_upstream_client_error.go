@@ -96,3 +96,15 @@ func writeOpenAIUpstreamClientError(c *gin.Context, statusCode int, body []byte,
 
 	c.JSON(statusCode, gin.H{"error": errorPayload})
 }
+// writeOpenAIContextLengthExceededError writes the OpenAI Responses shape for a
+// prompt that does not fit the model's context window, so clients can tell it
+// apart from other rejected requests (for example to compact and resend).
+func writeOpenAIContextLengthExceededError(c *gin.Context, statusCode int, message string) {
+	c.JSON(statusCode, gin.H{
+		"error": gin.H{
+			"type":    "invalid_request_error",
+			"code":    "context_length_exceeded",
+			"message": message,
+		},
+	})
+}

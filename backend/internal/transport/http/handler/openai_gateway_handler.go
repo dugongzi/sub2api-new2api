@@ -57,6 +57,11 @@ func resolveOpenAIMessagesDispatchMappedModelForContext(c *gin.Context, apiKey *
 	if apiKey == nil || apiKey.Group == nil || apiKey.Group.Platform != service.PlatformComposite || c == nil || c.Request == nil {
 		return resolveOpenAIMessagesDispatchMappedModel(apiKey, requestedModel)
 	}
+	for _, platform := range service.CompositeCandidatePlatformsFromContext(c.Request.Context()) {
+		if platform == service.PlatformGrok || service.IsMultiProtocolAPIKeyProvider(platform) {
+			return ""
+		}
+	}
 	target, ok := service.ResolvedTargetPlatformFromContext(c.Request.Context())
 	if !ok {
 		return resolveOpenAIMessagesDispatchMappedModel(apiKey, requestedModel)
@@ -219,6 +224,20 @@ func allowOpenAICompatibleMessagesDispatch(c *gin.Context, apiKey *service.APIKe
 				return true
 			}
 		}
+		// 账号池候选与单目标同语义：候选全部为 grok/CN/OpenCode Go 时豁免；
+		// 混有 openai 候选时仍受分组开关控制，不折叠候选。
+		if candidates := service.CompositeCandidatePlatformsFromContext(c.Request.Context()); len(candidates) > 0 {
+			allExempt := true
+			for _, platform := range candidates {
+				if platform != service.PlatformGrok && !service.IsMultiProtocolAPIKeyProvider(platform) {
+					allExempt = false
+					break
+				}
+			}
+			if allExempt {
+				return true
+			}
+		}
 	}
 	return apiKey.Group.AllowMessagesDispatch
 }
@@ -227,7 +246,7 @@ func openAICompatibleTextTargetAllowed(c *gin.Context, apiKey *service.APIKey, m
 	return compositeTargetPlatformAllowed(c, apiKey, model,
 		service.PlatformOpenAI, service.PlatformGrok,
 		service.PlatformKimi, service.PlatformZhipu, service.PlatformDeepseek, service.PlatformMiniMax,
-		service.PlatformOpenCodeGo,
+		service.PlatformOpenCodeGo, service.PlatformOllamaCloud, service.PlatformCommandCode, service.PlatformCline,
 	)
 }
 

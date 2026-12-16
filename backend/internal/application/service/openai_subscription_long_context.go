@@ -1,6 +1,9 @@
 package service
 
-import "strings"
+import (
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/openai"
+	"strings"
+)
 
 // Exempt the upstream subscription model, independent of client/billing aliases.
 func openAISubscriptionLongContextExempt(account *Account, result *OpenAIForwardResult) bool {
@@ -13,6 +16,9 @@ func openAISubscriptionLongContextExempt(account *Account, result *OpenAIForward
 	}
 	model = strings.ReplaceAll(strings.ToLower(strings.TrimSpace(model)), "_", "-")
 	model = strings.TrimPrefix(model, "openai/")
+	if openai.GPT63ModelID(model) != "" || openai.GPT62ModelID(model) != "" {
+		return true
+	}
 	if model == "gpt-6.1-sol" || model == "gpt-6.1-terra" {
 		return true
 	}

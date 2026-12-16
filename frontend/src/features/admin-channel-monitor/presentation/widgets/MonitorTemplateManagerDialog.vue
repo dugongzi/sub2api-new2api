@@ -251,9 +251,10 @@ import {
     PROVIDER_GROK,
     PROVIDER_KIMI,
     PROVIDER_ZHIPU,
-    PROVIDER_DEEPSEEK,
-    PROVIDER_MINIMAX,
-    PROVIDER_OPENCODE_GO,
+  PROVIDER_DEEPSEEK,
+  PROVIDER_MINIMAX,
+  PROVIDER_OPENCODE_GO,
+  PROVIDER_OLLAMA_CLOUD,
   API_MODE_NATIVE,
   API_MODE_CHAT_COMPLETIONS,
   API_MODE_RESPONSES,
@@ -277,9 +278,10 @@ const providerTabs = computed<{ value: Provider; label: string }[]>(() => [
     { value: PROVIDER_GROK, label: t('monitorCommon.providers.grok') },
     { value: PROVIDER_KIMI, label: t('monitorCommon.providers.kimi') },
     { value: PROVIDER_ZHIPU, label: t('monitorCommon.providers.zhipu') },
-    { value: PROVIDER_DEEPSEEK, label: t('monitorCommon.providers.deepseek') },
-    { value: PROVIDER_MINIMAX, label: t('monitorCommon.providers.minimax') },
-    { value: PROVIDER_OPENCODE_GO, label: t('monitorCommon.providers.opencode_go') },
+  { value: PROVIDER_DEEPSEEK, label: t('monitorCommon.providers.deepseek') },
+  { value: PROVIDER_MINIMAX, label: t('monitorCommon.providers.minimax') },
+  { value: PROVIDER_OPENCODE_GO, label: t('monitorCommon.providers.opencode_go') },
+  { value: PROVIDER_OLLAMA_CLOUD, label: t('monitorCommon.providers.ollama_cloud') },
 ])
 
 const activeProvider = ref<Provider>(PROVIDER_ANTHROPIC)
@@ -294,6 +296,7 @@ const templatesForActiveProvider = computed(() =>
 
 const countByProvider = computed<Record<Provider, number>>(() => {
   const out: Record<Provider, number> = {
+    ollama_cloud: 0,
     anthropic: 0,
     openai: 0,
     gemini: 0,

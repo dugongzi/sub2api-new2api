@@ -1,3 +1,4 @@
+import { applyOllamaCloudCredentials, type OllamaCloudAccountSettings } from '../ollamaCloudCredentials'
 import type { Ref } from 'vue'
 import type { Account } from '@/types'
 import type { CheckMixedChannelResponse } from '../../data/dtos/adminAccountDtos'
@@ -12,6 +13,7 @@ import { buildEditAccountUpdatePayload } from '../accountEditUpdatePayload'
 
 export interface EditAccountSubmissionContext
   extends EditAccountUpdatePayloadContext {
+  ollamaSettings?: () => OllamaCloudAccountSettings
   saveMediaMode: (id: number, account: Account) => Promise<boolean> | undefined
   account: () => Account | null
   antigravityMixedChannelConfirmed: Ref<boolean>
@@ -183,6 +185,16 @@ export function useEditAccountSubmission(context: EditAccountSubmissionContext) 
     try {
       const updatePayload = buildEditAccountUpdatePayload(currentAccount, context)
       if (!updatePayload) return
+      if (currentAccount.platform === 'ollama_cloud' && context.ollamaSettings) {
+       const credentials = {...currentAccount.credentials, ...(updatePayload.credentials as Record<string,unknown> || {})}
+       if (!applyOllamaCloudCredentials(credentials,context.ollamaSettings())) { notifications.showError(t('admin.accounts.ollamaCloud.accountMode.monthlyCreditUsdInvalid')); return }
+       if (credentials.model_mapping && Object.keys(credentials.model_mapping).length > 0) {
+         const extra = { ...currentAccount.extra, ...(updatePayload.extra as Record<string, unknown>) }
+         delete extra.allowed_models
+         updatePayload.extra = extra
+       }
+       updatePayload.credentials = credentials
+      }
 
       const canContinue = await ensureAntigravityMixedChannelConfirmed(
         async () => {

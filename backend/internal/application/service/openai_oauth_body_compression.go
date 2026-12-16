@@ -90,6 +90,9 @@ func isCodexRequestCompressionEnabled(account *Account) bool {
 		if value, ok := account.Extra[CodexRequestCompressionExtraKey].(bool); ok {
 			return value
 		}
+		if value, ok := account.Extra["codex_request_compression"].(bool); ok {
+			return value
+		}
 	}
 	return true
 }

@@ -494,6 +494,7 @@ export default {
 
     // Users Management
     users: {
+    sortAllMatchingUsers: '对全部匹配用户排序',
       title: '用户管理',
       description: '管理用户账户和权限',
       createUser: '创建用户',
@@ -1000,6 +1001,7 @@ export default {
         minimax: 'MiniMax',
         opencode_go: 'OpenCode',
         typesafe: 'TypeSafe / Jev',
+        ollama_cloud: 'Ollama Cloud',
         command_code: 'Command Code',
         cline: 'Cline',
         multimodal: '多模态',
@@ -1244,6 +1246,7 @@ export default {
         matchType: '匹配方式',
         endpoint: '端点',
         targetPlatform: '目标平台',
+        candidatePlatforms: '候选平台',
         upstreamModel: '上游模型',
         upstreamModelHint: '留空表示透传原始请求模型：前缀匹配下每个命中模型各自原样转发（如 deepseek-v4-flash、deepseek-v4-pro 分别转发）；填写则所有命中请求都固定转发该模型。',
         passthroughRequestedModel: '原始请求模型（透传）',
@@ -1279,6 +1282,8 @@ export default {
         },
         sources: {
           route: '路由',
+          accountModel: '账号映射',
+          accountPool: '跨平台账号池',
           detector: '内置识别'
         }
       },

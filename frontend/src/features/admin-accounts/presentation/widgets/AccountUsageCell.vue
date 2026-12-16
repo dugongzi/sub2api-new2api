@@ -689,6 +689,10 @@ const isGeminiThirdPartyApiKey = computed(() => {
 const showUsageWindows = computed(() => {
   // Gemini third-party API keys use upstream key limits, not simulated AI Studio quotas.
   if (props.account.platform === 'gemini') return !isGeminiThirdPartyApiKey.value
+  // Ollama Cloud（apikey）：不进本根分支——由下方 apikey 根分支渲染
+  // OllamaCloudUsageCell（数据随账号 payload 下发 + 专用刷新端点，还带
+  // today-stats 行）。eligibility 由后端下发的 ollama_cloud_usage.eligible 决定。
+  if (props.account.platform === 'ollama_cloud' && props.account.type === 'apikey') return false
   if (['kimi', 'zhipu', 'deepseek', 'minimax', 'opencode_go', 'command_code', 'cline'].includes(props.account.platform)) return true
   return props.account.type === 'oauth' || props.account.type === 'setup-token'
 })
@@ -709,6 +713,9 @@ const shouldFetchUsage = computed(() => {
   if (props.account.platform === 'openai') {
     return props.account.type === 'oauth'
   }
+  // ollama_cloud 与 CN 平台同构：/usage API 对 apikey 账号一律拒绝（后端只
+  // 支持 oauth/setup-token 查询）；Ollama Cloud 用量数据随账号 payload 下发、
+  // 由 OllamaCloudUsageCell 专用刷新端点更新——不拉取通用 /usage。
   return false
 })
 

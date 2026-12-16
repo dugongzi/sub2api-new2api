@@ -10,28 +10,10 @@ import CanvasEdge from './CanvasEdge.vue';
 import CanvasNavigation from './CanvasNavigation.vue';
 import { useEventListener, onClickOutside, refDebounced } from '@vueuse/core';
 import Icon from '@/common/widgets/icons/Icon.vue';
-import {
-  ConnectionMode,
-  Position,
-  VueFlow,
-  useVueFlow,
-  type Node,
-  type Connection,
-  type NodeChange,
-} from '@vue-flow/core';
+import { ConnectionMode, Position, VueFlow, useVueFlow, type Node, type Connection, type NodeChange } from '@vue-flow/core';
 import '@vue-flow/core/dist/style.css';
 import '@vue-flow/core/dist/theme-default.css';
-import {
-  canvasApi,
-  type CanvasOperation,
-  type Entity,
-  type Graph,
-  type Kind,
-  type Member,
-  type Page,
-  type Relation,
-  type Target,
-} from '../../data/datasources/accountGroupCanvas';
+import { canvasApi, type CanvasOperation, type Entity, type Graph, type Kind, type Member, type Page, type Relation, type Target } from '../../data/datasources/accountGroupCanvas';
 import { useClipboard } from '@/common/composables/useClipboard';
 import { formatCanvasMultiplier, validEdges, canvasExportPayload, canvasCandidateParams, canvasGraphParams, platformForLocate, findCanvasRelation, proposedRelationPriority, canvasExportParams, canvasCandidateSource, canvasEdgeColor, relationWarningLevel, relationWarnings, relationBadge, moveOrderItem, sortMembersByMargin, canvasPositionMemory } from '../accountGroupDraft';
 import { candidateLane, clusterLayout } from '../canvasClusterLayout';

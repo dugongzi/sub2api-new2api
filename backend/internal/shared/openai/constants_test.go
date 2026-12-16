@@ -22,8 +22,8 @@ func TestGPT62DefaultModels(t *testing.T) {
 	ids := DefaultModelIDs()
 	for i, id := range ids {
 		if id == "gpt-5.6-luna" {
-			require.GreaterOrEqual(t, len(ids)-i-1, 2)
-			require.Equal(t, []string{"gpt-6.2-sol", "gpt-6.2-astra"}, ids[i+1:i+3])
+			require.GreaterOrEqual(t, len(ids)-i-1, 3)
+			require.Equal(t, []string{"gpt-6.3-astra", "gpt-6.2-sol", "gpt-6.2-astra"}, ids[i+1:i+4])
 			return
 		}
 	}

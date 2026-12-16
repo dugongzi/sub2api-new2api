@@ -13,6 +13,8 @@ import (
 
 const (
 	openAIWSResponseAccountCachePrefix = "openai:response:"
+	openAIHTTPResponseOwnerUserPrefix  = "openai:http-response-owner:user:"
+	openAIHTTPResponseOwnerKeyPrefix   = "openai:http-response-owner:key:"
 	openAIWSTurnStateCachePrefix       = "turn:v1:"
 	openAIWSStateStoreCleanupInterval  = time.Minute
 	openAIWSStateStoreCleanupMaxPerMap = 512
@@ -25,6 +27,10 @@ type openAIWSAccountBinding struct {
 	expiresAt time.Time
 }
 
+type openAIHTTPResponseOwnerBinding struct {
+	userID, apiKeyID int64
+	expiresAt        time.Time
+}
 type openAIWSConnBinding struct {
 	connID    string
 	expiresAt time.Time
@@ -62,6 +68,8 @@ type OpenAIWSSharedStateCache interface {
 // sockets owned by the local connection pool.
 type OpenAIWSStateStore interface {
 	BindResponseAccount(ctx context.Context, groupID int64, responseID string, accountID int64, ttl time.Duration) error
+	BindHTTPResponseOwner(context.Context, int64, string, int64, int64, time.Duration) error
+	GetHTTPResponseOwner(context.Context, int64, string) (int64, int64, bool, error)
 	GetResponseAccount(ctx context.Context, groupID int64, responseID string) (int64, error)
 	DeleteResponseAccount(ctx context.Context, groupID int64, responseID string) error
 
@@ -93,6 +101,8 @@ type defaultOpenAIWSStateStore struct {
 	cache       GatewayCache
 	sharedCache OpenAIWSSharedStateCache
 
+	responseOwnerMu           sync.RWMutex
+	responseOwners            map[string]openAIHTTPResponseOwnerBinding
 	responseToAccountMu       sync.RWMutex
 	responseToAccount         map[string]openAIWSAccountBinding
 	responseToConnMu          sync.RWMutex
@@ -114,6 +124,7 @@ func NewOpenAIWSStateStore(cache GatewayCache) OpenAIWSStateStore {
 		cache:                   cache,
 		sharedCache:             sharedCache,
 		responseToAccount:       make(map[string]openAIWSAccountBinding, 256),
+		responseOwners:          make(map[string]openAIHTTPResponseOwnerBinding, 256),
 		responseToConn:          make(map[string]openAIWSConnBinding, 256),
 		sessionToTurnState:      make(map[string]openAIWSTurnStateBinding, 256),
 		sessionToConn:           make(map[string]openAIWSSessionConnBinding, 256),
@@ -121,6 +132,33 @@ func NewOpenAIWSStateStore(cache GatewayCache) OpenAIWSStateStore {
 	}
 	store.lastCleanupUnixNano.Store(time.Now().UnixNano())
 	return store
+}
+
+func (s *defaultOpenAIWSStateStore) BindHTTPResponseOwner(ctx context.Context, groupID int64, responseID string, userID, apiKeyID int64, ttl time.Duration) error {
+	id := normalizeOpenAIWSResponseID(responseID)
+	if id == "" || userID <= 0 || apiKeyID <= 0 {
+		return nil
+	}
+	ttl = normalizeOpenAIWSTTL(ttl)
+	s.maybeCleanup()
+
+	mapKey := openAIWSResponseAccountMapKey(groupID, id)
+	s.responseOwnerMu.Lock()
+	ensureBindingCapacity(s.responseOwners, mapKey, openAIWSStateStoreMaxEntriesPerMap)
+	s.responseOwners[mapKey] = openAIHTTPResponseOwnerBinding{
+		userID: userID, apiKeyID: apiKeyID, expiresAt: time.Now().Add(ttl),
+	}
+	s.responseOwnerMu.Unlock()
+
+	if s.cache == nil {
+		return nil
+	}
+	cacheCtx, cancel := withOpenAIWSStateStoreRedisTimeout(ctx)
+	defer cancel()
+	if err := s.cache.SetSessionAccountID(cacheCtx, groupID, openAIHTTPResponseOwnerCacheKey(openAIHTTPResponseOwnerUserPrefix, id), userID, ttl); err != nil {
+		return err
+	}
+	return s.cache.SetSessionAccountID(cacheCtx, groupID, openAIHTTPResponseOwnerCacheKey(openAIHTTPResponseOwnerKeyPrefix, id), apiKeyID, ttl)
 }
 
 func (s *defaultOpenAIWSStateStore) BindResponseAccount(ctx context.Context, groupID int64, responseID string, accountID int64, ttl time.Duration) error {
@@ -190,6 +228,45 @@ func (s *defaultOpenAIWSStateStore) DeleteResponseAccount(ctx context.Context, g
 	cacheCtx, cancel := withOpenAIWSStateStoreRedisTimeout(ctx)
 	defer cancel()
 	return s.cache.DeleteSessionAccountID(cacheCtx, groupID, openAIWSResponseAccountCacheKey(id))
+}
+
+func (s *defaultOpenAIWSStateStore) GetHTTPResponseOwner(ctx context.Context, groupID int64, responseID string) (int64, int64, bool, error) {
+	id := normalizeOpenAIWSResponseID(responseID)
+	if id == "" {
+		return 0, 0, false, nil
+	}
+	s.maybeCleanup()
+
+	now := time.Now()
+	mapKey := openAIWSResponseAccountMapKey(groupID, id)
+	s.responseOwnerMu.RLock()
+	if binding, ok := s.responseOwners[mapKey]; ok && now.Before(binding.expiresAt) {
+		s.responseOwnerMu.RUnlock()
+		return binding.userID, binding.apiKeyID, true, nil
+	}
+	s.responseOwnerMu.RUnlock()
+
+	if s.cache == nil {
+		return 0, 0, false, nil
+	}
+	cacheCtx, cancel := withOpenAIWSStateStoreRedisTimeout(ctx)
+	defer cancel()
+	userID, err := s.cache.GetSessionAccountID(cacheCtx, groupID, openAIHTTPResponseOwnerCacheKey(openAIHTTPResponseOwnerUserPrefix, id))
+	if err != nil || userID <= 0 {
+		return 0, 0, false, err
+	}
+	apiKeyID, err := s.cache.GetSessionAccountID(cacheCtx, groupID, openAIHTTPResponseOwnerCacheKey(openAIHTTPResponseOwnerKeyPrefix, id))
+	if err != nil || apiKeyID <= 0 {
+		return 0, 0, false, err
+	}
+
+	s.responseOwnerMu.Lock()
+	ensureBindingCapacity(s.responseOwners, mapKey, openAIWSStateStoreMaxEntriesPerMap)
+	s.responseOwners[mapKey] = openAIHTTPResponseOwnerBinding{
+		userID: userID, apiKeyID: apiKeyID, expiresAt: now.Add(time.Minute),
+	}
+	s.responseOwnerMu.Unlock()
+	return userID, apiKeyID, true, nil
 }
 
 func (s *defaultOpenAIWSStateStore) BindResponseConn(responseID, connID string, ttl time.Duration) {
@@ -435,6 +512,9 @@ func (s *defaultOpenAIWSStateStore) cleanupBindings(now time.Time, connectionExi
 	// 增量限额清理，避免高规模下一次性全量扫描导致长时间阻塞。
 	s.responseToAccountMu.Lock()
 	cleanupExpiredAccountBindings(s.responseToAccount, now, openAIWSStateStoreCleanupMaxPerMap)
+	s.responseOwnerMu.Lock()
+	cleanupExpiredHTTPResponseOwnerBindings(s.responseOwners, now, openAIWSStateStoreCleanupMaxPerMap)
+	s.responseOwnerMu.Unlock()
 	s.responseToAccountMu.Unlock()
 
 	s.responseToConnMu.Lock()
@@ -592,4 +672,25 @@ func withOpenAIWSStateStoreRedisTimeout(ctx context.Context) (context.Context, c
 		ctx = context.Background()
 	}
 	return context.WithTimeout(ctx, openAIWSStateStoreRedisTimeout)
+}
+
+func cleanupExpiredHTTPResponseOwnerBindings(bindings map[string]openAIHTTPResponseOwnerBinding, now time.Time, maxScan int) {
+	if len(bindings) == 0 || maxScan <= 0 {
+		return
+	}
+	scanned := 0
+	for key, binding := range bindings {
+		if now.After(binding.expiresAt) {
+			delete(bindings, key)
+		}
+		scanned++
+		if scanned >= maxScan {
+			break
+		}
+	}
+}
+
+func openAIHTTPResponseOwnerCacheKey(prefix, responseID string) string {
+	sum := sha256.Sum256([]byte(responseID))
+	return prefix + hex.EncodeToString(sum[:])
 }

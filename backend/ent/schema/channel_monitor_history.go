@@ -2,6 +2,7 @@ package schema
 
 import (
 	"time"
+ "github.com/DR-lin-eng/sub2api-no2api/internal/domain"
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/entsql"
@@ -39,6 +40,7 @@ func (ChannelMonitorHistory) Fields() []ent.Field {
 		field.Int("ping_latency_ms").
 			Optional().
 			Nillable(),
+		field.JSON("quota", &domain.MonitorQuotaSnapshot{}).Optional(),
 		field.String("message").
 			Optional().
 			Default("").

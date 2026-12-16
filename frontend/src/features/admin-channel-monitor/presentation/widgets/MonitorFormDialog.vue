@@ -6,6 +6,18 @@
     @close="$emit('close')"
   >
     <form id="channel-monitor-form" @submit.prevent="handleSubmit" class="space-y-5">
+      <section v-if="form.monitor_mode === MONITOR_MODE_ACTIVE" class="space-y-2">
+        <label class="input-label">{{ t('admin.accounts.ollamaCloud.monitorCheckMode') }}</label>
+        <select v-model="form.check_mode" class="input">
+          <option value="probe">{{ t('admin.accounts.ollamaCloud.monitorProbe') }}</option>
+          <option value="quota">{{ t('admin.accounts.ollamaCloud.monitorQuota') }}</option>
+          <option value="quota_probe">{{ t('admin.accounts.ollamaCloud.monitorBoth') }}</option>
+        </select>
+        <label v-if="form.check_mode !== 'probe'" class="block">
+          {{ t('admin.accounts.ollamaCloud.monitorAccountId') }}
+          <input v-model.number="form.account_id" type="number" min="1" required class="input" />
+        </label>
+      </section>
       <div>
         <label class="input-label">{{ t('admin.channelMonitor.form.name') }} <span class="text-red-500">*</span></label>
         <input v-model="form.name" type="text" required class="input" :placeholder="t('admin.channelMonitor.form.namePlaceholder')" @input="nameTouched = true" />
@@ -99,7 +111,7 @@
         </div>
       </div>
 
-      <div v-if="form.monitor_mode === MONITOR_MODE_ACTIVE" class="rounded-lg border border-blue-100 bg-blue-50/50 p-3 dark:border-blue-500/20 dark:bg-blue-500/10">
+      <div v-if="form.monitor_mode === MONITOR_MODE_ACTIVE && form.check_mode !== 'quota'" class="rounded-lg border border-blue-100 bg-blue-50/50 p-3 dark:border-blue-500/20 dark:bg-blue-500/10">
         <label class="input-label">{{ t('admin.channelMonitor.form.apiMode') }}</label>
         <div class="grid gap-3 sm:grid-cols-2">
           <button
@@ -117,7 +129,7 @@
         </div>
       </div>
 
-      <div v-if="form.monitor_mode === MONITOR_MODE_ACTIVE">
+      <div v-if="form.monitor_mode === MONITOR_MODE_ACTIVE && form.check_mode !== 'quota'">
         <label class="input-label">{{ t('admin.channelMonitor.form.endpoint') }} <span class="text-red-500">*</span></label>
         <div class="flex gap-2">
           <input v-model="form.endpoint" data-testid="monitor-endpoint" type="text" required class="input flex-1" :placeholder="t('admin.channelMonitor.form.endpointPlaceholder')" />
@@ -127,8 +139,8 @@
         </div>
       </div>
 
-      <div v-if="form.monitor_mode === MONITOR_MODE_ACTIVE && editing && form.managed_api_key_group_id" class="flex items-center justify-between text-xs text-gray-400"><span>{{ t('admin.channelMonitor.form.managedKeyExisting') }}</span><button type="button" class="text-primary-600 hover:underline dark:text-primary-400" @click="form.managed_api_key_group_id = null">{{ t('admin.channelMonitor.form.managedKeySwitchManual') }}</button></div>
-      <div v-if="form.monitor_mode === MONITOR_MODE_ACTIVE && !editing" class="space-y-1">
+      <div v-if="form.check_mode !== 'quota' && form.monitor_mode === MONITOR_MODE_ACTIVE && editing && form.managed_api_key_group_id" class="flex items-center justify-between text-xs text-gray-400"><span>{{ t('admin.channelMonitor.form.managedKeyExisting') }}</span><button type="button" class="text-primary-600 hover:underline dark:text-primary-400" @click="form.managed_api_key_group_id = null">{{ t('admin.channelMonitor.form.managedKeySwitchManual') }}</button></div>
+      <div v-if="form.check_mode !== 'quota' && form.monitor_mode === MONITOR_MODE_ACTIVE && !editing" class="space-y-1">
         <label class="input-label">{{ t('admin.channelMonitor.form.managedKeyGroup') }}</label>
         <Select v-model="managedAPIKeyGroupSelectValue" :options="groupOptions" :placeholder="t('admin.channelMonitor.form.groupPlaceholder')" />
         <p class="text-xs text-gray-400">{{ t('admin.channelMonitor.form.managedKeyHint') }}</p>
@@ -199,7 +211,7 @@
         <p class="mt-1 text-xs text-gray-400">{{ t('admin.channelMonitor.form.intervalSecondsHint') }}</p>
       </div>
 
-      <div v-if="form.monitor_mode === MONITOR_MODE_ACTIVE">
+      <div v-if="form.monitor_mode === MONITOR_MODE_ACTIVE && form.check_mode !== 'quota'">
         <label class="input-label">{{ t('admin.channelMonitor.form.jitterSeconds') }}</label>
         <input v-model.number="form.jitter_seconds" type="number" min="0" :max="maxJitterSeconds" class="input" />
         <p class="mt-1 text-xs text-gray-400">{{ t('admin.channelMonitor.form.jitterSecondsHint') }}</p>
@@ -211,7 +223,7 @@
       </div>
 
       <!-- 高级设置区：请求模板 + 自定义 headers/body -->
-      <details v-if="form.monitor_mode === MONITOR_MODE_ACTIVE" class="rounded-lg border border-gray-200 bg-gray-50/50 p-3 dark:border-dark-700 dark:bg-dark-900/30">
+      <details v-if="form.monitor_mode === MONITOR_MODE_ACTIVE && form.check_mode !== 'quota'" class="rounded-lg border border-gray-200 bg-gray-50/50 p-3 dark:border-dark-700 dark:bg-dark-900/30">
         <summary class="cursor-pointer text-sm font-medium text-gray-700 dark:text-gray-300">
           {{ t('admin.channelMonitor.advanced.section') }}
         </summary>
@@ -316,9 +328,10 @@ import {
     PROVIDER_GROK,
     PROVIDER_KIMI,
     PROVIDER_ZHIPU,
-    PROVIDER_DEEPSEEK,
-    PROVIDER_MINIMAX,
-    PROVIDER_OPENCODE_GO,
+  PROVIDER_DEEPSEEK,
+  PROVIDER_MINIMAX,
+  PROVIDER_OPENCODE_GO,
+  PROVIDER_OLLAMA_CLOUD,
   API_MODE_NATIVE,
   API_MODE_CHAT_COMPLETIONS,
   API_MODE_RESPONSES,
@@ -357,6 +370,8 @@ const myActiveKeys = ref<ApiKey[]>([])
 const userGroupRates = ref<Record<number, number>>({})
 
 interface MonitorForm {
+ check_mode: 'probe' | 'quota' | 'quota_probe'
+ account_id: number | null
   name: string
   monitor_mode: MonitorMode
   channel_id: number | null
@@ -385,6 +400,7 @@ const nameTouched = ref(false)
 const hadManagedAPIKey = ref(false)
 
 const form = reactive<MonitorForm>({
+  check_mode: 'probe', account_id: null,
   name: '',
   monitor_mode: MONITOR_MODE_ACTIVE,
   channel_id: null,
@@ -419,7 +435,7 @@ const modelCandidatesLoading = ref(false)
 const modelCandidatesError = ref(false)
 let modelCandidatesRequestID = 0
 
-const manualModelEntry = computed(() => form.monitor_mode === MONITOR_MODE_ACTIVE && !form.managed_api_key_group_id)
+const manualModelEntry = computed(() => form.check_mode !== 'quota' && form.monitor_mode === MONITOR_MODE_ACTIVE && !form.managed_api_key_group_id)
 const primaryModelOptions = computed(() => modelCandidates.value.map(model => ({ value: model, label: model })))
 
 const extraModelOptions = computed(() => modelCandidates.value
@@ -552,6 +568,7 @@ function applySuggestedName(name: string) {
 function selectMonitorMode(mode: MonitorMode) {
   const previousMode = form.monitor_mode
   form.monitor_mode = mode
+ if (mode === MONITOR_MODE_PASSIVE) form.check_mode='probe'
   if (previousMode !== mode) form.all_models = mode === MONITOR_MODE_PASSIVE
   const group = groupOptions.value.find(option => Number(option.value) === form.group_id)
   const activeGroup = groupOptions.value.find(option => Number(option.value) === form.managed_api_key_group_id)
@@ -723,9 +740,10 @@ const providerOptions = computed<ProviderOption[]>(() => [
     { value: PROVIDER_GROK, label: t('monitorCommon.providers.grok') },
     { value: PROVIDER_KIMI, label: t('monitorCommon.providers.kimi') },
     { value: PROVIDER_ZHIPU, label: t('monitorCommon.providers.zhipu') },
-    { value: PROVIDER_DEEPSEEK, label: t('monitorCommon.providers.deepseek') },
-    { value: PROVIDER_MINIMAX, label: t('monitorCommon.providers.minimax') },
-    { value: PROVIDER_OPENCODE_GO, label: t('monitorCommon.providers.opencode_go') },
+  { value: PROVIDER_DEEPSEEK, label: t('monitorCommon.providers.deepseek') },
+  { value: PROVIDER_MINIMAX, label: t('monitorCommon.providers.minimax') },
+  { value: PROVIDER_OPENCODE_GO, label: t('monitorCommon.providers.opencode_go') },
+  { value: PROVIDER_OLLAMA_CLOUD, label: t('monitorCommon.providers.ollama_cloud') },
 ])
 
 function selectProvider(provider: Provider) {
@@ -786,6 +804,8 @@ function resetForm() {
   suppressFormWatchers = true
   nameTouched.value = false
   hadManagedAPIKey.value = false
+  form.check_mode = 'probe'
+ form.account_id=null
   form.name = ''
   form.monitor_mode = MONITOR_MODE_ACTIVE
   form.channel_id = null
@@ -822,6 +842,8 @@ function loadFromMonitor(m: ChannelMonitor) {
   hadManagedAPIKey.value = form.managed_api_key_group_id != null
   form.all_models = m.all_models ?? false
   passiveTarget.value = m.group_id != null ? 'group' : 'channel'
+  form.check_mode=m.check_mode || 'probe'
+ form.account_id=m.account_id ?? null
   form.provider = m.provider
   form.api_mode = normalizeAPIMode(m.api_mode)
   form.endpoint = m.endpoint
@@ -893,6 +915,7 @@ function pickMyKey(k: ApiKey) {
 
 function buildPayload(): CreateParams {
   const payload: CreateParams = {
+    check_mode: form.check_mode, account_id: form.account_id,
     name: form.name.trim(),
     provider: form.provider,
     monitor_mode: form.monitor_mode,
@@ -900,7 +923,7 @@ function buildPayload(): CreateParams {
     group_id: form.monitor_mode === MONITOR_MODE_PASSIVE && passiveTarget.value === 'group' ? form.group_id : null,
     all_models: form.monitor_mode === MONITOR_MODE_PASSIVE && form.all_models,
     api_mode: form.api_mode,
-    primary_model: form.primary_model.trim(),
+    primary_model: form.primary_model.trim() || (form.check_mode === 'quota' ? 'quota' : ''),
     extra_models: form.extra_models,
     group_name: form.group_name.trim(),
     enabled: form.enabled,
@@ -926,11 +949,12 @@ async function handleSubmit() {
     appStore.showError(t('admin.channelMonitor.nameRequired'))
     return
   }
-  if (!form.primary_model.trim()) {
+  const quotaOnly = form.check_mode === 'quota'
+  if (!quotaOnly && !form.primary_model.trim()) {
     appStore.showError(t('admin.channelMonitor.primaryModelRequired'))
     return
   }
-  if (form.monitor_mode === MONITOR_MODE_ACTIVE && !form.managed_api_key_group_id && !form.api_key.trim() && (!editing.value || hadManagedAPIKey.value)) {
+  if (!quotaOnly && form.monitor_mode === MONITOR_MODE_ACTIVE && !form.managed_api_key_group_id && !form.api_key.trim() && (!editing.value || hadManagedAPIKey.value)) {
     appStore.showError(t('admin.channelMonitor.form.apiKeyRequired'))
     return
   }
@@ -949,6 +973,7 @@ async function handleSubmit() {
       // Only send api_key if user typed a new value
       if (api_key) req.api_key = api_key
       // template_id=null 用 clear_template=true 明确告诉后端清空（pointer 语义）
+      if (form.account_id == null) req.clear_account = true
       if (form.template_id == null) {
         req.clear_template = true
         delete req.template_id

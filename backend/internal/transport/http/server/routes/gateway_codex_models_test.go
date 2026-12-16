@@ -40,7 +40,7 @@ func TestGatewayRoutesModelsPathsUseAuthenticatedCatalog(t *testing.T) {
 	}, nil, nil, nil, nil, nil, cfg)
 	for _, tc := range []struct{ path, field string }{
 		{"/v1/models", "data.0.id"}, {"/models", "data.0.id"},
-		{"/v1/models?client_version=1", "models.0.slug"}, {"/models?client_version=1", "models.0.slug"}, {"/backend-api/codex/models", "models.0.slug"},
+		{"/v1/models?format=codex", "models.0.slug"}, {"/v1/models?client_version=1", "models.0.slug"}, {"/models?client_version=1", "models.0.slug"}, {"/backend-api/codex/models", "models.0.slug"},
 	} {
 		t.Run(tc.path, func(t *testing.T) {
 			w := httptest.NewRecorder()

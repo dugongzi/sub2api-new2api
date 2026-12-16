@@ -382,7 +382,7 @@ func buildOpenAIImagesResponsesRequest(parsed *OpenAIImagesRequest, toolModel st
 	req, _ = sjson.SetRawBytes(req, "input", input)
 
 	action := "generate"
-	if parsed.IsEdits() {
+	if parsed.IsEdits() || len(inputImages) > 0 {
 		action = "edit"
 	}
 	tool := []byte(`{"type":"image_generation","action":"","model":""}`)
@@ -1911,13 +1911,13 @@ func (s *OpenAIGatewayService) forwardOpenAIImagesOAuth(
 	}
 
 	direct := usesCodexDirectImages(upstreamModel)
-	responsesBody, _, err := buildOpenAIImagesOAuthPayload(parsed, upstreamModel)
+	responsesBody, _, err := buildOpenAIImagesOAuthPayloadForContext(ctx, parsed, upstreamModel)
 	if err != nil {
 		return nil, err
 	}
 	if direct {
 		endpoint := "/images/generations"
-		if parsed.IsEdits() {
+		if parsed.IsEdits() && !isOpenAIImagesForceUnifiedGenerations(ctx) {
 			endpoint = "/images/edits"
 		}
 		upstreamCtx = context.WithValue(upstreamCtx, openAIImagesNativeEndpointContextKey{}, endpoint)
@@ -1976,6 +1976,11 @@ func (s *OpenAIGatewayService) forwardOpenAIImagesOAuth(
 		respBody := s.readUpstreamErrorBody(resp)
 		_ = resp.Body.Close()
 		respBody = s.redactAgentIdentitySensitiveBody(upstreamCtx, account, respBody)
+        endpointUnavailable := resp.StatusCode == http.StatusMethodNotAllowed || (resp.StatusCode == http.StatusNotFound && !isUpstreamModelNotFoundError(resp.StatusCode, respBody))
+        if direct && parsed.IsEdits() && !isOpenAIImagesForceUnifiedGenerations(ctx) && endpointUnavailable {
+          return s.forwardOpenAIImagesOAuth(withOpenAIImagesForceUnifiedGenerations(ctx), c, account, parsed, channelMappedModel)
+        }
+
 		if !agentIdentityTaskRecoveryWasTried(ctx) && s.isAgentIdentityAccount(ctx, account) && isAgentIdentityTaskInvalidHTTPResponse(resp.StatusCode, respBody) {
 			expectedTaskID := account.GetCredential("task_id")
 			if err := s.recoverAgentIdentityTask(ctx, account, expectedTaskID); err != nil {
@@ -2028,6 +2033,7 @@ func (s *OpenAIGatewayService) forwardOpenAIImagesOAuth(
 		if err != nil {
 			if imageCount > 0 {
 				return &OpenAIForwardResult{
+ UpstreamEndpoint: upstreamReq.URL.Path,
 					RequestID:        resp.Header.Get("x-request-id"),
 					UpstreamHeaders:  resp.Header,
 					Usage:            usage,
@@ -2076,6 +2082,7 @@ func (s *OpenAIGatewayService) forwardOpenAIImagesOAuth(
 	}
 	imageCount = resolveBillableImageCount(imageCount, parsed.N, imageCountBillingEnabled(getAPIKeyFromContext(c)))
 	return &OpenAIForwardResult{
+ UpstreamEndpoint: upstreamReq.URL.Path,
 		RequestID:        resp.Header.Get("x-request-id"),
 		UpstreamHeaders:  resp.Header,
 		Usage:            usage,

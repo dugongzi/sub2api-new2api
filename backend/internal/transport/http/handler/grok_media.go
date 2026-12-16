@@ -264,6 +264,9 @@ func (h *OpenAIGatewayHandler) handleGrokMedia(c *gin.Context, endpoint service.
 		}
 	}
 	requestCtx := c.Request.Context()
+	if apiKey.Group != nil && apiKey.Group.Platform == service.PlatformComposite {
+		requestCtx = service.WithResolvedTargetPlatform(service.WithoutCompositeRouteContext(requestCtx), platform)
+	}
 	var failedAccountIDs map[int64]struct{}
 	var retryBudget sameAccountRetryBudget
 	var lastFailoverErr *service.UpstreamFailoverError

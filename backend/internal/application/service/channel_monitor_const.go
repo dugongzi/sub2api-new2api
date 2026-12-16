@@ -61,15 +61,16 @@ const (
 	providerGeminiStreamPathTemplate = "/v1beta/models/%s:streamGenerateContent?alt=sse"
 
 	// MonitorProviderOpenAI / Anthropic / Gemini / Grok provider 字符串常量（也是 ent enum 的实际值）。
-	MonitorProviderOpenAI    = "openai"
-	MonitorProviderAnthropic = "anthropic"
-	MonitorProviderGemini    = "gemini"
-	MonitorProviderGrok      = "grok"
-	MonitorProviderKimi      = PlatformKimi
-	MonitorProviderZhipu     = PlatformZhipu
-	MonitorProviderDeepseek  = PlatformDeepseek
-	MonitorProviderMiniMax   = PlatformMiniMax
-	MonitorProviderOpenCode  = PlatformOpenCodeGo
+	MonitorProviderOpenAI      = "openai"
+	MonitorProviderAnthropic   = "anthropic"
+	MonitorProviderGemini      = "gemini"
+	MonitorProviderGrok        = "grok"
+	MonitorProviderKimi        = PlatformKimi
+	MonitorProviderZhipu       = PlatformZhipu
+	MonitorProviderDeepseek    = PlatformDeepseek
+	MonitorProviderMiniMax     = PlatformMiniMax
+	MonitorProviderOpenCode    = PlatformOpenCodeGo
+	MonitorProviderOllamaCloud = PlatformOllamaCloud
 
 	// MonitorModeActive sends synthetic probes. MonitorModePassive only reads
 	// real request/error records associated with the configured channel.

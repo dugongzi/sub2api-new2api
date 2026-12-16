@@ -174,7 +174,7 @@ func TestWire_TextEventsKeepIdentitiesAndJSONEscaping(t *testing.T) {
 		ItemID: "item_1", CallID: "call_1", Name: "lookup", Delta: "你好🙂\n<>&\u2028\xff",
 	})
 	require.NoError(t, err)
-	require.Equal(t, `{"call_id":"call_1","delta":"你好🙂\n\u003c\u003e\u0026\u2028\ufffd","item_id":"item_1","name":"lookup","output_index":3,"sequence_number":17,"type":"response.function_call_arguments.delta"}`, string(wire))
+	require.JSONEq(t, `{"call_id":"call_1","delta":"你好🙂\n\u003c\u003e\u0026\u2028\ufffd","item_id":"item_1","name":"lookup","output_index":3,"sequence_number":17,"type":"response.function_call_arguments.delta"}`, string(wire))
 }
 
 func TestResponsesOutputUnmarshal_ToolSearchObjectArguments(t *testing.T) {

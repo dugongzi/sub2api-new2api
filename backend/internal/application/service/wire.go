@@ -1058,7 +1058,7 @@ var ProviderSet = wire.NewSet(
 	NewGroupService,
 	NewRoutingSchemeService,
 	NewCompositeRouteResolver,
-	NewAccountService,
+	NewAccountServiceWithBilling,
 	NewProxyService,
 	NewRedeemService,
 	NewPromoService,
@@ -1185,6 +1185,7 @@ var ProviderSet = wire.NewSet(
 	ProvidePaymentService,
 	ProvidePaymentOrderExpiryService,
 	ProvideBalanceNotifyService,
+	NewChannelMonitorQuotaFetcher,
 	ProvideChannelMonitorService,
 	ProvideChannelMonitorRunner,
 	NewChannelMonitorRequestTemplateService,
@@ -1243,8 +1244,10 @@ func ProvideChannelMonitorService(
 	apiKeyService *APIKeyService,
 	gatewayService *GatewayService,
 	cfg *config.Config,
+	quotaFetcher *ChannelMonitorQuotaFetcher,
 ) *ChannelMonitorService {
 	svc := NewChannelMonitorService(repo, encryptor, channelRepo)
+	svc.quotaFetcher = quotaFetcher
 	svc.SetGroupRepository(groupRepo)
 	if cfg != nil {
 		svc.SetStatusBoardKeySecret(cfg.JWT.Secret)

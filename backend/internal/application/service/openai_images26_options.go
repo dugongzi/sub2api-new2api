@@ -86,8 +86,5 @@ func validateOpenAIImages26Options(req *OpenAIImagesRequest, model string) error
 	if req.OutputFormat == "gif" && req.HasMask {
 		return fmt.Errorf("gif output does not support masks")
 	}
-	if !req.IsEdits() && (req.MarkupUpload != nil || gjson.GetBytes(req.Body, "markup").Type == gjson.JSON) {
-		return fmt.Errorf("markup requires the edits endpoint")
-	}
 	return nil
 }

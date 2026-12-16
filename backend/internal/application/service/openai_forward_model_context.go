@@ -2,9 +2,9 @@ package service
 
 import (
 	"context"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/openai_compat"
 	"strings"
 
-	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/openai_compat"
 	"github.com/gin-gonic/gin"
 )
 
@@ -58,6 +58,18 @@ func shouldForwardOpenAIResponsesViaRawChatCompletions(account *Account) bool {
 		case APIProtocolChatCompletions:
 			return true
 		case APIProtocolAdaptive:
+			return !account.SupportsNativeCNResponses()
+		default:
+			return false
+		}
+	}
+	if account.IsOllamaCloud() {
+		// Ollama Cloud 无 protocol_rules：显式 CC 锁 CC，adaptive / responses
+		// 走平台原生 Responses 端点（探针 Extra 不得把协议决策带偏）。
+		switch account.GetAPIProtocol() {
+		case APIProtocolChatCompletions:
+			return true
+		case APIProtocolAdaptive, APIProtocolResponses:
 			return !account.SupportsNativeCNResponses()
 		default:
 			return false

@@ -4,7 +4,7 @@ package ent
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/jsontext"
 	"errors"
 	"fmt"
 	"time"
@@ -78,7 +78,7 @@ func (_c *ChatMessageCreate) SetNillableReplyToID(v *int64) *ChatMessageCreate {
 }
 
 // SetMetadata sets the "metadata" field.
-func (_c *ChatMessageCreate) SetMetadata(v json.RawMessage) *ChatMessageCreate {
+func (_c *ChatMessageCreate) SetMetadata(v jsontext.Value) *ChatMessageCreate {
 	_c.mutation.SetMetadata(v)
 	return _c
 }
@@ -494,7 +494,7 @@ func (u *ChatMessageUpsert) ClearReplyToID() *ChatMessageUpsert {
 }
 
 // SetMetadata sets the "metadata" field.
-func (u *ChatMessageUpsert) SetMetadata(v json.RawMessage) *ChatMessageUpsert {
+func (u *ChatMessageUpsert) SetMetadata(v jsontext.Value) *ChatMessageUpsert {
 	u.Set(chatmessage.FieldMetadata, v)
 	return u
 }
@@ -722,7 +722,7 @@ func (u *ChatMessageUpsertOne) ClearReplyToID() *ChatMessageUpsertOne {
 }
 
 // SetMetadata sets the "metadata" field.
-func (u *ChatMessageUpsertOne) SetMetadata(v json.RawMessage) *ChatMessageUpsertOne {
+func (u *ChatMessageUpsertOne) SetMetadata(v jsontext.Value) *ChatMessageUpsertOne {
 	return u.Update(func(s *ChatMessageUpsert) {
 		s.SetMetadata(v)
 	})
@@ -1129,7 +1129,7 @@ func (u *ChatMessageUpsertBulk) ClearReplyToID() *ChatMessageUpsertBulk {
 }
 
 // SetMetadata sets the "metadata" field.
-func (u *ChatMessageUpsertBulk) SetMetadata(v json.RawMessage) *ChatMessageUpsertBulk {
+func (u *ChatMessageUpsertBulk) SetMetadata(v jsontext.Value) *ChatMessageUpsertBulk {
 	return u.Update(func(s *ChatMessageUpsert) {
 		s.SetMetadata(v)
 	})

@@ -34,7 +34,7 @@ describe('Codex models API', () => {
 
   it('builds the authenticated Codex manifest endpoint from the public API base', () => {
     expect(buildCodexModelsManifestUrl('https://example.com/api/v1/')).toBe(
-      'https://example.com/api/backend-api/codex/models?client_version=0.158.0'
+      'https://example.com/api/backend-api/codex/models?format=codex'
     )
   })
 
@@ -81,7 +81,7 @@ describe('Codex models API', () => {
     const result = await fetchCodexModelsManifest('https://example.com/v1', 'sk-user-test')
 
     expect(fetchMock).toHaveBeenCalledWith(
-      'https://example.com/backend-api/codex/models?client_version=0.158.0',
+      'https://example.com/backend-api/codex/models?format=codex',
       expect.objectContaining({
         headers: {
           Accept: 'application/json',

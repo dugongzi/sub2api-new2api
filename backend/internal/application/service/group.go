@@ -187,9 +187,30 @@ func (g *Group) compileModelPricingIndex() {
 }
 
 func (g *Group) modelPricingFor(model string) *ChannelModelPricing {
-	if g == nil || g.modelPricingIndex == nil {
+	if g == nil {
 		return nil
 	}
+	if g.modelPricingIndex == nil {
+		if len(g.ModelPricing) == 0 {
+			return nil
+		}
+		copyGroup := *g
+		copyGroup.compileModelPricingIndex()
+		return copyGroup.modelPricingFor(model)
+	}
+	if cp := g.matchModelPricingOnce(model); cp != nil {
+		return cp
+	}
+	// 字面名（含 ":tag"）未命中时按剥 tag 名再跑一轮。通配 "prefix*" 本就能
+	// 前缀命中带 tag 名，仅 exact 需要补；字面优先，配置名本身带 tag（如
+	// bedrock 的 "-v1:0"）时字面即命中，不会走到这里。
+	if stripped, ok := normalizePricingModelNameForLookup(model); ok {
+		return g.matchModelPricingOnce(stripped)
+	}
+	return nil
+}
+
+func (g *Group) matchModelPricingOnce(model string) *ChannelModelPricing {
 	model = normalizeChannelPricingModelName(model)
 	if pricing := g.modelPricingIndex.exact[model]; pricing != nil {
 		return pricing

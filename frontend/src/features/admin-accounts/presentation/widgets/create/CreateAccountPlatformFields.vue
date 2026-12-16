@@ -1030,6 +1030,7 @@ const accountPlatformOptions: Array<{ value: AccountPlatform; label: string; act
   { value: 'opencode_go', label: 'OpenCode', activeClass: 'text-amber-700 dark:text-amber-300' },
   { value: 'typesafe', label: 'TypeSafe / Jev', activeClass: 'text-sky-700 dark:text-sky-300' },
   { value: 'command_code', label: 'Command Code', activeClass: 'text-slate-700 dark:text-slate-300' },
+  { value: 'ollama_cloud', label: 'Ollama Cloud', activeClass: 'text-stone-700 dark:text-stone-300' },
   { value: 'cline', label: 'Cline', activeClass: 'text-violet-700 dark:text-violet-300' },
   { value: 'multimodal', label: 'Multimodal', activeClass: 'text-fuchsia-600 dark:text-fuchsia-400' },
 ]

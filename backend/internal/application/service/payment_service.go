@@ -41,9 +41,8 @@ const (
 const (
 	// defaultMaxPendingOrders and defaultOrderTimeoutMin are defined in
 	// payment_config_service.go alongside other payment configuration defaults.
-	// A provider callback can arrive after the checkout deadline, but the
-	// recovery window must be measured from the order deadline rather
-	// than from updated_at, which changes when reconciliation stores metadata.
+	// Admission limits reserve unpaid orders for a bounded period. Verified
+	// payments remain recoverable after this reservation period.
 	paymentRecoveryWindow = payment.OrderRecoveryWindow
 
 	defaultPageSize    = 20

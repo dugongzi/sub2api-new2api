@@ -2,6 +2,7 @@ package admin
 
 import (
 	"context"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/domain"
 	"log/slog"
 	"strconv"
 	"strings"
@@ -38,8 +39,10 @@ func NewChannelMonitorHandler(monitorService *service.ChannelMonitorService) *Ch
 // --- Request / Response ---
 
 type channelMonitorCreateRequest struct {
+	CheckMode            string            `json:"check_mode" binding:"omitempty,oneof=probe quota quota_probe"`
+	AccountID            *int64            `json:"account_id" binding:"omitempty,min=1"`
 	Name                 string            `json:"name" binding:"required,max=100"`
-	Provider             string            `json:"provider" binding:"required,oneof=openai anthropic gemini grok kimi zhipu deepseek minimax opencode_go"`
+	Provider             string            `json:"provider" binding:"required,oneof=openai anthropic gemini grok kimi zhipu deepseek minimax opencode_go ollama_cloud"`
 	MonitorMode          string            `json:"monitor_mode" binding:"omitempty,oneof=active passive"`
 	ChannelID            *int64            `json:"channel_id" binding:"omitempty,min=1"`
 	GroupID              *int64            `json:"group_id" binding:"omitempty,min=1"`
@@ -62,8 +65,11 @@ type channelMonitorCreateRequest struct {
 }
 
 type channelMonitorUpdateRequest struct {
+	CheckMode        *string            `json:"check_mode" binding:"omitempty,oneof=probe quota quota_probe"`
+	AccountID        *int64             `json:"account_id" binding:"omitempty,min=1"`
+	ClearAccount     bool               `json:"clear_account"`
 	Name             *string            `json:"name" binding:"omitempty,max=100"`
-	Provider         *string            `json:"provider" binding:"omitempty,oneof=openai anthropic gemini grok kimi zhipu deepseek minimax opencode_go"`
+	Provider         *string            `json:"provider" binding:"omitempty,oneof=openai anthropic gemini grok kimi zhipu deepseek minimax opencode_go ollama_cloud"`
 	MonitorMode      *string            `json:"monitor_mode" binding:"omitempty,oneof=active passive"`
 	ChannelID        *int64             `json:"channel_id" binding:"omitempty,min=1"`
 	ClearChannel     bool               `json:"clear_channel"`
@@ -88,6 +94,8 @@ type channelMonitorUpdateRequest struct {
 }
 
 type channelMonitorResponse struct {
+	CheckMode            string                               `json:"check_mode"`
+	AccountID            *int64                               `json:"account_id"`
 	ID                   int64                                `json:"id"`
 	Name                 string                               `json:"name"`
 	Provider             string                               `json:"provider"`
@@ -123,22 +131,24 @@ type channelMonitorResponse struct {
 }
 
 type channelMonitorCheckResultResponse struct {
-	Model         string `json:"model"`
-	Status        string `json:"status"`
-	LatencyMs     *int   `json:"latency_ms"`
-	PingLatencyMs *int   `json:"ping_latency_ms"`
-	Message       string `json:"message"`
-	CheckedAt     string `json:"checked_at"`
+	Quota         *domain.MonitorQuotaSnapshot `json:"quota,omitempty"`
+	Model         string                       `json:"model"`
+	Status        string                       `json:"status"`
+	LatencyMs     *int                         `json:"latency_ms"`
+	PingLatencyMs *int                         `json:"ping_latency_ms"`
+	Message       string                       `json:"message"`
+	CheckedAt     string                       `json:"checked_at"`
 }
 
 type channelMonitorHistoryItemResponse struct {
-	ID            int64  `json:"id"`
-	Model         string `json:"model"`
-	Status        string `json:"status"`
-	LatencyMs     *int   `json:"latency_ms"`
-	PingLatencyMs *int   `json:"ping_latency_ms"`
-	Message       string `json:"message"`
-	CheckedAt     string `json:"checked_at"`
+	Quota         *domain.MonitorQuotaSnapshot `json:"quota,omitempty"`
+	ID            int64                        `json:"id"`
+	Model         string                       `json:"model"`
+	Status        string                       `json:"status"`
+	LatencyMs     *int                         `json:"latency_ms"`
+	PingLatencyMs *int                         `json:"ping_latency_ms"`
+	Message       string                       `json:"message"`
+	CheckedAt     string                       `json:"checked_at"`
 }
 
 // maskAPIKey 对 API Key 明文做脱敏：前 4 字符 + "***"，长度 ≤ 4 时只显示 "***"。
@@ -178,26 +188,27 @@ func channelMonitorToResponse(m *service.ChannelMonitor) *channelMonitorResponse
 		Name:                 m.Name,
 		Provider:             m.Provider,
 		MonitorMode:          m.MonitorMode,
-		ChannelID:            m.ChannelID,
-		GroupID:              m.GroupID,
-		APIMode:              m.APIMode,
-		Endpoint:             m.Endpoint,
-		APIKeyMasked:         maskAPIKey(m.APIKey),
-		APIKeyDecryptFailed:  m.APIKeyDecryptFailed,
-		PrimaryModel:         m.PrimaryModel,
-		ExtraModels:          extras,
-		GroupName:            m.GroupName,
-		Enabled:              m.Enabled,
-		IntervalSeconds:      m.IntervalSeconds,
-		JitterSeconds:        m.JitterSeconds,
-		CreatedBy:            m.CreatedBy,
-		CreatedAt:            m.CreatedAt.UTC().Format(time.RFC3339),
-		UpdatedAt:            m.UpdatedAt.UTC().Format(time.RFC3339),
-		TemplateID:           m.TemplateID,
-		ExtraHeaders:         headers,
-		BodyOverrideMode:     m.BodyOverrideMode,
-		BodyOverride:         m.BodyOverride,
-		StreamEnabled:        m.StreamEnabled,
+		CheckMode:            m.CheckMode, AccountID: m.AccountID,
+		ChannelID:           m.ChannelID,
+		GroupID:             m.GroupID,
+		APIMode:             m.APIMode,
+		Endpoint:            m.Endpoint,
+		APIKeyMasked:        maskAPIKey(m.APIKey),
+		APIKeyDecryptFailed: m.APIKeyDecryptFailed,
+		PrimaryModel:        m.PrimaryModel,
+		ExtraModels:         extras,
+		GroupName:           m.GroupName,
+		Enabled:             m.Enabled,
+		IntervalSeconds:     m.IntervalSeconds,
+		JitterSeconds:       m.JitterSeconds,
+		CreatedBy:           m.CreatedBy,
+		CreatedAt:           m.CreatedAt.UTC().Format(time.RFC3339),
+		UpdatedAt:           m.UpdatedAt.UTC().Format(time.RFC3339),
+		TemplateID:          m.TemplateID,
+		ExtraHeaders:        headers,
+		BodyOverrideMode:    m.BodyOverrideMode,
+		BodyOverride:        m.BodyOverride,
+		StreamEnabled:       m.StreamEnabled,
 		// PrimaryStatus / PrimaryLatencyMs / Availability7d 由 List handler 在批量聚合后填充。
 	}
 	if m.LastCheckedAt != nil {
@@ -214,6 +225,7 @@ func checkResultToResponse(r *service.CheckResult) channelMonitorCheckResultResp
 		LatencyMs:     r.LatencyMs,
 		PingLatencyMs: r.PingLatencyMs,
 		Message:       r.Message,
+		Quota:         r.Quota,
 		CheckedAt:     r.CheckedAt.UTC().Format(time.RFC3339),
 	}
 }
@@ -226,6 +238,7 @@ func historyEntryToResponse(e *service.ChannelMonitorHistoryEntry) channelMonito
 		LatencyMs:     e.LatencyMs,
 		PingLatencyMs: e.PingLatencyMs,
 		Message:       e.Message,
+		Quota:         e.Quota,
 		CheckedAt:     e.CheckedAt.UTC().Format(time.RFC3339),
 	}
 }
@@ -346,9 +359,10 @@ func (h *ChannelMonitorHandler) Create(c *gin.Context) {
 	}
 
 	m, err := h.monitorService.Create(c.Request.Context(), service.ChannelMonitorCreateParams{
-		Name:                 req.Name,
-		Provider:             req.Provider,
-		MonitorMode:          req.MonitorMode,
+		Name:        req.Name,
+		Provider:    req.Provider,
+		MonitorMode: req.MonitorMode,
+		CheckMode:   req.CheckMode, AccountID: req.AccountID,
 		ChannelID:            req.ChannelID,
 		GroupID:              req.GroupID,
 		APIMode:              req.APIMode,
@@ -446,9 +460,10 @@ func (h *ChannelMonitorHandler) Update(c *gin.Context) {
 	}
 
 	m, err := h.monitorService.Update(c.Request.Context(), id, service.ChannelMonitorUpdateParams{
-		Name:             req.Name,
-		Provider:         req.Provider,
-		MonitorMode:      req.MonitorMode,
+		Name:        req.Name,
+		Provider:    req.Provider,
+		MonitorMode: req.MonitorMode,
+		CheckMode:   req.CheckMode, AccountID: req.AccountID, ClearAccount: req.ClearAccount,
 		ChannelID:        req.ChannelID,
 		ClearChannel:     req.ClearChannel,
 		GroupID:          req.GroupID,

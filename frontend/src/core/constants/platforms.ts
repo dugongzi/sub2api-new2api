@@ -3,7 +3,7 @@ import { platformLabel } from '@/core/utils/platformColors'
 
 const concretePlatforms: AccountPlatform[] = [
   'anthropic', 'openai', 'gemini', 'antigravity', 'grok', 'kimi', 'zhipu', 'deepseek',
-  'minimax', 'opencode_go', 'typesafe', 'multimodal', 'command_code', 'cline',
+  'ollama_cloud', 'minimax', 'opencode_go', 'typesafe', 'multimodal', 'command_code', 'cline',
 ]
 
 export const CONCRETE_PLATFORM_OPTIONS = concretePlatforms.map(value => ({ value, label: platformLabel(value) }))
