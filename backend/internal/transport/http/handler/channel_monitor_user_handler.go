@@ -423,3 +423,35 @@ func (h *ChannelMonitorUserHandler) getBatchStatus(c *gin.Context) {
 	}
 	response.Success(c, gin.H{"items": items})
 }
+
+// GroupActive returns private, user-scoped group timelines without exposing board target IDs publicly.
+func (h *ChannelMonitorUserHandler) GroupActive(keys *APIKeyHandler) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		c.Header("Cache-Control", "private, no-store")
+		subject, ok := middleware.GetAuthSubjectFromContext(c)
+		if !ok || subject.UserID <= 0 {
+			response.Unauthorized(c, "User not authenticated")
+			return
+		}
+		if !h.featureEnabled(c) {
+			response.Success(c, gin.H{})
+			return
+		}
+		ctx := c.Request.Context()
+		groups, err := keys.apiKeyService.GetAvailableGroups(ctx, subject.UserID)
+		if err != nil {
+			response.ErrorFrom(c, err)
+			return
+		}
+		points := service.DefaultChannelMonitorTimelinePoints
+		if h.settingService != nil {
+			points = h.settingService.GetChannelMonitorTimelinePoints(ctx)
+		}
+		lines, err := h.monitorService.GroupActiveTimelines(ctx, groups, points)
+		if err != nil {
+			response.ErrorFrom(c, err)
+			return
+		}
+		response.Success(c, lines)
+	}
+}

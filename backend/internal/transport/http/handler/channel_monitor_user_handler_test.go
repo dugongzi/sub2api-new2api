@@ -67,3 +67,19 @@ func TestChannelMonitorPublicShareRequireAuthAcceptsPositiveUserID(t *testing.T)
 	require.True(t, h.publicShareAllowed(c))
 	require.Equal(t, http.StatusOK, recorder.Code)
 }
+
+func TestChannelMonitorGroupActiveRequiresAuthAndRespectsFeatureSwitch(t *testing.T) {
+	h, c, recorder := newPublicChannelMonitorTestContext(t, nil)
+	h.GroupActive(nil)(c)
+	require.Equal(t, http.StatusUnauthorized, recorder.Code)
+
+	id := int64(7)
+	h, c, recorder = newPublicChannelMonitorTestContext(t, &id)
+	h.settingService = service.NewSettingService(&channelMonitorPublicSettingRepoStub{values: map[string]string{
+		service.SettingKeyChannelMonitorEnabled: "false",
+	}}, &config.Config{})
+	h.GroupActive(nil)(c)
+	require.Equal(t, http.StatusOK, recorder.Code)
+	require.Contains(t, recorder.Body.String(), `"data":{}`)
+	require.Equal(t, "private, no-store", recorder.Header().Get("Cache-Control"))
+}

@@ -228,7 +228,8 @@
 <script setup lang="ts">
 import TotpStepUpDialog from '@/features/auth/totpStepUpDialog'
 import { useStepUp, isStepUpCancelled } from '@/common/composables/useStepUp'
-	import { ref, reactive, computed, inject, onMounted, onUnmounted } from 'vue'
+	import { ref, reactive, computed, inject, onMounted, onUnmounted, watch, shallowRef } from 'vue'
+	import { getGroupActiveTimelines, type GroupActiveTimelines } from '@/features/channel-monitor-user'
 	import { routeLocationKey, routerKey } from 'vue-router'
 	import { useI18n } from 'vue-i18n'
 	import { useAppStore } from '@/core/stores/appStore'
@@ -537,10 +538,25 @@ const onStatusFilterChange = (value: string | number | boolean | null) => {
   onFilterChange()
 }
 
+const groupActive = shallowRef<GroupActiveTimelines>({})
+watch(() => showCreateModal.value && appStore.cachedPublicSettings?.channel_monitor_enabled !== false,
+  (enabled, _, onCleanup) => {
+    groupActive.value = {}
+    if (!enabled) return
+    const controller = new AbortController()
+    onCleanup(() => controller.abort())
+    void getGroupActiveTimelines(controller.signal).then(lines => {
+      if (!controller.signal.aborted) groupActive.value = lines
+    }).catch(() => {
+      // Monitoring is optional. A failed snapshot must not interrupt key creation.
+    })
+  })
+
 // Convert groups to Select options format with rate multiplier and subscription type
 const groupOptions = computed(() =>
   groups.value.map((group) => ({
     value: group.id,
+    activeTimeline: groupActive.value[group.id],
     label: group.name,
     description: group.description,
     rate: group.rate_multiplier,

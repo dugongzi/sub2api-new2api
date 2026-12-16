@@ -11,3 +11,6 @@ export { default as MonitorDetailDialog } from './presentation/widgets/MonitorDe
 export { default as MonitorHero } from './presentation/widgets/MonitorHero.vue'
 export type { MonitorWindow, OverallStatus } from './presentation/widgets/MonitorHero.vue'
 export { useChannelMonitorBoard } from './presentation/composables/useChannelMonitorBoard'
+export { getGroupActiveTimelines } from './data/datasources/channelMonitorUserDatasource'
+export type { GroupActiveTimelines, ChannelMonitorBoardActiveBucket } from './data/datasources/channelMonitorUserDatasource'
+export { default as GroupActiveTimeline } from './presentation/widgets/GroupActiveTimeline.vue'

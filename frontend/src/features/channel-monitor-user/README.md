@@ -17,3 +17,5 @@
 分享状态继续由后端共享开关、Optional JWT 与公共 IP 限流控制；接口只输出公开状态字段，不包含 endpoint、API Key 或请求模板。倍率采用目标分组的默认值，用户专属倍率不进入状态板。
 
 从 `frontend/` 执行 `pnpm exec vitest run src/features/channel-monitor-user src/features/channels-user`，并核对后端用户/公共监控测试及 SSE 首批实际到达验收。新增状态需覆盖中英文及未来未知值。
+
+`GET /api/v1/channel-monitors/group-active` 仅供登录用户使用。接口按可绑定的分组 ID 返回近七天主动监控时间线，每个时间桶使用各探针最新记录中最差的已知状态。没有主动监控的分组不返回，未采集的时间桶为 unknown。该接口不读取被动统计，不触发探测。

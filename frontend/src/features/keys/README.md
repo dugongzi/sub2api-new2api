@@ -22,3 +22,5 @@ pnpm run typecheck
 OpenAI Codex 导出默认使用 API Key 模式，启用实时搜索、原生图片工具并通过 `env_key` 读取密钥；旧版认证仍可手动选择。目录请求使用网关的 `/backend-api/codex/models`，可下载为本地 JSON，超过 1 MiB 自动切到文件模式。CC Switch 的 provider 配置由 `core/utils/codexAuthConfig.ts` 序列化；
 
 OpenCode 原生 Anthropic 导出包含 Fable/Mythos 5.2 的 adaptive 与 effort variants，Antigravity 使用独立的已验证目录。新模型开放时序见 [升级边界](../../../../docs/UPSTREAM_SYNC_20261112.md)。
+
+新建密钥弹窗打开时，KeysPage 通过 channel-monitor-user 入口读取当前用户可绑定分组的主动监控时间线，关闭时取消请求。状态仅用于展示，不参与分组筛选或提交。

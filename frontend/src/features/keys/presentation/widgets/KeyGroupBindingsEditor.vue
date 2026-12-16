@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { VueDraggable } from 'vue-draggable-plus'
 import BaseDialog from '@/common/widgets/feedback/BaseDialog.vue'
+import { GroupActiveTimeline } from '@/features/channel-monitor-user'
 import GroupBadge from '@/common/widgets/data/GroupBadge.vue'
 import Icon from '@/common/widgets/icons/Icon.vue'
 import PlatformIcon from '@/common/widgets/icons/PlatformIcon.vue'
@@ -294,6 +295,7 @@ const togglePicker = () => {
               #{{ binding.group_id }}
             </span>
           </div>
+          <GroupActiveTimeline v-if="filterByProvider && optionFor(binding.group_id)?.activeTimeline" :points="optionFor(binding.group_id)?.activeTimeline" />
           <p
             v-if="optionFor(binding.group_id)?.description"
             class="mt-1 truncate text-xs text-gray-500 dark:text-gray-400"
@@ -412,6 +414,7 @@ const togglePicker = () => {
                 :peak-end="option.peakEnd"
                 :peak-rate-multiplier="option.peakRateMultiplier"
               />
+              <GroupActiveTimeline v-if="filterByProvider && option.activeTimeline" :points="option.activeTimeline" />
               <p v-if="option.description" class="mt-1 truncate text-xs text-gray-500 dark:text-gray-400">
                 {{ option.description }}
               </p>

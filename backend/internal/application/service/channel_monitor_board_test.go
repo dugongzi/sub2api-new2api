@@ -351,3 +351,28 @@ func TestStatusBoardCatalogFailureStopsBeforePassiveAggregation(t *testing.T) {
 
 func floatPointer(v float64) *float64 { return &v }
 func boardIntPointer(v int) *int      { return &v }
+
+func TestGroupActiveTimelines(t *testing.T) {
+	now := time.Now()
+	repo := &channelMonitorBoardRepoStub{
+		monitors: map[string][]*ChannelMonitorBoardMonitor{
+			"openai:group:1": {
+				{ID: 10, MonitorMode: MonitorModeActive, PrimaryModel: "a"},
+				{ID: 11, MonitorMode: MonitorModeActive, PrimaryModel: "b"},
+			},
+			"openai:group:2": {{ID: 12, MonitorMode: MonitorModePassive, PrimaryModel: "c"}},
+			"openai:group:3": {{ID: 13, MonitorMode: MonitorModeActive, PrimaryModel: "d"}},
+		},
+		activeSamples: []*ChannelMonitorBoardActiveSample{
+			{MonitorID: 10, Bucket: 1, Status: MonitorStatusFailed, CheckedAt: now},
+			{MonitorID: 11, Bucket: 1, Status: MonitorStatusOperational, CheckedAt: now.Add(time.Minute)},
+			{MonitorID: 12, Bucket: 0, Status: MonitorStatusFailed, CheckedAt: now},
+			{MonitorID: 13, Bucket: 0, Status: MonitorStatusFailed, CheckedAt: now},
+		},
+	}
+	svc := &ChannelMonitorService{repo: repo}
+	got, err := svc.GroupActiveTimelines(context.Background(), []Group{{ID: 1, Platform: "openai"}, {ID: 2, Platform: "openai"}}, 2)
+	if err != nil || len(got) != 1 || len(got[1]) != 2 || got[1][0].Status != MonitorStatusUnknown || got[1][1].Status != MonitorStatusFailed || len(repo.passiveQueries) != 0 {
+		t.Fatalf("unexpected active timelines: %#v, err=%v", got, err)
+	}
+}

@@ -1,3 +1,4 @@
+import { createPinia } from 'pinia'
 import { describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 
@@ -50,6 +51,7 @@ const mountEditor = (
 ) => mount(KeyGroupBindingsEditor, {
   props: { modelValue, groupOptions: options, filterByProvider },
   global: {
+    plugins: [createPinia()],
     stubs: {
       GroupBadge: {
         props: ['name'],
@@ -184,4 +186,24 @@ describe('KeyGroupBindingsEditor', () => {
     expect(wrapper.find('[data-test="key-group-option-1"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="key-group-option-2"]').exists()).toBe(true)
   })
+})
+
+it('shows one active strip per monitored group only during creation, including after selection', async () => {
+  const options = [option(1, { activeTimeline: [
+    { status: 'failed', checked_at: '2026-01-01T00:00:00Z', latency_ms: null },
+    { status: 'operational', checked_at: '2026-01-02T00:00:00Z', latency_ms: 123 },
+    { status: 'unknown', checked_at: null, latency_ms: null },
+  ] }), option(2, { label: 'Group 1' })]
+  const wrapper = mountEditor([], options, true)
+  await wrapper.get('[data-test="key-group-add"]').trigger('click')
+  const row = wrapper.get('[data-test="key-group-option-1"]')
+  expect(row.findAll('[data-test="group-active-timeline"]')).toHaveLength(1)
+  expect(row.findAll('[role="img"] > span')).toHaveLength(3)
+  expect(row.text()).toContain('123')
+  expect(wrapper.get('[data-test="key-group-option-2"]').find('[data-test="group-active-timeline"]').exists()).toBe(false)
+  await row.trigger('click')
+  await wrapper.setProps({ modelValue: latestModel(wrapper) })
+  expect(wrapper.get('[data-test="key-group-binding-1"]').text()).toContain('123')
+  await wrapper.setProps({ filterByProvider: false })
+  expect(wrapper.find('[data-test="group-active-timeline"]').exists()).toBe(false)
 })

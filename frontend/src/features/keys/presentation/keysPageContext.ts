@@ -1,3 +1,4 @@
+import type { ChannelMonitorBoardActiveBucket } from '@/features/channel-monitor-user'
 import type { ComputedRef, Ref } from 'vue'
 import type { Column } from '@/common/types/uiTypes'
 import type { BatchApiKeyUsageStats } from '@/features/usage/data/datasources/usageDatasource'
@@ -10,6 +11,7 @@ import type {
 } from '@/types/gateway'
 
 export interface GroupOption {
+  activeTimeline?: ChannelMonitorBoardActiveBucket[]
   value: number
   label: string
   description: string | null

@@ -305,3 +305,10 @@ export const channelMonitorUserAPI = {
 }
 
 export default channelMonitorUserAPI
+
+export type GroupActiveTimelines = Partial<Record<number, ChannelMonitorBoardActiveBucket[]>>
+
+export async function getGroupActiveTimelines(signal: AbortSignal): Promise<GroupActiveTimelines> {
+  const { data } = await apiClient.get<GroupActiveTimelines>('/channel-monitors/group-active', { signal })
+  return data
+}

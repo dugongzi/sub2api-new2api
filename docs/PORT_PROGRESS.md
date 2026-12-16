@@ -1581,3 +1581,7 @@ Local start `9ef4a3ff1`, upstream range `874e1b337..b0d971761`. The first-parent
 - 未执行线上供应商请求、生产数据库迁移或发布。单元测试结果不代表所有上游运行环境均已验收。
 
 最终代码提交 `13bb974d5`。最后一轮 `go test -mod=mod -tags=unit ./...` 退出码 0，80 个包通过，service 304.363s、handler 71.074s、routes 7.714s、repository 15.105s。隔离 PostgreSQL 17 最小表结构连续执行迁移 389 和 390 两次，旧行保留，新增平台可写，查询结果 `providers=2, remaining=7`。前端未使用导入已清理，单文件 ESLint 退出码 0，`vitest run useModelWhitelist.spec.ts` 返回 19 passed。Git Bash `bash tools/check-docs.sh` 返回 `Documentation checks passed.`。本地集成目标为 main，未推送。
+
+### API Key 新建分组主动状态
+
+新建弹窗通过登录接口 `GET /api/v1/channel-monitors/group-active` 读取可绑定分组近七天主动历史。按分组 ID 合并，每个时间桶取各主动探针最新样本中最差的状态。选择前后复用同一份数据，不加载被动统计。前端 keys 和 channel-monitor-user 的 Vitest 结果为 21 files、170 passed，vue-tsc 和 ESLint 退出码为 0。后端 GroupActive、ChannelMonitor、APIContract 定向测试覆盖 service、handler、routes 和 server，均通过。鉴权与关闭开关用例单独通过。未实测浏览器及线上探测。
