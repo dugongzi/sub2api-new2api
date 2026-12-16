@@ -140,7 +140,7 @@ func TestAggregateStatusBoardPassivePostgresSeparatesRecentRecoveryFromHistory(t
 		CREATE TEMP TABLE ops_error_logs(
 			group_id bigint, platform text, requested_model text, model text,
 			created_at timestamptz, status_code int, is_business_limited boolean,
-			is_count_tokens boolean
+			is_count_tokens boolean, upstream_status_code int, error_message text, error_body text
 		);
 		INSERT INTO groups VALUES (10, 'openai');
 	`)
@@ -161,7 +161,7 @@ func TestAggregateStatusBoardPassivePostgresSeparatesRecentRecoveryFromHistory(t
 		t.Fatal(err)
 	}
 	for i := 0; i < 20; i++ {
-		_, err = db.Exec(`INSERT INTO ops_error_logs VALUES (10, 'openai', 'gpt-4.1', 'gpt-4.1', $1, 500, false, false)`, end.Add(-20*time.Minute))
+		_, err = db.Exec(`INSERT INTO ops_error_logs VALUES (10, 'openai', 'gpt-4.1', 'gpt-4.1', $1, 500, false, false, NULL, NULL, NULL)`, end.Add(-20*time.Minute))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -192,5 +192,100 @@ func TestAggregateStatusBoardPassivePostgresSeparatesRecentRecoveryFromHistory(t
 	}
 	if recent == nil || recent.SuccessCount != 15 || recent.FailureCount != 0 || recent.AvgTTFTMs == nil || *recent.AvgTTFTMs != 820 {
 		t.Fatalf("recent traffic = %+v, want 15 recovered successes and no stale failures", recent)
+	}
+}
+
+// CANVAS_TEST_DSN points to a disposable PostgreSQL database. All fixtures are
+// temporary and live on one connection.
+func TestAggregateStatusBoardPassivePostgresFailureClassification(t *testing.T) {
+	dsn := os.Getenv("CANVAS_TEST_DSN")
+	if dsn == "" {
+		t.Skip("requires CANVAS_TEST_DSN")
+	}
+	db, err := sql.Open("postgres", dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = db.Close() }()
+	db.SetMaxOpenConns(1)
+	_, err = db.Exec(`
+  CREATE TEMP TABLE groups(id bigint primary key, platform text);
+  CREATE TEMP TABLE channel_groups(channel_id bigint, group_id bigint);
+  CREATE TEMP TABLE usage_logs(group_id bigint, channel_id bigint, requested_model text, model text, created_at timestamptz, first_token_ms bigint, image_count int, video_count int);
+  CREATE TEMP TABLE ops_error_logs(group_id bigint, requested_model text, model text, created_at timestamptz, status_code int, is_business_limited boolean, is_count_tokens boolean, upstream_status_code int, error_message text, error_body text);
+  INSERT INTO groups VALUES (10, 'openai');
+  INSERT INTO channel_groups VALUES (8, 10);
+ `)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cases := []struct {
+		name                  string
+		status                int
+		upstream              any
+		message               any
+		body                  any
+		business, countTokens bool
+		failure               int64
+	}{
+		{"unsupported model", 502, 404, `Model x is not supported by any configured account in this group`, nil, false, false, 0},
+		{"account balance", 502, 403, `Insufficient account balance`, nil, false, false, 0},
+		{"balance case insensitive", 502, 403, `INSUFFICIENT BALANCE`, nil, false, false, 0},
+		{"wrong upstream", 502, 502, `insufficient balance`, nil, false, false, 1},
+		{"wrong message", 502, 404, `upstream unavailable`, nil, false, false, 1},
+		{"null upstream", 502, nil, `insufficient balance`, nil, false, false, 1},
+		{"null message", 502, 403, nil, nil, false, false, 1},
+		{"true upstream 502", 502, 502, `Upstream service temporarily unavailable`, nil, false, false, 1},
+		{"503", 503, 503, nil, nil, false, false, 1},
+		{"408", 408, nil, nil, nil, false, false, 1},
+		{"entry 429", 429, nil, nil, nil, false, false, 0},
+		{"upstream 429", 502, 429, nil, nil, false, false, 0},
+		{"stream timeout", 502, nil, nil, `stream_timeout`, false, false, 0},
+		{"stream read", 502, nil, nil, `UPSTREAM_STREAM_READ_ERROR`, false, false, 0},
+		{"http2 stream", 502, nil, nil, `upstream_http2_stream_error`, false, false, 0},
+		{"literal underscores", 502, nil, nil, `streamXtimeout`, false, false, 1},
+		{"business limited", 503, nil, nil, nil, true, false, 0},
+		{"count tokens", 503, nil, nil, nil, false, true, 0},
+	}
+	end := time.Now().UTC().Truncate(time.Second)
+	start := end.Add(-time.Hour)
+	targets := []service.ChannelMonitorBoardPassiveModels{
+		{Target: service.ChannelMonitorBoardTarget{Provider: "openai", TargetType: service.ChannelMonitorBoardTargetGroup, TargetID: 10}, Models: []string{"gpt-4.1"}},
+		{Target: service.ChannelMonitorBoardTarget{Provider: "openai", TargetType: service.ChannelMonitorBoardTargetChannel, TargetID: 8}, Models: []string{"gpt-4.1"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, err := db.Exec(`DELETE FROM ops_error_logs`); err != nil {
+				t.Fatal(err)
+			}
+			for _, when := range []time.Time{end.Add(-30 * time.Minute), end.Add(-5 * time.Minute)} {
+				_, err := db.Exec(`INSERT INTO ops_error_logs VALUES (10, 'gpt-4.1', 'gpt-4.1', $1, $2, $3, $4, $5, $6, $7)`, when, tc.status, tc.business, tc.countTokens, tc.upstream, tc.message, tc.body)
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
+			samples, err := (&channelMonitorRepository{db: db}).AggregateStatusBoardPassive(context.Background(), targets, start, end, 4)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, target := range targets {
+				var historical, recent int64
+				var foundRecent bool
+				for _, sample := range samples {
+					if sample.Target.Key() != target.Target.Key() {
+						continue
+					}
+					if sample.IsRecent {
+						recent += sample.FailureCount
+						foundRecent = true
+					} else {
+						historical += sample.FailureCount
+					}
+				}
+				if !foundRecent || historical != 2*tc.failure || recent != tc.failure {
+					t.Fatalf("%s historical=%d recent=%d foundRecent=%t, want %d/%d", target.Target.TargetType, historical, recent, foundRecent, 2*tc.failure, tc.failure)
+				}
+			}
+		})
 	}
 }

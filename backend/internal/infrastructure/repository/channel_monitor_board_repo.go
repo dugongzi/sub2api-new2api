@@ -315,6 +315,22 @@ func (r *channelMonitorRepository) AggregateStatusBoardPassive(
 	if recentStart.Before(start) {
 		recentStart = start
 	}
+	// Keep historical buckets and recent health on the same failure definition.
+	const passiveFailureFilter = `
+		AND (COALESCE(e.status_code, 0) >= 500 OR e.status_code = 408)
+		AND COALESCE(e.upstream_status_code, 0) <> 429
+		AND NOT (
+			COALESCE(e.status_code, 0) = 502
+			AND COALESCE(e.upstream_status_code, 0) IN (403, 404)
+			AND (COALESCE(e.error_message, '') ILIKE '%not supported by any configured account%'
+				OR COALESCE(e.error_message, '') ILIKE '%insufficient account balance%'
+				OR COALESCE(e.error_message, '') ILIKE '%insufficient balance%')
+		)
+		AND STRPOS(LOWER(COALESCE(e.error_body, '')), 'stream_timeout') = 0
+		AND STRPOS(LOWER(COALESCE(e.error_body, '')), 'upstream_stream_read_error') = 0
+		AND STRPOS(LOWER(COALESCE(e.error_body, '')), 'upstream_http2_stream_error') = 0
+		AND e.is_business_limited = FALSE AND e.is_count_tokens = FALSE
+	`
 	const q = `
 		WITH requested_models AS (
 			SELECT target_type, target_id, provider, model, LOWER(model) AS model_key
@@ -351,8 +367,7 @@ func (r *channelMonitorRepository) AggregateStatusBoardPassive(
 					SELECT 1 FROM channel_groups cg WHERE cg.channel_id = t.target_id AND cg.group_id = e.group_id
 				)) OR (t.target_type = 'group' AND e.group_id = t.target_id))
 			WHERE e.created_at >= $5 AND e.created_at < $6
-			  AND (COALESCE(e.status_code, 0) >= 500 OR COALESCE(e.status_code, 0) IN (408, 429))
-			  AND e.is_business_limited = FALSE AND e.is_count_tokens = FALSE
+			  ` + passiveFailureFilter + `
 			GROUP BY t.target_type, t.target_id, t.provider, bucket
 		), recent_usage_agg AS (
 			SELECT t.target_type, t.target_id, t.provider,
@@ -381,8 +396,7 @@ func (r *channelMonitorRepository) AggregateStatusBoardPassive(
 					SELECT 1 FROM channel_groups cg WHERE cg.channel_id = t.target_id AND cg.group_id = e.group_id
 				)) OR (t.target_type = 'group' AND e.group_id = t.target_id))
 			WHERE e.created_at >= $9 AND e.created_at < $6
-			  AND (COALESCE(e.status_code, 0) >= 500 OR COALESCE(e.status_code, 0) IN (408, 429))
-			  AND e.is_business_limited = FALSE AND e.is_count_tokens = FALSE
+			  ` + passiveFailureFilter + `
 			GROUP BY t.target_type, t.target_id, t.provider
 		), recent_stats AS (
 			SELECT t.target_type, t.target_id, t.provider,
