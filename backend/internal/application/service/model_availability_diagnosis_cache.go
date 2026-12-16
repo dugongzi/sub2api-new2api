@@ -168,11 +168,11 @@ func modelAvailabilityDiagnosisContextKey(ctx context.Context) string {
 		_, _ = b.WriteString(model)
 	}
 	if required, ok := ctx.Value(ctxkey.CompositeRequiredClaimStrength).(CompositeClaimStrength); ok {
-		b.WriteString(";claim_tier=")
-		b.WriteString(strconv.Itoa(int(required)))
+		_, _ = b.WriteString(";claim_tier=")
+		_, _ = b.WriteString(strconv.Itoa(int(required)))
 	}
-	b.WriteString(";pool=")
-	b.WriteString(strings.Join(activeCompositePoolPlatformsForDiagnosis(ctx), ","))
+	_, _ = b.WriteString(";pool=")
+	_, _ = b.WriteString(strings.Join(activeCompositePoolPlatformsForDiagnosis(ctx), ","))
 	if enabled, ok := ThinkingEnabledFromContext(ctx); ok {
 		_, _ = b.WriteString(";thinking=")
 		_, _ = b.WriteString(strconv.FormatBool(enabled))

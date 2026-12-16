@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
 	"github.com/DATA-DOG/go-sqlmock"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
 	"github.com/stretchr/testify/require"
 )
 
@@ -112,4 +112,3 @@ func TestUsageLogStaticInsertShape_PlaceholdersMatchArgTypes(t *testing.T) {
 		requireStaticInsertMatchesArgTypes(t, captured[0])
 	})
 }
-

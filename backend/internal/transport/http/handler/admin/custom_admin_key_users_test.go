@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/adminaccess"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/adminaccess"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
 )
@@ -30,6 +30,7 @@ func (s *scopedUserResponseService) ListUsers(_ context.Context, _, _ int, filte
 func (s *scopedUserResponseService) GetUser(context.Context, int64) (*service.User, error) {
 	return s.user(), nil
 }
+
 // W backend/internal/handler/admin/custom_admin_key_users_test.go:42-67.
 func TestScopedAdminUserResponsePreservesFullAdminResponses(t *testing.T) {
 	gin.SetMode(gin.TestMode)

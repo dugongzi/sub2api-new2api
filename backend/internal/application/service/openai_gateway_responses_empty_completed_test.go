@@ -1,8 +1,8 @@
 package service
 
 import (
-"errors"
 	"context"
+	"errors"
 	"io"
 	"net/http"
 	"strings"

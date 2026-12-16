@@ -492,11 +492,11 @@ func (i *ResponsesInputItem) UnmarshalJSON(data []byte) error {
 
 // ResponsesContentPart is a typed content part in a Responses message.
 type ResponsesContentPart struct {
- Annotations []ResponsesAnnotation `json:"annotations,omitempty"`
-	Type     string `json:"type"` // "input_text" | "output_text" | "refusal" | "input_image" | "input_file"
-	Refusal  string `json:"refusal,omitempty"`
-	Text     string `json:"text,omitempty"`
-	ImageURL string `json:"image_url,omitempty"` // data URI for input_image
+	Annotations []ResponsesAnnotation `json:"annotations,omitempty"`
+	Type        string                `json:"type"` // "input_text" | "output_text" | "refusal" | "input_image" | "input_file"
+	Refusal     string                `json:"refusal,omitempty"`
+	Text        string                `json:"text,omitempty"`
+	ImageURL    string                `json:"image_url,omitempty"` // data URI for input_image
 
 	// input_file fields.
 	Filename string `json:"filename,omitempty"`
@@ -669,11 +669,11 @@ func (o *ResponsesOutput) UnmarshalJSON(data []byte) error {
 
 // WebSearchAction describes the search action in a web_search_call output item.
 type WebSearchAction struct {
- URL json.RawMessage `json:"url,omitempty"`
- Sources json.RawMessage `json:"sources,omitempty"`
-	Type    string   `json:"type,omitempty"`    // "search"
-	Query   string   `json:"query,omitempty"`   // primary search query
-	Queries []string `json:"queries,omitempty"` // all search queries executed
+	URL     json.RawMessage `json:"url,omitempty"`
+	Sources json.RawMessage `json:"sources,omitempty"`
+	Type    string          `json:"type,omitempty"`    // "search"
+	Query   string          `json:"query,omitempty"`   // primary search query
+	Queries []string        `json:"queries,omitempty"` // all search queries executed
 }
 
 // ResponsesSummary is a summary text block inside a reasoning output.

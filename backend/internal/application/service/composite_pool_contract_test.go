@@ -15,6 +15,21 @@ import (
 // 仍 single 且 UpstreamModel 语义不变；f 瞬态限流不改能力池、配置移除声明改变
 // 能力；h ctx roundtrip 池不被单 target 污染、切片引用修改不影响 ctx。
 
+type compositeOwnershipAccountRepo struct {
+	AccountRepository
+	accounts []Account
+}
+
+func (r *compositeOwnershipAccountRepo) ListModelAvailabilityCandidates(_ context.Context, groupID *int64, platforms []string, _ bool) ([]Account, error) {
+	if groupID == nil {
+		return nil, nil
+	}
+	if len(platforms) == 0 {
+		return nil, nil
+	}
+	return r.accounts, nil
+}
+
 func compositePoolOwnershipRepo(accounts []Account) *compositeOwnershipAccountRepo {
 	return &compositeOwnershipAccountRepo{accounts: accounts}
 }

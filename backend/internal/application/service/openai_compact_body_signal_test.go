@@ -103,7 +103,6 @@ func TestNormalizeCompactionTriggerInputOrder_PreservesHistoryAndLargeNumbers(t 
 	require.Equal(t, normalized, second)
 }
 
-
 func TestNormalizeCompactionTriggerInputOrder_PrecheckKeepsContract(t *testing.T) {
 	plain := []byte(`{"model":"gpt-5","input":[{"type":"message","role":"user","content":"` + strings.Repeat("x", 4096) + `"}]}`)
 	allocs := testing.AllocsPerRun(10, func() {

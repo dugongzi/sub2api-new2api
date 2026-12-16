@@ -1,8 +1,8 @@
 package schema
 
 import (
+	"github.com/DR-lin-eng/sub2api-no2api/internal/domain"
 	"time"
- "github.com/DR-lin-eng/sub2api-no2api/internal/domain"
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/entsql"

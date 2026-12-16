@@ -50,7 +50,7 @@ func TestScopedAccountRecoveryPublicationBoundary(t *testing.T) {
 					require.Equal(t, true, snapshot.Extra["keep"])
 				}
 				repo := newAccountRepositoryWithSQL(client, integrationDB, cache)
-				admin := service.NewAdminService(nil, nil, repo, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
+				admin := service.NewAdminService(nil, nil, repo, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
 					client, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil).(service.ScopedAdminAccounts)
 				request, cancel := context.WithCancel(observer)
 				defer cancel()
@@ -147,7 +147,7 @@ func testRecoveryBlockPublication(t *testing.T, commit bool) {
 	ctx := dbent.NewTxContext(t.Context(), tx)
 	repo := newAccountRepositoryWithSQL(client, integrationDB, nil)
 	blocker := &recoveryBlockClearRecorder{}
-	admin := service.NewAdminService(nil, nil, repo, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
+	admin := service.NewAdminService(nil, nil, repo, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
 		client, nil, nil, nil, nil, blocker, nil, nil, nil, nil, nil)
 	recovered, err := admin.ClearAccountError(ctx, a.ID)
 	require.NoError(t, err)

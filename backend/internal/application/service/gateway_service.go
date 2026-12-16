@@ -1503,19 +1503,19 @@ func (s *GatewayService) initDebugGatewayBodyFile(path string) {
 	}
 
 	// 如果 path 指向一个已存在的目录，自动追加默认文件名
-	if info, err := os.Stat(path); err == nil && info.IsDir() {
+	if info, err := os.Stat(path); err == nil && info.IsDir() { // #nosec G703 -- Debug log path comes from operator-controlled startup configuration.
 		path = filepath.Join(path, debugGatewayBodyDefaultFilename)
 	}
 
 	// 确保父目录存在
 	if dir := filepath.Dir(path); dir != "." {
-		if err := os.MkdirAll(dir, 0755); err != nil {
+		if err := os.MkdirAll(dir, 0755); err != nil { // #nosec G703 -- Parent directory belongs to the operator-configured debug log path.
 			slog.Error("failed to create gateway debug log directory", "dir", dir, "error", err)
 			return
 		}
 	}
 
-	f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0644)
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0644) // #nosec G703 -- Operator-controlled debug log destination, never request input.
 	if err != nil {
 		slog.Error("failed to open gateway debug log file", "path", path, "error", err)
 		return
@@ -1698,26 +1698,6 @@ func explicitModelMappingClaims(account Account, model string) bool {
 	}
 	mapped, ok := stringMappingFromRaw(account.Credentials["model_mapping"])[model]
 	return ok && strings.TrimSpace(mapped) != ""
-}
-
-func (s *GatewayService) invalidateCompositeModelOwnershipCache(groupID *int64) {
-	for key := range s.modelsListCache.Items() {
-		if !strings.HasPrefix(key, compositeModelOwnershipCachePrefix) {
-			continue
-		}
-		if groupID == nil {
-			s.modelsListCache.Delete(key)
-			continue
-		}
-		parts := strings.SplitN(strings.TrimPrefix(key, compositeModelOwnershipCachePrefix), "|", 2)
-		if len(parts) != 2 {
-			continue
-		}
-		cachedGroupID, err := strconv.ParseInt(parts[0], 10, 64)
-		if err == nil && cachedGroupID == *groupID {
-			s.modelsListCache.Delete(key)
-		}
-	}
 }
 
 const compositeModelOwnershipCachePrefix = "composite-owner|"

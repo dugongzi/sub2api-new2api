@@ -523,11 +523,14 @@ func convertChatToolsToResponses(tools []ChatTool, functions []ChatFunction) []R
 			})
 			continue
 		}
-        toolType := strings.ToLower(strings.TrimSpace(t.Type))
-        if strings.HasPrefix(toolType,"web_search") || toolType == "google_search" || toolType == "code_execution" {
-          if toolType != "code_execution" { toolType = "web_search" }
-          out = append(out, ResponsesTool{Type:toolType}); continue
-        }
+		toolType := strings.ToLower(strings.TrimSpace(t.Type))
+		if strings.HasPrefix(toolType, "web_search") || toolType == "google_search" || toolType == "code_execution" {
+			if toolType != "code_execution" {
+				toolType = "web_search"
+			}
+			out = append(out, ResponsesTool{Type: toolType})
+			continue
+		}
 		if t.Type != "function" || t.Function == nil {
 			continue
 		}

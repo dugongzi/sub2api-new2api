@@ -4,9 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"regexp"
+	"strconv"
 	"strings"
-"regexp"
-"strconv"
 	"time"
 
 	"github.com/tidwall/gjson"

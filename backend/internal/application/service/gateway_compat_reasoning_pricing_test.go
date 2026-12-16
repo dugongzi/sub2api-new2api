@@ -124,8 +124,8 @@ func TestGatewayForwardAsResponsesPreservesLegacyMessages(t *testing.T) {
 		require.NoError(t, err)
 		upstream := &queuedHTTPUpstreamStub{responses: []*http.Response{{
 			StatusCode: http.StatusOK,
-			Header: http.Header{"Content-Type": []string{"text/event-stream"}},
-			Body: io.NopCloser(strings.NewReader(namespaceToolAnthropicStream())),
+			Header:     http.Header{"Content-Type": []string{"text/event-stream"}},
+			Body:       io.NopCloser(strings.NewReader(namespaceToolAnthropicStream())),
 		}}}
 		svc := &GatewayService{cfg: &config.Config{}, httpUpstream: upstream, tlsFPProfileService: &TLSFingerprintProfileService{}}
 		c, _ := gin.CreateTestContext(httptest.NewRecorder())

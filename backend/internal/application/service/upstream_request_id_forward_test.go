@@ -35,7 +35,7 @@ func TestOpenAIForwardCarriesConfiguredUpstreamRequestIDHeader(t *testing.T) {
 	c, _ := newOpenAIImageGenerationControlTestContext(true, "codex_cli_rs/0.144.1")
 	account := newOpenAIImageGenerationControlTestAccount()
 	account.Extra = map[string]any{
-		"openai_passthrough":              true,
+		"openai_passthrough":                true,
 		AccountExtraUpstreamRequestIDHeader: "X-Trace-Id",
 	}
 	body := []byte(`{"model":"gpt-5.6-sol","stream":true,"input":"continue"}`)
@@ -109,9 +109,9 @@ func TestOpenAIForwardToRecordUsagePersistsUpstreamRequestID(t *testing.T) {
 	billingRepo := &openAIRecordUsageBillingRepoStub{result: &UsageBillingApplyResult{Applied: true}}
 	recordSvc := newOpenAIRecordUsageServiceWithBillingRepoForTest(usageRepo, billingRepo, &openAIRecordUsageUserRepoStub{}, &openAIRecordUsageSubRepoStub{}, nil)
 	require.NoError(t, recordSvc.RecordUsage(context.Background(), &OpenAIRecordUsageInput{
-		Result: result,
-		APIKey: &APIKey{ID: 1, Group: &Group{RateMultiplier: 1}},
-		User:   &User{ID: 1},
+		Result:  result,
+		APIKey:  &APIKey{ID: 1, Group: &Group{RateMultiplier: 1}},
+		User:    &User{ID: 1},
 		Account: account,
 	}))
 	require.NotNil(t, usageRepo.lastLog)

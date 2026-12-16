@@ -39,7 +39,7 @@ func TestSecurityH3RestoreWithPsql(t *testing.T) {
 	}
 	psql := func(sql string) string {
 		t.Helper()
-		out, err := exec.Command("psql", "-X", "-U", "postgres", "-d", database, "-At", "-v", "ON_ERROR_STOP=1", "-c", sql).CombinedOutput()
+		out, err := exec.Command("psql", "-X", "-U", "postgres", "-d", database, "-At", "-v", "ON_ERROR_STOP=1", "-c", sql).CombinedOutput() // #nosec G702 -- Opt-in disposable database test with fixed SQL fixtures and argument-array execution.
 		require.NoError(t, err, "%s", out)
 		return strings.TrimSpace(string(out))
 	}
@@ -78,7 +78,7 @@ func TestSecurityH3RestoreWithPsql(t *testing.T) {
 	})
 	t.Run("pg_dump_round_trip", func(t *testing.T) {
 		psql("TRUNCATE h123_restore_data; INSERT INTO h123_restore_data VALUES (repeat('x', 131072) || chr(92) || 'restrict data')")
-		backup, err := exec.Command("pg_dump", "-U", "postgres", "-d", database, "--no-owner", "--no-acl", "--clean", "--if-exists").Output()
+		backup, err := exec.Command("pg_dump", "-U", "postgres", "-d", database, "--no-owner", "--no-acl", "--clean", "--if-exists").Output() // #nosec G702 -- Opt-in test database selected by the local test operator, no shell interpolation.
 		require.NoError(t, err)
 		psql("TRUNCATE h123_restore_data")
 		err = dumper.Restore(t.Context(), strings.NewReader(string(backup)))

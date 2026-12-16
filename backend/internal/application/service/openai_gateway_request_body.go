@@ -2298,32 +2298,6 @@ func normalizeOpenAIReasoningEffortForUpstream(raw, model string) (string, bool)
 	return "", false
 }
 
-// supportsOpenAIReasoningEffortMax reports model families whose native scale
-// has a distinct max level. Other models retain the legacy max -> xhigh
-// normalization for compatibility with their upstream contract.
-func supportsOpenAIReasoningEffortMax(model string) bool {
-	if strings.EqualFold(strings.ReplaceAll(lastOpenAIModelSegment(model), "_", "-"), "minimax-m4") {
-		return true
-	}
-	if isOpenAIGPT56Model(model) || isOpenAIGPT6Model(model) {
-		return true
-	}
-	normalized := strings.ToLower(lastOpenAIModelSegment(model))
-	normalized = strings.ReplaceAll(normalized, "_", "-")
-	switch {
-	case strings.HasPrefix(normalized, "deepseek-v4"):
-		return true
-	case strings.HasPrefix(normalized, "glm-"):
-		return true
-	case strings.HasPrefix(normalized, "kimi-"), strings.HasPrefix(normalized, "moonshot-"):
-		return true
-	case normalized == "k3" || strings.HasPrefix(normalized, "k3-") || isKimiK31Model(normalized):
-		return true
-	default:
-		return false
-	}
-}
-
 // 逐字移植自 W backend/internal/service/openai_gateway_request_body.go:1444-1476。
 func normalizeOpenAIOAuthResponsesCompatibilityFields(reqBody map[string]any) bool {
 	if reqBody == nil {

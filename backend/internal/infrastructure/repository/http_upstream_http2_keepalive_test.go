@@ -2,7 +2,7 @@ package repository
 
 import (
 	"net/http"
-"net/http/httptest"
+	"net/http/httptest"
 	"net/url"
 	"testing"
 	"time"
@@ -36,7 +36,7 @@ func TestEnableOpenAIHTTP2KeepAlive_EnablesPingHealthCheck(t *testing.T) {
 	require.Equal(t, openAIHTTP2ReadIdleTimeout, h2.ReadIdleTimeout)
 	require.Equal(t, openAIHTTP2PingTimeout, h2.PingTimeout, "PING 无响应必须有超时判定")
 	require.NotNil(t, tr.Protocols)
- require.True(t,tr.Protocols.HTTP2(), "Go 1.27 registers HTTP/2 through Protocols")
+	require.True(t, tr.Protocols.HTTP2(), "Go 1.27 registers HTTP/2 through Protocols")
 }
 
 // openai_h2 模式构建的 Transport 必须带上 H2 PING 健康探测，从源头剔除死连接。
@@ -45,7 +45,7 @@ func TestBuildUpstreamTransport_OpenAIH2_EnablesPingHealthCheck(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, tr.ForceAttemptHTTP2, "openai_h2 必须启用 HTTP/2")
 	require.NotNil(t, tr.Protocols)
- require.True(t, tr.Protocols.HTTP2())
+	require.True(t, tr.Protocols.HTTP2())
 }
 
 // 非 H2 模式（default/h1）不应因本次改动被误配置：default 走 Go 自动 H2（惰性配置，
@@ -66,22 +66,24 @@ func TestBuildUpstreamTransport_OpenAIH2_WithHTTPProxy_EnablesKeepAlive(t *testi
 	require.NoError(t, err)
 	require.True(t, tr.ForceAttemptHTTP2)
 	require.NotNil(t, tr.Protocols)
- require.True(t, tr.Protocols.HTTP2())
+	require.True(t, tr.Protocols.HTTP2())
 	require.NotNil(t, tr.Proxy, "HTTP 代理仍须通过 Transport.Proxy 生效")
 }
 
 func TestEnableOpenAIHTTP2KeepAlive_NegotiatesHTTP2(t *testing.T) {
- server:=httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request) { w.WriteHeader(http.StatusOK) }))
- server.EnableHTTP2=true
- server.StartTLS()
- defer server.Close()
- tr:=server.Client().Transport.(*http.Transport).Clone()
- _,err:=enableOpenAIHTTP2KeepAlive(tr)
- require.NoError(t,err)
- defer tr.CloseIdleConnections()
- client:=&http.Client{Transport:tr,Timeout:5*time.Second}
- response,err:=client.Get(server.URL)
- require.NoError(t,err)
- defer response.Body.Close()
- require.Equal(t,2,response.ProtoMajor)
+	server := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusOK) }))
+	server.EnableHTTP2 = true
+	server.StartTLS()
+	defer server.Close()
+	base, ok := server.Client().Transport.(*http.Transport)
+	require.True(t, ok)
+	tr := base.Clone()
+	_, err := enableOpenAIHTTP2KeepAlive(tr)
+	require.NoError(t, err)
+	defer tr.CloseIdleConnections()
+	client := &http.Client{Transport: tr, Timeout: 5 * time.Second}
+	response, err := client.Get(server.URL)
+	require.NoError(t, err)
+	defer func() { require.NoError(t, response.Body.Close()) }()
+	require.Equal(t, 2, response.ProtoMajor)
 }

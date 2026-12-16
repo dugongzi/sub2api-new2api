@@ -239,11 +239,11 @@ type AnthropicEventToResponsesState struct {
 
 	// Content of the currently open item, folded into Outputs when it closes.
 	CurrentContent             []ResponsesContentPart // message
- CurrentAnnotations []ResponsesAnnotation
- textPartOpen bool
-	CurrentArgs                string                 // function_call
-	PendingToolInput           string                 // Inline arguments, used only when no delta arrives.
-	CurrentSummary             string                 // reasoning
+	CurrentAnnotations         []ResponsesAnnotation
+	textPartOpen               bool
+	CurrentArgs                string // function_call
+	PendingToolInput           string // Inline arguments, used only when no delta arrives.
+	CurrentSummary             string // reasoning
 	argsBuffer                 strings.Builder
 	summaryBuffer              strings.Builder
 	CurrentThinking            AnthropicContentBlock

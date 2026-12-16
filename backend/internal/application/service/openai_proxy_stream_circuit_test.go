@@ -54,7 +54,7 @@ func TestOpenAIProxyStreamCircuitBoundsEntries(t *testing.T) {
 	circuit.mu.Lock()
 	defer circuit.mu.Unlock()
 	require.Len(t, circuit.entries, 2)
-	_, oldestRetained := circuit.entries[openAIProxyStreamCircuitKey{1,1}]
+	_, oldestRetained := circuit.entries[openAIProxyStreamCircuitKey{1, 1}]
 	require.False(t, oldestRetained, "the oldest entry must be evicted at the bound")
 }
 
@@ -114,7 +114,7 @@ func TestOpenAIProxyStreamCircuitConcurrentSnapshotAccess(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			for i := 0; i < 10_000; i++ {
-				_ = circuit.isBlocked(openAIProxyStreamCircuitKey{1, int64(i%32+1)}, base.Add(time.Second))
+				_ = circuit.isBlocked(openAIProxyStreamCircuitKey{1, int64(i%32 + 1)}, base.Add(time.Second))
 			}
 		}()
 	}
@@ -123,7 +123,7 @@ func TestOpenAIProxyStreamCircuitConcurrentSnapshotAccess(t *testing.T) {
 
 func BenchmarkOpenAIProxyStreamCircuitSchedulerLookup(b *testing.B) {
 	proxyID := int64(4698)
-	account := &Account{ID:1, Platform: PlatformOpenAI, ProxyID: &proxyID}
+	account := &Account{ID: 1, Platform: PlatformOpenAI, ProxyID: &proxyID}
 
 	b.Run("disabled", func(b *testing.B) {
 		svc := &OpenAIGatewayService{cfg: &config.Config{}}
@@ -187,12 +187,14 @@ func TestOpenAIProxyStreamCircuitDisabledAndBypass(t *testing.T) {
 }
 
 func TestOpenAIProxyStreamCircuitDoesNotQuarantineSharedProxyPeers(t *testing.T) {
- now := time.Now()
- c := newOpenAIProxyStreamCircuit(openAIProxyStreamCircuitSettings{failureThreshold:1})
- first := openAIProxyStreamCircuitKey{1,7}; peer := openAIProxyStreamCircuitKey{2,7}
- tripped,_ := c.recordFailure(first,now,now);require.True(t,tripped)
- require.True(t,c.isBlocked(first,now))
- require.False(t,c.isBlocked(peer,now))
- c.recordSuccess(peer,now,now)
- require.True(t,c.isBlocked(first,now))
+	now := time.Now()
+	c := newOpenAIProxyStreamCircuit(openAIProxyStreamCircuitSettings{failureThreshold: 1})
+	first := openAIProxyStreamCircuitKey{1, 7}
+	peer := openAIProxyStreamCircuitKey{2, 7}
+	tripped, _ := c.recordFailure(first, now, now)
+	require.True(t, tripped)
+	require.True(t, c.isBlocked(first, now))
+	require.False(t, c.isBlocked(peer, now))
+	c.recordSuccess(peer, now, now)
+	require.True(t, c.isBlocked(first, now))
 }

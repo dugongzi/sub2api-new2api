@@ -45,7 +45,6 @@ func (s *OpenAIGatewayService) DiagnoseModelAvailabilityForPlatform(
 		}
 		cachePlatform = "pool:" + strings.Join(platforms, ",")
 	}
-	platform = normalizeOpenAICompatiblePlatform(platform)
 	queryGroupID := groupID
 	includeGrouped := false
 	if s.cfg.UsesSharedSimpleModePool() {

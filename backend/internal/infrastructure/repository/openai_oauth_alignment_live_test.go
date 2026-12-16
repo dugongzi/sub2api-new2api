@@ -68,7 +68,7 @@ func TestOpenAIOAuthAlignmentLiveSuppliedAccount(t *testing.T) {
 	if path == "" {
 		t.Skip("explicit live account file required")
 	}
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(path) // #nosec G703 -- Opt-in local test reads the file explicitly supplied by the test operator.
 	if err != nil {
 		t.Fatal("cannot read supplied account export")
 	}

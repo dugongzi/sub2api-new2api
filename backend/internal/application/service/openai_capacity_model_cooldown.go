@@ -59,10 +59,12 @@ func (s *OpenAIGatewayService) applyOpenAICapacityModelCooldownForRequest(c *gin
 }
 
 func newOpenAIUpstreamFailoverErrorForAccount(account *Account, status int, headers http.Header, body []byte, message string, retry bool) *UpstreamFailoverError {
- failure := newOpenAIUpstreamFailoverError(status,headers,body,message,retry)
- if isOpenAIRequestScopedCapacityShed(message,body) && account != nil {
-  matches := matchTempUnschedulableRules(account,status,openAICapacityShedRuleBody(body))
-  if len(matches)>0 && matches[0].rule.Scope == TempUnschedScopeModel { failure.RetryableOnSameAccount = false }
- }
- return failure
+	failure := newOpenAIUpstreamFailoverError(status, headers, body, message, retry)
+	if isOpenAIRequestScopedCapacityShed(message, body) && account != nil {
+		matches := matchTempUnschedulableRules(account, status, openAICapacityShedRuleBody(body))
+		if len(matches) > 0 && matches[0].rule.Scope == TempUnschedScopeModel {
+			failure.RetryableOnSameAccount = false
+		}
+	}
+	return failure
 }

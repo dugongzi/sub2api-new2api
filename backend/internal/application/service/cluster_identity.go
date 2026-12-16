@@ -39,7 +39,7 @@ func resolveClusterNodeID(cfg *config.Config) (string, error) {
 		path = filepath.Join(dataDir, clusterNodeIDFileName)
 	}
 
-	if data, err := os.ReadFile(path); err == nil {
+	if data, err := os.ReadFile(path); err == nil { // #nosec G703 -- Path is controlled by deployment configuration or DATA_DIR, never HTTP input.
 		nodeID := strings.TrimSpace(string(data))
 		if err := validateClusterNodeID(nodeID); err != nil {
 			return "", fmt.Errorf("invalid cluster node id file %s: %w", path, err)
@@ -50,9 +50,9 @@ func resolveClusterNodeID(cfg *config.Config) (string, error) {
 	}
 
 	nodeID := uuid.NewString()
-	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600) // #nosec G703 -- Deployment-owned node identity path, exclusive creation with owner-only permissions.
 	if errors.Is(err, os.ErrExist) {
-		data, readErr := os.ReadFile(path)
+		data, readErr := os.ReadFile(path) // #nosec G703 -- Concurrent creation fallback uses the same deployment-owned identity path.
 		if readErr != nil {
 			return "", fmt.Errorf("read concurrently created cluster node id file %s: %w", path, readErr)
 		}

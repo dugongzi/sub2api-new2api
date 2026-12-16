@@ -1282,7 +1282,7 @@ func TestSchedulerMetadataGrokQuotaAllowlist(t *testing.T) {
 }
 
 func TestSchedulerExtraKeepsAutoResetDisabledWindows(t *testing.T) {
- extra := filterSchedulerExtra(map[string]any{service.OpenAIAutoResetCredit5hDisabledExtraKey:true, service.OpenAIAutoResetCredit7dDisabledExtraKey:true})
- require.Equal(t,true,extra[service.OpenAIAutoResetCredit5hDisabledExtraKey])
- require.Equal(t,true,extra[service.OpenAIAutoResetCredit7dDisabledExtraKey])
+	extra := filterSchedulerExtra(map[string]any{service.OpenAIAutoResetCredit5hDisabledExtraKey: true, service.OpenAIAutoResetCredit7dDisabledExtraKey: true})
+	require.Equal(t, true, extra[service.OpenAIAutoResetCredit5hDisabledExtraKey])
+	require.Equal(t, true, extra[service.OpenAIAutoResetCredit7dDisabledExtraKey])
 }

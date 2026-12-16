@@ -108,7 +108,7 @@ func TestScopedCodexImportRejectsMissingGroupsAndSkippedChecks(t *testing.T) {
 	r := newScopedCodexRoute(svc, scopedCodexRoutePolicy())
 
 	for _, body := range []string{
-		`{"content":""}`,  // 缺少 group_ids
+		`{"content":""}`, // 缺少 group_ids
 		`{"content":"","group_ids":[1]}`,
 		`{"content":"","group_ids":[1],"confirm_mixed_channel_risk":true}`,
 		`{"content":"","group_ids":[1],"credential_extras":{"unknown":"x"}}`,

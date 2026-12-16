@@ -19,9 +19,9 @@ func TestEvaluateAccountSchedulingThreshold_OpenAIPausesUntilLatestReset(t *test
 	until7d := now.Add(72 * time.Hour)
 
 	account := &Account{
-		ID:        1,
-		Platform:  PlatformOpenAI,
-		Type:      AccountTypeOAuth,
+		ID:       1,
+		Platform: PlatformOpenAI,
+		Type:     AccountTypeOAuth,
 		Extra: map[string]any{
 			"codex_5h_used_percent": 92.0,
 			"codex_5h_reset_at":     until5h.Format(time.RFC3339),
@@ -312,7 +312,7 @@ func TestGrokRollingThresholdAtConfiguredPercentage(t *testing.T) {
 	account := &Account{Platform: PlatformGrok, Extra: map[string]any{
 		grokQuotaSnapshotExtraKey: map[string]any{
 			"updated_at": now.Format(time.RFC3339),
-			"requests": map[string]any{"limit": 100, "remaining": 80, "reset_unix": now.Add(time.Hour).Unix()},
+			"requests":   map[string]any{"limit": 100, "remaining": 80, "reset_unix": now.Add(time.Hour).Unix()},
 		},
 	}}
 	decision := EvaluateAccountSchedulingThreshold(account, thresholdMap(PlatformGrok, 20), now)

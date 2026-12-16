@@ -27,7 +27,7 @@ type tlsHandshakeRecoveryUpstream struct {
 
 func (u *tlsHandshakeRecoveryUpstream) Do(req *http.Request, _ string, _ int64, _ int) (*http.Response, error) {
 	forwarded := req.Clone(req.Context())
-	target, err := http.NewRequest(req.Method, u.target, nil)
+	target, err := http.NewRequest(req.Method, u.target, nil) // #nosec G704 -- Test adapter targets its local httptest TLS server.
 	if err != nil {
 		return nil, err
 	}

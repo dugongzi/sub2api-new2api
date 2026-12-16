@@ -28,7 +28,7 @@ func TestPluginRuntimeIntegration(t *testing.T) {
 	if packagePath == "" {
 		t.Skip("未提供 SUB2API_TEST_PLUGIN_PACKAGE，跳过本地插件进程集成测试")
 	}
-	packageFile, err := os.Open(packagePath)
+	packageFile, err := os.Open(packagePath) // #nosec G703 -- Opt-in test package path is explicitly supplied by the local test operator.
 	require.NoError(t, err)
 	defer func() { _ = packageFile.Close() }()
 

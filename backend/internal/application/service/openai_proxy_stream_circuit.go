@@ -39,7 +39,7 @@ type openAIProxyStreamCircuitEntry struct {
 	lastFailureAt        time.Time
 }
 
-type openAIProxyStreamCircuitKey struct { accountID, proxyID int64 }
+type openAIProxyStreamCircuitKey struct{ accountID, proxyID int64 }
 
 type openAIProxyStreamBlockedSnapshot struct {
 	blockedUntilByProxy map[openAIProxyStreamCircuitKey]time.Time

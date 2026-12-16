@@ -172,7 +172,7 @@ func TestOpenAIWSHTTPBridgeDelegatedSessionCompactionDoesNotReplayOldWindowHisto
 	// Turn 3 (compacted window-1) must NOT replay old window-0 history ("first-window-msg" or "call_1"),
 	// and must preserve frame-level window-1 instead of overwriting it with handshake window-0.
 	// Ordinary OAuth omits core-owned window identity on the wire.
- // The local replay state still follows the frame window across compaction.
+	// The local replay state still follows the frame window across compaction.
 	require.NotContains(t, string(upstream.bodies[2]), "first-window-msg")
 	require.NotContains(t, string(upstream.bodies[2]), "call_1")
 	require.Contains(t, string(upstream.bodies[2]), "compacted-summary")

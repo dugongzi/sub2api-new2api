@@ -499,7 +499,9 @@ func boolPtr(v bool) *bool {
 // All gpt-5.x models are reasoning-only; the Responses API returns
 // "Unsupported parameter: temperature" if these fields are present.
 func isReasoningModel(model string) bool {
- if openai.GPT63ModelID(model) != "" { return true }
+	if openai.GPT63ModelID(model) != "" {
+		return true
+	}
 	major, ok := openAIModelGeneration(model)
 	return ok && major >= 5
 }

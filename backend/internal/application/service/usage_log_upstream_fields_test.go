@@ -18,8 +18,8 @@ func TestGatewayRecordUsage_UpstreamFields(t *testing.T) {
 	err := svc.RecordUsage(context.Background(), &RecordUsageInput{
 		Result: &ForwardResult{
 			RequestID: "ledger-id", Model: "claude-opus-4-6", Duration: time.Second,
-			Usage: ClaudeUsage{InputTokens: 10, OutputTokens: 5},
-			UpstreamHeaders: http.Header{"X-Trace-Id": {" provider-id "}},
+			Usage:                    ClaudeUsage{InputTokens: 10, OutputTokens: 5},
+			UpstreamHeaders:          http.Header{"X-Trace-Id": {" provider-id "}},
 			RequestedReasoningEffort: &requested, ReasoningEffort: &effective,
 		},
 		APIKey: &APIKey{ID: 1}, User: &User{ID: 1},
@@ -35,9 +35,9 @@ func TestGatewayRecordUsage_UpstreamFields(t *testing.T) {
 
 func TestOpenAIRecordUsage_UpstreamFields(t *testing.T) {
 	for _, tc := range []struct {
-		name string
-		ws bool
-		wantID string
+		name     string
+		ws       bool
+		wantID   string
 		wantType RequestType
 	}{
 		{name: "http", wantID: "provider-id", wantType: RequestTypeStream},
@@ -52,12 +52,12 @@ func TestOpenAIRecordUsage_UpstreamFields(t *testing.T) {
 				Result: &OpenAIForwardResult{
 					RequestID: "ledger-id", Model: "gpt-5.1", Duration: time.Second,
 					Stream: true, OpenAIWSMode: tc.ws,
-					UpstreamHeaders: http.Header{"X-Trace-Id": {"provider-id"}},
-					ResponseHeaders: http.Header{"X-Trace-Id": {"client-facing-id"}},
+					UpstreamHeaders:          http.Header{"X-Trace-Id": {"provider-id"}},
+					ResponseHeaders:          http.Header{"X-Trace-Id": {"client-facing-id"}},
 					RequestedReasoningEffort: &requested, ReasoningEffort: &effective,
 				},
 				APIKey: &APIKey{ID: 1, Group: &Group{RateMultiplier: 1}}, User: &User{ID: 1},
-				Account: &Account{ID: 1, Type: AccountTypeAPIKey, Extra: map[string]any{"upstream_request_id_header": "X-Trace-Id"}},
+				Account:            &Account{ID: 1, Type: AccountTypeAPIKey, Extra: map[string]any{"upstream_request_id_header": "X-Trace-Id"}},
 				NativeCompactionV2: !tc.ws,
 			})
 			require.NoError(t, err)

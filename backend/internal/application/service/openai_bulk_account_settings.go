@@ -12,12 +12,12 @@ import (
 
 type bulkOpenAISettings struct {
 	ignoreDefaultServiceTierDowngrade bool
-	longContextBilling      bool
-	endpointCapabilities    bool
-	responsesMode           bool
-	customRelay             bool
-	capabilitiesIncludeChat bool
-	forcedResponsesMode     bool
+	longContextBilling                bool
+	endpointCapabilities              bool
+	responsesMode                     bool
+	customRelay                       bool
+	capabilitiesIncludeChat           bool
+	forcedResponsesMode               bool
 }
 
 func (s bulkOpenAISettings) any() bool {

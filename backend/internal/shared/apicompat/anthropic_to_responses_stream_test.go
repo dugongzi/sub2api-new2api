@@ -256,7 +256,6 @@ func TestAnthropicEventToResponses_MultipleTextBlocksAdvanceContentIndex(t *test
 	}
 }
 
-
 func TestAnthropicEventToResponses_AppendTextAnnotationsAfterTextBlockStop(t *testing.T) {
 	state := NewAnthropicEventToResponsesState()
 	state.Model = "gemini-4-hydrogen"

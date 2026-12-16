@@ -1,7 +1,7 @@
 package service
 
 import (
-"context"
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -18,10 +18,10 @@ func usesCodexDirectImages(model string) bool { return isGPTImage26Model(model) 
 
 // 正式转发与后台测试共用同一份端点选择和请求构造。
 func buildOpenAIImagesOAuthPayload(parsed *OpenAIImagesRequest, model string) ([]byte, string, error) {
- return buildOpenAIImagesOAuthPayloadForContext(context.Background(),parsed,model)
+	return buildOpenAIImagesOAuthPayloadForContext(context.Background(), parsed, model)
 }
 
-func buildOpenAIImagesOAuthPayloadForContext(ctx context.Context, parsed *OpenAIImagesRequest, model string) ([]byte,string,error) {
+func buildOpenAIImagesOAuthPayloadForContext(ctx context.Context, parsed *OpenAIImagesRequest, model string) ([]byte, string, error) {
 	if parsed == nil {
 		return nil, "", fmt.Errorf("parsed images request is required")
 	}

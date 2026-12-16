@@ -12,21 +12,6 @@ import (
 	"testing"
 )
 
-type compositeOwnershipAccountRepo struct {
-	AccountRepository
-	accounts []Account
-}
-
-func (r *compositeOwnershipAccountRepo) ListModelAvailabilityCandidates(_ context.Context, groupID *int64, platforms []string, _ bool) ([]Account, error) {
-	if groupID == nil {
-		return nil, nil
-	}
-	if len(platforms) == 0 {
-		return nil, nil
-	}
-	return r.accounts, nil
-}
-
 // Scenario: 唯一平台的精确别名可路由
 
 type inflightSnapshotCacheStub struct {

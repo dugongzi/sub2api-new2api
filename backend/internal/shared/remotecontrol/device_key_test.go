@@ -8,7 +8,6 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
-	"math/big"
 	"os"
 	"testing"
 	"time"
@@ -46,8 +45,11 @@ func TestDeviceKeyPayloadMatchesActualDesktopJavaScript(t *testing.T) {
 	require.Equal(t, fixture.IdentityHash, hash)
 	// The public fixture is P-256's generator point; private scalar 1 is used
 	// only to sign this deterministic test identity, never by production code.
-	x, y := elliptic.P256().ScalarBaseMult([]byte{1})
-	signer := goldenSigner{private: &ecdsa.PrivateKey{PublicKey: ecdsa.PublicKey{Curve: elliptic.P256(), X: x, Y: y}, D: big.NewInt(1)}}
+	scalar := make([]byte, 32)
+	scalar[31] = 1
+	private, err := ecdsa.ParseRawPrivateKey(elliptic.P256(), scalar)
+	require.NoError(t, err)
+	signer := goldenSigner{private: private}
 	now := time.Unix(1800000000, 0)
 	origin := "https://chatgpt.com"
 	path := "/backend-api/codex/remote/control/client"
@@ -73,8 +75,11 @@ func TestDeviceSignatureRejectsPayloadSubstitutionAndRawFormat(t *testing.T) {
 		Key DeviceKeyPublic `json:"key"`
 	}
 	require.NoError(t, json.Unmarshal(data, &fixture))
-	x, y := elliptic.P256().ScalarBaseMult([]byte{1})
-	signer := goldenSigner{private: &ecdsa.PrivateKey{PublicKey: ecdsa.PublicKey{Curve: elliptic.P256(), X: x, Y: y}, D: big.NewInt(1)}}
+	scalar := make([]byte, 32)
+	scalar[31] = 1
+	private, err := ecdsa.ParseRawPrivateKey(elliptic.P256(), scalar)
+	require.NoError(t, err)
+	signer := goldenSigner{private: private}
 	signature, err := signer.SignDeviceKey(context.Background(), fixture.Key.KeyID, []byte("original"))
 	require.NoError(t, err)
 	require.NoError(t, VerifyDeviceSignature(fixture.Key, []byte("original"), signature.SignatureDERBase64))

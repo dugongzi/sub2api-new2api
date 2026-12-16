@@ -19,7 +19,7 @@ func configureCodexExperimentalTLSHandshake(client *req.Client, profile *tlsfing
 		config := client.GetTLSClientConfig()
 		conn := utls.UClient(plainConn, &utls.Config{
 			ServerName:                  host,
-			Rand:                        config.Rand,
+			Rand:                        config.Rand, //nolint:staticcheck // Preserve the caller-provided random source when adapting crypto/tls to uTLS.
 			Time:                        config.Time,
 			RootCAs:                     config.RootCAs,
 			NextProtos:                  config.NextProtos,
@@ -61,7 +61,7 @@ func (c *codexExperimentalTLSConn) ConnectionState() tls.ConnectionState {
 		DidResume:                   state.DidResume,
 		CipherSuite:                 state.CipherSuite,
 		NegotiatedProtocol:          state.NegotiatedProtocol,
-		NegotiatedProtocolIsMutual:  true,
+		NegotiatedProtocolIsMutual:  true, //nolint:staticcheck // Preserve the TLS state contract exposed by the uTLS adapter.
 		ServerName:                  state.ServerName,
 		PeerCertificates:            state.PeerCertificates,
 		VerifiedChains:              state.VerifiedChains,
