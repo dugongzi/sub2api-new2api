@@ -34,7 +34,7 @@ Example: `017_add_gemini_tier_id.sql`
 
 ## Migration File Structure
 
-This project uses a custom migration runner (`internal/infrastructure/repository/migrations_runner.go`) that normally executes the full SQL file content as-is. The checksum-pinned activity-center exception below changes only its type CHECK clauses during execution.
+This project uses a custom migration runner (`internal/infrastructure/repository/migrations_runner.go`) that normally executes the full SQL file content as-is. Checksum-pinned compatibility exceptions preserve published SQL and recorded checksums while widening historical CHECK clauses during execution.
 
 - Regular migrations (`*.sql`): executed in a transaction.
 - Non-transactional migrations (`*_notx.sql`): split by statement and executed without transaction (for `CONCURRENTLY`).
@@ -219,3 +219,17 @@ schemas, configuration/reward preservation, checksums, reruns and transaction ro
 A failed startup migration rolls back and exits the application; an automatic
 container restart will retry it. A restart policy change alone does not repair the
 schema. Apply the compatible build rather than inserting completion records manually.
+
+### Monitoring provider upgrade compatibility
+
+Published migration `389_ollama_cloud_channel_monitor_provider.sql` omitted
+`multimodal`, previously accepted by migration 253. Databases containing these
+monitor or request-template rows therefore cannot apply its original CHECK.
+The migration runner widens only the two provider checks for the exact published
+389 checksum, retaining the original file and stored checksum. Migration
+`390_preserve_multimodal_monitor_provider.sql` converges databases where 389 was
+already applied. Neither repair changes monitoring rows or removes validation.
+
+The PostgreSQL upgrade regression `TestMonitorProviderMigrationUpgrade` covers
+populated pre-389 tables, already-applied 389, repeat startup, both monitoring
+tables, unchanged rows, accepted providers and rejection of unknown providers.

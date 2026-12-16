@@ -12,7 +12,8 @@ const (
 	activityCenterCompatibleTypes   = "'lottery', 'inflate', 'redeem', 'custom', 'checkin', 'external_link', 'announcement'"
 )
 
-// migrationSQLForExecution repairs only the known published activity migration.
+// migrationSQLForExecution applies checksum-pinned published migration repairs.
+// The monitor-provider repair is isolated in ollamaMonitorMigrationSQL.
 // Its concatenated historical steps temporarily exclude checkin, and its final
 // constraints exclude older external_link/announcement rows. A preceding ALTER
 // cannot fix that: 237 immediately drops and recreates those constraints.
@@ -21,6 +22,9 @@ const (
 // recorded checksum. Migration 238 makes already-applied installations converge
 // to the same constraints. All other SQL and all checksum checks remain intact.
 func migrationSQLForExecution(name, checksum, content string) (string, error) {
+	if name == ollamaMonitorProviderMigration {
+		return ollamaMonitorMigrationSQL(checksum, content)
+	}
 	if name != activityCenterMigration {
 		return content, nil
 	}
