@@ -21,7 +21,6 @@ import (
 	"time"
 
 	dbent "github.com/DR-lin-eng/sub2api-no2api/ent"
-	"github.com/DR-lin-eng/sub2api-no2api/ent/paymentauditlog"
 	"github.com/DR-lin-eng/sub2api-no2api/ent/paymentorder"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/modules/payment"
@@ -257,14 +256,6 @@ func (f *paymentRecoveryFixture) assertResult(t *testing.T, order *dbent.Payment
 		require.NotNil(t, stored.PaidAt)
 	} else {
 		require.Nil(t, stored.PaidAt)
-		action := "PAYMENT_AFTER_EXPIRY"
-		if order.Status == service.OrderStatusCancelled {
-			action = "PAYMENT_AFTER_CANCEL"
-		}
-		entries, err := f.client.PaymentAuditLog.Query().Where(paymentauditlog.OrderIDEQ(strconv.FormatInt(order.ID, 10)), paymentauditlog.ActionEQ(action)).All(ctx)
-		require.NoError(t, err)
-		require.NotEmpty(t, entries)
-		require.Contains(t, entries[0].Detail, "recoveryEnd")
 	}
 }
 
@@ -282,13 +273,10 @@ func TestPaymentRecoveryPostgres(t *testing.T) {
 					response := f.notify(order)
 					require.Equal(t, http.StatusOK, response.Code, response.Body.String())
 					require.Equal(t, "success", response.Body.String())
-					wantStatus := service.OrderStatusCompleted
+					f.assertResult(t, order, service.OrderStatusCompleted, true)
 					if late {
-						wantStatus = status
-					}
-					f.assertResult(t, order, wantStatus, !late)
-					if late {
-						require.Equal(t, http.StatusOK, f.notify(order).Code, "duplicate late callbacks must acknowledge the existing audit")
+						require.Equal(t, http.StatusOK, f.notify(order).Code, "duplicate late callbacks must not credit twice")
+						f.assertResult(t, order, service.OrderStatusCompleted, true)
 					}
 				})
 			}
@@ -298,14 +286,14 @@ func TestPaymentRecoveryPostgres(t *testing.T) {
 		order := f.order(t, service.OrderStatusExpired, payment.OrderTypeBalance, time.Now().Add(-3*time.Hour))
 		_, err := f.svc.VerifyOrderByOutTradeNo(t.Context(), order.OutTradeNo, order.UserID)
 		require.NoError(t, err)
-		f.assertResult(t, order, service.OrderStatusExpired, false)
+		f.assertResult(t, order, service.OrderStatusCompleted, true)
 	})
-	t.Run("recent metadata cannot reopen cancelled order", func(t *testing.T) {
+	t.Run("verified payment recovers cancelled order with recent metadata", func(t *testing.T) {
 		order := f.order(t, service.OrderStatusCancelled, payment.OrderTypeBalance, time.Now().Add(-3*time.Hour))
 		_, err := f.client.PaymentOrder.UpdateOneID(order.ID).SetUpdatedAt(time.Now()).Save(t.Context())
 		require.NoError(t, err)
 		require.Equal(t, http.StatusOK, f.notify(order).Code)
-		f.assertResult(t, order, service.OrderStatusCancelled, false)
+		f.assertResult(t, order, service.OrderStatusCompleted, true)
 	})
 	t.Run("duplicate callbacks credit once", func(t *testing.T) {
 		order := f.order(t, service.OrderStatusPending, payment.OrderTypeBalance, time.Now().Add(time.Hour))
@@ -434,6 +422,7 @@ func TestPaymentWebhookRetriesTransientStorageFailuresPostgres(t *testing.T) {
 	f := newPaymentRecoveryFixture(t)
 	order := f.order(t, service.OrderStatusExpired, payment.OrderTypeBalance, time.Now().Add(-3*time.Hour))
 	var failLookup atomic.Bool
+	t.Cleanup(func() { failLookup.Store(false) })
 	f.client.PaymentOrder.Intercept(dbent.InterceptFunc(func(next dbent.Querier) dbent.Querier {
 		return dbent.QuerierFunc(func(ctx context.Context, query dbent.Query) (dbent.Value, error) {
 			if failLookup.Load() {
@@ -446,18 +435,30 @@ func TestPaymentWebhookRetriesTransientStorageFailuresPostgres(t *testing.T) {
 	require.Equal(t, http.StatusServiceUnavailable, f.notify(order).Code)
 	failLookup.Store(false)
 
-	var failAudit atomic.Bool
-	f.client.PaymentAuditLog.Use(func(next dbent.Mutator) dbent.Mutator {
+	// The PAID transition is a required durable write. Its failure must remain
+	// retryable even though the recovery deadline has been removed.
+	var failTransition atomic.Bool
+	t.Cleanup(func() { failTransition.Store(false) })
+	f.client.PaymentOrder.Use(func(next dbent.Mutator) dbent.Mutator {
 		return dbent.MutateFunc(func(ctx context.Context, mutation dbent.Mutation) (dbent.Value, error) {
-			if failAudit.Load() {
-				return nil, errors.New("injected late payment audit failure")
+			if m, ok := mutation.(*dbent.PaymentOrderMutation); ok {
+				if status, _ := m.Status(); status == service.OrderStatusPaid && failTransition.Load() {
+					return nil, errors.New("injected payment transition failure")
+				}
 			}
 			return next.Mutate(ctx, mutation)
 		})
 	})
-	failAudit.Store(true)
+	failTransition.Store(true)
 	require.Equal(t, http.StatusInternalServerError, f.notify(order).Code)
-	failAudit.Store(false)
+	stored, err := f.client.PaymentOrder.Get(t.Context(), order.ID)
+	require.NoError(t, err)
+	require.Equal(t, service.OrderStatusExpired, stored.Status)
+	require.Nil(t, stored.PaidAt)
+	wallet, err := f.client.User.Get(t.Context(), order.UserID)
+	require.NoError(t, err)
+	require.Zero(t, wallet.Balance)
+	failTransition.Store(false)
 	require.Equal(t, http.StatusOK, f.notify(order).Code)
-	f.assertResult(t, order, service.OrderStatusExpired, false)
+	f.assertResult(t, order, service.OrderStatusCompleted, true)
 }
