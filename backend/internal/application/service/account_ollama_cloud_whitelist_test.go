@@ -141,7 +141,6 @@ func TestGetAvailableModels_MergesOllamaCloudAllowedModels(t *testing.T) {
 			},
 		},
 	}
-	repo := &compositeOwnershipAccountRepo{accounts: []Account{openAIAccount, grokAccount}}
 	svc := &GatewayService{accountRepo: repo}
 
 	models := svc.GetAvailableModels(context.Background(), &groupID, PlatformOllamaCloud)

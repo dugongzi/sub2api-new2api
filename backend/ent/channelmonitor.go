@@ -33,7 +33,7 @@ type ChannelMonitor struct {
 	ChannelID *int64 `json:"channel_id,omitempty"`
 	// Routing group observed by passive monitors
 	GroupID *int64 `json:"group_id,omitempty"`
-	// OpenAI request protocol: chat_completions or responses; non-OpenAI uses chat_completions
+	// Request protocol: native platform API, OpenAI-compatible chat_completions, or responses
 	APIMode string `json:"api_mode,omitempty"`
 	// Provider base origin for active monitors; empty for passive monitors
 	Endpoint string `json:"endpoint,omitempty"`

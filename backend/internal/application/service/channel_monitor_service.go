@@ -90,6 +90,7 @@ type ChannelMonitorManagedAPIKeyLocker interface {
 
 // ChannelMonitorService 渠道监控管理服务。
 type ChannelMonitorService struct {
+	quotaFetcher   *ChannelMonitorQuotaFetcher
 	repo           ChannelMonitorRepository
 	encryptor      SecretEncryptor
 	channelRepo    ChannelRepository
@@ -311,6 +312,14 @@ func (s *ChannelMonitorService) Get(ctx context.Context, id int64) (*ChannelMoni
 
 // Create 创建监控（内部加密 api_key）。
 func (s *ChannelMonitorService) Create(ctx context.Context, p ChannelMonitorCreateParams) (*ChannelMonitor, error) {
+	p.CheckMode = defaultCheckMode(p.CheckMode)
+	if p.CheckMode == MonitorCheckModeQuota && strings.TrimSpace(p.PrimaryModel) == "" {
+		p.PrimaryModel = MonitorDefaultQuotaModel
+	}
+	if err := s.validateLinkedQuotaAccount(ctx, p.Provider, p.CheckMode, p.AccountID); err != nil {
+		return nil, err
+	}
+
 	if err := validateCreateParams(p); err != nil {
 		return nil, err
 	}
@@ -360,6 +369,7 @@ func (s *ChannelMonitorService) Create(ctx context.Context, p ChannelMonitorCrea
 		}
 	}
 	m := &ChannelMonitor{
+		CheckMode: p.CheckMode, AccountID: cloneInt64Pointer(p.AccountID),
 		ManagedAPIKeyID:      managedAPIKeyID(managedKey),
 		ManagedAPIKeyGroupID: managedAPIKeyGroupID(managedKey, p.ManagedAPIKeyGroupID),
 		ManagedAPIKeyOwnerID: managedAPIKeyOwnerID(managedKey, p.CreatedBy),
@@ -437,6 +447,7 @@ func (s *ChannelMonitorService) Duplicate(
 	}
 
 	duplicate := &ChannelMonitor{
+		CheckMode: source.CheckMode, AccountID: cloneInt64Pointer(source.AccountID),
 		Name:                 duplicateChannelMonitorName(source.Name),
 		Provider:             source.Provider,
 		MonitorMode:          defaultMonitorMode(source.MonitorMode),
@@ -597,6 +608,12 @@ func validateCreateParams(p ChannelMonitorCreateParams) error {
 	}
 	if mode == MonitorModePassive {
 		return validatePassiveTargetIDs(p.ChannelID, p.GroupID)
+	}
+	if err := validateCheckMode(p.Provider, p.CheckMode); err != nil {
+		return err
+	}
+	if defaultCheckMode(p.CheckMode) == MonitorCheckModeQuota {
+		return nil
 	}
 	if err := validateEndpoint(p.Endpoint); err != nil {
 		return err
@@ -761,6 +778,9 @@ func (s *ChannelMonitorService) RunCheck(ctx context.Context, id int64) ([]*Chec
 	m, err := s.Get(ctx, id) // 已解密 APIKey
 	if err != nil {
 		return nil, err
+	}
+	if monitorCheckModeUsesQuota(defaultCheckMode(m.CheckMode)) {
+		return s.runQuotaMonitorCheck(ctx, m)
 	}
 	if defaultMonitorMode(m.MonitorMode) == MonitorModePassive {
 		results, err := s.runPassiveCheck(ctx, m)
@@ -953,6 +973,7 @@ func (s *ChannelMonitorService) persistCheckResults(ctx context.Context, m *Chan
 			PingLatencyMs: r.PingLatencyMs,
 			Message:       r.Message,
 			CheckedAt:     r.CheckedAt,
+			Quota:         r.Quota,
 		})
 	}
 	if err := s.repo.InsertHistoryBatch(ctx, rows); err != nil {
@@ -1157,6 +1178,15 @@ func (s *ChannelMonitorService) decryptInPlace(m *ChannelMonitor) {
 // 行数稍超过 30：这是逐字段平铺的 dispatcher，每个 if 都是 1-3 行的"非 nil 则覆盖"模式，
 // 拆分反而会增加跳转噪音、影响可读性，故保留为单函数。
 func applyMonitorUpdate(existing *ChannelMonitor, p ChannelMonitorUpdateParams) error {
+	if p.CheckMode != nil {
+		existing.CheckMode = defaultCheckMode(*p.CheckMode)
+	}
+	if p.ClearAccount {
+		existing.AccountID = nil
+	} else if p.AccountID != nil {
+		existing.AccountID = cloneInt64Pointer(p.AccountID)
+	}
+
 	existing.MonitorMode = defaultMonitorMode(existing.MonitorMode)
 	if p.MonitorMode != nil {
 		if err := validateMonitorMode(*p.MonitorMode); err != nil {
@@ -1190,7 +1220,7 @@ func applyMonitorUpdate(existing *ChannelMonitor, p ChannelMonitorUpdateParams) 
 		providerChanged = existing.Provider != *p.Provider
 		existing.Provider = *p.Provider
 	}
-	if p.Endpoint != nil {
+	if p.Endpoint != nil && defaultCheckMode(existing.CheckMode) != MonitorCheckModeQuota {
 		if err := validateEndpoint(*p.Endpoint); err != nil {
 			return err
 		}
@@ -1239,6 +1269,13 @@ func applyMonitorUpdate(existing *ChannelMonitor, p ChannelMonitorUpdateParams) 
 }
 
 func (s *ChannelMonitorService) validateMonitorForUpdate(ctx context.Context, monitor *ChannelMonitor) error {
+	if err := s.validateLinkedQuotaAccount(ctx, monitor.Provider, monitor.CheckMode, monitor.AccountID); err != nil {
+		return err
+	}
+	if defaultCheckMode(monitor.CheckMode) == MonitorCheckModeQuota {
+		return nil
+	}
+
 	mode := defaultMonitorMode(monitor.MonitorMode)
 	if err := validateMonitorMode(mode); err != nil {
 		return err

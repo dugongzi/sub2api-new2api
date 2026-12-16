@@ -525,7 +525,7 @@ func bodyMergeDenyKey(provider, apiMode string) string {
 	if mode := defaultAPIModeForProvider(provider, apiMode); mode == MonitorAPIModeChatCompletions || mode == MonitorAPIModeResponses {
 		return MonitorProviderOpenAI + ":" + mode
 	}
-	if IsCNProvider(provider) {
+	if IsCNProvider(provider) || provider == MonitorProviderOllamaCloud {
 		return MonitorProviderOpenAI + ":" + MonitorAPIModeChatCompletions
 	}
 	return provider

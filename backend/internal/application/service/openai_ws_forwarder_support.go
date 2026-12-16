@@ -844,24 +844,30 @@ func (s *OpenAIGatewayService) resolveAccountByPreviousResponseIDForCapability(
 		}
 	}
 	account, err := s.getSchedulableAccount(ctx, accountID)
-	if err != nil || account == nil || (s.cfg.SimpleModeGroupIsolationEnabled() && !openAIStickyAccountMatchesGroup(account, groupID)) {
-		_ = store.DeleteResponseAccount(ctx, derefGroupID(groupID), responseID)
+	if err != nil || account == nil {
+		if errors.Is(err, ErrAccountNotFound) || !keepOnTransient {
+			_ = store.DeleteResponseAccount(ctx, derefGroupID(groupID), responseID)
+		}
 		return 0, nil, "", nil
 	}
-	if !codexContinuationSchedulingMatches(ctx, account) {
-		return 0, nil, "", nil
+	validOwner := func(owner *Account) bool {
+		if previousResponseOwnerPermanentlyUnusable(ctx, owner) {
+			_ = store.DeleteResponseAccount(ctx, derefGroupID(groupID), responseID)
+			return false
+		}
+		if !codexContinuationSchedulingMatches(ctx, owner) || ((keepOnTransient || s.cfg.SimpleModeGroupIsolationEnabled()) && !openAIStickyAccountMatchesGroup(owner, groupID)) {
+			return false
+		}
+		if !openAICompositePoolHTTPResponsesOwner(ctx, owner) && s.getOpenAIWSProtocolResolver().Resolve(owner).Transport != OpenAIUpstreamTransportResponsesWebsocketV2 {
+			return false
+		}
+		if shouldClearStickySessionWithContext(ctx, owner, requestedModel) || !owner.IsSchedulableWithContext(ctx) {
+			dropTransient()
+			return false
+		}
+		return true
 	}
-	// 非 WSv2 场景（如 force_http/全局关闭）不应使用 previous_response_id 粘连，
-	// 以保持“回滚到 HTTP”后的历史行为一致性。
-	if s.getOpenAIWSProtocolResolver().Resolve(account).Transport != OpenAIUpstreamTransportResponsesWebsocketV2 {
-		return 0, nil, "", nil
-	}
-	if shouldClearStickySessionWithContext(ctx, account, requestedModel) || !account.IsOpenAI() || !account.IsSchedulableWithContext(ctx) {
-		_ = store.DeleteResponseAccount(ctx, derefGroupID(groupID), responseID)
-		return 0, nil, "", nil
-	}
-	if shouldClearStickySessionWithContext(ctx, account, requestedModel) {
-		dropTransient()
+	if !validOwner(account) {
 		return 0, nil, "", nil
 	}
 	if !parentHealthyForShadow(account, s.parentAccountLookup(ctx)) {
@@ -885,7 +891,7 @@ func (s *OpenAIGatewayService) resolveAccountByPreviousResponseIDForCapability(
 		return 0, nil, "", nil
 	}
 	if s.isOpenAIAccountRequestRuntimeBlocked(account, requestedModel) {
-		_ = store.DeleteResponseAccount(ctx, derefGroupID(groupID), responseID)
+		dropTransient()
 		return 0, nil, "", nil
 	}
 	if s.schedulerSnapshot != nil && s.accountRepo != nil {
@@ -894,11 +900,7 @@ func (s *OpenAIGatewayService) resolveAccountByPreviousResponseIDForCapability(
 			_ = store.DeleteResponseAccount(ctx, derefGroupID(groupID), responseID)
 			return 0, nil, "", nil
 		}
-		if !codexContinuationSchedulingMatches(ctx, latest) {
-			return 0, nil, "", nil
-		}
-		if shouldClearStickySessionWithContext(ctx, latest, requestedModel) || !latest.IsOpenAI() || !latest.IsSchedulableWithContext(ctx) {
-			_ = store.DeleteResponseAccount(ctx, derefGroupID(groupID), responseID)
+		if latestErr != nil || latest == nil || !validOwner(latest) {
 			return 0, nil, "", nil
 		}
 		if !parentHealthyForShadow(latest, s.parentAccountLookup(ctx)) {
@@ -933,7 +935,7 @@ func (s *OpenAIGatewayService) resolveAccountByPreviousResponseIDForCapability(
 // previousResponseOwnerPermanentlyUnusable 报告续链归属账号是否已永久不能继续该响应链
 // （停用、关闭调度、已过期、平台不符），此时删除绑定；其余不可用状态均为瞬态。
 func previousResponseOwnerPermanentlyUnusable(ctx context.Context, account *Account) bool {
-	if account == nil || !account.IsActive() || !account.Schedulable {
+	if account == nil || !account.IsActive() || (!account.Schedulable && !ImageIndependentSchedulingFromContext(ctx)) {
 		return true
 	}
 	if account.AutoPauseOnExpired && account.ExpiresAt != nil && !time.Now().Before(*account.ExpiresAt) {

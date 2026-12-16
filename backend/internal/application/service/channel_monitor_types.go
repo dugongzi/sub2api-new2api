@@ -1,6 +1,9 @@
 package service
 
-import "time"
+import (
+	"github.com/DR-lin-eng/sub2api-no2api/internal/domain"
+	"time"
+)
 
 // MonitorBodyOverrideMode 自定义请求体处理模式。
 //
@@ -35,6 +38,8 @@ const (
 
 // ChannelMonitor 渠道监控配置（service 层模型，不直接暴露 ent 类型）。
 type ChannelMonitor struct {
+	CheckMode            string
+	AccountID            *int64
 	ManagedAPIKeyID      int64
 	ManagedAPIKeyGroupID int64
 	ManagedAPIKeyOwnerID int64
@@ -91,6 +96,8 @@ type ChannelMonitorListParams struct {
 
 // ChannelMonitorCreateParams 创建参数。
 type ChannelMonitorCreateParams struct {
+	CheckMode            string
+	AccountID            *int64
 	AllModels            bool
 	ManagedAPIKeyGroupID *int64
 	Name                 string
@@ -117,6 +124,9 @@ type ChannelMonitorCreateParams struct {
 
 // ChannelMonitorUpdateParams 更新参数（指针字段表示"未提供则不更新"）。
 type ChannelMonitorUpdateParams struct {
+	CheckMode       *string
+	AccountID       *int64
+	ClearAccount    bool
 	AllModels       *bool
 	Name            *string
 	Provider        *string
@@ -147,6 +157,7 @@ type ChannelMonitorUpdateParams struct {
 
 // CheckResult 单个模型一次检测的结果。
 type CheckResult struct {
+	Quota         *domain.MonitorQuotaSnapshot
 	Model         string
 	Status        string // operational / degraded / failed / error
 	LatencyMs     *int
@@ -218,6 +229,7 @@ type ModelDetail struct {
 
 // ChannelMonitorHistoryRow 历史记录入库行（service 层向 repository 提交的数据）。
 type ChannelMonitorHistoryRow struct {
+	Quota         *domain.MonitorQuotaSnapshot
 	MonitorID     int64
 	Model         string
 	Status        string
@@ -229,6 +241,7 @@ type ChannelMonitorHistoryRow struct {
 
 // ChannelMonitorHistoryEntry 历史记录查询返回行（含 ent 主键 ID）。
 type ChannelMonitorHistoryEntry struct {
+	Quota         *domain.MonitorQuotaSnapshot
 	ID            int64
 	Model         string
 	Status        string

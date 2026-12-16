@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/ctxkey"
 	"golang.org/x/sync/singleflight"
 )
 
@@ -166,6 +167,12 @@ func modelAvailabilityDiagnosisContextKey(ctx context.Context) string {
 		_, _ = b.WriteString(";public_model=")
 		_, _ = b.WriteString(model)
 	}
+	if required, ok := ctx.Value(ctxkey.CompositeRequiredClaimStrength).(CompositeClaimStrength); ok {
+		b.WriteString(";claim_tier=")
+		b.WriteString(strconv.Itoa(int(required)))
+	}
+	b.WriteString(";pool=")
+	b.WriteString(strings.Join(activeCompositePoolPlatformsForDiagnosis(ctx), ","))
 	if enabled, ok := ThinkingEnabledFromContext(ctx); ok {
 		_, _ = b.WriteString(";thinking=")
 		_, _ = b.WriteString(strconv.FormatBool(enabled))
@@ -174,6 +181,24 @@ func modelAvailabilityDiagnosisContextKey(ctx context.Context) string {
 }
 
 func cloneModelAvailabilityDiagnosis(d ModelAvailabilityDiagnosis) ModelAvailabilityDiagnosis {
- if d.RateLimitResetAt != nil { reset := *d.RateLimitResetAt; d.RateLimitResetAt = &reset }
- return d
+	if d.RateLimitResetAt != nil {
+		reset := *d.RateLimitResetAt
+		d.RateLimitResetAt = &reset
+	}
+	return d
+}
+
+func activeCompositePoolPlatformsForDiagnosis(ctx context.Context) []string {
+	candidates := CompositeCandidatePlatformsFromContext(ctx)
+	if len(candidates) == 0 {
+		return nil
+	}
+	out := make([]string, 0, len(candidates))
+	for _, platform := range candidates {
+		if compositePoolPlatformDenied(ctx, platform) {
+			continue
+		}
+		out = append(out, platform)
+	}
+	return out
 }

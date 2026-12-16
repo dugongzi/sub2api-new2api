@@ -470,6 +470,7 @@ var ErrNoAvailableCompactAccounts = errors.New("no available accounts support /r
 
 // OpenAIGatewayService handles OpenAI API gateway operations
 type OpenAIGatewayService struct {
+	compositeResolver               *CompositeRouteResolver
 	modelAvailabilityDiagnosisCache modelAvailabilityDiagnosisCache
 	accountRepo                     AccountRepository
 	usageLogRepo                    UsageLogRepository
@@ -1415,4 +1416,16 @@ func (s *OpenAIGatewayService) GetAccessToken(ctx context.Context, account *Acco
 	default:
 		return "", "", fmt.Errorf("unsupported account type: %s", account.Type)
 	}
+}
+
+func (s *OpenAIGatewayService) ResolveCompositeWebSocketRoute(ctx context.Context, groupID int64, model string) (CompositeRouteDecision, error) {
+	resolver := s.compositeResolver
+	if resolver == nil {
+		resolver = NewCompositeRouteResolver(nil)
+	}
+	return resolver.Resolve(ctx, groupID, model, CompositeRouteEndpointResponses)
+}
+
+func (s *OpenAIGatewayService) SetCompositeRouteResolver(resolver *CompositeRouteResolver) {
+	s.compositeResolver = resolver
 }

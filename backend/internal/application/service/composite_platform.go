@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/DR-lin-eng/sub2api-no2api/internal/domain"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/ctxkey"
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
@@ -353,13 +354,4 @@ func (s *GatewayService) resolveCompositeRouteDecision(ctx context.Context, grou
 	return decision, decision.Matched, nil
 }
 
-func isConcreteRequestPlatform(platform string) bool {
-	switch platform {
-	case PlatformAnthropic, PlatformOpenAI, PlatformGemini, PlatformAntigravity, PlatformGrok,
-		PlatformKimi, PlatformZhipu, PlatformDeepseek, PlatformMiniMax, PlatformOpenCodeGo, PlatformTypeSafe,
-		PlatformMultimodal:
-		return true
-	default:
-		return false
-	}
-}
+func isConcreteRequestPlatform(platform string) bool { return domain.IsConcretePlatform(platform) }

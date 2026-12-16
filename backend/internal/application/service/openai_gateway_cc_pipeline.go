@@ -220,6 +220,10 @@ func (s *OpenAIGatewayService) sendCCUpstreamRequest(
 	userAgent string,
 	grokCacheIdentity string,
 ) (*http.Response, error) {
+	if err := s.enforceOllamaCloudRequestPricingPreflight(ctx, c, account, body); err != nil {
+		return nil, err
+	}
+
 	// DeepSeek thinking mode requires every historical assistant turn to carry
 	// reasoning_content. Fill only missing fields at the shared Chat endpoint;
 	// non-DeepSeek requests remain byte-identical.

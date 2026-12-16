@@ -72,7 +72,7 @@ func TestConversationStateless400OnlyReachableFromResponsesIngress(t *testing.T)
 	}
 
 	// CC / Messages 入站：conversation 被转换丢弃，请求照常出站。
-	for _, tc := range cnProtocolIngressCases() {
+	for _, tc := range cnProtocolIngressCasesForSyncTest() {
 		if tc.name == "responses" {
 			continue
 		}

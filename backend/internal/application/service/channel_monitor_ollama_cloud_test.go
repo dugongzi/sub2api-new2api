@@ -18,8 +18,7 @@ func TestOllamaCloudMonitorProviderAllowlists(t *testing.T) {
 	require.NoError(t, validateProvider(MonitorProviderOllamaCloud))
 	require.NoError(t, validateAPIMode(MonitorProviderOllamaCloud, ""))
 	require.NoError(t, validateAPIMode(MonitorProviderOllamaCloud, MonitorAPIModeChatCompletions))
-	// responses 探活仍仅 openai（与所有非 openai provider 一致）。
-	require.ErrorIs(t, validateAPIMode(MonitorProviderOllamaCloud, MonitorAPIModeResponses), ErrChannelMonitorInvalidAPIMode)
+	require.NoError(t, validateAPIMode(MonitorProviderOllamaCloud, MonitorAPIModeResponses))
 
 	// ollama_cloud 官方有 OpenAI 兼容 Chat Completions → 三种模式全部放行
 	//（对比 antigravity 只允许 quota）。
@@ -29,10 +28,8 @@ func TestOllamaCloudMonitorProviderAllowlists(t *testing.T) {
 	require.NoError(t, validateCheckMode(MonitorProviderOllamaCloud, MonitorCheckModeQuotaProbe))
 }
 
-// 行为钉：opencode_go 在 handler binding 里放行、但 service 层 monitorProviders
-// 没有（upstream 有单独修复，本分支尚未合入）——钉住现状，防止被误认为本批回归。
-func TestOpenCodeGoMonitorProviderStillMissingFromServiceAllowlist(t *testing.T) {
-	require.ErrorIs(t, validateProvider("opencode_go"), ErrChannelMonitorInvalidProvider)
+func TestOpenCodeGoMonitorProviderAllowed(t *testing.T) {
+	require.NoError(t, validateProvider("opencode_go"))
 }
 
 // --- 探活 adapter ---

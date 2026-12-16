@@ -2281,7 +2281,7 @@ func normalizeOpenAIReasoningEffortForModel(raw, model string) string {
 	if (rawNormalized == "none" || rawNormalized == "minimal") && (isOpenAIGPT6AstraModel(model) || isOpenAIGPT61SolModel(model)) {
 		return "low"
 	}
-	if rawNormalized == "max" && supportsOpenAIReasoningEffortMax(model) {
+	if rawNormalized == "max" && !usesLegacyOpenAIMaxEffort(model) {
 		return "max"
 	}
 	return normalizeOpenAIReasoningEffort(raw)

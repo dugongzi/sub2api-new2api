@@ -187,8 +187,16 @@ func (g *Group) compileModelPricingIndex() {
 }
 
 func (g *Group) modelPricingFor(model string) *ChannelModelPricing {
-	if g == nil || g.modelPricingIndex == nil {
+	if g == nil {
 		return nil
+	}
+	if g.modelPricingIndex == nil {
+		if len(g.ModelPricing) == 0 {
+			return nil
+		}
+		copyGroup := *g
+		copyGroup.compileModelPricingIndex()
+		return copyGroup.modelPricingFor(model)
 	}
 	if cp := g.matchModelPricingOnce(model); cp != nil {
 		return cp

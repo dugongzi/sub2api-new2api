@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/domain"
 	"log/slog"
 	"sort"
 	"strconv"
@@ -327,11 +328,18 @@ func openAISchedulingModelSupported(ctx context.Context, account *Account, reque
 	if account == nil || requestedModel == "" {
 		return true
 	}
+	claimModel := requestedModel
 	if openAICompositePoolActive(ctx) {
-		passthroughUnfiltered := account.IsOpenAIPassthroughEnabled() && !account.IsOpenAIPassthroughModelFilterEnabled()
-		if !CompositeAccountMeetsClaimTier(ctx, account, requestedModel) && !passthroughUnfiltered {
+		if publicModel, ok := RequestedPublicModelFromContext(ctx); ok && publicModel != "" {
+			claimModel = publicModel
+		}
+		passthroughUnfiltered := account.IsOpenAIPassthroughEnabled() && !account.IsOpenAIPassthroughModelFilterEnabled() && !account.IsOpenAIOAuthLike()
+		if !CompositeAccountMeetsClaimTier(ctx, account, claimModel) && !passthroughUnfiltered {
 			return false
 		}
+	}
+	if claimModel != requestedModel && supportsOpenAIRequestModel(account, claimModel, openAIRequestModelForSupport(ctx, claimModel), requireCompact) {
+		return true
 	}
 	return supportsOpenAIRequestModel(account, requestedModel, openAIRequestModelForSupport(ctx, requestedModel), requireCompact)
 }
@@ -339,12 +347,10 @@ func openAISchedulingModelSupported(ctx context.Context, account *Account, reque
 // noAvailableOpenAISelectionError builds the standard "no account available" error
 // while preserving the compact-specific error when applicable.
 func normalizeOpenAICompatiblePlatform(platform string) string {
-	switch platform {
-	case PlatformGrok, PlatformKimi, PlatformZhipu, PlatformDeepseek, PlatformMiniMax, PlatformOpenCodeGo, PlatformMultimodal:
+	if domain.UsesOpenAIGateway(platform) || platform == PlatformMultimodal {
 		return platform
-	default:
-		return PlatformOpenAI
 	}
+	return PlatformOpenAI
 }
 
 // details carries an optional machine-parseable exclusion summary (e.g.
@@ -748,6 +754,10 @@ func (s *OpenAIGatewayService) withOpenAIQuotaAutoPauseContext(ctx context.Conte
 // the context carries only the model that will be sent upstream so empty-map
 // OAuth accounts do not absorb genuinely unknown direct requests.
 func (s *OpenAIGatewayService) withOpenAIRoutingModelContext(ctx context.Context, groupID *int64, requestedModel string, requireCompact bool) context.Context {
+	// Resolve channel aliases only after a pool member determines the platform.
+	if openAICompositePoolActive(ctx) {
+		return ctx
+	}
 	if s == nil || groupID == nil || s.channelService == nil || strings.TrimSpace(requestedModel) == "" {
 		return ctx
 	}
@@ -1060,6 +1070,15 @@ func (s *OpenAIGatewayService) selectBestAccount(ctx context.Context, groupID *i
 		if account.Priority == minPriority {
 			priorityCandidates = append(priorityCandidates, account)
 		}
+	}
+	if openAICompositePoolActive(ctx) && len(priorityCandidates) > 1 {
+		selected := priorityCandidates[0]
+		for _, candidate := range priorityCandidates[1:] {
+			if betterOpenAIAccountRank(candidate, selected) {
+				selected = candidate
+			}
+		}
+		return selected, compactBlocked, hasHealthyStreamAccount
 	}
 	return selectOpenAIAccountByChannelLRU(priorityCandidates), compactBlocked, hasHealthyStreamAccount
 }

@@ -562,7 +562,7 @@ func (s *defaultOpenAIAccountScheduler) Select(
 		}
 		if selection != nil && selection.Account != nil {
 			vetoed, _ := openAIImageSizeVetoReason(withOpenAIImageSizeStickyAccount(ctx, selection.Account.ID), selection.Account)
-			if vetoed || (req.RequirePrivacySet && !selection.Account.IsPrivacySet()) || !s.isAccountTransportCompatible(selection.Account, req.RequiredTransport) {
+			if vetoed || (openAICompositePoolActive(ctx) && !s.isAccountRequestCompatible(ctx, selection.Account, req)) || (req.RequirePrivacySet && !selection.Account.IsPrivacySet()) || !s.isAccountTransportCompatible(selection.Account, req.RequiredTransport) {
 				if selection.ReleaseFunc != nil {
 					selection.ReleaseFunc()
 				}
@@ -774,7 +774,7 @@ func (s *defaultOpenAIAccountScheduler) selectBySessionHash(
 		}
 		return nil, 0, nil
 	}
-	if shouldClearStickySessionWithContext(ctx, account, req.RequestedModel) || account.Platform != normalizeOpenAICompatiblePlatform(req.Platform) || !account.IsOpenAICompatible() || !account.IsSchedulableWithContext(ctx) {
+	if shouldClearStickySessionWithContext(ctx, account, req.RequestedModel) || !openAISchedulingPlatformMatchesAccount(ctx, account, req.Platform) || !account.IsOpenAICompatible() || !account.IsSchedulableWithContext(ctx) {
 		if req.EphemeralStickyAccount {
 			s.service.dropOpenAIContentSessionCandidate(ctx, req.GroupID, sessionHash, accountID)
 		} else {
@@ -1907,7 +1907,7 @@ func (s *defaultOpenAIAccountScheduler) selectionFailureDetails(
 			stats.exclude("not_schedulable")
 			continue
 		}
-		if account.Platform != normalizeOpenAICompatiblePlatform(req.Platform) || !account.IsOpenAICompatible() {
+		if !openAISchedulingPlatformMatchesAccount(ctx, account, req.Platform) || !account.IsOpenAICompatible() {
 			stats.exclude("platform_mismatch")
 			continue
 		}
@@ -1971,7 +1971,7 @@ func (s *defaultOpenAIAccountScheduler) selectByLoadBalance(
 		if !account.IsSchedulableWithContext(ctx) {
 			continue
 		}
-		if account.Platform != normalizeOpenAICompatiblePlatform(req.Platform) || !account.IsOpenAICompatible() {
+		if !openAISchedulingPlatformMatchesAccount(ctx, account, req.Platform) || !account.IsOpenAICompatible() {
 			continue
 		}
 		if s.service.isOpenAIAccountRequestRuntimeBlocked(account, req.RequestedModel) {
@@ -2348,7 +2348,7 @@ func (s *defaultOpenAIAccountScheduler) isAccountRequestCompatibleReason(ctx con
 	}) {
 		return false, "shadow_parent_unhealthy"
 	}
-	if req.RequestedModel != "" && !supportsOpenAIRequestModel(account, req.RequestedModel, openAIRequestModelForSupport(ctx, req.RequestedModel), req.RequireCompact) {
+	if req.RequestedModel != "" && !openAISchedulingModelSupported(ctx, account, req.RequestedModel, req.RequireCompact) {
 		return false, "model_not_supported"
 	}
 	if !account.MembershipAllowsModel(req.GroupID, req.RequestedModel) {
@@ -3217,6 +3217,9 @@ func (s *OpenAIGatewayService) isOpenAIAccountTransportCompatible(account *Accou
 		return false
 	}
 	if requiredTransport == OpenAIUpstreamTransportResponsesWebsocketV2Ingress {
+		if account.Platform == PlatformGrok {
+			return true
+		}
 		if !s.isOpenAIWSModeRouterV2Enabled(context.Background()) {
 			return s.getOpenAIWSProtocolResolver().Resolve(account).Transport == OpenAIUpstreamTransportResponsesWebsocketV2
 		}

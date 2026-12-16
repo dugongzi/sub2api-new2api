@@ -49,7 +49,7 @@ func (r *manifestWriteAccounts) ListByGroup(_ context.Context, id int64) ([]serv
 
 func manifestWriteAdmin(groups *manifestWriteGroups, accounts *manifestWriteAccounts) service.AdminService {
 	return service.NewAdminService(nil, groups, accounts, nil, nil, nil, nil, nil, nil, nil, nil, nil,
-		nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
+		nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
 }
 
 func TestGroupCodexManifestCreate(t *testing.T) {

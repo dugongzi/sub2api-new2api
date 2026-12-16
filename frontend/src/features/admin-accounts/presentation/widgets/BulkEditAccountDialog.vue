@@ -1096,6 +1096,7 @@ const bulkEditCapacityContext = {
 
 const buildUpdatePayload = (): Record<string, unknown> | null => {
   return buildBulkAccountUpdatePayload({
+    selectedPlatforms: props.selectedPlatforms,
     openAIImageSizeTiersUpdate: allOpenAIPassthroughCapable.value ? openAIImageSizeTiersUpdate.value : null,
     enableProxy: enableProxy.value,
     proxyId: proxyId.value,

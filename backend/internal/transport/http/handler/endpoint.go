@@ -343,7 +343,7 @@ func GetUpstreamEndpoint(c *gin.Context, platform string) string {
 	if endpoint := service.GetOpsUpstreamEndpoint(c); endpoint != "" {
 		return endpoint
 	}
-	if platform == service.PlatformOpenAI || platform == service.PlatformGrok || platform == service.PlatformMultimodal {
+	if platform == service.PlatformOpenAI || platform == service.PlatformGrok || platform == service.PlatformMultimodal || platform == service.PlatformComposite {
 		if endpoint := service.GetActualOpenAIUpstreamEndpoint(c); endpoint != "" {
 			return endpoint
 		}

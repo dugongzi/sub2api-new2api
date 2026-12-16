@@ -2048,9 +2048,8 @@ func TestMatchingPlatforms(t *testing.T) {
 		{"gemini returns itself", PlatformGemini, []string{PlatformGemini}},
 		{"openai returns itself", PlatformOpenAI, []string{PlatformOpenAI}},
 		{"composite returns concrete platforms", PlatformComposite, []string{
-			PlatformAnthropic, PlatformGemini, PlatformOpenAI, PlatformAntigravity, PlatformGrok,
-			PlatformKimi, PlatformZhipu, PlatformDeepseek, PlatformMiniMax, PlatformOpenCodeGo,
-			PlatformMultimodal,
+			"anthropic", "openai", "gemini", "antigravity", "grok",
+			"kimi", "zhipu", "deepseek", "minimax", "opencode_go", "typesafe", "multimodal", "command_code", "cline", "ollama_cloud",
 		}},
 	}
 

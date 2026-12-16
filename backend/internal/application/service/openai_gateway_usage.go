@@ -401,6 +401,7 @@ func (s *OpenAIGatewayService) RecordUsage(ctx context.Context, input *OpenAIRec
 		result.UpstreamModel,
 		result.Model,
 	)
+	billingModels = s.filterCNProviderBillingModelCandidates(ctx, account, apiKey, billingModels)
 	isVideoUsage := isVideoUsageResult(result)
 	billingAccount := account
 	if account.IsShadow() {
@@ -812,7 +813,7 @@ func (s *OpenAIGatewayService) calculateOpenAIRecordUsageCostWithResolution(
 		}
 	}
 	if (len(billingModels) == 0 || billingModel == "") && (result == nil || result.SearchCount <= 0) {
-		return openAIRecordUsageCostResolution{}, errors.New("openai usage billing model is empty")
+		return openAIRecordUsageCostResolution{}, fmt.Errorf("%w: openai usage billing model is empty", ErrModelPricingUnavailable)
 	}
 	var lastErr error
 	var tokenCost *CostBreakdown

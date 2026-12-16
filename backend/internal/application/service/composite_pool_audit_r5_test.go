@@ -272,13 +272,10 @@ func TestBuildOpenAIAPIKeyModelsRequest_MultiProtocolEmptyBaseURLAndWWWHost(t *t
 	require.Error(t, err)
 	require.Nil(t, req)
 
-	// 2. models.dev 已知 host 匹配同时识别 www.ollama.com。
-	registry := map[string]modelsDevProvider{
-		"ollama-cloud": {Models: map[string]modelsDevModel{"qwen3.5:397b": {}}},
-	}
-	provider, ok := matchModelsDevProvider(registry, "https://www.ollama.com/v1")
-	require.True(t, ok)
-	require.Equal(t, "ollama-cloud", provider.ID)
+	providerProfiles[PlatformOllamaCloud] = origProfile
+	// The fork fetches metadata through its provider-neutral catalog module.
+	require.Equal(t, DefaultOllamaCloudBaseURL, (&Account{Platform: PlatformOllamaCloud, Type: AccountTypeAPIKey, Credentials: map[string]any{"api_key": "test"}}).GetOpenAIBaseURL())
+
 }
 
 func TestAnthropicProtocolEndpointURL_LegacyHostOllamaCloudV1(t *testing.T) {

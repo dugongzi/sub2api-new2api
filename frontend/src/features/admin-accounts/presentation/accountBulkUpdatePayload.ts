@@ -6,6 +6,7 @@ import { isOpenAIWSModeEnabled, type OpenAIWSMode } from '@/core/utils/openaiWsM
 import type { OpenAICompactMode, OpenAIEndpointCapability, OpenAIResponsesMode } from '@/types'
 
 export interface BulkAccountUpdatePayloadState {
+  selectedPlatforms?: readonly string[]
   openAIImageSizeTiersUpdate?: string[] | null
   enableProxy: boolean
   proxyId: number | null
@@ -117,6 +118,13 @@ export function buildBulkAccountUpdatePayload(
     const baseUrl = state.baseUrl.trim()
     if (baseUrl) {
       credentials.base_url = baseUrl
+      if (state.selectedPlatforms?.length && state.selectedPlatforms.every(p => p === 'ollama_cloud')) {
+        credentials.api_base_urls = {
+          chat_completions: baseUrl,
+          responses: baseUrl,
+          anthropic: baseUrl.replace(/\/v1\/?$/, '') || baseUrl,
+        }
+      }
       credentialsChanged = true
     }
   }
@@ -169,6 +177,7 @@ export function buildBulkAccountUpdatePayload(
   }
 
   if (state.enableModelRestriction && !state.isOpenAIModelRestrictionDisabled) {
+    if (state.selectedPlatforms?.includes('ollama_cloud')) ensureExtra().allowed_models = null
     credentials.model_mapping = state.modelRestrictionMode === 'whitelist'
       ? Object.fromEntries(state.allowedModels.map((model) => [model, model]))
       : buildModelMappingObject('mapping', [], state.modelMappings) ?? {}

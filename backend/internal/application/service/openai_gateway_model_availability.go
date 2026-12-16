@@ -35,6 +35,16 @@ func (s *OpenAIGatewayService) DiagnoseModelAvailabilityForPlatform(
 	ctx = s.withOpenAIRoutingModelContext(ctx, groupID, requestedModel, false)
 	routedModel := openAIRequestModelForSupport(ctx, requestedModel)
 
+	poolActive := openAICompositePoolActive(ctx)
+	platforms := []string{normalizeOpenAICompatiblePlatform(platform)}
+	cachePlatform := platforms[0]
+	if poolActive {
+		platforms = activeCompositePoolPlatformsForDiagnosis(ctx)
+		if len(platforms) == 0 {
+			return ModelAvailabilityDiagnosis{HasAccountsInPool: true, HasModelSupport: true}
+		}
+		cachePlatform = "pool:" + strings.Join(platforms, ",")
+	}
 	platform = normalizeOpenAICompatiblePlatform(platform)
 	queryGroupID := groupID
 	includeGrouped := false
@@ -42,59 +52,65 @@ func (s *OpenAIGatewayService) DiagnoseModelAvailabilityForPlatform(
 		queryGroupID = nil
 		includeGrouped = true
 	}
- key := modelAvailabilityDiagnosisCacheKey{platform:platform,model:requestedModel + "\x00" + routedModel,noGroup:queryGroupID==nil,grouped:includeGrouped,contextKey:modelAvailabilityDiagnosisContextKey(ctx)}
- if queryGroupID != nil { key.groupID = *queryGroupID }
- return s.modelAvailabilityDiagnosisCache.getOrLoad(key, func() (ModelAvailabilityDiagnosis,bool) {
-	accounts, err := s.accountRepo.ListModelAvailabilityCandidates(
-		ctx,
-		queryGroupID,
-		[]string{platform},
-		includeGrouped,
-	)
-	if err != nil {
-		// Conservative fallback so the caller keeps returning 503; we do not
-		// want a transient lookup failure to flip into 404 model_not_found.
-		return ModelAvailabilityDiagnosis{HasAccountsInPool: true, HasModelSupport: true}, false
+	key := modelAvailabilityDiagnosisCacheKey{platform: cachePlatform, model: requestedModel + "\x00" + routedModel, noGroup: queryGroupID == nil, grouped: includeGrouped, contextKey: modelAvailabilityDiagnosisContextKey(ctx)}
+	if queryGroupID != nil {
+		key.groupID = *queryGroupID
 	}
+	return s.modelAvailabilityDiagnosisCache.getOrLoad(key, func() (ModelAvailabilityDiagnosis, bool) {
+		accounts, err := s.accountRepo.ListModelAvailabilityCandidates(
+			ctx,
+			queryGroupID,
+			platforms,
+			includeGrouped,
+		)
+		if err != nil {
+			// Conservative fallback so the caller keeps returning 503; we do not
+			// want a transient lookup failure to flip into 404 model_not_found.
+			return ModelAvailabilityDiagnosis{HasAccountsInPool: true, HasModelSupport: true}, false
+		}
 
-	diag := ModelAvailabilityDiagnosis{}
-	var earliestRecovery time.Duration
-	hasUncooledCandidate := false
-	matchingModelAccounts := 0
-	rateLimitedMatchingAccounts := 0
-	now := time.Now()
-	for i := range accounts {
-		diag.HasAccountsInPool = true
-		if isRetiredOpenAISubscriptionModel(&accounts[i], resolveOpenAIAccountUpstreamModelForRequest(&accounts[i], routedModel, false)) {
-			diag.HasRetiredSubscriptionModel = true
-		}
-		// Mirrors the per-candidate filter used during account selection,
-		// including the routed channel model used for empty-map OAuth accounts.
-		if accounts[i].IsModelSupportedForRequest(requestedModel, routedModel) {
-			diag.HasModelSupport = true
-			matchingModelAccounts++
-			if remaining := accountCooldownRemaining(ctx, &accounts[i], routedModel); remaining > 0 {
-				if earliestRecovery == 0 || remaining < earliestRecovery {
-					earliestRecovery = remaining
-				}
-			} else {
-				hasUncooledCandidate = true
+		diag := ModelAvailabilityDiagnosis{}
+		var earliestRecovery time.Duration
+		hasUncooledCandidate := false
+		matchingModelAccounts := 0
+		rateLimitedMatchingAccounts := 0
+		now := time.Now()
+		for i := range accounts {
+			diag.HasAccountsInPool = true
+			if isRetiredOpenAISubscriptionModel(&accounts[i], resolveOpenAIAccountUpstreamModelForRequest(&accounts[i], routedModel, false)) {
+				diag.HasRetiredSubscriptionModel = true
 			}
-			if accounts[i].RateLimitResetAt != nil && now.Before(*accounts[i].RateLimitResetAt) {
-				rateLimitedMatchingAccounts++
-				if diag.RateLimitResetAt == nil || accounts[i].RateLimitResetAt.Before(*diag.RateLimitResetAt) {
-					resetAt := *accounts[i].RateLimitResetAt
-					diag.RateLimitResetAt = &resetAt
+			// Mirrors the per-candidate filter used during account selection,
+			// including the routed channel model used for empty-map OAuth accounts.
+			supported := accounts[i].IsModelSupportedForRequest(requestedModel, routedModel)
+			if poolActive {
+				supported = openAISchedulingModelSupported(ctx, &accounts[i], requestedModel, false)
+			}
+			if supported {
+				diag.HasModelSupport = true
+				matchingModelAccounts++
+				if remaining := accountCooldownRemaining(ctx, &accounts[i], routedModel); remaining > 0 {
+					if earliestRecovery == 0 || remaining < earliestRecovery {
+						earliestRecovery = remaining
+					}
+				} else {
+					hasUncooledCandidate = true
+				}
+				if accounts[i].RateLimitResetAt != nil && now.Before(*accounts[i].RateLimitResetAt) {
+					rateLimitedMatchingAccounts++
+					if diag.RateLimitResetAt == nil || accounts[i].RateLimitResetAt.Before(*diag.RateLimitResetAt) {
+						resetAt := *accounts[i].RateLimitResetAt
+						diag.RateLimitResetAt = &resetAt
+					}
 				}
 			}
 		}
-	}
-	if matchingModelAccounts > 0 && matchingModelAccounts == rateLimitedMatchingAccounts {
-		diag.AllModelSupportingAccountsRateLimited = true
-	}
-	if !hasUncooledCandidate {
-		diag.RetryAfterSeconds = ceilRetryAfterSeconds(earliestRecovery, DownstreamRetryAfterMaxSeconds(s.cfg))
-	}
- return diag, true
- })
+		if matchingModelAccounts > 0 && matchingModelAccounts == rateLimitedMatchingAccounts {
+			diag.AllModelSupportingAccountsRateLimited = true
+		}
+		if !hasUncooledCandidate {
+			diag.RetryAfterSeconds = ceilRetryAfterSeconds(earliestRecovery, DownstreamRetryAfterMaxSeconds(s.cfg))
+		}
+		return diag, true
+	})
 }

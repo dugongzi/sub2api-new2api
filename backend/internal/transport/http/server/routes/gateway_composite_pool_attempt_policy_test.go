@@ -403,7 +403,7 @@ func newCompositePoolAttemptPolicyRouter(t *testing.T, in attemptPolicyRouterInp
 		channelSvc = service.NewChannelService(&attemptPolicyChannelRepo{
 			channels:  []service.Channel{*in.channel},
 			platforms: map[int64]string{attemptPolicyGroupID: service.PlatformComposite},
-		}, nil, nil, nil, nil)
+		}, nil, nil, nil)
 	}
 
 	billingService := service.NewBillingService(cfg, nil)

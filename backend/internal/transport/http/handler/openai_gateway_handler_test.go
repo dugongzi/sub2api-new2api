@@ -986,7 +986,7 @@ func TestOpenAIResponses_RejectsMessageIDAsPreviousResponseID(t *testing.T) {
 	require.Contains(t, w.Body.String(), "previous_response_id must be a response.id")
 }
 
-func TestOpenAIResponses_RejectsHTTPContinuationPreviousResponseID(t *testing.T) {
+func TestOpenAIResponses_RejectsUnownedHTTPContinuationPreviousResponseID(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
 	w := httptest.NewRecorder()
@@ -1011,7 +1011,7 @@ func TestOpenAIResponses_RejectsHTTPContinuationPreviousResponseID(t *testing.T)
 	h.Responses(c)
 
 	require.Equal(t, http.StatusBadRequest, w.Code)
-	require.Contains(t, w.Body.String(), "Responses WebSocket v2")
+	require.Contains(t, w.Body.String(), "not available for this user")
 	require.Contains(t, w.Body.String(), "previous_response_id")
 }
 
@@ -1923,6 +1923,7 @@ func newOpenAIWSHandlerTestServer(t *testing.T, h *OpenAIGatewayHandler, subject
 }
 
 type openAIResponsesWSUsageLogCase struct {
+	compositeResolver         *service.CompositeRouteResolver
 	firstPayload              string
 	secondPayload             string
 	userAgent                 *string
@@ -2818,6 +2819,11 @@ func runOpenAIResponsesWebSocketUsageLogCase(t *testing.T, tc openAIResponsesWSU
 		ID:      1801,
 		GroupID: &groupID,
 		User:    &service.User{ID: 1701, Status: service.StatusActive},
+	}
+	if tc.compositeResolver != nil {
+		apiKey.Group = &service.Group{ID: groupID, Platform: service.PlatformComposite}
+		account.GroupIDs = []int64{groupID}
+		gatewaySvc.SetCompositeRouteResolver(tc.compositeResolver)
 	}
 	if tc.apiKeyService != nil {
 		h.apiKeyService = tc.apiKeyService

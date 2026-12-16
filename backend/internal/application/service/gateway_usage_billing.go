@@ -743,8 +743,17 @@ func (s *GatewayService) recordUsageCore(ctx context.Context, input *recordUsage
 
 	// 确定计费模型
 	concreteBillingModel := forwardResultBillingModel(result.Model, result.UpstreamModel)
+	if accountServesHostedModels(account) {
+		concreteBillingModel = forwardResultBillingModel(result.UpstreamModel, result.Model)
+	} else if apiKey != nil && apiKey.Group != nil && apiKey.Group.Platform == PlatformComposite &&
+		strings.TrimSpace(result.UpstreamModel) != "" &&
+		!strings.EqualFold(strings.TrimSpace(result.Model), strings.TrimSpace(result.UpstreamModel)) &&
+		(s.billingService == nil || !s.billingService.HasIdentifiedPositiveTokenPricing(result.Model)) {
+		concreteBillingModel = strings.TrimSpace(result.UpstreamModel)
+	}
 	billingModel := concreteBillingModel
-	if input.BillingModelSource == BillingModelSourceChannelMapped && input.ChannelMappedModel != "" {
+	if input.BillingModelSource == BillingModelSourceChannelMapped && input.ChannelMappedModel != "" &&
+		(!accountServesHostedModels(account) || input.ChannelMappedModel != input.OriginalModel) {
 		billingModel = input.ChannelMappedModel
 	}
 	if input.BillingModelSource == BillingModelSourceRequested && input.OriginalModel != "" {
@@ -770,10 +779,16 @@ func (s *GatewayService) recordUsageCore(ctx context.Context, input *recordUsage
 	}
 
 	// 计算费用
-	cost := s.calculateRecordUsageCostWithPricing(ctx, result, apiKey, billingModel, multiplier, imageMultiplier, pricingAt, opts, resolvedBillingPricing)
-	cost = s.applyResponseModelBilling(
-		ctx, input, result, apiKey, account, billingModel, resolvedBillingPricing, cost, multiplier, imageMultiplier, opts,
-	)
+	var cost *CostBreakdown
+	if accountServesHostedModels(account) && strings.Contains(strings.ToLower(billingModel), "claude") && !hasExplicitChannelOrGroupRate(resolvedBillingPricing) {
+		// A hosted alias without an explicit rate must never inherit Anthropic's rate.
+		cost = &CostBreakdown{TotalCost: cacheStorageCost, ActualCost: cacheStorageCost * multiplier}
+	} else {
+		cost = s.calculateRecordUsageCostWithPricing(ctx, result, apiKey, billingModel, multiplier, imageMultiplier, pricingAt, opts, resolvedBillingPricing)
+		cost = s.applyResponseModelBilling(
+			ctx, input, result, apiKey, account, billingModel, resolvedBillingPricing, cost, multiplier, imageMultiplier, opts,
+		)
+	}
 
 	// 判断计费方式：订阅模式 vs 余额模式
 	isSubscriptionBilling := subscription != nil && apiKey.Group != nil && apiKey.Group.IsSubscriptionType()
@@ -1104,17 +1119,24 @@ func channelModelPricingHasExplicitRate(chPricing *ChannelModelPricing) bool {
 	return false
 }
 
+// hasExplicitChannelOrGroupRate 判断解析到的定价是否来自显式填写了单价（含按次价与区间单价、
+// 排除纯倍率卡）的分组或渠道定价卡。用于托管模型上游对 claude-* 的门禁：只要分组/渠道显式给了
+// 单价（包括带单价的 "*" 统一计价卡），计费就走该卡而不会落入全局 Claude 目录价。
+func hasExplicitChannelOrGroupRate(resolved *ResolvedPricing) bool {
+	if resolved == nil || (resolved.Source != PricingSourceGroup && resolved.Source != PricingSourceChannel) {
+		return false
+	}
+	return channelModelPricingHasExplicitRate(resolved.channelPricing)
+}
+
 // compositeAliasHasExplicitChannelPrice 判断公开别名是否具备针对该模型显式配置的渠道/分组定价
 // （排除裸 "*" 全局通配卡片与无单价的纯倍率卡片，避免 "*" 卡片把别名误留作计费模型）。
 // 与 lookupChannelPricingNormalized 对齐：同时支持字面名、Codex 归一化名与剥 ":tag" 名。
 func compositeAliasHasExplicitChannelPrice(resolved *ResolvedPricing, model string) bool {
-	if resolved == nil || (resolved.Source != PricingSourceGroup && resolved.Source != PricingSourceChannel) {
+	if !hasExplicitChannelOrGroupRate(resolved) {
 		return false
 	}
 	chPricing := resolved.channelPricing
-	if !channelModelPricingHasExplicitRate(chPricing) {
-		return false
-	}
 	targets := make([]string, 0, 3)
 	appendTarget := func(name string) {
 		normalized := normalizeChannelPricingModelName(name)
@@ -1200,14 +1222,7 @@ func (s *GatewayService) hasExplicitAdminPricing(ctx context.Context, apiKey *AP
 	if apiKey == nil || apiKey.Group == nil || strings.TrimSpace(model) == "" {
 		return false
 	}
-	if apiKey.Group.modelPricingFor(model) != nil {
-		return true
-	}
-	channelService := s.channelService
-	if channelService == nil && s.resolver != nil {
-		channelService = s.resolver.channelService
-	}
-	return channelService != nil && channelService.GetChannelModelPricing(ctx, apiKey.Group.ID, model) != nil
+	return hasExplicitChannelOrGroupRate(s.resolveBillingPricing(ctx, apiKey, model))
 }
 
 func (s *GatewayService) resolveBillingPricing(ctx context.Context, apiKey *APIKey, model string) *ResolvedPricing {
@@ -1461,11 +1476,4 @@ func usagePricingContext(ctx context.Context, apiKey *APIKey, quotaPlatform stri
 		return WithResolvedTargetPlatform(ctx, platform)
 	}
 	return ctx
-}
-
-func hasExplicitChannelOrGroupRate(resolved *ResolvedPricing) bool {
-	if resolved == nil || (resolved.Source != PricingSourceGroup && resolved.Source != PricingSourceChannel) {
-		return false
-	}
-	return channelModelPricingHasExplicitRate(resolved.channelPricing)
 }

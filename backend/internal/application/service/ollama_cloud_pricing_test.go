@@ -263,7 +263,7 @@ func TestApplyChannelOverrides_TaggedModelInheritsLookup(t *testing.T) {
 
 	resolved := &ResolvedPricing{Mode: BillingModeToken, Source: PricingSourceFallback}
 	resolved.BasePricing = &ModelPricing{InputPricePerToken: 0.15e-6, OutputPricePerToken: 0.6e-6}
-	resolver.applyChannelOverrides(context.Background(), groupID, "deepseek-v4-flash:0731", resolved)
+	resolved = resolver.Resolve(context.Background(), PricingInput{Model: "deepseek-v4-flash:0731", GroupID: &groupID})
 
 	require.Equal(t, PricingSourceChannel, resolved.Source)
 	require.NotNil(t, resolved.BasePricing)
@@ -279,7 +279,7 @@ func TestMatchGroupModelPricing_TaggedModelExactFallback(t *testing.T) {
 		},
 	}
 
-	cp := matchGroupModelPricing(group, "deepseek-v4-flash:0731")
+	cp := matchGroupModelPricingForSyncTest(group, "deepseek-v4-flash:0731")
 	require.NotNil(t, cp, "tagged request name must fall back to the exact bare-name group pricing")
 	require.NotNil(t, cp.InputPrice)
 	require.InDelta(t, 0.4e-6, *cp.InputPrice, 1e-12)
@@ -294,7 +294,7 @@ func TestMatchGroupModelPricing_TaggedNilWhenUnmatched(t *testing.T) {
 		},
 	}
 
-	require.Nil(t, matchGroupModelPricing(group, "deepseek-v4-flash:0731"))
+	require.Nil(t, matchGroupModelPricingForSyncTest(group, "deepseek-v4-flash:0731"))
 }
 
 // TestMatchGroupModelPricing_WildcardStillMatchesTagged 通配 "prefix*" 本就能
@@ -306,7 +306,7 @@ func TestMatchGroupModelPricing_WildcardStillMatchesTagged(t *testing.T) {
 		},
 	}
 
-	cp := matchGroupModelPricing(group, "gpt-oss:120b-cloud")
+	cp := matchGroupModelPricingForSyncTest(group, "gpt-oss:120b-cloud")
 	require.NotNil(t, cp)
 	require.NotNil(t, cp.InputPrice)
 	require.InDelta(t, 0.2e-6, *cp.InputPrice, 1e-12)
@@ -319,11 +319,11 @@ func TestMatchGroupModelPricing_BedrockDoubleKey(t *testing.T) {
 	bareEntry := tokenPricingForModels([]string{"us.anthropic.claude-sonnet-4-5-20250929-v1"}, 3.0)
 	group := &Group{ModelPricing: []ChannelModelPricing{taggedEntry, bareEntry}}
 
-	tagged := matchGroupModelPricing(group, "us.anthropic.claude-sonnet-4-5-20250929-v1:0")
+	tagged := matchGroupModelPricingForSyncTest(group, "us.anthropic.claude-sonnet-4-5-20250929-v1:0")
 	require.NotNil(t, tagged)
 	require.InDelta(t, 1e-6, *tagged.InputPrice, 1e-12)
 
-	bare := matchGroupModelPricing(group, "us.anthropic.claude-sonnet-4-5-20250929-v1")
+	bare := matchGroupModelPricingForSyncTest(group, "us.anthropic.claude-sonnet-4-5-20250929-v1")
 	require.NotNil(t, bare)
 	require.InDelta(t, 3e-6, *bare.InputPrice, 1e-12)
 }
@@ -355,7 +355,7 @@ func TestOllamaTaggedModelPricingConsistentAcrossSources(t *testing.T) {
 	group := &Group{ModelPricing: []ChannelModelPricing{
 		tokenPricingForModels([]string{"deepseek-v4-flash"}, 0.15),
 	}}
-	gp := matchGroupModelPricing(group, model)
+	gp := matchGroupModelPricingForSyncTest(group, model)
 	require.NotNil(t, gp)
 	require.InDelta(t, tierInput, *gp.InputPrice, 1e-12)
 }

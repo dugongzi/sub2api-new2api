@@ -94,7 +94,8 @@ func TestGatewayService_AnthropicPassthroughAndCountTokensUseSelectedBase(t *tes
 	passthroughReq, wireBody, err := svc.buildUpstreamRequestAnthropicAPIKeyPassthrough(context.Background(), c, account, body, "test-key")
 	require.NoError(t, err)
 	require.Equal(t, "https://ollama.com/v1/messages", passthroughReq.URL.String())
-	require.Equal(t, "test-key", passthroughReq.Header.Get("X-Api-Key"))
+	require.Equal(t, "Bearer test-key", passthroughReq.Header.Get("Authorization"))
+	require.Empty(t, passthroughReq.Header.Get("X-Api-Key"))
 	// Ollama Cloud DeepSeek 出站受 P2 的 max_tokens clamp 约束：256000 超 provider
 	// 硬上限（65535）会被上游 400，故压到 cap。与 W
 	// gateway_anthropic_base_url_test.go:95 的期望一致。
@@ -103,10 +104,12 @@ func TestGatewayService_AnthropicPassthroughAndCountTokensUseSelectedBase(t *tes
 	countPassthroughReq, err := svc.buildCountTokensRequestAnthropicAPIKeyPassthrough(context.Background(), c, account, body, "test-key")
 	require.NoError(t, err)
 	require.Equal(t, "https://ollama.com/v1/messages/count_tokens", countPassthroughReq.URL.String())
-	require.Equal(t, "test-key", countPassthroughReq.Header.Get("X-Api-Key"))
+	require.Equal(t, "Bearer test-key", countPassthroughReq.Header.Get("Authorization"))
+	require.Empty(t, countPassthroughReq.Header.Get("X-Api-Key"))
 
 	countReq, _, err := svc.buildCountTokensRequest(context.Background(), c, account, body, "test-key", "apikey", "deepseek-v4-flash", false)
 	require.NoError(t, err)
 	require.Equal(t, "https://ollama.com/v1/messages/count_tokens", countReq.URL.String())
-	require.Equal(t, "test-key", countReq.Header.Get("X-Api-Key"))
+	require.Equal(t, "Bearer test-key", countReq.Header.Get("Authorization"))
+	require.Empty(t, countReq.Header.Get("X-Api-Key"))
 }

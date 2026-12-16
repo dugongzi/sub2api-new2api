@@ -1349,6 +1349,15 @@ func (s *GatewayService) GetAvailableModelsWithError(ctx context.Context, groupI
 				hasUnobservedOAuth = true
 			}
 		}
+		if acc.IsOllamaCloud() && !acc.HasExplicitModelMapping() {
+			for _, model := range acc.GetOllamaCloudOutboundModels() {
+				hasExplicitMapping = true
+				if membership.Allows(model) {
+					modelSet[model] = struct{}{}
+				}
+			}
+			continue
+		}
 		mapping := acc.GetModelMapping()
 		if len(mapping) > 0 {
 			hasExplicitMapping = true

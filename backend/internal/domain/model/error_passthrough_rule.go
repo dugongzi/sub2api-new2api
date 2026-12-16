@@ -44,6 +44,9 @@ const (
 	PlatformMiniMax     = "minimax"
 	PlatformOpenCodeGo  = "opencode_go"
 	PlatformMultimodal  = "multimodal"
+	PlatformCommandCode = "command_code"
+	PlatformCline       = "cline"
+	PlatformOllamaCloud = "ollama_cloud"
 )
 
 // AllPlatforms 返回所有支持的平台列表
@@ -51,7 +54,7 @@ func AllPlatforms() []string {
 	return []string{
 		PlatformAnthropic, PlatformOpenAI, PlatformGemini, PlatformAntigravity, PlatformGrok,
 		PlatformKimi, PlatformZhipu, PlatformDeepseek, PlatformMiniMax, PlatformOpenCodeGo, PlatformTypeSafe,
-		PlatformMultimodal,
+		PlatformMultimodal, PlatformCommandCode, PlatformCline, PlatformOllamaCloud,
 	}
 }
 

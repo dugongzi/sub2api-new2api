@@ -236,7 +236,9 @@ func (r *ModelPricingResolver) applyTokenOverrides(chPricing *ChannelModelPricin
 			break
 		}
 	}
-	resolved.Intervals = filterValidIntervals(chPricing.Intervals)
+	if intervals := filterValidIntervals(chPricing.Intervals); len(intervals) > 0 {
+		resolved.Intervals = intervals
+	}
 
 	if resolved.BasePricing == nil {
 		// 基础目录无价且渠道/分组卡片未显式填写任何顶层单价（例如仅配置 "*" 峰谷或推理倍率）时，

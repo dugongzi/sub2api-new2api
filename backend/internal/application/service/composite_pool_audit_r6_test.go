@@ -101,6 +101,9 @@ func TestCompositePoolPublicAliasBilling_BothChainsBillConcreteModel(t *testing.
 		svc.channelService = chSvc
 		svc.resolver = NewModelPricingResolver(chSvc, bs)
 
+		testResult := &ForwardResult{Model: "gpt-5.4", UpstreamModel: "qwen3.5:397b"}
+		testFields := ChannelUsageFields{OriginalModel: "gpt-5.4", ChannelMappedModel: "gpt-5.4", BillingModelSource: BillingModelSourceChannelMapped}
+		require.Equal(t, "qwen3.5:397b", svc.recordUsageBillingModel(context.Background(), apiKey, &Account{ID: 13, Platform: PlatformOllamaCloud, Type: AccountTypeAPIKey}, testResult, testFields))
 		err := svc.RecordUsage(context.Background(), &RecordUsageInput{
 			Result: &ForwardResult{
 				RequestID:     "ollama_wildcard_card",

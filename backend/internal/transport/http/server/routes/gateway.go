@@ -3,6 +3,7 @@ package routes
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/domain"
 	"io"
 	"mime"
@@ -71,16 +72,6 @@ func RegisterGatewayRoutes(
 		}
 		h.Gateway.Models(c)
 	}
-	isOpenAIResponsesCompatibleGatewayPlatform := func(c *gin.Context) bool {
-		switch getGroupPlatform(c) {
-		case service.PlatformOpenAI, service.PlatformGrok,
-			service.PlatformKimi, service.PlatformZhipu, service.PlatformDeepseek, service.PlatformMiniMax,
-			service.PlatformOpenCodeGo:
-			return true
-		default:
-			return false
-		}
-	}
 	isOpenAIOnlyEndpointGatewayPlatform := func(c *gin.Context) bool {
 		return getGroupPlatform(c) == service.PlatformOpenAI
 	}
@@ -110,19 +101,11 @@ func RegisterGatewayRoutes(
 		h.OpenAIGateway.XSearch(c)
 	}
 	countTokensHandler := func(c *gin.Context) {
-		switch getGroupPlatform(c) {
-		case service.PlatformOpenAI, service.PlatformKimi, service.PlatformZhipu, service.PlatformDeepseek,
-			service.PlatformMiniMax, service.PlatformOpenCodeGo:
-			h.OpenAIGateway.CountTokens(c)
-		case service.PlatformGrok:
-			h.OpenAIGateway.GrokCountTokens(c)
-		default:
-			if isMultimodalGatewayPlatform(c) {
-				rejectMultimodalTextEndpoint(c, "Count Tokens API")
-				return
-			}
-			h.Gateway.CountTokens(c)
+		if isMultimodalGatewayPlatform(c) {
+			rejectMultimodalTextEndpoint(c, "Count Tokens API")
+			return
 		}
+		dispatchOpenAICompatibleCountTokens(c, h.OpenAIGateway.CountTokens, h.OpenAIGateway.GrokCountTokens, h.Gateway.CountTokens)
 	}
 	imagesHandler := func(c *gin.Context) {
 		switch getGroupPlatform(c) {
@@ -749,6 +732,51 @@ func compositeTargetPlatformMiddleware(resolver *service.CompositeRouteResolver)
 				c.Abort()
 				return
 			}
+			if decision.OAuthAmbiguous() {
+				service.MarkOpsClientBusinessLimited(c, service.OpsClientBusinessLimitedReasonLocalModelConfiguration)
+				c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": gin.H{"type": "invalid_request_error", "message": decision.AmbiguousMessage()}})
+				return
+			}
+			if !decision.Matched {
+				if !compositeRouteResolutionRequired(c.Request.URL.Path) {
+					// 非文本端点（Seedance 任务、媒体等）由 handler 按自身平台语义处理。
+					resetRequestBody(c, body)
+					c.Next()
+					return
+				}
+				// 文本端点的模型既无显式路由、也无账号映射/候选池可归入具体平台：
+				// 继续放行只会落到通用网关并按通用协议报错。对 composite 在入口明确
+				// 以请求错误拒绝（带模型名与原因），信封按入站 endpoint 协议选择。
+				writeCompositeRouteAdmissionError(c, http.StatusBadRequest, fmt.Sprintf("Model %q cannot be resolved to any platform in this composite group (%s)", model, decision.Reason))
+				return
+			}
+			if isCompositePoolResponsesContinuation(c, decision, body) {
+				// 续链绑定只由 OpenAI 网关链创建，归属账号必然属于 OpenAI 兼容族：候选池收窄到
+				// 兼容族后由 OpenAI handler 按归属账号钉住与守卫，避免跨族池选到无该响应状态的
+				// 账号（静默丢失上下文或跨租户续链）。
+				decision.CandidatePlatforms = openAICompatibleCandidatePlatforms(decision.CandidatePlatforms)
+				if len(decision.CandidatePlatforms) == 0 {
+					writeCompositeRouteAdmissionError(c, http.StatusBadRequest, fmt.Sprintf("Model %q has no OpenAI-compatible account in this composite group to continue previous_response_id; resend the full conversation without previous_response_id", model))
+					return
+				}
+			} else if isCompositePoolResponsesCompact(c, decision, body) {
+				// /responses/compact（含裸 /responses 的 compaction_trigger v1/v2）仅由 OpenAI 网关链
+				// 支持（含 compact 归一化、渠道限制与心跳）：跨族候选池收窄到 OpenAI 兼容族，
+				// 避免落入通用网关按普通 Responses 误转协议。
+				decision.CandidatePlatforms = openAICompatibleCandidatePlatforms(decision.CandidatePlatforms)
+				if len(decision.CandidatePlatforms) == 0 {
+					writeCompositeRouteAdmissionError(c, http.StatusBadRequest, fmt.Sprintf("Model %q has no OpenAI-compatible account in this composite group to support /responses/compact", model))
+					return
+				}
+			} else if isCompositePoolResponsesInputTokens(c, decision) {
+				// /responses/input_tokens 为免计费 token 预检端点，仅由 OpenAI 网关链支持：
+				// 跨族候选池收窄到 OpenAI 兼容族，防止落入通用网关触发真实推理并扣费。
+				decision.CandidatePlatforms = openAICompatibleCandidatePlatforms(decision.CandidatePlatforms)
+				if len(decision.CandidatePlatforms) == 0 {
+					writeCompositeRouteAdmissionError(c, http.StatusBadRequest, fmt.Sprintf("Model %q has no OpenAI-compatible account in this composite group to support /responses/input_tokens", model))
+					return
+				}
+			}
 			if decision.Matched {
 				c.Request = c.Request.WithContext(service.WithCompositeRouteDecision(c.Request.Context(), decision))
 				if upstreamModel := strings.TrimSpace(decision.UpstreamModel); upstreamModel != "" && upstreamModel != model && gjson.ValidBytes(body) {
@@ -813,7 +841,9 @@ func compositeGeminiTargetPlatformMiddleware(resolver *service.CompositeRouteRes
 					return
 				}
 				if decision.Matched {
-					c.Request = c.Request.WithContext(service.WithCompositeRouteDecision(c.Request.Context(), decision))
+					if narrowed, ok := narrowCompositeDecisionForGeminiEndpoint(decision); ok {
+						c.Request = c.Request.WithContext(service.WithCompositeRouteDecision(c.Request.Context(), narrowed))
+					}
 				}
 			}
 			if _, resolved := service.ResolvedTargetPlatformFromContext(c.Request.Context()); !resolved {
@@ -929,4 +959,39 @@ func compositeRouteEndpointForPath(path string) string {
 	default:
 		return service.CompositeRouteEndpointAny
 	}
+}
+
+func narrowCompositeDecisionForGeminiEndpoint(decision service.CompositeRouteDecision) (service.CompositeRouteDecision, bool) {
+	if decision.Source != service.CompositeRouteSourceAccount && decision.Source != service.CompositeRouteSourceAccountPool {
+		return decision, true
+	}
+	isGeminiCapable := func(platform string) bool {
+		return platform == service.PlatformGemini || platform == service.PlatformAntigravity
+	}
+	if target := strings.TrimSpace(decision.TargetPlatform); target != "" {
+		if !isGeminiCapable(target) {
+			return service.CompositeRouteDecision{}, false
+		}
+		return decision, true
+	}
+	narrowed := make([]string, 0, len(decision.CandidatePlatforms))
+	for _, p := range decision.CandidatePlatforms {
+		if isGeminiCapable(p) {
+			narrowed = append(narrowed, p)
+		}
+	}
+	if len(narrowed) == 0 {
+		return service.CompositeRouteDecision{}, false
+	}
+	decision.Source = service.CompositeRouteSourceAccount
+	if len(narrowed) == 1 {
+		decision.TargetPlatform = narrowed[0]
+	} else {
+		decision.TargetPlatform = service.PlatformGemini
+	}
+	decision.CandidatePlatforms = nil
+	if strings.TrimSpace(decision.UpstreamModel) == "" {
+		decision.UpstreamModel = decision.PublicModel
+	}
+	return decision, true
 }

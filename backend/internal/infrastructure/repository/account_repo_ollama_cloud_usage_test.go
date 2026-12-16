@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"regexp"
-	"slices"
 	"testing"
 	"time"
 
@@ -338,4 +337,34 @@ func TestUpdateCredentialsCleanupBranchRequiresChangedCredentials(t *testing.T) 
 
 	require.NoError(t, err)
 	require.NoError(t, mock.ExpectationsWereMet())
+}
+
+func TestBulkUpdateOllamaBaseURLNullSafeAndSyncsAPIBaseURLs(t *testing.T) {
+	t.Run("null_base_url_uses_coalesce_null_safe_cleanup", func(t *testing.T) {
+		exec := &recordingSQLExecutor{result: rowsAffectedResult(1)}
+		repo := newAccountRepositoryWithSQL(nil, exec, nil)
+
+		_, err := repo.BulkUpdate(context.Background(), []int64{17}, service.AccountBulkUpdate{
+			Credentials: map[string]any{"base_url": nil},
+		})
+		require.NoError(t, err)
+		require.NotEmpty(t, exec.execQueries)
+		query := normalizeSQLWhitespace(exec.execQueries[0])
+		require.Contains(t, query, "COALESCE(NOT ("+ollamaCloudBaseURLMatchesSQL("credentials ->> 'base_url'"))
+		require.Contains(t, query, "), true)")
+	})
+
+	t.Run("non_empty_base_url_syncs_existing_ollama_cloud_api_base_urls_per_row", func(t *testing.T) {
+		exec := &recordingSQLExecutor{result: rowsAffectedResult(2)}
+		repo := newAccountRepositoryWithSQL(nil, exec, nil)
+
+		_, err := repo.BulkUpdate(context.Background(), []int64{17, 18}, service.AccountBulkUpdate{
+			Credentials: map[string]any{"base_url": "https://relay.example.com/v1"},
+		})
+		require.NoError(t, err)
+		require.NotEmpty(t, exec.execQueries)
+		query := normalizeSQLWhitespace(exec.execQueries[0])
+		require.Contains(t, query, "WHEN platform = 'ollama_cloud' AND jsonb_typeof(credentials -> 'api_base_urls') = 'object'")
+		require.Contains(t, query, "jsonb_build_object('api_base_urls'")
+	})
 }

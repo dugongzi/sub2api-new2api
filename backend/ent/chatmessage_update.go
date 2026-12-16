@@ -4,7 +4,7 @@ package ent
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/jsontext"
 	"errors"
 	"fmt"
 	"time"
@@ -137,13 +137,13 @@ func (_u *ChatMessageUpdate) ClearReplyToID() *ChatMessageUpdate {
 }
 
 // SetMetadata sets the "metadata" field.
-func (_u *ChatMessageUpdate) SetMetadata(v json.RawMessage) *ChatMessageUpdate {
+func (_u *ChatMessageUpdate) SetMetadata(v jsontext.Value) *ChatMessageUpdate {
 	_u.mutation.SetMetadata(v)
 	return _u
 }
 
 // AppendMetadata appends value to the "metadata" field.
-func (_u *ChatMessageUpdate) AppendMetadata(v json.RawMessage) *ChatMessageUpdate {
+func (_u *ChatMessageUpdate) AppendMetadata(v jsontext.Value) *ChatMessageUpdate {
 	_u.mutation.AppendMetadata(v)
 	return _u
 }
@@ -607,13 +607,13 @@ func (_u *ChatMessageUpdateOne) ClearReplyToID() *ChatMessageUpdateOne {
 }
 
 // SetMetadata sets the "metadata" field.
-func (_u *ChatMessageUpdateOne) SetMetadata(v json.RawMessage) *ChatMessageUpdateOne {
+func (_u *ChatMessageUpdateOne) SetMetadata(v jsontext.Value) *ChatMessageUpdateOne {
 	_u.mutation.SetMetadata(v)
 	return _u
 }
 
 // AppendMetadata appends value to the "metadata" field.
-func (_u *ChatMessageUpdateOne) AppendMetadata(v json.RawMessage) *ChatMessageUpdateOne {
+func (_u *ChatMessageUpdateOne) AppendMetadata(v jsontext.Value) *ChatMessageUpdateOne {
 	_u.mutation.AppendMetadata(v)
 	return _u
 }

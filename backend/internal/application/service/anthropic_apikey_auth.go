@@ -16,7 +16,7 @@ const (
 // Anthropic API-key accounts. Missing or invalid values keep the historical
 // x-api-key behavior.
 func (a *Account) GetAnthropicAPIKeyAuthScheme() string {
-	if a == nil || a.Platform != PlatformAnthropic || a.Type != AccountTypeAPIKey {
+	if a == nil || (a.Platform != PlatformAnthropic && !a.IsMultiProtocolAPIKey()) || a.Type != AccountTypeAPIKey {
 		return AnthropicAPIKeyAuthSchemeXAPIKey
 	}
 
@@ -33,11 +33,7 @@ func isOllamaCloudAnthropicAuthBaseURL(baseURL string) bool {
 	return isOllamaCloudOutboundBaseURL(baseURL)
 }
 
-// setAnthropicAPIKeyAuthHeader 的 Ollama Cloud 强制 Bearer 分支移植自 W
-// backend/internal/service/anthropic_apikey_auth.go:51-55。
-// 偏差：W 将 baseURL 改为必填参数并在 7 个网关调用点传入；L 保留可变参数，
-// 既有 6 个网关调用点未传 baseURL（行为不变，W 调用点改造不在 G4 范围），
-// 仅 G4 的自适应连接测试传入。
+// Select authentication from the same protocol base used for the outbound request.
 func setAnthropicAPIKeyAuthHeader(header http.Header, account *Account, token string, baseURL ...string) {
 	if len(baseURL) > 0 && account.Type == AccountTypeAPIKey && isOllamaCloudAnthropicAuthBaseURL(baseURL[0]) {
 		header.Set("Authorization", "Bearer "+token)

@@ -369,6 +369,7 @@ const defaultClientTab = computed(() => {
       case 'zhipu':
       case 'deepseek':
       case 'minimax':
+      case 'ollama_cloud':
       case 'opencode_go':
         return 'codex'
     case 'gemini':
@@ -519,6 +520,7 @@ const clientTabs = computed((): TabConfig[] => {
       case 'zhipu':
       case 'deepseek':
       case 'minimax':
+      case 'ollama_cloud':
       case 'opencode_go':
         return [
           { id: 'claude', label: t('keys.useKeyModal.cliTabs.claudeCode'), icon: TerminalIcon },
@@ -568,7 +570,7 @@ const currentTabs = computed(() => {
   return shellTabs
 })
 
-const routedCodexGroups = ['anthropic', 'gemini', 'antigravity', 'deepseek', 'minimax', 'composite'] as const
+const routedCodexGroups = ['anthropic', 'gemini', 'antigravity', 'deepseek', 'minimax', 'ollama_cloud', 'composite'] as const
 const usesRoutedCodex = computed(() => activeClientTab.value === 'codex' && routedCodexGroups.some(group => group === props.platform))
 
 const platformDescription = computed(() => {

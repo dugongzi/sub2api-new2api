@@ -187,7 +187,11 @@ func (r *channelMonitorRequestTemplateRepository) applyToMonitorsWithClient(
 			WHEN COALESCE(extra_headers, '{}'::jsonb) ? ($2::text)
 			THEN jsonb_build_object($2::text, COALESCE(extra_headers, '{}'::jsonb) -> ($2::text))
 			ELSE '{}'::jsonb
-		END
+		END || COALESCE((
+			SELECT jsonb_object_agg(key, value)
+			FROM jsonb_each(COALESCE(extra_headers, '{}'::jsonb))
+			WHERE key LIKE 'sub2api:%'
+		), '{}'::jsonb)
 		WHERE template_id = $3
 		  AND id = ANY($4)
 		  AND provider = $5
