@@ -160,7 +160,8 @@ func TestSystemPlatformQuotas_WriteReadRoundTrip(t *testing.T) {
 	ten := 10.0
 	ss := &SystemSettings{
 		DefaultPlatformQuotas: map[string]*DefaultPlatformQuotaSetting{
-			"anthropic": {DailyLimitUSD: &ten, WeeklyLimitUSD: nil, MonthlyLimitUSD: nil},
+			"anthropic":    {DailyLimitUSD: &ten, WeeklyLimitUSD: nil, MonthlyLimitUSD: nil},
+			"ollama_cloud": {DailyLimitUSD: &ten},
 		},
 	}
 	if err := svc.UpdateSettings(ctx, ss); err != nil {
@@ -171,6 +172,8 @@ func TestSystemPlatformQuotas_WriteReadRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	require.NotNil(t, got["ollama_cloud"])
+	require.Equal(t, &ten, got["ollama_cloud"].DailyLimitUSD)
 	// 平台补齐契约：无论写了几个 platform，读回必须含全部允许平台
 	for _, p := range AllowedQuotaPlatforms {
 		if _, ok := got[p]; !ok {
