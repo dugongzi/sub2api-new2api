@@ -103,6 +103,7 @@ func (r Reply) context(status int, clone string) []byte {
 	return append(aad, clone...)
 }
 func (r Reply) Seal(status int, b []byte, clone string) []byte {
+	// #nosec G407 -- NewGCMWithRandomNonce generates and prepends a fresh nonce. Its nonce argument must be empty.
 	return r.aead.Seal(nil, nil, b, r.context(status, clone))
 }
 func (r Reply) Open(status int, b []byte, clone string) ([]byte, error) {

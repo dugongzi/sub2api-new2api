@@ -140,6 +140,7 @@ func (s Store) Open(ctx context.Context, a Auth, id, mode, profile string, peer 
 	if err != nil {
 		return State{}, err
 	}
+	// #nosec G407 -- NewGCMWithRandomNonce generates and prepends a fresh nonce. Its nonce argument must be empty.
 	wrapped := wrap.Seal(nil, nil, key.Bytes(), checkpointScope(profile))
 	_, err = tx.ExecContext(ctx, `INSERT INTO site_migration_jobs(id,owner,mode,profile,local_public,wrapped_private,peer_public,ordinary_users_only)
         VALUES($1,$2,$3,$4,$5,$6,NULLIF($7::bytea,''::bytea),$8) ON CONFLICT(id) DO NOTHING`, id, a.Owner, mode, profile, key.PublicKey().Bytes(), wrapped, peer, profile == "clone")

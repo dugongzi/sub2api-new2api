@@ -38,6 +38,7 @@ func (w *panelTransfer) complete(ctx context.Context, dst State, render func(io.
 		if len(b) == 0 {
 			return nil
 		}
+		// #nosec G407 -- NewGCMWithRandomNonce generates and prepends a fresh nonce. Its nonce argument must be empty.
 		res, err := db.ExecContext(ctx, "INSERT INTO site_migration_panel_reports(job,attempt,part,ciphertext) SELECT id,attempt,$3,$4 FROM site_migration_panel_jobs WHERE id=$1 AND attempt=$2", w.job.ID, w.attempt, n, aead.Seal(nil, nil, b, reportAAD(n)))
 		if err != nil {
 			return err

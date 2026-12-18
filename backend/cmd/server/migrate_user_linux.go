@@ -31,5 +31,6 @@ func migrationImageUser() error {
 	if err != nil {
 		return err
 	}
+	// #nosec G702 -- fixed su-exec path, fixed unprivileged user and current executable. Arguments are passed verbatim without a shell.
 	return syscall.Exec("/sbin/su-exec", append([]string{"su-exec", "sub2api", executable}, os.Args[1:]...), os.Environ())
 }
