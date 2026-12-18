@@ -31,12 +31,14 @@ func TestSelectAccountForAIStudioEndpointsWithExclusions(t *testing.T) {
 	accounts := []Account{
 		{
 			ID:          1,
+			Platform:    PlatformGemini,
 			Type:        AccountTypeAPIKey,
 			Priority:    0,
 			Credentials: map[string]any{"api_key": "first"},
 		},
 		{
 			ID:          2,
+			Platform:    PlatformGemini,
 			Type:        AccountTypeAPIKey,
 			Priority:    1,
 			Credentials: map[string]any{"api_key": "second"},
@@ -88,4 +90,18 @@ func TestSelectAccountForAIStudioEndpointsFallsBackAcrossAPIKeyGroups(t *testing
 	require.Equal(t, []int64{firstID, secondID}, calls)
 	require.Equal(t, secondID, *apiKey.GroupID)
 	require.Same(t, second, apiKey.Group)
+}
+
+func TestGeminiMetadataSkipsMappedAndNonGeminiAccounts(t *testing.T) {
+	accounts := []Account{
+		{ID: 1, Platform: PlatformGemini, Type: AccountTypeAPIKey, Credentials: map[string]any{"model_mapping": map[string]any{"public": "private"}}},
+		{ID: 2, Platform: PlatformAntigravity, Type: AccountTypeOAuth},
+		{ID: 3, Platform: PlatformGemini, Type: AccountTypeAPIKey, Priority: 99},
+	}
+	svc := &GeminiMessagesCompatService{accountRepo: aiStudioSchedulingAccountRepo{accounts: accounts}, cfg: &config.Config{RunMode: config.RunModeSimple}}
+	selected, err := svc.SelectAccountForAIStudioEndpoints(context.Background(), nil)
+	require.NoError(t, err)
+	require.Equal(t, int64(3), selected.ID)
+	_, err = svc.SelectAccountForAIStudioEndpointsWithExclusions(context.Background(), nil, map[int64]struct{}{3: {}})
+	require.ErrorIs(t, err, ErrNoAvailableAccounts)
 }

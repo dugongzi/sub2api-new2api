@@ -876,3 +876,23 @@ func TestAntigravityCompatInterleavedThoughtChunksResetIdleTimeout(t *testing.T)
 	require.Contains(t, out, "event: response.completed")
 	require.NotContains(t, out, "stream_timeout")
 }
+
+func TestBuildAntigravityCompatGeminiBody_BillingHeader(t *testing.T) {
+	const header = "x-anthropic-billing-header: cch=abc;"
+	svc := &AntigravityGatewayService{}
+	for _, tail := range []string{"x-anthropic-billing-header:value", "  Hello"} {
+		request, err := convertAntigravityCompatResponsesToAnthropic(&apicompat.ResponsesRequest{
+			Model:        "gemini-2.5-flash",
+			Instructions: header + "\n" + header + "\n" + tail,
+			Input:        json.RawMessage(`"hi"`),
+		})
+		require.NoError(t, err)
+		body, err := json.Marshal(request)
+		require.NoError(t, err)
+		wrapped, err := svc.buildAntigravityCompatGeminiBody(context.Background(), body, nil, "project-1", request.Model)
+		require.NoError(t, err)
+		if got := gjson.GetBytes(wrapped, "request.systemInstruction.parts.1.text").String(); got != tail {
+			t.Errorf("system text = %q, want %q", got, tail)
+		}
+	}
+}
