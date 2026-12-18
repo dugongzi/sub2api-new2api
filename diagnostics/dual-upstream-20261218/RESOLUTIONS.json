@@ -1115,6 +1115,90 @@
       ],
       "diff_review_closed": false,
       "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "436460a1beb67d4073f21d322abb312b68e92d6b",
+      "pr": [],
+      "net_diff_sha256": "cc3380ae2beb24351019bb04a7beaadbedeedc46c991da48f3fa395dd0974be4",
+      "decision": "adapted",
+      "reason": "Standard-library timing wheel with replacement, cancellation, panic and stop tests",
+      "local_commit": "14ed56c96be1b3304dae21e6ddd040d954ffc2de",
+      "evidence": [
+        "wheel-1.log"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": true
+    },
+    {
+      "source": "N",
+      "source_sha": "4598f5701f9d6b636240fdb5401883106c1c041f",
+      "pr": [],
+      "net_diff_sha256": "06cbd624abd493b376ddfa6a03ba852c8f847524d9e072eefae4aada4c7f1505",
+      "decision": "adaptation-under-review",
+      "reason": "Rate snapshot and durable invalidation subset. Other optimizations pending.",
+      "local_commit": "2776881904a1c149c8fdd43d20e7b93b723f5b13",
+      "evidence": [
+        "integration-full-12.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "57ab4844a9270c25a86970d317a32e8570f03abc",
+      "pr": [],
+      "net_diff_sha256": "9a3cf1c06711964923b035561e0dffe3458454341a98176c5b77df45707a2398",
+      "decision": "adapted",
+      "reason": "DeepSeek group pricing from schema through UI and billing",
+      "local_commit": "f529199736c2f3c4469e71a9cb635e2c3b498b7e",
+      "evidence": [
+        "sub-unit-1.log"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": true
+    },
+    {
+      "source": "N",
+      "source_sha": "366e024adbcb4ed6680b0b089697ee2bab4c9a32",
+      "pr": [],
+      "net_diff_sha256": "41adc647d24b92271c321832808c73bf16ac77aa4ff554b59b8a45cf80589df8",
+      "decision": "adapted",
+      "reason": "Composite group pricing control",
+      "local_commit": "f529199736c2f3c4469e71a9cb635e2c3b498b7e",
+      "evidence": [
+        "deep-front-2.log"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": true
+    },
+    {
+      "source": "N",
+      "source_sha": "9ebd929ab939524a161ad0b84e62dd1890d41305",
+      "pr": [],
+      "net_diff_sha256": "40ed1635d62d4422960ee1272e4bacf3c3675c89ae3d45a9bd1bc7643a7675c6",
+      "decision": "adaptation-under-review",
+      "reason": "Subscription receipts and first-turn release (ac6fb33887). Gemini and resource placement review pending.",
+      "local_commit": "d82a541318562bc4cdae8380cdddb63588976ab2",
+      "evidence": [
+        "integration-full-15.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "2dc87a8249074b52290f27154c5da031c854e876",
+      "pr": [],
+      "net_diff_sha256": "5c61fa6bc3329009a633496f029d37dcac4f2e11b0e8980d962ad7a3a960213d",
+      "decision": "adaptation-under-review",
+      "reason": "Catalog image price opt-in; local interval converter copies the base before overrides",
+      "local_commit": "af9988569f596bac9c4a4b44f89cb74e10da648c",
+      "evidence": [
+        "pricing-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
     }
   ],
   "notes": [

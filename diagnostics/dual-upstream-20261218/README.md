@@ -47,6 +47,22 @@
 
 在仓库根目录挂载为 /src 的 Go 1.27.5 临时容器中运行 `sh diagnostics/dual-upstream-20261218/mixed.sh`。脚本要求专用的 dual_mixed_ 测试库和 Redis。仅在容器临时目录注入 mixed_test.go.txt。基线 c0c7121fc 和 f5048739ef 两个进程交叠运行，使用真实 SettingRepository 读写合成配额 JSON，并校验 Redis 键。故意让 999_dual_fault.sql 在建表后执行除零，验证表和迁移回执均未残留。随后重新启动基线进程并复查双向读写。mixed-1.log 和 mixed-2.log 的三个 TestDualRolling 分别 PASS，退出码 0。范围限于仓储进程，不涉及部署环境。
 
+### 2026-12-19 复验
+
+最新代码检查点 `9282fd4301`。此前并行运行时 TLS 1600 并发握手、大帧和前端 locale 用例发生超时，保留 unit-full-18、unit-full-19 和 deep-front-1 日志。复跑限制包并行度，断言未改。
+
+| 工作目录与命令 | 真实输出 | 本地日志 |
+| --- | --- | --- |
+| 根目录 `make test-backend` | 0 issues. | make-test-backend-21.log |
+| backend `go test -p 1 -tags=unit ./...` | service 331.021s，repository 14.397s | unit-full-21.log |
+| backend `go test -tags=integration ./... -timeout 20m -count=1` | service 173.020s，repository 57.194s | integration-full-18.log |
+| frontend `pnpm run test:run --maxWorkers=5` | 612 files，4302 passed | pricing-front-all.log |
+| 根目录 `make test-frontend` | 31 files，343 passed | pricing-make-front.log |
+| 根目录 `docker build --progress=plain -t sub2api-dual-verification:9282fd4301 -` | #45 DONE 7.4s | production-build-6.log |
+| backend `make generate` | 忽略换行差异，Ent、Wire、go.mod、go.sum 一致 | generate-4.log |
+
+新增迁移 396–399 覆盖倍率失效、分组峰谷定价、订阅回执和图片价格继承。mixed-3.log 在 af9988569f 和基线之间复跑双向读写、失败迁移回滚和基线重启，三阶段均 PASS，数据库含 372 条迁移。其后两次提交仅涉及 WebSocket 处理和测试。N 独有的方舟媒体协议及历史 PR 语义核对仍待处理。
+
 ## 8. 最终验收清单
 
 以下均为待执行条件。日志记录工作目录、精确源码 SHA、命令、退出码、关键输出和环境。失败首次记录必须保留，基线存在的失败另列影响范围，不能记为 PASS。

@@ -1594,3 +1594,4 @@ Local start `9ef4a3ff1`, upstream range `874e1b337..b0d971761`. The first-parent
 - `make test-backend` 返回 0 issues，unit 和隔离 integration 全量通过。前端全量 612 文件、4301 项通过，make test-frontend 343 项通过。生产镜像构建成功，未部署。
 - 迁移 391–395 将隔离库已应用记录从 363 增至 368，重复初始化和旧版初始化均未更改原记录。混合版本仓储读写和迁移失败回退已复验通过，详见 mixed-2.log。N #266 后台时间轮已移植到 14ed56c96b，普通测试、lint、unit 及隔离集成测试通过。来源语义核验仍在进行。
 - 详见[本轮验收记录](../diagnostics/dual-upstream-20261218/README.md)。未合入 main，未推送。
+- 2026-12-19 复验 `9282fd4301`，新增 396–399 及首轮 WebSocket 预留释放。后端普通、lint、串行 unit、隔离 integration、前端 4302 项和生产构建通过。混合驱动演练覆盖 372 条迁移。仍在 7/8。
