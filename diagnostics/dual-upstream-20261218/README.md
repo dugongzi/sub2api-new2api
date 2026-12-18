@@ -85,6 +85,9 @@
 - 8074498550 的 `go test -tags=unit ./internal/transport/http/handler -run Gemini -count=1` 返回 ok 0.211s，覆盖 PATCH 和 DELETE 冲突及释放。
 - `sh diagnostics/dual-upstream-20261218/mixed.sh` 在隔离环境 dual_mixed_4 使用 c0c7121fc 和 2f3fcaf032。新旧驱动双向读写、失败 DDL 回滚无回执、基线重启三次 TestDualRolling 均 PASS（0.52s、0.12s、0.01s）。schema_migrations 共 373 条，确认 idx_accounts_openai_auto_reset_scan 存在。
 
+- e8c35c19e9 的 `go test -tags=unit ./internal/application/service ./internal/platform/config ./internal/transport/http/handler -run Gemini -count=1` 返回 20.872s、0.070s、0.077s。隔离库 `go test -tags=integration ./internal/infrastructure/repository -run GeminiCachedContentConcurrentCapacity -count=3 -v` 返回 ok 0.519s，未对真实上游发请求。
+- e24d8bb024 的 `go test -tags=unit ./internal/application/service ./internal/transport/http/handler -run 'ProfitControl|BillingRate|KeyBilling|WSTurn|MediaStudioBaseRate' -count=1` 返回 ok 0.249s、0.071s。
+
 ## 8. 最终验收清单
 
 以下均为待执行条件。日志记录工作目录、精确源码 SHA、命令、退出码、关键输出和环境。失败首次记录必须保留，基线存在的失败另列影响范围，不能记为 PASS。

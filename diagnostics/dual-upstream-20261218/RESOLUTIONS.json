@@ -1136,7 +1136,7 @@
       "pr": [],
       "net_diff_sha256": "06cbd624abd493b376ddfa6a03ba852c8f847524d9e072eefae4aada4c7f1505",
       "decision": "adaptation-under-review",
-      "reason": "Rate snapshot and durable invalidation subset. Other optimizations pending. Billing confirmation. Token count response caps. Bounded recent usage deduplication.",
+      "reason": "Rate snapshot and durable invalidation subset. Other optimizations pending. Billing confirmation. Token count response caps. Bounded recent usage deduplication. Rate snapshots for profit control, estimates and WS turns.",
       "local_commit": "2776881904a1c149c8fdd43d20e7b93b723f5b13",
       "evidence": [
         "integration-full-12.log"
@@ -1146,7 +1146,8 @@
       "additional_commits": [
         "c695f5e29268d859550850b8e0ad73fd70f3a065",
         "b73fb2e40fc4dd7ed9c7ece7dcb50f19f8fdfa8a",
-        "9fda6b16160625353f142942d49364dfd1224aaf"
+        "9fda6b16160625353f142942d49364dfd1224aaf",
+        "e24d8bb02458aa832cb47192dfac8c0ab9af1996"
       ]
     },
     {
@@ -1666,6 +1667,20 @@
         "README.md"
       ],
       "reason": "Owner-only task GET and DELETE on four registered routes."
+    },
+    {
+      "source": "N",
+      "source_sha": "b735da0b830f5f9f65ba8bbf9f1912c7210e72c0",
+      "pr": [],
+      "net_diff_sha256": "7d1abbc9f86ed8a69ec5f978d94e80a29762a1e1340f035be624e75bcb384510",
+      "decision": "adaptation-under-review",
+      "local_commit": "e8c35c19e956a01c9d443e4391ca3d9162bc53fc",
+      "diff_review_closed": false,
+      "capability_complete": false,
+      "evidence": [
+        "README.md"
+      ],
+      "reason": "Configurable capacity and storage billing. Retain local TTL and default unlimited key capacity."
     }
   ],
   "notes": [
