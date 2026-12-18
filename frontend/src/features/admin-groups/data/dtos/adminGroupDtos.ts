@@ -115,6 +115,7 @@ export interface CreateGroupRequest {
   weekly_limit_usd?: number | null
   monthly_limit_usd?: number | null
   long_context_pricing_enabled?: boolean
+  deepseek_peak_pricing_enabled?: boolean
   force_openai_fast?: boolean
   force_openai_ultrafast?: boolean
   free_openai_fast?: boolean

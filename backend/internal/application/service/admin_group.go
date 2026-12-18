@@ -510,6 +510,10 @@ func (s *adminServiceImpl) CreateGroup(ctx context.Context, input *CreateGroupIn
 	if input.LongContextPricingEnabled != nil {
 		longContextPricingEnabled = *input.LongContextPricingEnabled
 	}
+	deepSeekPeakPricingEnabled := true
+	if input.DeepSeekPeakPricingEnabled != nil {
+		deepSeekPeakPricingEnabled = *input.DeepSeekPeakPricingEnabled
+	}
 	maxReasoningEffort, err := normalizeMaxReasoningEffortForPlatform(platform, input.MaxReasoningEffort)
 	if err != nil {
 		return nil, infraerrors.Newf(http.StatusBadRequest, "INVALID_MAX_REASONING_EFFORT", "%v", err)
@@ -685,6 +689,7 @@ func (s *adminServiceImpl) CreateGroup(ctx context.Context, input *CreateGroupIn
 		WeeklyLimitUSD:                  weeklyLimit,
 		MonthlyLimitUSD:                 monthlyLimit,
 		LongContextPricingEnabled:       longContextPricingEnabled,
+		DeepSeekPeakPricingEnabled:      deepSeekPeakPricingEnabled,
 		ModelPricing:                    modelPricing,
 		AllowImageGeneration:            allowImageGeneration,
 		OpenAIForceImageTool:            input.OpenAIForceImageTool && groupSupportsOpenAIForceImageTool(platform) && allowImageGeneration,
@@ -916,6 +921,9 @@ func (s *adminServiceImpl) UpdateGroup(ctx context.Context, id int64, input *Upd
 	}
 	if input.LongContextPricingEnabled != nil {
 		group.LongContextPricingEnabled = *input.LongContextPricingEnabled
+	}
+	if input.DeepSeekPeakPricingEnabled != nil {
+		group.DeepSeekPeakPricingEnabled = *input.DeepSeekPeakPricingEnabled
 	}
 	if input.ModelPricing != nil || (group.Platform != previousPlatform && len(group.ModelPricing) > 0) {
 		pricing := group.ModelPricing

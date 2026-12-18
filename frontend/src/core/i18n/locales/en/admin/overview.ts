@@ -1159,6 +1159,8 @@ export default {
       modelPricing: {
         title: 'Per-model group pricing',
         description: 'Overrides channel and built-in prices for matching models. Long-context tiers come from official presets; token cards only set the base rate. Use per-request tiers for media and audio variants.',
+        deepseekPeak: 'Use DeepSeek official peak/off-peak pricing',
+        deepseekPeakHint: 'When enabled, DeepSeek default prices double during the official peak hours (Beijing weekdays 09:00-12:00 and 14:00-18:00). When disabled, the off-peak price applies all day. Channel and group prices are not affected.',
         longContext: 'Enable long-context tier pricing',
         longContextHint: 'When enabled, official or channel long-context tiers apply. When disabled, token models stay on the first-tier base rate unless the account explicitly enables long-context billing.',
         add: 'Add model price',

@@ -1678,7 +1678,7 @@ func (s *BillingService) calculateTokenCost(resolved *ResolvedPricing, input Cos
 	}
 	forceDefaultRates := resolved.Source == PricingSourceLiteLLM || resolved.Source == PricingSourceFallback
 	pricing = s.applyModelSpecificPricingPolicyEx(input.Model, pricing, forceDefaultRates, pricingAt)
-	if forceDefaultRates && isDeepSeekModel(input.Model) {
+	if forceDefaultRates && isDeepSeekModel(input.Model) && !resolved.deepSeekPeakPricingDisabled {
 		if multiplier := deepseekPeakMultiplierAt(pricingAt); multiplier > 1 {
 			cloned := *pricing
 			cloned.InputPricePerToken *= multiplier

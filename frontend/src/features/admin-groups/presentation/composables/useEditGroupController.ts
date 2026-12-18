@@ -280,6 +280,7 @@ export function useEditGroupController({
     editForm.daily_limit_usd = group.daily_limit_usd;
     editForm.weekly_limit_usd = group.weekly_limit_usd;
     editForm.monthly_limit_usd = group.monthly_limit_usd;
+    editForm.deepseek_peak_pricing_enabled = group.deepseek_peak_pricing_enabled ?? true;
     editForm.long_context_pricing_enabled =
       group.long_context_pricing_enabled ?? true;
     editForm.model_pricing = groupPricingFromAPI(group.model_pricing);
@@ -413,6 +414,7 @@ export function useEditGroupController({
     editForm.audio_stt_price_per_hour = null;
     editForm.web_search_price_per_call = null;
     editForm.long_context_pricing_enabled = true;
+    editForm.deepseek_peak_pricing_enabled = true;
     editForm.model_pricing = [];
     resetMessagesDispatchFormState(editForm);
     editForm.allow_live = false;
