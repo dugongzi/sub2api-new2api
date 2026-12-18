@@ -2,6 +2,8 @@
 
 本 feature 管理渠道列表、渠道表单、平台模型映射和渠道级定价规则。
 
+OpenAI 渠道的视频读取桥接采用继承、开启、关闭三态。`presentation/channelFormCodec.ts` 读取旧布尔配置和平台映射，保存时保留其他平台的覆盖值。
+
 ## 代码边界
 
 - `presentation/pages/ChannelsPage.vue`：路由页状态、列表请求、对话框编排、校验、账号搜索和生命周期。

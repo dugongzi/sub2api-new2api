@@ -396,6 +396,7 @@ export interface EditAccountAdvancedContext
   codexThinkingTagNormalizationEnabled: Ref<boolean>
   codexImageToolBadgeClass: ComputedRef<string>
   codexImageToolBadgeLabel: ComputedRef<string>
+  videoReadMode: Ref<import('./videoReadPolicy').VideoReadMode>
   codexImageToolMode: Ref<CodexImageToolMode>
   codexImageToolOptions: ComputedRef<
     Array<

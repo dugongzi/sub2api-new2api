@@ -1,3 +1,4 @@
+import videoReadMessages from './accounts.video-read'
 import ollamaCloud from './accounts.ollama-cloud'
 import headerOverride from './accounts.header-override'
 import grokCatalog from './accounts.grok-catalog'
@@ -646,6 +647,7 @@ export default {
         codexWebSearch: 'Codex web search',
         codexWebSearchDesc:
           'When disabled, this PAT account is excluded from /alpha/search routing, avoiding repeated 401 responses when the PAT cannot use web search.',
+        ...videoReadMessages,
         codexImageTool: 'Codex image bridge policy',
         codexImageToolDesc:
           'Controls the hosted image_generation bridge and client-declared image tools on Codex /responses text requests. Hosted auto-injection applies only to non-Responses Lite requests. Account policy takes precedence over channel and global settings; standalone image-generation endpoints are unaffected.',

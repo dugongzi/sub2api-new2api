@@ -85,6 +85,7 @@
 
       <BulkEditOpenAIImageSizeOption v-if="allOpenAIPassthroughCapable" v-model="openAIImageSizeTiersUpdate" />
 
+      <VideoReadPolicy v-if="allOpenAIOAuthOnly" v-model="videoReadMode" bulk />
       <BulkEditExcelBPSOption v-if="allOpenAIOAuthOnly" v-model="excelBpsMode" />
 
       <BulkEditOpenAICustomRelayOption
@@ -652,6 +653,7 @@
 </template>
 
 <script setup lang="ts">
+import VideoReadPolicy from './VideoReadPolicy.vue'
 import { ref, watch, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/core/stores/appStore'
@@ -824,6 +826,7 @@ const enableGroups = ref(false)
 const enableOpenAIPassthrough = ref(false)
 const openAIImageSizeTiersUpdate = ref<string[] | null>(null)
 const enableOpenAIFlattenNamespaces = ref(false)
+const videoReadMode = ref<import('../videoReadPolicy').VideoReadUpdate>('unchanged')
 const excelBpsMode = ref<'unchanged' | 'enabled' | 'disabled'>('unchanged')
 const enableOpenAICustomRelay = ref(false)
 const enableOpenAILongContextBilling = ref(false)
@@ -981,19 +984,16 @@ const openAIAPIKeyWSModeConcurrencyHintKey = computed(() =>
 )
 
 // Error code helpers
+const confirmErrorCode = (code: number) => {
+  if (code === 429) return confirm(t('admin.accounts.customErrorCodes429Warning'))
+  if (code === 529) return confirm(t('admin.accounts.customErrorCodes529Warning'))
+  return true
+}
+
 const toggleErrorCode = (code: number) => {
   const index = selectedErrorCodes.value.indexOf(code)
   if (index === -1) {
-    // Adding code - check for 429/529 warning
-    if (code === 429) {
-      if (!confirm(t('admin.accounts.customErrorCodes429Warning'))) {
-        return
-      }
-    } else if (code === 529) {
-      if (!confirm(t('admin.accounts.customErrorCodes529Warning'))) {
-        return
-      }
-    }
+    if (!confirmErrorCode(code)) return
     selectedErrorCodes.value.push(code)
   } else {
     selectedErrorCodes.value.splice(index, 1)
@@ -1010,16 +1010,7 @@ const addCustomErrorCode = () => {
     appStore.showInfo(t('admin.accounts.errorCodeExists'))
     return
   }
-  // Check for 429/529 warning
-  if (code === 429) {
-    if (!confirm(t('admin.accounts.customErrorCodes429Warning'))) {
-      return
-    }
-  } else if (code === 529) {
-    if (!confirm(t('admin.accounts.customErrorCodes529Warning'))) {
-      return
-    }
-  }
+  if (!confirmErrorCode(code)) return
   selectedErrorCodes.value.push(code)
   customErrorCodeInput.value = null
 }
@@ -1096,6 +1087,7 @@ const bulkEditCapacityContext = {
 
 const buildUpdatePayload = (): Record<string, unknown> | null => {
   return buildBulkAccountUpdatePayload({
+    videoReadMode: allOpenAIOAuthOnly.value ? videoReadMode.value : 'unchanged',
     selectedPlatforms: props.selectedPlatforms,
     openAIImageSizeTiersUpdate: allOpenAIPassthroughCapable.value ? openAIImageSizeTiersUpdate.value : null,
     enableProxy: enableProxy.value,
@@ -1233,6 +1225,7 @@ const handleSubmit = async () => {
     enableBaseUrl.value ||
     enableOpenAIPassthrough.value ||
     enableOpenAIFlattenNamespaces.value ||
+    (allOpenAIOAuthOnly.value && videoReadMode.value !== 'unchanged') ||
     (allOpenAIOAuthOnly.value && excelBpsMode.value !== 'unchanged') ||
     enableOpenAICustomRelay.value ||
     enableIgnoreDefaultTier.value ||
@@ -1415,6 +1408,7 @@ watch(
       enableOpenAIPassthrough.value = false
       openAIImageSizeTiersUpdate.value = null
       enableOpenAIFlattenNamespaces.value = false
+      videoReadMode.value = 'unchanged'
       excelBpsMode.value = 'unchanged'
       enableOpenAICustomRelay.value = false
       enableOpenAILongContextBilling.value = false

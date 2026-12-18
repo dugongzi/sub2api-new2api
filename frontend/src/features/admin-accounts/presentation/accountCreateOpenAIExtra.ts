@@ -1,8 +1,10 @@
+import { writeVideoReadMode, type VideoReadMode } from './videoReadPolicy'
 import type { Ref } from 'vue'
 import { isOpenAIWSModeEnabled, type OpenAIWSMode } from '@/core/utils/openaiWsMode'
 import { applyOpenAIImageSizeTiersToExtra, type OpenAIImageSizeTier } from './openaiImageSizeTiers'
 
 interface CreateOpenAIExtraState {
+  videoReadMode?: Ref<VideoReadMode>
   openAIIgnoreDefaultTierDowngrade?: Ref<boolean>
   codexRequestCompressionEnabled?: Ref<boolean>
   form: { platform: string; type: string }
@@ -35,6 +37,7 @@ export function buildCreateOpenAIExtra(state: CreateOpenAIExtraState, base?: Rec
   }
 
   const extra: Record<string, unknown> = { ...(base || {}) }
+  if (form.type === 'oauth' && state.videoReadMode) writeVideoReadMode(extra, state.videoReadMode.value)
   applyOpenAIImageSizeTiersToExtra(extra, openAIImageSizeTiers.value)
   if (accountCategory.value === 'oauth-based') {
     extra.openai_oauth_responses_websockets_v2_mode = openaiOAuthResponsesWebSocketV2Mode.value

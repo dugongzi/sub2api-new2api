@@ -32,6 +32,7 @@
           <small class="block">{{ t('admin.accounts.openai.codexRequestCompressionDesc') }}</small>
         </span>
       </label>
+      <VideoReadPolicy v-if="account.platform === 'openai' && account.type === 'oauth'" v-model="videoReadMode" />
       <EditAccountCredentialFields :context="editAccountCredentialContext" />
  <OllamaCloudAccountFields v-if="account.platform === 'ollama_cloud'" v-model="ollamaSettings" />
 
@@ -106,6 +107,8 @@
 </template>
 
 <script setup lang="ts">
+import VideoReadPolicy from './VideoReadPolicy.vue'
+import { readVideoReadMode } from '../videoReadPolicy'
 import OllamaCloudAccountFields from './OllamaCloudAccountFields.vue'
 import { defaultOllamaCloudSettings } from '../ollamaCloudCredentials'
 import { isCustomOpenAIBaseUrl } from '../openaiServiceTierBilling'
@@ -384,6 +387,7 @@ const codexThinkingTagNormalizationEnabled = ref(false)
 const codexCLIOnlyEnabled = ref(false)
 const codexCLIOnlyAppServerEnabled = ref(false)
 type CodexImageToolMode = 'inherit' | 'enabled' | 'disabled' | 'block'
+const videoReadMode = ref<import('../videoReadPolicy').VideoReadMode>('inherit')
 const codexImageToolMode = ref<CodexImageToolMode>('inherit')
 type AnthropicAPIKeyAuthScheme = 'x_api_key' | 'authorization_bearer'
 const anthropicPassthroughEnabled = ref(false)
@@ -795,6 +799,7 @@ const syncFormFromAccount = (newAccount: Account | null) => {
   codexFingerprintMode.value = 'off'
   codexPrewarmContinuationEnabled.value = codexCLIOnlyEnabled.value = codexCLIOnlyAppServerEnabled.value = false
   codexThinkingTagNormalizationEnabled.value = false
+  videoReadMode.value = readVideoReadMode(newAccount.extra)
   codexImageToolMode.value = 'inherit'
   anthropicPassthroughEnabled.value = false
   anthropicAPIKeyAuthScheme.value = 'x_api_key'
@@ -1398,7 +1403,7 @@ const {
   autoDisableOnUpstreamInsufficientBalance, autoPause5hDisabled, autoPause5hThreshold,
   autoPause7dDisabled, autoPause7dThreshold, autoPauseOnExpired, baseRpm,
   buildModelRestrictionMapping, cacheTTLOverrideEnabled, cacheTTLOverrideTarget,
-  codexFingerprintMode, codexPrewarmContinuationEnabled, codexThinkingTagNormalizationEnabled, codexCLIOnlyAppServerEnabled, codexCLIOnlyEnabled, codexImageToolMode,
+  codexFingerprintMode, codexPrewarmContinuationEnabled, codexThinkingTagNormalizationEnabled, codexCLIOnlyAppServerEnabled, codexCLIOnlyEnabled, videoReadMode, codexImageToolMode,
   cpaConcurrencyPerCredential, cpaExcludeAbnormalCredentials, cpaManagementKey, cpaManagementUrl, cpaModeEnabled,
   cpaUseBaseUrl,
   customBaseUrl, customBaseUrlEnabled, customErrorCodesEnabled, defaultBaseUrl,
@@ -1454,7 +1459,7 @@ const editAccountAdvancedContext = {
   account: activeAccount, upstreamRequestIdHeader, upstreamManualRate, addTempUnschedRule, anthropicAPIKeyAuthScheme,
   anthropicPassthroughEnabled, codexFingerprintMode, codexFingerprintModeOptions,
   codexPrewarmContinuationEnabled, codexThinkingTagNormalizationEnabled, codexCLIOnlyAppServerEnabled, codexCLIOnlyEnabled,
-  codexImageToolBadgeClass, codexImageToolBadgeLabel, codexImageToolMode, codexImageToolOptions,
+  videoReadMode, codexImageToolBadgeClass, codexImageToolBadgeLabel, codexImageToolMode, codexImageToolOptions,
   codexWebSearchEnabled, editDailyResetHour, editDailyResetMode, editQuotaDailyLimit,
   editQuotaLimit, editQuotaWeeklyLimit, editResetTimezone, editWeeklyResetDay,
   editWeeklyResetHour, editWeeklyResetMode, expiresAtInput, form, getTempUnschedRuleKey,

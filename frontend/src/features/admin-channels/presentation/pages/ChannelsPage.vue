@@ -351,6 +351,16 @@
               </div>
             </div>
 
+            <div v-if="section.platform === 'openai'" class="border-t border-gray-200 pt-3 dark:border-dark-600">
+              <label class="text-xs font-medium">{{ t('admin.channels.form.codexVideoReadBridge') }}</label>
+              <p class="input-hint">{{ t('admin.channels.form.codexVideoReadBridgeHint') }}</p>
+              <select v-model="section.codex_video_read_bridge" class="input" data-testid="channel-video-read-policy">
+                <option value="inherit">{{ t('admin.channels.form.codexVideoReadBridgeInherit') }}</option>
+                <option value="enabled">{{ t('admin.channels.form.codexVideoReadBridgeEnabled') }}</option>
+                <option value="disabled">{{ t('admin.channels.form.codexVideoReadBridgeDisabled') }}</option>
+              </select>
+            </div>
+
             <!-- Bedrock CC Compatibility (Anthropic only) -->
             <div v-if="section.platform === 'anthropic'" class="border-t border-gray-200 pt-3 dark:border-dark-600">
               <div class="flex items-center justify-between gap-4">
@@ -788,6 +798,7 @@ function addPlatformSection(platform: string) {
     model_mapping: {},
     model_pricing: [],
     web_search_emulation: false,
+    codex_video_read_bridge: 'inherit',
     codex_image_generation_bridge: false,
     bedrock_cc_compat: false,
     account_stats_pricing_rules: [],

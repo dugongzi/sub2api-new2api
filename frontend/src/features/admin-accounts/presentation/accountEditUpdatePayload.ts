@@ -1,3 +1,4 @@
+import { writeVideoReadMode } from './videoReadPolicy'
 import { readSchedulingThreshold, supportsSchedulingThreshold } from './accountSchedulingThreshold'
 import { applyOpenAIImageSizeTiersToExtra, type OpenAIImageSizeTier } from './openaiImageSizeTiers'
 import { supportsAccountQuota } from '@/features/admin-accounts/presentation/accountQuota'
@@ -89,6 +90,7 @@ type EditorFields =
     | 'codexCLIOnlyAppServerEnabled'
     | 'codexCLIOnlyEnabled'
     | 'codexImageToolMode'
+    | 'videoReadMode'
     | 'editDailyResetHour'
     | 'editDailyResetMode'
     | 'editQuotaDailyLimit'
@@ -1056,6 +1058,7 @@ function applyOpenAIExtra(
 
   applyOpenAIAutoPauseExtra(extra, context)
   applyCodexImageToolExtra(extra, context)
+  if (account.type === 'oauth') writeVideoReadMode(extra, context.videoReadMode.value)
 
   if (account.type === 'oauth' || account.type === 'setup-token') {
     if (context.codexCLIOnlyEnabled.value) {

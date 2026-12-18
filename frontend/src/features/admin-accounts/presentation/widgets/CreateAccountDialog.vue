@@ -37,6 +37,7 @@
           <small class="block">{{ t('admin.accounts.openai.codexRequestCompressionDesc') }}</small>
         </span>
       </label>
+      <VideoReadPolicy v-if="form.platform === 'openai' && accountCategory === 'oauth-based'" v-model="videoReadMode" />
       <CreateAccountCredentialFields :context="createAccountCredentialContext" />
  <OllamaCloudAccountFields v-if="form.platform === 'ollama_cloud'" v-model="ollamaSettings" />
 
@@ -113,6 +114,7 @@
 </template>
 
 <script setup lang="ts">
+import VideoReadPolicy from './VideoReadPolicy.vue'
 import OllamaCloudAccountFields from './OllamaCloudAccountFields.vue'
 import { defaultOllamaCloudSettings, applyOllamaCloudCredentials } from '../ollamaCloudCredentials'
 import { isCustomOpenAIBaseUrl } from '../openaiServiceTierBilling'
@@ -419,6 +421,7 @@ const codexFingerprintMode = ref<CodexFingerprintMode>('off')
 const codexPrewarmContinuationEnabled = ref(false)
 const codexThinkingTagNormalizationEnabled = ref(false)
 const codexCLIOnlyEnabled = ref(false)
+const videoReadMode = ref<import('../videoReadPolicy').VideoReadMode>('inherit')
 const codexCLIOnlyAppServerEnabled = ref(false)
 type AnthropicAPIKeyAuthScheme = 'x_api_key' | 'authorization_bearer'
 const anthropicPassthroughEnabled = ref(false)
@@ -972,6 +975,7 @@ const resetForm = () => {
   codexPrewarmContinuationEnabled.value = false
   codexThinkingTagNormalizationEnabled.value = false
   codexCLIOnlyEnabled.value = false
+  videoReadMode.value = 'inherit'
   codexCLIOnlyAppServerEnabled.value = false
   anthropicPassthroughEnabled.value = false
   anthropicAPIKeyAuthScheme.value = 'x_api_key'
@@ -1028,6 +1032,7 @@ const handleClose = () => {
 
 const buildOpenAIExtra = (base?: Record<string, unknown>): Record<string, unknown> | undefined =>
   buildCreateOpenAIExtra({
+    videoReadMode,
     form,
     openAIImageSizeTiers, accountCategory, openaiOAuthResponsesWebSocketV2Mode,
     openaiAPIKeyResponsesWebSocketV2Mode, openaiPassthroughEnabled, openaiFlattenNamespacesEnabled,
