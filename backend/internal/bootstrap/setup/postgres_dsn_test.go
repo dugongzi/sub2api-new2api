@@ -39,7 +39,7 @@ func TestBuildPostgresDSNHonorsQueryExecModeEnv(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parse DSN: %v", err)
 	}
-	if parsed.DefaultQueryExecMode != pgx.QueryExecModeCacheDescribe {
+	if parsed.DefaultQueryExecMode != pgx.QueryExecModeCacheStatement {
 		t.Fatalf("unsupported mode must be ignored, got %v", parsed.DefaultQueryExecMode)
 	}
 }
