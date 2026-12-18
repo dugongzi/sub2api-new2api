@@ -224,6 +224,28 @@ func (s *OpenAIQuotaAutoResetService) scanEnabledAccounts(ctx context.Context) {
 	if release != nil {
 		defer release()
 	}
+	// Keep the generic path for repositories without the indexed projection.
+	if scanner, ok := s.accountRepo.(interface {
+		ListOpenAIAutoResetCandidates(context.Context, int64, int) ([]Account, error)
+	}); ok {
+		var after int64
+		for {
+			page, err := scanner.ListOpenAIAutoResetCandidates(ctx, after, openAIAutoResetBatchSize)
+			if err != nil {
+				slog.Warn("openai_auto_reset_scan_failed", "after", after, "error", err)
+				return
+			}
+			for i := range page {
+				if ResolveOpenAIAutoResetCreditConfig(&page[i]).Enabled {
+					s.Notify(page[i].ID)
+				}
+			}
+			if len(page) < openAIAutoResetBatchSize || page[len(page)-1].ID <= after {
+				return
+			}
+			after = page[len(page)-1].ID
+		}
+	}
 	for page := 1; ; page++ {
 		accounts, pageInfo, err := s.accountRepo.ListWithFilters(ctx, pagination.PaginationParams{
 			Page: page, PageSize: openAIAutoResetBatchSize,
