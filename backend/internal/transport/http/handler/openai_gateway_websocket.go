@@ -421,8 +421,7 @@ func (h *OpenAIGatewayHandler) ResponsesWebSocket(c *gin.Context) {
 	// 移植自 W backend/internal/handler/openai_gateway_handler.go:2805（328db26f4）。
 	ctx = service.WithOpenAIGuardianParentAffinity(ctx, c, firstMessage, reqModel)
 
-	// 余额模式在途预留（会话级）：按首帧估算一次，会话期间续期；每轮计费任务接管引用，
-	// 会话结束且所有轮次扣减落地后释放。
+	// 首轮预留跨失败切换保留。成功提交用量后释放处理器引用，关闭连接时幂等兜底。
 	inflightCtx, inflightDone, inflightErr := reserveInflightBalanceCtx(ctx, h.billingCacheService, h.gatewayService, apiKey, subscription, tokenInflightEstimate(reqModel, firstMessage))
 	if inflightErr != nil {
 		reqLog.Info("openai.websocket_inflight_reservation_rejected", zap.Error(inflightErr))
@@ -444,6 +443,7 @@ func (h *OpenAIGatewayHandler) ResponsesWebSocket(c *gin.Context) {
 			subscription,
 			reqLog,
 			releaseTurnSlots,
+			inflightDone,
 			ensureUserSlotHeld,
 		)
 		return
@@ -894,6 +894,10 @@ func (h *OpenAIGatewayHandler) ResponsesWebSocket(c *gin.Context) {
 				return nil
 			},
 			AfterTurn: func(turn int, result *service.OpenAIForwardResult, turnErr error) {
+				// Keep the reservation through failover. Usage submission retains its own reference.
+				if turn == 1 && turnErr == nil {
+					defer inflightDone()
+				}
 				turnStart := getTurnStart(turn)
 				cyberBlockBody := takeCyberTurnBody(turn)
 				usageCtx := openAIWSTurnUsageContext(attemptUsageCtx, turn)

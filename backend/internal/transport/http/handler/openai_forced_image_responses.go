@@ -590,6 +590,7 @@ func (h *OpenAIGatewayHandler) handleForcedOpenAIImageResponsesWebSocket(
 	subscription *service.UserSubscription,
 	reqLog *zap.Logger,
 	releaseTurnSlots func(),
+	releaseFirstTurnReservation func(),
 	ensureUserSlotHeld func() bool,
 ) {
 	payload := firstMessage
@@ -668,7 +669,7 @@ func (h *OpenAIGatewayHandler) handleForcedOpenAIImageResponsesWebSocket(
 			sessionHash:   fmt.Sprintf("%s:turn:%d", sessionHash, turn),
 			requestHash:   service.HashUsageRequestPayload(payload),
 			reqLog:        reqLog,
-			requestCtx:    c.Request.Context(),
+			requestCtx:    openAIWSTurnUsageContext(ctx, turn),
 			userAgent:     c.GetHeader("User-Agent"),
 			clientIP:      ip.GetClientIP(c),
 			sessionID:     service.ExtractClientSessionID(c),
@@ -691,6 +692,9 @@ func (h *OpenAIGatewayHandler) handleForcedOpenAIImageResponsesWebSocket(
 			imageRelease()
 		}
 		releaseTurnSlots()
+		if turn == 1 {
+			releaseFirstTurnReservation()
+		}
 
 		messageType, nextPayload, readErr := wsConn.Read(ctx)
 		if readErr != nil {
