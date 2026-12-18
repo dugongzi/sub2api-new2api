@@ -1136,13 +1136,18 @@
       "pr": [],
       "net_diff_sha256": "06cbd624abd493b376ddfa6a03ba852c8f847524d9e072eefae4aada4c7f1505",
       "decision": "adaptation-under-review",
-      "reason": "Rate snapshot and durable invalidation subset. Other optimizations pending.",
+      "reason": "Rate snapshot and durable invalidation subset. Other optimizations pending. Billing confirmation. Token count response caps. Bounded recent usage deduplication.",
       "local_commit": "2776881904a1c149c8fdd43d20e7b93b723f5b13",
       "evidence": [
         "integration-full-12.log"
       ],
       "diff_review_closed": false,
-      "capability_complete": false
+      "capability_complete": false,
+      "additional_commits": [
+        "c695f5e29268d859550850b8e0ad73fd70f3a065",
+        "b73fb2e40fc4dd7ed9c7ece7dcb50f19f8fdfa8a",
+        "9fda6b16160625353f142942d49364dfd1224aaf"
+      ]
     },
     {
       "source": "N",
@@ -1178,13 +1183,16 @@
       "pr": [],
       "net_diff_sha256": "40ed1635d62d4422960ee1272e4bacf3c3675c89ae3d45a9bd1bc7643a7675c6",
       "decision": "adaptation-under-review",
-      "reason": "Subscription receipts and first-turn release (ac6fb33887). Gemini and resource placement review pending.",
+      "reason": "Subscription receipts and first-turn release (ac6fb33887). Single-rule account placement checked. Cache lifecycle remains under review.",
       "local_commit": "d82a541318562bc4cdae8380cdddb63588976ab2",
       "evidence": [
         "integration-full-15.log"
       ],
       "diff_review_closed": false,
-      "capability_complete": false
+      "capability_complete": false,
+      "additional_commits": [
+        "a379a3d40f14fed05d015309ea55f6bf9c9e7dec"
+      ]
     },
     {
       "source": "N",
@@ -1612,6 +1620,51 @@
       ],
       "diff_review_closed": true,
       "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "5a42788b5e343d8109148c265267d91bae366b0f",
+      "pr": [
+        8319,
+        8476
+      ],
+      "net_diff_sha256": "da928ea58d37a74f851de3f3941f162bc19cf338b676cbed3fdfa397a9a62c0a",
+      "decision": "adaptation-under-review",
+      "local_commit": "a379a3d40f14fed05d015309ea55f6bf9c9e7dec",
+      "diff_review_closed": false,
+      "capability_complete": false,
+      "evidence": [
+        "README.md"
+      ],
+      "reason": "Single-rule placement and post-default validation. Retain local policy.rules instead of importing resource_policy."
+    },
+    {
+      "source": "N",
+      "source_sha": "6b18a05b3883e6797331ad7d19d49a1d123d7057",
+      "pr": [],
+      "net_diff_sha256": "b3098c8e92bc02f2c929c19000c9ab3250a873d5e0f534dc860427622b529cfa",
+      "decision": "adaptation-under-review",
+      "local_commit": "4a523fabb5873c342dde857eb41e28ebd9f00769",
+      "diff_review_closed": false,
+      "capability_complete": false,
+      "evidence": [
+        "README.md"
+      ],
+      "reason": "Migration 400 and ID cursor scan preserve legacy numeric and string flags. Only scan subset reviewed."
+    },
+    {
+      "source": "N",
+      "source_sha": "e4ab787f22dd998e29c967d17ffbff1e893d7e65",
+      "pr": [],
+      "net_diff_sha256": "3fbd20159ad51902f5a50d22c93298b4e7cbff2f01357fe92234bfb262354eb1",
+      "decision": "adaptation-under-review",
+      "local_commit": "2f3fcaf03202ef45fe6a7889dd5ce9aa81826316",
+      "diff_review_closed": false,
+      "capability_complete": false,
+      "evidence": [
+        "README.md"
+      ],
+      "reason": "Owner-only task GET and DELETE on four registered routes."
     }
   ],
   "notes": [

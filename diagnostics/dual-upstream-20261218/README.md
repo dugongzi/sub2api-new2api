@@ -71,6 +71,17 @@
 | 350af6d1f4 | backend `make generate` | Ent、Wire 与模块文件一致 | generate-5.log |
 | 350af6d1f4 | `docker build --progress=plain -t sub2api-dual-verification:350af6d1f4 -` | #45 DONE 10.7s | production-build-7.log |
 
+### 12 月 19 日后续修复
+
+以下为增量专项，完整回归仍需在最终代码上执行。
+
+- c695f5e292 的 `go test -timeout 120s ./internal/application/service ./internal/transport/http/handler -run 'SubmitBilling|UsageRecord|UsageBilling'` 返回 ok 0.712s、0.115s。仓储确认后允许日志异步完成，拒绝入队沿用同步兜底。
+- a379a3d40f 的 `go test -p 1 -tags=unit ./internal/shared/adminaccess ./internal/application/service -run 'Test(CreateAccountAuthorizesEffectiveGroups|ScopedAdmin|ScopedCodex)'` 返回 ok 0.021s、0.095s。保留本地 policy.rules，不能直接导入 N resource_policy。
+- b73fb2e40f 的两条 token 计数路径均限制响应大小，TestTokenCountersLimitUnknownLength 等专项返回 service 0.476s。
+- 4a523fabb5 的 `go test -tags=integration ./internal/infrastructure/repository -run TestAccountRepoSuite/TestAutoResetCursorAndLegacyFlags -v -timeout 20m -count=1` 返回 PASS 7.092s。隔离库 dual_run_20 在关闭顺序扫描时显示 Index Scan using idx_accounts_openai_auto_reset_scan。该结果只验证索引可用。迁移 400 仍需纳入混合版本复验。
+- 9fda6b1616 的 `go test ./internal/infrastructure/repository -run 'RecentUsageBound|UsageLog'` 返回 ok 0.067s。只限制近期日志去重缓存。
+- 2f3fcaf032 的 `go test ./internal/transport/http/server/middleware -run 'Video|Seedance|Ark'` 返回 ok 0.046s。四个原生任务路由保留 GET 和 DELETE 的归属校验，POST 仍按新请求准入。
+
 ## 8. 最终验收清单
 
 以下均为待执行条件。日志记录工作目录、精确源码 SHA、命令、退出码、关键输出和环境。失败首次记录必须保留，基线存在的失败另列影响范围，不能记为 PASS。
