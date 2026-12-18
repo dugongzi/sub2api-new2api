@@ -41,6 +41,11 @@ type GatewayConfig struct {
 	GeminiDebugResponseHeaders bool `mapstructure:"gemini_debug_response_headers"`
 	// GeminiCachedContentMaxTTLSeconds: Gemini 显式缓存单次可设置的最长有效期（秒），<=0 时按 86400 处理
 	GeminiCachedContentMaxTTLSeconds int `mapstructure:"gemini_cached_content_max_ttl_seconds"`
+	GeminiCachedContent              struct {
+		Enabled               *bool `mapstructure:"enabled"`
+		StorageBillingEnabled *bool `mapstructure:"storage_billing_enabled"`
+		MaxActivePerAPIKey    int   `mapstructure:"max_active_per_api_key"`
+	} `mapstructure:"gemini_cached_content"`
 	// ConnectionPoolIsolation: 上游连接池隔离策略（proxy/account/account_proxy）
 	ConnectionPoolIsolation string `mapstructure:"connection_pool_isolation"`
 	// ForceCodexCLI: 强制将 OpenAI `/v1/responses` 请求按 Codex CLI 处理。

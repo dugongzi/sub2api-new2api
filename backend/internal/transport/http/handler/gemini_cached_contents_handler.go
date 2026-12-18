@@ -40,7 +40,7 @@ func (h *GatewayHandler) geminiCachedContentsPreamble(c *gin.Context, component 
 		googleError(c, http.StatusInternalServerError, "User context not found")
 		return nil, middleware.AuthSubject{}, nil, false
 	}
-	if h.geminiCachedContentService == nil {
+	if !h.geminiCachedContentService.Enabled() {
 		googlePlatformError(c, http.StatusNotFound, "Explicit context caching is not enabled")
 		return nil, middleware.AuthSubject{}, nil, false
 	}
@@ -109,6 +109,14 @@ func (h *GatewayHandler) GeminiCachedContentsCreate(c *gin.Context) {
 	req, err := service.ParseGeminiCachedContentCreateRequest(body, svc.Now(), svc.MaxTTL())
 	if err != nil {
 		googleError(c, http.StatusBadRequest, err.Error())
+		return
+	}
+	if err := svc.CheckCapacity(c.Request.Context(), apiKey.ID); err != nil {
+		if errors.Is(err, service.ErrGeminiCachedContentLimit) {
+			googleError(c, http.StatusTooManyRequests, err.Error())
+		} else {
+			googleError(c, http.StatusInternalServerError, "Failed to check cached content capacity")
+		}
 		return
 	}
 	modelName := req.Model
@@ -215,7 +223,7 @@ func (h *GatewayHandler) GeminiCachedContentsCreate(c *gin.Context) {
 
 		mappedModel := account.GetMappedModel(modelName)
 		usageFields := clientRequestedUsageFields(c, channelMapping, reqModel, mappedModel)
-		if !h.gatewayService.CacheStoragePriced(c.Request.Context(), &service.RecordUsageInput{
+		if svc.StorageBillingEnabled() && !h.gatewayService.CacheStoragePriced(c.Request.Context(), &service.RecordUsageInput{
 			Result:             &service.ForwardResult{Model: modelName, UpstreamModel: mappedModel, CacheStorageTokenHours: 1},
 			APIKey:             apiKey,
 			ChannelUsageFields: usageFields,
@@ -273,7 +281,10 @@ func (h *GatewayHandler) GeminiCachedContentsCreate(c *gin.Context) {
 		// 缓存 token 数在上游创建后才确定：按确定金额校验余额 / 额度并预留，不足时删除上游缓存，
 		// 只收取已发生的缓存 token 输入费。
 		tokens := upstream.TotalTokenCount
-		storageTokenHours := service.GeminiCachedContentStorageTokenHours(tokens, ttl)
+		var storageTokenHours float64
+		if svc.StorageBillingEnabled() {
+			storageTokenHours = service.GeminiCachedContentStorageTokenHours(tokens, ttl)
+		}
 		amount := h.gatewayService.QuoteUsageCost(c.Request.Context(), &service.RecordUsageInput{
 			Result: &service.ForwardResult{
 				Model: modelName, UpstreamModel: mappedModel,
@@ -315,6 +326,10 @@ func (h *GatewayHandler) GeminiCachedContentsCreate(c *gin.Context) {
 		if err != nil {
 			reqLog.Error("gemini.cached_content.save_failed", zap.Int64("account_id", account.ID), zap.Error(err))
 			h.cleanupGeminiCachedContentUpstream(reqLog, account, record.UpstreamName)
+			if errors.Is(err, service.ErrGeminiCachedContentLimit) {
+				googleError(c, http.StatusTooManyRequests, err.Error())
+				return
+			}
 			googleError(c, http.StatusInternalServerError, "Failed to persist cached content")
 			return
 		}
@@ -436,7 +451,7 @@ func (h *GatewayHandler) GeminiCachedContentsPatch(c *gin.Context) {
 	c.Request = c.Request.WithContext(pricingCtx)
 
 	subscription, _ := middleware.GetSubscriptionFromContext(c)
-	if extension := svc.Now().Add(ttl).Sub(record.ExpireTime); extension > 0 {
+	if extension := svc.Now().Add(ttl).Sub(record.ExpireTime); extension > 0 && svc.StorageBillingEnabled() {
 		usage := &service.RecordUsageInput{
 			Result: &service.ForwardResult{
 				Model: record.Model, UpstreamModel: record.UpstreamModelID(),
@@ -507,7 +522,7 @@ func (h *GatewayHandler) GeminiCachedContentsPatch(c *gin.Context) {
 		return
 	}
 	// 提交前库中的到期时间一直是修改前的值：按本次实际推进的时长收费。
-	if extended := expireTime.Sub(mutation.Baseline()); extended > 0 {
+	if extended := expireTime.Sub(mutation.Baseline()); extended > 0 && svc.StorageBillingEnabled() {
 		h.submitGeminiCachedContentUsage(c, apiKey, account, subscription, pricingAt,
 			service.GeminiCachedContentPatchUsageRequestID(record.PublicID), record.Model, record.UpstreamModelID(), 0,
 			service.GeminiCachedContentStorageTokenHours(record.TotalTokenCount, extended), record.ChannelUsage, body)
@@ -615,7 +630,7 @@ func (h *GatewayHandler) resolveGeminiCachedContentBinding(c *gin.Context, reqLo
 	if ref == nil {
 		return nil, body, true
 	}
-	if middleware.HasForcePlatform(c) || h.geminiCachedContentService == nil ||
+	if middleware.HasForcePlatform(c) || !h.geminiCachedContentService.Enabled() ||
 		apiKey.Group == nil || apiKey.Group.Platform == service.PlatformComposite {
 		googleError(c, http.StatusBadRequest, "cachedContent is not supported on this route")
 		return nil, nil, false

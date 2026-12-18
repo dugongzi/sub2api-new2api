@@ -117,7 +117,8 @@ func (c *GeminiCachedContent) UpstreamModelID() string {
 
 // GeminiCachedContentRepository 持久化显式缓存绑定。所有读取都过滤已软删除的记录。
 type GeminiCachedContentRepository interface {
-	Create(ctx context.Context, record *GeminiCachedContent) error
+	CheckCapacity(ctx context.Context, apiKeyID int64, limit int) error
+	Create(ctx context.Context, record *GeminiCachedContent, limit int) error
 	GetForOwner(ctx context.Context, apiKeyID int64, publicID string) (*GeminiCachedContent, error)
 	// ListForOwner 按 id 倒序返回分组内 expire_time 晚于 activeAt 的记录；beforeID>0 时只返回 id 更小的记录。
 	ListForOwner(ctx context.Context, apiKeyID, groupID int64, activeAt time.Time, beforeID int64, limit int) ([]*GeminiCachedContent, error)
@@ -738,7 +739,31 @@ func (s *GeminiCachedContentService) Resolve(ctx context.Context, apiKeyID int64
 }
 
 func (s *GeminiCachedContentService) Save(ctx context.Context, record *GeminiCachedContent) error {
-	return s.repo.Create(ctx, record)
+	return s.repo.Create(ctx, record, s.maxActivePerAPIKey())
+}
+
+var ErrGeminiCachedContentLimit = errors.New("active cached content limit reached for this API key")
+
+func (s *GeminiCachedContentService) Enabled() bool {
+	return s != nil && (s.cfg == nil || s.cfg.Gateway.GeminiCachedContent.Enabled == nil || *s.cfg.Gateway.GeminiCachedContent.Enabled)
+}
+
+func (s *GeminiCachedContentService) StorageBillingEnabled() bool {
+	return s.cfg == nil || s.cfg.Gateway.GeminiCachedContent.StorageBillingEnabled == nil || *s.cfg.Gateway.GeminiCachedContent.StorageBillingEnabled
+}
+
+func (s *GeminiCachedContentService) maxActivePerAPIKey() int {
+	if s.cfg == nil {
+		return 0
+	}
+	return s.cfg.Gateway.GeminiCachedContent.MaxActivePerAPIKey
+}
+
+func (s *GeminiCachedContentService) CheckCapacity(ctx context.Context, apiKeyID int64) error {
+	if limit := s.maxActivePerAPIKey(); limit > 0 {
+		return s.repo.CheckCapacity(ctx, apiKeyID, limit)
+	}
+	return nil
 }
 
 func (s *GeminiCachedContentService) List(ctx context.Context, apiKeyID, groupID int64, beforeID int64, limit int) ([]*GeminiCachedContent, error) {

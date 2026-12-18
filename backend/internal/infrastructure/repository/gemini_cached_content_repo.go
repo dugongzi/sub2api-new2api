@@ -17,7 +17,7 @@ type geminiCachedContentSQLExecutor interface {
 }
 
 type geminiCachedContentRepository struct {
-	sql geminiCachedContentSQLExecutor
+	sql *sql.DB
 }
 
 func NewGeminiCachedContentRepository(db *sql.DB) service.GeminiCachedContentRepository {
@@ -27,12 +27,56 @@ func NewGeminiCachedContentRepository(db *sql.DB) service.GeminiCachedContentRep
 const geminiCachedContentColumns = `id, public_id, user_id, api_key_id, group_id, account_id, upstream_name, model,
  upstream_model, display_name, total_token_count, expire_time, channel_usage, created_at, updated_at`
 
-func (r *geminiCachedContentRepository) Create(ctx context.Context, record *service.GeminiCachedContent) error {
+func (r *geminiCachedContentRepository) CheckCapacity(ctx context.Context, apiKeyID int64, limit int) error {
+	return checkGeminiCapacity(ctx, r.sql, apiKeyID, limit)
+}
+
+func checkGeminiCapacity(ctx context.Context, db geminiCachedContentSQLExecutor, apiKeyID int64, limit int) error {
+	if limit <= 0 {
+		return nil
+	}
+	// A pending extension may outlive the old expiry while upstream confirms it.
+	var full bool
+	err := db.QueryRowContext(ctx, `SELECT EXISTS (
+ SELECT 1 FROM gemini_cached_contents WHERE api_key_id = $1 AND deleted_at IS NULL
+ AND (expire_time > NOW() OR mutation_token IS NOT NULL) OFFSET $2)`, apiKeyID, limit-1).Scan(&full)
+	if err != nil {
+		return err
+	}
+	if full {
+		return service.ErrGeminiCachedContentLimit
+	}
+	return nil
+}
+
+func (r *geminiCachedContentRepository) Create(ctx context.Context, record *service.GeminiCachedContent, limit int) error {
+	if limit <= 0 {
+		return insertGeminiCachedContent(ctx, r.sql, record)
+	}
+	tx, err := r.sql.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelReadCommitted})
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	const namespace int64 = 0x67636163 << 32
+	if _, err = tx.ExecContext(ctx, "SELECT pg_advisory_xact_lock($1)", namespace^record.APIKeyID); err != nil {
+		return err
+	}
+	if err = checkGeminiCapacity(ctx, tx, record.APIKeyID, limit); err != nil {
+		return err
+	}
+	if err = insertGeminiCachedContent(ctx, tx, record); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+func insertGeminiCachedContent(ctx context.Context, db geminiCachedContentSQLExecutor, record *service.GeminiCachedContent) error {
 	channelUsage, err := json.Marshal(record.ChannelUsage)
 	if err != nil {
 		return err
 	}
-	row := r.sql.QueryRowContext(ctx, `
+	row := db.QueryRowContext(ctx, `
 INSERT INTO gemini_cached_contents (public_id, user_id, api_key_id, group_id, account_id, upstream_name, model,
  upstream_model, display_name, total_token_count, expire_time, channel_usage)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
@@ -82,7 +126,7 @@ func (r *geminiCachedContentRepository) ListForOwner(ctx context.Context, apiKey
 func (r *geminiCachedContentRepository) BeginMutation(ctx context.Context, id int64, baseline time.Time, token string, lease time.Duration) (bool, error) {
 	result, err := r.sql.ExecContext(ctx, `UPDATE gemini_cached_contents
  SET mutation_token = $2, mutation_lease_until = NOW() + make_interval(secs => $3::double precision)
- WHERE id = $1 AND deleted_at IS NULL AND mutation_token IS NULL AND expire_time = $4`,
+ WHERE id = $1 AND deleted_at IS NULL AND mutation_token IS NULL AND expire_time = $4 AND expire_time > NOW()`,
 		id, token, lease.Seconds(), baseline)
 	if err != nil {
 		return false, err

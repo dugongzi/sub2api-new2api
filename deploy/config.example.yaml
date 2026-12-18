@@ -253,6 +253,13 @@ security:
 # 网关配置
 # =============================================================================
 gateway:
+  gemini_cached_content_max_ttl_seconds: 86400
+  gemini_cached_content:
+    enabled: true
+    # Disabling storage charges preserves input token billing.
+    storage_billing_enabled: true
+    # Zero keeps the existing unlimited per-key capacity.
+    max_active_per_api_key: 0
   # Upstream hosts whose replayable JSON request bodies are gzip-compressed.
   # Empty disables the feature. Exact hosts and "*.example.com" wildcards are supported.
   # 需要 gzip 压缩上游 JSON 请求体的主机白名单（空=关闭）。
