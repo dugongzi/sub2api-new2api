@@ -196,3 +196,13 @@ func TestOpenAICodexClientVersionPrecedenceAndInvalidation(t *testing.T) {
 	require.Equal(t, "0.190.0", settingService.GetOpenAICodexClientVersion(context.Background()))
 	require.Equal(t, "codex_cli_rs/0.190.0"+codexCLIUserAgentSuffix, settingService.GetOpenAICodexCanonicalUserAgent(context.Background()))
 }
+
+func TestCodexVersionFloorPreservesManualOverride(t *testing.T) {
+	repo := newCodexVersionSettingRepo()
+	repo.settings[SettingKeyOpenAICodexClientVersionSynced] = &Setting{Value: "0.146.0"}
+	svc := NewSettingService(repo, nil)
+	require.Equal(t, codexCLIVersion, svc.GetOpenAICodexClientVersion(context.Background()))
+	repo.settings[SettingKeyOpenAICodexClientVersion] = &Setting{Value: "0.150.0"}
+	svc.InvalidateOpenAICodexClientVersionCache()
+	require.Equal(t, "0.150.0", svc.GetOpenAICodexClientVersion(context.Background()))
+}

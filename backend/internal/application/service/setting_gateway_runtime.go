@@ -372,6 +372,11 @@ func (s *SettingService) GetOpenAICodexClientVersion(ctx context.Context) string
 		version := NormalizeCodexClientVersion(values[SettingKeyOpenAICodexClientVersion])
 		if version == "" {
 			version = NormalizeCodexClientVersion(values[SettingKeyOpenAICodexClientVersionSynced])
+			// A stale synced release cannot lower the bundled model minimum.
+			// Explicit administrator overrides retain their configured value.
+			if version != "" && CompareVersions(version, fallback) < 0 {
+				version = fallback
+			}
 		}
 		if version == "" {
 			version = fallback
