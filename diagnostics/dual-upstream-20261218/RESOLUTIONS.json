@@ -1183,7 +1183,7 @@
       "pr": [],
       "net_diff_sha256": "40ed1635d62d4422960ee1272e4bacf3c3675c89ae3d45a9bd1bc7643a7675c6",
       "decision": "adaptation-under-review",
-      "reason": "Subscription receipts and first-turn release (ac6fb33887). Single-rule account placement checked. Cache lifecycle remains under review.",
+      "reason": "Subscription receipts and first-turn release (ac6fb33887). Single-rule account placement checked. Cache lifecycle remains under review. PATCH and DELETE share a database lease.",
       "local_commit": "d82a541318562bc4cdae8380cdddb63588976ab2",
       "evidence": [
         "integration-full-15.log"
@@ -1191,7 +1191,8 @@
       "diff_review_closed": false,
       "capability_complete": false,
       "additional_commits": [
-        "a379a3d40f14fed05d015309ea55f6bf9c9e7dec"
+        "a379a3d40f14fed05d015309ea55f6bf9c9e7dec",
+        "80744985501d1ea49f1115ca8b95130d84a45922"
       ]
     },
     {

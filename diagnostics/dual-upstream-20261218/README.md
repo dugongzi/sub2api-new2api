@@ -78,9 +78,12 @@
 - c695f5e292 的 `go test -timeout 120s ./internal/application/service ./internal/transport/http/handler -run 'SubmitBilling|UsageRecord|UsageBilling'` 返回 ok 0.712s、0.115s。仓储确认后允许日志异步完成，拒绝入队沿用同步兜底。
 - a379a3d40f 的 `go test -p 1 -tags=unit ./internal/shared/adminaccess ./internal/application/service -run 'Test(CreateAccountAuthorizesEffectiveGroups|ScopedAdmin|ScopedCodex)'` 返回 ok 0.021s、0.095s。保留本地 policy.rules，不能直接导入 N resource_policy。
 - b73fb2e40f 的两条 token 计数路径均限制响应大小，TestTokenCountersLimitUnknownLength 等专项返回 service 0.476s。
-- 4a523fabb5 的 `go test -tags=integration ./internal/infrastructure/repository -run TestAccountRepoSuite/TestAutoResetCursorAndLegacyFlags -v -timeout 20m -count=1` 返回 PASS 7.092s。隔离库 dual_run_20 在关闭顺序扫描时显示 Index Scan using idx_accounts_openai_auto_reset_scan。该结果只验证索引可用。迁移 400 仍需纳入混合版本复验。
+- 4a523fabb5 的 `go test -tags=integration ./internal/infrastructure/repository -run TestAccountRepoSuite/TestAutoResetCursorAndLegacyFlags -v -timeout 20m -count=1` 返回 PASS 7.092s。隔离库 dual_run_20 在关闭顺序扫描时显示 Index Scan using idx_accounts_openai_auto_reset_scan。该结果只验证索引可用。迁移 400 已在 mixed-4.log 复验。
 - 9fda6b1616 的 `go test ./internal/infrastructure/repository -run 'RecentUsageBound|UsageLog'` 返回 ok 0.067s。只限制近期日志去重缓存。
 - 2f3fcaf032 的 `go test ./internal/transport/http/server/middleware -run 'Video|Seedance|Ark'` 返回 ok 0.046s。四个原生任务路由保留 GET 和 DELETE 的归属校验，POST 仍按新请求准入。
+
+- 8074498550 的 `go test -tags=unit ./internal/transport/http/handler -run Gemini -count=1` 返回 ok 0.211s，覆盖 PATCH 和 DELETE 冲突及释放。
+- `sh diagnostics/dual-upstream-20261218/mixed.sh` 在隔离环境 dual_mixed_4 使用 c0c7121fc 和 2f3fcaf032。新旧驱动双向读写、失败 DDL 回滚无回执、基线重启三次 TestDualRolling 均 PASS（0.52s、0.12s、0.01s）。schema_migrations 共 373 条，确认 idx_accounts_openai_auto_reset_scan 存在。
 
 ## 8. 最终验收清单
 
