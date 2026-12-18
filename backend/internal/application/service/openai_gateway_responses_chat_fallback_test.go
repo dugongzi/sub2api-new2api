@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -452,4 +453,104 @@ func forceChatResponsesFallbackAccount() *Account {
 		openai_compat.ExtraKeyResponsesMode: string(openai_compat.ResponsesSupportModeForceChatCompletions),
 	}
 	return account
+}
+
+func TestForwardResponses_ChatFallbackRecordsSerializedReasoningEffort(t *testing.T) {
+	forward := func(t *testing.T, model string, stream bool, body []byte) (gjson.Result, *string) {
+		t.Helper()
+		c, _ := gin.CreateTestContext(httptest.NewRecorder())
+		c.Request = httptest.NewRequest(http.MethodPost, "/v1/responses", bytes.NewReader(body))
+		upstream := &httpUpstreamRecorder{resp: chatObservationResponse(t, stream, model, false, false, false)}
+		svc := &OpenAIGatewayService{cfg: rawChatCompletionsTestConfig(), httpUpstream: upstream}
+		result, err := svc.Forward(context.Background(), c, forceChatResponsesFallbackAccount(), body)
+		require.NoError(t, err)
+		require.NotNil(t, result)
+		require.Equal(t, "/v1/chat/completions", upstream.lastReq.URL.Path)
+		return gjson.GetBytes(upstream.lastBody, "reasoning_effort"), result.ReasoningEffort
+	}
+
+	for _, model := range []string{"gpt-5.4", "gpt-6.3-astra"} {
+		for _, stream := range []bool{false, true} {
+			for _, tc := range []struct{ pinned, update string }{
+				{"low", "high"},
+				{"high", "low"},
+				{"low", "low"},
+				{"high", ""},
+			} {
+				t.Run(fmt.Sprintf("%s/stream=%t/pinned=%s/update=%s", model, stream, tc.pinned, tc.update), func(t *testing.T) {
+					input := `{"role":"user","content":"hello"}`
+					if tc.update != "" {
+						input += fmt.Sprintf(`,{"type":"configuration_update","reasoning":{"effort":%q}}`, tc.update)
+					}
+					body := []byte(fmt.Sprintf(`{"model":%q,"stream":%t,"reasoning":{"effort":%q},"input":[%s]}`, model, stream, tc.pinned, input))
+					sent, recorded := forward(t, model, stream, body)
+					require.Equal(t, tc.pinned, sent.String())
+					require.NotNil(t, recorded)
+					require.Equal(t, sent.String(), *recorded)
+				})
+			}
+		}
+	}
+
+	t.Run("update without a pinned effort", func(t *testing.T) {
+		body := []byte(`{"model":"gpt-6.3-astra","input":[{"role":"user","content":"hello"},{"type":"configuration_update","reasoning":{"effort":"max"}}]}`)
+		sent, recorded := forward(t, "gpt-6.3-astra", false, body)
+		require.False(t, sent.Exists())
+		require.Nil(t, recorded)
+	})
+
+	t.Run("preserve provider thinking default", func(t *testing.T) {
+		body := []byte(`{"model":"kimi-k2-thinking","input":"hello","thinking":{"type":"enabled"}}`)
+		sent, recorded := forward(t, "kimi-k2-thinking", false, body)
+		require.False(t, sent.Exists())
+		require.NotNil(t, recorded)
+		require.Equal(t, "high", *recorded)
+	})
+}
+
+func chatObservationResponse(t *testing.T, stream bool, model string, conflict, readError, invalidTool bool) *http.Response {
+	t.Helper()
+	encode := func(v any) string {
+		b, err := json.Marshal(v)
+		require.NoError(t, err)
+		return string(b)
+	}
+	usage := map[string]int{"prompt_tokens": 20, "completion_tokens": 10, "total_tokens": 30}
+	payload := map[string]any{"id": "chatcmpl_observed", "service_tier": "default", "usage": usage}
+	if model != "" {
+		payload["model"] = model
+	}
+	payload["choices"] = []any{map[string]any{
+		"index": 0, "message": map[string]string{"role": "assistant", "content": "observed response"}, "finish_reason": "stop",
+	}}
+	wire := encode(payload)
+	contentType := "application/json"
+	if stream {
+		contentType = "text/event-stream"
+		payload["choices"] = []any{map[string]any{
+			"index": 0, "delta": map[string]string{"role": "assistant", "content": "observed response"}, "finish_reason": nil,
+		}}
+		if invalidTool {
+			payload["choices"] = []any{map[string]any{"index": 0, "delta": map[string]any{
+				"tool_calls": []any{map[string]any{"index": 0, "id": "call_bad", "type": "function",
+					"function": map[string]string{"name": "lookup", "arguments": "{"}}},
+			}, "finish_reason": nil}}
+		}
+		wire = "data: " + encode(payload) + "\n\n"
+		if conflict {
+			payload["model"] = "conflicting-model"
+			wire += "data: " + encode(payload) + "\n\n"
+		}
+		if !readError {
+			wire += "data: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":20,\"completion_tokens\":10,\"total_tokens\":30}}\n\n" +
+				"data: [DONE]\n\n"
+		}
+	}
+	var body io.ReadCloser = io.NopCloser(strings.NewReader(wire))
+	if readError {
+		body = &errTailReader{data: []byte(wire), err: io.ErrUnexpectedEOF}
+	}
+	return &http.Response{StatusCode: http.StatusOK, Header: http.Header{
+		"Content-Type": []string{contentType}, "X-Request-Id": []string{"chat-observed"},
+	}, Body: body}
 }

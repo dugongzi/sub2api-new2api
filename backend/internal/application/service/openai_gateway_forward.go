@@ -472,8 +472,14 @@ func (s *OpenAIGatewayService) Forward(ctx context.Context, c *gin.Context, acco
 		existing, _ := decoded["instructions"].(string)
 		trimmed := strings.TrimSpace(existing)
 		if trimmed == "" || trimmed == strings.TrimSpace(openai.DefaultInstructions) {
-			decoded["instructions"] = defaultCodexSynthInstructions(upstreamModel)
-			markDecodedModified()
+			if usesCacheableCodexDeveloperPrefix(upstreamModel) && !isCompactRequest {
+				if applyCacheableCodexDefault(decoded, upstreamModel) {
+					markDecodedModified()
+				}
+			} else {
+				decoded["instructions"] = defaultCodexSynthInstructions(upstreamModel)
+				markDecodedModified()
+			}
 		}
 	}
 	// Older Kimi catalogs advertised none. Let K3.1 choose its default when a Responses client echoes it.
