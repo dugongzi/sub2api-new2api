@@ -22,6 +22,8 @@ func buildSettingsUpdateResponsePayload(
 	}
 
 	return dto.SystemSettings{
+		FrontendAssets:                                         updatedSettings.FrontendAssets,
+		FrontendAssetOrigins:                                   updatedSettings.FrontendAssetOrigins,
 		RegistrationEnabled:                                    updatedSettings.RegistrationEnabled,
 		EmailVerifyEnabled:                                     updatedSettings.EmailVerifyEnabled,
 		SubscriptionEnabled:                                    updatedSettings.SubscriptionEnabled,

@@ -149,6 +149,9 @@ func (s *SettingService) buildSystemSettingsUpdates(ctx context.Context, setting
 	}
 
 	updates := make(map[string]string)
+	if err := s.writeFrontendAssets(updates, settings.FrontendAssets); err != nil {
+		return nil, err
+	}
 	if err := writeRegistrationSystemSettingUpdates(updates, settings); err != nil {
 		return nil, err
 	}

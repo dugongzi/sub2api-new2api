@@ -381,38 +381,55 @@ func TestFrontendServer_ServeIndexHTML(t *testing.T) {
 		assert.True(t, strings.HasSuffix(etag, `"`))
 	})
 
-	t.Run("returns_304_for_matching_etag", func(t *testing.T) {
-		provider := &mockSettingsProvider{
-			settings: map[string]string{"test": "value"},
-		}
+	for _, tc := range []struct {
+		name       string
+		firstNonce string
+		nextNonce  string
+		wantStatus int
+	}{
+		{"matching_etag_without_nonce", "", "", http.StatusNotModified},
+		{"matching_etag_with_fresh_nonce", "nonce-first", "nonce-next", http.StatusOK},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			provider := &mockSettingsProvider{settings: map[string]string{"test": "value"}}
+			server, err := NewFrontendServer(provider)
+			require.NoError(t, err)
 
-		server, err := NewFrontendServer(provider)
-		require.NoError(t, err)
+			router := gin.New()
+			nonce := tc.firstNonce
+			router.Use(func(c *gin.Context) {
+				if nonce != "" {
+					c.Set(middleware.CSPNonceKey, nonce)
+				}
+				c.Next()
+			})
+			router.Use(server.Middleware())
 
-		// Use a real router for proper 304 handling
-		router := gin.New()
-		router.Use(func(c *gin.Context) {
-			c.Set(middleware.CSPNonceKey, "test-nonce")
-			c.Next()
+			first := httptest.NewRecorder()
+			router.ServeHTTP(first, httptest.NewRequest(http.MethodGet, "/", nil))
+			require.Equal(t, http.StatusOK, first.Code)
+			etag := first.Header().Get("ETag")
+			require.NotEmpty(t, etag)
+
+			nonce = tc.nextNonce
+			next := httptest.NewRecorder()
+			req := httptest.NewRequest(http.MethodGet, "/", nil)
+			req.Header.Set("If-None-Match", etag)
+			router.ServeHTTP(next, req)
+
+			require.Equal(t, tc.wantStatus, next.Code)
+			assert.Equal(t, 1, provider.called)
+			assert.Equal(t, "no-cache, no-store, must-revalidate", next.Header().Get("Cache-Control"))
+			if tc.wantStatus == http.StatusNotModified {
+				assert.Empty(t, next.Body.String())
+				return
+			}
+			assert.Contains(t, first.Body.String(), `nonce="`+tc.firstNonce+`"`)
+			assert.Contains(t, next.Body.String(), `nonce="`+tc.nextNonce+`"`)
+			assert.NotContains(t, next.Body.String(), tc.firstNonce)
+			assert.NotContains(t, next.Body.String(), NonceHTMLPlaceholder)
 		})
-		router.Use(server.Middleware())
-
-		// First request to populate cache and get ETag
-		w1 := httptest.NewRecorder()
-		req1 := httptest.NewRequest(http.MethodGet, "/", nil)
-		router.ServeHTTP(w1, req1)
-		etag := w1.Header().Get("ETag")
-		require.NotEmpty(t, etag)
-
-		// Second request with If-None-Match
-		w2 := httptest.NewRecorder()
-		req2 := httptest.NewRequest(http.MethodGet, "/", nil)
-		req2.Header.Set("If-None-Match", etag)
-		router.ServeHTTP(w2, req2)
-
-		assert.Equal(t, http.StatusNotModified, w2.Code)
-		assert.Empty(t, w2.Body.String())
-	})
+	}
 
 	t.Run("sets_cache_control_header", func(t *testing.T) {
 		provider := &mockSettingsProvider{
@@ -429,7 +446,7 @@ func TestFrontendServer_ServeIndexHTML(t *testing.T) {
 
 		server.serveIndexHTML(c)
 
-		assert.Equal(t, "no-cache", w.Header().Get("Cache-Control"))
+		assert.Equal(t, "no-cache, no-store, must-revalidate", w.Header().Get("Cache-Control"))
 	})
 
 	t.Run("fallback_on_settings_error", func(t *testing.T) {

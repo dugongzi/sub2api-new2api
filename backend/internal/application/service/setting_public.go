@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/domain"
 	"log/slog"
 	"net/url"
 	"strconv"
@@ -158,6 +159,7 @@ func (s *SettingService) GetFrontendURL(ctx context.Context) string {
 // GetPublicSettings 获取公开设置（无需登录）
 func (s *SettingService) GetPublicSettings(ctx context.Context) (*PublicSettings, error) {
 	keys := []string{
+		domain.SettingKeyFrontendAssets,
 		SettingKeyRegistrationEnabled,
 		SettingKeyEmailVerifyEnabled,
 		SettingKeyForceEmailOnThirdPartySignup,
@@ -317,6 +319,7 @@ func (s *SettingService) GetPublicSettings(ctx context.Context) (*PublicSettings
 	}
 
 	return &PublicSettings{
+		frontendAssets:                      s.parseFrontendAssets(settings),
 		SubscriptionEnabled:                 !isFalseSettingValue(settings[SettingKeySubscriptionEnabled]),
 		RegistrationEmailDomainQuotaEnabled: settings[SettingKeyRegistrationEmailDomainQuotaEnabled] == "true",
 
@@ -682,6 +685,7 @@ func (s *SettingService) IsUserUsageDetailViewAllowed(ctx context.Context) bool 
 // A unit test diffs this struct's JSON keys against dto.PublicSettings to catch
 // drift automatically (see setting_service_injection_test.go).
 type PublicSettingsInjectionPayload struct {
+	frontendAssets                      domain.FrontendAssets
 	SubscriptionEnabled                 bool `json:"subscription_enabled"`
 	RegistrationEmailDomainQuotaEnabled bool `json:"registration_email_domain_quota_enabled"`
 
@@ -785,6 +789,7 @@ func (s *SettingService) GetPublicSettingsForInjection(ctx context.Context) (any
 	}
 
 	return &PublicSettingsInjectionPayload{
+		frontendAssets:                      settings.frontendAssets,
 		SubscriptionEnabled:                 settings.SubscriptionEnabled,
 		RegistrationEmailDomainQuotaEnabled: settings.RegistrationEmailDomainQuotaEnabled,
 

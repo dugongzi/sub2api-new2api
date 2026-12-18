@@ -294,3 +294,26 @@ func addToDirective(policy, directive, value string) string {
 	insertPos := idx + endIdx
 	return policy[:insertPos] + " " + value + policy[insertPos:]
 }
+
+// AllowFrontendAssets is called only for the selected HTML variant. Restrict
+// script/style permissions to that immutable build; API CORS is unrelated.
+func AllowFrontendAssets(c *gin.Context, prefix string) {
+	policy := c.Writer.Header().Get("Content-Security-Policy")
+	if policy == "" {
+		return
+	}
+	for _, name := range []string{"script-src", "style-src", "font-src", "img-src"} {
+		policy = addOriginsToDirective(policy, name, []string{prefix})
+	}
+	// Vite's modulepreload polyfill uses fetch(). The default policy already
+	// permits HTTPS. For narrower policies allow only this build's assets.
+	if !directiveHasValue(policy, "connect-src", "https:") {
+		policy = addOriginsToDirective(policy, "connect-src", []string{prefix + "assets/"})
+	}
+	for _, name := range []string{"script-src-elem", "style-src-elem"} {
+		if strings.Contains(policy, name+" ") {
+			policy = addOriginsToDirective(policy, name, []string{prefix})
+		}
+	}
+	c.Header("Content-Security-Policy", policy)
+}

@@ -1,6 +1,7 @@
 package service
 
 import (
+	"github.com/DR-lin-eng/sub2api-no2api/internal/domain"
 	"strings"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/ip"
@@ -16,6 +17,8 @@ func firstNonEmpty(values ...string) string {
 }
 
 type SystemSettings struct {
+	FrontendAssets                      domain.FrontendAssets
+	FrontendAssetOrigins                []string
 	SubscriptionEnabled                 bool
 	RegistrationEmailDomainQuotaEnabled bool
 
@@ -392,6 +395,7 @@ type DefaultSubscriptionSetting struct {
 }
 
 type PublicSettings struct {
+	frontendAssets                      domain.FrontendAssets
 	SubscriptionEnabled                 bool
 	RegistrationEmailDomainQuotaEnabled bool
 

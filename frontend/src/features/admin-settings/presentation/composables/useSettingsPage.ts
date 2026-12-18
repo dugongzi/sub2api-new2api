@@ -39,6 +39,7 @@ import {
   tablePageSizeMax,
   tablePageSizeMin,
 } from "./settingsForm";
+import type { FrontendAssetSettings } from "@/features/admin-settings/data/dtos/systemSettingsDtos";
 import { buildSettingsSavePayload } from "./settingsSavePayload";
 import {
   prepareSettingsSave,
@@ -91,11 +92,13 @@ export function useSettingsPage() {
     "performance",
     "payment",
     "email",
+    "notifications",
     "backup",
   ] as const;
   type SettingsTab = (typeof settingsTabKeys)[number];
 
   function resolveSettingsTab(value: unknown): SettingsTab {
+    if (value === "notifications" && !useAuthStore().isAdmin) return "general";
     return typeof value === "string" &&
       settingsTabKeys.includes(value as SettingsTab)
       ? (value as SettingsTab)
@@ -116,6 +119,7 @@ export function useSettingsPage() {
     { key: "performance" as SettingsTab, icon: "bolt" as const },
     { key: "payment" as SettingsTab, icon: "creditCard" as const },
     { key: "email" as SettingsTab, icon: "mail" as const },
+    ...(authStore.isAdmin ? [{ key: "notifications" as SettingsTab, icon: "bell" as const }] : []),
     { key: "backup" as SettingsTab, icon: "database" as const },
   ];
 
@@ -201,6 +205,7 @@ export function useSettingsPage() {
   const smtpPasswordManuallyEdited = ref(false);
   const testEmailAddress = ref("");
   const form = reactive(createSettingsForm(localText));
+  let savedAssets: FrontendAssetSettings | undefined;
   const headerEditor = useForwardedClientIpHeaders(form, t, appStore.showError);
 
   const {
@@ -513,6 +518,7 @@ export function useSettingsPage() {
     loadFailed.value = false;
     try {
       const settings = await getSettings();
+      savedAssets = settings.frontend_assets ? { ...settings.frontend_assets } : undefined;
       settings.payment_load_balance_strategy =
         settings.payment_load_balance_strategy || "round-robin";
       // A cleared OAuth rate selects per-account billing. Other nulls keep form defaults.
@@ -764,6 +770,7 @@ export function useSettingsPage() {
       }
 
       const payload = buildSettingsSavePayload({
+        savedAssets: authStore.isAdmin ? savedAssets : undefined,
         form,
         normalizedDefaultSubscriptions:
           preparation.normalizedDefaultSubscriptions,
@@ -789,6 +796,7 @@ export function useSettingsPage() {
       const updated = await settingsStepUp.run(() =>
         updateSettings(payload),
       );
+      savedAssets = updated.frontend_assets ? { ...updated.frontend_assets } : undefined;
       applySettingsSaveResponse({
         form,
         updated,

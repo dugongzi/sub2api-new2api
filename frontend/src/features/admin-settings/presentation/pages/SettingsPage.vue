@@ -9,7 +9,7 @@
       </div>
 
       <!-- Settings Form -->
-      <form v-else @submit.prevent="saveSettings" class="space-y-6" novalidate>
+      <form v-else @submit.prevent="activeTab !== 'notifications' && saveSettings()" class="space-y-6" novalidate>
         <!-- Tab Navigation -->
         <div class="settings-tabs-shell">
           <nav
@@ -54,10 +54,11 @@
         <SettingsPerformanceTab v-show="activeTab === 'performance'" />
         <SettingsPaymentTab v-show="activeTab === 'payment'" />
         <SettingsEmailTab v-show="activeTab === 'email'" />
+ <SettingsNotificationsTab v-if="notificationsMounted && authStore.isAdmin" v-show="activeTab === 'notifications'" />
         <SettingsBackupTab v-show="activeTab === 'backup'" />
 
         <!-- Save Button -->
-        <div v-show="activeTab !== 'backup' && activeTab !== 'permission-groups'" class="sticky bottom-0 z-20 flex justify-end rounded-xl border border-gray-200 bg-white/95 p-4 shadow-sm backdrop-blur dark:border-dark-700 dark:bg-dark-800/95">
+        <div v-show="activeTab !== 'backup' && activeTab !== 'permission-groups' && activeTab !== 'notifications'" class="sticky bottom-0 z-20 flex justify-end rounded-xl border border-gray-200 bg-white/95 p-4 shadow-sm backdrop-blur dark:border-dark-700 dark:bg-dark-800/95">
           <button
             type="submit"
             :disabled="saving || loadFailed"
@@ -144,6 +145,7 @@ import SettingsPermissionGroupsTab from '@/features/admin-settings/presentation/
 import SettingsGatewayTab from '@/features/admin-settings/presentation/widgets/settings-tabs/SettingsGatewayTab.vue'
 import SettingsPerformanceTab from '@/features/admin-settings/presentation/widgets/settings-tabs/SettingsPerformanceTab.vue'
 import SettingsPaymentTab from '@/features/admin-settings/presentation/widgets/settings-tabs/SettingsPaymentTab.vue'
+import SettingsNotificationsTab from '@/features/admin-settings/presentation/widgets/settings-tabs/SettingsNotificationsTab.vue'
 import SettingsEmailTab from '@/features/admin-settings/presentation/widgets/settings-tabs/SettingsEmailTab.vue'
 import SettingsBackupTab from '@/features/admin-settings/presentation/widgets/settings-tabs/SettingsBackupTab.vue'
 import { useAuthStore } from '@/features/auth'
@@ -156,6 +158,8 @@ provideSettingsPageContext(settingsPage)
 
 const authStore = useAuthStore()
 const permissionGroupsMounted = ref(false)
+const notificationsMounted = ref(false)
+watch(() => settingsPage.activeTab.value, (tab) => { if (tab === 'notifications') notificationsMounted.value = true }, { immediate: true })
 watch(() => settingsPage.activeTab.value, (tab) => { if (tab === 'permission-groups') permissionGroupsMounted.value = true }, { immediate: true })
 const { activeTab, affiliateConfirmDialog, allPaymentTypes, cancelAffiliateConfirm, editingProvider, enabledProviderKeyOptions, handleAffiliateConfirm, handleDeleteProvider, handleSaveProvider, handleSettingsTabKeydown, loadFailed, loading, providerDialogRef, providerKeyOptions, providerSaving, saveSettings, saving, selectSettingsTab, settingsStepUp, settingsTabs, showDeleteProviderDialog, showProviderDialog, t } = settingsPage
 </script>

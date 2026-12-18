@@ -45,3 +45,5 @@ pnpm run typecheck
 匹配用户查询/禁用属于 `admin-users/data/datasources/userBlacklistActions.ts`；只有具备用户管理权限时展示
 核对入口，保存名单不会自动禁用用户。名单最多 20,000 地址，列表最多渲染 200 行，确认后按 1,000 用户
 顺序提交；失败保留未提交批次。升级与回退见 [同步审查](../../../../docs/UPSTREAM_SYNC_20261107.md)。
+
+`settings-tabs/SettingsNotificationsTab.vue` provides independently saved administrator channel reports and balance alerts. Its datasource uses the shared API client.

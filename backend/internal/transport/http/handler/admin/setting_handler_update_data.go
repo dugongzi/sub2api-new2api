@@ -2,12 +2,14 @@ package admin
 
 import (
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/domain"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/transport/http/handler/dto"
 )
 
 // UpdateSettingsRequest 更新设置请求
 type UpdateSettingsRequest struct {
-	PaymentRechargeBonusEnabled *bool `json:"payment_recharge_bonus_enabled"`
+	FrontendAssets              domain.FrontendAssets `json:"frontend_assets"`
+	PaymentRechargeBonusEnabled *bool                 `json:"payment_recharge_bonus_enabled"`
 	// 注册设置
 	SubscriptionEnabled                 *bool `json:"subscription_enabled"`
 	RegistrationEmailDomainQuotaEnabled *bool `json:"registration_email_domain_quota_enabled"`

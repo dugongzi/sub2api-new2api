@@ -372,6 +372,7 @@
             </div>
           </div>
 
+          <SettingsFrontendAssetsCard v-if="auth.isAdmin" />
           <!-- Custom Menu Items -->
           <div class="card">
             <div
@@ -588,10 +589,13 @@
 </template>
 
 <script setup lang="ts">
+import { useAuthStore } from '@/features/auth'
+import SettingsFrontendAssetsCard from './general/SettingsFrontendAssetsCard.vue'
 import SettingsSiteBillingMode from './SettingsSiteBillingMode.vue'
 import ImageUpload from '@/common/widgets/data/ImageUpload.vue'
 import Toggle from '@/common/widgets/forms/Toggle.vue'
 import { useSettingsPageContext } from '@/features/admin-settings/presentation/composables/settingsPageContext'
 
 const { addEndpoint, addMenuItem, form, moveMenuItem, removeEndpoint, removeMenuItem, t, tablePageSizeOptionsInput } = useSettingsPageContext()
+const auth = useAuthStore()
 </script>

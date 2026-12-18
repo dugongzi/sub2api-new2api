@@ -3,6 +3,9 @@ package admin
 import "github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
 
 func appendProductSettingChanges(changed []string, before, after *service.SystemSettings) []string {
+	if before.FrontendAssets != after.FrontendAssets {
+		changed = append(changed, "frontend_assets")
+	}
 	if before.SiteName != after.SiteName {
 		changed = append(changed, "site_name")
 	}

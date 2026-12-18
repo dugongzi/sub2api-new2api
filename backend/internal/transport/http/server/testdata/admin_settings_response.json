@@ -181,6 +181,11 @@
         "daily": null,
         "monthly": null,
         "weekly": null
+      },
+      "ollama_cloud": {
+        "daily": null,
+        "weekly": null,
+        "monthly": null
       }
     },
     "default_subscriptions": [],
@@ -216,6 +221,13 @@
     "fallback_model_gemini": "gemini-2.5-pro",
     "fallback_model_openai": "gpt-4o",
     "force_email_on_third_party_signup": false,
+    "frontend_asset_origins": [],
+    "frontend_assets": {
+      "enabled": false,
+      "china_origin": "local",
+      "global_origin": "local",
+      "unknown_region": "local"
+    },
     "frontend_url": "",
     "github_oauth_client_id": "",
     "github_oauth_client_secret_configured": false,

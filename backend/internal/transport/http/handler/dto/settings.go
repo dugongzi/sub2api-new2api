@@ -2,6 +2,7 @@ package dto
 
 import (
 	"encoding/json"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/domain"
 	"strings"
 	"time"
 
@@ -34,8 +35,10 @@ type CustomEndpoint struct {
 
 // SystemSettings represents the admin settings API response payload.
 type SystemSettings struct {
-	SubscriptionEnabled                 bool `json:"subscription_enabled"`
-	RegistrationEmailDomainQuotaEnabled bool `json:"registration_email_domain_quota_enabled"`
+	FrontendAssets                      domain.FrontendAssets `json:"frontend_assets"`
+	FrontendAssetOrigins                []string              `json:"frontend_asset_origins"`
+	SubscriptionEnabled                 bool                  `json:"subscription_enabled"`
+	RegistrationEmailDomainQuotaEnabled bool                  `json:"registration_email_domain_quota_enabled"`
 
 	PaymentRechargeBonusEnabled      bool                     `json:"payment_recharge_bonus_enabled"`
 	RegistrationEnabled              bool                     `json:"registration_enabled"`

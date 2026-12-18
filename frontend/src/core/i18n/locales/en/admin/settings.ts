@@ -6,9 +6,11 @@ import supportChatMessages from './settings.support-chat'
 import codexSimulationMessages from './settings.codex-simulation'
 import ipv6EgressMessages from './settings.ipv6-egress'
 import oauth2ProviderMessages from './settings.oauth2-provider'
+import notifications from './settings.notifications'
 
 export default {
     settings: {
+      notifications,
       title: 'System Settings',
       description: 'Manage registration, email verification, default values, and SMTP settings',
       tabs: {
@@ -21,6 +23,7 @@ export default {
         gateway: 'Gateway',
         performance: 'Performance',
         email: 'Email',
+        notifications: 'Admin notifications',
         backup: 'Backup',
         payment: 'Payment',
       },
@@ -662,6 +665,19 @@ export default {
 		homeContentIframeWarning: 'Iframe mode is sandboxed by default and sends no referrer. HTTPS subdomains of this site retain their own origin for trusted interactive pages; other sites may still block embedding through X-Frame-Options or CSP.',
 		compactHome: 'Compact Home Page',
 		compactHomeHint: 'Show a restrained site identity page when no custom home page content is set.',
+        assets: {
+          title: 'Frontend asset acceleration',
+          description: 'Load matching JavaScript and CSS by region. Pages, sign-in and API requests stay on this site.',
+          china: 'Mainland China',
+          global: 'Other regions',
+          unknown: 'Unknown region',
+          local: 'Embedded assets',
+          followChina: 'Use the mainland China source',
+          followGlobal: 'Use the overseas source',
+          hint: 'Region comes from CF-IPCountry or X-Country-Code on a trusted proxy. Only sites with this build are used. Failed loads fall back to this site.',
+          trust: 'Choose trusted sources only. Their scripts run on this site. Add HTTPS origins through SERVER_FRONTEND_ASSET_ORIGINS.',
+          disabled: 'Using embedded assets. Changes apply on the next page load after saving.'
+        },
         hideCcsImportButton: 'Hide CCS Import Button',
         hideCcsImportButtonHint: 'When enabled, the "Import to CCS" button will be hidden on the API Keys page'
       },

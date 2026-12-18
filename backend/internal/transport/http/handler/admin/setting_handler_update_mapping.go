@@ -50,6 +50,7 @@ func buildSystemSettingsUpdate(prepared *preparedSettingsUpdate) *service.System
 		SubscriptionEnabled:                 boolValueOrDefault(req.SubscriptionEnabled, previousSettings.SubscriptionEnabled),
 		RegistrationEmailDomainQuotaEnabled: boolValueOrDefault(req.RegistrationEmailDomainQuotaEnabled, previousSettings.RegistrationEmailDomainQuotaEnabled),
 
+		FrontendAssets:                   req.FrontendAssets,
 		RegistrationEnabled:              req.RegistrationEnabled,
 		EmailVerifyEnabled:               req.EmailVerifyEnabled,
 		RegistrationEmailSuffixWhitelist: req.RegistrationEmailSuffixWhitelist,

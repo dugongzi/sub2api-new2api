@@ -87,6 +87,12 @@ server:
   # 用于生成邮件中的外部链接（例如：重置密码链接）的前端基础地址
   # Example: "https://example.com"
   frontend_url: ""
+  # Additional approved HTTPS origins for the administrator frontend asset selector.
+  # 附加的静态资源域名，必须为可信 HTTPS 根地址。后台开关默认关闭。
+  frontend_asset_origins: []
+  # 单实例内嵌哈希资源 GET 的可选准入预算。按原始 KiB/s 和并发数分别设定，0 为不限。
+  local_asset_kib_per_second: 0
+  local_asset_max_inflight: 0
   # Maximum time to receive complete request headers. Does not limit response streams.
   # 完整读取请求头的最大时间；不限制响应流持续时间。
   read_header_timeout: 10
@@ -330,6 +336,11 @@ gateway:
   # 默认 false：保持纯文本 Codex 请求不被改写；客户端显式提供 image_generation tool 时，
   # 仍会在分组允许图片生成的情况下正常转发。
   codex_image_generation_bridge_enabled: false
+  # Optional in-memory MP4 staging and non-streaming OAuth video_read bridge.
+  # Multi-instance deployments require caller-sticky routing for files and responses.
+  codex_video_read_bridge_enabled: false
+  # Hard-disable staging even when an account or channel explicitly enables it.
+  codex_video_read_staging_disabled: false
   # Optional: template file used to build the final top-level Codex `instructions`.
   # 可选：用于构建最终 Codex 顶层 `instructions` 的模板文件路径。
   #
@@ -544,6 +555,8 @@ gateway:
   # Stream data interval timeout (seconds), 0=disable
   # 流数据间隔超时（秒），0=禁用
   stream_data_interval_timeout: 180
+  # Continue accepted non-streaming Anthropic requests after disconnect to settle usage.
+  non_stream_client_disconnect_timeout: 1800
   # Stream keepalive interval (seconds), 0=disable
   # 流式 keepalive 间隔（秒），0=禁用
   stream_keepalive_interval: 10

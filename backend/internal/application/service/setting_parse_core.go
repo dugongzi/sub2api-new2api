@@ -34,6 +34,8 @@ func (s *SettingService) parseCoreSystemSettings(settings map[string]string) *Sy
 		headers = []string{}
 	}
 	result := &SystemSettings{
+		FrontendAssets:                         s.parseFrontendAssets(settings),
+		FrontendAssetOrigins:                   s.frontendAssetOrigins(),
 		RegistrationEnabled:                    settings[SettingKeyRegistrationEnabled] == "true",
 		EmailVerifyEnabled:                     emailVerifyEnabled,
 		SubscriptionEnabled:                    !isFalseSettingValue(settings[SettingKeySubscriptionEnabled]),
