@@ -8,8 +8,8 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/pgsql"
 	dbmigrations "github.com/DR-lin-eng/sub2api-no2api/migrations"
-	"github.com/lib/pq"
 	"github.com/stretchr/testify/require"
 )
 
@@ -35,10 +35,10 @@ func TestMigration199ProfitControlInvalidationReplay(t *testing.T) {
 	require.NoError(t, tx.QueryRowContext(ctx, `SELECT coalesce(max(id),0) FROM auth_cache_invalidation_outbox`).Scan(&lastID))
 	checkEvents := func(step string, expected ...string) {
 		t.Helper()
-		var hashes pq.StringArray
+		var hashes []string
 		require.NoError(t, tx.QueryRowContext(ctx, `SELECT coalesce(max(id),$1), coalesce(array_agg(cache_key::text),'{}')
-            FROM auth_cache_invalidation_outbox WHERE id > $1 AND xmin = pg_current_xact_id()::xid`, lastID).Scan(&lastID, &hashes))
-		require.ElementsMatch(t, expected, []string(hashes), step)
+            FROM auth_cache_invalidation_outbox WHERE id > $1 AND xmin = pg_current_xact_id()::xid`, lastID).Scan(&lastID, pgsql.Array(&hashes)))
+		require.ElementsMatch(t, expected, hashes, step)
 	}
 	live := []string{fmt.Sprintf("%x", sha256.Sum256([]byte("w193-a"))), fmt.Sprintf("%x", sha256.Sum256([]byte("w193-b")))}
 	for _, file := range []string{"198_group_profit_control.sql", "199_group_profit_control_auth_cache_invalidation.sql"} {

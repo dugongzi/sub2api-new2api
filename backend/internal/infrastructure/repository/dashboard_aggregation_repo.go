@@ -10,8 +10,8 @@ import (
 	"time"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/pgsql"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/timezone"
-	"github.com/lib/pq"
 )
 
 type dashboardAggregationRepository struct {
@@ -49,8 +49,7 @@ func isPostgresDriver(db *sql.DB) bool {
 	if db == nil {
 		return false
 	}
-	_, ok := db.Driver().(*pq.Driver)
-	return ok
+	return pgsql.IsDriver(db)
 }
 
 func (r *dashboardAggregationRepository) AggregateRange(ctx context.Context, start, end time.Time) error {
@@ -818,7 +817,7 @@ func (r *dashboardAggregationRepository) dropUsageLogsPartitions(ctx context.Con
 		return nil
 	}
 	for _, partition := range partitions {
-		if _, err := r.sql.ExecContext(ctx, fmt.Sprintf("DROP TABLE IF EXISTS %s", pq.QuoteIdentifier(partition.name))); err != nil {
+		if _, err := r.sql.ExecContext(ctx, fmt.Sprintf("DROP TABLE IF EXISTS %s", pgsql.QuoteIdentifier(partition.name))); err != nil {
 			return err
 		}
 	}
@@ -847,12 +846,12 @@ func dropUsageLogsPartitionWithRollupInvalidation(ctx context.Context, db *sql.D
 	}
 	var earliestRetained sql.NullTime
 	if err := tx.QueryRowContext(ctx,
-		fmt.Sprintf("SELECT MIN(created_at) FROM %s WHERE created_at >= $1", pq.QuoteIdentifier(name)),
+		fmt.Sprintf("SELECT MIN(created_at) FROM %s WHERE created_at >= $1", pgsql.QuoteIdentifier(name)),
 		expiredBefore,
 	).Scan(&earliestRetained); err != nil {
 		return rollback(err)
 	}
-	if _, err := tx.ExecContext(ctx, fmt.Sprintf("DROP TABLE IF EXISTS %s", pq.QuoteIdentifier(name))); err != nil {
+	if _, err := tx.ExecContext(ctx, fmt.Sprintf("DROP TABLE IF EXISTS %s", pgsql.QuoteIdentifier(name))); err != nil {
 		return rollback(err)
 	}
 	if earliestRetained.Valid {
@@ -869,9 +868,9 @@ func (r *dashboardAggregationRepository) createUsageLogsPartition(ctx context.Co
 	name := fmt.Sprintf("usage_logs_%s", monthStart.Format("200601"))
 	query := fmt.Sprintf(
 		"CREATE TABLE IF NOT EXISTS %s PARTITION OF usage_logs FOR VALUES FROM (%s) TO (%s)",
-		pq.QuoteIdentifier(name),
-		pq.QuoteLiteral(monthStart.Format("2006-01-02")),
-		pq.QuoteLiteral(nextMonth.Format("2006-01-02")),
+		pgsql.QuoteIdentifier(name),
+		pgsql.QuoteLiteral(monthStart.Format("2006-01-02")),
+		pgsql.QuoteLiteral(nextMonth.Format("2006-01-02")),
 	)
 	_, err := r.sql.ExecContext(ctx, query)
 	return err

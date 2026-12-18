@@ -8,7 +8,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
-	"github.com/lib/pq"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/pgsql"
 )
 
 const (
@@ -58,7 +58,7 @@ func (r *contentModerationRepository) SearchModerationAccounts(
 	)
 
 	if !filter.AllGroups {
-		args = append(args, pq.Array(filter.GroupIDs))
+		args = append(args, pgsql.Array(filter.GroupIDs))
 		conditions = append(conditions, fmt.Sprintf(
 			"EXISTS (SELECT 1 FROM account_groups ag WHERE ag.account_id = a.id AND ag.group_id = ANY($%d))",
 			len(args),
@@ -138,7 +138,7 @@ func (r *contentModerationRepository) ListModerationAccountsByIDs(
 SELECT a.id, a.name, a.platform, a.type
 FROM accounts a
 WHERE a.deleted_at IS NULL AND a.id = ANY($1)`,
-		pq.Array(ids),
+		pgsql.Array(ids),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("list moderation accounts by ids: %w", err)

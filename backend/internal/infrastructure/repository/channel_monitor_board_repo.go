@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
-	"github.com/lib/pq"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/pgsql"
 )
 
 func (r *channelMonitorRepository) ListStatusBoardTargets(
@@ -160,7 +160,7 @@ func (r *channelMonitorRepository) ListStatusBoardMonitors(
 		)
 		ORDER BY t.provider, t.target_type, t.target_id, m.id
 	`
-	rows, err := r.db.QueryContext(ctx, q, pq.Array(providers), pq.Array(types), pq.Array(ids))
+	rows, err := r.db.QueryContext(ctx, q, pgsql.Array(providers), pgsql.Array(types), pgsql.Array(ids))
 	if err != nil {
 		return nil, fmt.Errorf("query channel monitor status-board monitor configs: %w", err)
 	}
@@ -250,7 +250,7 @@ func (r *channelMonitorRepository) ListStatusBoardActiveSamples(
 		FROM ranked WHERE rn = 1
 		ORDER BY monitor_id, bucket
 	`
-	rows, err := r.db.QueryContext(ctx, q, pq.Array(ids), pq.Array(models), start, end, widthSeconds, buckets)
+	rows, err := r.db.QueryContext(ctx, q, pgsql.Array(ids), pgsql.Array(models), start, end, widthSeconds, buckets)
 	if err != nil {
 		return nil, fmt.Errorf("query channel monitor status-board active buckets: %w", err)
 	}
@@ -422,7 +422,7 @@ func (r *channelMonitorRepository) AggregateStatusBoardPassive(
 		FROM recent_stats
 		ORDER BY 1, 2, 10, 4
 	`
-	rows, err := r.db.QueryContext(ctx, q, pq.Array(types), pq.Array(ids), pq.Array(providers), pq.Array(models), start, end, buckets, widthSeconds, recentStart)
+	rows, err := r.db.QueryContext(ctx, q, pgsql.Array(types), pgsql.Array(ids), pgsql.Array(providers), pgsql.Array(models), start, end, buckets, widthSeconds, recentStart)
 	if err != nil {
 		return nil, fmt.Errorf("query channel monitor status-board passive buckets: %w", err)
 	}

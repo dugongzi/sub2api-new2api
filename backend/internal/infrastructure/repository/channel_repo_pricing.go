@@ -9,7 +9,7 @@ import (
 	"strings"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
-	"github.com/lib/pq"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/pgsql"
 )
 
 // 上游 W repository/channel_repo_pricing.go:19,103 在 SELECT 中读取 ultrafast_multiplier。
@@ -132,7 +132,7 @@ func (r *channelRepository) batchLoadModelPricing(ctx context.Context, channelID
 	rows, err := r.db.QueryContext(ctx,
 		`SELECT `+channelModelPricingColumns+`
 		 FROM channel_model_pricing WHERE channel_id = ANY($1) ORDER BY channel_id, id`,
-		pq.Array(channelIDs),
+		pgsql.Array(channelIDs),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("batch load model pricing: %w", err)
@@ -175,7 +175,7 @@ func (r *channelRepository) batchLoadIntervals(ctx context.Context, pricingIDs [
 		        per_request_price, sort_order, created_at, updated_at
 		 FROM channel_pricing_intervals
 		 WHERE pricing_id = ANY($1) ORDER BY pricing_id, sort_order, id`,
-		pq.Array(pricingIDs),
+		pgsql.Array(pricingIDs),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("batch load intervals: %w", err)
@@ -263,7 +263,7 @@ func setGroupIDsTx(ctx context.Context, exec dbExec, channelID int64, groupIDs [
 	_, err := exec.ExecContext(ctx,
 		`INSERT INTO channel_groups (channel_id, group_id)
 		 SELECT $1, unnest($2::bigint[])`,
-		channelID, pq.Array(groupIDs),
+		channelID, pgsql.Array(groupIDs),
 	)
 	if err != nil {
 		return fmt.Errorf("insert group associations: %w", err)
@@ -358,7 +358,7 @@ func replaceModelPricingTx(ctx context.Context, exec dbExec, channelID int64, pr
 
 // isUniqueViolation 检查 pq 唯一约束违反错误
 func isUniqueViolation(err error) bool {
-	var pqErr *pq.Error
+	var pqErr *pgsql.Error
 	if errors.As(err, &pqErr) && pqErr != nil {
 		return pqErr.Code == "23505"
 	}

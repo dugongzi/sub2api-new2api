@@ -22,8 +22,8 @@ import (
 	"github.com/DR-lin-eng/sub2api-no2api/ent/usersubscription"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/pagination"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/pgsql"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/timezone"
-	"github.com/lib/pq"
 
 	entsql "entgo.io/ent/dialect/sql"
 )
@@ -827,7 +827,7 @@ func (r *userRepository) GetLatestUsedAtByUserIDs(ctx context.Context, userIDs [
 		) AS latest
 	`
 
-	rows, err := r.sql.QueryContext(ctx, query, pq.Array(userIDs))
+	rows, err := r.sql.QueryContext(ctx, query, pgsql.Array(userIDs))
 	if err != nil {
 		return nil, err
 	}
@@ -1179,7 +1179,7 @@ func (r *userRepository) BatchSetConcurrency(ctx context.Context, userIDs []int6
 	}
 	res, err := r.sql.ExecContext(ctx,
 		"UPDATE users SET concurrency = $1, updated_at = NOW() WHERE id = ANY($2) AND deleted_at IS NULL",
-		value, pq.Array(userIDs))
+		value, pgsql.Array(userIDs))
 	if err != nil {
 		return 0, fmt.Errorf("batch set concurrency: %w", err)
 	}
@@ -1193,7 +1193,7 @@ func (r *userRepository) BatchAddConcurrency(ctx context.Context, userIDs []int6
 	}
 	res, err := r.sql.ExecContext(ctx,
 		"UPDATE users SET concurrency = GREATEST(concurrency + $1, 0), updated_at = NOW() WHERE id = ANY($2) AND deleted_at IS NULL",
-		delta, pq.Array(userIDs))
+		delta, pgsql.Array(userIDs))
 	if err != nil {
 		return 0, fmt.Errorf("batch add concurrency: %w", err)
 	}
@@ -1223,7 +1223,7 @@ func (r *userRepository) BatchUpdateLimits(ctx context.Context, userIDs []int64,
 		setClauses = append(setClauses, fmt.Sprintf("request_scheduling_tier = $%d", len(args)))
 	}
 	setClauses = append(setClauses, "updated_at = NOW()")
-	args = append(args, pq.Array(userIDs))
+	args = append(args, pgsql.Array(userIDs))
 
 	query := fmt.Sprintf(
 		"UPDATE users SET %s WHERE id = ANY($%d) AND deleted_at IS NULL",

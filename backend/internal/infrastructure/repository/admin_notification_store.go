@@ -10,7 +10,7 @@ import (
 
 	notify "github.com/DR-lin-eng/sub2api-no2api/internal/modules/adminnotify"
 	notifyapp "github.com/DR-lin-eng/sub2api-no2api/internal/modules/adminnotify/usecase"
-	"github.com/lib/pq"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/pgsql"
 	"github.com/redis/go-redis/v9"
 )
 
@@ -33,7 +33,7 @@ func NewAdminNotificationStore(db *sql.DB, cache *redis.Client) notifyapp.Store 
 
 func (r *adminNotificationStore) Channels(ctx context.Context, ids []int64) ([]notify.Channel, error) {
 	rows, err := r.db.QueryContext(ctx, `SELECT id,name,status='active' FROM channels
-        WHERE $1 OR id=ANY($2::bigint[]) ORDER BY id`, len(ids) == 0, pq.Array(ids))
+        WHERE $1 OR id=ANY($2::bigint[]) ORDER BY id`, len(ids) == 0, pgsql.Array(ids))
 	if err != nil {
 		return nil, err
 	}
@@ -67,7 +67,7 @@ func (r *adminNotificationStore) Monitors(ctx context.Context, ids []int64, now 
             ORDER BY checked_at DESC,id DESC LIMIT 1
         ) h ON TRUE
         WHERE m.enabled AND ($1 OR coalesce(m.channel_id,cg.channel_id)=ANY($2::bigint[]))
-        ORDER BY m.id,models.ord`, len(ids) == 0, pq.Array(ids), now)
+        ORDER BY m.id,models.ord`, len(ids) == 0, pgsql.Array(ids), now)
 	if err != nil {
 		return nil, err
 	}
@@ -130,7 +130,7 @@ func (r *adminNotificationStore) Debts(ctx context.Context, ids []int64, since i
         LEFT JOIN channel_groups cg ON cg.group_id=g.id
         LEFT JOIN channels c ON c.id=cg.channel_id
         WHERE $2 OR c.id=ANY($3::bigint[])
-        GROUP BY signal.ord,a.id ORDER BY signal.ord`, pq.Array(accounts), len(ids) == 0, pq.Array(ids))
+        GROUP BY signal.ord,a.id ORDER BY signal.ord`, pgsql.Array(accounts), len(ids) == 0, pgsql.Array(ids))
 	if err != nil {
 		return nil, err
 	}

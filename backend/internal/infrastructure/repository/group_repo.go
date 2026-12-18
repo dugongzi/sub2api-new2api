@@ -15,7 +15,7 @@ import (
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/logger"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/pagination"
-	"github.com/lib/pq"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/pgsql"
 
 	entsql "entgo.io/ent/dialect/sql"
 )
@@ -854,7 +854,7 @@ func (r *groupRepository) ExistsByIDs(ctx context.Context, ids []int64) (map[int
 		SELECT id
 		FROM groups
 		WHERE id = ANY($1) AND deleted_at IS NULL
-	`, pq.Array(uniqueIDs))
+	`, pgsql.Array(uniqueIDs))
 	if err != nil {
 		return nil, err
 	}
@@ -1085,7 +1085,7 @@ func (r *groupRepository) loadAccountCounts(ctx context.Context, groupIDs []int6
 		JOIN accounts a ON a.id = ag.account_id
 		WHERE ag.group_id = ANY($1)
 		GROUP BY ag.group_id`, groupAccountAvailableSQL(), groupAccountTemporarilyLimitedSQL()),
-		pq.Array(groupIDs),
+		pgsql.Array(groupIDs),
 	)
 	if err != nil {
 		return nil, err

@@ -5,7 +5,7 @@ import (
 	"database/sql"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/modules/activitycenter"
-	"github.com/lib/pq"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/pgsql"
 )
 
 func (r *activityCenterRepository) RechargeProgress(ctx context.Context, userID int64, ids []int64) (map[int64]activitycenter.RechargeProgress, error) {
@@ -17,7 +17,7 @@ FROM (
     CROSS JOIN act_recharge_policy p
     JOIN users u ON u.id = $1
     WHERE c.id = ANY($2)
-) thresholds`, userID, pq.Array(ids))
+) thresholds`, userID, pgsql.Array(ids))
 	if err != nil {
 		return nil, err
 	}

@@ -10,7 +10,7 @@ import (
 
 	dbent "github.com/DR-lin-eng/sub2api-no2api/ent"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
-	"github.com/lib/pq"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/pgsql"
 )
 
 const (
@@ -84,7 +84,7 @@ func (r *accountRepository) ListOpenCodeGoUsageGroupAccounts(ctx context.Context
 			AND `+opencodeGoUsageEligibleSQL+`
 			AND credentials ->> 'api_key' = ANY($1)
 		ORDER BY id
-	`, pq.Array(keys))
+	`, pgsql.Array(keys))
 	if err != nil {
 		return nil, err
 	}
@@ -251,7 +251,7 @@ func (r *accountRepository) updateOpenCodeGoUsageGroup(
 		}
 		mergeExpr := "COALESCE(extra, '{}'::jsonb)"
 		for _, key := range deleteKeys {
-			mergeExpr += " - " + pq.QuoteLiteral(key)
+			mergeExpr += " - " + pgsql.QuoteLiteral(key)
 		}
 		mergeExpr += " || $1::jsonb"
 		result, err := client.ExecContext(txCtx, `
@@ -262,7 +262,7 @@ func (r *accountRepository) updateOpenCodeGoUsageGroup(
 				AND `+opencodeGoUsageEligibleSQL+`
 				AND credentials ->> 'api_key' = $2
 				AND id = ANY($3)
-		`, string(encoded), apiKey, pq.Array(memberIDs))
+		`, string(encoded), apiKey, pgsql.Array(memberIDs))
 		if err != nil {
 			return err
 		}

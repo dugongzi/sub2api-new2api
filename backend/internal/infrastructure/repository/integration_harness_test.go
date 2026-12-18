@@ -15,6 +15,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/pgsql"
+
 	dbent "github.com/DR-lin-eng/sub2api-no2api/ent"
 	_ "github.com/DR-lin-eng/sub2api-no2api/ent/runtime"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/timezone"
@@ -23,7 +25,6 @@ import (
 
 	"entgo.io/ent/dialect"
 	entsql "entgo.io/ent/dialect/sql"
-	_ "github.com/lib/pq"
 	redisclient "github.com/redis/go-redis/v9"
 	tcpostgres "github.com/testcontainers/testcontainers-go/modules/postgres"
 	tcredis "github.com/testcontainers/testcontainers-go/modules/redis"
@@ -214,7 +215,7 @@ func openSQLWithRetry(ctx context.Context, dsn string, timeout time.Duration) (*
 	var lastErr error
 
 	for time.Now().Before(deadline) {
-		db, err := sql.Open("postgres", dsn)
+		db, err := pgsql.Open(dsn)
 		if err != nil {
 			lastErr = err
 			time.Sleep(250 * time.Millisecond)

@@ -4,12 +4,13 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
-	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/adminaccess"
-	_ "github.com/lib/pq"
-	"github.com/stretchr/testify/require"
 	"os"
 	"testing"
+
+	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/adminaccess"
+	_ "github.com/DR-lin-eng/sub2api-no2api/internal/shared/pgsql"
+	"github.com/stretchr/testify/require"
 )
 
 // Uses session-local tables only. CANVAS_TEST_DSN points to a PostgreSQL test DB.

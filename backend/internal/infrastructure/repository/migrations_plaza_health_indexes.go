@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/lib/pq"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/pgsql"
 )
 
 const modelPlazaHealthIndexMigration = "382_model_plaza_passive_health_index_notx.sql"
@@ -47,7 +47,7 @@ func createModelPlazaHealthIndex(ctx context.Context, db migrationConnection, st
 		return err
 	}
 	var exists bool
-	parentIndex := pq.QuoteIdentifier(schema) + "." + pq.QuoteIdentifier(index)
+	parentIndex := pgsql.QuoteIdentifier(schema) + "." + pgsql.QuoteIdentifier(index)
 	if err := db.QueryRowContext(ctx, `
 		SELECT EXISTS (
 			SELECT FROM pg_index
@@ -94,8 +94,8 @@ func createModelPlazaHealthIndex(ctx context.Context, db migrationConnection, st
 
 	for _, leaf := range partitions {
 		childIndex := fmt.Sprintf("%s_%d", index, leaf.oid)
-		childTable := pq.QuoteIdentifier(leaf.schema) + "." + pq.QuoteIdentifier(leaf.name)
-		qualifiedIndex := pq.QuoteIdentifier(leaf.schema) + "." + pq.QuoteIdentifier(childIndex)
+		childTable := pgsql.QuoteIdentifier(leaf.schema) + "." + pgsql.QuoteIdentifier(leaf.name)
+		qualifiedIndex := pgsql.QuoteIdentifier(leaf.schema) + "." + pgsql.QuoteIdentifier(childIndex)
 		var invalid bool
 		if err := db.QueryRowContext(ctx, `
 			SELECT EXISTS (
@@ -109,12 +109,12 @@ func createModelPlazaHealthIndex(ctx context.Context, db migrationConnection, st
 				return err
 			}
 		}
-		create := prefix + pq.QuoteIdentifier(childIndex) + " ON " + childTable + " (" + columns
+		create := prefix + pgsql.QuoteIdentifier(childIndex) + " ON " + childTable + " (" + columns
 		if _, err := db.ExecContext(ctx, create); err != nil {
 			return fmt.Errorf("build model plaza index on %s: %w", childTable, err)
 		}
 	}
-	parentTable := pq.QuoteIdentifier(schema) + "." + pq.QuoteIdentifier(table)
-	_, err = db.ExecContext(ctx, "CREATE INDEX IF NOT EXISTS "+pq.QuoteIdentifier(index)+" ON "+parentTable+" ("+columns)
+	parentTable := pgsql.QuoteIdentifier(schema) + "." + pgsql.QuoteIdentifier(table)
+	_, err = db.ExecContext(ctx, "CREATE INDEX IF NOT EXISTS "+pgsql.QuoteIdentifier(index)+" ON "+parentTable+" ("+columns)
 	return err
 }

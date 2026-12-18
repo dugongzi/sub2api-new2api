@@ -9,7 +9,7 @@ import (
 
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
-	_ "github.com/lib/pq"
+	_ "github.com/DR-lin-eng/sub2api-no2api/internal/shared/pgsql"
 )
 
 func newStatusBoardSQLMock(t *testing.T) (*channelMonitorRepository, sqlmock.Sqlmock) {

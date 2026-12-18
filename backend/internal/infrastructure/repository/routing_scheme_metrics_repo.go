@@ -7,7 +7,7 @@ import (
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
 
-	"github.com/lib/pq"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/pgsql"
 )
 
 type routingSchemeMetricsRepository struct {
@@ -89,7 +89,7 @@ func (r *routingSchemeMetricsRepository) GetGroupMetrics(ctx context.Context, gr
 		LEFT JOIN success_agg s ON s.group_id = g.group_id
 		LEFT JOIN error_agg e ON e.group_id = g.group_id
 	`
-	rows, err := r.db.QueryContext(ctx, q, pq.Array(ids), since)
+	rows, err := r.db.QueryContext(ctx, q, pgsql.Array(ids), since)
 	if err != nil {
 		return nil, err
 	}
