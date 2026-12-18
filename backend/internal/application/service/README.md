@@ -4,6 +4,8 @@
 
 ## 文件索引
 
+后台定时任务由 `timing_wheel_service.go` 使用 Go 标准库调度。相同名称的任务会替换旧任务，运行中的周期回调结束后会检查是否已取消或被替换。
+
 | 前缀 | 职责 |
 | --- | --- |
 | `account*`, `admin_account*`, `admin_group*`, `admin_user*` | 账号与管理用例 |
