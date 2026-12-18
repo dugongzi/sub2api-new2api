@@ -23,7 +23,7 @@
 
 ## 6. 配置和迁移
 
-仅在专用 Docker 网络中使用 PostgreSQL 18、Redis 8，每轮仓储测试创建空数据库。基线 c0c7121fc 的迁移初始化产生 363 条记录；0d0a13f148 执行 391–395 后为 368 条。重复初始化和旧版初始化后仍为 368 条，原 363 条的文件名、校验值和执行时间摘要均为 21f213a22ab2f68f9930393affdcd6cd。upgrade-3.log 中的 no tests to run 是有意仅运行 repository TestMain 和 SQL 复核，未模拟运行中故障。
+仅在专用 Docker 网络中使用 PostgreSQL 18、Redis 8，每轮仓储测试创建空数据库。基线 c0c7121fc 的迁移初始化产生 363 条记录；0d0a13f148 执行 391–395 后为 368 条。重复初始化和旧版初始化后仍为 368 条，原 363 条的文件名、校验值和执行时间摘要均为 21f213a22ab2f68f9930393affdcd6cd。upgrade-3.log 中的 no tests to run 是有意仅运行 repository TestMain 和 SQL 复核，单独的混合版本演练见下。
 
 ## 7. 全量验收
 
@@ -41,7 +41,11 @@
 | 根目录 | `docker build --progress=plain -t sub2api-dual-verification:f5048739ef -` | production-build-5.log，输入为 Git 归档的 Dockerfile、.dockerignore、backend、frontend、docs/legal 和 deploy/docker-entrypoint.sh，#45 DONE 6.0s |
 | 根目录 | `git diff --check c0c7121fc HEAD` | 无输出 |
 
-历史失败包括 unit-full-1.log、integration-full-1.log、migration-front-1.log 和 make-test-backend-13.log。静态分析例外只用于固定可执行文件降权及 NewGCMWithRandomNonce 的空 nonce 参数，见源码。未推送镜像。来源语义审查、混合版本业务读写和故障回退演练仍待完成。
+历史失败包括 unit-full-1.log、integration-full-1.log、migration-front-1.log 和 make-test-backend-13.log。静态分析例外只用于固定可执行文件降权及 NewGCMWithRandomNonce 的空 nonce 参数，见源码。未推送镜像。来源语义审查仍待完成。
+
+### 混合版本和故障回退
+
+在仓库根目录挂载为 /src 的 Go 1.27.5 临时容器中运行 `sh diagnostics/dual-upstream-20261218/mixed.sh`。脚本要求专用的 dual_mixed_ 测试库和 Redis。仅在容器临时目录注入 mixed_test.go.txt。基线 c0c7121fc 和 f5048739ef 两个进程交叠运行，使用真实 SettingRepository 读写合成配额 JSON，并校验 Redis 键。故意让 999_dual_fault.sql 在建表后执行除零，验证表和迁移回执均未残留。随后重新启动基线进程并复查双向读写。mixed-1.log 和 mixed-2.log 的三个 TestDualRolling 分别 PASS，退出码 0。范围限于仓储进程，不涉及部署环境。
 
 ## 8. 最终验收清单
 

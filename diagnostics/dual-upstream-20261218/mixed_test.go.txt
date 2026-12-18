@@ -1,0 +1,68 @@
+//go:build integration
+
+package repository
+
+import (
+	"context"
+	"os"
+	"testing"
+	"testing/fstest"
+	"time"
+
+	"github.com/stretchr/testify/require"
+)
+
+func TestDualRolling(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Minute)
+	defer cancel()
+	repo := NewSettingRepository(integrationEntClient)
+	const key = "dual_upgrade_quota"
+	const old = `{"ollama_cloud":{"daily":10}}`
+	const next = `{"ollama_cloud":{"daily":20}}`
+	write := func(v string) {
+		require.NoError(t, repo.Set(ctx, key, v))
+		require.NoError(t, integrationRedis.Set(ctx, key, v, 10*time.Minute).Err())
+	}
+	check := func(v string) {
+		got, err := repo.GetValue(ctx, key)
+		require.NoError(t, err)
+		require.Equal(t, v, got)
+		cached, err := integrationRedis.Get(ctx, key).Result()
+		require.NoError(t, err)
+		require.Equal(t, v, cached)
+	}
+	signal := func(name string) { require.NoError(t, os.WriteFile("/tmp/"+name, nil, 0600)) }
+	wait := func(name string) {
+		require.Eventually(t, func() bool { _, err := os.Stat("/tmp/" + name); return err == nil }, 3*time.Minute, 100*time.Millisecond)
+	}
+	switch os.Getenv("DUAL_PHASE") {
+	case "old":
+		write(old)
+		signal("old-ready")
+		wait("new-written")
+		check(next)
+		write(old)
+		signal("old-written")
+		t.Log("old driver read new data and wrote back")
+	case "new":
+		check(old)
+		write(next)
+		signal("new-written")
+		wait("old-written")
+		check(old)
+		err := applyMigrationsFS(ctx, integrationDB, fstest.MapFS{"999_dual_fault.sql": {Data: []byte("CREATE TABLE dual_fault_probe(id integer); SELECT 1/0;")}})
+		require.ErrorContains(t, err, "division by zero")
+		var rolledBack bool
+		require.NoError(t, integrationDB.QueryRowContext(ctx, "SELECT to_regclass('dual_fault_probe') IS NULL AND NOT EXISTS(SELECT FROM schema_migrations WHERE filename='999_dual_fault.sql')").Scan(&rolledBack))
+		require.True(t, rolledBack)
+		check(old)
+		t.Log("new driver read old data, failed DDL rolled back without a receipt")
+	case "rollback":
+		check(old)
+		write(next)
+		check(next)
+		t.Log("baseline restarted and read/wrote PostgreSQL and Redis")
+	default:
+		t.Fatal("missing phase")
+	}
+}
