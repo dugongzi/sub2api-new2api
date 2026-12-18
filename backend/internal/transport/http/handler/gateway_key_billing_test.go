@@ -64,6 +64,20 @@ func newKeyBillingContext(apiKey *service.APIKey) (*gin.Context, *httptest.Respo
 	return c, w
 }
 
+func TestGatewayHandlerKeyBillingInfoUsesSnapshot(t *testing.T) {
+	h := &GatewayHandler{}
+	group := &service.Group{ID: 22, Platform: service.PlatformOpenAI, RateMultiplier: 2}
+	key := &service.APIKey{UserID: 7, GroupID: &group.ID, Group: group, GroupBindings: []service.APIKeyGroupBinding{
+		{GroupID: group.ID, BillingRateKnown: true, EffectiveRateMultiplier: 0.5},
+	}}
+	rate, ok := h.resolveKeyBillingRate(nil, key)
+	require.True(t, ok)
+	require.Equal(t, 0.5, rate)
+	key.GroupBindings[0].GroupID++
+	_, ok = h.resolveKeyBillingRate(nil, key)
+	require.False(t, ok)
+}
+
 func TestGatewayHandlerKeyBillingInfoUsesGroupRate(t *testing.T) {
 	groupID := int64(7)
 	apiKey := &service.APIKey{

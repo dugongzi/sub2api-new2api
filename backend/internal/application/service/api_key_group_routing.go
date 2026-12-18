@@ -25,6 +25,28 @@ type apiKeyGroupRoutingState struct {
 
 type apiKeyGroupRoutingAttemptKey struct{}
 
+type turnBillingRateKey struct{}
+
+// WithTurnBillingRate overrides connection-level pricing for this WS turn.
+func WithTurnBillingRate(ctx context.Context, key *APIKey) context.Context {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	return context.WithValue(ctx, turnBillingRateKey{}, key)
+}
+
+func requestBillingRate(ctx context.Context, userID, groupID int64) (float64, bool) {
+	if key, ok := ctx.Value(turnBillingRateKey{}).(*APIKey); ok {
+		return key.BillingRate(userID, groupID)
+	}
+	if state, _ := ctx.Value(ctxkey.APIKeyGroupRouting).(*apiKeyGroupRoutingState); state != nil {
+		state.mu.RLock()
+		defer state.mu.RUnlock()
+		return state.apiKey.BillingRate(userID, groupID)
+	}
+	return 0, false
+}
+
 // WithAPIKeyGroupRouting installs request-local routing state and selects the
 // first currently eligible binding for the pre-selection authorization checks.
 func WithAPIKeyGroupRouting(ctx context.Context, apiKey *APIKey) context.Context {

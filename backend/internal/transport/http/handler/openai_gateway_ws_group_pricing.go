@@ -21,8 +21,8 @@ type openAIWSTurnAPIKeyLookup interface {
 // 取快照，缓存失效后即生效。
 //
 // 因此后续 turn 在 BeforeTurn（与 HTTP 请求进入认证中间件同位）经同一认证缓存
-// 重取快照，只采用其中的分组，作为该 turn 利润门准入与用量计费共同的分组；用户、
-// Key 限额、订阅仍沿用建连快照。只在同一把 Key、同一分组且平台与订阅类型未变时
+// 重取分组、用户倍率绑定和金额窗口上限，供本轮利润门准入与用量计费共用。
+// 用户与订阅沿用建连快照。只在同一用户、同一把 Key、同一分组且平台与订阅类型未变时
 // 采用：Key 换组或分组改平台/订阅类型不是调价，该连接按建连分组调度，继续按建连
 // 快照计费；重取失败同样保留建连快照，不断连。
 //
@@ -42,7 +42,7 @@ func (k *openAIWSTurnBillingAPIKeys) begin(ctx context.Context, apiKeyService *s
 		turnKey = refreshOpenAIWSTurnBillingAPIKey(ctx, apiKeyService, conn)
 	}
 	k.set(turn, turnKey)
-	return withOpenAIWSTurnBillingGroup(ctx, turnKey)
+	return service.WithTurnBillingRate(withOpenAIWSTurnBillingGroup(ctx, turnKey), turnKey)
 }
 
 func (k *openAIWSTurnBillingAPIKeys) set(turn int, key *service.APIKey) {
@@ -68,14 +68,14 @@ func (k *openAIWSTurnBillingAPIKeys) forTurn(turn int, conn *service.APIKey) *se
 	return conn
 }
 
-// refreshOpenAIWSTurnBillingAPIKey 返回本 turn 计费用的 API Key：分组取当前认证
+// refreshOpenAIWSTurnBillingAPIKey 返回本 turn 计费用的 API Key：分组、倍率绑定和金额窗口上限取当前认证
 // 快照，其余字段与建连快照共享。不满足采用条件时原样返回建连快照。
 func refreshOpenAIWSTurnBillingAPIKey(ctx context.Context, lookup openAIWSTurnAPIKeyLookup, conn *service.APIKey) *service.APIKey {
 	if lookup == nil || conn == nil || conn.Key == "" || conn.GroupID == nil || conn.Group == nil {
 		return conn
 	}
 	latest, err := lookup.GetByKey(ctx, conn.Key)
-	if err != nil || latest == nil || latest.ID != conn.ID {
+	if err != nil || latest == nil || latest.ID != conn.ID || latest.UserID != conn.UserID {
 		return conn
 	}
 	group := latest.Group
@@ -95,6 +95,8 @@ func refreshOpenAIWSTurnBillingAPIKey(ctx context.Context, lookup openAIWSTurnAP
 	}
 	turnKey := *conn
 	turnKey.Group = group
+	turnKey.GroupBindings = latest.GroupBindings
+	turnKey.RateLimit5h, turnKey.RateLimit1d, turnKey.RateLimit7d = latest.RateLimit5h, latest.RateLimit1d, latest.RateLimit7d
 	return &turnKey
 }
 

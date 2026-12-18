@@ -69,6 +69,35 @@ func TestProfitControlThresholdHelpers(t *testing.T) {
 	require.True(t, profitControlOverThreshold(0.0001, 0))
 }
 
+func TestProfitAndStudioRateSnapshot(t *testing.T) {
+	group := newProfitControlTestGroup(41, PlatformOpenAI)
+	key := &APIKey{UserID: 7, Group: group, GroupID: &group.ID, GroupBindings: []APIKeyGroupBinding{
+		{GroupID: group.ID, Group: group, EffectiveRateMultiplier: 1.25, BillingRateKnown: true},
+	}}
+	ctx := context.WithValue(profitControlTestContext(group, time.Now()), ctxkey.UserID, key.UserID)
+	ctx = WithAPIKeyGroupRouting(ctx, key)
+	lookup := func(context.Context, int64, int64, float64) float64 { return 3 }
+	check := func(ctx context.Context, want float64) {
+		t.Helper()
+		gate := resolveProfitControlGate(ctx, &group.ID, nil, lookup)
+		require.NotNil(t, gate)
+		require.Equal(t, want, gate.threshold)
+	}
+	check(ctx, 1.25)
+	check(context.WithValue(ctx, ctxkey.UserID, int64(8)), 3)
+	turn := &APIKey{UserID: 7, GroupBindings: []APIKeyGroupBinding{
+		{GroupID: group.ID, EffectiveRateMultiplier: 0, BillingRateKnown: true},
+	}}
+	check(WithTurnBillingRate(ctx, turn), 0)
+	check(WithTurnBillingRate(ctx, &APIKey{UserID: 7}), 3)
+	check(ctx, 1.25)
+
+	studio := &MediaStudioService{gatewayService: &OpenAIGatewayService{}}
+	require.Equal(t, 1.25, studio.mediaStudioBaseRateMultiplier(ctx, key, 7, group.ID))
+	require.Equal(t, group.RateMultiplier, studio.mediaStudioBaseRateMultiplier(ctx, key, 8, group.ID))
+	require.Equal(t, group.RateMultiplier, studio.mediaStudioBaseRateMultiplier(ctx, key, 7, group.ID+1))
+}
+
 func TestResolveProfitControlGateUsesFrozenPeakAndUserRate(t *testing.T) {
 	group := newProfitControlTestGroup(41, PlatformOpenAI)
 	group.SubscriptionType = SubscriptionTypeSubscription

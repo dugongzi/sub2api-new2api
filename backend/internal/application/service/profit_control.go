@@ -145,8 +145,12 @@ func resolveProfitControlGate(
 		}
 	}
 	downstream := billingGroup.RateMultiplier
-	if userID, _ := ctx.Value(ctxkey.UserID).(int64); userID > 0 && resolveUserRate != nil {
-		downstream = resolveUserRate(ctx, userID, billingGroup.ID, billingGroup.RateMultiplier)
+	if userID, _ := ctx.Value(ctxkey.UserID).(int64); userID > 0 {
+		if rate, known := requestBillingRate(ctx, userID, billingGroup.ID); known {
+			downstream = rate
+		} else if resolveUserRate != nil {
+			downstream = resolveUserRate(ctx, userID, billingGroup.ID, billingGroup.RateMultiplier)
+		}
 	}
 	downstream *= billingGroup.PeakMultiplierAt(pricingAt)
 	threshold := clampProfitControlThreshold(

@@ -608,9 +608,7 @@ func (s *MediaStudioService) mediaStudioBaseRateMultiplier(
 		baseMultiplier = s.gatewayService.cfg.Default.RateMultiplier
 	}
 	if apiKey != nil && apiKey.Group != nil && groupID > 0 {
-		baseMultiplier = s.gatewayService.ResolveUserGroupRateMultiplier(
-			ctx, userID, groupID, apiKey.Group.RateMultiplier,
-		)
+		baseMultiplier = RateForKey(ctx, apiKey, userID, groupID, apiKey.Group.RateMultiplier, s.gatewayService.ResolveUserGroupRateMultiplier)
 	}
 	return baseMultiplier
 }

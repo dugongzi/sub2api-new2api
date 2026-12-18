@@ -217,19 +217,28 @@ func TestRefreshOpenAIWSTurnBillingAPIKey(t *testing.T) {
 		return k
 	}
 
-	t.Run("same group adopts the latest group and nothing else", func(t *testing.T) {
+	t.Run("same group refreshes billing fields and preserves connection identity", func(t *testing.T) {
 		got := refreshOpenAIWSTurnBillingAPIKey(context.Background(), wsTurnAPIKeyLookupFunc(func(ctx context.Context, key string) (*service.APIKey, error) {
 			require.Equal(t, "sk-conn", key)
-			return latestWith(nil), nil
+			return latestWith(func(k *service.APIKey) {
+				k.GroupBindings = []service.APIKeyGroupBinding{{GroupID: groupID, BillingRateKnown: true, EffectiveRateMultiplier: 0.4}}
+				k.RateLimit5h, k.RateLimit1d, k.RateLimit7d = 1, 2, 3
+			}), nil
 		}), conn)
 		require.NotSame(t, conn, got)
 		require.InDelta(t, 0.3, got.Group.RateMultiplier, 1e-12)
-		require.Same(t, conn.User, got.User, "only the group snapshot is refreshed")
+		require.Same(t, conn.User, got.User)
+		require.Equal(t, 0.4, got.GroupBindings[0].EffectiveRateMultiplier)
+		require.Equal(t, []float64{1, 2, 3}, []float64{got.RateLimit5h, got.RateLimit1d, got.RateLimit7d})
+		require.Empty(t, conn.GroupBindings)
 		require.Equal(t, conn.ID, got.ID)
 		require.InDelta(t, 3.0, conn.Group.RateMultiplier, 1e-12, "the connection snapshot is never mutated")
 	})
 
 	keep := map[string]wsTurnAPIKeyLookupFunc{
+		"different user": func(ctx context.Context, key string) (*service.APIKey, error) {
+			return latestWith(func(k *service.APIKey) { k.UserID = 12 }), nil
+		},
 		"lookup error": func(ctx context.Context, key string) (*service.APIKey, error) {
 			return nil, errors.New("boom")
 		},
