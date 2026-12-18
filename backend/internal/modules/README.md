@@ -24,3 +24,5 @@
 用户流程和全部功能入口见 [功能索引](../../../docs/FEATURES.md)。新增模块时同步新增目录 README，并在本页与功能索引登记。
 
 [sitemigration](sitemigration/README.md) 负责站间迁移任务、加密快照、关系映射和导入报告。
+
+[mediaprotocol](mediaprotocol/README.md) 负责多模态上游请求、任务标识和响应转换。

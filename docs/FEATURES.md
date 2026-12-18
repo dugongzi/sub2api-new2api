@@ -107,3 +107,5 @@ git diff --check
 - [MCP consent and connections feature](../frontend/src/features/mcp/README.md)
 
 [双站迁移](SITE_MIGRATION.md) 的 [sitemigration](../backend/internal/modules/sitemigration/README.md) 模块负责可恢复导入和导出。
+
+[mediaprotocol](../backend/internal/modules/mediaprotocol/README.md) 支持方舟原生图片和视频任务，配置见[媒体工坊](CUSTOM_MODELS_AND_MEDIA.md)。

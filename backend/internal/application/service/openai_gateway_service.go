@@ -307,7 +307,8 @@ type OpenAIForwardResult struct {
 	VideoCount             int
 	VideoResolution        string
 	// VideoDurationSeconds 是提交时请求的生成时长（xAI 按输出秒数计费），已归一化到 1-15 秒。
-	VideoDurationSeconds int
+	VideoDurationSeconds  int
+	VideoCompletionTokens int
 	// A successful standalone Grok web/X search bills one invocation at the group's per-1k search rate.
 	GrokStandaloneSearch bool
 	// WebSearchCalls 是 Codex alpha/search 网页搜索调用次数（每次成功请求为 1）。

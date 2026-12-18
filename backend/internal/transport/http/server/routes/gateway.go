@@ -5,13 +5,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/DR-lin-eng/sub2api-no2api/internal/domain"
 	"io"
 	"mime"
 	"mime/multipart"
 	"net/http"
 	"strconv"
 	"strings"
+
+	"github.com/DR-lin-eng/sub2api-no2api/internal/domain"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/platform/config"
@@ -431,7 +432,21 @@ func RegisterGatewayRoutes(
 		seedance := func(method, path string) {
 			r.Handle(method, prefix+path, bodyLimit, clientRequestID, opsErrorLogger, endpointNorm,
 				gin.HandlerFunc(apiKeyAuth), gatewayModelValidation, groupModelAllowlist, compositeTarget, requireGroupAnthropic,
-				h.OpenAIGateway.SeedanceTasks)
+				func(c *gin.Context) {
+					switch getGroupPlatform(c) {
+					case service.PlatformMultimodal:
+						switch c.Request.Method {
+						case http.MethodPost:
+							h.OpenAIGateway.MultimodalArkVideoTaskCreate(c)
+						case http.MethodDelete:
+							h.OpenAIGateway.MultimodalArkVideoTaskCancel(c)
+						default:
+							h.OpenAIGateway.MultimodalArkVideoTaskStatus(c)
+						}
+					default:
+						h.OpenAIGateway.SeedanceTasks(c)
+					}
+				})
 		}
 		seedance(http.MethodPost, "/contents/generations/tasks")
 		seedance(http.MethodGet, "/contents/generations/tasks/:task_id")
