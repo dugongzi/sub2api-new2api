@@ -4,10 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/openai"
+	"io"
 	"net/http"
 	"strings"
 	"time"
+
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/openai"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/logger"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/responseheaders"
@@ -397,8 +399,17 @@ func (s *OpenAIGatewayService) streamRawChatCompletions(
 		}
 	}
 
-	for scanner.Scan() {
-		line := scanner.Text()
+	nextLine, stop := s.chatStreamReader(resp.Body, scanner)
+	defer stop()
+	var readErr error
+	for {
+		line, err := nextLine()
+		if err != nil {
+			if !errors.Is(err, io.EOF) {
+				readErr = err
+			}
+			break
+		}
 		refusalDetector.ObserveSSELine(line)
 		if payload, ok := extractOpenAISSEDataLine(line); ok {
 			if _, policy := openAIUpstreamPolicyErrorDetails([]byte(payload)); policy {
@@ -458,7 +469,14 @@ func (s *OpenAIGatewayService) streamRawChatCompletions(
 		return resultWithUsage(), policyFailure
 	}
 
-	scanErr := scanner.Err()
+	scanErr := readErr
+	if errors.Is(scanErr, errAnthropicNativeStreamIdle) {
+		if terminal.Terminated() {
+			scanErr = nil
+		} else if !clientDisconnected && s.rateLimitService != nil && c.Request != nil {
+			s.rateLimitService.HandleStreamTimeout(c.Request.Context(), account, originalModel)
+		}
+	}
 	if scanErr != nil {
 		if !errors.Is(scanErr, context.Canceled) && !errors.Is(scanErr, context.DeadlineExceeded) {
 			logger.L().Warn("openai chat_completions raw: stream read error",

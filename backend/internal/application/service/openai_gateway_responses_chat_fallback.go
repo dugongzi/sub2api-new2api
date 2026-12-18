@@ -178,9 +178,30 @@ func (s *OpenAIGatewayService) forwardResponsesViaRawChatCompletions(
 	if err != nil {
 		return nil, err
 	}
-	resp, err := s.sendCCUpstreamRequest(ctx, c, account, targetURL, chatBody, clientStream, apiKey, account.GetOpenAIUserAgent(), "")
-	if err != nil {
-		return nil, err
+	// DeepSeek native compaction uses the local Chat bridge. Retry once only
+	// when this account explicitly maps the fallback and no output was sent.
+	var resp *http.Response
+	for attempt := 0; ; attempt++ {
+		resp, err = s.sendCCUpstreamRequest(ctx, c, account, targetURL, chatBody, clientStream, apiKey, account.GetOpenAIUserAgent(), "")
+		if err != nil {
+			return nil, err
+		}
+		if !deepSeekCompact || attempt != 0 || ctx.Err() != nil || (resp.StatusCode != http.StatusBadRequest && resp.StatusCode != http.StatusNotFound) {
+			break
+		}
+		fallback := s.resolveOpenAICompactFallbackModel(account, originalModel)
+		if fallback == "" || strings.EqualFold(fallback, upstreamModel) {
+			break
+		}
+		errorBody, message := s.readOpenAIUpstreamError(resp)
+		if !isOpenAICompactModelFailure(resp.StatusCode, message, errorBody) || ctx.Err() != nil {
+			break
+		}
+		s.appendOpenAICompactFallbackRetryOps(c, account, resp, errorBody, message, false)
+		_ = resp.Body.Close()
+		upstreamModel = fallback
+		chatBody = ReplaceModelInBody(chatBody, fallback)
+		SetOpsUpstreamModel(c, fallback)
 	}
 	defer func() { _ = resp.Body.Close() }()
 

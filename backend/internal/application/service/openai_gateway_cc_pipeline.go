@@ -320,8 +320,17 @@ func (s *OpenAIGatewayService) scanCCStream(
 	var st ccStreamScanState
 
 	scanner := s.newUpstreamSSEScanner(resp.Body)
-	for scanner.Scan() {
-		line := scanner.Text()
+	nextLine, stop := s.chatStreamReader(resp.Body, scanner)
+	defer stop()
+	var readErr error
+	for {
+		line, err := nextLine()
+		if err != nil {
+			if !errors.Is(err, io.EOF) {
+				readErr = err
+			}
+			break
+		}
 		// Ollama Cloud DeepSeek 出站：在解析成 chunk 之前把 reasoning/thinking 归一化
 		// 成 reasoning_content，让协议转换器看到与官方 DeepSeek 完全一致的形态。
 		line = applyRawChatCompletionsReasoningCompatSSELine(account, upstreamModel, line)
@@ -362,7 +371,7 @@ func (s *OpenAIGatewayService) scanCCStream(
 		emit(&chunk)
 	}
 
-	if err := scanner.Err(); err != nil {
+	if err := readErr; err != nil {
 		if !errors.Is(err, context.Canceled) && !errors.Is(err, context.DeadlineExceeded) {
 			logger.L().Warn(logPrefix+": stream read error",
 				zap.Error(err),
@@ -432,4 +441,29 @@ func writeOpenAIResponsesFallbackError(c *gin.Context, statusCode int, errType, 
 			"message": message,
 		},
 	})
+}
+
+// chatStreamReader keeps writes on the caller goroutine and interrupts a blocked
+// upstream read on an idle timeout. A zero interval preserves synchronous reads.
+func (s *OpenAIGatewayService) chatStreamReader(body io.ReadCloser, scanner *bufio.Scanner) (func() (string, error), func()) {
+	interval := s.anthropicNativeStreamInterval()
+	if interval <= 0 {
+		return func() (string, error) {
+			if scanner.Scan() {
+				return scanner.Text(), nil
+			}
+			if err := scanner.Err(); err != nil {
+				return "", err
+			}
+			return "", io.EOF
+		}, func() {}
+	}
+	pump := newAnthropicNativeLinePump(scanner, interval, s.cfg)
+	return func() (string, error) {
+		line, err := pump.next()
+		if errors.Is(err, errAnthropicNativeStreamIdle) {
+			_ = body.Close()
+		}
+		return line, err
+	}, pump.stop
 }
