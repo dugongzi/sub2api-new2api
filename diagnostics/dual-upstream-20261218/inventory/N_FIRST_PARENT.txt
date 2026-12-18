@@ -1,0 +1,117 @@
+﻿bf5be384a8 2026-12-17 chore: sync VERSION to 0.1.261 [skip ci]
+92a63cf0c5 2026-12-17 Merge pull request #299 from DR-lin-eng/codex/upstream-main-20261217-video
+323da4376c 2026-12-17 Merge pull request #298 from DR-lin-eng/codex/upstream-recheck-20261217
+0aac1bfe48 2026-12-17 docs: finalize upstream merge and main CI receipts (#297)
+b99f3c4fba 2026-12-17 feat(upstream): sync mainline through 3e370837 (#296)
+c266fd7565 2026-12-16 Merge pull request #295 from DR-lin-eng/codex/responses-transient-recovery-20261216
+532b5b9a7a 2026-12-16 Merge pull request #294 from DR-lin-eng/codex/security-review-gateway-20261216
+7181900b92 2026-12-16 chore: sync VERSION to 0.1.260 [skip ci]
+6149a44761 2026-12-16 Merge pull request #293 from DR-lin-eng/codex/openai-oauth-desktop-20261215
+b15c820783 2026-12-16 fix(openai): keep capacity retries transparent
+c7d4cc81b1 2026-12-15 Merge pull request #291 from DR-lin-eng/codex/csp-frontend-assets-20261215
+543232ad3d 2026-12-15 Merge pull request #290 from DR-lin-eng/codex/media-studio-chat-files-20261215
+2eb776d950 2026-12-15 chore: sync VERSION to 0.1.259 [skip ci]
+b42f6552a3 2026-12-15 Merge pull request #289 from DR-lin-eng/codex/release-docs-publishing-20261215
+e4bd779b15 2026-12-15 Merge pull request #288 from DR-lin-eng/codex/frontend-asset-acceleration-20261215
+ffb07093e6 2026-12-14 chore: sync VERSION to 0.1.258 [skip ci]
+0fad01cef3 2026-12-14 Merge pull request #287 from DR-lin-eng/codex/admin-channel-notifications-20261214
+8987c728fa 2026-12-13 Merge pull request #286 from DR-lin-eng/codex/gateway-performance-20261213
+f1ce50cd1a 2026-12-13 Merge pull request #285 from DR-lin-eng/codex/code-quality-20261213
+2b64747a28 2026-12-12 chore: sync VERSION to 0.1.257 [skip ci]
+ddd17cc0bf 2026-12-13 Merge pull request #284 from DR-lin-eng/codex/upstream-sync-20261212-followup
+f8ae555707 2026-12-12 Merge pull request #283 from DR-lin-eng/codex/optimization-20261212
+c28c51dbd2 2026-12-12 chore: sync VERSION to 0.1.256 [skip ci]
+4095752b69 2026-12-12 Merge pull request #282 from DR-lin-eng/codex/gpt63-billing-20261212
+b7f9b01f1d 2026-12-12 Merge pull request #281 from DR-lin-eng/codex/upstream-sync-20261212-null-extra
+1193346216 2026-12-12 Merge pull request #280 from DR-lin-eng/codex/upstream-sync-20261212
+d991496e8e 2026-12-08 feat(media-studio): auto-expose user-available groups and remove manual group routing
+6980a9736c 2026-12-07 Merge pull request #279 from DR-lin-eng/codex/upstream-sync-20261207
+4cd683a518 2026-12-06 Merge pull request #278 from DR-lin-eng/codex/application-service-modularization
+216e0f84f1 2026-12-05 Merge branch 'mobile_cards_refactor'
+3f2c5e2859 2026-12-05 Merge branch 'mobile_cards_refactor' (security fix)
+94fe67dd0e 2026-12-05 Merge branch 'mobile_cards_refactor'
+7d6d4c4fa7 2026-12-04 chore: sync VERSION to 0.1.255 [skip ci]
+d053c676bb 2026-12-05 Merge branch 'fix_account_and_models'
+a929d51764 2026-12-05 Merge branch 'fix_account_and_models'
+4332c2c89d 2026-12-05 Merge branch 'fix_account_and_models'
+65e2f0fa4c 2026-12-05 Merge pull request #277 from DR-lin-eng/devin/1796403540-optimize-release-build-speed
+518146abea 2026-12-04 chore: sync VERSION to 0.1.254 [skip ci]
+6791aba82e 2026-12-05 fix: hydrate full account details on edit, isolate model plaza groups, and modularize long files
+550e89f59d 2026-12-04 chore: sync VERSION to 0.1.253 [skip ci]
+3fa2f8f560 2026-12-04 Merge pull request #276 from DR-lin-eng/codex/restore-reviewed-pr-behavior
+247ee8d16e 2026-12-04 Merge pull request #275 from DR-lin-eng/devin/1796390018-cleanup-ci-speedup
+7d9f139e5f 2026-12-04 Merge pull request #273 from DR-lin-eng/feat/key-editor-use-key-refactor
+176d7a3466 2026-12-04 Merge pull request #274 from DR-lin-eng/codex/fix-model-plaza-health-deployment
+273d1e3ab1 2026-12-04 Merge pull request #272 from DR-lin-eng/devin/1796351234-model-plaza-passive-health
+56ed96da1a 2026-12-04 Merge pull request #271 from DR-lin-eng/devin/1796308805-unify-sse-stream-pump
+719be63450 2026-12-03 Merge pull request #267 from DR-lin-eng/devin/1796296345-upstream-sync-20261203
+caed54441b 2026-12-03 Merge pull request #268 from DR-lin-eng/devin/1796296169-pgx-v5-driver
+2404e02cd5 2026-12-03 Merge pull request #269 from DR-lin-eng/devin/1796298195-protocol-json-codec
+503204e97c 2026-12-03 Merge pull request #270 from DR-lin-eng/codex/restore-openai-capacity-retry
+2e86e58be4 2026-12-03 fix(ci): resolve gofmt, accounts locale max-lines, and media-studio security/locale gate specs
+0d41f2a1f2 2026-12-03 refactor(risk-control): modularize RiskControlPage, isolate draft state, add validation and UX upgrades
+147516ecfe 2026-12-03 refactor(gateway): split forwarding into explicit stages
+dd6e6d6a37 2026-12-03 Merge branch 'pull_latest_code' into main
+a4f95324f6 2026-12-03 Merge branch 'optimize_media_studio_canvas'
+aa0ff6a5d4 2026-12-03 Merge pull request #265 from DR-lin-eng/devin/1796223539-optimize-subscriptions-pages
+708666c95f 2026-12-03 Merge pull request #266 from DR-lin-eng/codex/remove-go-zero-timing-wheel
+9c27324528 2026-12-02 Merge pull request #264 from DR-lin-eng/codex/upstream-9162-simple-mode-group-isolation
+c24a404d95 2026-12-02 Merge pull request #261 from DR-lin-eng/devin/1796208632-refactor-users-page
+ca32a71880 2026-12-02 Merge pull request #262 from DR-lin-eng/codex/fix-merged-pr-review-20261202
+ae68c6447d 2026-12-02 Merge pull request #263 from DR-lin-eng/codex/repository-hygiene-20261202
+54408658bf 2026-12-02 Merge pull request #260 from DR-lin-eng/codex/upstream-sync-20261202
+433abb4614 2026-12-02 feat(model-plaza): refactor high-scale dual workbench, snapshot cache, and compact catalog API
+4ec5728811 2026-12-02 fix(frontend): resolve PR #239-#259 UI/UX, feature parity, and handler gaps
+a00aef401f 2026-12-02 Merge pull request #259 from DR-lin-eng/devin/1796133533-upstream-billing-batch-e
+e0f11d9fda 2026-12-01 Merge pull request #258 from DR-lin-eng/devin/1796125748-admin-key-resource-scopes
+900a5c557b 2026-12-01 Merge pull request #257 from DR-lin-eng/devin/1796109014-upstream-deferred-batch-c
+ad57666030 2026-12-01 Merge pull request #256 from DR-lin-eng/devin/1796089946-upstream-deferred-batch-b
+9171f3db67 2026-12-01 Merge pull request #241 from DR-lin-eng/devin/1796061724-upstream-deferred-batch-a
+b4c3be8e34 2026-12-01 Merge pull request #240 from DR-lin-eng/devin/1796057918-upstream-billing-capabilities
+ab891947cb 2026-11-30 Merge pull request #239 from DR-lin-eng/devin/1796032865-upstream-pr9014-codex-developer-prefix
+cc81b98492 2026-11-30 feat(affiliate): move rebate settings to commerce and add visual dashboard
+57c9866098 2026-11-30 chore: sync VERSION to 0.1.252 [skip ci]
+25c828713b 2026-11-30 Merge pull request #238 from DR-lin-eng/devin/1795926967-codex-prewarm-role-switch
+e7ae4ca6fe 2026-11-29 Merge branch 'optimize_admin_settings'
+1210077c5e 2026-11-29 Merge origin/main into security fix
+98814c1f36 2026-11-29 fix(security): close delegated endpoint and SSRF paths
+f80163acfa 2026-11-28 chore: sync VERSION to 0.1.251 [skip ci]
+c4ffff670b 2026-11-29 style(payment): gofmt commerce_stats.go to fix golangci-lint CI
+3e405604ec 2026-11-29 Merge branch 'redesign_sidebar_navigation' into main
+3c961c090f 2026-11-28 Merge pull request #237 from DR-lin-eng/codex/upstream-sync-20261128
+89e140df74 2026-11-28 Merge pull request #236 from DR-lin-eng/sync_upstream_pr
+921da1dd23 2026-11-28 feat: add configurable WS image compression budgets
+17b10ad248 2026-11-25 chore(sync): link reviewed upstream main through 0f6671457
+a9d0b72e4a 2026-11-24 Merge pull request #234 from DR-lin-eng/codex/upstream-sync-20261124
+249de6d46f 2026-11-23 Merge pull request #233 from DR-lin-eng/codex/docs-custom-domain-assets
+e6b02a5bdd 2026-11-23 chore: sync VERSION to 0.1.250 [skip ci]
+bb1f3f4170 2026-11-23 perf(dashboard): defer below-fold data loading
+5a5c1241d6 2026-11-23 fix(billing): charge Gemini standard rates
+6fa5f0e607 2026-11-22 Merge pull request #232 from DR-lin-eng/devin/1795346846-docs-site
+284baa0572 2026-11-22 Merge pull request #231 from DR-lin-eng/devin/1795328523-gateway-hotpath-dedup
+d0ad5de4de 2026-11-22 Merge pull request #230 from DR-lin-eng/codex/multimodal-media-protocol-keepalive
+f5b8e0573e 2026-11-22 Merge pull request #229 from DR-lin-eng/codex/account-channel-provider-wizards
+da993d9abd 2026-11-21 Merge pull request #228 from DR-lin-eng/codex/explicit-migration-tls
+bdb71cbdce 2026-11-20 chore: sync VERSION to 0.1.249 [skip ci]
+39763a27e9 2026-11-20 Merge pull request #227 from DR-lin-eng/codex/upstream-sync-20261120
+a52ac36bb2 2026-11-20 Merge pull request #226 from DR-lin-eng/codex/site-migration-user-keys
+46a48c9da2 2026-11-20 Merge pull request #225 from DR-lin-eng/codex/site-migration-panel
+a77a11edbc 2026-11-20 Merge pull request #224 from DR-lin-eng/codex/site-migration
+0875cd7396 2026-11-18 Merge pull request #223 from DR-lin-eng/codex/fix-openai-channel-models
+5f0b003988 2026-11-18 Merge pull request #222 from DR-lin-eng/codex/openai-workspace-revocation
+5b7e0983a9 2026-11-18 Merge pull request #221 from DR-lin-eng/codex/fix-openai-workspace-deactivated
+4214d5fd49 2026-11-18 Merge pull request #220 from DR-lin-eng/codex/upstream-sync-20261118
+551c1f7e03 2026-11-17 chore: sync VERSION to 0.1.248 [skip ci]
+096ca1a5bd 2026-11-18 Merge pull request #219 from DR-lin-eng/codex/gpt62-model-pricing-20261118
+120ce783a8 2026-11-17 Merge pull request #218 from DR-lin-eng/codex/upstream-sync-20261117
+886b053720 2026-11-16 Merge pull request #217 from DR-lin-eng/codex/upstream-sync-20261116-followup
+721f9df017 2026-11-16 Merge pull request #216 from DR-lin-eng/codex/upstream-sync-20261116
+3385b48cb8 2026-11-15 chore: sync VERSION to 0.1.247 [skip ci]
+595000d3f5 2026-11-15 Merge pull request #215 from DR-lin-eng/codex/fix-payment-enablement-20261115
+49e8ee4963 2026-11-15 fix(sync): audit historical upstream deferrals and compatibility
+edd313bff8 2026-11-15 chore: rename module to fork repository
+4dbd5ffad4 2026-11-15 Merge pull request #212 from DR-lin-eng/codex/oauth-attestation-lenovo-20261115
+824432a6fd 2026-11-15 fix(openai): remove experimental stream total timeout (#211)
+c4d24124d7 2026-11-14 chore: sync VERSION to 0.1.246 [skip ci]
+e7e1736935 2026-11-14 Merge pull request #210 from DR-lin-eng/codex/openai-oauth-compression-alignment-20261114
+96c1ed7934 2026-11-14 Merge pull request #209 from DR-lin-eng/codex/payment-audit-refund-permissions-20261114

@@ -1,0 +1,11 @@
+{
+  "old_merged_source": "5e97bf0d0e3359df264d9df04ec0b8274b0fd965",
+  "rewritten_source": "5ebba7c028831eb5cbd3d3eedea2ad5464ac266e",
+  "old_source_is_local_ancestor": true,
+  "rewritten_source_is_frozen_n_ancestor": true,
+  "removed_paths": 3501,
+  "modified_or_added_paths": 0,
+  "name_status_sha256": "7a1c007f2204b9a78f54c59240aff3ca663271eb575b210a8095f87388716637",
+  "conclusion": "All paths retained in rewritten source have identical blobs. Removed paths remain subject to review if relevant.",
+  "unknown_reference": "56cc05d2ff16e5d234dc708b3a85d311c90f0ee2 from historical documents is unavailable in current object database"
+}

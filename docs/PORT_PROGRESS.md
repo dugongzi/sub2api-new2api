@@ -1585,3 +1585,14 @@ Local start `9ef4a3ff1`, upstream range `874e1b337..b0d971761`. The first-parent
 ### API Key 新建分组主动状态
 
 新建弹窗通过登录接口 `GET /api/v1/channel-monitors/group-active` 读取可绑定分组近七天主动历史。按分组 ID 合并，每个时间桶取各主动探针最新样本中最差的状态。选择前后复用同一份数据，不加载被动统计。前端 keys 和 channel-monitor-user 的 Vitest 结果为 21 files、170 passed，vue-tsc 和 ESLint 退出码为 0。后端 GroupActive、ChannelMonitor、APIContract 定向测试覆盖 service、handler、routes 和 server，均通过。鉴权与关闭开关用例单独通过。未实测浏览器及线上探测。
+
+## 双上游同步 2026-12-18
+
+- 集成分支 `sync/dual-upstream-20261218`，冻结 W `bbdd6de93857a7c3c1a678488f9a963ba4406896` 和 N `bf5be384a8fe050be86a554b4c9f37468a96f8cc`。
+- 来源普通提交 W 57、N 973，共同项 57 已关联，语义覆盖仍待逐条核验。
+- 共享协议修复已本地提交 `ee8b32dc7e`，其他适配尚在验收。
+- 前端第三轮全量测试、类型检查、lint、构建和 make test-frontend 通过。构建存在大包警告。
+- 后端第一次全量 unit 失败，清理函数测试参数、设置契约、上传路由审计分类和绑定计费回归正在修复。
+- OAuth Desktop 和完整工具历史重试仍有缺口，正在适配。
+- 未完成隔离集成和迁移验证，未合入目标分支，未推送或部署。
+- 证据入口见 `diagnostics/dual-upstream-20261218/PROGRESS.md`。历史 P7 结论保留各自的适用范围。
