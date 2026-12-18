@@ -13,6 +13,7 @@ type openAIWSClientReadResult struct {
 	messageType coderws.MessageType
 	payload     []byte
 	err         error
+	release     func()
 }
 
 // ReadOpenAIWSClientMessage keeps one reader alive while control events send
@@ -57,7 +58,16 @@ func readOpenAIWSClientMessageWithTimeoutStart(
 	readDone := make(chan openAIWSClientReadResult, 1)
 	go func() {
 		messageType, payload, err := conn.Read(context.Background())
-		readDone <- openAIWSClientReadResult{messageType: messageType, payload: payload, err: err}
+		var release func()
+		if err == nil {
+			var ok bool
+			release, ok = AcquireOpenAIWSMessageBudget(int64(max(1, len(payload))))
+			if !ok {
+				err = errors.New("openai websocket process memory budget exceeded")
+				payload = nil
+			}
+		}
+		readDone <- openAIWSClientReadResult{messageType: messageType, payload: payload, err: err, release: release}
 	}()
 
 	var timer *time.Timer
@@ -91,13 +101,18 @@ func readOpenAIWSClientMessageWithTimeoutStart(
 	closeAndJoin := func(status coderws.StatusCode, reason string, cause error) (coderws.MessageType, []byte, error) {
 		_ = conn.Close(status, reason)
 		_ = conn.CloseNow()
-		<-readDone
+		if result := <-readDone; result.release != nil {
+			result.release()
+		}
 		return 0, nil, NewOpenAIWSClientCloseError(status, reason, cause)
 	}
 
 	for {
 		select {
 		case result := <-readDone:
+			if result.release != nil {
+				defer result.release()
+			}
 			if result.err == nil {
 				if err := requestmodel.ValidateJSONModelFields(result.payload); err != nil {
 					_ = conn.Close(coderws.StatusPolicyViolation, err.Error())

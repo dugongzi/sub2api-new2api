@@ -96,6 +96,10 @@ const (
 	totpIssuer      = "Sub2API"
 )
 
+type totpAttemptConsumer interface {
+	ConsumeVerifyAttempt(context.Context, int64) (int, error)
+}
+
 // TotpService handles TOTP operations
 type TotpService struct {
 	userRepo          UserRepository
@@ -249,15 +253,6 @@ func (s *TotpService) CompleteSetup(ctx context.Context, userID int64, totpCode,
 		return ErrTotpInvalidCode
 	}
 
-	setupSecretPrefix := "N/A"
-	if len(session.Secret) >= 4 {
-		setupSecretPrefix = session.Secret[:4]
-	}
-	slog.Debug("totp_complete_setup_before_encrypt",
-		"user_id", userID,
-		"secret_len", len(session.Secret),
-		"secret_prefix", setupSecretPrefix)
-
 	// Encrypt the secret
 	encryptedSecret, err := s.encryptor.Encrypt(session.Secret)
 	if err != nil {
@@ -334,12 +329,6 @@ func (s *TotpService) VerifyCode(ctx context.Context, userID int64, code string)
 		"user_id", userID,
 		"code_len", len(code))
 
-	// Check rate limiting
-	attempts, err := s.cache.GetVerifyAttempts(ctx, userID)
-	if err == nil && attempts >= maxTotpAttempts {
-		return ErrTotpTooManyAttempts
-	}
-
 	// Get user
 	user, err := s.userRepo.GetByID(ctx, userID)
 	if err != nil {
@@ -370,14 +359,24 @@ func (s *TotpService) VerifyCode(ctx context.Context, userID int64, code string)
 		return infraerrors.InternalServer("TOTP_VERIFY_ERROR", "failed to verify totp code")
 	}
 
-	secretPrefix := "N/A"
-	if len(secret) >= 4 {
-		secretPrefix = secret[:4]
+	// Reserve the attempt atomically after confirming that this is a configured
+	// TOTP account. The fallback keeps compatibility with older custom caches.
+	attemptReserved := false
+	if consumer, ok := s.cache.(totpAttemptConsumer); ok {
+		attempts, consumeErr := consumer.ConsumeVerifyAttempt(ctx, userID)
+		if consumeErr != nil {
+			return infraerrors.InternalServer("TOTP_VERIFY_ERROR", "failed to verify totp code")
+		}
+		if attempts > maxTotpAttempts {
+			return ErrTotpTooManyAttempts
+		}
+		attemptReserved = true
+	} else {
+		attempts, getErr := s.cache.GetVerifyAttempts(ctx, userID)
+		if getErr == nil && attempts >= maxTotpAttempts {
+			return ErrTotpTooManyAttempts
+		}
 	}
-	slog.Debug("totp_verify_decrypted",
-		"user_id", userID,
-		"secret_len", len(secret),
-		"secret_prefix", secretPrefix)
 
 	// Verify the code
 	valid := totp.Validate(code, secret)
@@ -385,12 +384,14 @@ func (s *TotpService) VerifyCode(ctx context.Context, userID int64, code string)
 		"user_id", userID,
 		"valid", valid,
 		"secret_len", len(secret),
-		"secret_prefix", secretPrefix,
 		"server_time", time.Now().UTC().Format(time.RFC3339))
 
 	if !valid {
-		// Increment failed attempts
-		_, _ = s.cache.IncrementVerifyAttempts(ctx, userID)
+		// Older cache adapters increment after a failed verification. The Redis
+		// implementation already reserved this attempt atomically above.
+		if !attemptReserved {
+			_, _ = s.cache.IncrementVerifyAttempts(ctx, userID)
+		}
 		return ErrTotpInvalidCode
 	}
 

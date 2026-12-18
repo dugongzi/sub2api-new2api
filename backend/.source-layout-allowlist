@@ -21,7 +21,6 @@ internal/application/service/channel_service_test.go
 internal/application/service/content_moderation_test.go
 internal/application/service/crs_sync_service.go
 internal/application/service/gateway_anthropic_apikey_passthrough_test.go
-internal/application/service/gateway_claude_oauth_body.go
 internal/application/service/gateway_multiplatform_test.go
 internal/application/service/gateway_request.go
 internal/application/service/gateway_request_test.go
