@@ -150,6 +150,8 @@ export default {
         cacheReadPriceShort: 'Cache R',
         imageInputPrice: 'Image Input',
         imageTokenPrice: 'Image Output',
+        inheritCatalogImagePrices: 'Inherit catalog image prices when empty',
+        inheritCatalogImagePricesHint: 'Off (default): empty image output bills at 0 and empty image input uses the input price. On: empty image prices use the model catalog prices.',
         imageOutputPrice: 'Image Output Price',
         pricePlaceholder: 'Default',
         fastMultiplier: 'Fast Multiplier',

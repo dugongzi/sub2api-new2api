@@ -478,3 +478,18 @@ describe('channel form codec', () => {
     expect(rules[0].pricing[0].reasoning_effort_multipliers).toEqual({ xhigh: 2 })
   })
 })
+
+it('sends catalog image inheritance only when enabled and preserves explicit zero', () => {
+  const fields = buildChannelAPIFields([makeSection('openai', {
+    enabled: true,
+    model_pricing: [
+      makePricing({ inherit_catalog_image_prices: true, image_output_price: 0 }),
+      makePricing({ models: ['model-b'], inherit_catalog_image_prices: false }),
+    ],
+  })])
+  expect(fields.model_pricing[0]).toMatchObject({
+    inherit_catalog_image_prices: true,
+    image_output_price: 0,
+  })
+  expect(fields.model_pricing[1]).not.toHaveProperty('inherit_catalog_image_prices')
+})

@@ -37,6 +37,7 @@ export interface PricingFormEntry {
   reasoning_effort_multipliers?: Record<string, number | string> | null
   image_input_price: number | string | null
   image_output_price: number | string | null
+  inherit_catalog_image_prices?: boolean
   per_request_price: number | string | null
   intervals: IntervalFormEntry[]
   time_pricing: TimePricingFormEntry

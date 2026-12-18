@@ -150,6 +150,8 @@ export default {
         cacheReadPriceShort: '缓存读',
         imageInputPrice: '图片输入',
         imageTokenPrice: '图片输出',
+        inheritCatalogImagePrices: '图片价留空时沿用目录价',
+        inheritCatalogImagePricesHint: '关闭（默认）：留空的图片输出价按 0 计费，图片输入价按输入价计费。开启：留空的图片价沿用模型目录价。',
         imageOutputPrice: '图片输出价格',
         pricePlaceholder: '默认',
         fastMultiplier: 'Fast 倍率',

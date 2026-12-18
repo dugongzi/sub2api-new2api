@@ -105,6 +105,7 @@ function pricingFormEntryToAPI(
     ),
     image_input_price: mTokToPerToken(entry.image_input_price),
     image_output_price: mTokToPerToken(entry.image_output_price),
+    ...(entry.inherit_catalog_image_prices === true ? { inherit_catalog_image_prices: true } : {}),
     per_request_price:
       entry.per_request_price != null && entry.per_request_price !== ''
         ? Number(entry.per_request_price)
@@ -136,6 +137,7 @@ function pricingAPIEntryToForm(
       : null,
     image_input_price: perTokenToMTok(entry.image_input_price),
     image_output_price: perTokenToMTok(entry.image_output_price),
+    inherit_catalog_image_prices: entry.inherit_catalog_image_prices === true,
     per_request_price: entry.per_request_price,
     intervals: apiIntervalsToForm(entry.intervals || []),
     time_pricing: apiTimePricingToForm(entry.time_pricing),

@@ -75,6 +75,7 @@ export interface ChannelModelPricing {
   reasoning_effort_multipliers?: Record<string, number> | null
   image_input_price: number | null
   image_output_price: number | null
+  inherit_catalog_image_prices?: boolean
   per_request_price: number | null
   intervals: PricingInterval[]
   time_pricing?: ChannelTimePricing | null

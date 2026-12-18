@@ -106,6 +106,7 @@ type ChannelModelPricing struct {
 	UltrafastMultiplier        *float64            `json:"ultrafast_multiplier"` // 上游 W service/channel.go:104：渠道显式 Ultra Fast 倍率；nil 时沿用模型默认倍率
 	ImageInputPrice            *float64            `json:"image_input_price"`
 	ImageOutputPrice           *float64            `json:"image_output_price"`
+	InheritCatalogImagePrices  bool                `json:"inherit_catalog_image_prices,omitempty"`
 	PerRequestPrice            *float64            `json:"per_request_price"`
 	Intervals                  []PricingInterval   `json:"intervals"`
 	TimePricing                *ChannelTimePricing `json:"time_pricing,omitempty"`

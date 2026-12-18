@@ -20,16 +20,16 @@ var channelModelPricingTimePricingColumns = []string{
 	"image_input_price", "image_output_price",
 	"per_request_price", "time_pricing", "created_at", "updated_at", "reasoning_effort_multipliers",
 	// 上游 W repository/channel_repo_pricing_time_test.go:19 增加 ultrafast_multiplier 列。偏差：L 列常量把新列放在末尾。
-	"ultrafast_multiplier",
+	"ultrafast_multiplier", "inherit_catalog_image_prices",
 }
 
 const channelModelPricingTimePricingJSON = `{"timezone":"Asia/Shanghai","periods":[{"start_time":"09:00","end_time":"12:00","multiplier":2}]}`
 const channelModelPricingReasoningEffortMultipliersJSON = `{"high":1.5}`
 const channelModelPricingEmptyReasoningEffortMultipliersJSON = `{}`
 
-const channelModelPricingTimePricingSelectSQL = `(?s)SELECT id, channel_id, platform, models, billing_mode, input_price, output_price, cache_write_price, cache_write_1h_price, cache_write_12h_price, cache_read_price, fast_multiplier, flex_multiplier, image_input_price, image_output_price, per_request_price, time_pricing, created_at, updated_at, reasoning_effort_multipliers, ultrafast_multiplier\s+FROM channel_model_pricing WHERE channel_id = \$1 ORDER BY id`
-const channelModelPricingTimePricingInsertSQL = `(?s)INSERT INTO channel_model_pricing \(channel_id, platform, models, billing_mode, input_price, output_price, cache_write_price, cache_write_1h_price, cache_write_12h_price, cache_read_price, fast_multiplier, flex_multiplier, image_input_price, image_output_price, per_request_price, time_pricing, reasoning_effort_multipliers, ultrafast_multiplier\)\s+VALUES \(\$1, \$2, \$3, \$4, \$5, \$6, \$7, \$8, \$9, \$10, \$11, \$12, \$13, \$14, \$15, \$16, \$17, \$18\) RETURNING id, created_at, updated_at`
-const channelModelPricingTimePricingUpdateSQL = `(?s)UPDATE channel_model_pricing\s+SET models = \$1, billing_mode = \$2, input_price = \$3, output_price = \$4, cache_write_price = \$5, cache_write_1h_price = \$6, cache_write_12h_price = \$7, cache_read_price = \$8, fast_multiplier = \$9, flex_multiplier = \$10, image_input_price = \$11, image_output_price = \$12, per_request_price = \$13, time_pricing = \$14, reasoning_effort_multipliers = \$15, platform = \$16, ultrafast_multiplier = \$18, updated_at = NOW\(\)\s+WHERE id = \$17`
+const channelModelPricingTimePricingSelectSQL = `(?s)SELECT id, channel_id, platform, models, billing_mode, input_price, output_price, cache_write_price, cache_write_1h_price, cache_write_12h_price, cache_read_price, fast_multiplier, flex_multiplier, image_input_price, image_output_price, per_request_price, time_pricing, created_at, updated_at, reasoning_effort_multipliers, ultrafast_multiplier, inherit_catalog_image_prices\s+FROM channel_model_pricing WHERE channel_id = \$1 ORDER BY id`
+const channelModelPricingTimePricingInsertSQL = `(?s)INSERT INTO channel_model_pricing \(channel_id, platform, models, billing_mode, input_price, output_price, cache_write_price, cache_write_1h_price, cache_write_12h_price, cache_read_price, fast_multiplier, flex_multiplier, image_input_price, image_output_price, per_request_price, time_pricing, reasoning_effort_multipliers, ultrafast_multiplier, inherit_catalog_image_prices\)\s+VALUES \(\$1, \$2, \$3, \$4, \$5, \$6, \$7, \$8, \$9, \$10, \$11, \$12, \$13, \$14, \$15, \$16, \$17, \$18, \$19\) RETURNING id, created_at, updated_at`
+const channelModelPricingTimePricingUpdateSQL = `(?s)UPDATE channel_model_pricing\s+SET models = \$1, billing_mode = \$2, input_price = \$3, output_price = \$4, cache_write_price = \$5, cache_write_1h_price = \$6, cache_write_12h_price = \$7, cache_read_price = \$8, fast_multiplier = \$9, flex_multiplier = \$10, image_input_price = \$11, image_output_price = \$12, per_request_price = \$13, time_pricing = \$14, reasoning_effort_multipliers = \$15, platform = \$16, ultrafast_multiplier = \$18, inherit_catalog_image_prices = \$19, updated_at = NOW\(\)\s+WHERE id = \$17`
 
 func newChannelModelPricingTimePricingRepo(t *testing.T) (*channelRepository, sqlmock.Sqlmock) {
 	t.Helper()
@@ -43,7 +43,7 @@ func modelPricingTimePricingRow(timePricing, reasoningEffortMultipliers any) *sq
 	return sqlmock.NewRows(channelModelPricingTimePricingColumns).AddRow(
 		int64(11), int64(7), "openai", `["gpt-5"]`, service.BillingModeToken,
 		nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, timePricing,
-		time.Date(2026, 8, 17, 0, 0, 0, 0, time.UTC), time.Date(2026, 8, 17, 1, 0, 0, 0, time.UTC), reasoningEffortMultipliers, nil,
+		time.Date(2026, 8, 17, 0, 0, 0, 0, time.UTC), time.Date(2026, 8, 17, 1, 0, 0, 0, time.UTC), reasoningEffortMultipliers, nil, true,
 	)
 }
 
@@ -120,7 +120,7 @@ func TestChannelModelPricingTimePricingCreateAndUpdateRoundTrip(t *testing.T) {
 			WithArgs(
 				int64(7), "openai", []byte(`["gpt-5"]`), service.BillingModeToken,
 				nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
-				channelModelPricingTimePricingJSON, channelModelPricingReasoningEffortMultipliersJSON, nil,
+				channelModelPricingTimePricingJSON, channelModelPricingReasoningEffortMultipliersJSON, nil, false,
 			).
 			WillReturnRows(sqlmock.NewRows([]string{"id", "created_at", "updated_at"}).AddRow(int64(11), time.Time{}, time.Time{}))
 
@@ -134,7 +134,7 @@ func TestChannelModelPricingTimePricingCreateAndUpdateRoundTrip(t *testing.T) {
 			WithArgs(
 				[]byte(`["gpt-5"]`), service.BillingModeToken,
 				nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
-				channelModelPricingTimePricingJSON, channelModelPricingReasoningEffortMultipliersJSON, "openai", int64(11), nil,
+				channelModelPricingTimePricingJSON, channelModelPricingReasoningEffortMultipliersJSON, "openai", int64(11), nil, false,
 			).
 			WillReturnResult(sqlmock.NewResult(0, 1))
 
@@ -167,7 +167,7 @@ func TestChannelModelPricingTimePricingWeekdaysOnlyRoundTrip(t *testing.T) {
 			WithArgs(
 				int64(7), "openai", []byte(`["gpt-5"]`), service.BillingModeToken,
 				nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
-				channelModelPricingWeekdaysOnlyJSON, channelModelPricingEmptyReasoningEffortMultipliersJSON, nil,
+				channelModelPricingWeekdaysOnlyJSON, channelModelPricingEmptyReasoningEffortMultipliersJSON, nil, false,
 			).
 			WillReturnRows(sqlmock.NewRows([]string{"id", "created_at", "updated_at"}).AddRow(int64(11), time.Time{}, time.Time{}))
 
@@ -185,6 +185,7 @@ func TestChannelModelPricingTimePricingWeekdaysOnlyRoundTrip(t *testing.T) {
 		got, err := repo.ListModelPricing(context.Background(), 7)
 		require.NoError(t, err)
 		require.Len(t, got, 1)
+		require.True(t, got[0].InheritCatalogImagePrices)
 		require.NotNil(t, got[0].TimePricing)
 		require.True(t, got[0].TimePricing.WeekdaysOnly)
 		require.NoError(t, mock.ExpectationsWereMet())
@@ -214,11 +215,11 @@ func TestChannelModelPricingTimePricingCreateAndUpdateWriteNullWhenDisabled(t *t
 
 			t.Run("create writes SQL NULL", func(t *testing.T) {
 				repo, mock := newChannelModelPricingTimePricingRepo(t)
-				mock.ExpectQuery(regexp.QuoteMeta("INSERT INTO channel_model_pricing (channel_id, platform, models, billing_mode, input_price, output_price, cache_write_price, cache_write_1h_price, cache_write_12h_price, cache_read_price, fast_multiplier, flex_multiplier, image_input_price, image_output_price, per_request_price, time_pricing, reasoning_effort_multipliers, ultrafast_multiplier)")).
+				mock.ExpectQuery(regexp.QuoteMeta("INSERT INTO channel_model_pricing (channel_id, platform, models, billing_mode, input_price, output_price, cache_write_price, cache_write_1h_price, cache_write_12h_price, cache_read_price, fast_multiplier, flex_multiplier, image_input_price, image_output_price, per_request_price, time_pricing, reasoning_effort_multipliers, ultrafast_multiplier, inherit_catalog_image_prices)")).
 					WithArgs(
 						int64(7), "openai", []byte(`["gpt-5"]`), service.BillingModeToken,
 						nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
-						nil, channelModelPricingEmptyReasoningEffortMultipliersJSON, nil,
+						nil, channelModelPricingEmptyReasoningEffortMultipliersJSON, nil, false,
 					).
 					WillReturnRows(sqlmock.NewRows([]string{"id", "created_at", "updated_at"}).AddRow(int64(11), time.Time{}, time.Time{}))
 
@@ -232,7 +233,7 @@ func TestChannelModelPricingTimePricingCreateAndUpdateWriteNullWhenDisabled(t *t
 					WithArgs(
 						[]byte(`["gpt-5"]`), service.BillingModeToken,
 						nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
-						nil, channelModelPricingEmptyReasoningEffortMultipliersJSON, "openai", int64(11), nil,
+						nil, channelModelPricingEmptyReasoningEffortMultipliersJSON, "openai", int64(11), nil, false,
 					).
 					WillReturnResult(sqlmock.NewResult(0, 1))
 
