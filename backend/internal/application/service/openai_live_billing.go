@@ -23,7 +23,7 @@ func IsCodexVoiceSession(session json.RawMessage) bool {
 func (s *OpenAIGatewayService) LiveBillingSnapshotForAPIKey(ctx context.Context, key *APIKey) *LiveBillingSnapshot {
 	rate := 1.0
 	if key.Group != nil && key.GroupID != nil {
-		rate = s.ResolveUserGroupRateMultiplier(ctx, key.UserID, *key.GroupID, key.Group.RateMultiplier)
+		rate = RateForKey(ctx, key, key.UserID, *key.GroupID, key.Group.RateMultiplier, s.ResolveUserGroupRateMultiplier)
 	}
 	quota := s.billingCacheService != nil && s.billingCacheService.HasUserPlatformQuotaLimit(ctx, key.UserID, PlatformOpenAI)
 	return &LiveBillingSnapshot{

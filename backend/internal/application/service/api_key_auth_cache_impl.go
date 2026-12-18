@@ -114,7 +114,7 @@ func (s *APIKeyService) initAuthCache(cfg *config.Config) {
 // This should be called after the service is fully initialized.
 func (s *APIKeyService) StartAuthCacheInvalidationSubscriber(ctx context.Context) {
 	s.startAuthBloom(ctx)
-	if s.cache == nil || (s.authCacheL1 == nil && s.authNegativeCacheL1 == nil) {
+	if s.cache == nil || (s.authCacheL1 == nil && s.authNegativeCacheL1 == nil && s.userGroupRateRepo == nil) {
 		return
 	}
 	s.authInvalidationStart.Do(func() {
@@ -162,6 +162,10 @@ func (s *APIKeyService) StartAuthCacheInvalidationSubscriber(ctx context.Context
 }
 
 func (s *APIKeyService) invalidateLocalAuthCache(cacheKey string) {
+	if s != nil && cacheKey == rateInvalidationEvent {
+		s.invalidateUserRates()
+		return
+	}
 	if s == nil {
 		return
 	}
@@ -474,7 +478,11 @@ func (s *APIKeyService) hydrateAPIKeyGroupBindingsForAuth(ctx context.Context, a
 
 	var userRates map[int64]float64
 	if s.userGroupRateRepo != nil && apiKey.UserID > 0 {
-		userRates, _ = s.userGroupRateRepo.GetByUserID(ctx, apiKey.UserID)
+		var rateErr error
+		userRates, rateErr = s.userGroupRateRepo.GetByUserID(ctx, apiKey.UserID)
+		if rateErr != nil {
+			userRates = nil
+		}
 	}
 	for i := range bindings {
 		group := bindings[i].Group
@@ -485,6 +493,7 @@ func (s *APIKeyService) hydrateAPIKeyGroupBindingsForAuth(ctx context.Context, a
 			group, _ = s.groupRepo.GetByID(ctx, bindings[i].GroupID)
 		}
 		bindings[i].Group = group
+		bindings[i].BillingRateKnown = userRates != nil && group != nil
 		if group != nil {
 			bindings[i].EffectiveRateMultiplier = group.RateMultiplier
 		}
@@ -696,6 +705,7 @@ func (s *APIKeyService) snapshotFromAPIKey(ctx context.Context, apiKey *APIKey) 
 			snapshot.GroupBindings = append(snapshot.GroupBindings, APIKeyAuthGroupBindingSnapshot{
 				APIKeyGroupBinding:      binding.APIKeyGroupBinding,
 				EffectiveRateMultiplier: binding.EffectiveRateMultiplier,
+				BillingRateKnown:        binding.BillingRateKnown,
 				Weight:                  binding.Weight,
 				Group:                   apiKeyAuthGroupSnapshotFromGroup(binding.Group),
 			})
@@ -822,6 +832,7 @@ func (s *APIKeyService) snapshotToAPIKey(key string, snapshot *APIKeyAuthSnapsho
 			apiKey.GroupBindings = append(apiKey.GroupBindings, APIKeyGroupBinding{
 				APIKeyGroupBinding:      binding.APIKeyGroupBinding,
 				EffectiveRateMultiplier: binding.EffectiveRateMultiplier,
+				BillingRateKnown:        binding.BillingRateKnown,
 				Weight:                  binding.Weight,
 				Group:                   apiKeyGroupFromAuthSnapshot(binding.Group),
 			})

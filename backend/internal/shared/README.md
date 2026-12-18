@@ -23,3 +23,5 @@ shared 包不得导入 `application`、`infrastructure`、`modules` 或 `transpo
 `pgsql/` 封装 pgx/v5 stdlib 连接、数组类型、SQLSTATE 与批量 COPY。应用启动和安装共用该入口，保证时间戳与 JSONB 参数处理一致。
 
 [migrationhttp](migrationhttp/README.md) 负责显式 HTTP 迁移时的对端公钥绑定和加密封装。
+
+`cachelimit.Window` 为带过期时间的缓存提供有容量上限的先进先出写入。

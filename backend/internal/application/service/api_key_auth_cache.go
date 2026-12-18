@@ -43,6 +43,7 @@ type APIKeyAuthSnapshot struct {
 
 type APIKeyAuthGroupBindingSnapshot struct {
 	domain.APIKeyGroupBinding
+	BillingRateKnown        bool                     `json:"billing_rate_known,omitempty"`
 	EffectiveRateMultiplier float64                  `json:"effective_rate_multiplier"`
 	Weight                  int                      `json:"weight,omitempty"`
 	Group                   *APIKeyAuthGroupSnapshot `json:"group,omitempty"`

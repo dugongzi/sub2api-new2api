@@ -81,6 +81,7 @@ type APIKey struct {
 type APIKeyGroupBinding struct {
 	domain.APIKeyGroupBinding
 	Group                   *Group  `json:"-"`
+	BillingRateKnown        bool    `json:"-"`
 	EffectiveRateMultiplier float64 `json:"effective_rate_multiplier"`
 	// Weight is a transient scheduling weight. Routing schemes expand their
 	// items into bindings with this field set; legacy group_bindings leave it 0

@@ -348,10 +348,26 @@ func (s *adminServiceImpl) UpdateUser(ctx context.Context, id int64, input *Upda
 		fields.RestrictPublicGroups = true
 	}
 
-	if err := s.userRepo.Update(ctx, user, fields); err != nil {
+	syncRates := input.GroupRates != nil && s.userGroupRateRepo != nil
+	save := func(tx context.Context) error {
+		if err := s.userRepo.Update(tx, user, fields); err != nil {
+			return err
+		}
+		if syncRates {
+			return s.userGroupRateRepo.SyncUserGroupRates(tx, user.ID, input.GroupRates)
+		}
+		return nil
+	}
+	if runner, ok := s.userRepo.(userProfileIdentityTxRunner); ok && syncRates {
+		if err := runner.WithUserProfileIdentityTx(ctx, save); err != nil {
+			return nil, err
+		}
+	} else if err := save(ctx); err != nil {
 		return nil, err
 	}
-
+	if syncRates {
+		s.publishUserRateChange(ctx)
+	}
 	// 角色变更属权限敏感操作，落审计日志（含操作者），便于事后追溯。
 	if user.Role != oldRole {
 		logger.LegacyPrintf("service.admin", "audit: user role changed actor_admin_id=%d target_user_id=%d old_role=%s new_role=%s",
@@ -362,17 +378,10 @@ func (s *adminServiceImpl) UpdateUser(ctx context.Context, id int64, input *Upda
 			input.ActorAdminID, user.ID, oldSchedulingTier, user.SchedulingTier)
 	}
 
-	// 同步用户专属分组倍率
-	if input.GroupRates != nil && s.userGroupRateRepo != nil {
-		if err := s.userGroupRateRepo.SyncUserGroupRates(ctx, user.ID, input.GroupRates); err != nil {
-			logger.LegacyPrintf("service.admin", "failed to sync user group rates: user_id=%d err=%v", user.ID, err)
-		}
-	}
-
 	if s.authCacheInvalidator != nil {
 		// RPMLimit 直接参与 billing_cache_service.checkRPM 的三级级联，
 		// allowed_groups 参与 API Key 专属分组授权判断；不失效缓存会让修改在一个 L2 TTL 内失去效果。
-		if user.Concurrency != oldConcurrency || user.Status != oldStatus || user.Role != oldRole || user.RPMLimit != oldRPMLimit || user.SchedulingTier != oldSchedulingTier || user.RestrictPublicGroups != oldRestrictPublicGroups || !sameInt64Set(user.AllowedGroups, oldAllowedGroups) {
+		if syncRates || user.Concurrency != oldConcurrency || user.Status != oldStatus || user.Role != oldRole || user.RPMLimit != oldRPMLimit || user.SchedulingTier != oldSchedulingTier || user.RestrictPublicGroups != oldRestrictPublicGroups || !sameInt64Set(user.AllowedGroups, oldAllowedGroups) {
 			s.authCacheInvalidator.InvalidateAuthCacheByUserID(ctx, user.ID)
 		}
 	}
@@ -1415,4 +1424,12 @@ func (s *adminServiceImpl) ExpireRedeemCode(ctx context.Context, id int64) (*Red
 		return nil, err
 	}
 	return code, nil
+}
+
+func (s *adminServiceImpl) publishUserRateChange(ctx context.Context) {
+	if pub, ok := s.authCacheInvalidator.(interface{ PublishUserRateChange(context.Context) }); ok {
+		pub.PublishUserRateChange(ctx)
+	} else if repo, ok := s.userGroupRateRepo.(interface{ InvalidateUserRates() }); ok {
+		repo.InvalidateUserRates()
+	}
 }
