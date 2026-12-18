@@ -298,9 +298,10 @@ func (h *OpenAIGatewayHandler) Responses(c *gin.Context) {
 	}
 	// Slow admission and account selection precede Forward's HTTP/header loop.
 	// Start the same serialized, replay-safe heartbeat before those waits.
+	var stopPreparationKeepalive func()
 	if llmStream && requestPlatform == service.PlatformOpenAI {
-		stopPreparationKeepalive := service.StartOpenAIResponsesSSEKeepalive(c, h.openAICompactKeepaliveInterval(c))
-		defer stopPreparationKeepalive()
+		stopPreparationKeepalive = service.StartOpenAIResponsesSSEKeepalive(c, h.openAICompactKeepaliveInterval(c))
+		defer func() { stopPreparationKeepalive() }()
 	}
 
 	// 绑定错误透传服务，允许 service 层在非 failover 错误场景复用规则。
@@ -771,6 +772,10 @@ func (h *OpenAIGatewayHandler) Responses(c *gin.Context) {
 					if !failoverErr.ShouldRetryNextAccount() {
 						h.handleFailoverExhausted(c, failoverErr, streamStarted)
 						return
+					}
+					if recoverStreamPool && failoverErr.IsOpenAICapacityShed() && stopPreparationKeepalive != nil {
+						stopPreparationKeepalive()
+						stopPreparationKeepalive = service.StartOpenAICapacityRetryKeepalive(c, h.openAICompactKeepaliveInterval(c))
 					}
 					if !recoverStreamPool && openAIFirstOutputFailoverExhausted(failoverErr, &firstOutputTimeoutSwitchCount) {
 						h.handleFailoverExhausted(c, failoverErr, streamStarted)

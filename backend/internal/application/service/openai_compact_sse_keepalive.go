@@ -89,21 +89,40 @@ func StartOpenAIResponsesSSEKeepalive(c *gin.Context, interval time.Duration) fu
 }
 
 func startOpenAIStartupSSEKeepalive(c *gin.Context, interval time.Duration) func() {
+	return startOpenAIStartupHeartbeat(c, interval, false)
+}
+
+// StartOpenAICapacityRetryKeepalive resumes heartbeats between attempts only
+// when the writer has emitted no semantic bytes.
+func StartOpenAICapacityRetryKeepalive(c *gin.Context, interval time.Duration) func() {
+	if c == nil || c.Writer == nil || interval <= 0 || OpenAICompactKeepaliveAdjustedWrittenSize(c) >= 0 || IsResponseCommitted(c) || (c.Request != nil && c.Request.Context().Err() != nil) {
+		return func() {}
+	}
+	return startOpenAIStartupHeartbeat(c, interval, true)
+}
+
+func startOpenAIStartupHeartbeat(c *gin.Context, interval time.Duration, retry bool) func() {
 	// A handler and its Forward call share one owner. Nested wrappers would
 	// stop each other's timers and make heartbeat bytes count more than once.
 	if _, active := c.Writer.(*openAICompactKeepaliveWriter); active {
 		return func() {}
 	}
-	declareOpenAIStreamResponseMetadataTrailers(c)
+	if !c.Writer.Written() {
+		declareOpenAIStreamResponseMetadataTrailers(c)
+	}
 	originalWriter := c.Writer
 	k := &openAICompactSSEKeepalive{
 		writer:     originalWriter,
+		started:    retry && originalWriter.Written(),
 		accounting: openAICompactSSEKeepaliveAccountingFor(c),
 		stop:       make(chan struct{}),
 	}
 	c.Set(openAICompactSSEKeepaliveKey, k)
 	wrappedWriter := &openAICompactKeepaliveWriter{ResponseWriter: originalWriter, k: k}
 	c.Writer = wrappedWriter
+	if retry && !originalWriter.Written() {
+		k.beat()
+	}
 
 	var reqDone <-chan struct{}
 	if c.Request != nil {
@@ -156,7 +175,7 @@ func (k *openAICompactSSEKeepalive) beat() bool {
 	n, err := k.writer.Write([]byte(": keepalive\n\n"))
 	k.accounting.add(n)
 	if err != nil {
-		k.stopped = true
+		k.markStoppedLocked()
 		return false
 	}
 	k.writer.Flush()

@@ -280,6 +280,16 @@ func (h *OpenAIGatewayHandler) handleFailoverExhausted(c *gin.Context, failoverE
 		)
 		return
 	}
+	if failoverErr.IsOpenAICapacityShed() && inboundIsResponses(c) {
+		if !failoverErr.PreserveUpstreamResponse {
+			service.SetOpsUpstreamError(c, failoverErr.StatusCode, service.ExtractUpstreamErrorMessage(failoverErr.ResponseBody), "")
+			if h.applyOpenAIFailoverPassthroughRule(c, failoverErr.StatusCode, failoverErr.ResponseBody, streamStarted) {
+				return
+			}
+		}
+		h.handleStreamingAwareErrorWithCode(c, http.StatusServiceUnavailable, "upstream_error", "server_error", service.OpenAIGenericUpstreamFailureClientMessage, streamStarted, false)
+		return
+	}
 	if failoverErr.IsOpenAIOAuthGatewayRateLimit() {
 		copyFailoverRetryAfter(c, failoverErr.ResponseHeaders)
 		status := failoverErr.ClientStatusCode

@@ -11,18 +11,28 @@ import (
 	"github.com/tidwall/gjson"
 )
 
+// Limit message matching to error envelopes. In particular a normal delta
+// quoting an overload message must not cause a replay.
+func openAIResponsesCapacityFailure(payload []byte) bool {
+	_, failed := extractOpenAIJSONFailureEnvelope(payload)
+	return failed && isOpenAIUpstreamCapacityShedEvent(payload)
+}
+
 // Responses clients need response.failed, including when a relay sends a
-// generic error without a JSON type or uses the native flat type:error shape.
+// generic or capacity error without a JSON type or uses a flat type:error.
 // Keep unrelated event families and specific provider/client errors intact.
 func normalizeOpenAIResponsesErrorEvent(payload []byte) ([]byte, bool) {
-	if normalized, changed := normalizeOpenAIPolicyErrorEvent(payload); changed {
-		return normalized, true
-	}
-	if !gjson.ValidBytes(payload) || !IsOpenAIGenericUpstreamFailureBody(payload) {
+	if !gjson.ValidBytes(payload) {
 		return payload, false
 	}
 	eventType := strings.TrimSpace(gjson.GetBytes(payload, "type").String())
 	if eventType != "" && eventType != "error" {
+		return payload, false
+	}
+	if normalized, changed := normalizeOpenAIPolicyErrorEvent(payload); changed {
+		return normalized, true
+	}
+	if !IsOpenAIGenericUpstreamFailureBody(payload) && !openAIResponsesCapacityFailure(payload) {
 		return payload, false
 	}
 	return openAIFailedResponseFromError(payload)
@@ -30,6 +40,9 @@ func normalizeOpenAIResponsesErrorEvent(payload []byte) ([]byte, bool) {
 
 func openAIFailedResponseFromError(payload []byte) ([]byte, bool) {
 	errorValue := gjson.GetBytes(payload, "error")
+	if !errorValue.IsObject() {
+		errorValue = gjson.GetBytes(payload, "response.error")
+	}
 	var errorBody json.RawMessage
 	if errorValue.IsObject() {
 		errorBody = json.RawMessage(errorValue.Raw)
@@ -38,17 +51,35 @@ func openAIFailedResponseFromError(payload []byte) ([]byte, bool) {
 		if code == "" {
 			code = "upstream_error"
 		}
-		errorBody, _ = json.Marshal(map[string]string{
+		detail := map[string]any{
 			"type": "upstream_error", "code": code,
 			"message": gjson.GetBytes(payload, "message").String(),
-		})
+		}
+		// Retain only backoff hints while moving a flat error into response.error.
+		// The client projection removes them after the retry decision.
+		if headers := gjson.GetBytes(payload, "headers"); headers.IsObject() && isOpenAIUpstreamCapacityShedEvent(payload) {
+			hints := make(map[string]string)
+			for _, key := range []string{"retry-after", "retry-after-ms"} {
+				if hint := headers.Get(key).String(); hint != "" {
+					hints[key] = hint
+				}
+			}
+			if len(hints) > 0 {
+				detail["headers"] = hints
+			}
+		}
+		errorBody, _ = json.Marshal(detail)
 	}
 	response := map[string]any{
 		"id":     "resp_" + strings.ReplaceAll(uuid.NewString(), "-", ""),
 		"object": "response", "created_at": time.Now().Unix(),
 		"status": "failed", "output": []any{}, "error": errorBody,
 	}
-	if usage := gjson.GetBytes(payload, "usage"); usage.IsObject() {
+	usage := gjson.GetBytes(payload, "usage")
+	if !usage.IsObject() {
+		usage = gjson.GetBytes(payload, "response.usage")
+	}
+	if usage.IsObject() {
 		response["usage"] = json.RawMessage(usage.Raw)
 	}
 	normalized, err := json.Marshal(map[string]any{

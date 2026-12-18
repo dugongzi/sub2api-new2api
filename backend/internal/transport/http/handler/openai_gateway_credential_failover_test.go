@@ -465,3 +465,41 @@ func TestFailoverExhaustionCapacityShedOmitsRetryAfter(t *testing.T) {
 	require.Empty(t, recorder.Header().Get("Retry-After"),
 		"capacity-shed windows must not be forwarded; clients would sleep through a transient blip")
 }
+
+func TestCapacityRetryKeepaliveAndExhaustion(t *testing.T) {
+	for _, stream := range []bool{false, true} {
+		rec := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(rec)
+		c.Request = httptest.NewRequest(http.MethodPost, "/v1/responses", nil)
+		if stream {
+			stop := service.StartOpenAICapacityRetryKeepalive(c, time.Hour)
+			require.Contains(t, rec.Body.String(), ": keepalive")
+			require.Equal(t, -1, service.OpenAICompactKeepaliveAdjustedWrittenSize(c))
+			defer stop()
+		}
+		h := &OpenAIGatewayHandler{}
+		h.handleFailoverExhausted(c, &service.UpstreamFailoverError{StatusCode: 429, Scope: service.GatewayFailureScopeRequest, OpenAICapacityShed: true, PreserveUpstreamResponse: true, ResponseHeaders: http.Header{"Retry-After": {"450"}}, ResponseBody: []byte(`{"error":{"message":"private capacity detail"}}`)}, false)
+		require.Empty(t, rec.Header().Get("Retry-After"))
+		require.NotContains(t, rec.Body.String(), "private capacity detail")
+		if stream {
+			require.Equal(t, 200, rec.Code)
+			require.Contains(t, rec.Body.String(), "response.failed")
+		} else {
+			require.Equal(t, 503, rec.Code)
+			require.Contains(t, rec.Body.String(), "server_error")
+		}
+	}
+}
+
+func TestCapacityRetryDoesNotRestartAfterContent(t *testing.T) {
+	rec := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(rec)
+	c.Request = httptest.NewRequest(http.MethodPost, "/v1/responses", nil)
+	_, err := c.Writer.WriteString("data: partial")
+	require.NoError(t, err)
+	before := c.Writer
+	stop := service.StartOpenAICapacityRetryKeepalive(c, time.Hour)
+	defer stop()
+	require.Same(t, before, c.Writer)
+	require.Equal(t, "data: partial", rec.Body.String())
+}
