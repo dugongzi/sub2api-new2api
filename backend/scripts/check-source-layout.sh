@@ -32,7 +32,7 @@ find "$backend_root/internal" "$backend_root/cmd" -type f -name '*.go' \
 		'$1 > limit && $2 != "total" {sub("^" root, "", $2); print $2}' \
 	| sort -u >"$current"
 
-awk '!/^#/ && NF {print}' "$allowlist" | sort -u >"$allowed"
+awk '{sub(/\r$/, "")} !/^#/ && NF {print}' "$allowlist" | sort -u >"$allowed"
 comm -23 "$current" "$allowed" >"$new_entries"
 comm -13 "$current" "$allowed" >"$stale_entries"
 

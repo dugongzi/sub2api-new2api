@@ -53,6 +53,8 @@ func TestMain(m *testing.M) {
 	// Docker CI can provision disposable databases on a dedicated network and
 	// run tests without exposing the host Docker socket to the test container.
 	// This opt-in path applies migrations, so never point it at a real database.
+	// Use a fresh disposable database for each invocation: tests using the global
+	// Ent client commit rows that are intentionally not rolled back by this harness.
 	if dsn := os.Getenv("SUB2API_TEST_EXTERNAL_POSTGRES_DSN"); dsn != "" {
 		os.Exit(runExternalIntegrationTests(m, dsn, os.Getenv("SUB2API_TEST_EXTERNAL_REDIS_ADDR")))
 	}
