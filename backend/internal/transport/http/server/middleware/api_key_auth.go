@@ -22,6 +22,13 @@ const statusClientClosedRequest = 499
 
 const maxAPIKeyAuthorizationHeaderBytes = service.MaxAPIKeyCredentialBytes + 128
 
+const (
+	// MediaStudioSessionCookieName stores the HttpOnly managed Media Studio session credential.
+	MediaStudioSessionCookieName = "sub2api_media_studio_session"
+	// MediaStudioSessionHeaderName is a required same-origin/CORS custom header for cookie-based gateway auth.
+	MediaStudioSessionHeaderName = "X-Media-Studio-Session"
+)
+
 // NewAPIKeyAuthMiddleware 创建 API Key 认证中间件
 func NewAPIKeyAuthMiddleware(apiKeyService *service.APIKeyService, subscriptionService *service.SubscriptionService, cfg *config.Config) APIKeyAuthMiddleware {
 	return APIKeyAuthMiddleware(apiKeyAuthWithSubscription(apiKeyService, subscriptionService, cfg))
@@ -87,7 +94,25 @@ func apiKeyAuthWithSubscription(apiKeyService *service.APIKeyService, subscripti
 			apiKeyString = c.GetHeader("x-goog-api-key")
 		}
 
-		// 如果所有header都没有API key
+		// 若无显式 API Key 请求头，且携带了受控前端标记头，允许从 HttpOnly Cookie 提取 Media Studio 托管会话凭据。
+		fromMediaStudioCookie := false
+		if apiKeyString == "" && strings.TrimSpace(c.GetHeader(MediaStudioSessionHeaderName)) == "1" {
+			if cookie, err := c.Request.Cookie(MediaStudioSessionCookieName); err == nil {
+				cookieValue := strings.TrimSpace(cookie.Value)
+				if cookieValue != "" {
+					if len(cookieValue) > service.MaxAPIKeyCredentialBytes {
+						recordInvalidAuthFailure(c, apiKeyService)
+						MarkIngressRejected(c, IngressRejectInvalidAPIKey)
+						AbortWithError(c, http.StatusUnauthorized, "INVALID_API_KEY", "Invalid API key")
+						return
+					}
+					apiKeyString = cookieValue
+					fromMediaStudioCookie = true
+				}
+			}
+		}
+
+		// 如果所有header和cookie都没有API key
 		if apiKeyString == "" {
 			recordInvalidAuthFailure(c, apiKeyService)
 			if hasAPIKeyCredentialInput(c) {
@@ -118,6 +143,13 @@ func apiKeyAuthWithSubscription(apiKeyService *service.APIKeyService, subscripti
 				return
 			}
 			AbortWithError(c, 500, "INTERNAL_ERROR", "Failed to validate API key")
+			return
+		}
+		// Cookie 鉴权仅限 Media Studio 托管 Key，拒绝普通用户 Key 通过 Cookie 认证。
+		if fromMediaStudioCookie && !service.IsMediaStudioAPIKeyName(apiKey.Name) {
+			recordInvalidAuthFailure(c, apiKeyService)
+			MarkIngressRejected(c, IngressRejectInvalidAPIKey)
+			AbortWithError(c, http.StatusUnauthorized, "INVALID_API_KEY", "Invalid API key")
 			return
 		}
 		// Auth cache entries are shared across requests. Routing may advance this
@@ -197,7 +229,7 @@ func apiKeyAuthWithSubscription(apiKeyService *service.APIKeyService, subscripti
 		videoTaskRead := isSeedanceBalanceTaskRead(c, apiKey) || compositeVideoRead || (apiKey.Group != nil && apiKey.Group.Platform == service.PlatformMultimodal &&
 			isMultimodalVideoTaskRead(c.Request.Method, c.Request.URL.Path))
 		skipBilling := c.Request.URL.Path == "/v1/usage" || authMetadataRequest ||
-			isAsyncImageTaskRead(c.Request.Method, c.Request.URL.Path) || videoTaskRead
+			isAsyncImageTaskRead(c.Request.Method, c.Request.URL.Path) || isStagedFileDelete(c.Request.Method, c.Request.URL.Path) || videoTaskRead
 
 		// ── 4. SimpleMode → early return ─────────────────────────────
 
@@ -352,6 +384,8 @@ func isOpenAICompatibleAPIKeyRequest(c *gin.Context) bool {
 		"/openai/v1/responses",
 		"/responses",
 		"/backend-api/codex/responses",
+		"/v1/files",
+		"/files",
 	} {
 		if path == root || strings.HasPrefix(path, root+"/") {
 			return true
@@ -498,4 +532,8 @@ func abortIfAPIKeyLookupClientGone(c *gin.Context, err error) bool {
 	}
 	logger.FromContext(ctx).Warn("api key lookup failed", zap.Error(err))
 	return false
+}
+
+func isStagedFileDelete(method, path string) bool {
+	return method == http.MethodDelete && (strings.HasPrefix(path, "/v1/files/") || strings.HasPrefix(path, "/files/"))
 }

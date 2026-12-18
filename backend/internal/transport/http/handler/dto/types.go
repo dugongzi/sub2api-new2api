@@ -62,12 +62,15 @@ type AdminUser struct {
 }
 
 type APIKey struct {
-	ID            int64                `json:"id"`
-	UserID        int64                `json:"user_id"`
-	Key           string               `json:"key"`
-	Name          string               `json:"name"`
-	GroupID       *int64               `json:"group_id"`
-	GroupBindings []APIKeyGroupBinding `json:"group_bindings"`
+	ID               int64                `json:"id"`
+	UserID           int64                `json:"user_id"`
+	Key              string               `json:"key"`
+	IsManaged        bool                 `json:"is_managed,omitempty"`
+	AggregatedKeyIDs []int64              `json:"aggregated_key_ids,omitempty"`
+	AggregatedGroups []Group              `json:"aggregated_groups,omitempty"`
+	Name             string               `json:"name"`
+	GroupID          *int64               `json:"group_id"`
+	GroupBindings    []APIKeyGroupBinding `json:"group_bindings"`
 	// RoutingSchemeID opts into a backend-managed routing scheme. The
 	// routing_scheme projection never contains internal groups.
 	RoutingSchemeID *int64               `json:"routing_scheme_id"`
