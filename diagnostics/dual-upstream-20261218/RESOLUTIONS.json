@@ -1199,6 +1199,419 @@
       ],
       "diff_review_closed": false,
       "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "c4d24124d7dc9a684ecd742c72a9c2d188722d4f",
+      "pr": [],
+      "net_diff_sha256": "c6336fb734cb025084035460c9662078254faecea62ea9da95b9b87d652ca0f9",
+      "decision": "retain-local-version",
+      "reason": "Only upstream release identifier changed. Keep local distribution version.",
+      "local_commit": "c0c7121fcda033db5e46a84cc825c13395de5aa7",
+      "evidence": [
+        "backend/cmd/server/VERSION"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "3385b48cb8f21168dc0406a657738f857931be62",
+      "pr": [],
+      "net_diff_sha256": "e935c943e48aeee90aba2cf3eaf95cb3734e244faa14e9daa6b797e4ec3896b7",
+      "decision": "retain-local-version",
+      "reason": "Only upstream release identifier changed. Keep local distribution version.",
+      "local_commit": "c0c7121fcda033db5e46a84cc825c13395de5aa7",
+      "evidence": [
+        "backend/cmd/server/VERSION"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "15871f904056f548dd874a1d069ffc6cdf777b78",
+      "pr": [],
+      "net_diff_sha256": "bd169eb46c0bb2070a00cf6c11f0ead53056bf732ae6a233a457da0ff16b524a",
+      "decision": "retain-local-version",
+      "reason": "Only upstream release identifier changed. Keep local distribution version.",
+      "local_commit": "c0c7121fcda033db5e46a84cc825c13395de5aa7",
+      "evidence": [
+        "backend/cmd/server/VERSION"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "551c1f7e030af5976b028b61862a00caacde4cbd",
+      "pr": [],
+      "net_diff_sha256": "7a706737f1c9c1a510903e7ea2e309a5dcb45a0c15d949d2482681024e0fb601",
+      "decision": "retain-local-version",
+      "reason": "Only upstream release identifier changed. Keep local distribution version.",
+      "local_commit": "c0c7121fcda033db5e46a84cc825c13395de5aa7",
+      "evidence": [
+        "backend/cmd/server/VERSION"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "2af3f1e15c98c893a89255a037f551046883b8c0",
+      "pr": [],
+      "net_diff_sha256": "d632624ca182bb1f03a679741a4043c4b4a3f25d1c3341ab6ed16e0cb138aa10",
+      "decision": "retain-local-version",
+      "reason": "Only upstream release identifier changed. Keep local distribution version.",
+      "local_commit": "c0c7121fcda033db5e46a84cc825c13395de5aa7",
+      "evidence": [
+        "backend/cmd/server/VERSION"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "328db26f450edbdf9f8d4344a3ea903ac6396842",
+      "pr": [],
+      "net_diff_sha256": "122b2dbe1dc7b687477299f02294b8e19bfd328d23d324dfe81d6a60ea5a85d1",
+      "decision": "retain-local-version",
+      "reason": "Only upstream release identifier changed. Keep local distribution version.",
+      "local_commit": "c0c7121fcda033db5e46a84cc825c13395de5aa7",
+      "evidence": [
+        "backend/cmd/server/VERSION"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "bdb71cbdce7f5030f1bdf04291fd3cd4bc85efda",
+      "pr": [],
+      "net_diff_sha256": "4a1ae44896b04feec37334ea3ad89a709dd2ac47ae5b443c9ef5155b3a1c0ab3",
+      "decision": "retain-local-version",
+      "reason": "Only upstream release identifier changed. Keep local distribution version.",
+      "local_commit": "c0c7121fcda033db5e46a84cc825c13395de5aa7",
+      "evidence": [
+        "backend/cmd/server/VERSION"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "99f978f22f1d7b4792719efcfb6c9f055d495e27",
+      "pr": [],
+      "net_diff_sha256": "f55c65b884c939a1285ec83a6c6d03a1a09d058d0e7e2260b9161d0dfbf4d615",
+      "decision": "adaptation-under-review",
+      "reason": "Ark media protocol, native task ownership, token pricing and cancellation",
+      "local_commit": "672a61f66b9f936672c81997c34e641f545eac95",
+      "evidence": [
+        "ark-3.log",
+        "integration-full-19.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "a2a10bc1941dbff691e668a4121671447140e1ce",
+      "pr": [],
+      "net_diff_sha256": "69634f4b3516644531225acd4233df5bcdc5d261127cad0cbfed319246a62cab",
+      "decision": "adaptation-under-review",
+      "reason": "Ark media protocol, native task ownership, token pricing and cancellation",
+      "local_commit": "672a61f66b9f936672c81997c34e641f545eac95",
+      "evidence": [
+        "ark-3.log",
+        "integration-full-19.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "e6b02a5bddf7bae337aa31ef1462418b69e89662",
+      "pr": [],
+      "net_diff_sha256": "5e2f083bb4b3eb49e9f60f21a0afc23b7adb82e576183c073e24b61dbb05a92a",
+      "decision": "retain-local-version",
+      "reason": "Only upstream release identifier changed. Keep local distribution version.",
+      "local_commit": "c0c7121fcda033db5e46a84cc825c13395de5aa7",
+      "evidence": [
+        "backend/cmd/server/VERSION"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "0f6671457132425d1b84f3d80536b53e02942424",
+      "pr": [],
+      "net_diff_sha256": "260ddb39bf8f36c2cdbe909029aaca9f3306e9b082c4d17b743d7f71bd941926",
+      "decision": "retain-local-version",
+      "reason": "Only upstream release identifier changed. Keep local distribution version.",
+      "local_commit": "c0c7121fcda033db5e46a84cc825c13395de5aa7",
+      "evidence": [
+        "backend/cmd/server/VERSION"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "f53641e53c8da5efd959595c1eac696bdc0a3a57",
+      "pr": [],
+      "net_diff_sha256": "f8789e3a20703b2b9abd86003f4d288af3b87ce11e479c2e28b1275efebbfc3e",
+      "decision": "retain-local-version",
+      "reason": "Only upstream release identifier changed. Keep local distribution version.",
+      "local_commit": "c0c7121fcda033db5e46a84cc825c13395de5aa7",
+      "evidence": [
+        "backend/cmd/server/VERSION"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "f80163acfa5242d0a2dc1bad3431756d44f59298",
+      "pr": [],
+      "net_diff_sha256": "30d06ef14e231b1b545b9224071f55d4f92bf1145351e2df22b257b2815a9542",
+      "decision": "retain-local-version",
+      "reason": "Only upstream release identifier changed. Keep local distribution version.",
+      "local_commit": "c0c7121fcda033db5e46a84cc825c13395de5aa7",
+      "evidence": [
+        "backend/cmd/server/VERSION"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "57c986609895105292202cee32bdc71a88ffccc3",
+      "pr": [],
+      "net_diff_sha256": "dbb70afdaf6a2cddf5de0d905ce3b91f2164284d489b7e44d50b81bc2f7d8ab0",
+      "decision": "retain-local-version",
+      "reason": "Only upstream release identifier changed. Keep local distribution version.",
+      "local_commit": "c0c7121fcda033db5e46a84cc825c13395de5aa7",
+      "evidence": [
+        "backend/cmd/server/VERSION"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "405cc708f78ffdcdf29e864b516e53e14bc33674",
+      "pr": [
+        7247
+      ],
+      "net_diff_sha256": "e240d302929937a60b08e8494e9a4debf7439c030ba9fc090253124140ed9251",
+      "decision": "adaptation-under-review",
+      "reason": "Ark media protocol, native task ownership, token pricing and cancellation",
+      "local_commit": "672a61f66b9f936672c81997c34e641f545eac95",
+      "evidence": [
+        "ark-3.log",
+        "integration-full-19.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "9f32b5ca17eda0f84bb8944cb709c5a160499839",
+      "pr": [],
+      "net_diff_sha256": "eaf9bc96775b471c552d50331f5b9206c3c60c466d888ee60100690d4530f2b9",
+      "decision": "adaptation-under-review",
+      "reason": "Ark media protocol, native task ownership, token pricing and cancellation",
+      "local_commit": "672a61f66b9f936672c81997c34e641f545eac95",
+      "evidence": [
+        "ark-3.log",
+        "integration-full-19.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "0a12c6c559417436b6134e4a7a2182412cf84833",
+      "pr": [],
+      "net_diff_sha256": "28532a937ca0f617532b56a21b24f17cc3f1db4c3b7d82dfe8693fca32330b9d",
+      "decision": "adaptation-under-review",
+      "reason": "Ark media protocol, native task ownership, token pricing and cancellation",
+      "local_commit": "672a61f66b9f936672c81997c34e641f545eac95",
+      "evidence": [
+        "ark-3.log",
+        "integration-full-19.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "4f41f253f4422753ce7ba16f7ad7ab5d0bdf05e5",
+      "pr": [],
+      "net_diff_sha256": "06587a6d34becfde92709aa00796a2404dc2d4ddc2f651790efa649f97ea89a5",
+      "decision": "retain-local-version",
+      "reason": "Only upstream release identifier changed. Keep local distribution version.",
+      "local_commit": "c0c7121fcda033db5e46a84cc825c13395de5aa7",
+      "evidence": [
+        "backend/cmd/server/VERSION"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "550e89f59d06f5e00b76c00616c08afb5b3c8f13",
+      "pr": [],
+      "net_diff_sha256": "1a2c65763e9a583b7ff7dd588f33404f0436095c74419f667230d9876ae8d9b2",
+      "decision": "retain-local-version",
+      "reason": "Only upstream release identifier changed. Keep local distribution version.",
+      "local_commit": "c0c7121fcda033db5e46a84cc825c13395de5aa7",
+      "evidence": [
+        "backend/cmd/server/VERSION"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "518146abea97e48507a58f45f25068cbf6ec0fc5",
+      "pr": [],
+      "net_diff_sha256": "155c1d6c7594ed86c2d730db74f2677a0f981316a4df47738240dd3a40c36c08",
+      "decision": "retain-local-version",
+      "reason": "Only upstream release identifier changed. Keep local distribution version.",
+      "local_commit": "c0c7121fcda033db5e46a84cc825c13395de5aa7",
+      "evidence": [
+        "backend/cmd/server/VERSION"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "7d6d4c4fa796d35f180500636d0bd0593d18d395",
+      "pr": [],
+      "net_diff_sha256": "25062a9efc405c59c47c9d5b411c217401ea79e661dfed51ebf555935e8b5803",
+      "decision": "retain-local-version",
+      "reason": "Only upstream release identifier changed. Keep local distribution version.",
+      "local_commit": "c0c7121fcda033db5e46a84cc825c13395de5aa7",
+      "evidence": [
+        "backend/cmd/server/VERSION"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "aa5d53fe81509314f371d53e3b3aa6495ac88b00",
+      "pr": [],
+      "net_diff_sha256": "5812aa689221642454d29a6fc22cb6a2efcb9028e4eecd1321e862c27a6a9e36",
+      "decision": "retain-local-version",
+      "reason": "Only upstream release identifier changed. Keep local distribution version.",
+      "local_commit": "c0c7121fcda033db5e46a84cc825c13395de5aa7",
+      "evidence": [
+        "backend/cmd/server/VERSION"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "c28c51dbd2ea90ae724bb825379f4d526a194302",
+      "pr": [],
+      "net_diff_sha256": "7543b0e399d8639346b9121219ce4bb7cf395d2e11d65dc6cf2df4cccace7da6",
+      "decision": "retain-local-version",
+      "reason": "Only upstream release identifier changed. Keep local distribution version.",
+      "local_commit": "c0c7121fcda033db5e46a84cc825c13395de5aa7",
+      "evidence": [
+        "backend/cmd/server/VERSION"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "b0d97176144fddc6e860a011bb43e10397650165",
+      "pr": [],
+      "net_diff_sha256": "6dc86c881439ae7d9de6bab75a987f0d63165534110e30ba42c2b63ec67a309e",
+      "decision": "retain-local-version",
+      "reason": "Only upstream release identifier changed. Keep local distribution version.",
+      "local_commit": "c0c7121fcda033db5e46a84cc825c13395de5aa7",
+      "evidence": [
+        "backend/cmd/server/VERSION"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "2b64747a289642773c568f37d1b479da00ec00bd",
+      "pr": [],
+      "net_diff_sha256": "60a301356df0175e72a4c919272ec3453a2b669ca87ab09b34ff5d104193f63d",
+      "decision": "retain-local-version",
+      "reason": "Only upstream release identifier changed. Keep local distribution version.",
+      "local_commit": "c0c7121fcda033db5e46a84cc825c13395de5aa7",
+      "evidence": [
+        "backend/cmd/server/VERSION"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "ffb07093e662304862cd97f49bc81fa241e7e378",
+      "pr": [],
+      "net_diff_sha256": "f2e469de3138249a99905f8307179d6de0424c63af5a4dc04dab851ab0a25e37",
+      "decision": "retain-local-version",
+      "reason": "Only upstream release identifier changed. Keep local distribution version.",
+      "local_commit": "c0c7121fcda033db5e46a84cc825c13395de5aa7",
+      "evidence": [
+        "backend/cmd/server/VERSION"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "2eb776d9505d855d1cb928e8a687f4f8ad66de6a",
+      "pr": [],
+      "net_diff_sha256": "911337fa3784e78cf979a55800b08140b2cd14321440429752a6d2c50a5cbfb1",
+      "decision": "retain-local-version",
+      "reason": "Only upstream release identifier changed. Keep local distribution version.",
+      "local_commit": "c0c7121fcda033db5e46a84cc825c13395de5aa7",
+      "evidence": [
+        "backend/cmd/server/VERSION"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "7181900b92ca50772f07ae9341d8cce238531ee4",
+      "pr": [],
+      "net_diff_sha256": "3647904098804888598903e17ae7e5c789384ef297b015089ba0db78f8fe7e8c",
+      "decision": "retain-local-version",
+      "reason": "Only upstream release identifier changed. Keep local distribution version.",
+      "local_commit": "c0c7121fcda033db5e46a84cc825c13395de5aa7",
+      "evidence": [
+        "backend/cmd/server/VERSION"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "bf5be384a8fe050be86a554b4c9f37468a96f8cc",
+      "pr": [],
+      "net_diff_sha256": "439c8db0e699a27924cbeb281bceca60e8a8972ae17bb778acb014e8c078cda9",
+      "decision": "retain-local-version",
+      "reason": "Only upstream release identifier changed. Keep local distribution version.",
+      "local_commit": "c0c7121fcda033db5e46a84cc825c13395de5aa7",
+      "evidence": [
+        "backend/cmd/server/VERSION"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": false
     }
   ],
   "notes": [

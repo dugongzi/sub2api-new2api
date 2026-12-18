@@ -61,7 +61,15 @@
 | 根目录 `docker build --progress=plain -t sub2api-dual-verification:9282fd4301 -` | #45 DONE 7.4s | production-build-6.log |
 | backend `make generate` | 忽略换行差异，Ent、Wire、go.mod、go.sum 一致 | generate-4.log |
 
-新增迁移 396–399 覆盖倍率失效、分组峰谷定价、订阅回执和图片价格继承。mixed-3.log 在 af9988569f 和基线之间复跑双向读写、失败迁移回滚和基线重启，三阶段均 PASS，数据库含 372 条迁移。其后两次提交仅涉及 WebSocket 处理和测试。N 独有的方舟媒体协议及历史 PR 语义核对仍待处理。
+新增迁移 396–399 覆盖倍率失效、分组峰谷定价、订阅回执和图片价格继承。mixed-3.log 在 af9988569f 和基线之间复跑双向读写、失败迁移回滚和基线重启，三阶段均 PASS，数据库含 372 条迁移。其后两次提交仅涉及 WebSocket 处理和测试。方舟媒体协议已在 672a61f66b 适配，350af6d1f4 拆分响应处理。与冻结 N 对比 mediaprotocol 包无差异，网关仍保留本地路由。方舟专项四包通过，完整协议边界和历史差异继续核验。
+
+| 源码 | 命令 | 实测结果 | 日志 |
+| --- | --- | --- | --- |
+| 672a61f66b | backend `go test -p 1 -tags=unit ./...` | service 342.763s，repository 17.581s | unit-full-22.log |
+| 350af6d1f4 | `make test-backend` | 0 issues. | make-test-backend-23.log |
+| 350af6d1f4 | backend `go test -tags=integration ./... -timeout 20m -count=1` | service 175.716s，repository 77.186s | integration-full-19.log |
+| 350af6d1f4 | backend `make generate` | Ent、Wire 与模块文件一致 | generate-5.log |
+| 350af6d1f4 | `docker build --progress=plain -t sub2api-dual-verification:350af6d1f4 -` | #45 DONE 10.7s | production-build-7.log |
 
 ## 8. 最终验收清单
 
