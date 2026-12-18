@@ -3004,7 +3004,7 @@ func runOpenAIResponsesWebSocketUsageLogCase(t *testing.T, tc openAIResponsesWSU
 		cfg.RunMode = config.RunModeStandard
 		cfg.Billing.InflightReservation = config.InflightReservationConfig{Enabled: true, DefaultMaxTokens: 1024, TTLSeconds: 60}
 		billingCache = tc.reservationCache
-		userRepo = &userHandlerRepoStub{}
+		userRepo = &wsReservationUserRepo{}
 	}
 	cfg.Default.RateMultiplier = 1
 	cfg.Security.URLAllowlist.Enabled = false

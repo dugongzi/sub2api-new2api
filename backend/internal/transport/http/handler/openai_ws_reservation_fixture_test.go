@@ -1,5 +1,3 @@
-//go:build unit
-
 package handler
 
 import (
@@ -53,3 +51,7 @@ func (m *inflightReserveCacheStub) amounts() []float64 {
 	}
 	return out
 }
+
+type wsReservationUserRepo struct{ service.UserRepository }
+
+func (*wsReservationUserRepo) DeductBalance(context.Context, int64, float64) error { return nil }
