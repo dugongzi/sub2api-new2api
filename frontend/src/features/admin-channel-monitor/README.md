@@ -16,3 +16,5 @@
 ## 验证
 
 从 `frontend/` 执行 `pnpm exec vitest run src/features/admin-channel-monitor src/features/channel-monitor-user`，覆盖复制、Grok 配置、动作菜单与用户状态展示。探测和模板变更还需对应后端测试。
+
+Full administrators can open notification settings from the monitor action bar.

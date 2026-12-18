@@ -19,6 +19,7 @@ import { resolveRouteDocumentTitle } from './title'
 import { isOpaqueDocument } from '@/core/utils/embedded-url'
 import { canonicalizeRoutePath } from '@/core/utils/routePath'
 import { loadRouteLocaleMessages } from '@/core/i18n'
+import { handleAssetNavigationError, isAssetLoadError } from '@/core/services/frontendAssets'
 import { safeSessionStorage } from '@/core/utils/safeStorage'
 
 /**
@@ -453,7 +454,7 @@ const routes: RouteRecordRaw[] = [
       requiresAuth: false,
       requiresAdmin: false,
       title: 'Payment Result',
-      titleKey: 'payment.result.success',
+      titleKey: 'payment.result.title',
       requiresPayment: false
     }
   },
@@ -1046,6 +1047,11 @@ function isBackendModePublicRouteAllowed(path: string, hasPendingAuthSession: bo
 }
 
 router.beforeEach(async (to, _from, next) => {
+  window.__S2A_ASSETS__?.loading(false)
+  const loadPage = () => {
+    window.__S2A_ASSETS__?.loading(true)
+    next()
+  }
   // Vue Router matches paths case-insensitively by default. Redirecting before
   // auth/i18n work keeps the address bar canonical and ensures an uppercase
   // variant such as `/ADMIN/dashboard` loads the admin locale scope.
@@ -1081,7 +1087,13 @@ router.beforeEach(async (to, _from, next) => {
     (!requiresAdmin || canAccessAdminPage(authStore, to.path))
   if (canEnterRequestedScope) {
     // Resolve the route's messages before rendering or resolving translated titles.
-    await loadRouteLocaleMessages(to.path)
+    const delivery = window.__S2A_ASSETS__
+    delivery?.loading(true)
+    try {
+      await loadRouteLocaleMessages(to.path)
+    } finally {
+      delivery?.loading(false)
+    }
   }
 
   // Set page title
@@ -1119,7 +1131,7 @@ router.beforeEach(async (to, _from, next) => {
       // In backend mode, non-admin users should NOT be redirected away from login
       // (they are blocked from all protected routes, so redirecting would cause a loop)
       if (appStore.backendModeEnabled && !authStore.canAccessAdmin) {
-        next()
+        loadPage()
         return
       }
       // Admin users go to admin dashboard, regular users go to user dashboard
@@ -1189,7 +1201,7 @@ router.beforeEach(async (to, _from, next) => {
         return
       }
     }
-    next()
+    loadPage()
     return
   }
 
@@ -1326,7 +1338,7 @@ router.beforeEach(async (to, _from, next) => {
   // Backend mode: admin gets full access, non-admin blocked
   if (appStore.backendModeEnabled) {
     if (authStore.isAuthenticated && authStore.canAccessAdmin) {
-      next()
+      loadPage()
       return
     }
     const isAllowed = isBackendModePublicRouteAllowed(to.path, authStore.hasPendingAuthSession)
@@ -1337,13 +1349,14 @@ router.beforeEach(async (to, _from, next) => {
   }
 
   // All checks passed, allow navigation
-  next()
+  loadPage()
 })
 
 /**
  * Navigation guard: End loading and trigger prefetch
  */
 router.afterEach((to) => {
+  window.__S2A_ASSETS__?.loading(false)
   // 结束导航加载状态
   navigationLoading.endNavigation()
 
@@ -1352,24 +1365,19 @@ router.afterEach((to) => {
     routePrefetch = useRoutePrefetch(router)
   }
   // 触发路由预加载（在浏览器空闲时执行）
-  routePrefetch.triggerPrefetch(to)
+  if (!window.__S2A_ASSETS__?.localRetry) routePrefetch.triggerPrefetch(to)
 })
 
 /**
  * Navigation guard: Error handling
  * Handles dynamic import failures caused by deployment updates
  */
-router.onError((error) => {
+router.onError((error, to) => {
+  window.__S2A_ASSETS__?.loading(false)
   console.error('Router error:', error)
 
-  // Check if this is a dynamic import failure (chunk loading error)
-  const isChunkLoadError =
-    error.message?.includes('Failed to fetch dynamically imported module') ||
-    error.message?.includes('Loading chunk') ||
-    error.message?.includes('Loading CSS chunk') ||
-    error.name === 'ChunkLoadError'
-
-  if (isChunkLoadError) {
+  if (isAssetLoadError(error)) {
+    if (handleAssetNavigationError(to?.fullPath)) return
     // Avoid infinite reload loop by checking sessionStorage
     const reloadKey = 'chunk_reload_attempted'
     const lastReload = safeSessionStorage.getItem(reloadKey)

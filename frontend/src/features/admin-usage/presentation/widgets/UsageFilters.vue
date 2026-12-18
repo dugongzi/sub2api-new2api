@@ -128,7 +128,7 @@
         </div>
 
         <!-- Native compaction is independent of the transport request type. -->
-        <div v-if="showCompactionFilter && mode !== 'errors'" class="w-full sm:w-auto sm:min-w-[180px]">
+        <div v-if="showCompactionFilter && (mode === 'usage' || mode === 'ranking')" class="w-full sm:w-auto sm:min-w-[180px]">
           <label class="input-label">{{ t('usage.compactionFilter') }}</label>
           <Select v-model="filters.native_compaction_v2" :options="compactionOptions" @change="emitChange" />
         </div>
@@ -226,7 +226,7 @@ interface Props {
    * ranking 模式:同 usage 但隐藏计费模式筛选与清理/导出按钮(用户排行 tab 用)
    */
   showCompactionFilter?: boolean
-  mode?: 'usage' | 'errors' | 'ranking'
+  mode?: 'usage' | 'errors' | 'ranking' | 'cleanup'
   /** 嵌入统一卡片内使用：去掉自身卡片外观 */
   flat?: boolean
 }

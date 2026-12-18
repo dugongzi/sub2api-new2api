@@ -1,5 +1,7 @@
 export default {
   common: {
+    assetLoadFailure: 'Page resources failed to load. Save your changes before reloading.',
+    retryLocalAssets: 'Reload from this site',
     noFileSelected: 'No file selected',
     selectedFile: 'Selected: {name}',
     fileReadFailed: 'Failed to read file',

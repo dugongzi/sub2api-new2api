@@ -17,6 +17,9 @@ export type {
 } from '@/features/admin-groups/data/dtos/adminGroupDtos'
 
 export interface ApiKey {
+  is_managed?: boolean
+  aggregated_key_ids?: number[]
+  aggregated_groups?: Group[]
   id: number
   user_id: number
   key: string
