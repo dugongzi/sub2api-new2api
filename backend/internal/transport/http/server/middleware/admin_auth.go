@@ -293,6 +293,9 @@ func validateJWTForAdmin(
 	}
 
 	// 校验 TokenVersion，确保管理员改密后旧 token 失效
+	if !accessSessionActive(c, authService, claims) {
+		return false
+	}
 	if claims.TokenVersion != user.TokenVersion {
 		AbortWithError(c, 401, "TOKEN_REVOKED", "Token has been revoked (password changed)")
 		return false

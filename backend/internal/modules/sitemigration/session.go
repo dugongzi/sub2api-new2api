@@ -140,8 +140,7 @@ func (s Store) Open(ctx context.Context, a Auth, id, mode, profile string, peer 
 	if err != nil {
 		return State{}, err
 	}
-	// #nosec G407 -- NewGCMWithRandomNonce generates and prepends a fresh nonce. Its nonce argument must be empty.
-	wrapped := wrap.Seal(nil, nil, key.Bytes(), checkpointScope(profile))
+	wrapped := sealMigrationRecord(wrap, nil, key.Bytes(), checkpointScope(profile))
 	_, err = tx.ExecContext(ctx, `INSERT INTO site_migration_jobs(id,owner,mode,profile,local_public,wrapped_private,peer_public,ordinary_users_only)
         VALUES($1,$2,$3,$4,$5,$6,NULLIF($7::bytea,''::bytea),$8) ON CONFLICT(id) DO NOTHING`, id, a.Owner, mode, profile, key.PublicKey().Bytes(), wrapped, peer, profile == "clone")
 	if err != nil {
@@ -242,7 +241,7 @@ func (j *session) seal(kind, n int, last bool, p []byte) []byte {
 	if last {
 		flag = 1
 	}
-	return j.aead.Seal([]byte{flag}, nil, p, j.aad(kind, n, last))
+	return sealMigrationRecord(j.aead, []byte{flag}, p, j.aad(kind, n, last))
 }
 func (j *session) plain(kind, n int, b []byte) ([]byte, bool, error) {
 	if j.aead == nil || len(b) < 1+j.aead.Overhead() || len(b) > 1+BlockSize+j.aead.Overhead() || b[0] > 1 {
@@ -545,4 +544,14 @@ func (s Store) Existing(ctx context.Context) (bool, error) {
 	var found bool
 	err := s.DB.QueryRowContext(ctx, `SELECT EXISTS(SELECT FROM public.users UNION ALL SELECT FROM public.groups UNION ALL SELECT FROM public.settings)`).Scan(&found)
 	return found, err
+}
+
+// All migration record ciphers come from makeCipher. Reject a future change
+// to caller-supplied nonces rather than accidentally reusing one.
+func sealMigrationRecord(aead cipher.AEAD, dst, data, aad []byte) []byte {
+	if aead.NonceSize() != 0 {
+		panic("migration cipher requires random nonces")
+	}
+	// #nosec G407 -- NewGCMWithRandomNonce generates and prepends a fresh nonce.
+	return aead.Seal(dst, nil, data, aad)
 }

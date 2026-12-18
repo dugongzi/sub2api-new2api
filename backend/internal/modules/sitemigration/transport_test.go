@@ -35,7 +35,7 @@ func TestMigrationTransportHandshakeAndReportPages(t *testing.T) {
 		require.NoError(t, e)
 		mock.ExpectBegin()
 		mock.ExpectQuery("SELECT id,mode,profile").WithArgs(id, a.Owner, mode).WillReturnRows(
-			sqlmock.NewRows(fields).AddRow(id, mode, "all", local.PublicKey().Bytes(), w.Seal(nil, nil, local.Bytes(), []byte("all")), peer, 1, true, true, 1, 2))
+			sqlmock.NewRows(fields).AddRow(id, mode, "all", local.PublicKey().Bytes(), sealMigrationRecord(w, nil, local.Bytes(), []byte("all")), peer, 1, true, true, 1, 2))
 	}
 	read := func(a Auth, mode string, k *ecdh.PrivateKey, peer []byte) *session {
 		job(a, mode, k, peer)

@@ -121,13 +121,7 @@ func validateJWTForUser(
 		return false
 	}
 
-	revoked, revokeErr := authService.IsAccessTokenRevoked(c.Request.Context(), claims.UserID, claims.IssuedAt)
-	if revokeErr != nil {
-		AbortWithError(c, 500, "INTERNAL_ERROR", "Failed to validate session")
-		return false
-	}
-	if revoked {
-		AbortWithError(c, 401, "TOKEN_REVOKED", "Token has been revoked")
+	if !accessSessionActive(c, authService, claims) {
 		return false
 	}
 
@@ -157,3 +151,16 @@ func validateJWTForUser(
 }
 
 // Deprecated: prefer GetAuthSubjectFromContext in auth_subject.go.
+
+func accessSessionActive(c *gin.Context, authService *service.AuthService, claims *service.JWTClaims) bool {
+	revoked, revokeErr := authService.IsAccessTokenRevoked(c.Request.Context(), claims.UserID, claims.IssuedAt)
+	if revokeErr != nil {
+		AbortWithError(c, 500, "INTERNAL_ERROR", "Failed to validate session")
+		return false
+	}
+	if revoked {
+		AbortWithError(c, 401, "TOKEN_REVOKED", "Token has been revoked")
+		return false
+	}
+	return true
+}

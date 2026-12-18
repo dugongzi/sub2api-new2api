@@ -283,3 +283,29 @@ func (s *stubUserRepo) DisableTotp(ctx context.Context, userID int64) error {
 func (s *stubUserRepo) GetByIDIncludeDeleted(ctx context.Context, id int64) (*service.User, error) {
 	panic("unexpected GetByIDIncludeDeleted call")
 }
+
+type revokedAdminCache struct{ service.RefreshTokenCache }
+
+func (revokedAdminCache) RevokeAllAccessTokens(context.Context, int64, time.Duration) error {
+	return nil
+}
+func (revokedAdminCache) IsAccessTokenRevokedAfter(context.Context, int64, time.Time) (bool, error) {
+	return true, nil
+}
+
+func TestAdminAuthRejectsRevokedSessionWithMatchingVersion(t *testing.T) {
+	cfg := &config.Config{JWT: config.JWTConfig{Secret: "test-secret", ExpireHour: 1}}
+	auth := service.NewAuthService(nil, nil, nil, revokedAdminCache{}, cfg, nil, nil, nil, nil, nil, nil, nil, nil)
+	user := &service.User{ID: 1, Role: service.RoleAdmin, Status: service.StatusActive, TokenVersion: 1}
+	users := service.NewUserService(&stubUserRepo{getByID: func(context.Context, int64) (*service.User, error) { return user, nil }}, nil, nil, nil)
+	token, err := auth.GenerateToken(context.Background(), user)
+	require.NoError(t, err)
+	router := gin.New()
+	router.GET("/admin", gin.HandlerFunc(NewAdminAuthMiddleware(auth, users, nil, nil)), func(c *gin.Context) { c.Status(http.StatusOK) })
+	req := httptest.NewRequest(http.MethodGet, "/admin", nil)
+	req.Header.Set("Authorization", "Bearer "+token)
+	w := httptest.NewRecorder()
+	router.ServeHTTP(w, req)
+	require.Equal(t, http.StatusUnauthorized, w.Code)
+	require.Contains(t, w.Body.String(), "TOKEN_REVOKED")
+}
