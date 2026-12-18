@@ -179,3 +179,16 @@ func TestOpenAIDeviceCheckRegistrationAndExactPath(t *testing.T) {
 		require.ErrorIs(t, err, errOpenAIDeviceCheckEndpoint)
 	}
 }
+
+func TestDesktopDeviceCheckRejectsUntrustedRegistrationOrigin(t *testing.T) {
+	upstream := &integrityWireUpstream{}
+	svc := &OpenAIGatewayService{cfg: &config.Config{}, httpUpstream: upstream}
+	account := &Account{ID: 51, Platform: PlatformOpenAI, Type: AccountTypeOAuth}
+	for _, origin := range []string{"http://chatgpt.com", "https://chatgpt.com.example.org", "https://chatgpt.com:8443", "https://user@chatgpt.com", "https://127.0.0.1"} {
+		req, err := http.NewRequest(http.MethodPost, origin+"/backend-api/messaging/rooms/demo/messages", nil)
+		require.NoError(t, err)
+		_, err = svc.ensureDesktopDeviceCookie(req, account, account, "test-only")
+		require.ErrorContains(t, err, "invalid DeviceCheck origin")
+	}
+	require.Empty(t, upstream.requests)
+}

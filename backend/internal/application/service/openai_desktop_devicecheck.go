@@ -116,6 +116,7 @@ func (s *OpenAIGatewayService) ensureDesktopDeviceCookie(req *http.Request, acco
 		ctx, cancel := context.WithTimeout(req.Context(), 15*time.Second)
 		defer cancel()
 		ctx = WithHTTPUpstreamRedirectsDisabled(ctx)
+		// #nosec G704 -- openAIDesktopProofOrigin rebuilds HTTPS from an allowlisted host without userinfo or port. The path is fixed and redirects are disabled.
 		registration, err := http.NewRequestWithContext(ctx, http.MethodPost, origin+prefix+"/devicecheck", bytes.NewReader(body))
 		if err != nil {
 			return nil, err
