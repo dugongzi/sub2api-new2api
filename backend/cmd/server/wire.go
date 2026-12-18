@@ -13,6 +13,7 @@ import (
 	"github.com/DR-lin-eng/sub2api-no2api/ent"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/infrastructure/repository"
+	notifyapp "github.com/DR-lin-eng/sub2api-no2api/internal/modules/adminnotify/usecase"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/modules/chat"
 	moduleegress "github.com/DR-lin-eng/sub2api-no2api/internal/modules/egress"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/modules/payment"
@@ -146,6 +147,7 @@ func provideCleanup(
 	backupSvc *service.BackupService,
 	paymentOrderExpiry *service.PaymentOrderExpiryService,
 	channelMonitorRunner *service.ChannelMonitorRunner,
+	adminNotifications *notifyapp.Service,
 	modelPlazaHealth *service.ModelPlazaHealthService,
 	quotaFlusher *service.UserPlatformQuotaUsageFlusher,
 	upstreamBillingProbe *service.UpstreamBillingProbeService,
@@ -483,6 +485,12 @@ func provideCleanup(
 			{"PaymentOrderExpiryService", func() error {
 				if paymentOrderExpiry != nil {
 					paymentOrderExpiry.Stop()
+				}
+				return nil
+			}},
+			{"AdminNotifications", func() error {
+				if adminNotifications != nil {
+					adminNotifications.Stop()
 				}
 				return nil
 			}},

@@ -62,11 +62,12 @@ type CNProviderBalanceResult struct {
 
 // CNProviderBalanceService 探测 Kimi / DeepSeek payg 账号的账户余额。
 type CNProviderBalanceService struct {
-	accountRepo  AccountRepository
-	proxyRepo    ProxyRepository
-	httpUpstream HTTPUpstream
-	cfg          *config.Config
-	flight       singleflight.Group
+	balanceAlerts BalanceAlertSink
+	accountRepo   AccountRepository
+	proxyRepo     ProxyRepository
+	httpUpstream  HTTPUpstream
+	cfg           *config.Config
+	flight        singleflight.Group
 }
 
 // NewCNProviderBalanceService 构造余额探测服务。
@@ -189,10 +190,13 @@ func (s *CNProviderBalanceService) queryBalanceForAccount(ctx context.Context, a
 
 	var entries []CNProviderBalanceEntry
 	available := true
+	complete := gjson.ValidBytes(bodyBytes)
 	switch provider {
 	case PlatformKimi:
 		// Moonshot：code==0 成功；data.available_balance（number），单币种 CNY。
-		balance, _ := cnParseF64(gjson.GetBytes(bodyBytes, "data.available_balance").Value())
+		balance, ok := cnParseF64(gjson.GetBytes(bodyBytes, "data.available_balance").Value())
+		code := gjson.GetBytes(bodyBytes, "code")
+		complete = complete && ok && (!code.Exists() || code.String() == "0")
 		entries = append(entries, CNProviderBalanceEntry{Currency: "CNY", Balance: balance})
 	case PlatformDeepseek:
 		// is_available 缺省视为 true（健康）；显式存在时取其值。
@@ -211,6 +215,7 @@ func (s *CNProviderBalanceService) queryBalanceForAccount(ctx context.Context, a
 			totalBalance := info.Get("total_balance")
 			balance, ok := cnParseF64(totalBalance.Value())
 			if !totalBalance.Exists() || !ok {
+				complete = false
 				return true
 			}
 			if currency == "" {
@@ -235,6 +240,18 @@ func (s *CNProviderBalanceService) queryBalanceForAccount(ctx context.Context, a
 		slog.Warn("cn_balance_persist_failed", "account_id", account.ID, "provider", provider, "error", err)
 	} else {
 		result.Persisted = true
+		if complete && s.balanceAlerts != nil && s.balanceAlerts.BalanceAlertsEnabled() {
+			exhausted := len(entries) > 0
+			for _, entry := range entries {
+				if entry.Balance > 0 {
+					exhausted = false
+					break
+				}
+			}
+			if exhausted {
+				s.balanceAlerts.NotifyBalance(account.ID)
+			}
+		}
 	}
 	return result, nil
 }

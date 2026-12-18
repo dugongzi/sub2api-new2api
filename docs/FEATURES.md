@@ -86,6 +86,8 @@ Lenovo 归因与证明的独立网关开关、持久化和验证边界见 [OAuth
 
 ## 维护与验证
 
+管理员渠道通知由 [adminnotify](../backend/internal/modules/adminnotify/README.md) 维护，覆盖小时报告、状态变化与多供应商余额提醒。配置入口和投递边界见 [管理员渠道通知](ADMIN_NOTIFICATIONS.md)。
+
 新增 `frontend/src/features/<domain>` 或 `backend/internal/modules/<domain>` 时，同步新增该目录的 `README.md` 并在本页登记。说明至少包括职责、真实入口、权限或状态边界、已有测试位置；不要为没有测试的目录编造验证命令。新增专题同时登记到 [文档中心](README.md)。
 
 从仓库根目录执行：

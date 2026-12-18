@@ -132,6 +132,8 @@ var auditSensitiveReads = map[string]string{
 
 // auditActionOverrides 变更类请求的动作名精确映射（未命中时自动推导）。
 var auditActionOverrides = map[string]string{
+	"PUT /api/v1/admin/settings/notifications":             "admin.notifications.update",
+	"POST /api/v1/admin/settings/notifications/test":       "admin.notifications.test",
 	"POST /api/v1/auth/login":                              service.AuditActionLogin,
 	"POST /api/v1/auth/login/2fa":                          service.AuditActionLogin2FA,
 	"POST /api/v1/auth/passkey/login/finish":               service.AuditActionLogin,
@@ -166,6 +168,8 @@ var auditActionOverrides = map[string]string{
 // binary-upload routes. These bodies either cannot be made safe by key-level
 // redaction or should not be duplicated into the audit store at all.
 var auditBodyOmittedRoutes = map[string]struct{}{
+	"PUT /api/v1/admin/settings/notifications":                    {},
+	"POST /api/v1/admin/settings/notifications/test":              {},
 	"POST /api/v1/user/mcp/authorize":                             {},
 	"POST /api/v1/auth/passkey/login/finish":                      {},
 	"POST /api/v1/user/passkeys/register/finish":                  {},
