@@ -1,10 +1,17 @@
 import { normalizeGPTImageOutput, type GPTImageOutputOptions } from '@/core/utils/gptImageOutput'
 import { safeMediaStudioReferenceSource } from '@/features/media-studio/data/datasources/mediaStudioBrowserMedia'
+import {
+  MAX_CHAT_DOCUMENT_BYTES,
+  MAX_CHAT_DOCUMENT_CHARS,
+  type MediaStudioChatDocument,
+} from '../../data/datasources/mediaStudioChatDocuments'
 import { normalizeMediaStudioOwnerID } from '@/features/media-studio/data/datasources/mediaStudioImageStore'
 import type {
+  MediaStudioChatUsage,
   MediaStudioGeneratedImage,
   MediaStudioImageTask,
   MediaStudioModelLimits,
+  MediaStudioReasoningEffort,
   MediaStudioVideoAspectRatio,
   MediaStudioVideoResolution,
   MediaStudioVideoTask,
@@ -12,6 +19,8 @@ import type {
   ModelAttributeRenderMode,
   ModelAttributeValues,
 } from '@/features/media-studio/data/datasources/mediaStudioDatasource'
+
+export type { MediaStudioChatUsage, MediaStudioReasoningEffort }
 
 export const MEDIA_STUDIO_STORAGE_KEY = 'sub2api.mediaStudio.v2'
 export const MEDIA_STUDIO_LEGACY_STORAGE_KEY = 'sub2api.mediaStudio.v1'
@@ -123,8 +132,13 @@ export type MediaStudioJobErrorCode =
 export interface MediaStudioMessage {
   id: string
   role: 'user' | 'assistant'
-  mode: 'image' | 'video'
+  mode: 'image' | 'video' | 'chat'
   prompt: string
+  // 对话模式助手回复正文、可选思考过程、推理强度与 Token 用量。
+  content?: string
+  reasoning?: string
+  reasoningEffort?: MediaStudioReasoningEffort
+  usage?: MediaStudioChatUsage
   status?: MediaStudioMessageStatus
   // 单个任务 ID 沿用主线协议；视频恢复兼容 taskIds。
   taskId?: string
@@ -146,6 +160,7 @@ export interface MediaStudioMessage {
   attributeKeys?: string[]
   progress?: number
   inputImages?: MediaStudioInputImagePreview[]
+  inputDocuments?: MediaStudioChatDocument[]
   inputReferences?: MediaStudioInputReferencePreview[]
   images?: MediaStudioGeneratedImagePreview[]
   video?: MediaStudioGeneratedVideoPreview
@@ -172,6 +187,12 @@ export interface PersistedMediaStudioState {
   model?: string
   imageModel?: string
   videoModel?: string
+  chatModel?: string
+  chatSystemPrompt?: string
+  chatTemperature?: number | null
+  chatMaxTokens?: number | null
+  chatReasoningEffort?: MediaStudioReasoningEffort
+  chatIncludeHistory?: boolean
   size?: string
   imageResolution?: MediaStudioImageResolution
   imageAspectRatio?: MediaStudioImageAspectRatio
@@ -226,7 +247,7 @@ export function persistedImageSource(value: unknown): string {
   const remoteURL = safeRemoteImageURL(value)
   if (remoteURL) return remoteURL
 
-  const match = /^data:(image\/(?:png|jpeg|webp|gif|svg\+xml));base64,(.+)$/i.exec(value.trim())
+  const match = /^data:(image\/(?:png|jpeg|webp|gif|avif|svg\+xml));base64,(.+)$/i.exec(value.trim())
   if (!match || !safeBase64Image(match[2])) return ''
   return `data:${match[1].toLowerCase()};base64,${match[2]}`
 }
@@ -267,7 +288,7 @@ export function restorePersistedConversation(value: unknown): MediaStudioConvers
       if (
         typeof candidate.id !== 'string' ||
         (candidate.role !== 'user' && candidate.role !== 'assistant') ||
-        (candidate.mode !== 'image' && candidate.mode !== 'video') ||
+        (candidate.mode !== 'image' && candidate.mode !== 'video' && candidate.mode !== 'chat') ||
         typeof candidate.prompt !== 'string' ||
         !Number.isFinite(candidate.createdAt)
       ) {
@@ -289,20 +310,39 @@ export function restorePersistedConversation(value: unknown): MediaStudioConvers
         ? rawStatus
         : undefined
       const wasPending = status === 'queued' || status === 'processing'
+      const chatContent = typeof candidate.content === 'string' ? candidate.content : undefined
+      const chatReasoning = typeof candidate.reasoning === 'string' ? candidate.reasoning : undefined
+      const chatUnrecoverablePending = candidate.role === 'assistant' && candidate.mode === 'chat' && wasPending && !chatContent?.trim()
       // 既没有任务 ID 也没有结果时无法续轮询（例如提交前就被中断），
       // 保留消息并标记失败，让用户看到发生了什么，而不是静默丢弃。
       if (candidate.role === 'assistant' && candidate.mode === 'image' && wasPending && !hasPersistedImages) return []
-      const unrecoverablePending = candidate.role === 'assistant' && candidate.mode === 'video' && wasPending &&
-        taskIDs.length === 0
+      const unrecoverablePending = (candidate.role === 'assistant' && candidate.mode === 'video' && wasPending &&
+        taskIDs.length === 0) || chatUnrecoverablePending
 
       const createdAt = typeof candidate.createdAt === 'number' && Number.isFinite(candidate.createdAt)
         ? candidate.createdAt
         : now()
+      const restoredUsage = candidate.usage && typeof candidate.usage === 'object'
+        ? {
+          promptTokens: typeof candidate.usage.promptTokens === 'number' && Number.isFinite(candidate.usage.promptTokens)
+            ? candidate.usage.promptTokens
+            : undefined,
+          completionTokens: typeof candidate.usage.completionTokens === 'number' && Number.isFinite(candidate.usage.completionTokens)
+            ? candidate.usage.completionTokens
+            : undefined,
+          totalTokens: typeof candidate.usage.totalTokens === 'number' && Number.isFinite(candidate.usage.totalTokens)
+            ? candidate.usage.totalTokens
+            : undefined,
+        }
+        : undefined
       const restored: MediaStudioMessage = {
         id: candidate.id,
         role: candidate.role,
         mode: candidate.mode,
         prompt: candidate.prompt,
+        ...(chatContent !== undefined ? { content: chatContent } : {}),
+        ...(chatReasoning !== undefined ? { reasoning: chatReasoning } : {}),
+        ...(restoredUsage ? { usage: restoredUsage } : {}),
         // 有任务 ID 时保留 pending 状态，由启动恢复流程继续轮询；无任务 ID 但有结果视为已完成。
         status: unrecoverablePending
           ? 'failed'
@@ -361,7 +401,7 @@ export function restorePersistedConversation(value: unknown): MediaStudioConvers
         }
       }
 
-      if (candidate.mode === 'image' && Array.isArray(candidate.inputImages)) {
+      if ((candidate.mode === 'image' || candidate.mode === 'chat') && Array.isArray(candidate.inputImages)) {
         restored.inputImages = candidate.inputImages
           .slice(0, 9)
           .flatMap((image) => {
@@ -380,6 +420,26 @@ export function restorePersistedConversation(value: unknown): MediaStudioConvers
               cacheKey: cacheKey || undefined,
             }]
           })
+      }
+
+      if (candidate.mode === 'chat' && candidate.role === 'user' && Array.isArray(candidate.inputDocuments)) {
+        // Persistence uses this same allowlist. Neither original files nor
+        // extracted text may enter the localStorage conversation snapshot.
+        restored.inputDocuments = candidate.inputDocuments.slice(0, 9).flatMap((doc) => {
+          if (!doc || typeof doc.id !== 'string' || typeof doc.name !== 'string' ||
+            (doc.kind !== 'pdf' && doc.kind !== 'text') ||
+            !Number.isSafeInteger(doc.size) || doc.size <= 0 || doc.size > MAX_CHAT_DOCUMENT_BYTES) return []
+          return [{
+            id: doc.id.slice(0, 512),
+            name: doc.name.slice(0, 255),
+            kind: doc.kind,
+            size: doc.size,
+            chars: typeof doc.chars === 'number' && Number.isSafeInteger(doc.chars) &&
+              doc.chars > 0 && doc.chars <= MAX_CHAT_DOCUMENT_CHARS ? doc.chars : undefined,
+            cacheKey: typeof doc.cacheKey === 'string' && /^chat_document_[a-zA-Z0-9]{1,64}$/.test(doc.cacheKey)
+              ? doc.cacheKey : undefined,
+          }]
+        })
       }
 
       if (candidate.mode === 'video' && Array.isArray(candidate.inputReferences)) {
@@ -593,7 +653,8 @@ export function conversationForPersistence(value: MediaStudioConversation): Medi
 
 // 会话标题取自第一条用户提示词，视图层在为空时回退到本地化的“新对话”。
 export function conversationTitle(messages: MediaStudioMessage[]): string {
-  const prompt = messages.find(message => message.role === 'user' && message.prompt.trim())?.prompt ?? ''
+  const first = messages.find(message => message.role === 'user' && (message.prompt.trim() || message.inputDocuments?.length))
+  const prompt = first?.prompt.trim() || first?.inputDocuments?.[0]?.name || ''
   const normalized = prompt.replace(/\s+/g, ' ').trim()
   return normalized.length > 32 ? `${normalized.slice(0, 32)}…` : normalized
 }
@@ -611,6 +672,7 @@ export function conversationCacheKeys(messages: MediaStudioMessage[]): { imageKe
       if (image.cacheKey) imageKeys.push(image.cacheKey)
     }
     if (message.video?.cacheKey) videoKeys.push(message.video.cacheKey)
+    for (const doc of message.inputDocuments ?? []) if (doc.cacheKey) referenceKeys.push(doc.cacheKey)
     for (const reference of message.inputReferences ?? []) if (reference.cacheKey) referenceKeys.push(reference.cacheKey)
   }
   return { imageKeys, videoKeys, referenceKeys }

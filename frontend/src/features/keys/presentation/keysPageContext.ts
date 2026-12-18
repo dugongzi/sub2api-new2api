@@ -81,6 +81,7 @@ export interface KeysTableContext {
   hasUsageStatsError: (apiKeyId: number) => boolean
   pendingUsageAvailable: Ref<boolean>
   usageStats: Readonly<Ref<Partial<Record<number, BatchApiKeyUsageStats>>>>
+  usageCost: (apiKeyId: number, field: 'today_actual_cost' | 'total_actual_cost') => number
   pendingUsage: (apiKeyId: number) => number
   quotaUsedWithPending: (apiKey: ApiKey) => number
   confirmResetRateLimitFromTable: (key: ApiKey) => void

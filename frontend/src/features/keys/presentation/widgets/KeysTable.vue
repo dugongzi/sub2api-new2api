@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import type { ApiKey } from '@/types'
+import { isManagedWebKey } from '../managedWebKeys'
 import DataTable from '@/common/widgets/data/DataTable.vue'
 import EmptyState from '@/common/widgets/feedback/EmptyState.vue'
 import Icon from '@/common/widgets/icons/Icon.vue'
@@ -41,7 +43,16 @@ const {
   handleSelectionChange,
   toggleKeyStatus,
   usageStats,
+  usageCost,
 } = props.context
+
+function managedGroupNames(row: ApiKey): string[] {
+  if (row.aggregated_groups && row.aggregated_groups.length > 0) {
+    return [...new Set(row.aggregated_groups.map(group => group.name).filter(Boolean))]
+  }
+  const single = row.group?.name || groupOptions.value.find(item => item.value === row.group_id)?.label
+  return single ? [single] : [t('keys.noGroup')]
+}
 </script>
 
 <template>
@@ -64,7 +75,11 @@ const {
           </template>
 
           <template #cell-key="{ value, row }">
-            <div class="flex items-center gap-2">
+            <div v-if="isManagedWebKey(row)" class="inline-flex items-center gap-1.5 rounded-full border border-primary-200 bg-primary-50/70 px-2.5 py-1 text-xs font-medium text-primary-700 dark:border-primary-500/30 dark:bg-primary-500/10 dark:text-primary-300" data-test="managed-web-key-badge">
+              <Icon name="lock" size="xs" />
+              <span>{{ t('keys.managedWebSession') }}</span>
+            </div>
+            <div v-else class="flex items-center gap-2">
               <code class="code text-xs">
                 {{ maskApiKey(value) }}
               </code>
@@ -92,6 +107,12 @@ const {
           <template #cell-name="{ value, row }">
             <div class="flex items-center gap-1.5">
               <span class="font-medium text-gray-900 dark:text-white">{{ value }}</span>
+              <span
+                v-if="isManagedWebKey(row)"
+                class="rounded-full bg-primary-500/10 px-2 py-0.5 text-[11px] font-medium text-primary-700 dark:bg-primary-500/15 dark:text-primary-300"
+              >
+                {{ t('keys.webQuotaTag') }}
+              </span>
               <Icon
                 v-if="row.ip_whitelist?.length > 0 || row.ip_blacklist?.length > 0"
                 name="shield"
@@ -103,7 +124,17 @@ const {
           </template>
 
           <template #cell-group="{ row }">
+            <div v-if="isManagedWebKey(row)" class="flex flex-wrap items-center gap-1" data-test="managed-web-groups">
+              <span
+                v-for="groupName in managedGroupNames(row)"
+                :key="groupName"
+                class="inline-flex items-center rounded-md border border-gray-200 bg-gray-50 px-2 py-0.5 text-xs font-medium text-gray-700 dark:border-dark-600 dark:bg-dark-800 dark:text-gray-300"
+              >
+                {{ groupName }}
+              </span>
+            </div>
             <KeyGroupBindingsSummary
+              v-else
               :api-key="row"
               :group-options="groupOptions"
               @manage="manageKeyGroups(row)"
@@ -134,14 +165,14 @@ const {
               <div class="flex items-center gap-1.5">
                 <span class="text-gray-500 dark:text-gray-400">{{ t('keys.today') }}:</span>
                 <span v-if="usageStats[row.id]" class="font-medium text-gray-900 dark:text-white">
-                  ${{ usageStats[row.id]?.today_actual_cost.toFixed(4) }}
+                  ${{ usageCost(row.id, 'today_actual_cost').toFixed(4) }}
                 </span>
                 <span v-else :title="t('usage.statsUnavailable')">—</span>
               </div>
               <div class="mt-0.5 flex items-center gap-1.5">
                 <span class="text-gray-500 dark:text-gray-400">{{ t('keys.total') }}:</span>
                 <span v-if="usageStats[row.id]" class="font-medium text-gray-900 dark:text-white">
-                  ${{ usageStats[row.id]?.total_actual_cost.toFixed(4) }}
+                  ${{ usageCost(row.id, 'total_actual_cost').toFixed(4) }}
                 </span>
                 <span v-else :title="t('usage.statsUnavailable')">—</span>
               </div>
@@ -321,7 +352,11 @@ const {
           </template>
 
           <template #cell-actions="{ row }">
-            <div class="flex items-center gap-1">
+            <div v-if="isManagedWebKey(row)" class="inline-flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
+              <Icon name="shield" size="xs" class="text-primary-500" />
+              <span>{{ t('keys.webManagedReadonly') }}</span>
+            </div>
+            <div v-else class="flex items-center gap-1">
               <!-- Use Key Button -->
               <button
                 @click="openUseKeyModal(row)"

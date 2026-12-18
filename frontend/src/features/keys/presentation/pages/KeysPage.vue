@@ -185,7 +185,14 @@
         <p v-if="!selectingCodexTransport" class="text-sm text-gray-600 dark:text-gray-400">
           {{ t('keys.ccsClientSelect.description') }}
 	        </p>
-	        <div class="grid grid-cols-2 gap-3">
+	        <div class="grid gap-3" :class="selectingCompositeClient ? 'sm:grid-cols-3' : 'grid-cols-2'">
+            <button v-if="selectingCompositeClient" type="button" data-test="import-composite-codex"
+              class="flex flex-col items-center gap-2 p-4 rounded-xl border-2 border-gray-200 dark:border-dark-600 hover:border-primary-500"
+              @click="handleCcsClientSelect('codex-http')">
+              <Icon name="terminal" size="xl" />
+              <span class="font-medium">{{ t('keys.ccsClientSelect.codexHttp') }}</span>
+              <span class="text-xs text-gray-500">{{ t('keys.ccsClientSelect.codexHttpDesc') }}</span>
+            </button>
 	          <button
 	            @click="handleCcsClientSelect(selectingCodexTransport ? 'codex-http' : 'claude')"
 	            class="flex flex-col items-center gap-2 p-4 rounded-xl border-2 border-gray-200 dark:border-dark-600 hover:border-primary-500 dark:hover:border-primary-500 hover:bg-primary-50 dark:hover:bg-primary-900/20 transition-all"
@@ -226,6 +233,7 @@
 </template>
 
 <script setup lang="ts">
+import { collapseManagedWebKeys, isManagedWebKey } from '../managedWebKeys'
 import TotpStepUpDialog from '@/features/auth/totpStepUpDialog'
 import { useStepUp, isStepUpCancelled } from '@/common/composables/useStepUp'
 	import { ref, reactive, computed, inject, onMounted, onUnmounted, watch, shallowRef } from 'vue'
@@ -404,9 +412,32 @@ const usageStatsErrorKeyIds = ref<Set<number>>(new Set())
 const pendingUsageAvailable = ref(true)
 const userGroupRates = ref<Record<number, number>>({})
 
-const isUsageStatsLoading = (apiKeyId: number) => usageStatsLoadingKeyIds.value.has(apiKeyId)
-const hasUsageStatsError = (apiKeyId: number) => usageStatsErrorKeyIds.value.has(apiKeyId)
-const pendingUsage = (apiKeyId: number) => Number(usageStats.value[apiKeyId]?.pending_actual_cost ?? 0)
+const rowUsageKeyIdMap = computed(() => {
+  const map = new Map<number, number[]>()
+  for (const key of apiKeys.value) {
+    const ids = key.aggregated_key_ids && key.aggregated_key_ids.length > 0
+      ? key.aggregated_key_ids
+      : [key.id]
+    map.set(key.id, ids)
+  }
+  return map
+})
+
+const getUsageKeyIdsForRow = (apiKeyId: number): number[] =>
+  rowUsageKeyIdMap.value.get(apiKeyId) ?? [apiKeyId]
+
+const allUsageKeyIds = (): number[] => [
+  ...new Set(apiKeys.value.flatMap((apiKey) => getUsageKeyIdsForRow(apiKey.id)))
+]
+
+const isUsageStatsLoading = (apiKeyId: number) =>
+  getUsageKeyIdsForRow(apiKeyId).some((id) => usageStatsLoadingKeyIds.value.has(id))
+const hasUsageStatsError = (apiKeyId: number) =>
+  getUsageKeyIdsForRow(apiKeyId).some((id) => usageStatsErrorKeyIds.value.has(id) && !usageStats.value[id])
+const pendingUsage = (apiKeyId: number) =>
+  getUsageKeyIdsForRow(apiKeyId).reduce((sum, id) => sum + Number(usageStats.value[id]?.pending_actual_cost ?? 0), 0)
+const usageCost = (apiKeyId: number, field: 'today_actual_cost' | 'total_actual_cost') =>
+  getUsageKeyIdsForRow(apiKeyId).reduce((sum, id) => sum + Number(usageStats.value[id]?.[field] ?? 0), 0)
 const quotaUsedWithPending = (apiKey: ApiKey) => {
   const settled = Number(apiKey.quota_used ?? 0)
   return settled + (pendingUsageAvailable.value ? pendingUsage(apiKey.id) : 0)
@@ -725,12 +756,12 @@ const scheduleUsageRefresh = (delay?: number) => {
 
 const applyPendingUsage = (costs: Record<string, number>) => {
   const next = { ...usageStats.value }
-  for (const apiKey of apiKeys.value) {
-    const current = next[apiKey.id]
+  for (const keyId of allUsageKeyIds()) {
+    const current = next[keyId]
     if (!current) continue
-    next[apiKey.id] = {
+    next[keyId] = {
       ...current,
-      pending_actual_cost: Number(costs[apiKey.id] ?? 0)
+      pending_actual_cost: Number(costs[keyId] ?? 0)
     }
   }
   usageStats.value = next
@@ -742,7 +773,7 @@ const refreshVisibleUsage = async () => {
 
   const controller = new AbortController()
   usageRefreshAbortController = controller
-  const keyIds = apiKeys.value.map((apiKey) => apiKey.id)
+  const keyIds = allUsageKeyIds()
   const hadPending = hasPendingUsage()
   try {
     const shouldRefreshFullStats = Date.now() - lastFullUsageRefreshAt >= FULL_USAGE_REFRESH_MS
@@ -814,10 +845,16 @@ const loadApiKeys = async () => {
       signal
     })
     if (signal.aborted) return
-    const items = response.items
-    const keyIds = items.map((apiKey) => apiKey.id)
+    const displayItems = collapseManagedWebKeys(response.items)
+    const keyIds = [
+      ...new Set(displayItems.flatMap((apiKey) => (
+        apiKey.aggregated_key_ids && apiKey.aggregated_key_ids.length > 0
+          ? apiKey.aggregated_key_ids
+          : [apiKey.id]
+      )))
+    ]
     usageStatsLoadingKeyIds.value = new Set(keyIds)
-    apiKeys.value = items
+    apiKeys.value = displayItems
     handleSelectionChange(selectedIds.value)
     pagination.value.total = response.total
     pagination.value.pages = response.pages
@@ -1290,6 +1327,10 @@ const resetRateLimitUsage = async () => {
   }
 }
 
+const selectingCompositeClient = computed(() => {
+  const row = pendingCcsRow.value
+  return (row?.routing_scheme?.platform ?? row?.group?.platform) === 'composite'
+})
 const selectingCodexTransport = computed(() => {
   const row = pendingCcsRow.value
   return (row?.routing_scheme?.platform ?? row?.group?.platform) === 'openai'
@@ -1299,7 +1340,7 @@ const importToCcswitch = (row: ApiKey) => {
   const platform = row.routing_scheme?.platform ?? row.group?.platform ?? 'anthropic'
 
   // For antigravity platform, show client selection dialog
-  if (platform === 'antigravity' || platform === 'openai') {
+  if (platform === 'antigravity' || platform === 'openai' || platform === 'composite') {
     pendingCcsRow.value = row
     showCcsClientSelect.value = true
     return
@@ -1365,7 +1406,7 @@ function formatResetTime(resetAt: string | null): string {
 }
 
 const handleSelectionChange = (keys: Array<string | number>) => {
-  const visibleIds = new Set(apiKeys.value.map((key) => key.id))
+  const visibleIds = new Set(apiKeys.value.filter(key => !isManagedWebKey(key)).map((key) => key.id))
   selectedIds.value = [...new Set(keys.map(Number))].filter((id) => visibleIds.has(id))
 }
 
@@ -1387,6 +1428,7 @@ const keysTableContext: KeysTableContext = {
   hasUsageStatsError,
   pendingUsageAvailable,
   usageStats,
+  usageCost,
   pendingUsage,
   quotaUsedWithPending,
   confirmResetRateLimitFromTable,

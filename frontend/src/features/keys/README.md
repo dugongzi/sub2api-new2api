@@ -2,6 +2,10 @@
 
 API Key feature 负责密钥列表、创建编辑、用量刷新和客户端导入。
 
+媒体工坊托管密钥按 Web 额度聚合展示，使用 `aggregated_key_ids` 汇总用量，不展示密钥或提供编辑、复制及批量修改入口。纯聚合规则位于 `presentation/managedWebKeys.ts`。
+
+CC Switch 导入按路由方案或所属分组解析平台。复合平台可选 Claude Code、Gemini CLI 和 Codex HTTP，OpenAI 可选 HTTP 或 WebSocket。
+
 - `data/datasources/`: API Key CRUD、用量与待结算查询协议。
 - `presentation/pages/`: 列表请求、用量小批次有界并发与失败批次的单 Key 降级、5s/60s 刷新调度、visibility 和弹窗编排。
 - `presentation/widgets/`: 表格、创建编辑器、可排序分组绑定、端点说明和使用说明。
