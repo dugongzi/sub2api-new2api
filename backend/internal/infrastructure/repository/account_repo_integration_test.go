@@ -5,6 +5,7 @@ package repository
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -2356,4 +2357,25 @@ func (s *AccountRepoSuite) TestListWithExcelBPSFilterPaginatesAndExcludesIneligi
 	all, err := repo.ListAllWithFeatureFilters(ctx, "", "", "", "bps-", 0, "", "", service.AccountExcelBPSFilterEnabled)
 	require.NoError(s.T(), err)
 	require.Len(s.T(), all, 3)
+}
+
+func (s *AccountRepoSuite) TestVideoBridgeInheritanceClearsAllAliases() {
+	for _, bulk := range []bool{false, true} {
+		account := mustCreateAccount(s.T(), s.client, &service.Account{Name: fmt.Sprintf("video-inherit-%t", bulk), Platform: service.PlatformOpenAI, Extra: map[string]any{
+			service.CodexVideoReadBridgeExtraKey: true, service.CodexVideoReadBridgeLegacyExtraKey: true,
+			"openai": map[string]any{service.CodexVideoReadBridgeExtraKey: true, service.CodexVideoReadBridgeLegacyExtraKey: true, "other": "keep"},
+		}})
+		updates := map[string]any{service.CodexVideoReadBridgeExtraKey: nil}
+		if bulk {
+			_, err := s.repo.BulkUpdate(s.ctx, []int64{account.ID}, service.AccountBulkUpdate{Extra: updates})
+			s.Require().NoError(err)
+		} else {
+			s.Require().NoError(s.repo.UpdateExtra(s.ctx, account.ID, updates))
+		}
+		got, err := s.repo.GetByID(s.ctx, account.ID)
+		s.Require().NoError(err)
+		s.Require().Nil(got.CodexVideoReadBridgeOverride())
+		s.Require().NotContains(got.Extra, service.CodexVideoReadBridgeExtraKey)
+		s.Require().Equal(map[string]any{"other": "keep"}, got.Extra["openai"])
+	}
 }

@@ -565,6 +565,7 @@ func (s *adminServiceImpl) DuplicateAccount(ctx context.Context, id int64, actor
 	}
 	duplicate.AccountGroups = groups
 	duplicate.GroupIDs = groupIDs
+	s.invalidateVideoAfterCommit(ctx)
 	return duplicate, nil
 }
 
@@ -896,6 +897,7 @@ func (s *adminServiceImpl) CreateAccount(ctx context.Context, input *CreateAccou
 		}
 	}
 
+	s.invalidateVideoAfterCommit(ctx)
 	return account, nil
 }
 
@@ -1343,6 +1345,7 @@ func (s *adminServiceImpl) UpdateAccount(ctx context.Context, id int64, input *U
 	if err != nil {
 		return nil, err
 	}
+	s.invalidateVideoAfterCommit(ctx)
 	return updated, nil
 }
 
@@ -1427,7 +1430,11 @@ func (s *adminServiceImpl) UpdateAccountExtra(ctx context.Context, id int64, upd
 			updates[CodexPrewarmContinuationExtraKey] = true
 		}
 	}
-	return s.accountRepo.UpdateExtra(ctx, id, updates)
+	if err := s.accountRepo.UpdateExtra(ctx, id, updates); err != nil {
+		return err
+	}
+	s.invalidateVideoAfterCommit(ctx)
+	return nil
 }
 
 // BulkUpdateAccounts updates multiple accounts in one request.
@@ -1750,6 +1757,7 @@ func (s *adminServiceImpl) BulkUpdateAccounts(ctx context.Context, input *BulkUp
 			return nil, err
 		}
 	}
+	s.invalidateVideoAfterCommit(ctx)
 	return result, nil
 }
 
@@ -2051,6 +2059,7 @@ func (s *adminServiceImpl) deleteAccount(ctx context.Context, id int64, skipAuto
 			logger.LegacyPrintf("service.admin_account", "rebalance after account delete failed: account_id=%d err=%v", id, err)
 		}
 	}
+	s.invalidateVideoAfterCommit(ctx)
 	return nil
 }
 
@@ -2093,11 +2102,16 @@ func (s *adminServiceImpl) ClearAccountError(ctx context.Context, id int64) (*Ac
 			s.runtimeBlocker.ClearAccountSchedulingBlock(id)
 		})
 	}
+	s.invalidateVideoAfterCommit(ctx)
 	return s.accountRepo.GetByID(ctx, id)
 }
 
 func (s *adminServiceImpl) SetAccountError(ctx context.Context, id int64, errorMsg string) error {
-	return s.accountRepo.SetError(ctx, id, errorMsg)
+	if err := s.accountRepo.SetError(ctx, id, errorMsg); err != nil {
+		return err
+	}
+	s.invalidateVideoAfterCommit(ctx)
+	return nil
 }
 
 func (s *adminServiceImpl) SetAccountSchedulable(ctx context.Context, id int64, schedulable bool) (*Account, error) {
@@ -2126,6 +2140,7 @@ func (s *adminServiceImpl) SetAccountSchedulable(ctx context.Context, id int64, 
 	if err != nil {
 		return nil, err
 	}
+	s.invalidateVideoAfterCommit(ctx)
 	return updated, nil
 }
 
@@ -2659,4 +2674,10 @@ func normalizeOpenAIIgnoreDefaultServiceTierDowngradeExtra(platform, accountType
 		delete(normalized, OpenAIIgnoreDefaultServiceTierDowngradeExtraKey)
 	}
 	return normalized, nil
+}
+
+func (s *adminServiceImpl) invalidateVideoAfterCommit(ctx context.Context) {
+	if cache, ok := s.runtimeBlocker.(interface{ InvalidateVideoOptInCache() }); ok {
+		AfterAccountCommit(ctx, func(context.Context) { cache.InvalidateVideoOptInCache() })
+	}
 }

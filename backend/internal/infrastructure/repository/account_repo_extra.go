@@ -47,6 +47,7 @@ func (r *accountRepository) UpdateExtra(ctx context.Context, id int64, updates m
 		}
 	}
 	extraExpression := "COALESCE(extra, '{}'::jsonb) || $1::jsonb"
+	extraExpression = clearInheritedVideoOverrides(extraExpression, updates)
 	if clearProbeSnapshot {
 		extraExpression = "(" + extraExpression + ") - 'upstream_billing_probe'"
 	}
@@ -492,6 +493,7 @@ func (r *accountRepository) BulkUpdate(ctx context.Context, ids []int64, updates
 				return 0, err
 			}
 			extraExpression += " || $" + itoa(idx) + "::jsonb"
+			extraExpression = clearInheritedVideoOverrides(extraExpression, updates.Extra)
 			args = append(args, payload)
 			idx++
 			if upstreamBillingProbeExplicitlyDisabled(updates.Extra) || upstreamBillingProbeSnapshotClearRequested(updates.Extra) {
@@ -674,4 +676,20 @@ func (r *accountRepository) BulkUpdate(ctx context.Context, ids []int64, updates
 		}
 	}
 	return rows, nil
+}
+
+// Inherit removes both legacy representations. JSON null alone would leave
+// the nested override active. Only constant paths enter the SQL expression.
+func clearInheritedVideoOverrides(expr string, extra map[string]any) string {
+	value, present := extra[service.CodexVideoReadBridgeExtraKey]
+	legacy, hasLegacy := extra[service.CodexVideoReadBridgeLegacyExtraKey]
+	clearCurrent := present && value == nil
+	if !clearCurrent && !(hasLegacy && legacy == nil) {
+		return expr
+	}
+	expr = "(" + expr + ")"
+	if clearCurrent {
+		expr += " - 'codex_video_read_bridge'"
+	}
+	return expr + " - 'codex_video_read_bridge_enabled' #- '{openai,codex_video_read_bridge}' #- '{openai,codex_video_read_bridge_enabled}'"
 }

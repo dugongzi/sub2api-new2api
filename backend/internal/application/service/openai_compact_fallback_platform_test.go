@@ -5,6 +5,7 @@ import (
 	"context"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -68,7 +69,8 @@ func TestResolveOpenAICompactFallbackModelKeepsGlobalOpenAIModelOffForeignPlatfo
 func deepSeekNativeCompactRequest(t *testing.T) (*gin.Context, []byte) {
 	t.Helper()
 	body := []byte(`{"model":"deepseek-v4-flash","stream":false,"instructions":"compact-test","input":[{"type":"message","role":"user","content":"hello"},{"type":"compaction_trigger"}]}`)
-	c := newOpenAICompactFallbackTestContext(t, "/v1/responses")
+	c, _ := gin.CreateTestContext(httptest.NewRecorder())
+	c.Request = httptest.NewRequest(http.MethodPost, "/v1/responses", nil)
 	c.Request.Body = io.NopCloser(bytes.NewReader(body))
 	c.Request.Header.Set("Content-Type", "application/json")
 	MarkOpenAINativeCompactionV2(c)
