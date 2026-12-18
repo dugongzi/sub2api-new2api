@@ -23,6 +23,11 @@ func (s *OpenAIGatewayService) buildUpstreamRequestWithFingerprint(ctx context.C
 	// A Gin context can be reused across account failover attempts. The caller's
 	// explicit plan is the source of truth for this attempt, including nil when
 	// the selected account has convergence disabled.
+	if normalized, changed, normalizeErr := normalizeHTTPAdditionalTools(body, account); normalizeErr != nil {
+		return nil, normalizeErr
+	} else if changed {
+		body = normalized
+	}
 	stageCodexFingerprintIDs(c, fingerprintIDs)
 	// Determine target URL based on account type
 	var targetURL string
