@@ -9,7 +9,7 @@ import (
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/adminaccess"
-	_ "github.com/DR-lin-eng/sub2api-no2api/internal/shared/pgsql"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/pgsql"
 	"github.com/stretchr/testify/require"
 )
 
@@ -19,7 +19,7 @@ func TestCanvasPostgres(t *testing.T) {
 	if dsn == "" {
 		t.Skip("requires CANVAS_TEST_DSN")
 	}
-	db, err := sql.Open("postgres", dsn)
+	db, err := pgsql.Open(dsn)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = db.Close() })
 	db.SetMaxOpenConns(1)

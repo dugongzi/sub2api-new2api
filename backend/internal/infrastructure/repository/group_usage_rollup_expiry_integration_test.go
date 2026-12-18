@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/pgsql"
+
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
 	"github.com/stretchr/testify/require"
 )
@@ -32,7 +34,7 @@ func openGroupUsageRollupSchemaDB(t *testing.T, schema string) *sql.DB {
 	default:
 		dsn += " search_path=" + schema
 	}
-	db, err := sql.Open("postgres", dsn)
+	db, err := pgsql.Open(dsn)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = db.Close() })
 	db.SetMaxOpenConns(4)

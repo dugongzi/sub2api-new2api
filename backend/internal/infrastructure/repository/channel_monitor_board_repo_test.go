@@ -2,14 +2,13 @@ package repository
 
 import (
 	"context"
-	"database/sql"
 	"os"
 	"testing"
 	"time"
 
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
-	_ "github.com/DR-lin-eng/sub2api-no2api/internal/shared/pgsql"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/pgsql"
 )
 
 func newStatusBoardSQLMock(t *testing.T) (*channelMonitorRepository, sqlmock.Sqlmock) {
@@ -123,7 +122,7 @@ func TestAggregateStatusBoardPassivePostgresSeparatesRecentRecoveryFromHistory(t
 	if dsn == "" {
 		t.Skip("requires CANVAS_TEST_DSN")
 	}
-	db, err := sql.Open("postgres", dsn)
+	db, err := pgsql.Open(dsn)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -202,7 +201,7 @@ func TestAggregateStatusBoardPassivePostgresFailureClassification(t *testing.T) 
 	if dsn == "" {
 		t.Skip("requires CANVAS_TEST_DSN")
 	}
-	db, err := sql.Open("postgres", dsn)
+	db, err := pgsql.Open(dsn)
 	if err != nil {
 		t.Fatal(err)
 	}
