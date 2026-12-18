@@ -35,6 +35,9 @@ func (s *OpenAIGatewayService) doOpenAIResponsesWithCompressionRecovery(
 	canonicalBody []byte,
 	budget *openAIPassthroughRetryBudget,
 ) (*http.Response, error) {
+	if err := checkOpenAIDispatch(ctx); err != nil {
+		return nil, err
+	}
 	// An authentication or stream recovery may rebuild this logical request
 	// after zstd was already rejected. Keep its proven encoding for that account;
 	// a new request (or a different account) still starts with zstd.

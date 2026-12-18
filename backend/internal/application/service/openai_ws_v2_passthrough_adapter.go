@@ -858,6 +858,11 @@ func (s *OpenAIGatewayService) proxyResponsesWebSocketV2Passthrough(
 	if accountScoped {
 		firstClientMessage = accountScopedFirst
 	}
+	var toolHistory openAIWSToolHistory
+	if account.IsOpenAI() {
+		toolHistory.begin(firstClientMessage, initialRequestModel)
+		defer toolHistory.stop()
+	}
 	usageMeta := newOpenAIWSPassthroughUsageMeta(initialRequestModel, firstClientMessage)
 	updatedFirst, blocked, policyErr := s.applyOpenAIFastPolicyToWSResponseCreate(ctx, account, capturedSessionModel, firstClientMessage)
 	if policyErr != nil {
@@ -1162,6 +1167,7 @@ func (s *OpenAIGatewayService) proxyResponsesWebSocketV2Passthrough(
 		// capturedSessionModel 的读写都发生在该 goroutine 内，因此无需
 		// 加锁/原子化。
 		filter: func(msgType coderws.MessageType, payload []byte) (out []byte, blocked *OpenAIFastBlockedError, filterErr error) {
+			clientPayload := payload
 			if msgType != coderws.MessageText {
 				return payload, nil, nil
 			}
@@ -1403,6 +1409,9 @@ func (s *OpenAIGatewayService) proxyResponsesWebSocketV2Passthrough(
 				}
 				responseTurnState.Store(nil)
 				usageMeta.updateFromResponseCreate(out, model, requestModelForThisFrame)
+				if account.IsOpenAI() {
+					toolHistory.begin(clientPayload, requestModelForThisFrame)
+				}
 				responseCreateAtCopy := responseCreateAt
 				acceptedTurnStartedAt.Store(&responseCreateAtCopy)
 				acceptedTurn = true
@@ -1587,6 +1596,21 @@ func (s *OpenAIGatewayService) proxyResponsesWebSocketV2Passthrough(
 					return nil
 				}
 				eventType, _, _ := parseOpenAIWSEventEnvelope(payload)
+				if !wroteDownstream {
+					if failure := openAIEventWorkspaceIPFailure(account, payload, handshakeHeaders); failure != nil {
+						return failure
+					}
+				}
+				if !wroteDownstream && (eventType == "" || eventType == "error" || eventType == "response.failed") && !isOpenAIWorkspaceIPEvent(account, payload) && toolHistory.isToolTurn() && openAIToolResultRetryAllowed(c, account) && openAIToolResultTransientFailure(payload) {
+					if retry := toolHistory.retryPayload(); retry != nil {
+						_, mapped := usageMeta.turnModels("")
+						failure := s.toolResultFailover(ctx, c, account, handshakeHeaders, payload, mapped)
+						return newOpenAIWSCurrentTurnFailoverError(failure, retry)
+					}
+				}
+				if account.IsOpenAI() {
+					toolHistory.observe(eventType, payload)
+				}
 				s.observeCodexEncryptedContentPayload(ctx, c, account, capturedSessionModel, payload, "ws_passthrough")
 				if eventType == "codex.response.metadata" {
 					metadataHeaders := make(http.Header)
@@ -1648,7 +1672,7 @@ func (s *OpenAIGatewayService) proxyResponsesWebSocketV2Passthrough(
 				// The internal ChatGPT/Codex OAuth lane is the path whose
 				// 200+preamble+overload envelope must remain replayable. Keep
 				// legacy API-key passthrough timing unchanged.
-				if account == nil || !account.IsOpenAIOAuth() {
+				if account == nil || ((!account.IsOpenAIOAuth() || completedTurns.Load() > 0) && !toolHistory.isToolTurn()) {
 					return false
 				}
 				if msgType != coderws.MessageText {

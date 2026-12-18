@@ -859,10 +859,10 @@ func TestOpenAIGatewayService_OAuthPassthrough_UpstreamRequestIgnoresClientCance
 	reqCtx, cancel := context.WithCancel(context.Background())
 	c.Request = httptest.NewRequest(http.MethodPost, "/v1/responses", bytes.NewReader(nil)).WithContext(reqCtx)
 	c.Request.Header.Set("User-Agent", "codex_cli_rs/0.1.0")
-	cancel()
+	defer cancel()
 
 	originalBody := []byte(`{"model":"gpt-5.2","stream":true,"store":true,"instructions":"local-test-instructions","input":[{"type":"text","text":"hi"}]}`)
-	upstream := &httpUpstreamRecorder{resp: &http.Response{
+	upstream := &httpUpstreamRecorder{onDo: cancel, resp: &http.Response{
 		StatusCode: http.StatusOK,
 		Header:     http.Header{"Content-Type": []string{"text/event-stream"}, "x-request-id": []string{"rid_passthrough_ctx"}},
 		Body: io.NopCloser(strings.NewReader(strings.Join([]string{
@@ -894,6 +894,7 @@ func TestOpenAIGatewayService_OAuthPassthrough_UpstreamRequestIgnoresClientCance
 	require.NoError(t, err)
 	require.NotNil(t, result)
 	require.NotNil(t, upstream.lastReq)
+	require.ErrorIs(t, reqCtx.Err(), context.Canceled)
 	require.NoError(t, upstream.lastReq.Context().Err())
 }
 
@@ -999,10 +1000,10 @@ func TestOpenAIGatewayService_OAuthLegacy_UpstreamRequestIgnoresClientCancel(t *
 	reqCtx, cancel := context.WithCancel(context.Background())
 	c.Request = httptest.NewRequest(http.MethodPost, "/v1/responses", bytes.NewReader(nil)).WithContext(reqCtx)
 	c.Request.Header.Set("User-Agent", "codex_cli_rs/0.1.0")
-	cancel()
+	defer cancel()
 
 	originalBody := []byte(`{"model":"gpt-5.2","stream":false,"store":true,"input":[{"type":"text","text":"hi"}]}`)
-	upstream := &httpUpstreamRecorder{resp: &http.Response{
+	upstream := &httpUpstreamRecorder{onDo: cancel, resp: &http.Response{
 		StatusCode: http.StatusOK,
 		Header:     http.Header{"Content-Type": []string{"text/event-stream"}, "x-request-id": []string{"rid_legacy_ctx"}},
 		Body: io.NopCloser(strings.NewReader(strings.Join([]string{
@@ -1034,6 +1035,7 @@ func TestOpenAIGatewayService_OAuthLegacy_UpstreamRequestIgnoresClientCancel(t *
 	require.NoError(t, err)
 	require.NotNil(t, result)
 	require.NotNil(t, upstream.lastReq)
+	require.ErrorIs(t, reqCtx.Err(), context.Canceled)
 	require.NoError(t, upstream.lastReq.Context().Err())
 }
 
@@ -1947,7 +1949,8 @@ func TestOpenAIGatewayService_OpenAIPassthrough_ClientCancellationStopsTransport
 	}
 	svc, c, _, account, body := newOpenAIPassthroughTransportRetryFixture(t, upstream)
 	ctx, cancel := context.WithCancel(context.Background())
-	cancel()
+	defer cancel()
+	upstream.onDo = cancel
 
 	_, err := svc.Forward(ctx, c, account, body)
 
@@ -2400,7 +2403,6 @@ func TestOpenAIGatewayService_OpenAIPassthrough_PostHeaderBodyReadErrorReturnsRe
 			name: "request_canceled",
 			newContext: func() (context.Context, context.CancelFunc) {
 				ctx, cancel := context.WithCancel(context.Background())
-				cancel()
 				return ctx, cancel
 			},
 			wantErr: context.Canceled,
@@ -2408,7 +2410,7 @@ func TestOpenAIGatewayService_OpenAIPassthrough_PostHeaderBodyReadErrorReturnsRe
 		{
 			name: "request_deadline_exceeded",
 			newContext: func() (context.Context, context.CancelFunc) {
-				return context.WithDeadline(context.Background(), time.Now().Add(-time.Second))
+				return context.WithDeadline(context.Background(), time.Now().Add(20*time.Millisecond))
 			},
 			wantErr: context.DeadlineExceeded,
 		},
@@ -2418,7 +2420,7 @@ func TestOpenAIGatewayService_OpenAIPassthrough_PostHeaderBodyReadErrorReturnsRe
 		t.Run(tt.name, func(t *testing.T) {
 			requestCtx, cancel := tt.newContext()
 			defer cancel()
-			require.ErrorIs(t, requestCtx.Err(), tt.wantErr)
+			require.NoError(t, requestCtx.Err())
 
 			readCalls := 0
 			rec := httptest.NewRecorder()
@@ -2432,6 +2434,11 @@ func TestOpenAIGatewayService_OpenAIPassthrough_PostHeaderBodyReadErrorReturnsRe
 					err: io.ErrUnexpectedEOF,
 					onRead: func() {
 						readCalls++
+						if tt.wantErr == context.DeadlineExceeded {
+							<-requestCtx.Done()
+						} else {
+							cancel()
+						}
 					},
 				},
 			}}

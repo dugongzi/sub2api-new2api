@@ -53,7 +53,7 @@ func (s *OpenAIGatewayService) handleStreamingResponse(ctx context.Context, resp
 }
 
 func (s *OpenAIGatewayService) handleStreamingResponseWithReasoning(ctx context.Context, resp *http.Response, c *gin.Context, account *Account, startTime time.Time, originalModel, mappedModel, reasoningEffort string) (*openaiStreamingResult, error) {
-	s.adaptOpenAIHTTP200JSONError(resp)
+	s.adaptOpenAIHTTP200JSONError(resp, !isEventStreamResponse(resp.Header) && openAIHTTPToolResultRequest(c))
 	beginOpenAITimingObservation(c)
 	visibleOutputTTFT := s.useOpenAIVisibleOutputTTFT(ctx)
 	observer := upstreamResponseModelObserverFromContext(c)
@@ -577,6 +577,10 @@ func (s *OpenAIGatewayService) handleStreamingResponseWithReasoning(ctx context.
 			MarkOpenAIVerificationRecommendation(c, dataBytes, http.StatusOK)
 			eventTypeRaw := gjson.GetBytes(dataBytes, "type").String()
 			eventType := strings.TrimSpace(eventTypeRaw)
+			if !clientOutputStarted && (eventType == "error" || eventType == "") && !openAIStreamClientOutputStarted(c, false) && openAIHTTPToolResultRetry(c, account, dataBytes) {
+				streamEarlyErr = s.toolResultFailover(ctx, c, account, resp.Header, dataBytes, mappedModel)
+				return
+			}
 			captureOpenAICodexTurnStateMetadata(resp.Header, dataBytes)
 			s.observeCodexEncryptedContentPayload(ctx, c, account, openAICodexTurnStateModel(c), dataBytes, "http_sse")
 			observer.ObserveOpenAI(dataBytes, eventTypeRaw)

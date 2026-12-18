@@ -291,6 +291,7 @@ func TestAutomaticCodexTurnStateProbeSkipsWhenSharedLockUnavailable(t *testing.T
 }
 
 type automaticTurnStateProbeDialer struct {
+	allSent  chan struct{}
 	mu       sync.Mutex
 	states   []string
 	proxies  []string
@@ -372,7 +373,18 @@ func (c *automaticTurnStateProbeConn) WriteJSON(ctx context.Context, value any) 
 	if payload, ok := value.(map[string]any); ok {
 		c.owner.mu.Lock()
 		c.owner.payloads = append(c.owner.payloads, cloneMapStringAny(payload))
+		if c.owner.allSent != nil && len(c.owner.payloads) == len(c.owner.states) {
+			close(c.owner.allSent)
+		}
 		c.owner.mu.Unlock()
+		// Hold the winning response until every expected probe has written.
+		if c.owner.allSent != nil {
+			select {
+			case <-c.owner.allSent:
+			case <-ctx.Done():
+				return ctx.Err()
+			}
+		}
 	}
 	return nil
 }
@@ -382,7 +394,7 @@ func TestAutomaticCodexTurnStateProbeRacesAccountRouteAndUsesZeroOutputPing(t *t
 	repo := &stubOpenAIAccountRepo{accounts: []Account{*account}}
 	previousState := strings.Repeat("x", openAICodexDefaultTurnStateCharacters)
 	healthyState := strings.Repeat("y", openAICodexDefaultTurnStateCharacters)
-	dialer := &automaticTurnStateProbeDialer{states: []string{"wrong-one", healthyState, "wrong-three", "wrong-four"}}
+	dialer := &automaticTurnStateProbeDialer{allSent: make(chan struct{}), states: []string{"wrong-one", healthyState, "wrong-three", "wrong-four"}}
 	svc := &OpenAIGatewayService{
 		accountRepo:               repo,
 		settingService:            automaticTurnStateTestSettings(t, "gpt-5.6-codex"),
@@ -518,7 +530,7 @@ func TestAutomaticCodexTurnStateDedicatedProxyProbeUsesOnlyConfiguredProxy(t *te
 	model := "gpt-5.6-codex"
 	proxyID := int64(42)
 	state := strings.Repeat("d", openAICodexDefaultTurnStateCharacters)
-	dialer := &automaticTurnStateProbeDialer{states: []string{state, "bad", "bad", "bad"}}
+	dialer := &automaticTurnStateProbeDialer{allSent: make(chan struct{}), states: []string{state, "bad", "bad", "bad"}}
 	settings := automaticTurnStateTestSettings(t, model)
 	settingsValue := settings.CodexSimulationSettingsSnapshot(context.Background())
 	settingsValue.TurnStateProxyProbeEnabled = true
@@ -540,7 +552,7 @@ func TestAutomaticCodexTurnStateProxyPoolProbeRequiresExplicitSwitch(t *testing.
 	account := automaticTurnStateTestAccount(27)
 	model := "gpt-5.6-codex"
 	state := strings.Repeat("p", openAICodexDefaultTurnStateCharacters)
-	dialer := &automaticTurnStateProbeDialer{states: []string{"bad", state, "bad", "bad"}}
+	dialer := &automaticTurnStateProbeDialer{allSent: make(chan struct{}), states: []string{"bad", state}}
 	settings := automaticTurnStateTestSettings(t, model)
 	value := settings.CodexSimulationSettingsSnapshot(context.Background())
 	value.TurnStateProxyProbeEnabled = true

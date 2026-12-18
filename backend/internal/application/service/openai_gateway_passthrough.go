@@ -380,6 +380,8 @@ func (s *OpenAIGatewayService) forwardOpenAIPassthroughOnce(
 
 	if c != nil {
 		c.Set("openai_passthrough", true)
+		setOpenAIHTTPToolResultRetry(c, account, body)
+		defer c.Set(openAIToolResultRetryKey, nil)
 	}
 
 	var resp *http.Response
@@ -489,6 +491,14 @@ compactFallbackRetry:
 		// Peek only to identify an invalid task. Restore the body so the existing
 		// passthrough error handling sees the same response after recovery fails.
 		probeBody := s.readUpstreamErrorBody(resp)
+		if failure := openAIWorkspaceIPFailure(account, resp.StatusCode, resp.Header, probeBody); failure != nil {
+			_ = resp.Body.Close()
+			return nil, failure
+		}
+		if resp.StatusCode >= 500 && openAIHTTPToolResultRetry(c, account, probeBody) {
+			_ = resp.Body.Close()
+			return nil, s.toolResultFailover(ctx, c, account, resp.Header, probeBody, reqModel)
+		}
 		_ = resp.Body.Close()
 		resp.Body = io.NopCloser(bytes.NewReader(probeBody))
 		if agentTaskRecoveryTried != nil && !*agentTaskRecoveryTried && s.isAgentIdentityAccount(ctx, account) && isAgentIdentityTaskInvalidHTTPResponse(resp.StatusCode, probeBody) {
@@ -2276,7 +2286,7 @@ func (s *OpenAIGatewayService) handleStreamingResponsePassthrough(
 		}
 		resp.Body = newGrokResponsesClientToolStreamBody(resp.Body, mapping, maxLineSize, s.cfg)
 	}
-	s.adaptOpenAIHTTP200JSONError(resp)
+	s.adaptOpenAIHTTP200JSONError(resp, !isEventStreamResponse(resp.Header) && openAIHTTPToolResultRequest(c))
 	beginOpenAITimingObservation(c)
 	visibleOutputTTFT := s.useOpenAIVisibleOutputTTFT(ctx)
 	observer := upstreamResponseModelObserverFromContext(c)
@@ -2643,6 +2653,9 @@ func (s *OpenAIGatewayService) handleStreamingResponsePassthrough(
 			trimmedData := strings.TrimSpace(data)
 			MarkOpenAIVerificationRecommendation(c, dataBytes, http.StatusOK)
 			rawEventType := strings.TrimSpace(gjson.GetBytes(dataBytes, "type").String())
+			if !clientOutputStarted && (rawEventType == "error" || rawEventType == "") && !openAIStreamClientOutputStarted(c, false) && openAIHTTPToolResultRetry(c, account, dataBytes) {
+				return resultWithUsage(), s.toolResultFailover(ctx, c, account, resp.Header, dataBytes, mappedModel)
+			}
 			observer.ObserveOpenAI(dataBytes, rawEventType)
 			observeOpenAITiming(c, dataBytes, rawEventType)
 			if needModelReplace && strings.Contains(data, mappedModel) {

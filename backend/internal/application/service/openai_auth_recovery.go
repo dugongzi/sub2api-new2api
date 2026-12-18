@@ -11,6 +11,9 @@ import (
 // policy. A changed principal is different: stop the current attempt before it
 // can replay a turn prepared for the previous account/user.
 func (s *OpenAIGatewayService) tryRefreshOpenAIRequestToken(ctx context.Context, account *Account) (string, error) {
+	if err := checkOpenAIDispatch(ctx); err != nil {
+		return "", err
+	}
 	if err := s.openAITokenProvider.RefreshAfterUnauthorized(ctx, account); err != nil {
 		if isOpenAIOAuthPrincipalChangedError(err) {
 			return "", err
@@ -30,6 +33,9 @@ func (s *OpenAIGatewayService) tryRefreshOpenAIRequestToken(ctx context.Context,
 // terminal. A missing refresh token also remains terminal because the account
 // cannot recover without user interaction.
 func shouldRefreshOpenAIOAuth401(account *Account, statusCode int, responseBody []byte) bool {
+	if IsOpenAIWorkspaceIPDenied(account, statusCode, responseBody) {
+		return false
+	}
 	if statusCode != http.StatusUnauthorized || account == nil ||
 		!account.IsOpenAIOAuth() || account.IsOpenAIPersonalAccessToken() ||
 		strings.TrimSpace(account.GetOpenAIRefreshToken()) == "" {

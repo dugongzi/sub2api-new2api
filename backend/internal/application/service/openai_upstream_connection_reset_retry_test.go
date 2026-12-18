@@ -41,10 +41,14 @@ type openAIResetRetryUpstream struct {
 	errors    []error
 
 	requests []*http.Request
+	onDo     func()
 	bodies   [][]byte
 }
 
 func (u *openAIResetRetryUpstream) Do(req *http.Request, _ string, _ int64, _ int) (*http.Response, error) {
+	if u.onDo != nil {
+		u.onDo()
+	}
 	attempt := len(u.requests)
 	u.requests = append(u.requests, req)
 	if req.Body != nil {
@@ -214,7 +218,7 @@ func TestOpenAIForwardDoesNotRetryConnectionResetOnTimeoutOrCancel(t *testing.T)
 	}{
 		{name: "deadline_exceeded", err: &url.Error{Op: "Post", URL: "https://upstream.example/v1/responses", Err: context.DeadlineExceeded}},
 		{name: "network_timeout", err: timeoutErr},
-		{name: "client_canceled", err: &url.Error{Op: "Post", URL: "https://upstream.example/v1/responses", Err: syscall.ECONNRESET}, ctx: canceledOpenAIResetRetryContext()},
+		{name: "client_canceled", err: &url.Error{Op: "Post", URL: "https://upstream.example/v1/responses", Err: syscall.ECONNRESET}, ctx: context.Background()},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			upstream := &openAIResetRetryUpstream{
@@ -223,7 +227,14 @@ func TestOpenAIForwardDoesNotRetryConnectionResetOnTimeoutOrCancel(t *testing.T)
 					openAIResetRetryStreamResponse("rid-unused", io.NopCloser(strings.NewReader(openAIResetRetryCompletedStream))),
 				},
 			}
-			c, _, body, svc := newOpenAIResetRetryForward(t, upstream, tc.ctx)
+			requestCtx := tc.ctx
+			if tc.name == "client_canceled" {
+				var cancel context.CancelFunc
+				requestCtx, cancel = context.WithCancel(context.Background())
+				defer cancel()
+				upstream.onDo = cancel
+			}
+			c, _, body, svc := newOpenAIResetRetryForward(t, upstream, requestCtx)
 
 			_, err := svc.Forward(c.Request.Context(), c, newOpenAIResetRetryAccount(), body)
 

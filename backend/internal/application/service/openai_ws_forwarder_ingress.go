@@ -932,9 +932,13 @@ func (s *OpenAIGatewayService) ProxyResponsesWebSocketFromClient(
 					turnReplayInput, turnReplayInputExists = buildOpenAIWSReplayInputSequenceFromItems(
 						bridgeReplayInput, bridgeReplayInputExists, items, exists, needsBridgeReplay,
 					)
-					turnAccountFailoverInput, turnAccountFailoverInputExists = buildOpenAIWSReplayInputSequenceFromItems(
-						bridgeAccountFailoverInput, bridgeAccountFailoverInputExists, items, exists, needsBridgeReplay,
-					)
+					if account.IsOpenAI() && needsBridgeReplay && toolOutputCoverage.HasFunctionCallOutput {
+						turnAccountFailoverInput = mergeOpenAIWSFailoverInput(bridgeAccountFailoverInput, items)
+						turnAccountFailoverInputExists = bridgeAccountFailoverInputExists || exists
+					} else {
+						turnAccountFailoverInput, turnAccountFailoverInputExists = buildOpenAIWSReplayInputSequenceFromItems(
+							bridgeAccountFailoverInput, bridgeAccountFailoverInputExists, items, exists, needsBridgeReplay)
+					}
 					turnBytes := ResponsesWSBridgeReplayUnionBytes(turnReplayInput, turnAccountFailoverInput)
 					cacheTurn = history.resize(turnBytes)
 				}
@@ -1035,7 +1039,8 @@ func (s *OpenAIGatewayService) ProxyResponsesWebSocketFromClient(
 					if retryPayloadErr != nil {
 						return fmt.Errorf("build websocket current-turn failover payload: %w", retryPayloadErr)
 					}
-					if !retrySafe {
+					if !retrySafe || (failoverErr.OpenAICapacityShed && toolOutputCoverage.HasFunctionCallOutput &&
+						(!openAIToolResultRetryAllowed(c, account) || !openAIToolResultTransientFailure(failoverErr.ResponseBody) || !openAICompleteToolResultRequest(retryPayload))) {
 						retryPayload = nil
 					}
 					return newOpenAIWSCurrentTurnFailoverError(bridgeErr, retryPayload)
@@ -1318,6 +1323,11 @@ func (s *OpenAIGatewayService) ProxyResponsesWebSocketFromClient(
 		return lease, nil
 	}
 
+	var toolHistory openAIWSToolHistory
+	if account.IsOpenAI() {
+		toolHistory.begin(firstClientMessage, firstPayload.originalModel)
+		defer toolHistory.stop()
+	}
 	sendAndRelay := func(turn int, lease *openAIWSConnLease, payload []byte, payloadBytes int, originalModel string, imageBillingModel string, imageSizeTier string, imageInputSize string, requestedReasoningEffort *string, allowPrevResponseRecovery bool) (*OpenAIForwardResult, error) {
 		responseModelObserver := &upstreamResponseModelObserver{}
 		timingCollector := &openaitiming.Collector{}
@@ -1391,7 +1401,7 @@ func (s *OpenAIGatewayService) ProxyResponsesWebSocketFromClient(
 		// Codex OAuth ingress keeps response.created/in_progress, rate limits, and
 		// turn metadata private until the attempt is known to be replay-safe. The
 		// rate-limit timestamp is still captured for the local TTFT metric.
-		bufferSemanticPreamble := account.IsOpenAIOAuth()
+		bufferSemanticPreamble := account.IsOpenAIOAuth() || (account.IsOpenAI() && openAIToolResultTurn(payload))
 		semanticPreamble := make([][]byte, 0, 4)
 		semanticPreambleBytes := 0
 		writeDownstreamMessage := func(message []byte) error {
@@ -1526,6 +1536,19 @@ func (s *OpenAIGatewayService) ProxyResponsesWebSocketFromClient(
 			}
 
 			eventType, eventResponseID, _ := parseOpenAIWSEventEnvelope(upstreamMessage)
+			if !wroteDownstream {
+				if failure := openAIEventWorkspaceIPFailure(account, upstreamMessage, lease.HandshakeHeaders()); failure != nil {
+					lease.MarkBroken()
+					return nil, failure
+				}
+			}
+			if !wroteDownstream && !clientDisconnected && (eventType == "" || eventType == "error" || eventType == "response.failed") && !isOpenAIWorkspaceIPEvent(account, upstreamMessage) && toolHistory.isToolTurn() && openAIToolResultRetryAllowed(c, account) && openAIToolResultTransientFailure(upstreamMessage) && toolHistory.retryPayload() != nil {
+				lease.MarkBroken()
+				return nil, s.toolResultFailover(ctx, c, account, lease.HandshakeHeaders(), upstreamMessage, mappedModel)
+			}
+			if account.IsOpenAI() {
+				toolHistory.observe(eventType, upstreamMessage)
+			}
 			s.observeCodexEncryptedContentPayload(ctx, c, account, mappedModel, upstreamMessage, "ws_ingress")
 			MarkOpenAIVerificationRecommendation(c, upstreamMessage, http.StatusOK)
 			if eventType == "codex.response.metadata" {
@@ -1911,7 +1934,11 @@ func (s *OpenAIGatewayService) ProxyResponsesWebSocketFromClient(
 	defer func() {
 		var failoverErr *UpstreamFailoverError
 		if turn > 1 && errors.As(returnErr, &failoverErr) {
-			returnErr = newOpenAIWSCurrentTurnFailoverError(returnErr, nil)
+			var retryPayload []byte
+			if failoverErr.OpenAICapacityShed && openAIToolResultRetryAllowed(c, account) && openAIToolResultTransientFailure(failoverErr.ResponseBody) {
+				retryPayload = toolHistory.retryPayload()
+			}
+			returnErr = newOpenAIWSCurrentTurnFailoverError(returnErr, retryPayload)
 		}
 	}()
 	turnRetry := 0
@@ -2626,6 +2653,9 @@ func (s *OpenAIGatewayService) ProxyResponsesWebSocketFromClient(
 					preferredConnID = stickyConnID
 				}
 			}
+		}
+		if account.IsOpenAI() {
+			toolHistory.begin(nextClientMessage, nextPayload.originalModel)
 		}
 		currentPayload = nextPayload.payloadRaw
 		currentOriginalModel = nextPayload.originalModel

@@ -225,6 +225,39 @@ func (c *openAIWSToolCallReplayCollector) AddEvent(eventType string, message []b
 		}
 		return !c.overflow
 	})
+	if !c.allTruncated && len(c.allItems) > 1 && (eventType == "response.completed" || eventType == "response.done") {
+		output := gjson.GetBytes(message, "response.output")
+		if output.IsArray() && output.Get("#").Int() == int64(len(c.allItems)) {
+			byKey := make(map[string]json.RawMessage, len(c.allItems))
+			for _, item := range c.allItems {
+				byKey[openAIWSRetryItemKey(gjson.ParseBytes(item))] = item
+			}
+			ordered := make([]json.RawMessage, 0, len(c.allItems))
+			output.ForEach(func(_, item gjson.Result) bool {
+				key := openAIWSRetryItemKey(item)
+				raw, ok := byKey[key]
+				if !ok {
+					return false
+				}
+				delete(byKey, key)
+				ordered = append(ordered, raw)
+				return true
+			})
+			if len(ordered) == len(c.allItems) {
+				c.allItems = ordered
+			}
+		}
+	}
+}
+
+func openAIWSRetryItemKey(item gjson.Result) string {
+	if id := strings.TrimSpace(item.Get("id").Str); id != "" {
+		return id
+	}
+	if id := strings.TrimSpace(item.Get("call_id").Str); id != "" {
+		return id
+	}
+	return strings.TrimSpace(item.Raw)
 }
 
 func forEachOpenAIWSReplayOutputItem(eventType string, message []byte, add func(gjson.Result) bool) {
@@ -482,9 +515,18 @@ func (s *OpenAIGatewayService) proxyOpenAIWSHTTPBridgeTurnWithFingerprint(
 		return nil, fmt.Errorf("upstream http bridge request failed: %s", safeErr)
 	}
 	defer func() { _ = resp.Body.Close() }()
+	if account.IsOpenAI() {
+		s.adaptOpenAIHTTP200JSONError(resp, !isEventStreamResponse(resp.Header) && openAIToolResultTurn(body))
+	}
 
 	if resp.StatusCode >= 400 {
 		respBody, _ := io.ReadAll(io.LimitReader(resp.Body, openAIWSHTTPBridgeErrorBodyLimitBytes))
+		if failure := openAIWorkspaceIPFailure(account, resp.StatusCode, resp.Header, respBody); failure != nil {
+			return nil, failure
+		}
+		if account.IsOpenAI() && resp.StatusCode >= 500 && openAIToolResultRetryAllowed(c, account) && openAIToolResultTransientFailure(respBody) && openAICompleteToolResultRequest(body) {
+			return nil, s.toolResultFailover(ctx, c, account, resp.Header, respBody, originalModel)
+		}
 		markOpenAICyberPolicyEvent(c, respBody, resp.StatusCode, nil)
 		// 移植自 W openai_ws_http_bridge.go:601-606。偏差：W 传入转换后的 body；L 此函数入参为 payload（同源请求体）。
 		if resp.StatusCode == http.StatusBadRequest &&
@@ -627,6 +669,14 @@ func (s *OpenAIGatewayService) proxyOpenAIWSHTTPBridgeTurnWithFingerprint(
 			upstreamMessage = normalized
 		}
 		eventType, eventResponseID, _ := parseOpenAIWSEventEnvelope(upstreamMessage)
+		if !wroteDownstream {
+			if failure := openAIEventWorkspaceIPFailure(account, upstreamMessage, resp.Header); failure != nil {
+				return nil, failure
+			}
+		}
+		if account.IsOpenAI() && !wroteDownstream && !clientDisconnected && (eventType == "" || eventType == "error" || eventType == "response.failed") && !isOpenAIWorkspaceIPEvent(account, upstreamMessage) && openAIToolResultRetryAllowed(c, account) && openAIToolResultTransientFailure(upstreamMessage) && openAICompleteToolResultRequest(body) {
+			return nil, s.toolResultFailover(ctx, c, account, resp.Header, upstreamMessage, originalModel)
+		}
 		createdAtStamper.Observe(upstreamMessage, eventType)
 		responseModelObserver.ObserveOpenAI(upstreamMessage, eventType)
 		timingCollector.Observe(upstreamMessage, eventType)
@@ -753,7 +803,7 @@ func (s *OpenAIGatewayService) proxyOpenAIWSHTTPBridgeTurnWithFingerprint(
 			}
 		}
 		if !clientDisconnected {
-			stageBeforeSemanticOutput := turn == 1 && account.Platform == PlatformOpenAI && !wroteDownstream
+			stageBeforeSemanticOutput := (turn == 1 || openAIToolResultTurn(body)) && account.Platform == PlatformOpenAI && !wroteDownstream
 			commitStagedMessages := !stageBeforeSemanticOutput ||
 				openAIStreamDataStartsClientOutput(string(clientMessage), eventType) ||
 				isOpenAIWSTerminalEvent(eventType)

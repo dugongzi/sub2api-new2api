@@ -12,15 +12,16 @@ import (
 // requested. Adapt only a complete, bounded generic failure to an SSE event so
 // it reaches the same pre-output recovery classifier. Initialize inside Read:
 // the existing scanner watchdog/keepalive still owns slow upstream reads.
-func (s *OpenAIGatewayService) adaptOpenAIHTTP200JSONError(resp *http.Response) {
+func (s *OpenAIGatewayService) adaptOpenAIHTTP200JSONError(resp *http.Response, toolResult ...bool) {
 	if resp == nil || resp.StatusCode != http.StatusOK || resp.Body == nil ||
 		!strings.Contains(strings.ToLower(resp.Header.Get("Content-Type")), "application/json") {
 		return
 	}
-	resp.Body = &openAIHTTP200JSONErrorBody{ReadCloser: resp.Body, limit: openAIUpstreamErrorBodyReadLimitForConfig(s.cfg)}
+	resp.Body = &openAIHTTP200JSONErrorBody{ReadCloser: resp.Body, limit: openAIUpstreamErrorBodyReadLimitForConfig(s.cfg), toolResult: len(toolResult) > 0 && toolResult[0]}
 }
 
 type openAIHTTP200JSONErrorBody struct {
+	toolResult bool
 	io.ReadCloser
 	limit  int64
 	reader io.Reader
@@ -32,7 +33,7 @@ func (b *openAIHTTP200JSONErrorBody) Read(p []byte) (int, error) {
 		switch {
 		case err != nil:
 			b.reader = io.MultiReader(bytes.NewReader(prefix), &openAIHTTP200PrefixError{err: err})
-		case int64(len(prefix)) <= b.limit && IsOpenAIGenericUpstreamFailureBody(prefix) && !openAIJSONFailureHasSemanticOutput(prefix):
+		case int64(len(prefix)) <= b.limit && (IsOpenAIGenericUpstreamFailureBody(prefix) || (b.toolResult && openAIToolResultTransientFailure(prefix))) && !openAIJSONFailureHasSemanticOutput(prefix):
 			var compact bytes.Buffer
 			if compactErr := json.Compact(&compact, prefix); compactErr == nil {
 				b.reader = io.MultiReader(strings.NewReader("data: "), bytes.NewReader(compact.Bytes()), strings.NewReader("\n\n"))
