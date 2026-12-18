@@ -684,7 +684,7 @@ func clearInheritedVideoOverrides(expr string, extra map[string]any) string {
 	value, present := extra[service.CodexVideoReadBridgeExtraKey]
 	legacy, hasLegacy := extra[service.CodexVideoReadBridgeLegacyExtraKey]
 	clearCurrent := present && value == nil
-	if !clearCurrent && !(hasLegacy && legacy == nil) {
+	if !clearCurrent && (!hasLegacy || legacy != nil) {
 		return expr
 	}
 	expr = "(" + expr + ")"
