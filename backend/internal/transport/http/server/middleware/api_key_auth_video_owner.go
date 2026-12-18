@@ -97,11 +97,16 @@ func isMultimodalVideoTaskRead(method, path string) bool {
 	return len(parts) == 2 || parts[2] == "content"
 }
 
-// The final Seedance hold may consume all available balance. The handler checks
-// durable ownership first and repeats normal admission for tasks without a hold.
-func isSeedanceBalanceTaskRead(c *gin.Context, key *service.APIKey) bool {
-	if key.Group == nil || key.Group.IsSubscriptionType() || (key.Group.Platform != service.PlatformOpenAI && key.Group.Platform != service.PlatformComposite) || (c.Request.Method != http.MethodGet && c.Request.Method != http.MethodDelete) {
+// The final hold can consume the available balance. Only existing task
+// routes delegate ownership and settlement checks to the media handler.
+func isNativeVideoOwnerRequest(c *gin.Context, key *service.APIKey) bool {
+	if key.Group == nil || (c.Request.Method != http.MethodGet && c.Request.Method != http.MethodDelete) {
 		return false
+	}
+	if key.Group.Platform != service.PlatformMultimodal {
+		if key.Group.IsSubscriptionType() || (key.Group.Platform != service.PlatformOpenAI && key.Group.Platform != service.PlatformComposite) {
+			return false
+		}
 	}
 	switch c.FullPath() {
 	case "/api/v3/contents/generations/tasks/:task_id", "/v3/contents/generations/tasks/:task_id", "/v1/contents/generations/tasks/:task_id", "/contents/generations/tasks/:task_id":
