@@ -290,12 +290,6 @@ func (openAIResetRetryTimeoutError) Error() string   { return "i/o timeout" }
 func (openAIResetRetryTimeoutError) Timeout() bool   { return true }
 func (openAIResetRetryTimeoutError) Temporary() bool { return true }
 
-func canceledOpenAIResetRetryContext() context.Context {
-	ctx, cancel := context.WithCancel(context.Background())
-	cancel()
-	return ctx
-}
-
 // 流式读错误在首字节前才标记为可由 Forward 重放；其他读错误保持原有 failover 语义。
 func TestOpenAIStreamReadErrorMarksConnectionResetOnlyBeforeOutput(t *testing.T) {
 	gin.SetMode(gin.TestMode)

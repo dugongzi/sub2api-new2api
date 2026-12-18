@@ -1147,6 +1147,9 @@ func (s *OpenAIGatewayService) proxyResponsesWebSocketV2Passthrough(
 		interTurnIdleTimeout: s.openAIWSIngressInterTurnIdleTimeout(),
 		interTurnStarted:     make(chan struct{}, 1),
 		restoreResponseModel: func(payload []byte) []byte {
+			if isOpenAIWorkspaceIPEvent(account, payload) {
+				return openAIWorkspaceIPClientEvent(payload)
+			}
 			// W 用独立的 restoreToolNames 钩子（openai_ws_v2_passthrough_adapter.go:970）；
 			// L 的 openAIWSClientFrameConn 只有这一个下行钩子，在此一并还原工具名。
 			payload = restoreCodexToolNamesFromContext(c, payload)

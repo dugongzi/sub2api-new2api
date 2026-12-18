@@ -777,35 +777,6 @@ func (s *MediaStudioService) validateGroupRoutes(ctx context.Context, routes Med
 	return normalized, nil
 }
 
-func (s *MediaStudioService) resolveGroupOptions(
-	entries []MediaStudioGroupRoute,
-	available map[int64]Group,
-) []MediaStudioGroupOption {
-	options := make([]MediaStudioGroupOption, 0, len(entries))
-	for _, entry := range entries {
-		if !entry.Enabled {
-			continue
-		}
-		group, ok := available[entry.GroupID]
-		if !ok || !group.IsActive() {
-			continue
-		}
-		rateMultiplier := group.RateMultiplier
-		if rateMultiplier <= 0 {
-			rateMultiplier = 1.0
-		}
-		options = append(options, MediaStudioGroupOption{
-			GroupID:        group.ID,
-			GroupName:      group.Name,
-			Platform:       group.Platform,
-			MediaType:      entry.MediaType,
-			RateMultiplier: QuantizeUsageBillingAmount(rateMultiplier),
-			Models:         append([]string(nil), entry.Models...),
-		})
-	}
-	return options
-}
-
 type mediaStudioRouteKey struct {
 	groupID   int64
 	mediaType string

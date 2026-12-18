@@ -764,7 +764,9 @@ func (h *OpenAIGatewayHandler) Responses(c *gin.Context) {
 						streamStarted = true
 					}
 					if failoverErr.ShouldReportAccountScheduleFailure() {
-						h.gatewayService.ReportOpenAIAccountStreamScheduleResult(account, account.GetMappedModel(reqModel), false, nil, llmStream, err)
+						if !videoRead || !skipVideoAccountReport(c, err) {
+							h.gatewayService.ReportOpenAIAccountStreamScheduleResult(account, account.GetMappedModel(reqModel), false, nil, llmStream, err)
+						}
 					}
 					if !failoverErr.ShouldRetryNextAccount() {
 						h.handleFailoverExhausted(c, failoverErr, streamStarted)
@@ -815,7 +817,9 @@ func (h *OpenAIGatewayHandler) Responses(c *gin.Context) {
 					reqLog.Warn("openai.upstream_failover_switching", failoverSwitchFields...)
 					continue
 				}
-				h.gatewayService.ReportOpenAIAccountStreamScheduleResult(account, account.GetMappedModel(reqModel), false, nil, llmStream, err)
+				if !videoRead || !skipVideoAccountReport(c, err) {
+					h.gatewayService.ReportOpenAIAccountStreamScheduleResult(account, account.GetMappedModel(reqModel), false, nil, llmStream, err)
+				}
 				upstreamErrorAlreadyCommunicated := openAIForwardErrorAlreadyCommunicated(c, writerSizeBeforeForward, err)
 				wroteFallback := false
 				if !upstreamErrorAlreadyCommunicated {
@@ -840,9 +844,13 @@ func (h *OpenAIGatewayHandler) Responses(c *gin.Context) {
 			if account.Type == service.AccountTypeOAuth && !account.IsShadow() {
 				h.gatewayService.UpdateCodexUsageSnapshotFromHeaders(c.Request.Context(), account.ID, result.ResponseHeaders)
 			}
-			h.gatewayService.ReportOpenAIAccountStreamScheduleResult(account, account.GetMappedModel(reqModel), openAIForwardSucceededForScheduling(result), openAIFirstTokenForTTFT(result, imageIntent), llmStream)
+			if !videoRead || !skipVideoAccountReport(c, err) {
+				h.gatewayService.ReportOpenAIAccountStreamScheduleResult(account, account.GetMappedModel(reqModel), openAIForwardSucceededForScheduling(result), openAIFirstTokenForTTFT(result, imageIntent), llmStream)
+			}
 		} else {
-			h.gatewayService.ReportOpenAIAccountStreamScheduleResult(account, account.GetMappedModel(reqModel), openAIForwardSucceededForScheduling(result), nil, llmStream)
+			if !videoRead || !skipVideoAccountReport(c, err) {
+				h.gatewayService.ReportOpenAIAccountStreamScheduleResult(account, account.GetMappedModel(reqModel), openAIForwardSucceededForScheduling(result), nil, llmStream)
+			}
 		}
 
 		// 捕获请求信息（用于异步记录，避免在 goroutine 中访问 gin.Context）

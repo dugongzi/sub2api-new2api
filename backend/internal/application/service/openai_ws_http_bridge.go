@@ -794,6 +794,9 @@ func (s *OpenAIGatewayService) proxyOpenAIWSHTTPBridgeTurnWithFingerprint(
 		}
 
 		clientMessage := upstreamMessage
+		if (eventType == "error" || eventType == "response.failed") && isOpenAIWorkspaceIPEvent(account, upstreamMessage) {
+			clientMessage = openAIWorkspaceIPClientEvent(upstreamMessage)
+		}
 		if eventType == "error" || eventType == "response.failed" {
 			if rewritten, changed := sanitizeOpenAICapacityShedErrorCodeForClient(clientMessage); changed {
 				clientMessage = rewritten

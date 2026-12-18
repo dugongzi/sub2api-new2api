@@ -104,16 +104,19 @@ func (s *OpenAIGatewayService) ensureDesktopDeviceCookie(req *http.Request, acco
 		if err != nil {
 			return nil, err
 		}
-		registrationURL := *req.URL
+		origin := openAIDesktopProofOrigin(req.URL.String())
+		if origin == "" {
+			return nil, errors.New("invalid DeviceCheck origin")
+		}
 		prefix := "/backend-api"
 		if strings.HasPrefix(req.URL.Path, "/api/") {
 			prefix = "/api"
 		}
-		registrationURL.Path, registrationURL.RawPath, registrationURL.RawQuery, registrationURL.Fragment = prefix+"/devicecheck", "", "", ""
+
 		ctx, cancel := context.WithTimeout(req.Context(), 15*time.Second)
 		defer cancel()
 		ctx = WithHTTPUpstreamRedirectsDisabled(ctx)
-		registration, err := http.NewRequestWithContext(ctx, http.MethodPost, registrationURL.String(), bytes.NewReader(body))
+		registration, err := http.NewRequestWithContext(ctx, http.MethodPost, origin+prefix+"/devicecheck", bytes.NewReader(body))
 		if err != nil {
 			return nil, err
 		}
@@ -154,7 +157,7 @@ func (s *OpenAIGatewayService) ensureDesktopDeviceCookie(req *http.Request, acco
 			if cookie.Name != "_devicecheck" || cookie.Valid() != nil || cookie.MaxAge < 0 {
 				continue
 			}
-			jar.SetCookies(&registrationURL, []*http.Cookie{cookie})
+			jar.SetCookies(registration.URL, []*http.Cookie{cookie})
 			if !cookie.Expires.IsZero() && cookie.Expires.Before(expiresAt) {
 				expiresAt = cookie.Expires
 			}

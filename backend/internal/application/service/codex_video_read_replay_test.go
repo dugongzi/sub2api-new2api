@@ -328,7 +328,8 @@ func TestCodexVideoReadBridgeRound3Regressions(t *testing.T) {
 		require.Equal(t, "video_read_bridge_disabled", svc.OpenAIVideoCandidateVeto(schedCtx, &gid, &accDisabled, "gpt-5.4"))
 		require.Equal(t, "", svc.OpenAIVideoCandidateVeto(schedCtx, &gid, &accOptIn, "gpt-5.4"))
 
-		sched := newDefaultOpenAIAccountScheduler(svc, nil).(*defaultOpenAIAccountScheduler)
+		sched, ok := newDefaultOpenAIAccountScheduler(svc, nil).(*defaultOpenAIAccountScheduler)
+		require.True(t, ok)
 		req := OpenAIAccountScheduleRequest{
 			GroupID:            &gid,
 			Platform:           PlatformOpenAI,

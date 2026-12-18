@@ -211,6 +211,9 @@ func (s *OpenAIGatewayService) ProxyResponsesWebSocketFromClient(
 				hooks,
 				wsDecision,
 			)
+			if denied := openAIWSDialWorkspaceIPFailure(account, passthroughErr); denied != nil {
+				return denied
+			}
 			fallbackReason, canFallback := classifyOpenAIWSDialHTTPFallback(passthroughErr)
 			if !canFallback {
 				return passthroughErr
@@ -1242,6 +1245,9 @@ func (s *OpenAIGatewayService) ProxyResponsesWebSocketFromClient(
 			}
 			return acquireTurnLease(turn, preferred, forcePreferredConn, forceNewConn)
 		}
+		if denied := openAIWSDialWorkspaceIPFailure(account, acquireErr); denied != nil {
+			return nil, denied
+		}
 		if acquireErr != nil {
 			canonicalModel := canonicalOpenAIAccountSchedulingModel(account, ingressSessionOriginalModel)
 			s.handleOpenAIWSDialTransientFailure(ctx, account, canonicalModel, acquireErr)
@@ -1777,6 +1783,9 @@ func (s *OpenAIGatewayService) ProxyResponsesWebSocketFromClient(
 				// Only rewrite the downstream copy. Account health and retry
 				// classification below must continue to inspect the original code.
 				clientMessage := upstreamMessage
+				if (eventType == "error" || eventType == "response.failed") && isOpenAIWorkspaceIPEvent(account, upstreamMessage) {
+					clientMessage = openAIWorkspaceIPClientEvent(upstreamMessage)
+				}
 				if eventType == "error" || eventType == "response.failed" {
 					if rewritten, changed := sanitizeOpenAICapacityShedErrorCodeForClient(clientMessage); changed {
 						clientMessage = rewritten
