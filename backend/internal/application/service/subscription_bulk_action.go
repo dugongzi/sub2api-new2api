@@ -13,6 +13,7 @@ const MaxBulkSubscriptionActions = 100
 
 // BulkSubscriptionActionInput applies one operation to a bounded set of subscriptions.
 type BulkSubscriptionActionInput struct {
+	OperationID     string  `json:"-"`
 	SubscriptionIDs []int64 `json:"subscription_ids"`
 	Action          string  `json:"action"`
 	Days            int     `json:"days,omitempty"`
@@ -62,12 +63,26 @@ type BulkSubscriptionActionResult struct {
 	Results      []BulkSubscriptionActionItemResult `json:"results"`
 }
 
+type bulkSubscriptionActionReceiptRepository interface {
+	// ClaimBulkActionItem records an item in the transaction that applies it.
+	// A duplicate means that the same item's change was already committed.
+	ClaimBulkActionItem(ctx context.Context, operationID string, subscriptionID int64) (bool, error)
+}
+
 // BulkSubscriptionAction preserves input order and executes duplicate IDs only once.
 // Individual failures remain in the result instead of returning a top-level error,
 // allowing callers to retain the completed portion of a partially successful batch.
 func (s *SubscriptionService) BulkSubscriptionAction(ctx context.Context, input *BulkSubscriptionActionInput) (*BulkSubscriptionActionResult, error) {
 	if err := input.Validate(); err != nil {
 		return nil, err
+	}
+	var receipts bulkSubscriptionActionReceiptRepository
+	if input.OperationID != "" {
+		var ok bool
+		receipts, ok = s.userSubRepo.(bulkSubscriptionActionReceiptRepository)
+		if !ok {
+			return nil, ErrIdempotencyStoreUnavail
+		}
 	}
 	result := &BulkSubscriptionActionResult{
 		Results: make([]BulkSubscriptionActionItemResult, 0, len(input.SubscriptionIDs)),
@@ -85,6 +100,12 @@ func (s *SubscriptionService) BulkSubscriptionAction(ctx context.Context, input 
 			// write. Keep all those steps in one transaction, so a failed item can
 			// be retried without repeating a previously committed extension/reset.
 			err = s.withSubscriptionUpdateTx(ctx, func(txCtx context.Context) error {
+				if receipts != nil {
+					claimed, err := receipts.ClaimBulkActionItem(txCtx, input.OperationID, id)
+					if err != nil || !claimed {
+						return err
+					}
+				}
 				var mutationErr error
 				switch input.Action {
 				case "extend":

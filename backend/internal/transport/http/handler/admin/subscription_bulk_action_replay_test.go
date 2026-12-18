@@ -119,3 +119,7 @@ func TestSubscriptionBulkAction_ClientCancellationStillPersistsReplay(t *testing
 	require.Equal(t, 1, repo.extendCalls)
 	require.Equal(t, expiresAt.AddDate(0, 0, 7), repo.sub.ExpiresAt)
 }
+
+func (r *bulkActionHandlerSubscriptionRepo) ClaimBulkActionItem(ctx context.Context, operationID string, id int64) (bool, error) {
+	return operationID != "" && id > 0, ctx.Err()
+}
