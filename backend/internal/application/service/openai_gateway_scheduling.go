@@ -841,6 +841,9 @@ func (s *OpenAIGatewayService) selectAccountForModelWithExclusions(ctx context.C
 }
 
 func (s *OpenAIGatewayService) selectAccountForModelWithExclusionsAndStreamHealth(ctx context.Context, groupID *int64, platform string, sessionHash string, requestedModel string, excludedIDs map[int64]struct{}, requireCompact bool, stickyAccountID int64, requiredCapability OpenAIEndpointCapability, preferLowUpstreamRate bool) (*Account, bool, error) {
+	if requiredCapability == OpenAIEndpointCapabilityCodexVideoRead {
+		ctx = s.withOpenAIVideoSchedulingChannelContext(ctx, groupID)
+	}
 	ctx = s.WithImageScheduling(ctx, requestedModel)
 	ctx = s.withOpenAIRoutingModelContext(ctx, groupID, requestedModel, requireCompact)
 	ctx = withSchedulerCandidateExclusions(ctx, excludedIDs)
@@ -1267,6 +1270,9 @@ func (s *OpenAIGatewayService) selectOpenAIContentSessionBurstCandidates(
 }
 
 func (s *OpenAIGatewayService) selectAccountWithLoadAwareness(ctx context.Context, groupID *int64, platform string, sessionHash string, requestedModel string, excludedIDs map[int64]struct{}, requireCompact bool, requiredCapability OpenAIEndpointCapability, useUpstreamTokenCost bool, contentSessionConcurrent bool) (*AccountSelectionResult, error) {
+	if requiredCapability == OpenAIEndpointCapabilityCodexVideoRead {
+		ctx = s.withOpenAIVideoSchedulingChannelContext(ctx, groupID)
+	}
 	ctx = s.WithImageScheduling(ctx, requestedModel)
 	ctx = s.withOpenAIRoutingModelContext(ctx, groupID, requestedModel, requireCompact)
 	ctx = withSchedulerCandidateExclusions(ctx, excludedIDs)

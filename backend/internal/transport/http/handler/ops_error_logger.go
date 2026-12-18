@@ -833,6 +833,26 @@ func (w *opsCaptureWriter) Write(b []byte) (int, error) {
 	return rw.Write(b)
 }
 
+func (w *opsCaptureWriter) SetReadDeadline(deadline time.Time) error {
+	state, rw := w.beginDelegatedCall()
+	if state == nil {
+		return errors.New("response writer released")
+	}
+	state.mu.Unlock()
+	defer finishDelegatedCall(state)
+	return http.NewResponseController(rw).SetReadDeadline(deadline)
+}
+
+func (w *opsCaptureWriter) SetWriteDeadline(deadline time.Time) error {
+	state, rw := w.beginDelegatedCall()
+	if state == nil {
+		return errors.New("response writer released")
+	}
+	state.mu.Unlock()
+	defer finishDelegatedCall(state)
+	return http.NewResponseController(rw).SetWriteDeadline(deadline)
+}
+
 func (w *opsCaptureWriter) WriteString(s string) (int, error) {
 	state, rw := w.beginDelegatedCall()
 	if state == nil {

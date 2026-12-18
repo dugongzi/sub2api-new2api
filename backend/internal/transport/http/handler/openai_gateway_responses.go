@@ -3,6 +3,8 @@ package handler
 import (
 	"context"
 	"errors"
+	"fmt"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/openaivideo"
 	"net/http"
 	"strconv"
 	"strings"
@@ -148,7 +150,38 @@ func (h *OpenAIGatewayHandler) Responses(c *gin.Context) {
 		h.errorResponse(c, http.StatusBadRequest, "invalid_request_error", invalidStreamFieldTypeMessage)
 		return
 	}
-	forceImageTool := groupForcesOpenAIImageTool(c, apiKey) && isBareOpenAIResponsesPath(c)
+	requestPlatform := openAICompatibleRequestPlatform(c.Request.Context(), apiKey)
+	var videoRead, clientVideo bool
+	if openaivideo.MayContainVideoReference(body) {
+		clientVideo = openaivideo.ClientRead(body)
+		if clientVideo {
+			if requestPlatform != service.PlatformOpenAI {
+				h.errorResponse(c, http.StatusBadRequest, "invalid_request_error", "client video_read requires a native OpenAI Responses account")
+				return
+			}
+			var moderator openaivideo.FrameModeratorFunc
+			if h.securityAuditCoordinator != nil || h.contentModerationService != nil {
+				moderator = h.buildVideoFrameModerator(c, reqLog, apiKey, subject, reqModel)
+			}
+			if err := openaivideo.CheckClientInput(c.Request.Context(), body, moderator); err != nil {
+				if !c.Writer.Written() {
+					h.errorResponse(c, http.StatusBadRequest, "invalid_request_error", err.Error())
+				}
+				return
+			}
+		} else {
+			var releaseVideo func()
+			var handled bool
+			videoRead, releaseVideo, handled = h.prepareResponsesVideoRead(c, reqLog, apiKey, subject, body, reqModel, compactionRoute.legacyCompact, compactionRoute.nativeV2, requestPlatform)
+			if releaseVideo != nil {
+				defer releaseVideo()
+			}
+			if handled {
+				return
+			}
+		}
+	}
+	forceImageTool := !clientVideo && !videoRead && groupForcesOpenAIImageTool(c, apiKey) && isBareOpenAIResponsesPath(c)
 	reqLog = reqLog.With(zap.String("model", reqModel), zap.Bool("stream", reqStream))
 	previousResponseID := ingressFields.PreviousResponseID
 	if previousResponseID != "" {
@@ -232,7 +265,7 @@ func (h *OpenAIGatewayHandler) Responses(c *gin.Context) {
 		channelMapping = service.ChannelMappingResult{MappedModel: reqModel}
 	}
 	forwardBody := openAIModelMappedBody(body, channelMapping.Mapped, channelMapping.MappedModel, h.gatewayService.ReplaceModelInBody)
-	requestPlatform := openAICompatibleRequestPlatform(c.Request.Context(), apiKey)
+
 	h.gatewayService.PrepareCodexSimulationRequest(c, apiKey.ID, apiKey.GroupID, forwardBody)
 	// Forced image bridging performs a separate Images-account selection and does
 	// not forward the Responses continuation to that account. Keep its API-key
@@ -304,6 +337,9 @@ func (h *OpenAIGatewayHandler) Responses(c *gin.Context) {
 	var inflightEstimate service.InflightEstimateRequest
 	if h.billingCacheService != nil && h.billingCacheService.InflightReservationEnabled() {
 		inflightEstimate = tokenInflightEstimate(reqModel, body)
+		if videoRead {
+			inflightEstimate = videoReadInflightEstimate(reqModel, body)
+		}
 	}
 	inflightRelease, err := reserveInflightBalance(c, h.billingCacheService, h.gatewayService, apiKey, subscription, inflightEstimate)
 	if err != nil {
@@ -386,6 +422,15 @@ func (h *OpenAIGatewayHandler) Responses(c *gin.Context) {
 	// composite 账号池 per-attempt 平台策略状态：被配额/渠道限制拒绝的平台记入
 	// deniedPlatforms，重选时以 filtered candidate ctx 传 selector 做整平台 mask；
 	// 原请求 ctx 的候选池 immutable，不把选中账号写回。非池请求恒不生效。
+	requiredTransport := service.OpenAIUpstreamTransportAny
+	if clientVideo {
+		requiredCapability = service.OpenAIEndpointCapabilityClientVideo
+		requiredTransport = service.OpenAIUpstreamTransportHTTPSSE
+	}
+	if videoRead {
+		requiredCapability = service.OpenAIEndpointCapabilityCodexVideoRead
+		requiredTransport = service.OpenAIUpstreamTransportHTTPSSE
+	}
 	poolDenials := newCompositePoolPlatformDenials()
 	var lastPolicyFailure compositePoolAttemptPolicyFailure
 	selectionCtx := c.Request.Context()
@@ -417,7 +462,7 @@ func (h *OpenAIGatewayHandler) Responses(c *gin.Context) {
 			sessionHash,
 			reqModel,
 			failedAccountIDs,
-			service.OpenAIUpstreamTransportAny,
+			requiredTransport,
 			requiredCapability,
 			requireCompact,
 			false,
@@ -438,6 +483,22 @@ func (h *OpenAIGatewayHandler) Responses(c *gin.Context) {
 				return
 			}
 			if len(failedAccountIDs) == 0 {
+				if videoRead {
+					model := reqModel
+					if channelMapping.Mapped && channelMapping.MappedModel != "" {
+						model = channelMapping.MappedModel
+					}
+					if spark, unsupported := h.gatewayService.OpenAIVideoReadSparkModelUnsupported(c.Request.Context(), apiKey, model); unsupported {
+						service.MarkOpsClientBusinessLimited(c, service.OpsClientBusinessLimitedReasonLocalModelConfiguration)
+						h.handleStreamingAwareError(c, http.StatusBadRequest, "invalid_request_error", fmt.Sprintf("model %s does not support video_read", spark), streamStarted)
+						return
+					}
+					if h.gatewayService.OpenAIVideoReadLacksCompatibleCredential(c.Request.Context(), apiKey) {
+						service.MarkOpsClientBusinessLimited(c, service.OpsClientBusinessLimitedReasonLocalModelConfiguration)
+						h.handleStreamingAwareError(c, http.StatusUnprocessableEntity, "invalid_request_error", openaivideo.ErrUnsupported.Error(), streamStarted)
+						return
+					}
+				}
 				if compactionRoute.legacyCompact && errors.Is(err, service.ErrNoAvailableCompactAccounts) {
 					markOpsRoutingCapacityLimitedIfNoAvailable(c, err)
 					h.handleStreamingAwareError(c, http.StatusServiceUnavailable, "compact_not_supported", "No available accounts support /responses/compact", streamStarted)
@@ -508,6 +569,17 @@ func (h *OpenAIGatewayHandler) Responses(c *gin.Context) {
 			return
 		}
 		account := selection.Account
+		if videoRead && !h.gatewayService.IsCodexVideoReadBridgeEnabled(c.Request.Context(), account, apiKey) {
+			if release := selectionReleaseFunc(selection); release != nil {
+				release()
+			}
+			if failedAccountIDs == nil {
+				failedAccountIDs = make(map[int64]struct{})
+			}
+			failedAccountIDs[account.ID] = struct{}{}
+			continue
+		}
+
 		sessionHash = ensureOpenAIPoolModeSessionHash(sessionHash, account)
 		reqLog.Debug("openai.account_selected", zap.Int64("account_id", account.ID), zap.String("account_name", account.Name))
 		if rejectSelectedAccountIfModerated(c, account.ID, selectionReleaseFunc(selection), h.openAISecurityAuditError) {
@@ -626,6 +698,16 @@ func (h *OpenAIGatewayHandler) Responses(c *gin.Context) {
 			if isPoolAttempt {
 				forwardCtx = attemptPolicy.AttemptCtx
 			}
+
+			if videoRead {
+				lease, leaseErr := h.gatewayService.VideoStore().AcquireWorkingLease()
+				if leaseErr != nil {
+					h.handleStreamingAwareError(c, http.StatusServiceUnavailable, "server_error", leaseErr.Error(), streamStarted)
+					return nil, leaseErr
+				}
+				defer lease.ReleaseAll()
+				forwardCtx = openaivideo.WithWorkingLease(forwardCtx, lease)
+			}
 			return h.gatewayService.Forward(forwardCtx, c, account, attemptBody)
 		}()
 		if service.GetOpsCyberPolicy(c) != nil {
@@ -650,7 +732,7 @@ func (h *OpenAIGatewayHandler) Responses(c *gin.Context) {
 				h.handleStreamingAwareError(c, terminalErr.HTTPStatus, terminalErr.ErrorType, terminalErr.Message, streamStarted)
 				return
 			}
-			if result != nil && result.ImageCount > 0 {
+			if result != nil && (result.ImageCount > 0 || videoRead) {
 				reqLog.Warn("openai.forward_partial_error_with_image_result",
 					zap.Int64("account_id", account.ID),
 					zap.Int("image_count", result.ImageCount),

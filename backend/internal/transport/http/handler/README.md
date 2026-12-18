@@ -24,3 +24,7 @@ handler 负责协议边界：校验请求、提取调用上下文、调用 appli
 `openai_gateway_handler.go` 只保存 handler 状态、构造器和共享映射辅助；Responses、Messages、WebSocket、调度、错误处理及网络安全策略分别位于同名前缀的 `responses`, `messages`, `websocket`, `responses_scheduling`, `support` 和 `cyber_policy` 文件。
 
 本包不得导入 repository、Ent、GORM 或 Redis。长 handler 应把协议写入器、失败映射和子流程拆到同名前缀文件。
+
+## Messages 与视频
+
+`gateway_handler_messages.go` 完成准入和安全审查后调用 `gateway_messages_forward.go`。非流式等待和日志由 `gateway_nonstream_drain.go` 负责。视频文件操作和帧审核接入见 `openai_video_files.go`。

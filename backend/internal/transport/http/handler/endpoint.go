@@ -18,6 +18,7 @@ const (
 	EndpointSystemOne            = "/v1/systemone"
 	EndpointMessages             = "/v1/messages"
 	EndpointModels               = "/v1/models"
+	EndpointFiles                = "/v1/files"
 	EndpointChatCompletions      = "/v1/chat/completions"
 	EndpointEmbeddings           = "/v1/embeddings"
 	EndpointDecisions            = "/v1/decisions"
@@ -87,6 +88,8 @@ const (
 func NormalizeInboundEndpoint(path string) string {
 	path = strings.TrimSpace(path)
 	switch {
+	case strings.HasSuffix(path, "/files") || strings.Contains(path, "/files/"):
+		return EndpointFiles
 	case strings.Contains(path, "/contents/generations/tasks"):
 		return EndpointSeedanceTasks
 	case strings.Contains(path, EndpointResponsesInputTokens) || isResponsesInputTokensAliasPath(path):
@@ -214,7 +217,7 @@ func DeriveUpstreamEndpoint(inbound, rawRequestPath, platform string) string {
 
 	switch platform {
 	case service.PlatformOpenAI, service.PlatformGrok, service.PlatformMultimodal:
-		if inbound == EndpointModels || inbound == EndpointEmbeddings || inbound == EndpointDecisions || inbound == EndpointAlphaSearch || inbound == EndpointWebSearch || inbound == EndpointResponsesInputTokens || inbound == EndpointImagesGenerations || inbound == EndpointImagesEdits || inbound == EndpointVideosGenerations || inbound == EndpointVideosEdits || inbound == EndpointVideosExtensions || inbound == EndpointVideos || inbound == EndpointSeedanceTasks {
+		if inbound == EndpointModels || inbound == EndpointEmbeddings || inbound == EndpointDecisions || inbound == EndpointAlphaSearch || inbound == EndpointWebSearch || inbound == EndpointResponsesInputTokens || inbound == EndpointImagesGenerations || inbound == EndpointImagesEdits || inbound == EndpointVideosGenerations || inbound == EndpointVideosEdits || inbound == EndpointVideosExtensions || inbound == EndpointVideos || inbound == EndpointSeedanceTasks || inbound == EndpointFiles {
 			return inbound
 		}
 		// Remaining OpenAI text compatibility routes forward to the Responses API.

@@ -240,7 +240,9 @@ const (
 	// （openai_responses_supported / openai_responses_mode），而非
 	// credentials["openai_capabilities"] 配置集。用于必须保留 Responses 语义的
 	// 请求，例如生图和原生远程压缩，避免在 forward 阶段降级为 Chat Completions。
-	OpenAIEndpointCapabilityResponses OpenAIEndpointCapability = "responses"
+	OpenAIEndpointCapabilityResponses      OpenAIEndpointCapability = "responses"
+	OpenAIEndpointCapabilityCodexVideoRead OpenAIEndpointCapability = "codex_video_read"
+	OpenAIEndpointCapabilityClientVideo    OpenAIEndpointCapability = "client_video"
 	// OpenAIEndpointCapabilityResponsesOrForcedImageAPI is used only for
 	// image-model requests received on /v1/responses. Besides regular Responses
 	// accounts, it admits API-key accounts that explicitly force those requests
@@ -2367,6 +2369,17 @@ func (a *Account) SupportsOpenAIEndpointCapability(capability OpenAIEndpointCapa
 			return true
 		}
 		return a.SupportsOpenAIEndpointCapability(OpenAIEndpointCapabilityResponses)
+	case OpenAIEndpointCapabilityClientVideo:
+		return a.IsOpenAIApiKey() && !shouldForwardOpenAIResponsesViaRawChatCompletions(a) && a.SupportsOpenAIEndpointCapability(OpenAIEndpointCapabilityResponses)
+	case OpenAIEndpointCapabilityCodexVideoRead:
+		hasPrincipal, _ := a.Extra[VideoReadPrincipalPresentKey].(bool)
+		if !a.IsOpenAIOAuth() || a.IsOpenAIPersonalAccessToken() || a.IsOpenAIAgentIdentity() || a.IsOpenAISIWC() || a.IsOpenAIPassthroughEnabled() || a.IsShadow() || (!hasPrincipal && strings.TrimSpace(a.GetChatGPTAccountID()) == "") {
+			return false
+		}
+		if override := a.CodexVideoReadBridgeOverride(); override != nil && !*override {
+			return false
+		}
+		capability = OpenAIEndpointCapabilityChatCompletions
 	case OpenAIEndpointCapabilityLive:
 		return a.Platform == PlatformOpenAI &&
 			a.Type == AccountTypeOAuth &&

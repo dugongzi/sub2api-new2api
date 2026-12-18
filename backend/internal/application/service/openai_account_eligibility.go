@@ -86,6 +86,12 @@ func openAICompatibleAccountEligibilityFailureReasonBeforeProfit(ctx context.Con
 		}
 		return "capability_mismatch"
 	}
+	if requiredCapability == OpenAIEndpointCapabilityCodexVideoRead {
+		scope, _ := openAIVideoSchedulingChannelFromContext(ctx)
+		if reason := scope.service.OpenAIVideoCandidateVeto(ctx, scope.groupID, account, openAIRequestModelForSupport(ctx, requestedModel)); reason != "" {
+			return reason
+		}
+	}
 	if requireCompact && openAICompactSupportTier(account) == 0 {
 		return "compact_unsupported"
 	}

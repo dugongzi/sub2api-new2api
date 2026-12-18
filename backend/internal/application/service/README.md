@@ -149,3 +149,7 @@ ChatGPT App 账号测试对 GIF 使用 App conversation 的动画意图并验证
 `openai_images_chatgpt_gif.go` 统一普通 OAuth GIF API 与账号测试的动画指令和实际帧数/帧时长校验，复用现有 App 会话、出口和可靠计费；不向 App 添加原生 Images 字段。
 `http_upstream_profile.go` 的 public-upload 标记供 App 参考图的有界 HTTPS PUT 使用，保持与 GET/HEAD 下载独立的方法门禁；默认 GIF 复杂度与审核参数不改变协议选路。
 `openai_image_output_decode.go` 与 `openai_images_response_files.go` 规范化 SVG 文件编码并复用于账号测试/API 响应，保留图像与作者用量；GIF 帧扫描继续使用流式 Base64 解码，不解压像素。
+
+## Responses 和视频
+
+`openai_gateway_forward.go` 完成请求预处理和 WebSocket 选择，HTTP 转发及恢复循环见 `openai_gateway_forward_http.go`。视频资格、租约预算、审核及按轮结算由 `codex_video_read_*.go` 和 `openai_turn_billing.go` 协作处理。Wire 提供者集合位于 `wire_providers.go`。

@@ -4,6 +4,8 @@
 
 ## 文件索引
 
+`notification_handler.go` 处理管理员渠道通知配置、独立保存与试发。仅完整管理员会话可访问，保存和试发受二次验证保护。审计日志省略整个请求体。
+
 文件按资源前缀组织：`account_*`, `user_*`, `group_*`, `setting_*`, `ops_*`, `usage_*`, `payment_*`, `channel_*`, `proxy_*`, `cluster_*`。`*_data.go` 只放请求/响应结构，`*_handler.go` 放端点实现，`*_test.go` 与对应前缀并排。
 
 公共分页、ID 列表和幂等辅助仅在确有多个资源复用时保留；资源特有逻辑应回到对应前缀文件。

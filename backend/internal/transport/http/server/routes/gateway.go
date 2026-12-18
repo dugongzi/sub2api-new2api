@@ -2,6 +2,7 @@ package routes
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/domain"
@@ -16,6 +17,7 @@ import (
 	"github.com/DR-lin-eng/sub2api-no2api/internal/platform/config"
 	infraerrors "github.com/DR-lin-eng/sub2api-no2api/internal/shared/errors"
 	pkghttputil "github.com/DR-lin-eng/sub2api-no2api/internal/shared/httputil"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/openaivideo"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/transport/http/handler"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/transport/http/server/middleware"
 
@@ -41,7 +43,7 @@ func RegisterGatewayRoutes(
 	clientRequestID := middleware.ClientRequestID()
 	opsErrorLogger := handler.OpsErrorLoggerMiddleware(opsService)
 	endpointNorm := handler.InboundEndpointMiddleware()
-	compositeTarget := compositeTargetPlatformMiddleware(compositeResolver)
+	compositeTarget := compositeTargetPlatformMiddleware(compositeResolver, h.OpenAIGateway.IsVideoReadBridgeEnabledForAPIKey)
 	compositeGeminiTarget := compositeGeminiTargetPlatformMiddleware(compositeResolver)
 	gatewayModelValidation := middleware.GatewayModelValidation()
 	groupModelAllowlist := middleware.GroupModelAllowlist()
@@ -310,6 +312,8 @@ func RegisterGatewayRoutes(
 	gateway.Use(endpointNorm)
 	gateway.Use(gin.HandlerFunc(apiKeyAuth))
 	gateway.GET("/sub2api/billing", h.Gateway.KeyBillingInfo)
+	gateway.POST("/files", requireGroupAnthropic, h.OpenAIGateway.UploadVideoFile)
+	gateway.DELETE("/files/:file_id", requireGroupAnthropic, h.OpenAIGateway.DeleteVideoFile)
 	gateway.Use(gatewayModelValidation, groupModelAllowlist)
 	gateway.Use(compositeTarget)
 	gateway.Use(requireGroupAnthropic)
@@ -485,6 +489,8 @@ func RegisterGatewayRoutes(
 	r.GET("/models", bodyLimit, clientRequestID, opsErrorLogger, endpointNorm, gin.HandlerFunc(apiKeyAuth), gatewayModelValidation, groupModelAllowlist, requireGroupAnthropic, modelsHandler)
 	r.GET("/models/:model", bodyLimit, clientRequestID, opsErrorLogger, endpointNorm, gin.HandlerFunc(apiKeyAuth), gatewayModelValidation, groupModelAllowlist, requireGroupAnthropic, h.Gateway.Models)
 	r.POST("/messages/count_tokens", bodyLimit, clientRequestID, opsErrorLogger, endpointNorm, gin.HandlerFunc(apiKeyAuth), gatewayModelValidation, groupModelAllowlist, compositeTarget, requireGroupAnthropic, countTokensHandler)
+	r.POST("/files", bodyLimit, clientRequestID, opsErrorLogger, endpointNorm, gin.HandlerFunc(apiKeyAuth), requireGroupAnthropic, h.OpenAIGateway.UploadVideoFile)
+	r.DELETE("/files/:file_id", bodyLimit, clientRequestID, opsErrorLogger, endpointNorm, gin.HandlerFunc(apiKeyAuth), requireGroupAnthropic, h.OpenAIGateway.DeleteVideoFile)
 	r.POST("/live", bodyLimit, clientRequestID, opsErrorLogger, endpointNorm, gin.HandlerFunc(apiKeyAuth), gatewayModelValidation, groupModelAllowlist, compositeTarget, requireGroupAnthropic, h.OpenAIGateway.Live)
 	r.GET("/live/:call_id", bodyLimit, clientRequestID, opsErrorLogger, endpointNorm, gin.HandlerFunc(apiKeyAuth), gatewayModelValidation, groupModelAllowlist, requireGroupAnthropic, h.OpenAIGateway.LiveSideband)
 	r.POST("/realtime/calls", bodyLimit, clientRequestID, opsErrorLogger, endpointNorm, gin.HandlerFunc(apiKeyAuth), gatewayModelValidation, groupModelAllowlist, compositeTarget, requireGroupAnthropic, h.OpenAIGateway.Live)
@@ -703,7 +709,7 @@ func dispatchOpenAICompatibleCountTokens(c *gin.Context, compatibleHandler, grok
 	}
 }
 
-func compositeTargetPlatformMiddleware(resolver *service.CompositeRouteResolver) gin.HandlerFunc {
+func compositeTargetPlatformMiddleware(resolver *service.CompositeRouteResolver, videoEnabled ...func(context.Context, *service.APIKey) bool) gin.HandlerFunc {
 	if resolver == nil {
 		resolver = service.NewCompositeRouteResolver(nil)
 	}
@@ -778,6 +784,13 @@ func compositeTargetPlatformMiddleware(resolver *service.CompositeRouteResolver)
 				}
 			}
 			if decision.Matched {
+				if len(videoEnabled) > 0 && videoEnabled[0] != nil && isCompositePoolResponsesVideoRead(c, decision, body) && (openaivideo.ClientRead(body) || videoEnabled[0](c.Request.Context(), apiKey)) {
+					decision.CandidatePlatforms = openAIOnlyCandidatePlatforms(decision.CandidatePlatforms)
+					if len(decision.CandidatePlatforms) == 0 {
+						c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": gin.H{"type": "invalid_request_error", "message": "No OpenAI account in composite group for video_read"}})
+						return
+					}
+				}
 				c.Request = c.Request.WithContext(service.WithCompositeRouteDecision(c.Request.Context(), decision))
 				if upstreamModel := strings.TrimSpace(decision.UpstreamModel); upstreamModel != "" && upstreamModel != model && gjson.ValidBytes(body) {
 					body = service.RewriteCompositeRequestModel(body, "model", upstreamModel)
@@ -994,4 +1007,32 @@ func narrowCompositeDecisionForGeminiEndpoint(decision service.CompositeRouteDec
 		decision.UpstreamModel = decision.PublicModel
 	}
 	return decision, true
+}
+
+func isCompositePoolResponsesVideoRead(c *gin.Context, decision service.CompositeRouteDecision, body []byte) bool {
+	if c == nil || c.Request == nil || c.Request.URL == nil {
+		return false
+	}
+	if strings.TrimSpace(decision.TargetPlatform) != "" || len(decision.CandidatePlatforms) == 0 {
+		return false
+	}
+	path := strings.TrimRight(c.Request.URL.Path, "/")
+	if path != "/v1/responses" && path != "/responses" && path != "/backend-api/codex/responses" {
+		return false
+	}
+	if !openaivideo.MayContainVideoReference(body) {
+		return false
+	}
+	_, matched, _ := openaivideo.Reference(body)
+	return matched
+}
+
+func openAIOnlyCandidatePlatforms(candidates []string) []string {
+	out := make([]string, 0, 1)
+	for _, platform := range candidates {
+		if platform == service.PlatformOpenAI {
+			out = append(out, platform)
+		}
+	}
+	return out
 }

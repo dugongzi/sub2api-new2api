@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"sort"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
@@ -1498,6 +1499,19 @@ func buildSchedulerMetadataAccount(account service.Account) service.Account {
 		credentials, extra = service.ProjectGrokSchedulerMetadata(&account, credentials, extra)
 	}
 	if account.IsOpenAIOAuth() {
+		// The slim snapshot needs eligibility, never a copy of the principal.
+		if strings.TrimSpace(account.GetChatGPTAccountID()) != "" {
+			if extra == nil {
+				extra = make(map[string]any)
+			}
+			extra[service.VideoReadPrincipalPresentKey] = true
+		}
+		if override := account.CodexVideoReadBridgeOverride(); override != nil {
+			if extra == nil {
+				extra = make(map[string]any)
+			}
+			extra[service.CodexVideoReadBridgeExtraKey] = *override
+		}
 		if virtualClientKey := account.CodexVirtualClientKey(); virtualClientKey != "" {
 			if extra == nil {
 				extra = make(map[string]any, 1)

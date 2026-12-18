@@ -21,6 +21,7 @@ import (
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/logger"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/openai"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/openaitiming"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/openaivideo"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/responseheaders"
 	"github.com/cespare/xxhash/v2"
 	"github.com/gin-gonic/gin"
@@ -248,6 +249,7 @@ type OpenAIForwardResult struct {
 	SeedanceTaskStatus string // Native Ark status on task lookups only.
 	// UpstreamHeaders 是直接上游的响应头，用于按账户配置解析上游请求标识。
 	UpstreamHeaders http.Header
+	TurnUsages      []OpenAITurnUsage
 	Usage           OpenAIUsage
 	Model           string // 原始模型（用于响应和日志显示）
 	// BillingModel is the model used for cost calculation.
@@ -470,6 +472,9 @@ var ErrNoAvailableCompactAccounts = errors.New("no available accounts support /r
 
 // OpenAIGatewayService handles OpenAI API gateway operations
 type OpenAIGatewayService struct {
+	openaiVideoStoreOnce            sync.Once
+	openaiVideoStore                *openaivideo.Store
+	openaiVideoOptInCache           openAIVideoGroupOptInCache
 	compositeResolver               *CompositeRouteResolver
 	modelAvailabilityDiagnosisCache modelAvailabilityDiagnosisCache
 	accountRepo                     AccountRepository
@@ -871,6 +876,9 @@ func (s *OpenAIGatewayService) CloseOpenAIWSPool() {
 	}
 	if s.openaiWSPool != nil {
 		s.openaiWSPool.Close()
+	}
+	if store := s.VideoStore(); store != nil {
+		store.Stop()
 	}
 }
 
@@ -1360,6 +1368,9 @@ func hashSensitiveValueForLog(raw string) string {
 
 // GetAccessToken gets the access token for an OpenAI account
 func (s *OpenAIGatewayService) GetAccessToken(ctx context.Context, account *Account) (string, string, error) {
+	if err := checkOpenAIDispatch(ctx); err != nil {
+		return "", "", err
+	}
 	if account.IsShadow() {
 		credAccount, err := resolveCredentialAccount(ctx, s.accountRepo, account)
 		if err != nil {

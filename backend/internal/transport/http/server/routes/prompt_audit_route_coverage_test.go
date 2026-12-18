@@ -52,6 +52,7 @@ func TestEveryGatewayPOSTRouteIsClassifiedForPromptAuditCoverage(t *testing.T) {
 		"/cachedContents":           {"gemini_cached_contents_handler.go"},
 	}
 	excluded := map[string]string{
+		"/files":                     "stages an authenticated video attachment without executing a model request",
 		"/messages/count_tokens":     "tokenization only; it does not execute a model request",
 		"/images/batches/:id/cancel": "control-plane cancellation with no user prompt",
 	}

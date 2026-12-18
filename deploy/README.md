@@ -847,3 +847,9 @@ Compose 用户修改 `.env` 后，在部署目录执行 `docker compose up -d su
 
 源码构建的 Vue/词表类型图使用 4 GiB Node build heap，构建环境需为 Go、Node 和系统保留足够内存。
 可用 `docker build --build-arg NODE_BUILD_OPTIONS=--max-old-space-size=4096 .` 显式设置；该参数仅用于前端编译。
+
+## 视频理解和静态资源
+
+`gateway.codex_video_read_bridge_enabled` 默认关闭。显式账号设置优先，其次为启用渠道的设置，最后使用全局值。设置 `gateway.codex_video_read_staging_disabled` 可强制停用暂存。上传、引用和删除须路由到同一实例，文件只在内存中保存，重启后需要重新上传。默认总容量 128 MiB，每个调用方 64 MiB，包含在途上传。
+
+静态资源加速默认关闭。仅将部署方控制的 HTTPS 根地址加入 `server.frontend_asset_origins`，确保静态资源与应用构建版本一致并保留本地回退。单实例本地资源预算使用 `server.local_asset_kib_per_second` 和 `server.local_asset_max_inflight`，零表示不限。
