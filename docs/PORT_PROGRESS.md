@@ -1590,9 +1590,7 @@ Local start `9ef4a3ff1`, upstream range `874e1b337..b0d971761`. The first-parent
 
 - 集成分支 `sync/dual-upstream-20261218`，冻结 W `bbdd6de93857a7c3c1a678488f9a963ba4406896` 和 N `bf5be384a8fe050be86a554b4c9f37468a96f8cc`。
 - 来源普通提交 W 57、N 973，共同项 57 已关联，语义覆盖仍待逐条核验。
-- 共享协议修复已本地提交 `ee8b32dc7e`，其他适配尚在验收。
-- 前端第三轮全量测试、类型检查、lint、构建和 make test-frontend 通过。构建存在大包警告。
-- 后端第一次全量 unit 失败，清理函数测试参数、设置契约、上传路由审计分类和绑定计费回归正在修复。
-- OAuth Desktop 和完整工具历史重试仍有缺口，正在适配。
-- 未完成隔离集成和迁移验证，未合入目标分支，未推送或部署。
-- 证据入口见 `diagnostics/dual-upstream-20261218/PROGRESS.md`。历史 P7 结论保留各自的适用范围。
+- 代码检查点 `f5048739ef` 已在本地集成分支提交，覆盖媒体工坊、视频、网关、通知、区域资源、pgx 和站间迁移等改动。
+- `make test-backend` 返回 0 issues，unit 和隔离 integration 全量通过。前端全量 612 文件、4301 项通过，make test-frontend 343 项通过。生产镜像构建成功，未部署。
+- 迁移 391–395 将隔离库已应用记录从 363 增至 368，重复初始化和旧版初始化均未更改原记录。混合版本业务读写、故障恢复和来源语义核验仍待完成。
+- 详见[本轮验收记录](../diagnostics/dual-upstream-20261218/README.md)。未合入 main，未推送。

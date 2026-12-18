@@ -81,14 +81,16 @@ def main():
             item["reason"] = "Identical source commit or exact patch hash shared with W. Local semantic coverage remains pending."
     write("UPSTREAM_W.json", w)
     write("UPSTREAM_N.json", n)
-    write("RESOLUTIONS.json", dict(local_baseline=L, w_head=W, n_head=N,
-          status="pending", capability_complete=False,
-          ordinary_w_commits=len(w["commits"]), ordinary_n_commits=len(n["commits"]),
-          exact_shared_commits=sum(x["duplicate_of"] is not None for x in n["commits"]),
-          resolutions=[],
-          notes=["No inventoried item is marked implemented by this script.",
-                 "Historical W/local adaptation ledgers must be compared during semantic review.",
-                 "A commit title or matching path alone is insufficient evidence of local coverage."]))
+    # Preserve human review evidence when rebuilding the same frozen inventory.
+    if not (OUT / "RESOLUTIONS.json").exists():
+        write("RESOLUTIONS.json", dict(local_baseline=L, w_head=W, n_head=N,
+              status="pending", capability_complete=False,
+              ordinary_w_commits=len(w["commits"]), ordinary_n_commits=len(n["commits"]),
+              exact_shared_commits=sum(x["duplicate_of"] is not None for x in n["commits"]),
+              resolutions=[],
+              notes=["No inventoried item is marked implemented by this script.",
+                     "Historical W/local adaptation ledgers must be compared during semantic review.",
+                     "A commit title or matching path alone is insufficient evidence of local coverage."]))
     print(json.dumps(dict(w=len(w["commits"]), n=len(n["commits"]),
                          duplicates=sum(x["duplicate_of"] is not None for x in n["commits"]))))
 

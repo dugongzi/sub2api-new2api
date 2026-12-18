@@ -23,11 +23,25 @@
 
 ## 6. 配置和迁移
 
-测试仅使用独立网络 dual-upstream-test-20261218 及专用 PostgreSQL 和 Redis。repository 集成测试在空库通过，耗时 60.756 秒。复用该库导致全量测试读到前轮账号，后续每轮使用新数据库。基线升级、混合版本与回滚尚待验证。
+仅在专用 Docker 网络中使用 PostgreSQL 18、Redis 8，每轮仓储测试创建空数据库。基线 c0c7121fc 的迁移初始化产生 363 条记录；0d0a13f148 执行 391–395 后为 368 条。重复初始化和旧版初始化后仍为 368 条，原 363 条的文件名、校验值和执行时间摘要均为 21f213a22ab2f68f9930393affdcd6cd。upgrade-3.log 中的 no tests to run 是有意仅运行 repository TestMain 和 SQL 复核，未模拟运行中故障。
 
 ## 7. 全量验收
 
-早期失败保留在本地 unit-full-1.log、unit-full-2.log、unit-full-3.log 和 integration-full-1.log。布局脚本修复 CRLF 处理并拆分超长文件后，make-test-backend-3.log 已进入 go test。原始日志仅保留在本地，避免提交敏感数据。
+后端代码 f5048739ef686b4297a6fa04a8b2d1f405353296，Docker Go 1.27.5。前端和生成输入自 0d0a13f148 后未变。表中命令均退出 0。原始日志仅保留在本地。
+
+| 工作目录 | 命令 | 日志及关键输出 |
+| --- | --- | --- |
+| 根目录 | `make test-backend` | make-test-backend-15.log，service 173.729s，golangci-lint v2.14.0 返回 0 issues |
+| backend | `go test -tags=unit ./...` | unit-full-13.log，service 319.214s，repository 14.189s |
+| backend | `go test -tags=integration ./... -timeout 20m -count=1` | integration-full-10.log，service 171.814s，repository 50.682s |
+| backend | `go test -tags=integration ./internal/modules/sitemigration ./internal/shared/migrationhttp -count=1 -timeout 10m` | 独立测试库启用 SITE_MIGRATION_TEST_BOOTSTRAP，site-integration-2.log，5.275s、0.011s |
+| 根目录 | `make test-frontend` | migration-make-front-1.log，lint、类型检查及 31 文件 343 项通过 |
+| frontend | `pnpm run test:run` | migration-front-2.log，612 文件 4301 项通过 |
+| backend | `make generate` | generate-3.log，忽略行尾差异后 Ent、Wire、go.mod、go.sum 均一致 |
+| 根目录 | `docker build --progress=plain -t sub2api-dual-verification:f5048739ef -` | production-build-5.log，输入为 Git 归档的 Dockerfile、.dockerignore、backend、frontend、docs/legal 和 deploy/docker-entrypoint.sh，#45 DONE 6.0s |
+| 根目录 | `git diff --check c0c7121fc HEAD` | 无输出 |
+
+历史失败包括 unit-full-1.log、integration-full-1.log、migration-front-1.log 和 make-test-backend-13.log。静态分析例外只用于固定可执行文件降权及 NewGCMWithRandomNonce 的空 nonce 参数，见源码。未推送镜像。来源语义审查、混合版本业务读写和故障回退演练仍待完成。
 
 ## 8. 最终验收清单
 

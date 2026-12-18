@@ -2,12 +2,1121 @@
   "local_baseline": "c0c7121fcda033db5e46a84cc825c13395de5aa7",
   "w_head": "bbdd6de93857a7c3c1a678488f9a963ba4406896",
   "n_head": "bf5be384a8fe050be86a554b4c9f37468a96f8cc",
-  "status": "pending",
+  "status": "review-in-progress",
   "capability_complete": false,
   "ordinary_w_commits": 57,
   "ordinary_n_commits": 973,
   "exact_shared_commits": 57,
-  "resolutions": [],
+  "resolutions": [
+    {
+      "source": "W",
+      "source_sha": "f4b550f2e56253f839b51b1699ce2ff6cbe1061c",
+      "pr": [],
+      "net_diff_sha256": "028e0e0bd083591f0feca5b53ce594f7cdad15592f7a5085e8afe32815b5a310",
+      "decision": "adaptation-under-review",
+      "reason": "shared/apicompat and shared/antigravity",
+      "local_commit": "ee8b32dc7e62e80bf9c8ba979423976b1792a199",
+      "evidence": [
+        "gateway-shared-race.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "f80c2771232b78cc1d67e9a8f5f9b5d8b79e3086",
+      "pr": [],
+      "net_diff_sha256": "795fd31453b6a5616f6e4e3c4f851c2c268e96ed199dca67230dabb25207baed",
+      "decision": "adaptation-under-review",
+      "reason": "shared/apicompat and shared/antigravity",
+      "local_commit": "ee8b32dc7e62e80bf9c8ba979423976b1792a199",
+      "evidence": [
+        "gateway-shared-race.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "47f4f412d9eb674f69bbb6b82bfc182f0123c201",
+      "pr": [],
+      "net_diff_sha256": "2d2e3dc159de42ebadb010d5d46998ced1b687d4f11c654e88a51a4a68dfaf45",
+      "decision": "adaptation-under-review",
+      "reason": "shared/apicompat and shared/antigravity",
+      "local_commit": "ee8b32dc7e62e80bf9c8ba979423976b1792a199",
+      "evidence": [
+        "gateway-shared-race.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "826ff2a70b99dec2f59954d6e49eeb45ab96e0bd",
+      "pr": [],
+      "net_diff_sha256": "bb69f3604547df53801a15d4f66d0489f8ad725e57018b22b883df26ad58ff3e",
+      "decision": "adaptation-under-review",
+      "reason": "shared/apicompat and shared/antigravity",
+      "local_commit": "ee8b32dc7e62e80bf9c8ba979423976b1792a199",
+      "evidence": [
+        "gateway-shared-race.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "d408be9436b43d524f39c877574e6f1d8ccc62ee",
+      "pr": [],
+      "net_diff_sha256": "9df7aa096cd8161a34d0957347442821c66c29dfaeaaa486b90adca7e77aa934",
+      "decision": "adaptation-under-review",
+      "reason": "provider validation, rate limits and model discovery",
+      "local_commit": "641d800587aa6b3633e359adecdec2f3c7b5bd58",
+      "evidence": [
+        "remaining-5.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "cfc9136e25acdf0cc4246b71a42a5c27c82ced5a",
+      "pr": [],
+      "net_diff_sha256": "8b471caa5349ca72e0dee9406efec040f065831f4cc3b8b89b8e9b4d2b6b3867",
+      "decision": "adaptation-under-review",
+      "reason": "provider validation, rate limits and model discovery",
+      "local_commit": "641d800587aa6b3633e359adecdec2f3c7b5bd58",
+      "evidence": [
+        "remaining-5.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "cb6bbc2d2de701b6a837d274e88b7a760553e35e",
+      "pr": [],
+      "net_diff_sha256": "3faab7ba2696de5603ecba85e1a67694a8b627c919fde1f5186d00e18003a4b7",
+      "decision": "adaptation-under-review",
+      "reason": "provider validation, rate limits and model discovery",
+      "local_commit": "641d800587aa6b3633e359adecdec2f3c7b5bd58",
+      "evidence": [
+        "remaining-5.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "f875f6269fcdb201c621ef934f2ce6fd268c6d88",
+      "pr": [],
+      "net_diff_sha256": "4ebbabf8ac959354c9d98498074a3a7354b090aaae5cb1973d3c58c68f9bcea8",
+      "decision": "adaptation-under-review",
+      "reason": "provider validation, rate limits and model discovery",
+      "local_commit": "641d800587aa6b3633e359adecdec2f3c7b5bd58",
+      "evidence": [
+        "remaining-5.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "c4032085a85fe1550c45473c0761ea88ce549591",
+      "pr": [],
+      "net_diff_sha256": "e52b5e04a24f2eb9e507e27c5273ff78b9332821d70bac83f39849e4f772246d",
+      "decision": "adaptation-under-review",
+      "reason": "provider validation, rate limits and model discovery",
+      "local_commit": "641d800587aa6b3633e359adecdec2f3c7b5bd58",
+      "evidence": [
+        "remaining-5.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "8a837060ccfdf21e35ec2f43b826044fef83d302",
+      "pr": [],
+      "net_diff_sha256": "9978a649780c9e2d80f3e461c4fffb4243f780e5a8ffef262b5dc2f6d7babb9e",
+      "decision": "adaptation-under-review",
+      "reason": "provider validation, rate limits and model discovery",
+      "local_commit": "641d800587aa6b3633e359adecdec2f3c7b5bd58",
+      "evidence": [
+        "remaining-5.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "328009bd1c12edca3c139d934693e8f138d87000",
+      "pr": [],
+      "net_diff_sha256": "57a2fcae0f173b54235a838b93fc580d3a991d397fbe04f4548449164d655512",
+      "decision": "adaptation-under-review",
+      "reason": "provider validation, rate limits and model discovery",
+      "local_commit": "641d800587aa6b3633e359adecdec2f3c7b5bd58",
+      "evidence": [
+        "remaining-5.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "8545aa116438e294bae347470eda460e3927bcdd",
+      "pr": [],
+      "net_diff_sha256": "f009990e5ffae8191ae1a9b33f789f5f6c61143a73c70ba36b3916e9926fbe66",
+      "decision": "adaptation-under-review",
+      "reason": "provider validation, rate limits and model discovery",
+      "local_commit": "641d800587aa6b3633e359adecdec2f3c7b5bd58",
+      "evidence": [
+        "remaining-5.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "6becd15b920307789d0f14b5af3247577f1f902d",
+      "pr": [],
+      "net_diff_sha256": "bfe5bea94836147d7a8554f5136c7c7998fc38f0f0861c62124871e9af8e1e38",
+      "decision": "adaptation-under-review",
+      "reason": "provider validation, rate limits and model discovery",
+      "local_commit": "641d800587aa6b3633e359adecdec2f3c7b5bd58",
+      "evidence": [
+        "remaining-5.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "f1394d5201957d7a0444e4fdcfbe9f8f785f0404",
+      "pr": [],
+      "net_diff_sha256": "f553faef2e0acaaa71ab153d26e2c1ac7d0993a953ff01bc175458b3ad2fb3a1",
+      "decision": "adaptation-under-review",
+      "reason": "provider validation, rate limits and model discovery",
+      "local_commit": "641d800587aa6b3633e359adecdec2f3c7b5bd58",
+      "evidence": [
+        "remaining-5.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "e1638c0b19a08f70095fa4deb4b620b61314224a",
+      "pr": [],
+      "net_diff_sha256": "44eb543558b26232daa3f5e232bcaba681de3c928c17afa42d82d9e4a52b5974",
+      "decision": "adaptation-under-review",
+      "reason": "provider validation, rate limits and model discovery",
+      "local_commit": "641d800587aa6b3633e359adecdec2f3c7b5bd58",
+      "evidence": [
+        "remaining-5.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "b3cdc293f60f47ab3b1c658146c521ec72068c51",
+      "pr": [],
+      "net_diff_sha256": "9daa159ed87629056c9c0e4579d92ff36df342bd337ff8bc2a2859cce8262cb2",
+      "decision": "adaptation-under-review",
+      "reason": "provider validation, rate limits and model discovery",
+      "local_commit": "641d800587aa6b3633e359adecdec2f3c7b5bd58",
+      "evidence": [
+        "remaining-5.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "d1c127daec030e6acfac74eb755b93abfb268bb5",
+      "pr": [],
+      "net_diff_sha256": "b04b95fe59a88674d218015a5ac767efcd826a2af4bc260652226c2543d18c55",
+      "decision": "adaptation-under-review",
+      "reason": "model catalog and Claude session isolation",
+      "local_commit": "4bfe0aa8f4e72dcd2976ae8fe2541f4f3cc1816c",
+      "evidence": [
+        "unit-full-7.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "3804ed8dfd0fe0213425dd8b9171cd327f7153a8",
+      "pr": [],
+      "net_diff_sha256": "0cae9e37519a75dbd84d6ca1530c6c082416607b9f8fd88ea24f098b6d887e63",
+      "decision": "adaptation-under-review",
+      "reason": "model catalog and Claude session isolation",
+      "local_commit": "4bfe0aa8f4e72dcd2976ae8fe2541f4f3cc1816c",
+      "evidence": [
+        "unit-full-7.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "729156503a54f4b3f71aaa7c0126e4efd0ca2bf7",
+      "pr": [],
+      "net_diff_sha256": "3c7c409aa143ffc48a7099fa8686b52240b97da2f2cc454ab3ae6e6e054a8d36",
+      "decision": "adaptation-under-review",
+      "reason": "model catalog and Claude session isolation",
+      "local_commit": "4bfe0aa8f4e72dcd2976ae8fe2541f4f3cc1816c",
+      "evidence": [
+        "unit-full-7.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "6cd4d77e692fe564ca18c14a04b04416b94a2e73",
+      "pr": [],
+      "net_diff_sha256": "8e3ad97427089dba31e6ac09bb2b09d0fe1a268a99d8a305eb4f141e48324781",
+      "decision": "adaptation-under-review",
+      "reason": "model catalog and Claude session isolation",
+      "local_commit": "4bfe0aa8f4e72dcd2976ae8fe2541f4f3cc1816c",
+      "evidence": [
+        "unit-full-7.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "20d35cb53f480c704ec8c5808b8f1033cc2a2edb",
+      "pr": [],
+      "net_diff_sha256": "0be4a18ec17e085674cf2f858f7f4bdec1b1a6c5708fcb715a4cef20bf51b2f5",
+      "decision": "adaptation-under-review",
+      "reason": "model catalog and Claude session isolation",
+      "local_commit": "4bfe0aa8f4e72dcd2976ae8fe2541f4f3cc1816c",
+      "evidence": [
+        "unit-full-7.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "62f5921c0b450d3973310c5875c1dd340deba64e",
+      "pr": [],
+      "net_diff_sha256": "20debbb53647528a1cc715849eb190cc7640e5a40a9fae6c5c9faf8393a7fc7e",
+      "decision": "adaptation-under-review",
+      "reason": "usage cleanup, route title and client import",
+      "local_commit": "8b75b31d4cfdd5a34914b3ef54a87beb90d7ad94",
+      "evidence": [
+        "frontend-test-run-3.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "5ffae099e34a68c6968e0f80b9ce912c31da9c93",
+      "pr": [],
+      "net_diff_sha256": "30adc507387dc0d4ffa4b814cd02189a9c7e67b4db5f3bddf18af0cecf6196ac",
+      "decision": "adaptation-under-review",
+      "reason": "usage cleanup, route title and client import",
+      "local_commit": "8b75b31d4cfdd5a34914b3ef54a87beb90d7ad94",
+      "evidence": [
+        "frontend-test-run-3.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "b4174c706ce874830813154ebfb16974d82a14e2",
+      "pr": [],
+      "net_diff_sha256": "107eab56f2605444f657b85115faf4140194560f218ebd0534f829716e1c3842",
+      "decision": "adaptation-under-review",
+      "reason": "usage cleanup, route title and client import",
+      "local_commit": "8b75b31d4cfdd5a34914b3ef54a87beb90d7ad94",
+      "evidence": [
+        "frontend-test-run-3.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "5a98decdb423ffeb9b4109d90c5c9f6abbc423e3",
+      "pr": [],
+      "net_diff_sha256": "0dffe1fdd85bd332d3b07139bdf0662afa5b4a4bc2ff713893f7fbac1c6e971e",
+      "decision": "adaptation-under-review",
+      "reason": "usage cleanup, route title and client import",
+      "local_commit": "8b75b31d4cfdd5a34914b3ef54a87beb90d7ad94",
+      "evidence": [
+        "frontend-test-run-3.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "7c8c0d7df849d7de3380364f8b52b977c6c04b1c",
+      "pr": [],
+      "net_diff_sha256": "0cae07620494a74cda88cd65a8c7af3bc0677595ffbcee2e01cb651a23775fad",
+      "decision": "adaptation-under-review",
+      "reason": "usage cleanup, route title and client import",
+      "local_commit": "8b75b31d4cfdd5a34914b3ef54a87beb90d7ad94",
+      "evidence": [
+        "frontend-test-run-3.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "f168dfea4b1de77cc9c304218b95225bc60bdf42",
+      "pr": [],
+      "net_diff_sha256": "b92c89817a2f42cee9596af2a13b5b6b55885687dcfb5b2c7d758f04f2e57023",
+      "decision": "adaptation-under-review",
+      "reason": "frontend manifest",
+      "local_commit": "f07dbcb94e22b25772f57f53e68c76b78df704f8",
+      "evidence": [
+        "frontend-build-3.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "edd73aa39475c3b00605519f498063081dc30953",
+      "pr": [],
+      "net_diff_sha256": "bb7a468f067028cdd6fb052f3db0c597a058e06e4486c3bd4fad1fe47b69279c",
+      "decision": "adaptation-under-review",
+      "reason": "Messages stream interruptions",
+      "local_commit": "fab525bf50313d2b02157663a1dc561df79eb7a4",
+      "evidence": [
+        "interruptions-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "7703290398fff2aba1cbc3e9b4c01456f6ffdecd",
+      "pr": [],
+      "net_diff_sha256": "4466ca0e6db757f50c6b8a82f8cac9b3cb38f03f996915cc00c78e04c570a638",
+      "decision": "adaptation-under-review",
+      "reason": "disconnect and committed usage",
+      "local_commit": "d9385d9aa00034e1535fbe5ec5a1829fdc982cdd",
+      "evidence": [
+        "unit-full-7.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "0b162c6e108950c54a498a4e577ebb8ce758c9e2",
+      "pr": [],
+      "net_diff_sha256": "67f247f0b0248dc6130682fbb8a38b37cef367eb6373416dd109fdd3c7750955",
+      "decision": "adaptation-under-review",
+      "reason": "disconnect and committed usage",
+      "local_commit": "d9385d9aa00034e1535fbe5ec5a1829fdc982cdd",
+      "evidence": [
+        "unit-full-7.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "481fad1e73fa82abcd28fc27d2a27b3c4580983b",
+      "pr": [],
+      "net_diff_sha256": "24228111e0cac1da9a03c9b78a0465f5c8eb337a27641a1936b22a2cca3faebb",
+      "decision": "adaptation-under-review",
+      "reason": "disconnect and committed usage",
+      "local_commit": "d9385d9aa00034e1535fbe5ec5a1829fdc982cdd",
+      "evidence": [
+        "unit-full-7.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "a2a619c46188e148dea7700dc477c468efac83f2",
+      "pr": [],
+      "net_diff_sha256": "107cc825d54c3a1c823e622231488061aa03e846b262aeb9b7def09c95e8888a",
+      "decision": "adaptation-under-review",
+      "reason": "active effort and developer prefix",
+      "local_commit": "76355b67bec514a16e575c133191b4251baa1b10",
+      "evidence": [
+        "effort-2.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "c4b72d454b57fec48d34d3a56cb9edd83264f87e",
+      "pr": [],
+      "net_diff_sha256": "f758eeff271fb360f8a1ab1a5eb30c76a8d368c4612f0b6d557a58a1d936f35d",
+      "decision": "adaptation-under-review",
+      "reason": "active effort and developer prefix",
+      "local_commit": "76355b67bec514a16e575c133191b4251baa1b10",
+      "evidence": [
+        "effort-2.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "e86e168009eee6ee31ae960d476d63999f418e7d",
+      "pr": [],
+      "net_diff_sha256": "ab53179af7826d17d23e5e3c96be188ba6390270dca28b4029bae31074fba5a5",
+      "decision": "adaptation-under-review",
+      "reason": "active effort and developer prefix",
+      "local_commit": "76355b67bec514a16e575c133191b4251baa1b10",
+      "evidence": [
+        "effort-2.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "47624d075df8dae45d48d2f2488a0bcd25bd7b33",
+      "pr": [],
+      "net_diff_sha256": "08dede260b58f169ea92440eeee843118d4efd1840235a7ef9b48090e10fb01e",
+      "decision": "adaptation-under-review",
+      "reason": "active effort and developer prefix",
+      "local_commit": "76355b67bec514a16e575c133191b4251baa1b10",
+      "evidence": [
+        "effort-2.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "449d86d28df48f61ae8be769e23ff1b2fef159af",
+      "pr": [],
+      "net_diff_sha256": "0551755da54d333732a2427a876bc878d77dc4d88759041e0964dc8fef8d2e3b",
+      "decision": "adaptation-under-review",
+      "reason": "active effort and developer prefix",
+      "local_commit": "76355b67bec514a16e575c133191b4251baa1b10",
+      "evidence": [
+        "effort-2.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "3db3dff9ff0588e3ac967b91ec176700fd475270",
+      "pr": [],
+      "net_diff_sha256": "fba21fce46d3626a96f07e68b80afd94488df1aca673e6ff590fbbb12d8ea319",
+      "decision": "adaptation-under-review",
+      "reason": "video bridge, scheduling and turn usage",
+      "local_commit": "f2928be8523229e123c1ac1e5cc99270cd6f89d3",
+      "evidence": [
+        "integration-full-4.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "73c3168ec3936ab814c1b66eeebb905ed0e89735",
+      "pr": [],
+      "net_diff_sha256": "3dc42d9037549d08a92a0e6e3a3ce251dfbf37a9cbd32272ddaabc1a2f0c8f20",
+      "decision": "adaptation-under-review",
+      "reason": "video bridge, scheduling and turn usage",
+      "local_commit": "f2928be8523229e123c1ac1e5cc99270cd6f89d3",
+      "evidence": [
+        "integration-full-4.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "acc1a5502a2051f1ed0f400c2a817ade438cd935",
+      "pr": [],
+      "net_diff_sha256": "920004da5386868b2a09599d2eb21f99da08e430633eb90a68ca69b4bfdd21c4",
+      "decision": "adaptation-under-review",
+      "reason": "video bridge, scheduling and turn usage",
+      "local_commit": "f2928be8523229e123c1ac1e5cc99270cd6f89d3",
+      "evidence": [
+        "integration-full-4.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "28d44250718808b57e57c02581f7a3e41a4a3e47",
+      "pr": [],
+      "net_diff_sha256": "a5b36d63a21dfa2a90aecd27d3825d96a0fc9732ebbcbcd2ec86939b044c85b5",
+      "decision": "adaptation-under-review",
+      "reason": "video bridge, scheduling and turn usage",
+      "local_commit": "f2928be8523229e123c1ac1e5cc99270cd6f89d3",
+      "evidence": [
+        "integration-full-4.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "f031a2691db2e345a9aa096ebb8d4af59412e61b",
+      "pr": [],
+      "net_diff_sha256": "94d455d584ac4f67a2da673077f69d4a4b72ef44991a0200fd812cbaff95b919",
+      "decision": "adaptation-under-review",
+      "reason": "video bridge, scheduling and turn usage",
+      "local_commit": "f2928be8523229e123c1ac1e5cc99270cd6f89d3",
+      "evidence": [
+        "integration-full-4.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "8a64a77ef0e7d767cfa05301ed22defa9e508fe2",
+      "pr": [],
+      "net_diff_sha256": "e35a43147a8b98dac17b860f18bcd650c743332b166cba63b525a151175ef56e",
+      "decision": "adaptation-under-review",
+      "reason": "video bridge, scheduling and turn usage",
+      "local_commit": "f2928be8523229e123c1ac1e5cc99270cd6f89d3",
+      "evidence": [
+        "integration-full-4.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "d7117ec5c3a479b766c50d0cafd8e50911186c39",
+      "pr": [],
+      "net_diff_sha256": "d4c3910a4546cad64141e629348b814216b54073b0e7e979d0a434e2247c55d1",
+      "decision": "adaptation-under-review",
+      "reason": "video bridge, scheduling and turn usage",
+      "local_commit": "f2928be8523229e123c1ac1e5cc99270cd6f89d3",
+      "evidence": [
+        "integration-full-4.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "6e253aa163b3ce443a56d88ca78a9a3e1f7fd2ee",
+      "pr": [],
+      "net_diff_sha256": "f556e1024bb2a73c2fb39047c147f3b933b83806d83f30c24e98b7cf4c3c8a4d",
+      "decision": "adaptation-under-review",
+      "reason": "video bridge, scheduling and turn usage",
+      "local_commit": "f2928be8523229e123c1ac1e5cc99270cd6f89d3",
+      "evidence": [
+        "integration-full-4.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "9e72149cbea49d29ff0757406389eaf3c487f611",
+      "pr": [],
+      "net_diff_sha256": "889945bbd0a50f30bbda5b613dcb38ddf8b62a88ca1955affb2ed7189bd30e58",
+      "decision": "adaptation-under-review",
+      "reason": "account opt-in invalidation and Redis projection",
+      "local_commit": "af1e6d2cf820b4a2e92fa0519ba471a1b4357158",
+      "evidence": [
+        "integration-full-5.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "313fd60fa867259fe9b6f520137c62af6141a16b",
+      "pr": [],
+      "net_diff_sha256": "cf0a7d60a87a9104c1f2dda31453f73933d337ed44a8782cc6abd7ff1df15cfe",
+      "decision": "adaptation-under-review",
+      "reason": "final sticky snapshot and transport eligibility",
+      "local_commit": "727115333afd22cde0a355ab488950c5e065dca9",
+      "evidence": [
+        "sticky-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "b13c8634d8fe4b173e317aad56f7d3d7006fcf56",
+      "pr": [],
+      "net_diff_sha256": "8d0e62b722ee4afe459356aa0e868fd054cef7ee5712792a0a9a5c305b1b6d5a",
+      "decision": "adaptation-under-review",
+      "reason": "final sticky snapshot and transport eligibility",
+      "local_commit": "727115333afd22cde0a355ab488950c5e065dca9",
+      "evidence": [
+        "sticky-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "96524c6aa36067654fb53540e1ddefbf2efe9572",
+      "pr": [],
+      "net_diff_sha256": "bea7fe620686a5a5c637161c70aa3a60b7aff4d6c1dacc2a5b018668d78126c0",
+      "decision": "adaptation-under-review",
+      "reason": "tool IDs and in-band failure handling",
+      "local_commit": "228932dd5265055de4b2cfd5e74560e1adb917a8",
+      "evidence": [
+        "ids-2.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "74d0e9f5f92941b7190198aa0181a35ba744255b",
+      "pr": [],
+      "net_diff_sha256": "143fe532a239fe54376468bbb0f5d2563bae3440cf28dbed2ce0a90d00efeddb",
+      "decision": "adaptation-under-review",
+      "reason": "tool IDs and in-band failure handling",
+      "local_commit": "228932dd5265055de4b2cfd5e74560e1adb917a8",
+      "evidence": [
+        "ids-2.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "3c7625de071ece2c83993883afb7e37f947b2af4",
+      "pr": [],
+      "net_diff_sha256": "8c7475c5f6450aa973fdc7301b195e7ff522d761eedacf1603f6b018abb37120",
+      "decision": "adaptation-under-review",
+      "reason": "compaction TTL",
+      "local_commit": "64295f9fc094cb7c02f0014b05f62e4adc9eb612",
+      "evidence": [
+        "security-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "baabe595d0a90d58c017ff5462132b6b3b63ad7e",
+      "pr": [],
+      "net_diff_sha256": "02e6dedbe2a81eea8ae7d4a5dc47a5f753fd4661d5118ffda6a1e321a68307a6",
+      "decision": "adaptation-under-review",
+      "reason": "compact fallback, Chat idle timeout and catalog",
+      "local_commit": "a61b6921be09b897ec1b63a87f1d4426b8d3a00e",
+      "evidence": [
+        "idle-3.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "6b8dc4d02dc7a5e129278aea77e42ca641d21402",
+      "pr": [],
+      "net_diff_sha256": "7279c3dbef2393d8ae7222fef386a8f25c3c86d7ff7ceb9100a993a461836799",
+      "decision": "adaptation-under-review",
+      "reason": "compact fallback, Chat idle timeout and catalog",
+      "local_commit": "a61b6921be09b897ec1b63a87f1d4426b8d3a00e",
+      "evidence": [
+        "idle-3.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "068165ae8bc99a0c226bd983f7d15b53c58d0791",
+      "pr": [],
+      "net_diff_sha256": "9ede820987281b5eb2144d2f9baf6b81a27704bc9fc31501c95865afa77b0099",
+      "decision": "adaptation-under-review",
+      "reason": "compact fallback, Chat idle timeout and catalog",
+      "local_commit": "a61b6921be09b897ec1b63a87f1d4426b8d3a00e",
+      "evidence": [
+        "idle-3.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "ec29d716b0421698e11c1f1eb28be6b472927940",
+      "pr": [],
+      "net_diff_sha256": "d29ade4b7cb53b8932f5594b8c87200c0dc858a02a8e66eef9bae8ef91d76a74",
+      "decision": "adaptation-under-review",
+      "reason": "Redis readiness",
+      "local_commit": "a61b6921be09b897ec1b63a87f1d4426b8d3a00e",
+      "evidence": [
+        "integration-full-5.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "f280b6833b20ac441f80d26f83a5719762cfa689",
+      "pr": [],
+      "net_diff_sha256": "0e52ff8cf7ff99382d485c1c76642e21f795591461263e10f4f2c1d7b12fcd6a",
+      "decision": "adaptation-under-review",
+      "reason": "version floor with manual override",
+      "local_commit": "82926a81bb43902328c3645138a70dedd35808e1",
+      "evidence": [
+        "unit-full-8.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "b825f226be9efb12760626e8d807d38ab4060582",
+      "pr": [],
+      "net_diff_sha256": "61b8238f2e7653355161013dd02505bed6b42f9a95926a8996e2513b41314c2e",
+      "decision": "adaptation-under-review",
+      "reason": "key usage ring",
+      "local_commit": "d1e21dc8aae39f2cc9f4de8fc31f0fa27514feac",
+      "evidence": [
+        "frontend-test-run-3.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "W",
+      "source_sha": "bbdd6de93857a7c3c1a678488f9a963ba4406896",
+      "pr": [],
+      "net_diff_sha256": "d0ec93188cbae75fd8dee8bf1584dfc199b0b3b64f890c26c3807bbc1a85ee7b",
+      "decision": "retain-local",
+      "reason": "retain local fork version, no release requested",
+      "local_commit": "c0c7121fcda033db5e46a84cc825c13395de5aa7",
+      "evidence": [
+        "git diff c0c7121fc HEAD -- backend/cmd/server/VERSION"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "caed54441b5ac9fc4e9d1f5d6e9028f17e46e303",
+      "pr": [
+        268
+      ],
+      "net_diff_sha256": "7446afef76f323b922dcfefdb4e802b77a95de71a72c98ae281a03f607c97ea8",
+      "decision": "adaptation-under-review",
+      "reason": "pgx stdlib, COPY, arrays, local setup and database pools",
+      "local_commit": "c9fde89e1891ba562379b29da264b85c94475c02",
+      "evidence": [
+        "integration-full-9.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "90a938148d93cf7357f583de861770d5486da718",
+      "pr": [],
+      "net_diff_sha256": "b352e50de119a4a1a8930bc7f94f05ee7e180b457416de9e170a9fc0260646fa",
+      "decision": "adaptation-under-review",
+      "reason": "pgx stdlib, COPY, arrays, local setup and database pools",
+      "local_commit": "c9fde89e1891ba562379b29da264b85c94475c02",
+      "evidence": [
+        "integration-full-9.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "b15c820783435e823ebada28a8c788236968153a",
+      "pr": [],
+      "net_diff_sha256": "6b516273aa2941c5ef5e314d0f2d7d6a700edf1016b6d7cafaa1aeb08b446c44",
+      "decision": "adaptation-under-review",
+      "reason": "capacity errors and recovery heartbeats",
+      "local_commit": "c3384c189b5ae10ab3617fc67b79acf5a466f129",
+      "evidence": [
+        "capacity-2.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "a77a11edbc5fe73fe506878f433e4acb0ff3a65a",
+      "pr": [
+        224
+      ],
+      "net_diff_sha256": "d378753fd097a39494a4e90600c7c20a4b8e0a74e357ce249a141a7f043f0efd",
+      "decision": "adaptation-under-review",
+      "reason": "site migration console, CLI, scoped grants, encryption and user key recovery",
+      "local_commit": "0d0a13f1483a02e48ac3cd0783982a3ae6cf9a5e",
+      "evidence": [
+        "site-integration-2.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "46a48c9da254c4208925563717069dc78598a732",
+      "pr": [
+        225
+      ],
+      "net_diff_sha256": "6e6269e529121890eee8471fd2f029f52a10dd1a40d817fb6cb66b408e92fa0b",
+      "decision": "adaptation-under-review",
+      "reason": "site migration console, CLI, scoped grants, encryption and user key recovery",
+      "local_commit": "0d0a13f1483a02e48ac3cd0783982a3ae6cf9a5e",
+      "evidence": [
+        "site-integration-2.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "a52ac36bb296ab75fbab43d5b240648695359b53",
+      "pr": [
+        226
+      ],
+      "net_diff_sha256": "3d6423d554b436b3b95881a88be117744a3d2438db1f95ac8be7a41d1bcc310d",
+      "decision": "adaptation-under-review",
+      "reason": "site migration console, CLI, scoped grants, encryption and user key recovery",
+      "local_commit": "0d0a13f1483a02e48ac3cd0783982a3ae6cf9a5e",
+      "evidence": [
+        "site-integration-2.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "da993d9abd5fdf1c13c66886acb4a906f8a4220b",
+      "pr": [
+        228
+      ],
+      "net_diff_sha256": "3fffedc4f60be2eef9e5b3a1004d559072f419028e349610546a8d9a59c5aedb",
+      "decision": "adaptation-under-review",
+      "reason": "site migration console, CLI, scoped grants, encryption and user key recovery",
+      "local_commit": "0d0a13f1483a02e48ac3cd0783982a3ae6cf9a5e",
+      "evidence": [
+        "site-integration-2.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "ff1613cd29a9f413f38d9826a53d11a6223a70cf",
+      "pr": [],
+      "net_diff_sha256": "bfb3091bdaf043b2b4e5fbd34d18604c6c57ad6c191f75553d5b3f0a5705c090",
+      "decision": "adaptation-under-review",
+      "reason": "site migration console, CLI, scoped grants, encryption and user key recovery",
+      "local_commit": "0d0a13f1483a02e48ac3cd0783982a3ae6cf9a5e",
+      "evidence": [
+        "site-integration-2.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "782843e7bf57635d08a3cd534489142690631819",
+      "pr": [],
+      "net_diff_sha256": "80dbed238f8aefc8f4e917c0a201db21c6c66b02d83bd8d5090708b61e5f3c49",
+      "decision": "adaptation-under-review",
+      "reason": "site migration console, CLI, scoped grants, encryption and user key recovery",
+      "local_commit": "0d0a13f1483a02e48ac3cd0783982a3ae6cf9a5e",
+      "evidence": [
+        "site-integration-2.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "8018474f54a61be7f2460d3fb54add74274cb619",
+      "pr": [],
+      "net_diff_sha256": "252d9f3b35b5f286526aebd830adc4950575f8e90d7046023df8aae0331c1d88",
+      "decision": "adaptation-under-review",
+      "reason": "site migration console, CLI, scoped grants, encryption and user key recovery",
+      "local_commit": "0d0a13f1483a02e48ac3cd0783982a3ae6cf9a5e",
+      "evidence": [
+        "site-integration-2.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "609f11528bfa81280be6d0cafef81de971880f24",
+      "pr": [],
+      "net_diff_sha256": "6f5b01b2a8074c6496da7995899ecd8f54fbae48908b0a22484acfd989b32ff3",
+      "decision": "adaptation-under-review",
+      "reason": "site migration console, CLI, scoped grants, encryption and user key recovery",
+      "local_commit": "0d0a13f1483a02e48ac3cd0783982a3ae6cf9a5e",
+      "evidence": [
+        "site-integration-2.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "758fd8aa89881baa029aa19ac61a12f7f00c3264",
+      "pr": [],
+      "net_diff_sha256": "3fffedc4f60be2eef9e5b3a1004d559072f419028e349610546a8d9a59c5aedb",
+      "decision": "adaptation-under-review",
+      "reason": "site migration console, CLI, scoped grants, encryption and user key recovery",
+      "local_commit": "0d0a13f1483a02e48ac3cd0783982a3ae6cf9a5e",
+      "evidence": [
+        "site-integration-2.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "04e2c6e84aaca615e5b0220ae4e43034058ed27b",
+      "pr": [],
+      "net_diff_sha256": "67d37c68262c7cf82201e3cf9dc109a9f97d1af36b3f34373e93eaec3974fed4",
+      "decision": "adaptation-under-review",
+      "reason": "media catalog and available groups, preserving local route API",
+      "local_commit": "04d07272ba81f7c4649d9cbb826a8ae0ca84dc17",
+      "evidence": [
+        "media-owned-test.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "d991496e8ed57d9130d8f8f83d35d599f288ee36",
+      "pr": [],
+      "net_diff_sha256": "cc6e64f7e438e52d2c71c380cc3bdf283589b4a2303feee65147f172f2e0a354",
+      "decision": "adaptation-under-review",
+      "reason": "media catalog and available groups, preserving local route API",
+      "local_commit": "04d07272ba81f7c4649d9cbb826a8ae0ca84dc17",
+      "evidence": [
+        "media-owned-test.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "850f26f0c1b6c70607025bf73cb6ea50aa843964",
+      "pr": [],
+      "net_diff_sha256": "483d14c7955111b2e6e36d68b9885ffe765a4936a31cd8997e62913b483a908b",
+      "decision": "adaptation-under-review",
+      "reason": "document attachments",
+      "local_commit": "d1e21dc8aae39f2cc9f4de8fc31f0fa27514feac",
+      "evidence": [
+        "frontend-test-run-3.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "9635cb46f9030752b03b49c012dfb19a79ce10dd",
+      "pr": [],
+      "net_diff_sha256": "e8b2a5f655b9688116f4f6b1951fb0ceda5945afa72975b3164095e57fda4fc6",
+      "decision": "adaptation-under-review",
+      "reason": "notification worker and delivery",
+      "local_commit": "98f0592a109229b60e7a29fcb2ffed7772796e99",
+      "evidence": [
+        "integration-full-4.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "c643c748c7972f780b51259fe1a9ed24defadcf0",
+      "pr": [],
+      "net_diff_sha256": "fe5360f4e76988373194f4ee0f91004fdadaed3a976d4c53fd16fe6349b4481c",
+      "decision": "adaptation-under-review",
+      "reason": "trusted HTTPS origins only, no default third-party origin",
+      "local_commit": "f07dbcb94e22b25772f57f53e68c76b78df704f8",
+      "evidence": [
+        "frontend-build-3.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "57da2e429c7cce6ec3e5ae31bed34f6098119b7a",
+      "pr": [],
+      "net_diff_sha256": "06ceec76d5532d76465ec1b4ca4fcd69e705bddb22730bbcad533f161aa3e38e",
+      "decision": "adaptation-under-review",
+      "reason": "client video tool handling and server-side bridge",
+      "local_commit": "f2928be8523229e123c1ac1e5cc99270cd6f89d3",
+      "evidence": [
+        "unit-full-7.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "6149a44761cebc84a7be8071f4729d0a4f81a064",
+      "pr": [
+        293
+      ],
+      "net_diff_sha256": "f3770bc5d0f72a146368e587367de23f4d7e1228ec3b6fe6b38a5e7568448f1c",
+      "decision": "adaptation-under-review",
+      "reason": "OAuth dispatch and guarded retries, full parity pending",
+      "local_commit": "55d1fc2a2da103e655c5a943779ba178539dd611",
+      "evidence": [
+        "unit-full-7.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "c266fd7565c6e0e4974dfcb05101902753d7882e",
+      "pr": [
+        295
+      ],
+      "net_diff_sha256": "ac064bfb3a29b1089f6ba18cc0ec22ba6c88f1f3117db69129ad78578ff06687",
+      "decision": "adaptation-under-review",
+      "reason": "OAuth dispatch and guarded retries, full parity pending",
+      "local_commit": "55d1fc2a2da103e655c5a943779ba178539dd611",
+      "evidence": [
+        "unit-full-7.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "532b5b9a7a394cd0c18c1d1397b6d2f5c38de3db",
+      "pr": [
+        294
+      ],
+      "net_diff_sha256": "ad24fad5967801f6794c42333b4829ae381388520d446dcf288d4ab7eb7f52d8",
+      "decision": "adaptation-under-review",
+      "reason": "security changes adapted to local service and repository",
+      "local_commit": "64295f9fc094cb7c02f0014b05f62e4adc9eb612",
+      "evidence": [
+        "integration-full-4.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    }
+  ],
   "notes": [
     "No inventoried item is marked implemented by this script.",
     "Historical W/local adaptation ledgers must be compared during semantic review.",

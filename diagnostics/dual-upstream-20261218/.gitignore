@@ -1,0 +1,15 @@
+# Local conflict comparisons and intermediate test inputs
+*.w-merge
+*.conflict
+*.merge
+*.fixture
+*.remaining
+split-files.txt
+*-owned-files.json
+gateway-merge-status.json
+w-handler-merge.json
+# Worktree-specific intermediate evidence
+check-*-owned.sh
+gateway-fixes.md
+media-backend.md
+video-integration.md
