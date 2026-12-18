@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/platform/config"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/adminaccess"
 	infraerrors "github.com/DR-lin-eng/sub2api-no2api/internal/shared/errors"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/logger"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/pagination"
@@ -825,6 +826,13 @@ func (s *adminServiceImpl) CreateAccount(ctx context.Context, input *CreateAccou
 					break
 				}
 			}
+		}
+	}
+
+	if principal := adminaccess.RestrictedFromContext(ctx); principal != nil {
+		resource := adminaccess.Account{Type: input.Type, Platform: input.Platform, GroupIDs: groupIDs}
+		if !principal.Policy.AllowsPlacement("accounts.create", resource) {
+			return nil, infraerrors.Forbidden("SCOPED_ACCOUNT_FORBIDDEN", "创建范围未授权")
 		}
 	}
 

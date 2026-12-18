@@ -191,13 +191,8 @@ func (s *adminServiceImpl) ScopedAdminWrite(ctx context.Context, id int64, actio
 		// 隐私结果只能由服务端确认；空字符串同样会让 Ensure 跳过，必须删除键。
 		delete(input.Extra, "privacy_mode")
 		resource := adminaccess.Account{Type: input.Type, Platform: input.Platform, GroupIDs: input.GroupIDs}
-		if input.Type == "" || input.Platform == "" || !principal.Policy.AllowsAccount("accounts.create", resource) {
+		if input.Type == "" || input.Platform == "" || !principal.Policy.AllowsPlacement("accounts.create", resource) {
 			return nil, infraerrors.Forbidden("SCOPED_ACCOUNT_FORBIDDEN", "创建范围未授权")
-		}
-		for _, g := range input.GroupIDs {
-			if !principal.Policy.AllowsGroup("accounts.create", resource, g) {
-				return nil, infraerrors.Forbidden("SCOPED_ACCOUNT_FORBIDDEN", "创建分组未授权")
-			}
 		}
 		// 创建本身允许初始化普通字段；凭证和网络须独立授权。
 		for _, p := range permissions {

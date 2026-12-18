@@ -96,6 +96,18 @@ func (p Policy) AllowsAccount(permission string, a Account) bool {
 	return false
 }
 
+// AllowsPlacement 要求一条规则同时覆盖账户类型、平台和全部创建目标分组。
+func (p Policy) AllowsPlacement(permission string, a Account) bool {
+	for _, r := range p.RulesFor(permission) {
+		if r.Matches(a) && !slices.ContainsFunc(a.GroupIDs, func(id int64) bool {
+			return id <= 0 || (!r.AllGroups && !slices.Contains(r.GroupIDs, id))
+		}) {
+			return true
+		}
+	}
+	return false
+}
+
 // AllowsGroup 只有当前账户及目标分组在同一授权规则内，才能调整该关联。
 func (p Policy) AllowsGroup(permission string, a Account, groupID int64) bool {
 	if groupID <= 0 {

@@ -103,10 +103,8 @@ func (s *adminServiceImpl) ScopedAdminCreateCodex(ctx context.Context, input *Cr
 	if err = requireScopedCodexPermissions(ctx, resource, append(permissions, "accounts.create")...); err != nil {
 		return nil, err
 	}
-	for _, group := range input.GroupIDs {
-		if !adminaccess.FromContext(ctx).Policy.AllowsGroup("accounts.create", resource, group) {
-			return nil, infraerrors.Forbidden("SCOPED_CODEX_GROUP", "目标分组未授权")
-		}
+	if !adminaccess.FromContext(ctx).Policy.AllowsPlacement("accounts.create", resource) {
+		return nil, infraerrors.Forbidden("SCOPED_CODEX_GROUP", "目标分组未授权")
 	}
 	if input.RateMultiplier != nil && *input.RateMultiplier != 1 {
 		return nil, infraerrors.Forbidden("SCOPED_CODEX_RATE", "受限导入不能修改计费倍率")
