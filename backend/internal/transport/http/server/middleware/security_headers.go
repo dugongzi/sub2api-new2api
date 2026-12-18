@@ -170,6 +170,9 @@ func SecurityHeaders(cfg config.CSPConfig, getFrameSrcOrigins func() []string, g
 	}
 }
 
+// RequestIsHTTPS trusts TLS or one HTTPS header from the configured reverse proxy.
+func RequestIsHTTPS(c *gin.Context) bool { return requestIsHTTPS(c) }
+
 func requestIsHTTPS(c *gin.Context) bool {
 	if c == nil || c.Request == nil {
 		return false

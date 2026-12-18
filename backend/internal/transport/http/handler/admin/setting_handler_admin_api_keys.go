@@ -3,6 +3,7 @@ package admin
 import (
 	"bytes"
 	"encoding/json"
+	"strings"
 	"time"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
@@ -71,6 +72,9 @@ func (h *SettingHandler) CreateAdminAPIKey(c *gin.Context) {
 		response.BadRequest(c, "Invalid request: "+err.Error())
 		return
 	}
+	if (migrationScopes(req.Scopes)) && !h.authorizeKeyGrant(c) {
+		return
+	}
 	key, secret, err := h.settingService.CreateAdminAPIKey(c.Request.Context(), service.AdminAPIKeyCreateInput{
 		Name: req.Name, Scopes: req.Scopes, ExpiresAt: req.ExpiresAt,
 	}, adminAPIKeyCreatedBy(c))
@@ -91,6 +95,9 @@ func (h *SettingHandler) UpdateAdminAPIKey(c *gin.Context) {
 	if req.ExpiresAt.Present {
 		expiresAt = &req.ExpiresAt.Value
 	}
+	if (req.ExpiresAt.Present || (req.Scopes != nil && migrationScopes(*req.Scopes))) && !h.authorizeKeyGrant(c) {
+		return
+	}
 	key, err := h.settingService.UpdateAdminAPIKey(c.Request.Context(), c.Param("id"), service.AdminAPIKeyUpdateInput{
 		Name: req.Name, Scopes: req.Scopes, ExpiresAt: expiresAt,
 	})
@@ -102,6 +109,9 @@ func (h *SettingHandler) UpdateAdminAPIKey(c *gin.Context) {
 }
 
 func (h *SettingHandler) RotateAdminAPIKey(c *gin.Context) {
+	if !h.authorizeKeyGrant(c) {
+		return
+	}
 	key, secret, err := h.settingService.RotateAdminAPIKey(c.Request.Context(), c.Param("id"))
 	if err != nil {
 		response.ErrorFrom(c, err)
@@ -116,4 +126,29 @@ func (h *SettingHandler) RevokeAdminAPIKey(c *gin.Context) {
 		return
 	}
 	response.Success(c, gin.H{"message": "Admin API key revoked"})
+}
+
+func (h *SettingHandler) authorizeKeyGrant(c *gin.Context) bool {
+	enabled, err := h.settingService.ReadStepUpEnabled(c.Request.Context())
+	if err != nil {
+		response.InternalError(c, "Unable to verify step-up policy")
+		return false
+	}
+	if !enabled {
+		return true
+	}
+	if h.totpService == nil || h.userService == nil {
+		middleware.AbortWithError(c, 503, "STEP_UP_UNAVAILABLE", "Step-up verification service unavailable")
+		return false
+	}
+	return middleware.EnforceStepUpAlways(c, h.totpService, h.userService)
+}
+
+func migrationScopes(scopes []string) bool {
+	for _, scope := range scopes {
+		if strings.HasPrefix(strings.TrimSpace(scope), "admin.migration.") {
+			return true
+		}
+	}
+	return false
 }

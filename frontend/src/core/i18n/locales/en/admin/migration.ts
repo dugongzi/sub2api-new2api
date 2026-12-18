@@ -1,0 +1,27 @@
+export default {
+  grants: {
+    export: 'Export business data',
+    import: 'Import business data',
+    users_export: 'Export user logins and quotas',
+    users_import: 'Import user logins and quotas',
+    userkeys_export: 'Export user logins, balances and keys',
+    userkeys_import: 'Import user logins, balances and keys'
+  },
+  title: 'Site migration', description: 'Transfer users or business data between sites and review the results here.',
+  newTask: 'New migration', direction: 'Transfer direction', push: 'Push from this site', pull: 'Pull into this site',
+  peer: 'Peer IP or domain', key: 'Peer administrator key', keyPlaceholder: 'Enter a migration key issued by the peer',
+  requireTLS: 'Require TLS (HTTPS) for the peer', optionalTLS: 'For an HTTP-only peer, enter its full http:// address and use a scoped migration key created or rotated there after upgrade. The key and migration data are still encrypted.', httpBlocked: 'HTTPS is required. Turn off the switch above to use this HTTP address.',
+  scope: 'Migration scope', permission: 'Required peer key scope', keyPrivacy: 'The key is used only for this run.', review: 'Review migration',
+  scopes: { all: 'Merge business data', login: 'User logins only', 'login-quota': 'User logins and quotas', 'login-quota-keys': 'Ordinary user logins, balances and API keys', clone: 'Clone business data into a separate database' },
+  hints: { all: 'Import records that can be safely merged and preserve existing destination accounts.', login: 'Transfer password hashes, identity provider logins, passkeys and two-factor credentials for ordinary users.', 'login-quota': 'Include balance, recharge totals, concurrency and platform quotas alongside login data.', 'login-quota-keys': 'Keep balances, original API keys, usage and limits. Imported keys stay disabled until users choose a destination group and enable them.', clone: 'Preserve business records and ordinary user IDs. Create a fresh administrator locally on the receiving site.' },
+  confirm: 'Confirm migration', confirmRoute: '{direction} · {peer} · {scope}.',
+  mergeNotice: 'Existing data is merged only when it does not conflict. Matching emails are preserved and listed in the CSV.',
+  cloneNotice: 'The clone contains ordinary user and business credentials. The new database generates fresh keys and needs a local administrator before cutover.', start: 'Start migration',
+  tasks: 'My migrations', empty: 'No migrations in the last 24 hours.', loading: 'Loading migrations…', refresh: 'Refresh',
+  resume: 'Resume transfer', resumeKey: 'Enter the original peer key for this task', csv: 'Download conflict CSV', progress: 'Transfer progress',
+  blocks: '{done} of {total} blocks acknowledged', counts: '{inserted} records imported, {issues} conflicts or items to review.',
+  cloneReady: 'Before cutover to {database}, run migrate init-admin locally, use a separate Redis instance and mount the pages directory {directory}.',
+  phases: { connecting: 'Connecting', preparing: 'Preparing snapshot', transferring: 'Transferring', applying: 'Importing', reporting: 'Preparing report', completed: 'Completed', failed: 'Needs attention', interrupted: 'Interrupted' },
+  errors: { httpPeer: 'Could not authenticate the HTTP peer. Check both versions, the issuing site of the new migration key and the clocks.', httpKey: 'Create or rotate a scoped migration key on the upgraded peer to use its HTTP address.', clonePolicy: 'Both sites must be upgraded to the administrator-excluding clone format.', billingPending: 'Settle outstanding billing jobs and reconcile failed charges on the source before retrying.', peer_auth: 'The peer denied access. Check the key, expiration, direction and scope.', peer_missing: 'The peer endpoint is unavailable or the checkpoint expired.', peer_locked: 'The peer administrator must acknowledge the deployment terms first.', peer_error: 'The peer could not finish the request. Check the version, database privileges and service health.', limit: 'A size, rate or active task limit was reached.', address: 'Check the peer address, scheme and TLS switch. Private peers require an explicit allowed origin.', connection: 'Check the address, certificate and connectivity before resuming.', checkpoint: 'The checkpoint expired or the key differs from the original.', conflict: 'The job state changed. Refresh for the current status.', interrupted: 'The job stopped. Resume with the original key.', transfer: 'The transfer did not finish. Check the deployment configuration, database and disk space before resuming.' },
+  https: 'Open the admin panel over HTTPS and check the trusted proxy configuration.', requestError: 'The request did not finish. Refresh the task list and check your permissions.',
+}

@@ -10,6 +10,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/DR-lin-eng/sub2api-no2api/internal/modules/sitemigration"
+
 	"github.com/DR-lin-eng/sub2api-no2api/ent"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/infrastructure/repository"
@@ -166,8 +168,12 @@ func provideCleanup(
 	egressService *moduleegress.Service,
 	pluginManager *service.PluginManager,
 	openAIQuotaAutoReset *service.OpenAIQuotaAutoResetService,
+	migrationPanel *sitemigration.Panel,
 ) func() {
 	return func() {
+		if migrationPanel != nil {
+			migrationPanel.Stop()
+		}
 		if openAIUsageSync != nil {
 			openAIUsageSync.Stop()
 		}

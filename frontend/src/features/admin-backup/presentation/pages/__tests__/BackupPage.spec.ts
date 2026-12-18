@@ -31,6 +31,8 @@ const {
   showError: vi.fn(),
 }))
 
+vi.mock('@/features/auth', () => ({ useAuthStore: () => ({ isAdmin: false }) }))
+
 vi.mock('@/core/networks/client', () => ({ apiClient: { put: vi.fn(), delete: vi.fn() } }))
 
 vi.mock('@/api', () => ({

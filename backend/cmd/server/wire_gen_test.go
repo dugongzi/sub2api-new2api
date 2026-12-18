@@ -129,6 +129,7 @@ func TestProvideCleanup_WithMinimalDependencies_NoPanic(t *testing.T) {
 		nil, // egressService
 		nil, // pluginManager
 		nil, // openAIQuotaAutoReset
+		nil, // migrationPanel
 	)
 
 	require.NotPanics(t, func() {

@@ -594,6 +594,14 @@ export function buildAdminNavigationSections(ctx: BuildNavigationContext): NavSe
             ]
           : []),
         {
+          id: 'admin-site-migration',
+          path: '/admin/site-migration',
+          label: t('nav.siteMigration'),
+          keywords: ['migration', 'transfer', 'sync'],
+          icon: 'server',
+          adminOnly: true,
+        },
+        {
           id: 'admin-settings',
           path: '/admin/settings',
           label: t('nav.settings'),

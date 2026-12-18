@@ -28,3 +28,5 @@
 ## 验证
 
 从 `frontend/` 执行 `pnpm exec vitest run src/features/admin-backup`。测试挂载系统设置的备份页签，验证旧计划零值、日期选择、保留份数、归档与普通删除的 HTTP 参数，以及分卷下载和恢复交互。
+
+站间迁移通过 `/admin/site-migration` 单独进入，仅面向完整管理员。页面使用 siteMigrationDatasource.ts 和统一 HTTP client。

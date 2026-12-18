@@ -704,6 +704,14 @@ func (s *MediaStudioService) EnsureAPIKey(
 	}
 
 	groupIDValue := selected.GroupID
+	claimed, err := s.apiKeyService.ClaimMigratedMediaStudioKey(ctx, userID, groupIDValue)
+	if err != nil {
+		return nil, err
+	}
+	if claimed != nil {
+		s.apiKeyService.InvalidateAuthCacheByKey(ctx, claimed.Key)
+		return claimed, nil
+	}
 	created, err := s.apiKeyService.CreateMediaStudioAPIKey(ctx, userID, CreateAPIKeyRequest{
 		Name:    name,
 		GroupID: &groupIDValue,

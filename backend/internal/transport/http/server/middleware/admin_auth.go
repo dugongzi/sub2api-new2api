@@ -4,8 +4,11 @@ package middleware
 import (
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
+
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/migrationhttp"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/adminaccess"
@@ -34,6 +37,10 @@ func adminAuth(
 	auditService *service.AuditLogService,
 ) gin.HandlerFunc {
 	return func(c *gin.Context) {
+		if c.GetHeader(migrationhttp.Header) != "" {
+			serveMigrationHTTP(c, settingService, userService)
+			return
+		}
 		// WebSocket upgrade requests cannot set Authorization headers in browsers.
 		// For admin WebSocket endpoints (e.g. Ops realtime), allow passing the JWT via
 		// Sec-WebSocket-Protocol (subprotocol list) using a prefixed token item:
@@ -188,6 +195,10 @@ func adminAPIKeyRequestAllowed(c *gin.Context, scopes []string) bool {
 	}
 	if strings.HasPrefix(path, "/api/v1/admin/backups/") && strings.HasSuffix(path, "/download-url") {
 		return false
+	}
+	if strings.HasPrefix(path, "/api/v1/admin/site-migration/") {
+		mode, _, _ := strings.Cut(strings.TrimPrefix(path, "/api/v1/admin/site-migration/"), "/")
+		return c.Request.Method == http.MethodPost && (mode == "export" || mode == "import") && (slices.Contains(scopes, "admin.migration."+mode) || slices.Contains(scopes, "admin.migration.users."+mode) || slices.Contains(scopes, "admin.migration.userkeys."+mode))
 	}
 	required := adminAPIKeyRequiredScope(c.Request.Method, path)
 	for _, scope := range scopes {

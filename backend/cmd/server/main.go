@@ -21,7 +21,7 @@ import (
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/logger"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/transport/http/handler"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/transport/http/server/middleware"
-	"github.com/DR-lin-eng/sub2api-no2api/internal/transport/webassets"
+	web "github.com/DR-lin-eng/sub2api-no2api/internal/transport/webassets"
 
 	"github.com/gin-gonic/gin"
 )
@@ -55,6 +55,12 @@ func init() {
 func main() {
 	logger.InitBootstrap()
 	defer logger.Sync()
+	if len(os.Args) > 1 && os.Args[1] == "migrate" {
+		if err := migrate(os.Args[2:]); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 
 	// Parse command line flags
 	setupMode := flag.Bool("setup", false, "Run setup wizard in CLI mode")

@@ -105,3 +105,5 @@ git diff --check
 
 - [MCP tool policy module](../backend/internal/modules/managementmcp/README.md)
 - [MCP consent and connections feature](../frontend/src/features/mcp/README.md)
+
+[双站迁移](SITE_MIGRATION.md) 的 [sitemigration](../backend/internal/modules/sitemigration/README.md) 模块负责可恢复导入和导出。

@@ -233,6 +233,7 @@ export default {
   },
   // Navigation
   nav: {
+    siteMigration: 'Site migration',
     searchPlaceholder: 'Search menu...',
     commerceOverview: 'Commerce Overview',
     accountDiagnostics: 'Diagnostics',

@@ -18,6 +18,7 @@ func RegisterAdminRoutes(
 	stepUpAuth middleware.StepUpAuthMiddleware,
 	settingService *service.SettingService,
 	panelRateLimiter *middleware.PanelRateLimiter,
+	migration ...gin.HandlerFunc,
 ) {
 	// 插件 UI 使用短时能力 URL，仅提供经过安装校验的静态资源。
 	v1.GET("/plugin-ui/:token/*path", h.Admin.Plugin.ServeUIAsset)
@@ -32,6 +33,18 @@ func RegisterAdminRoutes(
 	// 受限密钥的账户操作走独立资源校验，普通管理员保持原处理器。
 	admin.Use(h.Admin.Account.ScopedAdminKeyAccounts)
 	{
+		// 部署与运营合规确认
+		if len(migration) >= 1 {
+			admin.POST("/site-migration/:mode/:action", migration[0])
+		}
+		if len(migration) == 2 {
+			panel := admin.Group("/migration-console", middleware.AdminSessionOnly())
+			panel.GET("/jobs", migration[1])
+			panel.POST("/jobs", migration[1])
+			panel.POST("/jobs/:id/resume", migration[1])
+			panel.GET("/jobs/:id/report", migration[1])
+		}
+
 		// 部署与运营合规确认
 		registerAdminComplianceRoutes(admin, h)
 

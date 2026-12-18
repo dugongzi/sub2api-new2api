@@ -7,6 +7,9 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/DR-lin-eng/sub2api-no2api/internal/modules/sitemigration"
+	adminhandler "github.com/DR-lin-eng/sub2api-no2api/internal/transport/http/handler/admin"
+
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/platform/config"
 	coremiddleware "github.com/DR-lin-eng/sub2api-no2api/internal/platform/middleware"
@@ -14,7 +17,7 @@ import (
 	"github.com/DR-lin-eng/sub2api-no2api/internal/transport/http/handler"
 	middleware2 "github.com/DR-lin-eng/sub2api-no2api/internal/transport/http/server/middleware"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/transport/http/server/routes"
-	"github.com/DR-lin-eng/sub2api-no2api/internal/transport/webassets"
+	web "github.com/DR-lin-eng/sub2api-no2api/internal/transport/webassets"
 
 	"github.com/gin-gonic/gin"
 	"github.com/redis/go-redis/v9"
@@ -42,6 +45,7 @@ func SetupRouter(
 	cfg *config.Config,
 	redisClient *redis.Client,
 	db *sql.DB,
+	migration sitemigration.Store, migrationPanel *sitemigration.Panel,
 ) *gin.Engine {
 	// Gin redirects run before middleware; disable automatic API rewrites.
 	r.RedirectTrailingSlash = false
@@ -114,7 +118,7 @@ func SetupRouter(
 	}
 
 	// 注册路由
-	registerRoutes(r, handlers, jwtAuth, optionalJWTAuth, adminAuth, apiKeyAuth, auditLog, stepUpAuth, apiKeyService, subscriptionService, opsService, settingService, compositeResolver, clusterReleaseService, cfg, redisClient, db)
+	registerRoutes(r, handlers, jwtAuth, optionalJWTAuth, adminAuth, apiKeyAuth, auditLog, stepUpAuth, apiKeyService, subscriptionService, opsService, settingService, compositeResolver, clusterReleaseService, cfg, redisClient, db, migration, migrationPanel)
 
 	return r
 }
@@ -138,6 +142,7 @@ func registerRoutes(
 	cfg *config.Config,
 	redisClient *redis.Client,
 	db *sql.DB,
+	migration sitemigration.Store, migrationPanel *sitemigration.Panel,
 ) {
 	// 通用路由（健康检查、状态等）
 	routes.RegisterCommonRoutes(r, clusterReleaseService)
@@ -158,7 +163,7 @@ func registerRoutes(
 	if h.Admin.Account != nil {
 		h.Admin.Account.SetSimpleMode(cfg.RunMode == config.RunModeSimple)
 	}
-	routes.RegisterAdminRoutes(v1, h, adminAuth, auditLog, stepUpAuth, settingService, panelRateLimiter)
+	routes.RegisterAdminRoutes(v1, h, adminAuth, auditLog, stepUpAuth, settingService, panelRateLimiter, adminhandler.SiteMigration(migration), adminhandler.SiteMigrationPanel(migrationPanel, h.Admin.Setting))
 	routes.RegisterMCPRoutes(v1, h, auditLog, stepUpAuth, settingService, panelRateLimiter, cfg.CORS.AllowedOrigins, redisClient)
 	routes.RegisterMCPOAuthRoutes(r, v1, h, redisClient)
 	routes.RegisterGatewayRoutes(r, h, apiKeyAuth, apiKeyService, subscriptionService, opsService, settingService, compositeResolver, cfg, panelRateLimiter.PublicFixedWindow("generated-image", 120, time.Minute, coremiddleware.RateLimitFailOpen))

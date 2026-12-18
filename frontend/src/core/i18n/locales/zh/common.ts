@@ -233,6 +233,7 @@ export default {
   },
   // Navigation
   nav: {
+    siteMigration: '站点迁移',
     searchPlaceholder: '搜索菜单...',
     commerceOverview: '商务概览',
     accountDiagnostics: '巡检与诊断',

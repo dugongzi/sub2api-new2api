@@ -204,3 +204,5 @@ TypeSafe 原生协议入口为 [独立模块](../backend/internal/modules/typesa
 - 路由与权限从 `backend/internal/transport/http/server/routes/gateway.go` 进入，上传、删除、文件租约与审核在 `handler/openai_video_files.go`。
 - 文件缓存和工具协议在 `backend/internal/shared/openaivideo/`，账号资格、开关、预算和结果转换在 `backend/internal/application/service/codex_video_read_*.go`，按轮用量见 `openai_turn_billing.go`。
 - Anthropic Messages 准入见 `gateway_handler_messages.go`，通过审核后由 `gateway_messages_forward.go` 调度并结算。断连跟踪见 `gateway_nonstream_drain.go`。
+
+站间迁移入口为 `backend/cmd/server/migrate.go`、`backend/internal/modules/sitemigration/` 与 `frontend/src/features/admin-backup/presentation/pages/SiteMigrationPage.vue`。

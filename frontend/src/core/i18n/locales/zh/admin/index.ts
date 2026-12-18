@@ -1,3 +1,4 @@
+import migration from './migration'
 import overview from './overview'
 import commerce from './commerce'
 import channels from './channels'
@@ -21,6 +22,7 @@ export default {
   adminAccessKeys,
   commerce,
   ...overview,
+  migration,
   ...channels,
   ...accounts,
   ...resources,

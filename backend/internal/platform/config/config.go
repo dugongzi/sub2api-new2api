@@ -82,6 +82,7 @@ func (c *Config) UsesSharedSimpleModePool() bool {
 }
 
 type Config struct {
+	MigrationHTTPRoot       []byte                        `mapstructure:"-" yaml:"-" json:"-"`
 	SimpleMode              SimpleModeConfig              `mapstructure:"simple_mode" yaml:"simple_mode"`
 	MCP                     MCPConfig                     `mapstructure:"mcp"`
 	Deployment              DeploymentConfig              `mapstructure:"deployment"`
