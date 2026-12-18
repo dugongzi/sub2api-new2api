@@ -69,6 +69,7 @@ func sameAccountRetryDelayFor(failoverErr *service.UpstreamFailoverError, retryC
 
 // FailoverState 跨循环迭代共享的 failover 状态
 type FailoverState struct {
+	boundAccountID int64
 	sameAccountRetryBudget
 	SwitchCount            int
 	MaxSwitches            int
@@ -333,4 +334,24 @@ func sleepWithContext(ctx context.Context, d time.Duration) bool {
 	case <-time.After(d):
 		return true
 	}
+}
+
+// SetBoundAccountID 记录请求开始时粘性会话绑定的账号 ID。
+// 仅在 hasBoundSession 为 true 时生效；调用方传入的 ID 必须在 failover
+// 循环改写本地绑定变量之前取得。
+func (s *FailoverState) SetBoundAccountID(accountID int64) {
+	if s.hasBoundSession && accountID > 0 {
+		s.boundAccountID = accountID
+	}
+}
+
+// ForceCacheBillingFor 返回由 accountID 完成本次请求时是否强制缓存计费。
+// failover 后最终回到粘性会话原绑定账号时，该账号的上游 usage 已如实反映
+// 缓存命中，不再把 input_tokens 转为 cache_read 计费；其余情况沿用
+// ForceCacheBilling。
+func (s *FailoverState) ForceCacheBillingFor(accountID int64) bool {
+	if !s.ForceCacheBilling {
+		return false
+	}
+	return s.boundAccountID == 0 || accountID != s.boundAccountID
 }

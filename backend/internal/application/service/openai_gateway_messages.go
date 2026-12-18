@@ -2689,6 +2689,15 @@ func (s *OpenAIGatewayService) handleAnthropicStreamingResponse(
 
 	// handleScanErr logs scanner errors if meaningful.
 	handleScanErr := func(err error) {
+		s.recordOpenAIMessagesStreamUpstreamError(c, account, requestID, "stream_read_error", "Upstream stream interrupted")
+		if clientVisibleOutputStarted && !clientDisconnected && !IsResponseCommitted(c) {
+			if _, writeErr := fmt.Fprint(c.Writer, buildAnthropicStreamErrorSSE("api_error", "Upstream stream interrupted")); writeErr == nil {
+				MarkResponseCommitted(c)
+				c.Writer.Flush()
+			} else {
+				clientDisconnected = true
+			}
+		}
 		if err != nil && !errors.Is(err, context.Canceled) && !errors.Is(err, context.DeadlineExceeded) {
 			logger.L().Warn("openai messages stream: read error",
 				zap.Error(err),
