@@ -41,7 +41,7 @@ func (h *GatewayHandler) submitUsageRecordTask(parent context.Context, task serv
 	// 池满或停止时任务在下方同步执行，不存在丢弃路径，故无需 abandon。
 	task, _ = wrapUsageRecordTaskContext(parent, task)
 	if h.usageRecordWorkerPool != nil {
-		if mode := h.usageRecordWorkerPool.Submit(task); !mode.Dropped() {
+		if mode := h.usageRecordWorkerPool.SubmitBilling(task); !mode.Dropped() {
 			return
 		}
 		logger.L().With(
@@ -70,7 +70,7 @@ func (h *GatewayHandler) submitMandatoryUsageRecordTask(parent context.Context, 
 	// 池满或停止时任务在下方同步执行，不存在丢弃路径，故无需 abandon。
 	task, _ = wrapUsageRecordTaskContext(parent, task)
 	if h.usageRecordWorkerPool != nil {
-		if mode := h.usageRecordWorkerPool.Submit(task); !mode.Dropped() {
+		if mode := h.usageRecordWorkerPool.SubmitBilling(task); !mode.Dropped() {
 			return
 		}
 		logger.L().With(
