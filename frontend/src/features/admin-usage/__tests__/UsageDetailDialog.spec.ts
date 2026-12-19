@@ -115,6 +115,13 @@ const mountDialog = (audience: 'user' | 'admin') => mount(UsageDetailDialog, {
 })
 
 describe('UsageDetailDialog audience boundary', () => {
+  it.each(['user', 'admin'] as const)('shows compaction only for native requests to %s', async (audience) => {
+    const wrapper = mountDialog(audience)
+    expect(wrapper.find('[data-testid="native-compaction"]').exists()).toBe(false)
+    await wrapper.setProps({ usage: { ...usage, native_compaction_v2: true } })
+    expect(wrapper.get('[data-testid="native-compaction"]').text()).toBeTruthy()
+  })
+
   it('shows user-owned request and billing fields without administrator internals', () => {
     const text = mountDialog('user').text()
 

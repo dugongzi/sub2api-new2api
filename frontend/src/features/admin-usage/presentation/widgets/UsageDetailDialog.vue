@@ -13,6 +13,9 @@
             <span class="inline-flex items-center rounded px-2 py-0.5 text-xs font-medium" :class="getBillingModeBadgeClass(calculation.mode)">
               {{ getBillingModeLabel(calculation.mode, t) }}
             </span>
+            <span v-if="usage.native_compaction_v2" data-testid="native-compaction" class="inline-flex items-center rounded bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-700 dark:bg-blue-500/20 dark:text-blue-300">
+              {{ t('usage.nativeCompactionV2') }}
+            </span>
             <span v-if="usage.long_context_billing_applied" class="inline-flex items-center rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
               {{ t('usage.detail.longContextPricing') }}
             </span>

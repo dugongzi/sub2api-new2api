@@ -310,6 +310,8 @@ describe('UsageFilters — native compaction filter', () => {
     expect(wrapper.emitted('change')).toBeTruthy()
     await wrapper.setProps({ mode: 'errors' })
     expect(wrapper.text()).not.toContain('Request Kind')
+    await wrapper.setProps({ mode: 'cleanup', showActions: false })
+    expect(wrapper.text()).not.toContain('Request Kind')
     await wrapper.setProps({ mode: 'usage', showCompactionFilter: false })
     expect(wrapper.text()).not.toContain('Request Kind')
   })
