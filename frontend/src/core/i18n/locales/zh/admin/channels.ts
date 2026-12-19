@@ -737,6 +737,11 @@ export default {
 
     // Subscriptions Management
     subscriptions: {
+      resetQuotaSelectDesc: "选择要为 '{user}' 重置的用量周期，所选周期的用量将归零。",
+      adjustDaysZero: '调整天数不能为 0',
+      newExpirationPreview: '调整后到期时间',
+      resetFilters: '重置筛选',
+      expiringWithin7Days: '7 天内即将到期',
       batchAssign: {
         enable: '批量分配订阅',
         hint: '搜索并添加多个用户，统一分配所选分组和有效期。每次最多 100 人。',

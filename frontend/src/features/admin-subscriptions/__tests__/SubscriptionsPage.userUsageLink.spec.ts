@@ -14,6 +14,7 @@ const { listSubscriptions, assignSubscription, getAllGroups, listUsers, searchUs
   searchUsageUsers: vi.fn()
 }))
 
+vi.mock('@/features/admin-usage/data/datasources/adminUsageDatasource', () => ({ searchUsers: searchUsageUsers }))
 vi.mock('@/api/admin', () => ({
   adminAPI: {
     subscriptions: { list: listSubscriptions, assign: assignSubscription },
@@ -25,7 +26,7 @@ vi.mock('@/api/admin', () => ({
 
 vi.mock('@/features/admin-users/data/datasources/adminUsersDatasource', () => ({ list: listUsers }))
 vi.mock('@/features/admin-groups/data/datasources/adminGroupQueries', () => ({ getAll: getAllGroups }))
-vi.mock('@/features/admin-subscriptions/data/datasources/adminSubscriptionsDatasource', () => ({ assign: assignSubscription, bulkAssign: vi.fn(), bulkAction: vi.fn() }))
+vi.mock('@/features/admin-subscriptions/data/datasources/adminSubscriptionsDatasource', () => ({ default: { list: listSubscriptions }, assign: assignSubscription, bulkAssign: vi.fn(), bulkAction: vi.fn() }))
 
 vi.mock('@/core/stores/appStore', () => ({
   useAppStore: () => ({
@@ -220,11 +221,11 @@ describe('admin subscription users', () => {
       await vi.advanceTimersByTimeAsync(300)
       await flushPromises()
 
-      expect(searchUsageUsers).toHaveBeenCalledWith('deleted')
+      expect(searchUsageUsers).toHaveBeenCalledWith('deleted', expect.objectContaining({ signal: expect.any(AbortSignal) }))
       expect(listUsers).not.toHaveBeenCalled()
       const picker = wrapper.get('[data-filter-user-search]')
       expect(picker.text()).toContain('deleted@example.com')
-      await picker.get('button').trigger('click')
+      await picker.get('[role=option]').trigger('click')
       expect(listSubscriptions).toHaveBeenLastCalledWith(
         1, expect.any(Number), expect.objectContaining({ user_id: 14 }), expect.any(Object)
       )

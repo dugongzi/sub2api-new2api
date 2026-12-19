@@ -8,7 +8,7 @@ const { list, bulkAction, bulkAssign, listUsers, showError } = vi.hoisted(() => 
 
 vi.mock('@/features/admin-users/data/datasources/adminUsersDatasource', () => ({ list: listUsers }))
 vi.mock('@/api/admin', () => ({ adminAPI: { subscriptions: { list } } }))
-vi.mock('@/features/admin-subscriptions/data/datasources/adminSubscriptionsDatasource', () => ({ bulkAction, bulkAssign, assign: vi.fn() }))
+vi.mock('@/features/admin-subscriptions/data/datasources/adminSubscriptionsDatasource', () => ({ default: { list: list }, bulkAction, bulkAssign, assign: vi.fn() }))
 vi.mock('@/features/admin-groups/data/datasources/adminGroupQueries', () => ({ getAll: vi.fn().mockResolvedValue([]) }))
 vi.mock('@/core/stores/appStore', () => ({ useAppStore: () => ({ showError, showSuccess: vi.fn() }) }))
 vi.mock('vue-i18n', async () => ({

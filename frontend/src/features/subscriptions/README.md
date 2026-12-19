@@ -10,3 +10,5 @@
 有效期、日/周/月窗口与平台额度是不同维度，以服务端进度为准。退出或切换用户时清理 Store，避免旧请求回填；套餐价格和币种复用 billing 的稳定协议与展示规则。
 
 从 `frontend/` 执行 `pnpm exec vitest run src/features/subscriptions src/features/billing`。变更缓存、共享卡片或状态时覆盖失效响应、未知值、币种与用户/管理员词表。
+
+订阅页和顶部摘要共用 `SubscriptionQuotaBars.vue`。列表提供的重置时间优先于按窗口推算的时间。支付或订阅关闭时隐藏购买和续费入口。

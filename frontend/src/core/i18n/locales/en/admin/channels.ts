@@ -737,6 +737,11 @@ export default {
 
     // Subscriptions
     subscriptions: {
+      resetQuotaSelectDesc: "Select which quota windows to reset for '{user}'. Selected windows will be zeroed.",
+      adjustDaysZero: 'Adjustment days cannot be 0',
+      newExpirationPreview: 'New expiration',
+      resetFilters: 'Reset Filters',
+      expiringWithin7Days: 'Expiring in 7d',
       batchAssign: {
         enable: 'Assign to multiple users',
         hint: 'Search and add up to 100 users to assign the same group and validity period.',

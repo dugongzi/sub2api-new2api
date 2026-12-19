@@ -117,6 +117,20 @@ export default {
 
   // User Subscriptions Page
   userSubscriptions: {
+    quotaEndsInMinutes: 'Quota ends in {minutes}m',
+    quotaEndsInHoursMinutes: 'Quota ends in {hours}h {minutes}m',
+    quotaEndsInDaysHours: 'Quota ends in {days}d {hours}h',
+    resetInMinutes: 'Resets in {minutes}m',
+    resetInHoursMinutes: 'Resets in {hours}h {minutes}m',
+    resetInDaysHours: 'Resets in {days}d {hours}h',
+    showAllSubscriptions: 'Show all subscriptions',
+    noMatchingActiveSubscriptions: 'No active subscriptions right now',
+    activeOnly: 'Active only',
+    expiringSoonCountLabel: '{count} expiring soon',
+    activeCountLabel: 'Active: {count}',
+    browsePlans: 'Browse Plans',
+    retry: 'Reload',
+    failedToLoadDesc: 'Something went wrong while loading your subscriptions. Please try again.',
     title: 'My Subscriptions',
     description: 'View your subscription plans and usage',
     noActiveSubscriptions: 'No Active Subscriptions',

@@ -378,3 +378,27 @@ export function platformLabel(p: string): string {
     default: return p || 'API'
   }
 }
+
+export const PLATFORMS = Object.keys(BADGE) as Platform[]
+const ACCENT_DOT: Record<Platform, string> = {
+  anthropic: 'bg-orange-500',
+  openai: 'bg-emerald-500',
+  antigravity: 'bg-purple-500',
+  gemini: 'bg-blue-500',
+  grok: 'bg-zinc-600 dark:bg-zinc-400',
+  kimi: 'bg-pink-500',
+  zhipu: 'bg-indigo-500',
+  deepseek: 'bg-cyan-500',
+  minimax: 'bg-rose-500',
+  ollama_cloud: 'bg-amber-500',
+  opencode_go: 'bg-amber-500',
+  command_code: 'bg-sky-500',
+  cline: 'bg-stone-500',
+  typesafe: 'bg-amber-500',
+  multimodal: 'bg-fuchsia-500',
+  composite: 'bg-cyan-500',
+}
+const ACCENT_DOT_DEFAULT = 'bg-gray-400'
+export function platformAccentDotClass(p: string): string {
+  return isPlatform(p) ? ACCENT_DOT[p] : ACCENT_DOT_DEFAULT
+}

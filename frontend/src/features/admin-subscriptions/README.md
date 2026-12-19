@@ -11,3 +11,5 @@
 ## 验证
 
 从 `frontend/` 执行 `corepack pnpm@11.17.0 exec vitest run src/features/admin-subscriptions`。测试覆盖请求参数、幂等重试、部分成功后的选择保留、批量分配、历史筛选和用量记录链接。类型检查使用 `corepack pnpm@11.17.0 run typecheck`。
+
+订阅筛选、排序、分页和路由同步由 `presentation/composables/useAdminSubscriptionsQuery.ts` 管理。筛选栏使用 `UserSearchSelect.vue`，批量分配保留 `AssignSubscriptionDialog.vue` 的多选和失败重试。

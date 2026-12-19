@@ -115,6 +115,20 @@ export default {
 
   // User Subscriptions Page
   userSubscriptions: {
+    quotaEndsInMinutes: '额度将在 {minutes} 分钟后结束',
+    quotaEndsInHoursMinutes: '额度将在 {hours} 小时 {minutes} 分钟后结束',
+    quotaEndsInDaysHours: '额度将在 {days} 天 {hours} 小时后结束',
+    resetInMinutes: '{minutes} 分钟后重置',
+    resetInHoursMinutes: '{hours} 小时 {minutes} 分钟后重置',
+    resetInDaysHours: '{days} 天 {hours} 小时后重置',
+    showAllSubscriptions: '查看全部订阅',
+    noMatchingActiveSubscriptions: '当前没有生效中的订阅',
+    activeOnly: '仅看生效中',
+    expiringSoonCountLabel: '{count} 个即将到期',
+    activeCountLabel: '生效中：{count}',
+    browsePlans: '去选购订阅',
+    retry: '重新加载',
+    failedToLoadDesc: '加载订阅信息时出现错误，请稍后重试。',
     title: '我的订阅',
     description: '查看您的订阅计划和用量',
     noActiveSubscriptions: '暂无有效订阅',
