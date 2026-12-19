@@ -242,6 +242,13 @@ func resolveHeaderOverrideVariable(ctx context.Context, scope *HeaderOverrideReq
 	case HeaderOverrideVarAPIKeyID:
 		return positive(scope.apiKeyID)
 	case HeaderOverrideVarGroupID:
+		if state, _ := ctx.Value(ctxkey.APIKeyGroupRouting).(*apiKeyGroupRoutingState); state != nil {
+			state.mu.RLock()
+			defer state.mu.RUnlock()
+			if state.apiKey != nil && state.apiKey.GroupID != nil && *state.apiKey.GroupID > 0 {
+				return positive(*state.apiKey.GroupID)
+			}
+		}
 		return positive(scope.groupID)
 	case HeaderOverrideVarRequestID:
 		if connectionScoped, _ := ctx.Value(headerOverrideConnectionScopeKey{}).(bool); connectionScoped {

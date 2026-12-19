@@ -183,6 +183,20 @@ func (a *Account) HeaderOverrideValue(lowerName string) (string, bool) {
 	return value, true
 }
 
+// HeaderOverrideValueWithContext resolves the same value as ApplyHeaderOverrides.
+// An unresolved override removes even a client-supplied header.
+func (a *Account) HeaderOverrideValueWithContext(ctx context.Context, lowerName string) (string, bool) {
+	value, ok := a.GetHeaderOverrides()[lowerName]
+	if !ok || !headerOverrideHasVariable(value) {
+		return value, ok
+	}
+	if !a.supportsHeaderOverrideVariables() {
+		return "", true
+	}
+	expanded, _, _ := expandHeaderOverrideTemplate(ctx, value)
+	return expanded, true
+}
+
 // ApplyHeaderOverrides 将账号配置的请求头覆写应用到出站请求头。
 // 对每个覆写条目：先删除所有大小写变体（转发链路会以 wire casing 直接写入 map，
 // 可能存在非 canonical key），再按已知 wire casing 写入，避免产生重复头。

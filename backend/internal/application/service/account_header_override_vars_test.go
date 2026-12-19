@@ -377,3 +377,27 @@ func TestAdminUpdateAccountRejectsVariablesOnNonAPIKeyAccounts(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "renamed", updated.Name)
 }
+
+func TestHeaderOverrideBetaMatchesRoutedWireValue(t *testing.T) {
+	acc := headerOverrideVarsAccount(PlatformAnthropic, AccountTypeAPIKey, map[string]any{
+		"anthropic-beta": "test-{{group_id}}",
+	})
+	group := int64(41)
+	ctx := context.WithValue(headerOverrideUserContext(), ctxkey.APIKeyGroupRouting,
+		&apiKeyGroupRoutingState{apiKey: &APIKey{GroupID: &group}})
+	for _, tc := range []struct {
+		ctx  context.Context
+		want string
+	}{{ctx, "test-41"}, {headerOverrideUserContext(), "test-9"}, {context.Background(), ""}} {
+		value, overridden := acc.HeaderOverrideValueWithContext(tc.ctx, "anthropic-beta")
+		require.True(t, overridden)
+		require.Equal(t, tc.want, value)
+		h := http.Header{"Anthropic-Beta": {"client-value"}}
+		acc.ApplyHeaderOverrides(tc.ctx, h)
+		if tc.want == "" {
+			require.Empty(t, h)
+		} else {
+			require.Equal(t, []string{tc.want}, h[resolveWireCasing("anthropic-beta")])
+		}
+	}
+}
