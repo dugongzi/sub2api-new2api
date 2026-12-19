@@ -110,6 +110,7 @@ type EditorFields =
     | 'openAITextGenerationCapabilityEnabled'
     | 'openaiFlattenNamespacesEnabled'
     | 'openaiPassthroughEnabled'
+    | 'openaiPassthroughModelFilterEnabled'
     | 'upstreamBillingAutoProbeEnabled'
     | 'upstreamGroupSyncEnabled'
     | 'upstreamBillingRateSyncEnabled'
@@ -285,7 +286,7 @@ function buildAPIKeyCredentials(
   }
 
   const shouldApplyModelMapping = !(
-    account.platform === 'openai' && context.openaiPassthroughEnabled.value
+    account.platform === 'openai' && context.openaiPassthroughEnabled.value && !context.openaiPassthroughModelFilterEnabled.value
   )
   if (shouldApplyModelMapping) {
     applyModelRestriction(credentials, context)
@@ -945,6 +946,11 @@ function applyOpenAIExtra(
     }
   }
 
+  if (context.openaiPassthroughEnabled.value && context.openaiPassthroughModelFilterEnabled.value) {
+    extra.openai_passthrough_model_filter = true
+  } else {
+    delete extra.openai_passthrough_model_filter
+  }
   if (context.openaiPassthroughEnabled.value) {
     extra.openai_passthrough = true
   } else {

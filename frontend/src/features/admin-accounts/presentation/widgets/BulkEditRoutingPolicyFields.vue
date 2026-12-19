@@ -48,6 +48,13 @@
             />
           </button>
         </div>
+        <label v-if="enableOpenAIPassthrough && openaiPassthroughEnabled" class="mt-3 flex min-w-0 items-start gap-2">
+          <input v-model="openaiPassthroughModelFilterEnabled" type="checkbox" data-testid="bulk-openai-passthrough-model-filter" class="mt-1 shrink-0" />
+          <span class="min-w-0 break-words text-sm">
+            {{ t('admin.accounts.openai.passthroughModelFilter') }}
+            <span class="block text-xs text-gray-500 dark:text-gray-400">{{ t('admin.accounts.openai.passthroughModelFilterDesc') }}</span>
+          </span>
+        </label>
       </div>
 
       <!-- OpenAI Codex namespace flattening compatibility (OAuth only) -->
@@ -613,7 +620,7 @@ const {
   modelMappings,
   modelRestrictionMode,
   openaiFlattenNamespacesEnabled,
-  openaiPassthroughEnabled,
+  openaiPassthroughEnabled, openaiPassthroughModelFilterEnabled,
   removeErrorCode,
   removeModelMapping,
   selectedErrorCodes,

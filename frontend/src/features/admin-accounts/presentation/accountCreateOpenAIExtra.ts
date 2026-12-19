@@ -13,6 +13,7 @@ interface CreateOpenAIExtraState {
   openaiOAuthResponsesWebSocketV2Mode: Ref<OpenAIWSMode>
   openaiAPIKeyResponsesWebSocketV2Mode: Ref<OpenAIWSMode>
   openaiPassthroughEnabled: Ref<boolean>
+  openaiPassthroughModelFilterEnabled: Ref<boolean>
   openaiFlattenNamespacesEnabled: Ref<boolean>
   codexPrewarmContinuationEnabled: Ref<boolean>
   codexFingerprintMode: Ref<string>
@@ -30,7 +31,7 @@ interface CreateOpenAIExtraState {
 }
 
 export function buildCreateOpenAIExtra(state: CreateOpenAIExtraState, base?: Record<string, unknown>): Record<string, unknown> | undefined {
-  const { form, openAIImageSizeTiers, accountCategory, openaiOAuthResponsesWebSocketV2Mode, openaiAPIKeyResponsesWebSocketV2Mode, openaiPassthroughEnabled, openaiFlattenNamespacesEnabled, codexPrewarmContinuationEnabled, codexFingerprintMode, customBaseUrlEnabled, customBaseUrl, codexThinkingTagNormalizationEnabled, openAILongContextBillingEnabled, codexCLIOnlyEnabled, codexCLIOnlyAppServerEnabled, openAICompactMode, openAITextGenerationCapabilityEnabled, openAIResponsesMode, openAIForceImageAPIEnabled, openAIImagesUrlToB64JsonEnabled } = state
+  const { form, openAIImageSizeTiers, accountCategory, openaiOAuthResponsesWebSocketV2Mode, openaiAPIKeyResponsesWebSocketV2Mode, openaiPassthroughEnabled, openaiPassthroughModelFilterEnabled, openaiFlattenNamespacesEnabled, codexPrewarmContinuationEnabled, codexFingerprintMode, customBaseUrlEnabled, customBaseUrl, codexThinkingTagNormalizationEnabled, openAILongContextBillingEnabled, codexCLIOnlyEnabled, codexCLIOnlyAppServerEnabled, openAICompactMode, openAITextGenerationCapabilityEnabled, openAIResponsesMode, openAIForceImageAPIEnabled, openAIImagesUrlToB64JsonEnabled } = state
 
   if (form.platform !== 'openai') {
     return base
@@ -49,6 +50,11 @@ export function buildCreateOpenAIExtra(state: CreateOpenAIExtraState, base?: Rec
   // 清理兼容旧键，统一改用分类型开关。
   delete extra.responses_websockets_v2_enabled
   delete extra.openai_ws_enabled
+  if (openaiPassthroughEnabled.value && openaiPassthroughModelFilterEnabled.value) {
+    extra.openai_passthrough_model_filter = true
+  } else {
+    delete extra.openai_passthrough_model_filter
+  }
   if (openaiPassthroughEnabled.value) {
     extra.openai_passthrough = true
   } else {

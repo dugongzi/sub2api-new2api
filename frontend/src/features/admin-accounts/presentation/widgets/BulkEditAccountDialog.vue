@@ -870,6 +870,7 @@ const rateMultiplier = ref(1)
 const status = ref<'active' | 'inactive'>('active')
 const groupIds = ref<number[]>([])
 const openaiPassthroughEnabled = ref(false)
+const openaiPassthroughModelFilterEnabled = ref(false)
 const openaiFlattenNamespacesEnabled = ref(false)
 const openAICustomRelayEnabled = ref(false)
 const openAICustomRelayURL = ref('')
@@ -942,7 +943,7 @@ const isOpenAIModelRestrictionDisabled = computed(
   () =>
     allOpenAIPassthroughCapable.value &&
     enableOpenAIPassthrough.value &&
-    openaiPassthroughEnabled.value
+    openaiPassthroughEnabled.value && !openaiPassthroughModelFilterEnabled.value
 )
 
 const openAIWSModeOptions = computed(() => [
@@ -1050,7 +1051,7 @@ const bulkEditRoutingPolicyContext = {
   modelMappings,
   modelRestrictionMode,
   openaiFlattenNamespacesEnabled,
-  openaiPassthroughEnabled,
+  openaiPassthroughEnabled, openaiPassthroughModelFilterEnabled,
   removeErrorCode,
   removeModelMapping,
   selectedErrorCodes,
@@ -1108,6 +1109,7 @@ const buildUpdatePayload = (): Record<string, unknown> | null => {
     baseUrl: baseUrl.value,
     enableOpenAIPassthrough: enableOpenAIPassthrough.value,
     openaiPassthroughEnabled: openaiPassthroughEnabled.value,
+    openaiPassthroughModelFilterEnabled: openaiPassthroughModelFilterEnabled.value,
     enableOpenAIFlattenNamespaces: enableOpenAIFlattenNamespaces.value,
     excelBpsMode: allOpenAIOAuthOnly.value ? excelBpsMode.value : 'unchanged',
     openaiFlattenNamespacesEligible: allOpenAIOAuthOnly.value,
@@ -1433,6 +1435,7 @@ watch(
       // Reset all values
       baseUrl.value = ''
       openaiPassthroughEnabled.value = false
+      openaiPassthroughModelFilterEnabled.value = false
       openaiFlattenNamespacesEnabled.value = false
       openAICustomRelayEnabled.value = false
       openAICustomRelayURL.value = ''

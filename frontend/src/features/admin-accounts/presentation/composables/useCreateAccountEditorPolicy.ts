@@ -68,6 +68,7 @@ type EditorFields =
     | 'openAIImagesUrlToB64JsonEnabled'
     | 'openaiFlattenNamespacesEnabled'
     | 'openaiPassthroughEnabled'
+    | 'openaiPassthroughModelFilterEnabled'
     | 'tempUnschedEnabled'
     | 'tempUnschedRules'
     | 'tlsFingerprintProfiles'
@@ -121,7 +122,7 @@ export function useCreateAccountEditorPolicy(context: CreateAccountEditorPolicyC
     openAIEndpointCapabilities, openAIForceImageAPIEnabled, openAIImagesUrlToB64JsonEnabled,
     openaiAPIKeyResponsesWebSocketV2Mode, openaiOAuth,
     openaiOAuthResponsesWebSocketV2Mode, openaiFlattenNamespacesEnabled,
-    openaiPassthroughEnabled, resetForm,
+    openaiPassthroughEnabled, openaiPassthroughModelFilterEnabled, resetForm,
     selectedErrorCodes, show, t, tempUnschedEnabled, tempUnschedRules,
     tlsFingerprintProfiles, vertexClientEmail, vertexLocation, vertexProjectId,
     vertexServiceAccountJson, webSearchEmulationMode,
@@ -250,6 +251,7 @@ export function useCreateAccountEditorPolicy(context: CreateAccountEditorPolicyC
       if (newPlatform !== 'openai') {
         openaiFlattenNamespacesEnabled.value = false
         openaiPassthroughEnabled.value = false
+        openaiPassthroughModelFilterEnabled.value = false
         openAIEndpointCapabilities.value = ['chat_completions', 'embeddings', 'decisions']
         openAIForceImageAPIEnabled.value = false
         openAIImagesUrlToB64JsonEnabled.value = false

@@ -563,6 +563,8 @@ export default {
       openai: {
         baseUrlHint: 'Leave default for official OpenAI API',
         apiKeyHint: 'Your OpenAI API Key',
+        passthroughModelFilter: 'Filter passthrough accounts by model',
+        passthroughModelFilterDesc: 'Use source model names in the account whitelist or mapping to select accounts. Passthrough preserves the request model. Empty means unrestricted; disabled by default.',
         oauthPassthrough: 'Auto passthrough (auth only)',
         oauthPassthroughDesc:
           'When enabled, this OpenAI account uses automatic passthrough: the gateway forwards request/response as-is and only swaps auth, while keeping billing/concurrency/audit and necessary safety filtering.',
