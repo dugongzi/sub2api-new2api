@@ -1718,6 +1718,420 @@
       ],
       "diff_review_closed": false,
       "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "491c3fa4d57c1f8a26182cccdd6cac013e51d25b",
+      "pr": [],
+      "net_diff_sha256": "c46ba66bb47ce07c9d29799de29442e57a856717ab38841a706782d0839a9bda",
+      "decision": "adaptation-under-review",
+      "reason": "Monthly catch-up, checkpoint monotonicity and local distributed lock. Retain untruncated metadata.",
+      "local_commit": "7531f4d2ae5362d507f27a9d37fcbbb927d7e632",
+      "additional_commits": [],
+      "evidence": [
+        "README.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "4c1b67ff15271c65c88bbb4f2490abfc37000bfa",
+      "pr": [],
+      "net_diff_sha256": "73eb2055db45e437a095ae9ec4bc766386c4d75a9398d9196bf06a408e7bddb3",
+      "decision": "adaptation-under-review",
+      "reason": "Monthly catch-up, checkpoint monotonicity and local distributed lock. Retain untruncated metadata.",
+      "local_commit": "7531f4d2ae5362d507f27a9d37fcbbb927d7e632",
+      "additional_commits": [],
+      "evidence": [
+        "README.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "9ee1f2aa9cdef8da3fd5075ef810a4db8306d4dd",
+      "pr": [],
+      "net_diff_sha256": "07d9c855e88b14e627618c9c6e2d31c05983dcb6b26cb11214293910fb4c2463",
+      "decision": "adaptation-under-review",
+      "reason": "Monthly catch-up, checkpoint monotonicity and local distributed lock. Retain untruncated metadata.",
+      "local_commit": "7531f4d2ae5362d507f27a9d37fcbbb927d7e632",
+      "additional_commits": [],
+      "evidence": [
+        "README.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "414d998c97a2e15426923355d5fb5338048070c2",
+      "pr": [],
+      "net_diff_sha256": "b41cc1379e17bc9af13b7b347fe2fff4aa1ea14d419dba986d285b9ed163c0d0",
+      "decision": "adaptation-under-review",
+      "reason": "Monthly catch-up, checkpoint monotonicity and local distributed lock. Retain untruncated metadata.",
+      "local_commit": "7531f4d2ae5362d507f27a9d37fcbbb927d7e632",
+      "additional_commits": [],
+      "evidence": [
+        "README.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "ae31313b74c9c235c946fe290659bbc5cad63385",
+      "pr": [],
+      "net_diff_sha256": "94ffd1b538c48e1c6f0ae859e731fbf65e869c5fd4feee053171afd788f377b1",
+      "decision": "adaptation-under-review",
+      "reason": "Monthly catch-up, checkpoint monotonicity and local distributed lock. Retain untruncated metadata.",
+      "local_commit": "7531f4d2ae5362d507f27a9d37fcbbb927d7e632",
+      "additional_commits": [],
+      "evidence": [
+        "README.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "a63908d9c67d56ee5fa897a3fd39229b20ea823e",
+      "pr": [],
+      "net_diff_sha256": "788ff06c72f4e24d47e8d3b13e04a3a6b830c473c1fe720b8ef6970fba3174ac",
+      "decision": "adaptation-under-review",
+      "reason": "Only optional simple-mode group seeding reviewed here.",
+      "local_commit": "0de136c5d7fa8f339835538df2547bb5f2b56b99",
+      "additional_commits": [],
+      "evidence": [
+        "README.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "df577c9254df9554d039ca83f96ab1db86c22d16",
+      "pr": [],
+      "net_diff_sha256": "b552129e210a54679223fbfd989d08c4f84a8fa974fec21723e66b5c95116f15",
+      "decision": "adaptation-under-review",
+      "reason": "Override precedence, content reload and long context derivation.",
+      "local_commit": "92d79ce529a5bb11669316aff6114ad9261503b7",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "pricing-overrides-3.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "14d5f4d303051314b712dd696cba1e879661ac0b",
+      "pr": [],
+      "net_diff_sha256": "d88442a1323a5c43de1070d2d4115e2e712cb8476772d70d3838d61d9756a5e2",
+      "decision": "adaptation-under-review",
+      "reason": "Override precedence, content reload and long context derivation.",
+      "local_commit": "92d79ce529a5bb11669316aff6114ad9261503b7",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "pricing-overrides-3.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "91c932575fe2df4cb1298bcb0f6b82367081e29a",
+      "pr": [],
+      "net_diff_sha256": "0078d20cee024980c4201b202b958f92ef62d4ad2e915ab5388406120983a78d",
+      "decision": "adaptation-under-review",
+      "reason": "Override precedence, content reload and long context derivation.",
+      "local_commit": "92d79ce529a5bb11669316aff6114ad9261503b7",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "pricing-overrides-3.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "28cf6079aa94f82fef8391df22880611821cefb0",
+      "pr": [],
+      "net_diff_sha256": "fff2f2b417e62a964df71ea179ec76a23626e4de40d469aceea3a5fa1bf677cd",
+      "decision": "adaptation-under-review",
+      "reason": "Authenticated board scope, ranking and failed-policy handling. Local minimum remains five.",
+      "local_commit": "756986779f7ff628ee89acc05cd1fa4fd4f7bf0b",
+      "additional_commits": [
+        "455076a18c044642438a41342f1567a7ff54926d"
+      ],
+      "evidence": [
+        "README.md",
+        "monitor-n-3.log",
+        "monitor-it-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "d4194cbffddd4e7fd173e66c50dea6b22f00339f",
+      "pr": [],
+      "net_diff_sha256": "63e5e31fa17822a4271efe34529b6f24c40228250f375bf81df3b3b7614224a9",
+      "decision": "adaptation-under-review",
+      "reason": "Authenticated board scope, ranking and failed-policy handling. Local minimum remains five.",
+      "local_commit": "756986779f7ff628ee89acc05cd1fa4fd4f7bf0b",
+      "additional_commits": [
+        "455076a18c044642438a41342f1567a7ff54926d"
+      ],
+      "evidence": [
+        "README.md",
+        "monitor-n-3.log",
+        "monitor-it-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "31104645b7d2c4b585329ad939744eda869a42f2",
+      "pr": [],
+      "net_diff_sha256": "9e834e156d442e29f13cf9e95742e47f0a20d388775b550b24c316a7bfdbc987",
+      "decision": "adaptation-under-review",
+      "reason": "Ranking and admin settings UI plus weekly window cost estimate.",
+      "local_commit": "da48517debb4bd7be9627fb15613e5ca60b17bc9",
+      "additional_commits": [
+        "0ac0390d3f4eff10dc798e9e648c6c193b039c90"
+      ],
+      "evidence": [
+        "README.md",
+        "monitor-front-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "be6d825d65bfe0d4186872aab509a791c1a89eac",
+      "pr": [],
+      "net_diff_sha256": "1b46c890b073877747e0779c6aabb0cf4e906669ebf3eb3fb9ce477ca4e4d760",
+      "decision": "adaptation-under-review",
+      "reason": "Standard Sol rates, refreshed models and fallback catalog.",
+      "local_commit": "1616d28ad1e873980514ff383199eee9dd2cdc50",
+      "additional_commits": [
+        "fa1d5a1c54885b05ee79c194c109fe6c963a21a5",
+        "547e31ea669c95b37ae26bb25758b62deb12084c"
+      ],
+      "evidence": [
+        "README.md",
+        "sol-price-1.log",
+        "cards-5.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "7529414d2be3567831013a67060408b8546758a0",
+      "pr": [],
+      "net_diff_sha256": "e69c28b65696cf8206293621d1b0bc7e2f1d0e1d4984c549a91d621eaf18b592",
+      "decision": "adaptation-under-review",
+      "reason": "Standard Sol rates, refreshed models and fallback catalog.",
+      "local_commit": "1616d28ad1e873980514ff383199eee9dd2cdc50",
+      "additional_commits": [
+        "fa1d5a1c54885b05ee79c194c109fe6c963a21a5",
+        "547e31ea669c95b37ae26bb25758b62deb12084c"
+      ],
+      "evidence": [
+        "README.md",
+        "sol-price-1.log",
+        "cards-5.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "970f463c0f376053fec784ec61dc3f7eba4367b8",
+      "pr": [],
+      "net_diff_sha256": "65648bcf454c6f4eb24e66f868f71208ed537fe17975d2f9bed3231e30adb3dd",
+      "decision": "adaptation-under-review",
+      "reason": "Standard Sol rates, refreshed models and fallback catalog.",
+      "local_commit": "1616d28ad1e873980514ff383199eee9dd2cdc50",
+      "additional_commits": [
+        "fa1d5a1c54885b05ee79c194c109fe6c963a21a5",
+        "547e31ea669c95b37ae26bb25758b62deb12084c"
+      ],
+      "evidence": [
+        "README.md",
+        "sol-price-1.log",
+        "cards-5.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "5a5c1241d612e43d96e98ad0eb8d6dc363849fe4",
+      "pr": [],
+      "net_diff_sha256": "6e9a73eeafdb33a7cec8806e94b1692c88a6b361e99f7dae970e9127385ea607",
+      "decision": "adaptation-under-review",
+      "reason": "Catalog and fallback rates only. Vertex routing requires separate review.",
+      "local_commit": "547e31ea669c95b37ae26bb25758b62deb12084c",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "cards-5.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "2d1c687ce03d8442333759013449827f508f5c13",
+      "pr": [
+        6353,
+        8827
+      ],
+      "net_diff_sha256": "ffa663471c94d09d496391ac9529c84f9a8e7ab2cb9fc16ad61bbab0e069abb5",
+      "decision": "adaptation-under-review",
+      "reason": "Catalog and fallback rates only. Vertex routing requires separate review.",
+      "local_commit": "547e31ea669c95b37ae26bb25758b62deb12084c",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "cards-5.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "2c1fe60be8a2c3c675465e3b4504726753a775f6",
+      "pr": [
+        7679
+      ],
+      "net_diff_sha256": "18b47478a3836d31c6971af5fca88e16c68085b8c45cd4ae1a70ba0d6d36bc7b",
+      "decision": "adaptation-under-review",
+      "reason": "User identity and audit-only enforcement. Preserve local allow action.",
+      "local_commit": "4bf9b69456e2cc744375bdd1852964da61958522",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "risk-n-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "44369a808c61ad79cb3da405a84f8bfd6d24740d",
+      "pr": [],
+      "net_diff_sha256": "f6c0ab50f9e2ba770cf756a5ef6e7f202224d2a7378bfabf69fe06873194d5eb",
+      "decision": "adaptation-under-review",
+      "reason": "User identity and audit-only enforcement. Preserve local allow action.",
+      "local_commit": "4bf9b69456e2cc744375bdd1852964da61958522",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "risk-n-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "ac22a1aa895ece7a8c67d5073d7a4acdbbf4316d",
+      "pr": [
+        8779
+      ],
+      "net_diff_sha256": "01681336df98eb34af3848a6cbbd3ec0e8f4dcaf34c811497365220f2d274647",
+      "decision": "adaptation-under-review",
+      "reason": "Fresh 7d_oi signal and per-model CAS, disabled by default.",
+      "local_commit": "b72e611d844a04e40986e7eee3e4526ab34a9ef8",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "fable-unit-2.log",
+        "fable-int-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "03372576e127eef5efdf3631d3f1888fd9b82262",
+      "pr": [
+        8779
+      ],
+      "net_diff_sha256": "6be751fa475284504b825ec17a2ed3a93a81bfad8679299d06ad8e5776633688",
+      "decision": "adaptation-under-review",
+      "reason": "Fresh 7d_oi signal and per-model CAS, disabled by default.",
+      "local_commit": "b72e611d844a04e40986e7eee3e4526ab34a9ef8",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "fable-unit-2.log",
+        "fable-int-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "27afc6ef0d1800d489017517a2e73e45d8118e40",
+      "pr": [
+        8800
+      ],
+      "net_diff_sha256": "074bd8edd8f2faa34b0c321e1588301bed2abd4a93cfdd9966b43b14ea5d0e07",
+      "decision": "adaptation-under-review",
+      "reason": "Explicit transport settings with existing W defaults, no process global config.",
+      "local_commit": "b72e611d844a04e40986e7eee3e4526ab34a9ef8",
+      "additional_commits": [],
+      "evidence": [
+        "README.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "6dec647d48e9a2d1c6dc21b9608a7afb14b8c882",
+      "pr": [
+        8811
+      ],
+      "net_diff_sha256": "a5eb48e93e0d8a6c27c1fc415db4ee6a2fe95dcc41c6d5dd7fee78ce3078b355",
+      "decision": "adaptation-under-review",
+      "reason": "Bounded Messages prelude and local Responses heartbeat during pre-output staging.",
+      "local_commit": "ec4c4d15c4cade8d5bae1fc4b300ec0364b65408",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "ka-2.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "c748a4891bf3d485e650d8286c158bff847a3f21",
+      "pr": [
+        8813
+      ],
+      "net_diff_sha256": "67506b13448e31a6eb6b489e96450978181048fc2d7bed083efdc25fd9bcdbd2",
+      "decision": "adaptation-under-review",
+      "reason": "Bounded Messages prelude and local Responses heartbeat during pre-output staging.",
+      "local_commit": "ec4c4d15c4cade8d5bae1fc4b300ec0364b65408",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "ka-2.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
     }
   ],
   "notes": [

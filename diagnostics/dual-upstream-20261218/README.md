@@ -116,6 +116,15 @@ Windows 工作区使用 Docker Go 1.27.5 和 Node 24。以下命令退出码均�
 - backend 目录 `go test -tags=integration ./... -timeout 20m -count=1` 使用独立 PostgreSQL 数据库 dual_run_22 和测试 Redis，退出 0，service 173.943s、repository 61.055s、handler 39.071s，见 integration-full-22.log。
 - 根目录 `git archive b000cdfbb1` 的 tar 交给 `docker build --progress=plain -t sub2api-dual-verification:b000cdfbb1 -`，退出 0，#45 DONE 9.9s，见 production-build-9.log。仅构建本地镜像。
 
+### 12 月 19 日历史补漏
+
+- 7531f4d2ae 在隔离快照运行 `go test -tags=unit ./internal/application/service -run Backup -count=1`，ok 0.169s。0de136c5d7 的 TestSimpleModeGroupSeeding 返回 ok 0.008s。
+- 756986779f 的监控六包与 API 契约专项通过。独立数据库排行测试 4.298s，make generate 只改变 Wire 装配。da48517deb 的监控与设置 331 项通过，0ac0390d3f 的成本估算 53 项通过。公开分享不显示排行，默认最少 5 个样本。
+- 92d79ce529 的价格覆盖测试 service 1.370s、config 0.106s。1616d28ad1 的 Sol 专项 service 0.683s、handler 0.120s。fa1d5a1c54 账号页 986 项通过。547e31ea66 的 cards-5.log 返回 service 44.077s、modelcatalog 0.028s。两份 JSON 目录与冻结 N 相同。
+- 547e31ea66 的 `make test-frontend` 返回 31 files、343 passed，`pnpm run build` 耗时 1m 41s。make-test-backend-27.log 常规测试通过，lint 报 channel_monitor_user_ranking.go:198 未检查类型断言，455076a18c 已修正。
+- 4bf9b69456 的可信用户四包专项均通过。b72e611d84 的 Fable 单测 0.573s、独立数据库 CAS 4.234s，默认关闭。TCP 配置、出口和仓储测试分别 0.048s、0.008s、0.371s，沿用本地 15 秒空闲、5 秒间隔和 3 次探测。
+- ec4c4d15c4 的 `go test -tags=unit ./internal/application/service -run 'Keepalive|MessagesPrelude|MessagesInterruption|Ranking|StreamReplaySafe' -count=1` 返回 ok 23.670s。
+
 ## 8. 最终验收清单
 
 勾选项已在相应源码检查点验证。日志记录工作目录、精确源码 SHA、命令、退出码、关键输出和环境。失败首次记录必须保留，基线存在的失败另列影响范围，不能记为 PASS。
