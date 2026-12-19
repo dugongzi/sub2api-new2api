@@ -12,18 +12,18 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// The default catalog still used this complete pre-promotion price card on
-// 2026-09-10. Keep it separate from the current shipped catalog for regression.
-const solLegacyCatalog = `{
+// Stale promotional gpt-5.6-sol card (4/20) that expired and must be corrected
+// back to official standard 5/30/0.50/6.25 rates on the default feed.
+const solExpiredPromoCatalog = `{
 	"gpt-5.6-sol": {
-		"input_cost_per_token": 0.000005,
-		"output_cost_per_token": 0.000030,
-		"cache_read_input_token_cost": 0.0000005,
-		"cache_creation_input_token_cost": 0.00000625,
-		"input_cost_per_token_priority": 0.000010,
-		"output_cost_per_token_priority": 0.000060,
-		"cache_read_input_token_cost_priority": 0.000001,
-		"cache_creation_input_token_cost_priority": 0.0000125,
+		"input_cost_per_token": 0.000004,
+		"output_cost_per_token": 0.000020,
+		"cache_read_input_token_cost": 0.0000004,
+		"cache_creation_input_token_cost": 0.000005,
+		"input_cost_per_token_priority": 0.000008,
+		"output_cost_per_token_priority": 0.000040,
+		"cache_read_input_token_cost_priority": 0.0000008,
+		"cache_creation_input_token_cost_priority": 0.000010,
 		"litellm_provider": "openai",
 		"mode": "chat",
 		"supports_prompt_caching": true
@@ -44,7 +44,7 @@ func (r *solCatalogRemote) FetchHashText(context.Context, string) (string, error
 	return hex.EncodeToString(hash[:]), nil
 }
 
-func TestPricingService_SolPromotionSurvivesCatalogRefreshAndRestart(t *testing.T) {
+func TestPricingService_SolStandardRatesSurviveCatalogRefreshAndRestart(t *testing.T) {
 	for _, remoteURL := range []string{
 		"https://raw.githubusercontent.com/Wei-Shaw/model-price-repo/main/model_prices_and_context_window.json",
 		"https://raw.githubusercontent.com/Wei-Shaw/model-price-repo/refs/heads/main//model_prices_and_context_window.json",
@@ -54,7 +54,7 @@ func TestPricingService_SolPromotionSurvivesCatalogRefreshAndRestart(t *testing.
 				RemoteURL: remoteURL,
 				DataDir:   t.TempDir(),
 			}}
-			remote := &solCatalogRemote{body: []byte(solLegacyCatalog)}
+			remote := &solCatalogRemote{body: []byte(solExpiredPromoCatalog)}
 			svc := NewPricingService(cfg, remote)
 			for _, phase := range []string{"download", "refresh", "restart"} {
 				t.Run(phase, func(t *testing.T) {
@@ -71,13 +71,14 @@ func TestPricingService_SolPromotionSurvivesCatalogRefreshAndRestart(t *testing.
 					require.Equal(t, hex.EncodeToString(hash[:]), svc.localHash)
 					pricing := svc.GetIdentifiedModelPricing("gpt-5.6-sol")
 					require.NotNil(t, pricing)
-					require.InDelta(t, 4e-6, pricing.InputCostPerToken, 1e-12)
+					require.InDelta(t, 5e-6, pricing.InputCostPerToken, 1e-12)
+					require.InDelta(t, 30e-6, pricing.OutputCostPerToken, 1e-12)
 					require.InDelta(t, 5e-6, svc.GetModelPricing("gpt-5.5").InputCostPerToken, 1e-12)
 					billing := NewBillingService(cfg, svc)
 					for _, model := range []string{"gpt-5.6-sol", "gpt-5.6", "openai/gpt-5.6-sol"} {
 						p, err := billing.GetModelPricing(model)
 						require.NoError(t, err)
-						assertGPT56FallbackPricing(t, p, 4e-6, 0.4e-6, 5e-6, 20e-6)
+						assertGPT56FallbackPricing(t, p, 5e-6, 0.5e-6, 6.25e-6, 30e-6)
 						for _, tier := range []struct {
 							name  string
 							scale float64
@@ -86,7 +87,8 @@ func TestPricingService_SolPromotionSurvivesCatalogRefreshAndRestart(t *testing.
 								InputTokens: 700, CacheCreationTokens: 200, CacheReadTokens: 100, OutputTokens: 50,
 							}, 1, tier.name)
 							require.NoError(t, err)
-							require.InDelta(t, 0.00484*tier.scale, cost.TotalCost, 1e-12, "model=%s tier=%s", model, tier.name)
+							// 700*5e-6 + 200*6.25e-6 + 100*0.5e-6 + 50*30e-6 = 0.0035 + 0.00125 + 0.00005 + 0.0015 = 0.0063
+							require.InDelta(t, 0.0063*tier.scale, cost.TotalCost, 1e-12, "model=%s tier=%s", model, tier.name)
 						}
 					}
 				})
@@ -95,19 +97,20 @@ func TestPricingService_SolPromotionSurvivesCatalogRefreshAndRestart(t *testing.
 	}
 }
 
-func TestPricingService_SolPromotionPreservesCustomAndUpdatedCatalogs(t *testing.T) {
+func TestPricingService_SolStandardPreservesCustomAndUpdatedCatalogs(t *testing.T) {
 	for _, tc := range []struct {
 		name, remoteURL string
 		input           float64
 	}{
-		{"custom source", "https://pricing.example.test/models.json", 5e-6},
-		{"local-only source", "", 5e-6},
-		{"pinned source", "https://raw.githubusercontent.com/Wei-Shaw/model-price-repo/1234567/model_prices_and_context_window.json", 5e-6},
+		{"custom source", "https://pricing.example.test/models.json", 4e-6},
+		{"local-only source", "", 4e-6},
+		{"pinned source", "https://raw.githubusercontent.com/Wei-Shaw/model-price-repo/1234567/model_prices_and_context_window.json", 4e-6},
 		{"changed upstream rate", "https://raw.githubusercontent.com/Wei-Shaw/model-price-repo/main/model_prices_and_context_window.json", 3e-6},
+		{"already-standard upstream rate", "https://raw.githubusercontent.com/Wei-Shaw/model-price-repo/main/model_prices_and_context_window.json", 5e-6},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var catalog map[string]map[string]any
-			require.NoError(t, json.Unmarshal([]byte(solLegacyCatalog), &catalog))
+			require.NoError(t, json.Unmarshal([]byte(solExpiredPromoCatalog), &catalog))
 			catalog["gpt-5.6-sol"]["input_cost_per_token"] = tc.input
 			body, err := json.Marshal(catalog)
 			require.NoError(t, err)
@@ -119,8 +122,27 @@ func TestPricingService_SolPromotionPreservesCustomAndUpdatedCatalogs(t *testing
 			p := svc.GetModelPricing("gpt-5.6-sol")
 			require.NotNil(t, p)
 			require.InDelta(t, tc.input, p.InputCostPerToken, 1e-12)
-			require.InDelta(t, 30e-6, p.OutputCostPerToken, 1e-12)
-			require.InDelta(t, 12.5e-6, p.CacheCreationInputTokenCostPriority, 1e-12)
+			require.InDelta(t, 20e-6, p.OutputCostPerToken, 1e-12)
+			require.InDelta(t, 10e-6, p.CacheCreationInputTokenCostPriority, 1e-12)
 		})
 	}
+}
+
+func TestPricingService_SolOverrideWinsAfterStandardCorrection(t *testing.T) {
+	cfg := &config.Config{Pricing: config.PricingConfig{
+		RemoteURL:    "https://raw.githubusercontent.com/Wei-Shaw/model-price-repo/main/model_prices_and_context_window.json",
+		DataDir:      t.TempDir(),
+		OverrideFile: t.TempDir() + "/prices.json",
+	}}
+	require.NoError(t, os.WriteFile(cfg.Pricing.OverrideFile, []byte(`{"gpt-5.6-sol":{"input_cost_per_token":0.000004,"cache_read_input_token_cost":0}}`), 0o600))
+	svc := NewPricingService(cfg, &solCatalogRemote{body: []byte(solExpiredPromoCatalog)})
+	require.NoError(t, svc.downloadPricingData())
+	billing := NewBillingService(cfg, svc)
+	price, err := billing.GetModelPricing("gpt-5.6-sol")
+	require.NoError(t, err)
+	require.Equal(t, 4e-6, price.InputPricePerToken)
+	require.Zero(t, price.CacheReadPricePerToken)
+	require.Equal(t, 30e-6, price.OutputPricePerToken)
+	require.Equal(t, 6.25e-6, price.CacheCreationPricePerToken)
+	require.Equal(t, 60e-6, price.OutputPricePerTokenPriority)
 }

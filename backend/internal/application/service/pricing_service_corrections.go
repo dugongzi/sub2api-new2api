@@ -8,11 +8,8 @@ import (
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/logger"
 )
 
-// correctDefaultCatalogPricing handles the default feed's known stale Sol
-// card, verified against https://developers.openai.com/api/docs/pricing on
-// 2026-09-10. Run only when loading a catalog, before publishing its index.
-// Custom feeds and pinned revisions keep their explicit prices. A different
-// future upstream card must also win over this narrowly matched correction.
+// correctDefaultCatalogPricing applies narrow official standard-price corrections
+// to the default feed only. Custom feeds and pinned revisions keep their explicit prices.
 func (s *PricingService) correctDefaultCatalogPricing(data map[string]*LiteLLMModelPricing) {
 	if s == nil || s.cfg == nil {
 		return
@@ -29,13 +26,19 @@ func (s *PricingService) correctDefaultCatalogPricing(data map[string]*LiteLLMMo
 	}
 
 	correctGeminiNonPromotionalPricing(data)
+	correctExpiredGPT56SolPromoPricing(data)
 	correctDefaultCatalogMismatches(data)
+}
+
+// correctExpiredGPT56SolPromoPricing upgrades stale 4/20 promotional gpt-5.6-sol
+// cards from the default feed back to official standard rates (5/30/0.50/6.25).
+func correctExpiredGPT56SolPromoPricing(data map[string]*LiteLLMModelPricing) {
 	p := data["gpt-5.6-sol"]
 	if p == nil || p.LiteLLMProvider != "openai" ||
-		p.InputCostPerToken != 5e-6 || p.OutputCostPerToken != 30e-6 ||
-		p.CacheReadInputTokenCost != 0.5e-6 || p.CacheCreationInputTokenCost != 6.25e-6 ||
-		p.InputCostPerTokenPriority != 10e-6 || p.OutputCostPerTokenPriority != 60e-6 ||
-		p.CacheReadInputTokenCostPriority != 1e-6 || p.CacheCreationInputTokenCostPriority != 12.5e-6 {
+		p.InputCostPerToken != 4e-6 || p.OutputCostPerToken != 20e-6 ||
+		p.CacheReadInputTokenCost != 0.4e-6 || p.CacheCreationInputTokenCost != 5e-6 ||
+		p.InputCostPerTokenPriority != 8e-6 || p.OutputCostPerTokenPriority != 40e-6 ||
+		p.CacheReadInputTokenCostPriority != 0.8e-6 || p.CacheCreationInputTokenCostPriority != 10e-6 {
 		return
 	}
 	current := openAIGPT56SolFallbackPricing
@@ -47,7 +50,7 @@ func (s *PricingService) correctDefaultCatalogPricing(data map[string]*LiteLLMMo
 	p.OutputCostPerTokenPriority = current.OutputCostPerTokenPriority
 	p.CacheReadInputTokenCostPriority = current.CacheReadInputTokenCostPriority
 	p.CacheCreationInputTokenCostPriority = current.CacheCreationInputTokenCostPriority
-	logger.LegacyPrintf("service.pricing", "%s", "[Pricing] Corrected default catalog GPT-5.6 Sol legacy rates to official promotional rates")
+	logger.LegacyPrintf("service.pricing", "%s", "[Pricing] Corrected default catalog GPT-5.6 Sol expired promotional rates to official standard rates")
 }
 
 func correctGeminiNonPromotionalPricing(data map[string]*LiteLLMModelPricing) {

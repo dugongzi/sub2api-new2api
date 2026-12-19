@@ -1722,8 +1722,8 @@ func TestGetModelPricingWithChannel_PreservesUpstreamTierMetadata(t *testing.T) 
 	require.NoError(t, err)
 	// 渠道只覆盖 Standard 输入价，priority 价按目录比例（2x）推导。
 	require.InDelta(t, 12.5e-6, pricing.InputPricePerTokenPriority, 1e-12)
-	require.InDelta(t, 40e-6, pricing.OutputPricePerTokenPriority, 1e-12)
-	require.InDelta(t, 0.8e-6, pricing.CacheReadPricePerTokenPriority, 1e-12)
+	require.InDelta(t, 60e-6, pricing.OutputPricePerTokenPriority, 1e-12)
+	require.InDelta(t, 1e-6, pricing.CacheReadPricePerTokenPriority, 1e-12)
 }
 
 func TestGetModelPricingWithChannel_UnknownModelReturnsError(t *testing.T) {
