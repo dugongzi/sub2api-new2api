@@ -2132,6 +2132,34 @@
       ],
       "diff_review_closed": false,
       "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "a47e63b3c8a37874d14f15c85233e1987118b596",
+      "pr": [],
+      "net_diff_sha256": "55d465eb2e723beec3629fa8edb655e30def6618f819d4db04ce363884ac6fc7",
+      "decision": "adaptation-under-review",
+      "reason": "Use selected routing group and match outbound Anthropic beta expansion for body filtering.",
+      "local_commit": "a9f33f6413f31369b221de62059dd657cdfbdce4",
+      "evidence": [
+        "header-identity-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "3d694092fe7eea0309022b0b0e119fe49528d0c2",
+      "pr": [],
+      "net_diff_sha256": "85ffe516f2d27bf3e0f0db7894f492259d0174e8ede751347542ac865cc4a74d",
+      "decision": "adaptation-under-review",
+      "reason": "Use selected routing group and match outbound Anthropic beta expansion for body filtering.",
+      "local_commit": "a9f33f6413f31369b221de62059dd657cdfbdce4",
+      "evidence": [
+        "header-identity-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
     }
   ],
   "notes": [

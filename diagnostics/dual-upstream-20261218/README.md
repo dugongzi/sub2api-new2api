@@ -125,6 +125,9 @@ Windows 工作区使用 Docker Go 1.27.5 和 Node 24。以下命令退出码均�
 - 4bf9b69456 的可信用户四包专项均通过。b72e611d84 的 Fable 单测 0.573s、独立数据库 CAS 4.234s，默认关闭。TCP 配置、出口和仓储测试分别 0.048s、0.008s、0.371s，沿用本地 15 秒空闲、5 秒间隔和 3 次探测。
 - ec4c4d15c4 的 `go test -tags=unit ./internal/application/service -run 'Keepalive|MessagesPrelude|MessagesInterruption|Ranking|StreamReplaySafe' -count=1` 返回 ok 23.670s。
 
+- ec4c4d15c4 的 `make test-backend` 退出 0，lint 返回 0 issues，见 make-test-backend-28.log。
+- a9f33f6413 的 `go test -tags=unit ./internal/application/service -run 'HeaderOverride|Anthropic.*Beta|CountTokens|NativeAnthropic' -count=1` 返回 ok 0.341s。回退后分组和模板缺少身份时的请求头与过滤值一致，见 header-identity-1.log。
+
 ## 8. 最终验收清单
 
 勾选项已在相应源码检查点验证。日志记录工作目录、精确源码 SHA、命令、退出码、关键输出和环境。失败首次记录必须保留，基线存在的失败另列影响范围，不能记为 PASS。

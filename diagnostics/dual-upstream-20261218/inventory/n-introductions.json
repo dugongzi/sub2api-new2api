@@ -5074,7 +5074,9 @@
     "pr": [
       256
     ],
-    "kind": "N-unreviewed"
+    "kind": "direct",
+    "resolution": "N:a47e63b3c8a37874d14f15c85233e1987118b596",
+    "local_commit": "a9f33f6413f31369b221de62059dd657cdfbdce4"
   },
   {
     "source_sha": "3d694092fe7eea0309022b0b0e119fe49528d0c2",
@@ -5083,7 +5085,9 @@
     "pr": [
       256
     ],
-    "kind": "N-unreviewed"
+    "kind": "direct",
+    "resolution": "N:3d694092fe7eea0309022b0b0e119fe49528d0c2",
+    "local_commit": "a9f33f6413f31369b221de62059dd657cdfbdce4"
   },
   {
     "source_sha": "4b08414cafe86a02b69e1953ac6b01708936702d",
