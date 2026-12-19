@@ -56,9 +56,13 @@ func (s *ChannelMonitorService) BatchMonitorStatusSummary(
 //	1 次批量 7d availability；
 //	1 次批量 timeline（主模型最近 N 条）。
 func (s *ChannelMonitorService) ListUserView(ctx context.Context) ([]*UserMonitorView, error) {
-	monitors, err := s.repo.ListEnabled(ctx)
+	return s.ListUserViewForViewer(ctx, nil)
+}
+
+func (s *ChannelMonitorService) ListUserViewForViewer(ctx context.Context, scope *ChannelMonitorViewerScope) ([]*UserMonitorView, error) {
+	monitors, err := s.visibleMonitors(ctx, scope)
 	if err != nil {
-		return nil, fmt.Errorf("list enabled monitors: %w", err)
+		return nil, err
 	}
 	if len(monitors) == 0 {
 		return []*UserMonitorView{}, nil
@@ -155,11 +159,19 @@ func pickLatest(rows []*ChannelMonitorLatest, model string) *ChannelMonitorLates
 // GetUserDetail 用户只读视图：单个监控详情（每个模型 7d/15d/30d 可用率与平均延迟）。
 // 不暴露 api_key。
 func (s *ChannelMonitorService) GetUserDetail(ctx context.Context, id int64) (*UserMonitorDetail, error) {
+	return s.GetUserDetailForViewer(ctx, id, nil)
+}
+
+func (s *ChannelMonitorService) GetUserDetailForViewer(ctx context.Context, id int64, scope *ChannelMonitorViewerScope) (*UserMonitorDetail, error) {
 	m, err := s.repo.GetByID(ctx, id)
 	if err != nil {
 		return nil, err
 	}
-	if !m.Enabled {
+	visible, err := s.newScopeResolver(scope).visible(ctx, m)
+	if err != nil {
+		return nil, err
+	}
+	if !m.Enabled || !visible {
 		return nil, ErrChannelMonitorNotFound
 	}
 	s.expandAllPassiveModels(ctx, m)
@@ -186,12 +198,16 @@ func (s *ChannelMonitorService) GetUserDetail(ctx context.Context, id int64) (*U
 
 // GetUserDetails batches the multi-window detail query used by the channel status grid.
 func (s *ChannelMonitorService) GetUserDetails(ctx context.Context, ids []int64) ([]*UserMonitorDetail, error) {
+	return s.GetUserDetailsForViewer(ctx, ids, nil)
+}
+
+func (s *ChannelMonitorService) GetUserDetailsForViewer(ctx context.Context, ids []int64, scope *ChannelMonitorViewerScope) ([]*UserMonitorDetail, error) {
 	if len(ids) == 0 {
 		return []*UserMonitorDetail{}, nil
 	}
-	monitors, err := s.repo.ListEnabled(ctx)
+	monitors, err := s.visibleMonitors(ctx, scope)
 	if err != nil {
-		return nil, fmt.Errorf("list enabled monitors: %w", err)
+		return nil, err
 	}
 	monitorsByID := make(map[int64]*ChannelMonitor, len(monitors))
 	for _, monitor := range monitors {

@@ -155,6 +155,9 @@ var (
 	ErrChannelMonitorManagedAPIKeyGroupInvalid = infraerrors.BadRequest(
 		"CHANNEL_MONITOR_MANAGED_API_KEY_GROUP_INVALID", "select an active group for the current platform to create a monitoring API key",
 	)
+	ErrChannelMonitorInvalidRankingWindow = infraerrors.BadRequest(
+		"CHANNEL_MONITOR_INVALID_RANKING_WINDOW", "window must be 1h or 24h",
+	)
 	ErrChannelMonitorInvalidProvider = infraerrors.BadRequest(
 		"CHANNEL_MONITOR_INVALID_PROVIDER", "provider must be one of openai/anthropic/gemini/grok/kimi/zhipu/deepseek/minimax",
 	)

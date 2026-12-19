@@ -22,6 +22,17 @@ func (s *ChannelMonitorService) StreamStatusBoard(
 	days, timelinePoints int,
 	emit func(ChannelMonitorBoardFrame) error,
 ) error {
+	return s.StreamStatusBoardForViewer(ctx, days, timelinePoints, nil, emit)
+}
+
+func (s *ChannelMonitorService) StreamStatusBoardForViewer(
+	ctx context.Context,
+	days, timelinePoints int,
+	scope *ChannelMonitorViewerScope,
+	emit func(ChannelMonitorBoardFrame) error,
+) error {
+	resolver := s.newScopeResolver(scope)
+	minSamples := int64(normalizeChannelMonitorPassiveMinSamples(s.viewerPolicy(ctx).PassiveMinSamples))
 	repo, ok := s.repo.(ChannelMonitorBoardRepository)
 	if !ok {
 		return fmt.Errorf("channel monitor repository does not support status board queries")
@@ -60,12 +71,37 @@ func (s *ChannelMonitorService) StreamStatusBoard(
 		if hasMore {
 			targets = targets[:batchSize]
 		}
-		if err := s.emitStatusBoardBatch(ctx, repo, targets, targetCount, start, end, timelinePoints, &allStatuses, emit); err != nil {
-			return err
-		}
-		targetCount += len(targets)
+		// Always advance by the raw page, even if all of its targets are hidden.
 		last := targets[len(targets)-1]
 		cursor = &ChannelMonitorBoardCursor{Provider: last.Provider, TargetType: last.TargetType, TargetID: last.TargetID}
+		if scope != nil {
+			visible := make([]*ChannelMonitorBoardTarget, 0, len(targets))
+			for _, target := range targets {
+				m := &ChannelMonitor{}
+				switch target.TargetType {
+				case ChannelMonitorBoardTargetGroup:
+					m.GroupID = &target.TargetID
+				case ChannelMonitorBoardTargetChannel:
+					m.ChannelID = &target.TargetID
+				default:
+					continue
+				}
+				allowed, err := resolver.visible(ctx, m)
+				if err != nil {
+					return err
+				}
+				if allowed {
+					visible = append(visible, target)
+				}
+			}
+			targets = visible
+		}
+		if len(targets) != 0 {
+			if err := s.emitStatusBoardBatch(ctx, repo, targets, targetCount, start, end, timelinePoints, minSamples, &allStatuses, emit); err != nil {
+				return err
+			}
+			targetCount += len(targets)
+		}
 		if !hasMore {
 			break
 		}
@@ -84,6 +120,7 @@ func (s *ChannelMonitorService) emitStatusBoardBatch(
 	firstCardIndex int,
 	start, end time.Time,
 	points int,
+	minSamples int64,
 	allStatuses *[]string,
 	emit func(ChannelMonitorBoardFrame) error,
 ) error {
@@ -222,7 +259,7 @@ func (s *ChannelMonitorService) emitStatusBoardBatch(
 					bucket.SuccessCount = sample.SuccessCount
 					bucket.FailureCount = sample.FailureCount
 					bucket.AvgTTFTMs = sample.AvgTTFTMs
-					if sample.SuccessCount+sample.FailureCount >= monitorPassiveMinSamples {
+					if sample.SuccessCount+sample.FailureCount >= minSamples {
 						bucket.Status = passiveStatus(passiveSuccessRate(sample.SuccessCount, sample.FailureCount), sample.AvgTTFTMs)
 					}
 					successTotal += sample.SuccessCount
@@ -246,7 +283,7 @@ func (s *ChannelMonitorService) emitStatusBoardBatch(
 					card.Passive.AvgTTFTMs = avgTTFT
 				}
 				// 与单监控检测/看板 bucket 一致：样本不足时只暴露成功率，不判状态。
-				if total >= monitorPassiveMinSamples {
+				if total >= minSamples {
 					card.Passive.Status = passiveStatus(rate, avgTTFT)
 				}
 			}

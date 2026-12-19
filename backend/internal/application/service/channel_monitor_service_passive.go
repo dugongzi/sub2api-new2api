@@ -48,7 +48,7 @@ func equalModelLists(a, b []string) bool {
 	return true
 }
 
-func passiveSampleToCheckResult(sample *ChannelMonitorPassiveSample, checkedAt time.Time) *CheckResult {
+func passiveSampleToCheckResultWithMinimum(sample *ChannelMonitorPassiveSample, checkedAt time.Time, minSamples int) *CheckResult {
 	if sample == nil {
 		return &CheckResult{Status: MonitorStatusUnknown, Message: "no request samples in this window", CheckedAt: checkedAt}
 	}
@@ -64,14 +64,14 @@ func passiveSampleToCheckResult(sample *ChannelMonitorPassiveSample, checkedAt t
 		return result
 	}
 	// 样本不足时不做成功率判定：低流量窗口里单次失败就能算出 0%，直接判红属于误判。
-	if total < monitorPassiveMinSamples {
+	if total < int64(minSamples) {
 		result.Status = MonitorStatusUnknown
 		result.Message = fmt.Sprintf(
 			"insufficient request samples in this window: requests=%d, succeeded=%d, failed=%d, min_required=%d",
 			total,
 			sample.SuccessCount,
 			sample.FailureCount,
-			monitorPassiveMinSamples,
+			minSamples,
 		)
 		return result
 	}

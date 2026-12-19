@@ -97,7 +97,7 @@ func TestBuildSystemSettingsUpdatesGolden(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "true", updates[SettingKeySubscriptionEnabled])
 	require.Equal(t, "false", updates[SettingKeyRegistrationEmailDomainQuotaEnabled])
-	require.Equal(t, 258, len(updates), "system setting key count")
+	require.Equal(t, 261, len(updates), "system setting key count")
 	require.JSONEq(t, `{"enabled":false,"china_origin":"local","global_origin":"local","unknown_region":"local"}`, updates["frontend_assets"])
 	require.Contains(t, updates, SettingKeyCyberPolicyUserAllowlist)
 	require.Empty(t, updates[SettingKeyCyberPolicyUserAllowlist])
@@ -121,6 +121,9 @@ func TestBuildSystemSettingsUpdatesGolden(t *testing.T) {
 	require.Equal(t, "true", updates[SettingKeyOpenAIRequestTimezoneEnabled])
 	require.Equal(t, "Asia/Singapore", updates[SettingKeyOpenAIRequestTimezone])
 	require.Equal(t, "20", updates[SettingKeyChannelMonitorTimelinePoints])
+	require.Equal(t, "false", updates[SettingKeyChannelMonitorUserGroupScope])
+	require.Equal(t, "5", updates[SettingKeyChannelMonitorPassiveMinSamples])
+	require.Equal(t, "false", updates[SettingKeyChannelMonitorUserRankingEnabled])
 	// Restore retired defaults only in the historical digest comparison, so all
 	// remaining settings must still match their previously shipped values.
 	require.Equal(t, "[]", updates[SettingKeyForwardedClientIPHeaders])
@@ -148,6 +151,9 @@ func TestBuildSystemSettingsUpdatesGolden(t *testing.T) {
 		SettingKeyOpenAILocationLongitude,
 		SettingKeyOpenAIImagesLegacyEnabled,
 		SettingKeyChannelMonitorTimelinePoints,
+		SettingKeyChannelMonitorUserGroupScope,
+		SettingKeyChannelMonitorPassiveMinSamples,
+		SettingKeyChannelMonitorUserRankingEnabled,
 		SettingKeyOpenAIRequestTimezoneEnabled,
 		SettingKeyOpenAIRequestTimezone,
 		SettingKeyActivityCenterEnabled,

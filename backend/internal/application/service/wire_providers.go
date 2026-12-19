@@ -215,9 +215,14 @@ func ProvideChannelMonitorService(
 	gatewayService *GatewayService,
 	cfg *config.Config,
 	quotaFetcher *ChannelMonitorQuotaFetcher,
+	settingService *SettingService,
 ) *ChannelMonitorService {
 	svc := NewChannelMonitorService(repo, encryptor, channelRepo)
 	svc.quotaFetcher = quotaFetcher
+	svc.SetViewerPolicyReader(settingService)
+	if rankingRepo, ok := repo.(ChannelMonitorUserRankingRepository); ok {
+		svc.SetUserRankingRepository(rankingRepo)
+	}
 	svc.SetGroupRepository(groupRepo)
 	if cfg != nil {
 		svc.SetStatusBoardKeySecret(cfg.JWT.Secret)

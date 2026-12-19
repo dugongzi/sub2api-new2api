@@ -87,6 +87,9 @@ type ChannelMonitorManagedAPIKeyLocker interface {
 
 // ChannelMonitorService 渠道监控管理服务。
 type ChannelMonitorService struct {
+	policyReader   ChannelMonitorViewerPolicyReader
+	rankingRepo    ChannelMonitorUserRankingRepository
+	rankingCache   channelMonitorRankingCache
 	quotaFetcher   *ChannelMonitorQuotaFetcher
 	repo           ChannelMonitorRepository
 	encryptor      SecretEncryptor
@@ -812,9 +815,10 @@ func (s *ChannelMonitorService) runPassiveCheck(ctx context.Context, m *ChannelM
 	if err != nil {
 		return nil, err
 	}
+	minSamples := s.viewerPolicy(ctx).PassiveMinSamples
 	results := make([]*CheckResult, 0, len(samples))
 	for _, sample := range samples {
-		results = append(results, passiveSampleToCheckResult(sample, now))
+		results = append(results, passiveSampleToCheckResultWithMinimum(sample, now, minSamples))
 	}
 	return results, nil
 }
