@@ -260,6 +260,8 @@ func buildSystemSettingsUpdate(prepared *preparedSettingsUpdate) *service.System
 		PaymentVisibleMethodAlipayEnabled:                  boolValueOrDefault(req.PaymentVisibleMethodAlipayEnabled, previousSettings.PaymentVisibleMethodAlipayEnabled),
 		PaymentVisibleMethodWxpayEnabled:                   boolValueOrDefault(req.PaymentVisibleMethodWxpayEnabled, previousSettings.PaymentVisibleMethodWxpayEnabled),
 		OpenAILowUpstreamRatePriorityEnabled:               boolValueOrDefault(req.OpenAILowUpstreamRatePriorityEnabled, previousSettings.OpenAILowUpstreamRatePriorityEnabled),
+		OpenAIOAuthSchedulingUseAccountRate:                boolValueOrDefault(req.OpenAIOAuthSchedulingUseAccountRate, previousSettings.OpenAIOAuthSchedulingUseAccountRate),
+		OpenAISchedulingAccountRateFallbackEnabled:         boolValueOrDefault(req.OpenAISchedulingAccountRateFallbackEnabled, previousSettings.OpenAISchedulingAccountRateFallbackEnabled),
 		OpenAIOAuthSchedulingRateMultiplier:                req.OpenAIOAuthSchedulingRateMultiplier,
 		OpenAIContentSessionBurstBalanceEnabled:            boolValueOrDefault(req.OpenAIContentSessionBurstBalanceEnabled, previousSettings.OpenAIContentSessionBurstBalanceEnabled),
 		OpenAISessionIDRateLimitEnabled:                    boolValueOrDefault(req.OpenAISessionIDRateLimitEnabled, previousSettings.OpenAISessionIDRateLimitEnabled),

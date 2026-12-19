@@ -2800,6 +2800,11 @@ describe("admin SettingsView payment visible method controls", () => {
     expect((burstBalanceToggle.element as HTMLInputElement).checked).toBe(false);
     await burstBalanceToggle.setValue(true);
     await lowRateToggle.setValue(true);
+    for (const id of ["openai-oauth-scheduling-use-account-rate-toggle", "openai-scheduling-account-rate-fallback-toggle"]) {
+      const toggle = wrapper.get(`[data-testid="${id}"]`);
+      expect((toggle.element as HTMLInputElement).checked).toBe(false);
+      await toggle.setValue(true);
+    }
     const priorityModeText = wrapper.text();
     expect(priorityModeText).toContain("OpenAI OAuth 每账号限速");
     expect(priorityModeText).toContain("所有账号使用同一套配置，但每个 OAuth 账号拥有独立令牌桶");
@@ -2825,6 +2830,8 @@ describe("admin SettingsView payment visible method controls", () => {
       expect.objectContaining({
         openai_low_upstream_rate_priority_enabled: true,
         openai_oauth_scheduling_rate_multiplier: 0.05,
+        openai_oauth_scheduling_use_account_rate: true,
+        openai_scheduling_account_rate_fallback_enabled: true,
         openai_content_session_burst_balance_enabled: true,
         openai_session_id_rate_limit_enabled: true,
         openai_session_id_rate_limit_per_minute: 12,

@@ -715,7 +715,9 @@ const (
 	// SettingKeyAllowUngroupedKeyScheduling 允许未分组 API Key 调度（默认 false：未分组 Key 返回 403）
 	SettingKeyAllowUngroupedKeyScheduling = "allow_ungrouped_key_scheduling"
 	// SettingKeyOpenAILowUpstreamRatePriorityEnabled 旧调度是否按上游 token 倍率优先。
-	SettingKeyOpenAILowUpstreamRatePriorityEnabled = "openai_low_upstream_rate_priority_enabled"
+	SettingKeyOpenAILowUpstreamRatePriorityEnabled       = "openai_low_upstream_rate_priority_enabled"
+	SettingKeyOpenAIOAuthSchedulingUseAccountRate        = "openai_oauth_scheduling_use_account_rate"
+	SettingKeyOpenAISchedulingAccountRateFallbackEnabled = "openai_scheduling_account_rate_fallback_enabled"
 	// SettingKeyOpenAIOAuthSchedulingRateMultiplier OAuth 账号参与成本调度时使用的参考倍率。
 	SettingKeyOpenAIOAuthSchedulingRateMultiplier = "openai_oauth_scheduling_rate_multiplier"
 	// SettingKeyOpenAIContentSessionBurstBalanceEnabled 是否分散内容派生会话的重叠请求。

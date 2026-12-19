@@ -55,6 +55,8 @@ const (
 
 type cachedOpenAIAdvancedSchedulerSetting struct {
 	lowUpstreamRatePriorityEnabled bool
+	oauthUseAccountRate            bool
+	accountRateFallback            bool
 	oauthSchedulingRateMultiplier  *float64
 	contentSessionBurstBalance     bool
 	sessionIDRateLimitEnabled      bool
@@ -73,6 +75,8 @@ type cachedOpenAIAdvancedSchedulerSetting struct {
 
 type openAIAdvancedSchedulerRuntimeSettings struct {
 	lowUpstreamRatePriorityEnabled bool
+	oauthUseAccountRate            bool
+	accountRateFallback            bool
 	oauthSchedulingRateMultiplier  *float64
 	contentSessionBurstBalance     bool
 	sessionIDRateLimitEnabled      bool
@@ -1335,7 +1339,7 @@ func (s *defaultOpenAIAccountScheduler) buildOpenAIAccountLoadPlan(
 	weights := s.service.openAIWSSchedulerWeightsForRequest(ctx)
 	now := time.Now()
 	if req.UseUpstreamTokenCost && weights.UpstreamCost > 0 {
-		plan.includeOverflowFallback = applyOpenAIUpstreamCostFactors(candidates, now, s.service.openAIOAuthSchedulingRateMultiplier(ctx))
+		plan.includeOverflowFallback = applyOpenAIUpstreamCostFactors(candidates, now, s.service.openAISchedulingRatePolicy(ctx))
 	}
 
 	// Reset 因子（use-it-or-lose-it）：优先读取 Codex 5h 重置时间，回退到会话窗口。
@@ -2433,6 +2437,8 @@ func (s *OpenAIGatewayService) openAIAdvancedSchedulerRuntimeSettings(ctx contex
 		if time.Now().UnixNano() < cached.expiresAt {
 			return openAIAdvancedSchedulerRuntimeSettings{
 				lowUpstreamRatePriorityEnabled: cached.lowUpstreamRatePriorityEnabled,
+				oauthUseAccountRate:            cached.oauthUseAccountRate,
+				accountRateFallback:            cached.accountRateFallback,
 				oauthSchedulingRateMultiplier:  cached.oauthSchedulingRateMultiplier,
 				contentSessionBurstBalance:     cached.contentSessionBurstBalance,
 				sessionIDRateLimitEnabled:      cached.sessionIDRateLimitEnabled,
@@ -2455,6 +2461,8 @@ func (s *OpenAIGatewayService) openAIAdvancedSchedulerRuntimeSettings(ctx contex
 			if time.Now().UnixNano() < cached.expiresAt {
 				return openAIAdvancedSchedulerRuntimeSettings{
 					lowUpstreamRatePriorityEnabled: cached.lowUpstreamRatePriorityEnabled,
+					oauthUseAccountRate:            cached.oauthUseAccountRate,
+					accountRateFallback:            cached.accountRateFallback,
 					oauthSchedulingRateMultiplier:  cached.oauthSchedulingRateMultiplier,
 					contentSessionBurstBalance:     cached.contentSessionBurstBalance,
 					sessionIDRateLimitEnabled:      cached.sessionIDRateLimitEnabled,
@@ -2473,6 +2481,8 @@ func (s *OpenAIGatewayService) openAIAdvancedSchedulerRuntimeSettings(ctx contex
 		}
 
 		lowUpstreamRatePriorityEnabled := false
+		oauthUseAccountRate := false
+		accountRateFallback := false
 		oauthSchedulingRateMultiplier := parseOpenAIOAuthSchedulingRateMultiplier(nil)
 		contentSessionBurstBalance := false
 		sessionIDRateLimitEnabled := false
@@ -2498,6 +2508,8 @@ func (s *OpenAIGatewayService) openAIAdvancedSchedulerRuntimeSettings(ctx contex
 
 			if values, err := repo.GetMultiple(dbCtx, openAIAdvancedSchedulerRuntimeSettingKeys()); err == nil {
 				lowUpstreamRatePriorityEnabled = strings.EqualFold(strings.TrimSpace(values[SettingKeyOpenAILowUpstreamRatePriorityEnabled]), "true")
+				oauthUseAccountRate = strings.EqualFold(strings.TrimSpace(values[SettingKeyOpenAIOAuthSchedulingUseAccountRate]), "true")
+				accountRateFallback = strings.EqualFold(strings.TrimSpace(values[SettingKeyOpenAISchedulingAccountRateFallbackEnabled]), "true")
 				oauthSchedulingRateMultiplier = parseOpenAIOAuthSchedulingRateMultiplier(values)
 				contentSessionBurstBalance = strings.EqualFold(strings.TrimSpace(values[SettingKeyOpenAIContentSessionBurstBalanceEnabled]), "true")
 				sessionIDRateLimitEnabled = strings.EqualFold(strings.TrimSpace(values[SettingKeyOpenAISessionIDRateLimitEnabled]), "true")
@@ -2522,6 +2534,8 @@ func (s *OpenAIGatewayService) openAIAdvancedSchedulerRuntimeSettings(ctx contex
 					}
 				}
 				lowUpstreamRatePriorityEnabled = strings.EqualFold(strings.TrimSpace(fallbackValues[SettingKeyOpenAILowUpstreamRatePriorityEnabled]), "true")
+				oauthUseAccountRate = strings.EqualFold(strings.TrimSpace(fallbackValues[SettingKeyOpenAIOAuthSchedulingUseAccountRate]), "true")
+				accountRateFallback = strings.EqualFold(strings.TrimSpace(fallbackValues[SettingKeyOpenAISchedulingAccountRateFallbackEnabled]), "true")
 				oauthSchedulingRateMultiplier = parseOpenAIOAuthSchedulingRateMultiplier(fallbackValues)
 				contentSessionBurstBalance = strings.EqualFold(strings.TrimSpace(fallbackValues[SettingKeyOpenAIContentSessionBurstBalanceEnabled]), "true")
 				sessionIDRateLimitEnabled = strings.EqualFold(strings.TrimSpace(fallbackValues[SettingKeyOpenAISessionIDRateLimitEnabled]), "true")
@@ -2548,6 +2562,8 @@ func (s *OpenAIGatewayService) openAIAdvancedSchedulerRuntimeSettings(ctx contex
 
 		openAIAdvancedSchedulerSettingCache.Store(&cachedOpenAIAdvancedSchedulerSetting{
 			lowUpstreamRatePriorityEnabled: lowUpstreamRatePriorityEnabled,
+			oauthUseAccountRate:            oauthUseAccountRate,
+			accountRateFallback:            accountRateFallback,
 			oauthSchedulingRateMultiplier:  oauthSchedulingRateMultiplier,
 			contentSessionBurstBalance:     contentSessionBurstBalance,
 			sessionIDRateLimitEnabled:      sessionIDRateLimitEnabled,
@@ -2565,6 +2581,8 @@ func (s *OpenAIGatewayService) openAIAdvancedSchedulerRuntimeSettings(ctx contex
 		})
 		return openAIAdvancedSchedulerRuntimeSettings{
 			lowUpstreamRatePriorityEnabled: lowUpstreamRatePriorityEnabled,
+			oauthUseAccountRate:            oauthUseAccountRate,
+			accountRateFallback:            accountRateFallback,
 			oauthSchedulingRateMultiplier:  oauthSchedulingRateMultiplier,
 			contentSessionBurstBalance:     contentSessionBurstBalance,
 			sessionIDRateLimitEnabled:      sessionIDRateLimitEnabled,
@@ -2594,8 +2612,18 @@ func (s *OpenAIGatewayService) isOpenAILowUpstreamRatePriorityEnabled(ctx contex
 	return !settings.enabled && settings.lowUpstreamRatePriorityEnabled
 }
 
-func (s *OpenAIGatewayService) openAIOAuthSchedulingRateMultiplier(ctx context.Context) *float64 {
-	return s.openAIAdvancedSchedulerRuntimeSettings(ctx).oauthSchedulingRateMultiplier
+type openAISchedulingRatePolicy struct {
+	oauthMultiplier     *float64
+	oauthUseAccountRate bool
+	accountRateFallback bool
+}
+
+func defaultOpenAISchedulingRatePolicy() openAISchedulingRatePolicy {
+	return openAISchedulingRatePolicy{oauthMultiplier: parseOpenAIOAuthSchedulingRateMultiplier(nil)}
+}
+func (s *OpenAIGatewayService) openAISchedulingRatePolicy(ctx context.Context) openAISchedulingRatePolicy {
+	settings := s.openAIAdvancedSchedulerRuntimeSettings(ctx)
+	return openAISchedulingRatePolicy{oauthMultiplier: settings.oauthSchedulingRateMultiplier, oauthUseAccountRate: settings.oauthUseAccountRate, accountRateFallback: settings.accountRateFallback}
 }
 
 func (s *OpenAIGatewayService) isOpenAIContentSessionBurstBalanceEnabled(ctx context.Context) bool {
@@ -2619,6 +2647,8 @@ func (s *OpenAIGatewayService) isOpenAIAdvancedSchedulerSubscriptionPriorityEnab
 func openAIAdvancedSchedulerRuntimeSettingKeys() []string {
 	keys := []string{
 		SettingKeyOpenAILowUpstreamRatePriorityEnabled,
+		SettingKeyOpenAIOAuthSchedulingUseAccountRate,
+		SettingKeyOpenAISchedulingAccountRateFallbackEnabled,
 		SettingKeyOpenAIOAuthSchedulingRateMultiplier,
 		SettingKeyOpenAIContentSessionBurstBalanceEnabled,
 		SettingKeyOpenAISessionIDRateLimitEnabled,
@@ -3504,7 +3534,7 @@ func (s *RateLimitService) BuildOpenAIAccountSchedulerScoreSnapshot(
 		loadMap,
 		gateway.openAIWSSchedulerWeightsForRequest(ctx),
 		gateway.isOpenAIAdvancedSchedulerStickyWeightedEnabled(ctx),
-		gateway.openAIOAuthSchedulingRateMultiplier(ctx),
+		gateway.openAISchedulingRatePolicy(ctx),
 	)
 }
 
@@ -3513,7 +3543,7 @@ func BuildOpenAIAccountSchedulerScoreSnapshot(
 	loadMap map[int64]*AccountLoadInfo,
 ) map[int64]OpenAIAccountSchedulerScoreSnapshot {
 	gateway := &OpenAIGatewayService{}
-	return buildOpenAIAccountSchedulerScoreSnapshot(accounts, loadMap, gateway.openAIWSSchedulerWeights(), false, parseOpenAIOAuthSchedulingRateMultiplier(nil))
+	return buildOpenAIAccountSchedulerScoreSnapshot(accounts, loadMap, gateway.openAIWSSchedulerWeights(), false, defaultOpenAISchedulingRatePolicy())
 }
 
 func buildOpenAIAccountSchedulerScoreSnapshot(
@@ -3521,7 +3551,7 @@ func buildOpenAIAccountSchedulerScoreSnapshot(
 	loadMap map[int64]*AccountLoadInfo,
 	weights GatewayOpenAIWSSchedulerScoreWeightsView,
 	stickyWeightedEnabled bool,
-	oauthSchedulingRateMultiplier *float64,
+	ratePolicy openAISchedulingRatePolicy,
 ) map[int64]OpenAIAccountSchedulerScoreSnapshot {
 	if len(accounts) == 0 {
 		return nil
@@ -3567,7 +3597,7 @@ func buildOpenAIAccountSchedulerScoreSnapshot(
 	hasResetSample := false
 	now := time.Now()
 	if weights.UpstreamCost > 0 {
-		applyOpenAIUpstreamCostFactors(candidates, now, oauthSchedulingRateMultiplier)
+		applyOpenAIUpstreamCostFactors(candidates, now, ratePolicy)
 	}
 	if weights.Reset > 0 {
 		for _, candidate := range candidates {
@@ -3646,7 +3676,7 @@ type openAIUpstreamCostSample struct {
 	factor    float64
 }
 
-func openAIUpstreamCostFactors(accounts []*Account, now time.Time, oauthSchedulingRateMultiplier *float64) map[int64]float64 {
+func openAIUpstreamCostFactors(accounts []*Account, now time.Time, ratePolicy openAISchedulingRatePolicy) map[int64]float64 {
 	factors := make(map[int64]float64, len(accounts))
 	samples := make([]openAIUpstreamCostSample, 0, len(accounts))
 	eligibleCount := 0
@@ -3659,7 +3689,7 @@ func openAIUpstreamCostFactors(accounts []*Account, now time.Time, oauthScheduli
 			continue
 		}
 		eligibleCount++
-		if rate, ok := openAISchedulingRate(account, now, oauthSchedulingRateMultiplier); ok {
+		if rate, ok := openAISchedulingRate(account, now, ratePolicy); ok {
 			samples = append(samples, openAIUpstreamCostSample{accountID: account.ID, rate: rate})
 		}
 	}
@@ -3671,7 +3701,7 @@ func openAIUpstreamCostFactors(accounts []*Account, now time.Time, oauthScheduli
 	return factors
 }
 
-func applyOpenAIUpstreamCostFactors(candidates []openAIAccountCandidateScore, now time.Time, oauthSchedulingRateMultiplier *float64) bool {
+func applyOpenAIUpstreamCostFactors(candidates []openAIAccountCandidateScore, now time.Time, ratePolicy openAISchedulingRatePolicy) bool {
 	samples := make([]openAIUpstreamCostSample, 0, len(candidates))
 	eligibleCount := 0
 	for i := range candidates {
@@ -3682,7 +3712,7 @@ func applyOpenAIUpstreamCostFactors(candidates []openAIAccountCandidateScore, no
 			continue
 		}
 		eligibleCount++
-		if rate, ok := openAISchedulingRate(account, now, oauthSchedulingRateMultiplier); ok {
+		if rate, ok := openAISchedulingRate(account, now, ratePolicy); ok {
 			samples = append(samples, openAIUpstreamCostSample{target: i, rate: rate})
 		}
 	}
@@ -3755,7 +3785,7 @@ type openAILegacyUpstreamRateOrder struct {
 	rates   map[int64]float64
 }
 
-func newOpenAILegacyUpstreamRateOrder(accounts []*Account, now time.Time, oauthSchedulingRateMultiplier *float64) openAILegacyUpstreamRateOrder {
+func newOpenAILegacyUpstreamRateOrder(accounts []*Account, now time.Time, ratePolicy openAISchedulingRatePolicy) openAILegacyUpstreamRateOrder {
 	rates := make(map[int64]float64, len(accounts))
 	var first float64
 	distinct := false
@@ -3766,7 +3796,7 @@ func newOpenAILegacyUpstreamRateOrder(accounts []*Account, now time.Time, oauthS
 		if !account.IsOpenAIApiKey() && !account.IsOpenAIOAuth() {
 			continue
 		}
-		rate, ok := openAISchedulingRate(account, now, oauthSchedulingRateMultiplier)
+		rate, ok := openAISchedulingRate(account, now, ratePolicy)
 		if !ok {
 			continue
 		}
@@ -3780,15 +3810,22 @@ func newOpenAILegacyUpstreamRateOrder(accounts []*Account, now time.Time, oauthS
 	return openAILegacyUpstreamRateOrder{enabled: len(rates) >= 2 && distinct, rates: rates}
 }
 
-func openAISchedulingRate(account *Account, now time.Time, oauthSchedulingRateMultiplier *float64) (float64, bool) {
+func openAISchedulingRate(account *Account, now time.Time, ratePolicy openAISchedulingRatePolicy) (float64, bool) {
 	if account != nil && account.IsOpenAIOAuth() {
-		if oauthSchedulingRateMultiplier != nil {
-			return *oauthSchedulingRateMultiplier, true
+		if !ratePolicy.oauthUseAccountRate && ratePolicy.oauthMultiplier != nil {
+			return *ratePolicy.oauthMultiplier, true
 		}
 		rate := account.BillingRateMultiplier()
 		return rate, !math.IsNaN(rate) && !math.IsInf(rate, 0)
 	}
-	return openAIFreshUpstreamBillingRate(account, now)
+	if rate, ok := openAIFreshUpstreamBillingRate(account, now); ok {
+		return rate, true
+	}
+	if ratePolicy.accountRateFallback && account != nil && account.IsOpenAIApiKey() {
+		rate := account.BillingRateMultiplier()
+		return rate, !math.IsNaN(rate) && !math.IsInf(rate, 0)
+	}
+	return 0, false
 }
 
 // compare returns -1 when a should be selected before b, 1 when b should be

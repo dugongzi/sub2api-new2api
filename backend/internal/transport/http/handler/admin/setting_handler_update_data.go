@@ -294,6 +294,8 @@ type UpdateSettingsRequest struct {
 
 	// OpenAI account scheduling
 	OpenAILowUpstreamRatePriorityEnabled               *bool    `json:"openai_low_upstream_rate_priority_enabled"`
+	OpenAIOAuthSchedulingUseAccountRate                *bool    `json:"openai_oauth_scheduling_use_account_rate"`
+	OpenAISchedulingAccountRateFallbackEnabled         *bool    `json:"openai_scheduling_account_rate_fallback_enabled"`
 	OpenAIOAuthSchedulingRateMultiplier                *float64 `json:"openai_oauth_scheduling_rate_multiplier"`
 	OpenAIContentSessionBurstBalanceEnabled            *bool    `json:"openai_content_session_burst_balance_enabled"`
 	OpenAISessionIDRateLimitEnabled                    *bool    `json:"openai_session_id_rate_limit_enabled"`

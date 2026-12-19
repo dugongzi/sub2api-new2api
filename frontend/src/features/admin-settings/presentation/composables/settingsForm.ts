@@ -44,6 +44,8 @@ export type SettingsForm = Omit<
   google_oauth_client_secret: string;
   force_email_on_third_party_signup: boolean;
   openai_low_upstream_rate_priority_enabled: boolean;
+  openai_oauth_scheduling_use_account_rate: boolean;
+  openai_scheduling_account_rate_fallback_enabled: boolean;
   openai_oauth_force_relay_enabled: boolean;
   openai_oauth_force_relay_base_url: string;
   openai_oauth_attestation_enabled: boolean;
@@ -317,6 +319,8 @@ export function createSettingsForm(localText: LocalText): SettingsForm {
     max_claude_code_version: "",
     allow_ungrouped_key_scheduling: false,
     openai_low_upstream_rate_priority_enabled: false,
+    openai_oauth_scheduling_use_account_rate: false,
+    openai_scheduling_account_rate_fallback_enabled: false,
     openai_oauth_force_relay_enabled: false,
     openai_oauth_force_relay_base_url:
       "https://codex-relay.oaifree.com/backend-api/codex",

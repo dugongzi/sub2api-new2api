@@ -334,6 +334,8 @@ type SystemSettings struct {
 
 	// OpenAI 账号调度
 	OpenAILowUpstreamRatePriorityEnabled                   bool
+	OpenAIOAuthSchedulingUseAccountRate                    bool
+	OpenAISchedulingAccountRateFallbackEnabled             bool
 	OpenAIOAuthSchedulingRateMultiplier                    *float64
 	OpenAIContentSessionBurstBalanceEnabled                bool
 	OpenAISessionIDRateLimitEnabled                        bool

@@ -405,6 +405,8 @@ func (s *SettingService) refreshCachedSettings(settings *SystemSettings) {
 	openAIAdvancedSchedulerSettingSF.Forget(openAIAdvancedSchedulerSettingKey)
 	openAIAdvancedSchedulerSettingCache.Store(&cachedOpenAIAdvancedSchedulerSetting{
 		lowUpstreamRatePriorityEnabled: settings.OpenAILowUpstreamRatePriorityEnabled,
+		oauthUseAccountRate:            settings.OpenAIOAuthSchedulingUseAccountRate,
+		accountRateFallback:            settings.OpenAISchedulingAccountRateFallbackEnabled,
 		oauthSchedulingRateMultiplier:  settings.OpenAIOAuthSchedulingRateMultiplier,
 		contentSessionBurstBalance:     settings.OpenAIContentSessionBurstBalanceEnabled,
 		sessionIDRateLimitEnabled:      settings.OpenAISessionIDRateLimitEnabled,

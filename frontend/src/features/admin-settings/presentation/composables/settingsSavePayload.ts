@@ -384,6 +384,10 @@ function buildOpenAISchedulingSettingsPayload({
   return {
     openai_low_upstream_rate_priority_enabled:
       form.openai_low_upstream_rate_priority_enabled,
+    openai_oauth_scheduling_use_account_rate:
+      form.openai_oauth_scheduling_use_account_rate,
+    openai_scheduling_account_rate_fallback_enabled:
+      form.openai_scheduling_account_rate_fallback_enabled,
     openai_oauth_scheduling_rate_multiplier:
       form.openai_oauth_scheduling_rate_multiplier,
     openai_content_session_burst_balance_enabled:

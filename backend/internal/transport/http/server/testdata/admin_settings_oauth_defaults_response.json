@@ -350,6 +350,8 @@
     "openai_location_latitude": 0,
     "openai_location_longitude": 0,
     "openai_low_upstream_rate_priority_enabled": false,
+    "openai_oauth_scheduling_use_account_rate": false,
+    "openai_scheduling_account_rate_fallback_enabled": false,
     "openai_oauth_attestation_enabled": false,
     "openai_oauth_force_relay_base_url": "https://codex-relay.oaifree.com/backend-api/codex",
     "openai_oauth_force_relay_enabled": false,
