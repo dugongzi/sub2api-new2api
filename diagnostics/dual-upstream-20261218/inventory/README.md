@@ -36,3 +36,7 @@
 - previous-pr 通过历史 PR 的第二父分支新增范围关联 previous-pr-evidence.json。历史净补丁可能撤回某个中间提交，不能逐个认定已实现。
 - previous-W-unreviewed 属于此前 W 历史但还缺少匹配的决策。N-unreviewed 仍需逐项核实。
 - 本表不改写 RESOLUTIONS 的能力状态。更新该台账或历史 PR 证据后重新生成。
+
+## 12 月 15 日历史证据
+
+previous-pr-20261215 记录 141 个普通提交，归属 36 个与 N 冻结清单重合的合并。以本地 9e6c823b0f 第二父提交内的 UPSTREAM_PRS.json 为准，核对完整第一父链、PR 编号、第一父 SHA 和 N 净补丁摘要。integration_commit 指向历史集成批次，previous_status 保留当时判定。未据此修改当前能力完成状态。

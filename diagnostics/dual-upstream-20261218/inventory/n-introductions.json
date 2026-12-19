@@ -6,7 +6,11 @@
     "pr": [
       280
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "741c287a78c0d70dbfeaed0c7d2ee7a84f962495",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "d1f65572c146df4efef8039633894b164af82f34",
@@ -15,7 +19,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "006ed5af252055084faca6581d109e101b957e90",
@@ -24,7 +32,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "16612cd6a73a25a6fe6d373f542e8bf2f263b1dc",
@@ -33,7 +45,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "7ff8fd34586e4c5285868763b4e765968b18c723",
@@ -42,7 +58,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "110958f77a9e45191dd101728e2183cd0eeb866d",
@@ -51,7 +71,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "0ec37bd26b4b2510cb71c5c887993facdc9b1a76",
@@ -60,7 +84,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "fb8408029d6bc5f4290fac3030a35d5811a71669",
@@ -69,7 +97,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "3182f6d1ccaa8347cf93975f2a77d45369f72897",
@@ -78,7 +110,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "0d22f90e04909b17f3efb4324633570409b9e1f4",
@@ -87,7 +123,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "3b0e4f792c6f9ac4420b8fd7e31091bc5d70a9d1",
@@ -96,7 +136,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "b868e94c152764820f199a5e7ccd02acb5d2146e",
@@ -105,7 +149,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "551797e24f76344813a78585079ba3ff4d6bd25e",
@@ -114,7 +162,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "61441ba44d4cac2959d578138ed34a9e02c23009",
@@ -123,7 +175,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "361e584bcf28e7a8952a201ee1c4285c142b0cc8",
@@ -132,7 +188,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "c42b7583726f1f94a7f45fbd3efaef13aaf8b84d",
@@ -141,7 +201,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "a6f83e9d04af65d0c77bb00bf9fcb07ef65ceb91",
@@ -150,7 +214,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "6995a6226d0a7a38aab12e422604393ee711b30c",
@@ -159,7 +227,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "df0199fbdd5e88b1a818f66a147bac376e88173a",
@@ -168,7 +240,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "625f7b0d23c0f5f7d377014132ecc7b43fa9197d",
@@ -177,7 +253,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "e5f75b7b0244c3cef8d69e61e01a73a083dec667",
@@ -186,7 +266,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "4a53d497174d662ae815b7393101c342a9f3fdd7",
@@ -195,7 +279,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "ea8489cd41999cf3da2d5b4db46cc67f3db50f3e",
@@ -204,7 +292,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "6b9eb0a651cb47c034050fcd038a5bd0c82f7e1e",
@@ -213,7 +305,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "96223b157fc68303b05a93804ded473455ba7208",
@@ -222,7 +318,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "ae2e4385896a7e3a98d82ffecbf43c69d060916a",
@@ -231,7 +331,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "7590ada360124a9c0b2152c6595859c41c5bf63e",
@@ -240,7 +344,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "8782a53bb51e3610eca38d8d21d619d8b75b114e",
@@ -249,7 +357,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "f3a40c7219d38f1a94e5855e000bb3413bd1aac5",
@@ -258,7 +370,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "c6c2c0733f75a95c8bfee9f4506658e8b4bd808d",
@@ -267,7 +383,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "c6125d8d01a8f0a794493c3753424ff8a792cd0e",
@@ -276,7 +396,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "340ff7ffad1b37ed65fd8add737afc040ebf523e",
@@ -285,7 +409,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "fc9512ab6e6e35a802b1dc0e0ca9713503ebb9f4",
@@ -294,7 +422,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "23995d1dbe31b16b5d1d9ab6a77537a1e09ac959",
@@ -303,7 +435,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "f323a68505625f2dace985bde1842c61e25277b2",
@@ -312,7 +448,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "ee8bb42afa638e263b91b45493ae52c94d781a26",
@@ -321,7 +461,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "1ae1d9658e3997d1ce0790ad2d2b28515ba8239c",
@@ -330,7 +474,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "b9efe90e8c4fb51e94e547de93f61a9078c9026e",
@@ -339,7 +487,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "085e7d2ac62863a348cb03f6f3ac25cb3f1d4758",
@@ -348,7 +500,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "cde26d43f45419b205169047690d90e3735121e0",
@@ -357,7 +513,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "8fd9b771c5f87e6d258f42543c435800debcd934",
@@ -366,7 +526,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "471de8c39ffcec17c15c253e0ba83da0ab62992c",
@@ -375,7 +539,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "d2025b091f961e8fbcf9fcb11b6c3d9458129f99",
@@ -384,7 +552,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "9b40c4f0cd34cf0c65c33a60cf2e8a782128dc84",
@@ -393,7 +565,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "672ea007c8250acb095f6c5f24175593996172be",
@@ -402,7 +578,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "fce2d45a367e0dcc2b93f5374c12ef7dc9606970",
@@ -411,7 +591,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "db7579218a59056ffd1f514d43a3d2fff0e0fb83",
@@ -420,7 +604,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "657e45e6148d186d202194dc87da930145c5e4d2",
@@ -429,7 +617,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "7e20400a8289a218716a7bab831cd715b0cf9b87",
@@ -438,7 +630,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "db19b5616baf1a85de69f5691530d28e23ea3947",
@@ -447,7 +643,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "1975e65493fadd61ef21bea59c2c9bd1cdeff31d",
@@ -456,7 +656,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "ab6b1f79b242401154fa277201155083c3420c11",
@@ -465,7 +669,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "b77335165c5975fcf7536b4c7e2f79509bb6a74d",
@@ -474,7 +682,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "10a5028d7f6add4d3a87e84bfafdd39698c235f0",
@@ -483,7 +695,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "fbd50da3f1daa0e665f0ebf6cee346579f4b6c38",
@@ -492,7 +708,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "68de8722877758be4e86568a05f63e6cb36ed75d",
@@ -501,7 +721,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "7a79afd06b8df7e26d616b62bc30434e10ad352b",
@@ -510,7 +734,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "cc6be11f1705cdddd9b7133957736f90d2f5f6f9",
@@ -519,7 +747,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "ed8d6fb297e783f8c3ce2ab16fff5459f07228d8",
@@ -528,7 +760,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "a0155fee2615f5af1ecdf95e27bb88bba2b8b7e2",
@@ -537,7 +773,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "7ea472861b332cb98135c11b6a8a9edc590298f8",
@@ -546,7 +786,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "502f8b827d4b84161e856c52a76b0204bf3a7e66",
@@ -555,7 +799,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "6e5faccef631757e7828219c0cc983cdce7bff82",
@@ -564,7 +812,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "4504b5b7fa158e69ba45b1d89f70822a805053ab",
@@ -573,7 +825,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "a14044e66823de79885152055a1dafb5387737d3",
@@ -582,7 +838,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "6d17e26eceaa6079df502fdface6f9911905ac4d",
@@ -591,7 +851,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "8d36844f39352122ea733686ad427c69f25f75ca",
@@ -600,7 +864,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "bc362b7dabdd215bdb0dfb87e046c1a7c3530519",
@@ -609,7 +877,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "bcb44606150881a8ce781ea2138d695b6e0d5c3e",
@@ -618,7 +890,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "7f6673ead54a1949a0db990eda789f72bbfd6dae",
@@ -790,7 +1066,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "9ac8925fe9930ddf9f395eca843750a27a89362d",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "95efb93c7ae2708d5f58b1f197646dfe32c7f964",
@@ -868,7 +1148,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "9ac8925fe9930ddf9f395eca843750a27a89362d",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "b74ed3cda478edba812ef9bfa2014b1d27a7857c",
@@ -3400,7 +3684,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "49ef0328a5d8146cc18c458bfcf122327add562b",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "2b836b7b7c26c8f14ccd26d10c2a8404830bb640",
@@ -3908,7 +4196,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "5720d10c3813e248303217ca8f440da4bc196cb4",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "f80163acfa5242d0a2dc1bad3431756d44f59298",
@@ -4040,7 +4332,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "49ef0328a5d8146cc18c458bfcf122327add562b",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "ef3649aafe8b7caf293621f0dae366d3a82b34fc",
@@ -5614,7 +5910,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "f7ec8b3ceef2076f2d8ee8e5ec702cbf099149d9",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "d4194cbffddd4e7fd173e66c50dea6b22f00339f",
@@ -6281,7 +6581,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "725b235f97c8f704e03c293f4ea897eebe2790c5",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "8aa5c2a4ba3627072f4b866d4dcabfa2d1588f2e",
@@ -6400,7 +6704,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "4d3d893e3b28c5156285db4ac1fd926298f75ac2",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "24b70236d5354172444194487d91e8ef61ab25cf",
@@ -6438,7 +6746,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "2f39007e8641daab51310f84a29d8037bb17741b",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "4f41f253f4422753ce7ba16f7ad7ab5d0bdf05e5",
@@ -6492,7 +6804,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "7a09fbf16770d07cae1e98dd4805fb0a6908d9cc",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "8cfb4881e093368701e98ffa0f454a1953843c28",
@@ -6557,7 +6873,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "57ddb49706a3038ce1b36e21b749e89d0e2fbddc",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "9c6e636935c913b87000d14d8d4b82fb754845f0",
@@ -6754,7 +7074,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "484625a239c348a4014cd1a8b6b95ef9f8f996b8",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "76ddf1e782b88c32cf1272037e4c4f204ad6ab01",
@@ -6783,7 +7107,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "2f39007e8641daab51310f84a29d8037bb17741b",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "0358840d2d8469b3f2f97b49462ef6ba885f0166",
@@ -7193,7 +7521,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "d63c48cf624d7407b3072e9847d44bce8860e309",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "6ddf958d901cfd2ea7b0e40f26f95c2f75abcbed",
@@ -7262,7 +7594,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "ec68ce4f87cb73387a3745c13e34fe57f18e505b",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "9a1432a328d78b8fd0ba5a88bb8119acda803486",
@@ -7298,7 +7634,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "f8c9792d7b9d385ccec60fd3f8651753104d4722",
+    "previous_status": "covered-local-newer-dependency",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "08fdfa61d8155c13356c7e859a2b7b738d83a144",
@@ -7307,7 +7647,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "4f621a5a10c1e99882d5af4adc96de64f5f2ad2b",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "96e0ea1c6a473a1ae0f6ca17b0f15993338869a4",
@@ -7415,7 +7759,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "3f99496496323d2af30ad0ec044451ef2e58a3ea",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "d35839def7886ffe77f457908c081726122583b3",
@@ -7424,7 +7772,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "3f99496496323d2af30ad0ec044451ef2e58a3ea",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "d3385734a8da45402772dcc784d8a9b34a660609",
@@ -7451,7 +7803,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "cd412f6c099603edcbc7cdce3cd9ab58b801c287",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "547c35acf54a992f5c385a73720f609c5051e424",
@@ -7460,7 +7816,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "af6a5c3d0c7cc1bd4531cfedf2ce43670d2d1e88",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "44ac31a8911434457e62d599c64f27717ad510c9",
@@ -7469,7 +7829,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "c589c121ec918e82055efca348a69a11f23f2aa2",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "d62d35075b81123a7e96c9bbf31f513439f73aa2",
@@ -7487,7 +7851,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "cd412f6c099603edcbc7cdce3cd9ab58b801c287",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "c3f1b4bc75bd1e87cafe501989436dace6e72f95",
@@ -7496,7 +7864,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "af6a5c3d0c7cc1bd4531cfedf2ce43670d2d1e88",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "4e694a37457da2bd9bffdf54191b16dc33c90d3e",
@@ -7505,7 +7877,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "a2cd083dcec1a9dcc8a337c34ea05c5deda7fc40",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "b90204ce447f19556f356d66b6d5d9fdf370f8c3",
@@ -7604,7 +7980,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "eb413d9b3922be9fd7374abe18741b8b86189561",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "6ba762f3bf5478d77fd4ecb557ec4708094d9cde",
@@ -7613,7 +7993,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "c589c121ec918e82055efca348a69a11f23f2aa2",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "6791aba82ec948fd85bb42ed60f14fc1e7ed4564",
@@ -7629,7 +8013,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "ef245b0b5931ebff52ce8ffeef856866b2cc3b83",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "518146abea97e48507a58f45f25068cbf6ec0fc5",
@@ -7656,7 +8044,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "ef245b0b5931ebff52ce8ffeef856866b2cc3b83",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "36f6848fb5f16b5c7f35a97c52352f294f0d1302",
@@ -7674,7 +8066,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "ef245b0b5931ebff52ce8ffeef856866b2cc3b83",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "b13f7fa3ce843cd2639ce1d0673ad7dbe7ba9ee9",
@@ -7683,7 +8079,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "ef245b0b5931ebff52ce8ffeef856866b2cc3b83",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "0c7ccc317db9808cffdf3a78fd1cbad8fd07722a",
@@ -7735,7 +8135,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "18f11c391a0092a975f7ea0b39a9b593d74e9bb7",
@@ -7744,7 +8148,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "e7fcf51343bcd6e2b51a0ea98c3d04c1276ece32",
@@ -7753,7 +8161,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "b89c2c98c78e059d3cc1ee255036c0957096c75e",
@@ -7762,7 +8174,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "b54f4f155ae4d34de2d0cbfe48b22be19679846b",
@@ -7771,7 +8187,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "bbe23f757846a5503e51a2e358719a569b4f1701",
@@ -7780,7 +8200,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "50481942071ea7b0a68e407d324b00730eb719e2",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "06ea8a21dcb6fb9fdd0a924208a57dcda0f2e071",
@@ -7789,7 +8213,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "e3c23b25e0a595e364de7ab91d2de5c74f1fb095",
@@ -7798,7 +8226,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "ad1ead4541a85f3d21e5cc484e3d467dd5e4a855",
@@ -7807,7 +8239,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "e9481fb0cb9a6997b520f2812192ddfcbe8b934a",
@@ -7816,7 +8252,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "319ee85330be954b7137fb08f5ffcaee7efe8c94",
@@ -7825,7 +8265,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "e15d1b50829f9e535e71a9801dde0a23a78b3b5b",
@@ -7834,7 +8278,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "517f3222e446898c6202b44a7eac2364fc608770",
@@ -7843,7 +8291,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "76981e526b5b013f2bbd367506442428aee91309",
@@ -7852,7 +8304,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b8de02a482449412a4cc56827464da896d47952f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "6f13ef21cf75fa5b007c92716ef54d70ecc19b13",
@@ -7861,7 +8317,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "8cd45b9990521fbf343bc9eb0dfbd40b76b0ad81",
+    "previous_status": "covered-local-newer-dependency",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "e80de4ea2b53aec731aae647c16bc9f51d17dcb8",
@@ -7898,7 +8358,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "cb7d83cd00a22a0c6019bd21c61b25d3ce513c2b",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "29965f06503b965e0c48f4398d75192f59c16a87",
@@ -7907,7 +8371,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "cb7d83cd00a22a0c6019bd21c61b25d3ce513c2b",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "7586a4ecfbc4cd334d4e3156f68206d650bb9ec1",
@@ -7916,7 +8384,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "cb7d83cd00a22a0c6019bd21c61b25d3ce513c2b",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "d0d143afada93d228483e4df8ab019fcd5ade984",
@@ -7925,7 +8397,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "1e69e6b8e062246b3002ebefb1d1fcef339943bc",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "05dac58962920638fb74609b2ec384cdb19efde9",
@@ -7934,7 +8410,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "cb7d83cd00a22a0c6019bd21c61b25d3ce513c2b",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "5431848d958deff69965ce585e9f971852609449",
@@ -7943,7 +8423,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "e0685ff08ea64e1fb5add8c72d4486f058efc4a2",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "79e158c48d938b6f044f18ba013d7140accd136c",
@@ -7952,7 +8436,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "e0685ff08ea64e1fb5add8c72d4486f058efc4a2",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "a92eb29684bba1e2d063f3b2e969b5d9d09325ca",
@@ -7961,7 +8449,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "e0685ff08ea64e1fb5add8c72d4486f058efc4a2",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "a53c95d40200ee107eafb8ac415cbe9cc7a6b903",
@@ -7970,7 +8462,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "22ae534d65d2f75355e7c24a5a39f70616ab0efe",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "cad3805f16d970dfc52b1b20d2747ca603650c7e",
@@ -7979,7 +8475,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "1314a9ef7d13091286720d9982b85cc2d958d108",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "27f8f07cee90eee9ec49fff0de8a3e38f80a1953",
@@ -7997,7 +8497,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "1314a9ef7d13091286720d9982b85cc2d958d108",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "9f8b77a34e7b6ac4dab96476e219973f1efc6153",
@@ -8006,7 +8510,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "aedd0e325a176d0627b641343a3913e528d7022f",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "ec333013a8e9f34e1917221a655e261bdd58764b",
@@ -8015,7 +8523,11 @@
     "pr": [
       279
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "365fdc37f9c734988e4d95a12c746626365e0422",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "9e7d776df80744a2b246c119f88c6b26f1cd442e",
@@ -8082,7 +8594,11 @@
     "pr": [
       280
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "06b3593160b0b7659c19fea636b19c3a8725318c",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "87d122ded648e96a74bcdb1c5ab92fabd29cc1b5",
@@ -8100,7 +8616,11 @@
     "pr": [
       280
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "741c287a78c0d70dbfeaed0c7d2ee7a84f962495",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "a47c0f6450dce2ede5b28295024aebc5d05a9b98",
@@ -8109,7 +8629,11 @@
     "pr": [
       280
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "b87e267281b2be14ae63535719a7eae2e24a28b1",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "afa162bea9f594862f8f4aad680c946de6b306ee",
@@ -8118,7 +8642,11 @@
     "pr": [
       284
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "cb0813959bfbe43702f7eaf4067589bafa0b2f4e",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "d1c127daec030e6acfac74eb755b93abfb268bb5",
@@ -8167,7 +8695,11 @@
     "pr": [
       284
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "1fbcfbedb2318a3aa16905e007e6820ac9cf5868",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "5a1d39d2c3a50931aaf711b75c6144fb4b70943b",
@@ -8196,7 +8728,11 @@
     "pr": [
       284
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "1fbcfbedb2318a3aa16905e007e6820ac9cf5868",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "9484b4a444354e0d27f72d079e652f46d1df412a",
@@ -8205,7 +8741,11 @@
     "pr": [
       284
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "1fbcfbedb2318a3aa16905e007e6820ac9cf5868",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "bbd68808cb6dd01c399559ce2dd833ecdf6add51",
@@ -8214,7 +8754,11 @@
     "pr": [
       284
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "1fbcfbedb2318a3aa16905e007e6820ac9cf5868",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "1d7159208438c375799e86315c06655341a94733",
@@ -8223,7 +8767,11 @@
     "pr": [
       284
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "cb0813959bfbe43702f7eaf4067589bafa0b2f4e",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "41b008d5e8fb0038dda43071bde2ccf27cf01d90",
@@ -8232,7 +8780,11 @@
     "pr": [
       284
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "1fbcfbedb2318a3aa16905e007e6820ac9cf5868",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "386c4d917214305d3d7d747e16b0be2095bbc9ce",
@@ -8241,7 +8793,11 @@
     "pr": [
       284
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "cb0813959bfbe43702f7eaf4067589bafa0b2f4e",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "0d7224fe24db02590a8261accaba8962247f2690",
@@ -8250,7 +8806,11 @@
     "pr": [
       284
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "1fbcfbedb2318a3aa16905e007e6820ac9cf5868",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "e397d7608a592c90e1e7a7be28c2c3a30d5d87cc",
@@ -8259,7 +8819,11 @@
     "pr": [
       284
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "previous-pr-20261215",
+    "previous_merge": "1fbcfbedb2318a3aa16905e007e6820ac9cf5868",
+    "previous_status": "adapted-repository-unit-tests-passed",
+    "previous_ledger": "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json",
+    "integration_commit": "9e6c823b0f740303b3d052c610cc1987813dce03"
   },
   {
     "source_sha": "b0d97176144fddc6e860a011bb43e10397650165",

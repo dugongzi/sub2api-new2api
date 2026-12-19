@@ -1,5 +1,6 @@
 """Associate N commits with first-parent introductions and previous PR evidence."""
 import collections
+import hashlib
 import json
 import subprocess
 from pathlib import Path
@@ -35,6 +36,42 @@ def introductions(graph, head, base):
     return owners
 
 
+def history_decisions(n, w, merges):
+    # The v0.2.29 ledger was integrated by this merge's second parent.
+    local = "9e6c823b0f740303b3d052c610cc1987813dce03"
+    ledger = "diagnostics/upstream-sync-20261215/UPSTREAM_PRS.json"
+    git("merge-base", "--is-ancestor", local, n["local_baseline"])
+    data = json.loads(subprocess.check_output(["git", "show", local + "^2:" + ledger], cwd=ROOT))
+    start = git("rev-parse", data["baseline"])[0]
+    end = git("rev-parse", data["upstream"])[0]
+    if end != w["base"]:
+        raise ValueError("Unexpected v0.2.29 boundary")
+    graph = {}
+    for line in git("rev-list", "--parents", start + ".." + end):
+        sha, *parents = line.split()
+        graph[sha] = parents
+    owners = introductions(graph, end, start)
+    by_merge = {x["sha"]: x for x in data["pull_requests"]}
+    by_direct = {git("rev-parse", x["sha"])[0]: x for x in data["first_parent_non_merges"]}
+    if set(owners.values()) != set(by_merge) | set(by_direct):
+        raise ValueError("Incomplete v0.2.29 first-parent ledger")
+    linked = {}
+    for sha, record in by_merge.items():
+        if sha not in merges:
+            continue
+        frozen = merges[sha]
+        if record["pr"] not in frozen["pr"] or graph[sha][0] != frozen["first_parent"]:
+            raise ValueError("PR mismatch " + sha)
+        patch = subprocess.check_output(
+            ["git", "diff", "--no-ext-diff", "--no-renames", "--binary", "--abbrev=10",
+             graph[sha][0], sha, "--"], cwd=ROOT)
+        if hashlib.sha256(patch).hexdigest() != frozen["net_diff_sha256"]:
+            raise ValueError("PR patch mismatch " + sha)
+        linked[sha] = dict(previous_merge=sha, previous_status=record["status"],
+                           previous_ledger=ledger, integration_commit=local)
+    return {k: linked[v] for k, v in owners.items() if v in linked}
+
+
 def main():
     n = read("UPSTREAM_N.json")
     w = read("UPSTREAM_W.json")
@@ -54,6 +91,7 @@ def main():
             raise ValueError("No local evidence for " + sha)
         for member in git("rev-list", graph[sha][0] + ".." + sha):
             evidence[member] = sha
+    december = history_decisions(n, w, merges)
     previous = set(git("rev-list", w["base"]))
     decisions = {(r["source"], r["source_sha"], r["net_diff_sha256"]): r for r in ledger["resolutions"]}
     shared = {c["id"]: c for c in w["commits"]}
@@ -78,6 +116,8 @@ def main():
                          local_commit=group.get("local_commit"))
         elif sha in evidence:
             entry.update(kind="previous-pr", previous_merge=evidence[sha])
+        elif sha in december:
+            entry.update(kind="previous-pr-20261215", **december[sha])
         elif sha in previous:
             entry.update(kind="previous-W-unreviewed")
         else:
