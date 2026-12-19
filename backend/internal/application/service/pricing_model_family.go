@@ -28,6 +28,12 @@ func containsModelFamily(model, family string) bool {
 
 // matchByModelFamily 基于模型系列匹配
 func (s *PricingService) matchByModelFamily(model string) *LiteLLMModelPricing {
+	if id := claude5PricingID(model); id != "" {
+		if price := s.pricingData[id]; price != nil {
+			return price
+		}
+		return claude5FallbackCard(id)
+	}
 	if id := claude52PricingID(model); id != "" {
 		if pricing, ok := s.pricingData[id]; ok {
 			return pricing

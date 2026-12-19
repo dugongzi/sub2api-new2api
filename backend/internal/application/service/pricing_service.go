@@ -778,7 +778,7 @@ func (s *PricingService) GetModelPricing(modelName string) *LiteLLMModelPricing 
 
 	// 标准化模型名称（同时兼容 "models/xxx"、VertexAI 资源名等前缀）
 	modelLower := strings.ToLower(strings.TrimSpace(modelName))
-	lookupCandidates := append(s.buildModelLookupCandidates(modelLower), claude55PricingID(modelLower), claude52PricingID(modelLower))
+	lookupCandidates := append(s.buildModelLookupCandidates(modelLower), claude55PricingID(modelLower), claude52PricingID(modelLower), claude5PricingID(modelLower))
 
 	// 1. 精确匹配
 	for _, candidate := range lookupCandidates {
@@ -792,6 +792,9 @@ func (s *PricingService) GetModelPricing(modelName string) *LiteLLMModelPricing 
 
 	if claude55PricingID(modelLower) != "" {
 		return nil // Never price a missing 5.5 entry as an older Claude family.
+	}
+	if id := claude5PricingID(modelLower); id != "" {
+		return claude5FallbackCard(id)
 	}
 	if id := claude52PricingID(modelLower); id != "" {
 		if pricing, ok := s.pricingData[id]; ok {
@@ -926,9 +929,17 @@ func isBedrockVersionSegment(part string) bool {
 // 5. gpt-5.4* -> 业务静态兜底价
 // 6. 最终回退到 DefaultTestModel (gpt-5.1-codex)
 func (s *PricingService) matchOpenAIModel(model string) *LiteLLMModelPricing {
-	if base := openai.GPT63ModelID(model); base != "" {
+	base := openai.GPT63ModelID(model)
+	if base == "" {
+		base = openai.GPT62ModelID(model)
+	}
+	if base != "" {
 		if price, ok := s.pricingData[base]; ok {
 			return price
+		}
+		if base == "gpt-6.2-sol" {
+			card := *openAIGPT61SolFallbackPricing
+			return &card
 		}
 		return &LiteLLMModelPricing{
 			InputCostPerToken: 8e-6, InputCostPerTokenPriority: 16e-6,

@@ -408,26 +408,39 @@ func (s *BillingService) initFallbackPricing() {
 	s.fallbackPrices["claude-opus-4.8"] = s.fallbackPrices["claude-opus-4.7"]
 	s.fallbackPrices["claude-opus-5"] = s.fallbackPrices["claude-opus-4.8"]
 
-	// Claude Fable 5.x 使用相同输入/输出与缓存写入价；Fable 5.1 将缓存读取降至 $0.25/MTok。
-	s.fallbackPrices["claude-fable-5"] = &ModelPricing{
-		InputPricePerToken:         10e-6,
-		OutputPricePerToken:        50e-6,
-		CacheCreationPricePerToken: 12.5e-6,
-		CacheCreation5mPrice:       12.5e-6,
-		CacheCreation1hPrice:       20e-6,
-		CacheReadPricePerToken:     1e-6,
-		SupportsCacheBreakdown:     true,
+	s.initClaude5FallbackPricing()
+	s.fallbackPrices["gemini-3.5-flash-lite"] = &ModelPricing{
+		InputPricePerToken:     0.3e-6,
+		OutputPricePerToken:    2.5e-6,
+		CacheReadPricePerToken: 0.03e-6,
+		SupportsCacheBreakdown: false,
 	}
-	s.fallbackPrices["claude-fable-5-1"] = &ModelPricing{
-		InputPricePerToken:         10e-6,
-		OutputPricePerToken:        50e-6,
-		CacheCreationPricePerToken: 12.5e-6,
-		CacheCreation5mPrice:       12.5e-6,
-		CacheCreation1hPrice:       20e-6,
-		CacheReadPricePerToken:     0.25e-6,
-		SupportsCacheBreakdown:     true,
+	s.fallbackPrices["gpt-6-cyber"] = &ModelPricing{
+		InputPricePerToken:                 20e-6,
+		InputPricePerTokenPriority:         40e-6,
+		OutputPricePerToken:                100e-6,
+		OutputPricePerTokenPriority:        200e-6,
+		CacheCreationPricePerToken:         25e-6,
+		CacheCreationPricePerTokenPriority: 50e-6,
+		CacheReadPricePerToken:             2e-6,
+		CacheReadPricePerTokenPriority:     4e-6,
+		LongContextInputThreshold:          openAIGPT54LongContextInputThreshold,
+		LongContextInputMultiplier:         openAIGPT54LongContextInputMultiplier,
+		LongContextOutputMultiplier:        openAIGPT54LongContextOutputMultiplier,
 	}
-
+	s.fallbackPrices["gpt-6-rosalind"] = &ModelPricing{
+		InputPricePerToken:                 10e-6,
+		InputPricePerTokenPriority:         20e-6,
+		OutputPricePerToken:                50e-6,
+		OutputPricePerTokenPriority:        100e-6,
+		CacheCreationPricePerToken:         12.5e-6,
+		CacheCreationPricePerTokenPriority: 25e-6,
+		CacheReadPricePerToken:             1e-6,
+		CacheReadPricePerTokenPriority:     2e-6,
+		LongContextInputThreshold:          openAIGPT54LongContextInputThreshold,
+		LongContextInputMultiplier:         openAIGPT54LongContextInputMultiplier,
+		LongContextOutputMultiplier:        openAIGPT54LongContextOutputMultiplier,
+	}
 	s.initClaude55FallbackPricing()
 	s.initClaude52FallbackPricing()
 
@@ -451,16 +464,16 @@ func (s *BillingService) initFallbackPricing() {
 		SupportsCacheBreakdown: false,
 	}
 
-	// Gemini 3.7 Flash promotional rates through 2026-12-31.
+	// Gemini 3.7 Flash non-promotional rates ($1.50/$7.50/$0.15 per MTok).
 	s.fallbackPrices["gemini-3.7-flash"] = &ModelPricing{
-		InputPricePerToken: 0.75e-6, OutputPricePerToken: 3.75e-6,
-		CacheReadPricePerToken: 0.075e-6, SupportsCacheBreakdown: false,
+		InputPricePerToken: 1.5e-6, OutputPricePerToken: 7.5e-6,
+		CacheReadPricePerToken: 0.15e-6, SupportsCacheBreakdown: false,
 	}
 
-	// Gemini 3.8 Flash promotional rates through 2026-12-31.
+	// Gemini 3.8 Flash non-promotional rates ($1.50/$7.50/$0.15 per MTok).
 	s.fallbackPrices["gemini-3.8-flash"] = &ModelPricing{
-		InputPricePerToken: 0.75e-6, OutputPricePerToken: 3.75e-6,
-		CacheReadPricePerToken: 0.075e-6, SupportsCacheBreakdown: false,
+		InputPricePerToken: 1.5e-6, OutputPricePerToken: 7.5e-6,
+		CacheReadPricePerToken: 0.15e-6, SupportsCacheBreakdown: false,
 	}
 
 	// OpenAI GPT-5.4（业务指定价格）
@@ -1008,6 +1021,18 @@ func (s *BillingService) getFallbackPricing(model string) *ModelPricing {
 	if id := claude55PricingID(modelLower); id != "" {
 		return s.fallbackPrices[id]
 	}
+	if id := claude5PricingID(modelLower); id != "" {
+		return s.fallbackPrices[id]
+	}
+	switch canonicalizeOpenAIModelAliasSpelling(modelLower) {
+	case "gpt-6-cyber":
+		return s.fallbackPrices["gpt-6-cyber"]
+	case "gpt-6-rosalind":
+		return s.fallbackPrices["gpt-6-rosalind"]
+	}
+	if containsModelFamily(modelLower, "gemini-3.5-flash-lite") || containsModelFamily(modelLower, "gemini-3-5-flash-lite") {
+		return s.fallbackPrices["gemini-3.5-flash-lite"]
+	}
 	if id := claude52PricingID(modelLower); id != "" {
 		return s.fallbackPrices[id]
 	}
@@ -1070,6 +1095,11 @@ func (s *BillingService) getFallbackPricing(model string) *ModelPricing {
 		return s.fallbackPrices["gemini-3.8-flash"]
 	}
 
+	for _, name := range []string{"gemini-4-neon", "gemini-4-hydrogen"} {
+		if containsModelFamily(modelLower, name) {
+			return s.fallbackPrices[name]
+		}
+	}
 	if strings.Contains(modelLower, "gemini-4-carbon") {
 		return s.fallbackPrices["gemini-4-carbon"]
 	}
@@ -1237,11 +1267,11 @@ func (s *BillingService) getFallbackPricing(model string) *ModelPricing {
 	// OpenAI（GPT-5 / Codex 族）：仅匹配已知型号，避免未知 OpenAI 型号误计价。
 	if normalized := normalizeKnownOpenAICodexModel(modelLower); normalized != "" {
 		switch normalized {
-		case "gpt-6.3-astra", "gpt-6.3-astra-healthcare":
+		case "gpt-6.2-astra", "gpt-6.3-astra", "gpt-6.3-astra-healthcare":
 			return s.fallbackPrices["gpt-6.3-astra"]
 		case "gpt-6-astra":
 			return s.fallbackPrices["gpt-6-astra"]
-		case "gpt-6.1-sol":
+		case "gpt-6.1-sol", "gpt-6.2-sol":
 			return s.fallbackPrices["gpt-6.1-sol"]
 		case "gpt-6.1-terra":
 			return s.fallbackPrices["gpt-6.1-terra"]
