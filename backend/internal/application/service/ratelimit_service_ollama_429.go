@@ -1,6 +1,6 @@
 package service
 
-// 移植自 Wei-Shaw/sub2api@328db26f4 backend/internal/service/ratelimit_service_ollama_429.go:1-218（逐字移植，仅 import 路径按 L 分层映射）。
+// Adapted from Wei-Shaw/sub2api@328db26f4 with optional snapshot cooldown.
 
 import (
 	"context"
@@ -54,6 +54,10 @@ func (s *RateLimitService) SetOllamaCloudUsageProbeScheduler(scheduler ollamaClo
 
 func (s *RateLimitService) handleOllamaCloudUsage429(ctx context.Context, account *Account, headers http.Header) {
 	if s == nil || account == nil || account.ID <= 0 || s.accountRepo == nil {
+		return
+	}
+
+	if s.cfg != nil && s.cfg.Gateway.OllamaCloudUsage429Cooldown && s.tryOllamaCloudSnapshotCooldown(ctx, account.ID, headers) {
 		return
 	}
 
@@ -217,4 +221,41 @@ func (s *RateLimitService) applyOllamaCloudUsageProbeReset(
 		"reset_at", resetAt.UTC(),
 		"reset_in", time.Until(resetAt).Truncate(time.Second),
 	)
+}
+
+// A usable snapshot replaces both the temporary cooldown and the async probe.
+func (s *RateLimitService) tryOllamaCloudSnapshotCooldown(ctx context.Context, id int64, headers http.Header) bool {
+	current, err := s.accountRepo.GetByID(ctx, id)
+	if err != nil || current == nil || !IsOllamaCloudUsageAccount(current) {
+		return false
+	}
+	now := time.Now()
+	reset, ok := ollamaCloudUsageExhaustionResetAt(decodeOllamaCloudUsageSnapshot(current.Extra), now, now.Add(-30*time.Minute))
+	if !ok {
+		return false
+	}
+	if retry := parseRetryAfterResetTime(headers, now); retry != nil && retry.After(reset) {
+		reset = *retry
+	}
+	if existing := current.RateLimitResetAt; existing != nil && !existing.Before(reset) {
+		reset = *existing
+	} else if setter, ok := s.accountRepo.(ollamaCloudUsageRateLimitSetterIfGeneration); ok {
+		updated, err := setter.SetRateLimitedIfUnchanged(ctx, id, current.UpdatedAt, current.RateLimitedAt, current.RateLimitResetAt, reset)
+		if err != nil {
+			return false
+		}
+		// A concurrent change invalidates the observation. Never re-arm a cleared limit.
+		if !updated {
+			return true
+		}
+	} else {
+		s.applyOllamaCloudUsageImmediateCooldown(ctx, current, reset)
+		current, err = s.accountRepo.GetByID(ctx, id)
+		if err != nil || current == nil || current.RateLimitResetAt == nil || current.RateLimitResetAt.Before(reset) {
+			return false
+		}
+		reset = *current.RateLimitResetAt
+	}
+	s.notifyAccountSchedulingBlocked(current, reset, "ollama_429")
+	return true
 }

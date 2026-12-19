@@ -7,6 +7,7 @@ import (
 )
 
 func setGatewayDefaults() {
+	viper.SetDefault("gateway.ollama_cloud_usage_429_cooldown", false)
 	// Retain the existing bounded keep-alive policy on upgrade.
 	viper.SetDefault("gateway.upstream_tcp_dead_peer.enabled", true)
 	viper.SetDefault("gateway.upstream_tcp_dead_peer.idle_seconds", 15)

@@ -533,6 +533,10 @@ gateway:
     failure_threshold: 2
     window_seconds: 60
     ttl_seconds: 600
+  # 官方 Ollama Cloud 账号收到 429 时，优先采用 30 分钟内用量快照的耗尽窗口重置时间。
+  # Prefer fresh Ollama Cloud quota reset times on 429. Otherwise keep the async probe.
+  ollama_cloud_usage_429_cooldown: false
+
   # Gateway TCP keep-alive for direct connections, HTTP proxy hops and IPv6 egress.
   # Linux TCP_USER_TIMEOUT = idle_seconds + interval_seconds * count (in seconds).
   # 沿用本地默认 30 秒探测预算。关闭后使用普通 keep-alive，不设置 TCP_USER_TIMEOUT。

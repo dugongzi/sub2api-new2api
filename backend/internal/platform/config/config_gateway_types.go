@@ -13,6 +13,8 @@ type GatewayUpstreamTCPDeadPeerConfig struct {
 }
 
 type GatewayConfig struct {
+	OllamaCloudUsage429Cooldown bool `mapstructure:"ollama_cloud_usage_429_cooldown"`
+
 	UpstreamTCPDeadPeer              GatewayUpstreamTCPDeadPeerConfig `mapstructure:"upstream_tcp_dead_peer"`
 	NonStreamClientDisconnectTimeout int                              `mapstructure:"non_stream_client_disconnect_timeout"`
 	// UpstreamGzipRequestHosts: 需要 gzip 压缩上游请求体的主机名白名单（默认空=关闭）。
