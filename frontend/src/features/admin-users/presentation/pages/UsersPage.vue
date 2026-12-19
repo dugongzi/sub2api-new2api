@@ -808,8 +808,10 @@ const toggleColumn = (key: string) => {
     hiddenColumns.add(key)
   }
   saveColumnsToStorage()
-  if (wasHidden && (key === 'usage' || key.startsWith('usage_') || key.startsWith('attr_') || key === 'balance_platform_quota')) {
-    refreshCurrentPageSecondaryData()
+  if (wasHidden) {
+    if (USAGE_COLUMN_KEYS.includes(key)) refreshCurrentPageSecondaryData('usage')
+    else if (key.startsWith('attr_')) refreshCurrentPageSecondaryData('attributes')
+    else if (key === 'balance_platform_quota') refreshCurrentPageSecondaryData('platformQuota')
   }
   if (key === 'subscriptions') {
     loadUsers()
@@ -1117,78 +1119,41 @@ const closePlatformQuotaModal = () => {
   platformQuotaUser.value = null
 }
 let abortController: AbortController | null = null
-let secondaryDataSeq = 0
+type SecondaryScope = 'usage' | 'attributes' | 'platformQuota'
+let secondaryDataTimeout: number | null = null
+const requestedScopes = new Set<SecondaryScope>()
 
-const loadUsersSecondaryData = async (
-  userIds: number[],
-  signal?: AbortSignal,
-  expectedSeq?: number
-) => {
-  if (userIds.length === 0) return
-
-  const tasks: Promise<void>[] = []
-
-  if (hasVisibleUsageColumn.value) {
-    tasks.push(
-      (async () => {
-        try {
-          const usageResponse = await getBatchUsersUsage(userIds)
-          if (signal?.aborted) return
-          if (typeof expectedSeq === 'number' && expectedSeq !== secondaryDataSeq) return
-          usageStats.value = usageResponse.stats
-        } catch (e) {
-          if (signal?.aborted) return
-          console.error('Failed to load usage stats:', e)
-        }
-      })()
-    )
-  }
-
-  if (attributeDefinitions.value.length > 0 && hasVisibleAttributeColumns.value) {
-    tasks.push(
-      (async () => {
-        try {
-          const attrResponse = await getBatchUserAttributes(userIds)
-          if (signal?.aborted) return
-          if (typeof expectedSeq === 'number' && expectedSeq !== secondaryDataSeq) return
-          userAttributeValues.value = attrResponse.attributes
-        } catch (e) {
-          if (signal?.aborted) return
-          console.error('Failed to load user attribute values:', e)
-        }
-      })()
-    )
-  }
-
-  if (hasVisiblePlatformQuotaColumn.value) {
-    tasks.push(
-      (async () => {
-        try {
-          const response = await getBatchPlatformQuotas(userIds)
-          if (signal?.aborted) return
-          if (typeof expectedSeq === 'number' && expectedSeq !== secondaryDataSeq) return
-          platformQuotaStats.value = {
-            ...platformQuotaStats.value,
-            ...response.platform_quotas
-          }
-        } catch (e) {
-          if (signal?.aborted) return
-          console.error('Failed to load platform quotas:', e)
-        }
-      })()
-    )
-  }
-
-  if (tasks.length > 0) {
-    await Promise.allSettled(tasks)
-  }
+const clearSecondaryTimeout = () => {
+  if (secondaryDataTimeout !== null) window.clearTimeout(secondaryDataTimeout)
+  secondaryDataTimeout = null
 }
 
-const refreshCurrentPageSecondaryData = () => {
+// The page signal rejects stale results. Each scope independently tracks pending and loaded data.
+const refreshCurrentPageSecondaryData = async (scope: SecondaryScope) => {
+  const signal = abortController?.signal
+  if (!signal || signal.aborted || loading.value || secondaryDataTimeout !== null || requestedScopes.has(scope)) return
+  if (scope === 'usage' && !hasVisibleUsageColumn.value) return
+  if (scope === 'attributes' && !hasVisibleAttributeColumns.value) return
+  if (scope === 'platformQuota' && !hasVisiblePlatformQuotaColumn.value) return
   const userIds = users.value.map((u) => u.id)
-  if (userIds.length === 0) return
-  const seq = ++secondaryDataSeq
-  void loadUsersSecondaryData(userIds, undefined, seq)
+  if (!userIds.length) return
+  requestedScopes.add(scope)
+  try {
+    if (scope === 'usage') {
+      const response = await getBatchUsersUsage(userIds)
+      if (!signal.aborted) usageStats.value = response.stats
+    } else if (scope === 'attributes') {
+      const response = await getBatchUserAttributes(userIds)
+      if (!signal.aborted) userAttributeValues.value = response.attributes
+    } else {
+      const response = await getBatchPlatformQuotas(userIds)
+      if (!signal.aborted) platformQuotaStats.value = { ...platformQuotaStats.value, ...response.platform_quotas }
+    }
+  } catch (error) {
+    if (signal.aborted) return
+    requestedScopes.delete(scope)
+    console.error('Failed to load user secondary data', scope, error)
+  }
 }
 
 // Action Menu State
@@ -1327,6 +1292,7 @@ const handleAttributesModalClose = async () => {
 
 const loadUsers = async () => {
   abortController?.abort()
+  clearSecondaryTimeout()
   const currentAbortController = new AbortController()
   abortController = currentAbortController
   const { signal } = currentAbortController
@@ -1368,13 +1334,13 @@ const loadUsers = async () => {
     userAttributeValues.value = {}
     platformQuotaStats.value = {}
 
-    // Defer heavy secondary data so table can render first.
+    requestedScopes.clear()
     if (response.items.length > 0) {
-      const userIds = response.items.map((u) => u.id)
-      const seq = ++secondaryDataSeq
-      window.setTimeout(() => {
-        if (signal.aborted || seq !== secondaryDataSeq) return
-        void loadUsersSecondaryData(userIds, signal, seq)
+      secondaryDataTimeout = window.setTimeout(() => {
+        secondaryDataTimeout = null
+        void refreshCurrentPageSecondaryData('usage')
+        void refreshCurrentPageSecondaryData('attributes')
+        void refreshCurrentPageSecondaryData('platformQuota')
       }, 50)
     }
   } catch (error: any) {
@@ -1639,7 +1605,7 @@ onMounted(async () => {
       permissionGroupLabels.value = {}
     }
   }
-  await loadAttributeDefinitions()
+  void loadAttributeDefinitions().then(() => refreshCurrentPageSecondaryData('attributes'))
   loadSavedFilters()
   loadSavedColumns()
   loadUsers()
@@ -1658,5 +1624,6 @@ onUnmounted(() => {
   window.removeEventListener('scroll', handleScroll, true)
   clearTimeout(searchTimeout)
   abortController?.abort()
+  clearSecondaryTimeout()
 })
 </script>

@@ -243,6 +243,45 @@ describe('admin UsersView', () => {
     vi.useRealTimers()
   })
 
+  it.each([20, 80])('keeps all secondary scopes when definitions arrive after %i ms', async (delay) => {
+    vi.useFakeTimers()
+    localStorage.setItem('user-column-settings-version', '3')
+    localStorage.setItem('user-hidden-columns', '[]')
+    let resolveDefs!: (value: unknown[]) => void
+    listEnabledDefinitions.mockImplementation(() => new Promise((resolve) => { resolveDefs = resolve }))
+    getBatchUserAttributes.mockResolvedValue({ attributes: { 42: { 9: 'vip' } } })
+    const wrapper = mountBulkDeleteView()
+    await flushPromises()
+    expect(listUsers).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(delay)
+    resolveDefs([{ id: 9, key: 'tier', name: 'Tier', type: 'text', enabled: true }])
+    await flushPromises()
+    await vi.advanceTimersByTimeAsync(51)
+    for (const load of [getBatchUsersUsage, getBatchPlatformQuotas, getBatchUserAttributes]) {
+      expect(load).toHaveBeenCalledTimes(1)
+      expect(load).toHaveBeenCalledWith([42])
+    }
+    wrapper.unmount()
+  })
+
+  it('loads a newly visible quota column without repeating usage or attributes', async () => {
+    vi.useFakeTimers()
+    localStorage.setItem('user-column-settings-version', '3')
+    localStorage.setItem('user-hidden-columns', JSON.stringify(['balance_platform_quota']))
+    listEnabledDefinitions.mockResolvedValue([{ id: 9, key: 'tier', name: 'Tier', type: 'text', enabled: true }])
+    getBatchUserAttributes.mockResolvedValue({ attributes: {} })
+    const wrapper = mountBulkDeleteView()
+    await flushPromises()
+    await vi.advanceTimersByTimeAsync(51)
+    expect(getBatchPlatformQuotas).not.toHaveBeenCalled()
+    wrapper.getComponent({ name: 'UsersTableToolbar' }).vm.$emit('toggle-column', 'balance_platform_quota')
+    await flushPromises()
+    expect(getBatchPlatformQuotas).toHaveBeenCalledTimes(1)
+    expect(getBatchUsersUsage).toHaveBeenCalledTimes(1)
+    expect(getBatchUserAttributes).toHaveBeenCalledTimes(1)
+    wrapper.unmount()
+  })
+
   it('cancels bulk deletion without deleting or clearing selected users', async () => {
     const wrapper = mountBulkDeleteView()
     await flushPromises()
