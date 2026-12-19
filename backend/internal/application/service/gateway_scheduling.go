@@ -1774,6 +1774,18 @@ func (s *GatewayService) checkAndRegisterSession(ctx context.Context, account *A
 
 	idleTimeout := time.Duration(account.GetSessionIdleTimeoutMinutes()) * time.Minute
 
+	leaseCache, leaseCapable := s.sessionLimitCache.(SessionLimitLeaseCache)
+	if leases := sessionSlotLeasesFromContext(ctx); leases != nil && leaseCapable && s.SessionLimitReleaseOnFailureEnabled() {
+		allowed, created, err := leaseCache.RegisterSessionLease(ctx, account.ID, sessionID, maxSessions, idleTimeout, leases.token)
+		if err != nil {
+			return true
+		}
+		if allowed && created {
+			leases.record(account.ID, sessionID)
+		}
+		return allowed
+	}
+
 	allowed, err := s.sessionLimitCache.RegisterSession(ctx, account.ID, sessionID, maxSessions, idleTimeout)
 	if err != nil {
 		// 失败开放：缓存错误时允许通过
@@ -2977,6 +2989,11 @@ func (s *GatewayService) ReleaseAccountSession(ctx context.Context, account *Acc
 		return
 	}
 	if account.GetMaxSessions() <= 0 {
+		return
+	}
+	// Lease mode cleans up at retry or return. Never drop a registration
+	// by hash alone, even if registration failed open or no lease was issued.
+	if s.SessionLimitReleaseOnFailureEnabled() {
 		return
 	}
 	releaser, ok := s.sessionLimitCache.(interface {

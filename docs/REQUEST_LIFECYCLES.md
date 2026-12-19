@@ -167,6 +167,12 @@ OpenAI OAuth 质量探测会读取上游响应头 `X-Codex-Turn-State`。只有�
 5. 对应 `gateway*_forward*` / `openai*_forward*`：确认上游请求与响应转换。
 6. `gateway_usage_billing.go` 或 `openai_gateway_usage.go`：确认用量解析和计费提交。
 
+### Anthropic 会话槽失败释放
+
+`gateway.session_limit_release_on_failure` 默认关闭。开启后，Messages、Chat Completions、Responses 和启用优先准入的 CountTokens 在调度时跟踪本次请求新建的 Anthropic OAuth 或 Setup Token 会话。等待复查失败、利润否决、换号、取消或最终转发失败时，网关按请求租约清理会话槽。已有会话、其他请求已刷新或注册的会话、已成功转发或已返回用量的会话保留原有空闲超时。会话槽和账号并发槽分开管理，重试仍沿用失败排除列表和粘性绑定规则。
+
+租约存储于 Redis 的 `session_limit_lease:account:<id>`。所有实例升级后再开启，旧版本实例无法在刷新时撤销新版本发放的租约。Redis 不可用时沿用原有放行行为，清理失败由空闲超时回收。
+
 ### 蒸馏分组轻量链路
 
 管理员将分组的 `is_distillation_group` 设为 `true` 后，对 Anthropic OAuth/SetupToken 和

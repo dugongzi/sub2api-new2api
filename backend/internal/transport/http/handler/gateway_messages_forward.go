@@ -497,6 +497,9 @@ func (h *GatewayHandler) forwardMessagesRequest(c *gin.Context, apiKey *service.
 	// 避免单账号分组收到 503 (MODEL_CAPACITY_EXHAUSTED) 时设 29s 限流，导致后续请求连续快速失败。
 	c.Request = c.Request.WithContext(h.gatewayService.WithSingleAntigravityAccountGroupProbe(c.Request.Context(), currentAPIKey.GroupID))
 
+	sessionLeases := h.gatewayService.StartSessionSlotLeases(sessionKey)
+	defer h.gatewayService.ReleaseAllSessionSlotLeases(sessionLeases)
+
 	for {
 		fs := NewFailoverState(h.maxAccountSwitches, hasBoundSession)
 		fs.SetBoundAccountID(sessionBoundAccountID)
@@ -524,7 +527,7 @@ func (h *GatewayHandler) forwardMessagesRequest(c *gin.Context, apiKey *service.
 			// 池请求把业务限制 deny 过的平台按 deniedPlatforms 整平台 mask 后重选
 			//（候选池 immutable，mask 只叠加在当前请求 ctx 之上）；无 deny 时
 			// 返回原 ctx，非池请求不经此分支，选号 ctx 与原行为一致。
-			selectCtx := c.Request.Context()
+			selectCtx := h.gatewayService.SessionSelectionContext(c.Request.Context(), sessionLeases)
 			if isPoolRequest {
 				if maskedCtx, ok := compositePoolSelectionRetryContext(selectCtx, poolDenials); ok {
 					selectCtx = maskedCtx
@@ -940,6 +943,9 @@ func (h *GatewayHandler) forwardMessagesRequest(c *gin.Context, apiKey *service.
 				err = delegateErr
 			} else {
 				result, err = h.gatewayService.Forward(requestCtx, c, account, attemptParsedReq)
+			}
+			if err == nil || result != nil {
+				sessionLeases.KeepServed(account.ID)
 			}
 			nonStreamDrain.noteForward(account, result, err)
 

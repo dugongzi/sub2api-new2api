@@ -178,7 +178,7 @@ func (h *GatewayHandler) ChatCompletions(c *gin.Context) {
 
 	// Parse request for session hash
 	bodyRef := service.NewRequestBodyRef(body)
-	parsedReq, _ := service.ParseGatewayRequest(bodyRef, "chat_completions")
+	parsedReq, _ := service.ParseGatewayRequestValidated(bodyRef, "chat_completions")
 	if parsedReq == nil {
 		parsedReq = &service.ParsedRequest{Model: reqModel, Stream: reqStream, Body: bodyRef}
 	}
@@ -208,6 +208,9 @@ func (h *GatewayHandler) ChatCompletions(c *gin.Context) {
 	if isPoolRequest {
 		poolPromptCacheKey = h.openAIGatewayService.ExtractSessionID(c, body)
 	}
+	sessionLeases := h.gatewayService.StartSessionSlotLeases(selectionSessionHash)
+	defer h.gatewayService.ReleaseAllSessionSlotLeases(sessionLeases)
+
 	// 3. Account selection + failover loop
 	fs := NewFailoverState(h.maxAccountSwitches, false)
 	if groupPlatform == service.PlatformGemini {
@@ -225,7 +228,7 @@ func (h *GatewayHandler) ChatCompletions(c *gin.Context) {
 		// 池请求把业务限制 deny 过的平台按 deniedPlatforms 整平台 mask 后重选
 		//（候选池 immutable，mask 只叠加在当前请求 ctx 之上）；无 deny 时
 		// 返回原 ctx，非池请求不经此分支，选号 ctx 与原行为一致。
-		selectCtx := c.Request.Context()
+		selectCtx := h.gatewayService.SessionSelectionContext(c.Request.Context(), sessionLeases)
 		if isPoolRequest {
 			if maskedCtx, ok := compositePoolSelectionRetryContext(selectCtx, poolDenials); ok {
 				selectCtx = maskedCtx
@@ -511,6 +514,9 @@ func (h *GatewayHandler) ChatCompletions(c *gin.Context) {
 
 		if accountReleaseFunc != nil {
 			accountReleaseFunc()
+		}
+		if err == nil || result != nil {
+			sessionLeases.KeepServed(account.ID)
 		}
 		if delegated {
 			h.recordDelegatedCyberPolicyIfMarked(c, apiKey, account, subscription, reqModel, err != nil, body, clientRequestedUsageFields(c, billingChannelMapping, reqModel, ""))

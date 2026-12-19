@@ -135,6 +135,9 @@ func (h *GatewayHandler) CountTokens(c *gin.Context) {
 	}
 	sessionHash := h.gatewayService.GenerateSessionHash(parsedReq)
 
+	sessionLeases := h.gatewayService.StartSessionSlotLeases(sessionHash)
+	defer h.gatewayService.ReleaseAllSessionSlotLeases(sessionLeases)
+
 	var account *service.Account
 	var selection *service.AccountSelectionResult
 	var accountReleaseFunc func()
@@ -145,7 +148,7 @@ func (h *GatewayHandler) CountTokens(c *gin.Context) {
 		if priorityAdmissionEnabled {
 			// 开启时保留调度器返回的已获取槽位或等待计划。
 			selection, err = h.gatewayService.SelectAccountWithLoadAwareness(
-				c.Request.Context(),
+				h.gatewayService.SessionSelectionContext(c.Request.Context(), sessionLeases),
 				apiKey.GroupID,
 				sessionHash,
 				parsedReq.Model,
@@ -224,6 +227,7 @@ func (h *GatewayHandler) CountTokens(c *gin.Context) {
 		// 错误响应已在 ForwardCountTokens 中处理
 		return
 	}
+	sessionLeases.KeepServed(account.ID)
 }
 
 func priorityAdmissionActiveForRequest(c *gin.Context, helper *ConcurrencyHelper) bool {

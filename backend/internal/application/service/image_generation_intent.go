@@ -93,13 +93,17 @@ func GroupForcesOpenAIImageToolForPlatform(group *Group, targetPlatform string) 
 
 // IsImageGenerationIntent classifies requests that can produce generated images.
 func IsImageGenerationIntent(endpoint string, requestedModel string, body []byte) bool {
+	return imageGenerationIntent(endpoint, requestedModel, body, true)
+}
+
+func imageGenerationIntent(endpoint string, requestedModel string, body []byte, validate bool) bool {
 	if IsImageGenerationEndpoint(endpoint) {
 		return true
 	}
 	if isOpenAIImageGenerationModel(requestedModel) {
 		return true
 	}
-	if len(body) == 0 || !gjson.ValidBytes(body) {
+	if len(body) == 0 || (validate && !gjson.ValidBytes(body)) {
 		return false
 	}
 
@@ -190,17 +194,26 @@ func IsExplicitImageGenerationIntentValidated(endpoint string, requestedModel st
 // Native image_generation tools, explicit image selection and image models
 // remain image intent. Other platforms retain the original declaration rule.
 func IsImageGenerationIntentForPlatform(endpoint string, requestedModel string, body []byte, platform string) bool {
-	if !strings.EqualFold(strings.TrimSpace(platform), PlatformGrok) {
-		return IsImageGenerationIntent(endpoint, requestedModel, body)
-	}
-	return isExplicitGrokImageGenerationIntent(endpoint, requestedModel, body)
+	return imageGenerationIntentForPlatform(endpoint, requestedModel, body, platform, true)
 }
 
-func isExplicitGrokImageGenerationIntent(endpoint string, requestedModel string, body []byte) bool {
+// IsImageGenerationIntentForPlatformValidated requires a previously validated JSON body.
+func IsImageGenerationIntentForPlatformValidated(endpoint string, requestedModel string, body []byte, platform string) bool {
+	return imageGenerationIntentForPlatform(endpoint, requestedModel, body, platform, false)
+}
+
+func imageGenerationIntentForPlatform(endpoint string, requestedModel string, body []byte, platform string, validate bool) bool {
+	if !strings.EqualFold(strings.TrimSpace(platform), PlatformGrok) {
+		return imageGenerationIntent(endpoint, requestedModel, body, validate)
+	}
+	return isExplicitGrokImageGenerationIntent(endpoint, requestedModel, body, validate)
+}
+
+func isExplicitGrokImageGenerationIntent(endpoint string, requestedModel string, body []byte, validate bool) bool {
 	if IsImageGenerationEndpoint(endpoint) || isOpenAIImageGenerationModel(requestedModel) {
 		return true
 	}
-	if len(body) == 0 || !gjson.ValidBytes(body) {
+	if len(body) == 0 || (validate && !gjson.ValidBytes(body)) {
 		return false
 	}
 
