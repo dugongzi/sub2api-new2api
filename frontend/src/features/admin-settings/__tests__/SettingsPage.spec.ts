@@ -235,13 +235,19 @@ vi.mock(
   },
 );
 
+// The security tab loads scoped keys and inactive groups independently of
+// the legacy admin key and subscription group queries.
+vi.mock("@/features/admin-settings/data/datasources/adminAccessKeysDatasource", () => ({
+  list: vi.fn().mockResolvedValue({ items: [], permissions: [] }),
+}));
+
 vi.mock(
   "@/features/admin-groups/data/datasources/adminGroupQueries",
   async (importOriginal) => {
     const actual = await importOriginal<
       typeof import("@/features/admin-groups/data/datasources/adminGroupQueries")
     >();
-    return { ...actual, getAll: getGroups };
+    return { ...actual, getAll: getGroups, getAllIncludingInactive: vi.fn().mockResolvedValue([]) };
   },
 );
 
