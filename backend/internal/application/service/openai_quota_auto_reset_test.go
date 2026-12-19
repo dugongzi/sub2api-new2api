@@ -1099,3 +1099,20 @@ func TestAdminUpdateAccount_StripsAutoResetCreditKeysWhenTypeChangesOffOAuth(t *
 		require.NotContains(t, updated.Extra, key)
 	}
 }
+
+func TestAdminUpdateAccountAutoResetLegacyNullExtra(t *testing.T) {
+	account := &Account{
+		ID: 507, Name: "legacy", Platform: PlatformOpenAI, Type: AccountTypeOAuth,
+		Status: StatusActive, Schedulable: true,
+	}
+	repo := &autoResetTestAccountRepo{account: account}
+	svc := &adminServiceImpl{accountRepo: repo}
+	ctx := context.Background()
+	require.NoError(t, svc.UpdateAccountExtra(ctx, account.ID, map[string]any{OpenAIAutoResetCreditEnabledExtraKey: true}))
+	require.Nil(t, account.Extra, "generic patches must not enable managed quota settings")
+	updated, err := svc.UpdateAccount(ctx, account.ID, &UpdateAccountInput{
+		Extra: map[string]any{OpenAIAutoResetCreditEnabledExtraKey: true},
+	})
+	require.NoError(t, err)
+	require.Equal(t, true, updated.Extra[OpenAIAutoResetCreditEnabledExtraKey])
+}
