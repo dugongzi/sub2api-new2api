@@ -165,6 +165,7 @@
 
     <!-- Use Key Modal -->
     <UseKeyModal
+      :just-created="useKeyJustCreated"
       :show="showUseKeyModal"
       :api-key="selectedKey?.key || ''"
       :base-url="publicSettings?.api_base_url || ''"
@@ -233,6 +234,9 @@
 </template>
 
 <script setup lang="ts">
+import { safeLocalStorage } from '@/core/utils/safeStorage'
+import { parseIPList, findInvalidIPLines, createEmptyKeyFormState, buildKeyExpirationPayload, serializeKeyFormState, OPEN_USE_KEY_AFTER_CREATE_STORAGE_KEY } from '../keyEditorUtils'
+
 import { collapseManagedWebKeys, isManagedWebKey } from '../managedWebKeys'
 import TotpStepUpDialog from '@/features/auth/totpStepUpDialog'
 import { useStepUp, isStepUpCancelled } from '@/common/composables/useStepUp'
@@ -940,7 +944,20 @@ const loadPublicSettings = async () => {
   }
 }
 
-const openUseKeyModal = (key: ApiKey) => {
+const openUseKeyAfterCreate = ref(
+  safeLocalStorage.getItem(OPEN_USE_KEY_AFTER_CREATE_STORAGE_KEY) !== 'false'
+)
+watch(openUseKeyAfterCreate, (enabled) => {
+  safeLocalStorage.setItem(OPEN_USE_KEY_AFTER_CREATE_STORAGE_KEY, enabled ? 'true' : 'false')
+})
+const useKeyJustCreated = ref(false)
+const initialFormSnapshot = ref('')
+watch([showCreateModal, showEditModal], ([creating, editing]) => {
+  if (creating || editing) initialFormSnapshot.value = serializeKeyFormState(formData.value)
+})
+const isFormDirty = computed(() => serializeKeyFormState(formData.value) !== initialFormSnapshot.value)
+const openUseKeyModal = (key: ApiKey, justCreated = false) => {
+  useKeyJustCreated.value = justCreated
   selectedKey.value = key
   showUseKeyModal.value = true
 }
@@ -1124,32 +1141,24 @@ const handleSubmit = async () => {
   }
 
   // Parse IP lists only if IP restriction is enabled
-  const parseIPList = (text: string): string[] =>
-    text.split('\n').map(ip => ip.trim()).filter(ip => ip.length > 0)
+  if (formData.value.enable_ip_restriction) {
+    const invalid = [...findInvalidIPLines(formData.value.ip_whitelist), ...findInvalidIPLines(formData.value.ip_blacklist)]
+    if (invalid.length) {
+      appStore.showError(t('keys.ipFormatInvalid', { line: invalid[0] }))
+      return
+    }
+  }
   const ipWhitelist = formData.value.enable_ip_restriction ? parseIPList(formData.value.ip_whitelist) : []
   const ipBlacklist = formData.value.enable_ip_restriction ? parseIPList(formData.value.ip_blacklist) : []
 
   // Calculate quota value (null/empty/0 = unlimited, stored as 0)
   const quota = formData.value.quota && formData.value.quota > 0 ? formData.value.quota : 0
 
-  // Calculate expiration
-  let expiresInDays: number | undefined
-  let expiresAt: string | null | undefined
-  if (formData.value.enable_expiration && formData.value.expiration_date) {
-    if (!showEditModal.value) {
-      // Create mode: calculate days from date
-      const expDate = new Date(formData.value.expiration_date)
-      const now = new Date()
-      const diffDays = Math.ceil((expDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))
-      expiresInDays = diffDays > 0 ? diffDays : 1
-    } else {
-      // Edit mode: use custom date directly
-      expiresAt = new Date(formData.value.expiration_date).toISOString()
-    }
-  } else if (showEditModal.value) {
-    // Edit mode: if expiration disabled or date cleared, send empty string to clear
-    expiresAt = ''
-  }
+  const { expiresAt, expiresInDays } = buildKeyExpirationPayload(
+    formData.value, showEditModal.value, selectedKey.value?.expires_at
+  )
+  const concurrencyLimit = Math.max(0, Math.trunc(Number(formData.value.concurrency_limit) || 0))
+  let createdKey: ApiKey | null = null
 
   // Calculate rate limit values (send 0 when toggle is off)
   const rateLimitData = formData.value.enable_rate_limit ? {
@@ -1168,7 +1177,7 @@ const handleSubmit = async () => {
         ip_whitelist: ipWhitelist,
         ip_blacklist: ipBlacklist,
         quota: quota,
-        concurrency_limit: Math.max(0, Math.trunc(Number(formData.value.concurrency_limit) || 0)),
+        concurrency_limit: concurrencyLimit,
         expires_at: expiresAt,
         rate_limit_5h: rateLimitData.rate_limit_5h,
         rate_limit_1d: rateLimitData.rate_limit_1d,
@@ -1187,7 +1196,7 @@ const handleSubmit = async () => {
       appStore.showSuccess(t('keys.keyUpdatedSuccess'))
     } else {
       const customKey = formData.value.use_custom_key ? formData.value.custom_key : undefined
-      await keysAPI.create(
+      createdKey = await keysAPI.create(
         formData.value.name,
         groupID,
         customKey,
@@ -1197,8 +1206,25 @@ const handleSubmit = async () => {
         expiresInDays,
         rateLimitData,
         groupBindings,
-        routingSchemeID
+        routingSchemeID,
+        concurrencyLimit
       )
+      if (concurrencyLimit > 0 && createdKey.concurrency_limit !== concurrencyLimit) {
+        // During a rolling upgrade, an old server supports the limit on update only.
+        try {
+          createdKey = await keysAPI.update(createdKey.id, { concurrency_limit: concurrencyLimit })
+        } catch {
+          // Keep the saved key available for editing if the follow-up write fails.
+        }
+        if (createdKey.concurrency_limit !== concurrencyLimit) {
+          closeModals()
+          editKey(createdKey)
+          formData.value.concurrency_limit = concurrencyLimit
+          appStore.showError(t('keys.createdKeyLimitNotSaved'))
+          void loadApiKeys()
+          return
+        }
+      }
       appStore.showSuccess(t('keys.keyCreatedSuccess'))
       // Only advance tour if active, on submit step, and creation succeeded
       if (onboardingStore.isCurrentStep('[data-tour="key-form-submit"]')) {
@@ -1206,6 +1232,7 @@ const handleSubmit = async () => {
       }
     }
     closeModals()
+    if (createdKey?.key && openUseKeyAfterCreate.value) openUseKeyModal(createdKey, true)
     loadApiKeys()
   } catch (error: any) {
     const errorMsg = error.response?.data?.detail || t('keys.failedToSave')
@@ -1242,28 +1269,7 @@ const closeModals = () => {
   showCreateModal.value = false
   showEditModal.value = false
   selectedKey.value = null
-  formData.value = {
-    name: '',
-    quick_scheme_id: null,
-    group_id: null,
-    group_bindings: [],
-    status: 'active',
-    use_custom_key: false,
-    custom_key: '',
-    enable_ip_restriction: false,
-    ip_whitelist: '',
-    ip_blacklist: '',
-    enable_quota: false,
-    quota: null,
-    concurrency_limit: 0,
-    enable_rate_limit: false,
-    rate_limit_5h: null,
-    rate_limit_1d: null,
-    rate_limit_7d: null,
-    enable_expiration: false,
-    expiration_preset: '30',
-    expiration_date: ''
-  }
+  formData.value = createEmptyKeyFormState()
 }
 
 // Show reset quota confirmation dialog
@@ -1447,6 +1453,9 @@ const keysTableContext: KeysTableContext = {
 }
 
 const keyEditorDialogContext: KeyEditorDialogContext = {
+  openUseKeyAfterCreate,
+  isFormDirty,
+  fetchCurrentIp: (signal) => keysAPI.getClientIp(signal),
   showCreateModal,
   showEditModal,
   selectedKey,

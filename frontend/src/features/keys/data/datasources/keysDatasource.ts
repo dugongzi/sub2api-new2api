@@ -76,11 +76,15 @@ export async function create(
   expiresInDays?: number,
   rateLimitData?: { rate_limit_5h?: number; rate_limit_1d?: number; rate_limit_7d?: number },
   groupBindings?: ApiKeyGroupBinding[],
-  routingSchemeId?: number | null
+  routingSchemeId?: number | null,
+  concurrencyLimit?: number
 ): Promise<ApiKey> {
   const payload: CreateApiKeyRequest = { name }
   if (groupId !== undefined) {
     payload.group_id = groupId
+  }
+  if (concurrencyLimit !== undefined && concurrencyLimit > 0) {
+    payload.concurrency_limit = concurrencyLimit
   }
   if (groupBindings !== undefined) {
     payload.group_bindings = groupBindings
@@ -172,7 +176,13 @@ export async function bulkUpdate(
   return result
 }
 
+export async function getClientIp(signal?: AbortSignal): Promise<string> {
+  const { data } = await apiClient.get<{ ip?: string }>('/keys/client-ip', { signal })
+  return (data?.ip || '').trim()
+}
+
 export const keysAPI = {
+  getClientIp,
   list,
   getById,
   create,

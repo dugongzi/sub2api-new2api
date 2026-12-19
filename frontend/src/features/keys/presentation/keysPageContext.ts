@@ -105,7 +105,10 @@ export interface KeyEditorDialogContext {
   selectedKey: Ref<ApiKey | null>
   formData: Ref<KeyFormState>
   groupOptions: ComputedRef<GroupOption[]>
-  quickSchemes: ComputedRef<KeyQuickSchemeOption[]>
+  quickSchemes?: ComputedRef<KeyQuickSchemeOption[]>
+  fetchCurrentIp?: (signal?: AbortSignal) => Promise<string>
+  openUseKeyAfterCreate?: Ref<boolean>
+  isFormDirty?: ComputedRef<boolean>
   customKeyError: ComputedRef<string>
   statusOptions: ComputedRef<KeySelectOption[]>
   submitting: Ref<boolean>

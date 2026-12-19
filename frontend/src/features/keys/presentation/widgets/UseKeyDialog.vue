@@ -6,6 +6,35 @@
     @close="emit('close')"
   >
     <div class="space-y-4">
+      <!-- Post-Create Ready Banner -->
+      <div
+        v-if="justCreated && apiKey"
+        data-test="use-key-created-banner"
+        class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/80 px-4 py-3 dark:border-emerald-800/70 dark:bg-emerald-950/30"
+      >
+        <div class="flex min-w-0 items-center gap-2.5">
+          <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white">
+            <Icon name="check" size="xs" :stroke-width="2.5" />
+          </span>
+          <div class="min-w-0">
+            <p class="text-xs font-semibold text-emerald-900 dark:text-emerald-200">
+              {{ t('keys.useKeyModal.createdBannerTitle') }}
+            </p>
+            <p class="truncate font-mono text-[11px] text-emerald-700 dark:text-emerald-300">
+              {{ apiKey }}
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          data-test="use-key-banner-copy"
+          class="shrink-0 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700"
+          @click="copyContent(apiKey, 'banner-key')"
+        >
+          {{ copiedIndex === 'banner-key' ? t('keys.useKeyModal.copied') : t('keys.useKeyModal.copyApiKey') }}
+        </button>
+      </div>
+
       <!-- No Group Assigned Warning -->
       <div v-if="!platform" class="flex items-start gap-3 p-4 rounded-lg bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800">
         <svg class="w-5 h-5 text-yellow-500 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
@@ -51,6 +80,16 @@
           </nav>
         </div>
 
+        <UseKeyGuiPanel v-if="activeClientTab === 'gui'" :cards="resolveGuiImportCards(templateInput)" :api-key="apiKey" :copied-key="typeof copiedIndex === 'string' ? copiedIndex : null" @copy="copyContent" />
+        <UseKeyIdePanel v-else-if="activeClientTab === 'ide'" :guides="resolveIdeGuides(templateInput)" :copied-key="typeof copiedIndex === 'string' ? copiedIndex : null" @copy="copyContent" />
+        <div v-else-if="activeClientTab === 'sdk'" class="space-y-3">
+          <select v-model="sdkLanguage" class="input" :aria-label="t('keys.useKeyModal.cliTabs.sdk')">
+            <option value="python">Python</option>
+            <option value="node">Node.js</option>
+          </select>
+          <UseKeyCodeBlocks :files="resolveSdkFiles(templateInput, sdkLanguage)" :copied-key="typeof copiedIndex === 'string' ? copiedIndex : null" @copy="copyContent" />
+        </div>
+        <template v-else>
         <!-- Codex Authentication Mode -->
         <div
           v-if="showCodexAuthMode"
@@ -179,6 +218,7 @@
             {{ platformNote }}
           </p>
         </div>
+        </template>
       </template>
     </div>
 
@@ -269,6 +309,10 @@
 </template>
 
 <script setup lang="ts">
+import UseKeyGuiPanel from './UseKeyGuiPanel.vue'
+import UseKeyIdePanel from './UseKeyIdePanel.vue'
+import UseKeyCodeBlocks from './UseKeyCodeBlocks.vue'
+import { resolveGuiImportCards, resolveIdeGuides, resolveSdkFiles, type SdkLanguage } from '../resolvers/clientTemplatesResolver'
 import { ref, computed, h, watch, onBeforeUnmount, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BaseDialog from '@/common/widgets/feedback/BaseDialog.vue'
@@ -291,6 +335,7 @@ interface Props {
   baseUrl: string
   platform: GroupPlatform | null
   claudeCodeOnly?: boolean
+  justCreated?: boolean
   allowMessagesDispatch?: boolean
 }
 
@@ -317,7 +362,7 @@ const emit = defineEmits<Emits>()
 const { t } = useI18n({ useScope: 'local', messages: keySetupMessages, missingWarn: false, fallbackWarn: false })
 const { copyToClipboard: clipboardCopy } = useClipboard()
 
-const copiedIndex = ref<number | null>(null)
+const copiedIndex = ref<string | number | null>(null)
 const activeTab = ref<string>('unix')
 const activeClientTab = ref<string>('claude')
 type CodexAuthMode = 'legacy' | 'api-key'
@@ -477,6 +522,20 @@ const SparkleIcon = {
 }
 
 const clientTabs = computed((): TabConfig[] => {
+  if (!props.platform || props.claudeCodeOnly || props.platform === 'typesafe') return cliTabs.value
+  return [...cliTabs.value,
+    { id: 'gui', label: t('keys.useKeyModal.cliTabs.guiClients'), icon: TerminalIcon },
+    { id: 'ide', label: t('keys.useKeyModal.cliTabs.ideAgents'), icon: TerminalIcon },
+    { id: 'sdk', label: t('keys.useKeyModal.cliTabs.sdk'), icon: TerminalIcon }
+  ]
+})
+const templateInput = computed(() => ({
+  platform: props.platform || 'anthropic' as GroupPlatform,
+  baseUrl: props.baseUrl || window.location.origin,
+  apiKey: props.apiKey
+}))
+const sdkLanguage = ref<SdkLanguage>('python')
+const cliTabs = computed((): TabConfig[] => {
   if (props.claudeCodeOnly) {
     return [{ id: 'claude', label: t('keys.useKeyModal.cliTabs.claudeCode'), icon: TerminalIcon }]
   }
@@ -1258,7 +1317,7 @@ function generateOpenAIWsFiles(baseUrl: string, apiKey: string): FileConfig[] {
   return files
 }
 
-const copyContent = async (content: string, index: number) => {
+const copyContent = async (content: string, index: string | number) => {
   const success = await clipboardCopy(content, t('keys.copied'))
   if (success) {
     copiedIndex.value = index

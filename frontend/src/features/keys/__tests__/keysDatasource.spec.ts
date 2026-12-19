@@ -1,16 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 
-const { post, put } = vi.hoisted(() => ({ post: vi.fn(), put: vi.fn() }))
+const { get, post, put } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn() }))
 
 vi.mock('@/core/networks/client', () => ({
   apiClient: {
+    get,
     post,
     put,
   },
 }))
 
-import { bulkUpdate, create } from '../data/datasources/keysDatasource'
+import { bulkUpdate, create, getClientIp } from '../data/datasources/keysDatasource'
 
 describe('keys datasource', () => {
   beforeEach(() => {
@@ -18,6 +19,15 @@ describe('keys datasource', () => {
     put.mockReset()
     post.mockResolvedValue({ data: {} })
     put.mockResolvedValue({ data: {} })
+  })
+
+  it('keeps the routing scheme when submitting a concurrency limit and forwards IP cancellation', async () => {
+    const { signal } = new AbortController()
+    get.mockResolvedValueOnce({ data: { ip: '192.0.2.5' } })
+    expect(await getClientIp(signal)).toBe('192.0.2.5')
+    expect(get).toHaveBeenCalledWith('/keys/client-ip', { signal })
+    await create('test', undefined, undefined, [], [], 0, undefined, undefined, undefined, 12, 4)
+    expect(post.mock.calls[0][1]).toMatchObject({ routing_scheme_id: 12, concurrency_limit: 4 })
   })
 
   it('updates each selected key once and preserves partial failures', async () => {

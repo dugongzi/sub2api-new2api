@@ -185,6 +185,11 @@ const togglePicker = () => {
   if (showPicker.value) showQuickSelect.value = false
   if (!showPicker.value) searchQuery.value = ''
 }
+const quickPickOptions = computed(() => {
+  if (!props.filterByProvider || bindings.value.length > 0) return []
+  return addableOptions.value.slice(0, 4)
+})
+
 </script>
 
 <template>
@@ -240,6 +245,31 @@ const togglePicker = () => {
           : t(`keys.providerHints.${createProvider}`) }}
       </p>
     </fieldset>
+
+    <div
+        v-if="!selectedQuickScheme && quickPickOptions.length > 0"
+        data-test="key-group-quick-picks"
+        class="space-y-1.5"
+      >
+        <p class="text-[11px] font-medium text-gray-500 dark:text-dark-400">
+          {{ t('keys.groupBindings.quickSelectPrimary') }}
+        </p>
+        <div class="flex flex-wrap gap-1.5">
+          <button
+            v-for="option in quickPickOptions"
+            :key="option.value"
+            type="button"
+            :data-test="`key-group-quick-${option.value}`"
+            class="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs font-medium text-gray-700 shadow-sm transition hover:border-primary-400 hover:bg-primary-50/60 hover:text-primary-700 dark:border-dark-600 dark:bg-dark-800 dark:text-dark-100 dark:hover:border-primary-500 dark:hover:bg-primary-900/20 dark:hover:text-primary-300"
+            @click="addGroup(option.value)"
+          >
+            <span class="truncate">{{ option.label }}</span>
+            <span class="shrink-0 rounded bg-gray-100 px-1 py-0.5 font-mono text-[10px] text-gray-500 dark:bg-dark-700 dark:text-dark-300">
+              {{ option.userRate ?? option.rate }}x
+            </span>
+          </button>
+        </div>
+      </div>
 
     <VueDraggable
       v-if="!selectedQuickScheme"
