@@ -21,3 +21,9 @@
 普通提交为实施条目，PR merge 是审查聚合证据。第一父历史文本方便按能力查阅。脚本对 W/N 相同 SHA 或相同净 diff hash 建立 `duplicate_of`，该字段只说明来源重复。
 
 应在更新语义审查前保留脚本原始输出，后续覆盖决定写入 RESOLUTIONS 并引用实际实现提交和测试。重建脚本会重置自动盘点文件，保留已有 RESOLUTIONS.json。手工审查写入该文件，冻结窗口变化时另建目录。
+
+## 历史 PR 交叉核验
+
+在根目录运行 `py -3 diagnostics/dual-upstream-20261218/inventory/check_previous_prs.py`，输出 [previous-pr-evidence.json](previous-pr-evidence.json)。脚本按合并 SHA、第一父提交及 PR 编号核对 12 月 3 日台账，分别使用历史的 9 位缩写和本轮禁用重命名的 10 位缩写重算 Git 补丁。两种表示会改变 index 行和摘要。
+
+108 个重叠 PR 的两套摘要均匹配。107 个对应本地提交属于业务基线历史，包括 PORT_PROGRESS 单独记录的 #9085。#7672 的两个改动文件在撤回后与合并前完全相同。这里仅确认来源、撤回和提交归属，后续功能审查仍需对照当前代码和测试。

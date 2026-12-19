@@ -88,17 +88,33 @@
 - e8c35c19e9 的 `go test -tags=unit ./internal/application/service ./internal/platform/config ./internal/transport/http/handler -run Gemini -count=1` 返回 20.872s、0.070s、0.077s。隔离库 `go test -tags=integration ./internal/infrastructure/repository -run GeminiCachedContentConcurrentCapacity -count=3 -v` 返回 ok 0.519s，未对真实上游发请求。
 - e24d8bb024 的 `go test -tags=unit ./internal/application/service ./internal/transport/http/handler -run 'ProfitControl|BillingRate|KeyBilling|WSTurn|MediaStudioBaseRate' -count=1` 返回 ok 0.249s、0.071s。
 
+### 2781de4126 全量复验
+
+Windows 工作区使用 Docker Go 1.27.5 和 Node 24。以下命令退出码均为 0。集成使用独立 dual_run_21 和专用 Redis。
+
+| 目录 | 命令 | 输出摘录 |
+| --- | --- | --- |
+| 根目录 | `make test-backend` | 0 issues.，make-test-backend-24.log |
+| backend | `go test -tags=unit ./...` | service 312.777s，repository 15.185s，handler 72.193s |
+| backend | `go test -tags=integration ./... -timeout 20m -count=1` | service 173.293s，repository 61.809s，handler 38.475s，integration-full-21.log |
+| backend | `golangci-lint run --timeout=30m ./...` | v2.14.0，0 issues. |
+| 根目录 | `make test-frontend` | lint、typecheck 通过，31 files、343 passed，verify-front-24.log |
+| frontend | `pnpm run build` | built in 1m 16s，存在分块大小警告，verify-build-25.log |
+| 根目录 | `git archive 2781de4126` 的 tar 交给 `docker build --progress=plain -t sub2api-dual-verification:2781de4126 -` | #45 DONE 9.5s，production-build-8.log |
+
+首次用纯 Go 镜像执行 make test-backend，常规测试通过后找不到 golangci-lint。独立 lint 首次报两个 count_tokens 文件格式错误，gofmt 后 Git 内容与 HEAD 一致。verify-front-24.log 中 make 通过后单独构建失败，第一次快照漏掉 docs/legal，完整快照复跑通过。历史 108 项来源核对见 [盘点说明](inventory/README.md)。
+
 ## 8. 最终验收清单
 
-以下均为待执行条件。日志记录工作目录、精确源码 SHA、命令、退出码、关键输出和环境。失败首次记录必须保留，基线存在的失败另列影响范围，不能记为 PASS。
+勾选项已在相应源码检查点验证。日志记录工作目录、精确源码 SHA、命令、退出码、关键输出和环境。失败首次记录必须保留，基线存在的失败另列影响范围，不能记为 PASS。
 
 - [ ] 两个来源窗口全部入账，共有项关联到唯一实现，所有未完成能力明确列出。未完成项存在时整体不能宣称完整合并。
-- [ ] `make check-docs` 通过，新增专题加入 docs/README，修改目录的职责与契约文档同步。
-- [ ] 根目录 `make test-backend` 通过。该目标包含后端测试及 lint，不能用小范围测试替代。
-- [ ] 在 backend 运行 `go test -tags=unit ./...` 通过，确保带 unit build tag 的配额等用例实际执行。
-- [ ] 根目录 `make test-frontend`，frontend 下的 `pnpm run typecheck`、`pnpm run lint:check` 和 `pnpm run build` 通过。
-- [ ] 在 backend 运行 `go test -tags=integration ./...`，使用隔离 PostgreSQL/Redis 验证迁移、结算、并发和缓存。先读仓库测试环境说明，禁止借用生产或共享库。
-- [ ] 使用仓库部署流程完成后端和前端生产构建。涉及 Ent/Wire 时执行 `cd backend` 后 `make generate`，审查并提交应有生成结果。
+- [x] `make check-docs` 通过，新增专题加入 docs/README，修改目录的职责与契约文档同步。
+- [x] 根目录 `make test-backend` 通过。该目标包含后端测试及 lint，不能用小范围测试替代。
+- [x] 在 backend 运行 `go test -tags=unit ./...` 通过，确保带 unit build tag 的配额等用例实际执行。
+- [x] 根目录 `make test-frontend`，frontend 下的 `pnpm run typecheck`、`pnpm run lint:check` 和 `pnpm run build` 通过。
+- [x] 在 backend 运行 `go test -tags=integration ./...`，使用隔离 PostgreSQL/Redis 验证迁移、结算、并发和缓存。先读仓库测试环境说明，禁止借用生产或共享库。
+- [x] 使用仓库部署流程完成后端和前端生产构建。涉及 Ent/Wire 时执行 `cd backend` 后 `make generate`，审查并提交应有生成结果。
 - [ ] 对新增及受影响功能分别验证 JSON、SSE、WebSocket，无法适用的组合注明协议原因。视频默认关闭、开关继承、断连计费、重放与额度释放均有证据。
 - [ ] 迁移完成空库安装、基线升级、幂等重跑及混合版本兼容验证。失败回滚演练使用隔离数据，回退二进制不盲目执行 Down SQL。
 - [ ] 本地保留项回归通过，包括 Ollama Cloud 保存设置、多模态监控、支付恢复和渠道错误统计。
