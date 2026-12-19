@@ -23,6 +23,9 @@ func commandCodeRoutingAccount(id int64) *Account {
 func TestCommandCodeRoutesByModel(t *testing.T) {
 	account := commandCodeRoutingAccount(1)
 	require.True(t, account.routesByModel())
+	require.Equal(t, APIProtocolAnthropic, resolveAccountUpstreamProtocol(account, APIProtocolResponses, "anthropic/claude-sonnet-4-6"))
+	require.Equal(t, APIProtocolResponses, resolveAccountUpstreamProtocol(account, APIProtocolAnthropic, "openai/gpt-5.5"))
+	require.Equal(t, APIProtocolChatCompletions, resolveAccountUpstreamProtocol(account, APIProtocolChatCompletions, "openai/gpt-5.5"))
 	require.False(t, account.IsOpenCodeGo())
 	require.True(t, account.IsCline() == false)
 

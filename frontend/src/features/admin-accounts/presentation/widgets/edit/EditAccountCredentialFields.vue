@@ -16,6 +16,7 @@
 
       <!-- API Key fields (only for apikey type) -->
       <div v-if="account.type === 'apikey'" class="space-y-4">
+        <ModelRoutedProviderSetup v-if="isModelRoutedProviderPlatform(account.platform)" :platform="account.platform" />
         <div v-if="isCNAccountPlatform(account.platform)" class="grid gap-3 sm:grid-cols-2">
           <div>
             <label class="input-label" for="edit-cn-account-mode">{{ t('admin.accounts.cnProvider.accountMode') }}</label>
@@ -1329,6 +1330,8 @@ import HeaderOverrideEditor from '../HeaderOverrideEditor.vue'
 import Icon from '@/common/widgets/icons/Icon.vue'
 import GrokMappingRows from './GrokMappingRows.vue'
 import ModelWhitelistSelector from '../ModelWhitelistSelector.vue'
+import ModelRoutedProviderSetup from '../ModelRoutedProviderSetup.vue'
+import { isModelRoutedProviderPlatform } from '../../modelRoutedProviderCatalog'
 import OpenCodeProtocolRulesEditor from '../OpenCodeProtocolRulesEditor.vue'
 import Toggle from '@/common/widgets/forms/Toggle.vue'
 import EditAccountCPAFields from './EditAccountCPAFields.vue'

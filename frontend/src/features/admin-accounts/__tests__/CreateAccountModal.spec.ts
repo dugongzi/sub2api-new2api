@@ -617,6 +617,17 @@ describe('CreateAccountModal OpenAI long-context billing', () => {
       .toBe('https://relay.example/anthropic')
   })
 
+  it('shows the Cline catalog only while Cline is selected', async () => {
+    const wrapper = mountModal()
+    await wrapper.get('[data-testid="account-platform-cline"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-testid="model-routed-provider-models"]').text()).toContain('cline-pass/glm-5.3')
+    await wrapper.get('[data-testid="account-platform-opencode_go"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="model-routed-provider-setup"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
   it('saves per-model protocol rules from the Command Code creation form', async () => {
     const wrapper = mountModal()
     await wrapper.get('[data-testid="account-platform-command_code"]').trigger('click')
@@ -631,6 +642,8 @@ describe('CreateAccountModal OpenAI long-context billing', () => {
       protocol_rules: [
         { pattern: 'claude-private-*', protocol: 'anthropic' },
         { pattern: 'gpt-*', protocol: 'responses', protocols: ['responses', 'chat_completions'] },
+        { pattern: 'anthropic/claude-*', protocol: 'anthropic' },
+        { pattern: 'openai/gpt-*', protocol: 'responses', protocols: ['responses', 'chat_completions'] },
       ],
     } })
     wrapper.unmount()

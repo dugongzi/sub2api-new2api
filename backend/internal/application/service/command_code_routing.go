@@ -18,6 +18,8 @@ func DefaultCommandCodeProtocolRules() []OpenCodeGoProtocolRule {
 	return []OpenCodeGoProtocolRule{
 		{Pattern: "claude-*", Protocol: APIProtocolAnthropic},
 		{Pattern: "gpt-*", Protocol: APIProtocolResponses, Protocols: []string{APIProtocolResponses, APIProtocolChatCompletions}},
+		{Pattern: "anthropic/claude-*", Protocol: APIProtocolAnthropic},
+		{Pattern: "openai/gpt-*", Protocol: APIProtocolResponses, Protocols: []string{APIProtocolResponses, APIProtocolChatCompletions}},
 	}
 }
 

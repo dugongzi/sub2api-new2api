@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"math"
 	"net/http"
 	"strings"
 	"time"
@@ -122,7 +123,11 @@ func (c *clineAccountClient) balance(ctx context.Context) (float64, error) {
 	if !micro.Exists() || (micro.Type != gjson.Number && micro.Type != gjson.String) {
 		return 0, fmt.Errorf("%w: missing balance", errClineInvalidResponse)
 	}
-	return cline.BalanceUSD(micro.Float()), nil
+	value, ok := cnParseF64(micro.Value())
+	if !ok || math.IsNaN(value) || math.IsInf(value, 0) {
+		return 0, fmt.Errorf("%w: invalid balance", errClineInvalidResponse)
+	}
+	return cline.BalanceUSD(value), nil
 }
 
 // passLimits 查询 ClinePass 三档窗口；subscribed=false 表示没有订阅。

@@ -458,6 +458,7 @@ describe('EditAccountModal', () => {
     checkMixedChannelRiskMock.mockResolvedValue({ has_risk: false })
     const wrapper = mountModal(account)
     await flushPromises()
+    expect(wrapper.get('[data-testid="model-routed-provider-models"]').text()).toContain('claude-sonnet-4-6')
     const field = wrapper.get<HTMLInputElement>('[data-testid="opencode-protocol-pattern-0"]')
     expect(field.element.value).toBe('old-*')
     await field.setValue('new-*')

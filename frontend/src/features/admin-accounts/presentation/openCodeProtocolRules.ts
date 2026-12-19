@@ -54,6 +54,8 @@ export function defaultCommandCodeProtocolRules(): OpenCodeProtocolRule[] {
   return [
     { pattern: 'claude-*', protocol: 'anthropic' },
     { pattern: 'gpt-*', protocol: 'responses', extraProtocols: ['chat_completions'] },
+    { pattern: 'anthropic/claude-*', protocol: 'anthropic' },
+    { pattern: 'openai/gpt-*', protocol: 'responses', extraProtocols: ['chat_completions'] },
   ]
 }
 

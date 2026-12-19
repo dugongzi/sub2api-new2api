@@ -1,3 +1,4 @@
+import { CLINE_MODELS, COMMAND_CODE_MODELS } from '../modelRoutedProviderCatalog'
 // =====================
 // 模型列表（硬编码，与 new-api 一致）
 // =====================
@@ -572,8 +573,8 @@ export function getModelsByPlatform(platform: string): string[] {
       'qwen3.8-max', 'qwen3.8-flash', 'qwen3.7-max', 'qwen3.7-plus', 'qwen3.6-plus',
       'hy4-preview', 'hy3', 'omen-alpha',
     ]
-    case 'command_code': return ['claude-sonnet-4-6', 'gpt-5.5', 'deepseek/deepseek-v4-flash', 'deepseek/deepseek-v4-flash-fast', 'zai-org/GLM-5.3']
-    case 'cline': return ['deepseek/deepseek-v4-flash', 'cline-pass/glm-5.3-flash', 'cline-pass/glm-5.3']
+    case 'command_code': return [...COMMAND_CODE_MODELS]
+    case 'cline': return [...CLINE_MODELS]
     case 'baidu': return baiduModels
     case 'spark': return sparkModels
     case 'hunyuan': return hunyuanModels

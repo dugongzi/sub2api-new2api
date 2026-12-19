@@ -671,6 +671,8 @@ export default {
       deepseek: 'DeepSeek',
       minimax: 'MiniMax',
       opencode_go: 'OpenCode',
+      command_code: 'Command Code',
+      cline: 'Cline',
       ollama_cloud: 'Ollama Cloud'
     },
     extraModelsHeader: 'Extra Models',

@@ -66,7 +66,9 @@ describe('OpenCodeProtocolRulesEditor protocol sets', () => {
     await wrapper.get('[data-testid="opencode-protocol-restore"]').trigger('click')
     expect(wrapper.emitted('update:rows')?.[0]).toEqual([[
       { pattern: 'claude-*', protocol: 'anthropic' },
-      { pattern: 'gpt-*', protocol: 'responses', extraProtocols: ['chat_completions'] }
+      { pattern: 'gpt-*', protocol: 'responses', extraProtocols: ['chat_completions'] },
+      { pattern: 'anthropic/claude-*', protocol: 'anthropic' },
+      { pattern: 'openai/gpt-*', protocol: 'responses', extraProtocols: ['chat_completions'] }
     ]])
   })
 })
