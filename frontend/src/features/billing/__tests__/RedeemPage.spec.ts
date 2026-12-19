@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
+import * as preferences from '@/common/composables/usePersistedPageSize'
 import RedeemView from '../presentation/pages/RedeemPage.vue'
 
 const { redeem, getHistory, refreshUser, fetchActiveSubscriptions, showError, showWarning, showSuccess } = vi.hoisted(() => ({
@@ -45,6 +46,8 @@ async function submitCode() {
 describe('RedeemView refresh after redemption', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    vi.spyOn(preferences, 'getPersistedPageSize').mockReturnValue(20)
+    vi.spyOn(preferences, 'setPersistedPageSize').mockImplementation(() => {})
     redeem.mockResolvedValue({ type: 'balance', value: 20, message: 'Code applied' })
     getHistory.mockResolvedValue({ items: [], total: 0 })
     refreshUser.mockResolvedValue({ balance: 30, concurrency: 2 })
@@ -53,6 +56,7 @@ describe('RedeemView refresh after redemption', () => {
   })
 
   afterEach(() => {
+    vi.unstubAllGlobals()
     vi.restoreAllMocks()
   })
 
@@ -85,6 +89,24 @@ describe('RedeemView refresh after redemption', () => {
     }
   )
 
+  it.each([
+    { options: [25, 75, 200], persisted: 200, expected: 75, choices: ['25', '75'] },
+    { options: [25, 75], persisted: 10, expected: 25, choices: ['25', '75'] },
+    { options: [200, 500], persisted: 500, expected: 100, choices: ['10', '20', '50', '100'] },
+  ])('limits configured history choices for $options', async ({ options, persisted, expected, choices }) => {
+    vi.stubGlobal('__APP_CONFIG__', { table_page_size_options: options })
+    vi.mocked(preferences.getPersistedPageSize).mockReturnValue(persisted)
+    getHistory.mockResolvedValue({ items: [], total: 300 })
+    const wrapper = mount(RedeemView, {
+      global: { stubs: { AppLayout: { template: '<div><slot /></div>' }, Icon: true } },
+    })
+    await flushPromises()
+    expect(getHistory).toHaveBeenCalledWith(1, expected)
+    expect(wrapper.findAll('select option').map(o => o.text())).toEqual(choices)
+    expect(preferences.setPersistedPageSize).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
   it('pages on the server, changes size, and resets page and total after redeeming', async () => {
     getHistory.mockResolvedValue({ items: [], total: 101 })
     const wrapper = mount(RedeemView, {
@@ -100,7 +122,7 @@ describe('RedeemView refresh after redemption', () => {
     await button('pagination.previous').trigger('click')
     await flushPromises()
     expect(getHistory).toHaveBeenLastCalledWith(1, 20)
-    expect(wrapper.findAll('select option').map(o => o.text())).toEqual(['20', '50', '100'])
+    expect(wrapper.findAll('select option').map(o => o.text())).toEqual(['10', '20', '50', '100'])
     await wrapper.get('select').setValue('50')
     await flushPromises()
     expect(getHistory).toHaveBeenLastCalledWith(1, 50)
@@ -109,6 +131,7 @@ describe('RedeemView refresh after redemption', () => {
     await button('pagination.next').trigger('click')
     await flushPromises()
     expect(getHistory).toHaveBeenLastCalledWith(2, 100)
+    expect(preferences.setPersistedPageSize).toHaveBeenLastCalledWith(100)
     expect(button('pagination.next').attributes('disabled')).toBeDefined()
     getHistory.mockResolvedValue({ items: [], total: 102 })
     await wrapper.get('input#code').setValue('NEW-CODE')
@@ -138,6 +161,7 @@ describe('RedeemView refresh after redemption', () => {
     rejectRequest(new Error('Network error'))
     await flushPromises()
     expect(wrapper.get('select').element.value).toBe('20')
+    expect(preferences.setPersistedPageSize).not.toHaveBeenCalled()
     expect(wrapper.text()).toContain('OLD-ROWS')
     expect(wrapper.text()).toContain('61')
     expect(button('pagination.previous').attributes('disabled')).toBeUndefined()

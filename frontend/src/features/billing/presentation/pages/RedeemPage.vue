@@ -345,7 +345,7 @@
                 :disabled="loadingHistory || submitting"
                 @change="fetchHistory(1)"
               >
-                <option v-for="size in [20, 50, 100]" :key="size" :value="size">{{ size }}</option>
+                <option v-for="size in historyPageSizeOptions" :key="size" :value="size">{{ size }}</option>
               </select>
             </label>
             <button
@@ -367,6 +367,8 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
+import { getPersistedPageSize, setPersistedPageSize } from '@/common/composables/usePersistedPageSize'
+import { getConfiguredTablePageSizeOptions } from '@/core/utils/tablePreferences'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/features/auth'
 import { useAppStore } from '@/core/stores/appStore'
@@ -404,10 +406,19 @@ const errorMessage = ref('')
 const history = ref<RedeemHistoryItem[]>([])
 const loadingHistory = ref(false)
 const historyPage = ref(1)
-const historyPageSize = ref(20)
+// The history API caps page_size at 100.
+const HISTORY_MAX_PAGE_SIZE = 100
+const historyPageSizeOptions = (() => {
+  const options = getConfiguredTablePageSizeOptions().filter((size) => size <= HISTORY_MAX_PAGE_SIZE)
+  return options.length > 0 ? options : [10, 20, 50, HISTORY_MAX_PAGE_SIZE]
+})()
+const persistedHistoryPageSize = getPersistedPageSize()
+const historyPageSize = ref(
+  historyPageSizeOptions.filter((size) => size <= persistedHistoryPageSize).pop() ?? historyPageSizeOptions[0]
+)
 const historyTotal = ref(0)
 let historyRequest = 0
-let loadedHistoryPageSize = 20
+let loadedHistoryPageSize = historyPageSize.value
 const contactInfo = ref('')
 
 // Helper functions for history display
@@ -464,6 +475,7 @@ const fetchHistory = async (page = 1) => {
     historyTotal.value = result.total
     historyPage.value = page
     historyPageSize.value = pageSize
+    if (loadedHistoryPageSize !== pageSize) setPersistedPageSize(pageSize)
     loadedHistoryPageSize = pageSize
   } catch (error) {
     if (request !== historyRequest) return
