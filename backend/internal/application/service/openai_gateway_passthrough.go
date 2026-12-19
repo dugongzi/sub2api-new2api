@@ -760,6 +760,10 @@ func (s *OpenAIGatewayService) buildUpstreamRequestOpenAIPassthroughWithFingerpr
 			return nil, rewriteErr
 		}
 	}
+	outboundBody, liteErr := stripMappedGPT55LiteBody(account, outboundBody)
+	if liteErr != nil {
+		return nil, liteErr
+	}
 	s.observeCodexEncryptedContentPayload(ctx, c, account, gjson.GetBytes(outboundBody, "model").String(), outboundBody, "http_passthrough_request")
 
 	req, err := newOpenAIHTTPUpstreamRequest(ctx, http.MethodPost, targetURL, account, outboundBody)
@@ -907,9 +911,7 @@ func (s *OpenAIGatewayService) buildUpstreamRequestOpenAIPassthroughWithFingerpr
 	s.applyOpenAILocationHeader(req.Context(), req.Header, account)
 	req = req.WithContext(withOpenAIProofIdentity(req.Context(), newOpenAIProofIdentityFromHeaders(account, fingerprintIDs, req.Header)))
 
-	if err := applyMappedGPT55LiteCompatibility(req, account, outboundBody); err != nil {
-		return nil, err
-	}
+	stripMappedGPT55LiteHeader(req, account, outboundBody)
 	return req, nil
 }
 

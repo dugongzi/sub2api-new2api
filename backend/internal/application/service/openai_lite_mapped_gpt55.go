@@ -1,9 +1,7 @@
 package service
 
 import (
-	"bytes"
 	"fmt"
-	"io"
 	"net/http"
 	"strings"
 
@@ -11,32 +9,34 @@ import (
 	"github.com/tidwall/sjson"
 )
 
-// The account mapping changes the model, not the upstream capability header.
-// Apply at the final HTTP request boundary, after account/model resolution.
-// Never mutate the ingress headers/body: failover may select a native account.
-func applyMappedGPT55LiteCompatibility(req *http.Request, account *Account, body []byte) error {
-	if req == nil || account == nil || !account.IsOpenAIOAuthLike() {
-		return nil
+// Mapped GPT-5.5 Lite compatibility: when an OAuth account sends gpt-5.5
+// upstream, the account mapping changes the model, not the upstream
+// capability, so Responses Lite markers are removed. Both helpers work on the
+// outbound copy only; ingress headers/body stay intact so failover can still
+// pick a native Lite account.
+
+func isMappedGPT55LiteTarget(account *Account, body []byte) bool {
+	return account != nil && account.IsOpenAIOAuthLike() &&
+		strings.TrimSpace(gjson.GetBytes(body, "model").String()) == "gpt-5.5"
+}
+
+// stripMappedGPT55LiteBody must run before the outbound body is encoded
+// (zstd) into the upstream request.
+func stripMappedGPT55LiteBody(account *Account, body []byte) ([]byte, error) {
+	if !isOpenAIResponsesLiteWebSocketPayload(body) || !isMappedGPT55LiteTarget(account, body) {
+		return body, nil
 	}
-	if strings.TrimSpace(gjson.GetBytes(body, "model").String()) != "gpt-5.5" {
-		return nil
+	stripped, err := sjson.DeleteBytes(body, "client_metadata."+responsesLiteWSMetadataKey)
+	if err != nil {
+		return nil, fmt.Errorf("remove mapped GPT-5.5 Lite metadata: %w", err)
 	}
-	if !isOpenAIResponsesLiteHeader(req.Header.Get(responsesLiteHeader)) && !isOpenAIResponsesLiteWebSocketPayload(body) {
-		return nil
-	}
-	// The Codex non-Lite endpoint accepts additional_tools, namespaces and
-	// reasoning.context=all_turns. Preserve them and all history/tool results.
-	if isOpenAIResponsesLiteWebSocketPayload(body) {
-		var err error
-		body, err = sjson.DeleteBytes(body, "client_metadata."+responsesLiteWSMetadataKey)
-		if err != nil {
-			return fmt.Errorf("remove mapped GPT-5.5 Lite metadata: %w", err)
-		}
-		req.Body = io.NopCloser(bytes.NewReader(body))
-		req.ContentLength = int64(len(body))
-		savedBody := append([]byte(nil), body...)
-		req.GetBody = func() (io.ReadCloser, error) { return io.NopCloser(bytes.NewReader(savedBody)), nil }
+	return stripped, nil
+}
+
+// stripMappedGPT55LiteHeader runs at the final upstream request boundary.
+func stripMappedGPT55LiteHeader(req *http.Request, account *Account, body []byte) {
+	if req == nil || !isOpenAIResponsesLiteHeader(req.Header.Get(responsesLiteHeader)) || !isMappedGPT55LiteTarget(account, body) {
+		return
 	}
 	req.Header.Del(responsesLiteHeader)
-	return nil
 }

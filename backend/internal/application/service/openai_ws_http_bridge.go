@@ -488,9 +488,7 @@ func (s *OpenAIGatewayService) proxyOpenAIWSHTTPBridgeTurnWithFingerprint(
 	if account.Platform != PlatformGrok && isOpenAIResponsesLiteWebSocketPayload(payload) {
 		upstreamReq.Header.Set(responsesLiteHeader, "true")
 	}
-	if err := applyMappedGPT55LiteCompatibility(upstreamReq, account, body); err != nil {
-		return nil, err
-	}
+	stripMappedGPT55LiteHeader(upstreamReq, account, body)
 
 	proxyURL := ""
 	if account.ProxyID != nil && account.Proxy != nil {
