@@ -478,11 +478,16 @@ func (s *BackupService) UpdateSchedule(ctx context.Context, cfg BackupScheduleCo
 	if cfg.Enabled && cfg.CronExpr == "" {
 		return nil, infraerrors.BadRequest("INVALID_CRON", "cron expression is required when schedule is enabled")
 	}
-	// 验证 cron 表达式
+	// 用计划时区计算归档启用日。
+	location := time.Local
 	if cfg.CronExpr != "" {
 		parser := cron.NewParser(cron.Minute | cron.Hour | cron.Dom | cron.Month | cron.Dow)
-		if _, err := parser.Parse(cfg.CronExpr); err != nil {
+		spec, err := parser.Parse(cfg.CronExpr)
+		if err != nil {
 			return nil, infraerrors.BadRequest("INVALID_CRON", fmt.Sprintf("invalid cron expression: %v", err))
+		}
+		if parsed, ok := spec.(*cron.SpecSchedule); ok {
+			location = parsed.Location
 		}
 	}
 
@@ -490,7 +495,26 @@ func (s *BackupService) UpdateSchedule(ctx context.Context, cfg BackupScheduleCo
 	if err != nil {
 		return nil, fmt.Errorf("marshal schedule config: %w", err)
 	}
-	if err := s.settingRepo.Set(ctx, settingKeyBackupSchedule, string(data)); err != nil {
+	ctx, release, err := s.lockBackupRecordUpdates(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer release()
+	updates := map[string]string{settingKeyBackupSchedule: string(data)}
+	if cfg.MonthlyArchive != nil && cfg.MonthlyArchive.Enabled {
+		prev, err := s.GetSchedule(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if prev.MonthlyArchive == nil || !prev.MonthlyArchive.Enabled {
+			checkpoint, err := s.archiveEnableCheckpointLocked(ctx, time.Now().In(location))
+			if err != nil {
+				return nil, err
+			}
+			updates[settingKeyBackupArchiveCheckpoint] = checkpoint
+		}
+	}
+	if err := s.settingRepo.SetMultiple(ctx, updates); err != nil {
 		return nil, fmt.Errorf("save schedule config: %w", err)
 	}
 

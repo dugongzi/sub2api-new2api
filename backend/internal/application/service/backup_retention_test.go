@@ -87,10 +87,89 @@ func TestBackupRetention_SuccessOnlyFallbackAndMultipleDates(t *testing.T) {
 	next := archiveRecord("next", "2026-09-16T04:00:00Z")
 	require.NoError(t, svc.saveRecordWithArchive(ctx, next, cfg))
 	require.Equal(t, []string{"2026-09-15"}, next.MonthlyArchive.Dates)
-	// A later month does not manufacture archives for the missed previous month.
+	// Dates covered by the previous checkpoint are never reassigned.
 	newMonth := archiveRecord("oct", "2026-10-20T04:00:00Z")
 	require.NoError(t, svc.saveRecordWithArchive(ctx, newMonth, cfg))
 	require.Equal(t, []string{"2026-10-01", "2026-10-15"}, newMonth.MonthlyArchive.Dates)
+}
+
+func TestBackupRetention_MissedMonthEndAcrossRestart(t *testing.T) {
+	ctx := t.Context()
+	repo := newMockSettingRepo()
+	cfg := archiveSchedule(1, 31)
+	cfg.MonthlyArchive.IncludeMonthEnd = true
+	cfg.CronExpr = "CRON_TZ=Asia/Tokyo 0 4 * * *"
+	repo.data[settingKeyBackupArchiveCheckpoint] = "2028-01-30"
+	svc := newTestBackupService(repo, &mockDumper{}, newMockObjectStore())
+	record := archiveRecord("after-gap", "2028-02-29T16:00:00Z")
+	require.NoError(t, svc.saveRecordWithArchive(ctx, record, cfg))
+	require.NotNil(t, record.MonthlyArchive)
+	require.Equal(t, []string{"2028-01-31", "2028-02-01", "2028-02-29", "2028-03-01"}, record.MonthlyArchive.Dates)
+	require.Equal(t, "2028-03-01", repo.data[settingKeyBackupArchiveCheckpoint])
+	svc = newTestBackupService(repo, &mockDumper{}, newMockObjectStore())
+	retry := archiveRecord("next", "2028-03-02T04:00:00Z")
+	require.NoError(t, svc.saveRecordWithArchive(ctx, retry, cfg))
+	require.Nil(t, retry.MonthlyArchive)
+
+	repo.data[settingKeyBackupArchiveCheckpoint] = "2000-01-01"
+	longGap := archiveRecord("long-gap", "2030-12-31T04:00:00Z")
+	require.NoError(t, svc.saveRecordWithArchive(ctx, longGap, archiveSchedule(31)))
+	require.NotNil(t, longGap.MonthlyArchive)
+	require.Len(t, longGap.MonthlyArchive.Dates, 12)
+	require.Equal(t, "2030-01-31", longGap.MonthlyArchive.Dates[0])
+	require.Equal(t, "2030-12-31", longGap.MonthlyArchive.Dates[11])
+}
+
+func TestBackupRetention_ArchiveEnableCheckpoint(t *testing.T) {
+	repo := newMockSettingRepo()
+	svc := newTestBackupService(repo, &mockDumper{}, newMockObjectStore())
+	ctx := t.Context()
+	cfg := archiveSchedule(1)
+	update := func(cfg BackupScheduleConfig) {
+		t.Helper()
+		_, err := svc.UpdateSchedule(ctx, cfg)
+		require.NoError(t, err)
+	}
+	now := time.Now().UTC()
+	today := now.Format(time.DateOnly)
+	yesterday := now.AddDate(0, 0, -1).Format(time.DateOnly)
+	repo.data[settingKeyBackupArchiveCheckpoint] = "2020-01-01"
+	update(*cfg)
+	require.Equal(t, yesterday, repo.data[settingKeyBackupArchiveCheckpoint])
+	repo.data[settingKeyBackupArchiveCheckpoint] = "2020-01-02"
+	update(*cfg)
+	require.Equal(t, "2020-01-02", repo.data[settingKeyBackupArchiveCheckpoint])
+	update(BackupScheduleConfig{})
+	repo.data[settingKeyBackupArchiveCheckpoint] = today
+	update(*cfg)
+	require.Equal(t, yesterday, repo.data[settingKeyBackupArchiveCheckpoint])
+
+	record := archiveRecord("today", now.Format(time.RFC3339))
+	require.NoError(t, svc.saveRecordWithArchive(ctx, record, archiveSchedule(now.Day())))
+	require.NotNil(t, record.MonthlyArchive)
+	update(BackupScheduleConfig{})
+	update(*cfg)
+	require.Equal(t, today, repo.data[settingKeyBackupArchiveCheckpoint])
+}
+
+func TestBackupRetention_ArchiveEnableFailuresAreAtomic(t *testing.T) {
+	ctx := t.Context()
+	repo := newMockSettingRepo()
+	svc := newTestBackupService(repo, &mockDumper{}, newMockObjectStore())
+	cfg := archiveSchedule(1)
+	repo.data[settingKeyBackupArchiveCheckpoint] = "2020-01-01"
+	repo.data[settingKeyBackupRecords] = "corrupt"
+	_, err := svc.UpdateSchedule(ctx, *cfg)
+	require.ErrorIs(t, err, ErrBackupRecordsCorrupt)
+	delete(repo.data, settingKeyBackupRecords)
+	svc.settingRepo = &failingArchiveRepo{mockSettingRepo: repo, fail: true}
+	_, err = svc.UpdateSchedule(ctx, *cfg)
+	require.ErrorContains(t, err, "injected atomic save failure")
+	svc.SetLeaderLock(&fakeLeaderLockCache{acquireErr: errors.New("lock unavailable")}, nil)
+	_, err = svc.UpdateSchedule(ctx, *cfg)
+	require.ErrorContains(t, err, "lock unavailable")
+	require.NotContains(t, repo.data, settingKeyBackupSchedule)
+	require.Equal(t, "2020-01-01", repo.data[settingKeyBackupArchiveCheckpoint])
 }
 
 func TestBackupRetention_ScheduleTimezoneAndStartDate(t *testing.T) {

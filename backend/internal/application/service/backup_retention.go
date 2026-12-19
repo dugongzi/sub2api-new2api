@@ -153,11 +153,22 @@ func (s *BackupService) assignMonthlyArchive(ctx context.Context, record *Backup
 			return "", nil
 		}
 	}
-	dates := monthlyArchiveDates(startedAt, schedule.MonthlyArchive)
+	// Scan calendar months in the schedule's timezone. A missing checkpoint
+	// only covers this month. Bound catch-up after an extended outage.
+	const maxMonths = 12
+	current := time.Date(startedAt.Year(), startedAt.Month(), 1, 0, 0, 0, 0, location)
+	first := current
+	if checkpoint != "" {
+		for i := 1; i < maxMonths && first.Format(time.DateOnly) > checkpoint; i++ {
+			first = first.AddDate(0, -1, 0)
+		}
+	}
 	var due []string
-	for _, date := range dates {
-		if date > checkpoint && date <= today {
-			due = append(due, date)
+	for month := first; !month.After(current); month = month.AddDate(0, 1, 0) {
+		for _, date := range monthlyArchiveDates(month, schedule.MonthlyArchive) {
+			if date > checkpoint && date <= today {
+				due = append(due, date)
+			}
 		}
 	}
 	if len(due) > 0 {
@@ -165,6 +176,30 @@ func (s *BackupService) assignMonthlyArchive(ctx context.Context, record *Backup
 		record.ExpiresAt = ""
 	}
 	return today, nil
+}
+
+// An ordinary backup earlier today may have advanced the checkpoint. Only
+// actual archive dates exclude today when the operator re-enables the rule.
+func (s *BackupService) archiveEnableCheckpointLocked(ctx context.Context, now time.Time) (string, error) {
+	records, err := s.loadRecordsLocked(ctx)
+	if err != nil {
+		return "", err
+	}
+	checkpoint := now.AddDate(0, 0, -1).Format(time.DateOnly)
+	for _, record := range records {
+		if record.MonthlyArchive == nil {
+			continue
+		}
+		for _, date := range record.MonthlyArchive.Dates {
+			if _, err := time.Parse(time.DateOnly, date); err != nil {
+				return "", ErrBackupRecordsCorrupt
+			}
+			if date > checkpoint {
+				checkpoint = date
+			}
+		}
+	}
+	return checkpoint, nil
 }
 
 func monthlyArchiveDates(at time.Time, cfg *BackupMonthlyArchiveConfig) []string {
