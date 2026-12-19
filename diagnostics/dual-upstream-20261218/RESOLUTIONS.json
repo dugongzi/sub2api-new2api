@@ -4245,6 +4245,361 @@
       ],
       "diff_review_closed": false,
       "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "7d73f8700468d025a43ca8644bb53e50b96e5407",
+      "pr": [
+        6303
+      ],
+      "net_diff_sha256": "eebae6e6ccf392a5611d3a28ef4596f5681ad4ad7bd92339cb25aebd3ea835fa",
+      "decision": "adaptation-under-review",
+      "reason": "Restricted owners receive a grant when an admin rebinds a key to a public standard group.",
+      "local_commit": "f5d3be2db74196030d1d29229dd88a08deea53b4",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review256.md",
+        "restricted-45.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "ff31dd874ad9a7f6a9de430fa2619b7dfa91ea3f",
+      "pr": [
+        6303
+      ],
+      "net_diff_sha256": "61b39b773a070eebf406dab50a3bb6411e5d4c3ce45cc7823e63f300a5a5b992",
+      "decision": "adaptation-under-review",
+      "reason": "Restricted owners receive a grant when an admin rebinds a key to a public standard group.",
+      "local_commit": "f5d3be2db74196030d1d29229dd88a08deea53b4",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review256.md",
+        "restricted-45.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "f557e338f3c1c52b18c4e3f9289bf93fa90fb8e5",
+      "pr": [
+        7212
+      ],
+      "net_diff_sha256": "ddceccffbdd65747acf79519cf04d66b1d5eb2177f0cfe7d809ca8c354bebc58",
+      "decision": "adaptation-under-review",
+      "reason": "Redeem history respects configured page sizes, with rollback on failure.",
+      "local_commit": "a8a6d9119b2c7d2da7799c925296e8f21812c618",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review256.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "274acbffb95f5fa87e2939ac3444a4643373f095",
+      "pr": [],
+      "net_diff_sha256": "78cf7e00ce48e2d42c9642f59a35b79a8d6fc1446427dac6bc268c3345e55eb8",
+      "decision": "adaptation-under-review",
+      "reason": "Redeem history respects configured page sizes, with rollback on failure.",
+      "local_commit": "a8a6d9119b2c7d2da7799c925296e8f21812c618",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review256.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "4b08414cafe86a02b69e1953ac6b01708936702d",
+      "pr": [
+        9008
+      ],
+      "net_diff_sha256": "9080580cf097e9f69c5ed376b0406f6d8279f3b466b9831861df31cfbcdc3b05",
+      "decision": "adaptation-under-review",
+      "reason": "Conditional probe and metadata synchronization. Static cross-reference only.",
+      "local_commit": "ba387472c703719bb62a6690cf89d4437391b2e7",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review256.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "06d3b014fa83c6ca2a9b92f69ca2184b6eae4127",
+      "pr": [
+        9052
+      ],
+      "net_diff_sha256": "0867bd0b12a684b79c9d8d8fdc153dc998927a54653a0ad27af2472102d5d5a8",
+      "decision": "adaptation-under-review",
+      "reason": "Header template request context. Static cross-reference only.",
+      "local_commit": "a9f33f6413f31369b221de62059dd657cdfbdce4",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review256.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "f67b6984ff4d3c38e834cde1d2641d8e0f01832c",
+      "pr": [
+        6691
+      ],
+      "net_diff_sha256": "6f0ca0dbd142ac533b0fb5fae2681effccb084ca1a3ca75d37740e6a261775be",
+      "decision": "adaptation-under-review",
+      "reason": "Bulk key edit field selection. Static cross-reference only.",
+      "local_commit": "bdcff73029d98525a45f12a8cb5186dbaf94528a",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review256.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "208c900a53485733521dde0545a14359bb452e55",
+      "pr": [
+        7646
+      ],
+      "net_diff_sha256": "9a71910b09e03ddb65c1dd133be106d1970c1ef3a36ce1f8fe0383ded11ade0b",
+      "decision": "adaptation-under-review",
+      "reason": "Dashboard trend metric selection. Static cross-reference only.",
+      "local_commit": "fdfc96972daf8e5c6b861015aca193370e531d24",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review256.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "d080924865748294d2cc9c5286e0e1a6d7c82c4b",
+      "pr": [
+        7091
+      ],
+      "net_diff_sha256": "392a7a83832581c64d7550d19a094f2e7c7b4c10a7a871c9a2468c95ac716cf7",
+      "decision": "adaptation-under-review",
+      "reason": "Bulk subscription receipts, idempotency and replay, static translation review pending. Static cross-reference only.",
+      "local_commit": "d82a541318562bc4cdae8380cdddb63588976ab2",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review256.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "89793cfc0286e45ca712333cd11f0c5c061d5fcc",
+      "pr": [
+        7091
+      ],
+      "net_diff_sha256": "b9113a3d8af6ce4b6f5e148a525dcdc0f1e0d0f81a0392d05e634ed799cff5d5",
+      "decision": "adaptation-under-review",
+      "reason": "Bulk subscription receipts, idempotency and replay, static translation review pending. Static cross-reference only.",
+      "local_commit": "d82a541318562bc4cdae8380cdddb63588976ab2",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review256.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "0bb6a3b33b58de0fd55c8809bdaee24033b0868c",
+      "pr": [],
+      "net_diff_sha256": "b1bc0583be488eea1a66c88b9d040a62f5bfc3725a3b874282b6386c60815e13",
+      "decision": "adaptation-under-review",
+      "reason": "Bulk subscription receipts, idempotency and replay, static translation review pending. Static cross-reference only.",
+      "local_commit": "d82a541318562bc4cdae8380cdddb63588976ab2",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review256.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "1b4d4e2d5fc3806dd5cf58984c5dc09aa887d089",
+      "pr": [],
+      "net_diff_sha256": "e6fdea5e4e0b285211cf43123f84f528ef9b288c50ca0790ff597523550de0a5",
+      "decision": "adaptation-under-review",
+      "reason": "Bulk subscription receipts, idempotency and replay, static translation review pending. Static cross-reference only.",
+      "local_commit": "d82a541318562bc4cdae8380cdddb63588976ab2",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review256.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "8d0586fbe07b040bed4be9906a561b0263ea94b8",
+      "pr": [],
+      "net_diff_sha256": "f5611acd73464dc90a0df8185384a1553513187a39a6083a249454ba7a98bd99",
+      "decision": "adaptation-under-review",
+      "reason": "Bulk subscription receipts, idempotency and replay, static translation review pending. Static cross-reference only.",
+      "local_commit": "d82a541318562bc4cdae8380cdddb63588976ab2",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review256.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "f748d644633451d5146c0907255389333edd616a",
+      "pr": [
+        6555
+      ],
+      "net_diff_sha256": "88f0b66639f8575d7b1977cf1603b296cfa7949ea639b34e358954e1969b6aba",
+      "decision": "adaptation-under-review",
+      "reason": "Upstream request ID sanitization and removal. Static cross-reference only.",
+      "local_commit": "b8f99e1b0b3ba44e5a1e52249fc926689c48db06",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review256.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "c78b6c3c1c9eece0872b3ec06c384f6dccc3f2ee",
+      "pr": [
+        7684,
+        7726
+      ],
+      "net_diff_sha256": "00eb8c529e23d4620beeab43bb709f6cd88fb5240f8990d1bb3f7fa0d07bb649",
+      "decision": "adaptation-under-review",
+      "reason": "Claude reset and cache after redemption, live redemption not exercised. Static cross-reference only.",
+      "local_commit": "95f8397f3fff08be482f995c56aecc56b31916d8",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review256.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "174455cd6432897fbc36abe239c782b3603d8b05",
+      "pr": [
+        7595,
+        6590
+      ],
+      "net_diff_sha256": "3fecd6652caf57af76822faba91482570ebae7b41db592484801755eda5eed12",
+      "decision": "adaptation-under-review",
+      "reason": "Image alias exclusion, search bridge cache separation and existing wildcard behavior.",
+      "local_commit": "e32691b56a7523e3b2fab1f2bb61f652e4667835",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review256.md",
+        "searchbridge-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "2ad276a9bcbeb6bf0c7086154b2111240b48555e",
+      "pr": [],
+      "net_diff_sha256": "d5f567cc2b7f7714dc76f5450b2a3c8a035f00943c448a13aa3f8351f8c527b7",
+      "decision": "adaptation-under-review",
+      "reason": "Image alias exclusion, search bridge cache separation and existing wildcard behavior.",
+      "local_commit": "e32691b56a7523e3b2fab1f2bb61f652e4667835",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review256.md",
+        "searchbridge-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "191188361bdbb707022cb051d3871faf2920c94d",
+      "pr": [],
+      "net_diff_sha256": "43d2b658084e08302078a4891e633a37f88b5d66b39083cd2d607c6bcdc594de",
+      "decision": "adaptation-under-review",
+      "reason": "Image alias exclusion, search bridge cache separation and existing wildcard behavior.",
+      "local_commit": "e32691b56a7523e3b2fab1f2bb61f652e4667835",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review256.md",
+        "searchbridge-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "55f6c6a9da338215f0dc3a6fd549541333939d99",
+      "pr": [],
+      "net_diff_sha256": "b5c7266414ec5483625d55349b14dfbde4c7c8050e5a6b37976226c087f1837d",
+      "decision": "adaptation-under-review",
+      "reason": "Image alias exclusion, search bridge cache separation and existing wildcard behavior.",
+      "local_commit": "e32691b56a7523e3b2fab1f2bb61f652e4667835",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review256.md",
+        "searchbridge-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "94c62f62a2baf4e3090df6692688ecb29337c111",
+      "pr": [
+        7579,
+        6254
+      ],
+      "net_diff_sha256": "e13d1c1447b8962d3f64df3b3c8e808d8513bb46970a42d8c2acf3d0f747a42a",
+      "decision": "adaptation-under-review",
+      "reason": "OAuth image tool cooldown 1-120 minutes, default 30. Other bundled changes still under review.",
+      "local_commit": "fa345614e8337e1cb013e594f416c62fdb75ff55",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review256.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
     }
   ],
   "notes": [

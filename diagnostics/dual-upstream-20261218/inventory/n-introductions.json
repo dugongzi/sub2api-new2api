@@ -4932,7 +4932,9 @@
     "pr": [
       256
     ],
-    "kind": "N-unreviewed"
+    "kind": "direct",
+    "resolution": "N:94c62f62a2baf4e3090df6692688ecb29337c111",
+    "local_commit": "fa345614e8337e1cb013e594f416c62fdb75ff55"
   },
   {
     "source_sha": "08dfc419f654f0446a680fb74b3da9325638c583",
@@ -5003,7 +5005,9 @@
     "pr": [
       256
     ],
-    "kind": "N-unreviewed"
+    "kind": "direct",
+    "resolution": "N:174455cd6432897fbc36abe239c782b3603d8b05",
+    "local_commit": "e32691b56a7523e3b2fab1f2bb61f652e4667835"
   },
   {
     "source_sha": "a40e29f5b8a874f2fcc8d030b50437c39bfae2e3",
@@ -5032,7 +5036,9 @@
     "pr": [
       256
     ],
-    "kind": "N-unreviewed"
+    "kind": "direct",
+    "resolution": "N:2ad276a9bcbeb6bf0c7086154b2111240b48555e",
+    "local_commit": "e32691b56a7523e3b2fab1f2bb61f652e4667835"
   },
   {
     "source_sha": "55f6c6a9da338215f0dc3a6fd549541333939d99",
@@ -5041,7 +5047,9 @@
     "pr": [
       256
     ],
-    "kind": "N-unreviewed"
+    "kind": "direct",
+    "resolution": "N:55f6c6a9da338215f0dc3a6fd549541333939d99",
+    "local_commit": "e32691b56a7523e3b2fab1f2bb61f652e4667835"
   },
   {
     "source_sha": "191188361bdbb707022cb051d3871faf2920c94d",
@@ -5050,7 +5058,9 @@
     "pr": [
       256
     ],
-    "kind": "N-unreviewed"
+    "kind": "direct",
+    "resolution": "N:191188361bdbb707022cb051d3871faf2920c94d",
+    "local_commit": "e32691b56a7523e3b2fab1f2bb61f652e4667835"
   },
   {
     "source_sha": "208c900a53485733521dde0545a14359bb452e55",
@@ -5059,7 +5069,9 @@
     "pr": [
       256
     ],
-    "kind": "N-unreviewed"
+    "kind": "direct",
+    "resolution": "N:208c900a53485733521dde0545a14359bb452e55",
+    "local_commit": "fdfc96972daf8e5c6b861015aca193370e531d24"
   },
   {
     "source_sha": "5fd817439a2781feef72ef7dae4bb9a5c5ebb83a",
@@ -5161,7 +5173,9 @@
     "pr": [
       256
     ],
-    "kind": "N-unreviewed"
+    "kind": "direct",
+    "resolution": "N:c78b6c3c1c9eece0872b3ec06c384f6dccc3f2ee",
+    "local_commit": "95f8397f3fff08be482f995c56aecc56b31916d8"
   },
   {
     "source_sha": "55a5827225dfffdff80c64c61e6eca5eb2606735",
@@ -5181,7 +5195,9 @@
     "pr": [
       256
     ],
-    "kind": "N-unreviewed"
+    "kind": "direct",
+    "resolution": "N:f557e338f3c1c52b18c4e3f9289bf93fa90fb8e5",
+    "local_commit": "a8a6d9119b2c7d2da7799c925296e8f21812c618"
   },
   {
     "source_sha": "274acbffb95f5fa87e2939ac3444a4643373f095",
@@ -5190,7 +5206,9 @@
     "pr": [
       256
     ],
-    "kind": "N-unreviewed"
+    "kind": "direct",
+    "resolution": "N:274acbffb95f5fa87e2939ac3444a4643373f095",
+    "local_commit": "a8a6d9119b2c7d2da7799c925296e8f21812c618"
   },
   {
     "source_sha": "9cf9fd85c393d6911e93802d371ccf5b072e09f9",
@@ -5271,7 +5289,9 @@
     "pr": [
       256
     ],
-    "kind": "N-unreviewed"
+    "kind": "direct",
+    "resolution": "N:f748d644633451d5146c0907255389333edd616a",
+    "local_commit": "b8f99e1b0b3ba44e5a1e52249fc926689c48db06"
   },
   {
     "source_sha": "f3c6db015f343e22e8d11c1c80f9c3c2892eb8d9",
@@ -5312,7 +5332,9 @@
     "pr": [
       256
     ],
-    "kind": "N-unreviewed"
+    "kind": "direct",
+    "resolution": "N:f67b6984ff4d3c38e834cde1d2641d8e0f01832c",
+    "local_commit": "bdcff73029d98525a45f12a8cb5186dbaf94528a"
   },
   {
     "source_sha": "d080924865748294d2cc9c5286e0e1a6d7c82c4b",
@@ -5321,7 +5343,9 @@
     "pr": [
       256
     ],
-    "kind": "N-unreviewed"
+    "kind": "direct",
+    "resolution": "N:d080924865748294d2cc9c5286e0e1a6d7c82c4b",
+    "local_commit": "d82a541318562bc4cdae8380cdddb63588976ab2"
   },
   {
     "source_sha": "7e563855f07def0edf8eb64bcce7b7eb399ef5fc",
@@ -5340,7 +5364,9 @@
     "pr": [
       256
     ],
-    "kind": "N-unreviewed"
+    "kind": "direct",
+    "resolution": "N:89793cfc0286e45ca712333cd11f0c5c061d5fcc",
+    "local_commit": "d82a541318562bc4cdae8380cdddb63588976ab2"
   },
   {
     "source_sha": "0bb6a3b33b58de0fd55c8809bdaee24033b0868c",
@@ -5349,7 +5375,9 @@
     "pr": [
       256
     ],
-    "kind": "N-unreviewed"
+    "kind": "direct",
+    "resolution": "N:0bb6a3b33b58de0fd55c8809bdaee24033b0868c",
+    "local_commit": "d82a541318562bc4cdae8380cdddb63588976ab2"
   },
   {
     "source_sha": "1b4d4e2d5fc3806dd5cf58984c5dc09aa887d089",
@@ -5358,7 +5386,9 @@
     "pr": [
       256
     ],
-    "kind": "N-unreviewed"
+    "kind": "direct",
+    "resolution": "N:1b4d4e2d5fc3806dd5cf58984c5dc09aa887d089",
+    "local_commit": "d82a541318562bc4cdae8380cdddb63588976ab2"
   },
   {
     "source_sha": "f87b94c1f72cca03bf6ea5e134286b9de6a6dd8d",
@@ -5378,7 +5408,9 @@
     "pr": [
       256
     ],
-    "kind": "N-unreviewed"
+    "kind": "direct",
+    "resolution": "N:8d0586fbe07b040bed4be9906a561b0263ea94b8",
+    "local_commit": "d82a541318562bc4cdae8380cdddb63588976ab2"
   },
   {
     "source_sha": "ca750a26cf9da3e4cde84a50607bd519ccaf6422",
@@ -5428,7 +5460,9 @@
     "pr": [
       256
     ],
-    "kind": "N-unreviewed"
+    "kind": "direct",
+    "resolution": "N:7d73f8700468d025a43ca8644bb53e50b96e5407",
+    "local_commit": "f5d3be2db74196030d1d29229dd88a08deea53b4"
   },
   {
     "source_sha": "be22b7d4f4e4092634eada87060932792f938fa9",
@@ -5464,7 +5498,9 @@
     "pr": [
       256
     ],
-    "kind": "N-unreviewed"
+    "kind": "direct",
+    "resolution": "N:ff31dd874ad9a7f6a9de430fa2619b7dfa91ea3f",
+    "local_commit": "f5d3be2db74196030d1d29229dd88a08deea53b4"
   },
   {
     "source_sha": "f2f82cd2dc849bc7b8119dfe3452774733e62e21",
@@ -5484,7 +5520,9 @@
     "pr": [
       256
     ],
-    "kind": "N-unreviewed"
+    "kind": "direct",
+    "resolution": "N:06d3b014fa83c6ca2a9b92f69ca2184b6eae4127",
+    "local_commit": "a9f33f6413f31369b221de62059dd657cdfbdce4"
   },
   {
     "source_sha": "a47e63b3c8a37874d14f15c85233e1987118b596",
@@ -5515,7 +5553,9 @@
     "pr": [
       256
     ],
-    "kind": "N-unreviewed"
+    "kind": "direct",
+    "resolution": "N:4b08414cafe86a02b69e1953ac6b01708936702d",
+    "local_commit": "ba387472c703719bb62a6690cf89d4437391b2e7"
   },
   {
     "source_sha": "8a1ca956fd52e086e132345242957b9df3ef6fc8",

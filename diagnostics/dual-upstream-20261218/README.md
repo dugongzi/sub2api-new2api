@@ -201,6 +201,13 @@ Windows 工作区使用 Docker Go 1.27.5 和 Node 24。以下命令退出码均�
 
 - 5bb489c1cf 拆分后续轮限额检查和设置文案。verify-front-43.log 中 `make test-frontend` 347 passed，`pnpm run build` 45.08s，仍有 500 kB 分块警告。46f832db71 更新审计覆盖测试以匹配后续轮准入调用，make-test-backend-44.log 中 `make test-backend` 返回 0，golangci-lint 输出 0 issues.
 
+### #256 后续修复
+
+- f5d3be2db7 的 AdminUpdateAPIKeyGroupID 单测返回 ok 0.032s，见 restricted-45.log。a8a6d9119b 的 RedeemPage.spec.ts 和 redeemDatasource 共 16 项通过。
+- e32691b56a 的模型搜索桥接、别名与通配符回归返回 ok 0.555s，见 searchbridge-1.log。
+- fa345614e8 增加图片 OAuth 工具不可用冷却，默认 30 分钟，范围 1–120。模拟仓储专项 service 1.721s、admin 0.119s、routes 0.052s，前端设置 235 项通过。未连接真实上游。
+- review256.md 中已有实现按静态证据关联，未据此认定能力全部完成。
+
 ## 8. 最终验收清单
 
 勾选项已在相应源码检查点验证。日志记录工作目录、精确源码 SHA、命令、退出码、关键输出和环境。失败首次记录必须保留，基线存在的失败另列影响范围，不能记为 PASS。
