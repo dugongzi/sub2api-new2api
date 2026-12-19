@@ -37,7 +37,7 @@ func UpstreamRequestIDFromHeaders(account *Account, h http.Header) string {
 	if name == "" {
 		return ""
 	}
-	return strings.TrimSpace(h.Get(name))
+	return strings.TrimSpace(strings.ToValidUTF8(h.Get(name), ""))
 }
 
 // usageUpstreamRequestIDPtr 生成落库到 usage_logs.upstream_request_id 的值。
@@ -87,5 +87,17 @@ func ValidateUpstreamRequestIDHeaderExtra(extra map[string]any) error {
 			"upstream_request_id_header must be a valid HTTP header name of at most 64 bytes")
 	}
 	extra[AccountExtraUpstreamRequestIDHeader] = name
+	return nil
+}
+
+// ValidateUpstreamRequestIDHeaderPatch retains an explicit clear for JSON merge updates.
+func ValidateUpstreamRequestIDHeaderPatch(extra map[string]any) error {
+	raw, present := extra[AccountExtraUpstreamRequestIDHeader].(string)
+	if err := ValidateUpstreamRequestIDHeaderExtra(extra); err != nil {
+		return err
+	}
+	if present && strings.TrimSpace(raw) == "" {
+		extra[AccountExtraUpstreamRequestIDHeader] = ""
+	}
 	return nil
 }

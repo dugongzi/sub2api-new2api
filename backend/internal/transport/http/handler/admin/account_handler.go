@@ -1866,7 +1866,7 @@ func (h *AccountHandler) ApplyOAuthCredentials(c *gin.Context) {
 		response.ErrorFrom(c, err)
 		return
 	}
-	if err := service.ValidateUpstreamRequestIDHeaderExtra(req.Extra); err != nil {
+	if err := service.ValidateUpstreamRequestIDHeaderPatch(req.Extra); err != nil {
 		response.ErrorFrom(c, err)
 		return
 	}
@@ -2439,7 +2439,7 @@ func (h *AccountHandler) BulkUpdate(c *gin.Context) {
 	}
 	// base_rpm 输入校验：负值归零，超过 10000 截断
 	sanitizeExtraBaseRPM(req.Extra)
-	if err := service.ValidateUpstreamRequestIDHeaderExtra(req.Extra); err != nil {
+	if err := service.ValidateUpstreamRequestIDHeaderPatch(req.Extra); err != nil {
 		response.ErrorFrom(c, err)
 		return
 	}

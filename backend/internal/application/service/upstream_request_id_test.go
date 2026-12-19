@@ -76,3 +76,23 @@ func TestValidateUpstreamRequestIDHeaderExtra(t *testing.T) {
 	require.Error(t, ValidateUpstreamRequestIDHeaderExtra(map[string]any{AccountExtraUpstreamRequestIDHeader: "X-Request-Id:"}))
 	require.Error(t, ValidateUpstreamRequestIDHeaderExtra(map[string]any{AccountExtraUpstreamRequestIDHeader: strings.Repeat("x", 65)}))
 }
+
+func TestUsageUpstreamRequestIDPtrDropsInvalidUTF8(t *testing.T) {
+	account := &Account{Extra: map[string]any{AccountExtraUpstreamRequestIDHeader: "X-Relay-Id"}}
+	h := http.Header{}
+	h.Set("X-Relay-Id", "ab\xffcd")
+	got := usageUpstreamRequestIDPtr(account, h, false)
+	require.NotNil(t, got)
+	require.Equal(t, "abcd", *got)
+	h.Set("X-Relay-Id", "\xff\xfe")
+	require.Nil(t, usageUpstreamRequestIDPtr(account, h, false))
+}
+
+func TestUpstreamRequestIDHeaderPatchPreservesClear(t *testing.T) {
+	patch := map[string]any{AccountExtraUpstreamRequestIDHeader: "  "}
+	require.NoError(t, ValidateUpstreamRequestIDHeaderPatch(patch))
+	require.Equal(t, "", patch[AccountExtraUpstreamRequestIDHeader])
+	missing := map[string]any{}
+	require.NoError(t, ValidateUpstreamRequestIDHeaderPatch(missing))
+	require.Empty(t, missing)
+}
