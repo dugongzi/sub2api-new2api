@@ -8619,12 +8619,15 @@
       "pr": [],
       "net_diff_sha256": "a34fc3970c3b1dad681dfcfef37fd897a3d0eaa82d5d1222885916b7a931d2d2",
       "decision": "adaptation-under-review",
-      "reason": "Home, route metadata and dashboard loading. Backend SEO remains under review.",
+      "reason": "Route metadata and server-side site branding.",
       "local_commit": "9aacad2fa64178e3cca742b21dc92ef6475f6afe",
-      "additional_commits": [],
+      "additional_commits": [
+        "1ed25bda1140b69eddfaee915377887320e41e61"
+      ],
       "evidence": [
         "README.md",
-        "review-home.md"
+        "review-home.md",
+        "review241.md"
       ],
       "diff_review_closed": false,
       "capability_complete": false
@@ -8641,6 +8644,104 @@
       "evidence": [
         "README.md",
         "review-home.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "921da1dd2348e4ff1170017648b61d625c3c529c",
+      "pr": [],
+      "net_diff_sha256": "0c73914b1d2a638586c322e347923e0d4d454a801c75f5a2a971b104e5065022",
+      "decision": "adaptation-under-review",
+      "reason": "Optional compression budgets for WebSocket image payloads.",
+      "local_commit": "e16fc25cba3bf5893e8d70c12a850f903f1e0c90",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review241.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "6529252d20f00efd50b583d9639d96e1c3ca0ca4",
+      "pr": [],
+      "net_diff_sha256": "8319cadd9116aac851dc75e65a71f2ccda429664dc2343330d544645c997dbb6",
+      "decision": "adaptation-under-review",
+      "reason": "Compose group seeding defaults inherit YAML.",
+      "local_commit": "149f6ab66973261ddb2251ea6f80e2294dbba7ee",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review241.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "1d54a38020c05b5ff2434cd3666fbcd0995fd174",
+      "pr": [],
+      "net_diff_sha256": "6c7f1bc76e1307a2e1a61154f50959d3b85c957cb6a2f79cfe8e606796d6190f",
+      "decision": "adaptation-under-review",
+      "reason": "Compose group seeding defaults inherit YAML.",
+      "local_commit": "149f6ab66973261ddb2251ea6f80e2294dbba7ee",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review241.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "6bb5919ed181187c6d9fc075b85e08f98487f71e",
+      "pr": [],
+      "net_diff_sha256": "9cfcd08a4ebb5263abd137c4dfa66b526a5af32a392db9bc5cbb11d0e44d04b6",
+      "decision": "adaptation-under-review",
+      "reason": "Queue and concurrency error codes including image SSE.",
+      "local_commit": "26c9a54083eb629f0ac16097d3262b08f51d55b1",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review241.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "c17b06f84242bda66b75defc6a0d1c592e59a05c",
+      "pr": [],
+      "net_diff_sha256": "1e10f66ee6ff0a99a1ea7b8e48a52be6d907e19d6111ef2fce96a9005868e056",
+      "decision": "adaptation-under-review",
+      "reason": "Queue and concurrency error codes including image SSE.",
+      "local_commit": "26c9a54083eb629f0ac16097d3262b08f51d55b1",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review241.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "ca7d1e698c4a27f1a7ae1fe7ed8236149a6d412a",
+      "pr": [
+        7303
+      ],
+      "net_diff_sha256": "9d47fb7c2698007c06a58bb99c803c5069d6a0d43a73a151f69e69bc94a22ddc",
+      "decision": "adaptation-under-review",
+      "reason": "Cancel before closing upstream response body.",
+      "local_commit": "2c04b6d35da5c69bd830a2a3f3d36455e23bdbf7",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review241.md"
       ],
       "diff_review_closed": false,
       "capability_complete": false
