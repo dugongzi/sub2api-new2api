@@ -7577,6 +7577,130 @@
       ],
       "diff_review_closed": false,
       "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "724b5a6e99cd92e0fa6bc63d4fb022bf9b4607ec",
+      "pr": [],
+      "net_diff_sha256": "2519a27ad7fcba432375d0a8362ade9be6dedf2738ede125f8a74a02483fc2da",
+      "decision": "adaptation-under-review",
+      "reason": "Independent secondary request scopes.",
+      "local_commit": "1c1c88ccf00089182ba3b8c6b634899623d6ca57",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review265.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "62b9e6c2577584825e2acced85083402dab46ebc",
+      "pr": [],
+      "net_diff_sha256": "d728d903d32291333a82c130b76abe5eef438037399092959df5bc5c5c741b90",
+      "decision": "adaptation-under-review",
+      "reason": "Subscription UI, quota and visibility controls. Browser integration pending.",
+      "local_commit": "47a098f819f582d7a0cfb3d0848f79d5dee09f57",
+      "additional_commits": [
+        "0a0735990adcee2fa77481d47cfa309aced13a51"
+      ],
+      "evidence": [
+        "README.md",
+        "review265.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "413da18d960a87d3ebd974e30d754e4a5bf891c4",
+      "pr": [],
+      "net_diff_sha256": "1213e6ea01e0e8adbca4e400d558078975640626628757c92725596f5a06e4e2",
+      "decision": "adaptation-under-review",
+      "reason": "Subscription UI, quota and visibility controls. Browser integration pending.",
+      "local_commit": "47a098f819f582d7a0cfb3d0848f79d5dee09f57",
+      "additional_commits": [
+        "0a0735990adcee2fa77481d47cfa309aced13a51"
+      ],
+      "evidence": [
+        "README.md",
+        "review265.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "1e3156b73733156d7439c8e2dfaa4d73557464a0",
+      "pr": [],
+      "net_diff_sha256": "2c56300299f348fa22c0d671f85d359fdc2a7199afa4636f51367355b57c872a",
+      "decision": "adaptation-under-review",
+      "reason": "Subscription UI, quota and visibility controls. Browser integration pending.",
+      "local_commit": "47a098f819f582d7a0cfb3d0848f79d5dee09f57",
+      "additional_commits": [
+        "0a0735990adcee2fa77481d47cfa309aced13a51"
+      ],
+      "evidence": [
+        "README.md",
+        "review265.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "57c76c3f9f4783e8b25a10042eee86722f50762d",
+      "pr": [],
+      "net_diff_sha256": "577227189a6b938fdf9cff677601b96828be936728d5f557c83a6c7138d414e8",
+      "decision": "adaptation-under-review",
+      "reason": "Subscription UI, quota and visibility controls. Browser integration pending.",
+      "local_commit": "47a098f819f582d7a0cfb3d0848f79d5dee09f57",
+      "additional_commits": [
+        "0a0735990adcee2fa77481d47cfa309aced13a51"
+      ],
+      "evidence": [
+        "README.md",
+        "review265.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "49627beb73737a6e7d39eb824680c20a1857b5b8",
+      "pr": [],
+      "net_diff_sha256": "ac07e11b27dea72f4ae55a90ccc04cb6a250c40f2074326402278e7155c7388c",
+      "decision": "adaptation-under-review",
+      "reason": "Subscription UI, quota and visibility controls. Browser integration pending.",
+      "local_commit": "47a098f819f582d7a0cfb3d0848f79d5dee09f57",
+      "additional_commits": [
+        "0a0735990adcee2fa77481d47cfa309aced13a51"
+      ],
+      "evidence": [
+        "README.md",
+        "review265.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "bd79feeb53b72141377eee620004f2ac0d22f9f0",
+      "pr": [],
+      "net_diff_sha256": "f4675d7ef9ae8ce36b31515f8d062dc84ed3303d7476c654d87d3aa6409c1999",
+      "decision": "adaptation-under-review",
+      "reason": "Subscription UI, quota and visibility controls. Browser integration pending.",
+      "local_commit": "47a098f819f582d7a0cfb3d0848f79d5dee09f57",
+      "additional_commits": [
+        "0a0735990adcee2fa77481d47cfa309aced13a51"
+      ],
+      "evidence": [
+        "README.md",
+        "review265.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
     }
   ],
   "notes": [

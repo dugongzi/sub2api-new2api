@@ -7388,7 +7388,9 @@
     "pr": [
       261
     ],
-    "kind": "N-unreviewed"
+    "kind": "direct",
+    "resolution": "N:724b5a6e99cd92e0fa6bc63d4fb022bf9b4607ec",
+    "local_commit": "1c1c88ccf00089182ba3b8c6b634899623d6ca57"
   },
   {
     "source_sha": "704e2aa7a895a6e38f341971fec31aac6999d5f7",
@@ -7516,7 +7518,9 @@
     "pr": [
       265
     ],
-    "kind": "N-unreviewed"
+    "kind": "direct",
+    "resolution": "N:62b9e6c2577584825e2acced85083402dab46ebc",
+    "local_commit": "47a098f819f582d7a0cfb3d0848f79d5dee09f57"
   },
   {
     "source_sha": "413da18d960a87d3ebd974e30d754e4a5bf891c4",
@@ -7525,7 +7529,9 @@
     "pr": [
       265
     ],
-    "kind": "N-unreviewed"
+    "kind": "direct",
+    "resolution": "N:413da18d960a87d3ebd974e30d754e4a5bf891c4",
+    "local_commit": "47a098f819f582d7a0cfb3d0848f79d5dee09f57"
   },
   {
     "source_sha": "63e39d6b7b43f74bb6ddeca3ddc9a3e028781ec1",
@@ -7545,7 +7551,9 @@
     "pr": [
       265
     ],
-    "kind": "N-unreviewed"
+    "kind": "direct",
+    "resolution": "N:1e3156b73733156d7439c8e2dfaa4d73557464a0",
+    "local_commit": "47a098f819f582d7a0cfb3d0848f79d5dee09f57"
   },
   {
     "source_sha": "57c76c3f9f4783e8b25a10042eee86722f50762d",
@@ -7554,7 +7562,9 @@
     "pr": [
       265
     ],
-    "kind": "N-unreviewed"
+    "kind": "direct",
+    "resolution": "N:57c76c3f9f4783e8b25a10042eee86722f50762d",
+    "local_commit": "47a098f819f582d7a0cfb3d0848f79d5dee09f57"
   },
   {
     "source_sha": "49627beb73737a6e7d39eb824680c20a1857b5b8",
@@ -7563,7 +7573,9 @@
     "pr": [
       265
     ],
-    "kind": "N-unreviewed"
+    "kind": "direct",
+    "resolution": "N:49627beb73737a6e7d39eb824680c20a1857b5b8",
+    "local_commit": "47a098f819f582d7a0cfb3d0848f79d5dee09f57"
   },
   {
     "source_sha": "bd79feeb53b72141377eee620004f2ac0d22f9f0",
@@ -7572,7 +7584,9 @@
     "pr": [
       265
     ],
-    "kind": "N-unreviewed"
+    "kind": "direct",
+    "resolution": "N:bd79feeb53b72141377eee620004f2ac0d22f9f0",
+    "local_commit": "47a098f819f582d7a0cfb3d0848f79d5dee09f57"
   },
   {
     "source_sha": "b125764e632f2d2e3ecdc2189ad467177cc757fb",

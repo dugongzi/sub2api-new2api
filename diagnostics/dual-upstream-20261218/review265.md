@@ -45,3 +45,5 @@
 
 - 1be6b41d37 在匹配的协议转换路径启用 jsonx。go test -tags=unit 与 -tags=unit,jsonx_std 分别覆盖 ./internal/shared/jsonx ./internal/shared/apicompat ./internal/shared/antigravity，均通过。服务层 AntigravityCompat|GeminiCompat 通过 2.770s。纯标准库也复现非有限浮点错误结构深比较失败，现断言具体类型、描述及浮点位。上游拆分文件的剩余调用点仍需核对。
 - 0a0735990a 增加七天内到期筛选、同值分页排序和额度重置时间。基于 5a995ab6f1 的独立快照中订阅仓储集成通过 4.306s，用户及管理员 handler 通过 0.041s、0.033s。前端另验。
+- a6485886df make test-backend 通过，lint 输出 0 issues.，见 make-test-backend-67.log。
+- 1c1c88ccf0 用户页独立刷新，18 文件 102 项通过。47a098f819 订阅页面 19 文件 115 项通过，vue-tsc --noEmit 退出 0。未做真实浏览器联调。
