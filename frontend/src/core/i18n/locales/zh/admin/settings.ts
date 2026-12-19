@@ -1,3 +1,4 @@
+import openaiImagesCooldown from './settings.openaiImagesCooldown'
 import pricingUsage from './settings.pricing-usage'
 import gatewayForwardingMessages from './settings.gateway-forwarding'
 import registrationEmailBlacklist from './settingsEmailBlacklist'
@@ -1089,6 +1090,7 @@ export default {
         saved: '429 默认回避设置保存成功',
         saveFailed: '保存 429 默认回避设置失败'
       },
+      openaiImagesCooldown,
       oauth401Cleanup: {
         title: 'OAuth 失效账号处理',
         description: '配置上游 401、OpenAI 工作区停用错误的账号清理与同工作区联动策略',

@@ -11,6 +11,7 @@
 
     <!-- Rate Limit Cooldown (429) Settings -->
     <SettingsRateLimit429CooldownCard />
+    <SettingsOpenAIImagesCooldownCard />
 
     <!-- OAuth 401 Cleanup Settings -->
     <SettingsOAuth401CleanupCard />
@@ -34,6 +35,7 @@ import SettingsCodexSimulationCard from './gateway-resilience/SettingsCodexSimul
 import SettingsGlobalTempUnschedulableCard from './gateway-resilience/SettingsGlobalTempUnschedulableCard.vue'
 import SettingsOverloadCooldownCard from './gateway-resilience/SettingsOverloadCooldownCard.vue'
 import SettingsRateLimit429CooldownCard from './gateway-resilience/SettingsRateLimit429CooldownCard.vue'
+import SettingsOpenAIImagesCooldownCard from './gateway-resilience/SettingsOpenAIImagesCooldownCard.vue'
 import SettingsOAuth401CleanupCard from './gateway-resilience/SettingsOAuth401CleanupCard.vue'
 import SettingsStreamTimeoutCard from './gateway-resilience/SettingsStreamTimeoutCard.vue'
 import SettingsRequestRectifierCard from './gateway-resilience/SettingsRequestRectifierCard.vue'

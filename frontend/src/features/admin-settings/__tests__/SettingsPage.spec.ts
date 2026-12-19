@@ -27,7 +27,9 @@ const {
   getAdminApiKey,
   getOverloadCooldownSettings,
   getRateLimit429CooldownSettings,
+  getOpenAIImagesOAuthUnavailableCooldownSettings,
   updateRateLimit429CooldownSettings,
+  updateOpenAIImagesOAuthUnavailableCooldownSettings,
   getOAuth401CleanupSettings,
   updateOAuth401CleanupSettings,
   getGlobalTempUnschedulableSettings,
@@ -69,7 +71,9 @@ const {
   getAdminApiKey: vi.fn(),
   getOverloadCooldownSettings: vi.fn(),
   getRateLimit429CooldownSettings: vi.fn(),
+  getOpenAIImagesOAuthUnavailableCooldownSettings: vi.fn(),
   updateRateLimit429CooldownSettings: vi.fn(),
+  updateOpenAIImagesOAuthUnavailableCooldownSettings: vi.fn(),
   getOAuth401CleanupSettings: vi.fn(),
   updateOAuth401CleanupSettings: vi.fn(),
   getGlobalTempUnschedulableSettings: vi.fn(),
@@ -124,7 +128,9 @@ vi.mock("@/api", () => ({
       getAdminApiKey,
       getOverloadCooldownSettings,
       getRateLimit429CooldownSettings,
+      getOpenAIImagesOAuthUnavailableCooldownSettings,
       updateRateLimit429CooldownSettings,
+      updateOpenAIImagesOAuthUnavailableCooldownSettings,
       getOAuth401CleanupSettings,
       updateOAuth401CleanupSettings,
       getGlobalTempUnschedulableSettings,
@@ -174,6 +180,7 @@ vi.mock(
       getOverloadCooldownSettings,
       getPanelRateLimitSettings,
       getRateLimit429CooldownSettings,
+      getOpenAIImagesOAuthUnavailableCooldownSettings,
       getOAuth401CleanupSettings,
       getRectifierSettings,
       getSettings,
@@ -213,6 +220,7 @@ vi.mock(
       updateOverloadCooldownSettings: vi.fn(),
       updatePanelRateLimitSettings,
       updateRateLimit429CooldownSettings,
+      updateOpenAIImagesOAuthUnavailableCooldownSettings,
       updateOAuth401CleanupSettings,
       updateRectifierSettings: vi.fn(),
       updateSettings,
@@ -889,7 +897,9 @@ describe("admin SettingsView payment visible method controls", () => {
     getAdminApiKey.mockReset();
     getOverloadCooldownSettings.mockReset();
     getRateLimit429CooldownSettings.mockReset();
+    getOpenAIImagesOAuthUnavailableCooldownSettings.mockReset();
     updateRateLimit429CooldownSettings.mockReset();
+    updateOpenAIImagesOAuthUnavailableCooldownSettings.mockReset();
     getOAuth401CleanupSettings.mockReset();
     updateOAuth401CleanupSettings.mockReset();
     getGlobalTempUnschedulableSettings.mockReset();
@@ -946,6 +956,7 @@ describe("admin SettingsView payment visible method controls", () => {
       enabled: true,
       cooldown_minutes: 10,
     });
+    getOpenAIImagesOAuthUnavailableCooldownSettings.mockResolvedValue({ cooldown_minutes: 30 });
     getRateLimit429CooldownSettings.mockResolvedValue({
       enabled: true,
       cooldown_seconds: 5,
@@ -956,6 +967,7 @@ describe("admin SettingsView payment visible method controls", () => {
       auto_enable_when_quota_available_enabled: false,
     });
     updateRateLimit429CooldownSettings.mockImplementation(async (payload) => payload);
+    updateOpenAIImagesOAuthUnavailableCooldownSettings.mockImplementation(async (payload) => payload);
     getOAuth401CleanupSettings.mockResolvedValue({ enabled: false });
     updateOAuth401CleanupSettings.mockImplementation(async (payload) => payload);
     getGlobalTempUnschedulableSettings.mockResolvedValue({ enabled: true });
@@ -2026,6 +2038,44 @@ describe("admin SettingsView payment visible method controls", () => {
     expect(updateGlobalTempUnschedulableSettings).toHaveBeenCalledWith({
       enabled: true,
     });
+  });
+
+  it("loads, validates 1-120 range, and saves OpenAI OAuth image cooldown settings", async () => {
+    getOpenAIImagesOAuthUnavailableCooldownSettings.mockResolvedValueOnce({
+      cooldown_minutes: 45,
+    });
+    const wrapper = mountView();
+    await flushPromises();
+    await openGatewayTab(wrapper);
+
+    const card = wrapper.get('[data-testid="openai-images-cooldown-card"]');
+    expect(card.attributes("data-settings-section")).toBe(
+      "gateway-openai-images-cooldown",
+    );
+    const input = card.get('[data-testid="openai-images-cooldown-minutes"]');
+    expect((input.element as HTMLInputElement).value).toBe("45");
+
+    await input.setValue("150");
+    expect(
+      card.find('[data-testid="openai-images-cooldown-validation-error"]').exists(),
+    ).toBe(true);
+    expect(
+      card.get('[data-testid="openai-images-cooldown-save"]').attributes("disabled"),
+    ).toBeDefined();
+
+    await input.setValue("60");
+    expect(
+      card.find('[data-testid="openai-images-cooldown-validation-error"]').exists(),
+    ).toBe(false);
+    await card.get('[data-testid="openai-images-cooldown-save"]').trigger("click");
+    await flushPromises();
+
+    expect(updateOpenAIImagesOAuthUnavailableCooldownSettings).toHaveBeenCalledWith({
+      cooldown_minutes: 60,
+    });
+    expect(showSuccess).toHaveBeenCalledWith(
+      "admin.settings.openaiImagesCooldown.saved",
+    );
   });
 
   it("loads and saves live quota confirmation for the OAuth failure circuit", async () => {
