@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/openai"
 	"net/http"
@@ -122,17 +123,21 @@ func (s *OpenAIGatewayService) forwardAnthropicViaRawChatCompletions(
 	// Use the final outbound value for usage logs and billing.
 	reasoningEffort := extractOpenAIReasoningEffortFromBody(chatBody, upstreamModel, billingModel, originalModel)
 	reasoningEffort = ApplyThinkingEnabledFallback(reasoningEffort, chatBody, upstreamModel)
-	// Unlike forwardResponsesViaRawChatCompletions, applyOpenAIFastPolicyToBody
-	// is intentionally skipped: Anthropic Messages bodies carry no service_tier,
-	// so the converted Chat Completions body never contains one and the policy
-	// would always be a no-op on this path.
-
-	// Ollama Cloud → DeepSeek 出站（chatReq.Model 已是模型映射后的 upstreamModel）：
-	// 与 raw 路径同序——先归一化 request（历史 assistant 消息
-	// reasoning_content → reasoning）、再 clamp max_tokens（>65535 → 65535）。
-	// 官方 DeepSeek/glm 等未命中时字节级透传。
-	chatBody = applyRawChatCompletionsReasoningCompatRequest(account, upstreamModel, chatBody)
-	chatBody = clampOllamaCloudUpstreamMaxTokens(account, chatBody)
+	// Anthropic Messages bodies carry no service_tier, but a group can still
+	// force one, and the global policy must then see the forced tier.
+	updatedChatBody, fastErr := s.applyOpenAIFastPolicyToBody(ctx, account, upstreamModel, chatBody)
+	if fastErr != nil {
+		var blocked *OpenAIFastBlockedError
+		if errors.As(fastErr, &blocked) {
+			MarkOpsClientBusinessLimited(c, OpsClientBusinessLimitedReasonLocalPolicyDenied)
+			writeAnthropicError(c, http.StatusForbidden, "forbidden_error", blocked.Message)
+		}
+		return nil, fastErr
+	}
+	chatBody = updatedChatBody
+	if serviceTier == nil {
+		serviceTier = extractOpenAIServiceTierFromBody(chatBody)
+	}
 
 	logger.L().Debug("openai messages: forwarding via raw chat completions",
 		zap.Int64("account_id", account.ID),

@@ -479,3 +479,28 @@ func TestForwardAsAnthropic_ResponsesSupportedAccountStillUsesResponsesEndpoint(
 	require.Empty(t, upstream.lastReq.Header.Get("OpenAI-Beta"))
 	require.Equal(t, "ok", gjson.Get(rec.Body.String(), "content.0.text").String())
 }
+
+func TestForwardAsAnthropic_ChatFallbackGroupFastPolicy(t *testing.T) {
+	for _, block := range []bool{false, true} {
+		ctx, c := openAIFastForwardContext(openAIFastTestGroup(PlatformOpenAI, true, false))
+		body := []byte(`{"model":"gpt-5.6-sol","max_tokens":32,"messages":[{"role":"user","content":"hello"}],"stream":false}`)
+		upstream := &httpUpstreamRecorder{resp: &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": []string{"application/json"}}, Body: io.NopCloser(strings.NewReader(`{"model":"gpt-5.6-sol","choices":[{"message":{"role":"assistant","content":"ok"},"finish_reason":"stop"}],"usage":{"prompt_tokens":3,"completion_tokens":2}}`))}}
+		svc := &OpenAIGatewayService{}
+		if block {
+			svc = newOpenAIGatewayServiceWithSettings(t, &OpenAIFastPolicySettings{Rules: []OpenAIFastPolicyRule{{ServiceTier: OpenAIFastTierPriority, Action: BetaPolicyActionBlock, Scope: BetaPolicyScopeAll, ErrorMessage: "fast blocked"}}})
+		}
+		svc.cfg = rawChatCompletionsTestConfig()
+		svc.httpUpstream = upstream
+		result, err := svc.ForwardAsAnthropic(ctx, c, forceChatMessagesFallbackAccount(), body, "", "")
+		if block {
+			require.ErrorAs(t, err, new(*OpenAIFastBlockedError))
+			require.Equal(t, http.StatusForbidden, c.Writer.Status())
+			require.Empty(t, upstream.lastBody)
+			continue
+		}
+		require.NoError(t, err)
+		require.Equal(t, OpenAIFastTierPriority, gjson.GetBytes(upstream.lastBody, "service_tier").String())
+		require.NotNil(t, result.ServiceTier)
+		require.Equal(t, OpenAIFastTierPriority, *result.ServiceTier)
+	}
+}
