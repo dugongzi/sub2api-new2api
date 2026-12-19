@@ -892,7 +892,15 @@ func (s *PricingService) matchOpenAIModel(model string) *LiteLLMModelPricing {
 		if price, ok := s.pricingData[base]; ok {
 			return price
 		}
-		return &LiteLLMModelPricing{InputCostPerToken: 8e-6, OutputCostPerToken: 40e-6, CacheReadInputTokenCost: 0.4e-6, CacheCreationInputTokenCost: 10e-6}
+		return &LiteLLMModelPricing{
+			InputCostPerToken: 8e-6, InputCostPerTokenPriority: 16e-6,
+			OutputCostPerToken: 40e-6, OutputCostPerTokenPriority: 80e-6,
+			CacheReadInputTokenCost: 0.4e-6, CacheReadInputTokenCostPriority: 0.8e-6,
+			CacheCreationInputTokenCost: 10e-6, CacheCreationInputTokenCostPriority: 20e-6,
+			LongContextInputTokenThreshold:  openAIGPT54LongContextInputThreshold,
+			LongContextInputCostMultiplier:  openAIGPT54LongContextInputMultiplier,
+			LongContextOutputCostMultiplier: openAIGPT54LongContextOutputMultiplier,
+		}
 	}
 
 	// GPT-6 models have dedicated official price cards. If an exact catalog entry

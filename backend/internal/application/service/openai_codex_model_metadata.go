@@ -299,7 +299,7 @@ func accountCodexModelSupportsAudioInput(account *Account, modelID string, modal
 	// Bundled Codex subscription manifests declare audio for GPT-6.2 Sol
 	// (subscription-only) and GPT-6.3 Astra. Official OpenAI Responses API also
 	// supports native audio input for GPT-6.3 Astra.
-	if openai.GPT63ModelID(modelID) == "gpt-6.3-astra" {
+	if openai.GPT63ModelID(modelID) != "" {
 		if account.IsOpenAIOAuthLike() {
 			return true
 		}
