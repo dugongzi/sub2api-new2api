@@ -381,7 +381,7 @@ func groupCodexModelSupportsSearchTool(
 			continue
 		}
 		candidates++
-		if !shouldForwardOpenAIResponsesViaRawChatCompletions(account) {
+		if !codexModelUsesSearchToolBridge(account, account.GetMappedModel(upstreamModel)) {
 			return false
 		}
 	}

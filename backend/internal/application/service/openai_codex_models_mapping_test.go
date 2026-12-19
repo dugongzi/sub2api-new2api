@@ -65,3 +65,29 @@ func TestCodexManifestFallbackAdvertisesUltrafastOnlyForUltrafastModels(t *testi
 		require.JSONEq(t, want, string(envelope.Models[i]["service_tiers"]))
 	}
 }
+
+func TestCodexSearchToolBridgeAliasesAndCache(t *testing.T) {
+	a := &Account{Platform: PlatformOpenAI, Type: AccountTypeAPIKey, Extra: map[string]any{"openai_responses_supported": false}, Credentials: map[string]any{"model_mapping": map[string]any{"draw": "gpt-image-1", "text": "gpt-5.4", "off": "explicit-off"}}}
+	require.True(t, shouldForwardOpenAIResponsesViaRawChatCompletions(a))
+	src := []byte(`{"models":[{"slug":"gpt-image-1"},{"slug":"gpt-5.4"},{"slug":"explicit-off","supports_search_tool":false}]}`)
+	manifest := &OpenAIModelsResponse{Body: src, apiKeyUpstream: true}
+	projected, err := ProjectCodexModelsManifestForAccount(manifest, a, &Group{}, "")
+	require.NoError(t, err)
+	var envelope struct {
+		Models []map[string]json.RawMessage `json:"models"`
+	}
+	require.NoError(t, json.Unmarshal(projected.Body, &envelope))
+	got := map[string]string{}
+	for _, m := range envelope.Models {
+		got[string(m["slug"])] = string(m["supports_search_tool"])
+	}
+	require.Equal(t, map[string]string{`"draw"`: "", `"text"`: "true", `"off"`: "false"}, got)
+	require.Equal(t, src, manifest.Body)
+	request := openAIModelsRequest{account: a, accountID: 1, useAPIKeyUpstream: true}
+	bridge := buildOpenAIModelsCacheKey(request)
+	a.Extra["openai_responses_supported"] = true
+	require.NotEqual(t, bridge, buildOpenAIModelsCacheKey(request))
+	native, err := adjustAPIKeyCodexModelsManifest(src, a)
+	require.NoError(t, err)
+	require.NotContains(t, string(native), `"supports_search_tool":true`)
+}

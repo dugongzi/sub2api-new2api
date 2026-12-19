@@ -464,7 +464,7 @@ func (s *OpenAIGatewayService) fetchCodexModelsManifestUpstream(ctx context.Cont
 	}
 	metadataBody := body
 	if request.useAPIKeyUpstream {
-		body, err = adjustAPIKeyCodexModelsManifest(body, nil)
+		body, err = adjustAPIKeyCodexModelsManifest(body, request.account)
 		if err != nil {
 			return nil, &codexModelsManifestUpstreamError{
 				err: infraerrors.Newf(
@@ -508,6 +508,11 @@ var apiKeyCodexModelsWithoutResponsesLite = map[string]struct{}{
 	"gpt-5.6-luna":  {},
 }
 
+// Search capability is inferred before alias projection, using the target slug.
+func codexModelUsesSearchToolBridge(account *Account, slug string) bool {
+	return shouldForwardOpenAIResponsesViaRawChatCompletions(account) && !IsGPTImageGenerationModel(slug)
+}
+
 // adjustAPIKeyCodexModelsManifest prevents Codex from selecting Responses
 // Lite for custom API key providers. Those clients do not install web.run in
 // Lite mode, so the affected model manifests must advertise the full Responses
@@ -542,6 +547,10 @@ func adjustAPIKeyCodexModelsManifest(body []byte, account *Account) ([]byte, err
 		target := slug
 		if account != nil {
 			target = account.GetMappedModel(slug)
+		}
+		if _, exists := model["supports_search_tool"]; !exists && codexModelUsesSearchToolBridge(account, slug) {
+			model["supports_search_tool"] = json.RawMessage("true")
+			modelChanged = true
 		}
 		if isOpenAIGPT6AstraModel(target) {
 			target = "gpt-6-astra"
@@ -839,7 +848,7 @@ func convertOpenAIModelListToCodexManifestForAccount(body []byte, account *Accou
 	searchToolModels := make(map[string]bool, len(modelIDs))
 	if shouldForwardOpenAIResponsesViaRawChatCompletions(account) {
 		for _, modelID := range modelIDs {
-			searchToolModels[modelID] = true
+			searchToolModels[modelID] = !IsGPTImageGenerationModel(modelID)
 		}
 	}
 	converted, err := buildCodexModelsManifest(modelIDs, imageInputModels, searchToolModels, metadataModels, modelMetadata)
@@ -1061,7 +1070,7 @@ func completeAPIKeyCodexModelsManifestMetadata(body []byte, completeAll bool, ac
 		}
 		// A subscription descriptor alone cannot establish audio support for an API key.
 		descriptor.InputModalities = codexAudioInputModalities(descriptor.InputModalities, false)
-		descriptor.SupportsSearchTool = shouldForwardOpenAIResponsesViaRawChatCompletions(account)
+		descriptor.SupportsSearchTool = codexModelUsesSearchToolBridge(account, capabilityModel)
 		if accountCodexModelSupportsImageInput(account, slug) {
 			descriptor.InputModalities = []string{"text", "image"}
 		}

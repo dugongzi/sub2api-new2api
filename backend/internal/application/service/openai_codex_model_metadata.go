@@ -90,7 +90,7 @@ func accountCodexToolCapabilities(account *Account, modelID string) map[string]j
 	if metadata, ok := account.GetUpstreamModelMetadata(modelID); ok {
 		applyCodexToolCapabilities(capabilities, metadata.CodexToolCapabilities, true)
 	}
-	if account.IsOpenAI() && shouldForwardOpenAIResponsesViaRawChatCompletions(account) {
+	if account.IsOpenAI() && codexModelUsesSearchToolBridge(account, modelID) {
 		// This bridge implements client-side tool discovery, even without a native manifest.
 		applyCodexToolCapabilities(capabilities, map[string]json.RawMessage{"supports_search_tool": json.RawMessage("true")}, false)
 	}

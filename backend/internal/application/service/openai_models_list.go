@@ -373,6 +373,9 @@ func buildOpenAIModelsCacheKey(request openAIModelsRequest) string {
 		routeKey = accountEgressRoute(request.account, request.proxyURL).CacheKey()
 	}
 	_, _ = fmt.Fprintf(hasher, "%d\n%d\n%t\n%s\n%s\n%s\n", request.accountID, request.credentialAccountID, request.standardModelsList, request.proxyURL, routeKey, request.url)
+	if !request.standardModelsList && shouldForwardOpenAIResponsesViaRawChatCompletions(request.account) {
+		_, _ = fmt.Fprint(hasher, "search_tool_bridge\n")
+	}
 	headerNames := make([]string, 0, len(request.headers))
 	for name := range request.headers {
 		headerNames = append(headerNames, name)
