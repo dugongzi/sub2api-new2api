@@ -3,7 +3,9 @@ package service
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
 )
@@ -18,7 +20,7 @@ var geminiTransportFailoverBody = []byte(`{"error":{"code":502,"message":"Upstre
 //
 //   - 记录 Ops 错误事件（status 0，kind=request_error）；客户端断开不记录
 //     （见 isClientCanceledTransportError）；
-//   - 持久性故障（代理凭据失效、端点拒绝连接、DNS/路由不可达）临时摘除账号；
+//   - 代理凭据失效冷却 10 分钟，网络不可达冷却 30 秒；
 //     瞬时故障（EOF / reset / 超时）账号保持可调度；
 //   - 客户端已断开（context.Canceled）原样返回：不换号、不摘号；
 //   - 其余一律返回 *UpstreamFailoverError，由 handler 的 failover 循环换号。
@@ -41,16 +43,37 @@ func (s *GeminiMessagesCompatService) handleUpstreamTransportError(ctx context.C
 	event.ProxyID, event.ProxyName = opsUpstreamProxyAttribution(account)
 	appendOpsUpstreamError(c, event)
 
-	if errors.Is(err, context.Canceled) || (errors.Is(err, context.DeadlineExceeded) && errors.Is(ctx.Err(), context.DeadlineExceeded)) {
+	if errors.Is(err, context.DeadlineExceeded) && ctx != nil && errors.Is(ctx.Err(), context.DeadlineExceeded) {
 		return err
 	}
 
-	if classifyUpstreamTransportError(err) != upstreamTransportTransient {
-		tempUnscheduleAccountForTransportError(ctx, s.accountRepo, account, safeErr)
+	switch classifyUpstreamTransportError(err) {
+	case upstreamTransportReachability:
+		s.cooldownGeminiTransport(ctx, account.ID, safeErr, openAITransportReachabilityCooldown)
+	case upstreamTransportProxyAuth:
+		s.cooldownGeminiTransport(ctx, account.ID, safeErr, openAITransportProxyAuthCooldown)
 	}
 
 	return &UpstreamFailoverError{
 		StatusCode:   http.StatusBadGateway,
 		ResponseBody: geminiTransportFailoverBody,
 	}
+}
+
+func (s *GeminiMessagesCompatService) cooldownGeminiTransport(ctx context.Context, accountID int64, safeErr string, duration time.Duration) {
+	if s == nil || s.accountRepo == nil {
+		return
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	updateCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), openAIAccountStateUpdateTimeout)
+	defer cancel()
+	until := time.Now().Add(duration)
+	reason := "upstream transport error (proxy/network): " + safeErr
+	if err := s.accountRepo.SetTempUnschedulable(updateCtx, accountID, until, reason); err != nil {
+		slog.Warn("gemini.account_temp_unschedule_transport_failed", "account_id", accountID, "error", err)
+		return
+	}
+	slog.Warn("gemini.account_temp_unscheduled_transport", "account_id", accountID, "until", until, "reason", reason)
 }

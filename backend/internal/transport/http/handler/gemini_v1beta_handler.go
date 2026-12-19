@@ -726,6 +726,10 @@ func (h *GatewayHandler) GeminiV1BetaModels(c *gin.Context) {
 			err = service.ErrNoAvailableAccounts
 		}
 		if err != nil {
+			if failoverClientGone(c) {
+				reqLog.Info("gemini.account_select_aborted_client_disconnected", zap.Error(err))
+				return
+			}
 			if errors.Is(err, service.ErrPriorityAdmissionUnavailable) {
 				googleError(c, http.StatusServiceUnavailable, "Service temporarily unavailable, please retry later")
 				return

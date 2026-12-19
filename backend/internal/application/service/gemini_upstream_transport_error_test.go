@@ -103,7 +103,7 @@ func TestGeminiForwardNative_PersistentTransportErrorEvictsAccount(t *testing.T)
 	require.Equal(t, 1, httpStub.calls)
 	require.Equal(t, 1, repo.calls, "持久性故障应临时摘号")
 	require.Equal(t, account.ID, repo.lastID)
-	require.WithinDuration(t, before.Add(gatewayTransportErrorTempUnschedDuration), repo.lastUntil, 5*time.Second)
+	require.WithinDuration(t, before.Add(openAITransportReachabilityCooldown), repo.lastUntil, 5*time.Second)
 	require.False(t, c.Writer.Written())
 }
 
@@ -112,9 +112,13 @@ func TestGeminiForwardNative_ClientCanceledReturnsOriginalError(t *testing.T) {
 	svc, httpStub, repo := newGeminiTransportErrorService(context.Canceled)
 	c, _ := newGeminiNativeTestContext(t)
 
-	_, err := svc.ForwardNative(context.Background(), c, geminiPoolModeAPIKeyAccount(),
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	_, err := svc.ForwardNative(ctx, c, geminiPoolModeAPIKeyAccount(),
 		"gemini-2.5-flash", "generateContent", false, []byte(geminiTransportTestNativeBody))
 
+	_, logged := c.Get(OpsUpstreamErrorsKey)
+	require.False(t, logged)
 	require.ErrorIs(t, err, context.Canceled)
 	var failoverErr *UpstreamFailoverError
 	require.False(t, errors.As(err, &failoverErr), "客户端断开不应换号")
@@ -170,4 +174,42 @@ func TestGeminiForwardAsChatCompletions_TransportErrorFailsOverWithoutRetry(t *t
 	require.Equal(t, 1, httpStub.calls, "不应在同账号上重试")
 	require.Zero(t, repo.calls)
 	require.False(t, c.Writer.Written(), "换号场景不应写客户端响应")
+}
+
+func TestGeminiForwardNativeUpstreamCanceledWhileClientConnected(t *testing.T) {
+	svc, upstream, repo := newGeminiTransportErrorService(context.Canceled)
+	c, _ := newGeminiNativeTestContext(t)
+	_, err := svc.ForwardNative(t.Context(), c, geminiPoolModeAPIKeyAccount(),
+		"gemini-2.5-flash", "generateContent", false, []byte(geminiTransportTestNativeBody))
+	requireGeminiTransportFailover(t, err)
+	require.Equal(t, 1, upstream.calls)
+	require.Zero(t, repo.calls)
+	require.False(t, c.Writer.Written())
+	events, logged := c.Get(OpsUpstreamErrorsKey)
+	require.True(t, logged)
+	require.Len(t, events, 1)
+}
+
+func TestGeminiForwardNativeProxyAuthUsesLongCooldown(t *testing.T) {
+	svc, upstream, repo := newGeminiTransportErrorService(errors.New("proxy authentication required"))
+	c, _ := newGeminiNativeTestContext(t)
+	start := time.Now()
+	_, err := svc.ForwardNative(t.Context(), c, geminiPoolModeAPIKeyAccount(),
+		"gemini-2.5-flash", "generateContent", false, []byte(geminiTransportTestNativeBody))
+	requireGeminiTransportFailover(t, err)
+	require.Equal(t, 1, upstream.calls)
+	require.Equal(t, 1, repo.calls)
+	require.WithinDuration(t, start.Add(10*time.Minute), repo.lastUntil, 5*time.Second)
+}
+
+func TestGeminiTransportDeadlineRequiresExpiredParent(t *testing.T) {
+	svc, _, repo := newGeminiTransportErrorService(context.DeadlineExceeded)
+	ctx, cancel := context.WithDeadline(t.Context(), time.Now().Add(-time.Second))
+	defer cancel()
+	c, _ := newGeminiNativeTestContext(t)
+	err := svc.handleUpstreamTransportError(ctx, c, geminiPoolModeAPIKeyAccount(), context.DeadlineExceeded)
+	require.ErrorIs(t, err, context.DeadlineExceeded)
+	err = svc.handleUpstreamTransportError(t.Context(), c, geminiPoolModeAPIKeyAccount(), context.DeadlineExceeded)
+	requireGeminiTransportFailover(t, err)
+	require.Zero(t, repo.calls)
 }

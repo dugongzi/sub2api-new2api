@@ -128,3 +128,36 @@ func TestGatewayChatCompletions_GeminiClientCancelBeforeUpstreamResponseMarks499
 	require.Zero(t, rec.Body.Len())
 	require.Zero(t, opsQueued)
 }
+
+type cancelGeminiSelectionCache struct {
+	*fakeSchedulerCache
+	cancel context.CancelFunc
+	calls  atomic.Int32
+}
+
+func (cache *cancelGeminiSelectionCache) GetSnapshot(context.Context, service.SchedulerBucket) ([]*service.Account, bool, error) {
+	cache.calls.Add(1)
+	cache.cancel()
+	return []*service.Account{}, true, nil
+}
+
+func TestGeminiV1BetaModelsClientCancelDuringSelectionMarks499(t *testing.T) {
+	f := newGeminiClientCancelFixture(t)
+	cache := &cancelGeminiSelectionCache{fakeSchedulerCache: &fakeSchedulerCache{}, cancel: f.upstream.cancel}
+	snapshot := service.NewSchedulerSnapshotService(cache, nil, nil, nil, nil)
+	f.handler.gatewayService = service.NewGatewayService(
+		nil, &fakeGroupRepo{group: f.group}, nil, nil, nil, nil, nil, nil, nil, snapshot,
+		nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
+	)
+	rec, queued := f.serve(t,
+		"/v1beta/models/*modelAction",
+		"/v1beta/models/gemini-2.5-flash:generateContent",
+		`{"contents":[{"role":"user","parts":[{"text":"hi"}]}]}`,
+		f.handler.GeminiV1BetaModels,
+	)
+	require.Positive(t, cache.calls.Load())
+	require.Zero(t, f.upstream.calls.Load())
+	require.Equal(t, statusClientClosedRequest, rec.Code)
+	require.Zero(t, rec.Body.Len())
+	require.Zero(t, queued)
+}
