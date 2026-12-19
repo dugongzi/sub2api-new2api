@@ -73,6 +73,7 @@
         </svg>
         {{ t('admin.accounts.openaiQuotaReset.reset') }}
       </button>
+      <OpenAICreditsBadge :account="account" :usage="data" />
       <OpenAIReferralCell :account="account" />
     </div>
 
@@ -290,6 +291,7 @@ import ConfirmDialog from '@/common/widgets/feedback/ConfirmDialog.vue'
 import { formatCompactNumber } from '@/core/utils/format'
 import UsageProgressBar from './UsageProgressBar.vue'
 import { estimateWeeklyWindowTotalCost } from '../usageWindowCost'
+import OpenAICreditsBadge from './OpenAICreditsBadge.vue'
 import OpenAIReferralCell from './OpenAIReferralCell.vue'
 import { useOpenAIUsagePush } from '../composables/useOpenAIUsagePush'
 
@@ -430,7 +432,7 @@ const readPersistedQuotaSnapshot = (account: Account): OpenAIQuotaUsage | null =
 
   const fetchedAt = Number(snapshot.fetched_at ?? snapshot.fetchedAt ?? 0)
   return {
-    source: 'active',
+    // Persisted windows do not carry the separately cached spendable balance.
     fetched_at: Number.isFinite(fetchedAt) ? fetchedAt : 0,
     rate_limits_by_limit_id: hasBuckets
       ? rateLimits as OpenAIQuotaUsage['rate_limits_by_limit_id']

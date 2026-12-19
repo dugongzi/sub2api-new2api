@@ -7,6 +7,8 @@ import (
 )
 
 func setGatewayDefaults() {
+	viper.SetDefault("gateway.anthropic_long_context_model_aliases", true)
+	viper.SetDefault("gateway.codex_model_specific_instructions", true)
 	viper.SetDefault("gateway.ollama_cloud_usage_429_cooldown", false)
 	// Retain the existing bounded keep-alive policy on upgrade.
 	viper.SetDefault("gateway.upstream_tcp_dead_peer.enabled", true)

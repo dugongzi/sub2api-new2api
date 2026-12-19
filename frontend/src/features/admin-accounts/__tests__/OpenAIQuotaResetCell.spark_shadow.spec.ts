@@ -758,3 +758,13 @@ describe('OpenAIQuotaResetCell 自动用卡运行态', () => {
     wrapper.unmount()
   })
 })
+
+it('shows cached Codex points alongside persisted rate limit windows', () => {
+  const account = makeAccount({ id: 746, extra: {
+    codex_rate_limit_snapshot: { rate_limit: {}, fetched_at: 100 },
+    codex_credits_snapshot: { credits: { has_credits: true, unlimited: false, balance: '3.50' }, fetched_at: 99 },
+  } })
+  const wrapper = mount(OpenAIQuotaResetCell, { props: { account } })
+  expect(wrapper.get('[data-testid="openai-codex-credits"]').text()).toContain('3.50')
+  wrapper.unmount()
+})

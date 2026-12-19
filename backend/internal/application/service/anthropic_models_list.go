@@ -7,6 +7,9 @@ import (
 )
 
 func (s *GatewayService) ExpandAnthropicLongContextModels(ctx context.Context, group *Group, models []string) []string {
+	if s.cfg != nil && s.cfg.Gateway.AnthropicLongContextModelAliases != nil && !*s.cfg.Gateway.AnthropicLongContextModelAliases {
+		return models
+	}
 	var groupID *int64
 	if group != nil {
 		groupID = &group.ID

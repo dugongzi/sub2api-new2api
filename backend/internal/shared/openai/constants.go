@@ -5,6 +5,7 @@ import (
 	_ "embed"
 	"fmt"
 	"strings"
+	"sync/atomic"
 )
 
 // Model represents an OpenAI model
@@ -96,6 +97,13 @@ var instructionsGPT6Sol string
 //go:embed instructions_gpt6_luna.txt
 var instructionsGPT6Luna string
 
+// The local default is dedicated prompts, including before config is loaded.
+var genericCodexInstructions atomic.Bool
+
+func SetModelSpecificCodexInstructions(enabled bool) {
+	genericCodexInstructions.Store(!enabled)
+}
+
 // CodexGPT63AstraMetadata is the official descriptor synced from openai/codex
 // rust-v0.177.3, codex-rs/models-manager/models.json.
 //
@@ -132,6 +140,9 @@ func CodexBaseInstructionsForModel(model string) string {
 	case IsGPT61TerraModelSpelling(canonical):
 		return codexTerraInstructions
 	case canonical == "gpt-6-sol" || canonical == "gpt-6-luna" || strings.HasPrefix(canonical, "gpt-6-sol-") || strings.HasPrefix(canonical, "gpt-6-luna-"):
+		if genericCodexInstructions.Load() && strings.TrimSpace(instructionsGPT6Astra) != "" {
+			return instructionsGPT6Astra
+		}
 		if canonical == "gpt-6-sol" || strings.HasPrefix(canonical, "gpt-6-sol-") {
 			if v := strings.TrimSpace(instructionsGPT6Sol); v != "" {
 				return instructionsGPT6Sol
@@ -149,6 +160,9 @@ func CodexBaseInstructionsForModel(model string) string {
 	case strings.Contains(canonical, "codex"):
 		return DefaultInstructions
 	case strings.HasPrefix(canonical, "gpt-5.6"):
+		if genericCodexInstructions.Load() {
+			return latestCodexInstructions()
+		}
 		if v := strings.TrimSpace(instructionsGPT56); v != "" {
 			return instructionsGPT56
 		}

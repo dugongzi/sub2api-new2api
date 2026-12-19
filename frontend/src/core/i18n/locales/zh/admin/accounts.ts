@@ -568,6 +568,11 @@ export default {
         refreshFailed: '邀请已发送，但剩余次数刷新失败，请重新查询。'
       },
       openaiQuotaReset: {
+        points: '积分',
+        pointsUnlimited: '无限',
+        pointsAvailable: '可用',
+        pointsTooltip: '最近一次查询得到的 Codex 积分余额',
+        pointsUpdatedAt: '更新于 {time}',
         autoStatus: {
           checking: '检测中',
           available: '卡可用',

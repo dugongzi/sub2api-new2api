@@ -64,3 +64,24 @@ func TestCodexBaseInstructionsForModel(t *testing.T) {
 		}
 	}
 }
+
+func TestModelSpecificCodexInstructionsSwitch(t *testing.T) {
+	t.Cleanup(func() { SetModelSpecificCodexInstructions(true) })
+	for _, enabled := range []bool{false, true} {
+		SetModelSpecificCodexInstructions(enabled)
+		for _, tc := range []struct{ model, specific, generic string }{
+			{"gpt-5.6", instructionsGPT56, latestCodexInstructions()},
+			{"gpt-6-sol", instructionsGPT6Sol, instructionsGPT6Astra},
+			{"openai/gpt-6-luna-2026-09-23", instructionsGPT6Luna, instructionsGPT6Astra},
+			{"gpt-5.6-codex", DefaultInstructions, DefaultInstructions},
+		} {
+			want := tc.generic
+			if enabled {
+				want = tc.specific
+			}
+			if CodexBaseInstructionsForModel(tc.model) != want {
+				t.Fatalf("%s enabled=%t: unexpected base instructions", tc.model, enabled)
+			}
+		}
+	}
+}

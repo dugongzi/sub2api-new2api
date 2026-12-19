@@ -646,6 +646,8 @@ func NewOpenAIGatewayService(
 ) *OpenAIGatewayService {
 	if cfg != nil {
 		SetCodexIdentityEnforcementEnabled(!cfg.Gateway.DisableCodexIdentityEnforcement)
+		enabled := cfg.Gateway.CodexModelSpecificInstructions
+		openai.SetModelSpecificCodexInstructions(enabled == nil || *enabled)
 	}
 	svc := &OpenAIGatewayService{
 		accountRepo:         accountRepo,

@@ -537,6 +537,11 @@ gateway:
   # Prefer fresh Ollama Cloud quota reset times on 429. Otherwise keep the async probe.
   ollama_cloud_usage_429_cooldown: false
 
+  # Publish [1m] aliases for eligible Anthropic models. 本地默认开启长上下文别名。
+  anthropic_long_context_model_aliases: true
+  # Dedicated Codex prompts for GPT-5.6 / GPT-6 Sol / Luna. 本地默认使用专用提示词。
+  codex_model_specific_instructions: true
+
   # Gateway TCP keep-alive for direct connections, HTTP proxy hops and IPv6 egress.
   # Linux TCP_USER_TIMEOUT = idle_seconds + interval_seconds * count (in seconds).
   # 沿用本地默认 30 秒探测预算。关闭后使用普通 keep-alive，不设置 TCP_USER_TIMEOUT。

@@ -33,10 +33,31 @@ func creditsSnapshotFromUsage(usage *OpenAIQuotaUsage) (openAICreditsSnapshot, e
 		return openAICreditsSnapshot{}, infraerrors.New(http.StatusBadGateway, "OPENAI_QUOTA_EMPTY_USAGE", "openai quota query returned an empty result")
 	}
 	snapshot := openAICreditsSnapshot{FetchedAt: usage.FetchedAt}
-	if len(usage.Credits) != 0 {
-		if err := json.Unmarshal(usage.Credits, &snapshot.Credits); err != nil {
+	if len(usage.Credits) != 0 && !bytes.Equal(bytes.TrimSpace(usage.Credits), []byte("null")) {
+		var raw struct {
+			HasCredits *bool           `json:"has_credits"`
+			Unlimited  bool            `json:"unlimited"`
+			Balance    json.RawMessage `json:"balance"`
+		}
+		if err := json.Unmarshal(usage.Credits, &raw); err != nil || raw.HasCredits == nil {
 			return snapshot, infraerrors.New(http.StatusBadGateway, "OPENAI_QUOTA_INVALID_CREDITS", "invalid Codex credit balance")
 		}
+		credits := &openAIDisplayCredits{HasCredits: *raw.HasCredits, Unlimited: raw.Unlimited}
+		if len(raw.Balance) > 0 && string(raw.Balance) != "null" {
+			var text string
+			if json.Unmarshal(raw.Balance, &text) != nil {
+				var n json.Number
+				if json.Unmarshal(raw.Balance, &n) != nil {
+					return snapshot, infraerrors.New(http.StatusBadGateway, "OPENAI_QUOTA_INVALID_CREDITS", "invalid Codex credit balance")
+				}
+				text = n.String()
+			}
+			if len(text) > 64 {
+				return snapshot, infraerrors.New(http.StatusBadGateway, "OPENAI_QUOTA_INVALID_CREDITS", "invalid Codex credit balance")
+			}
+			credits.Balance = &text
+		}
+		snapshot.Credits = credits
 	}
 	return snapshot, nil
 }

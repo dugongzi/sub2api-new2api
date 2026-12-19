@@ -1403,6 +1403,11 @@ export default {
         refreshFailed: 'The invitation was sent, but remaining capacity could not be refreshed. Query again.'
       },
       openaiQuotaReset: {
+        points: 'Points',
+        pointsUnlimited: 'Unlimited',
+        pointsAvailable: 'Available',
+        pointsTooltip: 'Codex credit balance from the last Query',
+        pointsUpdatedAt: 'Updated {time}',
         autoStatus: {
           checking: 'Checking',
           available: 'Credit available',

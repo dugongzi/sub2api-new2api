@@ -401,6 +401,11 @@ Happy Eyeballs 回退 IPv4。连接池键包含源地址和绑定版本，轮换
   同一工作区成功处理后去重 60 秒，数据库失败允许下一次重试。策略最多缓存 5 秒，保存后无需重启。
   旧客户端省略新字段时保留当前值；滚动升级应先更新所有网关节点，再开启联动。
   关闭开关停止后续联动，已停用账号可在账号管理中手动恢复。
+- 本地默认启用 `gateway.anthropic_long_context_model_aliases`，Anthropic 列表按映射、路由和
+  上游元数据为上下文至少 900,000 的模型补充 `[1m]`，关闭后保留手工配置的模型名。
+- 本地默认启用 `gateway.codex_model_specific_instructions`，对缺少指令的 GPT-5.6、
+  GPT-6 Sol 和 Luna 请求使用专用提示词。关闭后分别使用 GPT-5.5 和 GPT-6 Astra 提示词。
+  管理端额度卡片优先显示主动查询的 Codex 积分，否则读取独立缓存，不与重置卡次数混用。
 - 官方 Ollama Cloud 账号收到 429 时，默认先短暂冷却并调度异步用量探测。
   开启 `gateway.ollama_cloud_usage_429_cooldown` 后，若数据库中 30 分钟内的成功快照
   显示有窗口耗尽，且所有耗尽窗口都有未来重置时间，则取最晚重置时间、`Retry-After`

@@ -13,7 +13,9 @@ type GatewayUpstreamTCPDeadPeerConfig struct {
 }
 
 type GatewayConfig struct {
-	OllamaCloudUsage429Cooldown bool `mapstructure:"ollama_cloud_usage_429_cooldown"`
+	AnthropicLongContextModelAliases *bool `mapstructure:"anthropic_long_context_model_aliases"`
+	CodexModelSpecificInstructions   *bool `mapstructure:"codex_model_specific_instructions"`
+	OllamaCloudUsage429Cooldown      bool  `mapstructure:"ollama_cloud_usage_429_cooldown"`
 
 	UpstreamTCPDeadPeer              GatewayUpstreamTCPDeadPeerConfig `mapstructure:"upstream_tcp_dead_peer"`
 	NonStreamClientDisconnectTimeout int                              `mapstructure:"non_stream_client_disconnect_timeout"`
