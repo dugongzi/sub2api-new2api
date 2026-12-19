@@ -3,11 +3,12 @@ package service
 import (
 	"context"
 	"strings"
+	"time"
 )
 
-func applyAccountStatsCostWithTurns(ctx context.Context, turns []OpenAITurnUsage, log *UsageLog, cs *ChannelService, bs *BillingService, accountID, groupID int64, model, requested string, tokens UsageTokens, total float64, longEnabled bool) {
+func applyAccountStatsCostWithTurns(ctx context.Context, turns []OpenAITurnUsage, log *UsageLog, cs *ChannelService, bs *BillingService, accountID, groupID int64, model, requested string, tokens UsageTokens, total float64, pricingAt time.Time, longEnabled bool) {
 	if len(turns) == 0 {
-		applyAccountStatsCost(ctx, log, cs, bs, accountID, groupID, model, requested, tokens, total, longEnabled)
+		applyAccountStatsCost(ctx, log, cs, bs, accountID, groupID, model, requested, tokens, total, pricingAt, longEnabled)
 		return
 	}
 	if model == "" {
@@ -58,7 +59,7 @@ func applyAccountStatsCostWithTurns(ctx context.Context, turns []OpenAITurnUsage
 			if turn.ServiceTier != nil {
 				tier = *turn.ServiceTier
 			}
-			if cost := tryModelFilePricing(bs, model, turn.billingUsageTokens(), tier, longEnabled); cost != nil {
+			if cost := tryModelFilePricing(bs, model, turn.billingUsageTokens(), tier, pricingAt, longEnabled); cost != nil {
 				sum += *cost
 			}
 		}

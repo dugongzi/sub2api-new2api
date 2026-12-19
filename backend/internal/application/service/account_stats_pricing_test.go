@@ -496,7 +496,7 @@ func TestTryModelFilePricing_Success(t *testing.T) {
 		},
 	})
 	tokens := UsageTokens{InputTokens: 100, OutputTokens: 50}
-	result := tryModelFilePricing(bs, "claude-sonnet-4", tokens, "")
+	result := tryModelFilePricing(bs, "claude-sonnet-4", tokens, "", time.Time{})
 	require.NotNil(t, result)
 	// 100*0.001 + 50*0.002 = 0.1 + 0.1 = 0.2
 	require.InDelta(t, 0.2, *result, 1e-12)
@@ -515,7 +515,7 @@ func TestTryModelFilePricing_AppliesLongContextPricing(t *testing.T) {
 	})
 	tokens := UsageTokens{InputTokens: 101, OutputTokens: 10, CacheReadTokens: 5}
 
-	result := tryModelFilePricing(bs, "gpt-5.6-sol", tokens, "")
+	result := tryModelFilePricing(bs, "gpt-5.6-sol", tokens, "", time.Time{})
 
 	require.NotNil(t, result)
 	// Input and cache-read use the 2x input tier; output uses the 1.5x tier.
@@ -547,7 +547,7 @@ func TestTryModelFilePricing_AppliesServiceTierPricing(t *testing.T) {
 		{name: "flex", serviceTier: "flex", want: 0.1325},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			result := tryModelFilePricing(bs, "gpt-5.6-sol", tokens, tt.serviceTier)
+			result := tryModelFilePricing(bs, "gpt-5.6-sol", tokens, tt.serviceTier, time.Time{})
 			require.NotNil(t, result)
 			require.InDelta(t, tt.want, *result, 1e-12)
 		})
@@ -572,7 +572,7 @@ func TestTryModelFilePricing_CombinesPriorityAndLongContextPricing(t *testing.T)
 	})
 	tokens := UsageTokens{InputTokens: 101, OutputTokens: 10, CacheCreationTokens: 5, CacheReadTokens: 5}
 
-	result := tryModelFilePricing(bs, "gpt-5.6-sol", tokens, "priority")
+	result := tryModelFilePricing(bs, "gpt-5.6-sol", tokens, "priority", time.Time{})
 
 	require.NotNil(t, result)
 	require.InDelta(t, 0.534, *result, 1e-12)
@@ -582,7 +582,7 @@ func TestTryModelFilePricing_PricingNotFound(t *testing.T) {
 	// "nonexistent-model" does not match any fallback pattern
 	bs := newTestBillingServiceWithPrices(map[string]*ModelPricing{})
 	tokens := UsageTokens{InputTokens: 100, OutputTokens: 50}
-	result := tryModelFilePricing(bs, "nonexistent-model", tokens, "")
+	result := tryModelFilePricing(bs, "nonexistent-model", tokens, "", time.Time{})
 	require.Nil(t, result)
 }
 
@@ -592,7 +592,7 @@ func TestTryModelFilePricing_NilFallback(t *testing.T) {
 		"claude-sonnet-4": nil,
 	})
 	tokens := UsageTokens{InputTokens: 100}
-	result := tryModelFilePricing(bs, "claude-sonnet-4", tokens, "")
+	result := tryModelFilePricing(bs, "claude-sonnet-4", tokens, "", time.Time{})
 	require.Nil(t, result)
 }
 
@@ -604,7 +604,7 @@ func TestTryModelFilePricing_ZeroCost(t *testing.T) {
 		},
 	})
 	tokens := UsageTokens{} // all zero tokens → cost = 0 → nil
-	result := tryModelFilePricing(bs, "claude-sonnet-4", tokens, "")
+	result := tryModelFilePricing(bs, "claude-sonnet-4", tokens, "", time.Time{})
 	require.Nil(t, result)
 }
 
@@ -621,7 +621,7 @@ func TestTryModelFilePricing_WithImageOutput(t *testing.T) {
 		OutputTokens:      50,
 		ImageOutputTokens: 10,
 	}
-	result := tryModelFilePricing(bs, "claude-sonnet-4", tokens, "")
+	result := tryModelFilePricing(bs, "claude-sonnet-4", tokens, "", time.Time{})
 	require.NotNil(t, result)
 	// The shared billing pipeline treats ImageOutputTokens as an OutputTokens subset.
 	// 100*0.001 + (50-10)*0.002 + 10*0.01 = 0.28.
@@ -643,7 +643,7 @@ func TestTryModelFilePricing_WithCacheTokens(t *testing.T) {
 		CacheCreationTokens: 200,
 		CacheReadTokens:     300,
 	}
-	result := tryModelFilePricing(bs, "claude-sonnet-4", tokens, "")
+	result := tryModelFilePricing(bs, "claude-sonnet-4", tokens, "", time.Time{})
 	require.NotNil(t, result)
 	// 100*0.001 + 50*0.002 + 200*0.003 + 300*0.0005
 	// = 0.1 + 0.1 + 0.6 + 0.15 = 0.95
@@ -909,7 +909,7 @@ func TestApplyAccountStatsCost_UsesUsageLogServiceTier(t *testing.T) {
 	applyAccountStatsCost(
 		context.Background(), usageLog, cs, bs,
 		1, 10, "gpt-5.6-sol", "gpt-5.6-sol",
-		UsageTokens{InputTokens: 100, OutputTokens: 50}, 999,
+		UsageTokens{InputTokens: 100, OutputTokens: 50}, 999, time.Time{},
 	)
 
 	require.NotNil(t, usageLog.AccountStatsCost)
@@ -938,8 +938,8 @@ func TestTryModelFilePricing_AccountLongContextFlag(t *testing.T) {
 		"gpt-5.6-sol": {InputPricePerToken: 0.001, OutputPricePerToken: 0.002, CacheReadPricePerToken: 0.0001, LongContextInputThreshold: 100, LongContextInputMultiplier: 2, LongContextOutputMultiplier: 1.5},
 	})
 	tokens := UsageTokens{InputTokens: 101, OutputTokens: 10, CacheReadTokens: 5}
-	standard := tryModelFilePricing(bs, "gpt-5.6-sol", tokens, "", false)
-	long := tryModelFilePricing(bs, "gpt-5.6-sol", tokens, "", true)
+	standard := tryModelFilePricing(bs, "gpt-5.6-sol", tokens, "", time.Time{}, false)
+	long := tryModelFilePricing(bs, "gpt-5.6-sol", tokens, "", time.Time{}, true)
 	require.NotNil(t, standard)
 	require.NotNil(t, long)
 	require.InDelta(t, 0.1215, *standard, 1e-12)
@@ -1010,4 +1010,18 @@ func TestTryCustomRules_CacheTTLAllocation(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestAccountStatsCostUsesBillingInstant(t *testing.T) {
+	cs := newTestChannelServiceForStats(t, &Channel{ID: 1, Status: StatusActive}, 10, "openai")
+	bs := newTestBillingServiceWithPrices(map[string]*ModelPricing{"gpt-6.1-sol": {InputPricePerToken: 0.001}})
+	cutoff := time.Date(2027, time.March, 1, 8, 0, 0, 0, time.UTC)
+	tier := "ultrafast"
+	cost := func(at time.Time) float64 {
+		log := &UsageLog{ServiceTier: &tier}
+		applyAccountStatsCostWithTurns(t.Context(), nil, log, cs, bs, 1, 10, "gpt-6.2-sol", "alias", UsageTokens{InputTokens: 100}, 999, at, true)
+		require.NotNil(t, log.AccountStatsCost)
+		return *log.AccountStatsCost
+	}
+	require.InDelta(t, 2*cost(cutoff.Add(-time.Second)), cost(cutoff), 1e-12)
 }

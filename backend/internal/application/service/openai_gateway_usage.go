@@ -701,7 +701,7 @@ func (s *OpenAIGatewayService) RecordUsage(ctx context.Context, input *OpenAIRec
 	if apiKey.GroupID != nil {
 		applyAccountStatsCostWithTurns(ctx, result.TurnUsages, usageLog, s.channelService, s.billingService,
 			account.ID, *apiKey.GroupID, result.UpstreamModel, result.Model,
-			tokens, cost.TotalCost, longContextBillingEnabled && !modelLongContextExempt,
+			tokens, cost.TotalCost, pricingAt, longContextBillingEnabled && !modelLongContextExempt,
 		)
 	}
 

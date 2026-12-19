@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"strings"
+	"time"
 )
 
 // resolveAccountStatsCost 计算账号统计定价费用。
@@ -32,7 +33,7 @@ func resolveAccountStatsCost(
 	serviceTier string,
 	longContextBillingEnabled ...bool,
 ) *float64 {
-	return resolveAccountStatsCostWithEffort(ctx, channelService, billingService, accountID, groupID, upstreamModel, tokens, requestCount, totalCost, serviceTier, "", longContextBillingEnabled...)
+	return resolveAccountStatsCostWithEffort(ctx, channelService, billingService, accountID, groupID, upstreamModel, tokens, requestCount, totalCost, serviceTier, "", time.Time{}, longContextBillingEnabled...)
 }
 
 // resolveAccountStatsCostWithEffort is resolveAccountStatsCost with the final
@@ -50,6 +51,7 @@ func resolveAccountStatsCostWithEffort(
 	totalCost float64,
 	serviceTier string,
 	reasoningEffort string,
+	pricingAt time.Time,
 	longContextBillingEnabled ...bool,
 ) *float64 {
 	if channelService == nil || upstreamModel == "" {
@@ -78,7 +80,7 @@ func resolveAccountStatsCostWithEffort(
 
 	// 优先级 3：模型定价文件（LiteLLM）默认价格
 	if billingService != nil {
-		return tryModelFilePricing(billingService, upstreamModel, tokens, serviceTier, longContextBillingEnabled...)
+		return tryModelFilePricing(billingService, upstreamModel, tokens, serviceTier, pricingAt, longContextBillingEnabled...)
 	}
 
 	return nil
@@ -87,13 +89,13 @@ func resolveAccountStatsCostWithEffort(
 // tryModelFilePricing 使用模型定价文件（LiteLLM/fallback）中的价格计算费用。
 // Reuse the same pricing pipeline as user billing so image-token subsets,
 // cache TTLs, service tiers and model policies cannot drift here.
-func tryModelFilePricing(billingService *BillingService, model string, tokens UsageTokens, serviceTier string, longContextBillingEnabled ...bool) *float64 {
+func tryModelFilePricing(billingService *BillingService, model string, tokens UsageTokens, serviceTier string, pricingAt time.Time, longContextBillingEnabled ...bool) *float64 {
 	enabled := true
 	if len(longContextBillingEnabled) > 0 {
 		enabled = longContextBillingEnabled[0]
 	}
 	breakdown, err := billingService.CalculateCostUnified(CostInput{
-		Model: model, Tokens: tokens, RateMultiplier: 1,
+		Model: model, Tokens: tokens, RateMultiplier: 1, PricingAt: pricingAt,
 		ServiceTier: normalizeBillingServiceTier(serviceTier), LongContextBillingEnabled: &enabled,
 	})
 	if err != nil || breakdown == nil || breakdown.TotalCost <= 0 {
@@ -273,6 +275,7 @@ func applyAccountStatsCost(
 	upstreamModel, requestedModel string,
 	tokens UsageTokens,
 	totalCost float64,
+	pricingAt time.Time,
 	longContextBillingEnabled ...bool,
 ) {
 	model := upstreamModel
@@ -292,6 +295,6 @@ func applyAccountStatsCost(
 		reasoningEffort = *usageLog.ReasoningEffort
 	}
 	usageLog.AccountStatsCost = resolveAccountStatsCostWithEffort(
-		ctx, cs, bs, accountID, groupID, model, tokens, requestCount, totalCost, serviceTier, reasoningEffort, longContextBillingEnabled...,
+		ctx, cs, bs, accountID, groupID, model, tokens, requestCount, totalCost, serviceTier, reasoningEffort, pricingAt, longContextBillingEnabled...,
 	)
 }
