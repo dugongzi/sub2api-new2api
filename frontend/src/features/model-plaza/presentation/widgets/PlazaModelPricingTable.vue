@@ -59,7 +59,7 @@
       </thead>
       <tbody>
         <tr
-          v-for="{ model: m, period, key } in rows"
+          v-for="{ model: m, period, key, metrics } in rows"
           :key="key"
           class="border-b border-gray-100 transition-colors last:border-b-0 hover:bg-gray-50/70 dark:border-dark-800 dark:hover:bg-dark-800/50"
         >
@@ -79,8 +79,21 @@
                 </button>
                 <button v-if="groupId && !period && m.pricing" type="button" class="text-xs text-primary-600" @click="emit('estimate', m)">{{ t('modelPlaza.estimate.calculate') }}</button>
                 <button v-if="showQuickConnect && !period" type="button" class="text-xs text-primary-600" @click="emit('quickConnect', m)">{{ t('modelPlaza.quickConnect.shortAction') }}</button>
-                <PlazaHealthBadge v-if="groupId && lookupModelHealth(health, groupId, m.name) && !period" :status="lookupModelHealth(health, groupId, m.name)!.status" clickable @click="emit('inspectHealth', groupId, groupName ?? '', m.name)" />
               </span>
+              <span v-if="groupId && metrics" class="inline-flex flex-wrap items-center gap-1.5">
+                <PlazaHealthBadge
+                  :status="metrics.status"
+                  :success-rate="metrics.success_rate"
+                  :p50-ttft-ms="metrics.p50_ttft_ms"
+                  :avg-duration-ms="metrics.avg_duration_ms"
+                  clickable
+                  @click="emit('inspectHealth', groupId, groupName ?? '', m.name)"
+                />
+                <span v-if="metrics.avg_tps != null && metrics.avg_tps > 0" class="whitespace-nowrap font-mono text-xs tabular-nums text-gray-500 dark:text-dark-300">
+                  {{ formatTps(metrics.avg_tps) }}
+                </span>
+              </span>
+              <PlazaHealthBadge v-else-if="!period && groupId && lookupGroupHealth(health, groupId)" status="idle" />
               <!-- 时段徽章紧跟模型名,其余徽章排在后面,空间不足时先换行的是它们 -->
               <span
                 v-if="period"
@@ -333,7 +346,7 @@
 
 <script setup lang="ts">
 import type { PlazaHealthSnapshot } from "../../data/datasources/modelPlazaDatasource"
-import { lookupModelHealth } from "../utils/plazaHealth"
+import { formatTps, lookupGroupHealth, lookupModelHealth } from "../utils/plazaHealth"
 import PlazaHealthBadge from "./PlazaHealthBadge.vue"
 const emit = defineEmits<{ estimate: [model: PlazaModel]; quickConnect: [model: PlazaModel]; inspectHealth: [id: number, group: string, model: string] }>()
 import { computed } from 'vue'
@@ -434,6 +447,7 @@ const MIN_DECIMALS = 2
 
 /** 表格行:每个模型一行标准价;配置了分时倍率的模型再按时段各加一行。 */
 interface PlazaRow {
+  metrics?: ReturnType<typeof lookupModelHealth>
   model: PlazaModel
   period: PlazaTimePricingPeriod | null
   key: string
@@ -441,7 +455,12 @@ interface PlazaRow {
 
 const rows = computed<PlazaRow[]>(() =>
   sortedModels.value.flatMap((m) => {
-    const base: PlazaRow = { model: m, period: null, key: `${m.platform}:${m.name}` }
+    const base: PlazaRow = {
+      model: m,
+      period: null,
+      key: `${m.platform}:${m.name}`,
+      metrics: props.groupId ? lookupModelHealth(props.health, props.groupId, m.name) : null
+    }
     const periodRows = timePeriods(m).map<PlazaRow>((p, idx) => ({
       model: m,
       period: p,

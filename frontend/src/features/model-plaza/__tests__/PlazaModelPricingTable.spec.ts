@@ -829,3 +829,39 @@ it('shows independent video rates instead of the user or image rate', () => {
   expect(wrapper.text()).toContain('0.5x')
   expect(wrapper.text()).not.toContain('0.2x')
 })
+
+describe('passive model health', () => {
+  it('shows live metrics once across price periods and clears them when monitoring stops', async () => {
+    const model = tokenModel({
+      time_pricing: {
+        timezone: 'Asia/Shanghai',
+        periods: [{ start_time: '09:00', end_time: '12:00', multiplier: 0.5 }]
+      }
+    })
+    const sample = {
+      status: 'healthy' as const, success_rate: 98.5, p50_ttft_ms: 320, p95_ttft_ms: 730,
+      avg_tps: 42, avg_duration_ms: null, sample_count: 200, window_used: '15m', buckets_6h: ''
+    }
+    const group = { ...sample, degraded_models: 0, unhealthy_models: 0, models: { [model.name]: sample } }
+    const wrapper = mount(PlazaModelPricingTable, {
+      props: {
+        models: [model], groupId: 5, groupName: 'g', rateMultiplier: 1,
+        health: { updated_at: '2026-12-01T01:00:00Z', groups: { '5': group } }
+      }
+    })
+    const badge = '[data-testid="plaza-health-badge"]'
+    expect(wrapper.findAll('tbody tr')).toHaveLength(2)
+    expect(wrapper.findAll(badge)).toHaveLength(1)
+    expect(wrapper.text()).toContain('98.5%')
+    expect(wrapper.text()).toContain('320ms')
+    expect(wrapper.text()).toContain('42 tok/s')
+    await wrapper.get(badge).trigger('click')
+    expect(wrapper.emitted('inspectHealth')).toEqual([[5, 'g', model.name]])
+    await wrapper.setProps({ health: { updated_at: '', groups: { '5': { ...group, models: {} } } } })
+    expect(wrapper.get(badge).attributes('data-status')).toBe('idle')
+    await wrapper.setProps({ health: null })
+    expect(wrapper.find(badge).exists()).toBe(false)
+    expect(wrapper.text()).toContain(model.name)
+    wrapper.unmount()
+  })
+})
