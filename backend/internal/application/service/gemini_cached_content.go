@@ -714,6 +714,17 @@ func GeminiCachedContentStorageTokenHours(tokens int64, duration time.Duration) 
 	return float64(tokens) * duration.Hours()
 }
 
+// CreationStorage returns one expiry for both persistence and the prepaid usage.
+// The provider may grant a shorter lifetime than the requested TTL.
+func (s *GeminiCachedContentService) CreationStorage(tokens int64, upstream time.Time, ttl time.Duration) (time.Time, float64) {
+	now := s.Now()
+	expires := ClampGeminiCachedContentExpire(upstream, now.Add(ttl))
+	if !s.StorageBillingEnabled() {
+		return expires, 0
+	}
+	return expires, GeminiCachedContentStorageTokenHours(tokens, expires.Sub(now))
+}
+
 // ClampGeminiCachedContentExpire 返回本地记录与计费采用的到期时间：上游回报的到期时间不晚于 limit，缺失时取 limit。
 func ClampGeminiCachedContentExpire(upstream, limit time.Time) time.Time {
 	if upstream.IsZero() || upstream.After(limit) {

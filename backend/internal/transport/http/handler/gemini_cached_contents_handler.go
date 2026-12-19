@@ -281,10 +281,7 @@ func (h *GatewayHandler) GeminiCachedContentsCreate(c *gin.Context) {
 		// 缓存 token 数在上游创建后才确定：按确定金额校验余额 / 额度并预留，不足时删除上游缓存，
 		// 只收取已发生的缓存 token 输入费。
 		tokens := upstream.TotalTokenCount
-		var storageTokenHours float64
-		if svc.StorageBillingEnabled() {
-			storageTokenHours = service.GeminiCachedContentStorageTokenHours(tokens, ttl)
-		}
+		expireTime, storageTokenHours := svc.CreationStorage(tokens, upstream.ExpireTime, ttl)
 		amount := h.gatewayService.QuoteUsageCost(c.Request.Context(), &service.RecordUsageInput{
 			Result: &service.ForwardResult{
 				Model: modelName, UpstreamModel: mappedModel,
@@ -305,7 +302,6 @@ func (h *GatewayHandler) GeminiCachedContentsCreate(c *gin.Context) {
 		}
 		defer chargeDone()
 
-		expireTime := service.ClampGeminiCachedContentExpire(upstream.ExpireTime, svc.Now().Add(ttl))
 		record := &service.GeminiCachedContent{
 			PublicID:        publicID,
 			UserID:          authSubject.UserID,

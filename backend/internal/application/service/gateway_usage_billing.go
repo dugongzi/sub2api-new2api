@@ -799,7 +799,7 @@ func (s *GatewayService) recordUsageCore(ctx context.Context, input *recordUsage
 	var cost *CostBreakdown
 	if accountServesHostedModels(account) && strings.Contains(strings.ToLower(billingModel), "claude") && !hasExplicitChannelOrGroupRate(resolvedBillingPricing) {
 		// A hosted alias without an explicit rate must never inherit Anthropic's rate.
-		cost = &CostBreakdown{TotalCost: cacheStorageCost, ActualCost: cacheStorageCost * multiplier}
+		cost = &CostBreakdown{CacheCreationCost: cacheStorageCost, TotalCost: cacheStorageCost, ActualCost: cacheStorageCost * multiplier}
 	} else {
 		cost = s.calculateRecordUsageCostWithPricing(ctx, result, apiKey, billingModel, multiplier, imageMultiplier, pricingAt, opts, resolvedBillingPricing)
 		cost = s.applyResponseModelBilling(

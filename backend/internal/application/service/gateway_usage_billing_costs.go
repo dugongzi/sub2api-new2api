@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"log/slog"
+	"math"
 	"strings"
 	"time"
 
@@ -11,14 +12,14 @@ import (
 
 // cacheStoragePrice 返回计费模型的显式缓存存储单价；计费模型未配置时依次回退到实际转发模型与请求模型。
 func (s *GatewayService) cacheStoragePrice(result *ForwardResult, billingModel string) float64 {
-	if s.billingService == nil {
+	if result == nil || s.billingService == nil {
 		return 0
 	}
 	for _, model := range []string{billingModel, result.UpstreamModel, result.Model} {
 		if strings.TrimSpace(model) == "" {
 			continue
 		}
-		if price := s.billingService.CacheStoragePricePerTokenHour(model); price > 0 {
+		if price := s.billingService.CacheStoragePricePerTokenHour(model); price > 0 && !math.IsInf(price, 0) {
 			return price
 		}
 	}
@@ -27,10 +28,14 @@ func (s *GatewayService) cacheStoragePrice(result *ForwardResult, billingModel s
 
 // cacheStorageCost 返回 result 的显式缓存存储费（USD，倍率前）。
 func (s *GatewayService) cacheStorageCost(result *ForwardResult, billingModel string) float64 {
-	if result.CacheStorageTokenHours <= 0 {
+	if result == nil || result.CacheStorageTokenHours <= 0 {
 		return 0
 	}
-	return result.CacheStorageTokenHours * s.cacheStoragePrice(result, billingModel)
+	cost := result.CacheStorageTokenHours * s.cacheStoragePrice(result, billingModel)
+	if math.IsNaN(cost) || math.IsInf(cost, 0) {
+		return 0
+	}
+	return cost
 }
 
 // StableGrokAudioBillingRequestID is the durable usage_logs / dedup key for one
@@ -197,6 +202,7 @@ func (s *GatewayService) calculateRecordUsageCostWithPricing(
 		if tokenCost == nil {
 			tokenCost = &CostBreakdown{}
 		}
+		tokenCost.CacheCreationCost += storageCost
 		tokenCost.TotalCost += storageCost
 		tokenCost.ActualCost += storageCost * multiplier
 	}
