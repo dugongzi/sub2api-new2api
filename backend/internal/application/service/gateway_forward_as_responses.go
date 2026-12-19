@@ -450,6 +450,12 @@ func mergeAnthropicCacheCreationUsage(dst *ClaudeUsage, src apicompat.AnthropicU
 		dst.cacheCreationInputTokensPresent = true
 		dst.cacheCreationInputTokensFromDetails = false
 	}
+	// Some stream deltas carry two default zeros. Keep prior TTL attribution
+	// for that pair, while allowing a single explicit zero to correct a bucket.
+	if ttl := src.CacheCreation; ttl != nil && ttl.Ephemeral5mInputTokens != nil && ttl.Ephemeral1hInputTokens != nil &&
+		*ttl.Ephemeral5mInputTokens == 0 && *ttl.Ephemeral1hInputTokens == 0 {
+		return
+	}
 	if src.CacheCreation != nil {
 		if src.CacheCreation.Ephemeral5mInputTokens != nil {
 			dst.CacheCreation5mTokens = max(*src.CacheCreation.Ephemeral5mInputTokens, 0)

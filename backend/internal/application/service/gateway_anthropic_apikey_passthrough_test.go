@@ -1315,7 +1315,15 @@ func TestGatewayService_ParseSSEUsagePassthrough_MessageDeltaSelectiveOverwrite(
 	require.Equal(t, 8, usage.CacheCreationInputTokens)
 	require.Equal(t, 11, usage.CacheReadInputTokens, "cache_read_input_tokens 为空时应回退到 cached_tokens")
 	require.Equal(t, 1, usage.CacheCreation5mTokens)
-	require.Equal(t, 6, usage.CacheCreation1hTokens, "message_delta 中 0 值不应覆盖已有 1h 明细")
+	require.Zero(t, usage.CacheCreation1hTokens, "非空 TTL 快照中的显式零应清除旧的 1h 明细")
+
+	// Unlike an explicit correction, an omitted field retains its prior value.
+	usage.CacheCreation1hTokens = 6
+	svc.parseSSEUsagePassthrough(`{"type":"message_delta","usage":{"cache_creation":{"ephemeral_5m_input_tokens":1}}}`, usage)
+	require.Equal(t, 6, usage.CacheCreation1hTokens)
+	svc.parseSSEUsagePassthrough(`{"type":"message_delta","usage":{"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0}}}`, usage)
+	require.Equal(t, 1, usage.CacheCreation5mTokens)
+	require.Equal(t, 6, usage.CacheCreation1hTokens)
 }
 
 func TestGatewayService_ParseSSEUsagePassthrough_NoopCases(t *testing.T) {
