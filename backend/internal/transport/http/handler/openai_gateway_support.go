@@ -247,6 +247,23 @@ func (h *OpenAIGatewayHandler) handleFailoverExhausted(c *gin.Context, failoverE
 		h.handleStreamingAwareError(c, failoverErr.ClientStatusCode, "invalid_request_error", failoverErr.ClientMessage, streamStarted)
 		return
 	}
+	if failoverErr.Reason == service.OpenAIImagesInsufficientBalanceReason {
+		status := failoverErr.ClientStatusCode
+		if status <= 0 {
+			status = http.StatusPaymentRequired
+		}
+		message := strings.TrimSpace(failoverErr.ClientMessage)
+		if message == "" {
+			message = service.OpenAIImagesInsufficientBalanceMessage
+		}
+		service.SetOpsUpstreamError(c, failoverErr.StatusCode, message, "")
+		copyFailoverRetryAfter(c, failoverErr.ResponseHeaders)
+		if h.applyOpenAIFailoverPassthroughRule(c, failoverErr.StatusCode, failoverErr.ResponseBody, streamStarted) {
+			return
+		}
+		h.handleStreamingAwareErrorWithCode(c, status, "upstream_error", service.OpenAIImagesInsufficientBalanceCode, message, streamStarted, false)
+		return
+	}
 	if failoverErr.IsOpenAIRequestBodyTooLarge() {
 		// An operator-configured passthrough rule wins over the built-in body
 		// limit mapping below. Failover on 413 exists because different
@@ -511,7 +528,7 @@ func (h *OpenAIGatewayHandler) handleStreamingAwareErrorWithCode(
 			}
 		}
 		if inboundIsOpenAIImages(c) {
-			if writeOpenAIImagesProxyErrorSSE(c, errType, message) {
+			if writeOpenAIImagesProxyErrorSSE(c, errType, code, message) {
 				return
 			}
 		}
@@ -564,7 +581,7 @@ func inboundIsOpenAIImages(c *gin.Context) bool {
 	return endpoint == EndpointImagesGenerations || endpoint == EndpointImagesEdits
 }
 
-func writeOpenAIImagesProxyErrorSSE(c *gin.Context, errType, message string) bool {
+func writeOpenAIImagesProxyErrorSSE(c *gin.Context, errType, code, message string) bool {
 	if c == nil || c.Writer == nil {
 		return false
 	}
@@ -577,7 +594,14 @@ func writeOpenAIImagesProxyErrorSSE(c *gin.Context, errType, message string) boo
 		eventName = "upstream_error"
 	}
 	setSSEResponseHeaders(c)
-	payload := `{"error":{"type":` + strconv.Quote(errType) + `,"message":` + strconv.Quote(message) + `}}`
+	details := gin.H{"type": errType, "message": message}
+	if code != "" {
+		details["code"] = code
+	}
+	payload, err := json.Marshal(gin.H{"error": details})
+	if err != nil {
+		return false
+	}
 	if _, err := fmt.Fprintf(c.Writer, "event: %s\ndata: %s\n\n", eventName, payload); err != nil {
 		_ = c.Error(err)
 		return false

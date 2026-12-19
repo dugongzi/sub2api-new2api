@@ -976,7 +976,11 @@ func (s *OpenAIGatewayService) forwardOpenAIImagesAPIKey(
 				Kind:               "failover",
 				Message:            OpenAIImagesInsufficientBalanceMessage,
 			})
-			s.coolOpenAIImagesInsufficientBalance(upstreamCtx, account)
+			stateCtx, cancel := openAIAccountStateContext(upstreamCtx)
+			defer cancel()
+			if !s.autoDisableOnUpstreamInsufficientBalance(stateCtx, account, resp.StatusCode, respBody) {
+				s.coolOpenAIImagesInsufficientBalance(stateCtx, account)
+			}
 			return nil, newOpenAIImagesInsufficientBalanceFailoverError(resp.StatusCode, resp.Header, respBody)
 		}
 		if s.shouldFailoverOpenAIUpstreamResponse(resp.StatusCode, upstreamMsg, respBody) {

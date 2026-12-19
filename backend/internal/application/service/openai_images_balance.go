@@ -39,8 +39,12 @@ func hasOpenAIImagesInsufficientBalance(value any, depth int) bool {
 			if text, ok := child.(string); ok {
 				normalizedValue := strings.ToLower(strings.Trim(strings.TrimSpace(text), "."))
 				switch normalizedKey {
-				case "errorkey", "error_key", "code":
+				case "errorkey", "error_key":
 					if normalizedValue == OpenAIImagesInsufficientBalanceCode {
+						return true
+					}
+				case "code", "error_code", "status", "type":
+					if isDirectInsufficientBalanceMarker(normalizedValue) {
 						return true
 					}
 				}
@@ -69,7 +73,7 @@ func isOpenAIImagesErrorContainer(key string) bool {
 }
 
 func (s *OpenAIGatewayService) coolOpenAIImagesInsufficientBalance(ctx context.Context, account *Account) {
-	if s == nil || s.accountRepo == nil || account == nil {
+	if s == nil || s.accountRepo == nil || account == nil || account.IsPoolMode() {
 		return
 	}
 	now := time.Now()
@@ -86,7 +90,7 @@ func newOpenAIImagesInsufficientBalanceFailoverError(statusCode int, headers htt
 		ResponseHeaders:   headers.Clone(),
 		ResponseBody:      body,
 		Reason:            OpenAIImagesInsufficientBalanceReason,
-		ClientStatusCode:  402,
+		ClientStatusCode:  http.StatusPaymentRequired,
 		ClientMessage:     OpenAIImagesInsufficientBalanceMessage,
 		NextAccountAction: NextAccountRetry,
 	}

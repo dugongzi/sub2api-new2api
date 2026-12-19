@@ -32,9 +32,20 @@ func (r *openAIImagesBalanceRepo) SetModelRateLimit(_ context.Context, _ int64, 
 	return nil
 }
 
-type openAIImagesBalanceUpstream struct{ HTTPUpstream }
+type openAIImagesBalanceUpstream struct {
+	HTTPUpstream
+	status int
+	body   string
+}
 
-func (openAIImagesBalanceUpstream) Do(*http.Request, string, int64, int) (*http.Response, error) {
+func (u openAIImagesBalanceUpstream) Do(*http.Request, string, int64, int) (*http.Response, error) {
+	if u.status != 0 {
+		return &http.Response{
+			StatusCode: u.status,
+			Header:     http.Header{"Retry-After": []string{"23"}},
+			Body:       io.NopCloser(bytes.NewBufferString(u.body)),
+		}, nil
+	}
 	return &http.Response{
 		StatusCode: http.StatusBadGateway,
 		Header: http.Header{
@@ -89,6 +100,9 @@ func TestForwardOpenAIImagesAPIKey_ClassifiesWrappedBalanceBeforeTransientFailov
 }
 
 func TestOpenAIImagesInsufficientBalanceDetectionRejectsUnstructuredAndEchoedText(t *testing.T) {
+	require.True(t, isOpenAIImagesInsufficientBalance([]byte(`{"error":{"type":"billing_hard_limit_reached"}}`)))
+	require.True(t, isOpenAIImagesInsufficientBalance([]byte(`{"error":{"error_code":"insufficient_credits"}}`)))
+	require.False(t, isOpenAIImagesInsufficientBalance([]byte(`{"error":{"code":"insufficient_quota"}}`)))
 	require.True(t, isOpenAIImagesInsufficientBalance([]byte(`{"errorKey":"insufficient_balance"}`)))
 	require.True(t, isOpenAIImagesInsufficientBalance([]byte(`{"error":{"cause":{"errorKey":"insufficient_balance"}}}`)))
 	require.True(t, isOpenAIImagesInsufficientBalance([]byte(`{"error":{"details":[{"code":"insufficient_balance"}]}}`)))
@@ -104,4 +118,45 @@ func TestOpenAIImagesInsufficientBalanceDetectionRejectsUnstructuredAndEchoedTex
 	require.False(t, isOpenAIImagesInsufficientBalance([]byte(`{"request":{"prompt":"show the words insufficient_balance"}}`)))
 	require.False(t, isOpenAIImagesInsufficientBalance([]byte(`{"request":{"errorKey":"insufficient_balance"}}`)))
 	require.False(t, isOpenAIImagesInsufficientBalance([]byte(`{"message":"the prompt mentioned insufficient credit balance yesterday"}`)))
+}
+
+func TestOpenAIImagesBalanceDisablingAndPoolMode(t *testing.T) {
+	for _, pool := range []bool{false, true} {
+		cooldowns := &openAIImagesBalanceRepo{}
+		accounts := &insufficientBalanceAccountRepoStub{}
+		svc := &OpenAIGatewayService{
+			accountRepo: cooldowns, cfg: &config.Config{},
+			rateLimitService: &RateLimitService{accountRepo: accounts},
+			httpUpstream: openAIImagesBalanceUpstream{
+				status: http.StatusBadRequest,
+				body:   `{"error":{"code":"insufficient_balance","message":"Insufficient balance"}}`,
+			},
+		}
+		account := &Account{
+			ID: 8, Platform: PlatformOpenAI, Type: AccountTypeAPIKey, Status: StatusActive, Schedulable: true,
+			Credentials: map[string]any{"api_key": "test-key", "base_url": "https://images.example.test", "pool_mode": pool},
+			Extra:       map[string]any{AutoDisableOnUpstreamInsufficientBalanceExtraKey: true},
+		}
+		body := []byte(`{"model":"gpt-image-1","prompt":"cat"}`)
+		c, _ := gin.CreateTestContext(httptest.NewRecorder())
+		c.Request = httptest.NewRequest(http.MethodPost, "/v1/images/generations", bytes.NewReader(body))
+		parsed := &OpenAIImagesRequest{Model: "gpt-image-1", Endpoint: openAIImagesGenerationsEndpoint, ContentType: "application/json", N: 1}
+		_, err := svc.ForwardImages(t.Context(), c, account, body, parsed, "")
+		var failure *UpstreamFailoverError
+		require.ErrorAs(t, err, &failure)
+		require.True(t, failure.ShouldRetryNextAccount())
+		require.Equal(t, http.StatusPaymentRequired, failure.ClientStatusCode)
+		require.Equal(t, OpenAIImagesInsufficientBalanceReason, failure.Reason)
+		require.Equal(t, "23", failure.ResponseHeaders.Get("Retry-After"))
+		require.False(t, c.Writer.Written())
+		require.Empty(t, cooldowns.scope)
+		require.False(t, account.isRateLimitActiveForKey(openAIImageGenerationRateLimitKey))
+		if pool {
+			require.Zero(t, accounts.setSchedulableCalls)
+		} else {
+			require.Equal(t, 1, accounts.setSchedulableCalls)
+			require.Equal(t, account.ID, accounts.lastSchedulableID)
+			require.False(t, accounts.lastSchedulable)
+		}
+	}
 }
