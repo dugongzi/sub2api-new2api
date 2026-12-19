@@ -96,7 +96,7 @@ describe('settings gateway resilience modularization', () => {
         `import ${card.component} from './gateway-resilience/${card.file}'`,
       )
       expect(panelSource).toContain(`<!-- ${card.marker} -->`)
-      const position = panelSource.indexOf(`<${card.component} />`)
+      const position = panelSource.indexOf(`<${card.component} `)
       expect(position).toBeGreaterThan(previousPosition)
       previousPosition = position
     }

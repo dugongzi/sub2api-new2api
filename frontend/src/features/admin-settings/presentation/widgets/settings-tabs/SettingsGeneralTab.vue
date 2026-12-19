@@ -1,7 +1,7 @@
 <template>
         <div class="space-y-6">
           <!-- Site Settings -->
-          <div class="card">
+          <div data-settings-section="site-basic" class="card">
             <div
               class="border-b border-gray-100 px-6 py-4 dark:border-dark-700"
             >
@@ -84,7 +84,7 @@
               </div>
 
               <!-- Global Table Preferences -->
-              <div class="border-t border-gray-100 pt-4 dark:border-dark-700">
+              <div data-settings-section="site-table-endpoints" class="border-t border-gray-100 pt-4 dark:border-dark-700">
                 <h3 class="text-sm font-medium text-gray-900 dark:text-white">
                   {{ t("admin.settings.site.tablePreferencesTitle") }}
                 </h3>
@@ -263,7 +263,7 @@
               </div>
 
               <!-- Contact Info -->
-              <div>
+              <div data-settings-section="site-display">
                 <label
                   class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
                 >
@@ -372,9 +372,9 @@
             </div>
           </div>
 
-          <SettingsFrontendAssetsCard v-if="auth.isAdmin" />
+          <SettingsFrontendAssetsCard data-settings-section="frontend-assets" v-if="auth.isAdmin" />
           <!-- Custom Menu Items -->
-          <div class="card">
+          <div data-settings-section="custom-menu" class="card">
             <div
               class="border-b border-gray-100 px-6 py-4 dark:border-dark-700"
             >

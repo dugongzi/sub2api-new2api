@@ -1,8 +1,8 @@
 import { normalizeRechargeBonusTiers, normalizeRechargeBonusMode } from '@/features/billing/rechargeBonus'
 import { useAuthStore } from "@/features/auth";
-import { computed, onMounted, reactive, ref, watch } from "vue";
+import { computed, onMounted, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { useRoute, useRouter } from "vue-router";
+import { useSettingsTabsNavigation, type SettingsTab } from "./useSettingsTabsNavigation";
 import { useClipboard } from "@/common/composables/useClipboard";
 import {
   isStepUpBlocked,
@@ -57,8 +57,7 @@ import { useSettingsStructuredEditors } from "./useSettingsStructuredEditors";
 import { useSettingsWebSearch } from "./useSettingsWebSearch";
 export function useSettingsPage() {
   const { t, locale } = useI18n();
-  const route = useRoute();
-  const router = useRouter();
+
   const appStore = useAppStore();
   // 关闭 step-up 开关是敏感操作：后端返回 STEP_UP_REQUIRED 时弹 TOTP 码重试
   const settingsStepUp = useStepUp();
@@ -81,120 +80,14 @@ export function useSettingsPage() {
       : "https://github.com/DR-lin-eng/sub2api-no2api/blob/main/docs/PAYMENT.md#supported-payment-methods",
   );
 
-  const settingsTabKeys = [
-    "general",
-    "agreement",
-    "features",
-    "security",
-    "users",
-    "permission-groups",
-    "gateway",
-    "performance",
-    "payment",
-    "email",
-    "notifications",
-    "backup",
-  ] as const;
-  type SettingsTab = (typeof settingsTabKeys)[number];
-
-  function resolveSettingsTab(value: unknown): SettingsTab {
-    if (value === "notifications" && !useAuthStore().isAdmin) return "general";
-    return typeof value === "string" &&
-      settingsTabKeys.includes(value as SettingsTab)
-      ? (value as SettingsTab)
-      : "general";
-  }
-
-  const activeTab = ref<SettingsTab>(resolveSettingsTab(route.query.tab));
-  const panelRateLimitSettingsMounted = ref(activeTab.value === "security");
   const authStore = useAuthStore();
-  const settingsTabs = [
-    { key: "general" as SettingsTab, icon: "home" as const },
-    { key: "agreement" as SettingsTab, icon: "document" as const },
-    { key: "features" as SettingsTab, icon: "bolt" as const },
-    { key: "security" as SettingsTab, icon: "shield" as const },
-    { key: "users" as SettingsTab, icon: "user" as const },
-    ...(authStore.isAdmin ? [{ key: "permission-groups" as SettingsTab, icon: "shield" as const }] : []),
-    { key: "gateway" as SettingsTab, icon: "server" as const },
-    { key: "performance" as SettingsTab, icon: "bolt" as const },
-    { key: "payment" as SettingsTab, icon: "creditCard" as const },
-    { key: "email" as SettingsTab, icon: "mail" as const },
-    ...(authStore.isAdmin ? [{ key: "notifications" as SettingsTab, icon: "bell" as const }] : []),
-    { key: "backup" as SettingsTab, icon: "database" as const },
-  ];
-
-  const settingsTabKeyboardActions = {
-    ArrowLeft: -1,
-    ArrowUp: -1,
-    ArrowRight: 1,
-    ArrowDown: 1,
-    Home: "first",
-    End: "last",
-  } as const;
-
-  function selectSettingsTab(tab: SettingsTab): void {
-    if (tab === "security") {
-      panelRateLimitSettingsMounted.value = true;
-    }
-    activeTab.value = tab;
-    if (route.query.tab !== tab) {
-      void router.replace({
-        query: {
-          ...route.query,
-          tab,
-        },
-      });
-    }
-  }
-
-  watch(
-    () => route.query.tab,
-    (tab) => {
-      const nextTab = resolveSettingsTab(tab);
-      activeTab.value = nextTab;
-      if (nextTab === "security") {
-        panelRateLimitSettingsMounted.value = true;
-      }
-    },
-  );
-
-  function focusSettingsTab(tab: SettingsTab): void {
-    window.requestAnimationFrame(() => {
-      document.getElementById(`settings-tab-${tab}`)?.focus();
-    });
-  }
-
-  function handleSettingsTabKeydown(event: KeyboardEvent, tab: SettingsTab): void {
-    const action =
-      settingsTabKeyboardActions[
-        event.key as keyof typeof settingsTabKeyboardActions
-      ];
-    if (action === undefined) {
-      return;
-    }
-
-    event.preventDefault();
-    const currentIndex = settingsTabs.findIndex((item) => item.key === tab);
-    let nextIndex = currentIndex < 0 ? 0 : currentIndex;
-
-    if (action === "first") {
-      nextIndex = 0;
-    } else if (action === "last") {
-      nextIndex = settingsTabs.length - 1;
-    } else {
-      nextIndex =
-        (nextIndex + action + settingsTabs.length) % settingsTabs.length;
-    }
-
-    const nextTab = settingsTabs[nextIndex]?.key;
-    if (!nextTab) {
-      return;
-    }
-
-    selectSettingsTab(nextTab);
-    focusSettingsTab(nextTab);
-  }
-
+  const loadedTabData = new Set<SettingsTab>();
+  const { activeTab, mountedTabs, panelRateLimitSettingsMounted, selectSettingsTab, settingsTabs,
+    handleSettingsTabKeydown, requestedSectionId, updateSettingsSectionQuery } = useSettingsTabsNavigation({
+    isAdmin: () => authStore.isAdmin,
+    onActivateTab: (tab) => { if (!loading.value && !loadFailed.value) ensureTabDataLoaded(tab); },
+  });
+  const loadErrorMessage = ref("");
   const { copyToClipboard } = useClipboard();
 
   const loading = ref(true);
@@ -511,7 +404,7 @@ export function useSettingsPage() {
   } = useSettingsGatewayPolicies()
   const { addWebSearchProvider, apiKeyVisible, copyApiKey, expandedProviders, formatSubscribedAt, loadWebSearchConfig, openTestDialog, parseSubscribedAt, quotaPercentage, removeWebSearchProvider, resetWebSearchUsage, saveWebSearchConfig, testWebSearchProvider, toggleProviderExpand, webSearchConfig, webSearchProxies, wsTestDialogOpen, wsTestLoading, wsTestQuery, wsTestResult } = useSettingsWebSearch()
   const { allPaymentTypes, cancelRateLimitModeOptions, cancelRateLimitUnitOptions, confirmDeleteProvider, editingProvider, enabledProviderKeyOptions, handleDeleteProvider, handleReorderProviders, handleSaveProvider, handleToggleField, handleToggleType, hasAnyPaymentTypeEnabled, isPaymentTypeEnabled, loadBalanceOptions, loadProviders, openCreateProvider, openEditProvider, providerDialogRef, providerKeyOptions, providerSaving, providers, providersLoading, showDeleteProviderDialog, showProviderDialog, togglePaymentType } = useSettingsPaymentProviders(form, saveSettings)
-  const { affiliateBatchModal, affiliateConfirmDialog, affiliateModal, affiliateModalCanSubmit, affiliateState, askResetAffiliateUser, cancelAffiliateConfirm, changeAffiliatePage, clearSelectedAffiliateUser, closeAffiliateModal, handleAffiliateConfirm, onAffiliateSearchInput, onAffiliateUserSearchInput, openAffiliateBatchModal, openAffiliateModal, selectAffiliateUser, submitAffiliateBatchModal, submitAffiliateModal, toggleAffiliateSelect, toggleAffiliateSelectAll } = useSettingsAffiliate(form)
+  const { affiliateBatchModal, affiliateConfirmDialog, affiliateModal, affiliateModalCanSubmit, affiliateState, askResetAffiliateUser, cancelAffiliateConfirm, changeAffiliatePage, clearSelectedAffiliateUser, closeAffiliateModal, handleAffiliateConfirm, onAffiliateSearchInput, onAffiliateUserSearchInput, openAffiliateBatchModal, openAffiliateModal, selectAffiliateUser, submitAffiliateBatchModal, submitAffiliateModal, toggleAffiliateSelect, toggleAffiliateSelectAll } = useSettingsAffiliate(form, () => mountedTabs.has("features"))
 
   async function loadSettings() {
     loading.value = true;
@@ -663,10 +556,10 @@ export function useSettingsPage() {
         openaiFastPolicyLoaded.value = true;
       }
 
-      // Load web search emulation config separately
-      await loadWebSearchConfig();
+      ensureTabDataLoaded(activeTab.value);
     } catch (error: unknown) {
       loadFailed.value = true;
+      loadErrorMessage.value = extractApiErrorMessage(error, t("admin.settings.failedToLoad"));
       appStore.showError(
         extractApiErrorMessage(error, t("admin.settings.failedToLoad")),
       );
@@ -813,7 +706,7 @@ export function useSettingsPage() {
       });
 
       // Save web search emulation config separately (errors handled internally)
-      const wsOk = await saveWebSearchConfig();
+      const wsOk = !loadedTabData.has("gateway") || await saveWebSearchConfig();
       // Refresh cached settings so sidebar/header update immediately
       await appStore.fetchPublicSettings(true);
       await adminSettingsStore.fetch(true);
@@ -906,28 +799,35 @@ export function useSettingsPage() {
     }
   }
 
-  onMounted(() => {
-    loadSettings();
-    loadSubscriptionGroups();
-    loadAdminApiKey();
-    loadScopedAdminApiKeys();
-    loadUpstreamBillingProbeSettings();
-    loadOllamaCloudUsageSettings();
-    loadOAuth401CleanupSettings();
-    loadOverloadCooldownSettings();
-    loadRateLimit429CooldownSettings();
-    loadGlobalTempUnschedulableSettings();
-    loadCodexSimulationSettings();
-    loadStreamTimeoutSettings();
-    loadRectifierSettings();
-    loadBetaPolicySettings();
-    loadProviders();
-  });
+  function ensureTabDataLoaded(tab: SettingsTab) {
+    if (loadedTabData.has(tab)) return;
+    loadedTabData.add(tab);
+    if (tab === "users") void loadSubscriptionGroups();
+    if (tab === "security" && authStore.isAdmin) {
+      void loadAdminApiKey();
+      void loadScopedAdminApiKeys();
+    }
+    if (tab === "payment") void loadProviders();
+    if (tab === "gateway") {
+      void loadWebSearchConfig();
+      void loadUpstreamBillingProbeSettings();
+      void loadOllamaCloudUsageSettings();
+      void loadOAuth401CleanupSettings();
+      void loadOverloadCooldownSettings();
+      void loadRateLimit429CooldownSettings();
+      void loadGlobalTempUnschedulableSettings();
+      void loadCodexSimulationSettings();
+      void loadStreamTimeoutSettings();
+      void loadRectifierSettings();
+      void loadBetaPolicySettings();
+    }
+  }
 
+  onMounted(() => { void loadSettings(); });
 
   return {
     ...headerEditor,
-    activeTab,
+    activeTab, mountedTabs, requestedSectionId, updateSettingsSectionQuery, loadErrorMessage, retryLoadSettings: loadSettings,
     aliyunCaptchaRegionOptions,
 		tencentCaptchaRegionOptions,
     addAuthSourceDefaultSubscription,

@@ -7,7 +7,7 @@ import { useAppStore } from '@/core/stores/appStore'
 interface AffiliateSettingsForm {
   affiliate_enabled: boolean
 }
-export function useSettingsAffiliate(form: AffiliateSettingsForm) {
+export function useSettingsAffiliate(form: AffiliateSettingsForm, isMounted: () => boolean = () => true) {
   const { t } = useI18n()
   const appStore = useAppStore()
 
@@ -356,7 +356,7 @@ export function useSettingsAffiliate(form: AffiliateSettingsForm) {
   // after the settings load — so this fires either when the saved value is
   // truthy on first paint, or when the admin manually toggles it on.
   watch(
-    () => form.affiliate_enabled,
+    () => isMounted() && form.affiliate_enabled,
     (enabled, prev) => {
       if (enabled && !prev) {
         loadAffiliateUsers();

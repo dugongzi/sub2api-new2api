@@ -149,6 +149,7 @@ export function useSettingsWebSearch() {
     }
   }
 
+  let loaded = false;
   async function loadWebSearchConfig() {
     try {
       const [resp, proxiesResp] = await Promise.all([
@@ -160,9 +161,11 @@ export function useSettingsWebSearch() {
         webSearchConfig.providers = resp.providers || [];
       }
       webSearchProxies.value = proxiesResp.items || [];
+      loaded = true;
     } catch (err: unknown) {
       // 404 is expected when config hasn't been created yet; show error for other failures
       const status = (err as { status?: number })?.status;
+      loaded = status === 404;
       if (status !== 404 && status !== undefined) {
         appStore.showError(extractApiErrorMessage(err, t("common.error")));
       }
@@ -170,6 +173,7 @@ export function useSettingsWebSearch() {
   }
 
   async function saveWebSearchConfig(): Promise<boolean> {
+    if (!loaded) return true;
     try {
       for (const p of webSearchConfig.providers) {
         const raw = p.quota_limit;

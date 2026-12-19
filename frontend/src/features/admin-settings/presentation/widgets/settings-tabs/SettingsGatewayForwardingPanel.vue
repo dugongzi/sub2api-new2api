@@ -2,7 +2,7 @@
 <div class="space-y-6">
     <SettingsCNYPricingCard />
     <!-- Gateway Forwarding Behavior -->
-    <div class="card">
+    <div data-settings-section="gateway-forwarding" class="card">
       <div
         class="border-b border-gray-100 px-6 py-4 dark:border-dark-700"
       >
@@ -692,7 +692,7 @@
     </div>
 
     <!-- Web Search Emulation -->
-    <div class="card">
+    <div data-settings-section="gateway-web-search" class="card">
       <div
         class="border-b border-gray-100 px-6 py-4 dark:border-dark-700"
       >
@@ -1128,7 +1128,7 @@
     </div>
 
   <!-- Usage Records Settings -->
-  <div class="card">
+  <div data-settings-section="gateway-usage-records" class="card">
     <div class="border-b border-gray-100 px-6 py-4 dark:border-dark-700">
       <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
         {{ t('admin.settings.usageRecords.title') }}

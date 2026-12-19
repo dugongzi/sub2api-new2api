@@ -1,7 +1,7 @@
 <template>
         <div class="space-y-6">
           <!-- Payment System Settings -->
-          <div class="card">
+          <div data-settings-section="payment-basic" class="card">
             <div
               class="border-b border-gray-100 px-6 py-4 dark:border-dark-700"
             >
@@ -87,7 +87,7 @@
                   </div>
                 </div>
                 <!-- Row 2: Balance toggle + amounts -->
-                <div class="grid grid-cols-2 gap-3 sm:grid-cols-5">
+                <div data-settings-section="payment-methods" class="grid grid-cols-2 gap-3 sm:grid-cols-5">
                   <div>
                     <label class="input-label">{{
                       t("admin.settings.payment.minAmount")
@@ -531,14 +531,14 @@
           </div>
 
           <!-- 充值优惠阶梯（独立卡片，与服务商管理同级） -->
-          <div v-if="form.payment_enabled" class="card p-6 space-y-4">
+          <div data-settings-section="payment-recharge-bonus" v-if="form.payment_enabled" class="card p-6 space-y-4">
             <h2 class="text-lg font-semibold">{{ t('admin.settings.payment.rechargeBonus.label') }}</h2>
             <div class="flex items-center justify-between"><label>{{ t('admin.settings.payment.rechargeBonus.enabled') }}</label><Toggle v-model="form.payment_recharge_bonus_enabled" /></div>
             <p class="text-sm text-amber-700 dark:text-amber-300">{{ t('admin.settings.payment.rechargeBonus.rolloutHint') }}</p>
             <RechargeBonusTierEditor v-model="form.payment_recharge_bonus_tiers" v-model:mode="form.payment_recharge_bonus_mode" v-model:notice="form.payment_recharge_bonus_notice" />
           </div>
           <!-- Provider Management -->
-          <PaymentProviderList
+          <PaymentProviderList data-settings-section="payment-providers"
             v-if="form.payment_enabled"
             :providers="providers"
             :loading="providersLoading"

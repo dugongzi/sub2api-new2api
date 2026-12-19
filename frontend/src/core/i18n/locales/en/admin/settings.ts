@@ -1,3 +1,4 @@
+import sectionNav from './settings.sectionNav'
 import openaiImagesCooldown from './settings.openaiImagesCooldown'
 import pricingUsage from './settings.pricing-usage'
 import gatewayForwardingMessages from './settings.gateway-forwarding'
@@ -1095,7 +1096,7 @@ export default {
         saved: '429 default cooldown settings saved',
         saveFailed: 'Failed to save 429 default cooldown settings'
       },
-      openaiImagesCooldown,
+      sectionNav, openaiImagesCooldown,
       oauth401Cleanup: {
         title: 'OAuth Account Failure Handling',
         description: 'Configure account cleanup and workspace revocation for upstream 401 errors and OpenAI workspace deactivation errors',

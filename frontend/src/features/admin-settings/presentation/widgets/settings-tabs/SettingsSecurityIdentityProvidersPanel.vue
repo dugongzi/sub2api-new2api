@@ -1,19 +1,19 @@
 <template>
 <div class="space-y-6">
   <!-- LinuxDo Connect OAuth 登录 -->
-  <SettingsIdentityLinuxDoCard />
+  <SettingsIdentityLinuxDoCard data-settings-section="security-identity-linuxdo" />
 
   <!-- GitHub / Google 邮箱快捷登录 -->
-  <SettingsIdentityEmailOAuthCard />
+  <SettingsIdentityEmailOAuthCard data-settings-section="security-identity-email-oauth" />
 
   <!-- WeChat Connect OAuth 登录 -->
-  <SettingsIdentityWeChatCard />
+  <SettingsIdentityWeChatCard data-settings-section="security-identity-wechat" />
 
   <!-- DingTalk Connect OAuth 登录 -->
-  <SettingsIdentityDingTalkCard />
+  <SettingsIdentityDingTalkCard data-settings-section="security-identity-dingtalk" />
 
   <!-- Generic OIDC OAuth 登录 -->
-  <SettingsIdentityOIDCCard />
+  <SettingsIdentityOIDCCard data-settings-section="security-identity-oidc" />
 </div>
 </template>
 

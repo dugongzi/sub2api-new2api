@@ -1,32 +1,32 @@
 <template>
   <div class="space-y-6">
     <!-- Codex OAuth A/B Simulation Settings -->
-    <SettingsCodexSimulationCard />
+    <SettingsCodexSimulationCard data-settings-section="gateway-codex-simulation" />
 
     <!-- Global Temporary Unschedulable Settings -->
-    <SettingsGlobalTempUnschedulableCard />
+    <SettingsGlobalTempUnschedulableCard data-settings-section="gateway-temp-unschedulable" />
 
     <!-- Overload Cooldown (529) Settings -->
-    <SettingsOverloadCooldownCard />
+    <SettingsOverloadCooldownCard data-settings-section="gateway-overload-529" />
 
     <!-- Rate Limit Cooldown (429) Settings -->
-    <SettingsRateLimit429CooldownCard />
+    <SettingsRateLimit429CooldownCard data-settings-section="gateway-ratelimit-429" />
     <SettingsOpenAIImagesCooldownCard />
 
     <!-- OAuth 401 Cleanup Settings -->
-    <SettingsOAuth401CleanupCard />
+    <SettingsOAuth401CleanupCard data-settings-section="gateway-oauth-401" />
 
     <!-- Stream Timeout Settings -->
-    <SettingsStreamTimeoutCard />
+    <SettingsStreamTimeoutCard data-settings-section="gateway-stream-timeout" />
 
     <!-- Request Rectifier Settings -->
-    <SettingsRequestRectifierCard />
+    <SettingsRequestRectifierCard data-settings-section="gateway-rectifier" />
 
     <!-- Beta Policy Settings -->
-    <SettingsBetaPolicyCard />
+    <SettingsBetaPolicyCard data-settings-section="gateway-beta-policy" />
 
     <!-- OpenAI Fast/Flex Policy Settings -->
-    <SettingsOpenAIFastPolicyCard />
+    <SettingsOpenAIFastPolicyCard data-settings-section="gateway-openai-fast-policy" />
   </div>
 </template>
 

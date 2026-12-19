@@ -56,7 +56,7 @@ describe('settings identity providers modularization', () => {
       expect(panelSource).toContain(
         `import ${card.component} from './identity-providers/${card.file}'`,
       )
-      const position = panelSource.indexOf(`<${card.component} />`)
+      const position = panelSource.indexOf(`<${card.component} `)
       expect(position).toBeGreaterThan(previousPosition)
       previousPosition = position
     }
@@ -79,7 +79,7 @@ describe('settings identity providers modularization', () => {
   })
 
   it('reconstructs the exact pre-split template including bindings and card order', () => {
-    let reconstructed = templateSource(panelSource)
+    let reconstructed = templateSource(panelSource).replace(/ data-settings-section="[^"]+"/g, '')
     for (const card of cards) {
       const source = readTabSource(`identity-providers/${card.file}`)
       reconstructed = reconstructed.replace(

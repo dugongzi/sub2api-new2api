@@ -1,5 +1,5 @@
 <template>
-        <div class="space-y-6">
+        <div data-settings-section="performance-stream" class="space-y-6">
           <div class="card">
             <div class="border-b border-gray-100 px-6 py-4 dark:border-dark-700">
               <h2 class="text-lg font-semibold text-gray-900 dark:text-white">

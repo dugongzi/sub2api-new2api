@@ -825,6 +825,7 @@ async function openPaymentTab(wrapper: ReturnType<typeof mountView>) {
 
   expect(paymentTabButton).toBeDefined();
   await paymentTabButton?.trigger("click");
+  await vi.dynamicImportSettled();
   await flushPromises();
 }
 
@@ -835,6 +836,7 @@ async function openSecurityTab(wrapper: ReturnType<typeof mountView>) {
 
   expect(securityTabButton).toBeDefined();
   await securityTabButton?.trigger("click");
+  await vi.dynamicImportSettled();
   await flushPromises();
 }
 
@@ -845,6 +847,7 @@ async function openGeneralTab(wrapper: ReturnType<typeof mountView>) {
 
   expect(generalTabButton).toBeDefined();
   await generalTabButton?.trigger("click");
+  await vi.dynamicImportSettled();
   await flushPromises();
 }
 
@@ -855,6 +858,7 @@ async function openFeaturesTab(wrapper: ReturnType<typeof mountView>) {
 
   expect(featuresTabButton).toBeDefined();
   await featuresTabButton?.trigger("click");
+  await vi.dynamicImportSettled();
   await flushPromises();
 }
 
@@ -865,6 +869,7 @@ async function openGatewayTab(wrapper: ReturnType<typeof mountView>) {
 
   expect(gatewayTabButton).toBeDefined();
   await gatewayTabButton?.trigger("click");
+  await vi.dynamicImportSettled();
   await flushPromises();
 }
 
@@ -875,6 +880,7 @@ async function openUsersTab(wrapper: ReturnType<typeof mountView>) {
 
   expect(usersTabButton).toBeDefined();
   await usersTabButton?.trigger("click");
+  await vi.dynamicImportSettled();
   await flushPromises();
 }
 
@@ -885,6 +891,7 @@ async function openPerformanceTab(wrapper: ReturnType<typeof mountView>) {
 
   expect(performanceTabButton).toBeDefined();
   await performanceTabButton?.trigger("click");
+  await vi.dynamicImportSettled();
   await flushPromises();
 }
 
@@ -1742,6 +1749,7 @@ describe("admin SettingsView payment visible method controls", () => {
     const wrapper = mountView();
     await flushPromises();
 
+    await openGatewayTab(wrapper);
     await wrapper.find("form").trigger("submit.prevent");
     await flushPromises();
 
@@ -1900,6 +1908,7 @@ describe("admin SettingsView payment visible method controls", () => {
       openai_advanced_scheduler_enabled: weighted, openai_oauth_scheduling_rate_multiplier: null });
     const wrapper = mountView();
     await flushPromises();
+    await openGatewayTab(wrapper);
     const input = wrapper.get<HTMLInputElement>('[data-testid="openai-oauth-scheduling-rate-multiplier"]');
     expect(input.element.value).toBe("");
     for (const [value, expected] of [["0", 0], ["", null]] as const) {
@@ -1928,6 +1937,7 @@ describe("admin SettingsView payment visible method controls", () => {
     }));
     const wrapper = mountView();
     await flushPromises();
+    await openGatewayTab(wrapper);
     const input = wrapper.get<HTMLInputElement>('[data-testid="openai-oauth-scheduling-rate-multiplier"]');
     expect(input.element.value).toBe("0.7");
     await wrapper.get("form").trigger("submit.prevent");
@@ -2754,6 +2764,7 @@ describe("admin SettingsView payment visible method controls", () => {
     const wrapper = mountView();
 
     await flushPromises();
+    await openGatewayTab(wrapper);
 
     expect(wrapper.text()).toContain("OpenAI 实验调度策略");
     expect(wrapper.text()).toContain(
@@ -2852,6 +2863,7 @@ describe("admin SettingsView payment visible method controls", () => {
     const wrapper = mountView();
 
     await flushPromises();
+    await openGatewayTab(wrapper);
     expect(
       wrapper.find('[data-testid="openai-oauth-scheduling-rate-multiplier"]').exists(),
     ).toBe(false);
@@ -2950,6 +2962,7 @@ describe("admin SettingsView payment visible method controls", () => {
     const wrapper = mountView();
 
     await flushPromises();
+    await openGatewayTab(wrapper);
     expect(wrapper.text()).toContain("实验高性能调度引擎");
     expect(wrapper.text()).toContain("当前使用旧版");
     expect(wrapper.text()).toContain("调度快19倍");

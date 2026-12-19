@@ -1,10 +1,10 @@
 <template>
   <div class="space-y-6">
-    <SettingsSecurityApiKeysPanel />
+    <SettingsSecurityApiKeysPanel v-if="authStore.isAdmin" />
     <SettingsAdminAccessKeysPanel v-if="authStore.isAdmin && activeTab === 'security'" :step-up="settingsStepUp" />
     <SettingsSecurityAccessPanel />
     <SettingsSecurityIdentityProvidersPanel />
-    <SettingsOAuth2ProviderPanel v-if="authStore.isAdmin" />
+    <SettingsOAuth2ProviderPanel data-settings-section="security-oauth2-provider" v-if="authStore.isAdmin" />
   </div>
 </template>
 

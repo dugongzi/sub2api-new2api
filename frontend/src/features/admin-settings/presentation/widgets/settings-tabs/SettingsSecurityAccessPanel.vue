@@ -1,7 +1,7 @@
 <template>
 <div class="space-y-6">
   <!-- Registration Settings -->
-  <div class="card">
+  <div data-settings-section="security-registration" class="card">
     <div
       class="border-b border-gray-100 px-6 py-4 dark:border-dark-700"
     >
@@ -323,7 +323,7 @@
   </div>
 
   <!-- API Key IP ACL Settings -->
-  <div class="card">
+  <div data-settings-section="security-ip-acl" class="card">
     <div
       class="border-b border-gray-100 px-6 py-4 dark:border-dark-700"
     >
@@ -462,10 +462,10 @@
     </div>
   </div>
 
-  <PanelRateLimitSettingsCard v-if="panelRateLimitSettingsMounted" />
+  <PanelRateLimitSettingsCard data-settings-section="security-panel-rate-limit" v-if="panelRateLimitSettingsMounted" />
 
   <!-- Authentication bot protection settings -->
-  <div class="card">
+  <div data-settings-section="security-human-verification" class="card">
     <div
       class="border-b border-gray-100 px-6 py-4 dark:border-dark-700"
     >

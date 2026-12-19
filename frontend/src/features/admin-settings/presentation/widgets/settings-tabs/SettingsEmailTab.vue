@@ -22,7 +22,7 @@
           </div>
 
           <!-- SMTP Settings - Only show when email verification is enabled -->
-          <div v-if="form.email_verify_enabled" class="card">
+          <div data-settings-section="email-smtp" v-if="form.email_verify_enabled" class="card">
             <div
               class="flex items-center justify-between border-b border-gray-100 px-6 py-4 dark:border-dark-700"
             >
@@ -185,7 +185,7 @@
           </div>
 
           <!-- Send Test Email - Only show when email verification is enabled -->
-          <div v-if="form.email_verify_enabled" class="card">
+          <div data-settings-section="email-test" v-if="form.email_verify_enabled" class="card">
             <div
               class="border-b border-gray-100 px-6 py-4 dark:border-dark-700"
             >
@@ -252,7 +252,7 @@
           </div>
 
           <!-- 订阅到期提醒 -->
-          <div class="card">
+          <div data-settings-section="email-subscription-expiry" class="card">
             <div
               class="border-b border-gray-100 px-6 py-4 dark:border-dark-700"
             >
@@ -280,10 +280,10 @@
             </div>
           </div>
 
-          <EmailTemplateEditor />
+          <EmailTemplateEditor data-settings-section="email-templates" />
 
           <!-- Balance Low Notification -->
-          <div class="card">
+          <div data-settings-section="email-balance-notify" class="card">
             <div
               class="border-b border-gray-100 px-6 py-4 dark:border-dark-700"
             >
@@ -343,7 +343,7 @@
           </div>
 
           <!-- Account Quota Notification -->
-          <div class="card">
+          <div data-settings-section="email-quota-notify" class="card">
             <div
               class="border-b border-gray-100 px-6 py-4 dark:border-dark-700"
             >

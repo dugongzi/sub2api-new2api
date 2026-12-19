@@ -1,5 +1,5 @@
 <template>
-	        <div class="space-y-6">
+	        <div data-settings-section="login-agreement" class="space-y-6">
 	          <div class="card">
 	            <div class="border-b border-gray-100 px-6 py-4 dark:border-dark-700">
 	              <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">

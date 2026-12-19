@@ -46,7 +46,7 @@ async function openPage() {
     shallow: true,
     global: {
       plugins: [createPinia(), i18n],
-      stubs: { AppLayout: { template: '<main><slot /></main>' }, SettingsGeneralTab: false, SettingsSiteBillingMode: false },
+      stubs: { AppLayout: { template: '<main><slot /></main>' }, SettingsSectionLayout: { template: "<div><slot /><slot name='footer' /></div>" }, SettingsGeneralTab: false, SettingsSiteBillingMode: false },
     },
   })
   await flushPromises()

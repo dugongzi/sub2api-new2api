@@ -67,6 +67,6 @@ describe('安全设置 F6 密钥入口', () => {
     await flushPromises()
 
     expect(mocks.list).not.toHaveBeenCalled()
-    expect(wrapper.findComponent({ name: 'SettingsSecurityApiKeysPanel' }).exists()).toBe(true)
+    expect(wrapper.findComponent({ name: 'SettingsSecurityApiKeysPanel' }).exists()).toBe(isAdmin)
   })
 })

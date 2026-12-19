@@ -1,7 +1,7 @@
 <template>
         <div class="space-y-6">
 
-        <div class="card">
+        <div data-settings-section="feature-channel-monitor" class="card">
           <div class="border-b border-gray-100 px-6 py-4 dark:border-dark-700">
             <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
               {{ t('admin.settings.features.channelMonitor.title') }}
@@ -155,7 +155,7 @@
           </div>
         </div>
 
-        <div class="card">
+        <div data-settings-section="feature-activity-center" class="card">
           <div class="border-b border-gray-100 px-6 py-4 dark:border-dark-700">
             <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
               {{ t('admin.settings.features.activityCenter.title') }}
@@ -179,7 +179,7 @@
           </div>
         </div>
 
-        <div class="card">
+        <div data-settings-section="feature-media-studio" class="card">
           <div class="border-b border-gray-100 px-6 py-4 dark:border-dark-700">
             <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
               {{ t('admin.settings.features.mediaStudio.title') }}
@@ -203,7 +203,7 @@
           </div>
         </div>
 
-        <div class="card">
+        <div data-settings-section="feature-plugin-management" class="card">
           <div class="border-b border-gray-100 px-6 py-4 dark:border-dark-700">
             <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
               {{ t('admin.settings.features.pluginManagement.title') }}
@@ -227,7 +227,7 @@
           </div>
         </div>
 
-        <div class="card">
+        <div data-settings-section="feature-custom-model-config" class="card">
           <div class="border-b border-gray-100 px-6 py-4 dark:border-dark-700">
             <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
               {{ t('admin.settings.features.customModelConfig.title') }}
@@ -251,7 +251,7 @@
           </div>
         </div>
 
-        <div class="card">
+        <div data-settings-section="feature-ipv6-egress" class="card">
           <div class="border-b border-gray-100 px-6 py-4 dark:border-dark-700">
             <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
               {{ t('admin.settings.features.ipv6Egress.title') }}
@@ -275,7 +275,7 @@
           </div>
         </div>
 
-        <div class="card">
+        <div data-settings-section="feature-support-chat" class="card">
           <div class="border-b border-gray-100 px-6 py-4 dark:border-dark-700">
             <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
               {{ t('admin.settings.features.supportChat.title') }}
@@ -334,7 +334,7 @@
           </div>
         </div>
 
-        <div class="card">
+        <div data-settings-section="feature-available-channels" class="card">
           <div class="border-b border-gray-100 px-6 py-4 dark:border-dark-700">
             <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
               {{ t('admin.settings.features.availableChannels.title') }}
@@ -367,7 +367,7 @@
           </div>
         </div>
 
-        <div class="card">
+        <div data-settings-section="feature-model-plaza" class="card">
           <div class="border-b border-gray-100 px-6 py-4 dark:border-dark-700">
             <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
               {{ t('admin.settings.features.modelPlaza.title') }}
@@ -427,7 +427,7 @@
           </div>
         </div>
 
-        <div class="card">
+        <div data-settings-section="feature-risk-control" class="card">
           <div class="border-b border-gray-100 px-6 py-4 dark:border-dark-700">
             <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
               {{ t('admin.settings.features.riskControl.title') }}
@@ -496,7 +496,7 @@
         </div>
 
         <!-- Affiliate (邀请返利) feature card -->
-        <div class="card">
+        <div data-settings-section="feature-affiliate" class="card">
           <div class="border-b border-gray-100 px-6 py-4 dark:border-dark-700">
             <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
               {{ t('admin.settings.features.affiliate.title') }}
