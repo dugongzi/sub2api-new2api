@@ -4,6 +4,7 @@ export const keySetupMessages = {
       useKeyModal: {
         codexModelCatalog: {
           mode: 'Catalog source',
+          off: 'Off (use the client defaults)',
           remote: 'Remote catalog (Codex 0.156.0+)',
           local: 'Local file (older clients)',
           oversized: 'The complete catalog exceeds the 1 MiB remote limit. Local file mode is selected; download it to the configured path.',
@@ -30,6 +31,7 @@ export const keySetupMessages = {
       useKeyModal: {
         codexModelCatalog: {
           mode: '目录来源',
+          off: '关闭（使用客户端默认目录）',
           remote: '远程目录（Codex 0.156.0+）',
           local: '本地文件（旧版客户端）',
           oversized: '完整目录超过远程加载的 1 MiB 限制，已改为本地文件。请下载目录并保存到配置中的路径。',

@@ -17,6 +17,23 @@ export const openAIPlanTypes = [
   'edu', 'edu_plus', 'edu_pro', 'unknown'
 ] as const
 
+const openAIBusinessPlanKeys = new Set([
+  'team', 'selfservebusinessusagebased', 'selfservebusinessprolite', 'business',
+  'enterprise', 'ent26', 'enterprisecbpautomation', 'enterprisecbpusagebased',
+  'edu', 'eduplus', 'edupro'
+])
+
+export type OpenAIPlanFamily = 'free' | 'plus' | 'pro' | 'business' | ''
+
+/** Badge colour family for an OpenAI plan; empty for unknown SKUs. */
+export function openAIPlanTypeFamily(value?: string | null): OpenAIPlanFamily {
+  const key = openAIPlanTypeKey(value)
+  if (key === 'free') return 'free'
+  if (key === 'plus' || key === 'go') return 'plus'
+  if (key === 'pro' || key === 'prolite' || key === 'promax') return 'pro'
+  return openAIBusinessPlanKeys.has(key) ? 'business' : ''
+}
+
 /** Keep Status SKU names distinct from the account families used in analytics. */
 export function openAIPlanTypeLabel(value?: string | null, display: 'status' | 'analytics' = 'status'): string {
   switch (openAIPlanTypeKey(value)) {

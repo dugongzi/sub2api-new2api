@@ -95,7 +95,7 @@ describe('PlatformTypeBadge ChatGPT plan tiers', () => {
 describe('new Codex subscription labels', () => {
   it.each([
     ['promax', 'Pro 500', 'bg-violet-100'],
-    ['go', 'Go', ''],
+    ['go', 'Go', 'bg-sky-100'],
     ['ent26', 'Enterprise', 'bg-indigo-100'],
     ['enterprise_cbp_automation', 'Enterprise (Automation)', 'bg-indigo-100'],
     ['self_serve_business_usage_based', 'Business', 'bg-indigo-100'],

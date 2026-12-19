@@ -209,6 +209,11 @@ describe('UseKeyModal', () => {
       }
     })
 
+    const mode = wrapper.get<HTMLSelectElement>('[data-testid="codex-model-catalog-mode"]')
+    expect(mode.element.value).toBe('off')
+    expect(wrapper.find('[data-testid="codex-model-catalog-fetch"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toMatch(/model_catalog_url|model_catalog_json|api_key_model_discovery/)
+    await mode.setValue('remote')
     for (const transport of ['keys.useKeyModal.cliTabs.codexCli', 'keys.useKeyModal.cliTabs.codexCliWs']) {
       await wrapper.findAll('button').find((button) => button.text().trim() === transport)!.trigger('click')
       for (const os of ['macOS / Linux', 'Windows']) {
@@ -233,6 +238,10 @@ describe('UseKeyModal', () => {
         await wrapper.get('[data-testid="codex-model-catalog-mode"]').setValue('remote')
       }
     }
+    await wrapper.setProps({ show: false })
+    await wrapper.setProps({ show: true })
+    expect(wrapper.get<HTMLSelectElement>('[data-testid="codex-model-catalog-mode"]').element.value).toBe('off')
+    expect(wrapper.text()).not.toMatch(/model_catalog_url|model_catalog_json|api_key_model_discovery/)
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
@@ -262,6 +271,7 @@ describe('UseKeyModal', () => {
         }
       })
 
+      await wrapper.get('[data-testid="codex-model-catalog-mode"]').setValue('remote')
       await wrapper.get('[data-testid="codex-model-catalog-fetch"]').trigger('click')
       await flushPromises()
 

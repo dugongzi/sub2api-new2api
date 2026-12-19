@@ -189,7 +189,8 @@
           class="btn btn-secondary"
         >
           {{ t('common.close') }}
-        </button>        <section
+        </button>
+        <section
           v-if="showCodexModelCatalog"
           data-testid="codex-model-catalog"
           class="overflow-hidden rounded-lg border border-gray-200 bg-gray-50 dark:border-dark-700 dark:bg-dark-800/50"
@@ -202,7 +203,7 @@
               <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
                 {{ t('keys.useKeyModal.codexModelCatalog.description') }}
               </p>
-              <p class="mt-1 truncate font-mono text-xs text-gray-700 dark:text-gray-300">
+              <p v-if="codexModelCatalogMode !== 'off'" class="mt-1 truncate font-mono text-xs text-gray-700 dark:text-gray-300">
                 {{ codexModelCatalogMode === 'remote' ? codexModelCatalogUrl : codexModelCatalogPath }}
               </p>
               <select
@@ -211,15 +212,16 @@
                 :aria-label="t('keys.useKeyModal.codexModelCatalog.mode')"
                 class="input mt-2 text-sm"
               >
+                <option v-if="platform === 'openai'" value="off">{{ t('keys.useKeyModal.codexModelCatalog.off') }}</option>
                 <option value="remote" :disabled="codexModelCatalogOversized">{{ t('keys.useKeyModal.codexModelCatalog.remote') }}</option>
                 <option value="file">{{ t('keys.useKeyModal.codexModelCatalog.local') }}</option>
               </select>
-              <p v-if="codexModelCatalogOversized" class="mt-2 text-xs text-amber-700 dark:text-amber-300">
+              <p v-if="codexModelCatalogOversized && codexModelCatalogMode === 'file'" class="mt-2 text-xs text-amber-700 dark:text-amber-300">
                 {{ t('keys.useKeyModal.codexModelCatalog.oversized') }}
               </p>
             </div>
             <button
-              v-if="codexModelManifestState === 'ready'"
+              v-if="codexModelCatalogMode !== 'off' && codexModelManifestState === 'ready'"
               type="button"
               class="btn btn-primary min-h-9 flex-shrink-0 px-3 text-xs"
               @click="downloadCodexModelManifest"
@@ -228,7 +230,7 @@
               {{ t('keys.useKeyModal.codexModelCatalog.download') }}
             </button>
             <button
-              v-else
+              v-else-if="codexModelCatalogMode !== 'off'"
               type="button"
               data-testid="codex-model-catalog-fetch"
               class="btn btn-primary min-h-9 flex-shrink-0 px-3 text-xs"
@@ -247,13 +249,13 @@
             </button>
           </div>
           <p
-            v-if="codexModelManifestState === 'ready'"
+            v-if="codexModelCatalogMode !== 'off' && codexModelManifestState === 'ready'"
             class="border-t border-gray-200 px-4 py-2 text-xs text-emerald-700 dark:border-dark-700 dark:text-emerald-300"
           >
             {{ t('keys.useKeyModal.codexModelCatalog.modelsCount', { count: codexModelManifestModelCount }) }}
           </p>
           <p
-            v-else-if="codexModelManifestState === 'error'"
+            v-else-if="codexModelCatalogMode !== 'off' && codexModelManifestState === 'error'"
             class="border-t border-red-200 px-4 py-2 text-xs text-red-700 dark:border-red-900 dark:text-red-300"
           >
             {{ t('keys.useKeyModal.codexModelCatalog.errorDescription') }}
@@ -324,7 +326,8 @@ type CodexModelManifestState = 'idle' | 'loading' | 'ready' | 'error'
 const codexModelManifestState = ref<CodexModelManifestState>('idle')
 const codexModelManifestContent = ref('')
 const codexModelManifestModelCount = ref(0)
-const codexModelCatalogMode = ref<'remote' | 'file'>('remote')
+const defaultCatalogMode = () => props.platform === 'openai' ? 'off' : 'remote'
+const codexModelCatalogMode = ref<'off' | 'remote' | 'file'>(defaultCatalogMode())
 const codexModelManifestResponseBytes = ref(0)
 const codexModelCatalogOversized = computed(() => codexModelManifestResponseBytes.value > 1024 * 1024)
 const codexModelCatalogUrl = computed(() => buildCodexModelCatalogUrl(props.baseUrl))
@@ -654,7 +657,7 @@ function resetCodexModelManifest() {
   codexModelManifestController = null
   codexModelManifestRequestID += 1
   codexModelManifestState.value = 'idle'
-  codexModelCatalogMode.value = 'remote'
+  codexModelCatalogMode.value = defaultCatalogMode()
   codexModelManifestContent.value = ''
   codexModelManifestModelCount.value = 0
   codexModelManifestResponseBytes.value = 0
@@ -675,7 +678,7 @@ async function loadCodexModelManifest() {
     codexModelManifestContent.value = result.content
     codexModelManifestModelCount.value = result.modelCount
     codexModelManifestResponseBytes.value = result.responseBytes
-    if (codexModelCatalogOversized.value) codexModelCatalogMode.value = 'file'
+    if (codexModelCatalogOversized.value && codexModelCatalogMode.value === 'remote') codexModelCatalogMode.value = 'file'
     codexModelManifestState.value = 'ready'
   } catch (error) {
     const errorName = error && typeof error === 'object' && 'name' in error

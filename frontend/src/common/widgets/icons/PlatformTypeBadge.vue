@@ -65,7 +65,7 @@
 </template>
 
 <script setup lang="ts">
-import { normalizePlanType, openAIPlanTypeLabel } from '@/core/utils/planType'
+import { normalizePlanType, openAIPlanTypeFamily, openAIPlanTypeLabel } from '@/core/utils/planType'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { AccountPlatform, AccountType } from '@/types'
@@ -118,18 +118,8 @@ const normalizedPlanType = computed(() =>
   normalizePlanType(props.planType)
 )
 
-const openAIPlanLabels: Record<string, string> = {
-  free: 'Free', go: 'Go', plus: 'Plus', prolite: 'Pro 100', pro: 'Pro 200', chatgptpro: 'Pro 200',
-  promax: 'Pro 500', team: 'Business', selfservebusinessusagebased: 'Business',
-  selfservebusinessprolite: 'Business Premium', business: 'Enterprise', enterprise: 'Enterprise',
-  ent26: 'Enterprise', enterprisecbpusagebased: 'Enterprise', enterprisecbpautomation: 'Enterprise (Automation)',
-  edu: 'Edu', eduplus: 'Edu Plus', edupro: 'Edu Pro', unknown: 'Unknown',
-}
 const planLabel = computed(() => {
   if (normalizedPlanType.value === 'abnormal') return t('admin.accounts.subscriptionAbnormal')
-  if (props.platform === 'openai' && Object.prototype.hasOwnProperty.call(openAIPlanLabels, normalizedPlanType.value)) {
-    return openAIPlanLabels[normalizedPlanType.value]
-  }
   if (!normalizedPlanType.value) return ''
   if (props.platform === 'openai') return openAIPlanTypeLabel(props.planType) || props.planType
   switch (normalizedPlanType.value) {
@@ -248,19 +238,14 @@ const planBadgeClass = computed(() => {
     }
     return 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300'
   }
-  if (normalizedPlanType.value === 'plus') {
+  const family = props.platform === 'openai' ? openAIPlanTypeFamily(props.planType) : ''
+  if (family === 'plus' || normalizedPlanType.value === 'plus') {
     return 'bg-sky-100 text-sky-700 dark:bg-sky-900/30 dark:text-sky-300'
   }
-  if (normalizedPlanType.value === 'team' || normalizedPlanType.value === 'selfservebusinessprolite' ||
-    (props.platform === 'openai' && ['selfservebusinessusagebased', 'business', 'enterprise', 'ent26', 'enterprisecbpautomation', 'enterprisecbpusagebased', 'edu', 'eduplus', 'edupro'].includes(normalizedPlanType.value))) {
+  if (family === 'business' || normalizedPlanType.value === 'team' || normalizedPlanType.value === 'selfservebusinessprolite') {
     return 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300'
   }
-  if (
-    normalizedPlanType.value === 'pro' ||
-    normalizedPlanType.value === 'chatgptpro' ||
-    normalizedPlanType.value === 'prolite' ||
-    (props.platform === 'openai' && normalizedPlanType.value === 'promax')
-  ) {
+  if (family === 'pro' || ['pro', 'chatgptpro', 'prolite'].includes(normalizedPlanType.value)) {
     return 'bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-300'
   }
   return typeClass.value
