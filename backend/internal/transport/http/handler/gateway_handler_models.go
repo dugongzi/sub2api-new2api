@@ -169,6 +169,7 @@ func (h *GatewayHandler) apiKeyBindingsAvailableModels(ctx context.Context, bind
 	seen := make(map[string]struct{})
 	models := make([]string, 0)
 	platform := service.PlatformAnthropic
+	loaded := make(map[int64][]string, len(bindings))
 	for i := range bindings {
 		group := bindings[i].Group
 		if group == nil {
@@ -176,16 +177,15 @@ func (h *GatewayHandler) apiKeyBindingsAvailableModels(ctx context.Context, bind
 		}
 		platform = group.Platform
 		groupID := group.ID
-		var groupModels []string
-		if group.Platform == service.PlatformComposite {
-			groupModels = h.compositeAvailableModels(ctx, &groupID, "", true)
-		} else {
-			groupModels = h.gatewayService.GetAvailableModels(ctx, &groupID, group.Platform)
-			if len(groupModels) == 0 && (group.Platform != service.PlatformOpenAI || groupModels == nil) {
-				if _, ok := h.gatewayService.GetSchedulablePlatforms(ctx, &groupID)[group.Platform]; ok {
-					groupModels = defaultModelIDsForPlatform(group.Platform)
-				}
+		groupModels, ok := loaded[groupID]
+		if !ok {
+			if group.Platform == service.PlatformComposite {
+				groupModels = h.compositeAvailableModels(ctx, &groupID, "", true)
+			} else {
+				catalog, _ := h.gatewayService.GroupModelCatalog(ctx, &groupID)
+				groupModels = catalogPlatformModels(catalog, group.Platform)
 			}
+			loaded[groupID] = groupModels
 		}
 		if group.CustomModelsListEnabled() {
 			fallback := defaultModelIDsForPlatform(group.Platform)
@@ -213,13 +213,21 @@ func (h *GatewayHandler) apiKeyBindingsAvailableModels(ctx context.Context, bind
 	return models, platform
 }
 
+func catalogPlatformModels(catalog map[string][]string, platform string) []string {
+	models, present := catalog[platform]
+	if present && len(models) == 0 && (platform != service.PlatformOpenAI || models == nil) {
+		return defaultModelIDsForPlatform(platform)
+	}
+	return models
+}
+
 func (h *GatewayHandler) compositeAvailableModels(ctx context.Context, groupID *int64, endpoint string, includeSystemOne bool) []string {
 	if h == nil || h.gatewayService == nil {
 		return nil
 	}
 	seen := make(map[string]struct{})
 	models := make([]string, 0)
-	schedulablePlatforms := h.gatewayService.GetSchedulablePlatforms(ctx, groupID)
+	catalog, _ := h.gatewayService.GroupModelCatalog(ctx, groupID)
 	for _, platform := range []string{
 		service.PlatformAnthropic, service.PlatformGemini, service.PlatformOpenAI, service.PlatformAntigravity, service.PlatformGrok,
 		service.PlatformKimi, service.PlatformZhipu, service.PlatformDeepseek, service.PlatformMiniMax,
@@ -228,12 +236,7 @@ func (h *GatewayHandler) compositeAvailableModels(ctx context.Context, groupID *
 		if platform == service.PlatformTypeSafe && !includeSystemOne {
 			continue
 		}
-		platformModels := h.gatewayService.GetAvailableModels(ctx, groupID, platform)
-		if len(platformModels) == 0 && (platform != service.PlatformOpenAI || platformModels == nil) {
-			if _, ok := schedulablePlatforms[platform]; ok {
-				platformModels = defaultModelIDsForPlatform(platform)
-			}
-		}
+		platformModels := catalogPlatformModels(catalog, platform)
 		for _, model := range platformModels {
 			model = strings.TrimSpace(model)
 			if model == "" {

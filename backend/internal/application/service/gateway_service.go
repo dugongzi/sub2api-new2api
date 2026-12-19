@@ -20,8 +20,8 @@ import (
 	"unsafe"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/platform/config"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/cachelimit"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/logger"
-	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/openai"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/responseheaders"
 	"github.com/cespare/xxhash/v2"
 	gocache "github.com/patrickmn/go-cache"
@@ -801,6 +801,7 @@ type GatewayService struct {
 	userGroupRateResolver           *userGroupRateResolver
 	userGroupRateCache              *gocache.Cache
 	userGroupRateSF                 singleflight.Group
+	catalogAdmission                cachelimit.Window
 	modelsListCache                 *gocache.Cache
 	modelsListCacheTTL              time.Duration
 	settingService                  *SettingService
@@ -1323,109 +1324,12 @@ func (s *GatewayService) GetAvailableModelsWithError(ctx context.Context, groupI
 		accounts = filtered
 	}
 
-	// Collect unique models from all accounts
-	modelSet := make(map[string]struct{})
-	hasExplicitMapping := false
-	hasSnapshot := false
-	hasUnobservedOAuth := false
-
-	for _, acc := range accounts {
-		// A membership model list narrows what this account offers inside the group.
-		var membership GroupModelAllowlist
-		if groupID != nil {
-			membership = acc.MembershipModelAllowlist(*groupID)
-		}
-		if acc.IsOAuth() && !acc.HasExplicitModelMapping() {
-			if supportedModels, ok := acc.OAuthSupportedModels(); ok {
-				hasSnapshot = true
-				for _, model := range supportedModels {
-					if membership.Allows(model) {
-						modelSet[model] = struct{}{}
-					}
-				}
-				continue
-			}
-			if !membership.Enabled {
-				hasUnobservedOAuth = true
-			}
-		}
-		if acc.IsOllamaCloud() && !acc.HasExplicitModelMapping() {
-			for _, model := range acc.GetOllamaCloudOutboundModels() {
-				hasExplicitMapping = true
-				if membership.Allows(model) {
-					modelSet[model] = struct{}{}
-				}
-			}
-			continue
-		}
-		mapping := acc.GetModelMapping()
-		if len(mapping) > 0 {
-			hasExplicitMapping = true
-			for model := range mapping {
-				if membership.Allows(model) {
-					modelSet[model] = struct{}{}
-				}
-			}
-			// Wildcard mapping keys never match a concrete membership entry; list the
-			// concrete entries the mapping does serve instead.
-			for _, model := range membership.Models {
-				if model = strings.TrimSpace(model); model != "" && !strings.Contains(model, "*") && acc.IsModelSupported(model) {
-					modelSet[model] = struct{}{}
-				}
-			}
-			continue
-		}
-		// Without its own list the account serves anything; the membership list is then
-		// the whole offer, minus wildcard patterns that name no concrete model.
-		if membership.Enabled {
-			hasExplicitMapping = true
-			for _, model := range membership.Models {
-				if model = strings.TrimSpace(model); model != "" && !strings.Contains(model, "*") {
-					modelSet[model] = struct{}{}
-				}
-			}
-		}
-	}
-
-	// If no account has a mapping/snapshot, return nil (use the historical
-	// default catalog). When a snapshot exists alongside an unobserved OAuth
-	// account, only trust it if every unrestricted OAuth account was observed;
-	// an explicit administrator mapping remains authoritative and is safe to
-	// expose even while another unrestricted account is waiting for its first
-	// probe.
-	if !hasExplicitMapping && (!hasSnapshot || hasUnobservedOAuth) {
-		if platform == PlatformOpenAI {
-			defaults := openai.DefaultModelIDs()
-			filtered := filterRetiredOpenAIModelIDs(accounts, defaults)
-			if len(filtered) != len(defaults) {
-				if s.modelsListCache != nil {
-					s.modelsListCache.Set(cacheKey, cloneStringSlice(filtered), s.modelsListCacheTTL)
-					modelsListCacheStoreTotal.Add(1)
-				}
-				return cloneStringSlice(filtered), nil
-			}
-		}
-		if s.modelsListCache != nil {
-			s.modelsListCache.Set(cacheKey, []string(nil), s.modelsListCacheTTL)
-			modelsListCacheStoreTotal.Add(1)
-		}
-		return nil, nil
-	}
-
-	// Convert to slice
-	models := make([]string, 0, len(modelSet))
-	for model := range modelSet {
-		models = append(models, model)
-	}
-	sort.Strings(models)
-	if platform == PlatformOpenAI {
-		models = filterRetiredOpenAIModelIDs(accounts, models)
-	}
+	models := deriveAvailableModels(accounts, groupID, platform)
 	if s.modelsListCache != nil {
-		s.modelsListCache.Set(cacheKey, cloneStringSlice(models), s.modelsListCacheTTL)
+		s.storeModelsListCache(cacheKey, cloneStringSlice(models))
 		modelsListCacheStoreTotal.Add(1)
 	}
-	return cloneStringSlice(models), nil
+	return models, nil
 }
 
 // GetCompositeRouteModels returns public IDs from enabled exact composite routes.
@@ -1682,7 +1586,7 @@ func (s *GatewayService) resolveCompositeModelOwnership(ctx context.Context, gro
 		}
 	}
 	if s.modelsListCache != nil {
-		s.modelsListCache.Set(cacheKey, cloneCompositeModelOwnership(ownership), s.modelsListCacheTTL)
+		s.storeModelsListCache(cacheKey, cloneCompositeModelOwnership(ownership))
 	}
 	return ownership, nil
 }
