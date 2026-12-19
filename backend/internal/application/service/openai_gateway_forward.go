@@ -987,7 +987,7 @@ func (s *OpenAIGatewayService) Forward(ctx context.Context, c *gin.Context, acco
 				!wsAuthRecoveryTried,
 				wsExecutionScope,
 			)
-			if wsErr == nil {
+			if wsErr == nil || (wsResult != nil && wsResult.ClientDisconnect) {
 				break
 			}
 			var wsAuthRecovered *openAIWSAuthRecoveredError
@@ -1103,7 +1103,19 @@ func (s *OpenAIGatewayService) Forward(ctx context.Context, c *gin.Context, acco
 			}
 			break
 		}
-		if wsErr == nil {
+		if wsErr == nil || (wsResult != nil && wsResult.ClientDisconnect) {
+			wsResult.UpstreamModel = upstreamModel
+			if wsResult.BillingModel == "" {
+				wsResult.BillingModel = billingModel
+			}
+			if wsResult.ImageCount > 0 {
+				wsResult.ImageSize = imageSizeTier
+				wsResult.ImageInputSize = imageInputSize
+				wsResult.BillingModel = imageBillingModel
+			}
+			if wsErr != nil {
+				return wsResult, wsErr
+			}
 			s.clearOpenAIWSFallbackCooling(account.ID)
 			firstTokenMs := int64(0)
 			hasFirstTokenMs := wsResult != nil && wsResult.FirstTokenMs != nil
@@ -1123,15 +1135,6 @@ func (s *OpenAIGatewayService) Forward(ctx context.Context, c *gin.Context, acco
 				firstTokenMs,
 				wsAttempts,
 			)
-			wsResult.UpstreamModel = upstreamModel
-			if wsResult.BillingModel == "" {
-				wsResult.BillingModel = billingModel
-			}
-			if wsResult.ImageCount > 0 {
-				wsResult.ImageSize = imageSizeTier
-				wsResult.ImageInputSize = imageInputSize
-				wsResult.BillingModel = imageBillingModel
-			}
 			return wsResult, nil
 		}
 		// Keepalive comments may already have committed HTTP 200, but they are not

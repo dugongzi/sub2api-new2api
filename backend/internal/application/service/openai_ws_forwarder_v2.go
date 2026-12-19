@@ -502,11 +502,21 @@ func (s *OpenAIGatewayService) forwardOpenAIWSV2(
 	}
 
 	clientDisconnected := false
+	readTimeout := s.openAIWSReadTimeout()
+	drain := newOpenAIWSUsageDrain(ctx, readTimeout)
+	defer drain.close()
+	checkDisconnect := func() {
+		if !clientDisconnected && errors.Is(ctx.Err(), context.Canceled) {
+			clientDisconnected = true
+			drain.start()
+		}
+	}
 	flushBatchSize := s.openAIWSEventFlushBatchSize()
 	flushInterval := s.openAIWSEventFlushInterval()
 	pendingFlushEvents := 0
 	lastFlushAt := time.Now()
 	flushStreamWriter := func(force bool) {
+		checkDisconnect()
 		if clientDisconnected || flusher == nil || pendingFlushEvents <= 0 {
 			return
 		}
@@ -520,6 +530,7 @@ func (s *OpenAIGatewayService) forwardOpenAIWSV2(
 		lastFlushAt = time.Now()
 	}
 	emitStreamMessage := func(message []byte, forceFlush bool) {
+		checkDisconnect()
 		if clientDisconnected {
 			return
 		}
@@ -538,6 +549,7 @@ func (s *OpenAIGatewayService) forwardOpenAIWSV2(
 			return
 		}
 		clientDisconnected = true
+		drain.start()
 		logger.LegacyPrintf("service.openai_gateway", "[OpenAI WS Mode] client disconnected, continue draining upstream: account=%d", account.ID)
 	}
 	flushBufferedStreamEvents := func(reason string, forceFlush bool) {
@@ -566,11 +578,11 @@ func (s *OpenAIGatewayService) forwardOpenAIWSV2(
 		}
 	}
 
-	readTimeout := s.openAIWSReadTimeout()
 	var pendingJSONDocuments [][]byte
 	responseTurnState := ""
 
 	for {
+		checkDisconnect()
 		var message []byte
 		var readErr error
 		messageValid := false
@@ -580,22 +592,11 @@ func (s *OpenAIGatewayService) forwardOpenAIWSV2(
 			// Queued documents were decoded and validated by the classifier.
 			messageValid = true
 		} else {
-			readCtx := ctx
-			var cancelRead context.CancelFunc
-			if firstOutputTimeout > 0 && !firstOutputComplete {
-				remaining := time.Until(firstOutputDeadline)
-				if remaining <= 0 {
-					readErr = context.DeadlineExceeded
-				} else {
-					readCtx, cancelRead = context.WithTimeout(ctx, remaining)
-				}
+			var firstDeadline time.Time
+			if firstOutputTimeout > 0 && !firstOutputComplete && !clientDisconnected {
+				firstDeadline = firstOutputDeadline
 			}
-			if readErr == nil {
-				message, readErr = lease.ReadMessageWithContextTimeout(readCtx, readTimeout)
-			}
-			if cancelRead != nil {
-				cancelRead()
-			}
+			message, readErr = drain.read(lease, firstDeadline)
 			if readErr != nil && firstOutputTimeout > 0 && !firstOutputComplete && ctx.Err() == nil && !time.Now().Before(firstOutputDeadline) {
 				lease.MarkBroken()
 				wsProxyID, wsProxyName := opsUpstreamWSProxyAttribution(account)
@@ -620,6 +621,10 @@ func (s *OpenAIGatewayService) forwardOpenAIWSV2(
 					messageValid = true
 				}
 			}
+		}
+		checkDisconnect()
+		if clientDisconnected && (readErr != nil || !messageValid) {
+			break
 		}
 		if readErr == nil && !messageValid {
 			eventType, _, _ := parseOpenAIWSEventEnvelope(message)
@@ -661,9 +666,6 @@ func (s *OpenAIGatewayService) forwardOpenAIWSV2(
 			)
 			if !wroteDownstream {
 				return nil, wrapOpenAIWSFallback(classifyOpenAIWSReadFallbackReason(readErr), readErr)
-			}
-			if clientDisconnected {
-				break
 			}
 			setOpsUpstreamError(c, 0, sanitizeUpstreamErrorMessage(readErr.Error()), "")
 			return nil, fmt.Errorf("openai ws read event: %w", readErr)
@@ -750,16 +752,28 @@ func (s *OpenAIGatewayService) forwardOpenAIWSV2(
 			parseOpenAIWSResponseUsageFromCompletedEvent(message, usage)
 		}
 		imageCounter.AddSSEData(message)
+		if eventType == "error" || eventType == "response.failed" {
+			markOpenAICyberPolicyEvent(c, message, http.StatusOK, usage)
+		}
+		if clientDisconnected {
+			// No downstream replay or buffering during drain. A terminal failure
+			// still carries billable usage and one upstream health signal.
+			if isTerminalEvent {
+				upstreamTerminalEvent = s.handleOpenAIWSTerminalTransientFailure(ctx, account, mappedModel, lease.HandshakeHeaders(), message)
+				cleanExit = len(pendingJSONDocuments) == 0
+				break
+			}
+			if eventType == "error" {
+				break
+			}
+			continue
+		}
 		if err := nonStreamResponse.Observe(message, eventType); err != nil {
 			lease.MarkBroken()
 			setOpsUpstreamError(c, http.StatusBadGateway, "upstream response too large", "")
 			MarkResponseCommitted(c)
 			openAITooLargeError(c)
 			return nil, err
-		}
-
-		if eventType == "error" || eventType == "response.failed" {
-			markOpenAICyberPolicyEvent(c, message, http.StatusOK, usage)
 		}
 
 		if eventType == "error" {
@@ -991,7 +1005,8 @@ func (s *OpenAIGatewayService) forwardOpenAIWSV2(
 		}
 	}
 
-	if !reqStream {
+	checkDisconnect()
+	if !reqStream && !clientDisconnected {
 		finalResponse := nonStreamResponse.response
 		if len(finalResponse) == 0 {
 			lease.MarkBroken()
@@ -1025,12 +1040,12 @@ func (s *OpenAIGatewayService) forwardOpenAIWSV2(
 		flushStreamWriter(true)
 	}
 
-	if responseID != "" && stateStore != nil {
+	if !clientDisconnected && responseID != "" && stateStore != nil {
 		ttl := s.openAIWSResponseStickyTTL()
 		logOpenAIWSBindResponseAccountWarn(groupID, account.ID, responseID, stateStore.BindResponseAccount(ctx, groupID, responseID, account.ID, ttl))
 		stateStore.BindResponseConn(responseID, lease.ConnID(), ttl)
 	}
-	if stateStore != nil && storeDisabled && sessionHash != "" {
+	if !clientDisconnected && stateStore != nil && storeDisabled && sessionHash != "" {
 		stateStore.BindSessionConn(groupID, sessionHash, lease.ConnID(), s.openAIWSSessionStickyTTL())
 	}
 	if localFirstEventTTFTMs != nil &&
@@ -1077,12 +1092,16 @@ func (s *OpenAIGatewayService) forwardOpenAIWSV2(
 		ReasoningEffort:               extractOpenAIReasoningEffort(reqBody, mappedModel, originalModel),
 		Stream:                        reqStream,
 		OpenAIWSMode:                  true,
+		ClientDisconnect:              clientDisconnected,
 		UpstreamTerminalEvent:         upstreamTerminalEvent,
 		ResponseHeaders:               lease.HandshakeHeaders(),
 		Duration:                      time.Since(startTime),
 		FirstTokenMs:                  firstTokenMs,
 	}
-	if result.SucceededForScheduling() {
+	if clientDisconnected && terminalEventCount == 0 {
+		return result, fmt.Errorf("openai ws stream incomplete after client disconnect: %w", context.Canceled)
+	}
+	if !clientDisconnected && result.SucceededForScheduling() {
 		s.completeCodexSimulationSuccess(ctx, c, account, responseID, lease.ConnID())
 	}
 	return result, nil

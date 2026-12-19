@@ -733,7 +733,11 @@ func (h *OpenAIGatewayHandler) Responses(c *gin.Context) {
 				h.handleStreamingAwareError(c, terminalErr.HTTPStatus, terminalErr.ErrorType, terminalErr.Message, streamStarted)
 				return
 			}
-			if result != nil && (result.ImageCount > 0 || videoRead) {
+			if result != nil && result.OpenAIWSMode && result.ClientDisconnect {
+				// Settle the partial WS turn below, without retrying or writing
+				// a synthetic failure to a client that already disconnected.
+				reqLog.Info("openai.ws_client_disconnected", zap.Int64("account_id", account.ID))
+			} else if result != nil && (result.ImageCount > 0 || videoRead) {
 				reqLog.Warn("openai.forward_partial_error_with_image_result",
 					zap.Int64("account_id", account.ID),
 					zap.Int("image_count", result.ImageCount),
@@ -849,7 +853,7 @@ func (h *OpenAIGatewayHandler) Responses(c *gin.Context) {
 			if account.Type == service.AccountTypeOAuth && !account.IsShadow() {
 				h.gatewayService.UpdateCodexUsageSnapshotFromHeaders(c.Request.Context(), account.ID, result.ResponseHeaders)
 			}
-			if !videoRead || !skipVideoAccountReport(c, err) {
+			if !(result.OpenAIWSMode && result.ClientDisconnect && err != nil) && (!videoRead || !skipVideoAccountReport(c, err)) {
 				h.gatewayService.ReportOpenAIAccountStreamScheduleResult(account, account.GetMappedModel(reqModel), openAIForwardSucceededForScheduling(result), openAIFirstTokenForTTFT(result, imageIntent), llmStream)
 			}
 		} else {
