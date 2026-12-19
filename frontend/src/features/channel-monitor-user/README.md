@@ -19,3 +19,5 @@
 从 `frontend/` 执行 `pnpm exec vitest run src/features/channel-monitor-user src/features/channels-user`，并核对后端用户/公共监控测试及 SSE 首批实际到达验收。新增状态需覆盖中英文及未来未知值。
 
 `GET /api/v1/channel-monitors/group-active` 仅供登录用户使用。接口按可绑定的分组 ID 返回近七天主动监控时间线，每个时间桶使用各探针最新记录中最差的已知状态。没有主动监控的分组不返回，未采集的时间桶为 unknown。该接口不读取被动统计，不触发探测。
+
+登录状态页在被动监控详情内挂载 MonitorUserRanking，按一小时或一天查询匿名排名。共享看板不挂载此组件。

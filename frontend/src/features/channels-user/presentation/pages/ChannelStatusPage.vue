@@ -22,6 +22,7 @@
     </div>
 
     <MonitorDetailDialog
+      show-ranking
       :show="showDetail"
       :monitor-id="detailTarget?.id ?? null"
       :title="detailTitle"

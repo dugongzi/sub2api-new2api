@@ -69,3 +69,9 @@ export function normalizeChannelMonitorTimelinePoints(value: unknown): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) return 20
   return Math.min(60, Math.max(1, Math.trunc(value)))
 }
+
+/** Passive monitor minimum request sample; keep the existing five-request default. */
+export function normalizeChannelMonitorPassiveMinSamples(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return 5
+  return Math.min(10000, Math.max(1, Math.trunc(value)))
+}
