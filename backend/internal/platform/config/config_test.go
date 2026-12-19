@@ -1403,6 +1403,10 @@ func TestValidateConcurrencyPingInterval(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Load() error: %v", err)
 	}
+	cfg.Concurrency.PingInterval = 0
+	if err := cfg.Validate(); err != nil {
+		t.Fatalf("disabled ping rejected: %v", err)
+	}
 	cfg.Concurrency.PingInterval = 3
 	err = cfg.Validate()
 	if err == nil {
