@@ -4702,6 +4702,139 @@
       ],
       "diff_review_closed": false,
       "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "97705d147edef9ae673b2c0bd200b9f8b0558b7a",
+      "pr": [],
+      "net_diff_sha256": "bcf398bd502e301bc056ec52a851b65d20d53c30973107bf129eb2ca4acef0db",
+      "decision": "adaptation-under-review",
+      "reason": "Account model input rejects wildcard entries, group patterns retained.",
+      "local_commit": "c15bd78d49acec49ba851c3920cc99b0f769cf10",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review216.md",
+        "whitelist216.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "24d77b3306385e2ccb2d3336b3ea1a4aad4cb438",
+      "pr": [],
+      "net_diff_sha256": "aeaed2a48b0324d097daead7f8fe14d0edc5f0becd4a96aaee6526bab26c90a7",
+      "decision": "adaptation-under-review",
+      "reason": "Account model input rejects wildcard entries, group patterns retained.",
+      "local_commit": "c15bd78d49acec49ba851c3920cc99b0f769cf10",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review216.md",
+        "whitelist216.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "346a7dac0261416e5cb1edc05317f68796417020",
+      "pr": [],
+      "net_diff_sha256": "bc76773ed00029f42f4887e9200700793b60743c452972969338f738d7ce5175",
+      "decision": "adaptation-under-review",
+      "reason": "Account model input rejects wildcard entries, group patterns retained.",
+      "local_commit": "c15bd78d49acec49ba851c3920cc99b0f769cf10",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review216.md",
+        "whitelist216.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "7e75ee4b65f56fadce41b093c106c33c6663b12e",
+      "pr": [],
+      "net_diff_sha256": "a6be470c0327fdeb4a8278a7fde11f200c11d8529b3310ce34d6ffe08e2d0959",
+      "decision": "adaptation-under-review",
+      "reason": "Account model input rejects wildcard entries, group patterns retained.",
+      "local_commit": "c15bd78d49acec49ba851c3920cc99b0f769cf10",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review216.md",
+        "whitelist216.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "fe40612b804dc848be85fcf677bb4e23824918d8",
+      "pr": [],
+      "net_diff_sha256": "0de986328ab5f0972bf5ac43f62a22ee8192eec2f789944202e4f0aca35ed333",
+      "decision": "adaptation-under-review",
+      "reason": "Zero disables streaming queue pings.",
+      "local_commit": "4150f1533de2dece63613064767b824e65ffbdb3",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review216.md",
+        "ping-47.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "aa5a020bd16bcac8c9c18f71040abfa50e2c9984",
+      "pr": [],
+      "net_diff_sha256": "c6855cdaba1c4024f027c9c7f213fc3728e51445020e55497ca0917776f4cbd7",
+      "decision": "adaptation-under-review",
+      "reason": "Completed search sources in SSE and JSON.",
+      "local_commit": "36ea3d8bd4b55906c0872b3e399579bffe66083a",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "30152d1b16fb2fbc5d3d58a8ca71d2bd6fea8a89",
+      "pr": [],
+      "net_diff_sha256": "c6ce6f59183656fffe6440af34b125c77389f3893d81371bfb8a0da32990a3e4",
+      "decision": "adaptation-under-review",
+      "reason": "Completed search sources in SSE and JSON.",
+      "local_commit": "36ea3d8bd4b55906c0872b3e399579bffe66083a",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "b6c21cd5e75acfab663a5b916572d9ed56c70d8a",
+      "pr": [],
+      "net_diff_sha256": "be534c9f0e10d9e1324dad057fafcf9184221569a874cd5caf5f559052dcf35e",
+      "decision": "adaptation-under-review",
+      "reason": "Native Gemini session affinity using stable content prefix.",
+      "local_commit": "a4bdf84b03ddbed216efede9c7b7c03f21e59203",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
     }
   ],
   "notes": [

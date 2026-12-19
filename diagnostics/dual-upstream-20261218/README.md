@@ -214,6 +214,11 @@ Windows 工作区使用 Docker Go 1.27.5 和 Node 24。以下命令退出码均�
 - 074c2dc891 的 integration 标签 WeightsRateByDuration 在隔离库 dual_run_46 返回 repository 3.503s，见 integration-ops-46.log。两条有效记录合计 200 tokens、5 秒，均速 40。
 - [#216](review216.md) 与 [#227](review227.md) 分别复核 83 和 64 条，已核对来源集合。缺口仍待实现，静态定位不作为最终验收。
 
+### #216 和 #227 首批修复
+
+- c15bd78d49 的 ModelWhitelistSelector.spec.ts 14 项通过。4150f1533d 的 unit 标签 Ping 测试 config 0.019s、handler 1.926s，见 ping-47.log。并发排队 ping 设为 0 时禁用。
+- 36ea3d8bd4 的 WebSearch|ResponsesToAnthropic|ResponsesEventToAnthropic 回归 apicompat 0.012s、service 4.981s，覆盖 JSON 和 SSE。a4bdf84b03 的 Gemini 单测 service 18.899s、handler 0.041s。两者未接真实上游。
+
 ## 8. 最终验收清单
 
 勾选项已在相应源码检查点验证。日志记录工作目录、精确源码 SHA、命令、退出码、关键输出和环境。失败首次记录必须保留，基线存在的失败另列影响范围，不能记为 PASS。
