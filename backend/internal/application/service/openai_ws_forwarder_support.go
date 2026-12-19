@@ -57,6 +57,26 @@ func applyCodexPrewarmContinuationReasoningOverride(c *gin.Context, account *Acc
 	return true, nil
 }
 
+// openAIWSPrewarmContinuationClosedReason marks a business request that
+// continued from a Codex prewarm response and was closed by the upstream before
+// any output. Repeating the same prewarm and continuation cannot succeed, so
+// the retry loop resends the full request without prewarm instead.
+const openAIWSPrewarmContinuationClosedReason = "prewarm_continuation_closed"
+
+type openAIWSCodexPrewarmContinuationAbandonedKey struct{}
+
+func withOpenAIWSCodexPrewarmContinuationAbandoned(ctx context.Context) context.Context {
+	return context.WithValue(ctx, openAIWSCodexPrewarmContinuationAbandonedKey{}, true)
+}
+
+func openAIWSCodexPrewarmContinuationAbandoned(ctx context.Context) bool {
+	if ctx == nil {
+		return false
+	}
+	abandoned, _ := ctx.Value(openAIWSCodexPrewarmContinuationAbandonedKey{}).(bool)
+	return abandoned
+}
+
 // performOpenAIWSGeneratePrewarm 在 WSv2 下执行可选的 generate=false 预热。
 // 全局预热默认关闭；账号级 Codex 续发开关可独立启用空业务预热。
 // 失败时按可恢复错误回退到 HTTP。
@@ -82,6 +102,10 @@ func (s *OpenAIGatewayService) performOpenAIWSGeneratePrewarm(
 	connID := strings.TrimSpace(lease.ConnID())
 	codexContinuationEnabled := account.IsCodexPrewarmContinuationEnabled()
 	if !s.shouldPerformOpenAIWSGeneratePrewarm(account) {
+		return nil
+	}
+	if codexContinuationEnabled && openAIWSCodexPrewarmContinuationAbandoned(ctx) {
+		logOpenAIWSModeInfo("prewarm_skip account_id=%d conn_id=%s reason=continuation_closed_before_output", account.ID, connID)
 		return nil
 	}
 	if decision.Transport != OpenAIUpstreamTransportResponsesWebsocketV2 {
@@ -116,6 +140,10 @@ func (s *OpenAIGatewayService) performOpenAIWSGeneratePrewarm(
 	if toolContinuation {
 		logOpenAIWSModeInfo("prewarm_skip account_id=%d conn_id=%s reason=tool_continuation", account.ID, connID)
 		return nil
+	}
+	rewriteRoles := false
+	if codexContinuationEnabled && firstOutputGuard != nil {
+		rewriteRoles = !s.codexSimulationSettingsSnapshot(ctx, firstOutputGuard.c).CodexPrewarmRoleRewriteDisabled
 	}
 	prewarmStart := time.Now()
 	prewarmModel := strings.TrimSpace(openAIWSPayloadString(payload, "model"))
@@ -289,7 +317,7 @@ func (s *OpenAIGatewayService) performOpenAIWSGeneratePrewarm(
 			lease.MarkBroken()
 			return wrapOpenAIWSFallback("prewarm_missing_response_id", errors.New("OpenAI websocket prewarm completed without response id"))
 		}
-		rewrittenUserMessages := applyCodexPrewarmContinuationPayload(payload, prewarmResponseID)
+		rewrittenUserMessages := applyCodexPrewarmContinuationPayload(payload, prewarmResponseID, rewriteRoles)
 		logOpenAIWSModeInfo(
 			"prewarm_business_prepared account_id=%d conn_id=%s previous_response_id=%s user_roles_rewritten=%d instructions_preserved=%v",
 			account.ID,
@@ -377,18 +405,24 @@ func hasCodexPrewarmBusinessContinuation(reqBody map[string]any) bool {
 // messages remain user because ChatGPT Codex rejects input_image under
 // developer. Top-level instructions stay in place so both WS writes retain the
 // same stable fields.
-func applyCodexPrewarmContinuationPayload(payload map[string]any, previousResponseID string) int {
+func applyCodexPrewarmContinuationPayload(payload map[string]any, previousResponseID string, rewriteRoles bool) int {
 	if len(payload) == 0 || strings.TrimSpace(previousResponseID) == "" {
 		return 0
 	}
 
-	rewrittenUserMessages := rewriteCodexPrewarmContinuationUserRoles(payload)
+	rewrittenUserMessages := 0
+	if rewriteRoles {
+		rewrittenUserMessages = rewriteCodexPrewarmContinuationUserRoles(payload)
+	}
 
 	payload["previous_response_id"] = strings.TrimSpace(previousResponseID)
 	delete(payload, "generate")
 	return rewrittenUserMessages
 }
 
+// rewriteCodexPrewarmContinuationUserRoles replaces rewritten items with
+// copies: the payload shares its input items with the request body that later
+// attempts and the HTTP fallback replay with the original roles.
 func rewriteCodexPrewarmContinuationUserRoles(payload map[string]any) int {
 	if len(payload) == 0 {
 		return 0
@@ -398,25 +432,45 @@ func rewriteCodexPrewarmContinuationUserRoles(payload map[string]any) int {
 		return 0
 	case []any:
 		rewritten := 0
-		for _, item := range typed {
-			if itemMap, ok := item.(map[string]any); ok && rewriteCodexPrewarmContinuationMessageRole(itemMap) {
-				rewritten++
+		var copied []any
+		for i, item := range typed {
+			itemMap, ok := item.(map[string]any)
+			if !ok || !shouldRewriteCodexPrewarmContinuationMessageRole(itemMap) {
+				continue
 			}
+			if copied == nil {
+				copied = append([]any(nil), typed...)
+			}
+			copied[i] = codexPrewarmContinuationDeveloperMessage(itemMap)
+			rewritten++
+		}
+		if copied != nil {
+			payload["input"] = copied
 		}
 		return rewritten
 	case []map[string]any:
 		rewritten := 0
-		for _, item := range typed {
-			if rewriteCodexPrewarmContinuationMessageRole(item) {
-				rewritten++
+		var copied []map[string]any
+		for i, item := range typed {
+			if !shouldRewriteCodexPrewarmContinuationMessageRole(item) {
+				continue
 			}
+			if copied == nil {
+				copied = append([]map[string]any(nil), typed...)
+			}
+			copied[i] = codexPrewarmContinuationDeveloperMessage(item)
+			rewritten++
+		}
+		if copied != nil {
+			payload["input"] = copied
 		}
 		return rewritten
 	case map[string]any:
-		if rewriteCodexPrewarmContinuationMessageRole(typed) {
-			return 1
+		if !shouldRewriteCodexPrewarmContinuationMessageRole(typed) {
+			return 0
 		}
-		return 0
+		payload["input"] = codexPrewarmContinuationDeveloperMessage(typed)
+		return 1
 	case string:
 		if typed == "" {
 			payload["input"] = []any{}
@@ -438,7 +492,7 @@ func rewriteCodexPrewarmContinuationUserRoles(payload map[string]any) int {
 	}
 }
 
-func rewriteCodexPrewarmContinuationMessageRole(item map[string]any) bool {
+func shouldRewriteCodexPrewarmContinuationMessageRole(item map[string]any) bool {
 	if item == nil {
 		return false
 	}
@@ -451,11 +505,16 @@ func rewriteCodexPrewarmContinuationMessageRole(item map[string]any) bool {
 	if itemType != "" && itemType != "message" {
 		return false
 	}
-	if hasOpenAIInputImageValue(item["content"]) {
-		return false
+	return !hasOpenAIInputImageValue(item["content"])
+}
+
+func codexPrewarmContinuationDeveloperMessage(item map[string]any) map[string]any {
+	copied := make(map[string]any, len(item))
+	for k, v := range item {
+		copied[k] = v
 	}
-	item["role"] = "developer"
-	return true
+	copied["role"] = "developer"
+	return copied
 }
 
 func payloadAsJSON(payload map[string]any) string {

@@ -596,6 +596,7 @@ type CodexSimulationSettings struct {
 	CLevelSimulationEnabled              bool                         `json:"c_level_simulation_enabled"`
 	ExperimentalTransportEnabled         bool                         `json:"experimental_transport_enabled"`
 	CodexPrewarmContinuationForceEnabled bool                         `json:"codex_prewarm_continuation_force_enabled"`
+	CodexPrewarmRoleRewriteDisabled      bool                         `json:"codex_prewarm_role_rewrite_disabled"`
 	TurnStateReplayEnabled               bool                         `json:"turn_state_replay_enabled"`
 	TurnStateAutoReplayEnabled           bool                         `json:"turn_state_auto_replay_enabled"`
 	TurnStateProxyProbeEnabled           bool                         `json:"turn_state_proxy_probe_enabled"`
@@ -676,6 +677,7 @@ type UpdateCodexSimulationSettingsRequest struct {
 	CLevelSimulationEnabled              *bool     `json:"c_level_simulation_enabled"`
 	ExperimentalTransportEnabled         *bool     `json:"experimental_transport_enabled"`
 	CodexPrewarmContinuationForceEnabled *bool     `json:"codex_prewarm_continuation_force_enabled"`
+	CodexPrewarmRoleRewriteDisabled      *bool     `json:"codex_prewarm_role_rewrite_disabled"`
 	TurnStateReplayEnabled               *bool     `json:"turn_state_replay_enabled"`
 	TurnStateAutoReplayEnabled           *bool     `json:"turn_state_auto_replay_enabled"`
 	TurnStateProxyProbeEnabled           *bool     `json:"turn_state_proxy_probe_enabled"`

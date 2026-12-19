@@ -979,6 +979,7 @@ func classifyOpenAIWSReconnectReason(err error) (string, bool) {
 
 	switch baseReason {
 	case "read_event",
+		"continuation_closed",
 		"write_request",
 		"write",
 		"acquire_timeout",

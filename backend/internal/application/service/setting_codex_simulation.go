@@ -24,21 +24,23 @@ const (
 // request. IdentitySecret is persisted but must never be returned by an HTTP
 // handler; transport DTOs expose only IdentitySecretConfigured.
 type CodexSimulationSettings struct {
-	FullSimulationEnabled                bool               `json:"full_simulation_enabled"`
-	CLevelSimulationEnabled              bool               `json:"c_level_simulation_enabled"`
-	ExperimentalTransportEnabled         bool               `json:"experimental_transport_enabled,omitempty"`
-	CodexPrewarmContinuationForceEnabled bool               `json:"codex_prewarm_continuation_force_enabled"`
-	TurnStateReplayEnabled               bool               `json:"turn_state_replay_enabled"`
-	TurnStateAutoReplayEnabled           bool               `json:"turn_state_auto_replay_enabled"`
-	TurnStateProxyProbeEnabled           bool               `json:"turn_state_proxy_probe_enabled"`
-	TurnStateProbeProxyID                *int64             `json:"turn_state_probe_proxy_id,omitempty"`
-	TurnStateTargetLength                int                `json:"turn_state_target_length"`
-	TurnStateWatchModels                 []string           `json:"turn_state_watch_models"`
-	TurnStates                           []string           `json:"turn_states"`
-	TurnStateAccountIDs                  map[string][]int64 `json:"turn_state_account_ids,omitempty"`
-	ContinuationMode                     string             `json:"continuation_mode"`
-	StateTTLSeconds                      int                `json:"state_ttl_seconds"`
-	IdentitySecret                       string             `json:"identity_secret"`
+	FullSimulationEnabled                bool `json:"full_simulation_enabled"`
+	CLevelSimulationEnabled              bool `json:"c_level_simulation_enabled"`
+	ExperimentalTransportEnabled         bool `json:"experimental_transport_enabled,omitempty"`
+	CodexPrewarmContinuationForceEnabled bool `json:"codex_prewarm_continuation_force_enabled"`
+	// Inverted so settings saved before this switch existed keep the rewrite on.
+	CodexPrewarmRoleRewriteDisabled bool               `json:"codex_prewarm_role_rewrite_disabled"`
+	TurnStateReplayEnabled          bool               `json:"turn_state_replay_enabled"`
+	TurnStateAutoReplayEnabled      bool               `json:"turn_state_auto_replay_enabled"`
+	TurnStateProxyProbeEnabled      bool               `json:"turn_state_proxy_probe_enabled"`
+	TurnStateProbeProxyID           *int64             `json:"turn_state_probe_proxy_id,omitempty"`
+	TurnStateTargetLength           int                `json:"turn_state_target_length"`
+	TurnStateWatchModels            []string           `json:"turn_state_watch_models"`
+	TurnStates                      []string           `json:"turn_states"`
+	TurnStateAccountIDs             map[string][]int64 `json:"turn_state_account_ids,omitempty"`
+	ContinuationMode                string             `json:"continuation_mode"`
+	StateTTLSeconds                 int                `json:"state_ttl_seconds"`
+	IdentitySecret                  string             `json:"identity_secret"`
 }
 
 func (s CodexSimulationSettings) IdentitySecretConfigured() bool {
@@ -81,9 +83,10 @@ func cLevelTransportSimulationEnabled(settingService *SettingService) bool {
 
 func (s *SettingService) defaultCodexSimulationSettings() CodexSimulationSettings {
 	settings := CodexSimulationSettings{
-		ContinuationMode:      codexContinuationOff.String(),
-		StateTTLSeconds:       codexSimulationDefaultStateTTLSeconds,
-		TurnStateTargetLength: openAICodexDefaultTurnStateCharacters,
+		CodexPrewarmRoleRewriteDisabled: true,
+		ContinuationMode:                codexContinuationOff.String(),
+		StateTTLSeconds:                 codexSimulationDefaultStateTTLSeconds,
+		TurnStateTargetLength:           openAICodexDefaultTurnStateCharacters,
 	}
 	if s == nil || s.cfg == nil {
 		return settings
@@ -368,6 +371,7 @@ func (s *SettingService) ForceDisableCodexSimulationSettings(ctx context.Context
 	settings.CLevelSimulationEnabled = false
 	settings.ExperimentalTransportEnabled = false
 	settings.CodexPrewarmContinuationForceEnabled = false
+	settings.CodexPrewarmRoleRewriteDisabled = true
 	settings.TurnStateReplayEnabled = false
 	settings.TurnStateAutoReplayEnabled = false
 	settings.ContinuationMode = string(codexContinuationOff)
