@@ -55,6 +55,19 @@ describe('Claude reset credit status', () => {
     expect(expiry.attributes('title')).toContain('Launch reset')
   })
 
+  it('shows a query rejection, clears stale eligibility and allows a fresh query', async () => {
+    const wrapper = await queried()
+    getCredits.mockRejectedValueOnce({ message: 'user:profile scope required' })
+    await countButton(wrapper).trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[role="alert"]').text()).toBe('user:profile scope required')
+    expect(redeemButton(wrapper).attributes('disabled')).toBeDefined()
+    await countButton(wrapper).trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(redeemButton(wrapper).attributes('disabled')).toBeUndefined()
+  })
+
   it('counts held resets and prefers the next redeemable grant', async () => {
     const later = { ...credit, label: 'Later', expires_at: '2026-12-01T00:00:00Z', redeemable: false }
     const next = { ...credit, label: 'Next', expires_at: '2026-11-01T00:00:00Z', redeemable: true }

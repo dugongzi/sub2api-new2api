@@ -645,8 +645,9 @@ func ProvideRateLimitService(
 
 // ProvideClaudeResetCreditService 移植自 W backend/internal/service/wire.go:1097-1102。
 // ProvideClaudeResetCreditService wires the Claude reset query and safe manual redemption.
-func ProvideClaudeResetCreditService(accounts AccountRepository, tokens *ClaudeTokenProvider, proxies ProxyRepository, settings *SettingService, idem *IdempotencyCoordinator, locks LeaderLockCache) *ClaudeResetCreditService {
+func ProvideClaudeResetCreditService(accounts AccountRepository, tokens *ClaudeTokenProvider, proxies ProxyRepository, settings *SettingService, idem *IdempotencyCoordinator, locks LeaderLockCache, cfg *config.Config, usage *UsageCache) *ClaudeResetCreditService {
 	svc := NewClaudeResetCreditService(accounts, tokens, proxies, settings)
+	svc.cfg, svc.usage = cfg, usage
 	svc.ConfigureRedemption(idem, locks)
 	return svc
 }

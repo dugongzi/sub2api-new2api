@@ -1,6 +1,6 @@
 package service
 
-// 移植自 Wei-Shaw/sub2api@328db26f4 backend/internal/service/claude_reset_credits.go:1-236（逐字移植，仅 import 路径按 L 分层映射）。
+// 移植自 Wei-Shaw/sub2api@328db26f4 backend/internal/service/claude_reset_credits.go:1-236。账户出口按 N 55a5827225 接入。
 // 偏差：W :138 使用 s.settings.GetClaudeCodeClientVersion(ctx)；L 无该 setting getter，改用 L 等价物 claude.EffectiveCLIVersion()。
 
 import (
@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/DR-lin-eng/sub2api-no2api/internal/platform/config"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/claude"
 	infraerrors "github.com/DR-lin-eng/sub2api-no2api/internal/shared/errors"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/httpclient"
@@ -78,6 +79,8 @@ type ClaudeResetCreditService struct {
 	tokens   claudeResetTokens
 	proxies  ProxyRepository
 	settings *SettingService
+	cfg      *config.Config
+	usage    *UsageCache
 	do       func(*http.Request, string) (*http.Response, error)
 	now      func() time.Time
 
@@ -89,7 +92,7 @@ type ClaudeResetCreditService struct {
 func NewClaudeResetCreditService(accounts AccountRepository, tokens *ClaudeTokenProvider, proxies ProxyRepository, settings *SettingService) *ClaudeResetCreditService {
 	s := &ClaudeResetCreditService{accounts: accounts, tokens: tokens, proxies: proxies, settings: settings, now: time.Now}
 	s.do = func(req *http.Request, proxy string) (*http.Response, error) {
-		client, err := httpclient.GetClient(httpclient.Options{ProxyURL: proxy, Timeout: 25 * time.Second, ValidateResolvedIP: true})
+		client, err := httpclient.GetClientForContext(req.Context(), httpclient.Options{ProxyURL: proxy, Timeout: 25 * time.Second, ValidateResolvedIP: true})
 		if err != nil {
 			return nil, err
 		}
@@ -143,10 +146,11 @@ func (s *ClaudeResetCreditService) headers(ctx context.Context, req *http.Reques
 }
 
 func (s *ClaudeResetCreditService) query(ctx context.Context, id int64) (*ClaudeResetCredits, error) {
-	_, token, proxy, err := s.account(ctx, id)
+	account, token, proxy, err := s.account(ctx, id)
 	if err != nil {
 		return nil, err
 	}
+	ctx = withAccountEgressContext(ctx, account, proxy, s.cfg)
 	block, err := s.fetchBlock(ctx, token, proxy)
 	if err != nil {
 		return nil, err

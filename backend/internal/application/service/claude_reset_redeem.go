@@ -1,6 +1,6 @@
 package service
 
-// 移植自 Wei-Shaw/sub2api@328db26f4 backend/internal/service/claude_reset_redeem.go:1-335（逐字移植，仅 import 路径按 L 分层映射）。
+// 移植自 Wei-Shaw/sub2api@328db26f4 backend/internal/service/claude_reset_redeem.go:1-335。兑换成功后的恢复按 N 55a5827225 接入。
 
 // Manual redemption of Claude native limit resets. The claim protocol (idempotent
 // operation, account + organization leases, durable organization fence) is ported
@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"strings"
 	"time"
@@ -102,6 +103,7 @@ func (s *ClaudeResetCreditService) Redeem(ctx context.Context, id int64, key str
 		return nil, err
 	}
 	operation := HashIdempotencyKey(fmt.Sprintf("claude-reset:%d:%s", id, normalized))
+	// ExecutionTimeout detaches the operation and its finalization from client cancellation.
 	result, err := s.idempotency.Execute(ctx, IdempotencyExecuteOptions{
 		Scope: claudeResetOperationScope, ActorScope: fmt.Sprintf("account:%d", id), Method: http.MethodPost,
 		Route: "/admin/accounts/:id/claude/reset-credits/redeem", IdempotencyKey: operation,
@@ -144,10 +146,11 @@ func (s *ClaudeResetCreditService) redeemOnce(ctx context.Context, id int64, ope
 		return nil, err
 	}
 	defer release()
-	_, token, proxy, err := s.account(ctx, id)
+	account, token, proxy, err := s.account(ctx, id)
 	if err != nil {
 		return nil, err
 	}
+	ctx = withAccountEgressContext(ctx, account, proxy, s.cfg)
 	org, err := s.organization(ctx, token, proxy)
 	if err != nil {
 		return nil, err
@@ -214,12 +217,30 @@ func (s *ClaudeResetCreditService) redeemOnce(ctx context.Context, id int64, ope
 	if persistErr != nil {
 		return &ClaudeResetOutcome{Outcome: ClaudeResetOutcomeUnknown, Reason: "result_persistence_failed"}, nil
 	}
+	if outcome.Outcome == ClaudeResetOutcomeReset {
+		s.afterReset(ctx, id)
+	}
 	if outcome.Outcome != ClaudeResetOutcomeUnknown {
 		if fresh, e := s.fetchBlock(ctx, token, proxy); e == nil {
 			outcome.Credits = projectClaudeResetCredits(fresh, s.now())
 		}
 	}
 	return outcome, nil
+}
+
+// afterReset returns the account to rotation and drops cached usage so the
+// next usage query reads the post-reset windows instead of the old sample.
+func (s *ClaudeResetCreditService) afterReset(ctx context.Context, id int64) {
+	if clearer, ok := s.accounts.(interface {
+		ClearRateLimit(context.Context, int64) error
+	}); ok {
+		clearCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
+		if err := clearer.ClearRateLimit(clearCtx, id); err != nil {
+			slog.Warn("claude reset: clear local rate limit failed", "account_id", id, "error", err)
+		}
+		cancel()
+	}
+	s.usage.DeleteAccount(id)
 }
 
 func (s *ClaudeResetCreditService) loadFence(ctx context.Context, orgHash string) (*IdempotencyRecord, error) {

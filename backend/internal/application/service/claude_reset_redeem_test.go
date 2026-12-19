@@ -4,7 +4,7 @@
 
 package service
 
-// 移植自 Wei-Shaw/sub2api@328db26f4 backend/internal/service/claude_reset_redeem_test.go:1-368（逐字移植，仅 import 路径按 L 分层映射）。
+// 移植自 Wei-Shaw/sub2api@328db26f4 backend/internal/service/claude_reset_redeem_test.go:1-368。另覆盖 N 55a5827225 的恢复、出口和断连场景。
 
 import (
 	"context"
@@ -17,6 +17,9 @@ import (
 	"testing"
 	"time"
 
+	moduleegress "github.com/DR-lin-eng/sub2api-no2api/internal/modules/egress"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/platform/config"
+	platformegress "github.com/DR-lin-eng/sub2api-no2api/internal/platform/egress"
 	infraerrors "github.com/DR-lin-eng/sub2api-no2api/internal/shared/errors"
 	"github.com/stretchr/testify/require"
 )
@@ -371,4 +374,116 @@ func TestClaudeResetRedeemNeverEchoesGrantIDs(t *testing.T) {
 	require.NotContains(t, string(raw), "launch")
 	require.Empty(t, out.Reason)
 	require.Equal(t, []string{"five_hour", "seven_day_overage_included"}, out.Cleared)
+}
+
+type redeemClearingAccountsStub struct {
+	redeemAccountsStub
+	cleared []int64
+}
+
+func (r *redeemClearingAccountsStub) ClearRateLimit(_ context.Context, id int64) error {
+	r.cleared = append(r.cleared, id)
+	return nil
+}
+
+func TestClaudeResetRedeemSuccessClearsLocalCooldownAndUsageCache(t *testing.T) {
+	f := &redeemFake{claim: `{"result":"reset","resets_left":1,"cleared":["five_hour"]}`}
+	s, _, _ := newRedeemService(t, f)
+	accounts := &redeemClearingAccountsStub{}
+	s.accounts = accounts
+	s.usage = NewUsageCache()
+	s.usage.apiCache.Store(int64(5), &apiUsageCache{response: &ClaudeUsageResponse{}, timestamp: time.Now()})
+	out, err := s.Redeem(context.Background(), 5, "key-clear")
+	require.NoError(t, err)
+	require.Equal(t, ClaudeResetOutcomeReset, out.Outcome)
+	require.Equal(t, []int64{5}, accounts.cleared)
+	_, cached := s.usage.apiCache.Load(int64(5))
+	require.False(t, cached)
+}
+
+func TestClaudeResetRedeemFinalizesAfterClientCancel(t *testing.T) {
+	f := &redeemFake{claim: `{"result":"reset","resets_left":1,"cleared":["five_hour"]}`}
+	s, _, _ := newRedeemService(t, f)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	base := s.do
+	s.do = func(r *http.Request, p string) (*http.Response, error) {
+		if r.Method == http.MethodPost {
+			cancel()
+		}
+		return base(r, p)
+	}
+	first, err := s.Redeem(ctx, 5, "key-cancel")
+	require.NoError(t, err)
+	require.Equal(t, ClaudeResetOutcomeReset, first.Outcome)
+	require.ErrorIs(t, ctx.Err(), context.Canceled)
+	s.do = base
+	out, err := s.Redeem(context.Background(), 5, "key-cancel")
+	require.NoError(t, err)
+	require.True(t, out.Replayed)
+	require.Equal(t, ClaudeResetOutcomeReset, out.Outcome)
+	require.Equal(t, 1, f.postCount())
+}
+
+func TestClaudeResetRedeemDoesNotClearOnUnconfirmedOrReplayedClaim(t *testing.T) {
+	for _, claim := range []string{"network-error", `{"result":"reset","resets_left":1,"cleared":["five_hour"]}`} {
+		f := &redeemFake{claim: claim}
+		s, _, _ := newRedeemService(t, f)
+		accounts := &redeemClearingAccountsStub{}
+		s.accounts = accounts
+		s.usage = NewUsageCache()
+		s.usage.apiCache.Store(int64(5), &apiUsageCache{timestamp: time.Now()})
+		first, err := s.Redeem(t.Context(), 5, "key-repeat")
+		require.NoError(t, err)
+		if claim == "network-error" {
+			require.Equal(t, ClaudeResetOutcomeUnknown, first.Outcome)
+			require.Empty(t, accounts.cleared)
+			_, cached := s.usage.apiCache.Load(int64(5))
+			require.True(t, cached)
+		} else {
+			require.Equal(t, ClaudeResetOutcomeReset, first.Outcome)
+			require.Equal(t, []int64{5}, accounts.cleared)
+			s.usage.apiCache.Store(int64(5), &apiUsageCache{timestamp: time.Now()})
+		}
+		before := len(accounts.cleared)
+		out, err := s.Redeem(t.Context(), 5, "key-repeat")
+		require.NoError(t, err)
+		require.True(t, out.Replayed)
+		require.Len(t, accounts.cleared, before)
+		require.Equal(t, 1, f.postCount())
+		_, cached := s.usage.apiCache.Load(int64(5))
+		require.True(t, cached)
+	}
+}
+
+func TestClaudeResetUsesAccountEgressThroughout(t *testing.T) {
+	f := &redeemFake{claim: `{"result":"reset","resets_left":1,"cleared":["five_hour"]}`}
+	s, _, _ := newRedeemService(t, f)
+	account, err := (redeemAccountsStub{}).GetByID(t.Context(), 5)
+	require.NoError(t, err)
+	account.EgressMode = platformegress.ModeIPv6Pool
+	account.EgressBinding = &moduleegress.Binding{
+		AccountID: 5, PoolID: 7, Version: 9, SourceIPv6: "2001:db8::5",
+		Status: moduleegress.BindingStatusActive, PoolStatus: moduleegress.PoolStatusActive,
+	}
+	s.accounts = resetAccountStub{account}
+	s.cfg = &config.Config{}
+	s.cfg.IPv6Egress.Enabled = true
+	base := s.do
+	var calls int
+	s.do = func(r *http.Request, proxy string) (*http.Response, error) {
+		route, ok := platformegress.FromContext(r.Context())
+		require.True(t, ok)
+		require.Equal(t, account.ID, route.AccountID)
+		require.True(t, route.Policy.IPv6Enabled)
+		require.Equal(t, account.EgressRoute(), route.Route)
+		require.Empty(t, proxy)
+		calls++
+		return base(r, proxy)
+	}
+	_, err = s.Query(t.Context(), 5)
+	require.NoError(t, err)
+	_, err = s.Redeem(t.Context(), 5, "key-egress")
+	require.NoError(t, err)
+	require.Equal(t, 5, calls, "query, profile, eligibility, claim, refreshed query")
 }
