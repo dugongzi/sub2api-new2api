@@ -2822,6 +2822,137 @@
       ],
       "diff_review_closed": false,
       "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "7ee9c36608487717f9d80d5af80574470242d0d2",
+      "pr": [],
+      "net_diff_sha256": "8bda2d12abedaf8928af5aba3f5047f094c95b842c7e1ac27da523f8d88642d7",
+      "decision": "adaptation-under-review",
+      "reason": "Retired payment switches read only. Checkout uses available payment methods.",
+      "local_commit": "a2ad4a04ccaac0cd5ce3914a17c922154c6ad48b",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "payment215-unit.log",
+        "payment215-front.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "bbb082254d443aebab7fc55ea49c69425de0ced1",
+      "pr": [],
+      "net_diff_sha256": "3256f78fcebec90d31d3f88a04febf2e325b2a13622f351fe4d358ccf038e927",
+      "decision": "adaptation-under-review",
+      "reason": "Retired settings snapshot compatibility.",
+      "local_commit": "172827e4e7d2470e562e77bda3f8c8dfc2201c57",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "payment215-unit.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "1d1feaffa51dba96abacc6467460d4b3039e4e35",
+      "pr": [],
+      "net_diff_sha256": "f042c414b0a045b3870f51ad28836e13bb632fc9ac5766b2e55386fa411f9a98",
+      "decision": "adaptation-under-review",
+      "reason": "Tool schema prefilter and compatible sanitization only.",
+      "local_commit": "2f59fb25dfbddbe19758bacf9dd95aea68ab612f",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "schemaonly-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "83e41d8ec44f40f22ee55fed5f589aa87255d949",
+      "pr": [],
+      "net_diff_sha256": "1043dfb6b3d3d3959505c3e106d7bec25520a0eb5bde7d34f28efd45c826db33",
+      "decision": "adaptation-under-review",
+      "reason": "Tool schema prefilter and compatible sanitization only.",
+      "local_commit": "2f59fb25dfbddbe19758bacf9dd95aea68ab612f",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "schemaonly-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "3964cc19e281c0dfd5758d4e2d01ad1e49ff31c9",
+      "pr": [],
+      "net_diff_sha256": "95ef2d6efaa394ca169957c1b5055f061fc2d573f4a803015e769dbfa1eef45a",
+      "decision": "adaptation-under-review",
+      "reason": "Tool schema prefilter and compatible sanitization only.",
+      "local_commit": "2f59fb25dfbddbe19758bacf9dd95aea68ab612f",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "schemaonly-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "fe5e7fa404055cf03880045b4c06d5e6548991e5",
+      "pr": [],
+      "net_diff_sha256": "dde04b20b90977a79ac27ee5c4d391953adba7581ea45bacc124e48e08430f87",
+      "decision": "adaptation-under-review",
+      "reason": "Tool-level rejection does not penalize OAuth accounts.",
+      "local_commit": "d29af59848a1b68eeeffbe93cf76bb32f9472f92",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "usage-alpha-2.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "501ba60b5a0bd8913ebd76be426bf749cc534b1f",
+      "pr": [],
+      "net_diff_sha256": "55b838e3139539744701d01a7f46261012070895692be397f96f262716a923b4",
+      "decision": "adaptation-under-review",
+      "reason": "Independent workspace revocation policy and cleanup guard.",
+      "local_commit": "8ac204b96335809c5d8e522c4eb65a7926c04156",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "workspace-501-it-1.log",
+        "workspace-501-front-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "a7be371d49e321f8e1a8fe86befe4827c5991158",
+      "pr": [],
+      "net_diff_sha256": "40ac03ba8f525581788a8a30e1a28ff665e0876494905a3baa3c10cd32c1f18d",
+      "decision": "adaptation-under-review",
+      "reason": "Independent workspace revocation policy and cleanup guard.",
+      "local_commit": "8ac204b96335809c5d8e522c4eb65a7926c04156",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "workspace-501-it-1.log",
+        "workspace-501-front-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
     }
   ],
   "notes": [

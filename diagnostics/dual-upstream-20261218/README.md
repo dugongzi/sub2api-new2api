@@ -144,6 +144,13 @@ Windows 工作区使用 Docker Go 1.27.5 和 Node 24。以下命令退出码均�
 - fe4a418bde 缓存计费专项 apicompat 0.031s、service 1.013s，见 cachettl-5.log。
 - ddc77a93d4 的 workspace-3.log 返回 service 0.404s、handler 0.178s。首轮发现 OpenAI 访问失败误用 Grok 提示，第二轮发现工作区停用被提前拦截。修复后复验通过。OAuth 图片取消专项 service 7.586s、repository 0.141s、handler 0.113s。管理员启用自动清理后，明确的 OpenAI 402 deactivated_workspace 同样触发凭据比较清理，普通余额不足和 IP 拒绝不触发该规则。
 
+### 8ac204b963 工作区策略与兼容性
+
+- 旧支付方式开关的 #215 补丁与本地 a2ad4a04cc 和 172827e4e7 按上游路径逐字节相同。payment215-unit.log 记录三组配置测试均通过，前端 payment215-front.log 为 31 文件 242 项通过。
+- 996127e8a5 的普通测试在缓存字段存在标志与 TTL 覆盖断言失败。1e51a11f87 保留双零默认增量，明确清零和缺失分别测试。含 Alpha Search 的 usage-alpha-2.log 返回 ok 0.598s。工具参数预筛选专项 schemaonly-1.log 返回 ok 0.216s。
+- 1e51a11f87 的 make-test-backend-32.log 普通测试通过，lint 报 ratelimit_oauth_401_delete.go:54 QF1001。8ac204b963 已改写条件，重新运行完整检查。
+- 联动停用默认关闭，旧客户端省略字段时保留现值。revocation-unit-1.log 的 service 和 admin 分别通过 0.205s、0.052s。workspace-501-it-1.log 独立数据库三项通过 5.049s。前端 85 项、类型检查和 ESLint 通过，Chrome 组件夹具在 1280 和 390 像素宽下无横向溢出。未连接共享服务。
+
 ## 8. 最终验收清单
 
 勾选项已在相应源码检查点验证。日志记录工作目录、精确源码 SHA、命令、退出码、关键输出和环境。失败首次记录必须保留，基线存在的失败另列影响范围，不能记为 PASS。

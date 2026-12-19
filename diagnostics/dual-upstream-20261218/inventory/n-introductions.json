@@ -2184,7 +2184,9 @@
     "pr": [
       215
     ],
-    "kind": "N-unreviewed"
+    "kind": "direct",
+    "resolution": "N:7ee9c36608487717f9d80d5af80574470242d0d2",
+    "local_commit": "a2ad4a04ccaac0cd5ce3914a17c922154c6ad48b"
   },
   {
     "source_sha": "bbb082254d443aebab7fc55ea49c69425de0ced1",
@@ -2193,7 +2195,9 @@
     "pr": [
       215
     ],
-    "kind": "N-unreviewed"
+    "kind": "direct",
+    "resolution": "N:bbb082254d443aebab7fc55ea49c69425de0ced1",
+    "local_commit": "172827e4e7d2470e562e77bda3f8c8dfc2201c57"
   },
   {
     "source_sha": "3385b48cb8f21168dc0406a657738f857931be62",
@@ -2446,7 +2450,9 @@
     "pr": [
       217
     ],
-    "kind": "N-unreviewed"
+    "kind": "direct",
+    "resolution": "N:1d1feaffa51dba96abacc6467460d4b3039e4e35",
+    "local_commit": "2f59fb25dfbddbe19758bacf9dd95aea68ab612f"
   },
   {
     "source_sha": "833cfcc2fb49ea35f2191b009cd2dc35a2784234",
@@ -2491,7 +2497,9 @@
     "pr": [
       217
     ],
-    "kind": "N-unreviewed"
+    "kind": "direct",
+    "resolution": "N:83e41d8ec44f40f22ee55fed5f589aa87255d949",
+    "local_commit": "2f59fb25dfbddbe19758bacf9dd95aea68ab612f"
   },
   {
     "source_sha": "487d42c9645d3e259e42a99a29edc9d1a9311e4c",
@@ -2927,7 +2935,9 @@
     "pr": [
       221
     ],
-    "kind": "N-unreviewed"
+    "kind": "direct",
+    "resolution": "N:a7be371d49e321f8e1a8fe86befe4827c5991158",
+    "local_commit": "8ac204b96335809c5d8e522c4eb65a7926c04156"
   },
   {
     "source_sha": "501ba60b5a0bd8913ebd76be426bf749cc534b1f",
@@ -2936,7 +2946,9 @@
     "pr": [
       222
     ],
-    "kind": "N-unreviewed"
+    "kind": "direct",
+    "resolution": "N:501ba60b5a0bd8913ebd76be426bf749cc534b1f",
+    "local_commit": "8ac204b96335809c5d8e522c4eb65a7926c04156"
   },
   {
     "source_sha": "c3027a8e2256ae37ffd522f17ca28664d16673c6",
@@ -3167,7 +3179,9 @@
     "pr": [
       227
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "direct",
+    "resolution": "N:fe5e7fa404055cf03880045b4c06d5e6548991e5",
+    "local_commit": "d29af59848a1b68eeeffbe93cf76bb32f9472f92"
   },
   {
     "source_sha": "782843e7bf57635d08a3cd534489142690631819",
@@ -5653,7 +5667,9 @@
     "pr": [
       257
     ],
-    "kind": "N-unreviewed"
+    "kind": "direct",
+    "resolution": "N:3964cc19e281c0dfd5758d4e2d01ad1e49ff31c9",
+    "local_commit": "2f59fb25dfbddbe19758bacf9dd95aea68ab612f"
   },
   {
     "source_sha": "d91900a526c60f0294eade03544c45db7f7c5195",
