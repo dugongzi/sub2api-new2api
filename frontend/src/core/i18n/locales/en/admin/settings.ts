@@ -1,3 +1,4 @@
+import pricingUsage from './settings.pricing-usage'
 import gatewayForwardingMessages from './settings.gateway-forwarding'
 import registrationEmailBlacklist from './settingsEmailBlacklist'
 
@@ -1363,16 +1364,7 @@ export default {
         scanLimit: 'Raw account scan limit',
         scanLimitHelp: 'Includes every later page read to skip rate-limited, excluded, or model-incompatible accounts. Use 2–4x the candidate limit: 256 normally, 512 for large or highly filtered pools, and 1,024 when more than half the pool is often unavailable. Must not be lower than the candidate limit.'
       },
-      cnyPricing: {
-        title: 'Chinese model pricing currency',
-        description: 'Built-in prices for DeepSeek, Kimi, Zhipu GLM and MiniMax models.',
-        label: 'Use official RMB prices',
-        hint: 'On: bill with the official RMB list prices as-is, without currency conversion. Off: use the official USD prices. Channel prices and pricing.override_file still take precedence; models without an RMB list price keep USD.',
-      },
-      usageRecords: {
-        title: 'Usage Records',
-        description: 'Settings for usage and failed-request records visible to end users.',
-      },
+      ...pricingUsage,
       user_error_view: {
         label: 'Allow users to view their own error requests',
         description: 'When enabled, users can see a redacted view of their failed requests on the usage page (no internal/upstream details). Requires ops monitoring enabled to have data.',
