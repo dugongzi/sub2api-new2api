@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"net/http"
 	"testing"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/ctxkey"
@@ -90,4 +91,21 @@ func TestForwardGroupForcedUltrafastSendsUltrafastUpstream(t *testing.T) {
 	require.Equal(t, OpenAIFastTierUltrafast, gjson.GetBytes(upstream.lastBody, "service_tier").String())
 	require.NotNil(t, result.ServiceTier)
 	require.Equal(t, OpenAIFastTierUltrafast, *result.ServiceTier)
+}
+
+func TestUltrafastOAuthRoutingHintTracksGroupAndEntitlement(t *testing.T) {
+	group := openAIFastTestGroup(PlatformOpenAI, false, true)
+	group.ForceOpenAIUltrafast = true
+	group.ForceOpenAIFast = true
+	ctx := context.WithValue(context.Background(), ctxkey.Group, group)
+	account := &Account{Platform: PlatformOpenAI, Type: AccountTypeOAuth, Credentials: map[string]any{"plan_type": "pro"}}
+	svc := &OpenAIGatewayService{}
+	for model, tier := range map[string]string{"gpt-6.2-sol": "ultrafast", "gpt-6.2-astra": "priority"} {
+		body, err := svc.applyOpenAIFastPolicyToBody(ctx, account, model, []byte(`{"model":"`+model+`","service_tier":"flex"}`))
+		require.NoError(t, err)
+		require.Equal(t, tier, gjson.GetBytes(body, "service_tier").String())
+		headers := make(http.Header)
+		setOpenAICodexRoutingHint(headers, account, model, gjson.GetBytes(body, "service_tier").String())
+		require.Equal(t, "model="+model+";tier="+tier, headers.Get(openAICodexRoutingHintHeader))
+	}
 }

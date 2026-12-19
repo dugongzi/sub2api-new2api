@@ -43,3 +43,25 @@ func TestCodexManifestNullServiceTiersUsesEmptyArray(t *testing.T) {
 	require.Equal(t, "[]", string(envelope.Models[0]["service_tiers"]))
 	require.Equal(t, `"kept"`, string(envelope.Models[0]["future"]))
 }
+
+func TestCodexManifestFallbackAdvertisesUltrafastOnlyForUltrafastModels(t *testing.T) {
+	const fast = `{"id":"priority","name":"Fast","description":"Priority processing for lower latency."}`
+	const ultra = `{"id":"ultrafast","name":"Ultrafast","description":"Ultra-low latency processing."}`
+	for _, model := range []string{"gpt-6-astra", "gpt-6.1-sol", "gpt-6.2-sol", "vendor/gpt-6.2-astra"} {
+		require.JSONEq(t, "["+fast+","+ultra+"]", string(codexManifestFallbackServiceTiers(model)), model)
+	}
+	for _, model := range []string{"gpt-5.6", "gpt-6.3", "gpt-6-sol"} {
+		require.JSONEq(t, "["+fast+"]", string(codexManifestFallbackServiceTiers(model)), model)
+	}
+	body := []byte(`{"models":[{"slug":"gpt-6-astra"},{"slug":"gpt-6-astra","service_tiers":[]},{"slug":"gpt-6-astra","service_tiers":null},{"slug":"gpt-6-astra","service_tiers":[{"id":"custom"}]}]}`)
+	out, err := adjustAPIKeyCodexModelsManifest(body, nil)
+	require.NoError(t, err)
+	var envelope struct {
+		Models []map[string]json.RawMessage `json:"models"`
+	}
+	require.NoError(t, json.Unmarshal(out, &envelope))
+	require.Len(t, envelope.Models, 4)
+	for i, want := range []string{"[" + fast + "," + ultra + "]", "[]", "[]", `[{"id":"custom"}]`} {
+		require.JSONEq(t, want, string(envelope.Models[i]["service_tiers"]))
+	}
+}
