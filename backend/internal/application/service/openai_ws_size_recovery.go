@@ -123,6 +123,19 @@ func openAIWSHTTPUnambiguousFields(object gjson.Result, fields ...string) bool {
 	return ok
 }
 
+// prepareWSRouting keeps the original HTTP body independent from the WS image budget.
+func (s *OpenAIGatewayService) prepareWSRouting(ctx context.Context, c *gin.Context, account *Account, decision OpenAIWSProtocolDecision, body, canonical []byte) ([]byte, OpenAIWSProtocolDecision) {
+	if decision.Transport != OpenAIUpstreamTransportResponsesWebsocketV2 {
+		return body, decision
+	}
+	prepared := s.prepareWSImages(account, body)
+	if s.shouldBypassOpenAIWSForSize(ctx, c, account, prepared, canonical) {
+		s.markOpenAIWSHTTPRecovery(c, account, body, "ws_request_size_http")
+		return body, openAIWSHTTPDecision("ws_request_size_http")
+	}
+	return prepared, decision
+}
+
 func (s *OpenAIGatewayService) shouldBypassOpenAIWSForSize(ctx context.Context, c *gin.Context, account *Account, body, canonicalBody []byte) bool {
 	requestAlreadyFellBack := false
 	if c != nil && account != nil {
