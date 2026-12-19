@@ -193,6 +193,12 @@ Windows 工作区使用 Docker Go 1.27.5 和 Node 24。以下命令退出码均�
 - 5b9eadacde 的创建限额默认均为 0，媒体工作室豁免。单测 config 2.097s、service 15.280s、repository 0.637s、server 0.056s。独立库集成 3.473s，8 请求并发争取 2 个名额，仅 2 个成功。四套 Compose 和两套 IPv6 覆盖验证了 25 和 7 的透传。
 - fa46c42007 的 cnfallback-1.log 暴露两条旧美元回退价断言。对照冻结 N 的 billing_cn_official_pricing_test.go 后，Kimi K2.7 Code 输入和输出每百万美元价为 0.95 和 4，MiniMax M3 为 0.30 和 1.20。cnfallback-2.log 返回 ok 0.593s。人民币开关另行处理。
 
+### 人民币计费与简单模式
+
+- b68ae2ebd4 的简单模式密钥消费窗口默认关闭。含 WebSocket 后续轮的定向单测 config 0.017s、service 0.338s、handler 0.077s，四套 Compose 透传通过。
+- d0630242e5 按冻结 N 默认启用国产模型人民币价卡，旧实例未配置时也生效。关闭 cn_model_cny_pricing_enabled 可恢复美元回退。渠道显式价格保持原单位。修正测试分组后，切换币种复用了旧缓存，已将开关加入广场缓存键。cnyonly-4.log 中 service 0.327s、handler 0.067s 均通过。
+- `go run -mod=mod github.com/google/wire/cmd/wire` 返回 0。unit 标签以 CNY|BuildSystemSettingsUpdates|APIContracts|UpdateSettings 过滤，cny-contract-2.log 中 service 0.111s、server 0.029s、admin 0.066s 全部通过。Vitest 设置与渠道展示 160 项通过，vue-tsc --noEmit 通过。前端使用模拟接口，未进行真实浏览器联调。
+
 ## 8. 最终验收清单
 
 勾选项已在相应源码检查点验证。日志记录工作目录、精确源码 SHA、命令、退出码、关键输出和环境。失败首次记录必须保留，基线存在的失败另列影响范围，不能记为 PASS。

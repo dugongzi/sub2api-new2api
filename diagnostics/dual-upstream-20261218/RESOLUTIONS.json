@@ -4105,6 +4105,146 @@
       ],
       "diff_review_closed": false,
       "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "9e16bf5657188925ab4ad4e3315587dbeda51628",
+      "pr": [
+        7478
+      ],
+      "net_diff_sha256": "a07decd4754d1d9b205ff7bc656e06465df2b30b08eee3d01b3b7bb068e95f3b",
+      "decision": "adaptation-under-review",
+      "reason": "Optional simple-mode per-key spend windows including subsequent WS turns and slot release.",
+      "local_commit": "b68ae2ebd4dfc496d9df0a4c029e186951e5a83d",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review256.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "dedc71fb1285b08d9b04ec6ab7df63f5c8be5894",
+      "pr": [],
+      "net_diff_sha256": "6b249727e6caa2cc46371fb5ea754f549bee74dd77066b53a28fb377ea41d20b",
+      "decision": "adaptation-under-review",
+      "reason": "Optional simple-mode per-key spend windows including subsequent WS turns and slot release.",
+      "local_commit": "b68ae2ebd4dfc496d9df0a4c029e186951e5a83d",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review256.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "c3b8965d0fa4ac7762a2db495e600e82ab739ab5",
+      "pr": [],
+      "net_diff_sha256": "fa41e07dfc4b5e7042936e4e527b5e67fe728a949cba2a2fd5e63d2a255425c8",
+      "decision": "adaptation-under-review",
+      "reason": "Optional simple-mode per-key spend windows including subsequent WS turns and slot release.",
+      "local_commit": "b68ae2ebd4dfc496d9df0a4c029e186951e5a83d",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review256.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "411b043ccc5b4a05aec2e65ec9b0c2cf00a97cca",
+      "pr": [],
+      "net_diff_sha256": "9a5ece916ffce0dc38df6ad71af151c012e3ad098ae86da968a399a4422d6c08",
+      "decision": "adaptation-under-review",
+      "reason": "Default-on RMB pricing with settings cache publication, priority recalculation, partial overrides and currency-aware channel and plaza views.",
+      "local_commit": "d0630242e5ebcaac2eed756642d86724089bf04c",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review259.md",
+        "cnyonly-4.log",
+        "cny-contract-2.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "08d5d0e4a6955cc5c5ad022512e775b425520bd8",
+      "pr": [],
+      "net_diff_sha256": "e3ade4ec5d4a6aed24634ab9a8dd19125b1d28a998aeb4db95771f83b49d7d5c",
+      "decision": "adaptation-under-review",
+      "reason": "Default-on RMB pricing with settings cache publication, priority recalculation, partial overrides and currency-aware channel and plaza views.",
+      "local_commit": "d0630242e5ebcaac2eed756642d86724089bf04c",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review259.md",
+        "cnyonly-4.log",
+        "cny-contract-2.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "4392506d0c3aba51ffc44f7b7069a131b71b2acd",
+      "pr": [],
+      "net_diff_sha256": "86022114c433296ac6187718c2a22fec600b4a57b2a2c4570f5ac5441a91caea",
+      "decision": "adaptation-under-review",
+      "reason": "Default-on RMB pricing with settings cache publication, priority recalculation, partial overrides and currency-aware channel and plaza views.",
+      "local_commit": "d0630242e5ebcaac2eed756642d86724089bf04c",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review259.md",
+        "cnyonly-4.log",
+        "cny-contract-2.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "ac8c07f45e2e124b5b2b3601859e61ea97b5ee8d",
+      "pr": [],
+      "net_diff_sha256": "dba2ba70bbe0fc83ea046d2d4f4a22f622617d881c18a0671cf47a3dee85256f",
+      "decision": "adaptation-under-review",
+      "reason": "Default-on RMB pricing with settings cache publication, priority recalculation, partial overrides and currency-aware channel and plaza views.",
+      "local_commit": "d0630242e5ebcaac2eed756642d86724089bf04c",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review259.md",
+        "cnyonly-4.log",
+        "cny-contract-2.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "103bf0905cdd0cda691b6cc6328552872f8cd048",
+      "pr": [],
+      "net_diff_sha256": "e22491d52cc32342182278cab4b672cd0a3aa4c95ec8c0b8bd1761c803dabef7",
+      "decision": "adaptation-under-review",
+      "reason": "Default-on RMB pricing with settings cache publication, priority recalculation, partial overrides and currency-aware channel and plaza views.",
+      "local_commit": "d0630242e5ebcaac2eed756642d86724089bf04c",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review259.md",
+        "cnyonly-4.log",
+        "cny-contract-2.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
     }
   ],
   "notes": [
