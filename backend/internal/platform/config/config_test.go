@@ -166,6 +166,18 @@ func TestLoadDurableBillingQueueDefaultsAndOverride(t *testing.T) {
 	})
 }
 
+func TestSimpleModeKeyRateLimitConfig(t *testing.T) {
+	resetViperWithJWTSecret(t)
+	t.Setenv("SIMPLE_MODE_KEY_RATE_LIMIT_ENABLED", "")
+	cfg, err := Load()
+	require.NoError(t, err)
+	require.False(t, cfg.SimpleMode.KeyRateLimitEnabled)
+	t.Setenv("SIMPLE_MODE_KEY_RATE_LIMIT_ENABLED", "true")
+	cfg, err = Load()
+	require.NoError(t, err)
+	require.True(t, cfg.SimpleMode.KeyRateLimitEnabled)
+}
+
 func TestLoadAPIKeyCreateLimitsFromEnvironment(t *testing.T) {
 	resetViperWithJWTSecret(t)
 	t.Setenv("API_KEY_CREATE_MAX_ACTIVE_PER_USER", "25")

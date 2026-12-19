@@ -165,6 +165,9 @@ simple_mode:
   auto_create_default_groups: true
   # Bind scheduling and model reads to the key group. Group-less keys use ungrouped accounts.
   group_isolation: false
+  # 只检查并记录 API Key 的 5h/1d/7d 金额窗口；余额、订阅和其他配额仍不计费。
+  # Env: SIMPLE_MODE_KEY_RATE_LIMIT_ENABLED
+  key_rate_limit_enabled: false
 
 # =============================================================================
 # CORS Configuration

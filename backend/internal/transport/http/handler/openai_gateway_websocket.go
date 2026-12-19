@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/platform/config"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/apicompat"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/ctxkey"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/ip"
@@ -833,12 +834,16 @@ func (h *OpenAIGatewayHandler) ResponsesWebSocket(c *gin.Context) {
 				// 防御式清理：避免异常路径下旧槽位覆盖导致泄漏。
 				releaseTurnSlots()
 				// 非首轮 turn 需要重新抢占并发槽位，避免长连接空闲占槽。
-				userReleaseFunc, userAcquired, err := acquireUserTurnSlot()
-				if err != nil {
-					return service.NewOpenAIWSClientCloseError(openAIWSConcurrencyCloseStatus(err), "failed to acquire user concurrency slot", err)
+				var checkWindow func() error
+				if h.cfg != nil && h.cfg.RunMode == config.RunModeSimple && h.cfg.SimpleMode.KeyRateLimitEnabled {
+					turnKey := turnBillingAPIKeys.forTurn(turn, apiKey)
+					checkWindow = func() error {
+						return h.billingCacheService.CheckBillingEligibility(turnCtx, turnKey.User, turnKey, turnKey.Group, subscription, service.QuotaPlatform(turnCtx, turnKey))
+					}
 				}
-				if !userAcquired {
-					return service.NewOpenAIWSClientCloseError(coderws.StatusTryAgainLater, "too many concurrent requests, please retry later", nil)
+				userReleaseFunc, err := acquireOpenAIWSFollowupUserSlot(acquireUserTurnSlot, checkWindow)
+				if err != nil {
+					return err
 				}
 				var accountReleaseFunc func()
 				var accountAcquired bool
@@ -1180,4 +1185,29 @@ func writePreviousResponseNotFoundWSError(ctx context.Context, conn *coderws.Con
 	writeCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
 	defer cancel()
 	_ = conn.Write(writeCtx, coderws.MessageText, payload)
+}
+
+// A queued turn can lose its remaining spending allowance while waiting for a slot.
+func acquireOpenAIWSFollowupUserSlot(acquire func() (func(), bool, error), checkWindow func() error) (func(), error) {
+	if checkWindow != nil {
+		if err := checkWindow(); err != nil {
+			return nil, service.NewOpenAIWSClientCloseError(coderws.StatusPolicyViolation, "billing check failed", err)
+		}
+	}
+	userReleaseFunc, userAcquired, err := acquire()
+	if err != nil {
+		return nil, service.NewOpenAIWSClientCloseError(openAIWSConcurrencyCloseStatus(err), "failed to acquire user concurrency slot", err)
+	}
+	if !userAcquired {
+		return nil, service.NewOpenAIWSClientCloseError(coderws.StatusTryAgainLater, "too many concurrent requests, please retry later", nil)
+	}
+	if checkWindow != nil {
+		if err := checkWindow(); err != nil {
+			if userReleaseFunc != nil {
+				userReleaseFunc()
+			}
+			return nil, service.NewOpenAIWSClientCloseError(coderws.StatusPolicyViolation, "billing check failed", err)
+		}
+	}
+	return userReleaseFunc, nil
 }

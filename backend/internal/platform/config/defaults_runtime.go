@@ -15,6 +15,7 @@ func setRuntimeDefaults() {
 	viper.SetDefault("run_mode", RunModeStandard)
 	viper.SetDefault("simple_mode.auto_create_default_groups", true)
 	viper.SetDefault("simple_mode.group_isolation", false)
+	viper.SetDefault("simple_mode.key_rate_limit_enabled", false)
 
 	// Deployment. API and frontend remain enabled on every node; this only
 	// controls cluster identity and scheduled worker candidacy.

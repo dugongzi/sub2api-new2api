@@ -73,6 +73,9 @@ const DefaultModelsListReadMaxBytes int64 = 8 * 1024 * 1024
 type SimpleModeConfig struct {
 	AutoCreateDefaultGroups bool `mapstructure:"auto_create_default_groups" yaml:"auto_create_default_groups"`
 	GroupIsolation          bool `mapstructure:"group_isolation" yaml:"group_isolation"`
+	// KeyRateLimitEnabled enforces and records only API-key 5h/1d/7d spending
+	// windows; balance, subscription and other quotas stay disabled.
+	KeyRateLimitEnabled bool `mapstructure:"key_rate_limit_enabled" yaml:"key_rate_limit_enabled"`
 }
 
 func (c *Config) SimpleModeGroupIsolationEnabled() bool {

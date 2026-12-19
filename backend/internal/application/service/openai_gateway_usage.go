@@ -705,7 +705,8 @@ func (s *OpenAIGatewayService) RecordUsage(ctx context.Context, input *OpenAIRec
 		)
 	}
 
-	if input.seedanceHold == nil && s.cfg != nil && s.cfg.RunMode == config.RunModeSimple {
+	keyRateLimitOnly := input.seedanceHold == nil && simpleModeKeyRateLimitOnly(s.cfg, apiKey)
+	if input.seedanceHold == nil && s.cfg != nil && s.cfg.RunMode == config.RunModeSimple && !keyRateLimitOnly {
 		writeUsageLogBestEffort(ctx, s.usageLogRepo, usageLog, "service.openai_gateway")
 		logger.LegacyPrintf("service.openai_gateway", "[SIMPLE MODE] Usage recorded (not billed): user=%d, tokens=%d", usageLog.UserID, usageLog.TotalTokens())
 		s.deferredService.ScheduleLastUsedUpdate(account.ID)
@@ -713,17 +714,18 @@ func (s *OpenAIGatewayService) RecordUsage(ctx context.Context, input *OpenAIRec
 	}
 
 	params := &postUsageBillingParams{
-		Cost:                  cost,
-		AccountStatsCost:      usageLog.AccountStatsCost,
-		User:                  user,
-		APIKey:                apiKey,
-		Account:               account,
-		Subscription:          subscription,
-		RequestPayloadHash:    resolveUsageBillingPayloadFingerprint(ctx, input.RequestPayloadHash),
-		IsSubscriptionBill:    isSubscriptionBilling,
-		AccountRateMultiplier: accountRateMultiplier,
-		APIKeyService:         input.APIKeyService,
-		Platform:              quotaPlatform,
+		Cost:                       cost,
+		AccountStatsCost:           usageLog.AccountStatsCost,
+		User:                       user,
+		APIKey:                     apiKey,
+		Account:                    account,
+		Subscription:               subscription,
+		RequestPayloadHash:         resolveUsageBillingPayloadFingerprint(ctx, input.RequestPayloadHash),
+		IsSubscriptionBill:         isSubscriptionBilling && !keyRateLimitOnly,
+		SimpleModeKeyRateLimitOnly: keyRateLimitOnly,
+		AccountRateMultiplier:      accountRateMultiplier,
+		APIKeyService:              input.APIKeyService,
+		Platform:                   quotaPlatform,
 	}
 	if input.seedanceHold != nil {
 		return s.captureSeedanceUsage(ctx, input.seedanceHold, usageLog, params)
