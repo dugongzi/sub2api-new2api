@@ -119,3 +119,20 @@ describe('SupportedModelChip video pricing', () => {
     wrapper.unmount()
   })
 })
+
+it('shows CNY on the channel price and the tier prices without converting amounts', async () => {
+  const wrapper = mount(SupportedModelChip, {
+    attachTo: document.body,
+    props: { model: { ...videoModel, currency: 'CNY' } }
+  })
+  try {
+    await wrapper.find('[tabindex="0"]').trigger('mouseenter')
+    await nextTick()
+    const text = document.body.querySelector('[role="tooltip"]')?.textContent
+    expect(text).toContain('¥0.05')
+    expect(text).toContain('¥0.1')
+    expect(text).not.toContain('$')
+  } finally {
+    wrapper.unmount()
+  }
+})

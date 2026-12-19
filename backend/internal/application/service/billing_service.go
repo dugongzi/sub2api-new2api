@@ -314,9 +314,10 @@ func deepseekPeakMultiplierAt(now time.Time) float64 {
 
 // BillingService 计费服务
 type BillingService struct {
-	cfg            *config.Config
-	pricingService *PricingService
-	fallbackPrices map[string]*ModelPricing // 硬编码回退价格
+	cnyPricingEnabled func() bool
+	cfg               *config.Config
+	pricingService    *PricingService
+	fallbackPrices    map[string]*ModelPricing // 硬编码回退价格
 
 	// fallbackWarnSeen 记录已打过 fallback 警告日志的(已小写化)模型名,
 	// 让 "[Billing] Using fallback pricing" 每个模型每进程最多打一条,
@@ -1184,7 +1185,7 @@ func (s *BillingService) getFallbackPricing(model string) *ModelPricing {
 	if strings.Contains(modelLower, "glm-5.3-flash") || strings.Contains(modelLower, "glm-5.3flash") {
 		return s.fallbackPrices["glm-5.3-flash"]
 	}
-	if strings.Contains(modelLower, "glm-5.3") {
+	if strings.Contains(modelLower, "glm-5.3") || strings.Contains(modelLower, "glm-5.4") {
 		return s.fallbackPrices["glm-5.3"]
 	}
 	if strings.Contains(modelLower, "glm-5.2") {
@@ -1530,6 +1531,11 @@ func (s *BillingService) getModelPricingAt(model string, pricingAt time.Time) (*
 func (s *BillingService) getModelPricingAtOnce(model string, pricingAt time.Time, identifiedOnly bool) (*ModelPricing, error) {
 	// 标准化模型名称（转小写）
 	model = strings.ToLower(model)
+	if !identifiedOnly || cnyOfficialPrices[model] != nil {
+		if cny := s.cnyOfficialPricing(model); cny != nil {
+			return cny, nil
+		}
+	}
 
 	// 1. 优先从动态价格服务获取
 	if s.pricingService != nil {
@@ -2150,6 +2156,9 @@ func (s *BillingService) applyModelSpecificPricingPolicyEx(model string, pricing
 		input, output, cacheRead := deepseekFlashOffPeakInputPrice, deepseekFlashOffPeakOutputPrice, deepseekFlashOffPeakCacheRead
 		if isDeepSeekProModel(model) {
 			input, output, cacheRead = deepseekProOffPeakInputPrice, deepseekProOffPeakOutputPrice, deepseekProOffPeakCacheRead
+		}
+		if cny := s.CNYOfficialPricing(model); cny != nil {
+			input, output, cacheRead = cny.InputPricePerToken, cny.OutputPricePerToken, cny.CacheReadPricePerToken
 		}
 		if !cloned.priceOverrides.Input {
 			cloned.InputPricePerToken = input

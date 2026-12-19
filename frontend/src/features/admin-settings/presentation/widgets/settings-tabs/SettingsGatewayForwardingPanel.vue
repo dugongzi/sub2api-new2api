@@ -1,5 +1,6 @@
 <template>
 <div class="space-y-6">
+    <SettingsCNYPricingCard />
     <!-- Gateway Forwarding Behavior -->
     <div class="card">
       <div
@@ -1177,6 +1178,7 @@
 </template>
 
 <script setup lang="ts">
+import SettingsCNYPricingCard from './gateway-forwarding/SettingsCNYPricingCard.vue'
 import { computed } from "vue"
 import Icon from '@/common/widgets/icons/Icon.vue'
 import ProxySelector from '@/common/widgets/data/ProxySelector.vue'

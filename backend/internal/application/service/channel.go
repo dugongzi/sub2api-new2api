@@ -470,6 +470,7 @@ type ChannelUsageFields struct {
 
 // SupportedModel 渠道的一个支持模型条目（无通配符、可直接展示给用户）
 type SupportedModel struct {
+	Currency string
 	Name     string               // 用户侧模型名
 	Platform string               // 所属平台
 	Pricing  *ChannelModelPricing // 定价详情（nil 表示未配置定价）

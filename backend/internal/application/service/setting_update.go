@@ -327,6 +327,8 @@ func (s *SettingService) refreshCachedSettings(settings *SystemSettings) {
 	s.syncIPv6EgressRuntime(settings.IPv6EgressUIEnabled, true)
 
 	// 先使 inflight singleflight 失效，再刷新缓存，缩小旧值覆盖新值的竞态窗口
+	s.cnyPricingSF.Forget("cny_pricing")
+	s.PublishCNYPricing(settings.CNModelCNYPricingEnabled)
 	versionBoundsSF.Forget("version_bounds")
 	versionBoundsCache.Store(&cachedVersionBounds{
 		min:       settings.MinClaudeCodeVersion,

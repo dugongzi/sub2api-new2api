@@ -124,6 +124,24 @@ function timePricedModel() {
 }
 
 describe('PlazaModelPricingTable', () => {
+  it('keeps paid and official currencies independent when applying multipliers', () => {
+    const model = tokenModel()
+    const mixed = tokenModel({
+      currency: 'CNY',
+      official_pricing: { ...model.official_pricing!, currency: 'USD' }
+    })
+    const table = mountTable([mixed], 2)
+    expect(table.text()).toContain('¥6.00')
+    expect(table.text()).toContain('$3.00')
+    expect(table.text()).toContain('¥7.50')
+    const officialCNY = mountTable([tokenModel({
+      official_pricing: { ...model.official_pricing!, currency: 'CNY' }
+    })], 2)
+    expect(officialCNY.text()).toContain('$6.00')
+    expect(officialCNY.text()).toContain('¥3.00')
+    expect(officialCNY.text()).toContain('¥3.75')
+  })
+
   it('copies the exact model ID from the clicked pricing row', async () => {
     const model = tokenModel({
       name: 'provider/Model-v2',

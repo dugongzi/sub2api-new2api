@@ -49,6 +49,7 @@ func NewModelPlazaHandler(
 
 // modelPlazaOfficialPricing LiteLLM 官方参考价（USD per token）。
 type modelPlazaOfficialPricing struct {
+	Currency           string   `json:"currency,omitempty"`
 	InputPrice         *float64 `json:"input_price"`
 	OutputPrice        *float64 `json:"output_price"`
 	CacheWritePrice    *float64 `json:"cache_write_price"`
@@ -86,6 +87,7 @@ type modelPlazaCapabilities struct {
 
 // modelPlazaModel 广场模型条目：渠道定价（白名单形态）+ 官方参考价。
 type modelPlazaModel struct {
+	Currency        string                     `json:"currency,omitempty"`
 	Name            string                     `json:"name"`
 	Platform        string                     `json:"platform"`
 	Pricing         *userSupportedModelPricing `json:"pricing"`
@@ -377,6 +379,7 @@ func buildCompactModelPlazaResponse(
 				Name:             m.Name,
 				Platform:         m.Platform,
 				Pricing:          toUserPricing(m.Pricing),
+				Currency:         m.Currency,
 				LongContextBasis: string(m.LongContextBasis),
 				TimePricing:      toModelPlazaTimePricing(m.TimePricing),
 			})
@@ -453,6 +456,7 @@ func toModelPlazaGroupDTO(g *service.PlazaGroup, userRates map[int64]float64) mo
 			Name:             m.Name,
 			Platform:         m.Platform,
 			Pricing:          toUserPricing(m.Pricing),
+			Currency:         m.Currency,
 			OfficialPricing:  toModelPlazaOfficialPricing(m.OfficialPricing),
 			LongContextBasis: string(m.LongContextBasis),
 			TimePricing:      toModelPlazaTimePricing(m.TimePricing),
@@ -506,6 +510,7 @@ func toModelPlazaOfficialPricing(p *service.PlazaOfficialPricing) *modelPlazaOff
 		return nil
 	}
 	return &modelPlazaOfficialPricing{
+		Currency:           p.Currency,
 		InputPrice:         p.InputPrice,
 		OutputPrice:        p.OutputPrice,
 		CacheWritePrice:    p.CacheWritePrice,

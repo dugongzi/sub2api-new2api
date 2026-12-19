@@ -161,6 +161,11 @@ type SettingService struct {
 	streamResponseHeaderTimeoutSF                 singleflight.Group
 	openAIStreamRuntimeSettings                   atomic.Pointer[OpenAIStreamRuntimeSettings]
 
+	cnyPricingGen   atomic.Uint64
+	cnyPricingMu    sync.Mutex
+	cnyPricingCache atomic.Pointer[cachedCNYPricing]
+	cnyPricingSF    singleflight.Group
+
 	thinkingDisplayModeCache    atomic.Value // string
 	thinkingDisplayModeLoaded   atomic.Int64
 	thinkingDisplayModeRevision atomic.Uint64

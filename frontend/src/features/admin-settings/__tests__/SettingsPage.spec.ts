@@ -1569,6 +1569,25 @@ describe("admin SettingsView payment visible method controls", () => {
     reloaded.unmount();
   });
 
+  it.each([undefined, false, true])("loads CNY pricing (%s) and saves the changed value", async (enabled) => {
+    getSettings.mockResolvedValueOnce({
+      ...baseSettingsResponse,
+      ...(enabled === undefined ? {} : { cn_model_cny_pricing_enabled: enabled }),
+    });
+    const wrapper = mountView();
+    await flushPromises();
+    await openGatewayTab(wrapper);
+    const toggle = wrapper.get('[data-testid="cn-model-cny-pricing"]');
+    expect((toggle.element as HTMLInputElement).checked).toBe(enabled ?? true);
+    await toggle.setValue(!(enabled ?? true));
+    await wrapper.find("form").trigger("submit.prevent");
+    await flushPromises();
+    expect(updateSettings.mock.calls.at(-1)?.[0]).toMatchObject({
+      cn_model_cny_pricing_enabled: !(enabled ?? true),
+    });
+    wrapper.unmount();
+  });
+
   it("loads and saves configurable Grok cross-client model mapping", async () => {
     getSettings.mockResolvedValueOnce({
       ...baseSettingsResponse,

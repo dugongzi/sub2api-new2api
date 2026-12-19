@@ -461,6 +461,7 @@ func (h *SettingHandler) GetSettings(c *gin.Context) {
 		DefaultPlatformQuotasApplyToAdminCreated: settings.DefaultPlatformQuotasApplyToAdminCreated,
 		AllowUserViewErrorRequests:               settings.AllowUserViewErrorRequests,
 		AllowUserViewUsageDetails:                settings.AllowUserViewUsageDetails,
+		CNModelCNYPricingEnabled:                 settings.CNModelCNYPricingEnabled,
 	}
 
 	// OpenAI fast policy (stored under a dedicated setting key)

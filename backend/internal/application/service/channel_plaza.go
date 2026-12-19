@@ -11,12 +11,13 @@ import (
 const plazaCacheTTL = 45 * time.Second
 
 type plazaCacheKey struct {
+	cnyEnabled       bool
 	autoPublicModels bool
 	withModelSource  bool
 }
 
 func (k plazaCacheKey) sfKey() string {
-	return fmt.Sprintf("plaza:%t:%t", k.autoPublicModels, k.withModelSource)
+	return fmt.Sprintf("plaza:%t:%t:%t", k.autoPublicModels, k.withModelSource, k.cnyEnabled)
 }
 
 type plazaSnapshot struct {
@@ -37,6 +38,7 @@ type PlazaModelCapabilities struct {
 // PlazaOfficialPricing 模型广场展示用的 LiteLLM 官方参考价（USD per token）。
 // 字段为 nil 表示官方数据中该项缺失（0 视为未配置）。
 type PlazaOfficialPricing struct {
+	Currency           string
 	InputPrice         *float64
 	OutputPrice        *float64
 	CacheWritePrice    *float64 // 5m 缓存写入（= LiteLLM cache_creation）
@@ -113,10 +115,13 @@ func (s *ChannelService) InvalidatePlazaCache() {
 	s.plazaCacheMu.Unlock()
 	for _, autoPublic := range []bool{false, true} {
 		for _, withSource := range []bool{false, true} {
-			s.plazaCacheSF.Forget((plazaCacheKey{
-				autoPublicModels: autoPublic,
-				withModelSource:  withSource,
-			}).sfKey())
+			for _, cnyEnabled := range []bool{false, true} {
+				s.plazaCacheSF.Forget((plazaCacheKey{
+					cnyEnabled:       cnyEnabled,
+					autoPublicModels: autoPublic,
+					withModelSource:  withSource,
+				}).sfKey())
+			}
 		}
 	}
 }
@@ -127,6 +132,7 @@ func (s *ChannelService) InvalidatePlazaCache() {
 // 时立即失效，避免多分组 × 多模型场景下重复查库与全量聚合。
 func (s *ChannelService) ListPlazaGroups(ctx context.Context, opts PlazaListOptions) ([]PlazaGroup, error) {
 	key := plazaCacheKey{
+		cnyEnabled:       s.billingService != nil && s.billingService.cnyPricingEnabled != nil && s.billingService.cnyPricingEnabled(),
 		autoPublicModels: opts.AutoPublicModels,
 		withModelSource:  opts.ModelSource != nil,
 	}
@@ -250,6 +256,7 @@ func (s *ChannelService) buildPlazaGroups(ctx context.Context, opts PlazaListOpt
 			// 先见者胜；仅当已存条目无定价而新条目有定价时升级。
 			if pg.Models[at].Pricing == nil && model.Pricing != nil {
 				pg.Models[at].Pricing = model.Pricing
+				pg.Models[at].Currency = model.Currency
 			}
 			return
 		}
@@ -280,6 +287,7 @@ func (s *ChannelService) buildPlazaGroups(ctx context.Context, opts PlazaListOpt
 					Name:     m.Name,
 					Platform: m.Platform,
 					Pricing:  m.Pricing,
+					Currency: m.Currency,
 				})
 			}
 		}
@@ -301,6 +309,7 @@ func (s *ChannelService) buildPlazaGroups(ctx context.Context, opts PlazaListOpt
 						Name:     modelName,
 						Platform: platform,
 						Pricing:  s.plazaFallbackPricing(modelName),
+						Currency: s.plazaCurrency(modelName),
 					})
 				}
 			}
@@ -344,6 +353,7 @@ func (s *ChannelService) buildPlazaGroups(ctx context.Context, opts PlazaListOpt
 func (s *ChannelService) fillDisplayPricing(ctx context.Context, m *PlazaModel, g *Group) {
 	if groupPricing := g.modelPricingFor(m.Name); groupPricing != nil {
 		m.Pricing = groupPricing
+		m.Currency = ""
 		// 分组模型级固定价就是实收价，不能再被分组图片兜底档位覆盖。
 		// 否则模型广场会显示 image_price_1k/2k/4k，而实际按 model_pricing 扣费。
 		if groupPricing.BillingMode == BillingModeImage || groupPricing.BillingMode == BillingModePerRequest {
@@ -503,6 +513,7 @@ func (s *ChannelService) lookupOfficialPricing(ctx context.Context, modelName st
 	var result *PlazaOfficialPricing
 	if mp, err := s.billingService.GetModelPricing(modelName); err == nil && mp != nil {
 		result = &PlazaOfficialPricing{
+			Currency:        s.plazaCurrency(modelName),
 			InputPrice:      nonZeroPtr(mp.InputPricePerToken),
 			OutputPrice:     nonZeroPtr(mp.OutputPricePerToken),
 			CacheWritePrice: nonZeroPtr(mp.CacheCreationPricePerToken),
@@ -637,4 +648,27 @@ func inferModelSupportsReasoning(lower string) bool {
 		}
 	}
 	return false
+}
+
+const PlazaCurrencyCNY = "CNY"
+
+func (s *ChannelService) plazaCurrency(model string) string {
+	if s.billingService.CNYOfficialPricing(model) != nil {
+		return PlazaCurrencyCNY
+	}
+	return ""
+}
+func cnyChannelDisplayPricing(p *ModelPricing) *ChannelModelPricing {
+	cacheWrite := p.CacheCreation5mPrice
+	if cacheWrite <= 0 {
+		cacheWrite = p.CacheCreationPricePerToken
+	}
+	return &ChannelModelPricing{
+		BillingMode:       BillingModeToken,
+		InputPrice:        nonZeroPtr(p.InputPricePerToken),
+		OutputPrice:       nonZeroPtr(p.OutputPricePerToken),
+		CacheWritePrice:   nonZeroPtr(cacheWrite),
+		CacheWrite1hPrice: nonZeroPtr(p.CacheCreation1hPrice),
+		CacheReadPrice:    nonZeroPtr(p.CacheReadPricePerToken),
+	}
 }

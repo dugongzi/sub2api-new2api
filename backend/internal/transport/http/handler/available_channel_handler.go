@@ -98,6 +98,7 @@ type userPricingIntervalDTO struct {
 
 // userSupportedModel 用户可见的支持模型条目。
 type userSupportedModel struct {
+	Currency string                     `json:"currency,omitempty"`
 	Name     string                     `json:"name"`
 	Platform string                     `json:"platform"`
 	Pricing  *userSupportedModelPricing `json:"pricing"`
@@ -287,6 +288,7 @@ func toUserSupportedModels(
 			Name:     m.Name,
 			Platform: m.Platform,
 			Pricing:  toUserPricing(m.Pricing),
+			Currency: m.Currency,
 		})
 	}
 	return out

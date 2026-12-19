@@ -122,11 +122,22 @@ func (s *ChannelService) ListAvailable(ctx context.Context) ([]AvailableChannel,
 //
 // 当 s.pricingService 为 nil（测试场景），跳过回落。
 func (s *ChannelService) fillGlobalPricingFallback(models []SupportedModel) {
-	if s.pricingService == nil {
+	if s.pricingService == nil && s.billingService == nil {
 		return
 	}
 	for i := range models {
 		if !pricingNeedsFallback(models[i].Pricing) {
+			continue
+		}
+		if p := models[i].Pricing; p == nil || p.BillingMode == "" || p.BillingMode == BillingModeToken {
+			if cny := s.billingService.CNYOfficialPricing(models[i].Name); cny != nil {
+				display := cnyChannelDisplayPricing(cny)
+				display.ReasoningEffortMultipliers = reasoningEffortMultipliersFromPricing(p)
+				models[i].Pricing, models[i].Currency = display, PlazaCurrencyCNY
+				continue
+			}
+		}
+		if s.pricingService == nil {
 			continue
 		}
 		lp := s.pricingService.GetModelPricing(models[i].Name)

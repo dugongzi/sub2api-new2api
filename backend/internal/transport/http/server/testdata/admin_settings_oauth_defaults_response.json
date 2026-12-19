@@ -24,6 +24,7 @@
     "allow_ungrouped_key_scheduling": false,
     "allow_user_view_error_requests": false,
     "allow_user_view_usage_details": false,
+    "cn_model_cny_pricing_enabled": true,
     "antigravity_user_agent_version": "",
     "api_base_url": "",
     "api_key_acl_trust_forwarded_ip": true,
