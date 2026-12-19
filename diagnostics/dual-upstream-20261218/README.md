@@ -151,6 +151,14 @@ Windows 工作区使用 Docker Go 1.27.5 和 Node 24。以下命令退出码均�
 - 1e51a11f87 的 make-test-backend-32.log 普通测试通过，lint 报 ratelimit_oauth_401_delete.go:54 QF1001。8ac204b963 已改写条件，重新运行完整检查。
 - 联动停用默认关闭，旧客户端省略字段时保留现值。revocation-unit-1.log 的 service 和 admin 分别通过 0.205s、0.052s。workspace-501-it-1.log 独立数据库三项通过 5.049s。前端 85 项、类型检查和 ESLint 通过，Chrome 组件夹具在 1280 和 390 像素宽下无横向溢出。未连接共享服务。
 
+### 调度与余额预留复验
+
+- 8ac204b963 的 make-test-backend-33.log 返回 0 issues，verify-front-33.log 中 31 文件 344 项通过，构建 1m 21s。unit-full-33.log 暴露已退役默认型号和 Gemini 上游取消的断言冲突，0616f88253 修正后 `go test -p 1 -tags=unit ./...` 返回 0，service 317.839s，见 unit-full-34.log。
+- a919bc16ea 和 9e4ea2cd80 增加调度倍率回退、固定金额预留和容量控制。默认保留估算金额与即时释放。inflightonly-3.log 的 service、handler、repository、config、server 均通过，覆盖第 257 个预留请求拒绝和释放。
+- 9e8d6dfd3a 的独立库提现回归通过 5.939s，前端 41 项通过。b5161c1514 的调度缓存竞态测试两轮通过 1.711s，账号列表前端 33 项通过。选择器显式申请 projection=compact，保留旧 lite=1 返回契约。
+- bba4e9b14b 的 Ultrafast 专项返回 service 0.809s。keys-legacy-1.log 的密钥配置和分组推理策略共 39 项通过。compat-34.log 中区域路由等专项返回 service 0.423s。
+- N 099ea2f53 的管理员全权模式在本地通过 policy.full_access 和首次确认实现。保留本地可访问范围及独立密钥管理保护，权限范围比上游更宽，配置不可直接互换。
+
 ## 8. 最终验收清单
 
 勾选项已在相应源码检查点验证。日志记录工作目录、精确源码 SHA、命令、退出码、关键输出和环境。失败首次记录必须保留，基线存在的失败另列影响范围，不能记为 PASS。

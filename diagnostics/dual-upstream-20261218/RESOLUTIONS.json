@@ -2953,6 +2953,272 @@
       ],
       "diff_review_closed": false,
       "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "631edd36cf9f7e5f900f2cd7cd570ab4341031a1",
+      "pr": [],
+      "net_diff_sha256": "1844deb5b76a0a2daa15e96d8bc7e68e3c0c69015d8372327a68c1fcad451dfa",
+      "decision": "adaptation-under-review",
+      "reason": "Bounded scheduler memo with copies. Selectors explicitly opt into compact projection to preserve existing lite clients.",
+      "local_commit": "b5161c15149a7b0a881bd667253c7cc350362ad8",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "memo-2.log",
+        "compact-list-front.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "b723a1eccb1e8332c183710bd8b2df4a2d75d27d",
+      "pr": [],
+      "net_diff_sha256": "4d77abeba8e846a4d3e6767f50ee5c0b00c5067ac5262bbca6e47a2c6cff943b",
+      "decision": "adaptation-under-review",
+      "reason": "Bounded scheduler memo with copies. Selectors explicitly opt into compact projection to preserve existing lite clients.",
+      "local_commit": "b5161c15149a7b0a881bd667253c7cc350362ad8",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "memo-2.log",
+        "compact-list-front.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "dce1e1016eca1544befd16c85f1c61adb537388d",
+      "pr": [],
+      "net_diff_sha256": "b8ee4066e8d0ba0553fccbd7e8b851539dca27e588d9195a7f3822e49ef550e4",
+      "decision": "adaptation-under-review",
+      "reason": "Opt-in account rate fallback and default settings contract.",
+      "local_commit": "a919bc16eaea5433926b48fa725877e79613ff20",
+      "additional_commits": [
+        "9e4ea2cd80649f33b064a930280a96d10a658d67"
+      ],
+      "evidence": [
+        "README.md",
+        "inflightonly-3.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "941d45f386161323e82872953e62bd5b0e544d19",
+      "pr": [],
+      "net_diff_sha256": "243dbb327bcfbec5f1774dbbc1b8378e7f2d0951ce9c2afd2adf3cc8219033ac",
+      "decision": "adaptation-under-review",
+      "reason": "Bounded per-user reservations and fixed amounts, retain local estimates and handoff.",
+      "local_commit": "9e4ea2cd80649f33b064a930280a96d10a658d67",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "inflightonly-3.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "df3068f723ab2dcaed463a07b160c7fdaa6f6df8",
+      "pr": [],
+      "net_diff_sha256": "35a1438fbb004f7832c328c2721216abbd89f6ca71ff8607ae3ba216076de564",
+      "decision": "adaptation-under-review",
+      "reason": "Offline withdrawals with atomic reservation and savepoints. Archive catchup and form normalization.",
+      "local_commit": "9e8d6dfd3a6b2007cf7e1a2202e52cabb66047c4",
+      "additional_commits": [
+        "7531f4d2ae5362d507f27a9d37fcbbb927d7e632"
+      ],
+      "evidence": [
+        "README.md",
+        "affiliate257-unit.log",
+        "affiliate257-integration.log",
+        "affiliate257-front-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "ef93eebeeb317254656590891c185f885a1712eb",
+      "pr": [],
+      "net_diff_sha256": "90c7dcaddc7b159dc0f92739d9f5f809ea488d81619ec67e7ecd30fc8331b208",
+      "decision": "adaptation-under-review",
+      "reason": "Offline withdrawals with atomic reservation and savepoints. Archive catchup and form normalization.",
+      "local_commit": "9e8d6dfd3a6b2007cf7e1a2202e52cabb66047c4",
+      "additional_commits": [
+        "7531f4d2ae5362d507f27a9d37fcbbb927d7e632"
+      ],
+      "evidence": [
+        "README.md",
+        "affiliate257-unit.log",
+        "affiliate257-integration.log",
+        "affiliate257-front-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "0a3a574f4cad33863c6836af34cba90a3d183e87",
+      "pr": [],
+      "net_diff_sha256": "8df9a21eb1d0f1a7c6805f75892667d4246d766ed247231365a20d273937fca6",
+      "decision": "adaptation-under-review",
+      "reason": "Offline withdrawals with atomic reservation and savepoints. Archive catchup and form normalization.",
+      "local_commit": "9e8d6dfd3a6b2007cf7e1a2202e52cabb66047c4",
+      "additional_commits": [
+        "7531f4d2ae5362d507f27a9d37fcbbb927d7e632"
+      ],
+      "evidence": [
+        "README.md",
+        "affiliate257-unit.log",
+        "affiliate257-integration.log",
+        "affiliate257-front-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "3db78a93d8acd13a68e1b291046e1e1cb25d4d80",
+      "pr": [],
+      "net_diff_sha256": "f817d91b52cfd351014b385e7bf25cba99285fefd6e71f3972cebcd4792f7814",
+      "decision": "adaptation-under-review",
+      "reason": "Ultrafast eligibility and routing hints for OAuth.",
+      "local_commit": "bba4e9b14b2c9a57916deb911930f1ca40cb52b0",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "ultrafastonly-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "f32180e4143bee956bc20942e68a4b470dd02ca2",
+      "pr": [],
+      "net_diff_sha256": "ba0fc630a7d171565eaf46063628d6ffd3f0e56f059f3132885d7d4f1a54ddf2",
+      "decision": "adaptation-under-review",
+      "reason": "Anthropic effort policy on the native Messages route and group configuration.",
+      "local_commit": "b367b8a2c8d0ca59db8323af0d63a06972c28ddc",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "compat-34.log",
+        "keys-legacy-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "16558e709c29c77ec8ab4904dcf82d7e6a7d7b91",
+      "pr": [],
+      "net_diff_sha256": "676dffdbe4405debb247e4aa95b9bbd82374c8b6926dba67794ca736d029afff",
+      "decision": "adaptation-under-review",
+      "reason": "Vertex host selection and default-only regional pricing.",
+      "local_commit": "062b6078e7739782103792d8de3627d1487971c6",
+      "additional_commits": [
+        "d9385d9aa00034e1535fbe5ec5a1829fdc982cdd"
+      ],
+      "evidence": [
+        "README.md",
+        "compat-34.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "b32ad6dfe113ed3e0ad64679d5c06adec6241961",
+      "pr": [],
+      "net_diff_sha256": "d2d5791022ed09777b91784def4c71ec336c253584397dccc9e408e104f45f98",
+      "decision": "adaptation-under-review",
+      "reason": "Vertex host selection and default-only regional pricing.",
+      "local_commit": "062b6078e7739782103792d8de3627d1487971c6",
+      "additional_commits": [
+        "d9385d9aa00034e1535fbe5ec5a1829fdc982cdd"
+      ],
+      "evidence": [
+        "README.md",
+        "compat-34.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "68071ddde1ee4de8fb31b82536568cd831fde7be",
+      "pr": [],
+      "net_diff_sha256": "86d56d566f06082e41d551c56e344ebe715d9457f06db860d317c49b2db25daa",
+      "decision": "adaptation-under-review",
+      "reason": "Vertex host selection and default-only regional pricing.",
+      "local_commit": "062b6078e7739782103792d8de3627d1487971c6",
+      "additional_commits": [
+        "d9385d9aa00034e1535fbe5ec5a1829fdc982cdd"
+      ],
+      "evidence": [
+        "README.md",
+        "compat-34.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "2164ea48781731d3d129268d33c4220f55e6183b",
+      "pr": [],
+      "net_diff_sha256": "e11a378aab74b7758e5ef6912a0c4a8effd06d3e496601a44230fedd7e00dbad",
+      "decision": "adaptation-under-review",
+      "reason": "Vertex host selection and default-only regional pricing.",
+      "local_commit": "062b6078e7739782103792d8de3627d1487971c6",
+      "additional_commits": [
+        "d9385d9aa00034e1535fbe5ec5a1829fdc982cdd"
+      ],
+      "evidence": [
+        "README.md",
+        "compat-34.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "5620cd6bacd216dada8861d94dd8bd38aefc0703",
+      "pr": [],
+      "net_diff_sha256": "a939f8d417b0f2d8a6142fb7bdc3ab881f93c283ff0139656ab4e3a78894688c",
+      "decision": "adaptation-under-review",
+      "reason": "Generated Codex configuration uses sandbox_workspace_write and drops retired options.",
+      "local_commit": "80f7ccf0c68b318aad33897a15642ce442ef8414",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "keys-legacy-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "099ea2f5381e017afcd3be4378bd180406901bbb",
+      "pr": [
+        8476
+      ],
+      "net_diff_sha256": "fe8edba6fcda79410a4382acdc0a6f97becc104b7775452d012171e9d1d4cd61",
+      "decision": "adaptation-under-review",
+      "reason": "Local policy.full_access uses explicit confirmation and separate legacy routes. Local full access has broader routing scope. Not equivalent.",
+      "local_commit": "062b6078e7739782103792d8de3627d1487971c6",
+      "additional_commits": [],
+      "evidence": [
+        "README.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
     }
   ],
   "notes": [
