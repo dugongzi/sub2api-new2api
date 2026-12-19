@@ -219,6 +219,8 @@ Windows 工作区使用 Docker Go 1.27.5 和 Node 24。以下命令退出码均�
 - c15bd78d49 的 ModelWhitelistSelector.spec.ts 14 项通过。4150f1533d 的 unit 标签 Ping 测试 config 0.019s、handler 1.926s，见 ping-47.log。并发排队 ping 设为 0 时禁用。
 - 36ea3d8bd4 的 WebSearch|ResponsesToAnthropic|ResponsesEventToAnthropic 回归 apicompat 0.012s、service 4.981s，覆盖 JSON 和 SSE。a4bdf84b03 的 Gemini 单测 service 18.899s、handler 0.041s。两者未接真实上游。
 
+- 1e746711c2 的 `go test -tags=unit ./internal/shared/apicompat -count=1` 返回 ok 0.131s，见 api-48.log。f02b2e1271 的 TestActiveFiveHourResetExcludesPreviousWindowCost 在隔离库 dual_run_49 返回 PASS 0.02s，repository 2.684s，见 integration-five-49.log。
+
 ## 8. 最终验收清单
 
 勾选项已在相应源码检查点验证。日志记录工作目录、精确源码 SHA、命令、退出码、关键输出和环境。失败首次记录必须保留，基线存在的失败另列影响范围，不能记为 PASS。

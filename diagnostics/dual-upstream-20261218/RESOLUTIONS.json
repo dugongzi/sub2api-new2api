@@ -4835,6 +4835,40 @@
       ],
       "diff_review_closed": false,
       "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "d085bb1a377bb42248da3bfa6d12cf205769fb56",
+      "pr": [],
+      "net_diff_sha256": "112d08d16b4e1d4e9fa0dfb8531c944aa56f121e8e2a913361ada707fca6e1a8",
+      "decision": "adaptation-under-review",
+      "reason": "Default omitted JSON schema strict mode to false.",
+      "local_commit": "1e746711c23d2e7c6d27c6ad90ebcccffee2fa1e",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review216.md",
+        "api-48.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "fa910c1c3842a627a3b9372bf73e7cee11b26593",
+      "pr": [],
+      "net_diff_sha256": "006543bd8f695987fe2230537329c75a1ec95b2190d5965a8c15216d99a1c168",
+      "decision": "adaptation-under-review",
+      "reason": "Advance active five-hour window start and end together.",
+      "local_commit": "f02b2e12712c8aacb16100cbee2149b9a9d3c030",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review216.md",
+        "integration-five-49.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
     }
   ],
   "notes": [
