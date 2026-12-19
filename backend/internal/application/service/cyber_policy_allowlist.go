@@ -47,5 +47,12 @@ func (s *SettingService) IsCyberPolicyUserAllowlisted(ctx context.Context, userI
 }
 
 func (s *OpenAIGatewayService) CyberPolicyLogOnly(ctx context.Context, apiKey *APIKey) bool {
-	return s != nil && s.settingService != nil && apiKey != nil && s.settingService.IsCyberPolicyUserAllowlisted(ctx, apiKey.UserID)
+	if s == nil || s.settingService == nil || apiKey == nil {
+		return false
+	}
+	userID := apiKey.UserID
+	if userID <= 0 && apiKey.User != nil {
+		userID = apiKey.User.ID
+	}
+	return s.settingService.IsCyberPolicyUserAllowlisted(ctx, userID)
 }

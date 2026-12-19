@@ -56,7 +56,7 @@ func (s *ContentModerationService) persistContentModerationLog(ctx context.Conte
 	if s == nil || log == nil {
 		return
 	}
-	if log.Mode == ContentModerationModeRiskControlLogOnly {
+	if log.Mode == ContentModerationModeRiskControlLogOnly || log.Mode == ContentModerationModeCyberLogOnly {
 		recordHash, applySideEffects = false, false
 	}
 	if recordHash && s.hashCache != nil {

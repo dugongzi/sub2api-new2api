@@ -51,6 +51,11 @@ func (s *ContentModerationService) RecordCyberPolicyEvent(ctx context.Context, i
 	var userID *int64
 	if in.UserID > 0 {
 		userID = &in.UserID
+		// The request may already carry the decision. A newly trusted owner
+		// also keeps audit-only handling when the event is processed later.
+		if _, trusted := runtimeSnapshot.allowlistedUsers[in.UserID]; trusted {
+			in.LogOnly = true
+		}
 	}
 	var apiKeyID *int64
 	if in.APIKeyID > 0 {

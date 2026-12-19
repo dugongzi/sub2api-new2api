@@ -42,6 +42,9 @@ func TestCyberPolicyLogOnlyAllowlistUsesPlatformUserID(t *testing.T) {
 	require.True(t, gateway.CyberPolicyLogOnly(ctx, &APIKey{ID: 2, UserID: 12}))
 	require.False(t, gateway.CyberPolicyLogOnly(ctx, &APIKey{ID: 3, UserID: 34}))
 	require.False(t, gateway.CyberPolicyLogOnly(ctx, nil))
+	require.True(t, gateway.CyberPolicyLogOnly(ctx, &APIKey{User: &User{ID: 12}}))
+	require.False(t, gateway.CyberPolicyLogOnly(ctx, &APIKey{UserID: 34, User: &User{ID: 12}}), "explicit owner takes precedence")
+	require.False(t, gateway.CyberPolicyLogOnly(ctx, &APIKey{}))
 
 	repo.vals[SettingKeyCyberPolicyUserAllowlist] = "34"
 	settings.cyberSessionBlockRuntimeCache.Store(&cachedCyberSessionBlockRuntime{}) // expire current cache
@@ -216,4 +219,45 @@ func TestRiskControlAllowlistSnapshotRefreshesAndRetainsLastGood(t *testing.T) {
 	require.NoError(t, err)
 	require.NotContains(t, svc.runtimeSnapshot.Load().allowlistedUsers, int64(12))
 	require.Contains(t, svc.runtimeSnapshot.Load().allowlistedUsers, int64(34))
+}
+
+func TestCyberPolicyAuditConsultsTrustedOwnerAtProcessingTime(t *testing.T) {
+	repo := &banCountArgsTestRepo{}
+	svc := NewContentModerationService(
+		&contentModerationTestSettingRepo{values: map[string]string{
+			SettingKeyRiskControlEnabled:       "true",
+			SettingKeyCyberPolicyUserAllowlist: "12",
+			SettingKeyContentModerationConfig:  `{"cyber_policy_exclude_from_ban_count":false,"violation_window_hours":24}`,
+		}},
+		repo, nil, nil, nil, nil, nil,
+	)
+	for _, owner := range []int64{12, 34} {
+		svc.RecordCyberPolicyEvent(t.Context(), CyberPolicyRecordInput{
+			UserID: owner, Model: "gpt-5", UpstreamMessage: "cyber_policy",
+		})
+	}
+	logs := repo.snapshotLogs()
+	require.Len(t, logs, 2)
+	require.Equal(t, ContentModerationModeCyberLogOnly, logs[0].Mode)
+	require.Equal(t, ContentModerationActionCyberPolicy, logs[0].Action)
+	require.True(t, logs[0].Flagged)
+	require.Zero(t, logs[0].ViolationCount)
+	require.False(t, logs[0].AutoBanned)
+	require.False(t, logs[0].EmailSent)
+	require.Equal(t, "post_upstream", logs[1].Mode)
+	require.Positive(t, logs[1].ViolationCount)
+	require.Len(t, repo.snapshotCountCalls(), 1)
+}
+
+func TestCyberPolicyLogOnlyPersistenceIgnoresPenaltyFlags(t *testing.T) {
+	repo := &banCountArgsTestRepo{}
+	hashes := &contentModerationTestHashCache{hashes: make(map[string]struct{})}
+	svc := &ContentModerationService{repo: repo, hashCache: hashes}
+	id := int64(12)
+	entry := &ContentModerationLog{UserID: &id, Flagged: true, Mode: ContentModerationModeCyberLogOnly}
+	svc.persistContentModerationLog(t.Context(), defaultContentModerationConfig(), entry, "test", true, true)
+	require.Len(t, repo.snapshotLogs(), 1)
+	require.Zero(t, entry.ViolationCount)
+	require.Empty(t, repo.snapshotCountCalls())
+	require.Empty(t, hashes.snapshotRecorded())
 }
