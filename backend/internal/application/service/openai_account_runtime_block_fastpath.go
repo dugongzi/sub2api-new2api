@@ -78,7 +78,7 @@ func (s *OpenAIGatewayService) handleOpenAIAccountUpstreamError(ctx context.Cont
 	}
 	// 结构化上游 code 明确表示账号/工作区/组织不可用：按凭据状态故障处理，
 	// 持久化错误并立即阻断调度，避免同一死凭据继续被选中。
-	if account != nil && account.Platform == PlatformOpenAI && isOpenAIHTTPUpstreamAccessStateError(statusCode, "", responseBody) {
+	if account != nil && account.Platform == PlatformOpenAI && !isOpenAIWorkspaceDeactivatedError(statusCode, responseBody) && isOpenAIHTTPUpstreamAccessStateError(statusCode, "", responseBody) {
 		message := "OpenAI upstream account or workspace is unavailable"
 		if upstreamMsg := strings.TrimSpace(extractUpstreamErrorMessage(responseBody)); upstreamMsg != "" {
 			message = upstreamMsg
@@ -100,7 +100,7 @@ func (s *OpenAIGatewayService) handleOpenAIAccountUpstreamError(ctx context.Cont
 	defer cancel()
 	stateCtx = withOAuth401CleanupAttemptState(stateCtx)
 	modelScope := firstRequestedModel(canonicalModel)
-	if statusCode == http.StatusUnauthorized && s.rateLimitService != nil && s.rateLimitService.tryAutoDeleteOAuthAccountOn401(stateCtx, account) {
+	if s.rateLimitService != nil && s.rateLimitService.tryAutoDeleteOAuthAccountOnAuthError(stateCtx, account, statusCode, responseBody) {
 		return true
 	}
 	if s != nil && s.rateLimitService != nil && s.rateLimitService.maybeAutoDisableOpenAIAccountOnFailure(stateCtx, account, statusCode, headers, responseBody) {

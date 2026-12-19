@@ -59,7 +59,7 @@ func (s *OpenAIGatewayService) forwardChatGPTAppImagesAttempt(ctx context.Contex
 			return nil, &OpenAIImagesUpstreamError{StatusCode: 400, ErrorType: "invalid_request_error", Message: "ChatGPT App images require image-count pricing because the App does not guarantee image token usage. Use legacy images for token pricing."}
 		}
 	}
-	upstreamCtx, release := detachUpstreamContext(ctx)
+	upstreamCtx, release := detachOpenAIUpstreamContext(ctx, account)
 	defer release()
 	upstreamCtx, cancel := context.WithTimeout(upstreamCtx, 15*time.Minute)
 	defer cancel()
@@ -95,6 +95,10 @@ func (s *OpenAIGatewayService) forwardChatGPTAppImagesAttempt(ctx context.Contex
 		if len(results) >= count {
 			break
 		}
+		if err := checkOpenAIDispatch(ctx); err != nil {
+			generationErr = err
+			break
+		}
 		timezone := "UTC"
 		if enabled, configured := s.settingService.GetOpenAIRequestTimezoneSettings(upstreamCtx); enabled && configured != "" {
 			timezone = configured
@@ -123,7 +127,10 @@ func (s *OpenAIGatewayService) forwardChatGPTAppImagesAttempt(ctx context.Contex
 		if generationErr != nil && len(decoder.Images) == 0 {
 			break
 		}
-		images, err := session.materialize(upstreamCtx, decoder)
+		// A signed output download completes an accepted generation. Keep its
+		// upstream deadline and principal checks, but allow the client to leave.
+		resultCtx := context.WithValue(upstreamCtx, openAIDispatchContextKey{}, struct{}{})
+		images, err := session.materialize(resultCtx, decoder)
 		for index, image := range images {
 			generationSizes[index] = image.Size
 			generationFrames[index] = 1
@@ -214,6 +221,9 @@ func validateChatGPTAppImageOptions(parsed *OpenAIImagesRequest) error {
 }
 
 func chatGPTAppImageFailure(err error) error {
+	if IsOpenAIDispatchStopped(err) {
+		return err
+	}
 	if err == nil {
 		err = fmt.Errorf("ChatGPT returned no image output")
 	}

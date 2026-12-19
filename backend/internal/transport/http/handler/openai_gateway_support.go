@@ -418,6 +418,9 @@ func (h *OpenAIGatewayHandler) applyOpenAIFailoverPassthroughRule(
 }
 
 func credentialFailoverClientResponse(failoverErr *service.UpstreamFailoverError) (int, string) {
+	if failoverErr != nil && failoverErr.Reason == service.OpenAIUpstreamAccessStateReason {
+		return http.StatusBadGateway, "Upstream access is temporarily unavailable, please retry later"
+	}
 	if failoverErr != nil && failoverErr.Reason == service.AntigravityCredentialRejectedReason {
 		return http.StatusBadGateway, service.AntigravityCredentialRejectedClientMessage
 	}

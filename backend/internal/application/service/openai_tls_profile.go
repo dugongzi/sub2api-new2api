@@ -32,6 +32,12 @@ func (s *OpenAIGatewayService) doAccountHTTPUpstream(
 	proxyURL string,
 	account *Account,
 ) (*http.Response, error) {
+	oauth := req != nil && account != nil && account.IsOpenAIOAuth()
+	if oauth {
+		if err := checkOpenAIDispatch(req.Context()); err != nil {
+			return nil, err
+		}
+	}
 	if req != nil {
 		req = req.Clone(req.Context())
 		s.applyOpenAILocationHeader(req.Context(), req.Header, account)
@@ -44,7 +50,10 @@ func (s *OpenAIGatewayService) doAccountHTTPUpstream(
 			return nil, err
 		}
 	}
-	if req != nil && account != nil && account.IsOpenAIOAuth() {
+	if oauth {
+		if err := checkOpenAIDispatch(req.Context()); err != nil {
+			return nil, err
+		}
 		// Cloning the headers avoids races with the keepalive goroutine and
 		// preserves the same original request for a bounded recovery retry.
 		req = req.Clone(req.Context())
@@ -63,6 +72,11 @@ func (s *OpenAIGatewayService) doAccountHTTPUpstream(
 	}
 	if req != nil {
 		if err := checkOpenAIRequestCurrent(req.Context()); err != nil {
+			return nil, err
+		}
+	}
+	if oauth {
+		if err := checkOpenAIDispatch(req.Context()); err != nil {
 			return nil, err
 		}
 	}

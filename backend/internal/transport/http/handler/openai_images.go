@@ -305,6 +305,16 @@ func (h *OpenAIGatewayHandler) Images(c *gin.Context) {
 		}
 		service.SetOpsLatencyMs(c, service.OpsResponseLatencyMsKey, responseLatencyMs)
 		if err != nil {
+			if result == nil && service.IsOpenAIDispatchStopped(err) {
+				stopStreamKeepalive()
+				stopJSONKeepalive()
+				if errors.Is(err, context.Canceled) || errors.Is(c.Request.Context().Err(), context.Canceled) {
+					failoverClientGone(c)
+					return
+				}
+				h.handleStreamingAwareErrorWithCode(c, http.StatusRequestTimeout, "timeout_error", "request_expired_before_dispatch", "Request expired before dispatch", streamStarted, false)
+				return
+			}
 			if result != nil && result.ImageCount > 0 {
 				reqLog.Warn("openai.images.forward_partial_error_with_image_result",
 					zap.Int64("account_id", account.ID),

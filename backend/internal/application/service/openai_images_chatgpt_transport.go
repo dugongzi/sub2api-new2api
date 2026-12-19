@@ -142,7 +142,12 @@ func (s *chatGPTImageSession) endpoint(path string) (string, error) {
 }
 
 func (s *chatGPTImageSession) request(ctx context.Context, method, path string, body []byte, stream bool) (*http.Response, error) {
-	if err := ctx.Err(); err != nil {
+	if s.generationAccepted && path != "/f/conversation" && path != "/sentinel/chat-requirements/prepare" {
+		// Resume and result retrieval finish an already accepted generation.
+		// They keep the bounded upstream context even after client disconnect.
+		ctx = context.WithValue(ctx, openAIDispatchContextKey{}, struct{}{})
+	}
+	if err := checkOpenAIDispatch(ctx); err != nil {
 		return nil, err
 	}
 	if err := validateOpenAIOAuthRequestPrincipal(s.credential, s.token); err != nil {
@@ -186,7 +191,7 @@ func (s *chatGPTImageSession) request(ctx context.Context, method, path string, 
 	if err != nil {
 		contextErr := ctx.Err()
 		cancel()
-		if isOpenAIOAuthPrincipalChangedError(err) {
+		if isOpenAIOAuthPrincipalChangedError(err) || IsOpenAIDispatchStopped(err) {
 			return nil, err
 		}
 		if contextErr != nil {
@@ -209,11 +214,21 @@ func (s *chatGPTImageSession) request(ctx context.Context, method, path string, 
 		// Preserve the existing structured account error policy. Do not create a
 		// second generation after an ambiguous request or authentication failure.
 		if resp.StatusCode >= 400 {
-			if method == http.MethodPost && path == "/f/conversation" && (resp.StatusCode == 401 || resp.StatusCode == 403 || resp.StatusCode == 429) {
+			if denied := openAIWorkspaceIPFailure(s.account, resp.StatusCode, resp.Header, data); denied != nil && !s.generationAccepted {
+				return nil, denied
+			}
+			workspaceDeactivated := isOpenAIWorkspaceDeactivatedError(resp.StatusCode, data)
+			generationRejected := method == http.MethodPost && path == "/f/conversation" &&
+				(resp.StatusCode == 401 || resp.StatusCode == 403 || resp.StatusCode == 429)
+			if workspaceDeactivated || generationRejected {
 				message := sanitizeUpstreamErrorMessage(extractUpstreamErrorMessage(data))
 				if s.gateway.shouldFailoverOpenAIUpstreamResponse(resp.StatusCode, message, data) {
 					disabled := s.gateway.handleFailoverSideEffects(ctx, resp, s.account, data, s.model)
-					return nil, newOpenAIUpstreamFailoverError(resp.StatusCode, resp.Header, data, message, !disabled && s.account.IsPoolMode() && s.account.IsPoolModeRetryableStatus(resp.StatusCode))
+					// Prepare/upload failures are safe to fail over. Once a turn
+					// was accepted, retain its output and settlement without replay.
+					if !s.generationAccepted {
+						return nil, newOpenAIUpstreamFailoverError(resp.StatusCode, resp.Header, data, message, !disabled && s.account.IsPoolMode() && s.account.IsPoolModeRetryableStatus(resp.StatusCode))
+					}
 				}
 			}
 			return nil, openAIImagesUpstreamErrorFromHTTP(resp.StatusCode, resp.Header, data)

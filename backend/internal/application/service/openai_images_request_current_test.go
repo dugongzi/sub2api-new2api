@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/modules/chatgptimages"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/platform/config"
 	"github.com/stretchr/testify/require"
 )
 
@@ -119,4 +120,102 @@ func TestOpenAIRequestCurrentCheckRunsAtSend(t *testing.T) {
 	require.ErrorIs(t, err, expected)
 	require.True(t, checked)
 	require.Empty(t, upstream.requests)
+}
+
+func TestOpenAIOAuthDesktopDeviceCheckCancellation(t *testing.T) {
+	for _, tc := range []struct {
+		stage string
+		want  error
+	}{
+		{"timeout", context.DeadlineExceeded}, {"canceled", context.Canceled}, {"registration", context.Canceled},
+	} {
+		t.Run(tc.stage, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			provider := nativeProofFixture{err: fmt.Errorf("private detail: %w", tc.want)}
+			upstream := &httpUpstreamRecorder{resp: workspaceRoutingResponse(200, "{}")}
+			wantRequests := 0
+			if tc.stage == "registration" {
+				provider.err = nil
+				upstream.onDo = cancel
+				upstream.resp.Header.Set("Set-Cookie", "_devicecheck=fixture; Path=/; Secure; Max-Age=300")
+				wantRequests = 1
+			}
+			svc := &OpenAIGatewayService{cfg: &config.Config{}, httpUpstream: upstream, liveAttestation: provider}
+			svc.cfg.Gateway.OpenAIDesktopDeviceCheckEnabled = true
+			req, err := http.NewRequestWithContext(ctx, http.MethodPost, "https://chatgpt.com/backend-api/messaging/rooms/room/messages", nil)
+			require.NoError(t, err)
+			_, err = svc.doAccountHTTPUpstream(req, "", workspaceRoutingTestAccount())
+			require.ErrorIs(t, err, tc.want)
+			require.NotContains(t, err.Error(), "private detail")
+			require.Len(t, upstream.requests, wantRequests)
+			require.Empty(t, svc.openAIDeviceCookies)
+		})
+	}
+}
+
+func TestOpenAIOAuthDispatchImageCancelAfterPrepare(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	svc, upstream := newChatGPTAppImageTestServiceWithPrepare(t, func(w http.ResponseWriter, r *http.Request) {
+		cancel()
+		_, _ = fmt.Fprint(w, `{"token":"fixture-requirements-token"}`)
+	}, func(http.ResponseWriter, *http.Request) { t.Error("canceled image request reached generation") })
+	body := []byte(`{"model":"gpt-image-2","prompt":"local fixture"}`)
+	c := newOpenAIImagesContext(t, body)
+	parsed, err := svc.ParseOpenAIImagesRequest(c, body)
+	require.NoError(t, err)
+	result, err := svc.ForwardImages(ctx, c, chatGPTAppImageTestAccount(), body, parsed, "")
+	require.Nil(t, result)
+	require.ErrorIs(t, err, context.Canceled)
+	require.True(t, IsOpenAIDispatchStopped(err))
+	require.Empty(t, upstream.imageCalls())
+}
+
+func TestOpenAIImagesOAuthWorkspaceIPDenial(t *testing.T) {
+	for _, legacy := range []bool{false, true} {
+		t.Run(fmt.Sprintf("legacy=%t", legacy), func(t *testing.T) {
+			svc, upstream := newChatGPTAppImageTestService(t, func(w http.ResponseWriter, _ *http.Request) {
+				w.Header().Set("Retry-After", "3")
+				w.WriteHeader(http.StatusUnauthorized)
+				_, _ = fmt.Fprint(w, `{"error":{"code":"ip_not_authorized","message":"private workspace detail"}}`)
+			})
+			if legacy {
+				enableLegacyOpenAIImagesForTest(svc)
+			}
+			body := []byte(`{"model":"gpt-image-2","prompt":"fixture"}`)
+			c := newOpenAIImagesContext(t, body)
+			parsed, err := svc.ParseOpenAIImagesRequest(c, body)
+			require.NoError(t, err)
+			result, err := svc.ForwardImages(t.Context(), c, chatGPTAppImageTestAccount(), body, parsed, "")
+			require.Nil(t, result)
+			var denied *UpstreamFailoverError
+			require.ErrorAs(t, err, &denied)
+			require.Equal(t, OpenAIWorkspaceIPDeniedReason, denied.Reason)
+			require.Equal(t, http.StatusForbidden, denied.ClientStatusCode)
+			require.False(t, denied.ShouldRetryNextAccount())
+			require.Equal(t, "3", denied.ResponseHeaders.Get("Retry-After"))
+			require.NotContains(t, string(denied.ResponseBody), "private workspace detail")
+			require.Len(t, upstream.imageCalls(), 1)
+		})
+	}
+}
+
+func TestOpenAIOAuthDispatchImageStopsNextTurnAfterAcceptedOutput(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	encoded := encodeOpenAIImageTestPNG(t, 4, 3)
+	svc, upstream := newChatGPTAppImageTestService(t, func(w http.ResponseWriter, _ *http.Request) {
+		cancel()
+		chatGPTAppImageStream(w, "data:image/png;base64,"+encoded)
+	})
+	body := []byte(`{"model":"gpt-image-2","prompt":"fixture","n":2}`)
+	c := newOpenAIImagesContext(t, body)
+	parsed, err := svc.ParseOpenAIImagesRequest(c, body)
+	require.NoError(t, err)
+	result, err := svc.ForwardImages(ctx, c, chatGPTAppImageTestAccount(), body, parsed, "")
+	require.NotNil(t, result)
+	require.Equal(t, 1, result.ImageCount)
+	require.Len(t, upstream.imageCalls(), 1)
+	require.ErrorIs(t, err, context.Canceled)
 }
