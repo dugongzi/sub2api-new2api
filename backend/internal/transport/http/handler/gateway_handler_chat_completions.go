@@ -589,12 +589,12 @@ func (h *GatewayHandler) ChatCompletions(c *gin.Context) {
 			h.gatewayService.ReleaseStickySessionAfterCommittedNoContent(context.WithoutCancel(c.Request.Context()), apiKey.GroupID, selectionSessionHash, account.ID, err)
 			var failoverErr *service.UpstreamFailoverError
 			if errors.As(err, &failoverErr) {
-				if h.gatewayService.IsDistillationGroupRequest(c, account) {
-					h.handleCCFailoverExhausted(c, failoverErr, streamStarted)
+				if c.Writer.Size() != writerSizeBeforeForward {
+					// The forwarder already owns the terminal event.
 					return
 				}
-				if c.Writer.Size() != writerSizeBeforeForward {
-					h.handleCCFailoverExhausted(c, failoverErr, true)
+				if h.gatewayService.IsDistillationGroupRequest(c, account) {
+					h.handleCCFailoverExhausted(c, failoverErr, streamStarted)
 					return
 				}
 				action := fs.HandleFailoverError(c.Request.Context(), h.gatewayService, account.ID, account.Platform, account.GetPoolModeRetryCount(), failoverErr)
@@ -654,6 +654,10 @@ func (h *GatewayHandler) chatCompletionsErrorResponse(c *gin.Context, status int
 // handleCCFailoverExhausted writes a failover-exhausted error in CC format.
 func (h *GatewayHandler) handleCCFailoverExhausted(c *gin.Context, lastErr *service.UpstreamFailoverError, streamStarted bool) {
 	if streamStarted {
+		if c.Request == nil || c.Request.Context().Err() == nil {
+			_, _ = c.Writer.WriteString("data: " + `{"error":{"type":"upstream_error","message":"All available accounts exhausted"}}` + "\n\n")
+			c.Writer.Flush()
+		}
 		return
 	}
 	if lastErr != nil {

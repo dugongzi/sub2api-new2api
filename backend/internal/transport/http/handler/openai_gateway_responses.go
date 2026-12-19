@@ -853,7 +853,8 @@ func (h *OpenAIGatewayHandler) Responses(c *gin.Context) {
 			if account.Type == service.AccountTypeOAuth && !account.IsShadow() {
 				h.gatewayService.UpdateCodexUsageSnapshotFromHeaders(c.Request.Context(), account.ID, result.ResponseHeaders)
 			}
-			if !(result.OpenAIWSMode && result.ClientDisconnect && err != nil) && (!videoRead || !skipVideoAccountReport(c, err)) {
+			wsDisconnected := result.OpenAIWSMode && result.ClientDisconnect && err != nil
+			if !wsDisconnected && (!videoRead || !skipVideoAccountReport(c, err)) {
 				h.gatewayService.ReportOpenAIAccountStreamScheduleResult(account, account.GetMappedModel(reqModel), openAIForwardSucceededForScheduling(result), openAIFirstTokenForTTFT(result, imageIntent), llmStream)
 			}
 		} else {
