@@ -57,7 +57,14 @@ func TestTransportErrorHandlers_ClientDisconnectRecordsNoOpsEvent(t *testing.T) 
 
 			err := h.handle(context.Background(), c)
 
-			require.ErrorIs(t, err, context.Canceled)
+			if h.name == "gemini" {
+				var retry *UpstreamFailoverError
+				require.ErrorAs(t, err, &retry)
+				require.Equal(t, http.StatusBadGateway, retry.StatusCode)
+				require.True(t, retry.ShouldRetryNextAccount())
+			} else {
+				require.ErrorIs(t, err, context.Canceled)
+			}
 			raw, recorded := c.Get(OpsUpstreamErrorsKey)
 			require.True(t, recorded)
 			require.Len(t, raw.([]*OpsUpstreamErrorEvent), 1)
