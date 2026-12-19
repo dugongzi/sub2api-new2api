@@ -14,7 +14,7 @@ import (
 
 // Both HTTP and HTTPS proxies receive a CONNECT to the already validated IP.
 // TLS to the proxy and TLS to the image server use separate verified identities.
-func dialPublicImageProxy(ctx context.Context, network, destination string, proxyURL *url.URL, proxyTLS *tls.Config) (net.Conn, error) {
+func (settings poolSettings) dialPublicImageProxy(ctx context.Context, network, destination string, proxyURL *url.URL, proxyTLS *tls.Config) (net.Conn, error) {
 	port := proxyURL.Port()
 	if port == "" {
 		port = "80"
@@ -31,9 +31,9 @@ func dialPublicImageProxy(ctx context.Context, network, destination string, prox
 			cfg = proxyTLS.Clone()
 		}
 		cfg.ServerName = proxyURL.Hostname()
-		conn, err = (&tls.Dialer{NetDialer: newUpstreamDialer(), Config: cfg}).DialContext(ctx, network, address)
+		conn, err = (&tls.Dialer{NetDialer: settings.upstreamDialer(), Config: cfg}).DialContext(ctx, network, address)
 	} else {
-		conn, err = newUpstreamDialer().DialContext(ctx, network, address)
+		conn, err = settings.upstreamDialer().DialContext(ctx, network, address)
 	}
 	if err != nil {
 		return nil, err

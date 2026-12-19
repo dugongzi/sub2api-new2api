@@ -256,6 +256,8 @@ security:
 # 网关配置
 # =============================================================================
 gateway:
+  # Only clear a matching Fable model limit on fresh seven-day usage evidence.
+  anthropic_fable_window_early_recovery: false
   gemini_cached_content_max_ttl_seconds: 86400
   gemini_cached_content:
     enabled: true
@@ -528,6 +530,14 @@ gateway:
     failure_threshold: 2
     window_seconds: 60
     ttl_seconds: 600
+  # Gateway TCP keep-alive for direct connections, HTTP proxy hops and IPv6 egress.
+  # Linux TCP_USER_TIMEOUT = idle_seconds + interval_seconds * count (in seconds).
+  # 沿用本地默认 30 秒探测预算。关闭后使用普通 keep-alive，不设置 TCP_USER_TIMEOUT。
+  upstream_tcp_dead_peer:
+    enabled: true
+    idle_seconds: 15       # 1-600
+    interval_seconds: 5    # 1-120
+    count: 3               # 1-20
   # HTTP upstream connection pool settings (HTTP/2 + multi-proxy scenario defaults)
   # HTTP 上游连接池配置（HTTP/2 + 多代理场景默认值）
   # Max idle connections across all hosts

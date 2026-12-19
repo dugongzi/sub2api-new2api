@@ -8,6 +8,8 @@ import (
 	"syscall"
 	"testing"
 
+	"github.com/DR-lin-eng/sub2api-no2api/internal/platform/config"
+
 	"github.com/stretchr/testify/require"
 )
 
@@ -82,4 +84,44 @@ func TestUpstreamDialerIgnoresUserTimeoutFailure(t *testing.T) {
 	conn, err := newUpstreamDialer().DialContext(context.Background(), "udp", packetConn.LocalAddr().String())
 	require.NoError(t, err)
 	require.NoError(t, conn.Close())
+}
+
+func TestUpstreamDeadPeerTransportAndEgress(t *testing.T) {
+	enabled := true
+	cfg := &config.Config{}
+	cfg.Gateway.UpstreamTCPDeadPeer = config.GatewayUpstreamTCPDeadPeerConfig{Enabled: &enabled, IdleSeconds: 18, IntervalSeconds: 7, Count: 4}
+	settings := defaultPoolSettings(cfg)
+	opts := settings.egressDialerOptions()
+	require.NotNil(t, opts.KeepAliveConfig)
+	require.Equal(t, settings.upstreamDialer().KeepAliveConfig, *opts.KeepAliveConfig)
+	require.NotNil(t, opts.Control)
+	transport, err := buildUpstreamTransport(settings, nil, upstreamProtocolModeDefault)
+	require.NoError(t, err)
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	defer func() { _ = listener.Close() }()
+	conn, err := transport.DialContext(t.Context(), "tcp", listener.Addr().String())
+	require.NoError(t, err)
+	defer func() { _ = conn.Close() }()
+	tcpConn, ok := conn.(*net.TCPConn)
+	require.True(t, ok)
+	raw, err := tcpConn.SyscallConn()
+	require.NoError(t, err)
+	for opt, want := range map[int]int{syscall.TCP_KEEPIDLE: 18, syscall.TCP_KEEPINTVL: 7, syscall.TCP_KEEPCNT: 4, testTCPUserTimeoutOpt: 46000} {
+		var got int
+		var readErr error
+		require.NoError(t, raw.Control(func(fd uintptr) {
+			got, readErr = syscall.GetsockoptInt(int(fd), syscall.IPPROTO_TCP, opt)
+		}))
+		require.NoError(t, readErr)
+		require.Equal(t, want, got)
+	}
+	off := false
+	cfg.Gateway.UpstreamTCPDeadPeer.Enabled = &off
+	disabled := defaultPoolSettings(cfg)
+	require.NotEqual(t, buildPoolKey(settings, ""), buildPoolKey(disabled, ""))
+	require.Nil(t, disabled.upstreamDialer().Control)
+	require.Nil(t, disabled.egressDialerOptions().KeepAliveConfig)
+	require.Nil(t, disabled.egressDialerOptions().Control)
+	require.NotNil(t, settings.upstreamDialer().Control)
 }

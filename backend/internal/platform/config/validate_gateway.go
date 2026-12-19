@@ -9,6 +9,11 @@ import (
 )
 
 func validateGatewayTransport(c *Config) error {
+	if dp := c.Gateway.UpstreamTCPDeadPeer; dp.Enabled != nil && *dp.Enabled {
+		if dp.IdleSeconds < 1 || dp.IdleSeconds > 600 || dp.IntervalSeconds < 1 || dp.IntervalSeconds > 120 || dp.Count < 1 || dp.Count > 20 {
+			return fmt.Errorf("gateway.upstream_tcp_dead_peer requires idle_seconds 1-600, interval_seconds 1-120 and count 1-20 when enabled")
+		}
+	}
 	if c.Gateway.MinOutputTokens < 16 {
 		return fmt.Errorf("gateway.min_output_tokens must be at least 16")
 	}

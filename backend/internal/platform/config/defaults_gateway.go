@@ -7,6 +7,11 @@ import (
 )
 
 func setGatewayDefaults() {
+	// Retain the existing bounded keep-alive policy on upgrade.
+	viper.SetDefault("gateway.upstream_tcp_dead_peer.enabled", true)
+	viper.SetDefault("gateway.upstream_tcp_dead_peer.idle_seconds", 15)
+	viper.SetDefault("gateway.upstream_tcp_dead_peer.interval_seconds", 5)
+	viper.SetDefault("gateway.upstream_tcp_dead_peer.count", 3)
 	viper.SetDefault("gateway.disable_openai_transport_error_cooldown", false)
 	viper.SetDefault("gateway.min_output_tokens", 128)
 	// Gateway
@@ -126,6 +131,7 @@ func setGatewayDefaults() {
 	viper.SetDefault("gateway.upstream_response_read_max_bytes", DefaultUpstreamResponseReadMaxBytes)
 	viper.SetDefault("gateway.models_list_read_max_bytes", DefaultModelsListReadMaxBytes)
 	viper.SetDefault("gateway.proxy_probe_response_read_max_bytes", int64(1024*1024))
+	viper.SetDefault("gateway.anthropic_fable_window_early_recovery", false)
 	viper.SetDefault("gateway.gemini_debug_response_headers", false)
 	viper.SetDefault("gateway.gemini_cached_content_max_ttl_seconds", 86400)
 	viper.SetDefault("gateway.gemini_cached_content.enabled", true)

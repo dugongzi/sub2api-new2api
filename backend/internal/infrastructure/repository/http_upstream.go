@@ -103,6 +103,7 @@ var errUpstreamClientLimitReached = errors.New("upstream client cache limit reac
 // poolSettings 连接池配置参数
 // 封装 Transport 所需的各项连接池参数
 type poolSettings struct {
+	deadPeer              config.GatewayUpstreamTCPDeadPeerConfig
 	maxIdleConns          int           // 最大空闲连接总数
 	maxIdleConnsPerHost   int           // 每主机最大空闲连接数
 	maxConnsPerHost       int           // 每主机最大连接数（含活跃）
@@ -1011,6 +1012,13 @@ func buildPoolKey(settings poolSettings, protocolMode string) string {
 		settings.idleConnTimeout,
 		settings.responseHeaderTimeout,
 	)
+	if dp := settings.deadPeer; dp.Enabled != nil {
+		if *dp.Enabled {
+			base += fmt.Sprintf("|tcp:%d:%d:%d", dp.IdleSeconds, dp.IntervalSeconds, dp.Count)
+		} else {
+			base += "|tcp:off"
+		}
+	}
 	if protocolMode == "" || protocolMode == upstreamProtocolModeDefault {
 		return base
 	}
@@ -1402,6 +1410,7 @@ func proxyURLForLog(raw string) string {
 // 返回:
 //   - poolSettings: 连接池配置
 func defaultPoolSettings(cfg *config.Config) poolSettings {
+	var deadPeer config.GatewayUpstreamTCPDeadPeerConfig
 	maxIdleConns := defaultMaxIdleConns
 	maxIdleConnsPerHost := defaultMaxIdleConnsPerHost
 	maxConnsPerHost := defaultMaxConnsPerHost
@@ -1409,6 +1418,7 @@ func defaultPoolSettings(cfg *config.Config) poolSettings {
 	responseHeaderTimeout := defaultResponseHeaderTimeout
 
 	if cfg != nil {
+		deadPeer = cfg.Gateway.UpstreamTCPDeadPeer
 		if cfg.Gateway.MaxIdleConns > 0 {
 			maxIdleConns = cfg.Gateway.MaxIdleConns
 		}
@@ -1427,31 +1437,12 @@ func defaultPoolSettings(cfg *config.Config) poolSettings {
 	}
 
 	return poolSettings{
+		deadPeer:              deadPeer,
 		maxIdleConns:          maxIdleConns,
 		maxIdleConnsPerHost:   maxIdleConnsPerHost,
 		maxConnsPerHost:       maxConnsPerHost,
 		idleConnTimeout:       idleConnTimeout,
 		responseHeaderTimeout: responseHeaderTimeout,
-	}
-}
-
-// upstreamKeepAliveConfig 是上游所有拨号路径共用的有界 keep-alive 配置：
-// 空闲 15s 后每 5s 探测、连续 3 次无响应即断开。net.Dialer 零值的
-// KeepAlive 让内核按 interval 15s / count 9 探测，死连接要 165s 才释放。
-func upstreamKeepAliveConfig() net.KeepAliveConfig {
-	return net.KeepAliveConfig{
-		Enable:   true,
-		Idle:     upstreamKeepAliveIdle,
-		Interval: upstreamKeepAliveInterval,
-		Count:    upstreamKeepAliveCount,
-	}
-}
-
-func newUpstreamDialer() *net.Dialer {
-	return &net.Dialer{
-		Timeout:         defaultUpstreamDialTimeout,
-		KeepAliveConfig: upstreamKeepAliveConfig(),
-		Control:         upstreamDialControl,
 	}
 }
 
@@ -1473,19 +1464,14 @@ func newUpstreamDialer() *net.Dialer {
 //   - IdleConnTimeout: 空闲连接超时（超时后关闭）
 //   - ResponseHeaderTimeout: 等待响应头超时（不影响流式传输）
 func buildUpstreamTransport(settings poolSettings, proxyURL *url.URL, protocolMode string) (*http.Transport, error) {
-	return buildUpstreamTransportWithDialer(settings, proxyURL, protocolMode, newUpstreamDialer().DialContext)
+	return buildUpstreamTransportWithDialer(settings, proxyURL, protocolMode, settings.upstreamDialer().DialContext)
 }
 
 func buildUpstreamTransportForRoute(settings poolSettings, proxyURL *url.URL, protocolMode string, route platformegress.Route, policy platformegress.Policy) (*http.Transport, error) {
-	dialContext := newUpstreamDialer().DialContext
+	dialContext := settings.upstreamDialer().DialContext
 	if route.Mode == platformegress.ModeIPv6Pool {
 		var err error
-		keepAliveConfig := upstreamKeepAliveConfig()
-		dialContext, err = platformegress.NewDialContext(route, policy, platformegress.DialerOptions{
-			Timeout:         defaultUpstreamDialTimeout,
-			KeepAliveConfig: &keepAliveConfig,
-			Control:         upstreamDialControl,
-		})
+		dialContext, err = platformegress.NewDialContext(route, policy, settings.egressDialerOptions())
 		if err != nil {
 			return nil, err
 		}
@@ -1587,15 +1573,10 @@ func buildUpstreamTransportWithTLSFingerprintForRoute(settings poolSettings, pro
 	if proxyURL == nil {
 		// 直连：使用 TLSFingerprintDialer
 		slog.Debug("tls_fingerprint_transport_direct")
-		baseDialer := newUpstreamDialer().DialContext
+		baseDialer := settings.upstreamDialer().DialContext
 		if route.Mode == platformegress.ModeIPv6Pool {
 			var err error
-			keepAliveConfig := upstreamKeepAliveConfig()
-			baseDialer, err = platformegress.NewDialContext(route, policy, platformegress.DialerOptions{
-				Timeout:         defaultUpstreamDialTimeout,
-				KeepAliveConfig: &keepAliveConfig,
-				Control:         upstreamDialControl,
-			})
+			baseDialer, err = platformegress.NewDialContext(route, policy, settings.egressDialerOptions())
 			if err != nil {
 				return nil, err
 			}

@@ -5,8 +5,16 @@ import (
 	"time"
 )
 
+type GatewayUpstreamTCPDeadPeerConfig struct {
+	Enabled         *bool `mapstructure:"enabled"`
+	IdleSeconds     int   `mapstructure:"idle_seconds"`
+	IntervalSeconds int   `mapstructure:"interval_seconds"`
+	Count           int   `mapstructure:"count"`
+}
+
 type GatewayConfig struct {
-	NonStreamClientDisconnectTimeout int `mapstructure:"non_stream_client_disconnect_timeout"`
+	UpstreamTCPDeadPeer              GatewayUpstreamTCPDeadPeerConfig `mapstructure:"upstream_tcp_dead_peer"`
+	NonStreamClientDisconnectTimeout int                              `mapstructure:"non_stream_client_disconnect_timeout"`
 	// UpstreamGzipRequestHosts: 需要 gzip 压缩上游请求体的主机名白名单（默认空=关闭）。
 	// 仅对可重放的 application/json 请求体生效；用于只接受 gzip 编码的上游（如 opencode.ai）。
 	UpstreamGzipRequestHosts []string `mapstructure:"upstream_gzip_request_hosts"`
@@ -37,6 +45,8 @@ type GatewayConfig struct {
 	ModelsListReadMaxBytes int64 `mapstructure:"models_list_read_max_bytes"`
 	// 代理探测响应体读取上限（字节）
 	ProxyProbeResponseReadMaxBytes int64 `mapstructure:"proxy_probe_response_read_max_bytes"`
+	// Allow fresh 7d_oi observations to release only exhausted Fable windows.
+	AnthropicFableWindowEarlyRecovery bool `mapstructure:"anthropic_fable_window_early_recovery"`
 	// Gemini 上游响应头调试日志开关（默认关闭，避免高频日志开销）
 	GeminiDebugResponseHeaders bool `mapstructure:"gemini_debug_response_headers"`
 	// GeminiCachedContentMaxTTLSeconds: Gemini 显式缓存单次可设置的最长有效期（秒），<=0 时按 86400 处理

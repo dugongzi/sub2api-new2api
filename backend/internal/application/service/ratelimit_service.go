@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"math"
 	"net/http"
 	"regexp"
 	"strconv"
@@ -2237,6 +2238,19 @@ func (s *RateLimitService) UpdateSessionWindow(ctx context.Context, account *Acc
 
 	// 如果状态为allowed且之前有限流，说明窗口已重置，清除限流状态
 	if status == "allowed" && account.IsRateLimited() {
+		// An allowed 5h window must not bulk-delete a Fable or other model
+		// limit, or lift a separate scheduling hold while recovering 7d_oi.
+		if account.Platform == PlatformAnthropic && s.anthropicFableWindowEarlyRecoveryEnabled() {
+			if account.IsOverloaded() {
+				return
+			}
+			if err := s.accountRepo.ClearRateLimit(ctx, account.ID); err != nil {
+				slog.Warn("rate_limit_clear_failed", "account_id", account.ID, "error", err)
+			} else if account.TempUnschedulableUntil == nil || !time.Now().Before(*account.TempUnschedulableUntil) {
+				s.notifyAccountSchedulingBlockCleared(account.ID)
+			}
+			return
+		}
 		if err := s.ClearRateLimit(ctx, account.ID); err != nil {
 			slog.Warn("rate_limit_clear_failed", "account_id", account.ID, "error", err)
 		}
@@ -2269,8 +2283,10 @@ func (s *RateLimitService) samplePassiveUsageFromHeaders(ctx context.Context, ac
 		}
 	}
 	// 7d_oi (Fable 专属 7d 窗口) utilization（0-1 小数）
+	var fableUtil *float64
 	if utilStr := headers.Get("anthropic-ratelimit-unified-7d_oi-utilization"); utilStr != "" {
-		if util, err := strconv.ParseFloat(utilStr, 64); err == nil {
+		if util, err := strconv.ParseFloat(utilStr, 64); err == nil && util >= 0 && !math.IsInf(util, 0) {
+			fableUtil = &util
 			extraUpdates["passive_usage_7d_oi_utilization"] = util
 		}
 	}
@@ -2289,6 +2305,20 @@ func (s *RateLimitService) samplePassiveUsageFromHeaders(ctx context.Context, ac
 			slog.Warn("passive_usage_update_failed", "account_id", account.ID, "error", err)
 		}
 	}
+	// Explicit 7d_oi utilization below the exhaustion line on a response whose
+	// window is neither rejected nor exceeded may lift an exhausted Fable limit.
+	if fableUtil != nil && s.anthropicFableWindowEarlyRecoveryEnabled() &&
+		!isAnthropicWindowRejected(headers, "7d_oi") && !isAnthropicWindowExceeded(headers, "7d_oi") {
+		// Fable may publish a numeric threshold rather than a boolean flag.
+		threshold, _ := strconv.ParseFloat(headers.Get("anthropic-ratelimit-unified-7d_oi-surpassed-threshold"), 64)
+		if threshold < 1 {
+			recoverAnthropicFableWindowLimit(ctx, s.accountRepo, account, *fableUtil)
+		}
+	}
+}
+
+func (s *RateLimitService) anthropicFableWindowEarlyRecoveryEnabled() bool {
+	return s != nil && s.cfg != nil && s.cfg.Gateway.AnthropicFableWindowEarlyRecovery
 }
 
 // ClearRateLimit 清除账号的限流状态

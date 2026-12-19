@@ -172,7 +172,7 @@ func (t *publicDestinationTransport) transportForIP(host string) (*http.Transpor
 		// absolute-form HTTP proxy request would resolve Request.Host again.
 		transport.Proxy = nil
 		transport.DialContext = func(ctx context.Context, network, address string) (net.Conn, error) {
-			return dialPublicImageProxy(ctx, network, address, t.proxyURL, nil)
+			return t.settings.dialPublicImageProxy(ctx, network, address, t.proxyURL, nil)
 		}
 	}
 	return transport, nil

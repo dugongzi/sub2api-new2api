@@ -449,8 +449,26 @@ type UsageInfo struct {
 
 // ClaudeUsageWindow Anthropic /api/oauth/usage 返回的单个用量窗口
 type ClaudeUsageWindow struct {
-	Utilization float64 `json:"utilization"`
-	ResetsAt    string  `json:"resets_at"`
+	hasUtilization bool
+	Utilization    float64 `json:"utilization"`
+	ResetsAt       string  `json:"resets_at"`
+}
+
+// UnmarshalJSON distinguishes an explicit 0% from absent or null utilization.
+func (w *ClaudeUsageWindow) UnmarshalJSON(data []byte) error {
+	var raw struct {
+		Utilization *float64 `json:"utilization"`
+		ResetsAt    string   `json:"resets_at"`
+	}
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return err
+	}
+	*w = ClaudeUsageWindow{ResetsAt: raw.ResetsAt}
+	if raw.Utilization != nil {
+		w.Utilization = *raw.Utilization
+		w.hasUtilization = true
+	}
+	return nil
 }
 
 // ClaudeUsageResponse Anthropic API返回的usage结构
@@ -681,6 +699,7 @@ func (s *AccountUsageService) getUsageForAccount(ctx context.Context, account *A
 					})
 					return nil, fetchErr
 				}
+				s.recoverFreshFableWindow(ctx, account, resp)
 				// 缓存成功响应
 				s.cache.apiCache.Store(accountID, &apiUsageCache{
 					response:  resp,
