@@ -517,14 +517,8 @@ func defaultModelIDsForPlatform(platform string) []string {
 		return xai.DefaultModelIDs()
 	case service.PlatformMultimodal:
 		return service.DefaultMultimodalModelIDs()
-	case service.PlatformKimi:
-		return []string{"kimi-k3", "kimi-k2.6", "kimi-k2.5"}
-	case service.PlatformZhipu:
-		return []string{"glm-5.3", "glm-5.2", "glm-4.7"}
-	case service.PlatformDeepseek:
-		return []string{"deepseek-v4-pro", "deepseek-v4-flash", "deepseek-flash"}
-	case service.PlatformMiniMax:
-		return []string{"MiniMax-M3", "MiniMax-M2.7", "MiniMax-M2.5"}
+	case service.PlatformKimi, service.PlatformZhipu, service.PlatformDeepseek, service.PlatformMiniMax:
+		return service.DefaultCNModelIDs(platform)
 	case service.PlatformTypeSafe:
 		return []string{"jev-latest"}
 	case service.PlatformOpenCodeGo:
