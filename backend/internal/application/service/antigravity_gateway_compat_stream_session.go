@@ -3,6 +3,7 @@ package service
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"strings"
 	"time"
 
@@ -10,7 +11,10 @@ import (
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/apicompat"
 )
 
+var errAntigravityCompatUpstreamFailed = errors.New("antigravity upstream finished without visible content")
+
 type antigravityCompatStreamSession struct {
+	upstreamFailed              bool
 	processor                   *antigravity.StreamingProcessor
 	adapter                     antigravityCompatStreamAdapter
 	writer                      *antigravityClientWriter
@@ -88,12 +92,19 @@ func (s *antigravityCompatStreamSession) finish() (*antigravityStreamResult, err
 		}
 		return nil, antigravityCompatEmptyStreamError()
 	}
+	if s.upstreamFailed {
+		return s.result(s.writer.Disconnected()), errAntigravityCompatUpstreamFailed
+	}
 	s.adapter.Finalize(s.writer)
 	return s.result(s.writer.Disconnected()), nil
 }
 
 // ConsumeClaudeStreamEvent implements antigravity.ClaudeStreamEventSink.
 func (s *antigravityCompatStreamSession) ConsumeClaudeStreamEvent(event antigravity.ClaudeStreamEvent) error {
+	if event.Type == "error" {
+		s.upstreamFailed = true
+		return nil
+	}
 	converted := convertAntigravityClaudeStreamEvent(event)
 	eventMeaningful := isMeaningfulAntigravityCompatEvent(&converted)
 	if err := s.budget.observeEvent(

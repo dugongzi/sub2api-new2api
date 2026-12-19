@@ -205,6 +205,12 @@ func (s *AntigravityGatewayService) handleAntigravityCompatStreamWithTiming(
 					return handleAntigravityCompatEmptyStream(c, session)
 				}
 				result, finishErr := session.finish()
+				if errors.Is(finishErr, errAntigravityCompatUpstreamFailed) {
+					if !writer.Disconnected() {
+						writeAntigravityCompatStreamError(c, adapter, writer, "upstream_invalid_output")
+					}
+					return result, newAntigravityCompatCommittedNoContentError("upstream invalid output after committed stream", finishErr)
+				}
 				if finishErr != nil && !IsAntigravityCompatCommittedNoContent(finishErr) {
 					return s.handleAntigravityCompatLimitError(c, session, finishErr, prefix)
 				}
