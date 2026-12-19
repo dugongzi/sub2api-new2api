@@ -28,6 +28,8 @@ func (s *PricingService) correctDefaultCatalogPricing(data map[string]*LiteLLMMo
 		return
 	}
 
+	correctGeminiNonPromotionalPricing(data)
+	correctDefaultCatalogMismatches(data)
 	p := data["gpt-5.6-sol"]
 	if p == nil || p.LiteLLMProvider != "openai" ||
 		p.InputCostPerToken != 5e-6 || p.OutputCostPerToken != 30e-6 ||
@@ -46,4 +48,102 @@ func (s *PricingService) correctDefaultCatalogPricing(data map[string]*LiteLLMMo
 	p.CacheReadInputTokenCostPriority = current.CacheReadInputTokenCostPriority
 	p.CacheCreationInputTokenCostPriority = current.CacheCreationInputTokenCostPriority
 	logger.LegacyPrintf("service.pricing", "%s", "[Pricing] Corrected default catalog GPT-5.6 Sol legacy rates to official promotional rates")
+}
+
+func correctGeminiNonPromotionalPricing(data map[string]*LiteLLMModelPricing) {
+	corrected := false
+	for _, name := range []string{"gemini-3.6-flash", "gemini-3.7-flash", "gemini-3.8-flash"} {
+		p := data[name]
+		if p == nil || (p.LiteLLMProvider != "gemini" && p.LiteLLMProvider != "vertex_ai-language-models") ||
+			p.InputCostPerToken != 0.75e-6 || p.OutputCostPerToken != 3.75e-6 ||
+			p.CacheReadInputTokenCost != 0.075e-6 {
+			continue
+		}
+		p.InputCostPerToken = 1.5e-6
+		p.OutputCostPerToken = 7.5e-6
+		p.CacheReadInputTokenCost = 0.15e-6
+		corrected = true
+	}
+
+	if p := data["gemini-3.8-flash-tts"]; p != nil && p.LiteLLMProvider == "gemini" &&
+		p.InputCostPerToken == 0.5e-6 && p.OutputCostPerToken == 9e-6 {
+		p.InputCostPerToken = 1e-6
+		corrected = true
+	}
+
+	for _, name := range []string{"gemini-4-argon", "gemini-4-carbon"} {
+		p := data[name]
+		if p == nil || p.LiteLLMProvider != "gemini" ||
+			p.InputCostPerToken != 2e-6 || p.OutputCostPerToken != 10e-6 ||
+			p.CacheReadInputTokenCost != 0.1e-6 {
+			continue
+		}
+		p.InputCostPerToken = 4e-6
+		p.OutputCostPerToken = 20e-6
+		p.CacheReadInputTokenCost = 0.2e-6
+		if p.InputCostPerTokenPriority == 3.6e-6 && p.OutputCostPerTokenPriority == 18e-6 &&
+			p.CacheReadInputTokenCostPriority == 0.18e-6 {
+			p.InputCostPerTokenPriority = 7.2e-6
+			p.OutputCostPerTokenPriority = 36e-6
+			p.CacheReadInputTokenCostPriority = 0.36e-6
+		}
+		corrected = true
+	}
+	if corrected {
+		logger.LegacyPrintf("service.pricing", "%s", "[Pricing] Corrected default Gemini promo cards to standard rates")
+	}
+}
+
+// correctDefaultCatalogMismatches patches audited stale upstream cards on the
+// default feed so remote refreshes do not reintroduce known pricing drift.
+func correctDefaultCatalogMismatches(data map[string]*LiteLLMModelPricing) {
+	corrected := false
+
+	if p := data["gpt-realtime-2"]; p != nil && p.LiteLLMProvider == "openai" &&
+		p.InputCostPerToken == 4e-6 && p.OutputCostPerToken == 16e-6 {
+		p.OutputCostPerToken = 24e-6
+		corrected = true
+	}
+
+	if p := data["gemini-2.5-flash-preview-tts"]; p != nil &&
+		p.InputCostPerToken == 0.3e-6 && p.OutputCostPerToken == 2.5e-6 {
+		p.InputCostPerToken = 0.5e-6
+		p.OutputCostPerToken = 10e-6
+		corrected = true
+	}
+
+	if p := data["gemini-2.5-pro-preview-tts"]; p != nil &&
+		p.InputCostPerToken == 1.25e-6 && p.OutputCostPerToken == 10e-6 {
+		p.InputCostPerToken = 1e-6
+		p.OutputCostPerToken = 20e-6
+		corrected = true
+	}
+
+	for _, name := range []string{
+		"gemini-2.5-flash-native-audio",
+		"gemini-2.5-flash-native-audio-latest",
+		"gemini-2.5-flash-native-audio-preview-09-2025",
+		"gemini-2.5-flash-native-audio-preview-12-2025",
+		"gemini-live-2.5-flash-preview-native-audio-09-2025",
+	} {
+		p := data[name]
+		if p == nil || p.InputCostPerToken != 0.3e-6 ||
+			(p.OutputCostPerToken != 2.5e-6 && p.OutputCostPerToken != 2e-6) {
+			continue
+		}
+		p.InputCostPerToken = 0.5e-6
+		p.OutputCostPerToken = 2e-6
+		corrected = true
+	}
+
+	if p := data["gemini-3.1-flash-lite-image"]; p != nil &&
+		p.InputCostPerToken == 0.3e-6 && p.OutputCostPerToken == 2.5e-6 {
+		p.InputCostPerToken = 0.25e-6
+		p.OutputCostPerToken = 1.5e-6
+		corrected = true
+	}
+
+	if corrected {
+		logger.LegacyPrintf("service.pricing", "%s", "[Pricing] Corrected default catalog stale OpenAI/Gemini model rates")
+	}
 }

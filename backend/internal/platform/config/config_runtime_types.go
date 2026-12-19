@@ -93,7 +93,9 @@ type PricingConfig struct {
 	// 本地数据目录
 	DataDir string `mapstructure:"data_dir"`
 	// 回退文件路径
-	FallbackFile string `mapstructure:"fallback_file"`
+	FallbackFile                 string `mapstructure:"fallback_file"`
+	OverrideFile                 string `mapstructure:"override_file"`
+	DeriveLongContextFromCatalog bool   `mapstructure:"derive_long_context_from_catalog"`
 	// 更新间隔（小时）
 	UpdateIntervalHours int `mapstructure:"update_interval_hours"`
 	// 哈希校验间隔（分钟）
