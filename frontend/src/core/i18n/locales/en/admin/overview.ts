@@ -1332,7 +1332,7 @@ export default {
       openaiLive: {
         title: 'OpenAI Live',
         allow: 'Allow Live access',
-        hint: 'Enable Codex CLI /voice (gpt-live-1-codex) for API keys in this OpenAI group. Voice costs $0.05/minute before group or user multipliers; task models are billed separately by tokens. Codex voice supports Linux/Docker servers. Legacy ChatGPT Desktop Live still requires Apple Silicon macOS and the official ChatGPT app. Disabled by default.',
+        hint: 'Enable Codex CLI /voice (gpt-live-1-codex) for API keys in this OpenAI or composite group. Voice costs $0.05/minute before group or user multipliers; task models are billed separately by tokens. Codex voice supports Linux/Docker servers. Legacy ChatGPT Desktop Live still requires Apple Silicon macOS and the official ChatGPT app. Disabled by default.',
         unsupportedTitle: 'Current server does not support Live',
         unsupportedMessage: 'This Sub2API server cannot generate the required Live attestation. Live will not work even if enabled. Continue anyway?',
         enableAnyway: 'Enable anyway'

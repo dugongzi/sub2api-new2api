@@ -77,6 +77,10 @@ describe('UseKeyModal', () => {
     expect(clientTabs()).not.toContain('keys.useKeyModal.cliTabs.codexCli')
     expect(clientTabs()).not.toContain('keys.useKeyModal.cliTabs.opencode')
     expect(wrapper.find('pre code').text()).toContain('ANTHROPIC_BASE_URL')
+    await wrapper.setProps({ claudeCodeOnly: false })
+    expect(clientTabs()).toContain('keys.useKeyModal.cliTabs.codexCli')
+    expect(wrapper.find('pre code').text()).not.toContain('ANTHROPIC_BASE_URL')
+    wrapper.unmount()
   })
 
   it('omits the attribution override from every standard Claude Code setup form', async () => {

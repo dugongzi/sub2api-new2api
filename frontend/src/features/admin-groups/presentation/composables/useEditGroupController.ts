@@ -629,10 +629,10 @@ export function useEditGroupController({
         resetMessagesDispatchFormState(editForm);
       }
       if (newValue !== "openai") {
-        editForm.allow_live = false;
         editForm.default_mapped_model = "";
       }
       if (!["openai", "composite"].includes(newValue)) {
+        editForm.allow_live = false;
         editForm.openai_force_image_tool = false;
       }
       editForm.max_reasoning_effort = normalizeReasoningEffortForPlatform(

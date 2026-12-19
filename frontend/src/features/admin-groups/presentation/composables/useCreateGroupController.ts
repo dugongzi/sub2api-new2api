@@ -538,10 +538,8 @@ export function useCreateGroupController({
       if (!supportsMessagesDispatchPlatform(newValue)) {
         resetMessagesDispatchFormState(createForm);
       }
-      if (newValue !== "openai") {
-        createForm.allow_live = false;
-      }
       if (!["openai", "composite"].includes(newValue)) {
+        createForm.allow_live = false;
         createForm.openai_force_image_tool = false;
       }
       createForm.max_reasoning_effort = normalizeReasoningEffortForPlatform(

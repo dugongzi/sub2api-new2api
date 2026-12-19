@@ -1,4 +1,6 @@
 import { effectScope, nextTick, ref, type EffectScope } from "vue";
+import { flushPromises, mount } from "@vue/test-utils";
+import GroupEditorProviderFields from "../presentation/widgets/GroupEditorProviderFields.vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdminGroup } from "@/types";
 import { useCreateGroupController } from "../presentation/composables/useCreateGroupController";
@@ -207,6 +209,53 @@ describe("group editor controllers", () => {
     await runtime.toggleLive("create", form);
     expect(form.allow_live).toBe(true);
     expect(runtime.showUnsupportedLiveConfirm.value).toBe(false);
+  });
+
+  it("shows the Live switch for composite groups and preserves it on creation", async () => {
+    const controller = scope.run(() => useCreateGroupController({
+      groups: ref<AdminGroup[]>([]), loadGroups: vi.fn(), runtime: useGroupEditorRuntime(),
+    }))!;
+    const context = controller.dialogContext;
+    const form = context.form;
+    form.name = "Mixed";
+    form.platform = "composite";
+    await nextTick();
+    const wrapper = mount(GroupEditorProviderFields, {
+      props: { context },
+      shallow: true,
+    });
+    const selector = '[role="switch"][aria-label="admin.groups.openaiLive.allow"]';
+    expect(wrapper.get(selector).attributes("aria-checked")).toBe("false");
+    await wrapper.get(selector).trigger("click");
+    await flushPromises();
+    expect(wrapper.get(selector).attributes("aria-checked")).toBe("true");
+    form.platform = "openai";
+    await nextTick();
+    form.platform = "composite";
+    await nextTick();
+    expect(form.allow_live).toBe(true);
+    createGroup.mockResolvedValue({ ...sourceGroup, platform: "composite" });
+    await context.submit();
+    expect(createGroup.mock.calls[0][0]).toMatchObject({ platform: "composite", allow_live: true });
+    form.platform = "anthropic";
+    await nextTick();
+    expect(wrapper.find(selector).exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  it("keeps composite Live while clearing the OpenAI-only default model on edit", async () => {
+    const controller = scope.run(() => useEditGroupController({
+      groups: ref<AdminGroup[]>([sourceGroup]), loadGroups: vi.fn(), runtime: useGroupEditorRuntime(),
+    }))!;
+    await controller.handleEdit({ ...sourceGroup, allow_live: true });
+    controller.form.default_mapped_model = "legacy";
+    controller.form.platform = "composite";
+    await nextTick();
+    expect(controller.form.allow_live).toBe(true);
+    expect(controller.form.default_mapped_model).toBe("");
+    updateGroup.mockResolvedValue({ ...sourceGroup, platform: "composite" });
+    await controller.dialogContext.submit();
+    expect(updateGroup.mock.calls[0][1]).toMatchObject({ platform: "composite", allow_live: true });
   });
 
   it("keeps create payload normalization and refresh timing", async () => {

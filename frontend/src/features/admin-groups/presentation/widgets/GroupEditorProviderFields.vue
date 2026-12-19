@@ -206,9 +206,9 @@ const {
       </p>
     </div>
 
-    <!-- OpenAI Live 开关（仅 openai 平台） -->
+    <!-- OpenAI Live 开关（OpenAI 与复合分组） -->
     <div
-      v-if="form.platform === 'openai'"
+      v-if="form.platform === 'openai' || form.platform === 'composite'"
       class="border-t border-gray-200 dark:border-dark-400 pt-4 mt-4"
     >
       <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
@@ -220,6 +220,9 @@ const {
         }}</label>
         <button
           type="button"
+          role="switch"
+          :aria-label="t('admin.groups.openaiLive.allow')"
+          :aria-checked="form.allow_live"
           @click="toggleLive()"
           class="relative inline-flex h-6 w-12 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none"
           :class="
