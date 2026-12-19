@@ -1034,6 +1034,7 @@ func (s *OpenAIGatewayService) proxyResponsesWebSocketV2Passthrough(
 		s.captureIntegrityState(proofCtx, handshakeHeaders)
 		cancelDial()
 		if err == nil {
+			applyOpenAIWSMessageReadLimit(upstreamConn, s.cfg, account)
 			recordOpenAIWSUpstreamMessageLimit(account.ID, handshakeHeaders)
 			break
 		}
@@ -1410,6 +1411,7 @@ func (s *OpenAIGatewayService) proxyResponsesWebSocketV2Passthrough(
 				} else if triggerChanged {
 					out = triggerBody
 				}
+				out = s.prepareWSImages(account, out)
 				responseTurnState.Store(nil)
 				usageMeta.updateFromResponseCreate(out, model, requestModelForThisFrame)
 				if account.IsOpenAI() {

@@ -139,7 +139,7 @@ func (s *OpenAIGatewayService) shouldBypassOpenAIWSForSize(ctx context.Context, 
 func (s *OpenAIGatewayService) shouldRouteOpenAIWSHTTPPayload(account *Account, payload []byte) bool {
 	threshold, _ := s.openAIWSHTTPBridgeThreshold(account)
 	return s.openAIWSHTTPBridgeEnabled() &&
-		(int64(len(payload)) >= threshold || openAIWSHasInlineImageInput(payload))
+		(int64(len(payload)) >= threshold || (!s.adaptiveWSImages(account) && openAIWSHasInlineImageInput(payload)))
 }
 
 // Inline image bytes can exceed the upstream's WS limit independently of token

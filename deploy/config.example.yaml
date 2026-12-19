@@ -452,6 +452,26 @@ gateway:
     http_bridge_enabled: true
     # 其他请求的预分流阈值为 15 MiB；低于该值收到 1009 仍可触发一次安全 HTTP 回退。
     # 这是本地路由阈值，不代表上游限制或模型上下文窗口。
+    # Zero keeps the negotiated bridge limit and the local 15 MiB fallback.
+    ws_max_request_bytes: 0
+    apikey_ws_max_request_bytes: 0
+    upstream_message_read_limit_bytes: 138412032
+    image_compression:
+      # enabled=false 保持现有行为；shadow 只测量候选结果，不改变请求体或路由。
+      enabled: false
+      # API Key 模式独立开关。关闭后 API 请求保留原图，OAuth 仍遵循全局 enabled。
+      apikey_enabled: true
+      mode: shadow
+      target_request_bytes: 10485760
+      min_request_bytes: 1048576
+      min_image_bytes: 262144
+      max_edge_pixels: 2048
+      max_decoded_pixels_per_image: 16777216
+      max_total_decoded_pixels: 67108864
+      max_images_per_request: 16
+      max_total_encode_ms: 750
+      preserve_alpha: false
+      quality_ladder: [85, 78, 70]
     http_bridge_threshold_bytes: 0  # Follow the upstream handshake limit; default to 15 MiB until known.
     # 协议 feature 开关，v2 优先于 v1
     responses_websockets: false

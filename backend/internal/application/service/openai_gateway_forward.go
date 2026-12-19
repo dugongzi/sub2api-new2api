@@ -855,13 +855,22 @@ func (s *OpenAIGatewayService) Forward(ctx context.Context, c *gin.Context, acco
 		return nil, err
 	}
 
-	if wsDecision.Transport == OpenAIUpstreamTransportResponsesWebsocketV2 && s.shouldBypassOpenAIWSForSize(ctx, c, account, body, canonicalImageIntentBody) {
+	wsPreparedBody := body
+	if wsDecision.Transport == OpenAIUpstreamTransportResponsesWebsocketV2 {
+		wsPreparedBody = s.prepareWSImages(account, body)
+	}
+	if wsDecision.Transport == OpenAIUpstreamTransportResponsesWebsocketV2 && s.shouldBypassOpenAIWSForSize(ctx, c, account, wsPreparedBody, canonicalImageIntentBody) {
 		s.markOpenAIWSHTTPRecovery(c, account, body, "ws_request_size_http")
 		wsDecision = openAIWSHTTPDecision("ws_request_size_http")
 	}
 	// Keep reconnects bounded; size failures may recover once through HTTP.
 	if wsDecision.Transport == OpenAIUpstreamTransportResponsesWebsocketV2 {
 		// WS 分支需要结构化 payload 与重连恢复，命中后再触发 full-map decode。
+		if len(wsPreparedBody) < len(body) {
+			body = wsPreparedBody
+			requestView = newOpenAIRequestView(body)
+			reqBody = nil
+		}
 		wsReqBody, err := ensureReqBody()
 		if err != nil {
 			return nil, err

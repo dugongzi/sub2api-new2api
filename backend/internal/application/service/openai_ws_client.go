@@ -241,7 +241,7 @@ func (d *coderOpenAIWSClientDialer) DialRouteWithProfile(
 	}
 	// coder/websocket 默认单消息读取上限为 32KB，Codex WS 事件（如 rate_limits/大 delta）
 	// 可能超过该阈值，需显式提高上限，避免本地 read_fail(message too big)。
-	conn.SetReadLimit(openAIWSMessageReadLimitBytes)
+	conn.SetReadLimit(resolveOpenAIWSUpstreamMessageReadLimitBytes(d.cfg))
 	respHeaders := http.Header(nil)
 	if resp != nil {
 		respHeaders = cloneHeader(resp.Header)
@@ -557,4 +557,40 @@ func (c *coderOpenAIWSClientConn) CloseNow() error {
 		return nil
 	}
 	return c.conn.CloseNow()
+}
+
+func resolveOpenAIWSUpstreamMessageReadLimitBytes(cfg *config.Config) int64 {
+	if cfg == nil || cfg.Gateway.OpenAIWS.UpstreamMessageReadLimitBytes <= 0 {
+		return openAIWSMessageReadLimitBytes
+	}
+	return cfg.Gateway.OpenAIWS.UpstreamMessageReadLimitBytes
+}
+
+func resolveOpenAIWSMessageReadLimitForAccount(cfg *config.Config, account *Account) int64 {
+	if account != nil && account.IsOpenAIOAuth() {
+		return 128 * 1024 * 1024
+	}
+	if account != nil && account.IsOpenAIApiKey() && cfg != nil {
+		if configured := cfg.Gateway.OpenAIWS.APIKeyWSMaxRequestBytes; configured > 0 {
+			return configured
+		}
+		if legacy := cfg.Gateway.OpenAIWS.WSMaxRequestBytes; legacy > 0 {
+			return legacy
+		}
+	}
+	return resolveOpenAIWSUpstreamMessageReadLimitBytes(cfg)
+}
+
+func applyOpenAIWSMessageReadLimit(conn openAIWSClientConn, cfg *config.Config, account *Account) {
+	if setter, ok := conn.(openAIWSReadLimitSetter); ok {
+		setter.SetReadLimit(resolveOpenAIWSMessageReadLimitForAccount(cfg, account))
+	}
+}
+
+type openAIWSReadLimitSetter interface{ SetReadLimit(int64) }
+
+func (c *coderOpenAIWSClientConn) SetReadLimit(limit int64) {
+	if c != nil && c.conn != nil && limit > 0 {
+		c.conn.SetReadLimit(limit)
+	}
 }

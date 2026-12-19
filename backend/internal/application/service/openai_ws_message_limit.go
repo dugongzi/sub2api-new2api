@@ -123,7 +123,14 @@ func recordOpenAIWSUpstreamMessageLimit(accountID int64, headers http.Header) {
 func (s *OpenAIGatewayService) openAIWSHTTPBridgeThreshold(account *Account) (int64, string) {
 	configured := int64(0)
 	if s != nil && s.cfg != nil {
-		configured = s.cfg.Gateway.OpenAIWS.HTTPBridgeThresholdBytes
+		ws := s.cfg.Gateway.OpenAIWS
+		configured = ws.HTTPBridgeThresholdBytes
+		if account != nil && account.IsOpenAI() && (ws.WSMaxRequestBytes > 0 || ws.APIKeyWSMaxRequestBytes > 0 || s.adaptiveWSImages(account)) {
+			budget := resolveOpenAIWSMessageReadLimitForAccount(s.cfg, account)
+			if configured <= 0 || budget < configured {
+				configured = budget
+			}
+		}
 	}
 
 	upstream := int64(0)

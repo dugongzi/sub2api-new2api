@@ -197,7 +197,8 @@ func (s *OpenAIGatewayService) ProxyResponsesWebSocketFromClient(
 			if wsDecision.Transport != OpenAIUpstreamTransportResponsesWebsocketV2 {
 				return fmt.Errorf("websocket ingress requires ws_v2 transport, got=%s", wsDecision.Transport)
 			}
-			if s.shouldBridgeOpenAIWSPassthroughFirstMessage(account, firstClientMessage) {
+			preparedFirst := s.prepareWSImages(account, firstClientMessage)
+			if s.shouldBridgeOpenAIWSPassthroughFirstMessage(account, preparedFirst) {
 				forceHTTPBridge = true
 				break
 			}
@@ -207,7 +208,7 @@ func (s *OpenAIGatewayService) ProxyResponsesWebSocketFromClient(
 				clientConn,
 				account,
 				token,
-				firstClientMessage,
+				preparedFirst,
 				hooks,
 				wsDecision,
 			)
@@ -673,7 +674,7 @@ func (s *OpenAIGatewayService) ProxyResponsesWebSocketFromClient(
 		ingressSessionOriginalModel = originalModel
 
 		return openAIWSClientPayload{
-			payloadRaw:               normalized,
+			payloadRaw:               s.prepareWSImages(account, normalized),
 			rawForHash:               trimmed,
 			fingerprintIDs:           turnFingerprintIDs,
 			promptCacheKey:           promptCacheKey,

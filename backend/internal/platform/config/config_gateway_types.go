@@ -381,7 +381,11 @@ type GatewayOpenAIWSConfig struct {
 	// ClientReadLimitBytes: 入站客户端 WS 单帧读取上限。
 	ClientReadLimitBytes int64 `mapstructure:"client_read_limit_bytes"`
 	// HTTPBridgeEnabled: 内嵌图片/大消息预分流及可重放的 WS 断连请求启用 HTTP Responses 恢复。
-	HTTPBridgeEnabled bool `mapstructure:"http_bridge_enabled"`
+	HTTPBridgeEnabled             bool                           `mapstructure:"http_bridge_enabled"`
+	UpstreamMessageReadLimitBytes int64                          `mapstructure:"upstream_message_read_limit_bytes"`
+	WSMaxRequestBytes             int64                          `mapstructure:"ws_max_request_bytes"`
+	APIKeyWSMaxRequestBytes       int64                          `mapstructure:"apikey_ws_max_request_bytes"`
+	ImageCompression              OpenAIWSImageCompressionConfig `mapstructure:"image_compression"`
 	// HTTPBridgeThresholdBytes: 其他 WS 首包与 HTTP→WS 预热请求的 JSON 字节预分流阈值；内嵌图片直接走 HTTP。
 	HTTPBridgeThresholdBytes int64 `mapstructure:"http_bridge_threshold_bytes"`
 
@@ -616,4 +620,20 @@ type GatewaySchedulingConfig struct {
 	// 全量重建周期配置
 	// 全量重建周期（秒），0 表示禁用
 	FullRebuildIntervalSeconds int `mapstructure:"full_rebuild_interval_seconds"`
+}
+
+type OpenAIWSImageCompressionConfig struct {
+	Enabled                  bool   `mapstructure:"enabled"`
+	APIKeyEnabled            bool   `mapstructure:"apikey_enabled"`
+	Mode                     string `mapstructure:"mode"`
+	TargetRequestBytes       int64  `mapstructure:"target_request_bytes"`
+	MinRequestBytes          int64  `mapstructure:"min_request_bytes"`
+	MinImageBytes            int64  `mapstructure:"min_image_bytes"`
+	MaxEdgePixels            int    `mapstructure:"max_edge_pixels"`
+	MaxDecodedPixelsPerImage int64  `mapstructure:"max_decoded_pixels_per_image"`
+	MaxTotalDecodedPixels    int64  `mapstructure:"max_total_decoded_pixels"`
+	MaxImagesPerRequest      int    `mapstructure:"max_images_per_request"`
+	MaxTotalEncodeMS         int    `mapstructure:"max_total_encode_ms"`
+	PreserveAlpha            bool   `mapstructure:"preserve_alpha"`
+	QualityLadder            []int  `mapstructure:"quality_ladder"`
 }
