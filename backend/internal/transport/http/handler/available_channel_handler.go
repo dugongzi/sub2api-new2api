@@ -68,18 +68,19 @@ type userAvailableGroup struct {
 
 // userSupportedModelPricing 用户可见的定价字段白名单。
 type userSupportedModelPricing struct {
-	BillingMode                string                   `json:"billing_mode"`
-	InputPrice                 *float64                 `json:"input_price"`
-	OutputPrice                *float64                 `json:"output_price"`
-	CacheWritePrice            *float64                 `json:"cache_write_price"`
-	CacheWrite1hPrice          *float64                 `json:"cache_write_1h_price"`
-	CacheWrite12hPrice         *float64                 `json:"cache_write_12h_price"`
-	CacheReadPrice             *float64                 `json:"cache_read_price"`
-	ReasoningEffortMultipliers map[string]float64       `json:"reasoning_effort_multipliers,omitempty"`
-	ImageInputPrice            *float64                 `json:"image_input_price"`
-	ImageOutputPrice           *float64                 `json:"image_output_price"`
-	PerRequestPrice            *float64                 `json:"per_request_price"`
-	Intervals                  []userPricingIntervalDTO `json:"intervals"`
+	BillingMode                string                      `json:"billing_mode"`
+	InputPrice                 *float64                    `json:"input_price"`
+	OutputPrice                *float64                    `json:"output_price"`
+	CacheWritePrice            *float64                    `json:"cache_write_price"`
+	CacheWrite1hPrice          *float64                    `json:"cache_write_1h_price"`
+	CacheWrite12hPrice         *float64                    `json:"cache_write_12h_price"`
+	CacheReadPrice             *float64                    `json:"cache_read_price"`
+	ReasoningEffortMultipliers map[string]float64          `json:"reasoning_effort_multipliers,omitempty"`
+	ImageInputPrice            *float64                    `json:"image_input_price"`
+	ImageOutputPrice           *float64                    `json:"image_output_price"`
+	PerRequestPrice            *float64                    `json:"per_request_price"`
+	TimePricing                *service.ChannelTimePricing `json:"time_pricing,omitempty"`
+	Intervals                  []userPricingIntervalDTO    `json:"intervals"`
 }
 
 // userPricingIntervalDTO 定价区间白名单（去掉内部 ID、SortOrder 等前端不渲染的字段）。
@@ -336,6 +337,7 @@ func toUserPricing(p *service.ChannelModelPricing) *userSupportedModelPricing {
 		ImageInputPrice:            p.ImageInputPrice,
 		ImageOutputPrice:           p.ImageOutputPrice,
 		PerRequestPrice:            p.PerRequestPrice,
+		TimePricing:                p.TimePricing,
 		Intervals:                  intervals,
 	}
 }

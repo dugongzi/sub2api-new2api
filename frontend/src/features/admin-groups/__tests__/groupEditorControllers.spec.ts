@@ -211,6 +211,27 @@ describe("group editor controllers", () => {
     expect(runtime.showUnsupportedLiveConfirm.value).toBe(false);
   });
 
+  it.each(["create", "edit"])("clears over-limit denial after an unsupported platform in %s", async (mode) => {
+    const options = { groups: ref<AdminGroup[]>([sourceGroup]), loadGroups: vi.fn(), runtime: scope.run(() => useGroupEditorRuntime())! };
+    const controller = scope.run(() => mode === "create"
+      ? useCreateGroupController(options)
+      : useEditGroupController(options))!;
+    if ("handleEdit" in controller) await controller.handleEdit({ ...sourceGroup });
+    const form = controller.dialogContext.form;
+    form.platform = "openai";
+    await nextTick();
+    form.max_reasoning_effort_over_limit = "deny";
+    form.platform = "composite";
+    await nextTick();
+    expect(form.max_reasoning_effort_over_limit).toBe("deny");
+    form.platform = "grok";
+    await nextTick();
+    expect(form.max_reasoning_effort_over_limit).toBe("downgrade");
+    form.platform = "openai";
+    await nextTick();
+    expect(form.max_reasoning_effort_over_limit).toBe("downgrade");
+  });
+
   it("shows the Live switch for composite groups and preserves it on creation", async () => {
     const controller = scope.run(() => useCreateGroupController({
       groups: ref<AdminGroup[]>([]), loadGroups: vi.fn(), runtime: useGroupEditorRuntime(),

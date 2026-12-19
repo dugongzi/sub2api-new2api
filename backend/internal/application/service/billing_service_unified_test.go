@@ -353,3 +353,22 @@ func newTestChannelServiceWithCache(t *testing.T, cache *channelCache) *ChannelS
 	cs.cache.Store(cache)
 	return cs
 }
+
+func TestCalculateCostUnified_IntervalTierMultiplier(t *testing.T) {
+	bs := newTestBillingService()
+	resolver := NewModelPricingResolver(nil, bs)
+	limit := 100
+	card := &ChannelModelPricing{FastMultiplier: testPtrFloat64(1.5), FlexMultiplier: testPtrFloat64(0.8), UltrafastMultiplier: testPtrFloat64(4),
+		Intervals: []PricingInterval{{MaxTokens: &limit, InputPrice: testPtrFloat64(2e-6)}, {MinTokens: limit, InputPrice: testPtrFloat64(5e-6)}}}
+	for _, base := range []*ModelPricing{nil, {InputPricePerToken: 1e-6}} {
+		resolved := &ResolvedPricing{Mode: BillingModeToken, Source: PricingSourceChannel, BasePricing: base, channelPricing: card}
+		resolver.applyTokenOverrides(card, resolved)
+		for tier, mult := range map[string]float64{"standard": 1, "priority": 1.5, "flex": 0.8, "ultrafast": 4} {
+			for tokens, price := range map[int]float64{100: 2e-6, 101: 5e-6} {
+				cost, err := bs.CalculateCostUnified(CostInput{Ctx: context.Background(), Model: "custom", Tokens: UsageTokens{InputTokens: tokens}, RateMultiplier: 1.25, Resolver: resolver, Resolved: resolved, ServiceTier: tier})
+				require.NoError(t, err)
+				require.InDelta(t, float64(tokens)*price*mult*1.25, cost.ActualCost, 1e-12, "tier=%s tokens=%d base=%v", tier, tokens, base)
+			}
+		}
+	}
+}

@@ -4,6 +4,7 @@
  */
 
 import { apiClient } from '@/core/networks/client'
+import type { ChannelTimePricing } from '@/types/group'
 import type { BillingMode } from '@/core/constants/channel'
 
 export interface UserAvailableGroup {
@@ -40,6 +41,7 @@ export interface UserPricingInterval {
 }
 
 export interface UserSupportedModelPricing {
+  time_pricing?: ChannelTimePricing
   billing_mode: BillingMode
   input_price: number | null
   output_price: number | null

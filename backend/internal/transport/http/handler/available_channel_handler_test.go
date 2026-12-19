@@ -188,3 +188,16 @@ func TestBuildPlatformSections_CompositeWithoutModelsKeepsEmptySection(t *testin
 	require.Equal(t, service.PlatformComposite, sections[0].Platform)
 	require.Empty(t, sections[0].SupportedModels)
 }
+
+func TestUserAvailableChannel_TimePricing(t *testing.T) {
+	p := &service.ChannelModelPricing{}
+	data, err := json.Marshal(toUserPricing(p))
+	require.NoError(t, err)
+	require.NotContains(t, string(data), "time_pricing")
+	p.TimePricing = &service.ChannelTimePricing{Timezone: "Asia/Shanghai", WeekdaysOnly: true, Periods: []service.ChannelTimePricingPeriod{{StartTime: "09:00", EndTime: "12:00", Multiplier: 1.5}}}
+	data, err = json.Marshal(toUserPricing(p))
+	require.NoError(t, err)
+	var fields map[string]json.RawMessage
+	require.NoError(t, json.Unmarshal(data, &fields))
+	require.JSONEq(t, `{"timezone":"Asia/Shanghai","weekdays_only":true,"periods":[{"start_time":"09:00","end_time":"12:00","multiplier":1.5}]}`, string(fields["time_pricing"]))
+}
