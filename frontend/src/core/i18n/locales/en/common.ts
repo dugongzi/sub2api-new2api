@@ -1,5 +1,6 @@
 export default {
   common: {
+    restricted: 'Restricted',
     assetLoadFailure: 'Page resources failed to load. Save your changes before reloading.',
     retryLocalAssets: 'Reload from this site',
     noFileSelected: 'No file selected',

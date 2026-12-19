@@ -1,5 +1,6 @@
 export default {
   common: {
+    restricted: '已限制',
     assetLoadFailure: '页面资源加载失败，请先保存编辑内容。',
     retryLocalAssets: '从本站重新加载',
     noFileSelected: '未选择文件',
