@@ -5,6 +5,7 @@ import { assetRetryURL, handleAssetNavigationError, isAssetLoadError } from '@/c
 import Toast from '@/common/widgets/feedback/Toast.vue'
 import NavigationProgress from '@/common/widgets/feedback/NavigationProgress.vue'
 import { resolveSiteBillingMode } from '@/core/utils/siteBillingMode'
+import { syncRouteSeoMeta } from '@/core/routes/seo'
 import { resolveRouteDocumentTitle } from '@/core/routes/title'
 import { useAppStore } from '@/core/stores/appStore'
 import { useAuthStore } from '@/features/auth/presentation/stores/authStore'
@@ -67,6 +68,13 @@ function updateDocumentTitle() {
   document.title = resolveRouteDocumentTitle(route, appStore.siteName, customMenuItems, {
     billingMode: resolveSiteBillingMode(appStore.cachedPublicSettings),
   })
+  syncRouteSeoMeta({
+    route: route,
+    title: document.title,
+    siteName: appStore.siteName,
+    siteSubtitle: appStore.cachedPublicSettings?.site_subtitle,
+    siteLogo: appStore.siteLogo,
+  })
 }
 
 // Watch for site settings changes and update favicon/title
@@ -85,6 +93,9 @@ watch(
     () => route.fullPath,
     () => route.meta.title,
     () => route.meta.titleKey,
+    () => route.meta.descriptionKey,
+    () => appStore.siteLogo,
+    () => appStore.cachedPublicSettings?.site_subtitle,
     () => appStore.siteName,
     () => appStore.cachedPublicSettings?.custom_menu_items,
     () => resolveSiteBillingMode(appStore.cachedPublicSettings),

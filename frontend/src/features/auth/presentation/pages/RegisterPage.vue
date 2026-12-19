@@ -175,7 +175,8 @@
 
         <AffiliateInvitationCodeField
           v-else-if="affiliateEnabled"
-          v-model="formData.aff_code"
+          :model-value="formData.aff_code"
+          @update:model-value="handleAffiliateCodeUpdate"
           :disabled="formBusy"
           :readonly="agreementGateActive"
         />
@@ -370,7 +371,7 @@
       <p class="text-gray-500 dark:text-dark-400">
         {{ t('auth.alreadyHaveAccount') }}
         <router-link
-          to="/login"
+          :to="loginTo"
           class="font-medium text-primary-600 transition-colors hover:text-primary-500 dark:text-primary-400 dark:hover:text-primary-300"
         >
           {{ t('auth.signIn') }}
@@ -420,10 +421,13 @@ import {
   normalizeRegistrationEmailSuffixWhitelist
 } from '@/core/utils/registrationEmailPolicy'
 import {
+  clearAllAffiliateReferralCodes,
+  pickOAuthAffiliateCode,
   clearAffiliateReferralCode,
   loadAffiliateReferralCode,
   resolveAffiliateReferralCode
 } from '@/core/utils/oauthAffiliate'
+import { buildPreservedRouteLocation } from '@/core/utils/referralQuery'
 import { safeLocalStorage, safeSessionStorage } from '@/core/utils/safeStorage'
 import {
   resolveHumanVerification,
@@ -445,6 +449,7 @@ const LOGIN_AGREEMENT_STORAGE_KEY = 'sub2api_login_agreement_consent'
 
 const router = useRouter()
 const route = useRoute()
+const loginTo = computed(() => buildPreservedRouteLocation('/login', route.query, route.path))
 const authStore = useAuthStore()
 const appStore = useAppStore()
 
@@ -603,8 +608,37 @@ watch(validationToastMessage, (value, previousValue) => {
   }
 })
 
+const userClearedAffCode = ref(false)
+
+function handleAffiliateCodeUpdate(value: string): void {
+  formData.aff_code = value
+  if (!value.trim()) {
+    userClearedAffCode.value = true
+    clearAllAffiliateReferralCodes()
+  } else {
+    userClearedAffCode.value = false
+  }
+}
+
 function syncAffiliateReferralCode(): string {
-  const code = resolveAffiliateReferralCode(route.query.aff, route.query.aff_code)
+  const queryCode = pickOAuthAffiliateCode(
+    route.query.aff,
+    route.query.aff_code,
+    route.query.ref,
+    route.query.code,
+  )
+  if (queryCode) {
+    userClearedAffCode.value = false
+  } else if (userClearedAffCode.value) {
+    return ''
+  }
+
+  const code = resolveAffiliateReferralCode(
+    route.query.aff,
+    route.query.aff_code,
+    route.query.ref,
+    route.query.code,
+  )
   if (code) {
     formData.aff_code = code
   }
@@ -651,12 +685,16 @@ onMounted(async () => {
 
     // Read promo code from URL parameter only if promo code is enabled
     if (promoCodeEnabled.value) {
-      const promoParam = route.query.promo as string
+      const promoParam = (route.query.promo || route.query.promo_code) as string
       if (promoParam) {
         formData.promo_code = promoParam
         // Validate the promo code from URL
         await validatePromoCodeDebounced(promoParam)
       }
+    }
+    if (invitationCodeEnabled.value && typeof route.query.invitation_code === 'string') {
+      formData.invitation_code = route.query.invitation_code
+      await validateInvitationCodeDebounced(route.query.invitation_code)
     }
     syncAffiliateReferralCode()
   } catch (error) {
@@ -669,7 +707,7 @@ onMounted(async () => {
 })
 
 watch(
-  () => [route.query.aff, route.query.aff_code],
+  () => [route.query.aff, route.query.aff_code, route.query.ref, route.query.code],
   () => {
     syncAffiliateReferralCode()
   }
@@ -1060,7 +1098,7 @@ async function handleRegister(): Promise<void> {
     const actionProof = await acquireActionCaptchaProof()
     if (actionCaptchaEnabled.value && !actionProof) return
 
-    const affCode = formData.aff_code.trim() || loadAffiliateReferralCode()
+    const affCode = formData.aff_code.trim() || (userClearedAffCode.value ? '' : loadAffiliateReferralCode())
     if (affCode) {
       formData.aff_code = affCode
     }

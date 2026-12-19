@@ -1,3 +1,5 @@
+import { syncRouteSeoMeta } from './seo'
+import { captureAffiliateReferralFromQuery, buildPreservedRouteLocation } from '@/core/utils/referralQuery'
 /**
  * Vue Router configuration for Sub2API frontend
  * Defines all application routes with lazy loading and navigation guards
@@ -44,7 +46,9 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/common/pages/HomePage.vue'),
     meta: {
       requiresAuth: false,
-      title: 'Home'
+      title: 'Home',
+      titleKey: 'home.landing.seo.title',
+      descriptionKey: 'home.landing.seo.description'
     }
   },
   {
@@ -236,7 +240,7 @@ const routes: RouteRecordRaw[] = [
   // ==================== User Routes ====================
   {
     path: '/',
-    redirect: '/home'
+    redirect: to => ({ path: '/home', query: to.query, hash: to.hash })
   },
   {
     path: '/dashboard',
@@ -1086,6 +1090,8 @@ router.beforeEach(async (to, _from, next) => {
     authInitialized = true
   }
 
+  if (!authStore.isAuthenticated) captureAffiliateReferralFromQuery(to.query, to.path)
+
   const requiresAuth = to.meta.requiresAuth !== false // Default to true
   const requiresAdmin = to.meta.requiresAdmin === true
   const canEnterRequestedScope =
@@ -1115,6 +1121,13 @@ router.beforeEach(async (to, _from, next) => {
   ]
   document.title = resolveRouteDocumentTitle(to, appStore.siteName, customMenuItems, {
     billingMode: resolveSiteBillingMode(appStore.cachedPublicSettings),
+  })
+  syncRouteSeoMeta({
+    route: to,
+    title: document.title,
+    siteName: appStore.siteName,
+    siteSubtitle: appStore.cachedPublicSettings?.site_subtitle,
+    siteLogo: appStore.siteLogo,
   })
 
   // Check if route requires authentication
@@ -1173,7 +1186,7 @@ router.beforeEach(async (to, _from, next) => {
         }
         // Backend mode:登录的非管理员也不可见(匿名由下方公共拦截处理,广场不在白名单)
         if (appStore.backendModeEnabled && authStore.isAuthenticated && !authStore.canAccessAdmin) {
-          next('/login')
+          next(buildPreservedRouteLocation('/login', to.query, to.path))
           return
         }
       } else {
@@ -1203,7 +1216,7 @@ router.beforeEach(async (to, _from, next) => {
     if (appStore.backendModeEnabled && !authStore.isAuthenticated) {
       const isAllowed = isBackendModePublicRouteAllowed(to.path, authStore.hasPendingAuthSession)
       if (!isAllowed) {
-        next('/login')
+        next(buildPreservedRouteLocation('/login', to.query, to.path))
         return
       }
     }
@@ -1349,7 +1362,7 @@ router.beforeEach(async (to, _from, next) => {
     }
     const isAllowed = isBackendModePublicRouteAllowed(to.path, authStore.hasPendingAuthSession)
     if (!isAllowed) {
-      next('/login')
+      next(buildPreservedRouteLocation('/login', to.query, to.path))
       return
     }
   }
