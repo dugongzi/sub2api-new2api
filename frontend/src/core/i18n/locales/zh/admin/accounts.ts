@@ -503,7 +503,7 @@ export default {
       },
       usageWindow: {
         estimatedTotalCost: '预计总费用 ${cost}',
-        estimatedTotalCostTooltip: '根据当前窗口费用和使用率估算达到 100% 使用率时的总费用',
+        estimatedTotalCostTooltip: '根据当前窗口的本地账号计费金额和上游使用率，估算使用率达到 100% 时的账号总费用',
         statsTitle: '5小时窗口用量统计',
         statsTitleDaily: '每日用量统计',
         geminiProDaily: 'Pro',

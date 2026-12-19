@@ -1338,7 +1338,7 @@ export default {
       },
       usageWindow: {
         estimatedTotalCost: 'Est. total ${cost}',
-        estimatedTotalCostTooltip: 'Estimated total cost at 100% utilization, based on current window cost and utilization',
+        estimatedTotalCostTooltip: 'Estimated account cost at 100% utilization, based on the locally billed account cost and upstream utilization for this window',
         statsTitle: '5-Hour Window Usage Statistics',
         statsTitleDaily: 'Daily Usage Statistics',
         geminiProDaily: 'Pro',

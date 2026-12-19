@@ -18,7 +18,7 @@ vi.mock('vue-i18n', async () => {
     ...actual,
     useI18n: () => ({
       t: (key: string, params?: Record<string, unknown>) =>
-        params?.time ? `${key}:${params.time}` : params?.count ? `${key}:${params.count}` : key,
+        params?.cost ? `${key}:${params.cost}` : params?.time ? `${key}:${params.time}` : params?.count ? `${key}:${params.count}` : key,
     }),
   }
 })
@@ -643,6 +643,35 @@ describe('OpenAIQuotaResetCell — 外审 F6:影子禁用重置', () => {
     await flushPromises()
 
     expect(wrapper.text()).toContain('5h|63')
+    wrapper.unmount()
+  })
+
+  it.each([
+    { rate_limits_by_limit_id: { codex: {
+      primary: { used_percent: 40, window_duration_mins: 300 },
+      secondary: { used_percent: 25, window_duration_mins: 10080 },
+    } } },
+    { rate_limit: {
+      primary_window: { used_percent: 40, limit_window_seconds: 300 * 60 },
+      secondary_window: { used_percent: 25, limit_window_seconds: 10080 * 60 },
+    } },
+  ])('只在周窗口按账号成本与上游使用率估算总费用', async (limits) => {
+    vi.mocked(refreshOpenAIQuota).mockResolvedValue({
+      ...limits,
+      fetched_at: 1770000000,
+      cache_persisted: true,
+    })
+    const stats = { requests: 10, tokens: 1000, cost: 5, user_cost: 2, standard_cost: 3 }
+    const wrapper = mount(OpenAIQuotaResetCell, {
+      props: { account: makeAccount({}), localWindowStats: { five_hour: stats, seven_day: stats } },
+    })
+    await wrapper.findAll('button')[0].trigger('click')
+    await flushPromises()
+    const selector = '[data-test="estimated-total-cost"]'
+    expect(wrapper.findAll(selector)).toHaveLength(1)
+    expect(wrapper.get(selector).text()).toBe('admin.accounts.usageWindow.estimatedTotalCost:20.00')
+    await wrapper.setProps({ localWindowStats: { five_hour: stats } })
+    expect(wrapper.find(selector).exists()).toBe(false)
     wrapper.unmount()
   })
 
