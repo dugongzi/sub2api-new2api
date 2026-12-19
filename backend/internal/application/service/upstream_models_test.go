@@ -697,3 +697,28 @@ func TestClineRecommendedModelsRemainingBytes(t *testing.T) {
 	require.Equal(t, base, svc.appendClineRecommendedModels(req, clineModelSyncAccount(85), base, len(body)-1))
 	require.Len(t, upstream.requests, 1)
 }
+
+func TestBuildDeepSeekUpstreamModelsRequestUsesAccountBaseURL(t *testing.T) {
+	t.Parallel()
+
+	svc := &AccountTestService{cfg: upstreamModelSyncTestConfig()}
+	for _, protocol := range []string{"", APIProtocolAnthropic, APIProtocolChatCompletions} {
+		for baseURL, want := range map[string]string{
+			"":                           DefaultDeepseekBaseURL,
+			"https://relay.example.com/": "https://relay.example.com",
+			"https://relay.example.com/team/anthropic///": "https://relay.example.com/team",
+			"https://relay.example.com/anthropic/team":    "https://relay.example.com/anthropic/team",
+			DefaultDeepseekAnthropicBaseURL:               DefaultDeepseekBaseURL,
+			"https://relay.example.com/anthropic":         "https://relay.example.com",
+		} {
+			req, err := svc.buildUpstreamModelsRequest(context.Background(), &Account{
+				Platform:    PlatformDeepseek,
+				Type:        AccountTypeAPIKey,
+				Credentials: map[string]any{"api_key": "ds-key", "base_url": baseURL, "api_protocol": protocol},
+			})
+			require.NoError(t, err)
+			require.Equal(t, strings.TrimRight(want, "/")+"/v1/models", req.URL.String())
+			require.Equal(t, "Bearer ds-key", req.Header.Get("Authorization"))
+		}
+	}
+}

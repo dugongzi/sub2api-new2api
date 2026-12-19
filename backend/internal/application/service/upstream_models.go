@@ -521,6 +521,13 @@ func buildOpenAIAPIKeyModelsRequest(ctx context.Context, account *Account, valid
 	// 协议感知：Anthropic 协议账号的凭证 base_url 指向 /anthropic 端点，模型
 	// 列表同步需使用 OpenAI 格式 base（供应商 × 模式默认）。
 	baseURL := account.GetOpenAIFormatBaseURL()
+	if account.Platform == PlatformDeepseek {
+		// 同步模型时保留自定义中转路径，只去掉末尾的 Anthropic 协议段。
+		baseURL = DefaultDeepseekBaseURL
+		if configured := strings.TrimSpace(account.GetCredential("base_url")); configured != "" {
+			baseURL = strings.TrimSuffix(strings.TrimRight(configured, "/"), "/anthropic")
+		}
+	}
 	if strings.TrimSpace(baseURL) == "" {
 		if account.IsMultiProtocolAPIKey() {
 			return nil, newUpstreamModelSyncConfigError("No OpenAI base URL is configured for this account", nil)
