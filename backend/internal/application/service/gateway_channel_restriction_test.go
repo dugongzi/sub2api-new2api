@@ -297,3 +297,43 @@ func TestIsUpstreamModelRestrictedByChannel_UnsupportedModel(t *testing.T) {
 	require.False(t, svc.isUpstreamModelRestrictedByChannel(context.Background(), 10, account, "totally-unknown-model"),
 		"unmappable model → upstream model empty → not restricted (account filter handles this)")
 }
+
+func TestGeminiExplicitCacheBoundChannelRestriction(t *testing.T) {
+	ctx := WithGeminiCachedContentBound(context.Background())
+	gid := int64(10)
+	mk := func(id int64, target string) Account {
+		return Account{ID: id, Platform: PlatformGemini, Type: AccountTypeAPIKey, Status: StatusActive, Schedulable: true, Concurrency: 1, GroupIDs: []int64{gid}, Credentials: map[string]any{"api_key": "test", "model_mapping": map[string]any{"alias": target}}}
+	}
+	bound := mk(11, "gemini-2.5-pro")
+	other := mk(12, "gemini-2.5-flash")
+	for _, tc := range []struct {
+		source, allowed string
+		reject          bool
+	}{
+		{BillingModelSourceRequested, "alias", false},
+		{BillingModelSourceRequested, "gemini-2.5-pro", true},
+		{BillingModelSourceUpstream, "gemini-2.5-pro", false},
+		{BillingModelSourceUpstream, "gemini-2.5-flash", true},
+	} {
+		t.Run(tc.source+"/"+tc.allowed, func(t *testing.T) {
+			ch := Channel{ID: 1, Status: StatusActive, GroupIDs: []int64{gid}, RestrictModels: true, BillingModelSource: tc.source, ModelPricing: []ChannelModelPricing{{Platform: PlatformGemini, Models: []string{tc.allowed}}}}
+			svc := &GatewayService{cfg: testConfig(), accountRepo: &mockAccountRepoForPlatform{accounts: []Account{bound, other}, accountsByID: map[int64]*Account{11: &bound, 12: &other}}, groupRepo: &mockGroupRepoForGateway{groups: map[int64]*Group{gid: {ID: gid, Platform: PlatformGemini, Hydrated: true, Status: StatusActive}}}, channelService: newTestChannelService(makeStandardRepo(ch, map[int64]string{gid: PlatformGemini}))}
+			excluded, err := svc.GeminiExplicitCacheExclusions(ctx, &gid, bound.ID)
+			require.NoError(t, err)
+			require.Contains(t, excluded, other.ID)
+			require.NotContains(t, excluded, bound.ID)
+			sel, err := svc.SelectAccountWithLoadAwareness(ctx, &gid, "", "alias", excluded, "", 0)
+			if sel != nil && sel.Acquired && sel.ReleaseFunc != nil {
+				defer sel.ReleaseFunc()
+			}
+			if tc.reject {
+				require.ErrorIs(t, err, ErrNoAvailableAccounts)
+				require.Nil(t, sel)
+				return
+			}
+			require.NoError(t, err)
+			require.NotNil(t, sel)
+			require.Equal(t, bound.ID, sel.Account.ID)
+		})
+	}
+}
