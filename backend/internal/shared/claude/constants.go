@@ -152,12 +152,6 @@ var DefaultModels = []Model{
 		CreatedAt:   "2026-06-09T00:00:00Z",
 	},
 	{
-		ID:          "claude-opus-4-5-20251101",
-		Type:        "model",
-		DisplayName: "Claude Opus 4.5",
-		CreatedAt:   "2025-11-01T00:00:00Z",
-	},
-	{
 		ID:          "claude-opus-4-6",
 		Type:        "model",
 		DisplayName: "Claude Opus 4.6",
@@ -194,12 +188,6 @@ var DefaultModels = []Model{
 		CreatedAt:   "2026-02-18T00:00:00Z",
 	},
 	{
-		ID:          "claude-sonnet-4-5-20250929",
-		Type:        "model",
-		DisplayName: "Claude Sonnet 4.5",
-		CreatedAt:   "2025-09-29T00:00:00Z",
-	},
-	{
 		ID:          "claude-haiku-4-5-20251001",
 		Type:        "model",
 		DisplayName: "Claude Haiku 4.5",
@@ -217,7 +205,7 @@ func DefaultModelIDs() []string {
 }
 
 // DefaultTestModel 测试时使用的默认模型
-const DefaultTestModel = "claude-sonnet-4-5-20250929"
+const DefaultTestModel = "claude-sonnet-4-6"
 
 // ModelIDOverrides Claude OAuth 请求需要的模型 ID 映射
 var ModelIDOverrides = map[string]string{

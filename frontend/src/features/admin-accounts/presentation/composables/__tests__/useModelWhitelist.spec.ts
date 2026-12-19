@@ -4,9 +4,25 @@ vi.mock('@/features/admin-accounts/data/datasources/adminAccountQueries', () => 
   getAntigravityDefaultModelMapping: vi.fn()
 }))
 
-import { buildModelMappingObject, getModelsByPlatform, getPresetMappingsByPlatform, splitModelMappingObject } from '../useModelWhitelist'
+import { allModels, buildModelMappingObject, getModelsByPlatform, getPresetMappingsByPlatform, splitModelMappingObject } from '../useModelWhitelist'
 
 describe('useModelWhitelist', () => {
+  it('keeps manually configured retired and custom model IDs intact', () => {
+    expect(buildModelMappingObject('combined', ['gemini-2.5-flash', 'custom-id'], [
+      { from: 'alias', to: 'claude-sonnet-4-5-20250929' }
+    ])).toEqual({
+      'gemini-2.5-flash': 'gemini-2.5-flash',
+      'custom-id': 'custom-id',
+      alias: 'claude-sonnet-4-5-20250929'
+    })
+  })
+
+  it('keeps provider starter choices separate from Claude presets', () => {
+    expect(getModelsByPlatform('command_code')).toContain('zai-org/GLM-5.3')
+    expect(getModelsByPlatform('cline')).toContain('cline-pass/glm-5.3')
+    expect(getPresetMappingsByPlatform('ollama_cloud')).toEqual([])
+  })
+
   it('Kimi Coding Plan model options include exact K3.1 IDs', () => {
     for (const platform of ['kimi', 'moonshot']) {
       const models = getModelsByPlatform(platform)
@@ -16,32 +32,63 @@ describe('useModelWhitelist', () => {
     }
   })
 
-  it('openai 预设映射包含 GPT-6 别名和 Astra', () => {
-    expect(getPresetMappingsByPlatform('openai')).toEqual(expect.arrayContaining([
-      expect.objectContaining({ label: 'GPT-6.3 Astra', from: 'gpt-6.3-astra', to: 'gpt-6.3-astra' }),
-      expect.objectContaining({ label: 'GPT-6.2 Sol', from: 'gpt-6.2-sol', to: 'gpt-6.2-sol' }),
-      expect.objectContaining({ label: 'GPT-6.2 Astra', from: 'gpt-6.2-astra', to: 'gpt-6.2-astra' }),
-      expect.objectContaining({ label: 'GPT-6.1 Sol', from: 'gpt-6.1-sol', to: 'gpt-6.1-sol' }),
-      expect.objectContaining({ label: 'GPT-6.1 Terra', from: 'gpt-6.1-terra', to: 'gpt-6.1-terra' }),
-      expect.objectContaining({ label: 'GPT-6', from: 'gpt-6', to: 'gpt-6' }),
-      expect.objectContaining({ label: 'GPT-6 Astra', from: 'gpt-6-astra', to: 'gpt-6-astra' })
+  it('exposes Carbon with its declared model ID and identity preset', () => {
+    expect(getModelsByPlatform('gemini')).toContain('gemini-4-carbon')
+    expect(getModelsByPlatform('antigravity')).toContain('gemini-4-carbon')
+    expect(getModelsByPlatform('gemini')).not.toContain('gemini-4-carbon-preview')
+    expect(getPresetMappingsByPlatform('antigravity')).toEqual(expect.arrayContaining([
+      expect.objectContaining({ from: 'gemini-4-carbon', to: 'gemini-4-carbon' })
+    ]))
+  })
+  it('exposes Hydrogen in Gemini while preserving the declared Antigravity catalog', () => {
+    expect(getModelsByPlatform('gemini')).toContain('gemini-4-hydrogen')
+    expect(getModelsByPlatform('antigravity')).not.toContain('gemini-4-hydrogen')
+  })
+
+  it('exposes the latest Gemini 4 model in the Gemini selector', () => {
+    expect(getModelsByPlatform('gemini')).toContain('gemini-4-neon')
+    expect(getPresetMappingsByPlatform('gemini')).toEqual(expect.arrayContaining([
+      expect.objectContaining({ from: 'gemini-4-neon', to: 'gemini-4-neon' })
     ]))
   })
 
-  it('openai 模型列表包含 GPT-5.4 官方快照', () => {
+  it('OpenAI 渠道默认模型与指定的 Codex 清单和顺序一致', () => {
     const models = getModelsByPlatform('openai')
 
-    expect(models).toContain('gpt-6.3-astra')
-    expect(models).toContain('gpt-6-astra')
-    expect(models).toContain('gpt-6.1-sol')
-    expect(models).toContain('gpt-6.1-terra')
-    expect(models).toContain('gpt-6-sol')
-    expect(models).toContain('gpt-6-luna')
-    expect(models).toContain('gpt-5.4')
-    expect(models).toContain('gpt-5.4-mini')
-    expect(models).toContain('gpt-5.4-2026-03-05')
-    expect(models).toContain('codex-auto-review')
-    expect(models).toContain('gpt-5.6')
+    expect(models).toEqual([
+      'codex-auto-review',
+      'gpt-5.6-luna', 'gpt-5.6-sol', 'gpt-5.6-terra',
+      'gpt-6-astra', 'gpt-6-luna', 'gpt-6-sol',
+      'gpt-6.1-sol', 'gpt-6.1-terra',
+      'gpt-6.3-astra',
+      'gpt-6.2-astra', 'gpt-6.2-sol',
+      'gpt-image-1', 'gpt-image-1.5', 'gpt-image-2',
+      'gpt-image-2.5-flare', 'gpt-image-2.5-sunburst',
+      'gpt-image-2.6-flare', 'gpt-image-2.6-sunburst',
+      'gpt-reserve'
+    ])
+    for (const id of ['gpt-6.3-astra', 'gpt-6.2-astra', 'gpt-6.2-sol']) {
+      expect(getPresetMappingsByPlatform('openai')).toEqual(expect.arrayContaining([
+        expect.objectContaining({ from: id, to: id })
+      ]))
+    }
+  })
+
+  it('渠道清单调整保留总目录中的旧模型，渠道专属项不写入总目录', () => {
+    const globalIds = allModels.map(model => model.value)
+    for (const id of [
+      'gpt-5.2', 'gpt-5.2-2025-12-11', 'gpt-5.2-chat-latest',
+      'gpt-5.2-pro', 'gpt-5.2-pro-2025-12-11',
+      'gpt-5.6', 'gpt-5.5',
+      'gpt-5.4', 'gpt-5.4-mini', 'gpt-5.4-2026-03-05',
+      'gpt-5.3-codex-spark'
+    ]) {
+      expect(globalIds).toContain(id)
+      expect(getModelsByPlatform('openai')).not.toContain(id)
+    }
+    expect(globalIds).not.toContain('gpt-4o-audio-preview')
+    expect(globalIds).not.toContain('gpt-4o-realtime-preview')
+    expect(globalIds).not.toContain('gpt-reserve')
   })
 
   it('openai 模型列表不再暴露已下线的 ChatGPT 登录 Codex 模型', () => {
@@ -129,14 +176,18 @@ describe('useModelWhitelist', () => {
     expect(models).toContain('gemini-2.5-flash-image')
     expect(models).toContain('gemini-3.1-flash-image')
     expect(models.indexOf('gemini-3.1-flash-image')).toBeLessThan(models.indexOf('gemini-2.0-flash'))
-    expect(models.indexOf('gemini-2.5-flash-image')).toBeLessThan(models.indexOf('gemini-2.5-flash'))
+    expect(models.indexOf('gemini-2.5-flash-image')).toBeLessThan(models.indexOf('gemini-2.0-flash'))
+    expect(models).not.toContain('gemini-2.5-flash')
+    expect(models).not.toContain('gemini-2.5-pro')
   })
 
   it('antigravity 模型列表会把新的 Gemini 图片模型排在前面', () => {
     const models = getModelsByPlatform('antigravity')
 
-    expect(models.indexOf('gemini-3.1-flash-image')).toBeLessThan(models.indexOf('gemini-2.5-flash'))
+    expect(models.indexOf('gemini-3.1-flash-image')).toBeLessThan(models.indexOf('gemini-2.5-flash-lite'))
     expect(models.indexOf('gemini-2.5-flash-image')).toBeLessThan(models.indexOf('gemini-2.5-flash-lite'))
+    expect(models).not.toContain('gemini-2.5-flash')
+    expect(models).not.toContain('gemini-2.5-pro')
   })
 
   it('antigravity 模型列表包含 Gemini 3.1 Pro 通用别名', () => {
@@ -145,18 +196,24 @@ describe('useModelWhitelist', () => {
     expect(models).toContain('gemini-3.1-pro')
   })
 
-  it('Gemini 4 Argon 在 gemini 与 antigravity 平台使用对应真实模型 ID 与预设映射', () => {
-    expect(getModelsByPlatform('gemini')).toContain('gemini-4-argon')
+  it('即将退役的模型已提前从默认模型列表与直通预设中移除，同时保留迁移映射预设', () => {
+    expect(getModelsByPlatform('gemini')).not.toContain('gemini-4-argon')
+    expect(getModelsByPlatform('claude')).not.toContain('claude-sonnet-4-5-20250929')
+    expect(getModelsByPlatform('claude')).not.toContain('claude-opus-4-5-20251101')
     const agModels = getModelsByPlatform('antigravity')
     expect(agModels).not.toContain('gemini-4-argon')
-    expect(agModels).toContain('gemini-4-argon-high')
-    expect(agModels).toContain('gemini-4-argon-medium')
-    expect(agModels).toContain('gemini-4-argon-low')
-    expect(getPresetMappingsByPlatform('antigravity')).toEqual(expect.arrayContaining([
-      expect.objectContaining({ from: 'gemini-4-argon', to: 'gemini-4-argon-high' }),
-      expect.objectContaining({ from: 'gemini-4-argon-high', to: 'gemini-4-argon-high' }),
-      expect.objectContaining({ from: 'gemini-4-argon-medium', to: 'gemini-4-argon-medium' }),
-      expect.objectContaining({ from: 'gemini-4-argon-low', to: 'gemini-4-argon-low' })
+    expect(agModels).not.toContain('gemini-4-argon-high')
+    expect(agModels).not.toContain('gemini-4-argon-medium')
+    expect(agModels).not.toContain('gemini-4-argon-low')
+    expect(agModels).not.toContain('claude-sonnet-4-5')
+    expect(agModels).not.toContain('claude-opus-4-5-thinking')
+    const agPresets = getPresetMappingsByPlatform('antigravity')
+    expect(agPresets.map((item) => item.to)).not.toContain('gemini-4-argon-high')
+    expect(agPresets.map((item) => item.to)).not.toContain('claude-sonnet-4-5')
+    expect(agPresets).toEqual(expect.arrayContaining([
+      expect.objectContaining({ from: 'gemini-4-carbon', to: 'gemini-4-carbon' }),
+      expect.objectContaining({ from: 'claude-sonnet-4-5-20250929', to: 'claude-sonnet-4-6' }),
+      expect.objectContaining({ from: 'claude-opus-4-5-20251101', to: 'claude-opus-4-6-thinking' })
     ]))
   })
 
