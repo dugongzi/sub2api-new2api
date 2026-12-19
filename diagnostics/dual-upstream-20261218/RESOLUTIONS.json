@@ -8418,6 +8418,232 @@
       ],
       "diff_review_closed": false,
       "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "0db615c4a8c73f232214ab3505d8e6d87baabc24",
+      "pr": [],
+      "net_diff_sha256": "8a707ee234dcb67eefe7301621dec6138a38b32165723f20abc306acefa55aa9",
+      "decision": "adaptation-under-review",
+      "reason": "Prewarm, full resend and setting tests. Transport and menu differences noted.",
+      "local_commit": "a06939817846828fa02f6f7b8e1927159e94bce3",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review238.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "09c56f04528ea2aad2e28de798c75ac7d9377904",
+      "pr": [],
+      "net_diff_sha256": "ca3c794c21a0e24a46f14babe7e980c5ecb03aeaf550822ceb0fc9fae3940cfa",
+      "decision": "adaptation-under-review",
+      "reason": "Prewarm, full resend and setting tests. Transport and menu differences noted.",
+      "local_commit": "a06939817846828fa02f6f7b8e1927159e94bce3",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review238.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "6a542b14ae11ae439b30afd857c9bc8613842bb5",
+      "pr": [],
+      "net_diff_sha256": "8afb6728400c3d889823f9f052d2ea85488e6505f179b1d75291834187ce6f2d",
+      "decision": "adaptation-under-review",
+      "reason": "Prewarm, full resend and setting tests. Transport and menu differences noted.",
+      "local_commit": "a06939817846828fa02f6f7b8e1927159e94bce3",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review238.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "c355010c1b5b54337e33f48e377faee66c51e65e",
+      "pr": [],
+      "net_diff_sha256": "753ce97c3cbcf7830b94d6da86cf9e5ccc5fe7a2beea47fb120a7ce23cbf411b",
+      "decision": "adaptation-under-review",
+      "reason": "Prewarm, full resend and setting tests. Transport and menu differences noted.",
+      "local_commit": "a06939817846828fa02f6f7b8e1927159e94bce3",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review238.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "e573a161bb493330253ff6d9d88104c4ae88a443",
+      "pr": [],
+      "net_diff_sha256": "4d48acb963104cb16660750421979b93926257d156bc7c0ff84dc4e339adac9e",
+      "decision": "adaptation-under-review",
+      "reason": "Prewarm, full resend and setting tests. Transport and menu differences noted.",
+      "local_commit": "a06939817846828fa02f6f7b8e1927159e94bce3",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review238.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "4d2652f7fa307d30ff09592b809ec7b6e3641347",
+      "pr": [],
+      "net_diff_sha256": "82f7f342b32e0ae74d5d5e7866474944b16f493ed548ec215f85c76534e55572",
+      "decision": "adaptation-under-review",
+      "reason": "Prewarm, full resend and setting tests. Transport and menu differences noted.",
+      "local_commit": "a06939817846828fa02f6f7b8e1927159e94bce3",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review238.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "a1d159e4bd0efd55dce0afed390e9d2bcf21e80d",
+      "pr": [],
+      "net_diff_sha256": "9c3deb2fc2ba622c2e5641bd5e9f2ff8a395b83f9887d2d5471365eda381bd9a",
+      "decision": "adaptation-under-review",
+      "reason": "Prewarm, full resend and setting tests. Transport and menu differences noted.",
+      "local_commit": "a06939817846828fa02f6f7b8e1927159e94bce3",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review238.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "4e21017c0c5889816b06d65d7b4e4f1360f49a1a",
+      "pr": [],
+      "net_diff_sha256": "e0f758ca5970d250a56ad2b32e05666956ecbb66065ae76bfeee2bb4121e1ae1",
+      "decision": "adaptation-under-review",
+      "reason": "Legacy null extra via explicit admin operation with managed fields excluded from generic patch.",
+      "local_commit": "2588698988bc1d83b21f33ea5c0fa017ef470760",
+      "additional_commits": [
+        "a0e7cd4ba64f3d961a6d40c085d1e306319ab32b"
+      ],
+      "evidence": [
+        "README.md",
+        "review281.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "13d0b1fe7ca46585bb15a85e54f6180995a2efbe",
+      "pr": [],
+      "net_diff_sha256": "d8da8b5a95f65451139255459a53c4ba2991b1556abdda408529f940ade1dde0",
+      "decision": "adaptation-under-review",
+      "reason": "Restricted connect-src for module preloads.",
+      "local_commit": "f07dbcb94e22b25772f57f53e68c76b78df704f8",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review281.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "ee61187d148fc05c592ba8cbc970979cc3406869",
+      "pr": [],
+      "net_diff_sha256": "db622afbaeb63bc5c69b17579f6ee29552a5a90c1a10a8eaa5be91e3df93241b",
+      "decision": "adaptation-under-review",
+      "reason": "vue-i18n dependency update.",
+      "local_commit": "8da04ab95c21ffa8dc375088dafb18e547f42927",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review281.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "68f64399bcc98744d08486ee765157a1c0eddb8f",
+      "pr": [],
+      "net_diff_sha256": "8551c91c5d32411398283110584e9a8c44ab2162c6826939428e3ed55c97686e",
+      "decision": "adaptation-under-review",
+      "reason": "DOMPurify superseding dependency.",
+      "local_commit": "6f6c57f2171d41f18002410c4f3b3a2e2f038efa",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review281.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "bb1f3f41704d42997d5a04ea7a12eedc25c16f8b",
+      "pr": [],
+      "net_diff_sha256": "258d5f5bfeb09ce6bf13e2ffe2126cd9b004aeddb79af79952831b79f711f61d",
+      "decision": "adaptation-under-review",
+      "reason": "Home, route metadata and dashboard loading. Backend SEO remains under review.",
+      "local_commit": "9aacad2fa64178e3cca742b21dc92ef6475f6afe",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review-home.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "ac666575f7ed48922c678e7837e7f95e072cb5c7",
+      "pr": [],
+      "net_diff_sha256": "a34fc3970c3b1dad681dfcfef37fd897a3d0eaa82d5d1222885916b7a931d2d2",
+      "decision": "adaptation-under-review",
+      "reason": "Home, route metadata and dashboard loading. Backend SEO remains under review.",
+      "local_commit": "9aacad2fa64178e3cca742b21dc92ef6475f6afe",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review-home.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "ff2d396fdca54516a18dba87d3daa53f4d48956f",
+      "pr": [],
+      "net_diff_sha256": "d45556d069eaaf4d7c6a5932edc8cfe786d15494fd065682e9c9f87670dea87f",
+      "decision": "adaptation-under-review",
+      "reason": "Home, route metadata and dashboard loading. Backend SEO remains under review.",
+      "local_commit": "9aacad2fa64178e3cca742b21dc92ef6475f6afe",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review-home.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
     }
   ],
   "notes": [
