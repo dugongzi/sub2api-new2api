@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"strconv"
 	"strings"
 	"sync"
@@ -195,7 +196,11 @@ func (s *ChannelMonitorService) loadRankingRows(ctx context.Context, m *ChannelM
 	if err != nil {
 		return nil, err
 	}
-	return value.([]*ChannelMonitorUserRankingRow), nil
+	rows, ok := value.([]*ChannelMonitorUserRankingRow)
+	if !ok {
+		return nil, errors.New("invalid channel monitor ranking result")
+	}
+	return rows, nil
 }
 
 func buildChannelMonitorRankingItems(rows []*ChannelMonitorUserRankingRow, viewerUserID int64, admin bool) []ChannelMonitorUserRankingItem {
