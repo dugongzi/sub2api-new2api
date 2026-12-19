@@ -150,8 +150,9 @@ export default {
         forever: '永久保留',
         foreverHint: '所有新归档均永久保留；已有永久归档不会因配置变更被自动删除。',
         countHint: '所有选定日期的非永久归档合计计数，超出时清理最旧归档。',
-        fallbackHint: '当日无成功备份时，顺延至本月下次成功备份；当月没有所选日期时按月末处理，同一份备份只计一份。',
-        independentHint: '归档不额外执行备份，不占普通备份名额；本月无后续成功备份则不归档。',
+        fallbackHint: '遗漏日期由下一次成功的定时备份补记，最多追溯含当月在内的 12 个月。当月没有所选日期时按月末处理。',
+        independentHint: '归档不额外执行备份，不占普通备份名额。多个日期可以共用一份备份，实际数据以备份时刻为准。',
+        scheduleDisabledHint: '定时备份已关闭。启用定时备份后才能产生月度归档。',
         disabledHint: '关闭后停止产生新归档，已有归档继续按原保留方式管理。',
         invalidRetention: '保留天数和份数须为非负整数；非永久归档须填写至少 1 份。',
         preview: '每月 {dates} 各归档一份，{retention}。',
@@ -478,6 +479,10 @@ export default {
         replayed: '这笔线下提现此前已登记（{amount}），本次未重复扣减；登记后剩余可提取 {remaining}',
         uncertainHint: '上次提交没有收到结果，可能已经登记成功。用户与金额已锁定，重新提交会沿用同一笔登记，已登记时不会重复扣减。',
         amountRequired: '请输入大于 0 的金额',
+        noAvailableQuota: '该用户当前没有可提取的返利额度。',
+        amountLimit: '单次登记金额不能超过 100,000,000,000 美元。',
+        confirmTitle: '确认登记线下提现',
+        confirmMessage: '已向 {user} 线下打款 {amount}？确认后将扣除对应返利额度，无法撤销。',
         amountExceeds: '提现金额不能超过当前可提取额度'
       },
       overview: {

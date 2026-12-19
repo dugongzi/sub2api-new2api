@@ -602,7 +602,9 @@ func (s *AffiliateService) AdminBatchSetUserRebateRate(ctx context.Context, user
 	return s.repo.BatchSetUserRebateRate(ctx, cleaned, ratePercent)
 }
 
-// 以下 AdminWithdrawQuota 与 affiliateWithdrawOperationID 逐字移植自上游 W service/affiliate_service.go:586-621。
+// Keep registrations within the upstream withdrawal limit for DECIMAL(20,8).
+const affiliateWithdrawMaxAmount = 1e11
+
 // AdminWithdrawQuota 登记一笔已在站外打款的线下提现：从用户可提取返利额度
 // 中扣除 amount，并写入 action=withdraw 的流水。冻结期内的额度不可扣除。
 // 金额按返利流水精度保留 8 位小数，舍入后必须为正。
@@ -627,10 +629,17 @@ func (s *AffiliateService) AdminWithdrawQuota(ctx context.Context, userID int64,
 		return nil, ErrAffiliateWithdrawAmountInvalid
 	}
 	amount = roundTo(amount, 8)
-	if amount <= 0 || math.IsInf(amount, 0) {
+	if amount <= 0 || amount > affiliateWithdrawMaxAmount {
 		return nil, ErrAffiliateWithdrawAmountInvalid
 	}
-	return s.repo.WithdrawQuota(ctx, userID, amount, affiliateWithdrawOperationID(key))
+	result, err := s.repo.WithdrawQuota(ctx, userID, amount, affiliateWithdrawOperationID(key))
+	if err != nil {
+		return nil, err
+	}
+	if result != nil && !result.Replayed {
+		s.invalidateAffiliateCaches(ctx, userID)
+	}
+	return result, nil
 }
 
 // affiliateWithdrawOperationID 把线下提现登记的幂等键映射为流水的 operation_id，

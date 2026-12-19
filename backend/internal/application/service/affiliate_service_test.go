@@ -156,13 +156,28 @@ const testAffiliateWithdrawKey = "affiliate-withdraw-7-3f2b8c1e"
 // NaN/Inf、舍入到 8 位小数后为 0 或溢出的金额都在服务层拒绝，不进入仓储。
 func TestAdminWithdrawQuota_RejectsInvalidAmount(t *testing.T) {
 	t.Parallel()
-	for _, amount := range []float64{0, -1, math.NaN(), math.Inf(1), math.Inf(-1), 1e-9, math.MaxFloat64} {
+	for _, amount := range []float64{0, -1, math.NaN(), math.Inf(1), math.Inf(-1), 1e-9, 1e11 + 1, math.MaxFloat64} {
 		repo := &affiliateWithdrawRepoStub{}
 		svc := &AffiliateService{repo: repo}
 		_, err := svc.AdminWithdrawQuota(context.Background(), 1, amount, testAffiliateWithdrawKey)
 		require.ErrorIs(t, err, ErrAffiliateWithdrawAmountInvalid, "amount %v", amount)
 		require.Empty(t, repo.calls, "amount %v must not reach repository", amount)
 	}
+}
+
+func TestAdminWithdrawQuota_InvalidatesOnlyNewRegistrations(t *testing.T) {
+	invalidator := &authCacheInvalidatorStub{}
+	repo := &affiliateWithdrawRepoStub{result: &AffiliateWithdrawResult{UserID: 42, LedgerID: 1}}
+	svc := &AffiliateService{repo: repo, authCacheInvalidator: invalidator}
+	_, err := svc.AdminWithdrawQuota(t.Context(), 42, 1e11, testAffiliateWithdrawKey)
+	require.NoError(t, err)
+	repo.result.Replayed = true
+	_, err = svc.AdminWithdrawQuota(t.Context(), 42, 1e11, testAffiliateWithdrawKey)
+	require.NoError(t, err)
+	repo.err = ErrIdempotencyKeyConflict
+	_, err = svc.AdminWithdrawQuota(t.Context(), 42, 1, testAffiliateWithdrawKey)
+	require.ErrorIs(t, err, ErrIdempotencyKeyConflict)
+	require.Equal(t, []int64{42}, invalidator.userIDs)
 }
 
 // TestAdminWithdrawQuota_RejectsInvalidUser 验证缺少目标用户时直接拒绝。

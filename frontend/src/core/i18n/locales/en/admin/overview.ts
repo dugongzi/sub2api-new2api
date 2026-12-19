@@ -150,8 +150,9 @@ export default {
         forever: 'Keep forever',
         foreverHint: 'Keep all new archives permanently. Existing permanent archives remain protected after settings change.',
         countHint: 'Count non-permanent archives across all selected dates together; delete the oldest when the limit is exceeded.',
-        fallbackHint: 'If no backup succeeds on a selected date, use the next successful backup in that month. Missing dates use month end. Count each backup only once.',
-        independentHint: 'Archives reuse scheduled backups and do not count toward ordinary retention. No archive is created if the month has no later successful backup.',
+        fallbackHint: 'The next successful scheduled backup covers missed dates for up to 12 months including this month. Missing calendar dates use month end.',
+        independentHint: 'Archives reuse scheduled backups without counting toward ordinary retention. Several dates may share one snapshot taken at backup time.',
+        scheduleDisabledHint: 'Scheduled backups are off. Enable them to create monthly archives.',
         disabledHint: 'Disabling stops new archives. Existing archives keep their previous retention policy.',
         invalidRetention: 'Retention days and counts must be non-negative integers. Non-permanent archives require at least 1 copy.',
         preview: 'Archive one backup on {dates} each month: {retention}.',
@@ -478,6 +479,10 @@ export default {
         replayed: 'This offline withdrawal of {amount} was already recorded and was not deducted again; {remaining} was left available after it',
         uncertainHint: 'The last submission returned no result and may already be recorded. The user and amount are locked; submitting again retries the same registration and never deducts twice.',
         amountRequired: 'Enter an amount greater than 0',
+        noAvailableQuota: 'This user has no available rebate quota.',
+        amountLimit: 'A single registration cannot exceed USD 100,000,000,000.',
+        confirmTitle: 'Confirm offline withdrawal',
+        confirmMessage: 'Have you paid {user} {amount} offline? Confirming deducts the rebate quota and cannot be undone.',
         amountExceeds: 'Amount cannot exceed the available quota'
       },
       overview: {

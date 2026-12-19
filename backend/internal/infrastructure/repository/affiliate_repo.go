@@ -366,6 +366,14 @@ func (r *affiliateRepository) WithdrawQuota(ctx context.Context, userID int64, a
 		return nil, service.ErrIdempotencyKeyRequired
 	}
 
+	// withTx joins a caller-owned transaction. A rejected attempt must release
+	// its ledger claim even if that caller continues and commits other work.
+	outer := dbent.TxFromContext(ctx)
+	if outer != nil {
+		if _, err := outer.ExecContext(ctx, "SAVEPOINT affiliate_withdraw"); err != nil {
+			return nil, fmt.Errorf("save affiliate withdrawal: %w", err)
+		}
+	}
 	var result *service.AffiliateWithdrawResult
 	err := r.withTx(ctx, func(txCtx context.Context, txClient *dbent.Client) error {
 		ledgerID, claimed, err := claimAffiliateWithdrawLedger(txCtx, txClient, userID, amount, operationID)
@@ -430,6 +438,16 @@ WHERE id = $5`,
 		}
 		return nil
 	})
+	if outer != nil {
+		if err != nil {
+			if _, rollbackErr := outer.ExecContext(ctx, "ROLLBACK TO SAVEPOINT affiliate_withdraw"); rollbackErr != nil {
+				return nil, fmt.Errorf("rollback affiliate withdrawal: %w", rollbackErr)
+			}
+		}
+		if _, releaseErr := outer.ExecContext(ctx, "RELEASE SAVEPOINT affiliate_withdraw"); releaseErr != nil {
+			return nil, fmt.Errorf("release affiliate withdrawal: %w", releaseErr)
+		}
+	}
 	if err != nil {
 		return nil, err
 	}

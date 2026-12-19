@@ -5,7 +5,7 @@
     width="normal"
     @close="handleClose"
   >
-    <form class="space-y-4" @submit.prevent="submit">
+    <form class="space-y-4" @submit.prevent="requestConfirmation">
       <div>
         <label class="input-label">{{ t('admin.affiliates.withdraw.user') }}</label>
         <div
@@ -84,7 +84,7 @@
             step="any"
             inputmode="decimal"
             class="input"
-            :disabled="!selectedUser || overviewLoading || submitting || outcomeUncertain"
+            :disabled="!selectedUser || overviewLoading || submitting || outcomeUncertain || availableQuota <= 0"
             data-test="withdraw-amount"
           />
           <button
@@ -97,7 +97,10 @@
             {{ t('admin.affiliates.withdraw.fillAll') }}
           </button>
         </div>
-        <p v-if="amountError" class="input-error-text" data-test="withdraw-amount-error">{{ amountError }}</p>
+        <p v-if="selectedUser && !overviewLoading && !outcomeUncertain && availableQuota <= 0" class="input-hint" data-test="withdraw-no-quota">
+          {{ t('admin.affiliates.withdraw.noAvailableQuota') }}
+        </p>
+        <p v-else-if="amountError" class="input-error-text" data-test="withdraw-amount-error">{{ amountError }}</p>
         <p v-else class="input-hint">{{ t('admin.affiliates.withdraw.amountHint') }}</p>
       </div>
 
@@ -124,19 +127,29 @@
           class="btn btn-primary"
           :disabled="!canSubmit"
           data-test="withdraw-submit"
-          @click="submit"
+          @click="requestConfirmation"
         >
           {{ submitting ? t('admin.affiliates.withdraw.submitting') : t('admin.affiliates.withdraw.submit') }}
         </button>
       </div>
     </template>
   </BaseDialog>
+  <ConfirmDialog
+    :show="show && confirmation !== null"
+    :title="t('admin.affiliates.withdraw.confirmTitle')"
+    :message="t('admin.affiliates.withdraw.confirmMessage', { user: confirmation?.email, amount: confirmation?.amount })"
+    :confirm-text="t('admin.affiliates.withdraw.submit')"
+    :danger="true"
+    @cancel="confirmation = null"
+    @confirm="submit"
+  />
 </template>
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BaseDialog from '@/common/widgets/feedback/BaseDialog.vue'
+import ConfirmDialog from '@/common/widgets/feedback/ConfirmDialog.vue'
 import { useAppStore } from '@/core/stores/appStore'
 import { affiliatesAPI, type AffiliateWithdrawResult, type SimpleUser } from '@/features/affiliate/data/datasources/adminAffiliatesDatasource'
 import { extractApiErrorCode, extractI18nErrorMessage } from '@/core/utils/apiError'
@@ -169,6 +182,7 @@ const availableQuota = ref(0)
 const overviewLoading = ref(false)
 const amount = ref<number | string>('')
 const submitting = ref(false)
+const confirmation = ref<{ userId: number; email: string; amount: string } | null>(null)
 // 已提交、尚未拿到确定结果的登记。结果未知时锁定用户与金额，重试沿用它的幂等键。
 const pendingOperation = ref<AffiliateWithdrawOperation | null>(null)
 const outcomeUncertain = computed(() => pendingOperation.value?.outcomeUncertain === true)
@@ -186,6 +200,7 @@ const amountError = computed(() => {
   if (!Number.isFinite(value) || Math.round(value * LEDGER_SCALE) <= 0) {
     return t('admin.affiliates.withdraw.amountRequired')
   }
+  if (value > 1e11) return t('admin.affiliates.withdraw.amountLimit')
   if (Math.round(value * LEDGER_SCALE) > Math.round(availableQuota.value * LEDGER_SCALE)) {
     return t('admin.affiliates.withdraw.amountExceeds')
   }
@@ -196,7 +211,7 @@ const amountError = computed(() => {
 const canSubmit = computed(() => {
   if (selectedUser.value === null || submitting.value) return false
   if (outcomeUncertain.value) return true
-  return !overviewLoading.value && amountText.value !== '' && amountError.value === ''
+  return !overviewLoading.value && availableQuota.value > 0 && amountText.value !== '' && amountError.value === ''
 })
 
 function formatPreciseAmount(value: number): string {
@@ -248,7 +263,8 @@ async function loadAvailableQuota(userId: number) {
   try {
     const overview = await affiliatesAPI.getUserOverview(userId)
     if (seq !== overviewSeq) return
-    availableQuota.value = Number(overview.available_quota || 0)
+    const quota = Number(overview.available_quota)
+    availableQuota.value = Number.isFinite(quota) && quota > 0 ? quota : 0
   } catch (error) {
     if (seq !== overviewSeq) return
     availableQuota.value = 0
@@ -286,6 +302,7 @@ function fillAll() {
 }
 
 function resetForm() {
+  confirmation.value = null
   clearSearchTimer()
   searchSeq++
   overviewSeq++
@@ -302,12 +319,24 @@ function resetForm() {
 
 function handleClose() {
   if (submitting.value) return
+  confirmation.value = null
   emit('close')
 }
 
-async function submit() {
+function requestConfirmation() {
   const user = selectedUser.value
   if (!user || !canSubmit.value) return
+  const value = pendingOperation.value?.amount ?? Math.round(parsedAmount.value * LEDGER_SCALE) / LEDGER_SCALE
+  confirmation.value = { userId: user.id, email: user.email, amount: `$${formatPreciseAmount(value)}` }
+}
+
+async function submit() {
+  const confirmed = confirmation.value
+  confirmation.value = null
+  const user = selectedUser.value
+  if (!props.show || !user || !canSubmit.value || confirmed?.userId !== user.id) return
+  const value = pendingOperation.value?.amount ?? Math.round(parsedAmount.value * LEDGER_SCALE) / LEDGER_SCALE
+  if (confirmed.amount !== `$${formatPreciseAmount(value)}`) return
   if (!pendingOperation.value) {
     pendingOperation.value = prepareAffiliateWithdrawOperation(user.id, parsedAmount.value)
   }

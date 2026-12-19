@@ -475,6 +475,12 @@ func TestAffiliateRepository_WithdrawQuota_DeductsAndRecordsLedger(t *testing.T)
 	mustSeedAffiliateQuota(t, txCtx, client, u.ID, 20, 0, 30)
 	operationID := newAffiliateWithdrawOperationID("deduct")
 
+	// Rejection inside a caller's transaction must not commit an empty claim
+	// or prevent the same key from being used for the corrected amount.
+	_, err := repo.WithdrawQuota(txCtx, u.ID, 21, operationID)
+	require.ErrorIs(t, err, service.ErrAffiliateQuotaInsufficient)
+	require.Zero(t, querySingleInt(t, txCtx, client,
+		"SELECT COUNT(*) FROM user_affiliate_ledger WHERE operation_id = $1", operationID))
 	result, err := repo.WithdrawQuota(txCtx, u.ID, 12.5, operationID)
 	require.NoError(t, err)
 	require.Positive(t, result.LedgerID)

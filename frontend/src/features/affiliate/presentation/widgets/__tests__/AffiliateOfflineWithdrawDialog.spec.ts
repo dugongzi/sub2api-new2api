@@ -39,7 +39,17 @@ const BaseDialogStub = {
 function mountDialog() {
   return mount(AffiliateOfflineWithdrawDialog, {
     props: { show: true },
-    global: { stubs: { BaseDialog: BaseDialogStub } },
+    global: { stubs: {
+      BaseDialog: BaseDialogStub,
+      ConfirmDialog: {
+        props: ['show', 'message'],
+        emits: ['confirm', 'cancel'],
+        template: `<div v-if="show" data-test="withdraw-confirmation">{{ message }}
+          <button data-test="confirm" @click="$emit('confirm')">confirm</button>
+          <button data-test="cancel" @click="$emit('cancel')">cancel</button>
+        </div>`,
+      },
+    } },
   })
 }
 
@@ -106,6 +116,14 @@ describe('AffiliateOfflineWithdrawDialog', () => {
     await wrapper.get('[data-test="withdraw-submit"]').trigger('click')
     await flushPromises()
 
+    expect(withdrawUserQuota).not.toHaveBeenCalled()
+    expect(wrapper.get('[data-test="withdraw-confirmation"]').text()).toContain('$12.34567891')
+    expect(wrapper.get('[data-test="withdraw-confirmation"]').text()).toContain('inviter@example.com')
+    await wrapper.get('[data-test="cancel"]').trigger('click')
+    expect(withdrawUserQuota).not.toHaveBeenCalled()
+    await wrapper.get('form').trigger('submit')
+    await wrapper.get('[data-test="confirm"]').trigger('click')
+    await flushPromises()
     expect(withdrawUserQuota).toHaveBeenCalledWith(42, { amount: 12.34567891 }, expect.stringMatching(/^affiliate-withdraw-/))
     expect(showSuccess).toHaveBeenCalledWith(
       'admin.affiliates.withdraw.success {"amount":"$12.34567891","remaining":"$0.00"}',
@@ -142,8 +160,8 @@ describe('AffiliateOfflineWithdrawDialog', () => {
     expect(wrapper.get('[data-test="withdraw-available-quota"]').text()).toBe('$0.00')
     expect(wrapper.get('[data-test="withdraw-fill-all"]').attributes('disabled')).toBeDefined()
 
-    await wrapper.get('[data-test="withdraw-amount"]').setValue('1')
-    expect(wrapper.get('[data-test="withdraw-amount-error"]').text()).toBe('admin.affiliates.withdraw.amountExceeds')
+    expect(wrapper.get('[data-test="withdraw-amount"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('[data-test="withdraw-no-quota"]').text()).toBe('admin.affiliates.withdraw.noAvailableQuota')
     expect(wrapper.get('[data-test="withdraw-submit"]').attributes('disabled')).toBeDefined()
   })
 
@@ -154,6 +172,7 @@ describe('AffiliateOfflineWithdrawDialog', () => {
     withdrawUserQuota.mockRejectedValue({ status: 400, reason: 'AFFILIATE_QUOTA_INSUFFICIENT', message: 'insufficient' })
     await wrapper.get('[data-test="withdraw-amount"]').setValue('5')
     await wrapper.get('[data-test="withdraw-submit"]').trigger('click')
+    await wrapper.get('[data-test="confirm"]').trigger('click')
     await flushPromises()
 
     expect(showError).toHaveBeenCalledWith('admin.affiliates.errors.AFFILIATE_QUOTA_INSUFFICIENT {}')
@@ -174,6 +193,7 @@ describe('AffiliateOfflineWithdrawDialog', () => {
     withdrawUserQuota.mockRejectedValueOnce(failure)
     getUserOverview.mockResolvedValue(overviewWithQuota(0))
     await wrapper.get('[data-test="withdraw-submit"]').trigger('click')
+    await wrapper.get('[data-test="confirm"]').trigger('click')
     await flushPromises()
 
     expect(showError).toHaveBeenCalledTimes(1)
@@ -187,6 +207,7 @@ describe('AffiliateOfflineWithdrawDialog', () => {
 
     withdrawUserQuota.mockResolvedValueOnce(withdrawResponse(10, 0, true))
     await wrapper.get('[data-test="withdraw-submit"]').trigger('click')
+    await wrapper.get('[data-test="confirm"]').trigger('click')
     await flushPromises()
 
     expect(withdrawUserQuota).toHaveBeenCalledTimes(2)
@@ -206,6 +227,7 @@ describe('AffiliateOfflineWithdrawDialog', () => {
 
     withdrawUserQuota.mockRejectedValueOnce({ status: 400, reason: 'AFFILIATE_QUOTA_INSUFFICIENT', message: 'insufficient' })
     await wrapper.get('[data-test="withdraw-submit"]').trigger('click')
+    await wrapper.get('[data-test="confirm"]').trigger('click')
     await flushPromises()
 
     expect(wrapper.find('[data-test="withdraw-uncertain-hint"]').exists()).toBe(false)
@@ -214,6 +236,7 @@ describe('AffiliateOfflineWithdrawDialog', () => {
     await wrapper.get('[data-test="withdraw-amount"]').setValue('5')
     withdrawUserQuota.mockResolvedValueOnce(withdrawResponse(5, 5))
     await wrapper.get('[data-test="withdraw-submit"]').trigger('click')
+    await wrapper.get('[data-test="confirm"]').trigger('click')
     await flushPromises()
 
     expect(withdrawUserQuota).toHaveBeenCalledTimes(2)

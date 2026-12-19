@@ -163,6 +163,9 @@
         </div>
         <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">{{ t('admin.backup.schedule.ordinaryHint') }}</p>
         <BackupArchiveSettings v-model="archiveForm" />
+        <p v-if="archiveForm.enabled && !scheduleForm.enabled" data-testid="archive-schedule-disabled" class="mt-2 text-sm text-amber-700 dark:text-amber-300">
+          {{ t('admin.backup.archive.scheduleDisabledHint') }}
+        </p>
         <p v-if="scheduleValidationError" class="mt-3 text-sm text-red-600 dark:text-red-400" role="alert">{{ scheduleValidationError }}</p>
         <div class="mt-4 rounded-lg bg-gray-50 p-3 text-sm text-gray-700 dark:bg-dark-800 dark:text-gray-300" aria-live="polite">
           <p class="font-medium">{{ t('admin.backup.schedule.preview') }}</p>
@@ -781,8 +784,20 @@ async function saveSchedule() {
   savingSchedule.value = true
   try {
     const archive = archivePayload.value
-    await adminAPI.backup.updateSchedule({ ...scheduleForm.value, monthly_archive: archive })
-    savedArchive.value = cloneArchive(archive)
+    const submitted = { ...scheduleForm.value, monthly_archive: archive }
+    const saved = await adminAPI.backup.updateSchedule(submitted)
+    // Keep local changes made while saving, including hidden draft dates on a disabled rule.
+    const unchanged = JSON.stringify({ ...scheduleForm.value, monthly_archive: archivePayload.value }) === JSON.stringify(submitted)
+    savedArchive.value = cloneArchive(saved.monthly_archive ?? archive)
+    if (unchanged) {
+      scheduleForm.value = {
+        enabled: saved.enabled ?? submitted.enabled,
+        cron_expr: saved.cron_expr ?? submitted.cron_expr,
+        retain_days: saved.retain_days ?? submitted.retain_days,
+        retain_count: saved.retain_count ?? submitted.retain_count,
+      }
+      if (archive.enabled && saved.monthly_archive) archiveForm.value = cloneArchive(saved.monthly_archive)
+    }
     appStore.showSuccess(t('admin.backup.schedule.saved'))
   } catch (error) {
     appStore.showError((error as { message?: string })?.message || t('errors.networkError'))

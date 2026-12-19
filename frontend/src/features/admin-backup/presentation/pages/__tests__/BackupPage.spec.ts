@@ -248,6 +248,26 @@ describe('BackupPage split archives', () => {
     expect(updateSchedule).toHaveBeenLastCalledWith(expect.objectContaining({ monthly_archive: expect.objectContaining({ retain_count: 0 }) }))
   })
 
+  it('归档依赖定时备份，保存后回填规范化的日期和零值', async () => {
+    const wrapper = mountBackupPage()
+    await flushPromises()
+    await wrapper.get('[data-testid="archive-enabled"]').setValue(true)
+    expect(wrapper.get('[data-testid="archive-schedule-disabled"]').text()).toBe('admin.backup.archive.scheduleDisabledHint')
+    updateSchedule.mockResolvedValueOnce({
+      enabled: true, cron_expr: '0 4 * * *', retain_count: 0, retain_days: 0,
+      monthly_archive: { enabled: true, days: [15], include_month_end: true, retain_count: 7 },
+    })
+    await wrapper.get('[data-testid="backup-schedule"] .btn-primary').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="archive-schedule-disabled"]').exists()).toBe(false)
+    expect((wrapper.get('[data-testid="backup-retain-count"]').element as HTMLInputElement).value).toBe('0')
+    expect((wrapper.get('[data-testid="archive-count"]').element as HTMLInputElement).value).toBe('7')
+    await wrapper.get('#backup-archive-dates').trigger('click')
+    for (const day of ['15', 'last']) {
+      expect((wrapper.get(`#backup-archive-options input[value="${day}"]`).element as HTMLInputElement).checked).toBe(true)
+    }
+  })
+
   it('空日期和非法份数不可保存，输入 0 不会误选永久保留', async () => {
     const wrapper = mountBackupPage()
     await flushPromises()
