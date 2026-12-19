@@ -1681,6 +1681,43 @@
         "README.md"
       ],
       "reason": "Configurable capacity and storage billing. Retain local TTL and default unlimited key capacity."
+    },
+    {
+      "pr": [],
+      "source": "N",
+      "source_sha": "46e6c44ddf3ae74f70851f7f10b5bc253b4101be",
+      "net_diff_sha256": "021bbc56ef574c099787054a01c44adfb2839de5bea302e50c35f27bb9beb575",
+      "decision": "adaptation-under-review",
+      "reason": "HTTP connection pool, per-page account usage cache and group catalog reads. Remaining changes require review.",
+      "local_commit": "2c04b6d35da5c69bd830a2a3f3d36455e23bdbf7",
+      "additional_commits": [
+        "ef0a97ca38a57f82364638e1ac0d4fcb0d2d6efe",
+        "6e1c61e74d94a46a96e6b97c7b9ef0d3b6760547"
+      ],
+      "evidence": [
+        "README.md",
+        "make-test-backend-25.log",
+        "verify-front-26.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "pr": [],
+      "source": "N",
+      "source_sha": "5a1d39d2c3a50931aaf711b75c6144fb4b70943b",
+      "net_diff_sha256": "6f8ab0f4981ed8eee275d8c288d9150de9ddbb6684d2e6132c5ce81e75aaaa97",
+      "decision": "adaptation-under-review",
+      "reason": "Astra healthcare identity, priority pricing and long context fallback. Dated request IDs preserved.",
+      "local_commit": "b000cdfbb137c435af8be5a8de2eb2864bd55a74",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "make-test-backend-25.log",
+        "verify-front-26.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
     }
   ],
   "notes": [

@@ -104,6 +104,14 @@ Windows 工作区使用 Docker Go 1.27.5 和 Node 24。以下命令退出码均�
 
 首次用纯 Go 镜像执行 make test-backend，常规测试通过后找不到 golangci-lint。独立 lint 首次报两个 count_tokens 文件格式错误，gofmt 后 Git 内容与 HEAD 一致。verify-front-24.log 中 make 通过后单独构建失败，第一次快照漏掉 docs/legal，完整快照复跑通过。历史 108 项来源核对见 [盘点说明](inventory/README.md)。
 
+### b000cdfbb1 增量复验
+
+- 2c04b6d35d 调整 HTTP 连接池。普通专项和竞态检查各连续通过三轮，分别耗时 0.618s 和 2.834s。
+- ef0a97ca38 在账号页面共享用量缓存。frontend 下 `pnpm.cmd exec vitest run src/features/admin-accounts --maxWorkers=4` 返回 96 files、977 passed。
+- 6e1c61e74d 让同一请求内每组只读取一次账号。模型目录专项 service 0.390s，handler 0.097s。
+- b000cdfbb1 补充 Astra Healthcare 及长上下文价格。price63-2.log 的日期别名断言失败，按请求保留版本、计费使用基础型号的约定修正后，`go test -tags=unit ./internal/shared/openai ./internal/application/service -run GPT6` 返回 ok，service 10.319s。
+- 固定上述最终提交执行根目录 `make test-backend`、`make test-frontend` 和 frontend 的 `pnpm run build`，退出码均为 0，lint 为 0 issues，构建耗时 57.30s。见 make-test-backend-25.log 和 verify-front-26.log。
+
 ## 8. 最终验收清单
 
 勾选项已在相应源码检查点验证。日志记录工作目录、精确源码 SHA、命令、退出码、关键输出和环境。失败首次记录必须保留，基线存在的失败另列影响范围，不能记为 PASS。
