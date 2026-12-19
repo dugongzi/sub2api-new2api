@@ -7,7 +7,7 @@
 - `presentation/pages/`: 主列表请求、选择状态、二级数据加载和对话框编排。
 - `presentation/widgets/`: 表格工具栏及各领域编辑对话框。
 
-`admin-users` presentation 直接依赖用户、属性、分组、用量和 API Key 的明确 datasource owner，不使用 `@/api/admin`。`UsersPage.vue` 继续持有 AbortController、300ms 搜索防抖、50ms 二级数据延迟、localStorage 偏好和所有 API 调用。工具栏通过 props/emits 同步筛选与列设置，不自行发请求。新增列表字段时同时检查列可见性、批量 secondary-data 条件和旧偏好迁移。
+`admin-users` presentation 直接依赖用户、属性、分组、用量和 API Key 的明确 datasource owner，不使用 `@/api/admin`。`UsersPage.vue` 继续持有 AbortController、300ms 搜索防抖、50ms 二级数据延迟、列表请求和弹窗事件。列偏好、筛选偏好、服务端用量排序与弹窗状态由 `presentation/composables/` 管理。`UsersTable.vue` 负责表格、分组单元格、行菜单和排序表头，配额组件经 `subscriptions/usageQuotaCells.ts` 导出。工具栏通过 props/emits 同步筛选与列设置，不自行发请求。新增列表字段时同时检查列可见性、批量 secondary-data 条件和旧偏好迁移。
 
 共享分组选择组件必须同时通过用户与管理员路由的中英文词表 scope 验证，禁止把 `admin.*` 翻译键用于普通用户只加载 `user` scope 的界面。
 

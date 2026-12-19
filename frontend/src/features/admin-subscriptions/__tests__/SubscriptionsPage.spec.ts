@@ -1,3 +1,4 @@
+import { reactive } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import AdminSubscriptionsPage from '../presentation/pages/SubscriptionsPage.vue'
@@ -11,7 +12,7 @@ const { listSubscriptions, revokeSubscription, restoreSubscription, getAllGroups
     routerReplace: vi.fn(() => Promise.resolve())
   }))
 
-let mockRouteQuery: Record<string, string> = {}
+const mockRoute = reactive<{ query: Record<string, string> }>({ query: {} })
 
 vi.mock('@/features/admin-subscriptions/data/datasources/adminSubscriptionsDatasource', () => ({
   default: {
@@ -29,7 +30,7 @@ vi.mock('vue-router', async () => {
   const actual = await vi.importActual<typeof import('vue-router')>('vue-router')
   return {
     ...actual,
-    useRoute: () => ({ query: mockRouteQuery }),
+    useRoute: () => mockRoute,
     useRouter: () => ({ replace: routerReplace })
   }
 })
@@ -55,7 +56,7 @@ describe('Admin SubscriptionsPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     localStorage.clear()
-    mockRouteQuery = {}
+    mockRoute.query = {}
     getAllGroups.mockResolvedValue([])
     listSubscriptions.mockResolvedValue({
       items: [
@@ -92,7 +93,7 @@ describe('Admin SubscriptionsPage', () => {
           },
           DataTable: {
             name: 'DataTable',
-            props: ['data', 'selectedKeys'],
+            props: ['data', 'selectedKeys', 'currentSortKey', 'currentSortOrder'],
             emits: ['update:selected-keys', 'sort'],
             template: `
               <div>
@@ -164,8 +165,31 @@ describe('Admin SubscriptionsPage', () => {
     delete window.__APP_CONFIG__
   })
 
+  it('resyncs filters and controlled table sort on external navigation', async () => {
+    const wrapper = mountPage()
+    await flushPromises()
+    const table = wrapper.getComponent({ name: 'DataTable' })
+    table.vm.$emit('update:selected-keys', [11])
+    await flushPromises()
+    expect(table.props('selectedKeys')).toEqual([11])
+    listSubscriptions.mockClear()
+    mockRoute.query = { status: 'expired', page: '2', sort_by: 'expires_at', sort_order: 'asc' }
+    await flushPromises()
+    expect(listSubscriptions).toHaveBeenCalledTimes(1)
+    expect(listSubscriptions).toHaveBeenCalledWith(
+      2,
+      expect.any(Number),
+      expect.objectContaining({ status: 'expired', sort_by: 'expires_at', sort_order: 'asc' }),
+      expect.any(Object)
+    )
+    expect(table.props('selectedKeys')).toEqual([])
+    expect(table.props('currentSortKey')).toBe('expires_at')
+    expect(table.props('currentSortOrder')).toBe('asc')
+    wrapper.unmount()
+  })
+
   it('restores filter state from route.query and supports expiring-soon toggle & reset filters', async () => {
-    mockRouteQuery = { status: 'expired', platform: 'composite', page: '2' }
+    mockRoute.query = { status: 'expired', platform: 'composite', page: '2' }
     const wrapper = mountPage()
     await flushPromises()
 

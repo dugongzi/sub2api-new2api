@@ -76,9 +76,6 @@ module.exports = {
     ],
     'src/features/admin-users/presentation/pages/UsersPage.vue': [
       '@/features/admin-groups/presentation/apiKeyGroupFilterOptionsSignals',
-      '@/features/subscriptions/presentation/widgets/PlatformCostCell.vue',
-      '@/features/subscriptions/presentation/widgets/PlatformUsageBreakdown.vue',
-      '@/features/subscriptions/presentation/widgets/UserPlatformQuotaCell.vue',
     ],
     'src/features/dashboard-user/presentation/widgets/UserDashboardQuickActions.vue': [
       '@/features/batch-image/presentation/composables/useBatchImageAccess',
