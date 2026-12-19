@@ -695,6 +695,12 @@ func (s *BillingService) initFallbackPricing() {
 		CacheReadPricePerToken: 0.03e-6,
 		SupportsCacheBreakdown: false,
 	}
+	s.fallbackPrices["glm-5.3-flashx"] = &ModelPricing{
+		InputPricePerToken:     0.37e-6,
+		OutputPricePerToken:    1.25e-6,
+		CacheReadPricePerToken: 0.075e-6,
+		SupportsCacheBreakdown: false,
+	}
 	s.fallbackPrices["glm-5.3"] = &ModelPricing{
 		InputPricePerToken:     1.4e-6,
 		OutputPricePerToken:    4.4e-6,
@@ -792,23 +798,56 @@ func (s *BillingService) initFallbackPricing() {
 	// Kimi K3 国际站 USD 价目：https://platform.kimi.ai/docs/pricing/chat-k3.md
 	// Kimi Code bare aliases（k3 / k3-256k）官方无按 token 价目；复用 API Platform
 	// kimi-k3 档位作代理计费 fallback（同 kimi-for-coding 对 K2.6 的处理口径）。
+	s.fallbackPrices["kimi-k3.1-pro"] = &ModelPricing{
+		InputPricePerToken:         2e-6,
+		OutputPricePerToken:        10e-6,
+		CacheCreationPricePerToken: 2e-6,
+		CacheCreation5mPrice:       2e-6,
+		CacheCreation1hPrice:       4e-6,
+		CacheReadPricePerToken:     0.20e-6,
+		SupportsCacheBreakdown:     true,
+	}
+	s.fallbackPrices["kimi-k3.1-pro-highspeed"] = &ModelPricing{
+		InputPricePerToken:         4e-6,
+		OutputPricePerToken:        20e-6,
+		CacheCreationPricePerToken: 4e-6,
+		CacheCreation5mPrice:       4e-6,
+		CacheCreation1hPrice:       8e-6,
+		CacheReadPricePerToken:     0.20e-6,
+		SupportsCacheBreakdown:     true,
+	}
 	s.fallbackPrices["kimi-k3"] = &ModelPricing{
-		InputPricePerToken:     3e-6,    // $3.00 per MTok (cache miss)
-		OutputPricePerToken:    15e-6,   // $15.00 per MTok
-		CacheReadPricePerToken: 0.30e-6, // $0.30 per MTok (cache hit)
+		InputPricePerToken:         3e-6,  // $3.00 per MTok (cache miss)
+		OutputPricePerToken:        15e-6, // $15.00 per MTok
+		CacheCreationPricePerToken: 3e-6,  // $3.00 per MTok (5m write)
+		CacheCreation5mPrice:       3e-6,
+		CacheCreation1hPrice:       6e-6,    // $6.00 per MTok (1h write)
+		CacheReadPricePerToken:     0.30e-6, // $0.30 per MTok (cache hit)
+		SupportsCacheBreakdown:     true,
+	}
+	s.fallbackPrices["kimi-k2.7-code"] = &ModelPricing{
+		InputPricePerToken:     0.95e-6,
+		OutputPricePerToken:    4e-6,
+		CacheReadPricePerToken: 0.19e-6,
+		SupportsCacheBreakdown: false,
+	}
+	s.fallbackPrices["kimi-k2.7-code-highspeed"] = &ModelPricing{
+		InputPricePerToken:     1.90e-6,
+		OutputPricePerToken:    8e-6,
+		CacheReadPricePerToken: 0.38e-6,
 		SupportsCacheBreakdown: false,
 	}
 	s.fallbackPrices["kimi-k2.6"] = &ModelPricing{
 		InputPricePerToken:     0.95e-6, // $0.95 per MTok (cache miss)
 		OutputPricePerToken:    4e-6,    // $4.00 per MTok
-		CacheReadPricePerToken: 0.15e-6, // $0.15 per MTok (cache hit, ¥1.10)
+		CacheReadPricePerToken: 0.16e-6, // $0.16 per MTok (cache hit)
 		SupportsCacheBreakdown: false,
 	}
 	// kimi-for-coding 走 Kimi Coding endpoint，按当前 K2.6 coding 档位兜底计费。
 	s.fallbackPrices["kimi-for-coding"] = &ModelPricing{
 		InputPricePerToken:     0.95e-6,
 		OutputPricePerToken:    4e-6,
-		CacheReadPricePerToken: 0.15e-6,
+		CacheReadPricePerToken: 0.16e-6,
 		SupportsCacheBreakdown: false,
 	}
 	s.fallbackPrices["kimi-k2.5"] = &ModelPricing{
@@ -838,13 +877,24 @@ func (s *BillingService) initFallbackPricing() {
 		CacheReadPricePerToken: 0.05e-6,
 	}
 
-	// 注意：MiniMax M3 在 >512K context 时价格翻倍，本兜底采用 ≤512K 标准 tier（保守口径，对用户有利）。
-	// 如需支持长上下文 multiplier，可后续参考 GPT-5.4 模式扩展 LongContextXxx 字段。
-	s.fallbackPrices["minimax-m3"] = &ModelPricing{
-		InputPricePerToken:     0.60e-6, // $0.60 per MTok (≤512K standard tier, 含 50% 永久折扣前原价 $1.20)
-		OutputPricePerToken:    2.40e-6,
-		CacheReadPricePerToken: 0.12e-6,
+	// M3 uses the whole-request ladder above 512K, with a separate priority rate.
+	s.fallbackPrices["minimax-m3.1-flash"] = &ModelPricing{
+		InputPricePerToken:     0.15e-6,
+		OutputPricePerToken:    0.60e-6,
+		CacheReadPricePerToken: 0.015e-6,
 		SupportsCacheBreakdown: false,
+	}
+	s.fallbackPrices["minimax-m3"] = &ModelPricing{
+		InputPricePerToken:             0.30e-6,
+		InputPricePerTokenPriority:     0.45e-6,
+		OutputPricePerToken:            1.20e-6,
+		OutputPricePerTokenPriority:    1.80e-6,
+		CacheReadPricePerToken:         0.06e-6,
+		CacheReadPricePerTokenPriority: 0.09e-6,
+		SupportsCacheBreakdown:         false,
+		LongContextInputThreshold:      minimaxM3LongContextInputThreshold,
+		LongContextInputMultiplier:     2,
+		LongContextOutputMultiplier:    2,
 	}
 	s.fallbackPrices["minimax-m2.7"] = &ModelPricing{
 		InputPricePerToken:     0.30e-6, // $0.30 per MTok
@@ -1128,6 +1178,9 @@ func (s *BillingService) getFallbackPricing(model string) *ModelPricing {
 
 	// 智谱 GLM（z.ai 公开 SKU：glm-5.2 / glm-5.1 / glm-5 / glm-5-turbo / glm-4.7 / glm-4.6 / glm-4.5 等）
 	// 匹配顺序：先判别最高 tier，再依次降级。
+	if strings.Contains(modelLower, "glm-5.3-flashx") || strings.Contains(modelLower, "glm-5.3flashx") {
+		return s.fallbackPrices["glm-5.3-flashx"]
+	}
 	if strings.Contains(modelLower, "glm-5.3-flash") || strings.Contains(modelLower, "glm-5.3flash") {
 		return s.fallbackPrices["glm-5.3-flash"]
 	}
@@ -1185,10 +1238,22 @@ func (s *BillingService) getFallbackPricing(model string) *ModelPricing {
 	if strings.Contains(modelLower, "kimi-for-coding") {
 		return s.fallbackPrices["kimi-for-coding"]
 	}
+	if strings.Contains(modelLower, "k3.1-pro-highspeed") || strings.Contains(modelLower, "k3-1-pro-highspeed") {
+		return s.fallbackPrices["kimi-k3.1-pro-highspeed"]
+	}
+	if strings.Contains(modelLower, "k3.1-pro") || strings.Contains(modelLower, "k3-1-pro") {
+		return s.fallbackPrices["kimi-k3.1-pro"]
+	}
 	if modelLower == "kimi-k3" || strings.HasSuffix(modelLower, "/kimi-k3") ||
 		modelLower == "k3" || modelLower == "k3-256k" ||
 		strings.HasSuffix(modelLower, "/k3") || strings.HasSuffix(modelLower, "/k3-256k") {
 		return s.fallbackPrices["kimi-k3"]
+	}
+	if strings.Contains(modelLower, "kimi-k2.7-code-highspeed") || strings.Contains(modelLower, "kimi-k2-7-code-highspeed") {
+		return s.fallbackPrices["kimi-k2.7-code-highspeed"]
+	}
+	if strings.Contains(modelLower, "kimi-k2.7-code") || strings.Contains(modelLower, "kimi-k2-7-code") {
+		return s.fallbackPrices["kimi-k2.7-code"]
 	}
 	if strings.Contains(modelLower, "kimi-k2.6") || strings.Contains(modelLower, "kimi-k2-6") {
 		return s.fallbackPrices["kimi-k2.6"]
@@ -1206,6 +1271,9 @@ func (s *BillingService) getFallbackPricing(model string) *ModelPricing {
 	// MiniMax M 系列（M4 / M3 / M2.7 / M2.5 / M2.1 / M2；含 highspeed 变体）
 	if lastOpenAIModelSegment(modelLower) == "minimax-m4" {
 		return s.fallbackPrices["minimax-m4"]
+	}
+	if strings.Contains(modelLower, "minimax-m3.1-flash") || strings.Contains(modelLower, "minimax-m3-1-flash") {
+		return s.fallbackPrices["minimax-m3.1-flash"]
 	}
 	if strings.Contains(modelLower, "minimax-m3") {
 		return s.fallbackPrices["minimax-m3"]
@@ -2222,7 +2290,8 @@ func (s *BillingService) CalculateCostWithLongContext(model string, tokens Usage
 		CacheCreation12hTokens: tokens.CacheCreation12hTokens,
 		ImageOutputTokens:      tokens.ImageOutputTokens,
 	}
-	inRangeCost, err := s.CalculateCost(model, inRangeTokens, rateMultiplier)
+	// Each segment already has its marginal rate. Applying the catalog ladder again would double-charge it.
+	inRangeCost, err := s.calculateCostInternalWithPolicy(model, inRangeTokens, rateMultiplier, nil, "", nil, false)
 	if err != nil {
 		return nil, err
 	}
@@ -2232,7 +2301,7 @@ func (s *BillingService) CalculateCostWithLongContext(model string, tokens Usage
 		InputTokens:     outRangeInputTokens,
 		CacheReadTokens: outRangeCacheTokens,
 	}
-	outRangeCost, err := s.CalculateCost(model, outRangeTokens, rateMultiplier*extraMultiplier)
+	outRangeCost, err := s.calculateCostInternalWithPolicy(model, outRangeTokens, rateMultiplier*extraMultiplier, nil, "", nil, false)
 	if err != nil {
 		return inRangeCost, fmt.Errorf("out-range cost: %w", err)
 	}
@@ -2663,3 +2732,5 @@ func getDefaultGrokImagineVideoPrice(model string, resolution string) (float64, 
 		return 0, false
 	}
 }
+
+const minimaxM3LongContextInputThreshold = 512_000

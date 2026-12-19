@@ -652,14 +652,14 @@ func TestGetFallbackPricing_FamilyMatching(t *testing.T) {
 			model:             "kimi-k2.6",
 			expectedInput:     0.95e-6,
 			expectedOutput:    floatPtr(4e-6),
-			expectedCacheRead: floatPtr(0.15e-6),
+			expectedCacheRead: floatPtr(0.16e-6),
 		},
 		{
 			name:              "kimi for coding explicit alias",
 			model:             "kimi-for-coding",
 			expectedInput:     0.95e-6,
 			expectedOutput:    floatPtr(4e-6),
-			expectedCacheRead: floatPtr(0.15e-6),
+			expectedCacheRead: floatPtr(0.16e-6),
 		},
 		{
 			name:              "kimi k2.5",
@@ -688,7 +688,7 @@ func TestGetFallbackPricing_FamilyMatching(t *testing.T) {
 			model:             "kimi-k2.6",
 			expectedInput:     0.95e-6, // = k2.6 不是 k2 的 0.56e-6
 			expectedOutput:    floatPtr(4e-6),
-			expectedCacheRead: floatPtr(0.15e-6),
+			expectedCacheRead: floatPtr(0.16e-6),
 		},
 		{
 			name:              "kimi k2 thinking hyphenated variant",
@@ -702,16 +702,16 @@ func TestGetFallbackPricing_FamilyMatching(t *testing.T) {
 		{
 			name:              "minimax m3",
 			model:             "minimax-m3",
-			expectedInput:     0.60e-6,
-			expectedOutput:    floatPtr(2.40e-6),
-			expectedCacheRead: floatPtr(0.12e-6),
+			expectedInput:     0.30e-6,
+			expectedOutput:    floatPtr(1.20e-6),
+			expectedCacheRead: floatPtr(0.06e-6),
 		},
 		{
 			name:              "minimax m3 long ctx boundary keep standard tier",
 			model:             "minimax-m3-long", // 仍按 standard tier (≤512K)
-			expectedInput:     0.60e-6,
-			expectedOutput:    floatPtr(2.40e-6),
-			expectedCacheRead: floatPtr(0.12e-6),
+			expectedInput:     0.30e-6,
+			expectedOutput:    floatPtr(1.20e-6),
+			expectedCacheRead: floatPtr(0.06e-6),
 		},
 		{
 			name:              "minimax m2.7",
@@ -1824,4 +1824,49 @@ func TestComputeCacheCreationCost_MissingDetailUses5mFallback(t *testing.T) {
 			require.InDelta(t, float64(test.tokens.CacheCreationTokens)*0.003, svc.computeCacheCreationCost(&standard, test.tokens, 0.003, 1), 1e-12)
 		})
 	}
+}
+
+func TestCNFallbackPricesAndKimiCacheWindows(t *testing.T) {
+	svc := newTestBillingService()
+	for _, tc := range []struct {
+		model                      string
+		input, output, read, write float64
+	}{
+		{"glm-5.3-flashx", 0.37, 1.25, 0.075, 0},
+		{"Kimi-K3", 3, 15, 0.3, 3},
+		{"kimi-code/k3.1-pro", 2, 10, 0.2, 2},
+		{"kimi-k3.1-pro-highspeed", 4, 20, 0.2, 4},
+		{"kimi-k2.7-code", 0.95, 4, 0.19, 0},
+		{"kimi-k2-7-code-highspeed", 1.9, 8, 0.38, 0},
+		{"minimax-m3.1-flash", 0.15, 0.60, 0.015, 0},
+	} {
+		t.Run(tc.model, func(t *testing.T) {
+			p, err := svc.GetModelPricing(tc.model)
+			require.NoError(t, err)
+			require.InDelta(t, tc.input, p.InputPricePerToken*1e6, 1e-10)
+			require.InDelta(t, tc.output, p.OutputPricePerToken*1e6, 1e-10)
+			require.InDelta(t, tc.read, p.CacheReadPricePerToken*1e6, 1e-10)
+			if tc.write > 0 {
+				cost, err := svc.CalculateCost(tc.model, UsageTokens{CacheCreationTokens: 1_000_000, CacheCreation5mTokens: 250_000, CacheCreation1hTokens: 500_000}, 1)
+				require.NoError(t, err)
+				require.InDelta(t, tc.write*1.5, cost.CacheCreationCost, 1e-10)
+			}
+		})
+	}
+}
+
+func TestMiniMaxM3LongContextAndMarginalCost(t *testing.T) {
+	svc := newTestBillingService()
+	for _, n := range []int{512000, 512001} {
+		cost, err := svc.CalculateCostWithServiceTier("minimax-m3", UsageTokens{InputTokens: n, OutputTokens: 100}, 1, "priority")
+		require.NoError(t, err)
+		mult := 1.0
+		if n > 512000 {
+			mult = 2
+		}
+		require.InDelta(t, (float64(n)*0.45e-6+100*1.8e-6)*mult, cost.ActualCost, 1e-10)
+	}
+	cost, err := svc.CalculateCostWithLongContext("minimax-m3", UsageTokens{InputTokens: 1_200_000}, 1, 600000, 2)
+	require.NoError(t, err)
+	require.InDelta(t, 0.54, cost.ActualCost, 1e-10)
 }
