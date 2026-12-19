@@ -5271,6 +5271,1960 @@
       ],
       "diff_review_closed": false,
       "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "43511b40e977060ba173b68dbb6fd1e89d2fe578",
+      "pr": [],
+      "net_diff_sha256": "4a2c7a44f9817ed65a777cf8f8ca10af0475de91557fa985f2a618fae8046d76",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。本地以订单和最小货币单位生成稳定请求号，重复退款需联调。",
+      "local_commit": "b83123d9da07c42d99c5be26390129653404b6b6",
+      "additional_commits": [],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "37a0f3870b5a269b2957987d86bc76022710bca1",
+      "pr": [],
+      "net_diff_sha256": "57a89b13eaf10d728ed7822450e1eb73b7dc4cdf9f57031b586fec931172bcd0",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。已按组识别覆盖值，事务同步需验证失败回滚。",
+      "local_commit": "c7124076aa33009447b3d2b257e1500f062df001",
+      "additional_commits": [
+        "2776881904a1c149c8fdd43d20e7b93b723f5b13"
+      ],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "98a44ba3f36f3acfd77cebc796fc10248c582018",
+      "pr": [],
+      "net_diff_sha256": "ab3abe1080ac1eb29f84f5cbbc42932009c364959e69c22ecd1e2f4d3215cf99",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。已按组识别覆盖值，事务同步需验证失败回滚。",
+      "local_commit": "c7124076aa33009447b3d2b257e1500f062df001",
+      "additional_commits": [
+        "2776881904a1c149c8fdd43d20e7b93b723f5b13"
+      ],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "1546c0c18e97225cc657444ea8406d1088ebd740",
+      "pr": [],
+      "net_diff_sha256": "8c25f8d8f08f01b746e38c2edd8aca4b33bc4d8a970385d3191580f8f7f877af",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。存在事件解析分支和局部改写，基准、errcheck、载荷等价未重跑。",
+      "local_commit": "dcb14a43283b1ecbb53fc1888429caacf7be6274",
+      "additional_commits": [
+        "097fcde0f2fd06a1dcec93ea05160a5f7ad632e5",
+        "11f7b835229273e993d016c9f7190e29400d8256"
+      ],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "71ef5770547e16007ea0c41ad94f43698d091d59",
+      "pr": [],
+      "net_diff_sha256": "c0fce1b79607aeb3371d9125c27ebe3bdca7feed4b6b2b6ac82cb1a072c85199",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。存在事件解析分支和局部改写，基准、errcheck、载荷等价未重跑。",
+      "local_commit": "dcb14a43283b1ecbb53fc1888429caacf7be6274",
+      "additional_commits": [
+        "097fcde0f2fd06a1dcec93ea05160a5f7ad632e5",
+        "11f7b835229273e993d016c9f7190e29400d8256"
+      ],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "a8481f0dec1bd319a1cdefec79363ccf7ee8ce2e",
+      "pr": [],
+      "net_diff_sha256": "fe197a6143337919909dc97cdfeb2d15884ea5f47d670ceda433a8f8e435f1cc",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。存在事件解析分支和局部改写，基准、errcheck、载荷等价未重跑。",
+      "local_commit": "dcb14a43283b1ecbb53fc1888429caacf7be6274",
+      "additional_commits": [
+        "097fcde0f2fd06a1dcec93ea05160a5f7ad632e5",
+        "11f7b835229273e993d016c9f7190e29400d8256"
+      ],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "ade20f4e4749b743dab268e006d3ad10b58af554",
+      "pr": [],
+      "net_diff_sha256": "f17f303e969b53871f399fe83bb188da6f92475df122924416e754685dc603a0",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。存在事件解析分支和局部改写，基准、errcheck、载荷等价未重跑。",
+      "local_commit": "dcb14a43283b1ecbb53fc1888429caacf7be6274",
+      "additional_commits": [
+        "097fcde0f2fd06a1dcec93ea05160a5f7ad632e5",
+        "11f7b835229273e993d016c9f7190e29400d8256"
+      ],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "74ba91aa6b6d130d0b0029fabffed6ce3425dffe",
+      "pr": [],
+      "net_diff_sha256": "e51851e26cd86fa5dfa777c6b7992606a089443fdd35957f87f164f6ea972655",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。已有缓存键种类判断，父子会话一致性需回归。",
+      "local_commit": "3938fcb49132b0e0900e887ca4ddef638051ee57",
+      "additional_commits": [],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "e055d7bafc5b7eda444e0ec7c7aed99e2c802de1",
+      "pr": [],
+      "net_diff_sha256": "7d6258a3cfd88a4c67576f2bab6bba4fb1c17c671b17a9d60c1e778c03f05dac",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。流开始独立计时，已有 items 补全。非数组清理和思考流需专项。",
+      "local_commit": "568f19aa7ea7e4f6489646b3e21678d4079170fb",
+      "additional_commits": [
+        "cbe0418fc8f6d550e82beadb0e6a358f17125363"
+      ],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "8480cb0cd95710de66052dabf364f6e62d267f0f",
+      "pr": [],
+      "net_diff_sha256": "f606ed473bbbd1790a01d3dc08953044888a090024d7e7211adc69c578c7d726",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。流开始独立计时，已有 items 补全。非数组清理和思考流需专项。",
+      "local_commit": "568f19aa7ea7e4f6489646b3e21678d4079170fb",
+      "additional_commits": [
+        "cbe0418fc8f6d550e82beadb0e6a358f17125363"
+      ],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "23ac69a0219c77e29de7b8f4195a40ccc745a7b4",
+      "pr": [],
+      "net_diff_sha256": "789d17afc33b023c13f68f17d986430c64374c1960eeb7735b722f8cc8d30dd9",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。已有上游错误分类，过滤和中断后的用量留存待验。",
+      "local_commit": "75f060f873410e731889647aadec9f1ed6f0093e",
+      "additional_commits": [],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "197109ebce6ab4700052aad261b7200574b8932e",
+      "pr": [],
+      "net_diff_sha256": "7a661ed1482e8bf724e1f54de24f6dbdc0062b6468e3d3ecdbf113b656ebde56",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。存在身份同步回归，缺失败返回空对象路径验收。",
+      "local_commit": "ea27ac6fd7d21ec5b6ce6b861b3d7889293624d3",
+      "additional_commits": [],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "829bf2cdb9a6a235a5d447ccd92405dbbc123577",
+      "pr": [],
+      "net_diff_sha256": "96725cfb903f6e3ef0fdd9c31e58acb555553fe82a26327698c6b5561aab9283",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。有原始尾段及聚合边界，重建期间写入保护待查。",
+      "local_commit": "a8e08c1fe1dbc98302897936298992ec2c284562",
+      "additional_commits": [
+        "8004ff72e3f355fe82f1bd53d4d4282481086531"
+      ],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "c829317fc5987b5d0608c861230b45325dd70d31",
+      "pr": [],
+      "net_diff_sha256": "d83b192bcf4a7b931cc5b9d7bd5f9b668b3bde0796a19504bf8679b992f5528c",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。本地仅更新结束时间，缺 N 同文件:717 的起点回推 5h。新窗口仍清理 7d_reset，需区分周窗口。",
+      "local_commit": "30525bc05652115ab82f5b00b4cf32df419416bc",
+      "additional_commits": [
+        "b3f796972e72536698c86ff87dd7d7155105e199"
+      ],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "733722f8c7de5f459a490957c36344cb8e20b019",
+      "pr": [],
+      "net_diff_sha256": "be0f2fb2d9ef7ae5642329492edeb220053a3f0f0daba13213dbdb986c7d2720",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。已有断连回归，实际 Redis 断连后写入待验。",
+      "local_commit": "2d9834e65203a067f9fd25f76b80143051b427a8",
+      "additional_commits": [],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "d30179f4b5c8f56750fea3d6a7a3f74d50796230",
+      "pr": [],
+      "net_diff_sha256": "f015b675abbdee292a84832eea3fe20f2a01e286c39f38ee5cd28c78bd357f44",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。原生路径记录模型冲突及端点。Chat 和 Responses 回退下的流与非流观测需分开验证。",
+      "local_commit": "add7554af622df25c1dfad7242ca617923907927",
+      "additional_commits": [
+        "5c0e580fbe7c73da0ac768a64c6108d3b8412dc1",
+        "8ee2a6ea0fbb0d8f9ca79fab6f70577cbde41a64"
+      ],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "ac981240cc44f4e61bf76aa1b67eb1a5436aab30",
+      "pr": [],
+      "net_diff_sha256": "d380d783cc2fa2fed8c8630731663594a6aeed4d574b87d882f3b829e91113d3",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。原生路径记录模型冲突及端点。Chat 和 Responses 回退下的流与非流观测需分开验证。",
+      "local_commit": "add7554af622df25c1dfad7242ca617923907927",
+      "additional_commits": [
+        "5c0e580fbe7c73da0ac768a64c6108d3b8412dc1",
+        "8ee2a6ea0fbb0d8f9ca79fab6f70577cbde41a64"
+      ],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "6d7e6b9d842a9a791398cf1c5f41c19e2a09dba6",
+      "pr": [],
+      "net_diff_sha256": "0c5ffa7dbe5bd1d07b023c7985d512a50c186e0ffd890b34aa80eec3a360c720",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。原生路径记录模型冲突及端点。Chat 和 Responses 回退下的流与非流观测需分开验证。",
+      "local_commit": "add7554af622df25c1dfad7242ca617923907927",
+      "additional_commits": [
+        "5c0e580fbe7c73da0ac768a64c6108d3b8412dc1",
+        "8ee2a6ea0fbb0d8f9ca79fab6f70577cbde41a64"
+      ],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "b9d02c31a5ba47d21262ad50a37599456033e861",
+      "pr": [],
+      "net_diff_sha256": "4784ec4a472b0c5f677b855b626695ced9a525adac7f3a2d1e9ffb0c1b41fb60",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。原生路径记录模型冲突及端点。Chat 和 Responses 回退下的流与非流观测需分开验证。",
+      "local_commit": "add7554af622df25c1dfad7242ca617923907927",
+      "additional_commits": [
+        "5c0e580fbe7c73da0ac768a64c6108d3b8412dc1",
+        "8ee2a6ea0fbb0d8f9ca79fab6f70577cbde41a64"
+      ],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "de34f50c1a2a723ae8717f56c964f1ebef3fc6ea",
+      "pr": [],
+      "net_diff_sha256": "c2e62a7b847c1b839db8622dc9478053053f0ccd4fe04ac59898f671e02ab513",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。原生路径记录模型冲突及端点。Chat 和 Responses 回退下的流与非流观测需分开验证。",
+      "local_commit": "add7554af622df25c1dfad7242ca617923907927",
+      "additional_commits": [
+        "5c0e580fbe7c73da0ac768a64c6108d3b8412dc1",
+        "8ee2a6ea0fbb0d8f9ca79fab6f70577cbde41a64"
+      ],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "c487b215faea7a4158c20e74c5796d51c4393471",
+      "pr": [],
+      "net_diff_sha256": "30ac42e22a479453a34d09dd36de3009951dae3280c63aa4f28150a14edd7aa5",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。原生路径记录模型冲突及端点。Chat 和 Responses 回退下的流与非流观测需分开验证。",
+      "local_commit": "add7554af622df25c1dfad7242ca617923907927",
+      "additional_commits": [
+        "5c0e580fbe7c73da0ac768a64c6108d3b8412dc1",
+        "8ee2a6ea0fbb0d8f9ca79fab6f70577cbde41a64"
+      ],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "90f115132490b39be090459455cdb51fdda43df9",
+      "pr": [],
+      "net_diff_sha256": "e049a4793866b9d2aaf5c9b167f33937dd16d91301f9bc6b935e2d587b82c67c",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。原生路径记录模型冲突及端点。Chat 和 Responses 回退下的流与非流观测需分开验证。",
+      "local_commit": "add7554af622df25c1dfad7242ca617923907927",
+      "additional_commits": [
+        "5c0e580fbe7c73da0ac768a64c6108d3b8412dc1",
+        "8ee2a6ea0fbb0d8f9ca79fab6f70577cbde41a64"
+      ],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "636981b28b22fb217222035617c77e7cf7adbe60",
+      "pr": [],
+      "net_diff_sha256": "552a663cad7102d4d2ae387ceb566155ad5b88abf02c51e395997cde9f3537ac",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。投影含 openai_capabilities。冷却过期后无重建恢复和按桶合并回源待验证。",
+      "local_commit": "8edad3a45577a1f638be426bb6e3984f533b7a9b",
+      "additional_commits": [
+        "88fa72eba8803f351cf24d697b1395563d619389"
+      ],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "39bac35a374f53264a353b69ed21661de9849971",
+      "pr": [],
+      "net_diff_sha256": "b22093fa92188f936368e99313190ff0c5acc0cecaee4b4d313eaf443719e00d",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。投影含 openai_capabilities。冷却过期后无重建恢复和按桶合并回源待验证。",
+      "local_commit": "8edad3a45577a1f638be426bb6e3984f533b7a9b",
+      "additional_commits": [
+        "88fa72eba8803f351cf24d697b1395563d619389"
+      ],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "9c3280098623989bac4d631fd8534d1c0e0ac672",
+      "pr": [],
+      "net_diff_sha256": "8d5ca44f9e329fe2595be0e1e4e6d15cb461517e8427ef6cc7825af5a35bab21",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。投影含 openai_capabilities。冷却过期后无重建恢复和按桶合并回源待验证。",
+      "local_commit": "8edad3a45577a1f638be426bb6e3984f533b7a9b",
+      "additional_commits": [
+        "88fa72eba8803f351cf24d697b1395563d619389"
+      ],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "cca745e8beefa08e1afa1312e64f7f04b98bcfce",
+      "pr": [],
+      "net_diff_sha256": "c138718b827ff7feb463c616b153d13a12cb5b44da73858741b19f41520eab75",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。投影含 openai_capabilities。冷却过期后无重建恢复和按桶合并回源待验证。",
+      "local_commit": "8edad3a45577a1f638be426bb6e3984f533b7a9b",
+      "additional_commits": [
+        "88fa72eba8803f351cf24d697b1395563d619389"
+      ],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "203de719c3359936579eaff1819ace9b4302000c",
+      "pr": [],
+      "net_diff_sha256": "79af9d6e1c9adf1cce32c091f4aa60663bb362d62ec566ca3d5c7336de8d8e52",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。已有输入遍历，复制次数及测试夹具错误处理待查。",
+      "local_commit": "9132fe71c4f139769688259d796d64f3d0eb2b4a",
+      "additional_commits": [],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "4f8e9ae2f188f856266be7086d370988004a3faf",
+      "pr": [],
+      "net_diff_sha256": "f43a027e3fa77453107f57d99375bf14c0305f78c0fb9a2a3355580bd83e757b",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。已有输入遍历，复制次数及测试夹具错误处理待查。",
+      "local_commit": "9132fe71c4f139769688259d796d64f3d0eb2b4a",
+      "additional_commits": [],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "b0f6f8391153ee4ce6753d1733ab54a1c2c81b71",
+      "pr": [],
+      "net_diff_sha256": "692aa81089b7d39d70557166f9dbc35c711e91e94ca7fb43d79c7a5e786d561d",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。已有轮换检查，需补并发重试验收。",
+      "local_commit": "8185446137c741080139316923bc49ce37d971eb",
+      "additional_commits": [],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "849aa593d4ac56519e8b5fb98fb7031d3cbe0d43",
+      "pr": [],
+      "net_diff_sha256": "7739e0d22da35fed65f11761403a45a7eff008d6375f91bcd37a9f8d21c80496",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。快照变化会清旧探测，加载时保留已有用量。CI 是否覆盖本地更名用例待核。",
+      "local_commit": "d0726e464e537d973f2f4c9d486755cc2fffcaa1",
+      "additional_commits": [
+        "8e02119075cca4ed1fa28ee73b12afa6fcf7c83e"
+      ],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "e95e9eb748b9eb2c2abd90abc8f4b7c5d73f3b11",
+      "pr": [],
+      "net_diff_sha256": "911d01283cf2f794be8792a168606341d0c45954d9d3d6d6759338c165bf3e9d",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。快照变化会清旧探测，加载时保留已有用量。CI 是否覆盖本地更名用例待核。",
+      "local_commit": "d0726e464e537d973f2f4c9d486755cc2fffcaa1",
+      "additional_commits": [
+        "8e02119075cca4ed1fa28ee73b12afa6fcf7c83e"
+      ],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "177243016569651b7dc9141a58b13d97cd5b8a88",
+      "pr": [],
+      "net_diff_sha256": "a3b7a7b5cc1670b7733f738e3d544fc176c860246e05516f5698f345a542eb72",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。快照变化会清旧探测，加载时保留已有用量。CI 是否覆盖本地更名用例待核。",
+      "local_commit": "d0726e464e537d973f2f4c9d486755cc2fffcaa1",
+      "additional_commits": [
+        "8e02119075cca4ed1fa28ee73b12afa6fcf7c83e"
+      ],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "d850b8e3a25ce1e19d9e6c23965344000927a4bd",
+      "pr": [],
+      "net_diff_sha256": "655c44f39d711849b4848a129f42ca9c78dfc009ac3f49a4919cf165a740ea57",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。有选中账号后策略和 beta 条件，兼容入口及每轮 output_config 留存仍需验。",
+      "local_commit": "ffd5a9518abed9157442c165946757d4a6ff1f2c",
+      "additional_commits": [
+        "932c3d2881e20515847f78453a4ddf140b79743e"
+      ],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "bd89d3d943c0b2dafaf927f6665ea90ccfaaada8",
+      "pr": [],
+      "net_diff_sha256": "613f1b64c8f976d2814a8292dbaac4e7ea87d7bfee6fea14d5d13a3a45773a42",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。有选中账号后策略和 beta 条件，兼容入口及每轮 output_config 留存仍需验。",
+      "local_commit": "ffd5a9518abed9157442c165946757d4a6ff1f2c",
+      "additional_commits": [
+        "932c3d2881e20515847f78453a4ddf140b79743e"
+      ],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "fc8af440ed517602b682dc9d2c1630eadf6f4392",
+      "pr": [],
+      "net_diff_sha256": "a5fd97cf8c6f90a28e8b3f37cb1a89381bc75c883f145c2bfce4c71e6ade3451",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。需要确认全部使用固定 PricingAt。",
+      "local_commit": "1034f576d79902aa910b14c6f1db636f798e023b",
+      "additional_commits": [],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "734b922bd8e71b33ff34901c1601d49afa8dbc3d",
+      "pr": [],
+      "net_diff_sha256": "94888908b8565c9a54a889189a3dbdaab3bfd5a15668565a065cf12f31102548",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。可见默认常量，待核对前后端默认值。",
+      "local_commit": "fa1d5a1c54885b05ee79c194c109fe6c963a21a5",
+      "additional_commits": [],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "fd648775810ed4348a44daaacaf38042d4927486",
+      "pr": [],
+      "net_diff_sha256": "81303b338ade0fe23977ea569284dbb9af3d0ff4c6381dd7e44c4c039a827de0",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。本地存在通用 ID 清理，需确认保留声明 ID 并归一 UUID。",
+      "local_commit": "39dbf5951ec9dd1b9be89851d1dad186283aea20",
+      "additional_commits": [],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "8dcdfff22a7ad9568a1c2f88900809dd8eeb4f56",
+      "pr": [],
+      "net_diff_sha256": "48b17777021d037a78d4cee698c46079f80638219fff36adf18aa6ff50685724",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。本地存在通用 ID 清理，需确认保留声明 ID 并归一 UUID。",
+      "local_commit": "39dbf5951ec9dd1b9be89851d1dad186283aea20",
+      "additional_commits": [],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "c54ebd4f124e88ece35dcc97cff9266ad4d61090",
+      "pr": [],
+      "net_diff_sha256": "7302f6944b01f30d65ec00648ca391948a02841379f66200366b13e0589e008e",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。本地按 limits.detail 和 usage 解析，需补新月度结构及消失窗口清空验证。",
+      "local_commit": "b4675ae5d39036951cb77260ec3f30453bd73bff",
+      "additional_commits": [],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "694d09379b24d93a4a57ad5dda1c0bf8d940707d",
+      "pr": [],
+      "net_diff_sha256": "905acc435ac9fe932422f5e34e59bbbffb5829671e4e3b66e60e85c9dd987508",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。本地按 limits.detail 和 usage 解析，需补新月度结构及消失窗口清空验证。",
+      "local_commit": "b4675ae5d39036951cb77260ec3f30453bd73bff",
+      "additional_commits": [],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "a0a03be96d81fd1aae4a989500cd4a2752212e80",
+      "pr": [],
+      "net_diff_sha256": "8a351e213d6f7198edc34ff6627f4f4b4c4507b25519c26958f6a6b91a65eac4",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。本地已拆解析，需核对 HTTP Responses 调用和旧测试名。",
+      "local_commit": "21356276a2264a336772044c72e5cd56880bebbc",
+      "additional_commits": [],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "b46b3cbabcca6781a013a38140f151786334e930",
+      "pr": [
+        8769
+      ],
+      "net_diff_sha256": "f4a52b0809a642cb35c8fa990e5a2b9bd6d112fa7ba0e1939091071b9bf22a52",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。本地已拆解析，需核对 HTTP Responses 调用和旧测试名。",
+      "local_commit": "21356276a2264a336772044c72e5cd56880bebbc",
+      "additional_commits": [],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "a293214977a5536fed44b50e46a39e37032ec7bd",
+      "pr": [],
+      "net_diff_sha256": "a98487de568c6f0a03e0688fca918fc5d2356ce49ceb91f5e8011fbe8d5684b8",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。本地 1.27.5 已高于源 1.27.4。不回退，CI 镜像需另验。",
+      "local_commit": "3de6e59600a059926c8c739f30037afcce5f275e",
+      "additional_commits": [],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "ddb7eac6330af796c92e940f0112d34c36a24811",
+      "pr": [],
+      "net_diff_sha256": "a98487de568c6f0a03e0688fca918fc5d2356ce49ceb91f5e8011fbe8d5684b8",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。本地 1.27.5 已高于源 1.27.4。不回退，CI 镜像需另验。",
+      "local_commit": "3de6e59600a059926c8c739f30037afcce5f275e",
+      "additional_commits": [],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "f1394a1ab4ab22e2e221e0df20a6d898074567f0",
+      "pr": [],
+      "net_diff_sha256": "0bc2111556c5149fe821c951de31dd6a60911fab8b8cff9ac31802c6400a8210",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。有缓存响应头保护，代理路径待验。",
+      "local_commit": "f07dbcb94e22b25772f57f53e68c76b78df704f8",
+      "additional_commits": [],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "a0340d4ddeb5831e53910dc7f93c3d3fc95bfb53",
+      "pr": [],
+      "net_diff_sha256": "4632e6d9a9013404fefedce0301cc9f10bcd2b38604670f8c52dd213bc526931",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。冻结 N domain/account_transport_options.go:50 和本地均仅放行 Anthropic/OpenAI，原扩大范围已撤回。",
+      "local_commit": "c36801d30becf0231e10b87aa4f52e07f9a703c3",
+      "additional_commits": [],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "c45ef4116f0cb680a6fc87bb2e75d78869140e81",
+      "pr": [],
+      "net_diff_sha256": "d682c88f2b339cf7b1ab68c6f938df6c5c4aba2bd5ac8e0a9d8aa4b39bee3fca",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。后台检查和显式价格字段可见，显式零覆盖及远端延迟待验。",
+      "local_commit": "50288e6b01b806dc2ba57f31bbe5c499b50728be",
+      "additional_commits": [
+        "9d5f199324d4fe9fbdc41f99e7d5d3b627fa77fa"
+      ],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "b7878328b699bd5f5b61e10df2db74a3723dfc7a",
+      "pr": [],
+      "net_diff_sha256": "30dc5205511e3b24975df5c119da5970959ddc3a7abc101840b1b33d039a2102",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。后台检查和显式价格字段可见，显式零覆盖及远端延迟待验。",
+      "local_commit": "50288e6b01b806dc2ba57f31bbe5c499b50728be",
+      "additional_commits": [
+        "9d5f199324d4fe9fbdc41f99e7d5d3b627fa77fa"
+      ],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "2b86d2f6a023bc7d1442bc2a350cb952d3616cb6",
+      "pr": [],
+      "net_diff_sha256": "1b10aaa764bd48221ec0794fcd49772feeb23b71d03c15b61b5040322df92b16",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。已有原始头设置和客户元数据解析，重复头及 user_id 转发待回归。",
+      "local_commit": "084d26cbd2c9ba865222501fd6001a388a76b83c",
+      "additional_commits": [
+        "e7427852fd0531e69857b8f440ae2d3ead648267"
+      ],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "1f2242436293c1a64e5e17b17ca1033af902f232",
+      "pr": [],
+      "net_diff_sha256": "1c2b5e1b40fc8d08ab6b53f7a9bedfc94a90d91c1aed51b120cfb28fd961f059",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。已有原始头设置和客户元数据解析，重复头及 user_id 转发待回归。",
+      "local_commit": "084d26cbd2c9ba865222501fd6001a388a76b83c",
+      "additional_commits": [
+        "e7427852fd0531e69857b8f440ae2d3ead648267"
+      ],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "5854a1db43ad36f2c9c42e66f3dd1147a1bccff8",
+      "pr": [],
+      "net_diff_sha256": "6c8ae430991d6d347e34843215acad43662c1b737c10bd7327033b2e4bc6816a",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。有保活和超时设置失败告警，内核不支持时真实拨号未验。",
+      "local_commit": "7222fc851b4c55b17de102c3598138dcfedd009d",
+      "additional_commits": [
+        "b72e611d844a04e40986e7eee3e4526ab34a9ef8"
+      ],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "94e56dd192c14b300d9dc514b276164263a5b160",
+      "pr": [],
+      "net_diff_sha256": "eeabc5c45a023f4333a359b14307b7fa24b8b3226c264b6ad465389f55066c62",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。有保活和超时设置失败告警，内核不支持时真实拨号未验。",
+      "local_commit": "7222fc851b4c55b17de102c3598138dcfedd009d",
+      "additional_commits": [
+        "b72e611d844a04e40986e7eee3e4526ab34a9ef8"
+      ],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "aee71b85b9df233f914ddd6be46f51a2edd40f23",
+      "pr": [],
+      "net_diff_sha256": "ae3df2166fe304a0fc7ea286155e669a842ab621d82f4ad66b4c65fcc0dceaee",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。有上游模型解析，需证实只改写 message_start，保留其他事件。",
+      "local_commit": "91315e865c6ed054247621578604d029aec9201b",
+      "additional_commits": [],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "7349750c017ca0d4efbb63cc109c6692fcc4d228",
+      "pr": [],
+      "net_diff_sha256": "931ba3121629914ee5135525f3b33de6ef38751e56145bdc3a960342403d6bbe",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。有上游模型解析，需证实只改写 message_start，保留其他事件。",
+      "local_commit": "91315e865c6ed054247621578604d029aec9201b",
+      "additional_commits": [],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "d05e8ef033db09bef1c77fe579801591322bc7cb",
+      "pr": [],
+      "net_diff_sha256": "0786d8414db35957e149fb4444f6edb95e80e3ab2559bf69d4a8f5c254ea54d9",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。区分成本字段，模型与端点分布的权限投影待验。",
+      "local_commit": "90b2b2a757a205cf15b56e49e5c5ce85eea2e569",
+      "additional_commits": [],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "82cd13d1ec23420563a72a011ec94a98be5e7a63",
+      "pr": [],
+      "net_diff_sha256": "a5c32288618171dda5498a7f6bb5d9545264d02d865129cb01a67039f99be419",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。已有首输出测试和终止事件账号处理，需覆盖临时文件失败、心跳后耗尽和首内容前切号。",
+      "local_commit": "fc4089f29262eb331243c315c7852f6c31c64471",
+      "additional_commits": [
+        "f9aa28654229f67512d75b8b72338d7d4421489e",
+        "4d23ad4bac38dea348acd2cec10b7b4b009fd7e8"
+      ],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "38eb97bd7a2ac4635e0ba5e38a963b49554efa58",
+      "pr": [],
+      "net_diff_sha256": "a2e8e90cc5a3b2433c4bb931e3ee3ddb0725fc787d1b2c5f5409555ea6ef66b4",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。已有首输出测试和终止事件账号处理，需覆盖临时文件失败、心跳后耗尽和首内容前切号。",
+      "local_commit": "fc4089f29262eb331243c315c7852f6c31c64471",
+      "additional_commits": [
+        "f9aa28654229f67512d75b8b72338d7d4421489e",
+        "4d23ad4bac38dea348acd2cec10b7b4b009fd7e8"
+      ],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "c1c9d195b3a4c7f4af5673d032c12083d4ae8cb1",
+      "pr": [],
+      "net_diff_sha256": "9ed3924a5d1646e30b925dc5d508ffd969069e5ed42beb72c2247af760b32ce3",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。已有首输出测试和终止事件账号处理，需覆盖临时文件失败、心跳后耗尽和首内容前切号。",
+      "local_commit": "fc4089f29262eb331243c315c7852f6c31c64471",
+      "additional_commits": [
+        "f9aa28654229f67512d75b8b72338d7d4421489e",
+        "4d23ad4bac38dea348acd2cec10b7b4b009fd7e8"
+      ],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "975b2807d12966823ace2428290ce53c72d59dc6",
+      "pr": [],
+      "net_diff_sha256": "a4bc43be9f61e8172d63df9473345022092d877c398cafc071e85c141214daab",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。已有首输出测试和终止事件账号处理，需覆盖临时文件失败、心跳后耗尽和首内容前切号。",
+      "local_commit": "fc4089f29262eb331243c315c7852f6c31c64471",
+      "additional_commits": [
+        "f9aa28654229f67512d75b8b72338d7d4421489e",
+        "4d23ad4bac38dea348acd2cec10b7b4b009fd7e8"
+      ],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "f1013f177f7a5918af5816f0235a61ea71699efd",
+      "pr": [],
+      "net_diff_sha256": "7d15ad902d2712da6ca1bea4194dde30ba069fc022ee5fca98d56f9d08491082",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。已有首输出测试和终止事件账号处理，需覆盖临时文件失败、心跳后耗尽和首内容前切号。",
+      "local_commit": "fc4089f29262eb331243c315c7852f6c31c64471",
+      "additional_commits": [
+        "f9aa28654229f67512d75b8b72338d7d4421489e",
+        "4d23ad4bac38dea348acd2cec10b7b4b009fd7e8"
+      ],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "8d57f461ca85f89cef0bf94ae71acc01e35042ca",
+      "pr": [],
+      "net_diff_sha256": "1f5955a93269da38f1c09614ec88131876987370eaf99eddd70342a9a8fe565b",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。已有 ForceCacheBilling，缺冻结 N handler:435 按密钥、模型和首轮稳定内容生成散列。",
+      "local_commit": "0170d19fa7d9fdb5467dfbecb2dcef3372423066",
+      "additional_commits": [
+        "98ccda7831995a7910caf954f530dc4c2413fd42"
+      ],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "d3716a1730e81ba53fd9011ae6091b670a72f6df",
+      "pr": [],
+      "net_diff_sha256": "450ace45129bad78b0efb8fc1e67d87ac8a6ff296f1e71b5dc181e7d525db7f2",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。已有已提交无内容回归与释放粘性调用，跨入口待验。",
+      "local_commit": "568f19aa7ea7e4f6489646b3e21678d4079170fb",
+      "additional_commits": [],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "5cbcb1b59104333a74520e4da6d57de8180358da",
+      "pr": [],
+      "net_diff_sha256": "d1faacf9b66367ab0cc50696055b7315abd34e240cca431754f0c4786c0ee8f9",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。已有已提交无内容回归与释放粘性调用，跨入口待验。",
+      "local_commit": "568f19aa7ea7e4f6489646b3e21678d4079170fb",
+      "additional_commits": [],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "b0d60a8c867b54919bccdb6dca8eb86dde2644b5",
+      "pr": [],
+      "net_diff_sha256": "0f10ee54c22ba2e48b2c0e6e8086895143bb1bbbe32ada70e392204471e464b8",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。存在同名并行边界和累积字符串识别，分片终态待回归。",
+      "local_commit": "3950a7905b1b85388d5818bce44117568cdd0989",
+      "additional_commits": [],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "27a61be4c9e72857fcde5b0d6085d31bdb73d10b",
+      "pr": [],
+      "net_diff_sha256": "5013d1e8ed14bab29dcdfcb38e38c446aa35ccb7560fd0b32ebcd6ecea08900f",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。存在同名并行边界和累积字符串识别，分片终态待回归。",
+      "local_commit": "3950a7905b1b85388d5818bce44117568cdd0989",
+      "additional_commits": [],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "ce026a2cbf1e1d366ddd64fe098e8a0334949a7b",
+      "pr": [],
+      "net_diff_sha256": "9712e314f367c3d25ebec891b88473b9876c6610327ea96b06c199479026e407",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。存在同名并行边界和累积字符串识别，分片终态待回归。",
+      "local_commit": "3950a7905b1b85388d5818bce44117568cdd0989",
+      "additional_commits": [],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "5c96ee4d2941b484fe1960a8d57acaa739b62507",
+      "pr": [],
+      "net_diff_sha256": "f3b8e632b20e81d20dad6b7de8d92cc1ec934c5c1329938b79ba9b25d8f8b0ff",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。已有 some 布尔序列化，保存后读回待验。",
+      "local_commit": "b0ca8cc6aaa8fb65c426d5192bf5bc004d64c3be",
+      "additional_commits": [],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "32e70f3d4048ce5978dc15f72d5dd81f2e383a28",
+      "pr": [],
+      "net_diff_sha256": "817e26742b5d95ea2638f4ca2692edf310866232a5810bece3b4664ebe81e812",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。存在 Gemini 4 Hydrogen 价卡，缓存存储计价需独立验证。",
+      "local_commit": "547e31ea669c95b37ae26bb25758b62deb12084c",
+      "additional_commits": [],
+      "evidence": [
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "bf292550a6d45088c46dd0792d9bffddb2c65e92",
+      "pr": [],
+      "net_diff_sha256": "c447cd3b731fe2e7fa2c9595e7868be20d310f9c406308cb61d354e35a0a707a",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。Exa 提供者 exa.go 实现搜索请求。未实测网关配置及外部请求。",
+      "local_commit": "b2718e2b5dcb01b7f5b3111726c09caa38e9437d",
+      "additional_commits": [],
+      "evidence": [
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "e2631bbb385a8fa04a7b006678417713600aa270",
+      "pr": [],
+      "net_diff_sha256": "3ab32add070a273fefae7fe4a1167d894f80b1472783e1a8350f3ad441e3f08c",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。gateway_compaction_cache_ttl_test.go 覆盖压缩请求 5m，未证实无 1h 断点时完全跳过遍历。",
+      "local_commit": "64295f9fc094cb7c02f0014b05f62e4adc9eb612",
+      "additional_commits": [
+        "9097f542fb2012737094e3de0c572ab05b1c1ccd"
+      ],
+      "evidence": [
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "833cfcc2fb49ea35f2191b009cd2dc35a2784234",
+      "pr": [],
+      "net_diff_sha256": "107abfd853907e313fa4e7b9e7a00a0d08005bca41c6c0ecc448c78c4ed8f67a",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。gateway_compaction_cache_ttl_test.go 覆盖压缩请求 5m，未证实无 1h 断点时完全跳过遍历。",
+      "local_commit": "64295f9fc094cb7c02f0014b05f62e4adc9eb612",
+      "additional_commits": [
+        "9097f542fb2012737094e3de0c572ab05b1c1ccd"
+      ],
+      "evidence": [
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "f72ef070975445fe077c6c267369f08e38ca52e7",
+      "pr": [],
+      "net_diff_sha256": "3e558f1be97e15b5987d0d572e636adbbdd59e249e66cca5e631ccee87415716",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。openai_gateway_buffered_hosted_items.go 及测试按索引重建空终态、工具参数和分段结果，区分 xAI 搜索。未重跑流式与缓冲差分。",
+      "local_commit": "900c1f335a1613e4b3342e979c5be86d5c817b24",
+      "additional_commits": [
+        "6a182b052bc7e685ba982c57ff6bf9643e2a532e"
+      ],
+      "evidence": [
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "00b09b892d7bbbf14c004b4246771ffe3e019ad0",
+      "pr": [],
+      "net_diff_sha256": "9ae8cc2b32307b73e774ec992e3fe0878bc17768924a955f66e1f9a1e17b56c9",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。openai_gateway_buffered_hosted_items.go 及测试按索引重建空终态、工具参数和分段结果，区分 xAI 搜索。未重跑流式与缓冲差分。",
+      "local_commit": "900c1f335a1613e4b3342e979c5be86d5c817b24",
+      "additional_commits": [
+        "6a182b052bc7e685ba982c57ff6bf9643e2a532e"
+      ],
+      "evidence": [
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "fbe8c39a90e8b2b3153f418cc828dc6f97281ed9",
+      "pr": [],
+      "net_diff_sha256": "74911a24680b7143f53a7a74e5cbe9b32166a8f02f7b0d75e26e2afa4c9986dc",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。openai_gateway_buffered_hosted_items.go 及测试按索引重建空终态、工具参数和分段结果，区分 xAI 搜索。未重跑流式与缓冲差分。",
+      "local_commit": "900c1f335a1613e4b3342e979c5be86d5c817b24",
+      "additional_commits": [
+        "6a182b052bc7e685ba982c57ff6bf9643e2a532e"
+      ],
+      "evidence": [
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "49ef5f6909661a2c0dfc88b586d83568fd3cde70",
+      "pr": [],
+      "net_diff_sha256": "3aad965e7206354b1be33876f3c607fbdc3b799bbbcd923f55a6ffcf09f5f1a6",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。openai_gateway_buffered_hosted_items.go 及测试按索引重建空终态、工具参数和分段结果，区分 xAI 搜索。未重跑流式与缓冲差分。",
+      "local_commit": "900c1f335a1613e4b3342e979c5be86d5c817b24",
+      "additional_commits": [
+        "6a182b052bc7e685ba982c57ff6bf9643e2a532e"
+      ],
+      "evidence": [
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "5279823757cc8d836316243e5f37a13715ce4b81",
+      "pr": [],
+      "net_diff_sha256": "0bfd30d683b7a4eca0df31d401e5868467b36944d912e394cca3f49ced2b5e65",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。openai_gateway_buffered_hosted_items.go 及测试按索引重建空终态、工具参数和分段结果，区分 xAI 搜索。未重跑流式与缓冲差分。",
+      "local_commit": "900c1f335a1613e4b3342e979c5be86d5c817b24",
+      "additional_commits": [
+        "6a182b052bc7e685ba982c57ff6bf9643e2a532e"
+      ],
+      "evidence": [
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "7f1ecfaa2dab996e39165ffbeadb71c0fb371927",
+      "pr": [],
+      "net_diff_sha256": "04c45bab9391729a75d50aa353305fd58e86c9acc737a0a6374eb13ae1ceb7cf",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。openai_gateway_buffered_hosted_items.go 及测试按索引重建空终态、工具参数和分段结果，区分 xAI 搜索。未重跑流式与缓冲差分。",
+      "local_commit": "900c1f335a1613e4b3342e979c5be86d5c817b24",
+      "additional_commits": [
+        "6a182b052bc7e685ba982c57ff6bf9643e2a532e"
+      ],
+      "evidence": [
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "413f1cb08a449d855aaa5220b12940c93704bd88",
+      "pr": [],
+      "net_diff_sha256": "47866ffb08df247ff2d7c6099bc24ba5134021c7514c4dc630b1a6ba96ca6f7d",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。openai_gateway_buffered_hosted_items.go 及测试按索引重建空终态、工具参数和分段结果，区分 xAI 搜索。未重跑流式与缓冲差分。",
+      "local_commit": "900c1f335a1613e4b3342e979c5be86d5c817b24",
+      "additional_commits": [
+        "6a182b052bc7e685ba982c57ff6bf9643e2a532e"
+      ],
+      "evidence": [
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "2c587f78b07e35f23e79ac63d180a06234bee050",
+      "pr": [],
+      "net_diff_sha256": "eb379f598a4b20a46c18073e26d9fd2416011e83ea125f93926f44536c95e471",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。grok_search_count.go 使用官方成功次数，缓冲桥接保留权威计数。未联调结算。",
+      "local_commit": "eb36462e24891c06f71d6feddad3fc822ec05258",
+      "additional_commits": [
+        "6a182b052bc7e685ba982c57ff6bf9643e2a532e"
+      ],
+      "evidence": [
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "fa796b309a613785396a0c658b710ba8c13b3a1f",
+      "pr": [],
+      "net_diff_sha256": "2740fb22c58a36548e77640fe72a81f95194f81b4244ee14fc567a9cc026308c",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。AccountUsageCell.spec.ts、account_usage_admin_batch_test.go 有快照与窗口成本断言。Claude、Gemini 被动刷新时序仍待逐路径验证。",
+      "local_commit": "0ac0390d3f4eff10dc798e9e648c6c193b039c90",
+      "additional_commits": [
+        "d7c9064824da384d82d0563ccfdda175a03a08f1"
+      ],
+      "evidence": [
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "f358f0a41a03c44230e6374e9e387d822047a9a0",
+      "pr": [],
+      "net_diff_sha256": "a4d5e8ad1cfd2b8f362b84cee81b6ed5dc96601706c76345cc2ff11fbffbdb6c",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。AccountUsageCell.spec.ts、account_usage_admin_batch_test.go 有快照与窗口成本断言。Claude、Gemini 被动刷新时序仍待逐路径验证。",
+      "local_commit": "0ac0390d3f4eff10dc798e9e648c6c193b039c90",
+      "additional_commits": [
+        "d7c9064824da384d82d0563ccfdda175a03a08f1"
+      ],
+      "evidence": [
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "f42dad9b7113ad26dfcfc59b4ce1bfe3352c9493",
+      "pr": [],
+      "net_diff_sha256": "a3dbbb80dff5ecee2aa6cc7f67877b2124b1a89b1b14ad4d857b550233636ae8",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。复合路由及 Claude 5.5 映射后 thinking 适配，见 composite_platform_test.go。未重测全部映射。",
+      "local_commit": "91315e865c6ed054247621578604d029aec9201b",
+      "additional_commits": [
+        "5fe4efddde1a4be04da9244aa93f75753e12a5ee"
+      ],
+      "evidence": [
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "59645b7bea035d4f43072a2c0b62360eaa6e45fe",
+      "pr": [],
+      "net_diff_sha256": "80ea9fea167a4e85d2ff7261415c5b6790c41b460cac87dd73a21b6bbea408a1",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。image_generation_intent.go、gateway_handler_responses.go 有请求解析复用。各声明扫描器的前置快速过滤仍待确认。",
+      "local_commit": "6bb4d4423daf552c67c09a0a4b964986bf9e982d",
+      "additional_commits": [
+        "79827567a70beae88e9aacdb920094f98716b244"
+      ],
+      "evidence": [
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "487d42c9645d3e259e42a99a29edc9d1a9311e4c",
+      "pr": [],
+      "net_diff_sha256": "32efbde0cc5fbec58e7375505d4458346b4d616395975875223f07dc5ecdedcd",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。image_generation_intent.go、gateway_handler_responses.go 有请求解析复用。各声明扫描器的前置快速过滤仍待确认。",
+      "local_commit": "6bb4d4423daf552c67c09a0a4b964986bf9e982d",
+      "additional_commits": [
+        "79827567a70beae88e9aacdb920094f98716b244"
+      ],
+      "evidence": [
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "62765bb4e761ec89f91aa7d409d4103f7075154e",
+      "pr": [],
+      "net_diff_sha256": "e91cd2fa62056c3f0b3abc8cf61c0da6b73c5fccb7b576c44e9bb975e2d3f357",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。image_generation_intent.go、gateway_handler_responses.go 有请求解析复用。各声明扫描器的前置快速过滤仍待确认。",
+      "local_commit": "6bb4d4423daf552c67c09a0a4b964986bf9e982d",
+      "additional_commits": [
+        "79827567a70beae88e9aacdb920094f98716b244"
+      ],
+      "evidence": [
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "fb52c6e136a9401d5c078bade0533b32715706f7",
+      "pr": [],
+      "net_diff_sha256": "f88b38190d6c7fb3cbfe27f28f9016411ea7fa00840ed6851e383bde2865da98",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。oauth_refresh_api_test.go 有轮换凭据检查，未验证补充资料超时与并发写入。",
+      "local_commit": "3a18c3cba243d0c19831e189e2c59c664ee9b8de",
+      "additional_commits": [
+        "f9ed33d3b270a38ac7be87f4cc871d87e285c5d9"
+      ],
+      "evidence": [
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "049e0f41b863b0e81527de088fb144db0a60e5d3",
+      "pr": [],
+      "net_diff_sha256": "269231d6b53112dedc0346ad786c0ab937656f155b799b2c034e982efd15a497",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。openai_responses_namespace.go 和基准存在，未证明移除命名空间时的分配次数或等价测试覆盖。",
+      "local_commit": "94081323ef2ae58bdd3601090fc928cb7054e01d",
+      "additional_commits": [],
+      "evidence": [
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "596696356e2fb4a62d3e4797dc5cdcf71553cfdb",
+      "pr": [],
+      "net_diff_sha256": "0eebe132eaf87b96c3dd753573f432ab5214a2041d28ebfe21a75f12f11f3afb",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。openai_responses_namespace.go 和基准存在，未证明移除命名空间时的分配次数或等价测试覆盖。",
+      "local_commit": "94081323ef2ae58bdd3601090fc928cb7054e01d",
+      "additional_commits": [],
+      "evidence": [
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "e7c587e14de55c286edc816fda2f18e550d58492",
+      "pr": [],
+      "net_diff_sha256": "16b586d7202eae9963b8594809377db0874286f9df2074c0a54e5d503b771e97",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。openai_responses_tool_schema.go 有兼容清洗，未证实全请求遍历已消除。",
+      "local_commit": "2f59fb25dfbddbe19758bacf9dd95aea68ab612f",
+      "additional_commits": [
+        "cbe0418fc8f6d550e82beadb0e6a358f17125363"
+      ],
+      "evidence": [
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "bcb22d4de855635ffb2827a610ecde0c846461f0",
+      "pr": [],
+      "net_diff_sha256": "f6fd0870ea1cd311b724ac5fc082a6663a21874d62ea59d39a34b81896475911",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。openai_gateway_request_body.go 有 parseRawJSONView。请求结束后大缓冲区释放未做内存验证。",
+      "local_commit": "76355b67bec514a16e575c133191b4251baa1b10",
+      "additional_commits": [
+        "6bb4d4423daf552c67c09a0a4b964986bf9e982d"
+      ],
+      "evidence": [
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "570d59e9ac0f32bf5caa51f0a1a72c60f40fbc01",
+      "pr": [],
+      "net_diff_sha256": "ed31577104eda4256dd9bc30f7504c84c6f8e740c00b44395e5cd3de6a0131f0",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。anthropic_models_list.go 按路由和元数据扩展长上下文别名，可关闭。保留本地组范围过滤。",
+      "local_commit": "43725e638c27400e956bfbf31f2f963480d20556",
+      "additional_commits": [
+        "4f6e6096ab9deedb3e00f307baf7efb79bf568fe"
+      ],
+      "evidence": [
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "f66984fc5df773522559396c4a7cda0a7a843f0e",
+      "pr": [],
+      "net_diff_sha256": "a501da6a125ab6e07777737c9adc352964aa3dc7752c90320354783062bb95a6",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。openai_images_responses.go 的 usageRaw 直接写入 JSON，未证实带换行的 usage 在所有 SSE 出口压成一行。",
+      "local_commit": "fa345614e8337e1cb013e594f416c62fdb75ff55",
+      "additional_commits": [
+        "ddc77a93d4449757f32be576ea2bc0b2db067090"
+      ],
+      "evidence": [
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "18c42a29d2edb2e314eef5115021fe33b7fa5af6",
+      "pr": [],
+      "net_diff_sha256": "642803c40aa7e60997b91f09310a87abfec2ebce7eb7a00ef2b7ef5daadb3cce",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。scheduler_cache.go 保留 AccountGroups 和 GroupIDs。旧缓存读取与紧凑行兼容仍需回归。",
+      "local_commit": "aa5ac8b1d01bd3276d75ba79f706ed1d4edb9930",
+      "additional_commits": [
+        "b5161c15149a7b0a881bd667253c7cc350362ad8"
+      ],
+      "evidence": [
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "77ba3346d1ae9aa3930dc1b347d05582e1bae93d",
+      "pr": [],
+      "net_diff_sha256": "111cf9c29d94f5bd5b9124ea635bfd7f36566ef56b2430efc79b05afffa92c53",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。openai_oauth_model_support_test.go 和 BulkEditAccountModal.spec.ts 有跨厂商过滤及透传设置。批量修改是否仅显式选择时生效需复核最终策略。",
+      "local_commit": "3938fcb49132b0e0900e887ca4ddef638051ee57",
+      "additional_commits": [
+        "0fd1e2b7b6f9b35d825d4724f801a9096a05c3a8"
+      ],
+      "evidence": [
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "3b95559788e2538450c6c06765ae508b9f146a7e",
+      "pr": [],
+      "net_diff_sha256": "9385bb558ffcfaa86b62b4108cddaaba439b7e4f3e5eaf3ee0577c8be3715512",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。openai_oauth_model_support_test.go 和 BulkEditAccountModal.spec.ts 有跨厂商过滤及透传设置。批量修改是否仅显式选择时生效需复核最终策略。",
+      "local_commit": "3938fcb49132b0e0900e887ca4ddef638051ee57",
+      "additional_commits": [
+        "0fd1e2b7b6f9b35d825d4724f801a9096a05c3a8"
+      ],
+      "evidence": [
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "75290a9f26e554db29bd06422f4dd5f2a196e7f0",
+      "pr": [],
+      "net_diff_sha256": "b71c267c187706e88e566b0c48e8bbf11b92c8ffe82ea5eec973b2b12d2eca7f",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。sampling.go 有拒绝温度的模型族表，未逐个验证账号测试发出的负载。",
+      "local_commit": "b2718e2b5dcb01b7f5b3111726c09caa38e9437d",
+      "additional_commits": [
+        "641d800587aa6b3633e359adecdec2f3c7b5bd58"
+      ],
+      "evidence": [
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "a4b72bef0977b9174fd4c3cc19a8ad055649145c",
+      "pr": [],
+      "net_diff_sha256": "5f23e7f45b3149aea4380dfc4ee9766401204631bdbd2540d4549fd15858640d",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。admin_service_create_user_test.go 有管理员创建配额测试。本地保留配置开关及仅注册生效的默认值。",
+      "local_commit": "d7c9064824da384d82d0563ccfdda175a03a08f1",
+      "additional_commits": [],
+      "evidence": [
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "44db3dd72b99467776be3db188be27767bc6b54d",
+      "pr": [],
+      "net_diff_sha256": "5d82476a99727ab0788763d9ba26d23d7b07931c0a2be24b4e9ccb3919e72838",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。gemini_messages_compat_service.go 处理末轮工具结果，gemini_tool_result_images_test.go 有断言。Antigravity 注释帧原样转发尚未确认。",
+      "local_commit": "1020152db90ca6e7674337378602bfa95caf870f",
+      "additional_commits": [
+        "4f7b911d73cfbf6c73d3ba5191468729ff336f06"
+      ],
+      "evidence": [
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "735bcb0573c9823880cf232db1dc670581ac77d4",
+      "pr": [],
+      "net_diff_sha256": "9fdb213dd2b826a0324d874fee79717cceb075f9afcab7beafbffeed5ee6dd3d",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。gemini_messages_compat_service.go 处理末轮工具结果，gemini_tool_result_images_test.go 有断言。Antigravity 注释帧原样转发尚未确认。",
+      "local_commit": "1020152db90ca6e7674337378602bfa95caf870f",
+      "additional_commits": [
+        "4f7b911d73cfbf6c73d3ba5191468729ff336f06"
+      ],
+      "evidence": [
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "e3872e16155f777f3a66b49523e447c386e6a1ff",
+      "pr": [],
+      "net_diff_sha256": "1caac40b1e8c06d1554d17b10fabe34b35782d3f5f7556e62c11e3655e8a9e6f",
+      "decision": "adaptation-under-review",
+      "reason": "codex_untrusted_context_test.go 覆盖 IDE 上下文、空输出和混合输入。",
+      "local_commit": "5434d5fae0a46d3677e1269ee52f54b1f90ffa89",
+      "additional_commits": [],
+      "evidence": [
+        "review227.md",
+        "codex-64.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "e52bc308bb280272baa35c83f6fd109e215aeb1a",
+      "pr": [],
+      "net_diff_sha256": "c8c394be0d0d1d2a0a7b4218d7ad417e0062e0f4f8f49eb10599a5363c0f318a",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。openai_gateway_request_body.go 有按轮 effort，openai_codex_model_metadata_test.go 有原生音频断言。未验证跨轮长连接。",
+      "local_commit": "76355b67bec514a16e575c133191b4251baa1b10",
+      "additional_commits": [
+        "4bfe0aa8f4e72dcd2976ae8fe2541f4f3cc1816c"
+      ],
+      "evidence": [
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "75de2de4802821f6dad801aa2bbb3639948b8f54",
+      "pr": [],
+      "net_diff_sha256": "3599529ff5aeccfd7786c03e869a7cf1ed60f53b93ef84a318039cc7b02e0f17",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。openai_gateway_request_body.go 有按轮 effort，openai_codex_model_metadata_test.go 有原生音频断言。未验证跨轮长连接。",
+      "local_commit": "76355b67bec514a16e575c133191b4251baa1b10",
+      "additional_commits": [
+        "4bfe0aa8f4e72dcd2976ae8fe2541f4f3cc1816c"
+      ],
+      "evidence": [
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "26e0be3392cdf7574f65491646b5f328b03eabef",
+      "pr": [],
+      "net_diff_sha256": "06795be63b3782de0078c98df7579842d3c53cbbc959f992a22b4e54b6f00024",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。openai_gateway_deepseek_anthropic_thinking_test.go 覆盖工具历史补 thinking 占位。未联调官方接口。",
+      "local_commit": "58841de9a6ffc9f074be02996b6d04fef7fa5fda",
+      "additional_commits": [],
+      "evidence": [
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "155b83badbbe4bad3b7ba42f7a4a5c38fec88aa3",
+      "pr": [],
+      "net_diff_sha256": "4901c384fb8c859579fa09bfeb041f80cb4b5bac1e0951e69589b2491938b56a",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。overview.ts 有 Ultrafast 提示和模型适用范围。未逐语言核对文案。",
+      "local_commit": "bba4e9b14b2c9a57916deb911930f1ca40cb52b0",
+      "additional_commits": [],
+      "evidence": [
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "92fd567a47b83d2fe589f113198bf5a6c606c7ee",
+      "pr": [],
+      "net_diff_sha256": "6b06c531f511ed5b728246dde932c5fa2aba0b16d05ff0bd434a5b65acf6a15c",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。grok_media.go 有媒体输入适配，未确认五张编辑来源及同步异步错误分类等价。",
+      "local_commit": "5580dd1b5b39bfe7de8d6e2c8ec009bfff6361eb",
+      "additional_commits": [
+        "672a61f66b9f936672c81997c34e641f545eac95"
+      ],
+      "evidence": [
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "fec3de4a73d99f579083673fe1f3991d25733e3a",
+      "pr": [],
+      "net_diff_sha256": "a9c3ff62c6442ae3c0757d66f671e1d86d6ea46dc2eeb468704a10f1d50597e0",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。chatcompletions_responses_bridge.go 有桥接适配，stop 透传与 Kimi 动态工具跨协议仍需专项验证。",
+      "local_commit": "ee8b32dc7e62e80bf9c8ba979423976b1792a199",
+      "additional_commits": [
+        "6bbe2b0e51ace1fc06f9401f703bc91cccaf8645"
+      ],
+      "evidence": [
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "4480cd90a42df239f83e0cc14033efd439128c6a",
+      "pr": [],
+      "net_diff_sha256": "9581d8fd82b57f48c302568778861d64ae656b818045bca6f585bd14373411a4",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。openai_images_test.go 有错误映射测试。尚未确认 408 切换与自定义错误码优先级。",
+      "local_commit": "e177d5f99f43723d33612e1d435930b12ee4217c",
+      "additional_commits": [
+        "39bf0756462c9ea23921d8e11819cbb9f6bf7be8"
+      ],
+      "evidence": [
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "3e190f7e057b1d9c1c1041b36d928f4413c3b2ca",
+      "pr": [],
+      "net_diff_sha256": "a28e97231dd97335db722c338f89e1d871f6e1e84c4ff1813bae83a0b705133e",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。gateway_systemone.go 支持模型改写和上游归因。未联调 TypeSafe。",
+      "local_commit": "1831936e89d13bc69b0183972c18b44603c4f1d3",
+      "additional_commits": [
+        "cc1c632bfa43057527f48ec105983eb66ea6fd0d"
+      ],
+      "evidence": [
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "2b67d1ede28a4175a4a3f4b2cdcafd6927bd2f21",
+      "pr": [],
+      "net_diff_sha256": "70d3728e5444bf816554178b6ce52bc39ec3d36241a1035f5df3a359ef864215",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。conflict.go 有嵌套冲突、深度、编码和 multipart 扩展名称处理。各入口是否全部接入尚未逐项验证。",
+      "local_commit": "b2718e2b5dcb01b7f5b3111726c09caa38e9437d",
+      "additional_commits": [],
+      "evidence": [
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "d270d6434f5c0dfeb13bd8584db3db09bb139189",
+      "pr": [],
+      "net_diff_sha256": "e31504443fc6abc24d1615fd82210d712d3d0354ed1138c7300f91027c409fef",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。conflict.go 有嵌套冲突、深度、编码和 multipart 扩展名称处理。各入口是否全部接入尚未逐项验证。",
+      "local_commit": "b2718e2b5dcb01b7f5b3111726c09caa38e9437d",
+      "additional_commits": [],
+      "evidence": [
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "ce86c1b3069382151908b39348233e19ee5d8d01",
+      "pr": [],
+      "net_diff_sha256": "6d7e49698443b398642c908d65dd52c521e2cebbbbe454545aee3c9d0d2db857",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。conflict.go 有嵌套冲突、深度、编码和 multipart 扩展名称处理。各入口是否全部接入尚未逐项验证。",
+      "local_commit": "b2718e2b5dcb01b7f5b3111726c09caa38e9437d",
+      "additional_commits": [],
+      "evidence": [
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "263a13f160a1f21ff0679a8b3b25ecc777c8095f",
+      "pr": [],
+      "net_diff_sha256": "827cd4f7e3bbdc8c163db24c561946307105470c3c9dadd4188b91e420958d5e",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。conflict.go 有嵌套冲突、深度、编码和 multipart 扩展名称处理。各入口是否全部接入尚未逐项验证。",
+      "local_commit": "b2718e2b5dcb01b7f5b3111726c09caa38e9437d",
+      "additional_commits": [],
+      "evidence": [
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "88d5a20b7381c1926fb4f38016c04de9aff62903",
+      "pr": [],
+      "net_diff_sha256": "026567e2cbcc1bb99575b1eea237d2055bb1829c595a3bf8ba27866c45a81514",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。conflict.go 有嵌套冲突、深度、编码和 multipart 扩展名称处理。各入口是否全部接入尚未逐项验证。",
+      "local_commit": "b2718e2b5dcb01b7f5b3111726c09caa38e9437d",
+      "additional_commits": [],
+      "evidence": [
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "a436766de3aff163e622d863aa7b3b6b1dc43b76",
+      "pr": [],
+      "net_diff_sha256": "fd036449819ec40c0edc44b4b5f74f494d9e8566bf2c290d112c7aff0fbcbe58",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。conflict.go 有嵌套冲突、深度、编码和 multipart 扩展名称处理。各入口是否全部接入尚未逐项验证。",
+      "local_commit": "b2718e2b5dcb01b7f5b3111726c09caa38e9437d",
+      "additional_commits": [],
+      "evidence": [
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "747d228a215fe8c6c6ac2c3d3937e6d530f8681e",
+      "pr": [],
+      "net_diff_sha256": "c08e2bc2df6836d4409b0c40a51d05a25c4d1bc4377ea07652f6b2a11fafb5e9",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。antigravity_bare429_scope.go 和两套裸 429 测试限制请求内重复冷却。未重跑多账号用例。",
+      "local_commit": "70a2cb15c6a6188db91d2b76e2ec955e40c0ecd4",
+      "additional_commits": [
+        "cf6ba5aadc3ed15a9cb8bb978d495b5a9ba528f5"
+      ],
+      "evidence": [
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "26b68da5c5f9a6e165d7abb04aadfdef2260a2c5",
+      "pr": [],
+      "net_diff_sha256": "13dea8c84ab2bd13186c4e47b05fdaae3167c5b1072f527fa70de5b42b426264",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。antigravity_bare429_scope.go 和两套裸 429 测试限制请求内重复冷却。未重跑多账号用例。",
+      "local_commit": "70a2cb15c6a6188db91d2b76e2ec955e40c0ecd4",
+      "additional_commits": [
+        "cf6ba5aadc3ed15a9cb8bb978d495b5a9ba528f5"
+      ],
+      "evidence": [
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "e0328a62acf0ecf55622c297069eec93cca045e5",
+      "pr": [],
+      "net_diff_sha256": "a43ba64a6d9d0ecf5798bf8f8677dc124a09769859ec57687d50ed9a5eef3a32",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。antigravity_bare429_scope.go 和两套裸 429 测试限制请求内重复冷却。未重跑多账号用例。",
+      "local_commit": "70a2cb15c6a6188db91d2b76e2ec955e40c0ecd4",
+      "additional_commits": [
+        "cf6ba5aadc3ed15a9cb8bb978d495b5a9ba528f5"
+      ],
+      "evidence": [
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "f2386f9b2d5712d920a5298884e75f6f29babbe9",
+      "pr": [],
+      "net_diff_sha256": "d0704acfe636e38afa1ed3bf2d1b75e34264c672c4beaef400ba0f7ce2ba3ef4",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。PlazaModelPricingTable.spec.ts 校验复制点击行的原始 ID。未做浏览器剪贴板验证。",
+      "local_commit": "6b54f8358a206b4a6696dd687d102820a24abf92",
+      "additional_commits": [],
+      "evidence": [
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "7ded9ffb46ee24b0b0fe9144ab0d7068affec126",
+      "pr": [],
+      "net_diff_sha256": "4ac935328067724b786ddd6f8f823043cd73d189d64d7a3308ef20b4c9810794",
+      "decision": "adaptation-under-review",
+      "reason": "静态定位，行为覆盖待验。antigravity_quota_fetcher.go 调用 FetchAvailableModels，需追踪实际转发端点和 daily 失败回退。",
+      "local_commit": "53f7a991915745e40a21596eeba9427b77d186c6",
+      "additional_commits": [
+        "e47cf46bcf849b67645de02a9c3f06168170abf7"
+      ],
+      "evidence": [
+        "review227.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
     }
   ],
   "notes": [

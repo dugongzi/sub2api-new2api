@@ -239,6 +239,12 @@ Windows 工作区使用 Docker Go 1.27.5 和 Node 24。以下命令退出码均�
 
 - 23fbfe1596 接入创建、编辑和批量开关。默认关闭，启用后允许配置白名单或映射来源名。前端 `node node_modules/vitest/vitest.mjs run BulkEditAccountModal.spec CreateAccountModal.spec EditAccountModal.spec --maxWorkers=3` 返回 172 passed，见 model-filter-62.log。修正翻译语法及行数后，vue-tsc --noEmit 和变更文件 ESLint 均返回 0。未实测窄屏浏览器。
 
+### 历史定位关联与后续轮策略
+
+- #216、#227 的 119 条已复核记录补充本地提交关联，全部维持 adaptation-under-review、diff_review_closed=false、capability_complete=false。该批仅定位实现与待验证边界，不能作为完整实现证明。剩余未关联项为 W 37、N 176。
+- Codex IDE 上下文在 5434d5fae0 已有覆盖。apicompat 的 Codex 定向测试返回 ok 0.014s，见 codex-64.log。此前 review227.md 的未找到描述已被此证据补充。
+- WebSocket 省略模型时继承已选择模型执行推理强度策略，Messages 回退沿用强制 Fast 策略。独立快照 09915d253c 加四文件专项返回 service 0.335s。未连接真实上游。
+
 ## 8. 最终验收清单
 
 勾选项已在相应源码检查点验证。日志记录工作目录、精确源码 SHA、命令、退出码、关键输出和环境。失败首次记录必须保留，基线存在的失败另列影响范围，不能记为 PASS。
