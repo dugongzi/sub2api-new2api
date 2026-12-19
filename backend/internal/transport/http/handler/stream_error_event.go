@@ -68,6 +68,13 @@ func writeResponsesFailedSSE(c *gin.Context, errType, message string) bool {
 	return writeResponsesFailedSSECode(c, mapResponsesErrorCode(errType), message)
 }
 
+func writeResponsesFailedSSEWithCode(c *gin.Context, errType, code, message string) bool {
+	if code == "" {
+		return writeResponsesFailedSSE(c, errType, message)
+	}
+	return writeResponsesFailedSSECode(c, code, message)
+}
+
 func writeResponsesFailedSSECode(c *gin.Context, code, message string) bool {
 	setSSEResponseHeaders(c)
 	flusher, ok := c.Writer.(http.Flusher)
