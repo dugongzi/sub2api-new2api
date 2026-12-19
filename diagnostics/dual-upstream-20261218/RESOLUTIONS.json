@@ -7701,6 +7701,254 @@
       ],
       "diff_review_closed": false,
       "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "96e0ea1c6a473a1ae0f6ca17b0f15993338869a4",
+      "pr": [],
+      "net_diff_sha256": "9094570789912bce42d6ff630a5e88d70440d88719c7e7c6b811852ae542bfa5",
+      "decision": "adaptation-under-review",
+      "reason": "Plaza passive monitoring and grouped metrics. Cross-node testing pending.",
+      "local_commit": "7fd3f9cbabd64095ab3e04568627364fc66fe4e1",
+      "additional_commits": [
+        "b8a6f6c8e67105851d6a574a358a85f5ae086b7b"
+      ],
+      "evidence": [
+        "README.md",
+        "review271.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "e7d20af5192c9bae45945038e373db8b1a782caf",
+      "pr": [],
+      "net_diff_sha256": "0675e22a41c13e08cd547de1481246ccbc1dbe088a025068635574f37c088b12",
+      "decision": "adaptation-under-review",
+      "reason": "Plaza passive monitoring and grouped metrics. Cross-node testing pending.",
+      "local_commit": "7fd3f9cbabd64095ab3e04568627364fc66fe4e1",
+      "additional_commits": [
+        "b8a6f6c8e67105851d6a574a358a85f5ae086b7b"
+      ],
+      "evidence": [
+        "README.md",
+        "review271.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "fc705fec687df60b412bf7c0ca0a3754b6497ca0",
+      "pr": [],
+      "net_diff_sha256": "c5f6d852496c9d9f5eeaca9f5bd4efe4e5e5d44bcae5c5a108e8d818ad05e6e3",
+      "decision": "adaptation-under-review",
+      "reason": "Plaza passive monitoring and grouped metrics. Cross-node testing pending.",
+      "local_commit": "7fd3f9cbabd64095ab3e04568627364fc66fe4e1",
+      "additional_commits": [
+        "b8a6f6c8e67105851d6a574a358a85f5ae086b7b"
+      ],
+      "evidence": [
+        "README.md",
+        "review271.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "7356340e9febf206150b935cccddad14aa1c2bfa",
+      "pr": [],
+      "net_diff_sha256": "ae64f4f9324fb9b62b83a7a8c0ca33d99cde35a6c75e354286937999417976b2",
+      "decision": "adaptation-under-review",
+      "reason": "Plaza passive monitoring and grouped metrics. Cross-node testing pending.",
+      "local_commit": "7fd3f9cbabd64095ab3e04568627364fc66fe4e1",
+      "additional_commits": [
+        "b8a6f6c8e67105851d6a574a358a85f5ae086b7b"
+      ],
+      "evidence": [
+        "README.md",
+        "review271.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "272aba9f84781cc3eb2aeedd4d03938cbc5e992b",
+      "pr": [],
+      "net_diff_sha256": "62500208b05d31c58868c11f5acfa339fc9af0ae647ad38f8e9b8ee4fcd4ec99",
+      "decision": "adaptation-under-review",
+      "reason": "Plaza passive monitoring and grouped metrics. Cross-node testing pending.",
+      "local_commit": "7fd3f9cbabd64095ab3e04568627364fc66fe4e1",
+      "additional_commits": [
+        "b8a6f6c8e67105851d6a574a358a85f5ae086b7b"
+      ],
+      "evidence": [
+        "README.md",
+        "review271.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "e44013cccb0a1d1826ca52c0ae673290392325fd",
+      "pr": [],
+      "net_diff_sha256": "fc4847fad910cdf7a39136bb6adcd14ecd6fbefd59cfa8f3025c72905b0251e2",
+      "decision": "adaptation-under-review",
+      "reason": "Plaza passive monitoring and grouped metrics. Cross-node testing pending.",
+      "local_commit": "7fd3f9cbabd64095ab3e04568627364fc66fe4e1",
+      "additional_commits": [
+        "b8a6f6c8e67105851d6a574a358a85f5ae086b7b"
+      ],
+      "evidence": [
+        "README.md",
+        "review271.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "6d147bb4b749abc2ce30cb4e434acad325401a01",
+      "pr": [],
+      "net_diff_sha256": "0ac34592245405295645f7fa33218b921394400da2ddb7a2e4b06a37e41f63cd",
+      "decision": "adaptation-under-review",
+      "reason": "Plaza passive monitoring and grouped metrics. Cross-node testing pending.",
+      "local_commit": "7fd3f9cbabd64095ab3e04568627364fc66fe4e1",
+      "additional_commits": [
+        "b8a6f6c8e67105851d6a574a358a85f5ae086b7b"
+      ],
+      "evidence": [
+        "README.md",
+        "review271.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "d91cb72f2170cbe63f5fb8310ca456fb47b6bcb6",
+      "pr": [],
+      "net_diff_sha256": "628237e161b4b05d41a6097732f56c6dad7c1fc96737190712018d9a66400a0f",
+      "decision": "adaptation-under-review",
+      "reason": "Plaza passive monitoring and grouped metrics. Cross-node testing pending.",
+      "local_commit": "7fd3f9cbabd64095ab3e04568627364fc66fe4e1",
+      "additional_commits": [
+        "b8a6f6c8e67105851d6a574a358a85f5ae086b7b"
+      ],
+      "evidence": [
+        "README.md",
+        "review271.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "ec52cbe9f8b47e0fc85a4f03bb46453e39892178",
+      "pr": [],
+      "net_diff_sha256": "402825253f14e99ac94efff21e43dfe8a89896ff00ca820aeea9f42134c9100e",
+      "decision": "adaptation-under-review",
+      "reason": "Plaza passive monitoring and grouped metrics. Cross-node testing pending.",
+      "local_commit": "7fd3f9cbabd64095ab3e04568627364fc66fe4e1",
+      "additional_commits": [
+        "b8a6f6c8e67105851d6a574a358a85f5ae086b7b"
+      ],
+      "evidence": [
+        "README.md",
+        "review271.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "d3385734a8da45402772dcc784d8a9b34a660609",
+      "pr": [],
+      "net_diff_sha256": "54c456e85562c143056e4f6dfbcdde09605f0f7acd8488e0685ec716978d2b89",
+      "decision": "adaptation-under-review",
+      "reason": "Plaza passive monitoring and grouped metrics. Cross-node testing pending.",
+      "local_commit": "7fd3f9cbabd64095ab3e04568627364fc66fe4e1",
+      "additional_commits": [
+        "b8a6f6c8e67105851d6a574a358a85f5ae086b7b"
+      ],
+      "evidence": [
+        "README.md",
+        "review271.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "93ee854387a8461ad3fc5e32a49f9301e0235ed9",
+      "pr": [],
+      "net_diff_sha256": "c6042917ce228c2c33e46789f3983b56a5363295051700c85dfb02a8b7db9aaa",
+      "decision": "adaptation-under-review",
+      "reason": "Plaza passive monitoring and grouped metrics. Cross-node testing pending.",
+      "local_commit": "7fd3f9cbabd64095ab3e04568627364fc66fe4e1",
+      "additional_commits": [
+        "b8a6f6c8e67105851d6a574a358a85f5ae086b7b"
+      ],
+      "evidence": [
+        "README.md",
+        "review271.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "b90204ce447f19556f356d66b6d5d9fdf370f8c3",
+      "pr": [],
+      "net_diff_sha256": "dc82b07a6e08a05bc32101542179a8eb024f16328060a98fab9b389b13e226bd",
+      "decision": "adaptation-under-review",
+      "reason": "Plaza passive monitoring and grouped metrics. Cross-node testing pending.",
+      "local_commit": "7fd3f9cbabd64095ab3e04568627364fc66fe4e1",
+      "additional_commits": [
+        "b8a6f6c8e67105851d6a574a358a85f5ae086b7b"
+      ],
+      "evidence": [
+        "README.md",
+        "review271.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "04f5c20d791c50729788fb40cce264a9fce3b25c",
+      "pr": [],
+      "net_diff_sha256": "013ece83a7756d40d2fe997d62c3c92932ebd7a26d6934d5147fac218354a77d",
+      "decision": "adaptation-under-review",
+      "reason": "Shared pump and selected bounded readers. Remaining stream paths under review.",
+      "local_commit": "40e5d6b962bbc80b8ae0b5e58de7f23ea9bc50d4",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review271.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "9a1432a328d78b8fd0ba5a88bb8119acda803486",
+      "pr": [],
+      "net_diff_sha256": "eecf1ddf6ed7ad84926c8ac10e1206227dc78378a0a61cb12faf4289fe7a7975",
+      "decision": "adaptation-under-review",
+      "reason": "Shared pump and selected bounded readers. Remaining stream paths under review.",
+      "local_commit": "40e5d6b962bbc80b8ae0b5e58de7f23ea9bc50d4",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review271.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
     }
   ],
   "notes": [
