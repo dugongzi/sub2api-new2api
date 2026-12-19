@@ -235,6 +235,10 @@ Windows 工作区使用 Docker Go 1.27.5 和 Node 24。以下命令退出码均�
 - [#217 和 #220](review217.md) 中 b4e9dc874f 的 SchedulerMetadataAccount 测试 ok 0.053s。透传模型过滤的管理端仍待补齐。
 - [#240 和 #257](review240.md) 的时间点计价与缓存分桶见 a890d08ebb。f2ce937156 补齐 SSE 心跳后错误回写和 Grok 错误码。首次编译发现测试引用不存在的上游函数，后续修正 Sol 价卡别名测试及扁平拒绝识别。合并专项 `go test -tags=unit -p 1 ./internal/application/service -run 'GatewayForwardErrorAfterKeepalive|Grok|Upstream|AccountStats|CacheWrite|MessagesCache|CodexVideo|ModelNotFound' -count=1` 返回 ok 14.968s，见 recover-59.log。未覆盖所有后续变更的全量验收。
 
+### 透传模型过滤
+
+- 23fbfe1596 接入创建、编辑和批量开关。默认关闭，启用后允许配置白名单或映射来源名。前端 `node node_modules/vitest/vitest.mjs run BulkEditAccountModal.spec CreateAccountModal.spec EditAccountModal.spec --maxWorkers=3` 返回 172 passed，见 model-filter-62.log。修正翻译语法及行数后，vue-tsc --noEmit 和变更文件 ESLint 均返回 0。未实测窄屏浏览器。
+
 ## 8. 最终验收清单
 
 勾选项已在相应源码检查点验证。日志记录工作目录、精确源码 SHA、命令、退出码、关键输出和环境。失败首次记录必须保留，基线存在的失败另列影响范围，不能记为 PASS。

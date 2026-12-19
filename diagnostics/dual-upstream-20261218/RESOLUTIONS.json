@@ -5233,6 +5233,44 @@
       ],
       "diff_review_closed": false,
       "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "9d5fb150b9fd8b0febed777da618b17cdf9f876c",
+      "pr": [],
+      "net_diff_sha256": "dc4bc4f1372ef4c6c8c03e57de2891083420335e2e536fd6b47c47d4eb0e98db",
+      "decision": "adaptation-under-review",
+      "reason": "Create, edit and bulk filtering controls with wrapping text and scheduler metadata. Narrow viewport not visually verified.",
+      "local_commit": "23fbfe15961254c461deb319dce13724db431d7d",
+      "additional_commits": [
+        "b4e9dc874fd10f8264b924d584d86af51e429207"
+      ],
+      "evidence": [
+        "README.md",
+        "review217.md",
+        "model-filter-62.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "b3ab8cccd7688f8fd2f0dadb8aea80d5ebcee7b3",
+      "pr": [],
+      "net_diff_sha256": "b4127b3bc351e43b13deeb56b382ff4408491e835e6dc276aa67ff617948b9e8",
+      "decision": "adaptation-under-review",
+      "reason": "Create, edit and bulk filtering controls with wrapping text and scheduler metadata. Narrow viewport not visually verified.",
+      "local_commit": "23fbfe15961254c461deb319dce13724db431d7d",
+      "additional_commits": [
+        "b4e9dc874fd10f8264b924d584d86af51e429207"
+      ],
+      "evidence": [
+        "README.md",
+        "review217.md",
+        "model-filter-62.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
     }
   ],
   "notes": [
