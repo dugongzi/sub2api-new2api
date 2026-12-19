@@ -4,7 +4,6 @@ import (
 	"bufio"
 	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -19,6 +18,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/tidwall/gjson"
 	"go.uber.org/zap"
+
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/jsonx"
 )
 
 // anthropicCompatDisconnectDrainInterval 是 gateway.stream_data_interval_timeout
@@ -254,7 +255,7 @@ func finishAnthropicCompatStreamFailure(c *gin.Context, writerSizeBeforeStream i
 // writeAnthropicCompatCCStreamFailure 向 Chat Completions 流写出终止错误帧，
 // 并标记响应已提交，handler 不再追加兜底错误。
 func writeAnthropicCompatCCStreamFailure(c *gin.Context, failure *anthropicCompatStreamFailure) {
-	payload, _ := json.Marshal(map[string]any{
+	payload, _ := jsonx.Marshal(map[string]any{
 		"error": map[string]string{
 			"type":    failure.errType,
 			"message": failure.message,
@@ -285,7 +286,7 @@ func writeAnthropicCompatResponsesStreamFailure(c *gin.Context, state *apicompat
 		},
 	}
 	state.SequenceNumber++
-	payload, err := json.Marshal(evt)
+	payload, err := jsonx.Marshal(evt)
 	if err != nil {
 		return
 	}

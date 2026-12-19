@@ -1,7 +1,6 @@
 package service
 
 import (
-	"encoding/json"
 	"io"
 	"log/slog"
 	"net/http"
@@ -9,6 +8,8 @@ import (
 	"strings"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/modules/modelcatalog"
+
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/jsonx"
 )
 
 const clineRecommendedModelsURL = "https://api.cline.bot/api/v1/ai/cline/recommended-models"
@@ -61,7 +62,7 @@ func (s *AccountTestService) clineModelIDs(listReq *http.Request, account *Accou
 		ClinePass []clineRecommendedModel `json:"clinePass"`
 		Free      []clineRecommendedModel `json:"free"`
 	}
-	if json.Unmarshal(body, &payload) != nil {
+	if jsonx.Unmarshal(body, &payload) != nil {
 		return models
 	}
 	if len(payload.ClinePass)+len(payload.Free) > modelcatalog.MaxModels {

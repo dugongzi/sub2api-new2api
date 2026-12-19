@@ -11,7 +11,6 @@ package service
 import (
 	"bufio"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -25,6 +24,8 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/tidwall/gjson"
 	"go.uber.org/zap"
+
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/jsonx"
 )
 
 // forwardResponsesViaNativeAnthropic serves OpenAI /v1/responses clients through
@@ -52,7 +53,7 @@ func (s *OpenAIGatewayService) forwardResponsesViaNativeAnthropic(
 
 	// 2. Parse Responses request
 	var responsesReq apicompat.ResponsesRequest
-	if err := json.Unmarshal(adaptedBody, &responsesReq); err != nil {
+	if err := jsonx.Unmarshal(adaptedBody, &responsesReq); err != nil {
 		writeResponsesError(c, http.StatusBadRequest, "invalid_request_error", "Failed to parse request body")
 		return nil, fmt.Errorf("parse responses request: %w", err)
 	}
@@ -91,7 +92,7 @@ func (s *OpenAIGatewayService) forwardResponsesViaNativeAnthropic(
 		zap.Bool("client_stream", clientStream),
 	)
 
-	anthropicBody, err := json.Marshal(anthropicReq)
+	anthropicBody, err := jsonx.Marshal(anthropicReq)
 	if err != nil {
 		return nil, fmt.Errorf("marshal anthropic request: %w", err)
 	}
@@ -233,7 +234,7 @@ func (s *OpenAIGatewayService) handleResponsesBufferedFromNativeAnthropic(
 		}
 
 		var event apicompat.AnthropicStreamEvent
-		if err := json.Unmarshal([]byte(payload), &event); err != nil {
+		if err := jsonx.Unmarshal([]byte(payload), &event); err != nil {
 			continue
 		}
 
@@ -320,7 +321,7 @@ func (s *OpenAIGatewayService) handleResponsesBufferedFromNativeAnthropic(
 	}
 	// 非流式响应必须是 application/json（上游被强制流式，透传头会污染）。
 	c.Writer.Header().Set("Content-Type", "application/json; charset=utf-8")
-	if respBytes, err := json.Marshal(responsesResp); err == nil {
+	if respBytes, err := jsonx.Marshal(responsesResp); err == nil {
 		respBytes = reverseToolNamesIfPresent(c, respBytes)
 		respBytes, _, err = apicompat.RestoreResponsesClientToolPayload(respBytes, clientToolMapping)
 		if err != nil {
@@ -456,7 +457,7 @@ func (s *OpenAIGatewayService) handleResponsesStreamingFromNativeAnthropic(
 			return
 		}
 		for _, evt := range events {
-			payload, err := json.Marshal(evt)
+			payload, err := jsonx.Marshal(evt)
 			if err != nil {
 				continue
 			}
@@ -507,7 +508,7 @@ func (s *OpenAIGatewayService) handleResponsesStreamingFromNativeAnthropic(
 		}
 
 		var event apicompat.AnthropicStreamEvent
-		if err := json.Unmarshal([]byte(payload), &event); err != nil {
+		if err := jsonx.Unmarshal([]byte(payload), &event); err != nil {
 			continue
 		}
 
@@ -536,7 +537,7 @@ func (s *OpenAIGatewayService) handleResponsesStreamingFromNativeAnthropic(
 	if finalEvents := apicompat.FinalizeAnthropicResponsesStream(state); len(finalEvents) > 0 && !clientDisconnected {
 		wrote := false
 		for _, evt := range finalEvents {
-			payload, err := json.Marshal(evt)
+			payload, err := jsonx.Marshal(evt)
 			if err != nil {
 				continue
 			}

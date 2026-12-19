@@ -7,6 +7,8 @@ package apicompat
 import (
 	"bytes"
 	"encoding/json"
+
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/jsonx"
 )
 
 // ---------------------------------------------------------------------------
@@ -100,7 +102,7 @@ func (b AnthropicContentBlock) MarshalJSON() ([]byte, error) {
 
 	switch b.Type {
 	case "text":
-		return json.Marshal(struct {
+		return jsonx.Marshal(struct {
 			Text string `json:"text"`
 			anthropicContentBlock
 		}{Text: b.Text, anthropicContentBlock: anthropicContentBlock(b)})
@@ -108,13 +110,13 @@ func (b AnthropicContentBlock) MarshalJSON() ([]byte, error) {
 		// Anthropic always sends `signature` on thinking blocks (empty on
 		// content_block_start); strict clients such as Grok Build reject the
 		// block with "missing field `signature`" when the key is absent.
-		return json.Marshal(struct {
+		return jsonx.Marshal(struct {
 			Thinking  string `json:"thinking"`
 			Signature string `json:"signature"`
 			anthropicContentBlock
 		}{Thinking: b.Thinking, Signature: b.Signature, anthropicContentBlock: anthropicContentBlock(b)})
 	default:
-		return json.Marshal(base)
+		return jsonx.Marshal(base)
 	}
 }
 
@@ -181,7 +183,7 @@ func (details *AnthropicPromptTokensDetails) UnmarshalJSON(data []byte) error {
 	var decoded struct {
 		CachedTokens *int `json:"cached_tokens"`
 	}
-	if err := json.Unmarshal(data, &decoded); err != nil {
+	if err := jsonx.UnmarshalNested(data, &decoded); err != nil {
 		return err
 	}
 	*details = AnthropicPromptTokensDetails{}
@@ -197,7 +199,7 @@ func (details AnthropicPromptTokensDetails) MarshalJSON() ([]byte, error) {
 	if details.CachedTokensPresent || details.CachedTokens != 0 {
 		cachedTokens = &details.CachedTokens
 	}
-	return json.Marshal(struct {
+	return jsonx.Marshal(struct {
 		CachedTokens *int `json:"cached_tokens,omitempty"`
 	}{CachedTokens: cachedTokens})
 }
@@ -212,7 +214,7 @@ type AnthropicCacheCreation struct {
 
 func (creation *AnthropicCacheCreation) UnmarshalJSON(data []byte) error {
 	var decoded map[string]json.RawMessage
-	if err := json.Unmarshal(data, &decoded); err != nil {
+	if err := jsonx.UnmarshalNested(data, &decoded); err != nil {
 		return err
 	}
 	*creation = AnthropicCacheCreation{}
@@ -298,7 +300,7 @@ func (usage *AnthropicUsage) UnmarshalJSON(data []byte) error {
 		CacheReadInputTokens     *int `json:"cache_read_input_tokens"`
 		CachedTokens             *int `json:"cached_tokens"`
 	}
-	if err := json.Unmarshal(data, &decoded); err != nil {
+	if err := jsonx.UnmarshalNested(data, &decoded); err != nil {
 		return err
 	}
 	*usage = AnthropicUsage(decoded.usageAlias)
@@ -332,7 +334,7 @@ func (usage AnthropicUsage) MarshalJSON() ([]byte, error) {
 	if usage.CachedTokensPresent || usage.CachedTokens != 0 {
 		cachedTokens = &usage.CachedTokens
 	}
-	return json.Marshal(struct {
+	return jsonx.Marshal(struct {
 		InputTokens              int                           `json:"input_tokens"`
 		OutputTokens             int                           `json:"output_tokens"`
 		CacheCreationInputTokens *int                          `json:"cache_creation_input_tokens,omitempty"`
@@ -467,7 +469,7 @@ func (i *ResponsesInputItem) UnmarshalJSON(data []byte) error {
 
 	*i = ResponsesInputItem{}
 	wire.alias = (*alias)(i)
-	if err := json.Unmarshal(data, &wire); err != nil {
+	if err := jsonx.UnmarshalNested(data, &wire); err != nil {
 		return err
 	}
 
@@ -481,7 +483,7 @@ func (i *ResponsesInputItem) UnmarshalJSON(data []byte) error {
 	if len(output) == 0 || bytes.Equal(output, []byte("null")) {
 		return nil
 	}
-	if err := json.Unmarshal(output, &i.Output); err == nil {
+	if err := jsonx.UnmarshalNested(output, &i.Output); err == nil {
 		return nil
 	}
 
@@ -528,13 +530,13 @@ type ResponsesTool struct {
 // UnmarshalJSON 容忍字符串形式的工具声明：codex 会以 "name" 简写声明 custom 工具，
 func (t *ResponsesTool) UnmarshalJSON(data []byte) error {
 	var name string
-	if err := json.Unmarshal(data, &name); err == nil {
+	if err := jsonx.UnmarshalNested(data, &name); err == nil {
 		*t = ResponsesTool{Type: "custom", Name: name}
 		return nil
 	}
 	type alias ResponsesTool
 	var a alias
-	if err := json.Unmarshal(data, &a); err != nil {
+	if err := jsonx.UnmarshalNested(data, &a); err != nil {
 		return err
 	}
 	*t = ResponsesTool(a)
@@ -611,10 +613,10 @@ type ResponsesOutput struct {
 // streamed representation. Other output types retain their default encoding.
 func (o ResponsesOutput) MarshalJSON() ([]byte, error) {
 	if o.Type == "message" || o.Type == "tool_search_call" {
-		return json.Marshal(responsesItemWire(&o))
+		return jsonx.Marshal(responsesItemWire(&o))
 	}
 	type responsesOutputAlias ResponsesOutput
-	return json.Marshal(responsesOutputAlias(o))
+	return jsonx.Marshal(responsesOutputAlias(o))
 }
 
 // UnmarshalJSON accepts both the Responses function-call string form and the
@@ -626,12 +628,12 @@ func (o *ResponsesOutput) UnmarshalJSON(data []byte) error {
 	var kind struct {
 		Type string `json:"type"`
 	}
-	if err := json.Unmarshal(data, &kind); err != nil {
+	if err := jsonx.UnmarshalNested(data, &kind); err != nil {
 		return err
 	}
 	if kind.Type != "tool_search_call" {
 		var decoded responsesOutputAlias
-		if err := json.Unmarshal(data, &decoded); err != nil {
+		if err := jsonx.UnmarshalNested(data, &decoded); err != nil {
 			return err
 		}
 		*o = ResponsesOutput(decoded)
@@ -639,18 +641,18 @@ func (o *ResponsesOutput) UnmarshalJSON(data []byte) error {
 	}
 
 	var fields map[string]json.RawMessage
-	if err := json.Unmarshal(data, &fields); err != nil {
+	if err := jsonx.UnmarshalNested(data, &fields); err != nil {
 		return err
 	}
 	arguments, hasArguments := fields["arguments"]
 	delete(fields, "arguments")
-	normalized, err := json.Marshal(fields)
+	normalized, err := jsonx.Marshal(fields)
 	if err != nil {
 		return err
 	}
 
 	var decoded responsesOutputAlias
-	if err := json.Unmarshal(normalized, &decoded); err != nil {
+	if err := jsonx.UnmarshalNested(normalized, &decoded); err != nil {
 		return err
 	}
 	*o = ResponsesOutput(decoded)
@@ -659,7 +661,7 @@ func (o *ResponsesOutput) UnmarshalJSON(data []byte) error {
 	}
 
 	var argumentString string
-	if err := json.Unmarshal(arguments, &argumentString); err == nil {
+	if err := jsonx.UnmarshalNested(arguments, &argumentString); err == nil {
 		o.Arguments = argumentString
 	} else {
 		o.Arguments = string(arguments)
@@ -715,14 +717,14 @@ func (u *ResponsesUsage) UnmarshalJSON(data []byte) error {
 		PromptTokensDetails     *ResponsesInputTokensDetails  `json:"prompt_tokens_details,omitempty"`
 		CompletionTokensDetails *ResponsesOutputTokensDetails `json:"completion_tokens_details,omitempty"`
 	}
-	if err := json.Unmarshal(data, &aux); err != nil {
+	if err := jsonx.UnmarshalNested(data, &aux); err != nil {
 		return err
 	}
 	var nestedPresence struct {
 		InputTokensDetails  *cacheTokenPresence `json:"input_tokens_details"`
 		PromptTokensDetails *cacheTokenPresence `json:"prompt_tokens_details"`
 	}
-	if err := json.Unmarshal(data, &nestedPresence); err != nil {
+	if err := jsonx.UnmarshalNested(data, &nestedPresence); err != nil {
 		return err
 	}
 	*u = ResponsesUsage(aux.responsesUsageAlias)
@@ -1015,12 +1017,12 @@ func (details *ChatTokenDetails) UnmarshalJSON(data []byte) error {
 		detailsAlias
 		CacheWriteTokens json.RawMessage `json:"cache_write_tokens"`
 	}
-	if err := json.Unmarshal(data, &decoded); err != nil {
+	if err := jsonx.UnmarshalNested(data, &decoded); err != nil {
 		return err
 	}
 	*details = ChatTokenDetails(decoded.detailsAlias)
 	if len(decoded.CacheWriteTokens) != 0 {
-		if err := json.Unmarshal(decoded.CacheWriteTokens, &details.CacheWriteTokens); err != nil {
+		if err := jsonx.UnmarshalNested(decoded.CacheWriteTokens, &details.CacheWriteTokens); err != nil {
 			return err
 		}
 		details.cacheWriteTokensPresent = true
@@ -1034,7 +1036,7 @@ func (details ChatTokenDetails) MarshalJSON() ([]byte, error) {
 	if details.cacheWriteTokensPresent || details.CacheWriteTokens != 0 {
 		cacheWriteTokens = &details.CacheWriteTokens
 	}
-	return json.Marshal(struct {
+	return jsonx.Marshal(struct {
 		detailsAlias
 		CacheWriteTokens *int `json:"cache_write_tokens,omitempty"`
 	}{detailsAlias: detailsAlias(details), CacheWriteTokens: cacheWriteTokens})

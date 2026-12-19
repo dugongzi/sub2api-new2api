@@ -2,7 +2,6 @@ package service
 
 import (
 	"bufio"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -13,6 +12,8 @@ import (
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/antigravity"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/logger"
 	"github.com/gin-gonic/gin"
+
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/jsonx"
 )
 
 // collectClaudeStreamResponse collects a Gemini stream for a non-streaming
@@ -153,7 +154,7 @@ func (s *AntigravityGatewayService) collectClaudeStreamResponseWithLimitsAndObse
 			observer.ObserveGemini(inner)
 
 			var parsed map[string]any
-			if err := json.Unmarshal(inner, &parsed); err != nil {
+			if err := jsonx.Unmarshal(inner, &parsed); err != nil {
 				continue
 			}
 			// A terminal error can have no parts or be followed by usage-only frames.
@@ -216,7 +217,7 @@ func (s *AntigravityGatewayService) finishCollectedClaudeStream(
 	if len(collectedParts) > 0 {
 		finalResponse = mergeCollectedPartsToResponse(finalResponse, collectedParts)
 	}
-	geminiBody, err := json.Marshal(finalResponse)
+	geminiBody, err := jsonx.Marshal(finalResponse)
 	if err != nil {
 		return nil, nil, fmt.Errorf("failed to marshal gemini response: %w", err)
 	}

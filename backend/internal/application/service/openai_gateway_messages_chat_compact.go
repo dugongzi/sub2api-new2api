@@ -2,7 +2,6 @@ package service
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -14,6 +13,8 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
+
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/jsonx"
 )
 
 // forwardAnthropicCompactViaRawChatCompletions handles Claude Code's client
@@ -165,15 +166,15 @@ func (s *OpenAIGatewayService) runAnthropicCompactChatRequest(
 	maxOutputTokens int,
 ) (*apicompat.ChatCompletionsResponse, OpenAIUsage, string, error) {
 	maxTokens := maxOutputTokens
-	systemContent, err := json.Marshal(instructions)
+	systemContent, err := jsonx.Marshal(instructions)
 	if err != nil {
 		return nil, OpenAIUsage{}, "", err
 	}
-	userContent, err := json.Marshal(userText)
+	userContent, err := jsonx.Marshal(userText)
 	if err != nil {
 		return nil, OpenAIUsage{}, "", err
 	}
-	body, err := json.Marshal(&apicompat.ChatCompletionsRequest{
+	body, err := jsonx.Marshal(&apicompat.ChatCompletionsRequest{
 		Model: model,
 		Messages: []apicompat.ChatMessage{
 			{Role: "system", Content: systemContent},
@@ -208,7 +209,7 @@ func (s *OpenAIGatewayService) runAnthropicCompactChatRequest(
 		return nil, OpenAIUsage{}, requestID, fmt.Errorf("read compact chat response: %w", err)
 	}
 	var chatResp apicompat.ChatCompletionsResponse
-	if err := json.Unmarshal(respBody, &chatResp); err != nil {
+	if err := jsonx.Unmarshal(respBody, &chatResp); err != nil {
 		return nil, OpenAIUsage{}, requestID, fmt.Errorf("parse compact chat response: %w", err)
 	}
 	usage, _ := extractOpenAIUsageFromJSONBytes(respBody)

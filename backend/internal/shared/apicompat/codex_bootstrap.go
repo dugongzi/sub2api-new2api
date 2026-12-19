@@ -8,6 +8,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/jsonx"
 )
 
 const (
@@ -131,7 +133,7 @@ func NormalizeCodexTaskBootstrap(body []byte) ([]byte, string, bool) {
 	if !changed {
 		return body, "", false
 	}
-	normalized, err := json.Marshal(request)
+	normalized, err := jsonx.Marshal(request)
 	if err != nil {
 		return body, "", false
 	}

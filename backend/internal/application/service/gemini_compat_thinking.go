@@ -8,6 +8,8 @@ import (
 
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
+
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/jsonx"
 )
 
 type geminiThinkingParam int
@@ -167,7 +169,7 @@ func applyGeminiCompatThinkingConfig(geminiReq, claudeBody []byte, upstreamModel
 	intent := parseClaudeThinkingIntent(claudeBody)
 	thinking := make(map[string]any, 2)
 	if existing := gjson.GetBytes(geminiReq, "generationConfig.thinkingConfig"); existing.IsObject() {
-		if err := json.Unmarshal([]byte(existing.Raw), &thinking); err != nil {
+		if err := jsonx.Unmarshal([]byte(existing.Raw), &thinking); err != nil {
 			return geminiReq
 		}
 	}
@@ -230,7 +232,7 @@ func isGeminiThoughtPart(part map[string]any) bool {
 
 func dropClaudeHistoryThinkingBlocks(claudeBody []byte) []byte {
 	var req map[string]any
-	if err := json.Unmarshal(claudeBody, &req); err != nil {
+	if err := jsonx.Unmarshal(claudeBody, &req); err != nil {
 		return claudeBody
 	}
 	messages, ok := req["messages"].([]any)
@@ -285,7 +287,7 @@ func dropClaudeHistoryThinkingBlocks(claudeBody []byte) []byte {
 		return claudeBody
 	}
 	req["messages"] = kept
-	out, err := json.Marshal(req)
+	out, err := jsonx.Marshal(req)
 	if err != nil {
 		return claudeBody
 	}
@@ -297,7 +299,7 @@ func dropChatReasoningContentParts(content json.RawMessage) json.RawMessage {
 		return content
 	}
 	var parts []json.RawMessage
-	if err := json.Unmarshal(content, &parts); err != nil {
+	if err := jsonx.Unmarshal(content, &parts); err != nil {
 		return content
 	}
 	kept := make([]json.RawMessage, 0, len(parts))
@@ -311,7 +313,7 @@ func dropChatReasoningContentParts(content json.RawMessage) json.RawMessage {
 	if len(kept) == len(parts) {
 		return content
 	}
-	out, err := json.Marshal(kept)
+	out, err := jsonx.Marshal(kept)
 	if err != nil {
 		return content
 	}

@@ -2,7 +2,6 @@ package service
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -17,6 +16,8 @@ import (
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/responseheaders"
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
+
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/jsonx"
 )
 
 const OpenAIResponsesToolsUnsupportedReason GatewayFailureReason = "openai_responses_tools_unsupported"
@@ -32,7 +33,7 @@ func (s *OpenAIGatewayService) forwardResponsesViaRawChatCompletions(
 ) (*OpenAIForwardResult, error) {
 
 	var responsesReq apicompat.ResponsesRequest
-	if err := json.Unmarshal(body, &responsesReq); err != nil {
+	if err := jsonx.Unmarshal(body, &responsesReq); err != nil {
 		writeOpenAIResponsesFallbackError(c, http.StatusBadRequest, "invalid_request_error", "Failed to parse request body")
 		return nil, fmt.Errorf("parse responses request: %w", err)
 	}
@@ -51,7 +52,7 @@ func (s *OpenAIGatewayService) forwardResponsesViaRawChatCompletions(
 		body = rewrittenBody
 		compactRequest = true
 		compactClientStream = requestedStream
-		if err := json.Unmarshal(body, &responsesReq); err != nil {
+		if err := jsonx.Unmarshal(body, &responsesReq); err != nil {
 			writeOpenAIResponsesFallbackError(c, http.StatusBadRequest, "invalid_request_error", "Failed to parse rewritten request body")
 			return nil, fmt.Errorf("parse rewritten responses request: %w", err)
 		}
@@ -62,7 +63,7 @@ func (s *OpenAIGatewayService) forwardResponsesViaRawChatCompletions(
 			return nil, fmt.Errorf("rewrite compact-compatible request: %w", err)
 		}
 		body = rewrittenBody
-		if err := json.Unmarshal(body, &responsesReq); err != nil {
+		if err := jsonx.Unmarshal(body, &responsesReq); err != nil {
 			writeOpenAIResponsesFallbackError(c, http.StatusBadRequest, "invalid_request_error", "Failed to parse rewritten request body")
 			return nil, fmt.Errorf("parse rewritten responses request: %w", err)
 		}
@@ -139,7 +140,7 @@ func (s *OpenAIGatewayService) forwardResponsesViaRawChatCompletions(
 		chatReq.StreamOptions = &apicompat.ChatStreamOptions{IncludeUsage: true}
 	}
 
-	chatBody, err := json.Marshal(chatReq)
+	chatBody, err := jsonx.Marshal(chatReq)
 	if err != nil {
 		return nil, fmt.Errorf("marshal chat completions fallback request: %w", err)
 	}
@@ -264,7 +265,7 @@ func (s *OpenAIGatewayService) bufferCompatCompactAsResponses(
 			return nil, fmt.Errorf("build compact response: %w", err)
 		}
 	}
-	encoded, err := json.Marshal(compactResp)
+	encoded, err := jsonx.Marshal(compactResp)
 	if err != nil {
 		return nil, fmt.Errorf("encode compact response: %w", err)
 	}

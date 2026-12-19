@@ -4,7 +4,6 @@ import (
 	"bufio"
 	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -18,6 +17,8 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/tidwall/gjson"
 	"go.uber.org/zap"
+
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/jsonx"
 )
 
 // ForwardAsChatCompletions accepts an OpenAI Chat Completions API request body,
@@ -39,7 +40,7 @@ func (s *GatewayService) ForwardAsChatCompletions(
 
 	// 1. Parse Chat Completions request
 	var ccReq apicompat.ChatCompletionsRequest
-	if err := json.Unmarshal(body, &ccReq); err != nil {
+	if err := jsonx.Unmarshal(body, &ccReq); err != nil {
 		return nil, fmt.Errorf("parse chat completions request: %w", err)
 	}
 	originalModel := ccReq.Model
@@ -76,7 +77,7 @@ func (s *GatewayService) ForwardAsChatCompletions(
 	)
 
 	// 5. Marshal Anthropic request body
-	anthropicBody, err := json.Marshal(anthropicReq)
+	anthropicBody, err := jsonx.Marshal(anthropicReq)
 	if err != nil {
 		return nil, fmt.Errorf("marshal anthropic request: %w", err)
 	}
@@ -323,7 +324,7 @@ func (s *GatewayService) handleCCBufferedFromAnthropic(
 		}
 
 		var event apicompat.AnthropicStreamEvent
-		if err := json.Unmarshal([]byte(payload), &event); err != nil {
+		if err := jsonx.Unmarshal([]byte(payload), &event); err != nil {
 			continue
 		}
 
@@ -436,7 +437,7 @@ func (s *GatewayService) handleCCBufferedFromAnthropic(
 	// (parity with Parrot non-stream flow that marshals → restore → emit).
 	if responsesResp.Error != nil {
 		writeChatCompletionsError(c, http.StatusBadGateway, responsesResp.Error.Code, responsesResp.Error.Message)
-	} else if respBytes, err := json.Marshal(ccResp); err == nil {
+	} else if respBytes, err := jsonx.Marshal(ccResp); err == nil {
 		respBytes = reverseToolNamesIfPresent(c, respBytes)
 		c.Data(http.StatusOK, "application/json; charset=utf-8", respBytes)
 	} else {
@@ -607,7 +608,7 @@ func (s *GatewayService) handleCCStreamingFromAnthropic(
 		}
 		for _, payload := range restored[:n] {
 			var event apicompat.AnthropicStreamEvent
-			if err := json.Unmarshal(payload, &event); err != nil {
+			if err := jsonx.Unmarshal(payload, &event); err != nil {
 				continue
 			}
 

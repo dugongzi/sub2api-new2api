@@ -28,6 +28,8 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
+
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/jsonx"
 )
 
 // forwardAnthropicViaNativeAnthropicEndpoint 将 Anthropic Messages 请求零转换
@@ -271,7 +273,7 @@ func (s *OpenAIGatewayService) handleNativeAnthropicBufferedResponse(
 	observer.ObserveAnthropic(body)
 
 	var raw json.RawMessage
-	if err := json.Unmarshal(body, &raw); err != nil {
+	if err := jsonx.Unmarshal(body, &raw); err != nil {
 		return nil, invalidOpenAINativeAnthropicJSONFailoverError(ctx, s.rateLimitService, resp, account, body, err, billingModel)
 	}
 

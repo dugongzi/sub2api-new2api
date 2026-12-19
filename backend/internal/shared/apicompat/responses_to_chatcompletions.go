@@ -10,6 +10,8 @@ import (
 	"hash"
 	"strings"
 	"time"
+
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/jsonx"
 )
 
 // ---------------------------------------------------------------------------
@@ -90,7 +92,7 @@ func ResponsesToChatCompletions(resp *ResponsesResponse, model string) *ChatComp
 		msg.Annotations = annotations
 	}
 	if contentText != "" {
-		raw, _ := json.Marshal(contentText)
+		raw, _ := jsonx.Marshal(contentText)
 		msg.Content = raw
 	}
 	if reasoningText.Len() > 0 {
@@ -232,7 +234,7 @@ func FinalizeResponsesChatStream(state *ResponsesEventToChatState) []ChatComplet
 
 // ChatChunkToSSE formats a ChatCompletionsChunk as an SSE data line.
 func ChatChunkToSSE(chunk ChatCompletionsChunk) (string, error) {
-	data, err := json.Marshal(chunk)
+	data, err := jsonx.Marshal(chunk)
 	if err != nil {
 		return "", err
 	}
