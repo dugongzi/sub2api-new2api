@@ -174,6 +174,15 @@ Windows 工作区使用 Docker Go 1.27.5 和 Node 24。以下命令退出码均�
 
 - d7c9064824 的根目录 `make test-backend`、`make test-frontend` 及前端 `pnpm run build` 均退出 0。make-test-backend-37.log 中 lint 返回 0 issues，verify-front-37.log 中 31 文件 344 项通过，构建耗时 45.65s。
 
+### d7c9064824 全量验证和后续修复
+
+- 后端 Go 1.27.5 执行 `go test -p 1 -tags=unit ./...` 返回 0，service 316.517s，见 unit-full-37.log。
+- 隔离 PostgreSQL dual_run_38 和专用 Redis 执行 `go test -tags=integration ./... -timeout 20m -count=1` 返回 0，service 172.049s，repository 53.330s，handler 37.679s，见 integration-full-38.log。
+- 前端 `pnpm run test:run --maxWorkers=5` 返回 0，616 文件、4330 项通过，194.98s，见 front-full-39.log。
+- 生产镜像 sub2api-dual-verification:d7c9064824 构建返回 0，#45 DONE 6.0s，见 production-build-10.log。
+- 后续 9421a5c732 修复审计中大小写混合的 Base64 标记，`go test -tags=unit ./internal/modules/securityaudit` 返回 ok 0.387s。上述全量结果不覆盖此修复。
+- 另核对五笔源提交的全部变更文件，与 d7c9064824 的对应文件 Git blob 相同，保留跨模块复核。参见 [图像审核等差异](review258.md) 和 [计价差异](review259.md)。
+
 ## 8. 最终验收清单
 
 勾选项已在相应源码检查点验证。日志记录工作目录、精确源码 SHA、命令、退出码、关键输出和环境。失败首次记录必须保留，基线存在的失败另列影响范围，不能记为 PASS。

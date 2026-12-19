@@ -3741,6 +3741,96 @@
       "diff_review_closed": true,
       "capability_complete": false,
       "local_commit": null
+    },
+    {
+      "source": "N",
+      "source_sha": "e7a556ff53f50d9907c088bab4ed560a5420cf04",
+      "pr": [],
+      "net_diff_sha256": "22e6e01d3a0740955d3d66ddc434465434e3b0e06ed681b2dc112056108c454f",
+      "decision": "adaptation-under-review",
+      "reason": "Identical postimage at d7c9064824 for {'backend/internal/service/antigravity_bare429_after_loop_test.go': 'backend/internal/application/service/antigravity_bare429_after_loop_test.go'}. Cross-module behavior still under review.",
+      "local_commit": "70a2cb15c6a6188db91d2b76e2ec955e40c0ecd4",
+      "additional_commits": [],
+      "evidence": [
+        "README.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "c4ffff670b1152394b8038707e4bdc2a023cbac9",
+      "pr": [],
+      "net_diff_sha256": "7072499a74ed6244c2d941550bb8aacdd3711f3d1164ccbac65eceec8ba8d8bd",
+      "decision": "adaptation-under-review",
+      "reason": "Identical postimage at d7c9064824 for {'backend/internal/modules/payment/commerce_stats.go': 'backend/internal/modules/payment/commerce_stats.go'}. Cross-module behavior still under review.",
+      "local_commit": "359ac3077f6266b5b827c17d4ddfbca8419dfc06",
+      "additional_commits": [],
+      "evidence": [
+        "README.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "66eeb2145c50a675b6d40e0faa1adab1de23bded",
+      "pr": [],
+      "net_diff_sha256": "6f2cab4cd614d44f8ce7cb4c64851e1588a2fe25a37530f860553106251a8013",
+      "decision": "adaptation-under-review",
+      "reason": "Identical postimage at d7c9064824 for {'frontend/src/features/model-plaza/presentation/widgets/PlazaQuickConnectDrawer.vue': 'frontend/src/features/model-plaza/presentation/widgets/PlazaQuickConnectDrawer.vue'}. Cross-module behavior still under review.",
+      "local_commit": "b8a6f6c8e67105851d6a574a358a85f5ae086b7b",
+      "additional_commits": [],
+      "evidence": [
+        "README.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "34f4d89ec75924f3f9f72bb5dd27cc3e697f8b27",
+      "pr": [],
+      "net_diff_sha256": "49a3f5f681d3cb00a5aba24328946c9d11c8c15e5985b128917c3c346fc1fb16",
+      "decision": "adaptation-under-review",
+      "reason": "Identical postimage at d7c9064824 for {'frontend/src/features/model-plaza/presentation/utils/plazaHealth.ts': 'frontend/src/features/model-plaza/presentation/utils/plazaHealth.ts'}. Cross-module behavior still under review.",
+      "local_commit": "b8a6f6c8e67105851d6a574a358a85f5ae086b7b",
+      "additional_commits": [],
+      "evidence": [
+        "README.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "935cfd7b323c69bc67d28603f2b00f86b71aaffb",
+      "pr": [],
+      "net_diff_sha256": "bfebbb45c9eddd9d1980bb047dd340e48db30720cdeccf207bf128edbce84219",
+      "decision": "adaptation-under-review",
+      "reason": "Identical postimage at d7c9064824 for {'backend/internal/modules/adminnotify/report.go': 'backend/internal/modules/adminnotify/report.go'}. Cross-module behavior still under review.",
+      "local_commit": "98f0592a109229b60e7a29fcb2ffed7772796e99",
+      "additional_commits": [],
+      "evidence": [
+        "README.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "1df27f88e789f480dbfe81e48a3966d575db3a74",
+      "pr": [],
+      "net_diff_sha256": "bba1395be227ac036150bf663c6bbb1ead5fcfee60c9628fe0e9f11955f514d8",
+      "decision": "adaptation-under-review",
+      "reason": "Mixed-case data URI redaction and tests match the frozen N files.",
+      "local_commit": "9421a5c732b31fd772870fbebe3c0cfe2069aa83",
+      "additional_commits": [],
+      "evidence": [
+        "README.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
     }
   ],
   "notes": [
