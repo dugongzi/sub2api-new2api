@@ -80,6 +80,7 @@ export type SettingsForm = Omit<
   request_priority_admission_enabled: boolean;
   request_priority_pending_limit_per_instance: number;
   request_priority_pending_mib_per_instance: number;
+  default_platform_quotas_apply_to_admin_created: boolean;
   default_platform_quotas: DefaultPlatformQuotasMap;
   account_scheduling_thresholds: AccountSchedulingThresholdsMap;
 };
@@ -110,6 +111,7 @@ export function createSettingsForm(localText: LocalText): SettingsForm {
     login_agreement_updated_at: "2026-03-31",
     login_agreement_documents: defaultLoginAgreementDocuments(localText),
     default_balance: 0,
+    default_platform_quotas_apply_to_admin_created: false,
     default_platform_quotas:
       normalizePlatformQuotasMap() as DefaultPlatformQuotasMap,
     account_scheduling_thresholds:

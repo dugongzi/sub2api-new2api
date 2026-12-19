@@ -114,6 +114,7 @@
     "cyber_session_block_ttl_seconds": 3600,
     "default_balance": 1.25,
     "default_concurrency": 5,
+    "default_platform_quotas_apply_to_admin_created": false,
     "default_platform_quotas": {
       "anthropic": {
         "daily": null,

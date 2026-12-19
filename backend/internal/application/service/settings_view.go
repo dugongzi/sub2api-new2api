@@ -383,7 +383,8 @@ type SystemSettings struct {
 	AccountQuotaNotifyEmails  []NotifyEmailEntry
 
 	// 系统全局默认平台配额（key = platform，nil/缺省 = 不限制）
-	DefaultPlatformQuotas map[string]*DefaultPlatformQuotaSetting `json:"default_platform_quotas"`
+	DefaultPlatformQuotasApplyToAdminCreated bool                                    `json:"default_platform_quotas_apply_to_admin_created"`
+	DefaultPlatformQuotas                    map[string]*DefaultPlatformQuotaSetting `json:"default_platform_quotas"`
 
 	// 系统全局账号自动停调阈值（key = platform，100 = 禁用）
 	AccountSchedulingThresholds map[string]int `json:"account_scheduling_thresholds"`

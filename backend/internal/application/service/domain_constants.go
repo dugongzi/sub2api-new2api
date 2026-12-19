@@ -890,3 +890,5 @@ const SettingKeyAllowUserViewErrorRequests = "allow_user_view_error_requests"
 // SettingKeyAllowUserViewUsageDetails controls whether end users can open
 // detailed usage records and billing calculations. Default false (opt-in).
 const SettingKeyAllowUserViewUsageDetails = "allow_user_view_usage_details"
+
+const SettingKeyDefaultPlatformQuotasApplyToAdminCreated = "default_platform_quotas_apply_to_admin_created"

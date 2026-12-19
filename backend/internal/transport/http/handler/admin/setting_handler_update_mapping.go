@@ -42,7 +42,8 @@ func buildSystemSettingsUpdate(prepared *preparedSettingsUpdate) *service.System
 
 	return &service.SystemSettings{
 		// 系统全局 platform quota 默认值（整体替换语义）
-		DefaultPlatformQuotas: req.DefaultPlatformQuotas,
+		DefaultPlatformQuotasApplyToAdminCreated: boolValueOrDefault(req.DefaultPlatformQuotasApplyToAdminCreated, previousSettings.DefaultPlatformQuotasApplyToAdminCreated),
+		DefaultPlatformQuotas:                    req.DefaultPlatformQuotas,
 
 		// 各平台账号自动停调阈值（整体替换语义）
 		AccountSchedulingThresholds: req.AccountSchedulingThresholds,

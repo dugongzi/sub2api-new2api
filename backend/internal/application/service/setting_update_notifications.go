@@ -15,6 +15,7 @@ func writeNotificationSystemSettingUpdates(updates map[string]string, settings *
 	updates[SettingKeyAccountQuotaNotifyEmails] = MarshalNotifyEmails(settings.AccountQuotaNotifyEmails)
 
 	// A non-nil map keeps the existing whole-replacement semantics.
+	updates[SettingKeyDefaultPlatformQuotasApplyToAdminCreated] = strconv.FormatBool(settings.DefaultPlatformQuotasApplyToAdminCreated)
 	if settings.DefaultPlatformQuotas != nil {
 		if err := validateDefaultPlatformQuotaMap(settings.DefaultPlatformQuotas); err != nil {
 			return err

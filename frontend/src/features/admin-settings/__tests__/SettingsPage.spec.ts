@@ -3403,6 +3403,9 @@ describe("admin SettingsView platform quota matrix", () => {
     await flushPromises();
     await openUsersTab(wrapper);
 
+    const quotaSwitch = wrapper.get('[data-testid="default-platform-quotas-apply-to-admin-created"]');
+    expect((quotaSwitch.element as HTMLInputElement).checked).toBe(false);
+    await quotaSwitch.setValue(true);
     await wrapper.find("form").trigger("submit.prevent");
     await flushPromises();
 
@@ -3412,6 +3415,7 @@ describe("admin SettingsView platform quota matrix", () => {
     const payload = lastCallArgs![0] as Record<string, unknown>;
 
     // 应携带嵌套对象，而非扁平字段
+    expect(payload.default_platform_quotas_apply_to_admin_created).toBe(true);
     expect(payload).toHaveProperty("default_platform_quotas");
     const quotas = payload["default_platform_quotas"] as Record<string, unknown>;
     const platforms = ["anthropic", "openai", "gemini", "antigravity", "grok"];

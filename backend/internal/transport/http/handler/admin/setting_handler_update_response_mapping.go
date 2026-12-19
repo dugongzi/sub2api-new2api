@@ -340,11 +340,12 @@ func buildSettingsUpdateResponsePayload(
 
 		AccountSchedulingThresholds: updatedSettings.AccountSchedulingThresholds,
 
-		RiskControlEnabled:          updatedSettings.RiskControlEnabled,
-		CyberPolicyUserAllowlist:    updatedSettings.CyberPolicyUserAllowlist,
-		CyberSessionBlockEnabled:    updatedSettings.CyberSessionBlockEnabled,
-		CyberSessionBlockTTLSeconds: updatedSettings.CyberSessionBlockTTLSeconds,
-		AllowUserViewErrorRequests:  updatedSettings.AllowUserViewErrorRequests,
-		AllowUserViewUsageDetails:   updatedSettings.AllowUserViewUsageDetails,
+		RiskControlEnabled:                       updatedSettings.RiskControlEnabled,
+		CyberPolicyUserAllowlist:                 updatedSettings.CyberPolicyUserAllowlist,
+		CyberSessionBlockEnabled:                 updatedSettings.CyberSessionBlockEnabled,
+		CyberSessionBlockTTLSeconds:              updatedSettings.CyberSessionBlockTTLSeconds,
+		DefaultPlatformQuotasApplyToAdminCreated: updatedSettings.DefaultPlatformQuotasApplyToAdminCreated,
+		AllowUserViewErrorRequests:               updatedSettings.AllowUserViewErrorRequests,
+		AllowUserViewUsageDetails:                updatedSettings.AllowUserViewUsageDetails,
 	}
 }

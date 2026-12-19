@@ -26,6 +26,7 @@ func (s *SettingService) applyNotificationAndVisibilitySettings(result *SystemSe
 	}
 
 	// 系统层默认 platform quota（修复 Bug B：parseSettings 不填充导致回显恒为 nil）
+	result.DefaultPlatformQuotasApplyToAdminCreated = settings[SettingKeyDefaultPlatformQuotasApplyToAdminCreated] == "true"
 	if raw := settings[SettingKeyDefaultPlatformQuotas]; raw != "" {
 		parsed := map[string]*DefaultPlatformQuotaSetting{}
 		if err := json.Unmarshal([]byte(raw), &parsed); err != nil {

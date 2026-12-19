@@ -1690,3 +1690,14 @@ func mergePlatformQuotaDefaults(dst, src *DefaultPlatformQuotaSetting) {
 		dst.MonthlyLimitUSD = src.MonthlyLimitUSD
 	}
 }
+
+func (s *SettingService) DefaultPlatformQuotasApplyToAdminCreated(ctx context.Context) bool {
+	if s == nil || s.settingRepo == nil {
+		return false
+	}
+	raw, err := s.settingRepo.GetValue(ctx, SettingKeyDefaultPlatformQuotasApplyToAdminCreated)
+	if err != nil {
+		return false
+	}
+	return strings.TrimSpace(raw) == "true"
+}

@@ -51,7 +51,7 @@ func TestScopedAccountRecoveryPublicationBoundary(t *testing.T) {
 				}
 				repo := newAccountRepositoryWithSQL(client, integrationDB, cache)
 				admin := service.NewAdminService(nil, nil, repo, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
-					client, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil).(service.ScopedAdminAccounts)
+					client, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil).(service.ScopedAdminAccounts)
 				request, cancel := context.WithCancel(observer)
 				defer cancel()
 				request = adminaccess.WithPrincipal(request, &adminaccess.Principal{Policy: adminaccess.Policy{Rules: []adminaccess.Rule{{
@@ -148,7 +148,7 @@ func testRecoveryBlockPublication(t *testing.T, commit bool) {
 	repo := newAccountRepositoryWithSQL(client, integrationDB, nil)
 	blocker := &recoveryBlockClearRecorder{}
 	admin := service.NewAdminService(nil, nil, repo, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
-		client, nil, nil, nil, nil, blocker, nil, nil, nil, nil, nil)
+		client, nil, nil, nil, nil, blocker, nil, nil, nil, nil, nil, nil)
 	recovered, err := admin.ClearAccountError(ctx, a.ID)
 	require.NoError(t, err)
 	require.Equal(t, service.StatusActive, recovered.Status)

@@ -97,7 +97,7 @@ func TestBuildSystemSettingsUpdatesGolden(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "true", updates[SettingKeySubscriptionEnabled])
 	require.Equal(t, "false", updates[SettingKeyRegistrationEmailDomainQuotaEnabled])
-	require.Equal(t, 263, len(updates), "system setting key count")
+	require.Equal(t, 264, len(updates), "system setting key count")
 	require.Equal(t, "false", updates[SettingKeyOpenAIOAuthSchedulingUseAccountRate])
 	require.Equal(t, "false", updates[SettingKeyOpenAISchedulingAccountRateFallbackEnabled])
 	require.JSONEq(t, `{"enabled":false,"china_origin":"local","global_origin":"local","unknown_region":"local"}`, updates["frontend_assets"])
@@ -129,7 +129,9 @@ func TestBuildSystemSettingsUpdatesGolden(t *testing.T) {
 	// Restore retired defaults only in the historical digest comparison, so all
 	// remaining settings must still match their previously shipped values.
 	require.Equal(t, "[]", updates[SettingKeyForwardedClientIPHeaders])
+	require.Equal(t, "false", updates[SettingKeyDefaultPlatformQuotasApplyToAdminCreated])
 	baselineUpdates := maps.Clone(updates)
+	delete(baselineUpdates, SettingKeyDefaultPlatformQuotasApplyToAdminCreated)
 	delete(baselineUpdates, SettingKeyOpenAIOAuthSchedulingUseAccountRate)
 	delete(baselineUpdates, SettingKeyOpenAISchedulingAccountRateFallbackEnabled)
 	delete(baselineUpdates, "frontend_assets")

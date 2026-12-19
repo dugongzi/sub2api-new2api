@@ -39,6 +39,9 @@ func diffSettings(before *service.SystemSettings, after *service.SystemSettings,
 	changed = appendPaymentSettingChanges(changed, before, after)
 	changed = appendOpenAISchedulerSettingChanges(changed, before, after)
 	changed = appendNotificationAndRiskSettingChanges(changed, before, after)
+	if before.DefaultPlatformQuotasApplyToAdminCreated != after.DefaultPlatformQuotasApplyToAdminCreated {
+		changed = append(changed, service.SettingKeyDefaultPlatformQuotasApplyToAdminCreated)
+	}
 	if !equalPlatformQuotaSettings(before.DefaultPlatformQuotas, after.DefaultPlatformQuotas) {
 		changed = append(changed, service.SettingKeyDefaultPlatformQuotas)
 	}

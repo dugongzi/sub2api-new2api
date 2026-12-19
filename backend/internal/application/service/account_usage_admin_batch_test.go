@@ -99,3 +99,30 @@ func TestGetAccountHourlyUsageStatsBatchRejectsNPlusOneFallback(t *testing.T) {
 
 	require.ErrorContains(t, err, "batch query is not supported")
 }
+
+func TestAccountUsageSevenDayWindowStats(t *testing.T) {
+	repo := &accountUsageByStartBatchRepoStub{}
+	svc := &AccountUsageService{usageLogRepo: repo, cache: NewUsageCache()}
+	account := &Account{ID: 18}
+	load := func(reset time.Time) *WindowStats {
+		info := &UsageInfo{SevenDay: &UsageProgress{ResetsAt: &reset}}
+		svc.addWindowStats(context.Background(), account, info)
+		return info.SevenDay.WindowStats
+	}
+	now := time.Now()
+	require.Nil(t, load(now.Add(-time.Hour)))
+	require.Nil(t, load(now.Add(8*24*time.Hour)))
+	require.Zero(t, repo.singleCalls.Load())
+	first := load(now.Add(time.Hour))
+	require.NotNil(t, first)
+	require.Equal(t, 18.0, first.StandardCost)
+	require.Same(t, first, load(now.Add(time.Hour)))
+	require.EqualValues(t, 1, repo.singleCalls.Load())
+	require.NotSame(t, first, load(now.Add(2*time.Hour)))
+	require.EqualValues(t, 2, repo.singleCalls.Load())
+	svc.cache.DeleteAccount(account.ID)
+	require.NotNil(t, load(now.Add(2*time.Hour)))
+	require.EqualValues(t, 3, repo.singleCalls.Load())
+	svc.cache.cleanupExpired(now.Add(6 * time.Minute))
+	require.Zero(t, svc.cache.sevenDayStatsCache.Len())
+}

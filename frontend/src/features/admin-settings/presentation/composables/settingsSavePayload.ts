@@ -534,6 +534,7 @@ export function buildSettingsSavePayload(
     appendOpenAIFastPolicy(payload, context.openaiFastPolicyRules);
   }
 
+  payload.default_platform_quotas_apply_to_admin_created = context.form.default_platform_quotas_apply_to_admin_created;
   payload.default_platform_quotas = sanitizePlatformQuotasMap(
     context.form.default_platform_quotas,
   );
