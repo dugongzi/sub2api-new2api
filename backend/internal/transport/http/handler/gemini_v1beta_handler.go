@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
-	"github.com/DR-lin-eng/sub2api-no2api/internal/domain"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/antigravity"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/gemini"
 	pkghttputil "github.com/DR-lin-eng/sub2api-no2api/internal/shared/httputil"
@@ -591,16 +590,8 @@ func (h *GatewayHandler) GeminiV1BetaModels(c *gin.Context) {
 		sessionHash = extractGeminiCLISessionHash(c, body)
 	}
 	if sessionHash == "" && cachedContentBinding == nil {
-		// Fallback: 使用通用的会话哈希生成逻辑（适用于其他客户端）
-		parsedReq, _ := service.ParseGatewayRequest(service.NewRequestBodyRef(body), domain.PlatformGemini)
-		if parsedReq != nil {
-			parsedReq.SessionContext = &service.SessionContext{
-				ClientIP:  ip.GetClientIP(c),
-				UserAgent: c.GetHeader("User-Agent"),
-				APIKeyID:  apiKey.ID,
-			}
-		}
-		sessionHash = h.gatewayService.GenerateSessionHash(parsedReq)
+		// 按映射前模型及首轮用户内容派生，追加对话不会改变粘性绑定。
+		sessionHash = service.GenerateGeminiContentSessionHash(apiKey.ID, reqModel, body)
 	}
 	sessionKey := sessionHash
 	if sessionHash != "" {
