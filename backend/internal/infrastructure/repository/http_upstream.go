@@ -1,11 +1,7 @@
 package repository
 
 import (
-	"bufio"
 	"bytes"
-	"compress/flate"
-	"compress/gzip"
-	"compress/zlib"
 	"context"
 	"crypto/sha256"
 	"crypto/tls"
@@ -25,10 +21,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/andybalholm/brotli"
 	req "github.com/imroc/req/v3"
 	reqhttp2 "github.com/imroc/req/v3/http2"
-	"github.com/klauspost/compress/zstd"
 	"golang.org/x/net/http2"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
@@ -38,7 +32,6 @@ import (
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/codexsimulation"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/proxyurl"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/proxyutil"
-	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/servertiming"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/tlsfingerprint"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/urlvalidator"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/xai"
@@ -221,10 +214,12 @@ type upstreamClientEntry struct {
 	poolKey                string // 连接池配置标识（用于检测配置变更）
 	protocolMode           string // 协议模式（default/openai_h1/openai_h2/openai_h1_fallback）
 	tlsProfileKey          string // TLS 指纹 Profile 身份（仅 TLS 客户端使用）
-	lastUsed               int64  // 最后使用时间戳（纳秒），用于 LRU 淘汰
-	inFlight               int64  // 当前进行中的请求数，>0 时不可淘汰
-	accountID              int64  // 用于绑定轮换时淘汰同账号的旧出口连接
-	virtualClientKey       string // 非本地 OAuth principal 的共享池 namespace
+	cacheKey               string
+	heapIndex              int
+	lastUsed               int64        // 最后使用时间戳（纳秒），用于 LRU 淘汰
+	inFlight               atomic.Int64 // 当前进行中的请求数，>0 时不可淘汰
+	accountID              int64        // 用于绑定轮换时淘汰同账号的旧出口连接
+	virtualClientKey       string       // 非本地 OAuth principal 的共享池 namespace
 	routeMode              platformegress.Mode
 }
 
@@ -258,6 +253,12 @@ type httpUpstreamService struct {
 	settingService *service.SettingService         // 数据库系统设置（运行时热更新）
 	mu             sync.RWMutex                    // 保护 clients map 的读写锁
 	clients        map[string]*upstreamClientEntry // 客户端缓存池，key 由隔离策略决定
+	buildLocks     [64]sync.Mutex
+	// Pool writers hold mu exclusively. Readers take idleMu for heap changes.
+	idleMu         sync.Mutex
+	idleClients    idleClientHeap
+	accountClients map[int64]map[string]struct{}
+	virtualClients map[string]map[string]struct{}
 	// OpenAI 走 HTTP/HTTPS 代理时的 H2->H1 回退状态（key=标准化 proxyKey）
 	openAIHTTP2FallbackMu sync.Mutex
 	openAIHTTP2Fallbacks  map[string]*openAIHTTP2FallbackState
@@ -334,11 +335,11 @@ func (s *httpUpstreamService) doTrustedRouteWithVirtualClientKey(req *http.Reque
 	var resp *http.Response
 	if entry.experimentalReqClient != nil {
 		applyCodexExperimentalHeaderOrder(req)
-		resp, err = servertiming.Do(experimentalHTTPClientForRequest(entry.experimentalReqClient, req), req)
+		resp, err = doUpstreamRequest(experimentalHTTPClientForRequest(entry.experimentalReqClient, req), req)
 	} else {
 		client := entry.clientForRequest(req)
 		client = s.httpClientWithGzip(client)
-		resp, err = servertiming.Do(client, req)
+		resp, err = doUpstreamRequest(client, req)
 	}
 	if err != nil {
 		if profile == service.HTTPUpstreamProfileOpenAIStream {
@@ -346,20 +347,15 @@ func (s *httpUpstreamService) doTrustedRouteWithVirtualClientKey(req *http.Reque
 		}
 		s.recordOpenAIHTTP2Failure(profile, entry.protocolMode, entry.proxyKey, err)
 		// 请求失败，立即减少计数
-		atomic.AddInt64(&entry.inFlight, -1)
-		atomic.StoreInt64(&entry.lastUsed, time.Now().UnixNano())
+		s.releaseClient(entry)
 		return nil, err
 	}
 	s.recordOpenAIHTTP2Success(profile, entry.protocolMode, entry.proxyKey)
 
-	// 如果上游返回了压缩内容，解压后再交给业务层
-	decompressResponseBody(resp)
-
 	// 包装响应体，在关闭时自动减少计数并更新时间戳
 	// 这确保了流式响应（如 SSE）在完全读取前不会被淘汰
 	resp.Body = wrapTrackedBody(resp.Body, func() {
-		atomic.AddInt64(&entry.inFlight, -1)
-		atomic.StoreInt64(&entry.lastUsed, time.Now().UnixNano())
+		s.releaseClient(entry)
 	})
 
 	return resp, nil
@@ -429,27 +425,23 @@ func (s *httpUpstreamService) doTrustedWithTLSRouteAndVirtualClientKey(req *http
 	var resp *http.Response
 	if entry.experimentalReqClient != nil {
 		applyCodexExperimentalHeaderOrder(req)
-		resp, err = servertiming.Do(experimentalHTTPClientForRequest(entry.experimentalReqClient, req), req)
+		resp, err = doUpstreamRequest(experimentalHTTPClientForRequest(entry.experimentalReqClient, req), req)
 	} else {
 		client := entry.clientForRequest(req)
 		client = s.httpClientWithGzip(client)
-		resp, err = servertiming.Do(client, req)
+		resp, err = doUpstreamRequest(client, req)
 	}
 	if err != nil {
 		if upstreamProfile == service.HTTPUpstreamProfileOpenAIStream {
 			err = service.WrapOpenAIStreamResponseHeaderTimeout(err)
 		}
-		atomic.AddInt64(&entry.inFlight, -1)
-		atomic.StoreInt64(&entry.lastUsed, time.Now().UnixNano())
+		s.releaseClient(entry)
 		slog.Debug("tls_fingerprint_request_failed", "account_id", accountID)
 		return nil, err
 	}
 
-	decompressResponseBody(resp)
-
 	resp.Body = wrapTrackedBody(resp.Body, func() {
-		atomic.AddInt64(&entry.inFlight, -1)
-		atomic.StoreInt64(&entry.lastUsed, time.Now().UnixNano())
+		s.releaseClient(entry)
 	})
 
 	return resp, nil
@@ -718,90 +710,36 @@ func (s *httpUpstreamService) getClientEntryWithTLSRouteAndVirtualClientKey(rout
 		upstreamProfileCacheKeySuffix(upstreamProfile) + "|fingerprint:" + profileKey
 	poolKey := buildPoolKey(settings, upstreamProtocolModeDefault) + ":tls"
 
-	now := time.Now()
-	nowUnix := now.UnixNano()
-
-	// 读锁快速路径
-	s.mu.RLock()
-	if entry, ok := s.clients[cacheKey]; ok && s.shouldReuseEntry(entry, isolation, routeKey, poolKey) {
-		atomic.StoreInt64(&entry.lastUsed, nowUnix)
-		if markInFlight {
-			atomic.AddInt64(&entry.inFlight, 1)
+	if entry, err := s.lookupPooledClient(cacheKey, isolation, routeKey, poolKey, markInFlight, enforceLimit); entry != nil || err != nil {
+		return entry, err
+	}
+	return s.buildPooledClient(cacheKey, isolation, routeKey, poolKey, effective, markInFlight, enforceLimit, func() (*upstreamClientEntry, error) {
+		slog.Debug("tls_fingerprint_creating_new_client", "account_id", accountID, "proxy", proxyURLForLog(proxyKey))
+		transport, err := buildUpstreamTransportWithTLSFingerprintForRoute(settings, parsedProxy, profile, effective, s.egressPolicy())
+		if err != nil {
+			return nil, fmt.Errorf("build TLS fingerprint transport: %w", err)
 		}
-		s.mu.RUnlock()
-		slog.Debug("tls_fingerprint_reusing_client", "account_id", accountID, "proxy", proxyURLForLog(proxyKey))
+
+		client := &http.Client{Transport: transport, Jar: chatgptCookieJar()}
+		client.CheckRedirect = s.redirectChecker
+
+		entry := &upstreamClientEntry{
+			client:                client,
+			experimentalReqClient: buildCodexExperimentalHTTP2Client(profile, effective, parsedProxy),
+			accountID:             accountID,
+			virtualClientKey:      virtualClientKey,
+			proxyKey:              proxyKey,
+			routeKey:              routeKey,
+			routeMode:             effective.Mode,
+			poolKey:               poolKey,
+			tlsProfileKey:         profileKey,
+		}
+		if entry.experimentalReqClient != nil {
+			entry.experimentalReqClient.GetClient().CheckRedirect = s.redirectChecker
+			slog.Info("codex_experimental_transport_enabled", "account_id", accountID, "http2_initial_window", codexExperimentalHTTP2InitialWindow, "http2_connection_flow", codexExperimentalHTTP2ConnectionFlow, "http2_max_header_list", codexExperimentalHTTP2MaxHeaders, "profile", profile.Name)
+		}
 		return entry, nil
-	}
-	s.mu.RUnlock()
-
-	// 写锁慢路径
-	s.mu.Lock()
-	if entry, ok := s.clients[cacheKey]; ok {
-		if s.shouldReuseEntry(entry, isolation, routeKey, poolKey) {
-			atomic.StoreInt64(&entry.lastUsed, nowUnix)
-			if markInFlight {
-				atomic.AddInt64(&entry.inFlight, 1)
-			}
-			s.mu.Unlock()
-			slog.Debug("tls_fingerprint_reusing_client", "account_id", accountID, "proxy", proxyURLForLog(proxyKey))
-			return entry, nil
-		}
-		slog.Debug("tls_fingerprint_evicting_stale_client",
-			"account_id", accountID,
-			"proxy", proxyURLForLog(proxyKey),
-			"route_changed", entry.routeKey != routeKey,
-			"pool_changed", entry.poolKey != poolKey)
-		s.removeClientLocked(cacheKey, entry)
-	}
-
-	// 超出缓存上限时尝试淘汰
-	if enforceLimit && s.maxUpstreamClients() > 0 {
-		s.evictIdleLocked(now)
-		if len(s.clients) >= s.maxUpstreamClients() {
-			if !s.evictOldestIdleLocked() {
-				s.mu.Unlock()
-				return nil, errUpstreamClientLimitReached
-			}
-		}
-	}
-
-	// 创建带 TLS 指纹的 Transport
-	s.evictStaleAccountRoutesLocked(accountID, virtualClientKey, effective)
-	slog.Debug("tls_fingerprint_creating_new_client", "account_id", accountID, "proxy", proxyURLForLog(proxyKey))
-	transport, err := buildUpstreamTransportWithTLSFingerprintForRoute(settings, parsedProxy, profile, effective, s.egressPolicy())
-	if err != nil {
-		s.mu.Unlock()
-		return nil, fmt.Errorf("build TLS fingerprint transport: %w", err)
-	}
-
-	client := &http.Client{Transport: transport, Jar: chatgptCookieJar()}
-	client.CheckRedirect = s.redirectChecker
-
-	entry := &upstreamClientEntry{
-		client:                client,
-		experimentalReqClient: buildCodexExperimentalHTTP2Client(profile, effective, parsedProxy),
-		accountID:             accountID,
-		virtualClientKey:      virtualClientKey,
-		proxyKey:              proxyKey,
-		routeKey:              routeKey,
-		routeMode:             effective.Mode,
-		poolKey:               poolKey,
-		tlsProfileKey:         profileKey,
-	}
-	if entry.experimentalReqClient != nil {
-		entry.experimentalReqClient.GetClient().CheckRedirect = s.redirectChecker
-		slog.Info("codex_experimental_transport_enabled", "account_id", accountID, "http2_initial_window", codexExperimentalHTTP2InitialWindow, "http2_connection_flow", codexExperimentalHTTP2ConnectionFlow, "http2_max_header_list", codexExperimentalHTTP2MaxHeaders, "profile", profile.Name)
-	}
-	atomic.StoreInt64(&entry.lastUsed, nowUnix)
-	if markInFlight {
-		atomic.StoreInt64(&entry.inFlight, 1)
-	}
-	s.clients[cacheKey] = entry
-
-	s.evictIdleLocked(now)
-	s.evictOverLimitLocked()
-	s.mu.Unlock()
-	return entry, nil
+	})
 }
 
 func (s *httpUpstreamService) shouldValidateResolvedIP() bool {
@@ -904,76 +842,28 @@ func (s *httpUpstreamService) getClientEntryRouteWithVirtualClientKey(route plat
 	// 构建连接池配置键（用于检测配置变更）
 	poolKey := buildPoolKey(settings, protocolMode)
 
-	now := time.Now()
-	nowUnix := now.UnixNano()
-
-	// 读锁快速路径：命中缓存直接返回，减少锁竞争
-	s.mu.RLock()
-	if entry, ok := s.clients[cacheKey]; ok && s.shouldReuseEntry(entry, isolation, routeKey, poolKey) {
-		atomic.StoreInt64(&entry.lastUsed, nowUnix)
-		if markInFlight {
-			atomic.AddInt64(&entry.inFlight, 1)
+	if entry, err := s.lookupPooledClient(cacheKey, isolation, routeKey, poolKey, markInFlight, enforceLimit); entry != nil || err != nil {
+		return entry, err
+	}
+	return s.buildPooledClient(cacheKey, isolation, routeKey, poolKey, effective, markInFlight, enforceLimit, func() (*upstreamClientEntry, error) {
+		transport, err := buildUpstreamTransportForRoute(settings, parsedProxy, protocolMode, effective, s.egressPolicy())
+		if err != nil {
+			return nil, fmt.Errorf("build transport: %w", err)
 		}
-		s.mu.RUnlock()
+		client := &http.Client{Transport: transport, Jar: chatgptCookieJar()}
+		client.CheckRedirect = s.redirectChecker
+		entry := &upstreamClientEntry{
+			client:           client,
+			accountID:        accountID,
+			virtualClientKey: virtualClientKey,
+			proxyKey:         proxyKey,
+			routeKey:         routeKey,
+			routeMode:        effective.Mode,
+			poolKey:          poolKey,
+			protocolMode:     protocolMode,
+		}
 		return entry, nil
-	}
-	s.mu.RUnlock()
-
-	// 写锁慢路径：创建或重建客户端
-	s.mu.Lock()
-	if entry, ok := s.clients[cacheKey]; ok {
-		if s.shouldReuseEntry(entry, isolation, routeKey, poolKey) {
-			atomic.StoreInt64(&entry.lastUsed, nowUnix)
-			if markInFlight {
-				atomic.AddInt64(&entry.inFlight, 1)
-			}
-			s.mu.Unlock()
-			return entry, nil
-		}
-		s.removeClientLocked(cacheKey, entry)
-	}
-
-	// 超出缓存上限时尝试淘汰，无法淘汰则拒绝新建
-	if enforceLimit && s.maxUpstreamClients() > 0 {
-		s.evictIdleLocked(now)
-		if len(s.clients) >= s.maxUpstreamClients() {
-			if !s.evictOldestIdleLocked() {
-				s.mu.Unlock()
-				return nil, errUpstreamClientLimitReached
-			}
-		}
-	}
-
-	// 缓存未命中或需要重建，创建新客户端
-	s.evictStaleAccountRoutesLocked(accountID, virtualClientKey, effective)
-	transport, err := buildUpstreamTransportForRoute(settings, parsedProxy, protocolMode, effective, s.egressPolicy())
-	if err != nil {
-		s.mu.Unlock()
-		return nil, fmt.Errorf("build transport: %w", err)
-	}
-	client := &http.Client{Transport: transport, Jar: chatgptCookieJar()}
-	client.CheckRedirect = s.redirectChecker
-	entry := &upstreamClientEntry{
-		client:           client,
-		accountID:        accountID,
-		virtualClientKey: virtualClientKey,
-		proxyKey:         proxyKey,
-		routeKey:         routeKey,
-		routeMode:        effective.Mode,
-		poolKey:          poolKey,
-		protocolMode:     protocolMode,
-	}
-	atomic.StoreInt64(&entry.lastUsed, nowUnix)
-	if markInFlight {
-		atomic.StoreInt64(&entry.inFlight, 1)
-	}
-	s.clients[cacheKey] = entry
-
-	// 执行淘汰策略：先淘汰空闲超时的，再淘汰超出数量限制的
-	s.evictIdleLocked(now)
-	s.evictOverLimitLocked()
-	s.mu.Unlock()
-	return entry, nil
+	})
 }
 
 // shouldReuseEntry 判断缓存条目是否可复用
@@ -1020,124 +910,6 @@ func (s *httpUpstreamService) normalizeEgressRoute(route platformegress.Route) (
 	default:
 		return platformegress.Route{}, "", "", nil, fmt.Errorf("unsupported egress mode %q", effective.Mode)
 	}
-}
-
-// removeClientLocked 移除客户端（需持有锁）
-// 从缓存中删除并关闭空闲连接
-//
-// 参数:
-//   - key: 缓存键
-//   - entry: 客户端条目
-func (s *httpUpstreamService) removeClientLocked(key string, entry *upstreamClientEntry) {
-	delete(s.clients, key)
-	if entry != nil && entry.client != nil {
-		// 关闭空闲连接，释放系统资源
-		// 注意：这不会中断活跃连接
-		entry.client.CloseIdleConnections()
-	}
-	if entry != nil && entry.experimentalReqClient != nil && entry.experimentalReqClient.GetClient() != nil {
-		entry.experimentalReqClient.GetClient().CloseIdleConnections()
-	}
-}
-
-// evictStaleAccountRoutesLocked closes idle connections created with an older
-// binding while allowing active HTTP/SSE responses to finish on their current
-// socket. The caller must hold s.mu for writing.
-func (s *httpUpstreamService) evictStaleAccountRoutesLocked(accountID int64, virtualClientKey string, route platformegress.Route) {
-	routeKey := route.CacheKey()
-	virtualClientKey = strings.TrimSpace(virtualClientKey)
-	if (accountID <= 0 && virtualClientKey == "") || strings.TrimSpace(routeKey) == "" {
-		return
-	}
-	for key, entry := range s.clients {
-		if entry == nil || entry.routeKey == routeKey {
-			continue
-		}
-		if virtualClientKey != "" {
-			if entry.virtualClientKey != virtualClientKey {
-				continue
-			}
-		} else if entry.accountID != accountID {
-			continue
-		}
-		// account_proxy intentionally keeps distinct traditional proxies cached.
-		// Cross-key eviction is only needed when entering, leaving, or rotating an
-		// account-bound IPv6 route.
-		if route.Mode != platformegress.ModeIPv6Pool && entry.routeMode != platformegress.ModeIPv6Pool {
-			continue
-		}
-		s.removeClientLocked(key, entry)
-	}
-}
-
-// evictIdleLocked 淘汰空闲超时的客户端（需持有锁）
-// 遍历所有客户端，移除超过 TTL 且无活跃请求的条目
-//
-// 参数:
-//   - now: 当前时间
-func (s *httpUpstreamService) evictIdleLocked(now time.Time) {
-	ttl := s.clientIdleTTL()
-	if ttl <= 0 {
-		return
-	}
-	// 计算淘汰截止时间
-	cutoff := now.Add(-ttl).UnixNano()
-	for key, entry := range s.clients {
-		// 跳过有活跃请求的客户端
-		if atomic.LoadInt64(&entry.inFlight) != 0 {
-			continue
-		}
-		// 淘汰超时的空闲客户端
-		if atomic.LoadInt64(&entry.lastUsed) <= cutoff {
-			s.removeClientLocked(key, entry)
-		}
-	}
-}
-
-// evictOldestIdleLocked 淘汰最久未使用且无活跃请求的客户端（需持有锁）
-func (s *httpUpstreamService) evictOldestIdleLocked() bool {
-	var (
-		oldestKey   string
-		oldestEntry *upstreamClientEntry
-		oldestTime  int64
-	)
-	// 查找最久未使用且无活跃请求的客户端
-	for key, entry := range s.clients {
-		// 跳过有活跃请求的客户端
-		if atomic.LoadInt64(&entry.inFlight) != 0 {
-			continue
-		}
-		lastUsed := atomic.LoadInt64(&entry.lastUsed)
-		if oldestEntry == nil || lastUsed < oldestTime {
-			oldestKey = key
-			oldestEntry = entry
-			oldestTime = lastUsed
-		}
-	}
-	// 所有客户端都有活跃请求，无法淘汰
-	if oldestEntry == nil {
-		return false
-	}
-	s.removeClientLocked(oldestKey, oldestEntry)
-	return true
-}
-
-// evictOverLimitLocked 淘汰超出数量限制的客户端（需持有锁）
-// 使用 LRU 策略，优先淘汰最久未使用且无活跃请求的客户端
-func (s *httpUpstreamService) evictOverLimitLocked() bool {
-	maxClients := s.maxUpstreamClients()
-	if maxClients <= 0 {
-		return false
-	}
-	evicted := false
-	// 循环淘汰直到满足数量限制
-	for len(s.clients) > maxClients {
-		if !s.evictOldestIdleLocked() {
-			return evicted
-		}
-		evicted = true
-	}
-	return evicted
 }
 
 // getIsolationMode 获取连接池隔离模式
@@ -1859,136 +1631,4 @@ func buildUpstreamTransportWithTLSFingerprintForRoute(settings poolSettings, pro
 	}
 
 	return transport, nil
-}
-
-// trackedBody 带跟踪功能的响应体包装器
-// 在 Close 时执行回调，用于更新请求计数
-type trackedBody struct {
-	io.ReadCloser // 原始响应体
-	once          sync.Once
-	onClose       func() // 关闭时的回调函数
-}
-
-// Close 关闭响应体并执行回调
-// 使用 sync.Once 确保回调只执行一次
-func (b *trackedBody) Close() error {
-	err := b.ReadCloser.Close()
-	if b.onClose != nil {
-		b.once.Do(b.onClose)
-	}
-	return err
-}
-
-// wrapTrackedBody 包装响应体以跟踪关闭事件
-// 用于在响应体关闭时更新 inFlight 计数
-//
-// 参数:
-//   - body: 原始响应体
-//   - onClose: 关闭时的回调函数
-//
-// 返回:
-//   - io.ReadCloser: 包装后的响应体
-func wrapTrackedBody(body io.ReadCloser, onClose func()) io.ReadCloser {
-	if body == nil {
-		return body
-	}
-	return &trackedBody{ReadCloser: body, onClose: onClose}
-}
-
-// decompressResponseBody 根据 Content-Encoding 解压响应体。
-// 当请求显式设置了 accept-encoding 时，Go 的 Transport 不会自动解压，需要手动处理。
-// 解压成功后会删除 Content-Encoding 和 Content-Length header（长度已不准确）。
-func decompressResponseBody(resp *http.Response) {
-	if resp == nil || resp.Body == nil {
-		return
-	}
-	ce := strings.ToLower(strings.TrimSpace(resp.Header.Get("Content-Encoding")))
-	if ce == "" {
-		return
-	}
-
-	originalBody := resp.Body
-	var reader io.Reader
-	switch ce {
-	case "gzip":
-		gr, err := gzip.NewReader(resp.Body)
-		if err != nil {
-			return // 解压失败，保持原样
-		}
-		reader = gr
-	case "br":
-		reader = brotli.NewReader(resp.Body)
-	case "deflate":
-		// HTTP deflate uses a zlib wrapper (RFC 9110). Retain compatibility
-		// with relays that historically sent raw DEFLATE under the same name.
-		bufferedBody := bufio.NewReader(resp.Body)
-		resp.Body = &decompressedBody{reader: bufferedBody, closer: originalBody}
-		header, _ := bufferedBody.Peek(2)
-		if len(header) == 2 && header[0]&0x0f == 8 && header[0]>>4 <= 7 && (uint16(header[0])<<8|uint16(header[1]))%31 == 0 {
-			zr, err := zlib.NewReader(bufferedBody)
-			if err != nil {
-				return
-			}
-			reader = zr
-		} else {
-			reader = flate.NewReader(bufferedBody)
-		}
-	case "zstd":
-		bufferedBody := bufio.NewReader(resp.Body)
-		resp.Body = &decompressedBody{reader: bufferedBody, closer: originalBody}
-
-		headerBytes, _ := bufferedBody.Peek(zstd.HeaderMaxSize)
-		var header zstd.Header
-		if err := header.Decode(headerBytes); err != nil {
-			slog.Warn("zstd_decompress_failed", "error", err)
-			return
-		}
-
-		zr, err := zstd.NewReader(bufferedBody)
-		if err != nil {
-			slog.Warn("zstd_decompress_failed", "error", err)
-			return
-		}
-		reader = &zstdResponseReader{ReadCloser: zr.IOReadCloser()}
-	default:
-		return
-	}
-
-	resp.Body = &decompressedBody{reader: reader, closer: originalBody}
-	resp.Header.Del("Content-Encoding")
-	resp.Header.Del("Content-Length") // 解压后长度不确定
-	resp.ContentLength = -1
-}
-
-type zstdResponseReader struct {
-	io.ReadCloser
-	warnOnce sync.Once
-}
-
-func (r *zstdResponseReader) Read(p []byte) (int, error) {
-	n, err := r.ReadCloser.Read(p)
-	if err != nil && !errors.Is(err, io.EOF) {
-		r.warnOnce.Do(func() {
-			slog.Warn("zstd_decompress_failed", "error", err)
-		})
-	}
-	return n, err
-}
-
-// decompressedBody 组合解压 reader 和原始 body 的 close。
-type decompressedBody struct {
-	reader io.Reader
-	closer io.Closer
-}
-
-func (d *decompressedBody) Read(p []byte) (int, error) {
-	return d.reader.Read(p)
-}
-
-func (d *decompressedBody) Close() error {
-	// 如果 reader 本身也是 Closer（如 gzip.Reader），先关闭它
-	if rc, ok := d.reader.(io.Closer); ok {
-		_ = rc.Close()
-	}
-	return d.closer.Close()
 }

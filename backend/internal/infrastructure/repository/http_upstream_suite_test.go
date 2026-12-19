@@ -8,7 +8,6 @@ import (
 	"net/http/httptest"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"testing"
 	"time"
 
@@ -438,9 +437,11 @@ func (s *HTTPUpstreamSuite) TestVirtualClientRouteRotationEvictsOnlyMatchingPrin
 	oldRoute := platformegress.IPv6PoolRoute("2001:db8::10", 1, 1, false)
 	newRoute := platformegress.IPv6PoolRoute("2001:db8::11", 1, 2, false)
 	svc := &httpUpstreamService{clients: make(map[string]*upstreamClientEntry)}
-	svc.clients["shared-old"] = &upstreamClientEntry{accountID: 101, virtualClientKey: "chatgpt:shared", routeKey: oldRoute.CacheKey(), routeMode: platformegress.ModeIPv6Pool}
-	svc.clients["other-old"] = &upstreamClientEntry{accountID: 202, virtualClientKey: "chatgpt:other", routeKey: oldRoute.CacheKey(), routeMode: platformegress.ModeIPv6Pool}
-	svc.evictStaleAccountRoutesLocked(303, "chatgpt:shared", newRoute)
+	svc.storeClientLocked("shared-old", &upstreamClientEntry{accountID: 101, virtualClientKey: "chatgpt:shared", routeKey: oldRoute.CacheKey(), routeMode: platformegress.ModeIPv6Pool})
+	svc.storeClientLocked("other-old", &upstreamClientEntry{accountID: 202, virtualClientKey: "chatgpt:other", routeKey: oldRoute.CacheKey(), routeMode: platformegress.ModeIPv6Pool})
+	var retired retiredClients
+	svc.evictStaleAccountRoutesLocked(303, "chatgpt:shared", newRoute, &retired)
+	retired.close()
 	require.NotContains(s.T(), svc.clients, "shared-old")
 	require.Contains(s.T(), svc.clients, "other-old")
 }
@@ -515,8 +516,8 @@ func (s *HTTPUpstreamSuite) TestEvictOverLimitRemovesOldestIdle() {
 	// 创建两个客户端，设置不同的最后使用时间
 	entry1 := mustGetOrCreateClient(s.T(), svc, "http://proxy-a:8080", 1, 1)
 	entry2 := mustGetOrCreateClient(s.T(), svc, "http://proxy-b:8080", 2, 1)
-	atomic.StoreInt64(&entry1.lastUsed, time.Now().Add(-2*time.Hour).UnixNano()) // 最久
-	atomic.StoreInt64(&entry2.lastUsed, time.Now().Add(-time.Hour).UnixNano())
+	entry1.lastUsed = time.Now().Add(-2 * time.Hour).UnixNano() // 最久
+	entry2.lastUsed = time.Now().Add(-time.Hour).UnixNano()
 	// 创建第三个客户端，触发淘汰
 	_ = mustGetOrCreateClient(s.T(), svc, "http://proxy-c:8080", 3, 1)
 
@@ -532,10 +533,10 @@ func (s *HTTPUpstreamSuite) TestIdleTTLDoesNotEvictActive() {
 		ClientIdleTTLSeconds:    1, // 1 秒空闲超时
 	}
 	svc := s.newService()
-	entry1 := mustGetOrCreateClient(s.T(), svc, "", 1, 1)
-	// 设置为很久之前使用，但有活跃请求
-	atomic.StoreInt64(&entry1.lastUsed, time.Now().Add(-2*time.Minute).UnixNano())
-	atomic.StoreInt64(&entry1.inFlight, 1) // 模拟有活跃请求
+	entry1, err := svc.acquireClient("", 1, 1)
+	require.NoError(s.T(), err)
+	defer svc.releaseClient(entry1)
+	entry1.lastUsed = time.Now().Add(-2 * time.Minute).UnixNano()
 	// 创建新客户端，触发淘汰检查
 	_, _ = svc.getOrCreateClient("", 2, 1)
 
@@ -591,5 +592,172 @@ func BenchmarkHTTPClientWithGrokAccessDeniedFallbackGrokSteadyState(b *testing.B
 	b.ResetTimer()
 	for b.Loop() {
 		benchmarkGrokFallbackClient = entry.clientForRequest(req)
+	}
+}
+
+type poolLockObserver struct {
+	http.RoundTripper
+	pool     *httpUpstreamService
+	unlocked bool
+}
+
+func (o *poolLockObserver) CloseIdleConnections() {
+	if o.pool.mu.TryLock() {
+		o.unlocked = true
+		o.pool.mu.Unlock()
+	}
+}
+
+func TestHTTPUpstreamConcurrentMissAndClose(t *testing.T) {
+	for _, tls := range []bool{false, true} {
+		pool, ok := NewHTTPUpstream(&config.Config{Gateway: config.GatewayConfig{MaxUpstreamClients: 1}}, nil).(*httpUpstreamService)
+		require.True(t, ok)
+		entries := make(chan *upstreamClientEntry, 32)
+		for range cap(entries) {
+			go func() {
+				var entry *upstreamClientEntry
+				var err error
+				if tls {
+					entry, err = pool.getClientEntryWithTLS("", 1, 1, &tlsfingerprint.Profile{Name: "same"}, service.HTTPUpstreamProfileDefault, true, true)
+				} else {
+					entry, err = pool.acquireClient("", 1, 1)
+				}
+				if err != nil {
+					t.Error(err)
+				}
+				entries <- entry
+			}()
+		}
+		first := <-entries
+		require.NotNil(t, first)
+		for j := 1; j < cap(entries); j++ {
+			require.Same(t, first, <-entries)
+		}
+		require.EqualValues(t, cap(entries), first.inFlight.Load())
+		_, err := pool.acquireClient("", 2, 1)
+		require.ErrorIs(t, err, errUpstreamClientLimitReached)
+		require.Empty(t, pool.idleClients)
+		for range cap(entries) {
+			pool.releaseClient(first)
+		}
+		require.Len(t, pool.idleClients, 1)
+		observer := &poolLockObserver{pool: pool}
+		first.client.Transport = observer
+		_, err = pool.acquireClient("", 2, 1)
+		require.NoError(t, err)
+		require.True(t, observer.unlocked)
+		require.NotContains(t, pool.accountClients, int64(1))
+		require.Len(t, pool.clients, 1)
+		require.Empty(t, pool.idleClients)
+	}
+}
+
+func TestHTTPUpstreamAgeHeapRefreshAndBusyRoot(t *testing.T) {
+	p, ok := NewHTTPUpstream(&config.Config{Gateway: config.GatewayConfig{MaxUpstreamClients: 3}}, nil).(*httpUpstreamService)
+	require.True(t, ok)
+	first, err := p.acquireClient("", 1, 1)
+	require.NoError(t, err)
+	second := mustGetOrCreateClient(t, p, "", 2, 1)
+	third := mustGetOrCreateClient(t, p, "", 3, 1)
+	hit, err := p.acquireClient("", 2, 1)
+	require.NoError(t, err)
+	require.Same(t, second, hit)
+	p.releaseClient(hit)
+	next, err := p.acquireClient("", 4, 1)
+	require.NoError(t, err)
+	require.True(t, hasEntry(p, first))
+	require.True(t, hasEntry(p, second))
+	require.False(t, hasEntry(p, third))
+	require.True(t, hasEntry(p, next))
+	require.Len(t, p.idleClients, 1)
+	for n, entry := range p.idleClients {
+		require.Equal(t, n, entry.heapIndex)
+		require.Same(t, entry, p.clients[entry.cacheKey])
+	}
+}
+
+func TestHTTPUpstreamFullyBusyBound(t *testing.T) {
+	p, ok := NewHTTPUpstream(&config.Config{Gateway: config.GatewayConfig{MaxUpstreamClients: 100}}, nil).(*httpUpstreamService)
+	require.True(t, ok)
+	var last *upstreamClientEntry
+	for n := range 100 {
+		e, err := p.acquireClient("", int64(n+1), 1)
+		require.NoError(t, err)
+		last = e
+	}
+	_, err := p.acquireClient("", 101, 1)
+	require.ErrorIs(t, err, errUpstreamClientLimitReached)
+	require.Len(t, p.clients, 100)
+	require.Empty(t, p.idleClients)
+	p.releaseClient(last)
+	require.Len(t, p.idleClients, 1)
+	_, err = p.acquireClient("", 101, 1)
+	require.NoError(t, err)
+	require.False(t, hasEntry(p, last))
+	require.Len(t, p.clients, 100)
+	require.Empty(t, p.idleClients)
+}
+
+func TestHTTPUpstreamDetachedReleaseDoesNotReindexOldClient(t *testing.T) {
+	pool, ok := NewHTTPUpstream(&config.Config{Gateway: config.GatewayConfig{
+		ConnectionPoolIsolation: config.ConnectionPoolIsolationAccount,
+		MaxUpstreamClients:      1,
+	}}, nil).(*httpUpstreamService)
+	require.True(t, ok)
+	old, err := pool.acquireClient("http://old.test:8080", 7, 1)
+	require.NoError(t, err)
+	next, err := pool.acquireClient("http://new.test:8080", 7, 1)
+	require.NoError(t, err)
+	require.NotSame(t, old, next)
+	require.Equal(t, old.cacheKey, next.cacheKey)
+	pool.releaseClient(old)
+	require.Empty(t, pool.idleClients)
+	require.Same(t, next, pool.clients[next.cacheKey])
+	_, err = pool.acquireClient("", 8, 1)
+	require.ErrorIs(t, err, errUpstreamClientLimitReached)
+	pool.releaseClient(next)
+	require.Len(t, pool.idleClients, 1)
+	require.Same(t, next, pool.idleClients[0])
+}
+
+func TestHTTPUpstreamIdleIndexConcurrentTransitions(t *testing.T) {
+	pool, ok := NewHTTPUpstream(&config.Config{Gateway: config.GatewayConfig{
+		ConnectionPoolIsolation: config.ConnectionPoolIsolationAccountProxy,
+		MaxUpstreamClients:      8,
+	}}, nil).(*httpUpstreamService)
+	require.True(t, ok)
+	var wg sync.WaitGroup
+	for worker := range 16 {
+		wg.Go(func() {
+			for n := range 500 {
+				id := int64(1 + (n+worker)%12)
+				if n%2 == 0 {
+					id = 1
+				}
+				entry, err := pool.acquireClient("", id, 1)
+				if errors.Is(err, errUpstreamClientLimitReached) {
+					continue
+				}
+				if err != nil {
+					t.Error(err)
+					return
+				}
+				if entry.inFlight.Load() <= 0 {
+					t.Error("acquired a client without a live reference")
+				}
+				pool.releaseClient(entry)
+			}
+		})
+	}
+	wg.Wait()
+	require.Len(t, pool.idleClients, len(pool.clients))
+	require.LessOrEqual(t, len(pool.clients), 8)
+	for i, entry := range pool.idleClients {
+		require.Zero(t, entry.inFlight.Load())
+		require.Equal(t, i, entry.heapIndex)
+		require.Same(t, pool.clients[entry.cacheKey], entry)
+		if i > 0 {
+			require.LessOrEqual(t, pool.idleClients[(i-1)/2].lastUsed, entry.lastUsed)
+		}
 	}
 }
