@@ -112,6 +112,10 @@ Windows 工作区使用 Docker Go 1.27.5 和 Node 24。以下命令退出码均�
 - b000cdfbb1 补充 Astra Healthcare 及长上下文价格。price63-2.log 的日期别名断言失败，按请求保留版本、计费使用基础型号的约定修正后，`go test -tags=unit ./internal/shared/openai ./internal/application/service -run GPT6` 返回 ok，service 10.319s。
 - 固定上述最终提交执行根目录 `make test-backend`、`make test-frontend` 和 frontend 的 `pnpm run build`，退出码均为 0，lint 为 0 issues，构建耗时 57.30s。见 make-test-backend-25.log 和 verify-front-26.log。
 
+- backend 目录 `go test -p 1 -tags=unit ./...` 退出 0，service 313.226s、repository 14.562s、handler 70.947s，见 unit-full-25.log。
+- backend 目录 `go test -tags=integration ./... -timeout 20m -count=1` 使用独立 PostgreSQL 数据库 dual_run_22 和测试 Redis，退出 0，service 173.943s、repository 61.055s、handler 39.071s，见 integration-full-22.log。
+- 根目录 `git archive b000cdfbb1` 的 tar 交给 `docker build --progress=plain -t sub2api-dual-verification:b000cdfbb1 -`，退出 0，#45 DONE 9.9s，见 production-build-9.log。仅构建本地镜像。
+
 ## 8. 最终验收清单
 
 勾选项已在相应源码检查点验证。日志记录工作目录、精确源码 SHA、命令、退出码、关键输出和环境。失败首次记录必须保留，基线存在的失败另列影响范围，不能记为 PASS。
