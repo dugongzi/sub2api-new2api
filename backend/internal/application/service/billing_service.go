@@ -342,6 +342,7 @@ func NewBillingService(cfg *config.Config, pricingService *PricingService) *Bill
 // initFallbackPricing 初始化硬编码回退价格（当动态价格不可用时使用）
 // 价格单位：USD per token（与LiteLLM格式一致）
 func (s *BillingService) initFallbackPricing() {
+	s.initQwen3InputFallbackPricing()
 	s.initGeminiArgonFallbackPricing()
 	s.initGrok47FastFallbackPricing()
 	// Claude 4.5 Opus
@@ -1062,6 +1063,9 @@ func (s *BillingService) getFallbackPricing(model string) *ModelPricing {
 	}
 
 	modelLower := normalizeAntigravityClaudeTierAlias(strings.ToLower(model))
+	if id := qwen3InputPricingID(modelLower); id != "" {
+		return s.fallbackPrices[id]
+	}
 	if id := grok47FastPricingID(modelLower); id != "" {
 		return s.fallbackPrices[id]
 	}

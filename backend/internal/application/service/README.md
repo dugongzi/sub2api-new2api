@@ -4,6 +4,8 @@
 
 ## 文件索引
 
+`billing_qwen3_input.go` 为 SiliconFlow 的 Qwen3 Embedding（8B、4B、0.6B）及 Reranker（8B、0.6B）提供仅输入计费的回退价。未列出的尺寸、版本和 VL 变体需单独定价。
+
 后台定时任务由 `timing_wheel_service.go` 使用 Go 标准库调度。相同名称的任务会替换旧任务，运行中的周期回调结束后会检查是否已取消或被替换。
 
 | 前缀 | 职责 |

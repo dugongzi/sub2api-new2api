@@ -251,3 +251,22 @@ func TestAnthropicFastModeGating(t *testing.T) {
 }
 
 func tierObservedPointer(s string) *string { return &s }
+
+// Upstream #8639: native speed=fast on Fable/Mythos 5.2 bills at 2x Standard.
+func TestClaude52FastTierBilling(t *testing.T) {
+	svc := newTestBillingService()
+	tokens := UsageTokens{
+		InputTokens: 1_000_000, OutputTokens: 1_000_000, CacheReadTokens: 1_000_000,
+		CacheCreationTokens: 2_000_000, CacheCreation5mTokens: 1_000_000, CacheCreation1hTokens: 1_000_000,
+	}
+	for _, model := range []string{"claude-fable-5-2", "claude-mythos-5-2", "claude-fable-5-2-20261109"} {
+		for tier, multiplier := range map[string]float64{"": 1, "fast": 2} {
+			cost, err := svc.CalculateCostWithServiceTier(model, tokens, 1, tier)
+			require.NoError(t, err)
+			require.InDelta(t, 8*multiplier, cost.InputCost, 1e-10)
+			require.InDelta(t, 40*multiplier, cost.OutputCost, 1e-10)
+			require.InDelta(t, 26*multiplier, cost.CacheCreationCost, 1e-10)
+			require.InDelta(t, .2*multiplier, cost.CacheReadCost, 1e-10)
+		}
+	}
+}
