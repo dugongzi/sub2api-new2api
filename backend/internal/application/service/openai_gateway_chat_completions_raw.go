@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"strings"
 	"time"
@@ -331,7 +330,6 @@ func (s *OpenAIGatewayService) streamRawChatCompletions(
 	}
 	requestID := resp.Header.Get("x-request-id")
 	writeStreamHeaders := s.newStreamHeaderWriter(c, resp.Header)
-	scanner := s.newUpstreamSSEScanner(resp.Body)
 	streamCtx := context.Background()
 	if c != nil && c.Request != nil {
 		streamCtx = c.Request.Context()
@@ -342,6 +340,22 @@ func (s *OpenAIGatewayService) streamRawChatCompletions(
 	var firstTokenMs *int
 	clientDisconnected := false
 	clientOutputStarted := false
+	flushPending := false
+	flushToClient := func() {
+		if flushPending && !clientDisconnected && clientOutputStarted {
+			c.Writer.Flush()
+		}
+		flushPending = false
+	}
+	// A slow client flush must not consume the upstream read timeout.
+	streamReader, watchdog := guardChatStreamReads(resp.Body, s.cfg)
+	if coalesceFlushes {
+		streamReader = &flushBeforeUpstreamRead{r: streamReader, flush: flushToClient}
+	}
+	if watchdog != nil {
+		defer watchdog.stop()
+	}
+	scanner := s.newUpstreamSSEScanner(streamReader)
 	pendingLines := make([]string, 0, 8)
 	pendingBytes := 0
 	refusalDetector := newOpenAIChatSilentRefusalDetector(requestBodyLen)
@@ -399,17 +413,8 @@ func (s *OpenAIGatewayService) streamRawChatCompletions(
 		}
 	}
 
-	nextLine, stop := s.chatStreamReader(resp.Body, scanner)
-	defer stop()
-	var readErr error
-	for {
-		line, err := nextLine()
-		if err != nil {
-			if !errors.Is(err, io.EOF) {
-				readErr = err
-			}
-			break
-		}
+	for scanner.Scan() {
+		line := scanner.Text()
 		refusalDetector.ObserveSSELine(line)
 		if payload, ok := extractOpenAISSEDataLine(line); ok {
 			if _, policy := openAIUpstreamPolicyErrorDetails([]byte(payload)); policy {
@@ -436,16 +441,13 @@ func (s *OpenAIGatewayService) streamRawChatCompletions(
 		line = stripEmptyChatToolCallIdentityFromSSELine(line)
 
 		writeLine(line)
-		if line == "" {
-			if !clientDisconnected && clientOutputStarted {
-				c.Writer.Flush()
-			}
-			continue
-		}
-		if !coalesceFlushes && !clientDisconnected && clientOutputStarted {
+		if coalesceFlushes {
+			flushPending = true
+		} else if !clientDisconnected && clientOutputStarted {
 			c.Writer.Flush()
 		}
 	}
+	flushToClient()
 
 	resultWithUsage := func() *OpenAIForwardResult {
 		return &OpenAIForwardResult{
@@ -469,8 +471,9 @@ func (s *OpenAIGatewayService) streamRawChatCompletions(
 		return resultWithUsage(), policyFailure
 	}
 
-	scanErr := readErr
-	if errors.Is(scanErr, errAnthropicNativeStreamIdle) {
+	scanErr := scanner.Err()
+	if watchdog != nil && watchdog.didTimeout() {
+		scanErr = errAnthropicNativeStreamIdle
 		if terminal.Terminated() {
 			scanErr = nil
 		} else if !clientDisconnected && s.rateLimitService != nil && c.Request != nil {
