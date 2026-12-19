@@ -35,6 +35,8 @@ var (
 	ErrAPIKeyInvalidChars            = infraerrors.BadRequest("API_KEY_INVALID_CHARS", "api key can only contain letters, numbers, underscores, and hyphens")
 	ErrAPIKeyInvalidConcurrencyLimit = infraerrors.BadRequest("API_KEY_INVALID_CONCURRENCY_LIMIT", "api key concurrency limit cannot be negative")
 	ErrAPIKeyRateLimited             = infraerrors.TooManyRequests("API_KEY_RATE_LIMITED", "too many failed attempts, please try again later")
+	ErrAPIKeyCreateLimited           = infraerrors.TooManyRequests("API_KEY_CREATE_RATE_LIMITED", "too many api keys created recently, please try again later")
+	ErrAPIKeyCountExceeded           = infraerrors.Forbidden("API_KEY_COUNT_EXCEEDED", "api key count limit reached, please delete unused keys first")
 	ErrAPIKeyAuthOverloaded          = infraerrors.ServiceUnavailable("API_KEY_AUTH_OVERLOADED", "api key authentication is temporarily overloaded")
 	ErrInvalidIPPattern              = infraerrors.BadRequest("INVALID_IP_PATTERN", "invalid IP or CIDR pattern")
 	ErrAPIKeyGroupNotBound           = infraerrors.NotFound("API_KEY_GROUP_NOT_BOUND", "api key is not bound to a group")
@@ -55,6 +57,7 @@ const (
 	MaxAPIKeyCredentialBytes     = 128
 	defaultAuthLookupConcurrency = 64
 	defaultNegativeAuthCacheSize = 16384
+	apiKeyCreateCountWindow      = time.Hour
 	apiKeyMaxErrorsPerHour       = 20
 	apiKeyLastUsedMinTouch       = 30 * time.Second
 	apiKeySortCurrentConcurrency = "current_concurrency"
@@ -189,7 +192,8 @@ type APIKeyQuotaUsageState struct {
 type APIKeyCache interface {
 	GetCreateAttemptCount(ctx context.Context, userID int64) (int, error)
 	IncrementCreateAttemptCount(ctx context.Context, userID int64) error
-	DeleteCreateAttemptCount(ctx context.Context, userID int64) error
+	// IncrementCreateCount counts a creation in a fixed window and returns the new total.
+	IncrementCreateCount(ctx context.Context, userID int64, window time.Duration) (int64, error)
 
 	IncrementDailyUsage(ctx context.Context, apiKey string) error
 	SetDailyUsageExpiry(ctx context.Context, apiKey string, ttl time.Duration) error
@@ -838,7 +842,10 @@ func (s *APIKeyService) create(ctx context.Context, userID int64, req CreateAPIK
 		apiKey.ExpiresAt = &expiresAt
 	}
 
-	if err := s.apiKeyRepo.Create(ctx, apiKey); err != nil {
+	if err := s.persistNewAPIKey(ctx, apiKey, allowReservedName); err != nil {
+		if errors.Is(err, ErrAPIKeyCountExceeded) || errors.Is(err, ErrAPIKeyCreateLimited) {
+			return nil, err
+		}
 		// 并发创建可能在校验之后抢到同一个 Key（唯一约束冲突），
 		// 对外仍返回同一个通用错误，避免泄露存在性。
 		if isCustomKey && errors.Is(err, ErrAPIKeyExists) {
@@ -866,6 +873,68 @@ func (s *APIKeyService) GetAvailableRoutingSchemes(ctx context.Context, userID i
 		return nil, fmt.Errorf("get user: %w", err)
 	}
 	return s.routingSchemeService.AvailableForUser(ctx, user, platform)
+}
+
+// apiKeyUserLimitedCreator creates a key only while the owner has fewer than
+// maxActive non-deleted user keys, serialising concurrent creations per user.
+// admit runs under the lock after the count check and can veto the insert.
+type apiKeyUserLimitedCreator interface {
+	CreateWithinUserLimit(ctx context.Context, key *APIKey, maxActive int, admit func(context.Context) error) error
+}
+
+func (s *APIKeyService) apiKeyCreateLimits() config.APIKeyCreateConfig {
+	if s.cfg == nil {
+		return config.APIKeyCreateConfig{}
+	}
+	return s.cfg.APIKeyCreate
+}
+
+// checkAPIKeyCreateRate counts this creation in the hourly window. Like the
+// custom-key limiter, Redis errors do not block the user.
+func (s *APIKeyService) checkAPIKeyCreateRate(ctx context.Context, userID int64) error {
+	maxPerHour := s.apiKeyCreateLimits().MaxPerUserPerHour
+	if maxPerHour <= 0 || s.cache == nil {
+		return nil
+	}
+	count, err := s.cache.IncrementCreateCount(ctx, userID, apiKeyCreateCountWindow)
+	if err != nil {
+		return nil
+	}
+	if count > int64(maxPerHour) {
+		return ErrAPIKeyCreateLimited
+	}
+	return nil
+}
+
+// persistNewAPIKey enforces the active-key cap before consuming hourly quota,
+// so requests rejected at the cap do not use up creations. Media Studio
+// provisions its own internal key and is exempt from both limits.
+func (s *APIKeyService) persistNewAPIKey(ctx context.Context, apiKey *APIKey, exempt bool) error {
+	if exempt {
+		return s.apiKeyRepo.Create(ctx, apiKey)
+	}
+	admit := func(ctx context.Context) error { return s.checkAPIKeyCreateRate(ctx, apiKey.UserID) }
+	maxActive := s.apiKeyCreateLimits().MaxActivePerUser
+	if maxActive <= 0 {
+		if err := admit(ctx); err != nil {
+			return err
+		}
+		return s.apiKeyRepo.Create(ctx, apiKey)
+	}
+	if creator, ok := s.apiKeyRepo.(apiKeyUserLimitedCreator); ok {
+		return creator.CreateWithinUserLimit(ctx, apiKey, maxActive, admit)
+	}
+	count, err := s.apiKeyRepo.CountByUserID(ctx, apiKey.UserID)
+	if err != nil {
+		return fmt.Errorf("count api keys: %w", err)
+	}
+	if count >= int64(maxActive) {
+		return ErrAPIKeyCountExceeded
+	}
+	if err := admit(ctx); err != nil {
+		return err
+	}
+	return s.apiKeyRepo.Create(ctx, apiKey)
 }
 
 // List 获取用户的API Key列表
@@ -1185,10 +1254,6 @@ func (s *APIKeyService) Update(ctx context.Context, id int64, userID int64, req 
 	if req.Status != nil {
 		apiKey.Status = *req.Status
 		fields.Status = true
-		// 如果状态改变，清除Redis缓存
-		if s.cache != nil {
-			_ = s.cache.DeleteCreateAttemptCount(ctx, apiKey.UserID)
-		}
 	}
 
 	// Update quota fields
@@ -1310,9 +1375,7 @@ func (s *APIKeyService) Delete(ctx context.Context, id int64, userID int64) erro
 	}
 
 	// 删除成功后再清理缓存,避免"缓存已清但删除失败"的竞态。
-	if s.cache != nil {
-		_ = s.cache.DeleteCreateAttemptCount(ctx, userID)
-	}
+	// 不清零创建相关计数，否则"删除后反复新建"即可绕过限流。
 	s.InvalidateAuthCacheByKey(ctx, key)
 	s.lastUsedTouchL1.Delete(id)
 	if s.lastUsedScheduler != nil {

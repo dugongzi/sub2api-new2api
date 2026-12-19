@@ -2,6 +2,8 @@
 
 This directory contains files for deploying Sub2API on Linux servers and Apple-silicon Macs.
 
+Set `API_KEY_CREATE_MAX_ACTIVE_PER_USER` to cap each user's undeleted API keys, including disabled keys. Set `API_KEY_CREATE_MAX_PER_USER_PER_HOUR` to limit creations in a fixed one-hour Redis window. Both default to zero (unlimited). The database checks the key count before consuming hourly quota. Deleting a key frees a slot but does not refund hourly quota. Media Studio managed keys are exempt. If Redis is unavailable, only the database cap applies.
+
 In simple mode, set `SIMPLE_MODE_GROUP_ISOLATION=true` (YAML `simple_mode.group_isolation`) to scope account selection and model catalogs to the API key?s group memberships. Unbound keys use ungrouped accounts. The default is `false`. Apply the same setting on every gateway instance.
 
 ## Deployment Methods

@@ -166,6 +166,16 @@ func TestLoadDurableBillingQueueDefaultsAndOverride(t *testing.T) {
 	})
 }
 
+func TestLoadAPIKeyCreateLimitsFromEnvironment(t *testing.T) {
+	resetViperWithJWTSecret(t)
+	t.Setenv("API_KEY_CREATE_MAX_ACTIVE_PER_USER", "25")
+	t.Setenv("API_KEY_CREATE_MAX_PER_USER_PER_HOUR", "7")
+	cfg, err := Load()
+	require.NoError(t, err)
+	require.Equal(t, 25, cfg.APIKeyCreate.MaxActivePerUser)
+	require.Equal(t, 7, cfg.APIKeyCreate.MaxPerUserPerHour)
+}
+
 func TestLoadRedisUsernameFromEnvironment(t *testing.T) {
 	resetViperWithJWTSecret(t)
 	t.Setenv("REDIS_USERNAME", "app-user")
@@ -207,6 +217,8 @@ func TestLoadHTTPIngressSafetyDefaults(t *testing.T) {
 	require.True(t, cfg.APIKeyAuth.InvalidAbuse.Enabled)
 	require.Equal(t, 120, cfg.APIKeyAuth.InvalidAbuse.Threshold)
 	require.Equal(t, 16384, cfg.APIKeyAuth.InvalidAbuse.Capacity)
+	require.Zero(t, cfg.APIKeyCreate.MaxActivePerUser)
+	require.Zero(t, cfg.APIKeyCreate.MaxPerUserPerHour)
 }
 
 func TestLoadTrustedProxiesFromEnvironment(t *testing.T) {
@@ -1567,6 +1579,20 @@ func TestValidateConfigErrors(t *testing.T) {
 				c.APIKeyAuth.InvalidAbuse.Capacity = 255
 			},
 			wantErr: "api_key_auth_cache.invalid_abuse.capacity",
+		},
+		{
+			name: "api key create active limit negative",
+			mutate: func(c *Config) {
+				c.APIKeyCreate.MaxActivePerUser = -1
+			},
+			wantErr: "api_key_create.max_active_per_user",
+		},
+		{
+			name: "api key create hourly limit negative",
+			mutate: func(c *Config) {
+				c.APIKeyCreate.MaxPerUserPerHour = -1
+			},
+			wantErr: "api_key_create.max_per_user_per_hour",
 		},
 		{
 			name:    "jwt secret required",

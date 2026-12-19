@@ -4,6 +4,8 @@ package repository
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"sync"
 	"testing"
 	"time"
@@ -35,6 +37,76 @@ func TestAPIKeyRepoSuite(t *testing.T) {
 }
 
 // --- Create / GetByID / GetByKey ---
+
+func TestCreateWithinUserLimitConcurrent(t *testing.T) {
+	client := testEntClient(t)
+	repo := NewAPIKeyRepository(client, integrationDB).(*apiKeyRepository)
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	user, err := client.User.Create().SetEmail(fmt.Sprintf("limit-%d@test.com", time.Now().UnixNano())).
+		SetPasswordHash("hash").SetStatus(service.StatusActive).SetRole(service.RoleUser).Save(ctx)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = client.User.DeleteOneID(user.ID).Exec(context.Background()) })
+
+	const attempts, limit = 8, 2
+	start := make(chan struct{})
+	results := make(chan error, attempts)
+	for i := range attempts {
+		go func() {
+			key := &service.APIKey{UserID: user.ID, Key: fmt.Sprintf("sk-limit-%d-%d", user.ID, i), Name: "test", Status: service.StatusActive}
+			<-start
+			err := repo.CreateWithinUserLimit(ctx, key, limit, nil)
+			if err == nil {
+				t.Cleanup(func() { _ = client.APIKey.DeleteOneID(key.ID).Exec(context.Background()) })
+			}
+			results <- err
+		}()
+	}
+	close(start)
+	created := 0
+	for range attempts {
+		if err := <-results; err == nil {
+			created++
+		} else {
+			require.ErrorIs(t, err, service.ErrAPIKeyCountExceeded)
+		}
+	}
+	require.Equal(t, limit, created)
+}
+
+func (s *APIKeyRepoSuite) TestCreateWithinUserLimit() {
+	user := s.mustCreateUser("create-limit@test.com")
+	newKey := func(value string) *service.APIKey {
+		return &service.APIKey{UserID: user.ID, Key: value, Name: value, Status: service.StatusActive}
+	}
+
+	s.Require().NoError(s.repo.CreateWithinUserLimit(s.ctx, newKey("sk-limit-1"), 2, nil))
+	second := newKey("sk-limit-2")
+	s.Require().NoError(s.repo.CreateWithinUserLimit(s.ctx, second, 2, nil))
+	s.Require().ErrorIs(s.repo.CreateWithinUserLimit(s.ctx, newKey("sk-limit-3"), 2, nil), service.ErrAPIKeyCountExceeded)
+
+	s.Require().NoError(s.repo.Delete(s.ctx, second.ID))
+	s.Require().NoError(s.repo.CreateWithinUserLimit(s.ctx, newKey("sk-limit-3"), 2, nil), "deleted keys must not count")
+
+	other := s.mustCreateUser("create-limit-admit@test.com")
+	s.Require().NoError(s.repo.Create(s.ctx, &service.APIKey{UserID: other.ID, Key: "sk-limit-ms", Name: service.MediaStudioAPIKeyName, Status: service.StatusActive}))
+	admitted := 0
+	admit := func(context.Context) error { admitted++; return nil }
+	s.Require().NoError(s.repo.CreateWithinUserLimit(s.ctx, &service.APIKey{UserID: other.ID, Key: "sk-limit-o1", Name: "o1", Status: service.StatusActive}, 1, admit), "Media Studio key must not count")
+	s.Require().ErrorIs(s.repo.CreateWithinUserLimit(s.ctx, &service.APIKey{UserID: other.ID, Key: "sk-limit-o2", Name: "o2", Status: service.StatusActive}, 1, admit), service.ErrAPIKeyCountExceeded)
+	s.Require().Equal(1, admitted, "admit runs only after the count check passes")
+	vetoed := errors.New("vetoed")
+	s.Require().NoError(s.repo.Delete(s.ctx, mustAPIKeyIDByKey(s, "sk-limit-o1")))
+	s.Require().ErrorIs(s.repo.CreateWithinUserLimit(s.ctx, &service.APIKey{UserID: other.ID, Key: "sk-limit-o3", Name: "o3", Status: service.StatusActive}, 1, func(context.Context) error { return vetoed }), vetoed)
+	_, err := s.repo.GetByKey(s.ctx, "sk-limit-o3")
+	s.Require().Error(err, "vetoed key must not be inserted")
+}
+
+func mustAPIKeyIDByKey(s *APIKeyRepoSuite, key string) int64 {
+	got, err := s.repo.GetByKey(s.ctx, key)
+	s.Require().NoError(err)
+	return got.ID
+}
 
 func (s *APIKeyRepoSuite) TestCreate() {
 	user := s.mustCreateUser("create@test.com")
