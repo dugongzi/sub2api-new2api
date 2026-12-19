@@ -707,7 +707,7 @@ func (c *openAIWSClientFrameConn) WriteFrame(ctx context.Context, msgType coderw
 			payload = c.rewriteModelsETag(payload)
 		}
 	}
-	if rewritten, changed := sanitizeOpenAICapacityShedErrorCodeForClient(payload); changed {
+	if rewritten, changed := sanitizeOpenAICapacityShedErrorForClient(payload); changed {
 		payload = rewritten
 	}
 	return c.conn.Write(ctx, msgType, payload)

@@ -198,6 +198,8 @@ OpenAI 兼容入口的会话键按以下顺序解析：显式 `session_id`/
 系统提示、工具或消息尾部变化时仍保持账号粘性。对 OpenAI OAuth 的原生
 `/v1/responses` 请求，如果客户端只提供 Claude 元数据，网关会生成一个稳定、独立
 命名空间的 `prompt_cache_key`，不向任意 API-key 兼容网关强行注入未知字段。若某次
+OpenAI Responses 对 HTTP 400 和流内的模型容量不足错误按请求级重试预算处理。已有语义输出时禁止重放，WebSocket 转 SSE 的客户端错误副本使用可重试的 `server_error`，保留原始事件用于分类。
+
 请求因上游容量/传输等 request-scoped 错误临时切换账号，当前请求可以由备用账号完成，
 但后续轮次仍保留原粘性账号绑定；只有账号级不可用状态才清理该绑定。
 

@@ -534,6 +534,7 @@ func (s *OpenAIGatewayService) forwardOpenAIWSV2(
 		if clientDisconnected {
 			return
 		}
+		message, _ = sanitizeOpenAICapacityShedErrorForClient(message)
 		if stripped, ok := stripOpenAISafetyReviewDetailsForClient(message); ok {
 			message = stripped
 		}

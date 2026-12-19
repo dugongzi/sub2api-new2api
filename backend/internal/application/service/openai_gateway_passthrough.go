@@ -956,6 +956,9 @@ func shouldFailoverOpenAIPassthroughResponse(account *Account, statusCode int, r
 	if statusCode == http.StatusBadRequest && isOpenAIContextWindowError("", responseBody) {
 		return false
 	}
+	if statusCode == http.StatusBadRequest && isOpenAIUpstreamCapacityShedEvent(responseBody) {
+		return true
+	}
 	// Providers sometimes return the gateway's generic envelope with HTTP 400.
 	// It carries no request-specific remediation and must stay inside the
 	// bounded account failover loop instead of being committed as a client 400.
@@ -1886,7 +1889,11 @@ func openAIStreamFailedEventErrorCode(payload []byte) string {
 }
 
 func isOpenAIUpstreamCapacityShedEvent(payload []byte) bool {
-	switch openAIStreamFailedEventErrorCode(payload) {
+	code := openAIStreamFailedEventErrorCode(payload)
+	if code == "" && gjson.GetBytes(payload, "type").Str == "error" {
+		code = strings.ToLower(strings.TrimSpace(gjson.GetBytes(payload, "code").Str))
+	}
+	switch code {
 	case "server_is_overloaded", "slow_down":
 		return true
 	}
@@ -1921,20 +1928,24 @@ func logOpenAICapacityFailoverSuppressed(
 
 const openAICapacityShedRetryableClientCode = "server_error"
 
-// sanitizeOpenAICapacityShedErrorCodeForClient only changes the copy sent to
+// sanitizeOpenAICapacityShedErrorForClient only changes the copy sent to
 // the client. Account health and failover classification continue to use the
 // original upstream payload.
-func sanitizeOpenAICapacityShedErrorCodeForClient(payload []byte) ([]byte, bool) {
+func sanitizeOpenAICapacityShedErrorForClient(payload []byte) ([]byte, bool) {
 	if len(payload) == 0 || !bytes.Contains(payload, []byte(`"error"`)) || !gjson.ValidBytes(payload) || !isOpenAIUpstreamCapacityShedEvent(payload) {
 		return payload, false
 	}
 	updated := payload
 	changed := false
-	for _, path := range []string{"response.error.code", "error.code"} {
-		parent := strings.TrimSuffix(path, ".code")
-		if !gjson.GetBytes(updated, parent).Exists() {
+	prefixes := []string{"response.error.", "error."}
+	if gjson.GetBytes(payload, "type").Str == "error" && !gjson.GetBytes(payload, "error").IsObject() && !gjson.GetBytes(payload, "response.error").IsObject() {
+		prefixes = []string{""}
+	}
+	for _, prefix := range prefixes {
+		if prefix != "" && !gjson.GetBytes(payload, strings.TrimSuffix(prefix, ".")).IsObject() {
 			continue
 		}
+		path := prefix + "code"
 		code := strings.ToLower(strings.TrimSpace(gjson.GetBytes(updated, path).String()))
 		if code != "" && code != "server_is_overloaded" && code != "slow_down" && code != openAICapacityShedRetryableClientCode {
 			continue
@@ -1947,7 +1958,16 @@ func sanitizeOpenAICapacityShedErrorCodeForClient(payload []byte) ([]byte, bool)
 			updated = next
 			changed = true
 		}
-		headersPath := parent + ".headers"
+		messagePath := prefix + "message"
+		if strings.HasPrefix(strings.ToLower(strings.TrimSpace(gjson.GetBytes(payload, messagePath).Str)), openAIModelAtCapacityPrefix) {
+			next, err := sjson.SetBytes(updated, messagePath, openAIReplayUnsafeTransientFailureMessage)
+			if err != nil {
+				return payload, false
+			}
+			updated = next
+			changed = true
+		}
+		headersPath := prefix + "headers"
 		if headersResult := gjson.GetBytes(updated, headersPath); headersResult.IsObject() {
 			var removeKeys []string
 			remainingKeys := 0
@@ -1980,7 +2000,7 @@ func sanitizeOpenAICapacityShedErrorCodeForClient(payload []byte) ([]byte, bool)
 			}
 		}
 		for _, field := range openAICapacityShedRetryDelayFieldNames {
-			fieldPath := parent + "." + field
+			fieldPath := prefix + field
 			if !gjson.GetBytes(updated, fieldPath).Exists() {
 				continue
 			}

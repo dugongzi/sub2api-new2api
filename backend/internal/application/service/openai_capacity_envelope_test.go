@@ -18,7 +18,7 @@ func TestCapacityEnvelopePreservesRetryHintsUntilProjection(t *testing.T) {
 	require.NotContains(t, string(out), "private")
 	require.Equal(t, "3", gjson.GetBytes(out, "response.error.headers.retry-after").String())
 	require.Equal(t, int64(7), gjson.GetBytes(out, "response.usage.input_tokens").Int())
-	visible, changed := sanitizeOpenAICapacityShedErrorCodeForClient(out)
+	visible, changed := sanitizeOpenAICapacityShedErrorForClient(out)
 	require.True(t, changed)
 	require.NotContains(t, string(visible), "retry-after")
 }

@@ -1795,7 +1795,7 @@ func (s *OpenAIGatewayService) ProxyResponsesWebSocketFromClient(
 					clientMessage = openAIWorkspaceIPClientEvent(upstreamMessage)
 				}
 				if eventType == "error" || eventType == "response.failed" {
-					if rewritten, changed := sanitizeOpenAICapacityShedErrorCodeForClient(clientMessage); changed {
+					if rewritten, changed := sanitizeOpenAICapacityShedErrorForClient(clientMessage); changed {
 						clientMessage = rewritten
 					}
 					if stripped, ok := stripOpenAISafetyReviewDetailsForClient(clientMessage); ok {

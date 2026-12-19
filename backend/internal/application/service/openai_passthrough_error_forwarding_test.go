@@ -568,10 +568,13 @@ func TestOpenAIGatewayService_APIKeyPassthrough_CompactFailedRewritesCapacityShe
 			}})
 			BindErrorPassthroughService(c, ruleSvc)
 
-			forwardOpenAIPassthroughErrorForTest(t, c, http.StatusBadRequest,
-				`{"error":{"message":"Selected model is at capacity.","type":"server_error","code":"`+upstreamCode+`"}}`,
-				map[string]any{"api_key": "sk-test"})
-
+			payload := []byte(`{"error":{"message":"Selected model is at capacity.","type":"server_error","code":"` + upstreamCode + `"}}`)
+			account := &Account{ID: 301, Platform: PlatformOpenAI, Type: AccountTypeAPIKey}
+			require.True(t, shouldFailoverOpenAIPassthroughResponse(account, http.StatusBadRequest, payload))
+			// Only the terminal path after retry exhaustion should emit a failure.
+			svc := &OpenAIGatewayService{cfg: &config.Config{}}
+			resp := &http.Response{StatusCode: http.StatusBadRequest, Header: make(http.Header), Body: io.NopCloser(bytes.NewReader(payload))}
+			require.Error(t, svc.handleErrorResponsePassthrough(context.Background(), resp, c, account, []byte(`{"model":"gpt-5.4"}`), payload))
 			require.Equal(t, http.StatusOK, rec.Code)
 			events := parseCompactBridgeSSE(t, stripKeepaliveComments(rec.Body.String()))
 			require.Len(t, events, 1)

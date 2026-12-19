@@ -123,13 +123,13 @@ func TestOpenAICapacityLongRetryHintSwitchesAccount(t *testing.T) {
 
 func TestOpenAICapacityShedClientDelayFieldsRemoved(t *testing.T) {
 	payload := []byte(`{"type":"response.failed","response":{"error":{"code":"server_is_overloaded","message":"retry later","headers":{"Retry-After":"326","X-Request-Id":"request"},"retry_after":326,"retry_after_ms":326000,"resets_at":123,"resets_in_seconds":326}}}`)
-	sanitized, changed := sanitizeOpenAICapacityShedErrorCodeForClient(payload)
+	sanitized, changed := sanitizeOpenAICapacityShedErrorForClient(payload)
 	require.True(t, changed)
 	require.NotContains(t, string(sanitized), "326")
 	require.Contains(t, string(sanitized), "X-Request-Id")
 	require.Contains(t, string(sanitized), "retry later")
 	quota := []byte(`{"error":{"code":"rate_limit_exceeded","headers":{"retry-after":"326"}}}`)
-	untouched, changed := sanitizeOpenAICapacityShedErrorCodeForClient(quota)
+	untouched, changed := sanitizeOpenAICapacityShedErrorForClient(quota)
 	require.False(t, changed)
 	require.Equal(t, quota, untouched)
 }
