@@ -6,7 +6,7 @@ case "${SUB2API_TEST_EXTERNAL_POSTGRES_DSN:-}" in
 esac
 test "${SUB2API_TEST_EXTERNAL_REDIS_ADDR:-}" = dual-upstream-test-redis-20261218:6379
 cd /src
-for version in c0c7121fc 2f3fcaf032; do
+for version in c0c7121fc d7c9064824; do
  mkdir "/tmp/$version"
  git -c safe.directory=/src archive "$version" backend | tar -xf - -C "/tmp/$version"
  cp diagnostics/dual-upstream-20261218/mixed_test.go.txt "/tmp/$version/backend/internal/infrastructure/repository/dual_rolling_test.go"
@@ -23,6 +23,6 @@ for n in $(seq 1 90); do
  sleep 1
 done
 test -e /tmp/old-ready
-run_phase 2f3fcaf032 new
+run_phase d7c9064824 new
 wait "$old_pid"
 run_phase c0c7121fc rollback

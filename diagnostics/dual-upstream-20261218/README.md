@@ -166,6 +166,12 @@ Windows 工作区使用 Docker Go 1.27.5 和 Node 24。以下命令退出码均�
 - 898240d9d1 以创建时实际获准的过期时间预付，延期仅计新增存储时长。geminicacheonly-2.log 返回 service 0.224s、handler 0.053s，gcache-fe2.log 8 项通过。
 - 2a4aeddd85 追加默认关闭的 Ollama Cloud 429 快照冷却。独立快照 `go test -p 1 -tags=unit ./internal/application/service ./internal/platform/config ./internal/transport/http/handler/admin -run 'Ollama|PlatformQuota' -count=1` 返回 1.535s、0.022s、0.032s。frontend 的 `pnpm exec vitest run src/features/admin-settings/__tests__/settings.authSourceDefaults.spec.ts` 18 项通过，覆盖 ollama_cloud 配额保存载荷。未向运行实例写设置。
 
+### 迁移 401 与账号页面
+
+- 63c4f8acb4 的 Command Code 和 Cline 专项 service 0.083s，账号前端 98 文件 990 项，余额使用模拟上游。根目录 make test-backend 返回 0 issues，make test-frontend 返回 344 passed，前端构建 47.73s。
+- 09f5a43b57 的套餐标识和密钥配置专项 234 项通过。93dc9f321b 补齐路由方案模拟后密钥域 126 项均通过。4f6e6096ab 的模型显示开关与积分测试五包通过，前端 35 项通过。
+- d7c9064824 的 adminq-2.log 五包和设置页 83 项通过。临时 PostgreSQL 18 库顺序执行 193、401、401 后三项索引均有效。隔离 dual_mixed_5 使用 mixed.sh 在 c0c7121fc 和 d7c9064824 之间双向读写、失败 DDL 回滚和旧版重启，三阶段 PASS，分别 0.71s、0.11s、0.01s。schema_migrations 共 374 条，三个 Ollama Cloud v2 索引均存在。
+
 ## 8. 最终验收清单
 
 勾选项已在相应源码检查点验证。日志记录工作目录、精确源码 SHA、命令、退出码、关键输出和环境。失败首次记录必须保留，基线存在的失败另列影响范围，不能记为 PASS。

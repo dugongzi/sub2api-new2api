@@ -3330,6 +3330,113 @@
       ],
       "diff_review_closed": false,
       "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "8475aa79a2ff0eafe8bb81153a167318fb471aa8",
+      "pr": [],
+      "net_diff_sha256": "1f3148b8096f0da069f1056e241a6bd978bcac64e90c4f2134c2421882cd2c16",
+      "decision": "adaptation-under-review",
+      "reason": "Shared catalog and account setup, model namespace routing and Cline balance validation. Existing registry retained.",
+      "local_commit": "63c4f8acb4ffc56a753be0043a2d4b650d934188",
+      "additional_commits": [],
+      "evidence": [
+        "README.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "23ef41e467dc70a28d286583eab3870cb194c8d9",
+      "pr": [],
+      "net_diff_sha256": "663ae25b0e7e0629627307e8412516e14572bc2847363a9d71e91a2e737765be",
+      "decision": "adaptation-under-review",
+      "reason": "Shared catalog and account setup, model namespace routing and Cline balance validation. Existing registry retained.",
+      "local_commit": "63c4f8acb4ffc56a753be0043a2d4b650d934188",
+      "additional_commits": [],
+      "evidence": [
+        "README.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "22b8472150be9cf101eafc90286439e777cf9f8b",
+      "pr": [],
+      "net_diff_sha256": "db2c19a2cfa058d978b8a80c5cad7afd26be96b67507423014bf821332d5234b",
+      "decision": "adaptation-under-review",
+      "reason": "Shared catalog and account setup, model namespace routing and Cline balance validation. Existing registry retained.",
+      "local_commit": "63c4f8acb4ffc56a753be0043a2d4b650d934188",
+      "additional_commits": [],
+      "evidence": [
+        "README.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "104abfa06eabb8a6ece676ee95c6963c39429cc3",
+      "pr": [
+        6384,
+        6388,
+        6488,
+        8900,
+        8918
+      ],
+      "net_diff_sha256": "f8b4f31b521b1840532c5ae523f1d76dab00ca380e59ab181f9f6c07075faf0b",
+      "decision": "adaptation-under-review",
+      "reason": "Admin creation and registration quota defaults, weekly usage and Ollama eligibility indexes.",
+      "local_commit": "d7c9064824da384d82d0563ccfdda175a03a08f1",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "adminq-2.log",
+        "adminq-fe.log",
+        "adminq-pg.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "746ed533b3ae877971ab628b37c92e09411753c9",
+      "pr": [
+        8883,
+        7401,
+        9107
+      ],
+      "net_diff_sha256": "ebb3634ce5acc15e2ce314e16a832ca276da46e7c5eadc4da4f88f34f7fec7eb",
+      "decision": "adaptation-under-review",
+      "reason": "Credit badge and explicit switches retaining local alias and instruction defaults.",
+      "local_commit": "4f6e6096ab9deedb3e00f307baf7efb79bf568fe",
+      "additional_commits": [],
+      "evidence": [
+        "README.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "893c1498f3feaa2ab14fe2c60972d06c683c33e0",
+      "pr": [
+        7736,
+        7730,
+        9117
+      ],
+      "net_diff_sha256": "2f42cd643c8fa883c80551b550dec4191ac1c1d008bb3524958883d8bfa30c80",
+      "decision": "adaptation-under-review",
+      "reason": "Plan badge and key catalog options. Moderation changes still require review.",
+      "local_commit": "09f5a43b572b8d5783899f1293823ba21e933180",
+      "additional_commits": [],
+      "evidence": [
+        "README.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
     }
   ],
   "notes": [
