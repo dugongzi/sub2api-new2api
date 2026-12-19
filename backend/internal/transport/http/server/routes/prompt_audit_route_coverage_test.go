@@ -103,7 +103,7 @@ func TestResponsesWebSocketHasFirstAndSubsequentTurnPromptGates(t *testing.T) {
 	beforeRequest, beforeTurn, ok := strings.Cut(hooks, `BeforeTurn: func(`)
 	require.True(t, ok)
 	require.Contains(t, beforeRequest, `h.checkSecurityAuditStage(c, reqLog, apiKey, subject, service.ContentModerationProtocolOpenAIResponses, model, payload, "subsequent_turn"); decision != nil && !decision.AllowNextStage`)
-	require.Contains(t, beforeTurn, `userReleaseFunc, userAcquired, err := acquireUserTurnSlot()`)
+	require.Contains(t, beforeTurn, `userReleaseFunc, err := acquireOpenAIWSFollowupUserSlot(acquireUserTurnSlot, checkWindow)`)
 
 }
 
