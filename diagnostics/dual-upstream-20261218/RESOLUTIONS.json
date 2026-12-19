@@ -7225,6 +7225,246 @@
       ],
       "diff_review_closed": false,
       "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "aede01390358a4bb18e4c7b954f289f3fec2642a",
+      "pr": [],
+      "net_diff_sha256": "e4f22239e9a7de955b2864ef03699399f09422694336362a7b03f4a912d77e41",
+      "decision": "adaptation-under-review",
+      "reason": "Codex fallback candidates are derived from serving account mappings and OAuth snapshots, intersected with the allowlist.",
+      "local_commit": "062b515397c0c6bd984d93e3ac8f333380d67150",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review267.md",
+        "fallback-66.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "cff176dfd7a37183e86bade3089acb315fdd23c2",
+      "pr": [],
+      "net_diff_sha256": "175d13fbb293afd65e527544044d8d7416961305d60da1d80a2df4b607ddf185",
+      "decision": "adaptation-under-review",
+      "reason": "Codex fallback candidates are derived from serving account mappings and OAuth snapshots, intersected with the allowlist.",
+      "local_commit": "062b515397c0c6bd984d93e3ac8f333380d67150",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review267.md",
+        "fallback-66.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "b55a546fa54adec76ae82fecc3d39788bb0e35c9",
+      "pr": [],
+      "net_diff_sha256": "7649fd221ec72d73b86cfe9ec38d922ac2a88800f8fe4565d8068a6752b43621",
+      "decision": "adaptation-under-review",
+      "reason": "Codex fallback candidates are derived from serving account mappings and OAuth snapshots, intersected with the allowlist.",
+      "local_commit": "062b515397c0c6bd984d93e3ac8f333380d67150",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review267.md",
+        "fallback-66.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "75b8f82cb89ac9b2a2c00ad645d36d6cdaa9dc8b",
+      "pr": [
+        9230
+      ],
+      "net_diff_sha256": "15e2cf90cdba79c09bc5bb2807d44c6b62e24eea5b89fb24f0cd989d022ab51b",
+      "decision": "adaptation-under-review",
+      "reason": "Codex fallback candidates are derived from serving account mappings and OAuth snapshots, intersected with the allowlist.",
+      "local_commit": "062b515397c0c6bd984d93e3ac8f333380d67150",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review267.md",
+        "fallback-66.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "691be6f6f3aff447e95fdca64dc62647d32c359b",
+      "pr": [],
+      "net_diff_sha256": "c743bf71af83b2dc9c9a6a5ccdf4e91a7ce6328abd9daf1aa955872a3420e0bc",
+      "decision": "adaptation-under-review",
+      "reason": "Codex fallback candidates are derived from serving account mappings and OAuth snapshots, intersected with the allowlist.",
+      "local_commit": "062b515397c0c6bd984d93e3ac8f333380d67150",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review267.md",
+        "fallback-66.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "c7bca7848479dc762c8b7cfa2c99d7c1034e20c8",
+      "pr": [],
+      "net_diff_sha256": "ea439aa6a931592dc4cb8de6e5720232f3ced11365fa9ebb308769784bcfccf0",
+      "decision": "adaptation-under-review",
+      "reason": "Inherited WS model reaches effort policy and Messages fallback uses forced tier.",
+      "local_commit": "418ae976b1857dab31c37cbb970b5e48d57d995d",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review240.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "2b95ab76dc6abe5a076a56e1cf318bc019ed8621",
+      "pr": [],
+      "net_diff_sha256": "5ec597294df2076465e589f74a65a722f8a7f75f569735b22ca44b9145ebd460",
+      "decision": "adaptation-under-review",
+      "reason": "Inherited WS model reaches effort policy and Messages fallback uses forced tier.",
+      "local_commit": "418ae976b1857dab31c37cbb970b5e48d57d995d",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review240.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "189b336f47133dabe68ad0fa5d2c35a128210c73",
+      "pr": [],
+      "net_diff_sha256": "5c53297f04d9f513210e93e1edd0b982e2c51582d406ae0ab05d1eba41d824f6",
+      "decision": "adaptation-under-review",
+      "reason": "Track Responses read idleness and flush native Chat at read boundaries.",
+      "local_commit": "a2d794dfbb76ff0ef43b18a5d515b3a4a75b76f1",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review217.md",
+        "idle-3.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "29809eef099843ccc35c1b01991f56362a3dc9b5",
+      "pr": [],
+      "net_diff_sha256": "91b2a5aa93404586925b346750441ef62b1292e8b0a940d459873d6303f83a44",
+      "decision": "adaptation-under-review",
+      "reason": "Track Responses read idleness and flush native Chat at read boundaries.",
+      "local_commit": "a2d794dfbb76ff0ef43b18a5d515b3a4a75b76f1",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review217.md",
+        "idle-3.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "2c678449640ca67e0958b3e2a8e0c98acb4fd1e7",
+      "pr": [],
+      "net_diff_sha256": "61c46aad5ab5f7427de21d1407963772d715061d89bbbf180c38474493aecf1d",
+      "decision": "adaptation-under-review",
+      "reason": "Track Responses read idleness and flush native Chat at read boundaries.",
+      "local_commit": "a2d794dfbb76ff0ef43b18a5d515b3a4a75b76f1",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review217.md",
+        "idle-3.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "964d85c0d74bee6d688967a0d6dd20b635aef782",
+      "pr": [],
+      "net_diff_sha256": "37d67c0e2cc54771a471e87dee2081b6b687dc1821cb41af56fbac61a36d249e",
+      "decision": "adaptation-under-review",
+      "reason": "Explicit cache owner remains subject to channel model restrictions. Upstream cache lifecycle untested.",
+      "local_commit": "6919d4e6936912f6f124b9d1df712287f1ccb56a",
+      "additional_commits": [
+        "062b6078e7739782103792d8de3627d1487971c6"
+      ],
+      "evidence": [
+        "README.md",
+        "review240.md",
+        "gemchannel-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "b426408008d3d39bec9cfa64517334cc7d256ad0",
+      "pr": [],
+      "net_diff_sha256": "b33dce4717a38c9da11521efd447f0d3774eb7a5d5e6dab0e1d58f55cac57f9e",
+      "decision": "adaptation-under-review",
+      "reason": "Explicit cache owner remains subject to channel model restrictions. Upstream cache lifecycle untested.",
+      "local_commit": "6919d4e6936912f6f124b9d1df712287f1ccb56a",
+      "additional_commits": [
+        "062b6078e7739782103792d8de3627d1487971c6"
+      ],
+      "evidence": [
+        "README.md",
+        "review240.md",
+        "gemchannel-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "90aa329adb08efff71eeac38e99835f2321a160d",
+      "pr": [],
+      "net_diff_sha256": "c1e7b9fac2984724f6b161c4376d5bad509917a6d7e5294998ce0c0238620ac2",
+      "decision": "adaptation-under-review",
+      "reason": "Reject invalid tool output after streamed reasoning.",
+      "local_commit": "5a995ab6f150d6d1879612ff72017046bc42efd3",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review267.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "78a96a6a6d6d17bc583106c727c3dd8cfbca79c8",
+      "pr": [],
+      "net_diff_sha256": "e2f7240039dd8c39e964fc8823554bc75f0b75a7c9f0565a178a535837c8faba",
+      "decision": "adaptation-under-review",
+      "reason": "Preserve Antigravity reauthorization evidence.",
+      "local_commit": "e47cf46bcf849b67645de02a9c3f06168170abf7",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review267.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
     }
   ],
   "notes": [

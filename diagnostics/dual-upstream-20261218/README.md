@@ -252,6 +252,9 @@ Windows 工作区使用 Docker Go 1.27.5 和 Node 24。以下命令退出码均�
 - a2d794dfbb 的 Responses 闲置超时及 Chat 读取边界刷新专项 23.651s，追加心跳后切号测试 5.283s。该批使用独立快照，尚未覆盖全部并行改动。
 - [#267 和 #272 复核](review267.md) 保留未验证边界。未连接真实上游验证缓存生命周期。
 
+- c5c79dddc6 常规检查 make test-backend 通过，lint 输出 0 issues.，make test-frontend 350 passed，pnpm run build 57.04s。日志 make-test-backend-65.log 和 verify-front-65.log。
+- 062b515397 服务层 CodexModels|CodexFallback 通过 0.528s。5a995ab6f1 的三文件覆盖 c5c79dddc6 快照，AntigravityCompat 通过 2.708s。AntigravityUsage_AuthenticationStatus 通过 0.045s。以上专项不替代全量验收。
+
 ## 8. 最终验收清单
 
 勾选项已在相应源码检查点验证。日志记录工作目录、精确源码 SHA、命令、退出码、关键输出和环境。失败首次记录必须保留，基线存在的失败另列影响范围，不能记为 PASS。
