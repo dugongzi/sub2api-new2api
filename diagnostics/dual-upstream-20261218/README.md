@@ -199,6 +199,8 @@ Windows 工作区使用 Docker Go 1.27.5 和 Node 24。以下命令退出码均�
 - d0630242e5 按冻结 N 默认启用国产模型人民币价卡，旧实例未配置时也生效。关闭 cn_model_cny_pricing_enabled 可恢复美元回退。渠道显式价格保持原单位。修正测试分组后，切换币种复用了旧缓存，已将开关加入广场缓存键。cnyonly-4.log 中 service 0.327s、handler 0.067s 均通过。
 - `go run -mod=mod github.com/google/wire/cmd/wire` 返回 0。unit 标签以 CNY|BuildSystemSettingsUpdates|APIContracts|UpdateSettings 过滤，cny-contract-2.log 中 service 0.111s、server 0.029s、admin 0.066s 全部通过。Vitest 设置与渠道展示 160 项通过，vue-tsc --noEmit 通过。前端使用模拟接口，未进行真实浏览器联调。
 
+- 5bb489c1cf 拆分后续轮限额检查和设置文案。verify-front-43.log 中 `make test-frontend` 347 passed，`pnpm run build` 45.08s，仍有 500 kB 分块警告。46f832db71 更新审计覆盖测试以匹配后续轮准入调用，make-test-backend-44.log 中 `make test-backend` 返回 0，golangci-lint 输出 0 issues.
+
 ## 8. 最终验收清单
 
 勾选项已在相应源码检查点验证。日志记录工作目录、精确源码 SHA、命令、退出码、关键输出和环境。失败首次记录必须保留，基线存在的失败另列影响范围，不能记为 PASS。
