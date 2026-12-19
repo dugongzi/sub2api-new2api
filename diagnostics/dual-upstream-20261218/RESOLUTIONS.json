@@ -3429,9 +3429,11 @@
       ],
       "net_diff_sha256": "2f42cd643c8fa883c80551b550dec4191ac1c1d008bb3524958883d8bfa30c80",
       "decision": "adaptation-under-review",
-      "reason": "Plan badge and key catalog options. Moderation changes still require review.",
+      "reason": "Plan badge and key catalog options. Moderation changes still require review. Image safety follow-up handles structured 403/422 codes, excludes synthesized errors and records message-only refusals.",
       "local_commit": "09f5a43b572b8d5783899f1293823ba21e933180",
-      "additional_commits": [],
+      "additional_commits": [
+        "6a5914c2b8cfc136a60169b61eb8b59b9d150c43"
+      ],
       "evidence": [
         "README.md"
       ],
@@ -3926,6 +3928,180 @@
       "evidence": [
         "README.md",
         "review258.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "a7178ff515b398e206ee142eee808425223f7508",
+      "pr": [],
+      "net_diff_sha256": "245f9f1f84d927871efc0271974e0277e214809b137d1b418be16b938607b2cd",
+      "decision": "adaptation-under-review",
+      "reason": "DeepSeek model sync preserves relay path in both protocols and strips only trailing /anthropic.",
+      "local_commit": "cb6bbff6e553b66e5a7e349cda76c28f2e43d760",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review259.md",
+        "deepseek-sync-41.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "2384006fd512a44545580f9e51c8f910c5820b16",
+      "pr": [],
+      "net_diff_sha256": "a6737a226ca5558bb527a9bc6972864bdc66e438f6737583846b0c084fc241f5",
+      "decision": "adaptation-under-review",
+      "reason": "DeepSeek model sync preserves relay path in both protocols and strips only trailing /anthropic.",
+      "local_commit": "cb6bbff6e553b66e5a7e349cda76c28f2e43d760",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review259.md",
+        "deepseek-sync-41.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "cfdf330e7f7cb13621753e3aeea7ed08149d4cf8",
+      "pr": [],
+      "net_diff_sha256": "3ce5d00c6206f9158aa4d0ad81f8ca11959e14754c1d7557429be89e304d7eb3",
+      "decision": "adaptation-under-review",
+      "reason": "Responses usage re-encoding preserves explicit zero and three despite one output item.",
+      "local_commit": "cb6bbff6e553b66e5a7e349cda76c28f2e43d760",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review259.md",
+        "deepseek-sync-41.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "5fd817439a2781feef72ef7dae4bb9a5c5ebb83a",
+      "pr": [
+        7752
+      ],
+      "net_diff_sha256": "2b1f46450dabfec44f988ef1ed7c169cd2db2ac5139c8d0809fdbafeb7d10200",
+      "decision": "adaptation-under-review",
+      "reason": "Atomic undeleted-key cap before hourly Redis increment, disabled by default, Studio exemption and Compose propagation.",
+      "local_commit": "5b9eadacde6ba7e73167d28845ddf8c33faf299e",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review256.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "82561e304edeb5e6d3e1362bef967692ebc3dab7",
+      "pr": [],
+      "net_diff_sha256": "4c58904b28b68d2214d497ef41fb27b01a70d4a4ffbfefacab10d65d6e041dbc",
+      "decision": "adaptation-under-review",
+      "reason": "Atomic undeleted-key cap before hourly Redis increment, disabled by default, Studio exemption and Compose propagation.",
+      "local_commit": "5b9eadacde6ba7e73167d28845ddf8c33faf299e",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review256.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "f54bd06faac8c8c768dfe420efd9556b59446437",
+      "pr": [],
+      "net_diff_sha256": "92981824a7f4016c86e0be04cc285872fc582afbd9e16b4c1b32a97ad4e57ec1",
+      "decision": "adaptation-under-review",
+      "reason": "Atomic undeleted-key cap before hourly Redis increment, disabled by default, Studio exemption and Compose propagation.",
+      "local_commit": "5b9eadacde6ba7e73167d28845ddf8c33faf299e",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review256.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "1fe49a72f07474b98f150b5eff67f535d0114f12",
+      "pr": [],
+      "net_diff_sha256": "9fe578c6bc23bcdc494b3d2afa2ecd1ccfa388757197b07c5e34c4f2b1393c9a",
+      "decision": "adaptation-under-review",
+      "reason": "Atomic undeleted-key cap before hourly Redis increment, disabled by default, Studio exemption and Compose propagation.",
+      "local_commit": "5b9eadacde6ba7e73167d28845ddf8c33faf299e",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review256.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "47109b5f3ad062e2e76e4cb0b06688328f96834f",
+      "pr": [],
+      "net_diff_sha256": "4a64ad2b6d2f5ecfb576ba0fd21500354a6449be57792cf5226fd93e019cb22b",
+      "decision": "adaptation-under-review",
+      "reason": "Provider USD fallbacks, marginal tiers and shared model list. CNY settings and holiday windows separately outstanding.",
+      "local_commit": "fa46c42007a2e814376c400604e6f6b2957b300f",
+      "additional_commits": [
+        "e99e196eda08005f046e410ad4509b34ec700523"
+      ],
+      "evidence": [
+        "README.md",
+        "review259.md",
+        "cnfallback-2.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "a9691372450def654a9749abc4b2201d09562a82",
+      "pr": [],
+      "net_diff_sha256": "0a7b9f5ff77917c75a1205964d35e8b1c6a17aa8abee5511731b89c98f895431",
+      "decision": "adaptation-under-review",
+      "reason": "Provider USD fallbacks, marginal tiers and shared model list. CNY settings and holiday windows separately outstanding.",
+      "local_commit": "fa46c42007a2e814376c400604e6f6b2957b300f",
+      "additional_commits": [
+        "e99e196eda08005f046e410ad4509b34ec700523"
+      ],
+      "evidence": [
+        "README.md",
+        "review259.md",
+        "cnfallback-2.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "54abec4948c65762337199da2e6127310130b8e6",
+      "pr": [],
+      "net_diff_sha256": "59f79d49f2f24a4eaeb1f2be8d33c863914d21db508c7fd6c5ee8e7ad0394b1a",
+      "decision": "adaptation-under-review",
+      "reason": "Provider USD fallbacks, marginal tiers and shared model list. CNY settings and holiday windows separately outstanding.",
+      "local_commit": "fa46c42007a2e814376c400604e6f6b2957b300f",
+      "additional_commits": [
+        "e99e196eda08005f046e410ad4509b34ec700523"
+      ],
+      "evidence": [
+        "README.md",
+        "review259.md",
+        "cnfallback-2.log"
       ],
       "diff_review_closed": false,
       "capability_complete": false

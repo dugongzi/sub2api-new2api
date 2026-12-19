@@ -183,6 +183,16 @@ Windows 工作区使用 Docker Go 1.27.5 和 Node 24。以下命令退出码均�
 - 后续 9421a5c732 修复审计中大小写混合的 Base64 标记，`go test -tags=unit ./internal/modules/securityaudit` 返回 ok 0.387s。上述全量结果不覆盖此修复。
 - 另核对五笔源提交的全部变更文件，与 d7c9064824 的对应文件 Git blob 相同，保留跨模块复核。参见 [图像审核等差异](review258.md) 和 [计价差异](review259.md)。另见 [密钥限额等差异](review256.md)。
 
+### 密钥、模型和费用专项
+
+以下各项使用独立快照，尚未在合并后的同一版本重跑全部检查。
+
+- 6a5914c2b8 图片安全识别。unit 标签 service 过滤 ImageSafety|ImagesSafety|SevenDayWindowStats 返回 ok 0.125s，handler 过滤 Images_Safety|Images_NonSafety 返回 ok 0.251s。
+- cb6bbff6e5 的 `go test -p 1 -tags=unit ./internal/application/service -run 'UpstreamModel|GrokSearch' -count=1` 返回 ok 0.303s，见 deepseek-sync-41.log。覆盖中转路径和解码后搜索数 0、3。
+- e99e196eda 的 CNModelCatalog|GatewayModels|ModelsListCandidate 在 service 和 handler 返回 ok 0.144s、0.062s。Vitest 的 useModelWhitelist.cnCatalog 和 ModelWhitelistSelector 共 15 项通过。
+- 5b9eadacde 的创建限额默认均为 0，媒体工作室豁免。单测 config 2.097s、service 15.280s、repository 0.637s、server 0.056s。独立库集成 3.473s，8 请求并发争取 2 个名额，仅 2 个成功。四套 Compose 和两套 IPv6 覆盖验证了 25 和 7 的透传。
+- fa46c42007 的 cnfallback-1.log 暴露两条旧美元回退价断言。对照冻结 N 的 billing_cn_official_pricing_test.go 后，Kimi K2.7 Code 输入和输出每百万美元价为 0.95 和 4，MiniMax M3 为 0.30 和 1.20。cnfallback-2.log 返回 ok 0.593s。人民币开关另行处理。
+
 ## 8. 最终验收清单
 
 勾选项已在相应源码检查点验证。日志记录工作目录、精确源码 SHA、命令、退出码、关键输出和环境。失败首次记录必须保留，基线存在的失败另列影响范围，不能记为 PASS。
