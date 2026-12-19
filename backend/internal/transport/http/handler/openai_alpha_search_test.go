@@ -1,12 +1,14 @@
 package handler
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"testing/iotest"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/platform/config"
@@ -17,6 +19,7 @@ import (
 
 type alphaSearchUpstream struct {
 	service.HTTPUpstream
+	readFailure    func()
 	successAccount int64
 	calls          []int64
 }
@@ -29,6 +32,10 @@ func alphaSearchRejection(accountID int64) string {
 
 func (u *alphaSearchUpstream) Do(_ *http.Request, _ string, accountID int64, _ int) (*http.Response, error) {
 	u.calls = append(u.calls, accountID)
+	if u.readFailure != nil {
+		u.readFailure()
+		return &http.Response{StatusCode: http.StatusOK, Header: http.Header{}, Body: io.NopCloser(iotest.ErrReader(io.ErrUnexpectedEOF))}, nil
+	}
 	status, contentType, body := http.StatusBadRequest, "application/problem+json", alphaSearchRejection(accountID)
 	if accountID == u.successAccount {
 		status, contentType, body = http.StatusOK, "application/json", alphaSearchSuccess
@@ -101,6 +108,52 @@ func TestAlphaSearchBadRequestFailover(t *testing.T) {
 			} else {
 				require.Empty(t, usage.created)
 				require.Equal(t, "application/problem+json", rec.Header().Get("Content-Type"))
+			}
+		})
+	}
+}
+
+func TestAlphaSearchReadFailure(t *testing.T) {
+	for _, canceled := range []bool{false, true} {
+		t.Run(fmt.Sprintf("canceled=%t", canceled), func(t *testing.T) {
+			repo := &openAIWSFailoverHandlerAccountRepoStub{}
+			account := newPinnedCodexAccount(1, service.StatusActive, true, false)
+			account.Concurrency = 0
+			repo.accounts = append(repo.accounts, account)
+			cfg := &config.Config{RunMode: config.RunModeSimple}
+			upstream := &alphaSearchUpstream{successAccount: 1}
+			usage := &openAIWSUsageHandlerUsageLogRepoStub{created: make(chan *service.UsageLog, 4)}
+			billing := service.NewBillingCacheService(nil, nil, nil, nil, nil, nil, cfg, nil)
+			t.Cleanup(billing.Stop)
+			gateway := service.NewOpenAIGatewayService(repo, usage, nil, nil, nil, nil, nil, cfg,
+				nil, nil, service.NewBillingService(cfg, nil), service.NewRateLimitService(repo, nil, cfg, nil, nil), billing, upstream,
+				&service.DeferredService{}, nil, nil, nil, nil, nil, nil, nil)
+			h := NewOpenAIGatewayHandler(gateway, service.NewConcurrencyService(nil), billing, &service.APIKeyService{}, nil, nil, nil, nil, cfg)
+			h.maxAccountSwitches = 1
+			rec := httptest.NewRecorder()
+			c, _ := gin.CreateTestContext(rec)
+			c.Request = httptest.NewRequest(http.MethodPost, "/v1/alpha/search", strings.NewReader(`{"model":"gpt-5.6-sol","commands":{"search_query":[{"q":"news"}]}}`))
+			group := &service.Group{ID: 42, Platform: service.PlatformOpenAI}
+			c.Set(string(middleware.ContextKeyAPIKey), &service.APIKey{ID: 1, GroupID: &group.ID, Group: group, User: &service.User{ID: 2}})
+			c.Set(string(middleware.ContextKeyUser), middleware.AuthSubject{UserID: 2})
+
+			ctx, cancel := context.WithCancel(c.Request.Context())
+			defer cancel()
+			c.Request = c.Request.WithContext(ctx)
+			upstream.readFailure = func() {
+				if canceled {
+					cancel()
+				}
+			}
+			h.AlphaSearch(c)
+			require.Equal(t, []int64{1}, upstream.calls)
+			require.Empty(t, usage.created)
+			if canceled {
+				require.Equal(t, statusClientClosedRequest, c.Writer.Status())
+				require.Empty(t, rec.Body.String())
+			} else {
+				require.Equal(t, http.StatusBadGateway, rec.Code)
+				require.Contains(t, rec.Body.String(), "upstream_error")
 			}
 		})
 	}
