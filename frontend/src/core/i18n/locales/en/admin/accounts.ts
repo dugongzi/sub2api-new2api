@@ -750,6 +750,7 @@ export default {
       syncUpstreamModelsError: 'Failed to sync upstream models: {message}',
       clearAllModels: 'Clear all models',
       customModelName: 'Custom model name',
+      modelWildcardNotSupported: 'Wildcards are not supported in the model whitelist. Enter an exact model name.',
       enterCustomModelName: 'Enter custom model name',
       addModel: 'Add',
       modelExists: 'Model already exists',

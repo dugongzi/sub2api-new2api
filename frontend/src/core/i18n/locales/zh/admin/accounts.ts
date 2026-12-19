@@ -937,6 +937,7 @@ export default {
       syncUpstreamModelsError: '同步上游模型失败：{message}',
       clearAllModels: '清除所有模型',
       customModelName: '自定义模型名称',
+      modelWildcardNotSupported: '模型白名单不支持通配符，请输入完整的模型名称。',
       enterCustomModelName: '输入自定义模型名称',
       addModel: '填入',
       modelExists: '该模型已存在',
