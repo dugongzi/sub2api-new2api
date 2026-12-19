@@ -163,13 +163,27 @@ func (p *sseStreamPump[T]) lastReadAt() int64 {
 }
 
 // startSSELinePump 以默认队列泵送 scanner 的文本行。
-func startSSELinePump(scanner *bufio.Scanner, scanBuf *sseScannerBuf64K, trackReadTime bool) *sseStreamPump[sseLineEvent] {
-	return startSSEStreamPump(sseStreamPumpConfig[*bufio.Scanner, sseLineEvent]{
+func startSSELinePump(scanner *bufio.Scanner, scanBuf *sseScannerBuf64K, trackReadTime bool, budgets ...*sseQueueBudget) *sseStreamPump[sseLineEvent] {
+	cfg := sseStreamPumpConfig[*bufio.Scanner, sseLineEvent]{
 		source:        scanner,
 		scanBuf:       scanBuf,
 		queueSize:     sseStreamPumpDefaultQueueSize,
 		trackReadTime: trackReadTime,
 		event:         func(s *bufio.Scanner) sseLineEvent { return sseLineEvent{line: s.Text()} },
 		errEvent:      func(err error) sseLineEvent { return sseLineEvent{err: err} },
-	})
+	}
+	if len(budgets) > 0 && budgets[0] != nil {
+		budget := budgets[0]
+		cfg.send = func(ctx context.Context, events chan<- sseLineEvent, event sseLineEvent) bool {
+			if !budget.acquire(len(event.line), ctx.Done()) {
+				return false
+			}
+			if !sendSSEStreamPumpEvent(events, ctx.Done(), event) {
+				budget.release(len(event.line))
+				return false
+			}
+			return true
+		}
+	}
+	return startSSEStreamPump(cfg)
 }

@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
-	"sync/atomic"
 	"time"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/antigravity"
@@ -50,13 +49,11 @@ func (s *AntigravityGatewayService) collectClaudeStreamResponseWithLimitsAndObse
 			observer = beginUpstreamResponseModelObservation(c)
 		}
 	}
-	scanner := bufio.NewScanner(resp.Body)
 	maxLineSize := defaultMaxLineSize
 	if s.settingService != nil && s.settingService.cfg != nil && s.settingService.cfg.Gateway.MaxLineSize > 0 {
 		maxLineSize = s.settingService.cfg.Gateway.MaxLineSize
 	}
-	scanBuf := getSSEScannerBuf64K()
-	scanner.Buffer(scanBuf[:0], maxLineSize)
+	scanner, lease := newLeasedSSEScanner(resp.Body, maxLineSize)
 	// Ported from W backend/internal/service/antigravity_gateway_streaming.go:785.
 	scanner.Split(newBoundedSSESplit(s.antigravitySSEConfig(), maxLineSize, nil))
 
@@ -67,46 +64,10 @@ func (s *AntigravityGatewayService) collectClaudeStreamResponseWithLimitsAndObse
 	var meaningfulResponse bool
 	budget := newAntigravityStreamBudget(limits)
 
-	type scanEvent struct {
-		line string
-		err  error
-	}
-	events := make(chan scanEvent, 16)
-	done := make(chan struct{})
-	// Ported from W backend/internal/service/antigravity_gateway_streaming.go:801-813
-	// (collectClaudeStreamResponse queue budget). Deviation: uses L's nil-safe
-	// s.antigravitySSEConfig() instead of s.settingService.cfg, because L's
-	// collect path is also reachable with a nil settingService.
 	queueBudget := newSSEQueueBudget(s.antigravitySSEConfig())
-	sendEvent := func(event scanEvent) bool {
-		if !queueBudget.acquire(len(event.line), done) {
-			return false
-		}
-		select {
-		case events <- event:
-			return true
-		case <-done:
-			queueBudget.release(len(event.line))
-			return false
-		}
-	}
-
-	var lastReadAt int64
-	atomic.StoreInt64(&lastReadAt, time.Now().UnixNano())
-	go func(scanBuf *sseScannerBuf64K) {
-		defer putSSEScannerBuf64K(scanBuf)
-		defer close(events)
-		for scanner.Scan() {
-			atomic.StoreInt64(&lastReadAt, time.Now().UnixNano())
-			if !sendEvent(scanEvent{line: scanner.Text()}) {
-				return
-			}
-		}
-		if err := scanner.Err(); err != nil {
-			_ = sendEvent(scanEvent{err: err})
-		}
-	}(scanBuf)
-	defer close(done)
+	pump := startSSELinePump(scanner, lease.take(), true, queueBudget)
+	defer pump.stop()
+	events := pump.events
 
 	streamInterval := time.Duration(0)
 	if s.settingService != nil && s.settingService.cfg != nil && s.settingService.cfg.Gateway.StreamDataIntervalTimeout > 0 {
@@ -186,7 +147,7 @@ func (s *AntigravityGatewayService) collectClaudeStreamResponseWithLimitsAndObse
 			}
 
 		case <-intervalCh:
-			lastRead := time.Unix(0, atomic.LoadInt64(&lastReadAt))
+			lastRead := time.Unix(0, pump.lastReadAt())
 			if time.Since(lastRead) < streamInterval {
 				continue
 			}
