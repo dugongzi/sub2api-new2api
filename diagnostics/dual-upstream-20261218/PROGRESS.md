@@ -1,7 +1,7 @@
 任务: 7/8  名称: 双来源语义核验及后台任务验收
 状态: doing
-已提交: a9f33f6413（本地，未推）
-已通过验收: ec4c4d15c4 上 make test-backend → 0 issues。a9f33f6413 请求头专项 → ok 0.341s。前端验收见 README 第 7 节
-当前失败: 排行类型断言复验已通过。最新请求头改动仍需全量验收
-下一步: 核对 N #256 的上游请求 ID 传播和 #257 的会话释放
+已提交: 4fc7289c0c（本地，未推）
+已通过验收: 79827567a7 上 make test-frontend → 343 passed。4fc7289c0c 流式错误和断连专项 → ok 2.050s
+当前失败: make test-backend → openai_gateway_responses.go:856:7 QF1001（第 1 次），已修复并复验中
+下一步: 检查 make-test-backend-30.log 和 verify-front-30.log，继续核对历史差异
 不可回退点: c0c7121fcda033db5e46a84cc825c13395de5aa7

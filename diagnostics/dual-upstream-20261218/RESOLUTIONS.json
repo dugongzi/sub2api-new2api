@@ -2160,6 +2160,349 @@
       ],
       "diff_review_closed": false,
       "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "f3c6db015f343e22e8d11c1c80f9c3c2892eb8d9",
+      "pr": [],
+      "net_diff_sha256": "a3244db425ba6b2b81b7f0dd3d6e0cd80b77350ca890aef7ef9e97a506aff68b",
+      "decision": "adaptation-under-review",
+      "reason": "Retain local UpstreamHeaders capture. Remove invalid UTF-8 and preserve blank ID header on partial updates.",
+      "local_commit": "b8f99e1b0b3ba44e5a1e52249fc926689c48db06",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "ids-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "8291169430752d38121020d7336e3dac322e350f",
+      "pr": [],
+      "net_diff_sha256": "ca71bdf1f57a9d8b449b5707c34a800e936c181d074c53841acc79e9b76cbe1e",
+      "decision": "adaptation-under-review",
+      "reason": "Retain local UpstreamHeaders capture. Remove invalid UTF-8 and preserve blank ID header on partial updates.",
+      "local_commit": "b8f99e1b0b3ba44e5a1e52249fc926689c48db06",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "ids-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "7109b79c10aba09d134791f237d65a1f63fdbe5c",
+      "pr": [
+        5816
+      ],
+      "net_diff_sha256": "0f6204cd4f3506ff7f3e27da5a3424fbef2d8bfb872c325e5f16c311cb120298",
+      "decision": "adaptation-under-review",
+      "reason": "Composite Live, Codex and Alpha Search. Retain Claude Code key restrictions.",
+      "local_commit": "010383a512b9e8e5c5ffbc3b973f5f83a5c1cb7a",
+      "additional_commits": [
+        "5fe4efddde1a4be04da9244aa93f75753e12a5ee"
+      ],
+      "evidence": [
+        "README.md",
+        "composite-257-3.log",
+        "ids-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "a777683c54b7b6e111d9485f7f33a2fce1ac751a",
+      "pr": [
+        7678
+      ],
+      "net_diff_sha256": "82b0be57d0dfae8216c9d62b6352bb0e46b610b0cc33eb749b96ef0dea66e4d8",
+      "decision": "adaptation-under-review",
+      "reason": "Composite Live, Codex and Alpha Search. Retain Claude Code key restrictions.",
+      "local_commit": "010383a512b9e8e5c5ffbc3b973f5f83a5c1cb7a",
+      "additional_commits": [
+        "5fe4efddde1a4be04da9244aa93f75753e12a5ee"
+      ],
+      "evidence": [
+        "README.md",
+        "composite-257-3.log",
+        "ids-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "cecfb71260ee31d57d9f24912a3f954cecc31a59",
+      "pr": [
+        8826
+      ],
+      "net_diff_sha256": "bb5152cafa9e0169e06ccc7b5874b4054f933a13998829ca4964325f3e51b229",
+      "decision": "adaptation-under-review",
+      "reason": "Atomic sticky release after committed empty response.",
+      "local_commit": "4c0d4bec4700e4fd2bde489f83558b4027c135f5",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "anti-cas-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "8da45e925dacfcff09b9afd44a574d962b8ff8ed",
+      "pr": [],
+      "net_diff_sha256": "72cdd2cd029160aaf7e0c23d243e94c980186636d654a4449496dc6b4516457d",
+      "decision": "adaptation-under-review",
+      "reason": "Bounded terminal usage drain and image settlement on client disconnect.",
+      "local_commit": "970f46d7fc645e322600c337809210c5e7c13f0f",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "ws-drain-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "05438ff679f69aaba410cd25917cbf213de94316",
+      "pr": [],
+      "net_diff_sha256": "7836db6a8f602fdf702bf47d19f1b6760be10273c807d251dc82fef201a0ccc4",
+      "decision": "adaptation-under-review",
+      "reason": "Bounded terminal usage drain and image settlement on client disconnect.",
+      "local_commit": "970f46d7fc645e322600c337809210c5e7c13f0f",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "ws-drain-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "acde524c4e66a1572fcce204db1157a990a13b31",
+      "pr": [],
+      "net_diff_sha256": "eee0eaa57db4d15682a4472cda8d85884903d10e32114ae48b690f15b131f3c5",
+      "decision": "adaptation-under-review",
+      "reason": "Bounded terminal usage drain and image settlement on client disconnect.",
+      "local_commit": "970f46d7fc645e322600c337809210c5e7c13f0f",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "ws-drain-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "f87b94c1f72cca03bf6ea5e134286b9de6a6dd8d",
+      "pr": [],
+      "net_diff_sha256": "9f73f8a46dc00138e3db5adcb6a1898dca1409e266919b2e59cc5f27d6b1da94",
+      "decision": "adaptation-under-review",
+      "reason": "Bounded terminal usage drain and image settlement on client disconnect.",
+      "local_commit": "970f46d7fc645e322600c337809210c5e7c13f0f",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "ws-drain-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "5b8d18b1d138f6bc74d28523484eb850d69a074b",
+      "pr": [],
+      "net_diff_sha256": "a48f5e3277e909786534d114da1d863c704fd2ff99bd54ff2c40c92fbf728e6a",
+      "decision": "adaptation-under-review",
+      "reason": "Lease ownership and expiry cleanup. Opt-in and disabled by default.",
+      "local_commit": "79827567a70beae88e9aacdb920094f98716b244",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "leases-unit-2.log",
+        "leases-int-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "d91900a526c60f0294eade03544c45db7f7c5195",
+      "pr": [],
+      "net_diff_sha256": "780c7943bbb7fb333002747af310cbf36349d8f08c88d79c7d329daad6bd2465",
+      "decision": "adaptation-under-review",
+      "reason": "Reuse prior JSON validation in chat and responses. Tool regex optimization tracked separately.",
+      "local_commit": "79827567a70beae88e9aacdb920094f98716b244",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "validated-2.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "27b5e795458c4646cccf38634a839554397d073e",
+      "pr": [
+        7448
+      ],
+      "net_diff_sha256": "38589747d4bcecfb1a90d4ba3ac4bf2ae9a7be78124b65c8ae44ff4919be5c83",
+      "decision": "adaptation-under-review",
+      "reason": "Transport cancellation, failover and short reachability cooldown.",
+      "local_commit": "72ac04670c1a070cff06fcdc333c561315c16bb3",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "gemini-256-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "7694f697a237e80173f58e0ed386b9d7361fa96e",
+      "pr": [],
+      "net_diff_sha256": "3743eafd3107f79c4fd40f2b4e39cc6e574a71ddb8517ab8807c042d2aa110e0",
+      "decision": "adaptation-under-review",
+      "reason": "Transport cancellation, failover and short reachability cooldown.",
+      "local_commit": "72ac04670c1a070cff06fcdc333c561315c16bb3",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "gemini-256-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "2d612d1e636c5a8a0bfdbc0aa27f2ce361fc20f3",
+      "pr": [
+        7609
+      ],
+      "net_diff_sha256": "198ba52199635c0ac893c15f5416d812b24d7e5df835dfdceb36626fa8f075c3",
+      "decision": "adaptation-under-review",
+      "reason": "Gemini and Alpha Search cancellation handling. Other protocols reviewed separately.",
+      "local_commit": "72ac04670c1a070cff06fcdc333c561315c16bb3",
+      "additional_commits": [
+        "a383934923c46db1b31488ab4311f37b05d4e05d"
+      ],
+      "evidence": [
+        "README.md",
+        "gemini-256-1.log",
+        "alpha-read-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "6945e984ce691661eecadcddf92475a014d49ae9",
+      "pr": [
+        7442
+      ],
+      "net_diff_sha256": "3d3d76f86ed233aa8a3ba545eaef8062e4473ec7095727a1eddf296d3ab09ce4",
+      "decision": "adaptation-under-review",
+      "reason": "Only structured balance markers can trigger cooldown. Respect passthrough rules and safe retry hints.",
+      "local_commit": "39bf0756462c9ea23921d8e11819cbb9f6bf7be8",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "images-balance-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "c20c868e572205805a02b21e282de3ce5d7d7725",
+      "pr": [],
+      "net_diff_sha256": "3a6dabb8e6f89a62a8bbd7d79dab155669e7bc512ddbc4377ad85d691dbcbec5",
+      "decision": "adaptation-under-review",
+      "reason": "Only structured balance markers can trigger cooldown. Respect passthrough rules and safe retry hints.",
+      "local_commit": "39bf0756462c9ea23921d8e11819cbb9f6bf7be8",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "images-balance-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "2a3a913e5aa03f43b2f47b22f8a6525f995f9dec",
+      "pr": [],
+      "net_diff_sha256": "60a2f6dff5f6d90c0758417a6086e634610a39aaa9d48501a4a29275b67111c6",
+      "decision": "adaptation-under-review",
+      "reason": "Only structured balance markers can trigger cooldown. Respect passthrough rules and safe retry hints.",
+      "local_commit": "39bf0756462c9ea23921d8e11819cbb9f6bf7be8",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "images-balance-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "55a5827225dfffdff80c64c61e6eca5eb2606735",
+      "pr": [],
+      "net_diff_sha256": "bcc5cc8271ce547beaa1bd98500e84af1e890aaeea1ad7151d6ca9a597d7e90d",
+      "decision": "adaptation-under-review",
+      "reason": "Per-account egress and invalidation with existing detached idempotent persistence.",
+      "local_commit": "95f8397f3fff08be482f995c56aecc56b31916d8",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "claude-reset-2.log",
+        "claude-reset-front-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "de51796426da73ff1e07e453287dca04dcec50e3",
+      "pr": [],
+      "net_diff_sha256": "554d872da5525c605a9a806f3a856fea70d924e6b695736def8a12295efae020",
+      "decision": "adaptation-under-review",
+      "reason": "Send an SSE error on exhausted keepalive-only streams, no duplicate after a forwarder wrote output.",
+      "local_commit": "4fc7289c0c3834b7e5b1028f901da22bf25c814c",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "cc-end-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "0c75952f106f184129062d9b8f6117eae8d452fa",
+      "pr": [],
+      "net_diff_sha256": "e93142101c051df5b121c49c2542c54215350482a36b7a7da9597f45ae08ffeb",
+      "decision": "adaptation-under-review",
+      "reason": "Send an SSE error on exhausted keepalive-only streams, no duplicate after a forwarder wrote output.",
+      "local_commit": "4fc7289c0c3834b7e5b1028f901da22bf25c814c",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "cc-end-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
     }
   ],
   "notes": [

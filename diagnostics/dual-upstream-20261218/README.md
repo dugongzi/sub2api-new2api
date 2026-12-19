@@ -128,6 +128,15 @@ Windows 工作区使用 Docker Go 1.27.5 和 Node 24。以下命令退出码均�
 - ec4c4d15c4 的 `make test-backend` 退出 0，lint 返回 0 issues，见 make-test-backend-28.log。
 - a9f33f6413 的 `go test -tags=unit ./internal/application/service -run 'HeaderOverride|Anthropic.*Beta|CountTokens|NativeAnthropic' -count=1` 返回 ok 0.341s。回退后分组和模板缺少身份时的请求头与过滤值一致，见 header-identity-1.log。
 
+### 继续核对 #256 和 #257
+
+- b8f99e1b0b、010383a512 处理请求 ID、复合组 Live 配置和密钥限制。ids-1.log 返回 service 0.261s、admin 0.436s，前端 keys 和 admin-groups 57 个文件 364 项通过。
+- 4c0d4bec47 的粘性会话比较删除专项返回 service 2.962s、repository 0.541s。5fe4efddde 复合路由四包测试均通过，见 composite-257-3.log。
+- 970f46d7fc 的 WS 断连测试 service 1.700s、handler 2.074s。79827567a7 的会话租约专项 service 27.316s、handler 21.683s、config 0.021s，独立 Redis 集成 7.279s。JSON 校验复用专项 service 0.069s。
+- 79827567a7 的 make test-frontend 通过 343 项，生产构建耗时 1m 51s。make-test-backend-29.log 在 lint 阶段报 QF1001，4fc7289c0c 将断连条件提为具名变量。流式错误和断连专项 cc-end-1.log 返回 ok 2.050s。
+- a383934923 的 Alpha Search 读取失败专项通过 0.114s。72ac04670c 的 Gemini 专项 service 20.431s、handler 0.251s。39bf075646 的图片专项 service 5.749s、handler 0.552s，仅按结构化余额标识识别。
+- 95f8397f3f 的 Claude 重置 Wire 已重新生成，专项 service 0.485s、admin 0.209s，前端 32 项通过。未向真实上游兑换。
+
 ## 8. 最终验收清单
 
 勾选项已在相应源码检查点验证。日志记录工作目录、精确源码 SHA、命令、退出码、关键输出和环境。失败首次记录必须保留，基线存在的失败另列影响范围，不能记为 PASS。
