@@ -66,3 +66,37 @@ func TestGatewayCacheCompareAndBindSessionAccountID(t *testing.T) {
 		})
 	}
 }
+
+func TestGatewayCacheDeleteSessionAccountIDIfBound(t *testing.T) {
+	mr := miniredis.RunT(t)
+	client := redis.NewClient(&redis.Options{Addr: mr.Addr()})
+	t.Cleanup(func() { _ = client.Close() })
+	cache := NewGatewayCache(client)
+	cas, ok := cache.(service.StickySessionCompareAndDeleteCache)
+	require.True(t, ok)
+	ctx := t.Context()
+	const old int64 = 9007199254740992
+	const next = old + 1
+	require.NoError(t, cache.SetSessionAccountID(ctx, 7, "sess", old, time.Minute))
+	require.NoError(t, cache.SetSessionAccountID(ctx, 8, "sess", old, time.Minute))
+	// A concurrent retry has replaced this account since the first request.
+	require.NoError(t, cache.SetSessionAccountID(ctx, 7, "sess", next, time.Hour))
+	removed, err := cas.DeleteSessionAccountIDIfBound(ctx, 7, "sess", old)
+	require.NoError(t, err)
+	require.False(t, removed)
+	require.Equal(t, time.Hour, mr.TTL(buildSessionKey(7, "sess")))
+	got, err := cache.GetSessionAccountID(ctx, 7, "sess")
+	require.NoError(t, err)
+	require.Equal(t, next, got)
+	removed, err = cas.DeleteSessionAccountIDIfBound(ctx, 7, "sess", next)
+	require.NoError(t, err)
+	require.True(t, removed)
+	_, err = cache.GetSessionAccountID(ctx, 7, "sess")
+	require.ErrorIs(t, err, service.ErrStickySessionNotFound)
+	removed, err = cas.DeleteSessionAccountIDIfBound(ctx, 7, "sess", next)
+	require.NoError(t, err)
+	require.False(t, removed)
+	got, err = cache.GetSessionAccountID(ctx, 8, "sess")
+	require.NoError(t, err)
+	require.Equal(t, old, got)
+}

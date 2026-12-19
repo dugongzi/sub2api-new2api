@@ -7,44 +7,61 @@ import (
 )
 
 // antigravityCompatCommittedNoContentError reports a compat stream that
-// committed HTTP 200 (pre-content keepalive) and then ended or timed out
-// without any content. The response can no longer fail over, so the client
-// retries; the handler releases the session's sticky account so that retry is
-// scheduled afresh instead of returning to the account that just failed.
+// committed HTTP 200 with a pre-content keepalive and then ended, timed out or
+// failed without any content. The response can no longer fail over.
 type antigravityCompatCommittedNoContentError struct {
 	msg string
+	err error
 }
 
-func newAntigravityCompatCommittedNoContentError(msg string) error {
-	return &antigravityCompatCommittedNoContentError{msg: msg}
+func newAntigravityCompatCommittedNoContentError(msg string, cause error) error {
+	return &antigravityCompatCommittedNoContentError{msg: msg, err: cause}
 }
 
-func (e *antigravityCompatCommittedNoContentError) Error() string { return e.msg }
+func (e *antigravityCompatCommittedNoContentError) Error() string {
+	if e.err != nil {
+		return e.msg + ": " + e.err.Error()
+	}
+	return e.msg
+}
 
-// IsAntigravityCompatCommittedNoContent reports whether err is a compat stream
-// that committed its response and then produced no content.
+func (e *antigravityCompatCommittedNoContentError) Unwrap() error { return e.err }
+
+// IsAntigravityCompatCommittedNoContent reports whether err is a committed
+// compat stream that produced no content.
 func IsAntigravityCompatCommittedNoContent(err error) bool {
 	var target *antigravityCompatCommittedNoContentError
 	return errors.As(err, &target)
 }
 
-// ReleaseStickySessionAfterCommittedNoContent removes the session's sticky
-// binding when err is a committed no-content compat stream and the session is
-// still bound to accountID. Only this session is affected: the account is not
-// cooled or excluded for anyone else. Returns true when a binding was removed.
+// StickySessionCompareAndDeleteCache atomically deletes a sticky binding only
+// while it still points at accountID, so a binding rebound by a concurrent
+// request is never removed.
+type StickySessionCompareAndDeleteCache interface {
+	DeleteSessionAccountIDIfBound(ctx context.Context, groupID int64, sessionHash string, accountID int64) (bool, error)
+}
+
+// ReleaseStickySessionAfterCommittedNoContent releases this session's sticky
+// account after a committed no-content compat stream so the client's retry is
+// scheduled afresh. Only this session is affected; the account is not cooled
+// or excluded. Caches without compare-and-delete keep the binding rather than
+// racing a Get followed by an unconditional Delete.
 func (s *GatewayService) ReleaseStickySessionAfterCommittedNoContent(ctx context.Context, groupID *int64, sessionHash string, accountID int64, err error) bool {
-	if sessionHash == "" || accountID <= 0 || s.cache == nil || !IsAntigravityCompatCommittedNoContent(err) {
+	if s == nil || sessionHash == "" || accountID <= 0 || s.cache == nil || !IsAntigravityCompatCommittedNoContent(err) {
+		return false
+	}
+	cas, ok := s.cache.(StickySessionCompareAndDeleteCache)
+	if !ok {
 		return false
 	}
 	gid := derefGroupID(groupID)
-	bound, getErr := s.cache.GetSessionAccountID(ctx, gid, sessionHash)
-	if getErr != nil || bound != accountID {
-		return false
-	}
-	if delErr := s.cache.DeleteSessionAccountID(ctx, gid, sessionHash); delErr != nil {
+	released, delErr := cas.DeleteSessionAccountIDIfBound(ctx, gid, sessionHash, accountID)
+	if delErr != nil {
 		slog.Warn("antigravity_compat_sticky_release_failed", "group_id", gid, "account_id", accountID, "error", delErr)
 		return false
 	}
-	slog.Info("antigravity_compat_sticky_released", "group_id", gid, "account_id", accountID, "reason", err.Error())
-	return true
+	if released {
+		slog.Info("antigravity_compat_sticky_released", "group_id", gid, "account_id", accountID, "reason", err.Error())
+	}
+	return released
 }

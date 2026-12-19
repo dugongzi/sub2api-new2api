@@ -186,7 +186,7 @@ func (s *AntigravityGatewayService) handleAntigravityCompatStreamWithTiming(
 	preContentTimeout := func() (*antigravityStreamResult, error) {
 		if session.preContentKeepaliveSent {
 			writeAntigravityCompatStreamError(c, adapter, writer, "stream_timeout")
-			return session.collectResult(false), newAntigravityCompatCommittedNoContentError("pre-content stream timeout")
+			return session.collectResult(false), newAntigravityCompatCommittedNoContentError("pre-content stream timeout", nil)
 		}
 		return nil, antigravityCompatEmptyStreamError()
 	}
@@ -253,7 +253,7 @@ func (s *AntigravityGatewayService) handleAntigravityCompatStreamWithTiming(
 func handleAntigravityCompatEmptyStream(c *gin.Context, session *antigravityCompatStreamSession) (*antigravityStreamResult, error) {
 	if session.preContentKeepaliveSent {
 		writeAntigravityCompatStreamError(c, session.adapter, session.writer, "empty_stream")
-		return session.collectResult(false), newAntigravityCompatCommittedNoContentError("empty Antigravity compatibility stream after keepalive")
+		return session.collectResult(false), newAntigravityCompatCommittedNoContentError("empty Antigravity compatibility stream after keepalive", nil)
 	}
 	return nil, antigravityCompatEmptyStreamError()
 }
@@ -387,7 +387,7 @@ func (s *AntigravityGatewayService) handleAntigravityCompatReadError(
 	if !session.hasMeaningfulData() && !session.writer.Disconnected() {
 		if session.preContentKeepaliveSent {
 			writeAntigravityCompatStreamError(c, session.adapter, session.writer, "stream_read_error")
-			return session.collectResult(false), fmt.Errorf("stream read error: %w", err)
+			return session.collectResult(false), newAntigravityCompatCommittedNoContentError("stream read error", err)
 		}
 		return nil, antigravityCompatEmptyStreamError()
 	}

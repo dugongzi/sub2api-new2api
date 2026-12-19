@@ -95,6 +95,26 @@ func (c *gatewayCache) DeleteSessionAccountID(ctx context.Context, groupID int64
 	return c.rdb.Del(ctx, key).Err()
 }
 
+var compareAndDeleteStickySessionScript = redis.NewScript(`
+if redis.call("GET", KEYS[1]) == ARGV[1] then
+  return redis.call("DEL", KEYS[1])
+end
+return 0
+`)
+
+var _ service.StickySessionCompareAndDeleteCache = (*gatewayCache)(nil)
+
+// DeleteSessionAccountIDIfBound deletes the sticky binding only while it still
+// points at accountID.
+func (c *gatewayCache) DeleteSessionAccountIDIfBound(ctx context.Context, groupID int64, sessionHash string, accountID int64) (bool, error) {
+	key := buildSessionKey(groupID, sessionHash)
+	deleted, err := compareAndDeleteStickySessionScript.Run(ctx, c.rdb, []string{key}, strconv.FormatInt(accountID, 10)).Int64()
+	if err != nil {
+		return false, err
+	}
+	return deleted > 0, nil
+}
+
 func (c *gatewayCache) SetGeneratedImageURL(ctx context.Context, hash, rawURL string, ttl time.Duration) error {
 	key := buildGeneratedImageURLKey(hash)
 	if key == "" {

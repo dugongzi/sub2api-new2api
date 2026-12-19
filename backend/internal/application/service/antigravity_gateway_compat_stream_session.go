@@ -84,7 +84,7 @@ func (s *antigravityCompatStreamSession) finish() (*antigravityStreamResult, err
 	if !s.hasMeaningfulData() && !s.writer.Disconnected() {
 		if s.preContentKeepaliveSent {
 			s.adapter.WriteError(s.writer, "empty_stream")
-			return s.result(false), newAntigravityCompatCommittedNoContentError("empty Antigravity compatibility stream after keepalive")
+			return s.result(false), newAntigravityCompatCommittedNoContentError("empty Antigravity compatibility stream after keepalive", nil)
 		}
 		return nil, antigravityCompatEmptyStreamError()
 	}
