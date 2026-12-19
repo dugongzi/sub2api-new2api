@@ -40,3 +40,8 @@
 - #269 `8b1cf0fa44595a8792b71983da51416387c947f0` → `24422f3b40811e2842232c85af91b9cbcf9f33473f1a6fff5aa8421b4013ad7f`
 - #269 `52bb47c981e02ef55c88c04428ea0fcd87756069` → `65d0e51050790562d77b85ce251db1e3470dae8e66e4449121a5025acf664529`
 - #269 `e518af33e3325bf692b4305dba562d907e33dedc` → `5e65c788a10af23f5ed76a2ab579a0fc9ecc6e1cb23224add4ac0c97905406e1`
+
+## 后续实施记录
+
+- 1be6b41d37 在匹配的协议转换路径启用 jsonx。go test -tags=unit 与 -tags=unit,jsonx_std 分别覆盖 ./internal/shared/jsonx ./internal/shared/apicompat ./internal/shared/antigravity，均通过。服务层 AntigravityCompat|GeminiCompat 通过 2.770s。纯标准库也复现非有限浮点错误结构深比较失败，现断言具体类型、描述及浮点位。上游拆分文件的剩余调用点仍需核对。
+- 0a0735990a 增加七天内到期筛选、同值分页排序和额度重置时间。基于 5a995ab6f1 的独立快照中订阅仓储集成通过 4.306s，用户及管理员 handler 通过 0.041s、0.033s。前端另验。

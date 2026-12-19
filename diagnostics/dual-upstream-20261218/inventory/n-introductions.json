@@ -7534,7 +7534,9 @@
     "pr": [
       265
     ],
-    "kind": "N-unreviewed"
+    "kind": "direct",
+    "resolution": "N:63e39d6b7b43f74bb6ddeca3ddc9a3e028781ec1",
+    "local_commit": "0a0735990adcee2fa77481d47cfa309aced13a51"
   },
   {
     "source_sha": "1e3156b73733156d7439c8e2dfaa4d73557464a0",
@@ -7588,7 +7590,9 @@
     "pr": [
       265
     ],
-    "kind": "N-unreviewed"
+    "kind": "direct",
+    "resolution": "N:1450b7f131daca97c12e5eb2f71f1bea4b18fb3a",
+    "local_commit": "0a0735990adcee2fa77481d47cfa309aced13a51"
   },
   {
     "source_sha": "436460a1beb67d4073f21d322abb312b68e92d6b",
@@ -7842,7 +7846,9 @@
     "pr": [
       269
     ],
-    "kind": "N-unreviewed"
+    "kind": "direct",
+    "resolution": "N:4f061501642af7624708243e9aa176414a1aff44",
+    "local_commit": "1be6b41d373de4860f5f9fef707ce7f083773be4"
   },
   {
     "source_sha": "33385baa1d3c3352aab42ca18aa702cb40b560ab",
@@ -7944,7 +7950,9 @@
     "pr": [
       269
     ],
-    "kind": "N-unreviewed"
+    "kind": "direct",
+    "resolution": "N:fa7c26eb6966fce8f66812083a46c57ced54c6e1",
+    "local_commit": "1be6b41d373de4860f5f9fef707ce7f083773be4"
   },
   {
     "source_sha": "4a5a5b844a50aa3834baf9b35a04e82463fc3cfd",
@@ -7984,7 +7992,9 @@
     "pr": [
       269
     ],
-    "kind": "N-unreviewed"
+    "kind": "direct",
+    "resolution": "N:407f0d2ffbcf56f1d0f0c671e3593603329b3703",
+    "local_commit": "1be6b41d373de4860f5f9fef707ce7f083773be4"
   },
   {
     "source_sha": "614da4fd7bbe7dba2b73daeaea59a1188fba0c32",
@@ -8062,7 +8072,9 @@
     "pr": [
       269
     ],
-    "kind": "N-unreviewed"
+    "kind": "direct",
+    "resolution": "N:8b1cf0fa44595a8792b71983da51416387c947f0",
+    "local_commit": "1be6b41d373de4860f5f9fef707ce7f083773be4"
   },
   {
     "source_sha": "52bb47c981e02ef55c88c04428ea0fcd87756069",
@@ -8080,7 +8092,9 @@
     "pr": [
       269
     ],
-    "kind": "N-unreviewed"
+    "kind": "direct",
+    "resolution": "N:e518af33e3325bf692b4305dba562d907e33dedc",
+    "local_commit": "1be6b41d373de4860f5f9fef707ce7f083773be4"
   },
   {
     "source_sha": "470dba8363c906bdf2708ab9a1619d3a1fb084ff",

@@ -7465,6 +7465,118 @@
       ],
       "diff_review_closed": false,
       "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "4f061501642af7624708243e9aa176414a1aff44",
+      "pr": [],
+      "net_diff_sha256": "b63fffd0265f67963be304658b68ecc633f92e1804a578fbd7635eba02cc04ad",
+      "decision": "adaptation-under-review",
+      "reason": "Selectable codec for matching conversion paths. Split upstream files require further parity checks.",
+      "local_commit": "1be6b41d373de4860f5f9fef707ce7f083773be4",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review265.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "fa7c26eb6966fce8f66812083a46c57ced54c6e1",
+      "pr": [],
+      "net_diff_sha256": "50ce6200a9eb4cf9eb402f7ea2eff23b7713f545f9838663eeb80f8fe89b9ddc",
+      "decision": "adaptation-under-review",
+      "reason": "Selectable codec for matching conversion paths. Split upstream files require further parity checks.",
+      "local_commit": "1be6b41d373de4860f5f9fef707ce7f083773be4",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review265.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "407f0d2ffbcf56f1d0f0c671e3593603329b3703",
+      "pr": [],
+      "net_diff_sha256": "91a7db451597ee244c3b81e8adb7357dbb98aec1324d215c6745388097c1e6a6",
+      "decision": "adaptation-under-review",
+      "reason": "Selectable codec for matching conversion paths. Split upstream files require further parity checks.",
+      "local_commit": "1be6b41d373de4860f5f9fef707ce7f083773be4",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review265.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "8b1cf0fa44595a8792b71983da51416387c947f0",
+      "pr": [],
+      "net_diff_sha256": "24422f3b40811e2842232c85af91b9cbcf9f33473f1a6fff5aa8421b4013ad7f",
+      "decision": "adaptation-under-review",
+      "reason": "Selectable codec for matching conversion paths. Split upstream files require further parity checks.",
+      "local_commit": "1be6b41d373de4860f5f9fef707ce7f083773be4",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review265.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "e518af33e3325bf692b4305dba562d907e33dedc",
+      "pr": [],
+      "net_diff_sha256": "5e65c788a10af23f5ed76a2ab579a0fc9ecc6e1cb23224add4ac0c97905406e1",
+      "decision": "adaptation-under-review",
+      "reason": "Selectable codec for matching conversion paths. Split upstream files require further parity checks.",
+      "local_commit": "1be6b41d373de4860f5f9fef707ce7f083773be4",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review265.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "63e39d6b7b43f74bb6ddeca3ddc9a3e028781ec1",
+      "pr": [],
+      "net_diff_sha256": "da1966570b570df3ee031b31bffedf8e759bc0deeea725e4e9a102956eab0f9a",
+      "decision": "adaptation-under-review",
+      "reason": "Server-side expiry filtering and subscription reset timestamps. Frontend validation pending.",
+      "local_commit": "0a0735990adcee2fa77481d47cfa309aced13a51",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review265.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "1450b7f131daca97c12e5eb2f71f1bea4b18fb3a",
+      "pr": [],
+      "net_diff_sha256": "8931ec4968749a1c76145684117673cecfc148e35097dffa8dae92b8a5628709",
+      "decision": "adaptation-under-review",
+      "reason": "Server-side expiry filtering and subscription reset timestamps. Frontend validation pending.",
+      "local_commit": "0a0735990adcee2fa77481d47cfa309aced13a51",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review265.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
     }
   ],
   "notes": [
