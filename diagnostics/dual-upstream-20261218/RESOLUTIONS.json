@@ -3831,6 +3831,104 @@
       ],
       "diff_review_closed": false,
       "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "8855c9d9ae36ae598209199829e1a689a2606d98",
+      "pr": [],
+      "net_diff_sha256": "a7c6dac90444ae04efea2f637aa68087d6cb1ddb89901a4afaba929b66dbcd47",
+      "decision": "adaptation-under-review",
+      "reason": "Resource policy, IP scopes and lifecycle mapped to shared/adminaccess. Local full_access semantics retained pending route-level review.",
+      "local_commit": "a379a3d40f14fed05d015309ea55f6bf9c9e7dec",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review258.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "56b0096369e16484393a39b2d83e80877995318b",
+      "pr": [],
+      "net_diff_sha256": "28fbb659fb164f244961cc7394b5ba0e5696a0310b271168ea9fc4eea210ade9",
+      "decision": "adaptation-under-review",
+      "reason": "Resource policy, IP scopes and lifecycle mapped to shared/adminaccess. Local full_access semantics retained pending route-level review.",
+      "local_commit": "a379a3d40f14fed05d015309ea55f6bf9c9e7dec",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review258.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "06f878f5e64b5b1a74b5ef4f6d3531ca9f1df3e4",
+      "pr": [],
+      "net_diff_sha256": "f8a7a49b48718fd22629cacf0574f828bccafb507e4868bab9d93d01daa13737",
+      "decision": "adaptation-under-review",
+      "reason": "Resource policy, IP scopes and lifecycle mapped to shared/adminaccess. Local full_access semantics retained pending route-level review.",
+      "local_commit": "a379a3d40f14fed05d015309ea55f6bf9c9e7dec",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review258.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "e30744bc80af0997503380e83475c5faf454a30a",
+      "pr": [],
+      "net_diff_sha256": "5f0933903ca622ffe8f41d738cab0841ea98abace010e2e659690b8167bc8915",
+      "decision": "adaptation-under-review",
+      "reason": "Resource policy, IP scopes and lifecycle mapped to shared/adminaccess. Local full_access semantics retained pending route-level review.",
+      "local_commit": "a379a3d40f14fed05d015309ea55f6bf9c9e7dec",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review258.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "73e596219a26f3494fb886c8519463073b5090c2",
+      "pr": [],
+      "net_diff_sha256": "4bceb3452b5e1afa8292a9f8660fe95f0565e7db6b5a812c204d5fa3f2bba558",
+      "decision": "adaptation-under-review",
+      "reason": "Resource policy, IP scopes and lifecycle mapped to shared/adminaccess. Local full_access semantics retained pending route-level review.",
+      "local_commit": "a379a3d40f14fed05d015309ea55f6bf9c9e7dec",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review258.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "b320a6d1b756c8d2926a85bd85a762f66c2ae654",
+      "pr": [],
+      "net_diff_sha256": "eeef1e2a65c0f615d90a0cd6a481aa5199fe01cfbf75df20a80268a75fed240c",
+      "decision": "adaptation-under-review",
+      "reason": "Intermediate Ark token video cost path reviewed with cancellation and reserve handling.",
+      "local_commit": "672a61f66b9f936672c81997c34e641f545eac95",
+      "additional_commits": [
+        "2f3fcaf03202ef45fe6a7889dd5ce9aa81826316"
+      ],
+      "evidence": [
+        "README.md",
+        "review258.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
     }
   ],
   "notes": [

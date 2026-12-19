@@ -181,7 +181,7 @@ Windows 工作区使用 Docker Go 1.27.5 和 Node 24。以下命令退出码均�
 - 前端 `pnpm run test:run --maxWorkers=5` 返回 0，616 文件、4330 项通过，194.98s，见 front-full-39.log。
 - 生产镜像 sub2api-dual-verification:d7c9064824 构建返回 0，#45 DONE 6.0s，见 production-build-10.log。
 - 后续 9421a5c732 修复审计中大小写混合的 Base64 标记，`go test -tags=unit ./internal/modules/securityaudit` 返回 ok 0.387s。上述全量结果不覆盖此修复。
-- 另核对五笔源提交的全部变更文件，与 d7c9064824 的对应文件 Git blob 相同，保留跨模块复核。参见 [图像审核等差异](review258.md) 和 [计价差异](review259.md)。
+- 另核对五笔源提交的全部变更文件，与 d7c9064824 的对应文件 Git blob 相同，保留跨模块复核。参见 [图像审核等差异](review258.md) 和 [计价差异](review259.md)。另见 [密钥限额等差异](review256.md)。
 
 ## 8. 最终验收清单
 

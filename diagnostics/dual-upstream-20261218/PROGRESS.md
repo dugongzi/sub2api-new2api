@@ -3,5 +3,5 @@
 已提交: 9421a5c732（本地，未推）
 已通过验收: d7c9064824 上 make test-backend → 0 issues，make test-frontend → 344 passed，pnpm run build → 45.65s，mixed.sh → 三阶段 PASS，unit 和 integration → 0，前端全量 → 4330 passed，生产镜像 → 0。9421a5c732 审计专项 → ok 0.387s
 当前失败: 已运行的检查无未修复失败。来源语义核对及最终验收未完成
-下一步: 复核图像审核修复，继续关联历史 W 178 条和 N 237 条
+下一步: 复核图像审核修复，继续关联历史 W 178 条和 N 231 条
 不可回退点: c0c7121fcda033db5e46a84cc825c13395de5aa7
