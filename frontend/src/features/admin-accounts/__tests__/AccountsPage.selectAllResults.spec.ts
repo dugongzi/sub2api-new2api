@@ -238,6 +238,7 @@ describe('admin AccountsView select all filtered results', () => {
     expect(wrapper.get('[data-test="all-results-selected"]').text()).toBe('true')
     expect(listAccounts).toHaveBeenCalledWith(1, 1000, expect.objectContaining({
       lite: '1',
+      projection: 'compact',
       include_scheduler_score: '0'
     }))
 

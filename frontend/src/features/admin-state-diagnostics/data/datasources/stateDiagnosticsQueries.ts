@@ -24,6 +24,7 @@ export async function listStatePoolAccounts(signal?: AbortSignal): Promise<Accou
       sort_by: 'name',
       sort_order: 'asc',
       lite: '1',
+      projection: 'compact',
     },
     signal,
   })

@@ -23,6 +23,7 @@ describe('fetchAllAccountIds', () => {
     expect(fetchPage).toHaveBeenNthCalledWith(1, 1, 1000, {
       ...filters,
       lite: '1',
+      projection: 'compact',
       include_scheduler_score: '0'
     })
   })

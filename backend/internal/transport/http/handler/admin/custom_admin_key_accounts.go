@@ -136,10 +136,18 @@ func (h *AccountHandler) ScopedAdminKeyAccounts(c *gin.Context) {
 			response.Error(c, 503, "账户查询失败")
 			return
 		}
+		compact := parseBoolQueryWithDefault(c.Query("lite"), false) && c.Query("projection") == "compact"
 		items := make([]gin.H, 0, len(accounts))
 		for i := range accounts {
 			if principal.Policy.AllowsAccount("accounts.read", adminaccess.Account{ID: accounts[i].ID, GroupIDs: accounts[i].GroupIDs, Type: accounts[i].Type, Platform: accounts[i].Platform}) {
-				items = append(items, scopedAdminAccountDTO(&accounts[i], principal.Policy))
+				row := scopedAdminAccountDTO(&accounts[i], principal.Policy)
+				if compact {
+					// Only narrow the already-authorized shape. Never substitute the full admin DTO.
+					for _, key := range []string{"credentials", "extra", "notes", "created_at", "expires_at", "rate_limit_reset_at", "overload_until", "temp_unschedulable_until"} {
+						delete(row, key)
+					}
+				}
+				items = append(items, row)
 			}
 		}
 		response.Paginated(c, items, total, page, size)

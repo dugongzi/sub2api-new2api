@@ -313,6 +313,7 @@ export async function fetchAllAccountIds(
   const requestFilters = {
     ...filters,
     lite: '1',
+    projection: 'compact',
     include_scheduler_score: '0'
   }
   const firstPage = await fetchPage(1, selectAllPageSize, requestFilters)

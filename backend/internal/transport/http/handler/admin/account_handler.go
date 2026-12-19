@@ -361,25 +361,7 @@ func (h *AccountHandler) accountListResponse(account *service.Account, lite bool
 	}
 	out := dto.AccountFromServiceShallow(account)
 	out.Proxy = dto.ProxyFromService(account.Proxy)
-	if h.simpleMode {
-		hidden := make(map[int64]bool)
-		for _, group := range account.Groups {
-			if group != nil && !service.IsGroupBindableInSimpleMode(group) {
-				hidden[group.ID] = true
-			}
-		}
-		for _, binding := range account.AccountGroups {
-			if binding.Group != nil && !service.IsGroupBindableInSimpleMode(binding.Group) {
-				hidden[binding.GroupID] = true
-			}
-		}
-		out.GroupIDs = make([]int64, 0, len(account.GroupIDs))
-		for _, id := range account.GroupIDs {
-			if !hidden[id] {
-				out.GroupIDs = append(out.GroupIDs, id)
-			}
-		}
-	}
+	out.GroupIDs = h.accountListGroupIDs(account)
 	return h.enrichAccountUsageDTO(out)
 }
 
@@ -830,6 +812,27 @@ func (h *AccountHandler) List(c *gin.Context) {
 		response.ErrorFrom(c, err)
 		return
 	}
+	// Get current concurrency counts for all accounts
+	accountIDs := make([]int64, len(accounts))
+	for i, acc := range accounts {
+		accountIDs[i] = acc.ID
+	}
+
+	if lite && c.Query("projection") == "compact" {
+		items := h.buildAccountListLiteItems(c.Request.Context(), accounts, accountIDs)
+		etag := buildAccountsListLiteETag(items, total, page, pageSize, platform, accountType, status, search, oauthQuotaFilter, excelBPSFilter, planTypeFilter, privacyMode, sortBy, sortOrder, strconv.FormatInt(groupID, 10))
+		if etag != "" {
+			c.Header("ETag", etag)
+			c.Header("Vary", "If-None-Match")
+			if ifNoneMatchMatched(c.GetHeader("If-None-Match"), etag) {
+				c.Status(http.StatusNotModified)
+				return
+			}
+		}
+		response.Paginated(c, items, total, page, pageSize)
+		return
+	}
+
 	if h.ollamaCloudUsage != nil && len(accounts) > 0 {
 		accountPointers := make([]*service.Account, len(accounts))
 		for index := range accounts {
@@ -851,12 +854,6 @@ func (h *AccountHandler) List(c *gin.Context) {
 			response.ErrorFrom(c, err)
 			return
 		}
-	}
-
-	// Get current concurrency counts for all accounts
-	accountIDs := make([]int64, len(accounts))
-	for i, acc := range accounts {
-		accountIDs[i] = acc.ID
 	}
 
 	// 与 Redis 运行时数据和调度分并行加载，避免可选统计串行增加列表等待时间。

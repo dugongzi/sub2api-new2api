@@ -53,6 +53,9 @@ func TestAccountsLiteProjectionAndETag(t *testing.T) {
 	require.Equal(t, []any{float64(4)}, row["group_ids"])
 	require.Contains(t, row, "current_concurrency")
 	require.Equal(t, "test-proxy", row["proxy"].(map[string]any)["name"])
+	compact, compactETag := readLiteTestRow(t, router, liteAccountsPath+"?lite=1&projection=compact", etag, 200)
+	require.NotEqual(t, etag, compactETag)
+	require.NotContains(t, compact, "proxy")
 	a.Groups[0].Name = "renamed"
 	readLiteTestRow(t, router, liteAccountsPath+"?lite=1", etag, 304)
 	for _, path := range []string{liteAccountsPath, liteAccountsPath + "/1"} {
@@ -77,6 +80,10 @@ func TestAccountsLiteSimpleModeGroupIDs(t *testing.T) {
 	r.GET(liteAccountsPath, h.List)
 	row, _ := readLiteTestRow(t, r, liteAccountsPath+"?lite=1", "", 200)
 	require.Equal(t, []any{float64(1), float64(3)}, row["group_ids"])
+	compact, _ := readLiteTestRow(t, r, liteAccountsPath+"?lite=1&projection=compact", "", 200)
+	require.Equal(t, []any{float64(1), float64(3)}, compact["group_ids"])
+	require.NotContains(t, compact, "credentials")
+	require.NotContains(t, compact, "extra")
 	require.Equal(t, []int64{1, 2, 3, 4}, a.GroupIDs)
 }
 
@@ -125,6 +132,11 @@ func TestAccountsLiteScopedWhitelist(t *testing.T) {
 				for _, key := range keys {
 					require.Contains(t, row, key)
 				}
+			}
+			compact, _ := readLiteTestRow(t, r, liteAccountsPath+"?lite=1&projection=compact", "", 200)
+			require.Equal(t, []any{float64(1)}, compact["group_ids"])
+			for _, field := range []string{"credentials", "extra", "notes", "parent_account_id", "error_message"} {
+				require.NotContains(t, compact, field)
 			}
 			readLiteTestRow(t, r, liteAccountsPath+"/2", "", 404)
 		})
