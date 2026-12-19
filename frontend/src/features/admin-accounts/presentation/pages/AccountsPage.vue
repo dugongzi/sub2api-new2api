@@ -45,6 +45,7 @@
 import { loadInitialAccountFilterState, saveAccountFilterState } from "../accountFilterState"
 import { ref, reactive, computed, onMounted, onUnmounted, toRaw, watch } from 'vue'
 import { useIntervalFn } from '@vueuse/core'
+import { createManualRefreshTracker } from '../composables/manualRefreshTracker'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/core/stores/appStore'
 import { useAuthStore } from '@/features/auth'
@@ -1251,7 +1252,9 @@ const handleDuplicateAccount = async (a: Account) => {
     duplicatingAccountIDs.delete(a.id)
   }
 }
+const isRepeatedRefresh = createManualRefreshTracker()
 const handleRefresh = async (a: Account) => {
+  if (isRepeatedRefresh(a.id)) appStore.showWarning(t('admin.accounts.refreshTokenFrequentWarning'))
   try {
       const result = await accountActions.refreshCredentials(a.id)
       invalidateUpstreamQuotaState(a.id)
