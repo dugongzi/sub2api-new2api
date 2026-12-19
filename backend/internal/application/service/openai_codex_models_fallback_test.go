@@ -68,7 +68,7 @@ func newCodexFallbackAPIKeyAccount(mapping map[string]any) Account {
 	}
 }
 
-func TestBuildLocalCodexModelsFallbackManifestPrefersGroupModelsListConfig(t *testing.T) {
+func TestBuildLocalCodexModelsFallbackManifestIntersectsGroupModelsWithAccountCandidates(t *testing.T) {
 	accounts := []Account{
 		newCodexFallbackAPIKeyAccount(map[string]any{"mapped-alias": "upstream-model"}),
 	}
@@ -83,7 +83,7 @@ func TestBuildLocalCodexModelsFallbackManifestPrefersGroupModelsListConfig(t *te
 
 	require.NoError(t, err)
 	require.True(t, configured)
-	require.Equal(t, []string{"gpt-5.6-luna", "gpt-6.2-sol"}, codexFallbackManifestSlugs(t, manifest))
+	require.Equal(t, []string{"mapped-alias"}, codexFallbackManifestSlugs(t, manifest))
 }
 
 func TestBuildLocalCodexModelsFallbackManifestWildcardOnlyAllowlistStaysWithinAllowlist(t *testing.T) {
@@ -215,4 +215,14 @@ func TestBuildLocalCodexModelsFallbackManifestSupportsETagRevalidation(t *testin
 	require.True(t, second.NotModified)
 	require.Nil(t, second.Body)
 	require.Equal(t, first.ETag, second.ETag)
+}
+
+func TestLocalCodexFallbackModelIDsRequiresServingAccount(t *testing.T) {
+	group := &Group{ID: 7, Platform: PlatformOpenAI}
+	group.ModelAllowlist = GroupModelAllowlist{Enabled: true, Models: []string{"gpt-5.5", "gpt-4.1"}}
+	account := newCodexFallbackAPIKeyAccount(map[string]any{"gpt-5.5*": "target"})
+	require.Equal(t, []string{"gpt-5.5"}, localCodexFallbackModelIDs(group, []Account{account}))
+	require.Empty(t, localCodexFallbackModelIDs(group, nil))
+	account.Platform = PlatformGemini
+	require.Empty(t, localCodexFallbackModelIDs(group, []Account{account}))
 }

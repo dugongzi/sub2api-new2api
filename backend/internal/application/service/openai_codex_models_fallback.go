@@ -4,22 +4,20 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"sort"
 	"strings"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/openai"
 )
 
-// BuildLocalCodexModelsFallbackManifest generates a Codex models manifest from
-// local configuration when no selected upstream can serve its /models endpoint.
-// Model sources are tried in priority order: the group's models_list_config
-// (ModelAllowlist), the group accounts' model_mapping keys, and finally the
-// default OpenAI catalog used by /v1/models. Retired models are removed with
-// the same filter as /v1/models so the degraded catalog cannot advertise
-// upstream models that the accounts can no longer serve.
+// BuildLocalCodexModelsFallbackManifest builds a Codex models manifest from
+// the group's schedulable OpenAI accounts when no upstream can serve /models.
+// Candidates follow the /v1/models catalog: explicit model_mapping keys, OAuth
+// capability snapshots, and the default catalog for unrestricted accounts. An
+// enabled group allowlist then narrows the list with the same listing filter.
 //
-// A configured=false result with a nil error means the local list is empty, so
-// callers must keep the original upstream error instead of returning an empty
-// manifest.
+// configured=false with a nil error means the local list is empty; callers must
+// keep the original upstream error instead of returning an empty manifest.
 func (s *OpenAIGatewayService) BuildLocalCodexModelsFallbackManifest(
 	ctx context.Context,
 	group *Group,
@@ -68,65 +66,69 @@ func (s *OpenAIGatewayService) BuildLocalCodexModelsFallbackManifest(
 	return manifest, true, nil
 }
 
-// localCodexFallbackModelIDs resolves the local model list in the same priority
-// order the fallback documents. An enabled group list wins over account
-// mappings, and mappings win over the default catalog.
-//
-// The result always passes through FilterCodexModelIDsForGroup, the same
-// listing filter /v1/models uses, so the degraded catalog can never advertise a
-// model the group allowlist would reject. A list made only of wildcard entries
-// has no concrete names to offer, so its patterns are expanded against the
-// models the group accounts can serve (mapping keys, and the default catalog
-// when an account is unrestricted).
 func localCodexFallbackModelIDs(group *Group, accounts []Account) []string {
-	var modelIDs []string
-	if group != nil && group.ModelAllowlistEnabled() {
-		modelIDs = concreteCodexModelIDs(group.ModelAllowlist.Models)
-		if len(modelIDs) == 0 && groupModelAllowlistHasWildcard(group.ModelAllowlist.Models) {
-			// Same candidate set as the configured manifest: mapping keys,
-			// plus the default catalog only when an account can serve
-			// unmapped models.
-			modelIDs = supplementUnmappedOpenAIModels(accounts, openAIConfiguredCodexModelIDs(accounts))
-			if len(modelIDs) == 0 {
-				modelIDs = openai.DefaultModelIDs()
-			}
+	seen := make(map[string]struct{})
+	candidates := make([]string, 0)
+	// Wildcard mapping keys stay candidates only under an enabled allowlist:
+	// FilterForListing expands them to the concrete allowlist entries they cover.
+	keepWildcards := group != nil && group.ModelAllowlistEnabled()
+	add := func(model string) {
+		model = strings.TrimSpace(model)
+		if model == "" || (!keepWildcards && strings.Contains(model, "*")) {
+			return
 		}
-	}
-	if len(modelIDs) == 0 {
-		modelIDs = openAIConfiguredCodexModelIDs(accounts)
-	}
-	if len(modelIDs) == 0 {
-		modelIDs = openai.DefaultModelIDs()
-	}
-	return FilterCodexModelIDsForGroup(filterRetiredOpenAIModelIDs(accounts, modelIDs), group)
-}
-
-func groupModelAllowlistHasWildcard(models []string) bool {
-	for _, modelID := range models {
-		if strings.Contains(modelID, "*") {
-			return true
-		}
-	}
-	return false
-}
-
-// concreteCodexModelIDs keeps concrete model names. Wildcard patterns are
-// routing rules that cannot be expanded without an upstream catalog; emitting
-// them verbatim would advertise a literal "*" slug to Codex clients.
-func concreteCodexModelIDs(models []string) []string {
-	seen := make(map[string]struct{}, len(models))
-	filtered := make([]string, 0, len(models))
-	for _, modelID := range models {
-		modelID = strings.TrimSpace(modelID)
-		if modelID == "" || strings.Contains(modelID, "*") {
-			continue
-		}
-		key := strings.ToLower(modelID)
+		key := strings.ToLower(model)
 		if _, ok := seen[key]; ok {
-			continue
+			return
 		}
 		seen[key] = struct{}{}
-		filtered = append(filtered, modelID)
+		candidates = append(candidates, model)
+	}
+	unrestricted := false
+	for i := range accounts {
+		account := &accounts[i]
+		if account.Platform != PlatformOpenAI {
+			continue
+		}
+		if account.IsOpenAIPassthroughEnabled() && !account.IsOpenAIPassthroughModelFilterEnabled() {
+			unrestricted = true
+			continue
+		}
+		if mapping := account.GetModelMapping(); len(mapping) > 0 {
+			keys := make([]string, 0, len(mapping))
+			for model := range mapping {
+				keys = append(keys, model)
+			}
+			sort.Strings(keys)
+			for _, model := range keys {
+				add(model)
+			}
+			continue
+		}
+		if account.IsOAuth() {
+			if supported, ok := account.OAuthSupportedModels(); ok {
+				for _, model := range supported {
+					add(model)
+				}
+				continue
+			}
+		}
+		unrestricted = true
+	}
+	if unrestricted {
+		for _, model := range openai.DefaultModelIDs() {
+			add(model)
+		}
+	}
+	if group != nil && group.ModelAllowlistEnabled() {
+		candidates = group.ModelAllowlist.FilterForListing(candidates)
+	}
+	filtered := make([]string, 0, len(candidates))
+	for _, model := range filterRetiredOpenAIModelIDs(accounts, candidates) {
+		if strings.Contains(model, "*") || IsGPTImageGenerationModel(model) {
+			continue
+		}
+		filtered = append(filtered, model)
 	}
 	return filtered
 }
