@@ -143,8 +143,10 @@ func TestOpenAIStreamBareErrorAfterOutputIsRecorded(t *testing.T) {
 			body := rec.Body.String()
 			require.Contains(t, body, "partial")
 			// The gateway masks capacity details on the client wire and records them in Ops.
-			require.Contains(t, body, "event: error")
-			require.Contains(t, body, "upstream_unavailable")
+			require.Equal(t, 1, strings.Count(body, "event: response.failed"))
+			require.Contains(t, body, `"code":"server_error"`)
+			require.Contains(t, body, openAIReplayUnsafeTransientFailureMessage)
+			require.NotContains(t, body, "event: response.completed")
 			require.NotContains(t, body, "Selected model is at capacity")
 			rawEvents, ok := c.Get(OpsUpstreamErrorsKey)
 			require.True(t, ok)
