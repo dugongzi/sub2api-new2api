@@ -1350,7 +1350,9 @@
     "pr": [
       216
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "direct",
+    "resolution": "N:4584dcb39228ec606193f63d79b7a465e8751c1e",
+    "local_commit": "fcd57e9f6d839c104b47e604615a298a47ab4375"
   },
   {
     "source_sha": "197109ebce6ab4700052aad261b7200574b8932e",
@@ -1388,7 +1390,9 @@
     "pr": [
       216
     ],
-    "kind": "previous-W-unreviewed"
+    "kind": "direct",
+    "resolution": "N:6c79fdfc7ab55e2c067b475ee4a498efd12423c2",
+    "local_commit": "fcd57e9f6d839c104b47e604615a298a47ab4375"
   },
   {
     "source_sha": "c829317fc5987b5d0608c861230b45325dd70d31",

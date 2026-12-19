@@ -4869,6 +4869,38 @@
       ],
       "diff_review_closed": false,
       "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "4584dcb39228ec606193f63d79b7a465e8751c1e",
+      "pr": [],
+      "net_diff_sha256": "312737cf103f9147d2ba08d7698d59a2d4ef380f9f6dfc4216dbd68a77742db7",
+      "decision": "adaptation-under-review",
+      "reason": "Preserve buffered encrypted_content through done and final output, translate mid-turn system messages to developer.",
+      "local_commit": "fcd57e9f6d839c104b47e604615a298a47ab4375",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "6c79fdfc7ab55e2c067b475ee4a498efd12423c2",
+      "pr": [],
+      "net_diff_sha256": "a9b25f79d74591a3c4ba3321da6edffb1dec57dfbbc558ef726fbc29fa167764",
+      "decision": "adaptation-under-review",
+      "reason": "Preserve buffered encrypted_content through done and final output, translate mid-turn system messages to developer.",
+      "local_commit": "fcd57e9f6d839c104b47e604615a298a47ab4375",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
     }
   ],
   "notes": [

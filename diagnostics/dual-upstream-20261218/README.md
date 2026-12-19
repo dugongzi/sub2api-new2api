@@ -221,6 +221,8 @@ Windows 工作区使用 Docker Go 1.27.5 和 Node 24。以下命令退出码均�
 
 - 1e746711c2 的 `go test -tags=unit ./internal/shared/apicompat -count=1` 返回 ok 0.131s，见 api-48.log。f02b2e1271 的 TestActiveFiveHourResetExcludesPreviousWindowCost 在隔离库 dual_run_49 返回 PASS 0.02s，repository 2.684s，见 integration-five-49.log。
 
+- fcd57e9f6d 的 apicompat 包执行 `go test -tags=unit -count=1`，返回 PASS 0.117s。覆盖中途 system 消息转 developer 和流式函数调用 encrypted_content 补全，已有终态值优先。
+
 ## 8. 最终验收清单
 
 勾选项已在相应源码检查点验证。日志记录工作目录、精确源码 SHA、命令、退出码、关键输出和环境。失败首次记录必须保留，基线存在的失败另列影响范围，不能记为 PASS。
