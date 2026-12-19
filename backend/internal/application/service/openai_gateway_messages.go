@@ -2470,6 +2470,15 @@ func (s *OpenAIGatewayService) handleAnthropicStreamingResponse(
 		isTerminalEvent := isOpenAICompatResponsesTerminalEvent(eventType) || isBareErrorEvent
 		if isTerminalEvent {
 			terminalEventType = eventType
+			if event.Usage != nil {
+				// Deviation: W does not enforce here the rule stated on mergeOpenAIUsageNonZero
+				// (W openai_gateway_response_handling.go:1330-1333): an all-zero terminal usage
+				// must not erase non-zero progressive usage. L adds the openAIUsageHasTokens
+				// guard; approved by the user on 2026-11-30.
+				if terminalUsage := copyOpenAIUsageFromResponsesUsage(event.Usage); openAIUsageHasTokens(&terminalUsage) {
+					usage = terminalUsage
+				}
+			}
 			if event.Response != nil {
 				if id := strings.TrimSpace(event.Response.ID); id != "" {
 					responseID = id
@@ -2482,15 +2491,6 @@ func (s *OpenAIGatewayService) handleAnthropicStreamingResponse(
 					if terminalUsage := copyOpenAIUsageFromResponsesUsage(event.Response.Usage); openAIUsageHasTokens(&terminalUsage) {
 						usage = terminalUsage
 					}
-				}
-			}
-			if event.Usage != nil {
-				// Deviation: W does not enforce here the rule stated on mergeOpenAIUsageNonZero
-				// (W openai_gateway_response_handling.go:1330-1333): an all-zero terminal usage
-				// must not erase non-zero progressive usage. L adds the openAIUsageHasTokens
-				// guard; approved by the user on 2026-11-30.
-				if terminalUsage := copyOpenAIUsageFromResponsesUsage(event.Usage); openAIUsageHasTokens(&terminalUsage) {
-					usage = terminalUsage
 				}
 			}
 			// cyber_policy 致命不可重试：标记供 handler 事后记录；以 Anthropic SSE error 事件

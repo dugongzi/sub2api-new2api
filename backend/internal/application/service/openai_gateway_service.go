@@ -225,7 +225,8 @@ func (s *OpenAICodexUsageSnapshot) Normalize() *NormalizedCodexLimits {
 
 // OpenAIUsage represents OpenAI API response usage
 type OpenAIUsage struct {
-	SVGUsage *OpenAIImagesSVGUsage `json:"svg_usage,omitempty"`
+	cacheCreationInputTokensPresent bool
+	SVGUsage                        *OpenAIImagesSVGUsage `json:"svg_usage,omitempty"`
 
 	ImageCacheReadTokens        int     `json:"image_cache_read_tokens,omitempty"`
 	ServiceTier                 *string `json:"-"` // Actual upstream tier, when supplied alongside usage.

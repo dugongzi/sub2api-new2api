@@ -406,9 +406,7 @@ func (s *GatewayService) handleCCBufferedFromAnthropic(
 	}
 
 	// Update usage from accumulated delta
-	if usage.InputTokens > 0 || usage.OutputTokens > 0 || usage.ReasoningTokens != nil {
-		finalResp.Usage = bufferedAnthropicUsage(usage)
-	}
+	finalResp.Usage = bufferedAnthropicUsage(usage)
 
 	// Chain: Anthropic → Responses → Chat Completions
 	if isClaude55SignedThinkingModel(mappedModel) {
@@ -566,6 +564,8 @@ func (s *GatewayService) handleCCStreamingFromAnthropic(
 		}
 
 		// Chain: Anthropic event → Responses events → CC chunks
+		syncAnthropicResponsesUsage(anthState, usage)
+		normalizeAnthropicEventUsageForResponses(event, usage)
 		responsesEvents := apicompat.AnthropicEventToResponsesEvents(event, anthState)
 		for _, resEvt := range responsesEvents {
 			ccChunks := apicompat.ResponsesEventToChatChunks(&resEvt, ccState)

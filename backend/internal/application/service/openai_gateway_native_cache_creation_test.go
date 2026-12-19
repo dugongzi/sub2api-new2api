@@ -178,11 +178,17 @@ func assertNativeCacheCompatibleUsage(t *testing.T, body, route string, stream b
 
 func assertNativeCacheRecordUsage(t *testing.T, result *OpenAIForwardResult, account *Account, uncachedInput int, cacheCost float64) {
 	t.Helper()
+	assertNativeCacheRecordUsageWithSettings(t, result, account, uncachedInput, cacheCost, nil)
+}
+
+func assertNativeCacheRecordUsageWithSettings(t *testing.T, result *OpenAIForwardResult, account *Account, uncachedInput int, cacheCost float64, settings *SettingService) {
+	t.Helper()
 
 	usageRepo := &openAIRecordUsageLogRepoStub{inserted: true}
 	billingRepo := &openAIRecordUsageBillingRepoStub{}
 	svc := newOpenAIRecordUsageServiceWithBillingRepoForTest(usageRepo, billingRepo, &openAIRecordUsageUserRepoStub{}, &openAIRecordUsageSubRepoStub{}, nil)
 	svc.billingCacheService.cfg = svc.cfg
+	svc.settingService = settings
 	svc.billingService = newTestBillingServiceWithPrices(map[string]*ModelPricing{
 		"kimi-k3": {
 			InputPricePerToken: 0.001, OutputPricePerToken: 0.002, CacheReadPricePerToken: 0.0001,

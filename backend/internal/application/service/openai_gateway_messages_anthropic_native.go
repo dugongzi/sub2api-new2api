@@ -613,64 +613,14 @@ func (s *OpenAIGatewayService) nativeAnthropicStreamResult(
 // the reported aggregate separate so a later detail can update an inferred sum.
 type openAINativeAnthropicUsage struct {
 	ClaudeUsage
-	reportedWriteTokens int
-	promptTotal         int
 }
 
 func (u *openAINativeAnthropicUsage) mergeJSON(node gjson.Result) {
-	if !node.IsObject() {
-		return
-	}
-	// Keep raw Messages usage field-tolerant: one malformed or string-valued
-	// counter must not discard the other billable counters in the snapshot.
-	snapshot := apicompat.AnthropicUsage{
-		InputTokens:              int(node.Get("input_tokens").Int()),
-		OutputTokens:             int(node.Get("output_tokens").Int()),
-		CacheCreationInputTokens: int(node.Get("cache_creation_input_tokens").Int()),
-		CacheReadInputTokens:     int(node.Get("cache_read_input_tokens").Int()),
-		PromptTokens:             int(node.Get("prompt_tokens").Int()),
-		CachedTokens:             int(node.Get("cached_tokens").Int()),
-	}
-	if ttl := node.Get("cache_creation"); ttl.IsObject() {
-		snapshot.CacheCreation = &apicompat.AnthropicCacheCreation{}
-		if short := ttl.Get("ephemeral_5m_input_tokens"); short.Exists() && short.Type != gjson.Null {
-			count := int(short.Int())
-			snapshot.CacheCreation.Ephemeral5mInputTokens = &count
-		}
-		if long := ttl.Get("ephemeral_1h_input_tokens"); long.Exists() && long.Type != gjson.Null {
-			count := int(long.Int())
-			snapshot.CacheCreation.Ephemeral1hInputTokens = &count
-		}
-	}
-	u.merge(snapshot)
+	mergeRawAnthropicUsage(node, &u.ClaudeUsage)
 }
 
 func (u *openAINativeAnthropicUsage) merge(src apicompat.AnthropicUsage) {
 	mergeAnthropicUsage(&u.ClaudeUsage, src)
-	if src.CacheCreationInputTokens > 0 {
-		u.reportedWriteTokens = src.CacheCreationInputTokens
-	}
-	if ttl := src.CacheCreation; ttl != nil {
-		if ttl.Ephemeral5mInputTokens != nil {
-			u.CacheCreation5mTokens = max(*ttl.Ephemeral5mInputTokens, 0)
-		}
-		if ttl.Ephemeral1hInputTokens != nil {
-			u.CacheCreation1hTokens = max(*ttl.Ephemeral1hInputTokens, 0)
-		}
-	}
-	u.CacheCreationInputTokens = u.reportedWriteTokens
-	if u.CacheCreationInputTokens == 0 {
-		u.CacheCreationInputTokens = u.CacheCreation5mTokens + u.CacheCreation1hTokens
-	}
-	if src.CacheReadInputTokens <= 0 && src.CachedTokens > 0 {
-		u.CacheReadInputTokens = src.CachedTokens
-	}
-	if src.PromptTokens > 0 {
-		u.promptTotal = src.PromptTokens
-	}
-	if u.promptTotal > 0 {
-		u.InputTokens = max(u.promptTotal-u.CacheReadInputTokens-u.CacheCreationInputTokens, 0)
-	}
 }
 
 func (u *openAINativeAnthropicUsage) responseUsage() apicompat.AnthropicUsage {
@@ -690,12 +640,13 @@ func claudeUsageToOpenAIUsage(u *ClaudeUsage) OpenAIUsage {
 		return OpenAIUsage{}
 	}
 	return OpenAIUsage{
-		ReasoningTokens:          u.ReasoningTokens,
-		InputTokens:              u.InputTokens + u.CacheCreationInputTokens + u.CacheReadInputTokens,
-		OutputTokens:             u.OutputTokens,
-		CacheCreationInputTokens: u.CacheCreationInputTokens,
-		CacheReadInputTokens:     u.CacheReadInputTokens,
-		CacheCreation5mTokens:    u.CacheCreation5mTokens,
-		CacheCreation1hTokens:    u.CacheCreation1hTokens,
+		cacheCreationInputTokensPresent: u.cacheCreationInputTokensPresent,
+		ReasoningTokens:                 u.ReasoningTokens,
+		InputTokens:                     u.InputTokens + u.CacheCreationInputTokens + u.CacheReadInputTokens,
+		OutputTokens:                    u.OutputTokens,
+		CacheCreationInputTokens:        u.CacheCreationInputTokens,
+		CacheReadInputTokens:            u.CacheReadInputTokens,
+		CacheCreation5mTokens:           u.CacheCreation5mTokens,
+		CacheCreation1hTokens:           u.CacheCreation1hTokens,
 	}
 }
