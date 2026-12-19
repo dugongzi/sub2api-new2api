@@ -7949,6 +7949,76 @@
       ],
       "diff_review_closed": false,
       "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "d62d35075b81123a7e96c9bbf31f513439f73aa2",
+      "pr": [],
+      "net_diff_sha256": "039d758e2a9d10cefe1cec93fa121a3ca0305bfd2ce3fb56734be8a5ae9f0cb1",
+      "decision": "adaptation-under-review",
+      "reason": "Key editor and client templates with route restrictions.",
+      "local_commit": "c97271b27aa015ded3410c5e1050bd95ef5ace9d",
+      "additional_commits": [
+        "61dc2d32970d541645318972980889321a2388ea"
+      ],
+      "evidence": [
+        "README.md",
+        "review271.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "84a4daf0bc1efccae7eb5ab4920d78715ff9f490",
+      "pr": [],
+      "net_diff_sha256": "1b36f1b8ca6ab0999836f43da7121cc60d1d9bb9bd6fcd97a90d8d43d275a33b",
+      "decision": "adaptation-under-review",
+      "reason": "Key editor and client templates with route restrictions.",
+      "local_commit": "c97271b27aa015ded3410c5e1050bd95ef5ace9d",
+      "additional_commits": [
+        "61dc2d32970d541645318972980889321a2388ea"
+      ],
+      "evidence": [
+        "README.md",
+        "review271.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "83c1e1b34e9a63322606bea2584cca5c44bd7aef",
+      "pr": [],
+      "net_diff_sha256": "f8738708a8ff29b1e51ea449709627ce22c6a5d4c95bf1b37f0162843d3fbae0",
+      "decision": "adaptation-under-review",
+      "reason": "Key editor and client templates with route restrictions.",
+      "local_commit": "c97271b27aa015ded3410c5e1050bd95ef5ace9d",
+      "additional_commits": [
+        "61dc2d32970d541645318972980889321a2388ea"
+      ],
+      "evidence": [
+        "README.md",
+        "review271.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "b343b203f23366f4c4ffade0cc3fd7351cbeaa2d",
+      "pr": [],
+      "net_diff_sha256": "6ec5d8bab37e724af361e52e8b770a6681171b092c8fa96c349d3b52d74a18a3",
+      "decision": "adaptation-under-review",
+      "reason": "Pre-output capacity retries and WS error normalization.",
+      "local_commit": "34ae65f6b3925bd8233f4ba0201a151362946e63",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review271.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
     }
   ],
   "notes": [
