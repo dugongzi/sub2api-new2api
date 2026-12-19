@@ -11,6 +11,7 @@ const {
   getDashboardApiKeysUsage,
   getDashboardApiKeysPendingUsage,
   getAvailableGroups,
+  listAvailableRoutingSchemes,
   getUserGroupRates,
   updateKey,
   bulkUpdateKeys,
@@ -25,6 +26,7 @@ const {
   getDashboardApiKeysUsage: vi.fn(),
   getDashboardApiKeysPendingUsage: vi.fn(),
   getAvailableGroups: vi.fn(),
+  listAvailableRoutingSchemes: vi.fn(),
   getUserGroupRates: vi.fn(),
   updateKey: vi.fn(),
   bulkUpdateKeys: vi.fn(),
@@ -97,6 +99,10 @@ vi.mock('@/features/keys/data/datasources/keysDatasource', () => ({
     delete: vi.fn(),
     toggleStatus: vi.fn(),
   },
+}))
+
+vi.mock('@/features/keys/data/datasources/routingSchemeQueries', () => ({
+  listAvailableRoutingSchemes,
 }))
 
 vi.mock('@/features/auth/data/datasources/authQueries', () => ({
@@ -337,6 +343,7 @@ describe('user KeysView bulk API key editing', () => {
     getPublicSettings.mockReset().mockResolvedValue({})
     getDashboardApiKeysUsage.mockReset().mockResolvedValue({ stats: {} })
     getDashboardApiKeysPendingUsage.mockReset().mockResolvedValue({ pending_actual_costs: {}, pending_usage_available: true })
+    listAvailableRoutingSchemes.mockReset().mockResolvedValue([])
     getAvailableGroups.mockReset().mockResolvedValue([])
     getUserGroupRates.mockReset().mockResolvedValue({})
     bulkUpdateKeys.mockReset().mockResolvedValue({ succeededIds: [1], failures: [] })
@@ -372,6 +379,7 @@ describe('user KeysView column settings', () => {
     getPublicSettings.mockReset()
     getDashboardApiKeysUsage.mockReset()
     getDashboardApiKeysPendingUsage.mockReset()
+    listAvailableRoutingSchemes.mockReset().mockResolvedValue([])
     getAvailableGroups.mockReset()
     getUserGroupRates.mockReset()
     updateKey.mockReset()
@@ -408,6 +416,7 @@ describe('user KeysView column settings', () => {
   it('uses the default API key columns with low-frequency columns hidden', async () => {
     const wrapper = await mountView()
 
+    expect(listAvailableRoutingSchemes).toHaveBeenCalledTimes(1)
     expect(visibleColumnKeys(wrapper)).toEqual([
       'name',
       'key',
