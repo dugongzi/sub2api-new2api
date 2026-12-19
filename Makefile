@@ -1,4 +1,4 @@
-.PHONY: build build-backend build-frontend test test-backend test-frontend test-frontend-critical check-docs
+.PHONY: build-docs-site build build-backend build-frontend test test-backend test-frontend test-frontend-critical check-docs
 
 FRONTEND_CRITICAL_VITEST := \
 	src/common/widgets/data/__tests__/GroupOptionItem.spec.ts \
@@ -60,3 +60,7 @@ test-frontend:
 
 test-frontend-critical:
 	@pnpm --dir frontend exec vitest run $(FRONTEND_CRITICAL_VITEST)
+
+build-docs-site:
+	@pnpm --dir docs-site install --frozen-lockfile
+	@pnpm --dir docs-site run build
