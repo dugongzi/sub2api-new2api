@@ -5080,6 +5080,159 @@
       ],
       "diff_review_closed": false,
       "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "65be27787cae797efb15af62a048215bf74f6cce",
+      "pr": [],
+      "net_diff_sha256": "c51b5ca5e47dc9dbcb26a50f44537e27f05a1d449dcd6231718019eb2d52f8db",
+      "decision": "adaptation-under-review",
+      "reason": "Warn per account on repeated manual refresh.",
+      "local_commit": "6bb0aa8dd8a2c6c2e5ca1caf68378a5699232587",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review227.md",
+        "refresh-53.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "121a4cca17ae153bf675f40d14919738c0411f70",
+      "pr": [],
+      "net_diff_sha256": "8db8f8cd1f0cf692c768c965798102e05d9494043e7e1b2251a381b5a4f6da31",
+      "decision": "adaptation-under-review",
+      "reason": "Keep explicit passthrough filter in scheduler snapshot. UI remains separately tracked.",
+      "local_commit": "b4e9dc874fd10f8264b924d584d86af51e429207",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review217.md",
+        "meta-55.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "c8f4264f8fe8a450e1448f5d4ba07d768243ba77",
+      "pr": [],
+      "net_diff_sha256": "f3dadfb59af1b6e37785bc134468990e1112b9246d35d165840a44595ab94ba9",
+      "decision": "adaptation-under-review",
+      "reason": "Grok media error fields and gateway SSE error frames after keepalive.",
+      "local_commit": "f2ce93715619dc5808cf9339648a597fa680e0d8",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review217.md",
+        "recover-59.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "03a489e43e5103a488387e6b96602bff57a73af7",
+      "pr": [],
+      "net_diff_sha256": "6db521e5c8cfa2d8b15275a37fa055e19122ece690c5d4cb478659ef097da031",
+      "decision": "adaptation-under-review",
+      "reason": "Grok media error fields and gateway SSE error frames after keepalive.",
+      "local_commit": "f2ce93715619dc5808cf9339648a597fa680e0d8",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review217.md",
+        "recover-59.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "1280006a1f3bb7e8b29b487410b5763e06594cd1",
+      "pr": [],
+      "net_diff_sha256": "a349f418bfbdf9dd7a2ecea26afe83850cc5389c7df1e42ff363e86dc5aacb46",
+      "decision": "adaptation-under-review",
+      "reason": "Grok media error fields and gateway SSE error frames after keepalive.",
+      "local_commit": "f2ce93715619dc5808cf9339648a597fa680e0d8",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review217.md",
+        "recover-59.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "b08b8ad1fec887401007a4235301ba0df333bd75",
+      "pr": [],
+      "net_diff_sha256": "dbcc82fed7235b28b4ccca87e7b04c24639186b0a1662e5efbd4f6687baf104d",
+      "decision": "adaptation-under-review",
+      "reason": "Pricing instant and Messages cache write buckets. Other protocol paths pending.",
+      "local_commit": "a890d08ebbc0ed4dd11dcecc28bd3daa24b03f30",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review240.md",
+        "recover-59.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "a2288dbd452e0895239d941c795088864d044c9d",
+      "pr": [],
+      "net_diff_sha256": "09713da5d7a24b0a617eca89cf8cf427743cacadfafe0da8b1ef50031d06c026",
+      "decision": "adaptation-under-review",
+      "reason": "Pricing instant and Messages cache write buckets. Other protocol paths pending.",
+      "local_commit": "a890d08ebbc0ed4dd11dcecc28bd3daa24b03f30",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review240.md",
+        "recover-59.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "5e2a1b171ed020b1e3240190453e2d330a197404",
+      "pr": [],
+      "net_diff_sha256": "073715606b8127912eafeb30e156ab23176b986a8b86580346c6de8b96db5579",
+      "decision": "adaptation-under-review",
+      "reason": "Pricing instant and Messages cache write buckets. Other protocol paths pending.",
+      "local_commit": "a890d08ebbc0ed4dd11dcecc28bd3daa24b03f30",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review240.md",
+        "recover-59.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "7dc1a5c3df43134aae85de07a5cd9305d4052bf3",
+      "pr": [],
+      "net_diff_sha256": "195a2344bd548f5ace419dbcafa0ad491e85016a2a8f221fe1725685e968994f",
+      "decision": "adaptation-under-review",
+      "reason": "Pricing instant and Messages cache write buckets. Other protocol paths pending.",
+      "local_commit": "a890d08ebbc0ed4dd11dcecc28bd3daa24b03f30",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review240.md",
+        "recover-59.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
     }
   ],
   "notes": [

@@ -229,6 +229,12 @@ Windows 工作区使用 Docker Go 1.27.5 和 Node 24。以下命令退出码均�
 - 7db9f64208 的 Gemini.*ResponseFormat|Gemini.*ResponseSchema 测试 0.116s。7dc167273b 的压缩重试及断连专项 11.986s，见 lite7038-1.log。
 - 1dd0e45c5c 的 UsageFilters、UsageCleanup、UsageDetailDialog、UsagePage 和 UsageTable 测试通过 97 项。清理接口不支持原生压缩筛选，清理弹窗不发送该字段。
 
+### 账号刷新、统计计价与网关错误
+
+- 6bb0aa8dd8 的 make test-backend 返回 0 issues，make test-frontend 350 passed，构建 52.00s，见 make-test-backend-54.log 和 verify-front-54.log。刷新提醒回归 78 项通过。
+- [#217 和 #220](review217.md) 中 b4e9dc874f 的 SchedulerMetadataAccount 测试 ok 0.053s。透传模型过滤的管理端仍待补齐。
+- [#240 和 #257](review240.md) 的时间点计价与缓存分桶见 a890d08ebb。f2ce937156 补齐 SSE 心跳后错误回写和 Grok 错误码。首次编译发现测试引用不存在的上游函数，后续修正 Sol 价卡别名测试及扁平拒绝识别。合并专项 `go test -tags=unit -p 1 ./internal/application/service -run 'GatewayForwardErrorAfterKeepalive|Grok|Upstream|AccountStats|CacheWrite|MessagesCache|CodexVideo|ModelNotFound' -count=1` 返回 ok 14.968s，见 recover-59.log。未覆盖所有后续变更的全量验收。
+
 ## 8. 最终验收清单
 
 勾选项已在相应源码检查点验证。日志记录工作目录、精确源码 SHA、命令、退出码、关键输出和环境。失败首次记录必须保留，基线存在的失败另列影响范围，不能记为 PASS。
