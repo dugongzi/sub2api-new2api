@@ -176,6 +176,7 @@ func TestRecordImageSafetyEvent_WritesLogOnlyEvidence(t *testing.T) {
 	require.Contains(t, log.InputExcerpt, "draw something")
 	require.NotContains(t, log.InputExcerpt, "sk-abcdefghijklmnopqrstuvwxyz0123456789", "prompt excerpt must be redacted")
 	require.Contains(t, log.Error, "upstream_status=400")
+	require.Contains(t, log.Error, "code=safety_message")
 	require.Contains(t, log.Error, "upstream_request_id=b553d2f5")
 	require.Contains(t, log.Error, "safety system")
 	require.False(t, log.AutoBanned)
@@ -205,4 +206,29 @@ func TestRecordImageSafetyEvent_RespectsScope(t *testing.T) {
 			require.Len(t, repo.snapshotLogs(), tt.wantLogs)
 		})
 	}
+}
+
+func TestImageSafetyStructuredStatusCodes(t *testing.T) {
+	for _, status := range []int{http.StatusForbidden, http.StatusUnprocessableEntity} {
+		for _, code := range []string{" Content_Policy_Violation ", "content_filter", "content_filter_error", "moderation_blocked", "safety_violation", "safety_policy_violation", "responsibleaipolicyviolation"} {
+			err := &OpenAIImagesUpstreamError{StatusCode: status, Code: code, Param: "prompt"}
+			require.True(t, IsOpenAIImagesSafetyRefusal(err), "%d %s", status, code)
+		}
+		for _, code := range []string{"", "response_incomplete", "content_filter_unknown", "permission_denied"} {
+			require.False(t, IsOpenAIImagesSafetyRefusal(&OpenAIImagesUpstreamError{StatusCode: status, Code: code, Message: "safety policy"}))
+		}
+	}
+	require.False(t, IsOpenAIImagesSafetyRefusal(&OpenAIImagesUpstreamError{StatusCode: 429, Code: "content_filter"}))
+	require.False(t, IsOpenAIImagesSafetyRefusal(&OpenAIImagesUpstreamError{StatusCode: 400, Code: "content_policy_violation", SynthesizedFromModelText: true}))
+}
+
+func TestImageSafetyMessageEvidencePreservesUpstreamCode(t *testing.T) {
+	in := imageSafetyTestInput(nil)
+	in.UpstreamCode = "400"
+	in.UpstreamMessage = "请求触发内容审核"
+	require.Contains(t, formatImageSafetyUpstreamDetail(in), "code=safety_message upstream_code=400")
+	in.UpstreamCode = "content_filter"
+	detail := formatImageSafetyUpstreamDetail(in)
+	require.Contains(t, detail, "code=content_filter")
+	require.NotContains(t, detail, "safety_message")
 }

@@ -14,10 +14,8 @@ const ContentModerationActionImageSafety = "image_safety"
 
 // IsOpenAIImagesSafetyRefusal 判断一次终态图像上游错误是否为上游安全系统拒绝。
 //
-// 只认 400：上游安全拒绝（如 "Your request was rejected by the safety system"）
-// 与 Responses 生图兜底合成的 content_policy_violation 都是 400；其余状态码
-// 描述的是账号/上游故障而不是用户内容。
-//
+// 403、422 只接受明确的结构化安全错误码，避免把账号权限和参数校验失败写入风控。
+// 400 保留兼容上游的错误码变体和文案识别。
 // 判定顺序：
 //  1. 明确的安全类 error.code 直接认定（包括 Azure 带 param=prompt 的
 //     content_filter）；response.incomplete 只有在 content_filter/moderation
@@ -28,24 +26,35 @@ const ContentModerationActionImageSafety = "image_safety"
 //     "Unrecognized request argument supplied: moderation" 且 param 为 null。
 //     误报会留存无辜用户的提示词，宁可漏记也不误记。
 func IsOpenAIImagesSafetyRefusal(err *OpenAIImagesUpstreamError) bool {
-	if err == nil || err.StatusCode != http.StatusBadRequest {
+	if err == nil || err.SynthesizedFromModelText {
 		return false
 	}
-	code := strings.ToLower(strings.TrimSpace(err.Code))
-	if code == "response_incomplete" ||
-		code == "moderation_blocked" ||
-		code == "contentfilter" ||
-		strings.Contains(code, "content_filter") ||
-		strings.Contains(code, "content_policy") ||
-		strings.Contains(code, "policy_violation") ||
-		strings.Contains(code, "safety_violation") ||
-		strings.Contains(code, "responsibleaipolicyviolation") {
+	if isImageSafetyCode(err.StatusCode, err.Code) {
 		return true
 	}
-	if strings.TrimSpace(err.Param) != "" {
-		return false
+	return err.StatusCode == http.StatusBadRequest && strings.TrimSpace(err.Param) == "" && isImageSafetyRefusalMessage(err.Message)
+}
+
+func isImageSafetyCode(status int, raw string) bool {
+	code := strings.ToLower(strings.TrimSpace(raw))
+	switch status {
+	case http.StatusForbidden, http.StatusUnprocessableEntity:
+		switch code {
+		case "content_policy_violation", "content_filter", "content_filter_error", "moderation_blocked",
+			"safety_violation", "safety_policy_violation", "responsibleaipolicyviolation":
+			return true
+		}
+	case http.StatusBadRequest:
+		return code == "response_incomplete" ||
+			code == "moderation_blocked" ||
+			code == "contentfilter" ||
+			strings.Contains(code, "content_filter") ||
+			strings.Contains(code, "content_policy") ||
+			strings.Contains(code, "policy_violation") ||
+			strings.Contains(code, "safety_violation") ||
+			strings.Contains(code, "responsibleaipolicyviolation")
 	}
-	return isImageSafetyRefusalMessage(err.Message)
+	return false
 }
 
 var imageSafetyParameterErrorMarkers = []string{
@@ -167,8 +176,14 @@ func formatImageSafetyUpstreamDetail(in ImageSafetyRecordInput) string {
 	if v := strings.TrimSpace(in.UpstreamType); v != "" {
 		parts = append(parts, "type="+v)
 	}
-	if v := strings.TrimSpace(in.UpstreamCode); v != "" {
-		parts = append(parts, "code="+v)
+	code := strings.TrimSpace(in.UpstreamCode)
+	if in.UpstreamStatus == http.StatusBadRequest && !isImageSafetyCode(in.UpstreamStatus, code) && isImageSafetyRefusalMessage(in.UpstreamMessage) {
+		parts = append(parts, "code=safety_message")
+		if code != "" {
+			parts = append(parts, "upstream_code="+code)
+		}
+	} else if code != "" {
+		parts = append(parts, "code="+code)
 	}
 	if v := strings.TrimSpace(in.UpstreamRequestID); v != "" {
 		parts = append(parts, "upstream_request_id="+v)
