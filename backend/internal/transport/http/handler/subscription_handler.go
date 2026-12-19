@@ -61,7 +61,7 @@ func (h *SubscriptionHandler) List(c *gin.Context) {
 
 	out := make([]dto.UserSubscription, 0, len(subscriptions))
 	for i := range subscriptions {
-		out = append(out, *dto.UserSubscriptionFromService(&subscriptions[i]).Localized(c.GetHeader("Accept-Language")))
+		out = append(out, subscriptionListItem(&subscriptions[i], c.GetHeader("Accept-Language")))
 	}
 	response.Success(c, out)
 }
@@ -220,4 +220,20 @@ func (h *SubscriptionHandler) GetSummary(c *gin.Context) {
 	}
 
 	response.Success(c, summary)
+}
+
+func subscriptionListItem(sub *service.UserSubscription, locale string) dto.UserSubscription {
+	item := dto.UserSubscriptionFromService(sub).Localized(locale)
+	if sub.Status == service.SubscriptionStatusActive && sub.Group != nil {
+		if sub.Group.HasDailyLimit() {
+			item.DailyResetsAt = sub.DailyResetTime()
+		}
+		if sub.Group.HasWeeklyLimit() {
+			item.WeeklyResetsAt = sub.WeeklyResetTime()
+		}
+		if sub.Group.HasMonthlyLimit() {
+			item.MonthlyResetsAt = sub.MonthlyResetTime()
+		}
+	}
+	return *item
 }

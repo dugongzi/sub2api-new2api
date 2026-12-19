@@ -283,7 +283,10 @@ func (r *userSubscriptionRepository) List(ctx context.Context, params pagination
 	// Status filtering with real-time expiration check
 	now := time.Now()
 	switch status {
-	case service.SubscriptionStatusActive:
+	case service.SubscriptionStatusActive, "expiring_soon":
+		if status == "expiring_soon" {
+			q = q.Where(usersubscription.ExpiresAtLTE(now.Add(7 * 24 * time.Hour)))
+		}
 		// Active: status is active AND not yet expired
 		q = q.Where(
 			usersubscription.StatusEQ(service.SubscriptionStatusActive),
@@ -337,9 +340,9 @@ func (r *userSubscriptionRepository) List(ctx context.Context, params pagination
 
 	// Determine sort order (default: desc)
 	if sortOrder == "asc" && sortBy != "" {
-		q = q.Order(dbent.Asc(field))
+		q = q.Order(dbent.Asc(field, usersubscription.FieldID))
 	} else {
-		q = q.Order(dbent.Desc(field))
+		q = q.Order(dbent.Desc(field, usersubscription.FieldID))
 	}
 
 	subs, err := q.

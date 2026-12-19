@@ -730,6 +730,10 @@ type Setting struct {
 }
 
 type UserSubscription struct {
+	DailyResetsAt   *time.Time `json:"daily_resets_at,omitempty"`
+	WeeklyResetsAt  *time.Time `json:"weekly_resets_at,omitempty"`
+	MonthlyResetsAt *time.Time `json:"monthly_resets_at,omitempty"`
+
 	ID      int64 `json:"id"`
 	UserID  int64 `json:"user_id"`
 	GroupID int64 `json:"group_id"`

@@ -914,3 +914,28 @@ func (s *UserSubscriptionRepoSuite) TestTxContext_RollbackIsolation() {
 	_, err = repo.GetByID(context.Background(), sub.ID)
 	s.Require().ErrorIs(err, service.ErrSubscriptionNotFound)
 }
+
+func (s *UserSubscriptionRepoSuite) TestList_ExpiringSoonFiltersBeforePagination() {
+	user := s.mustCreateUser("expiring-soon@test.com", service.RoleUser)
+	now := time.Now()
+	create := func(name, status string, expiresAt time.Time) int64 {
+		group := s.mustCreateGroup(name)
+		sub := s.mustCreateSubscription(user.ID, group.ID, func(c *dbent.UserSubscriptionCreate) {
+			c.SetStatus(status).SetExpiresAt(expiresAt)
+		})
+		return sub.ID
+	}
+	soon := create("expire-soon", service.SubscriptionStatusActive, now.Add(2*24*time.Hour))
+	later := create("expire-later", service.SubscriptionStatusActive, now.Add(6*24*time.Hour))
+	create("expire-far", service.SubscriptionStatusActive, now.Add(10*24*time.Hour))
+	create("already-expired", service.SubscriptionStatusActive, now.Add(-time.Minute))
+	create("suspended-soon", service.SubscriptionStatusSuspended, now.Add(3*24*time.Hour))
+
+	for page, want := range []int64{later, soon} {
+		subs, result, err := s.repo.List(s.ctx, pagination.PaginationParams{Page: page + 1, PageSize: 1}, &user.ID, nil, "expiring_soon", "", "expires_at", "desc")
+		s.Require().NoError(err)
+		s.Require().Equal(int64(2), result.Total)
+		s.Require().Len(subs, 1)
+		s.Require().Equal(want, subs[0].ID)
+	}
+}
