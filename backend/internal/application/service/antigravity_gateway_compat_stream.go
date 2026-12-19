@@ -2,6 +2,7 @@ package service
 
 import (
 	"bufio"
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -288,41 +289,28 @@ func (s *AntigravityGatewayService) startAntigravityCompatScanner(
 	if s.settingService != nil && s.settingService.cfg != nil && s.settingService.cfg.Gateway.MaxLineSize > 0 {
 		maxLineSize = s.settingService.cfg.Gateway.MaxLineSize
 	}
-	scanner := bufio.NewScanner(body)
-	scanBuf := getSSEScannerBuf64K()
-	scanner.Buffer(scanBuf[:0], maxLineSize)
-	// Ported from W backend/internal/service/antigravity_gateway_compat_stream.go:456.
+	scanner, scanBuf := newPooledSSEScanner(body, maxLineSize)
 	scanner.Split(newBoundedSSESplit(s.antigravitySSEConfig(), maxLineSize, nil))
 
-	// Ported from W backend/internal/service/antigravity_gateway_compat_stream.go:458-474.
 	queueBudget := newSSEQueueBudget(s.antigravitySSEConfig())
-	events := make(chan antigravityCompatScanEvent, 16)
-	done := make(chan struct{})
-	go func() {
-		defer putSSEScannerBuf64K(scanBuf)
-		defer close(events)
-		send := func(event antigravityCompatScanEvent) bool {
-			if !queueBudget.acquire(len(event.line), done) {
+	pump := startSSEStreamPump(sseStreamPumpConfig[*bufio.Scanner, antigravityCompatScanEvent]{
+		source:    scanner,
+		scanBuf:   scanBuf,
+		queueSize: 16,
+		event:     func(sc *bufio.Scanner) antigravityCompatScanEvent { return antigravityCompatScanEvent{line: sc.Text()} },
+		errEvent:  func(err error) antigravityCompatScanEvent { return antigravityCompatScanEvent{err: err} },
+		send: func(ctx context.Context, events chan<- antigravityCompatScanEvent, event antigravityCompatScanEvent) bool {
+			if !queueBudget.acquire(len(event.line), ctx.Done()) {
 				return false
 			}
-			select {
-			case events <- event:
-				return true
-			case <-done:
+			if !sendSSEStreamPumpEvent(events, ctx.Done(), event) {
 				queueBudget.release(len(event.line))
 				return false
 			}
-		}
-		for scanner.Scan() {
-			if !send(antigravityCompatScanEvent{line: scanner.Text()}) {
-				return
-			}
-		}
-		if err := scanner.Err(); err != nil {
-			send(antigravityCompatScanEvent{err: err})
-		}
-	}()
-	return events, func() { close(done) }, maxLineSize, queueBudget
+			return true
+		},
+	})
+	return pump.events, pump.stop, maxLineSize, queueBudget
 }
 
 func (s *AntigravityGatewayService) antigravityCompatPreContentKeepaliveInterval() time.Duration {

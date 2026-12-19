@@ -355,7 +355,8 @@ func (s *OpenAIGatewayService) streamRawChatCompletions(
 	if watchdog != nil {
 		defer watchdog.stop()
 	}
-	scanner := s.newUpstreamSSEScanner(streamReader)
+	scanner, scanLease := s.newPooledUpstreamSSEScanner(streamReader)
+	defer scanLease.release()
 	pendingLines := make([]string, 0, 8)
 	pendingBytes := 0
 	refusalDetector := newOpenAIChatSilentRefusalDetector(requestBodyLen)
