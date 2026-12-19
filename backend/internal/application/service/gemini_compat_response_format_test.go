@@ -78,6 +78,8 @@ func TestGeminiForwardAsChatCompletions_ForwardsResponseFormat(t *testing.T) {
 	}{
 		{name: "non-stream json_schema", format: `{"type":"json_schema","json_schema":{"name":"grade","strict":true,"schema":` + geminiResponseFormatTestSchema + `}}`, wantSchema: geminiResponseFormatTestSchema},
 		{name: "stream json_object", stream: true, format: `{"type":"json_object"}`},
+		{name: "stream json_schema", stream: true, format: `{"type":"json_schema","json_schema":{"name":"grade","strict":true,"schema":` + geminiResponseFormatTestSchema + `}}`, wantSchema: geminiResponseFormatTestSchema},
+		{name: "non-stream json_object", format: `{"type":"json_object"}`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -110,6 +112,55 @@ func TestGeminiForwardAsChatCompletions_ForwardsResponseFormat(t *testing.T) {
 			require.Equal(t, int64(32000), gjson.GetBytes(sent, "generationConfig.maxOutputTokens").Int())
 			if !tt.stream {
 				require.Equal(t, `{"score":7,"note":null}`, gjson.Get(recorder.Body.String(), "choices.0.message.content").String())
+			}
+		})
+	}
+}
+
+func TestGeminiForwardAsResponses_ForwardsResponseFormat(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	tests := []struct {
+		name       string
+		stream     bool
+		format     string
+		wantSchema string
+	}{
+		{name: "non-stream json_schema", format: `{"type":"json_schema","name":"grade","strict":true,"schema":` + geminiResponseFormatTestSchema + `}`, wantSchema: geminiResponseFormatTestSchema},
+		{name: "stream json_object", stream: true, format: `{"type":"json_object"}`},
+		{name: "stream json_schema", stream: true, format: `{"type":"json_schema","name":"grade","strict":true,"schema":` + geminiResponseFormatTestSchema + `}`, wantSchema: geminiResponseFormatTestSchema},
+		{name: "non-stream json_object", format: `{"type":"json_object"}`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			resp := &http.Response{StatusCode: http.StatusOK}
+			if tt.stream {
+				resp.Header = http.Header{"Content-Type": []string{"text/event-stream"}}
+				resp.Body = io.NopCloser(strings.NewReader(`data: {"candidates":[{"content":{"role":"model","parts":[{"text":"{\"score\":7,\"note\":null}"}]},"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":3,"candidatesTokenCount":5}}` + "\n\n"))
+			} else {
+				resp.Header = http.Header{"Content-Type": []string{"application/json"}}
+				resp.Body = io.NopCloser(strings.NewReader(`{"candidates":[{"content":{"parts":[{"text":"{\"score\":7,\"note\":null}"}]},"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":3,"candidatesTokenCount":5}}`))
+			}
+			upstream := &queuedHTTPUpstreamStub{responses: []*http.Response{resp}}
+			svc := newGemini5MDTestService(upstream, &geminiResponsesStateMemoryCache{})
+			body := []byte(`{"model":"gemini-4-argon","stream":` + strconv.FormatBool(tt.stream) + `,"store":false,"text":{"format":` + tt.format + `},"input":"grade this"}`)
+			c, recorder := newAntigravityCompatContext(http.MethodPost, "/v1/responses", body)
+
+			_, err := svc.ForwardAsResponses(context.Background(), c, newGemini5MDTestAccount(), body)
+			require.NoError(t, err)
+			require.Equal(t, http.StatusOK, recorder.Code)
+			require.Len(t, upstream.requestBodies, 1)
+			sent := upstream.requestBodies[0]
+			require.Equal(t, "application/json", gjson.GetBytes(sent, "generationConfig.responseMimeType").String(), string(sent))
+			schema := gjson.GetBytes(sent, "generationConfig.responseJsonSchema")
+			if tt.wantSchema == "" {
+				require.False(t, schema.Exists(), string(sent))
+			} else {
+				require.JSONEq(t, tt.wantSchema, schema.Raw)
+			}
+			if tt.stream {
+				require.Contains(t, recorder.Body.String(), "response.completed")
+			} else {
+				require.Equal(t, `{"score":7,"note":null}`, gjson.Get(recorder.Body.String(), "output.0.content.0.text").String())
 			}
 		})
 	}
