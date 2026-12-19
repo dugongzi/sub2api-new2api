@@ -185,7 +185,7 @@ func TestFromBodyForRouteMultipartSessionFirstForLive(t *testing.T) {
 }
 
 func TestIsLiveRequestRoute(t *testing.T) {
-	for _, path := range []string{"/v1/live", "/live", "/backend-api/codex/realtime/calls"} {
+	for _, path := range []string{"/v1/live", "/live", "/v1/realtime/calls", "/realtime/calls", "/backend-api/codex/realtime/calls"} {
 		if !IsLiveRequestRoute(path) {
 			t.Fatalf("%s should be a live route", path)
 		}

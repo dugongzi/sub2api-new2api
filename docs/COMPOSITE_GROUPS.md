@@ -53,6 +53,20 @@ route's `upstream_model` before dispatch. For Gemini native paths such as
 `/v1beta/models/{model}:generateContent`, the gateway resolves `{model}` and
 the handler forwards the resolved upstream model.
 
+## Codex endpoints
+
+The direct Codex manifest at `/backend-api/codex/models` uses the OpenAI
+target context. It merges the authenticated key’s eligible Responses routes
+after applying each binding’s group filters. This preserves custom lists,
+model allowlists and public aliases across eligible bindings.
+
+Alpha Search (`/alpha/search`), Live (`/live`) and Realtime call creation
+(`/realtime/calls`) use the `responses` routing domain. A mixed account pool
+is narrowed to OpenAI. Non-OpenAI targets return 404. Live also requires
+`allow_live` and a Live-capable OpenAI account. For Live and Realtime,
+`session.model` takes precedence over a top-level model. JSON and multipart
+sessions both use the route’s `upstream_model` when forwarding.
+
 ## Built-In Detection
 
 Composite routing detects common public model IDs and provider-prefixed IDs:

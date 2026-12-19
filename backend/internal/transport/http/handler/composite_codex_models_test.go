@@ -67,6 +67,9 @@ func TestCompositeCodexModelsScopedToAuthenticatedKey(t *testing.T) {
 				RoutingSchemeID: tc.schemeID, User: &service.User{ID: 7},
 			})
 			handlers.CodexModels(c)
+			platform, resolved := service.ResolvedTargetPlatformFromContext(c.Request.Context())
+			require.True(t, resolved)
+			require.Equal(t, service.PlatformOpenAI, platform)
 			require.Equal(t, http.StatusOK, w.Code)
 			require.Equal(t, "private, no-store", w.Header().Get("Cache-Control"))
 			var manifest struct {

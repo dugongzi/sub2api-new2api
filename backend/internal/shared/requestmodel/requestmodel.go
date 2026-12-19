@@ -33,6 +33,8 @@ var liveRequestRoutes = map[string]bool{
 	"/v1/live":                          true,
 	"/live":                             true,
 	"/backend-api/codex/realtime/calls": true,
+	"/v1/realtime/calls":                true,
+	"/realtime/calls":                   true,
 }
 
 // IsLiveRequestRoute 报告该路由模板的 handler 是否只读取 session.model。

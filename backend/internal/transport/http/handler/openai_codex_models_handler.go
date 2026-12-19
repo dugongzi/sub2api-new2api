@@ -53,6 +53,7 @@ func (handlers *Handlers) CodexModels(c *gin.Context) {
 		return
 	}
 	if apiKey.Group.Platform == service.PlatformComposite {
+		c.Request = c.Request.WithContext(service.WithResolvedTargetPlatform(c.Request.Context(), service.PlatformOpenAI))
 		handlers.Gateway.compositeCodexModels(c, apiKey)
 		return
 	}
