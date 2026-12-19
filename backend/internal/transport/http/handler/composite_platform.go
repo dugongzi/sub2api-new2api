@@ -18,7 +18,7 @@ func bindRequestedReasoningEffort(c *gin.Context, body []byte, model string) {
 	if effort == nil {
 		return
 	}
-	c.Request = c.Request.WithContext(service.WithRequestedReasoningEffort(c.Request.Context(), *effort))
+	c.Request = c.Request.WithContext(service.WithPendingRequestedReasoningEffort(c.Request.Context(), *effort))
 }
 
 func bindRequestedReasoningEffortWithFields(c *gin.Context, body []byte, model, reasoningEffort, reasoningEffortTop, outputConfigEffort string) {
@@ -29,7 +29,7 @@ func bindRequestedReasoningEffortWithFields(c *gin.Context, body []byte, model, 
 	if effort == nil {
 		return
 	}
-	c.Request = c.Request.WithContext(service.WithRequestedReasoningEffort(c.Request.Context(), *effort))
+	c.Request = c.Request.WithContext(service.WithPendingRequestedReasoningEffort(c.Request.Context(), *effort))
 }
 
 func stampOpenAIRequestedReasoningEffort(result *service.OpenAIForwardResult, c *gin.Context) {
@@ -204,7 +204,7 @@ func applyOpenAIReasoningEffortPolicyForRequest(c *gin.Context, apiKey *service.
 	if !ok {
 		return body, false, nil
 	}
-	return service.ApplyOpenAIReasoningEffortPolicy(body, maxEffort, mappings, overLimit)
+	return applyAndRecordEffort(c, body, maxEffort, mappings, overLimit)
 }
 
 // W backend/internal/handler/composite_platform.go:153-159.
@@ -213,7 +213,7 @@ func applyAnthropicReasoningEffortPolicyForRequest(c *gin.Context, apiKey *servi
 	if !ok {
 		return body, false, nil
 	}
-	return service.ApplyReasoningEffortPolicy(body, maxEffort, mappings, overLimit)
+	return applyAndRecordEffort(c, body, maxEffort, mappings, overLimit)
 }
 
 func applyOpenAIReasoningEffortPolicyForRequestWithFields(
@@ -227,7 +227,7 @@ func applyOpenAIReasoningEffortPolicyForRequestWithFields(
 	if !ok {
 		return body, false, nil
 	}
-	return service.ApplyOpenAIReasoningEffortPolicy(body, maxEffort, mappings, overLimit)
+	return applyAndRecordEffort(c, body, maxEffort, mappings, overLimit)
 }
 
 func respondOpenAIReasoningEffortPolicyError(c *gin.Context, err error, write func(*gin.Context, int, string, string)) {
@@ -284,12 +284,12 @@ func releaseCompositePoolSelection(selection *service.AccountSelectionResult) {
 // 选中 anthropic 账号的 attempt 补齐分组推理强度策略：池请求准入期有效平台为
 // composite，applyAnthropicReasoningEffortPolicyForRequest 不生效；选中 anthropic
 // 账号时与单目标 anthropic 同语义，其余平台由各自转发链处理。
-func applyCompositePoolAnthropicReasoningEffortPolicy(apiKey *service.APIKey, account *service.Account, body []byte) ([]byte, bool, error) {
+func applyCompositePoolAnthropicReasoningEffortPolicy(c *gin.Context, apiKey *service.APIKey, account *service.Account, body []byte) ([]byte, bool, error) {
 	if apiKey == nil || apiKey.Group == nil || account == nil || account.Platform != service.PlatformAnthropic {
 		return body, false, nil
 	}
 	maxEffort, mappings := anthropicCompatibleReasoningEffortPolicy(apiKey.Group.MaxReasoningEffort, apiKey.Group.ReasoningEffortMappings)
-	return service.ApplyReasoningEffortPolicy(body, maxEffort, mappings, apiKey.Group.MaxReasoningEffortOverLimit)
+	return applyAndRecordEffort(c, body, maxEffort, mappings, apiKey.Group.MaxReasoningEffortOverLimit)
 }
 
 // applyCompositePoolReasoningEffortPolicyForSelectedAccount 在账号选定后为
@@ -316,7 +316,7 @@ func applyCompositePoolReasoningEffortPolicyForSelectedAccount(c *gin.Context, a
 	if account.Platform == service.PlatformAnthropic {
 		maxEffort, mappings = anthropicCompatibleReasoningEffortPolicy(maxEffort, mappings)
 	}
-	return service.ApplyOpenAIReasoningEffortPolicy(body, maxEffort, mappings, apiKey.Group.MaxReasoningEffortOverLimit)
+	return applyAndRecordEffort(c, body, maxEffort, mappings, apiKey.Group.MaxReasoningEffortOverLimit)
 }
 
 func groupForcesOpenAIImageTool(c *gin.Context, apiKey *service.APIKey) bool {
@@ -334,4 +334,12 @@ func openAIWSReasoningEffortPolicyForAccount(c *gin.Context, apiKey *service.API
 		return apiKey.Group.MaxReasoningEffort, apiKey.Group.ReasoningEffortMappings, apiKey.Group.MaxReasoningEffortOverLimit, true
 	}
 	return "", nil, "", false
+}
+
+func applyAndRecordEffort(c *gin.Context, body []byte, maxEffort string, mappings []service.ReasoningEffortMapping, overLimit string) ([]byte, bool, error) {
+	out, changed, err := service.ApplyReasoningEffortPolicy(body, maxEffort, mappings, overLimit)
+	if changed && err == nil && c != nil && c.Request != nil {
+		service.MarkReasoningEffortRewritten(c.Request.Context())
+	}
+	return out, changed, err
 }

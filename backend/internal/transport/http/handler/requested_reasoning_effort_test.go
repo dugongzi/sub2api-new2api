@@ -53,3 +53,18 @@ func TestRequestedReasoningEffortStampFillsMissingAndPreservesTurnValue(t *testi
 	stampForwardRequestedReasoningEffort(forwardResult, &requestValue)
 	require.Equal(t, &turnValue, forwardResult.RequestedReasoningEffort)
 }
+
+func TestPendingRequestedReasoningEffortRequiresRewrite(t *testing.T) {
+	c, _ := gin.CreateTestContext(httptest.NewRecorder())
+	c.Request = httptest.NewRequest("POST", "/v1/messages", nil)
+	bindRequestedReasoningEffort(c, []byte(`{"reasoning":{"effort":"max"}}`), "gpt-5.6")
+	ctx := service.WithOpenAIReasoningEffortPolicy(c.Request.Context(), "high", nil, "")
+	_, changed, err := service.ApplyOpenAIReasoningEffortPolicyFromContext(ctx, []byte(`{"reasoning":{"effort":"medium"}}`))
+	require.NoError(t, err)
+	require.False(t, changed)
+	require.Nil(t, service.RequestedReasoningEffortFromContext(ctx))
+	_, changed, err = service.ApplyOpenAIReasoningEffortPolicyFromContext(ctx, []byte(`{"reasoning":{"effort":"xhigh"}}`))
+	require.NoError(t, err)
+	require.True(t, changed)
+	require.Equal(t, "max", *service.RequestedReasoningEffortFromContext(ctx))
+}

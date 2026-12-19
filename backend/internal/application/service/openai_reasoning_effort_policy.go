@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync/atomic"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/domain"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/ctxkey"
@@ -157,20 +158,42 @@ func WithRequestedReasoningEffort(ctx context.Context, effort string) context.Co
 	if effort == "" {
 		return ctx
 	}
-	return context.WithValue(ctx, requestedReasoningEffortContextKey{}, effort)
+	return withEffortState(ctx, effort, true)
+}
+
+type effortState struct {
+	value   string
+	applied atomic.Bool
+}
+
+func withEffortState(ctx context.Context, effort string, applied bool) context.Context {
+	state := &effortState{value: effort}
+	state.applied.Store(applied)
+	return context.WithValue(ctx, requestedReasoningEffortContextKey{}, state)
+}
+
+func WithPendingRequestedReasoningEffort(ctx context.Context, effort string) context.Context {
+	return withEffortState(ctx, strings.TrimSpace(effort), false)
+}
+
+func MarkReasoningEffortRewritten(ctx context.Context) {
+	if state, ok := ctx.Value(requestedReasoningEffortContextKey{}).(*effortState); ok {
+		state.applied.Store(true)
+	}
+
 }
 
 // RequestedReasoningEffortFromContext returns the inbound requested effort bound
-// to ctx, or nil when none was captured.
+// to ctx once a rewrite has been applied.
 func RequestedReasoningEffortFromContext(ctx context.Context) *string {
 	if ctx == nil {
 		return nil
 	}
-	value, ok := ctx.Value(requestedReasoningEffortContextKey{}).(string)
-	if !ok {
+	state, ok := ctx.Value(requestedReasoningEffortContextKey{}).(*effortState)
+	if !ok || !state.applied.Load() {
 		return nil
 	}
-	value = strings.TrimSpace(value)
+	value := state.value
 	if value == "" {
 		return nil
 	}
@@ -456,7 +479,11 @@ func ApplyOpenAIReasoningEffortPolicyFromContext(ctx context.Context, body []byt
 	if !ok {
 		return body, false, nil
 	}
-	return ApplyOpenAIReasoningEffortPolicy(body, policy.maxEffort, policy.mappings, policy.overLimit)
+	out, changed, err := ApplyOpenAIReasoningEffortPolicy(body, policy.maxEffort, policy.mappings, policy.overLimit)
+	if changed && err == nil {
+		MarkReasoningEffortRewritten(ctx)
+	}
+	return out, changed, err
 }
 
 func mapReasoningEffort(raw string, mappings []ReasoningEffortMapping, requestModel string) (string, bool) {
@@ -558,7 +585,11 @@ func enforceOpenAIGPT63PersistentCeilingFromContext(ctx context.Context, account
 	if strings.TrimSpace(maxEffort) == "" {
 		return body, false, nil
 	}
-	return applyReasoningEffortPolicy(body, upstreamModel, maxEffort, nil, overLimit, true)
+	out, changed, err := applyReasoningEffortPolicy(body, upstreamModel, maxEffort, nil, overLimit, true)
+	if changed && err == nil {
+		MarkReasoningEffortRewritten(ctx)
+	}
+	return out, changed, err
 }
 
 // ApplyOpenAIReasoningEffortPolicy is retained for OpenAI forwarding callers.
