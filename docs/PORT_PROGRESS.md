@@ -1603,3 +1603,4 @@ Local start `9ef4a3ff1`, upstream range `874e1b337..b0d971761`. The first-parent
 - 2781de4126 通过根目录后端及前端测试、unit、隔离 integration、前端构建和生产镜像构建。108 个历史 PR 两套补丁摘要均匹配，来源证据见[交叉核对](../diagnostics/dual-upstream-20261218/inventory/README.md)。仍需完成能力核验及本地合入。
 - b000cdfbb1 已含连接池、账号页用量缓存、分组模型目录和 Astra 计价适配。根目录前后端检查及前端生产构建通过。仍在第 7 阶段，未合入 main。
 - b000cdfbb1 的全量 unit、隔离 integration 和本地生产镜像构建均退出 0。详见本轮验收记录第 7 节。上游语义复核与目标分支合入尚未结束。
+- N 的 973 项普通提交已逐条定位引入点。54 项直接映射、57 项共享 W、14 项关联合并证据、167 项关联历史 PR。其余 335 项属于早期 W 历史，346 项需核实 N 变更。归属不代表功能验收，见[引入记录](../diagnostics/dual-upstream-20261218/inventory/README.md)。

@@ -27,3 +27,12 @@
 在根目录运行 `py -3 diagnostics/dual-upstream-20261218/inventory/check_previous_prs.py`，输出 [previous-pr-evidence.json](previous-pr-evidence.json)。脚本按合并 SHA、第一父提交及 PR 编号核对 12 月 3 日台账，分别使用历史的 9 位缩写和本轮禁用重命名的 10 位缩写重算 Git 补丁。两种表示会改变 index 行和摘要。
 
 108 个重叠 PR 的两套摘要均匹配。107 个对应本地提交属于业务基线历史，包括 PORT_PROGRESS 单独记录的 #9085。#7672 的两个改动文件在撤回后与合并前完全相同。这里仅确认来源、撤回和提交归属，后续功能审查仍需对照当前代码和测试。
+
+## N 普通提交归属
+
+在根目录运行 `py -3 diagnostics/dual-upstream-20261218/inventory/map_introductions.py`，生成 [n-introductions.json](n-introductions.json)。按 N 第一父链从旧到新遍历，首次可达的节点即引入点。pr 只引用该引入点的合并记录。每条记录保留原始补丁摘要。
+
+- direct 对应 N 普通提交及摘要，shared 指向 W 唯一记录，merge-evidence 只证明所在合并有本地适配记录。
+- previous-pr 通过历史 PR 的第二父分支新增范围关联 previous-pr-evidence.json。历史净补丁可能撤回某个中间提交，不能逐个认定已实现。
+- previous-W-unreviewed 属于此前 W 历史但还缺少匹配的决策。N-unreviewed 仍需逐项核实。
+- 本表不改写 RESOLUTIONS 的能力状态。更新该台账或历史 PR 证据后重新生成。
