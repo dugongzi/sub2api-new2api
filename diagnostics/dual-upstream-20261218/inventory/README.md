@@ -40,3 +40,7 @@
 ## 12 月 15 日历史证据
 
 previous-pr-20261215 记录 141 个普通提交，归属 36 个与 N 冻结清单重合的合并。以本地 9e6c823b0f 第二父提交内的 UPSTREAM_PRS.json 为准，核对完整第一父链、PR 编号、第一父 SHA 和 N 净补丁摘要。integration_commit 指向历史集成批次，previous_status 保留当时判定。未据此修改当前能力完成状态。
+
+## N 与本地历史的相同补丁
+
+在根目录运行 `py -3 diagnostics/dual-upstream-20261218/inventory/match_local_patches.py`，生成 [n-local-patches.json](n-local-patches.json)。扫描本地历史合并点至业务基线的普通提交，按 10 位缩写、禁用重命名的二进制补丁计算摘要，再逐字节比对两个提交的原始补丁。共 10 对匹配，其中 2 对是版本文件。后续变更仍须核对，例如 #209 之后本地保留已核实迟到付款的恢复逻辑。

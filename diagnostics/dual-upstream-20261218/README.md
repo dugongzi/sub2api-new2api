@@ -137,6 +137,13 @@ Windows 工作区使用 Docker Go 1.27.5 和 Node 24。以下命令退出码均�
 - a383934923 的 Alpha Search 读取失败专项通过 0.114s。72ac04670c 的 Gemini 专项 service 20.431s、handler 0.251s。39bf075646 的图片专项 service 5.749s、handler 0.552s，仅按结构化余额标识识别。
 - 95f8397f3f 的 Claude 重置 Wire 已重新生成，专项 service 0.485s、admin 0.209s，前端 32 项通过。未向真实上游兑换。
 
+### 历史补丁和缓存计费
+
+- 4fc7289c0c 的 `make test-backend`、`make test-frontend` 和前端 `pnpm run build` 均退出 0，lint 0 issues，31 文件 343 项，构建 1m 33s。见 make-test-backend-30.log 和 verify-front-30.log。
+- 4ae04ee826 独立库 `go test -tags=integration ./internal/infrastructure/repository -run Payment -count=1 -timeout 12m -v` 通过 22 项，0 跳过，耗时 8.207s。支付和券权限单测、前端三项通过。依本地支付契约保留已核实迟到付款恢复。
+- fe4a418bde 缓存计费专项 apicompat 0.031s、service 1.013s，见 cachettl-5.log。
+- ddc77a93d4 的 workspace-3.log 返回 service 0.404s、handler 0.178s。首轮发现 OpenAI 访问失败误用 Grok 提示，第二轮发现工作区停用被提前拦截。修复后复验通过。OAuth 图片取消专项 service 7.586s、repository 0.141s、handler 0.113s。管理员启用自动清理后，明确的 OpenAI 402 deactivated_workspace 同样触发凭据比较清理，普通余额不足和 IP 拒绝不触发该规则。
+
 ## 8. 最终验收清单
 
 勾选项已在相应源码检查点验证。日志记录工作目录、精确源码 SHA、命令、退出码、关键输出和环境。失败首次记录必须保留，基线存在的失败另列影响范围，不能记为 PASS。
