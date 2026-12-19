@@ -4,6 +4,7 @@ package handler
 import (
 	"context"
 	"errors"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/ip"
 	"math"
 	"strconv"
 	"strings"
@@ -37,12 +38,13 @@ type CreateAPIKeyRequest struct {
 	GroupBindings *[]service.APIKeyGroupBindingInput `json:"group_bindings"`
 	// RoutingSchemeID opts into a backend-managed routing scheme instead of the
 	// legacy manual group list.
-	RoutingSchemeID *int64   `json:"routing_scheme_id"`
-	CustomKey       *string  `json:"custom_key"`      // 可选的自定义key
-	IPWhitelist     []string `json:"ip_whitelist"`    // IP 白名单
-	IPBlacklist     []string `json:"ip_blacklist"`    // IP 黑名单
-	Quota           *float64 `json:"quota"`           // 配额限制 (USD)
-	ExpiresInDays   *int     `json:"expires_in_days"` // 过期天数
+	RoutingSchemeID  *int64   `json:"routing_scheme_id"`
+	CustomKey        *string  `json:"custom_key"`   // 可选的自定义key
+	IPWhitelist      []string `json:"ip_whitelist"` // IP 白名单
+	IPBlacklist      []string `json:"ip_blacklist"` // IP 黑名单
+	ConcurrencyLimit *int     `json:"concurrency_limit"`
+	Quota            *float64 `json:"quota"`           // 配额限制 (USD)
+	ExpiresInDays    *int     `json:"expires_in_days"` // 过期天数
 
 	// Rate limit fields (0 = unlimited)
 	RateLimit5h *float64 `json:"rate_limit_5h"`
@@ -87,6 +89,9 @@ func validateAPIKeyCreateRequest(req CreateAPIKeyRequest) error {
 	}
 	if req.RateLimit7d != nil && !validAPIKeyLimit(*req.RateLimit7d) {
 		return errors.New("invalid rate_limit_7d")
+	}
+	if req.ConcurrencyLimit != nil && *req.ConcurrencyLimit < 0 {
+		return errors.New("invalid concurrency_limit")
 	}
 	if req.ExpiresInDays != nil && *req.ExpiresInDays <= 0 {
 		return errors.New("invalid expires_in_days")
@@ -272,6 +277,9 @@ func (h *APIKeyHandler) Create(c *gin.Context) {
 	}
 	if req.Quota != nil {
 		svcReq.Quota = *req.Quota
+	}
+	if req.ConcurrencyLimit != nil {
+		svcReq.ConcurrencyLimit = *req.ConcurrencyLimit
 	}
 	if req.RateLimit5h != nil {
 		svcReq.RateLimit5h = *req.RateLimit5h
@@ -480,4 +488,15 @@ func (h *APIKeyHandler) GetAuthenticatedAPIKeyGroups(c *gin.Context) {
 	}
 
 	response.Success(c, groups)
+}
+
+// GetClientIP returns the resolved client IP address for IP restriction helpers.
+// GET /api/v1/keys/client-ip
+func (h *APIKeyHandler) GetClientIP(c *gin.Context) {
+	if _, ok := middleware2.GetAuthSubjectFromContext(c); !ok {
+		response.Unauthorized(c, "User not authenticated")
+		return
+	}
+	c.Header("Cache-Control", "private, no-store")
+	response.Success(c, gin.H{"ip": strings.TrimSpace(ip.GetClientIP(c))})
 }
