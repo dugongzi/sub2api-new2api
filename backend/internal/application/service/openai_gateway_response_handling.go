@@ -554,8 +554,25 @@ func (s *OpenAIGatewayService) handleStreamingResponseWithReasoning(ctx context.
 		writeOpenAIResponsesStreamReadFailure(c, scanErr)
 		return resultWithUsage(), fmt.Errorf("stream read error: %w", scanErr), true
 	}
+	var keepalive openAIUpstreamKeepalive
+	staging := func() bool {
+		return stageFirstOutput && firstOutputStage != nil && !firstOutputStage.closed
+	}
 	processSSELine := func(line string, queueDrained, dataValid bool) {
 		if streamEarlyErr != nil {
+			return
+		}
+		if skip, emit := keepalive.consumeLine(line, staging() && !eventInProgress); skip {
+			if emit && !clientDisconnected && staging() {
+				n, err := w.Write(openAIStreamLocalKeepaliveEvent)
+				recordOpenAIStreamKeepaliveBytes(c, n)
+				if err != nil {
+					clientDisconnected = true
+					return
+				}
+				flusher.Flush()
+				lastDownstreamWriteAt = time.Now()
+			}
 			return
 		}
 		if isOpenAISSEErrorEventLine(line) {
@@ -564,6 +581,19 @@ func (s *OpenAIGatewayService) handleStreamingResponseWithReasoning(ctx context.
 		}
 		// Extract data from SSE line (supports both "data: " and "data:" formats)
 		if data, ok := extractOpenAISSEDataLine(line); ok {
+			if keepalive.named || (staging() && !eventInProgress) {
+				event := strings.TrimSpace(gjson.Get(data, "type").String())
+				skip, restore := keepalive.consumeData(event, staging() && !eventInProgress)
+				if skip {
+					return
+				}
+				if restore && !clientDisconnected {
+					if _, err := writePendingString("event: " + openAIStreamKeepaliveEventType + "\n"); err != nil {
+						handlePendingWriteError(err)
+						return
+					}
+				}
+			}
 			firstUpstreamDataEvent := !seenUpstreamDataEvent
 			seenUpstreamDataEvent = true
 			dataBytes := []byte(data)

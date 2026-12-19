@@ -148,6 +148,16 @@ func normalizeOpenAIPolicyErrorEvent(payload []byte) ([]byte, bool) {
 	return normalized, true
 }
 
+const openAIStreamKeepaliveEventType = "keepalive"
+
+// openAIStreamLocalKeepaliveEvent is the gateway-generated replacement for an
+// upstream keepalive event during first-output staging.
+var openAIStreamLocalKeepaliveEvent = []byte("event: keepalive\ndata: {\"type\":\"keepalive\"}\n\n")
+
+func isOpenAISSEKeepaliveEventLine(line string) bool {
+	return strings.HasPrefix(line, "event:") && strings.TrimSpace(strings.TrimPrefix(line, "event:")) == openAIStreamKeepaliveEventType
+}
+
 func isOpenAISSEErrorEventLine(line string) bool {
 	return strings.HasPrefix(line, "event:") && strings.TrimSpace(strings.TrimPrefix(line, "event:")) == "error"
 }
@@ -210,4 +220,35 @@ func writeOpenAIUpstreamPolicyErrorForEndpoint(c *gin.Context, status int, paylo
 		}
 	}
 	return fmt.Errorf("upstream response failed: %s", detail.Message), true
+}
+
+// Hold the event name until the data confirms it is really a keepalive.
+type openAIUpstreamKeepalive struct {
+	named bool
+	data  bool
+}
+
+func (k *openAIUpstreamKeepalive) consumeLine(line string, staging bool) (skip, emit bool) {
+	if k.named || k.data {
+		if line == "" {
+			emit = k.data
+			*k = openAIUpstreamKeepalive{}
+			return true, emit
+		}
+		return k.data, false
+	}
+	if staging && isOpenAISSEKeepaliveEventLine(line) {
+		k.named = true
+		return true, false
+	}
+	return false, false
+}
+
+func (k *openAIUpstreamKeepalive) consumeData(eventType string, staging bool) (skip, restoreName bool) {
+	if eventType == openAIStreamKeepaliveEventType && (k.named || staging) {
+		k.data = true
+		return true, false
+	}
+	restoreName, k.named = k.named, false
+	return false, restoreName
 }
