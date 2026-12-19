@@ -15,3 +15,5 @@
 前端在 frontend 下执行 pnpm.cmd exec vitest run src/features/admin-settings/__tests__/SettingsPage.spec.ts src/features/admin-settings/__tests__/settingsGatewayResilienceModularization.spec.ts src/features/channels-user/__tests__/CustomLandingPage.security.spec.ts --maxWorkers=3，3 文件 93 项通过。定向 ESLint 和 make check-docs 通过。没有真实上游会话验收。
 
 后端在 backend 下执行 `go test -p 2 -tags=unit ./internal/shared/codexsimulation ./internal/application/service ./internal/transport/http/handler/admin -run 'CodexSimulation|CodexPrewarm|PrewarmContinuation|OpenAIWSRetryPayload' -count=1`，service 0.256s、admin 0.041s 通过，codexsimulation 本轮无匹配用例。
+
+后续 25bdd7a71b 已加入设置页浮动导航、快捷搜索、深链接、延迟加载及失败重试，保留邀请、插件和 OpenCode 配置。33 文件 242 项测试、类型检查、定向 ESLint 通过。未做浏览器验证。

@@ -8745,6 +8745,178 @@
       ],
       "diff_review_closed": false,
       "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "6a7e6c0b233ac1e546b8bc03c88a4cb2a9fec9a3",
+      "pr": [],
+      "net_diff_sha256": "baa7f9c5f684610a6f5b98e3762ae2f88c94acb4a6bdee40dd3eece5ff327562",
+      "decision": "adaptation-under-review",
+      "reason": "Channel tier pricing and platform switches. See per-source evidence.",
+      "local_commit": "0d9f14c8b9e886dc2ac393ee6692517313b9dcc6",
+      "additional_commits": [
+        "712dcaeda3773f0369681ca5368ac241fbb26498",
+        "c9b010396b8f89de08093220d77113c68baa97b5",
+        "cdc7d2b8d6803378cae980e7a78ff5a23e2fa546",
+        "3b68b2f10ee9f52f81a38ad1ce9ae7b6bc211a45"
+      ],
+      "evidence": [
+        "README.md",
+        "review240b.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "51a4c78b2c6c5f4789615fa49cb353084b77bb0c",
+      "pr": [],
+      "net_diff_sha256": "c98534e08a106bdb3bd026c822603974bbd519f2ba8932c2d9671b16be23b731",
+      "decision": "adaptation-under-review",
+      "reason": "Channel tier pricing and platform switches. See per-source evidence.",
+      "local_commit": "78b2ecd67b7fa725748f4bca73af3d3a16305d21",
+      "additional_commits": [
+        "b0ca8cc6aaa8fb65c426d5192bf5bc004d64c3be",
+        "9d5f199324d4fe9fbdc41f99e7d5d3b627fa77fa",
+        "3b68b2f10ee9f52f81a38ad1ce9ae7b6bc211a45"
+      ],
+      "evidence": [
+        "README.md",
+        "review240b.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "53c098a538172f724417d94efa55c6ff0de34e2d",
+      "pr": [],
+      "net_diff_sha256": "97daca79421891fb05004537a70c36d5d1347950c56c7bd3ba26274aba40f152",
+      "decision": "adaptation-under-review",
+      "reason": "Channel tier pricing and platform switches. See per-source evidence.",
+      "local_commit": "d0630242e5ebcaac2eed756642d86724089bf04c",
+      "additional_commits": [
+        "241b5a509895cae4eb67bb17f78340b1a479f575",
+        "9d5f199324d4fe9fbdc41f99e7d5d3b627fa77fa",
+        "3b68b2f10ee9f52f81a38ad1ce9ae7b6bc211a45"
+      ],
+      "evidence": [
+        "README.md",
+        "review240b.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "fa6f68c649a16245f9c89d1e57c537826e171f8c",
+      "pr": [],
+      "net_diff_sha256": "d3a64e6097e5d37c7705eb9496c7746c7044578c23627da5e21f14909e362a4e",
+      "decision": "adaptation-under-review",
+      "reason": "Channel tier pricing and platform switches. See per-source evidence.",
+      "local_commit": "0d9f14c8b9e886dc2ac393ee6692517313b9dcc6",
+      "additional_commits": [
+        "712dcaeda3773f0369681ca5368ac241fbb26498",
+        "9d5f199324d4fe9fbdc41f99e7d5d3b627fa77fa",
+        "78b2ecd67b7fa725748f4bca73af3d3a16305d21",
+        "3b68b2f10ee9f52f81a38ad1ce9ae7b6bc211a45"
+      ],
+      "evidence": [
+        "README.md",
+        "review240b.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "f6ace1cea38f3bc3b38083ab78bfab8734a89e61",
+      "pr": [],
+      "net_diff_sha256": "dfe9b775900afeea64440ce3c798af26bb9317173d0b32fc70083c05afe79306",
+      "decision": "adaptation-under-review",
+      "reason": "Channel tier pricing and platform switches. See per-source evidence.",
+      "local_commit": "9d5f199324d4fe9fbdc41f99e7d5d3b627fa77fa",
+      "additional_commits": [
+        "3b68b2f10ee9f52f81a38ad1ce9ae7b6bc211a45"
+      ],
+      "evidence": [
+        "README.md",
+        "review240b.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "6e8ff2f7d7fed502b6800ccad8c21e5f06c98c1f",
+      "pr": [],
+      "net_diff_sha256": "1f8b89d53fe39d8048348c83eae95f4d93ea8aec8760f260576e47a1c34871bb",
+      "decision": "adaptation-under-review",
+      "reason": "Channel tier pricing and platform switches. See per-source evidence.",
+      "local_commit": "9d5f199324d4fe9fbdc41f99e7d5d3b627fa77fa",
+      "additional_commits": [
+        "ffd5a9518abed9157442c165946757d4a6ff1f2c",
+        "3b68b2f10ee9f52f81a38ad1ce9ae7b6bc211a45"
+      ],
+      "evidence": [
+        "README.md",
+        "review240b.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "5eca9fac54847367de72c8c9d18539360739ac9a",
+      "pr": [],
+      "net_diff_sha256": "39a4d5471be036c140d95ea5295c3239a4298af0876115169712e7c1d34c9c82",
+      "decision": "adaptation-under-review",
+      "reason": "Channel tier pricing and platform switches. See per-source evidence.",
+      "local_commit": "9d5f199324d4fe9fbdc41f99e7d5d3b627fa77fa",
+      "additional_commits": [
+        "78b2ecd67b7fa725748f4bca73af3d3a16305d21",
+        "3b68b2f10ee9f52f81a38ad1ce9ae7b6bc211a45"
+      ],
+      "evidence": [
+        "README.md",
+        "review240b.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "3a2913c67f5bb4b01e98f1955f59fa91ec835810",
+      "pr": [],
+      "net_diff_sha256": "f3214e42a7bfeba799f548ab3ed117041aa8cb00018abe04c44a840c9e830949",
+      "decision": "adaptation-under-review",
+      "reason": "Channel tier pricing and platform switches. See per-source evidence.",
+      "local_commit": "6385e647e6db4495b863e4f1eeede9096adbbbbc",
+      "additional_commits": [
+        "3b68b2f10ee9f52f81a38ad1ce9ae7b6bc211a45"
+      ],
+      "evidence": [
+        "README.md",
+        "review240b.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "b0e0c3122d51d1cbd7d5aa78108a03d55fe47e66",
+      "pr": [],
+      "net_diff_sha256": "93efd9af5d66d4a51377f24c936804a1609ccd9848312cef47cd5c5d572fdb40",
+      "decision": "adaptation-under-review",
+      "reason": "Settings navigation, search, lazy loading and save protection.",
+      "local_commit": "25bdd7a71bddb239c834c37cec489c6aa17fa21f",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review238.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
     }
   ],
   "notes": [
