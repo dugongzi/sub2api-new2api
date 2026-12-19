@@ -71,7 +71,8 @@ const DefaultUpstreamResponseReadMaxBytes int64 = 128 * 1024 * 1024
 const DefaultModelsListReadMaxBytes int64 = 8 * 1024 * 1024
 
 type SimpleModeConfig struct {
-	GroupIsolation bool `mapstructure:"group_isolation" yaml:"group_isolation"`
+	AutoCreateDefaultGroups bool `mapstructure:"auto_create_default_groups" yaml:"auto_create_default_groups"`
+	GroupIsolation          bool `mapstructure:"group_isolation" yaml:"group_isolation"`
 }
 
 func (c *Config) SimpleModeGroupIsolationEnabled() bool {

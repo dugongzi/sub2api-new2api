@@ -159,7 +159,10 @@ webauthn:
 # - simple: Hides SaaS features and skips billing/balance checks
 # - simple: 隐藏 SaaS 功能，跳过计费和余额校验
 run_mode: "standard"
+
 simple_mode:
+  # Create missing platform defaults on simple-mode startup. Existing groups are retained.
+  auto_create_default_groups: true
   # Bind scheduling and model reads to the key group. Group-less keys use ungrouped accounts.
   group_isolation: false
 
