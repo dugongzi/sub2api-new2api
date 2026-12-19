@@ -35,3 +35,9 @@
 | 980790fd1e | 1020152db9 e8c35c19e9 | 待验证。冻结 N 在 gemini_v1beta_handler.go 对固定账号显式调用 IsAccountModelRestrictedByChannel。本地通过 Gemini 缓存排除集合和常规调度绑定账号，未见同名显式检查。应验证绑定后渠道禁用模型时拒绝且不切换账号，不能仅据函数名认定绕过。 |
 
 另有两条 direct 的 local_commit 为空，均为历史文档。#240 的 1f5a223a70 记录计费能力审查，#257 的 20ee324cf2 更新 C 批台账。沿用各自 resolution，不计入缺失功能。
+
+## Gemini 固定账号渠道限制专项回归
+
+独立快照 09915d253c 添加 TestGeminiExplicitCacheBoundChannelRestriction。请求模型和账号映射后的上游模型两种计费基准各验证允许与拒绝，排除集合仅保留缓存绑定账号，禁止换到另一个可用账号。现有 SelectAccountWithLoadAwareness 已在预检查和逐账号候选检查执行渠道限制，无需修改生产代码。
+
+命令为 `go test -tags=unit ./internal/application/service -run "GeminiExplicitCache|ChannelPricingRestriction|UpstreamModelRestrictedByChannel|GeminiCachedContent" -count=1`，输出 `ok service 0.170s`。日志为 `diagnostics/dual-upstream-20261218/gemchannel-1.log`。这是服务层调度回归，未模拟真实 Gemini 上游缓存生命周期。
