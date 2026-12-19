@@ -1249,6 +1249,15 @@ pricing:
 # 计费配置
 # =============================================================================
 billing:
+  # 余额在途预留只影响准入，最终费用按真实用量结算。
+  inflight_reservation:
+    enabled: true
+    mode: model              # model 根据模型估算，fixed 使用 amount_usd
+    amount_usd: 0            # fixed 模式下 0 不预留
+    max_per_user: 256        # 每个用户的在途余额预留条数，0 使用默认 256
+    release_grace_seconds: 0 # 结算引用全部释放后保留的秒数，不延长原过期时间
+    ttl_seconds: 900
+    max_reservation_usd: 0   # 单次预留上限，0 不限制金额
   circuit_breaker:
     # Enable circuit breaker for billing service
     # 启用计费服务熔断器

@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"errors"
+	"strconv"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -354,4 +355,54 @@ func TestReserveFixedCharge_ConcurrentChargesAdmitOnlyWhatAPIKeyQuotaCovers(t *t
 	require.NoError(t, err)
 	require.Zero(t, remaining)
 	require.Equal(t, int64(0), inflightCount(t, cache, user.ID))
+}
+
+func TestInflightReservation_CapacityAndDisconnect(t *testing.T) {
+	_, cache, svc := newInflightTestEnv(t, true, 60)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	user := &service.User{ID: 42}
+	require.NoError(t, cache.SetUserBalance(ctx, user.ID, 1000))
+	r, err := svc.ReserveInflight(ctx, user, nil, nil, 1)
+	require.NoError(t, err)
+	require.NotNil(t, r)
+	finish := r.Acquire()
+	cancel()
+	r.HandlerDone()
+	ctx = context.Background()
+	z, h := billingInflightKeys(user.ID)
+	for i := 1; i < 256; i++ {
+		id := strconv.Itoa(i)
+		require.NoError(t, cache.rdb.ZAdd(ctx, z, redis.Z{Score: float64(time.Now().Add(time.Minute).UnixMilli()), Member: id}).Err())
+		require.NoError(t, cache.rdb.HSet(ctx, h, id, 1).Err())
+	}
+	denied, err := svc.ReserveInflight(ctx, user, nil, nil, 1)
+	require.ErrorIs(t, err, service.ErrInflightReservationLimit)
+	require.Nil(t, denied)
+	require.EqualValues(t, 256, inflightCount(t, cache, user.ID))
+	require.EqualValues(t, 256, cache.rdb.HLen(ctx, h).Val())
+	finish()
+	finish()
+	require.EqualValues(t, 255, inflightCount(t, cache, user.ID))
+	release, err := svc.ReserveInflightBalance(ctx, user, nil, nil, 1)
+	require.NoError(t, err)
+	release()
+	require.EqualValues(t, 255, cache.rdb.HLen(ctx, h).Val())
+}
+
+func TestInflightReservation_GraceShortensAndExpires(t *testing.T) {
+	_, cache, _ := newInflightTestEnv(t, true, 60)
+	ctx := context.Background()
+	reserve := func(id string) error {
+		_, _, err := cache.ReserveInflightBalanceBounded(ctx, 4, id, 1, 20, time.Minute, 1)
+		return err
+	}
+	require.NoError(t, reserve("one"))
+	require.NoError(t, cache.ReleaseInflightBalanceWithGrace(ctx, 4, "one", 200*time.Millisecond))
+	require.NoError(t, cache.ReleaseInflightBalanceWithGrace(ctx, 4, "one", time.Minute))
+	require.ErrorIs(t, reserve("two"), service.ErrInflightReservationLimit)
+	require.Eventually(t, func() bool { return reserve("two") == nil }, 3*time.Second, 30*time.Millisecond)
+	z, h := billingInflightKeys(4)
+	require.False(t, cache.rdb.HExists(ctx, h, "one").Val())
+	require.Equal(t, []string{"two"}, cache.rdb.ZRange(ctx, z, 0, -1).Val())
 }

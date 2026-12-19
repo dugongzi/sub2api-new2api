@@ -10,6 +10,10 @@ OpenAI OAuth 模型请求在发送时通知后台额度同步服务：active 账
 
 ## API Key 模型请求
 
+OpenAI 调度的两项账号倍率开关默认关闭。启用 `openai_oauth_scheduling_use_account_rate` 时，OAuth 使用账号倍率，关闭后恢复参考倍率（留空仍按账号倍率）。启用 `openai_scheduling_account_rate_fallback_enabled` 时，API Key 仅在缺少有效探测倍率时回退账号倍率。两者只影响旧调度的低倍率优先和高级调度的成本评分，不修改结算价格。
+
+余额模式在资格检查后按 `billing.inflight_reservation` 预留。默认沿用模型估算，`mode: fixed` 改用 `amount_usd`，免费分组和非计量请求仍跳过。Redis 先清理过期记录再原子检查每用户上限（默认 256），达到上限返回 HTTP 429。缓存故障时沿用原准入检查。断连只释放处理器引用，已接管预留的计费任务完成后才释放最后一个引用。可用 `release_grace_seconds` 缩短剩余 TTL 至指定宽限期，默认立即释放。实际扣费仍走原持久化结算链路。
+
 典型入口包括 TypeSafe 原生非流式 `/v1/systemone`、`/v1/messages`、`/v1/responses`、`/v1/decisions`、`/v1/chat/completions`、`/v1beta/...` 以及无 `/v1` 的兼容别名。所有绑定在 `backend/internal/transport/http/server/routes/gateway.go`。
 
 OpenAI Decisions 使用独立的 JSON 转发链路：`POST /v1/decisions`（并提供 `/decisions` 别名）只从 OpenAI API-key 账号中调度，原样保留 `input`、`questions` 和 typed `answers`。上游地址固定按账号 `base_url` 拼接 `/v1/decisions`；上游返回的 `usage.input_tokens`（若存在）进入统一 OpenAI 用量结算，Responses 转换器不会改写该请求。

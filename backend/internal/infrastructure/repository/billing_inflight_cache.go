@@ -9,6 +9,7 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/platform/config"
 )
 
 // 余额在途预留：
@@ -42,7 +43,7 @@ func billingInflightScopeKeys(scope string) (string, string) {
 
 var (
 	// KEYS: [1]=zset [2]=hash
-	// ARGV: [1]=now_ms [2]=expire_at_ms [3]=member [4]=amount [5]=balance [6]=key_ttl_ms
+	// ARGV: [1]=now_ms [2]=expire_at_ms [3]=member [4]=amount [5]=balance [6]=key_ttl_ms [7]=max_per_user
 	// 返回 {allowed, inflight_sum(string), inflight_count}
 	// 规则：先清理已过期成员；若无在途预留则直接放行（与旧行为一致，外层已校验余额 > 阈值）；
 	// 否则要求 balance - sum(在途) >= amount。放行时登记预留。
@@ -51,14 +52,19 @@ var (
 		local expired = redis.call('ZRANGEBYSCORE', KEYS[1], '-inf', now)
 		if #expired > 0 then
 			redis.call('ZREMRANGEBYSCORE', KEYS[1], '-inf', now)
-			redis.call('HDEL', KEYS[2], unpack(expired))
+			for i = 1, #expired, 512 do
+				redis.call('HDEL', KEYS[2], unpack(expired, i, math.min(i+511, #expired)))
+			end
+		end
+		local count = redis.call('ZCARD', KEYS[1])
+		if count >= tonumber(ARGV[7]) then
+			return {-1, '0', count}
 		end
 		local vals = redis.call('HVALS', KEYS[2])
 		local sum = 0
 		for i = 1, #vals do
 			sum = sum + (tonumber(vals[i]) or 0)
 		end
-		local count = redis.call('ZCARD', KEYS[1])
 		local amount = tonumber(ARGV[4])
 		local balance = tonumber(ARGV[5])
 		if count > 0 and (balance - sum) < amount then
@@ -96,6 +102,13 @@ var (
 	`)
 
 	releaseInflightBalanceScript = redis.NewScript(`
+		if ARGV[2] then
+			local score = redis.call('ZSCORE', KEYS[1], ARGV[1])
+			if score and tonumber(score) > tonumber(ARGV[2]) then
+				redis.call('ZADD', KEYS[1], 'XX', ARGV[2], ARGV[1])
+			end
+			return 1
+		end
 		redis.call('ZREM', KEYS[1], ARGV[1])
 		redis.call('HDEL', KEYS[2], ARGV[1])
 		return 1
@@ -126,6 +139,13 @@ var (
 
 // ReserveInflightBalance 实现 service.InflightBalanceReservationCache。
 func (c *billingCache) ReserveInflightBalance(ctx context.Context, userID int64, requestID string, amount, balance float64, ttl time.Duration) (bool, float64, error) {
+	return c.ReserveInflightBalanceBounded(ctx, userID, requestID, amount, balance, ttl, config.DefaultInflightMaxPerUser)
+}
+
+func (c *billingCache) ReserveInflightBalanceBounded(ctx context.Context, userID int64, requestID string, amount, balance float64, ttl time.Duration, limit int) (bool, float64, error) {
+	if limit <= 0 {
+		limit = config.DefaultInflightMaxPerUser
+	}
 	zkey, hkey := billingInflightKeys(userID)
 	now := time.Now().UnixMilli()
 	ttlMs := ttl.Milliseconds()
@@ -138,7 +158,7 @@ func (c *billingCache) ReserveInflightBalance(ctx context.Context, userID int64,
 		requestID,
 		strconv.FormatFloat(amount, 'f', -1, 64),
 		strconv.FormatFloat(balance, 'f', -1, 64),
-		ttlMs,
+		ttlMs, limit,
 	).Slice()
 	if err != nil {
 		return false, 0, err
@@ -147,6 +167,9 @@ func (c *billingCache) ReserveInflightBalance(ctx context.Context, userID int64,
 		return false, 0, fmt.Errorf("unexpected inflight reservation reply: %v", res)
 	}
 	allowed, _ := res[0].(int64)
+	if allowed == -1 {
+		return false, 0, service.ErrInflightReservationLimit
+	}
 	var sum float64
 	if s, ok := res[1].(string); ok {
 		sum, _ = strconv.ParseFloat(s, 64)
@@ -158,6 +181,15 @@ func (c *billingCache) ReserveInflightBalance(ctx context.Context, userID int64,
 func (c *billingCache) ReleaseInflightBalance(ctx context.Context, userID int64, requestID string) error {
 	zkey, hkey := billingInflightKeys(userID)
 	return releaseInflightBalanceScript.Run(ctx, c.rdb, []string{zkey, hkey}, requestID).Err()
+}
+
+// Grace only shortens a live reservation. Duplicate releases never extend the hold.
+func (c *billingCache) ReleaseInflightBalanceWithGrace(ctx context.Context, userID int64, requestID string, grace time.Duration) error {
+	if grace <= 0 {
+		return c.ReleaseInflightBalance(ctx, userID, requestID)
+	}
+	zkey, hkey := billingInflightKeys(userID)
+	return releaseInflightBalanceScript.Run(ctx, c.rdb, []string{zkey, hkey}, requestID, time.Now().Add(grace).UnixMilli()).Err()
 }
 
 // RenewInflightBalance 实现 service.InflightBalanceReservationRenewer。

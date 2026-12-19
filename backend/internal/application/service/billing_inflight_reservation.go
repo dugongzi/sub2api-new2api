@@ -2,7 +2,10 @@ package service
 
 import (
 	"context"
+	"errors"
+	infraerrors "github.com/DR-lin-eng/sub2api-no2api/internal/shared/errors"
 	"math"
+	"net/http"
 	"strconv"
 	"strings"
 	"sync"
@@ -15,6 +18,14 @@ import (
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/logger"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/timezone"
 )
+
+var ErrInflightReservationLimit = infraerrors.New(http.StatusTooManyRequests, "INFLIGHT_RESERVATION_LIMIT", "too many in-flight balance reservations")
+
+// Redis supports atomic capacity checks and a delayed expiry without a local timer.
+type BoundedInflightBalanceCache interface {
+	ReserveInflightBalanceBounded(context.Context, int64, string, float64, float64, time.Duration, int) (bool, float64, error)
+	ReleaseInflightBalanceWithGrace(context.Context, int64, string, time.Duration) error
+}
 
 // InflightBalanceReservationCache 余额在途预留的缓存能力（可选）。
 // BillingCache 的 Redis 实现同时实现此接口；未实现时在途预留自动关闭（fail-open）。
@@ -72,6 +83,7 @@ type InflightReservation struct {
 	requestID string
 	amount    float64
 	ttl       time.Duration
+	grace     time.Duration
 	// scopes 是同一金额在订阅 / API Key 维度登记的预留（与余额维度共用 requestID），不续期。
 	scopeCache InflightScopeReservationCache
 	scopes     []string
@@ -133,7 +145,13 @@ func (r *InflightReservation) Release() {
 		relCtx, relCancel := context.WithTimeout(context.Background(), inflightReservationReleaseTimeout)
 		defer relCancel()
 		if r.cache != nil {
-			if err := r.cache.ReleaseInflightBalance(relCtx, r.userID, r.requestID); err != nil {
+			var err error
+			if bounded, ok := r.cache.(BoundedInflightBalanceCache); ok && r.grace > 0 {
+				err = bounded.ReleaseInflightBalanceWithGrace(relCtx, r.userID, r.requestID, r.grace)
+			} else {
+				err = r.cache.ReleaseInflightBalance(relCtx, r.userID, r.requestID)
+			}
+			if err != nil {
 				logger.LegacyPrintf("service.billing_cache", "Warning: inflight reservation release failed for user %d (expires by ttl): %v", r.userID, err)
 			}
 		}
@@ -329,8 +347,21 @@ func (s *BillingCacheService) reserveInflight(ctx context.Context, user *User, g
 	}
 	requestID := uuid.NewString()
 	reserveCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), inflightReservationReserveTimeout)
-	allowed, inflight, err := rc.ReserveInflightBalance(reserveCtx, user.ID, requestID, estimate, balance, ttl)
+	var allowed bool
+	var inflight float64
+	if bounded, ok := rc.(BoundedInflightBalanceCache); ok {
+		limit := cfg.MaxPerUser
+		if limit <= 0 {
+			limit = config.DefaultInflightMaxPerUser
+		}
+		allowed, inflight, err = bounded.ReserveInflightBalanceBounded(reserveCtx, user.ID, requestID, estimate, balance, ttl, limit)
+	} else {
+		allowed, inflight, err = rc.ReserveInflightBalance(reserveCtx, user.ID, requestID, estimate, balance, ttl)
+	}
 	cancel()
+	if errors.Is(err, ErrInflightReservationLimit) {
+		return nil, err
+	}
 	if err != nil {
 		logger.LegacyPrintf("service.billing_cache", "Warning: inflight reservation failed for user %d (fail-open): %v", user.ID, err)
 		return nil, nil
@@ -341,6 +372,9 @@ func (s *BillingCacheService) reserveInflight(ctx context.Context, user *User, g
 	}
 
 	r := &InflightReservation{cache: rc, userID: user.ID, requestID: requestID, amount: estimate, ttl: ttl}
+	if capped {
+		r.grace = time.Duration(cfg.ReleaseGraceSeconds) * time.Second
+	}
 	r.refs.Store(1)
 	if renewer, ok := s.cache.(InflightBalanceReservationRenewer); renew && ok && renewer != nil {
 		r.startRenewal(renewer)
@@ -665,6 +699,12 @@ func (d inflightEstimateDeps) estimate(ctx context.Context, apiKey *APIKey, req 
 	if textRate <= 0 && imageRate <= 0 {
 		// 免费分组：不计费，也无需预留。
 		return 0, true
+	}
+	if d.cfg != nil {
+		cfg := d.cfg.Billing.InflightReservation
+		if strings.EqualFold(strings.TrimSpace(cfg.Mode), config.InflightReservationModeFixed) {
+			return cfg.AmountUSD, true
+		}
 	}
 	composite := apiKey.Group != nil && apiKey.Group.Platform == PlatformComposite
 	if composite {

@@ -231,12 +231,22 @@ type BillingConfig struct {
 	InflightReservation InflightReservationConfig `mapstructure:"inflight_reservation"`
 }
 
+const (
+	InflightReservationModeModel = "model"
+	InflightReservationModeFixed = "fixed"
+	DefaultInflightMaxPerUser    = 256
+)
+
 // InflightReservationConfig 余额模式在途预留配置。
 // 准入时按 输入估算 + 输出单价 × max_tokens 估算单请求费用，在 Redis 中原子地
 // 校验 缓存余额 - 在途预留合计 >= 估算 后登记预留，请求结束（任意路径）释放。
 // 估算失败或 Redis 不可用时 fail-open，退回旧的仅余额 > 阈值检查。
 type InflightReservationConfig struct {
-	Enabled bool `mapstructure:"enabled"`
+	Mode                string  `mapstructure:"mode"`
+	AmountUSD           float64 `mapstructure:"amount_usd"`
+	MaxPerUser          int     `mapstructure:"max_per_user"`
+	ReleaseGraceSeconds int     `mapstructure:"release_grace_seconds"`
+	Enabled             bool    `mapstructure:"enabled"`
 	// TTLSeconds 单条预留的最长存活时间；进程崩溃等泄漏的预留到期自动失效。
 	TTLSeconds int `mapstructure:"ttl_seconds"`
 	// DefaultMaxTokens 请求未携带 max_tokens 时用于估算的输出 token 数。

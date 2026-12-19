@@ -115,3 +115,10 @@ func TestWrapUsageRecordTaskContext_HandsReservationToBillingTask(t *testing.T) 
 }
 
 // W 的 TestWebSearch_RejectsWhenInflightExceedsBalance 未移植：L 的 GatewayHandler 没有独立 web_search 端点（WebSearch）。
+
+func TestInflightReservationCapacityError(t *testing.T) {
+	status, code, _, retry := billingErrorDetails(service.ErrInflightReservationLimit)
+	require.Equal(t, http.StatusTooManyRequests, status)
+	require.Equal(t, "rate_limit_exceeded", code)
+	require.Equal(t, 1, retry)
+}
