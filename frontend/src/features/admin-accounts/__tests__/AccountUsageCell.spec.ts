@@ -1,6 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, ref } from 'vue'
+import { createAccountUsageCache, accountUsageCacheKey, provideAccountUsageCache } from '../presentation/composables/useAccountUsageCache'
 import AccountUsageCell from '@/features/admin-accounts/presentation/widgets/AccountUsageCell.vue'
 import type { Account, AccountUsageInfo } from '@/types'
 
@@ -112,6 +113,91 @@ describe('AccountUsageCell', () => {
     expect(wrapper.find('[title="usage.accountBilled"]').text()).toBe('A $0.00')
     expect(wrapper.find('[title="usage.userBilled"]').exists()).toBe(false)
     wrapper.unmount()
+  })
+
+  it('shares synchronous fetch failures, clears pending state and allows a retry', async () => {
+    const cache = createAccountUsageCache()
+    const fetch = vi.fn().mockImplementationOnce(() => { throw new Error('offline') })
+    const first = cache.load('x', fetch)
+    expect(cache.load('x', fetch)).toBe(first)
+    await expect(first).rejects.toThrow('offline')
+    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(cache.get('x')).toBeUndefined()
+    await expect(cache.load('x', fetch)).resolves.toBeUndefined()
+    fetch.mockResolvedValue({ antigravity_quota: {} })
+    await cache.load('x', fetch)
+    expect(cache.get('x')).toEqual({ antigravity_quota: {} })
+  })
+
+  it('shares pending and completed usage across 25 remounted rows and isolates refreshes', async () => {
+    const cache = createAccountUsageCache()
+    getUsage.mockResolvedValue({ antigravity_quota: {} })
+    const row = (id: number) => mount(AccountUsageCell, {
+      props: { account: makeAccount({ id }) },
+      global: { provide: { [accountUsageCacheKey]: cache }, stubs: { UsageProgressBar: true, AccountQuotaInfo: true } }
+    })
+    const first = Array.from({ length: 25 }, (_, index) => row(index + 1))
+    const extra = row(1)
+    await flushPromises()
+    expect(getUsage).toHaveBeenCalledTimes(25)
+    extra.unmount()
+    first.forEach(wrapper => wrapper.unmount())
+    const second = Array.from({ length: 25 }, (_, index) => row(index + 1))
+    await flushPromises()
+    expect(getUsage).toHaveBeenCalledTimes(25)
+    await second[0].setProps({ account: makeAccount({ id: 1, updated_at: '2026-10-02T00:00:00Z' }) })
+    expect(getUsage).toHaveBeenCalledTimes(26)
+    await Promise.all(second.map(wrapper => wrapper.setProps({ manualRefreshToken: 1 })))
+    await flushPromises()
+    expect(getUsage).toHaveBeenCalledTimes(51)
+    second.forEach(wrapper => wrapper.unmount())
+    cache.clear()
+    const third = row(1)
+    await flushPromises()
+    expect(getUsage).toHaveBeenCalledTimes(52)
+    third.unmount()
+  })
+
+  it('bounds the usage cache by recency and expires entries after five minutes', () => {
+    const cache = createAccountUsageCache(2)
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1000)
+    try {
+      const usage = { antigravity_quota: {} } as AccountUsageInfo
+      cache.set('a', usage)
+      cache.set('b', usage)
+      expect(cache.get('a')).toBe(usage)
+      cache.set('c', usage)
+      expect(cache.get('b')).toBeUndefined()
+      now.mockReturnValue(301000)
+      expect(cache.get('a')).toBeUndefined()
+    } finally {
+      now.mockRestore()
+    }
+  })
+
+  it('discards pending usage across admin switches and shares the next manual refresh', async () => {
+    const admin = ref(1)
+    const token = ref(0)
+    const pending = createDeferred()
+    getUsage.mockReturnValueOnce(pending.promise).mockResolvedValue({ antigravity_quota: {} })
+    const account = makeAccount({ id: 9001 })
+    const page = mount(defineComponent({
+      setup() {
+        provideAccountUsageCache(() => admin.value)
+        return () => h('div', [1, 2].map(key => h(AccountUsageCell, { key, account, manualRefreshToken: token.value })))
+      }
+    }), { global: { stubs: { UsageProgressBar: true, AccountQuotaInfo: true } } })
+    await flushPromises()
+    expect(getUsage).toHaveBeenCalledTimes(1)
+    admin.value++
+    pending.reject(new Error('previous admin'))
+    await flushPromises()
+    expect(page.text()).not.toContain('common.error')
+    expect(page.find('[aria-busy="true"]').exists()).toBe(false)
+    token.value++
+    await flushPromises()
+    expect(getUsage).toHaveBeenCalledTimes(2)
+    page.unmount()
   })
 
   beforeEach(() => {

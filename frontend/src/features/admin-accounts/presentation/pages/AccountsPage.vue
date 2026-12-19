@@ -85,6 +85,7 @@ import { getFloatingPanelPosition } from '@/core/utils/floatingPanel'
 import { useAccountsUpstreamBilling } from '@/features/admin-accounts/presentation/composables/useAccountsUpstreamBilling'
 import { useAccountTablePresentation } from '@/features/admin-accounts/presentation/composables/useAccountTablePresentation'
 import { useAccountColumnPreferences } from '@/features/admin-accounts/presentation/composables/useAccountColumnPreferences'
+import { provideAccountUsageCache } from '../composables/useAccountUsageCache'
 import { useAccountTodayStats } from '@/features/admin-accounts/presentation/composables/useAccountTodayStats'
 import { useAccountsOpenAIUsagePush, type OpenAIUsageLiveTransport } from '@/features/admin-accounts/presentation/composables/useAccountsOpenAIUsagePush'
 import type { AccountTableViewContext } from '@/features/admin-accounts/presentation/accountTableViewContext'
@@ -97,6 +98,7 @@ import type { ClaudeModel } from '@/features/admin-accounts/data/dtos/adminAccou
 const { t } = useI18n()
 const appStore = useAppStore()
 const authStore = useAuthStore()
+provideAccountUsageCache(() => authStore.user?.id)
 
 import { defineAsyncComponent } from 'vue'
 const AccountGroupCanvas = defineAsyncComponent(() => import('../widgets/AccountGroupCanvas.vue'))

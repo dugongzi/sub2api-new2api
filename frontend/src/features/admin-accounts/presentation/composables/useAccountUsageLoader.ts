@@ -1,14 +1,10 @@
+import type { createAccountUsageCache } from './useAccountUsageCache'
 import type { Ref } from 'vue'
 import { getUsage } from '@/features/admin-accounts/data/datasources/adminAccountQueries'
 import { enqueueUsageRequest } from '@/core/utils/usageLoadQueue'
 import type { Account, AccountUsageInfo } from '@/types'
 
 type UsageSource = 'passive' | 'active'
-
-export interface AccountUsageCacheEntry {
-  data: AccountUsageInfo
-  ts: number
-}
 
 interface AccountUsageLoaderOptions {
   account: () => Account
@@ -18,8 +14,8 @@ interface AccountUsageLoaderOptions {
   activeQueryLoading: Ref<boolean>
   error: Ref<string | null>
   shouldFetch: () => boolean
-  cache: Map<number, AccountUsageCacheEntry>
-  cacheTTL: number
+  cache: ReturnType<typeof createAccountUsageCache>
+  cacheKey: (source?: UsageSource) => string
   errorMessage: () => string
 }
 
@@ -34,11 +30,13 @@ export function useAccountUsageLoader(options: AccountUsageLoaderOptions) {
   const captureAccount = () => {
     const account = options.account()
     const generation = accountGeneration
+    const session = options.cache.session.value
     const isCurrentAccount = () => {
       const current = options.account()
       return (
         !options.unmounted.value &&
         generation === accountGeneration &&
+        session === options.cache.session.value &&
         current.id === account.id &&
         current.platform === account.platform &&
         current.type === account.type
@@ -53,12 +51,15 @@ export function useAccountUsageLoader(options: AccountUsageLoaderOptions) {
     const { account, isCurrentAccount } = captureAccount()
     const requestIdentity = ++usageRequestGeneration
     const loadingRequestIdentity = ++usageLoadingRequestIdentity
-    const isCurrentRequest = () => requestIdentity === usageRequestGeneration && isCurrentAccount()
+    const key = options.cacheKey(loadOptions?.source)
+    const isCurrentRequest = () =>
+      requestIdentity === usageRequestGeneration && isCurrentAccount() && key === options.cacheKey(loadOptions?.source)
 
     if (!loadOptions?.bypassCache) {
-      const cached = options.cache.get(account.id)
-      if (cached && Date.now() - cached.ts < options.cacheTTL) {
-        options.usageInfo.value = cached.data
+      const cached = options.cache.get(key)
+      if (cached) {
+        options.error.value = null
+        options.usageInfo.value = cached
         options.loading.value = false
         return
       }
@@ -68,13 +69,13 @@ export function useAccountUsageLoader(options: AccountUsageLoaderOptions) {
     options.error.value = null
 
     try {
+      const id = account.id
       const fetchFn = () => loadOptions?.source
-        ? getUsage(account.id, loadOptions.source)
-        : getUsage(account.id)
-      const result = await enqueueUsageRequest(account, fetchFn)
+        ? getUsage(id, loadOptions.source)
+        : getUsage(id)
+      const result = await options.cache.load(key, () => enqueueUsageRequest(account, fetchFn))
       if (isCurrentRequest()) {
         options.usageInfo.value = result
-        options.cache.set(account.id, { data: result, ts: Date.now() })
       }
     } catch (e: any) {
       if (isCurrentRequest()) {
@@ -92,7 +93,9 @@ export function useAccountUsageLoader(options: AccountUsageLoaderOptions) {
     const { account, isCurrentAccount } = captureAccount()
     const requestIdentity = ++usageRequestGeneration
     const activeRequestIdentity = ++activeUsageRequestIdentity
-    const isCurrentRequest = () => requestIdentity === usageRequestGeneration && isCurrentAccount()
+    const key = options.cacheKey('active')
+    const isCurrentRequest = () =>
+      requestIdentity === usageRequestGeneration && isCurrentAccount() && key === options.cacheKey('active')
 
     options.activeQueryLoading.value = true
     try {
