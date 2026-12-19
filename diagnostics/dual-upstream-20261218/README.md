@@ -159,6 +159,13 @@ Windows 工作区使用 Docker Go 1.27.5 和 Node 24。以下命令退出码均�
 - bba4e9b14b 的 Ultrafast 专项返回 service 0.809s。keys-legacy-1.log 的密钥配置和分组推理策略共 39 项通过。compat-34.log 中区域路由等专项返回 service 0.423s。
 - N 099ea2f53 的管理员全权模式在本地通过 policy.full_access 和首次确认实现。保留本地可访问范围及独立密钥管理保护，权限范围比上游更宽，配置不可直接互换。
 
+### 账号配置与缓存结算
+
+- bba4e9b14b 的 make-test-backend-35.log 返回 0 issues，verify-front-35.log 返回 344 passed、built in 46.20s。设置页访问未模拟接口，3eed1d5507 补齐模拟后单文件 83 项通过，settings-network-2.log 无连接错误。
+- TypeSafe 审核引擎配置隔离与文本审核专项 service 0.668s，单独执行 `go test -tags=unit ./internal/modules/typesafe -count=1` 返回 ok 0.017s。
+- 898240d9d1 以创建时实际获准的过期时间预付，延期仅计新增存储时长。geminicacheonly-2.log 返回 service 0.224s、handler 0.053s，gcache-fe2.log 8 项通过。
+- 2a4aeddd85 追加默认关闭的 Ollama Cloud 429 快照冷却。独立快照 `go test -p 1 -tags=unit ./internal/application/service ./internal/platform/config ./internal/transport/http/handler/admin -run 'Ollama|PlatformQuota' -count=1` 返回 1.535s、0.022s、0.032s。frontend 的 `pnpm exec vitest run src/features/admin-settings/__tests__/settings.authSourceDefaults.spec.ts` 18 项通过，覆盖 ollama_cloud 配额保存载荷。未向运行实例写设置。
+
 ## 8. 最终验收清单
 
 勾选项已在相应源码检查点验证。日志记录工作目录、精确源码 SHA、命令、退出码、关键输出和环境。失败首次记录必须保留，基线存在的失败另列影响范围，不能记为 PASS。

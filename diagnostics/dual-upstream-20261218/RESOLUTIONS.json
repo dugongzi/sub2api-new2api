@@ -3219,6 +3219,117 @@
       ],
       "diff_review_closed": false,
       "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "89f95dafe7665202251ba5f46d516ef93af141cb",
+      "pr": [],
+      "net_diff_sha256": "f4cf7e3af52c9e0a261177f97711b41b8ddbfacf9360ceb857d8c71b796d1495",
+      "decision": "adaptation-under-review",
+      "reason": "Existing TypeSafe text audit, skipped image metadata and independent engine profiles.",
+      "local_commit": "41b4643276095f75889898d798b137342ce665bf",
+      "additional_commits": [
+        "e9892aac5dd3bb03780ec8843bd1134f0413031e",
+        "1b79f86b1e188b32ea25be98688b346fca7a049b"
+      ],
+      "evidence": [
+        "README.md",
+        "typesafe-check-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "d0729740594e3b19040395c53a37a7d58397cae2",
+      "pr": [
+        7387
+      ],
+      "net_diff_sha256": "2b0e51296d9a06def3026ad3c77f61d001301bb5ce3a90026d0e7ff4d048b6eb",
+      "decision": "adaptation-under-review",
+      "reason": "Existing TypeSafe text audit, skipped image metadata and independent engine profiles.",
+      "local_commit": "41b4643276095f75889898d798b137342ce665bf",
+      "additional_commits": [
+        "e9892aac5dd3bb03780ec8843bd1134f0413031e",
+        "1b79f86b1e188b32ea25be98688b346fca7a049b"
+      ],
+      "evidence": [
+        "README.md",
+        "typesafe-check-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "ad86982f8fd6a99afd072778321aa94ae0f3cfee",
+      "pr": [],
+      "net_diff_sha256": "bb42d38db7164001e6e995502bf634c800d5f2d2c3efb124586b4cc7d31e2c7f",
+      "decision": "adaptation-under-review",
+      "reason": "Existing per-account explicit cache controls and TTL.",
+      "local_commit": "f1bffa28bfe96a47eb1c1840b53decc8925ff0bb",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "gcache-fe2.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "8356e951268ba84df78ad1bc15fc8c2c2b3d5df1",
+      "pr": [],
+      "net_diff_sha256": "6576ed9fc271c55d65db2fad7fbd304ddae92a684d3256b1d1a4a1b5cab605c4",
+      "decision": "adaptation-under-review",
+      "reason": "Actual granted lifetime, storage-only extensions and price fallback. Local storage billing default retained.",
+      "local_commit": "898240d9d10306b76438b7c3cf7ad2f22fa4aa85",
+      "additional_commits": [
+        "e8c35c19e956a01c9d443e4391ca3d9162bc53fc"
+      ],
+      "evidence": [
+        "README.md",
+        "geminicacheonly-2.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "506fcd7daf5def9eb12f6cf936a3b15980e9e476",
+      "pr": [],
+      "net_diff_sha256": "9ecc8ea73b92927dc5eceb9878c473cfb68d73a5626588099255669fb74af063",
+      "decision": "adaptation-under-review",
+      "reason": "Actual granted lifetime, storage-only extensions and price fallback. Local storage billing default retained.",
+      "local_commit": "898240d9d10306b76438b7c3cf7ad2f22fa4aa85",
+      "additional_commits": [
+        "e8c35c19e956a01c9d443e4391ca3d9162bc53fc"
+      ],
+      "evidence": [
+        "README.md",
+        "geminicacheonly-2.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "4087057b9a45a9cced5aadbe69bac207f2e98e0b",
+      "pr": [
+        6769
+      ],
+      "net_diff_sha256": "c7aa17bae68af01d9e8dc3524a1ceee4f1161420f2593ea9ffec3bc17970c418",
+      "decision": "adaptation-under-review",
+      "reason": "Optional usage snapshot cooldown with compare-and-set and original default path.",
+      "local_commit": "2a4aeddd8576debdefa510049b235aa227251928",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "ollama-258-1.log",
+        "ollama-save-frontend.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
     }
   ],
   "notes": [

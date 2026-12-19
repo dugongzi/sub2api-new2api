@@ -5870,7 +5870,9 @@
     "pr": [
       257
     ],
-    "kind": "N-unreviewed"
+    "kind": "direct",
+    "resolution": "N:89f95dafe7665202251ba5f46d516ef93af141cb",
+    "local_commit": "41b4643276095f75889898d798b137342ce665bf"
   },
   {
     "source_sha": "2d908589291f9ee2b8e9334d35413781552974c9",
@@ -6129,7 +6131,9 @@
     "pr": [
       258
     ],
-    "kind": "N-unreviewed"
+    "kind": "direct",
+    "resolution": "N:d0729740594e3b19040395c53a37a7d58397cae2",
+    "local_commit": "41b4643276095f75889898d798b137342ce665bf"
   },
   {
     "source_sha": "5a42788b5e343d8109148c265267d91bae366b0f",
@@ -6198,7 +6202,9 @@
     "pr": [
       258
     ],
-    "kind": "N-unreviewed"
+    "kind": "direct",
+    "resolution": "N:ad86982f8fd6a99afd072778321aa94ae0f3cfee",
+    "local_commit": "f1bffa28bfe96a47eb1c1840b53decc8925ff0bb"
   },
   {
     "source_sha": "104abfa06eabb8a6ece676ee95c6963c39429cc3",
@@ -6225,7 +6231,9 @@
     "pr": [
       258
     ],
-    "kind": "N-unreviewed"
+    "kind": "direct",
+    "resolution": "N:8356e951268ba84df78ad1bc15fc8c2c2b3d5df1",
+    "local_commit": "898240d9d10306b76438b7c3cf7ad2f22fa4aa85"
   },
   {
     "source_sha": "8475aa79a2ff0eafe8bb81153a167318fb471aa8",
@@ -6288,7 +6296,9 @@
     "pr": [
       258
     ],
-    "kind": "N-unreviewed"
+    "kind": "direct",
+    "resolution": "N:4087057b9a45a9cced5aadbe69bac207f2e98e0b",
+    "local_commit": "2a4aeddd8576debdefa510049b235aa227251928"
   },
   {
     "source_sha": "f93e428cd8024e5fb75a1af4ca0922980a2693b4",
@@ -6327,7 +6337,9 @@
     "pr": [
       258
     ],
-    "kind": "N-unreviewed"
+    "kind": "direct",
+    "resolution": "N:506fcd7daf5def9eb12f6cf936a3b15980e9e476",
+    "local_commit": "898240d9d10306b76438b7c3cf7ad2f22fa4aa85"
   },
   {
     "source_sha": "bcd9dd4b00dfaf1b2cf75b26bf21bdbf4d0a6f4b",
