@@ -4600,6 +4600,108 @@
       ],
       "diff_review_closed": false,
       "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "e2148a18138665623ce41293bdd14db850a78d5c",
+      "pr": [],
+      "net_diff_sha256": "de033f286604a867d56b89313a428383ab6b4f3d9a62091543966037ee7e4e1c",
+      "decision": "adaptation-under-review",
+      "reason": "Total valid output divided by total valid duration.",
+      "local_commit": "074c2dc89138638196ebf80dd4023241a5f80df4",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review227.md",
+        "integration-ops-46.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "e42d819a19367dba38301dc556ddc6f25401a1bc",
+      "pr": [],
+      "net_diff_sha256": "59b39a2d769ed45cdfff08effe44fbdbddc8407f0b29deb411844707fa7d635e",
+      "decision": "adaptation-under-review",
+      "reason": "Fallback scheduling and sticky group, original key attribution retained.",
+      "local_commit": "b18ffeff1c2bf742c53efd4b6c2100a9b5659d63",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review256.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "a40e29f5b8a874f2fcc8d030b50437c39bfae2e3",
+      "pr": [],
+      "net_diff_sha256": "67805c3845b374708b146e05947a1b90097040fa0cf896640277777f09cc0976",
+      "decision": "adaptation-under-review",
+      "reason": "Fallback scheduling and sticky group, original key attribution retained.",
+      "local_commit": "b18ffeff1c2bf742c53efd4b6c2100a9b5659d63",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review256.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "9cf9fd85c393d6911e93802d371ccf5b072e09f9",
+      "pr": [
+        6188
+      ],
+      "net_diff_sha256": "01ad7f016b26baa13dabc92f6baec28259bc39baa9111d490c4177a866ece7e8",
+      "decision": "adaptation-under-review",
+      "reason": "Pending requested effort is published after rewrite.",
+      "local_commit": "09a2ca67e73e8546445e79a50c1d3be71692c281",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review256.md",
+        "effort-46.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "c0255fd3a9a2968b6c43f237e2e4bdfd2e9efcf5",
+      "pr": [],
+      "net_diff_sha256": "850884aa1bae5901537d7254f1dd52f0ad379bcbcd00715f5ebcc9e2b42c2f60",
+      "decision": "adaptation-under-review",
+      "reason": "Pending requested effort is published after rewrite.",
+      "local_commit": "09a2ca67e73e8546445e79a50c1d3be71692c281",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review256.md",
+        "effort-46.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "a69d36833a2c647dd1e7dfd8fb4566932d6414e0",
+      "pr": [],
+      "net_diff_sha256": "b5e9184750c75228312a6e8ecad22e6a6a24e61f210fdf04d08e692bde9bd78e",
+      "decision": "adaptation-under-review",
+      "reason": "Pending requested effort is published after rewrite.",
+      "local_commit": "09a2ca67e73e8546445e79a50c1d3be71692c281",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review256.md",
+        "effort-46.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
     }
   ],
   "notes": [

@@ -208,6 +208,12 @@ Windows 工作区使用 Docker Go 1.27.5 和 Node 24。以下命令退出码均�
 - fa345614e8 增加图片 OAuth 工具不可用冷却，默认 30 分钟，范围 1–120。模拟仓储专项 service 1.721s、admin 0.119s、routes 0.052s，前端设置 235 项通过。未连接真实上游。
 - review256.md 中已有实现按静态证据关联，未据此认定能力全部完成。
 
+### 降级调度和统计
+
+- b18ffeff1c 降级调度专项 service 0.234s、handler 0.054s。09a2ca67e7 的 unit 标签 ReasoningEffort 测试返回 service 0.079s、handler 0.039s，见 effort-46.log。
+- 074c2dc891 的 integration 标签 WeightsRateByDuration 在隔离库 dual_run_46 返回 repository 3.503s，见 integration-ops-46.log。两条有效记录合计 200 tokens、5 秒，均速 40。
+- [#216](review216.md) 与 [#227](review227.md) 分别复核 83 和 64 条，已核对来源集合。缺口仍待实现，静态定位不作为最终验收。
+
 ## 8. 最终验收清单
 
 勾选项已在相应源码检查点验证。日志记录工作目录、精确源码 SHA、命令、退出码、关键输出和环境。失败首次记录必须保留，基线存在的失败另列影响范围，不能记为 PASS。
