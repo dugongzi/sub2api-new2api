@@ -3437,6 +3437,310 @@
       ],
       "diff_review_closed": false,
       "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "d0c232401fb1ad977682602ab2d8af4c1b8ace26",
+      "pr": [],
+      "net_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "decision": "empty-patch",
+      "reason": "No tree changes.",
+      "evidence": [
+        "inventory/README.md"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": false,
+      "local_commit": null
+    },
+    {
+      "source": "N",
+      "source_sha": "efefac538b920c9cf976c7d61cccef746664a33f",
+      "pr": [
+        9014
+      ],
+      "net_diff_sha256": "ffbed369c14233d5772435c1d36d7bf0592d0d7dc130241723cb270da4554827",
+      "decision": "source-review-record",
+      "reason": "Source-only review and CI history. Keep local verification independent.",
+      "evidence": [
+        "inventory/README.md"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": false,
+      "local_commit": null
+    },
+    {
+      "source": "N",
+      "source_sha": "1f5a223a701ffebd462ffea900b46ec1297154dd",
+      "pr": [],
+      "net_diff_sha256": "e58e94dfa4eebcd684a6c9e3c11b3479222cf44a1cbd252959d1bd994e0bbbd3",
+      "decision": "source-review-record",
+      "reason": "Source-only review and CI history. Keep local verification independent.",
+      "evidence": [
+        "inventory/README.md"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": false,
+      "local_commit": null
+    },
+    {
+      "source": "N",
+      "source_sha": "ee53f1d5315540aaa0ac6ddda64015b6bebc44ab",
+      "pr": [],
+      "net_diff_sha256": "6bf86cb0016a939e1da7815651cc4f894abf550a5999c70d3c62ccbd5735e99f",
+      "decision": "source-review-record",
+      "reason": "Source-only review and CI history. Keep local verification independent.",
+      "evidence": [
+        "inventory/README.md"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": false,
+      "local_commit": null
+    },
+    {
+      "source": "N",
+      "source_sha": "8990d64660d7b5f72594137f02c8786cf33cadf1",
+      "pr": [
+        7448,
+        7442,
+        7609
+      ],
+      "net_diff_sha256": "138eb77e653dd8e97aa65d6334ebed4a3598a746555e0fd64c01a1781a6f0209",
+      "decision": "source-review-record",
+      "reason": "Source-only review and CI history. Keep local verification independent.",
+      "evidence": [
+        "inventory/README.md"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": false,
+      "local_commit": null
+    },
+    {
+      "source": "N",
+      "source_sha": "7e27a8e7fea4cf77a91a4e0a12c6312806aee44b",
+      "pr": [
+        7579,
+        6254
+      ],
+      "net_diff_sha256": "accae44d63514af44923ed2ec095c06f4820eb012ad4402a9c73928951f0af61",
+      "decision": "source-review-record",
+      "reason": "Source-only review and CI history. Keep local verification independent.",
+      "evidence": [
+        "inventory/README.md"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": false,
+      "local_commit": null
+    },
+    {
+      "source": "N",
+      "source_sha": "cb1ef72719baa5b8e52b14802a3c8e094f618fec",
+      "pr": [
+        6590,
+        7595
+      ],
+      "net_diff_sha256": "91bbd50a59e9eb41b941e1bcf8a38fd5ce1c099f7183955912ebebc6a09a52f9",
+      "decision": "source-review-record",
+      "reason": "Source-only review and CI history. Keep local verification independent.",
+      "evidence": [
+        "inventory/README.md"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": false,
+      "local_commit": null
+    },
+    {
+      "source": "N",
+      "source_sha": "ca750a26cf9da3e4cde84a50607bd519ccaf6422",
+      "pr": [
+        7782,
+        7793,
+        8893,
+        8932,
+        9085
+      ],
+      "net_diff_sha256": "3f7ff3840bbc347c5df7f5708034f041b39d044d174f4b2433c12da6ecea944a",
+      "decision": "source-review-record",
+      "reason": "Source-only review and CI history. Keep local verification independent.",
+      "evidence": [
+        "inventory/README.md"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": false,
+      "local_commit": null
+    },
+    {
+      "source": "N",
+      "source_sha": "b9fa5fe788bcc0914333e49477f484dc6d1264b0",
+      "pr": [
+        7160
+      ],
+      "net_diff_sha256": "21363f846500b0c70c38061e3641e6dbea9de5bfef90e539a1e6756e88bd781c",
+      "decision": "source-review-record",
+      "reason": "Source-only review and CI history. Keep local verification independent.",
+      "evidence": [
+        "inventory/README.md"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": false,
+      "local_commit": null
+    },
+    {
+      "source": "N",
+      "source_sha": "f2f82cd2dc849bc7b8119dfe3452774733e62e21",
+      "pr": [
+        6303
+      ],
+      "net_diff_sha256": "c7dacfba3745596036ae5f2e1cfbe9a3f29d81c7ce5da4ddfc32769c30e0f446",
+      "decision": "source-review-record",
+      "reason": "Source-only review and CI history. Keep local verification independent.",
+      "evidence": [
+        "inventory/README.md"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": false,
+      "local_commit": null
+    },
+    {
+      "source": "N",
+      "source_sha": "20ee324cf2bb57d9394b6cbbe574e1b5066faed3",
+      "pr": [],
+      "net_diff_sha256": "d6bb2a2f27e92c04220eaeb7116ad26594071c5ce654f42157defc0d9bdfbbbb",
+      "decision": "source-review-record",
+      "reason": "Source-only review and CI history. Keep local verification independent.",
+      "evidence": [
+        "inventory/README.md"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": false,
+      "local_commit": null
+    },
+    {
+      "source": "N",
+      "source_sha": "f93e428cd8024e5fb75a1af4ca0922980a2693b4",
+      "pr": [],
+      "net_diff_sha256": "a631c6f0923155d3265925b6648d8e49806d68406901e32fd9946cf4dcff1a8c",
+      "decision": "source-review-record",
+      "reason": "Source-only review and CI history. Keep local verification independent.",
+      "evidence": [
+        "inventory/README.md"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": false,
+      "local_commit": null
+    },
+    {
+      "source": "N",
+      "source_sha": "95a6ea4250e51981353eb9097c49f3cae023e3dc",
+      "pr": [],
+      "net_diff_sha256": "377900188d9a227205966a598f54d02e045148f0f0fbced7f1b3b376e63bdc33",
+      "decision": "source-review-record",
+      "reason": "Source-only review and CI history. Keep local verification independent.",
+      "evidence": [
+        "inventory/README.md"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": false,
+      "local_commit": null
+    },
+    {
+      "source": "N",
+      "source_sha": "b9e296aa62fa0fc20c0d40d3ed403846385c6ccd",
+      "pr": [],
+      "net_diff_sha256": "2940cff4ea6ba715a180ef1ad740ff66591d849096996d4dda8f734a041a48d0",
+      "decision": "source-review-record",
+      "reason": "Source-only review and CI history. Keep local verification independent.",
+      "evidence": [
+        "inventory/README.md"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": false,
+      "local_commit": null
+    },
+    {
+      "source": "N",
+      "source_sha": "c94abe5e699cd36699812e1ba54991d19a455077",
+      "pr": [],
+      "net_diff_sha256": "1027718f0e93c44c673ad86b426fcf363f4db69b7ac3feca7ef74c30f8324007",
+      "decision": "source-review-record",
+      "reason": "Source-only review and CI history. Keep local verification independent.",
+      "evidence": [
+        "inventory/README.md"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": false,
+      "local_commit": null
+    },
+    {
+      "source": "N",
+      "source_sha": "c39b4a9e4d7fc384ed9ace7566867c16dc17119f",
+      "pr": [],
+      "net_diff_sha256": "28af8f0c4d038d9eb89af22815fdd33109ffd0b705af4bb7ab0bb5f5253511ba",
+      "decision": "source-review-record",
+      "reason": "Source-only review and CI history. Keep local verification independent.",
+      "evidence": [
+        "inventory/README.md"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": false,
+      "local_commit": null
+    },
+    {
+      "source": "N",
+      "source_sha": "8224a3143756f3526c75ce7b18b1b21faa1e0d20",
+      "pr": [],
+      "net_diff_sha256": "b0963a283bc85ce13af1bf99981a0459bc49eaeb42670e5c432d66013c226f16",
+      "decision": "source-review-record",
+      "reason": "Source-only review and CI history. Keep local verification independent.",
+      "evidence": [
+        "inventory/README.md"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": false,
+      "local_commit": null
+    },
+    {
+      "source": "N",
+      "source_sha": "874b66be217d6583c0b332662809380dee83f45e",
+      "pr": [],
+      "net_diff_sha256": "066e0d8851d69778b1438f74ab4a76ebbfe41ef4404efe9b725736d129607013",
+      "decision": "source-review-record",
+      "reason": "Source-only review and CI history. Keep local verification independent.",
+      "evidence": [
+        "inventory/README.md"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": false,
+      "local_commit": null
+    },
+    {
+      "source": "N",
+      "source_sha": "b16213ceb56a6757f81842ffc56223700baedb4f",
+      "pr": [],
+      "net_diff_sha256": "753fe97259dbe0fa4bc23d90761235d3d42e4899de070d63623510a9d0704483",
+      "decision": "source-review-record",
+      "reason": "Source-only review and CI history. Keep local verification independent.",
+      "evidence": [
+        "inventory/README.md"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": false,
+      "local_commit": null
+    },
+    {
+      "source": "N",
+      "source_sha": "0aac1bfe48278fc082bfe91b98c2471ee8a10e75",
+      "pr": [
+        297
+      ],
+      "net_diff_sha256": "5717e4e9ad9b692d30c3beeac13e88121a868f0d7f747bbdd26d4fab571ad140",
+      "decision": "source-review-record",
+      "reason": "Source-only review and CI history. Keep local verification independent.",
+      "evidence": [
+        "inventory/README.md"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": false,
+      "local_commit": null
     }
   ],
   "notes": [

@@ -172,6 +172,8 @@ Windows 工作区使用 Docker Go 1.27.5 和 Node 24。以下命令退出码均�
 - 09f5a43b57 的套餐标识和密钥配置专项 234 项通过。93dc9f321b 补齐路由方案模拟后密钥域 126 项均通过。4f6e6096ab 的模型显示开关与积分测试五包通过，前端 35 项通过。
 - d7c9064824 的 adminq-2.log 五包和设置页 83 项通过。临时 PostgreSQL 18 库顺序执行 193、401、401 后三项索引均有效。隔离 dual_mixed_5 使用 mixed.sh 在 c0c7121fc 和 d7c9064824 之间双向读写、失败 DDL 回滚和旧版重启，三阶段 PASS，分别 0.71s、0.11s、0.01s。schema_migrations 共 374 条，三个 Ollama Cloud v2 索引均存在。
 
+- d7c9064824 的根目录 `make test-backend`、`make test-frontend` 及前端 `pnpm run build` 均退出 0。make-test-backend-37.log 中 lint 返回 0 issues，verify-front-37.log 中 31 文件 344 项通过，构建耗时 45.65s。
+
 ## 8. 最终验收清单
 
 勾选项已在相应源码检查点验证。日志记录工作目录、精确源码 SHA、命令、退出码、关键输出和环境。失败首次记录必须保留，基线存在的失败另列影响范围，不能记为 PASS。
