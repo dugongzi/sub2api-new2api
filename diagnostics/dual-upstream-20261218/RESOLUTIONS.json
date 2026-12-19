@@ -4901,6 +4901,185 @@
       ],
       "diff_review_closed": false,
       "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "c115dc27ab2e21e121874555b630ba77348badcf",
+      "pr": [],
+      "net_diff_sha256": "de7de8945521677c8377fbfa247b6b9011a6d6209b980d13014cea218746f3e4",
+      "decision": "adaptation-under-review",
+      "reason": "Scoped weekly limits combined with existing 7d_oi recovery.",
+      "local_commit": "d9c3a759d4e614cffa2b8e02b661f7d621123626",
+      "additional_commits": [
+        "b72e611d844a04e40986e7eee3e4526ab34a9ef8"
+      ],
+      "evidence": [
+        "README.md",
+        "review216.md",
+        "fable-50.log",
+        "fable-repo-51.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "4114fedd1892ee8b14aec40c716f5685edf9663a",
+      "pr": [],
+      "net_diff_sha256": "461d395fdebd87ac313d62cda3f4106181c8ebf05720a39e9ddc89b9247a8bcf",
+      "decision": "adaptation-under-review",
+      "reason": "Scoped weekly limits combined with existing 7d_oi recovery.",
+      "local_commit": "d9c3a759d4e614cffa2b8e02b661f7d621123626",
+      "additional_commits": [
+        "b72e611d844a04e40986e7eee3e4526ab34a9ef8"
+      ],
+      "evidence": [
+        "README.md",
+        "review216.md",
+        "fable-50.log",
+        "fable-repo-51.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "5846bfbbfaccb3bfad8f3bc006e2619306aaadb4",
+      "pr": [],
+      "net_diff_sha256": "55eddece8aad1ff309e56c3a0890ce925a2adf5f8a6b058b39b125f4df89c342",
+      "decision": "adaptation-under-review",
+      "reason": "Gemini schema cross-entry regression tests.",
+      "local_commit": "7db9f642080c0309f6dee88008b4663d31107cf7",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review216.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "ff52ada9169a008f466d58c37f0d201f39ae036e",
+      "pr": [
+        6434,
+        7038
+      ],
+      "net_diff_sha256": "be20459ede396df423cf4595119bc0691c1ed912bbd22d30eaa68281f5b26b7b",
+      "decision": "adaptation-under-review",
+      "reason": "Mapped Lite payload sanitized before compression, disconnect drain regression.",
+      "local_commit": "7dc167273b2516bbee044f266ba23106691d8715",
+      "additional_commits": [
+        "970f46d7fc645e322600c337809210c5e7c13f0f"
+      ],
+      "evidence": [
+        "README.md",
+        "review256.md",
+        "lite7038-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "08dfc419f654f0446a680fb74b3da9325638c583",
+      "pr": [],
+      "net_diff_sha256": "acba08a35541c78f17092dbfb4d60e916645cd41167bdec9479da3a733f6c537",
+      "decision": "adaptation-under-review",
+      "reason": "Mapped Lite payload sanitized before compression, disconnect drain regression.",
+      "local_commit": "7dc167273b2516bbee044f266ba23106691d8715",
+      "additional_commits": [
+        "970f46d7fc645e322600c337809210c5e7c13f0f"
+      ],
+      "evidence": [
+        "README.md",
+        "review256.md",
+        "lite7038-1.log"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "ad66dda9be31aed5aaf6bcf5c7e0a73b18b62f2b",
+      "pr": [
+        6283
+      ],
+      "net_diff_sha256": "e0ffd26740b4e50e8a26bbedc31526be52de877a4dd8733c965af0d718ca5bd8",
+      "decision": "adaptation-under-review",
+      "reason": "Native compaction detail and export, existing API marker and filters.",
+      "local_commit": "1dd0e45c5c1540bd06479d074c1f1753275e17a6",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review256.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "a584e02da21ebf66ec28a42178c38c634d08c961",
+      "pr": [],
+      "net_diff_sha256": "1766b078494368fa4dcc42c7883e0c7ffcdc1dc736f165b136abe7dfd8148aa9",
+      "decision": "adaptation-under-review",
+      "reason": "Native compaction detail and export, existing API marker and filters.",
+      "local_commit": "1dd0e45c5c1540bd06479d074c1f1753275e17a6",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review256.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "ec6772fdbe81a752234d68d4ae52c7668f044a11",
+      "pr": [],
+      "net_diff_sha256": "7ff3a9a5be03b0ee9b743ab5c532d2d7cf9b11c825735ce76015267972f37be8",
+      "decision": "adaptation-under-review",
+      "reason": "Native compaction detail and export, existing API marker and filters.",
+      "local_commit": "1dd0e45c5c1540bd06479d074c1f1753275e17a6",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review256.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "6a3e093ea72702ce3b20ee5e8248d5cdb9e2514c",
+      "pr": [],
+      "net_diff_sha256": "51e6e72b32b51a3bf1d8f539bd7f369b2660f667682d657e4c8b9fe59eae1bca",
+      "decision": "adaptation-under-review",
+      "reason": "Native compaction detail and export, existing API marker and filters.",
+      "local_commit": "1dd0e45c5c1540bd06479d074c1f1753275e17a6",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review256.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "0695957907328421f9fe28d51275be8c13d7cb17",
+      "pr": [],
+      "net_diff_sha256": "71cee23f959c6fbacad35d7d829cdc43ec1c48b8c9828cf1389258cc10333ee0",
+      "decision": "adaptation-under-review",
+      "reason": "Native compaction detail and export, existing API marker and filters.",
+      "local_commit": "1dd0e45c5c1540bd06479d074c1f1753275e17a6",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review256.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
     }
   ],
   "notes": [

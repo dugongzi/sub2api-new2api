@@ -223,6 +223,12 @@ Windows 工作区使用 Docker Go 1.27.5 和 Node 24。以下命令退出码均�
 
 - fcd57e9f6d 的 apicompat 包执行 `go test -tags=unit -count=1`，返回 PASS 0.117s。覆盖中途 system 消息转 developer 和流式函数调用 encrypted_content 补全，已有终态值优先。
 
+### 周额度、压缩和结构化输出
+
+- d9c3a759d4 的 Fable 单测 service 0.482s，ScopedFableRoundTrip 仓储测试 1.364s，见 fable-50.log 和 fable-repo-51.log。覆盖新版周额度中的显式零值。
+- 7db9f64208 的 Gemini.*ResponseFormat|Gemini.*ResponseSchema 测试 0.116s。7dc167273b 的压缩重试及断连专项 11.986s，见 lite7038-1.log。
+- 1dd0e45c5c 的 UsageFilters、UsageCleanup、UsageDetailDialog、UsagePage 和 UsageTable 测试通过 97 项。清理接口不支持原生压缩筛选，清理弹窗不发送该字段。
+
 ## 8. 最终验收清单
 
 勾选项已在相应源码检查点验证。日志记录工作目录、精确源码 SHA、命令、退出码、关键输出和环境。失败首次记录必须保留，基线存在的失败另列影响范围，不能记为 PASS。
