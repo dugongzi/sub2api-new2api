@@ -237,3 +237,36 @@ func TestOpenAIGatewayService_WSRefreshPrincipalChangeDoesNotFallbackToHTTP(t *t
 		})
 	}
 }
+
+func TestOpenAIOAuthDispatchWSFallbackShares401Budget(t *testing.T) {
+	svc, account, c, _, _ := newCodexPrewarmNonStreamFixture(t)
+	account.Credentials["refresh_token"] = "fixture"
+	account.Credentials["expires_at"] = time.Now().Add(time.Hour).UTC().Format(time.RFC3339)
+	svc.cfg.Gateway.OpenAIWS.HTTPBridgeEnabled = true
+	reject := &openAIWSRejectDialer{statusCode: http.StatusUnauthorized, responseBody: []byte(`{"error":{"code":"token_expired"}}`)}
+	svc.openaiWSPool.setClientDialerForTest(reject)
+	upstream := &httpUpstreamRecorder{responses: []*http.Response{
+		workspaceRoutingResponse(401, `{"error":{"code":"token_expired"}}`),
+		openAICompatSSECompletedResponse("unexpected-replay", "gpt-5.5"),
+	}}
+	svc.httpUpstream = upstream
+	repo := &refreshAPIAccountRepo{account: account}
+	cache := newOpenAITokenCacheStub()
+	client := &tokenExpiredRecoveryOAuthClient{response: &openai.TokenResponse{
+		AccessToken: "refreshed-access-token", RefreshToken: "rotated-fixture-refresh", ExpiresIn: 3600,
+	}}
+	oauth := NewOpenAIOAuthService(nil, client)
+	t.Cleanup(oauth.Stop)
+	svc.openAITokenProvider = NewOpenAITokenProvider(repo, cache, oauth)
+	svc.openAITokenProvider.SetRefreshAPI(NewOAuthRefreshAPI(repo, cache), NewOpenAITokenRefresher(oauth, repo))
+	result, err := svc.Forward(t.Context(), c, account, []byte(`{"model":"gpt-5.5","stream":false,"input":"hello"}`))
+	require.Nil(t, result)
+	var failure *UpstreamFailoverError
+	require.ErrorAs(t, err, &failure)
+	require.Equal(t, http.StatusUnauthorized, failure.StatusCode)
+	require.Equal(t, int32(1), atomic.LoadInt32(&client.refreshCalls))
+	require.EqualValues(t, 2, reject.dialCount.Load())
+	require.Len(t, upstream.requests, 1)
+	events := c.MustGet(OpsUpstreamErrorsKey).([]*OpsUpstreamErrorEvent)
+	require.Equal(t, "ws_handshake", events[0].Stage)
+}
