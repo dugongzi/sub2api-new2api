@@ -1634,3 +1634,5 @@ Local start `9ef4a3ff1`, upstream range `874e1b337..b0d971761`. The first-parent
 26c57c39d4、22e2ce0a11、c6c6cc672d 已合入本地 main。请求头变量、取消传播、长对话续接和两种独立搜索预留已复验。另核实三笔 W 小改动。605 条来源处置仍在审查，见[本轮清单](../diagnostics/dual-upstream-20261218/README.md)。
 
 71a3953ea3 增加断连后异步结算预留及媒体查询回归。入口和配置专项 15 项通过，详见[在途预留验证](../diagnostics/dual-upstream-20261218/inflight-proof.md)。
+
+dcafa257b3、7c7700b1e3、03afe4d6ac 已提交到本地 main。修复混用 TTL 时长预留过早失效、未定价备用金额遗漏、用量清理筛选与密钥页面延迟提示。额度、用量及余额预留共闭合八笔来源，剩余 597 条审查中。

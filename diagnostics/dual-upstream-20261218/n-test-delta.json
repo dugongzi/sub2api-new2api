@@ -739,11 +739,6 @@
   "backend/internal/infrastructure/repository/affiliate_withdraw_integration_test.go": [
     "TestAffiliateRepository_WithdrawQuota_IdempotentDeduction"
   ],
-  "backend/internal/infrastructure/repository/billing_inflight_cache_integration_test.go": [
-    "TestBillingInflightReservationConcurrentNoOverdraft",
-    "TestBillingInflightReservationReleaseAndGrace",
-    "TestBillingInflightReservationBoundedAndExpires"
-  ],
   "backend/internal/infrastructure/repository/content_moderation_repo_test.go": [
     "TestContentModerationRepositoryCountFlaggedByUserSince_ExcludesHashBlockAndImageSafety",
     "TestContentModerationRepositoryCountFlaggedByUserSince_ExcludesTrustedLogOnlyRows"
@@ -977,9 +972,6 @@
     "TestAcquireUserSlotForAPIKeyWithWait_TimesOut",
     "TestAcquireUserSlotForAPIKeyWithWait_QueueFull",
     "TestAcquireUserSlotForAPIKeyWithWait_StopsWhenContextEnds"
-  ],
-  "backend/internal/transport/http/handler/gateway_inflight_reservation_test.go": [
-    "TestReserveInflightBalanceModes"
   ],
   "backend/internal/transport/http/handler/gateway_key_billing_test.go": [
     "TestKeyBillingIncludesAcceptsListsAndRepeats",

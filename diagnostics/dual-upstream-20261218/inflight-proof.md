@@ -23,7 +23,7 @@ Docker Go 1.27.5 在基线 backend 独立快照覆盖 billing_inflight_reservati
 go test -tags=unit ./internal/application/service ./internal/infrastructure/repository ./internal/transport/http/handler -run "Inflight|AlphaSearch|GrokSearch|XSearch|SearchCost|SearchCount|ReserveFixedCharge|WrapUsageRecordTaskContext|ReserveInflight" -v -count=1
 ```
 
-inflight-proof-3.log 退出 0，83 个顶层测试 PASS、无顶层 SKIP。service 0.240s、repository 5.549s、handler 0.063s。未连接真实上游、生产数据库或 Redis。未提交。
+inflight-proof-3.log 退出 0，83 个顶层测试 PASS、无顶层 SKIP。service 0.240s、repository 5.549s、handler 0.063s。该轮未连接真实上游、生产数据库或 Redis。
 
 冻结 N 同名测试逐项结果
 
@@ -43,3 +43,9 @@ inflight-proof-3.log 退出 0，83 个顶层测试 PASS、无顶层 SKIP。servi
 71a3953ea3 对照 adf9da5b86 的入口，通用 Chat、Responses、Messages（现为 gateway_messages_forward）、Gemini、Grok 媒体、OpenAI Chat、Messages、Responses、WebSocket、图片、向量、Alpha 和 X 搜索均有预留调用与 defer 归还。静态检查覆盖 19 个 handler 文件的 20 个调用点，含本地扩展。WebSocket 首轮成功后先释放，外层 defer 兜底，失败切换期间仍持有预留。
 
 `go test -tags=unit ./internal/transport/http/handler ./internal/platform/config -run "Inflight|Reservation|RequestMaxOutputTokens" -count=1 -v` 退出 0，15 项通过，handler 0.059s、config 0.005s，见 admission-183.log。新增用例模拟余额 10，异步结算持有 6，取消并两次归还 handler 引用后下一笔 6 仍被拒，任务完成后再次准入。媒体状态和内容查询不预留，图片按数量，视频按分辨率和秒数。此处使用缓存替身，未逐入口执行真实渠道请求。
+
+## 隔离 Redis 和未定价回退
+
+- dcafa257b3 在独立 PostgreSQL 数据库与专用 Redis 运行 `go test -tags=integration ./internal/infrastructure/repository -run Inflight -bench BenchmarkBillingInflightReservation -benchtime=100x -v -timeout 5m -count=1`，18 项通过，无跳过，9.159s。100 次预留及释放均值 204680 ns/op，见 redis-inflight-185.log。64 个并发请求共享 10 单位余额，实际放行 10 个。重复释放不延长宽限，容量 4 满后拒绝，过期后恢复。混用一分钟和一秒 TTL 时，用户与额度范围两组 Redis 键都保留长预留。对应缓存故障放行使用故障替身测试。
+- 03afe4d6ac 执行 `go test -tags=unit ./internal/transport/http/handler ./internal/platform/config ./internal/application/service -run "Inflight|Reservation|RequestMaxOutputTokens" -count=1 -v`，38 项通过，无跳过。handler 0.054s、config 0.004s、service 0.124s，见 fallback-186.log。模型未定价时先用 amount_usd，金额受 max_reservation_usd 限制。测试同时覆盖严格与宽松策略，已知零价仍跳过。
+- 以上连同入口、服务和结算引用回归，闭合 941d45f386、adf9da5b86。保留本地启用模型估算的默认配置，真实支付与外部渠道未参与。

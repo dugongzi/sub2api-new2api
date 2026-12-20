@@ -83,14 +83,15 @@
       "source_sha": "cfc9136e25acdf0cc4246b71a42a5c27c82ced5a",
       "pr": [],
       "net_diff_sha256": "8b471caa5349ca72e0dee9406efec040f065831f4cc3b8b89b8e9b4d2b6b3867",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "provider validation, rate limits and model discovery",
       "local_commit": "641d800587aa6b3633e359adecdec2f3c7b5bd58",
       "evidence": [
-        "remaining-5.log"
+        "remaining-5.log",
+        "cn-quota-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "W",
@@ -172,14 +173,15 @@
       "source_sha": "8545aa116438e294bae347470eda460e3927bcdd",
       "pr": [],
       "net_diff_sha256": "f009990e5ffae8191ae1a9b33f789f5f6c61143a73c70ba36b3916e9926fbe66",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "provider validation, rate limits and model discovery",
       "local_commit": "641d800587aa6b3633e359adecdec2f3c7b5bd58",
       "evidence": [
-        "remaining-5.log"
+        "remaining-5.log",
+        "cn-quota-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "W",
@@ -200,14 +202,15 @@
       "source_sha": "f1394d5201957d7a0444e4fdcfbe9f8f785f0404",
       "pr": [],
       "net_diff_sha256": "f553faef2e0acaaa71ab153d26e2c1ac7d0993a953ff01bc175458b3ad2fb3a1",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "provider validation, rate limits and model discovery",
       "local_commit": "641d800587aa6b3633e359adecdec2f3c7b5bd58",
       "evidence": [
-        "remaining-5.log"
+        "remaining-5.log",
+        "cn-quota-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "W",
@@ -327,28 +330,36 @@
       "source_sha": "62f5921c0b450d3973310c5875c1dd340deba64e",
       "pr": [],
       "net_diff_sha256": "20debbb53647528a1cc715849eb190cc7640e5a40a9fae6c5c9faf8393a7fc7e",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "usage cleanup, route title and client import",
       "local_commit": "8b75b31d4cfdd5a34914b3ef54a87beb90d7ad94",
       "evidence": [
-        "frontend-test-run-3.log"
+        "frontend-test-run-3.log",
+        "usage-ui-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true,
+      "additional_commits": [
+        "7c7700b1e363c8f7d0a881e25f833a1e70b63eef"
+      ]
     },
     {
       "source": "W",
       "source_sha": "5ffae099e34a68c6968e0f80b9ce912c31da9c93",
       "pr": [],
       "net_diff_sha256": "30adc507387dc0d4ffa4b814cd02189a9c7e67b4db5f3bddf18af0cecf6196ac",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "usage cleanup, route title and client import",
       "local_commit": "8b75b31d4cfdd5a34914b3ef54a87beb90d7ad94",
       "evidence": [
-        "frontend-test-run-3.log"
+        "frontend-test-run-3.log",
+        "usage-ui-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true,
+      "additional_commits": [
+        "7c7700b1e363c8f7d0a881e25f833a1e70b63eef"
+      ]
     },
     {
       "source": "W",
@@ -841,14 +852,18 @@
       "source_sha": "b825f226be9efb12760626e8d807d38ab4060582",
       "pr": [],
       "net_diff_sha256": "61b8238f2e7653355161013dd02505bed6b42f9a95926a8996e2513b41314c2e",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "key usage ring",
       "local_commit": "d1e21dc8aae39f2cc9f4de8fc31f0fa27514feac",
       "evidence": [
-        "frontend-test-run-3.log"
+        "frontend-test-run-3.log",
+        "usage-ui-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true,
+      "additional_commits": [
+        "7c7700b1e363c8f7d0a881e25f833a1e70b63eef"
+      ]
     },
     {
       "source": "W",
@@ -3112,12 +3127,14 @@
       "source_sha": "941d45f386161323e82872953e62bd5b0e544d19",
       "pr": [],
       "net_diff_sha256": "243dbb327bcfbec5f1774dbbc1b8378e7f2d0951ce9c2afd2adf3cc8219033ac",
-      "decision": "adaptation-under-review",
-      "reason": "Bounded per-user reservations and fixed amounts, retain local estimates and handoff.",
+      "decision": "adapted",
+      "reason": "Bounded reservations, TTL safety, model and fixed modes, configured fallback, and billing handoff. Retain local startup defaults and standalone search settlement units.",
       "local_commit": "9e4ea2cd80649f33b064a930280a96d10a658d67",
       "additional_commits": [
         "c6c6cc672d7036bac30db4eda30707cff701e715",
-        "71a3953ea30c69d49b15f3d28c1baf8c378d4b37"
+        "71a3953ea30c69d49b15f3d28c1baf8c378d4b37",
+        "dcafa257b3394f0ea8f5f0eecd8e3e3cae293af9",
+        "03afe4d6aca70ea906d2345c656dec9b723573bb"
       ],
       "evidence": [
         "README.md",
@@ -3125,8 +3142,8 @@
         "inflight-proof.md",
         "admission-183.log"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -9197,13 +9214,15 @@
         7681
       ],
       "net_diff_sha256": "2d7550a2c8398c51eb0f2213bd34b7caa49b77de17a8d5f4f27876a3187484ce",
-      "decision": "adaptation-under-review",
-      "reason": "Pricing, reservation and tier behavior per reviewed source.",
+      "decision": "adapted",
+      "reason": "Bounded reservations, TTL safety, model and fixed modes, configured fallback, and billing handoff. Retain local startup defaults and standalone search settlement units.",
       "local_commit": "2ef6b601d343bddde3d1b0b7054ef4451199bd8c",
       "additional_commits": [
         "9e4ea2cd80649f33b064a930280a96d10a658d67",
         "c6c6cc672d7036bac30db4eda30707cff701e715",
-        "71a3953ea30c69d49b15f3d28c1baf8c378d4b37"
+        "71a3953ea30c69d49b15f3d28c1baf8c378d4b37",
+        "dcafa257b3394f0ea8f5f0eecd8e3e3cae293af9",
+        "03afe4d6aca70ea906d2345c656dec9b723573bb"
       ],
       "evidence": [
         "README.md",
@@ -9211,8 +9230,8 @@
         "inflight-proof.md",
         "admission-183.log"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
