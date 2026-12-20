@@ -459,10 +459,10 @@ func redeemHistoryEvents(codeType string) string {
 	if codeType != "" {
 		filter = " AND c.type = $2"
 	}
-	return `SELECT u.id AS event_id, 1 AS is_usage, u.used_at FROM redeem_code_usages u
+	return `SELECT u.id AS event_id, u.redeem_code_id AS code_id, 1 AS is_usage, u.used_at FROM redeem_code_usages u
  JOIN redeem_codes c ON c.id = u.redeem_code_id WHERE u.user_id = $1` + filter + `
  UNION ALL
- SELECT c.id AS event_id, 0 AS is_usage, c.used_at FROM redeem_codes c
+ SELECT c.id AS event_id, c.id AS code_id, 0 AS is_usage, c.used_at FROM redeem_codes c
  WHERE c.used_by = $1 AND NOT EXISTS (SELECT 1 FROM redeem_code_usages u WHERE u.user_id = $1 AND u.redeem_code_id = c.id)` + filter
 }
 
@@ -492,7 +492,7 @@ func (r *redeemCodeRepository) ListByUserPaginated(ctx context.Context, userID i
 }
 
 func (r *redeemCodeRepository) redeemHistoryPage(ctx context.Context, userID int64, events string, args []any, limit, offset int) ([]service.RedeemCode, error) {
-	query := "SELECT event_id, is_usage FROM (" + events + ") history ORDER BY used_at DESC NULLS LAST, is_usage DESC, event_id DESC" + fmt.Sprintf(" LIMIT $%d OFFSET $%d", len(args)+1, len(args)+2)
+	query := "SELECT event_id, is_usage FROM (" + events + ") history ORDER BY used_at DESC NULLS LAST, code_id DESC, event_id DESC" + fmt.Sprintf(" LIMIT $%d OFFSET $%d", len(args)+1, len(args)+2)
 	rows, err := r.client.QueryContext(ctx, query, append(args, limit, offset)...)
 	if err != nil {
 		return nil, err

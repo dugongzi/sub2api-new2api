@@ -217,6 +217,28 @@ describe('RedeemView refresh after redemption', () => {
     wrapper.unmount()
   })
 
+  it('offers a retry instead of empty history after the initial page fails', async () => {
+    getHistory.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({
+      items: [{ id: 1, code: 'SHORT', type: 'balance', value: 5, used_at: '2026-03-08T00:00:00Z' }],
+      total: 1,
+    })
+    const wrapper = mount(RedeemView, {
+      global: { stubs: { AppLayout: { template: '<div><slot /></div>' }, Icon: true } },
+    })
+    await flushPromises()
+    expect(wrapper.text()).toContain('redeem.historyLoadFailed')
+    expect(wrapper.text()).not.toContain('redeem.historyWillAppear')
+    await wrapper.get('[data-test="retry-history"]').trigger('click')
+    await flushPromises()
+    expect(getHistory).toHaveBeenCalledTimes(2)
+    expect(getHistory).toHaveBeenLastCalledWith(1, 20)
+    expect(wrapper.text()).toContain('SHORT')
+    expect(wrapper.text()).not.toContain('SHORT...')
+    expect(wrapper.find('[data-test="retry-history"]').exists()).toBe(false)
+    expect(wrapper.get('select').element.value).toBe('20')
+    wrapper.unmount()
+  })
+
   it('disables both paging buttons for empty history', async () => {
     const wrapper = await submitCode()
     for (const button of wrapper.findAll('button').filter(b => b.text().startsWith('pagination.'))) {

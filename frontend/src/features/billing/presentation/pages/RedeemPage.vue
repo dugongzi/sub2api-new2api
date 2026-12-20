@@ -225,8 +225,19 @@
             </svg>
           </div>
 
+          <div v-if="historyError && !loadingHistory" role="alert" class="mb-3 flex items-center justify-between gap-3">
+            <span class="text-sm text-red-600 dark:text-red-400">{{ t('redeem.historyLoadFailed') }}</span>
+            <button
+              type="button"
+              data-test="retry-history"
+              class="btn btn-secondary btn-sm"
+              :disabled="submitting"
+              @click="fetchHistory(failedPage)"
+            >{{ t('common.retry') }}</button>
+          </div>
+
           <!-- History List -->
-          <div v-else-if="history.length > 0" class="space-y-3">
+          <div v-if="!loadingHistory && history.length > 0" class="space-y-3">
             <div
               v-for="(item, index) in history"
               :key="`${item.id}-${item.used_at}-${index}`"
@@ -307,7 +318,7 @@
                   v-if="!isAdminAdjustment(item.type)"
                   class="font-mono text-xs text-gray-400 dark:text-dark-500"
                 >
-                  {{ item.code.slice(0, 8) }}...
+                  {{ formatHistoryCode(item.code) }}
                 </p>
                 <p v-else class="text-xs text-gray-400 dark:text-dark-500">
                   {{ t('redeem.adminAdjustment') }}
@@ -325,7 +336,7 @@
           </div>
 
           <!-- Empty State -->
-          <div v-else class="empty-state py-8">
+          <div v-else-if="!loadingHistory && !historyError" class="empty-state py-8">
             <div
               class="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-gray-100 dark:bg-dark-800"
             >
@@ -405,6 +416,9 @@ const errorMessage = ref('')
 // History data
 const history = ref<RedeemHistoryItem[]>([])
 const loadingHistory = ref(false)
+const historyError = ref(false)
+const failedPage = ref(1)
+const formatHistoryCode = (code?: string | null) => code && code.length > 8 ? `${code.slice(0, 8)}...` : code ?? ''
 const historyPage = ref(1)
 // The history API caps page_size at 100.
 const HISTORY_MAX_PAGE_SIZE = 100
@@ -467,6 +481,7 @@ const formatHistoryValue = (item: RedeemHistoryItem) => {
 const fetchHistory = async (page = 1) => {
   const request = ++historyRequest
   const pageSize = historyPageSize.value
+  historyError.value = false
   loadingHistory.value = true
   try {
     const result = await redeemAPI.getHistory(page, pageSize)
@@ -479,6 +494,8 @@ const fetchHistory = async (page = 1) => {
     loadedHistoryPageSize = pageSize
   } catch (error) {
     if (request !== historyRequest) return
+    historyError.value = true
+    failedPage.value = pageSize === loadedHistoryPageSize ? page : historyPage.value
     historyPageSize.value = loadedHistoryPageSize
     appStore.showError(t('redeem.historyLoadFailed'))
     console.error('Failed to fetch history:', error)

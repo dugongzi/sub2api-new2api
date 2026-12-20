@@ -37,8 +37,8 @@ func checkRedeemHistoryEventPages(t *testing.T, client *dbent.Client) {
 	use(owner, 10)
 	use(other, 60)
 	use(owner, 20)
-	// All timestamps tie: usage IDs order the two events, followed by the legacy row.
-	for index, want := range []float64{20, 10, -3} {
+	// At equal timestamps sort both sources by code ID, then repeated uses by event ID.
+	for index, want := range []float64{-3, 20, 10} {
 		codes, result, err := repo.ListByUserPaginated(ctx, owner, pagination.PaginationParams{Page: index + 1, PageSize: 1}, "")
 		require.NoError(t, err)
 		require.EqualValues(t, 3, result.Total)
@@ -52,15 +52,15 @@ func checkRedeemHistoryEventPages(t *testing.T, client *dbent.Client) {
 	require.NoError(t, err)
 	require.EqualValues(t, 2, foreignPage.Total)
 	require.Len(t, foreign, 2)
-	require.Equal(t, float64(60), foreign[0].Value)
-	require.Equal(t, float64(90), foreign[1].Value)
+	require.Equal(t, float64(90), foreign[0].Value)
+	require.Equal(t, float64(60), foreign[1].Value)
 	for _, code := range foreign {
 		require.Equal(t, other, *code.UsedBy)
 	}
 	codes, err := repo.ListByUser(ctx, owner, 2)
 	require.NoError(t, err)
 	require.Len(t, codes, 2)
-	require.Equal(t, shared, codes[0].ID)
+	require.Equal(t, adjustment, codes[0].ID)
 	require.Equal(t, shared, codes[1].ID)
 	codes, result, err := repo.ListByUserPaginated(ctx, owner, pagination.PaginationParams{Page: 1, PageSize: 5}, "admin_balance")
 	require.NoError(t, err)
@@ -77,8 +77,20 @@ func checkRedeemHistoryEventPages(t *testing.T, client *dbent.Client) {
 	recent, err := repo.ListByUser(ctx, owner, 25)
 	require.NoError(t, err)
 	require.Len(t, recent, 25)
-	for i, code := range recent {
+	require.Equal(t, adjustment, recent[0].ID)
+	for i, code := range recent[1:] {
 		require.Equal(t, float64(29-i), code.Value)
 		require.Equal(t, owner, *code.UsedBy)
 	}
+
+	// A legacy row without a timestamp belongs after all dated events, even
+	// when its code ID is greater than any other ID in this history.
+	undated, err := client.RedeemCode.Create().SetCode("undated").SetType("admin_balance").SetUsedBy(owner).SetValue(8).Save(ctx)
+	require.NoError(t, err)
+	last, result, err := repo.ListByUserPaginated(ctx, owner, pagination.PaginationParams{Page: 34, PageSize: 1}, "")
+	require.NoError(t, err)
+	require.EqualValues(t, 34, result.Total)
+	require.Len(t, last, 1)
+	require.Equal(t, undated.ID, last[0].ID)
+	require.Nil(t, last[0].UsedAt)
 }
