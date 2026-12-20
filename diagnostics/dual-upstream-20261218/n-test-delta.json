@@ -773,14 +773,6 @@
   "backend/internal/infrastructure/repository/usage_log_repo_dashboard_query_test.go": [
     "TestGetDashboardUserInsightsRanksTrendByActualCost"
   ],
-  "backend/internal/infrastructure/repository/user_group_rate_repo_sync_test.go": [
-    "TestSyncGroupRateMultipliersCommitsInOneTransaction",
-    "TestSyncGroupRateMultipliersRollsBackOnInsertFailure",
-    "TestSyncGroupRPMOverridesCommitsInOneTransaction",
-    "TestSyncGroupRPMOverridesRollsBackOnInsertFailure",
-    "TestDedupeGroupRateMultiplierEntriesKeepsLastValue",
-    "TestDedupeGroupRPMOverrideEntriesKeepsLastValue"
-  ],
   "backend/internal/modules/geminicache/geminicache_test.go": [
     "TestPublicIDRoundTrip",
     "TestFindAndRewriteReference",

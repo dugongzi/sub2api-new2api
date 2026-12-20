@@ -4057,16 +4057,19 @@
       "source_sha": "8855c9d9ae36ae598209199829e1a689a2606d98",
       "pr": [],
       "net_diff_sha256": "a7c6dac90444ae04efea2f637aa68087d6cb1ddb89901a4afaba929b66dbcd47",
-      "decision": "adaptation-under-review",
-      "reason": "Resource policy, IP scopes and lifecycle mapped to shared/adminaccess. Local full_access semantics retained pending route-level review.",
+      "decision": "adapted",
+      "reason": "Normalize scoped policies and source IPs. One rule must cover all destinations. Explicit account types remain mandatory.",
       "local_commit": "a379a3d40f14fed05d015309ea55f6bf9c9e7dec",
-      "additional_commits": [],
+      "additional_commits": [
+        "395a19e3cd26c6344e7e8b5041dc88d0fce54782"
+      ],
       "evidence": [
         "README.md",
-        "review258.md"
+        "review258.md",
+        "admin-policy-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -4121,16 +4124,19 @@
       "source_sha": "73e596219a26f3494fb886c8519463073b5090c2",
       "pr": [],
       "net_diff_sha256": "4bceb3452b5e1afa8292a9f8660fe95f0565e7db6b5a812c204d5fa3f2bba558",
-      "decision": "adaptation-under-review",
-      "reason": "Resource policy, IP scopes and lifecycle mapped to shared/adminaccess. Local full_access semantics retained pending route-level review.",
+      "decision": "adapted",
+      "reason": "No unused route enum in local implementation. Unmatched scoped routes deny access.",
       "local_commit": "a379a3d40f14fed05d015309ea55f6bf9c9e7dec",
-      "additional_commits": [],
+      "additional_commits": [
+        "395a19e3cd26c6344e7e8b5041dc88d0fce54782"
+      ],
       "evidence": [
         "README.md",
-        "review258.md"
+        "review258.md",
+        "admin-policy-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -4155,34 +4161,36 @@
       "source_sha": "a7178ff515b398e206ee142eee808425223f7508",
       "pr": [],
       "net_diff_sha256": "245f9f1f84d927871efc0271974e0277e214809b137d1b418be16b938607b2cd",
-      "decision": "adaptation-under-review",
-      "reason": "DeepSeek model sync preserves relay path in both protocols and strips only trailing /anthropic.",
+      "decision": "adapted",
+      "reason": "DeepSeek model discovery through account base URLs and whitelist selector.",
       "local_commit": "cb6bbff6e553b66e5a7e349cda76c28f2e43d760",
       "additional_commits": [],
       "evidence": [
         "README.md",
         "review259.md",
-        "deepseek-sync-41.log"
+        "deepseek-sync-41.log",
+        "quota-fast-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "2384006fd512a44545580f9e51c8f910c5820b16",
       "pr": [],
       "net_diff_sha256": "a6737a226ca5558bb527a9bc6972864bdc66e438f6737583846b0c084fc241f5",
-      "decision": "adaptation-under-review",
-      "reason": "DeepSeek model sync preserves relay path in both protocols and strips only trailing /anthropic.",
+      "decision": "adapted",
+      "reason": "DeepSeek strips only the terminal Anthropic suffix and retains relay path prefixes.",
       "local_commit": "cb6bbff6e553b66e5a7e349cda76c28f2e43d760",
       "additional_commits": [],
       "evidence": [
         "README.md",
         "review259.md",
-        "deepseek-sync-41.log"
+        "deepseek-sync-41.log",
+        "quota-fast-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -5410,17 +5418,20 @@
       "source_sha": "a2288dbd452e0895239d941c795088864d044c9d",
       "pr": [],
       "net_diff_sha256": "09713da5d7a24b0a617eca89cf8cf427743cacadfafe0da8b1ef50031d06c026",
-      "decision": "adaptation-under-review",
-      "reason": "Pricing instant and Messages cache write buckets. Other protocol paths pending.",
+      "decision": "adapted",
+      "reason": "Free Fast reuses adopted response-model pricing and the original request time. Conflict retains baseline pricing.",
       "local_commit": "a890d08ebbc0ed4dd11dcecc28bd3daa24b03f30",
-      "additional_commits": [],
+      "additional_commits": [
+        "e60c37d5353dabb5c3593f5c9158c47f97515129"
+      ],
       "evidence": [
         "README.md",
         "review240.md",
-        "recover-59.log"
+        "recover-59.log",
+        "quota-fast-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -6167,30 +6178,36 @@
       "source_sha": "c54ebd4f124e88ece35dcc97cff9266ad4d61090",
       "pr": [],
       "net_diff_sha256": "7302f6944b01f30d65ec00648ca391948a02841379f66200366b13e0589e008e",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。本地按 limits.detail 和 usage 解析，需补新月度结构及消失窗口清空验证。",
+      "decision": "adapted",
+      "reason": "Kimi monthly quota, legacy compatibility and explicit removal of absent windows.",
       "local_commit": "b4675ae5d39036951cb77260ec3f30453bd73bff",
-      "additional_commits": [],
-      "evidence": [
-        "review216.md"
+      "additional_commits": [
+        "9039a56fca2fe0a53a6274ad0e542a19ffd99d88"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "evidence": [
+        "review216.md",
+        "quota-fast-proof.md"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "694d09379b24d93a4a57ad5dda1c0bf8d940707d",
       "pr": [],
       "net_diff_sha256": "905acc435ac9fe932422f5e34e59bbbffb5829671e4e3b66e60e85c9dd987508",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。本地按 limits.detail 和 usage 解析，需补新月度结构及消失窗口清空验证。",
+      "decision": "adapted",
+      "reason": "Reject malformed Kimi and Zhipu windows and retain last snapshot when all windows are invalid.",
       "local_commit": "b4675ae5d39036951cb77260ec3f30453bd73bff",
-      "additional_commits": [],
-      "evidence": [
-        "review216.md"
+      "additional_commits": [
+        "9039a56fca2fe0a53a6274ad0e542a19ffd99d88"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "evidence": [
+        "review216.md",
+        "quota-fast-proof.md"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -10089,15 +10106,17 @@
       "pr": [],
       "net_diff_sha256": "e65fffadcc5b7b89aac406ad6d10770bd7daae70582bb10a2ef8465377f993c6",
       "decision": "adaptation-under-review",
-      "reason": "Aggregate sync with open scope boundaries.",
+      "reason": "Group multiplier and RPM transaction tests passed. Other domains still under review.",
       "local_commit": "e7427852fd0531e69857b8f440ae2d3ead648267",
       "additional_commits": [
         "3950a7905b1b85388d5818bce44117568cdd0989",
-        "b3f796972e72536698c86ff87dd7d7155105e199"
+        "b3f796972e72536698c86ff87dd7d7155105e199",
+        "98d46eb85fc969fa8cd860f460416f2e7d8bc359"
       ],
       "evidence": [
         "README.md",
-        "review216.md"
+        "review216.md",
+        "rate-sync-proof.md"
       ],
       "diff_review_closed": false,
       "capability_complete": false
