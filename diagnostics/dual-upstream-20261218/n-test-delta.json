@@ -94,13 +94,6 @@
     "TestResolveBalanceTransitionUsesCommittedQuantizedDeduction",
     "TestCommittedThresholdCrossingAfterRecharge"
   ],
-  "backend/internal/application/billing/billing_cn_official_pricing_test.go": [
-    "TestCNOfficialFallbackPricing",
-    "TestMiniMaxM3OfficialTiers",
-    "TestDeepSeekPeakSkipsConfiguredHolidays",
-    "TestKimiK3OneHourCacheWriteRate",
-    "TestLegacyMarginalLongContextDoesNotStackCatalogLadder"
-  ],
   "backend/internal/application/billing/gemini_neon_pricing_test.go": [
     "TestDefaultPricingIncludesGeminiNeonOfficialRates"
   ],

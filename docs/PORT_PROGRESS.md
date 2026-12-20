@@ -1652,3 +1652,5 @@ ca92c75059、3e87e65643 已在本地 main。扩展旧调度器快照更新和槽
 a9b7b2befa 补充套餐授权、计价和推理映射回归，12 条 N 来源复验通过，剩余 499 条待审查。见[档位验收](../diagnostics/dual-upstream-20261218/tier-final-proof.md)。
 
 98d46eb85f、e60c37d535、395a19e3cd、9039a56fca 已在本地 main。补管理密钥权限校验和 Kimi 月度额度，复验分组事务、DeepSeek 模型发现与免费 Fast 分时结算。新增关闭 7 条来源，N 余 492 条待核。
+
+9285baeab4、debf7fa802 修正 DeepSeek 高峰价统计，新增按北京时间配置低谷日期，统一广场展示与计价。见[八条来源复验](../diagnostics/dual-upstream-20261218/cn-final-proof.md)，N 余 484 条待审查。
