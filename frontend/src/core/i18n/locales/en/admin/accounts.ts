@@ -1,3 +1,4 @@
+import inspectorMessages from './accounts.inspector'
 import setupMessages from './accounts.setup'
 import videoReadMessages from './accounts.video-read'
 import ollamaCloud from './accounts.ollama-cloud'
@@ -158,6 +159,7 @@ export default {
       refreshCookie: 'Refresh Cookie',
       testAccount: 'Test Account',
       searchAccounts: 'Search accounts...',
+      ...inspectorMessages,
       moreFilters: 'More filters',
       moreFiltersActive: 'More filters ({count} active)',
       notes: 'Notes',

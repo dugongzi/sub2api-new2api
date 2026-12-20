@@ -325,8 +325,8 @@ describe('admin AccountsView scheduler score column', () => {
       pages: 1
     })
 
-    await wrapper.find('button[title="admin.accounts.moreActions"]').trigger('click')
-    const hourlyToggle = Array.from(document.body.querySelectorAll<HTMLButtonElement>('button')).find(button =>
+    await wrapper.get('[data-test="view-settings-trigger"]').trigger('click')
+    const hourlyToggle = Array.from(wrapper.element.querySelectorAll<HTMLButtonElement>('button')).find(button =>
       button.textContent?.includes('admin.accounts.columns.hourlyUsage')
     )
     expect(hourlyToggle).toBeDefined()

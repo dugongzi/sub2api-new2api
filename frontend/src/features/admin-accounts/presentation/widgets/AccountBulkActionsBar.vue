@@ -1,5 +1,11 @@
 <template>
-  <div class="mb-4 flex items-center justify-between rounded-lg bg-primary-50 p-3 dark:bg-primary-900/20">
+  <div
+    :data-test="selectedIds.length ? 'account-bulk-actions-dock' : undefined"
+    class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-primary-50 p-3 dark:bg-dark-800"
+    :class="selectedIds.length
+      ? 'fixed bottom-4 left-1/2 z-40 max-h-[40vh] w-[calc(100vw-2rem)] max-w-5xl -translate-x-1/2 overflow-auto border border-primary-200 shadow-xl dark:border-dark-600'
+      : 'mb-3'"
+  >
     <div class="flex flex-wrap items-center gap-2">
       <span v-if="allResultsSelected" class="text-sm font-medium text-primary-900 dark:text-primary-100">
         {{ t('admin.accounts.bulkActions.selectedAll', { count: selectedIds.length }) }}

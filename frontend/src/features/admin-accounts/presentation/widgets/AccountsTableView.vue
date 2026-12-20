@@ -1,6 +1,13 @@
 <template>
     <TablePageLayout>
       <template #filters>
+        <AccountStatusSummaryBar
+          v-if="statusSummary || statusSummaryLoading"
+          :summary="statusSummary"
+          :active-status="String(params.status || '')"
+          :loading="statusSummaryLoading"
+          @select="selectAccountStatus"
+        />
         <div class="flex flex-wrap-reverse items-start justify-between gap-3">
           <AccountTableFilters
             v-model:searchQuery="params.search"
@@ -16,6 +23,18 @@
             @create="showCreate = true"
           >
             <template #after>
+              <AccountViewSettingsPopover
+                :show="showViewSettings"
+                :density="rowDensity"
+                :active-preset="activeViewPreset"
+                :toggleable-columns="toggleableColumns"
+                :is-column-visible="isColumnVisible"
+                @toggle="showViewSettings = !showViewSettings"
+                @apply-preset="applyViewPreset"
+                @update:density="setRowDensity"
+                @toggle-column="toggleColumn"
+                @reset="resetColumnPreferences"
+              />
               <!-- Auto Refresh Dropdown -->
               <div class="relative" ref="autoRefreshDropdownRef">
                 <button
@@ -133,26 +152,6 @@
                         <span class="flex-1 text-left">{{ t('admin.tlsFingerprintProfiles.title') }}</span>
                       </button>
 
-                      <div class="my-2 border-t border-gray-100 dark:border-dark-700"></div>
-                      <div class="px-2 py-2">
-                        <div class="flex items-center justify-between gap-3">
-                          <span class="text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">
-                            {{ t('admin.accounts.viewColumns') }}
-                          </span>
-                          <Icon name="grid" size="sm" class="text-gray-400" />
-                        </div>
-                      </div>
-                      <div class="grid grid-cols-1 gap-1">
-                        <button
-                          v-for="col in toggleableColumns"
-                          :key="col.key"
-                          @click="toggleColumn(col.key)"
-                          class="flex w-full items-center justify-between rounded-md px-3 py-2 text-sm text-gray-700 transition-colors hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-dark-700"
-                        >
-                          <span class="truncate">{{ col.label }}</span>
-                          <Icon v-if="isColumnVisible(col.key)" name="check" size="sm" class="text-primary-500" />
-                        </button>
-                      </div>
                     </div>
                   </div>
                 </Teleport>
@@ -201,19 +200,22 @@
           @select-all-results="handleSelectAllResults"
           @toggle-schedulable="handleBulkToggleSchedulable"
         />
-        <div ref="accountTableRef" class="flex min-h-0 flex-1 flex-col overflow-hidden" :aria-busy="loading" :inert="loading && accounts.length > 0">
+        <div ref="accountTableRef" @click.capture="rememberRowTarget" class="flex min-h-0 flex-1 flex-col overflow-hidden" :aria-busy="loading" :inert="loading && accounts.length > 0">
         <DataTable
           ref="dataTableRef"
           :columns="cols"
           :data="accounts"
           :loading="loading && accounts.length === 0"
           row-key="id"
+          :clickable-rows="true"
+          @row-click="handleRowClick"
           :server-side-sort="true"
           @sort="handleSort"
           default-sort-key="name"
           default-sort-order="asc"
           :sort-storage-key="ACCOUNT_SORT_STORAGE_KEY"
-          :estimate-row-height="156"
+          :estimate-row-height="estimateRowHeight"
+          :class="{ 'account-compact': rowDensity === 'compact' }"
           :overscan="5"
           :virtualize-threshold="50"
         >
@@ -252,6 +254,12 @@
                 </template>
               </HelpTooltip>
               <span v-else class="font-medium text-gray-900 dark:text-white">{{ value }}</span>
+              <button
+                type="button"
+                data-test="account-inspect"
+                class="self-start text-xs text-primary-600 hover:underline dark:text-primary-400"
+                @click.stop="inspectAccount(row)"
+              >{{ t('admin.accounts.inspector.openDetails') }}</button>
               <AccountGroupSyncAction :account="row" @updated="handleAccountUpdated" />
               <span
                 v-if="accountDisplayEmail(row)"
@@ -493,7 +501,32 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import AccountStatusSummaryBar from './AccountStatusSummaryBar.vue'
+import AccountViewSettingsPopover from './AccountViewSettingsPopover.vue'
+// DataTable emits the row only. Preserve links, controls and text selection inside cells.
+let interactiveClick = false
+function rememberRowTarget(event: MouseEvent) {
+  interactiveClick = event.target instanceof Element &&
+    !!event.target.closest('a,button,input,select,textarea,label,[role="button"],[role="switch"],[contenteditable="true"]')
+}
+function handleRowClick(row: Parameters<AccountTableViewContext['inspectAccount']>[0]) {
+  if (!interactiveClick && !window.getSelection()?.toString()) inspectAccount(row)
+}
+const showViewSettings = ref(false)
+function closeSettings(event: Event) {
+  if (event instanceof KeyboardEvent && event.key !== 'Escape') return
+  if (event instanceof MouseEvent && (event.target as Element)?.closest?.('[data-test="view-settings-popover"]')) return
+  showViewSettings.value = false
+}
+onMounted(() => {
+  document.addEventListener('click', closeSettings)
+  document.addEventListener('keydown', closeSettings)
+})
+onUnmounted(() => {
+  document.removeEventListener('click', closeSettings)
+  document.removeEventListener('keydown', closeSettings)
+})
 import type { AdminGroup } from '@/types'
 import { useI18n } from 'vue-i18n'
 import TablePageLayout from '@/common/widgets/layout/TablePageLayout.vue'
@@ -548,6 +581,8 @@ const {
   openExportDataDialogFromMenu,
   openErrorPassthrough,
   openTLSFingerprintProfiles,
+  inspectAccount, statusSummary, statusSummaryLoading, selectAccountStatus,
+  rowDensity, estimateRowHeight, activeViewPreset, applyViewPreset, setRowDensity, resetColumnPreferences,
   toggleableColumns,
   toggleColumn,
   isColumnVisible,
@@ -643,4 +678,8 @@ const groupsForRow = (ids?: number[]) => (ids ?? []).map(id => groupsById.value.
 .account-tools-menu-icon {
   @apply inline-flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md;
 }
+</style>
+
+<style scoped>
+.account-compact :deep(tbody td) { padding-block: 0.375rem; }
 </style>

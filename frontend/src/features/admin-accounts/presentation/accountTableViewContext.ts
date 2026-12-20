@@ -32,7 +32,14 @@ interface AccountToolsDropdownPosition {
   maxHeight: number
 }
 
-export interface AccountTableViewContext {
+type AccountPreferences = ReturnType<typeof import('./composables/useAccountColumnPreferences').useAccountColumnPreferences>
+type AccountKPI = ReturnType<typeof import('./composables/useAccountStatusSummary').useAccountStatusSummary>
+
+export interface AccountTableViewContext extends Pick<AccountPreferences,
+  'rowDensity' | 'estimateRowHeight' | 'activeViewPreset' | 'applyViewPreset' | 'setRowDensity' | 'resetColumnPreferences'>,
+  Pick<AccountKPI, 'statusSummary' | 'statusSummaryLoading'> {
+  inspectAccount: (account: Account) => void
+  selectAccountStatus: (status: string) => void
   params: AccountTableParams
   groups: Ref<AdminGroup[]>
   loading: Ref<boolean>

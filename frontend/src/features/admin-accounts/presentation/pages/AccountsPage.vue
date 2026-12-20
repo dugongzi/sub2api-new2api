@@ -1,6 +1,21 @@
 <template>
   <AppLayout>
     <AccountsTableView :context="accountTableViewContext" />
+    <AccountInspectorDrawer
+      :show="inspectorAccount !== null"
+      :account="inspectorAccount"
+      :presentation="accountTableViewContext"
+      :upstream="accountTableViewContext"
+      :row-actions="accountTableViewContext"
+      :is-blocked-by-modal="showTempUnsched"
+      @close="inspectorAccount = null"
+      @edit="inspectorAccount = null; handleEdit($event)"
+      @test="inspectorAccount = null; handleTest($event)"
+      @stats="inspectorAccount = null; handleViewStats($event)"
+      @refresh-token="inspectorAccount = null; handleRefresh($event)"
+      @recover-state="inspectorAccount = null; handleRecoverState($event)"
+      @delete="inspectorAccount = null; handleDelete($event)"
+    />
     <Teleport to="body">
       <AccountGroupCanvas v-if="showCanvas" ref="canvas" @close="showCanvas = false" @saved="reload" @create="kind => kind === 'account' ? showCreate = true : canvasGroups?.openCreate()" @edit="editCanvasNode" @more="(id, event) => openAccountDetail({ id }, account => openMenu(account, event))" />
     </Teleport>
@@ -86,6 +101,9 @@ import { buildGrokUsageRefreshKey, buildAccountUsageRefreshKey } from '@/core/ut
 import { getFloatingPanelPosition } from '@/core/utils/floatingPanel'
 import { useAccountsUpstreamBilling } from '@/features/admin-accounts/presentation/composables/useAccountsUpstreamBilling'
 import { useAccountTablePresentation } from '@/features/admin-accounts/presentation/composables/useAccountTablePresentation'
+import AccountInspectorDrawer from '../widgets/AccountInspectorDrawer.vue'
+import { useAccountRefreshPreferences } from '../composables/useAccountRefreshPreferences'
+import { useAccountStatusSummary } from '../composables/useAccountStatusSummary'
 import { useAccountColumnPreferences } from '@/features/admin-accounts/presentation/composables/useAccountColumnPreferences'
 import { provideAccountUsageCache } from '../composables/useAccountUsageCache'
 import { useAccountTodayStats } from '@/features/admin-accounts/presentation/composables/useAccountTodayStats'
@@ -274,6 +292,7 @@ const accountToolsDropdownStyle = computed(() => ({
   width: `${accountToolsDropdownPosition.width}px`
 }))
 const {
+  rowDensity, estimateRowHeight, activeViewPreset, applyViewPreset, setRowDensity, resetColumnPreferences,
   hiddenColumns,
   loadSavedColumns,
   toggleColumn,
@@ -291,10 +310,8 @@ const sortState = reactive<AccountSortState>(loadInitialAccountSortState())
 // Auto refresh settings
 const showAutoRefreshDropdown = ref(false)
 const autoRefreshDropdownRef = ref<HTMLElement | null>(null)
-const AUTO_REFRESH_STORAGE_KEY = 'account-auto-refresh'
-const autoRefreshIntervals = [5, 10, 15, 30] as const
-const autoRefreshEnabled = ref(false)
-const autoRefreshIntervalSeconds = ref<(typeof autoRefreshIntervals)[number]>(30)
+const { autoRefreshIntervals, autoRefreshEnabled, autoRefreshIntervalSeconds,
+  loadSavedAutoRefresh, saveAutoRefreshToStorage } = useAccountRefreshPreferences()
 const autoRefreshCountdown = ref(0)
 const autoRefreshETag = ref<string | null>(null)
 const autoRefreshFetching = ref(false)
@@ -313,35 +330,6 @@ const {
   getAccounts: () => accounts.value,
   shouldSkip: () => hiddenColumns.has('today_stats') && hiddenColumns.has('usage')
 })
-
-const loadSavedAutoRefresh = () => {
-  try {
-    const saved = localStorage.getItem(AUTO_REFRESH_STORAGE_KEY)
-    if (!saved) return
-    const parsed = JSON.parse(saved) as { enabled?: boolean; interval_seconds?: number }
-    autoRefreshEnabled.value = parsed.enabled === true
-    const interval = Number(parsed.interval_seconds)
-    if (autoRefreshIntervals.includes(interval as any)) {
-      autoRefreshIntervalSeconds.value = interval as any
-    }
-  } catch (e) {
-    console.error('Failed to load saved auto refresh settings:', e)
-  }
-}
-
-const saveAutoRefreshToStorage = () => {
-  try {
-    localStorage.setItem(
-      AUTO_REFRESH_STORAGE_KEY,
-      JSON.stringify({
-        enabled: autoRefreshEnabled.value,
-        interval_seconds: autoRefreshIntervalSeconds.value
-      })
-    )
-  } catch (e) {
-    console.error('Failed to save auto refresh settings:', e)
-  }
-}
 
 if (typeof window !== 'undefined') {
   loadSavedColumns()
@@ -375,6 +363,9 @@ const resetAutoRefreshCache = () => {
   upstreamBillingRateETag.value = null
 }
 
+const { statusSummary, statusSummaryLoading, refreshStatusSummary } = useAccountStatusSummary({
+  getParams: () => params
+})
 const {
   items: accounts,
   loading,
@@ -389,6 +380,7 @@ const {
   fetchFn: (page, pageSize, filters, options) => {
     // The debounced reload can start after a poll for the previous page.
     resetAutoRefreshCache()
+    void refreshStatusSummary()
     return accountQueries.list(page, pageSize, filters, options)
   },
   initialParams: {
@@ -559,6 +551,7 @@ watch(loading, (isLoading, wasLoading) => {
 
 const isAnyModalOpen = computed(() => {
   return (
+    inspectorAccount.value !== null ||
     showCreate.value ||
     showEdit.value ||
     showSync.value ||
@@ -664,6 +657,7 @@ const refreshAccountsIncrementally = async () => {
     if (generation !== listGeneration) return
     if (!result.notModified || result.etag) autoRefreshETag.value = result.etag
     if (!result.notModified && result.data) {
+      void refreshStatusSummary()
       pagination.total = result.data.total || 0
       pagination.pages = result.data.pages || 0
       mergeAccountsIncrementally(result.data.items || [])
@@ -893,6 +887,8 @@ const handleBulkRefreshToken = async () => {
 const updateSchedulableInList = (accountIds: number[], schedulable: boolean) => {
   if (accountIds.length === 0) return
   const idSet = new Set(accountIds)
+  if (inspectorAccount.value && idSet.has(inspectorAccount.value.id)) inspectorAccount.value.schedulable = schedulable
+  void refreshStatusSummary()
   accounts.value = accounts.value.map((account) => (idSet.has(account.id) ? { ...account, schedulable } : account))
 }
 const normalizeBulkSchedulableResult = (
@@ -1101,6 +1097,8 @@ const syncPaginationAfterLocalRemoval = () => {
 }
 
 const patchAccountInList = (updatedAccount: Account) => {
+  if (inspectorAccount.value?.id === updatedAccount.id) inspectorAccount.value = { ...inspectorAccount.value, ...updatedAccount }
+  void refreshStatusSummary()
   const index = accounts.value.findIndex(account => account.id === updatedAccount.id)
   if (index === -1) return
   resetAutoRefreshCache()
@@ -1374,7 +1372,17 @@ const handleTempUnschedReset = async (updated: Account) => {
   patchAccountInList(updated)
   enterAutoRefreshSilentWindow()
 }
+const inspectorAccount = ref<Account | null>(null)
+const inspectAccount = (account: AccountListItem) => openAccountDetail(account, detail => {
+  inspectorAccount.value = detail
+})
+const selectAccountStatus = (status: string) => {
+  params.status = status
+  debouncedReload()
+}
 const accountTableViewContext = {
+  inspectAccount, statusSummary, statusSummaryLoading, selectAccountStatus,
+  rowDensity, estimateRowHeight, activeViewPreset, applyViewPreset, setRowDensity, resetColumnPreferences,
   params,
   groups,
   loading,

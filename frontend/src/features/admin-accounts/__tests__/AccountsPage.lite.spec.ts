@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, flushPromises, shallowMount } from '@vue/test-utils'
+import AccountInspectorDrawer from '../presentation/widgets/AccountInspectorDrawer.vue'
 import AccountsPage from '../presentation/pages/AccountsPage.vue'
 import AccountsTableView from '../presentation/widgets/AccountsTableView.vue'
 import AccountActionMenu from '../presentation/widgets/AccountActionMenu.vue'
@@ -14,7 +15,7 @@ import { safeLocalStorage } from '@/core/utils/safeStorage'
 import { loadInitialAccountFilterState, saveAccountFilterState } from '../presentation/accountFilterState'
 import { loadInitialAccountSortState } from '../presentation/accountSortState'
 
-const api = vi.hoisted(() => ({ list: vi.fn(), listWithEtag: vi.fn(), getById: vi.fn(), getAllWithCount: vi.fn(), showError: vi.fn() }))
+const api = vi.hoisted(() => ({ getStatusSummary: vi.fn(), list: vi.fn(), listWithEtag: vi.fn(), getById: vi.fn(), getAllWithCount: vi.fn(), showError: vi.fn() }))
 vi.mock('@/api/admin', () => ({ adminAPI: {} }))
 vi.mock('../data/datasources/adminAccountQueries', async importOriginal => ({
   ...await importOriginal<typeof import('../data/datasources/adminAccountQueries')>(), ...api,
@@ -302,4 +303,47 @@ describe('account list query changes', () => {
       [1, 20, null], [1, 20, 'v1'], [1, 20, 'v1'], [1, 20, null], [1, 50, null],
     ])
   })
+})
+
+it('hydrates only the last inspected lite row and reloads KPI filters without the selected status', async () => {
+  const pending = deferred<Account>()
+  api.getById.mockReturnValueOnce(pending.promise).mockResolvedValueOnce({ ...detail, id: 2 })
+  api.getStatusSummary.mockResolvedValue({ total: 12, active: 10 })
+  const view = mountPage()
+  await flushPromises()
+  const context = view.getComponent(AccountsTableView).props('context')
+  expect(context.statusSummary.value?.total).toBe(12)
+  context.inspectAccount(row)
+  context.inspectAccount({ ...row, id: 2 })
+  await flushPromises()
+  pending.resolve(detail)
+  await flushPromises()
+  expect(view.getComponent(AccountInspectorDrawer).props('account')?.id).toBe(2)
+  view.getComponent(AccountInspectorDrawer).vm.$emit('close')
+  context.params.search = '  alice  '
+  context.selectAccountStatus('error')
+  await context.handleManualRefresh()
+  await flushPromises()
+  expect(context.params.status).toBe('error')
+  expect(api.getStatusSummary).toHaveBeenLastCalledWith({ search: 'alice' })
+})
+
+it('keeps custom views, density and server-backed flags across remounts', async () => {
+  const view = mountPage()
+  await flushPromises()
+  const context = view.getComponent(AccountsTableView).props('context')
+  context.applyViewPreset('quota')
+  context.setRowDensity('compact')
+  await flushPromises()
+  expect(context.params.include_hourly_usage).toBe('1')
+  expect(context.activeViewPreset.value).toBe('quota')
+  context.toggleColumn('priority')
+  expect(context.activeViewPreset.value).toBe('custom')
+  view.unmount()
+  const restored = mountPage().getComponent(AccountsTableView).props('context')
+  expect(restored.rowDensity.value).toBe('compact')
+  expect(restored.isColumnVisible('priority')).toBe(true)
+  restored.resetColumnPreferences()
+  expect(restored.rowDensity.value).toBe('standard')
+  expect(restored.params.include_hourly_usage).toBe('0')
 })
