@@ -127,7 +127,7 @@ func inflightNoop() {}
 // 成功时把预留句柄挂到 c.Request 的 context 上：之后通过 submit*UsageRecordTask 提交的
 // 计费任务会接管一个引用，直到余额缓存实际扣减后才释放。返回的 done 必须 defer 调用
 // （停止续期并归还 handler 引用；没有提交计费任务时即刻释放）。
-// 开关关闭、订阅模式、Redis 故障时返回 no-op（fail-open）；无法定价时默认 fail-open，
+// 开关关闭、订阅模式、Redis 故障时返回 no-op（fail-open）；无法定价时先回退到 amount_usd，仍无金额且
 // 配置 fail_closed_on_unpriced=true 时返回 ErrInsufficientBalance。
 func reserveInflightBalance(
 	c *gin.Context,
@@ -165,8 +165,12 @@ func reserveInflightBalanceCtx(
 		return ctx, inflightNoop, nil
 	}
 	estimate, priced := estimator.EstimateInflightReservation(ctx, apiKey, req)
-	if !priced && billing.InflightReservationFailClosedOnUnpriced() {
-		return ctx, inflightNoop, service.ErrInsufficientBalance
+	if !priced {
+		var err error
+		estimate, err = billing.UnpricedInflightAmount()
+		if err != nil {
+			return ctx, inflightNoop, err
+		}
 	}
 	if estimate <= 0 {
 		return ctx, inflightNoop, nil

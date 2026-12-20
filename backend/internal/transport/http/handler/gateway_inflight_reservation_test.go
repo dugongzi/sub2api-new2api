@@ -170,3 +170,29 @@ func TestInflightReservationCanceledHandlerKeepsOutstandingUsage(t *testing.T) {
 	release()
 	require.Zero(t, cache.count())
 }
+
+func TestReserveInflightBalanceModes(t *testing.T) {
+	cache := newHandlerInflightCache(10)
+	cfg := &config.Config{}
+	cfg.Billing.InflightReservation = config.InflightReservationConfig{
+		Enabled: true, Mode: "model", AmountUSD: 3, MaxReservationUSD: 2, TTLSeconds: 60,
+	}
+	billing := service.NewBillingCacheService(cache, nil, nil, nil, nil, nil, cfg, nil)
+	t.Cleanup(billing.Stop)
+	key := &service.APIKey{User: &service.User{ID: 1}}
+	for _, strict := range []bool{false, true} {
+		cfg.Billing.InflightReservation.FailClosedOnUnpriced = strict
+		for _, tc := range []struct {
+			priced bool
+			cost   float64
+			want   float64
+		}{{false, 0, 2}, {true, 0, 0}, {true, 1, 1}} {
+			est := &countingEstimator{priced: tc.priced, cost: tc.cost}
+			ctx, done, err := reserveInflightBalanceCtx(t.Context(), billing, est, key, nil, tokenInflightEstimate("m", nil))
+			require.NoError(t, err)
+			require.Equal(t, tc.want, service.InflightReservationFromContext(ctx).Amount())
+			done()
+			require.Zero(t, cache.count())
+		}
+	}
+}

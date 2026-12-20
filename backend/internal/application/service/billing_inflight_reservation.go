@@ -246,10 +246,20 @@ func (s *BillingCacheService) InflightReservationEnabled() bool {
 	return ok
 }
 
-// InflightReservationFailClosedOnUnpriced 无法估算费用时是否拒绝请求（默认 false = fail-open）。
-func (s *BillingCacheService) InflightReservationFailClosedOnUnpriced() bool {
-	cfg, ok := s.inflightReservationConfig()
-	return ok && cfg.FailClosedOnUnpriced
+// UnpricedInflightAmount applies the configured fallback only after an
+// estimate failed. A known zero price must remain free.
+func (s *BillingCacheService) UnpricedInflightAmount() (float64, error) {
+	cfg, enabled := s.inflightReservationConfig()
+	if !enabled {
+		return 0, nil
+	}
+	if cfg.AmountUSD > 0 {
+		return cfg.AmountUSD, nil
+	}
+	if cfg.FailClosedOnUnpriced {
+		return 0, ErrInsufficientBalance
+	}
+	return 0, nil
 }
 
 // ReserveInflightBalance 简化封装：返回释放函数，不续期、不做计费交接（预留最长存活 TTL）。
