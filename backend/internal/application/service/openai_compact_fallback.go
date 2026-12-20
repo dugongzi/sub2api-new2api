@@ -6,6 +6,7 @@ package service
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -31,7 +32,8 @@ func (e *openAICompactFallbackSignal) Error() string {
 
 func asOpenAICompactFallbackSignal(err error) (*openAICompactFallbackSignal, bool) {
 	var signal *openAICompactFallbackSignal
-	return signal, errors.As(err, &signal) && signal != nil
+	ok := errors.As(err, &signal)
+	return signal, ok && signal != nil
 }
 
 func isExplicitOpenAICompactContext(c *gin.Context) bool {
@@ -39,8 +41,14 @@ func isExplicitOpenAICompactContext(c *gin.Context) bool {
 }
 
 func newOpenAICompactFallbackSignal(c *gin.Context, payload []byte, message string) error {
-	if !isExplicitOpenAICompactContext(c) ||
-		!isOpenAICompactModelFailure(http.StatusBadRequest, message, payload) {
+	if !isExplicitOpenAICompactContext(c) {
+		return nil
+	}
+	status := openAIStreamUpstreamErrorStatus(payload)
+	if status == 0 {
+		status = http.StatusBadRequest
+	}
+	if !isOpenAICompactModelFailure(status, message, payload) || openAIResponseFailureReportsUsage(payload) || openAIJSONFailureHasSemanticOutput(payload) {
 		return nil
 	}
 	return &openAICompactFallbackSignal{
@@ -50,7 +58,7 @@ func newOpenAICompactFallbackSignal(c *gin.Context, payload []byte, message stri
 }
 
 func isExplicitOpenAICompactRequest(c *gin.Context, body []byte) bool {
-	return isOpenAIResponsesCompactPath(c) || HasCompactionTriggerInInput(body)
+	return isExplicitOpenAICompactContext(c) || HasCompactionTriggerInInput(body)
 }
 
 // resolveOpenAICompactFallbackModel prefers the account's compact-only rule
@@ -103,10 +111,16 @@ func accountServesGlobalOpenAICompactModel(account *Account, model string) bool 
 }
 
 func isOpenAICompactModelFailure(statusCode int, upstreamMsg string, upstreamBody []byte) bool {
+	if statusCode != http.StatusBadRequest && statusCode != http.StatusNotFound && statusCode != http.StatusRequestEntityTooLarge {
+		return false
+	}
+	if _, policy := openAIUpstreamPolicyErrorDetails(upstreamBody); policy {
+		return false
+	}
 	if isOpenAIContextWindowError(upstreamMsg, upstreamBody) {
 		return true
 	}
-	if statusCode != http.StatusBadRequest && statusCode != http.StatusNotFound {
+	if statusCode == http.StatusRequestEntityTooLarge {
 		return false
 	}
 
@@ -120,7 +134,7 @@ func isOpenAICompactModelFailure(statusCode int, upstreamMsg string, upstreamBod
 	for _, value := range values {
 		value = strings.ToLower(strings.TrimSpace(value))
 		switch value {
-		case "model_not_found", "model_not_available", "unsupported_model", "invalid_model":
+		case "model_not_found", "model_not_available", "model_not_supported", "unsupported_model", "invalid_model":
 			return true
 		}
 		if isExplicitOpenAIModelAvailabilityMessage(value) {
@@ -276,8 +290,10 @@ func (s *OpenAIGatewayService) prepareOpenAICompactFallbackRetry(
 	upstreamBody []byte,
 	alreadyRetried bool,
 ) ([]byte, string, bool) {
-	if alreadyRetried || !isExplicitOpenAICompactRequest(c, currentBody) ||
-		!isOpenAICompactModelFailure(statusCode, upstreamMsg, upstreamBody) {
+	if alreadyRetried || (c != nil && c.Request != nil && c.Request.Context().Err() != nil) ||
+		openAIStreamClientOutputStarted(c, false) || !isExplicitOpenAICompactRequest(c, currentBody) ||
+		!isOpenAICompactModelFailure(statusCode, upstreamMsg, upstreamBody) ||
+		openAIResponseFailureReportsUsage(upstreamBody) || openAIJSONFailureHasSemanticOutput(upstreamBody) {
 		return currentBody, "", false
 	}
 	fallbackModel := s.resolveOpenAICompactFallbackModel(account, requestedModel)
@@ -291,6 +307,18 @@ func (s *OpenAIGatewayService) prepareOpenAICompactFallbackRetry(
 		return currentBody, "", false
 	}
 	if strings.EqualFold(strings.TrimSpace(gjson.GetBytes(retryBody, "model").String()), currentModel) {
+		return currentBody, "", false
+	}
+	ctx := context.Background()
+	if c != nil && c.Request != nil {
+		ctx = c.Request.Context()
+	}
+	retryBody, _, err = enforceOpenAIGPT63PersistentCeilingFromContext(ctx, account, fallbackModel, retryBody)
+	if err != nil {
+		return currentBody, "", false
+	}
+	retryBody, err = s.applyOpenAIFastPolicyToBody(ctx, account, fallbackModel, retryBody)
+	if err != nil {
 		return currentBody, "", false
 	}
 	return retryBody, fallbackModel, true

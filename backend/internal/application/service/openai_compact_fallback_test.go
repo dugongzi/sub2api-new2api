@@ -527,3 +527,49 @@ func TestOpenAIPassthroughCompactFallbackSecondStreamFailureUsesStandardErrorPat
 	require.Equal(t, proxy.URL(), upstream.lastProxyURL)
 	requireCompactEventsAttributedTo(t, events, proxy)
 }
+
+func TestCompactFallbackRejectsUnsafeReplay(t *testing.T) {
+	svc := &OpenAIGatewayService{cfg: &config.Config{Gateway: config.GatewayConfig{OpenAICompactModel: "gpt-5.4"}}}
+	c := newOpenAICompactFallbackTestContext(t, "/v1/responses")
+	request := []byte(`{"model":"gpt-5.5","input":[]}`)
+	require.NoError(t, newOpenAICompactFallbackSignal(c, []byte(`{"input":[{"type":"compaction_trigger"}],"error":{"code":"model_not_found"}}`), ""))
+	MarkOpenAINativeCompactionV2(c)
+	for _, tc := range []struct {
+		status  int
+		payload string
+		retry   bool
+	}{
+		{400, `{"error":{"code":"model_not_supported"}}`, true},
+		{413, `{"error":{"code":"context_length_exceeded"}}`, true},
+		{413, `{"error":{"code":"model_not_found"}}`, false},
+		{429, `{"error":{"code":"context_length_exceeded"}}`, false},
+		{400, `{"error":{"code":"invalid_model"},"usage":{"input_tokens":4}}`, false},
+		{400, `{"response":{"error":{"code":"invalid_model"},"output_text":"partial"}}`, false},
+	} {
+		got, _, retry := svc.prepareOpenAICompactFallbackRetry(c, nil, "gpt-5.5", request, tc.status, "", []byte(tc.payload), false)
+		require.Equal(t, tc.retry, retry, tc.payload)
+		if !retry {
+			require.Equal(t, request, got)
+		}
+	}
+}
+
+func TestCompactFallbackStopsOnCancelOrCommittedOutput(t *testing.T) {
+	svc := &OpenAIGatewayService{cfg: &config.Config{Gateway: config.GatewayConfig{OpenAICompactModel: "gpt-5.4"}}}
+	for _, cancelled := range []bool{true, false} {
+		c := newOpenAICompactFallbackTestContext(t, "/v1/responses/compact")
+		if cancelled {
+			ctx, cancel := context.WithCancel(c.Request.Context())
+			cancel()
+			c.Request = c.Request.WithContext(ctx)
+		} else {
+			_, err := c.Writer.WriteString("partial")
+			require.NoError(t, err)
+		}
+		body := []byte(`{"model":"gpt-5.5"}`)
+		got, model, retry := svc.prepareOpenAICompactFallbackRetry(c, nil, "gpt-5.5", body, 400, "model not found", nil, false)
+		require.False(t, retry)
+		require.Empty(t, model)
+		require.Equal(t, body, got)
+	}
+}
