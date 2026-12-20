@@ -13,70 +13,75 @@
       "source_sha": "f4b550f2e56253f839b51b1699ce2ff6cbe1061c",
       "pr": [],
       "net_diff_sha256": "028e0e0bd083591f0feca5b53ce594f7cdad15592f7a5085e8afe32815b5a310",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "shared/apicompat and shared/antigravity",
       "local_commit": "ee8b32dc7e62e80bf9c8ba979423976b1792a199",
       "evidence": [
-        "gateway-shared-race.log"
+        "gateway-shared-race.log",
+        "bridge-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "W",
       "source_sha": "f80c2771232b78cc1d67e9a8f5f9b5d8b79e3086",
       "pr": [],
       "net_diff_sha256": "795fd31453b6a5616f6e4e3c4f851c2c268e96ed199dca67230dabb25207baed",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "shared/apicompat and shared/antigravity",
       "local_commit": "ee8b32dc7e62e80bf9c8ba979423976b1792a199",
       "evidence": [
-        "gateway-shared-race.log"
+        "gateway-shared-race.log",
+        "scheduler-model-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "W",
       "source_sha": "47f4f412d9eb674f69bbb6b82bfc182f0123c201",
       "pr": [],
       "net_diff_sha256": "2d2e3dc159de42ebadb010d5d46998ced1b687d4f11c654e88a51a4a68dfaf45",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "shared/apicompat and shared/antigravity",
       "local_commit": "ee8b32dc7e62e80bf9c8ba979423976b1792a199",
       "evidence": [
-        "gateway-shared-race.log"
+        "gateway-shared-race.log",
+        "bridge-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "W",
       "source_sha": "826ff2a70b99dec2f59954d6e49eeb45ab96e0bd",
       "pr": [],
       "net_diff_sha256": "bb69f3604547df53801a15d4f66d0489f8ad725e57018b22b883df26ad58ff3e",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "shared/apicompat and shared/antigravity",
       "local_commit": "ee8b32dc7e62e80bf9c8ba979423976b1792a199",
       "evidence": [
-        "gateway-shared-race.log"
+        "gateway-shared-race.log",
+        "bridge-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "W",
       "source_sha": "d408be9436b43d524f39c877574e6f1d8ccc62ee",
       "pr": [],
       "net_diff_sha256": "9df7aa096cd8161a34d0957347442821c66c29dfaeaaa486b90adca7e77aa934",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "provider validation, rate limits and model discovery",
       "local_commit": "641d800587aa6b3633e359adecdec2f3c7b5bd58",
       "evidence": [
-        "remaining-5.log"
+        "remaining-5.log",
+        "provider-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "W",
@@ -98,16 +103,17 @@
       "source_sha": "cb6bbc2d2de701b6a837d274e88b7a760553e35e",
       "pr": [],
       "net_diff_sha256": "3faab7ba2696de5603ecba85e1a67694a8b627c919fde1f5186d00e18003a4b7",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "provider validation, rate limits and model discovery",
       "local_commit": "641d800587aa6b3633e359adecdec2f3c7b5bd58",
       "evidence": [
         "remaining-5.log",
         "w-model-proof.md",
-        "unit-proof-163.log"
+        "unit-proof-163.log",
+        "scheduler-model-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false,
+      "diff_review_closed": true,
+      "capability_complete": true,
       "additional_commits": [
         "be625fa240a8296a4255b9ceedcd03b3dad638f8"
       ]
@@ -131,42 +137,45 @@
       "source_sha": "c4032085a85fe1550c45473c0761ea88ce549591",
       "pr": [],
       "net_diff_sha256": "e52b5e04a24f2eb9e507e27c5273ff78b9332821d70bac83f39849e4f772246d",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "provider validation, rate limits and model discovery",
       "local_commit": "641d800587aa6b3633e359adecdec2f3c7b5bd58",
       "evidence": [
-        "remaining-5.log"
+        "remaining-5.log",
+        "scheduler-model-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "W",
       "source_sha": "8a837060ccfdf21e35ec2f43b826044fef83d302",
       "pr": [],
       "net_diff_sha256": "9978a649780c9e2d80f3e461c4fffb4243f780e5a8ffef262b5dc2f6d7babb9e",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "provider validation, rate limits and model discovery",
       "local_commit": "641d800587aa6b3633e359adecdec2f3c7b5bd58",
       "evidence": [
-        "remaining-5.log"
+        "remaining-5.log",
+        "scheduler-model-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "W",
       "source_sha": "328009bd1c12edca3c139d934693e8f138d87000",
       "pr": [],
       "net_diff_sha256": "57a2fcae0f173b54235a838b93fc580d3a991d397fbe04f4548449164d655512",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "provider validation, rate limits and model discovery",
       "local_commit": "641d800587aa6b3633e359adecdec2f3c7b5bd58",
       "evidence": [
-        "remaining-5.log"
+        "remaining-5.log",
+        "scheduler-model-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "W",
@@ -188,14 +197,18 @@
       "source_sha": "6becd15b920307789d0f14b5af3247577f1f902d",
       "pr": [],
       "net_diff_sha256": "bfe5bea94836147d7a8554f5136c7c7998fc38f0f0861c62124871e9af8e1e38",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "provider validation, rate limits and model discovery",
       "local_commit": "641d800587aa6b3633e359adecdec2f3c7b5bd58",
       "evidence": [
-        "remaining-5.log"
+        "remaining-5.log",
+        "provider-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true,
+      "additional_commits": [
+        "3e87e65643c6ce86f0deab1c32d86f9042d7abf2"
+      ]
     },
     {
       "source": "W",
@@ -217,44 +230,47 @@
       "source_sha": "e1638c0b19a08f70095fa4deb4b620b61314224a",
       "pr": [],
       "net_diff_sha256": "44eb543558b26232daa3f5e232bcaba681de3c928c17afa42d82d9e4a52b5974",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "provider validation, rate limits and model discovery",
       "local_commit": "641d800587aa6b3633e359adecdec2f3c7b5bd58",
       "evidence": [
-        "remaining-5.log"
+        "remaining-5.log",
+        "provider-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "W",
       "source_sha": "b3cdc293f60f47ab3b1c658146c521ec72068c51",
       "pr": [],
       "net_diff_sha256": "9daa159ed87629056c9c0e4579d92ff36df342bd337ff8bc2a2859cce8262cb2",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "provider validation, rate limits and model discovery",
       "local_commit": "641d800587aa6b3633e359adecdec2f3c7b5bd58",
       "evidence": [
-        "remaining-5.log"
+        "remaining-5.log",
+        "scheduler-model-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "W",
       "source_sha": "d1c127daec030e6acfac74eb755b93abfb268bb5",
       "pr": [],
       "net_diff_sha256": "b04b95fe59a88674d218015a5ac767efcd826a2af4bc260652226c2543d18c55",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "model catalog and Claude session isolation",
       "local_commit": "4bfe0aa8f4e72dcd2976ae8fe2541f4f3cc1816c",
       "evidence": [
         "unit-full-7.log",
         "w-model-proof.md",
-        "unit-proof-163.log"
+        "unit-proof-163.log",
+        "scheduler-model-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false,
+      "diff_review_closed": true,
+      "capability_complete": true,
       "additional_commits": [
         "be625fa240a8296a4255b9ceedcd03b3dad638f8"
       ]
@@ -264,44 +280,47 @@
       "source_sha": "3804ed8dfd0fe0213425dd8b9171cd327f7153a8",
       "pr": [],
       "net_diff_sha256": "0cae9e37519a75dbd84d6ca1530c6c082416607b9f8fd88ea24f098b6d887e63",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "model catalog and Claude session isolation",
       "local_commit": "4bfe0aa8f4e72dcd2976ae8fe2541f4f3cc1816c",
       "evidence": [
-        "unit-full-7.log"
+        "unit-full-7.log",
+        "scheduler-model-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "W",
       "source_sha": "729156503a54f4b3f71aaa7c0126e4efd0ca2bf7",
       "pr": [],
       "net_diff_sha256": "3c7c409aa143ffc48a7099fa8686b52240b97da2f2cc454ab3ae6e6e054a8d36",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "model catalog and Claude session isolation",
       "local_commit": "4bfe0aa8f4e72dcd2976ae8fe2541f4f3cc1816c",
       "evidence": [
-        "unit-full-7.log"
+        "unit-full-7.log",
+        "scheduler-model-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "W",
       "source_sha": "6cd4d77e692fe564ca18c14a04b04416b94a2e73",
       "pr": [],
       "net_diff_sha256": "8e3ad97427089dba31e6ac09bb2b09d0fe1a268a99d8a305eb4f141e48324781",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "model catalog and Claude session isolation",
       "local_commit": "4bfe0aa8f4e72dcd2976ae8fe2541f4f3cc1816c",
       "evidence": [
         "unit-full-7.log",
         "w-model-proof.md",
-        "unit-proof-163.log"
+        "unit-proof-163.log",
+        "scheduler-model-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false,
+      "diff_review_closed": true,
+      "capability_complete": true,
       "additional_commits": [
         "be625fa240a8296a4255b9ceedcd03b3dad638f8"
       ]
@@ -311,16 +330,17 @@
       "source_sha": "20d35cb53f480c704ec8c5808b8f1033cc2a2edb",
       "pr": [],
       "net_diff_sha256": "0be4a18ec17e085674cf2f858f7f4bdec1b1a6c5708fcb715a4cef20bf51b2f5",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "model catalog and Claude session isolation",
       "local_commit": "4bfe0aa8f4e72dcd2976ae8fe2541f4f3cc1816c",
       "evidence": [
         "unit-full-7.log",
         "w-model-proof.md",
-        "unit-proof-163.log"
+        "unit-proof-163.log",
+        "scheduler-model-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false,
+      "diff_review_closed": true,
+      "capability_complete": true,
       "additional_commits": [
         "be625fa240a8296a4255b9ceedcd03b3dad638f8"
       ]
@@ -710,70 +730,81 @@
       "source_sha": "313fd60fa867259fe9b6f520137c62af6141a16b",
       "pr": [],
       "net_diff_sha256": "cf0a7d60a87a9104c1f2dda31453f73933d337ed44a8782cc6abd7ff1df15cfe",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "final sticky snapshot and transport eligibility",
       "local_commit": "727115333afd22cde0a355ab488950c5e065dca9",
       "evidence": [
-        "sticky-1.log"
+        "sticky-1.log",
+        "scheduler-model-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true,
+      "additional_commits": [
+        "ca92c75059ce646fcc5e4f835428435af92cecfd"
+      ]
     },
     {
       "source": "W",
       "source_sha": "b13c8634d8fe4b173e317aad56f7d3d7006fcf56",
       "pr": [],
       "net_diff_sha256": "8d0e62b722ee4afe459356aa0e868fd054cef7ee5712792a0a9a5c305b1b6d5a",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "final sticky snapshot and transport eligibility",
       "local_commit": "727115333afd22cde0a355ab488950c5e065dca9",
       "evidence": [
-        "sticky-1.log"
+        "sticky-1.log",
+        "scheduler-model-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true,
+      "additional_commits": [
+        "ca92c75059ce646fcc5e4f835428435af92cecfd"
+      ]
     },
     {
       "source": "W",
       "source_sha": "96524c6aa36067654fb53540e1ddefbf2efe9572",
       "pr": [],
       "net_diff_sha256": "bea7fe620686a5a5c637161c70aa3a60b7aff4d6c1dacc2a5b018668d78126c0",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "tool IDs and in-band failure handling",
       "local_commit": "228932dd5265055de4b2cfd5e74560e1adb917a8",
       "evidence": [
-        "ids-2.log"
+        "ids-2.log",
+        "scheduler-model-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "W",
       "source_sha": "74d0e9f5f92941b7190198aa0181a35ba744255b",
       "pr": [],
       "net_diff_sha256": "143fe532a239fe54376468bbb0f5d2563bae3440cf28dbed2ce0a90d00efeddb",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "tool IDs and in-band failure handling",
       "local_commit": "228932dd5265055de4b2cfd5e74560e1adb917a8",
       "evidence": [
-        "ids-2.log"
+        "ids-2.log",
+        "scheduler-model-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "W",
       "source_sha": "3c7625de071ece2c83993883afb7e37f947b2af4",
       "pr": [],
       "net_diff_sha256": "8c7475c5f6450aa973fdc7301b195e7ff522d761eedacf1603f6b018abb37120",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "compaction TTL",
       "local_commit": "64295f9fc094cb7c02f0014b05f62e4adc9eb612",
       "evidence": [
-        "security-1.log"
+        "security-1.log",
+        "scheduler-model-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "W",

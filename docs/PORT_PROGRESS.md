@@ -1636,3 +1636,5 @@ Local start `9ef4a3ff1`, upstream range `874e1b337..b0d971761`. The first-parent
 71a3953ea3 增加断连后异步结算预留及媒体查询回归。入口和配置专项 15 项通过，详见[在途预留验证](../diagnostics/dual-upstream-20261218/inflight-proof.md)。
 
 dcafa257b3、7c7700b1e3、03afe4d6ac 已提交到本地 main。修复混用 TTL 时长预留过早失效、未定价备用金额遗漏、用量清理筛选与密钥页面延迟提示。额度、用量及余额预留共闭合八笔来源，剩余 597 条审查中。
+
+ca92c75059、3e87e65643 已在本地 main。扩展旧调度器快照更新和槽位释放验证，收紧 Cline 补充查询主机条件。闭合 22 条 W 来源，剩余 575 条审查中。见[调度与模型复验](../diagnostics/dual-upstream-20261218/scheduler-model-proof.md)。
