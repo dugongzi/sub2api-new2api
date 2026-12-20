@@ -4,6 +4,8 @@
 
 OpenAI 渠道的视频读取桥接采用继承、开启、关闭三态。`presentation/channelFormCodec.ts` 读取旧布尔配置和平台映射，保存时保留其他平台的覆盖值。
 
+Token 定价区间不含下界、包含上界。区间外先用显式默认价，未配置时沿用基础价。分时倍率作用于本次费用。图片价留空时，默认将输出按零计价、输入按文本输入价计费。启用 `inherit_catalog_image_prices` 后，默认价和区间价中留空的图片价格都沿用目录价。
+
 ## 代码边界
 
 - `presentation/pages/ChannelsPage.vue`：路由页状态、列表请求、对话框编排、校验、账号搜索和生命周期。

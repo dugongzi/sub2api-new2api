@@ -63,7 +63,8 @@ JSON 或终止 SSE 事件附带实际 `service_tier` 时，以该值结算并记
 - `backend/internal/shared/openai/constants.go`：`/models` 默认目录
 - `backend/internal/application/service/openai_model_alias.go`：GPT-6 别名归一化和未知模型拒绝
 - `backend/internal/application/service/openai_codex_transform.go`：Codex 模型映射
-- `backend/internal/application/service/openai_codex_models_service.go`：图片输入/Fast 能力补全
+- `backend/internal/application/service/openai_codex_models_service.go`：图片输入与 Fast 能力补全，存在 Ultrafast 价卡时声明对应档位
+- `backend/internal/application/service/openai_routing_hint.go` 保留 Codex 的 `priority`、`flex` 和 `ultrafast` 路由提示
 - `backend/internal/application/service/billing_service.go`：统一计费静态兜底
 - `backend/internal/application/service/billing_openai_ultrafast.go`：模型专属 Ultrafast 倍率
 - `backend/internal/application/service/pricing_service.go`：动态目录缺失时的静态兜底
