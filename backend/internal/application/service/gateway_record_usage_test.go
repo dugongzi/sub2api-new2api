@@ -351,6 +351,8 @@ func TestGatewayServiceRecordUsage_PeakRateAffectsTokenModeImageOutputTokens(t *
 	svc.resolver = newOpenAITokenImageChannelPricingResolverForTest(t, groupID, "gemini-image")
 
 	err := svc.RecordUsage(context.Background(), &RecordUsageInput{
+		// The peak window excludes 23:59.
+		PricingAt: time.Date(2026, time.January, 15, 12, 0, 0, 0, time.UTC),
 		Result: &ForwardResult{
 			RequestID:  "gateway_peak_image_tokens",
 			Model:      "gemini-image",
