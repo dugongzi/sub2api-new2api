@@ -266,6 +266,19 @@ func TestBillingCacheService_CheckRPM_SnapshotConfirmedNoOverrideSkipsLookup(t *
 	require.EqualValues(t, 0, atomic.LoadInt32(&repo.calls), "snapshot 已确认无 override 时不应查 DB")
 }
 
+func TestBillingCacheService_CheckRPM_UnscopedOverrideCannotExemptGroup(t *testing.T) {
+	for _, id := range []int64{0, 10} {
+		exempt := 0
+		cache := &userRPMCacheStub{userGroupCounts: []int{6}}
+		repo := &rpmOverrideRepoStub{}
+		svc := newBillingServiceForRPM(t, cache, repo)
+		user := &User{ID: 1, UserGroupRPMOverrideGroupID: id, UserGroupRPMOverride: &exempt}
+		group := &Group{ID: 11, RPMLimit: 5}
+		require.ErrorIs(t, svc.checkRPM(context.Background(), user, group), ErrGroupRPMExceeded)
+		require.EqualValues(t, 1, atomic.LoadInt32(&repo.calls))
+	}
+}
+
 func TestBillingCacheService_CheckRPM_SnapshotForAnotherGroupStillLooksUp(t *testing.T) {
 	override := 0
 	cache := &userRPMCacheStub{}
