@@ -135,3 +135,25 @@ func TestPlazaEstimateUnitModes(t *testing.T) {
 		})
 	}
 }
+
+func TestPlazaDeepSeekOfficialTimePricing(t *testing.T) {
+	const model = "deepseek-v4-pro"
+	prices := newStubPricingServiceFromMap(map[string]*LiteLLMModelPricing{model: {InputCostPerToken: 2e-6, OutputCostPerToken: 8e-6}})
+	svc := newPlazaChannelService(nil, nil, prices)
+	group := &Group{ID: 1, Platform: PlatformOpenAI, RateMultiplier: 1}
+	resolver := NewModelPricingResolver(svc, svc.billingService)
+	off, err := svc.plazaTokenSchedule(context.Background(), resolver, model, group, group.Platform)
+	require.NoError(t, err)
+	require.Nil(t, off.TimePricing)
+	group.DeepSeekPeakPricingEnabled = true
+	on, err := svc.plazaTokenSchedule(context.Background(), resolver, model, group, group.Platform)
+	require.NoError(t, err)
+	require.Equal(t, off.Tiers, on.Tiers)
+	require.NotNil(t, on.TimePricing)
+	require.True(t, on.TimePricing.WeekdaysOnly)
+	require.Equal(t, "Asia/Shanghai", on.TimePricing.Timezone)
+	require.Equal(t, []TimePricingPeriod{
+		{StartTime: "09:00", EndTime: "12:00", Multiplier: 2},
+		{StartTime: "14:00", EndTime: "18:00", Multiplier: 2},
+	}, on.TimePricing.Periods)
+}

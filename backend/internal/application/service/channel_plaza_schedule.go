@@ -42,6 +42,23 @@ func (s *ChannelService) plazaTokenSchedule(ctx context.Context, resolver *Model
 			has1h = has1h || card.CacheWrite1hPrice != nil
 		}
 	}
+	schedule := resolvedTimePricingSchedule(resolved)
+	if group != nil && group.DeepSeekPeakPricingEnabled && isDeepSeekModel(model) &&
+		(resolved.Source == PricingSourceLiteLLM || resolved.Source == PricingSourceFallback) &&
+		resolved.BasePricing != nil && resolved.BasePricing.priceOverrides == (tokenPriceOverrides{}) {
+		// Probe the base price independently of the current clock. The UI
+		// applies the advertised schedule once, just as billing does.
+		standard := *resolved
+		standard.deepSeekPeakPricingDisabled = true
+		resolved = &standard
+		schedule = &TimePricingSchedule{
+			Timezone: "Asia/Shanghai", WeekdaysOnly: true,
+			Periods: []TimePricingPeriod{
+				{StartTime: "09:00", EndTime: "12:00", Multiplier: 2},
+				{StartTime: "14:00", EndTime: "18:00", Multiplier: 2},
+			},
+		}
+	}
 	req := TokenCostRequest{Ctx: ctx, Model: model, Group: group, RateMultiplier: 1, Resolver: resolver, Resolved: resolved}
 	probe := func(tokens UsageTokens) (*CostBreakdown, error) {
 		req.Tokens = tokens
@@ -62,5 +79,5 @@ func (s *ChannelService) plazaTokenSchedule(ctx context.Context, resolver *Model
 	}
 	tiers = mergeEqualContextTiers(tiers)
 	applyContextTierLabels(tiers, plan)
-	return &ContextPricingSchedule{Basis: ContextPricingBasisWholeRequest, Tiers: tiers, TimePricing: resolvedTimePricingSchedule(resolved)}, nil
+	return &ContextPricingSchedule{Basis: ContextPricingBasisWholeRequest, Tiers: tiers, TimePricing: schedule}, nil
 }
