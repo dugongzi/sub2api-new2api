@@ -4976,6 +4976,9 @@ func TestOpenAIGatewayService_ProxyResponsesWebSocketFromClient_CapturesRequeste
 	serverErrCh := make(chan error, 1)
 	hooks := &OpenAIWSIngressHooks{
 		MaxReasoningEffort: "medium",
+		ReasoningEffortMappings: []ReasoningEffortMapping{
+			{Model: "gpt-5.1", MatchType: "exact", From: "low", To: "medium"},
+		},
 		AfterTurn: func(_ int, result *OpenAIForwardResult, turnErr error) {
 			if turnErr != nil || result == nil {
 				return
@@ -5037,7 +5040,7 @@ func TestOpenAIGatewayService_ProxyResponsesWebSocketFromClient_CapturesRequeste
 	writeMessage(`{"type":"response.create","model":"gpt-5.1","stream":false,"reasoning":{"effort":"max"},"input":[{"type":"message","role":"user","content":"first"}]}`)
 	require.Equal(t, "response.completed", gjson.GetBytes(readMessage(), "type").String())
 
-	writeMessage(`{"type":"response.create","model":"gpt-5.1","stream":false,"previous_response_id":"resp_effort_1","reasoning":{"effort":"low"},"input":[{"type":"message","role":"user","content":"second"}]}`)
+	writeMessage(`{"type":"response.create","stream":false,"previous_response_id":"resp_effort_1","reasoning":{"effort":"low"},"input":[{"type":"message","role":"user","content":"second"}]}`)
 	require.Equal(t, "response.completed", gjson.GetBytes(readMessage(), "type").String())
 
 	_ = clientConn.Close(coderws.StatusNormalClosure, "done")
@@ -5054,9 +5057,9 @@ func TestOpenAIGatewayService_ProxyResponsesWebSocketFromClient_CapturesRequeste
 	require.Equal(t, "low", requestedEfforts[1], "次轮不得继承首轮的 requested")
 
 	require.Len(t, upstreamConn.writes, 2)
-	// 组策略是上限语义：max 被压到 medium，low 本就在上限内保持不变。
+	// 首轮受上限约束，次轮使用继承模型的专属映射。
 	require.Equal(t, "medium", gjson.Get(requestToJSONString(upstreamConn.writes[0]), "reasoning.effort").String(),
 		"首轮 max 应被组策略上限压到 medium")
-	require.Equal(t, "low", gjson.Get(requestToJSONString(upstreamConn.writes[1]), "reasoning.effort").String(),
-		"次轮 low 在上限内应原样发往上游")
+	require.Equal(t, "medium", gjson.Get(requestToJSONString(upstreamConn.writes[1]), "reasoning.effort").String(),
+		"次轮省略模型时仍应按继承的 gpt-5.1 映射 low 到 medium")
 }

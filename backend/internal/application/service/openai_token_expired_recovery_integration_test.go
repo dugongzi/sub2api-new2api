@@ -271,7 +271,8 @@ func TestOpenAIOAuthDispatchWSFallbackShares401Budget(t *testing.T) {
 	require.Equal(t, int32(1), atomic.LoadInt32(&client.refreshCalls))
 	require.EqualValues(t, 2, reject.dialCount.Load())
 	require.Len(t, upstream.requests, 1)
-	events := c.MustGet(OpsUpstreamErrorsKey).([]*OpsUpstreamErrorEvent)
+	events, ok := c.MustGet(OpsUpstreamErrorsKey).([]*OpsUpstreamErrorEvent)
+	require.True(t, ok)
 	require.Equal(t, "ws_handshake", events[0].Stage)
 }
 
