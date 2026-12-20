@@ -12,6 +12,8 @@
 
 返利额度转入账户余额不等于现金提现。生效返利率、可转入额度和最终余额以服务端返回为准，转入成功后再刷新用户信息与记录；不要在前端自行累加返利作为账务事实。
 
+管理员通过[线下提现登记弹窗](presentation/widgets/AffiliateOfflineWithdrawDialog.vue)记录已在站外完成的付款。请求必须携带 `Idempotency-Key`。后端在同一事务内解冻已到期额度、扣减可用额度并写入 `withdraw` 流水，账户余额保持不变。相同操作重复提交返回原结果，同一键改用户或金额会产生冲突。网络中断等导致结果不明时，重试沿用原键。收到明确拒绝后重新登记使用新键。
+
 退款按历史实际返利比例追回，已转出导致的不足以 `aff_debt` 独立展示，后续返利先偿还欠额。旧响应缺少字段时按零展示；可用额度仍由后端独立计算，欠额不等于普通钱包扣款。
 
 从 `frontend/` 执行 `pnpm exec vitest run src/features/affiliate`。费率、幂等或账务变更还需 affiliate service/repository 回归。
