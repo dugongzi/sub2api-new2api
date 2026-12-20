@@ -651,7 +651,8 @@ func (h *OpenAIGatewayHandler) validateFunctionCallOutputRequest(c *gin.Context,
 	if !bytes.Contains(body, []byte("function_call_output")) && !service.JSONMayEscapePlainASCII(body) {
 		return true
 	}
-	if !gjson.GetBytes(body, `input.#(type=="function_call_output")`).Exists() {
+	if !service.OpenAIRequestBodyMayHaveInputItemType(c, body, "function_call_output") ||
+		!gjson.GetBytes(body, `input.#(type=="function_call_output")`).Exists() {
 		return true
 	}
 
@@ -660,7 +661,7 @@ func (h *OpenAIGatewayHandler) validateFunctionCallOutputRequest(c *gin.Context,
 		return true
 	}
 
-	previousResponseID := gjson.GetBytes(body, "previous_response_id").String()
+	previousResponseID := service.OpenAIRequestBodyField(c, body, "previous_response_id").String()
 	if strings.TrimSpace(previousResponseID) != "" || validation.HasToolCallContext {
 		return true
 	}
