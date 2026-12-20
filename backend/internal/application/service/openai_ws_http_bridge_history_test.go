@@ -94,6 +94,7 @@ func TestOpenAIWSHTTPBridgeHistoryOverLimitReconnectsWithFullInput(t *testing.T)
 				Credentials: map[string]any{"base_url": xai.DefaultCLIBaseURL},
 			}
 
+			efforts := make(chan string, 4)
 			done := make(chan error, 2)
 			wsServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				conn, err := coderws.Accept(w, r, nil)
@@ -110,6 +111,11 @@ func TestOpenAIWSHTTPBridgeHistoryOverLimitReconnectsWithFullInput(t *testing.T)
 				ginCtx, _ := gin.CreateTestContext(httptest.NewRecorder())
 				ginCtx.Request = r
 				hooks := &OpenAIWSIngressHooks{BridgeHistory: firstConnectionHistory}
+				hooks.AfterTurn = func(_ int, result *OpenAIForwardResult, err error) {
+					if err == nil && result != nil {
+						efforts <- optionalStringValue(result.RequestedReasoningEffort)
+					}
+				}
 				if r.URL.Path == "/retry" {
 					hooks.BridgeHistory = nil
 				}
@@ -141,8 +147,14 @@ func TestOpenAIWSHTTPBridgeHistoryOverLimitReconnectsWithFullInput(t *testing.T)
 			}
 
 			first := dial("/")
-			send(first, `{"type":"response.create","model":"grok","input":"first"}`)
+			send(first, `{"type":"response.create","model":"grok","reasoning":{"effort":"high"},"input":"first"}`)
 			readCompleted(first, "resp_first")
+			select {
+			case effort := <-efforts:
+				require.Equal(t, "high", effort)
+			case <-ctx.Done():
+				t.Fatal("missing HTTP bridge usage callback")
+			}
 			send(first, `{"type":"response.create","model":"grok","previous_response_id":"resp_first","input":"second"}`)
 			_, _, err := first.Read(ctx)
 			require.Equal(t, coderws.StatusTryAgainLater, coderws.CloseStatus(err))
