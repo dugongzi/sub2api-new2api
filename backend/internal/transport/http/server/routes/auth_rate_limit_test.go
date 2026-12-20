@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
@@ -125,20 +126,23 @@ func TestCredentialKeyRouteUsesBoundedLocalLimiterWithoutRedisCounter(t *testing
 	t.Cleanup(func() { _ = rdb.Close() })
 
 	router := newAuthRoutesTestRouter(rdb)
-	for index := 0; index < 30; index++ {
+	// Keep all requests in the same fixed minute, even near a wall-clock rollover.
+	synctest.Test(t, func(t *testing.T) {
+		for index := 0; index < 30; index++ {
+			req := httptest.NewRequest(http.MethodGet, "/api/v1/auth/credential-key", nil)
+			req.RemoteAddr = "203.0.113.20:1234"
+			w := httptest.NewRecorder()
+			router.ServeHTTP(w, req)
+			require.Equal(t, http.StatusOK, w.Code, "request=%d", index+1)
+		}
+
 		req := httptest.NewRequest(http.MethodGet, "/api/v1/auth/credential-key", nil)
 		req.RemoteAddr = "203.0.113.20:1234"
 		w := httptest.NewRecorder()
 		router.ServeHTTP(w, req)
-		require.Equal(t, http.StatusOK, w.Code, "request=%d", index+1)
-	}
-
-	req := httptest.NewRequest(http.MethodGet, "/api/v1/auth/credential-key", nil)
-	req.RemoteAddr = "203.0.113.20:1234"
-	w := httptest.NewRecorder()
-	router.ServeHTTP(w, req)
-	require.Equal(t, http.StatusTooManyRequests, w.Code)
-	require.Equal(t, "60", w.Header().Get("Retry-After"))
+		require.Equal(t, http.StatusTooManyRequests, w.Code)
+		require.Equal(t, "60", w.Header().Get("Retry-After"))
+	})
 
 	keys := server.Keys()
 	for _, key := range keys {
