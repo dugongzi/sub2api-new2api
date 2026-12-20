@@ -264,3 +264,50 @@ func TestRecordUsageFreeOpenAIFastChargesStandard(t *testing.T) {
 	require.InDelta(t, standardTotal*fastMultiplier, usageRepo.lastLog.TotalCost, 1e-10)
 	require.InDelta(t, standardTotal*0.5, usageRepo.lastLog.ActualCost, 1e-10)
 }
+
+func TestFreeFastResponseModelUsesRequestTime(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		hour     int
+		conflict bool
+		standard float64
+	}{
+		{"discounted response", 9, false, 0.05},
+		{"full price response", 10, false, 0.10},
+		{"conflict keeps baseline", 9, true, 0.40},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			logs := &openAIRecordUsageLogRepoStub{inserted: true}
+			users := &openAIRecordUsageUserRepoStub{}
+			svc := newOpenAIRecordUsageServiceForTest(logs, users, &openAIRecordUsageSubRepoStub{}, nil)
+			id := int64(77)
+			base, actual, fast := 0.004, 0.001, 3.0
+			channel := Channel{ID: 9, Status: StatusActive, GroupIDs: []int64{id}, ModelPricing: []ChannelModelPricing{
+				{Platform: PlatformOpenAI, Models: []string{"gpt-5.5"}, BillingMode: BillingModeToken, InputPrice: &base, FastMultiplier: &fast},
+				{Platform: PlatformOpenAI, Models: []string{"gpt-5.4-nano"}, BillingMode: BillingModeToken, InputPrice: &actual, FastMultiplier: &fast,
+					TimePricing: &ChannelTimePricing{Timezone: "UTC", Periods: []ChannelTimePricingPeriod{
+						{StartTime: "09:00", EndTime: "10:00", Multiplier: 0.5},
+					}}},
+			}}
+			svc.channelService = &ChannelService{}
+			svc.channelService.cache.Store(populateChannelCache([]Channel{channel}, map[int64]string{id: PlatformOpenAI}))
+			svc.resolver = NewModelPricingResolver(svc.channelService, svc.billingService)
+			tier := "priority"
+			err := svc.RecordUsage(t.Context(), &OpenAIRecordUsageInput{
+				PricingAt: time.Date(2026, 12, 18, tc.hour, 0, 0, 0, time.UTC),
+				Result: &OpenAIForwardResult{RequestID: "free-fast", Model: "gpt-5.5", UpstreamModel: "gpt-5.5",
+					UpstreamResponseModel: "gpt-5.4-nano", UpstreamResponseModelConflict: tc.conflict,
+					ServiceTier: &tier, Usage: OpenAIUsage{InputTokens: 100}},
+				APIKey: &APIKey{ID: 10, GroupID: &id, Group: &Group{ID: id, Platform: PlatformOpenAI,
+					Status: StatusActive, Hydrated: true, RateMultiplier: 0.5, FreeOpenAIFast: true}},
+				User: &User{ID: 20}, Account: &Account{ID: 30, Platform: PlatformOpenAI, Type: AccountTypeOAuth},
+				ChannelUsageFields: ChannelUsageFields{ChannelID: 9, OriginalModel: "gpt-5.5", ChannelMappedModel: "gpt-5.5", BillingModelSource: BillingModelSourceResponse},
+			})
+			require.NoError(t, err)
+			require.NotNil(t, logs.lastLog)
+			require.InDelta(t, tc.standard*fast, logs.lastLog.TotalCost, 1e-10)
+			require.InDelta(t, tc.standard*0.5, logs.lastLog.ActualCost, 1e-10)
+			require.InDelta(t, tc.standard*0.5, users.lastAmount, 1e-10)
+		})
+	}
+}
