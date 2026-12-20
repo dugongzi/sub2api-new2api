@@ -15,7 +15,7 @@ import (
 	"github.com/dgraph-io/ristretto"
 )
 
-const apiKeyAuthSnapshotVersion = 34 // v34: preserve group media pricing and OpenAI ultrafast tier
+const apiKeyAuthSnapshotVersion = 35 // v35: keep privacy requirements on ordered group bindings
 
 type apiKeyAuthCacheConfig struct {
 	l1Size        int
@@ -856,6 +856,7 @@ func apiKeyAuthGroupSnapshotFromGroup(group *Group) *APIKeyAuthGroupSnapshot {
 		Status:                          group.Status,
 		SubscriptionType:                group.SubscriptionType,
 		RateMultiplier:                  group.RateMultiplier,
+		RequirePrivacySet:               group.RequirePrivacySet,
 		DailyLimitUSD:                   group.DailyLimitUSD,
 		WeeklyLimitUSD:                  group.WeeklyLimitUSD,
 		MonthlyLimitUSD:                 group.MonthlyLimitUSD,
@@ -928,6 +929,7 @@ func apiKeyGroupFromAuthSnapshot(snapshot *APIKeyAuthGroupSnapshot) *Group {
 		Hydrated:                        true,
 		SubscriptionType:                snapshot.SubscriptionType,
 		RateMultiplier:                  snapshot.RateMultiplier,
+		RequirePrivacySet:               snapshot.RequirePrivacySet,
 		DailyLimitUSD:                   snapshot.DailyLimitUSD,
 		WeeklyLimitUSD:                  snapshot.WeeklyLimitUSD,
 		MonthlyLimitUSD:                 snapshot.MonthlyLimitUSD,

@@ -774,6 +774,7 @@ func (s *OpenAIGatewayService) OpenGeneratedImage(
 	if err != nil {
 		return nil, fmt.Errorf("invalid generated image mapping: %w", err)
 	}
+	requestCtx = WithHTTPUpstreamPublicDestination(requestCtx)
 	req, err := http.NewRequestWithContext(requestCtx, http.MethodGet, validated, nil)
 	if err != nil {
 		return nil, err
