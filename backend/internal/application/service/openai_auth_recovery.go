@@ -58,6 +58,9 @@ func (s *OpenAIGatewayService) refreshOpenAIAfter401(ctx context.Context, c *gin
 	if isOpenAIOAuthPrincipalChangedError(err) || errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 		return false, err
 	}
+	if failure := openAIRefreshFailure(err); failure != nil {
+		return false, failure
+	}
 	return err == nil, nil
 }
 

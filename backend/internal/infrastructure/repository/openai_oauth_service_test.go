@@ -184,7 +184,7 @@ func (s *OpenAIOAuthServiceSuite) TestRefreshToken_UseProvidedClientID() {
 	require.Equal(s.T(), []string{customClientID}, seenClientIDs)
 }
 
-func (s *OpenAIOAuthServiceSuite) TestNonSuccessStatus_IncludesBody() {
+func (s *OpenAIOAuthServiceSuite) TestNonSuccessStatus_RedactsBody() {
 	s.setupServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusBadRequest)
 		_, _ = io.WriteString(w, "bad")
@@ -193,7 +193,7 @@ func (s *OpenAIOAuthServiceSuite) TestNonSuccessStatus_IncludesBody() {
 	_, err := s.svc.ExchangeCode(s.ctx, "code", "ver", openai.DefaultRedirectURI, "", "")
 	require.Error(s.T(), err)
 	require.ErrorContains(s.T(), err, "status 400")
-	require.ErrorContains(s.T(), err, "bad")
+	require.NotContains(s.T(), err.Error(), "bad")
 }
 
 func (s *OpenAIOAuthServiceSuite) TestRequestError_ClosedServer() {
@@ -335,4 +335,19 @@ func TestNewOpenAIOAuthClient_DefaultTokenURL(t *testing.T) {
 
 func TestOpenAIOAuthServiceSuite(t *testing.T) {
 	suite.Run(t, new(OpenAIOAuthServiceSuite))
+}
+
+func (s *OpenAIOAuthServiceSuite) TestRefreshErrorRetainsOnlySafeMetadata() {
+	s.setupServer(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Retry-After", "45")
+		w.WriteHeader(http.StatusTooManyRequests)
+		_, _ = io.WriteString(w, `{"error":{"code":"invalid_grant","message":"sensitive-body"}}`)
+	})
+	_, err := s.svc.RefreshToken(s.ctx, "rt", "")
+	var app *infraerrors.ApplicationError
+	require.ErrorAs(s.T(), err, &app)
+	require.Equal(s.T(), "429", app.Metadata["upstream_status"])
+	require.Equal(s.T(), "45", app.Metadata["retry_after_seconds"])
+	require.Equal(s.T(), "invalid_grant", app.Metadata["upstream_error_code"])
+	require.NotContains(s.T(), err.Error(), "sensitive-body")
 }

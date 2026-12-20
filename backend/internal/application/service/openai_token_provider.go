@@ -273,7 +273,8 @@ func (p *OpenAITokenProvider) GetAccessToken(ctx context.Context, account *Accou
 
 		result, err := p.refreshAPI.RefreshIfNeeded(ctx, account, p.executor, openAITokenRefreshSkew)
 		if err != nil {
-			if p.refreshPolicy.OnRefreshError == ProviderRefreshErrorReturn {
+			if p.refreshPolicy.OnRefreshError == ProviderRefreshErrorReturn || IsOpenAIRefreshWorkspaceIPDenied(err) ||
+				(IsOpenAIRefreshTemporary(err) && expiresAt != nil && !time.Now().Before(*expiresAt)) {
 				return "", err
 			}
 			slog.Warn("openai_token_refresh_failed", "account_id", account.ID, "error", err)

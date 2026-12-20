@@ -983,7 +983,7 @@ func (s *TokenRefreshService) refreshWithRetryWithRateGate(
 		if errors.Is(err, errRefreshSkipped) {
 			return errRefreshSkipped
 		}
-		if isProviderScopedTerminalRefreshError(err) {
+		if isProviderScopedTerminalRefreshError(err) || (account.IsOpenAIOAuth() && IsOpenAIRefreshWorkspaceIPDenied(err)) {
 			return err
 		}
 		var stateUnavailableErr *oauthRefreshStateUnavailableError
@@ -1411,7 +1411,7 @@ func (e *providerConfigurationRefreshError) Unwrap() error {
 }
 
 func isSharedProviderRefreshError(err error) bool {
-	if err == nil {
+	if err == nil || IsOpenAIRefreshTemporary(err) {
 		return false
 	}
 	msg := strings.ToLower(err.Error())
@@ -1432,7 +1432,7 @@ func isSharedProviderRefreshError(err error) bool {
 // 这些错误通常表示凭证已失效或配置确实缺失，需要用户重新授权
 // 注意：missing_project_id 错误只在真正缺失（从未获取过）时返回，临时获取失败不会返回此错误
 func isNonRetryableRefreshError(err error) bool {
-	if err == nil {
+	if err == nil || IsOpenAIRefreshTemporary(err) {
 		return false
 	}
 	msg := strings.ToLower(err.Error())

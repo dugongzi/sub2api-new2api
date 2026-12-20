@@ -1405,7 +1405,13 @@ func (s *OpenAIGatewayService) GetAccessToken(ctx context.Context, account *Acco
 		// 使用 TokenProvider 获取缓存的 token
 		if s.openAITokenProvider != nil {
 			accessToken, err := s.openAITokenProvider.GetAccessToken(ctx, account)
+			if stopped := checkOpenAIDispatch(ctx); stopped != nil {
+				return "", "", stopped
+			}
 			if err != nil {
+				if failure := openAIRefreshFailure(err); failure != nil {
+					return "", "", failure
+				}
 				return "", "", err
 			}
 			return accessToken, "oauth", nil

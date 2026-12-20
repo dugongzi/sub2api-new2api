@@ -21,6 +21,7 @@ import (
 
 type tokenExpiredRecoveryOAuthClient struct {
 	refreshCalls int32
+	refreshErr   error
 	response     *openai.TokenResponse
 }
 
@@ -34,6 +35,9 @@ func (c *tokenExpiredRecoveryOAuthClient) RefreshToken(context.Context, string, 
 
 func (c *tokenExpiredRecoveryOAuthClient) RefreshTokenWithClientID(context.Context, string, string, string) (*openai.TokenResponse, error) {
 	atomic.AddInt32(&c.refreshCalls, 1)
+	if c.refreshErr != nil {
+		return nil, c.refreshErr
+	}
 	if c.response != nil {
 		return c.response, nil
 	}
@@ -269,4 +273,96 @@ func TestOpenAIOAuthDispatchWSFallbackShares401Budget(t *testing.T) {
 	require.Len(t, upstream.requests, 1)
 	events := c.MustGet(OpsUpstreamErrorsKey).([]*OpsUpstreamErrorEvent)
 	require.Equal(t, "ws_handshake", events[0].Stage)
+}
+
+func TestOpenAIOAuthDispatchTemporaryRefreshFailureIsNotRevocation(t *testing.T) {
+	for _, status := range []int{401, 429, 503} {
+		for _, passthrough := range []bool{false, true} {
+			t.Run(fmt.Sprintf("%d/passthrough=%t", status, passthrough), func(t *testing.T) {
+				account := workspaceRoutingTestAccount()
+				account.Credentials["refresh_token"] = "fixture"
+				account.Credentials["expires_at"] = time.Now().Add(time.Hour).UTC().Format(time.RFC3339)
+				account.Extra = map[string]any{"openai_passthrough": passthrough}
+				c := newWorkspaceRoutingTestContext(t)
+				upstream := &httpUpstreamRecorder{resp: workspaceRoutingResponse(401, `{"detail":"Unauthorized"}`)}
+				body := []byte(`{"error":{"code":"temporarily_unavailable","message":"private-data"}}`)
+				if status == 401 {
+					body = []byte(`{"error":{"code":"ip_not_authorized"}}`)
+				}
+				rejection := OpenAIAuthenticatedError(502, "OPENAI_OAUTH_TOKEN_REFRESH_FAILED", "refresh failed", status, http.Header{"Retry-After": {"45"}}, body)
+				require.NotContains(t, rejection.Error(), "private-data")
+				client := &tokenExpiredRecoveryOAuthClient{refreshErr: rejection}
+				repo := &refreshAPIAccountRepo{account: account}
+				cache := newOpenAITokenCacheStub()
+				oauth := NewOpenAIOAuthService(nil, client)
+				t.Cleanup(oauth.Stop)
+				provider := NewOpenAITokenProvider(repo, cache, oauth)
+				provider.SetRefreshAPI(NewOAuthRefreshAPI(repo, cache), NewOpenAITokenRefresher(oauth, repo))
+				svc := &OpenAIGatewayService{cfg: &config.Config{}, httpUpstream: upstream, openAITokenProvider: provider}
+				_, err := svc.Forward(t.Context(), c, account, []byte(`{"model":"gpt-5.5","input":"hello"}`))
+				var failure *UpstreamFailoverError
+				require.ErrorAs(t, err, &failure)
+				require.False(t, failure.ShouldRetryNextAccount())
+				require.False(t, failure.ShouldReportAccountScheduleFailure())
+				require.Equal(t, status, failure.StatusCode)
+				require.Equal(t, 45*time.Second, failure.UpstreamRetryAfter)
+				if status == 401 {
+					require.Equal(t, OpenAIWorkspaceIPDeniedReason, failure.Reason)
+				}
+				require.Len(t, upstream.requests, 1)
+				require.Len(t, c.MustGet(OpsUpstreamErrorsKey), 1)
+			})
+		}
+	}
+}
+
+func TestOpenAIRefreshTemporaryStatusOverridesPermanentCode(t *testing.T) {
+	for _, code := range []string{"invalid_grant", "invalid_client"} {
+		for _, status := range []int{400, 429, 503} {
+			body := []byte(fmt.Sprintf(`{"error":"%s"}`, code))
+			err := OpenAIAuthenticatedError(502, "OPENAI_OAUTH_TOKEN_REFRESH_FAILED", "refresh failed", status, nil, body)
+			require.Equal(t, status == 400 && code == "invalid_grant", isInvalidGrantError(err))
+			require.Equal(t, status == 400 && code == "invalid_client", isSharedProviderRefreshError(err))
+			if status != 400 {
+				require.False(t, isNonRetryableRefreshError(err))
+			}
+		}
+	}
+}
+
+func TestOpenAIOAuthDispatchCountTokensIssuerFailure(t *testing.T) {
+	for _, status := range []int{401, 429, 503} {
+		for _, anthropic := range []bool{false, true} {
+			t.Run(fmt.Sprintf("%d/anthropic=%t", status, anthropic), func(t *testing.T) {
+				account := workspaceRoutingTestAccount()
+				account.Credentials["refresh_token"] = "fixture"
+				account.Credentials["expires_at"] = time.Now().Add(-time.Hour).UTC().Format(time.RFC3339)
+				c := newWorkspaceRoutingTestContext(t)
+				upstream := &httpUpstreamRecorder{}
+				rejection := OpenAIAuthenticatedError(502, "OPENAI_OAUTH_TOKEN_REFRESH_FAILED", "refresh failed", status,
+					http.Header{"Retry-After": {"12"}}, []byte(`{"error":{"code":"ip_not_authorized"}}`))
+				client := &tokenExpiredRecoveryOAuthClient{refreshErr: rejection}
+				repo := &refreshAPIAccountRepo{account: account}
+				cache := newOpenAITokenCacheStub()
+				oauth := NewOpenAIOAuthService(nil, client)
+				t.Cleanup(oauth.Stop)
+				provider := NewOpenAITokenProvider(repo, cache, oauth)
+				provider.SetRefreshAPI(NewOAuthRefreshAPI(repo, cache), NewOpenAITokenRefresher(oauth, repo))
+				svc := &OpenAIGatewayService{cfg: &config.Config{}, httpUpstream: upstream, openAITokenProvider: provider}
+				var err error
+				if anthropic {
+					err = svc.ForwardCountTokensAsAnthropic(t.Context(), c, account, []byte(`{"model":"claude-opus-4-1","messages":[{"role":"user","content":"hello"}]}`), "gpt-5.4")
+				} else {
+					err = svc.ForwardResponsesInputTokens(t.Context(), c, account, []byte(`{"model":"gpt-5.4","input":"hello"}`))
+				}
+				var failure *UpstreamFailoverError
+				require.ErrorAs(t, err, &failure)
+				require.Equal(t, status, failure.StatusCode)
+				require.Equal(t, 12*time.Second, failure.UpstreamRetryAfter)
+				require.False(t, failure.ShouldRetryNextAccount())
+				require.False(t, c.Writer.Written())
+				require.Empty(t, upstream.requests)
+			})
+		}
+	}
 }
