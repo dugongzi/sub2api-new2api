@@ -1,6 +1,6 @@
 # N 缓存计费与终止用量复核
 
-冻结源为 bf5be384a8。下表哈希来自 inventory/n-introductions.json，与 RESOLUTIONS.json 的对应条目一致。主要本地实现已见 fe4a418bdef9655a15c5d8d36a163ee9feb3e3c0，分配测试原有版本见 cbe0418fc8。本轮仅加强测试，未修改生产逻辑。
+冻结源为 bf5be384a8。下表哈希来自 inventory/n-introductions.json，与 RESOLUTIONS.json 的对应条目一致。主要本地实现已见 fe4a418bdef9655a15c5d8d36a163ee9feb3e3c0，分配测试原有版本见 cbe0418fc8。本轮仅加强测试，未修改生产逻辑。827e57c998 已提交。
 
 | N 提交 | 净差异 SHA-256 | 源新增顶层测试数 | 复核范围 |
 | --- | --- | ---: | --- |
@@ -28,7 +28,7 @@ Docker golang:1.27.5，GOMAXPROCS=3。导出 aa621e09a6 的 backend，仅覆盖 
 go test -tags=unit ./internal/application/service ./internal/shared/apicompat -run 'AnthropicZeroCacheDelta|CacheCreation|CacheTTL|PromptTotal|AnthropicCache|AnthropicUsage|CacheReadPresence|CacheWritePresence|TerminalUsage|RawCache|CacheOnly|SanitizeOpenAIResponsesToolParameterTypes|AnthropicConverter|MergeAnthropicUsage|CacheReadZero|ComputeCacheCreationCost' -v -count=1
 ```
 
-第二轮 cache-total-proof-2.log 中 85 个顶层测试通过，逐名覆盖以上源提交新增的 44 个测试。此结果仅覆盖所列快照及筛选范围。
+当前提交快照复跑为 cache-total-211.log，共 88 个顶层 PASS、无跳过，service 0.762s、apicompat 0.037s。覆盖列出的 44 项源新增测试及相邻的 Grok 搜索计价回归。此结果仅覆盖所列快照及筛选范围。
 
 ```text
 --- PASS: TestSanitizeOpenAIResponsesToolParameterTypes_RewriteCountIndependentOfHits (0.04s)

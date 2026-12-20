@@ -1640,3 +1640,5 @@ dcafa257b3、7c7700b1e3、03afe4d6ac 已提交到本地 main。修复混用 TTL 
 ca92c75059、3e87e65643 已在本地 main。扩展旧调度器快照更新和槽位释放验证，收紧 Cline 补充查询主机条件。闭合 22 条 W 来源，剩余 575 条审查中。见[调度与模型复验](../diagnostics/dual-upstream-20261218/scheduler-model-proof.md)。
 
 9b65636bb6、2ded1c9785、bfe86823a2 已在本地 main。补齐用量清理未知计费类型、推理强度全链路回归和非流式断连结算。W 最后一批 25 条已复核，N 仍有 550 条待审查，见[验收记录](../diagnostics/dual-upstream-20261218/README.md)。
+
+827e57c998、82e45a8b98、4136a738cc、fa06c514c7 增补缓存用量、模型广场、缓冲重建与 Anthropic 观测核对。按冻结净差异关闭 37 条 N 记录，剩余 513 条继续审查。

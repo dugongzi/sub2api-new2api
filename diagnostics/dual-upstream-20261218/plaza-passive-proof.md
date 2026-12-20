@@ -2,7 +2,7 @@
 
 冻结 N `bf5be384a8fe050be86a554b4c9f37468a96f8cc`，本地起点 `aa621e09a6`。RESOLUTIONS.json 中 N 的 reason 以 Plaza passive 开头的 12 项均可闭合。逐项执行 `git diff --no-ext-diff --no-renames --binary --abbrev=10 <sha>^1 <sha> --`，按原始输出字节计算 SHA-256，与台账逐项一致。下表列摘要前 12 位。
 
-已有实现为 `b8a6f6c8e67105851d6a574a358a85f5ae086b7b` 和 `7fd3f9cbabd64095ab3e04568627364fc66fe4e1`，本次工作区补丁尚未提交。本地后端沿用 application/service 类型，冻结 N 采用 modelhealth、domain 和 ports 拆分。仓储聚合 SQL 与冻结版本一致。分区索引创建使用本地 pgsql 标识符转义。
+已有实现为 `b8a6f6c8e67105851d6a574a358a85f5ae086b7b` 和 `7fd3f9cbabd64095ab3e04568627364fc66fe4e1`，本地提交 82e45a8b98 清除停用后到达的迟到健康快照。本地后端沿用 application/service 类型，冻结 N 采用 modelhealth、domain 和 ports 拆分。仓储聚合 SQL 与冻结版本一致。分区索引创建使用本地 pgsql 标识符转义。
 
 | N 来源 SHA | 净差异摘要 | 闭合依据 |
 | --- | --- | --- |

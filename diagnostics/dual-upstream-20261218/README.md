@@ -345,6 +345,14 @@ c6c6cc672d 修正 Alpha 每次与 X 每千次的计价差异。两类独立搜�
 - [断连和流式中断](drain-final-proof.md) 122 项。bfe86823a2 保持非流式请求的用户和账号槽位直到排空结束。
 - [视频与开关](video-final-proof.md) 覆盖此前缺少的调度、逐轮定价、所有者、配置和缓存投影验证。
 
+### 缓冲用量、搜索计费与被动健康
+
+- [缓冲重建](buffered-final-proof.md) 90 个顶层测试通过，八条变更新增的 40 个测试名全部通过。另补 [Anthropic 观测](anthropic-observation-proof.md) 16 个路径与状态组合。
+- [缓存 totals](cache-total-proof.md) 在当前服务快照复跑为 88 PASS，包括 44 个源新增测试。xAI 每千次计价与搜索计数另有来源链交叉验证。
+- [被动健康](plaza-passive-proof.md) 补上 disabled 配置下迟到快照不再回填的前端回归。12 条来源摘要与机器台账逐项一致。多节点限制已写明。
+
+这批额外关闭 37 条 N 处置记录。仍有 513 条 adaptation-under-review，详见 RESOLUTIONS.json。
+
 ## 8. 最终验收清单
 
 勾选项已在相应源码检查点验证。日志记录工作目录、精确源码 SHA、命令、退出码、关键输出和环境。失败首次记录必须保留，基线存在的失败另列影响范围，不能记为 PASS。

@@ -2670,144 +2670,171 @@
       "source_sha": "7f6673ead54a1949a0db990eda789f72bbfd6dae",
       "pr": [],
       "net_diff_sha256": "f5d79cf1745b67c2489849397c752435e0267c21662b2999cbe2b2d00bd4e8bd",
-      "decision": "adaptation-under-review",
-      "reason": "Cache totals, partial TTL pricing, terminal usage precedence and prompt reconciliation.",
+      "decision": "adapted",
+      "reason": "Cache creation and read totals preserve zero, TTL breakdowns and authoritative totals across typed, raw and generic observations. cache-total-211.log reruns 88 tests, including all 44 added source regressions.",
       "local_commit": "fe4a418bdef9655a15c5d8d36a163ee9feb3e3c0",
-      "additional_commits": [],
+      "additional_commits": [
+        "827e57c9988da99c4f65ad373899ad50357ac681"
+      ],
       "evidence": [
         "README.md",
-        "cachettl-5.log"
+        "cachettl-5.log",
+        "cache-total-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "efc58486d88a5f43078dcd16bd0b05b33c75ed3e",
       "pr": [],
       "net_diff_sha256": "9d8a78ee4f25f601f41607738f1b9345135a2a3b7f60885b318124a765940f81",
-      "decision": "adaptation-under-review",
-      "reason": "Cache totals, partial TTL pricing, terminal usage precedence and prompt reconciliation.",
+      "decision": "adapted",
+      "reason": "Cache creation and read totals preserve zero, TTL breakdowns and authoritative totals across typed, raw and generic observations. cache-total-211.log reruns 88 tests, including all 44 added source regressions.",
       "local_commit": "fe4a418bdef9655a15c5d8d36a163ee9feb3e3c0",
-      "additional_commits": [],
+      "additional_commits": [
+        "827e57c9988da99c4f65ad373899ad50357ac681"
+      ],
       "evidence": [
         "README.md",
-        "cachettl-5.log"
+        "cachettl-5.log",
+        "cache-total-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "e6bde6b3c642058a4f384bf7100d510ea385029b",
       "pr": [],
       "net_diff_sha256": "15e8bf86a5dce462dc866c496a13e5c2f820b286340d7c4f93cc746defde827d",
-      "decision": "adaptation-under-review",
-      "reason": "Cache totals, partial TTL pricing, terminal usage precedence and prompt reconciliation.",
+      "decision": "adapted",
+      "reason": "Cache creation and read totals preserve zero, TTL breakdowns and authoritative totals across typed, raw and generic observations. cache-total-211.log reruns 88 tests, including all 44 added source regressions.",
       "local_commit": "fe4a418bdef9655a15c5d8d36a163ee9feb3e3c0",
-      "additional_commits": [],
+      "additional_commits": [
+        "827e57c9988da99c4f65ad373899ad50357ac681"
+      ],
       "evidence": [
         "README.md",
-        "cachettl-5.log"
+        "cachettl-5.log",
+        "cache-total-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "bcb0512132081c920da966e1e23c66389e948dcc",
       "pr": [],
       "net_diff_sha256": "fa008a376abb0685d0f2fe041ef9cb1b0ae23ba708923b96ca48830c3fb51699",
-      "decision": "adaptation-under-review",
-      "reason": "Cache totals, partial TTL pricing, terminal usage precedence and prompt reconciliation.",
+      "decision": "adapted",
+      "reason": "Cache creation and read totals preserve zero, TTL breakdowns and authoritative totals across typed, raw and generic observations. cache-total-211.log reruns 88 tests, including all 44 added source regressions.",
       "local_commit": "fe4a418bdef9655a15c5d8d36a163ee9feb3e3c0",
-      "additional_commits": [],
+      "additional_commits": [
+        "827e57c9988da99c4f65ad373899ad50357ac681"
+      ],
       "evidence": [
         "README.md",
-        "cachettl-5.log"
+        "cachettl-5.log",
+        "cache-total-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "9e4c03d2fee29211d9026a5cbfbdfe0b4af92448",
       "pr": [],
       "net_diff_sha256": "a46750d10c6a65610d898be0239593b451e62e80aec9c6d83b4cf881a2280ca8",
-      "decision": "adaptation-under-review",
-      "reason": "Cache totals, partial TTL pricing, terminal usage precedence and prompt reconciliation.",
+      "decision": "adapted",
+      "reason": "Cache creation and read totals preserve zero, TTL breakdowns and authoritative totals across typed, raw and generic observations. cache-total-211.log reruns 88 tests, including all 44 added source regressions.",
       "local_commit": "fe4a418bdef9655a15c5d8d36a163ee9feb3e3c0",
-      "additional_commits": [],
+      "additional_commits": [
+        "827e57c9988da99c4f65ad373899ad50357ac681"
+      ],
       "evidence": [
         "README.md",
-        "cachettl-5.log"
+        "cachettl-5.log",
+        "cache-total-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "71532bf91cfe79f65f1943bdb32e896cd087238b",
       "pr": [],
       "net_diff_sha256": "06fa25b99fd442cc87714f13142631fa8b535881a3a8137c36e8c650526fe836",
-      "decision": "adaptation-under-review",
-      "reason": "Cache totals, partial TTL pricing, terminal usage precedence and prompt reconciliation.",
+      "decision": "adapted",
+      "reason": "Cache creation and read totals preserve zero, TTL breakdowns and authoritative totals across typed, raw and generic observations. cache-total-211.log reruns 88 tests, including all 44 added source regressions.",
       "local_commit": "fe4a418bdef9655a15c5d8d36a163ee9feb3e3c0",
-      "additional_commits": [],
+      "additional_commits": [
+        "827e57c9988da99c4f65ad373899ad50357ac681"
+      ],
       "evidence": [
         "README.md",
-        "cachettl-5.log"
+        "cachettl-5.log",
+        "cache-total-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "4656364337fdadb4d4a8250f082fefe3445be041",
       "pr": [],
       "net_diff_sha256": "1005afa51de6e3bcc730a9dbb04fda331db6e0c1b22cbb20c0b5f97509f224c8",
-      "decision": "adaptation-under-review",
-      "reason": "Cache totals, partial TTL pricing, terminal usage precedence and prompt reconciliation.",
+      "decision": "adapted",
+      "reason": "Cache creation and read totals preserve zero, TTL breakdowns and authoritative totals across typed, raw and generic observations. cache-total-211.log reruns 88 tests, including all 44 added source regressions.",
       "local_commit": "fe4a418bdef9655a15c5d8d36a163ee9feb3e3c0",
-      "additional_commits": [],
+      "additional_commits": [
+        "827e57c9988da99c4f65ad373899ad50357ac681"
+      ],
       "evidence": [
         "README.md",
-        "cachettl-5.log"
+        "cachettl-5.log",
+        "cache-total-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "23c3eb7f8b569233023b3332424a7788da1e1fbb",
       "pr": [],
       "net_diff_sha256": "2c3dc85674e06a9964cf30ef5e8d71d42e7b21568203c5e2f8d4ec5a8545ca16",
-      "decision": "adaptation-under-review",
-      "reason": "Cache totals, partial TTL pricing, terminal usage precedence and prompt reconciliation.",
+      "decision": "adapted",
+      "reason": "Cache creation and read totals preserve zero, TTL breakdowns and authoritative totals across typed, raw and generic observations. cache-total-211.log reruns 88 tests, including all 44 added source regressions.",
       "local_commit": "fe4a418bdef9655a15c5d8d36a163ee9feb3e3c0",
-      "additional_commits": [],
+      "additional_commits": [
+        "827e57c9988da99c4f65ad373899ad50357ac681"
+      ],
       "evidence": [
         "README.md",
-        "cachettl-5.log"
+        "cachettl-5.log",
+        "cache-total-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "82395b0b5adf8dabd0c78d4009367f49ff161d0f",
       "pr": [],
       "net_diff_sha256": "3acff6ed5b48f296b3df060f60fa40e44277ccf610c76d81c2786ddf6489ff56",
-      "decision": "adaptation-under-review",
-      "reason": "Cache totals, partial TTL pricing, terminal usage precedence and prompt reconciliation.",
+      "decision": "adapted",
+      "reason": "Cache creation and read totals preserve zero, TTL breakdowns and authoritative totals across typed, raw and generic observations. cache-total-211.log reruns 88 tests, including all 44 added source regressions.",
       "local_commit": "fe4a418bdef9655a15c5d8d36a163ee9feb3e3c0",
-      "additional_commits": [],
+      "additional_commits": [
+        "827e57c9988da99c4f65ad373899ad50357ac681"
+      ],
       "evidence": [
         "README.md",
-        "cachettl-5.log"
+        "cachettl-5.log",
+        "cache-total-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -5724,126 +5751,140 @@
       "source_sha": "d30179f4b5c8f56750fea3d6a7a3f74d50796230",
       "pr": [],
       "net_diff_sha256": "f015b675abbdee292a84832eea3fe20f2a01e286c39f38ee5cd28c78bd357f44",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。原生路径记录模型冲突及端点。Chat 和 Responses 回退下的流与非流观测需分开验证。",
+      "decision": "adapted",
+      "reason": "Native and compatibility Anthropic paths preserve observed upstream model and service tier across streaming, buffered, missing, conflicting and partial-error cases.",
       "local_commit": "add7554af622df25c1dfad7242ca617923907927",
       "additional_commits": [
         "5c0e580fbe7c73da0ac768a64c6108d3b8412dc1",
-        "8ee2a6ea0fbb0d8f9ca79fab6f70577cbde41a64"
+        "8ee2a6ea0fbb0d8f9ca79fab6f70577cbde41a64",
+        "fa06c514c745ca4fc93bdaefcef3d0774b07cc7f"
       ],
       "evidence": [
-        "review216.md"
+        "review216.md",
+        "anthropic-observation-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "ac981240cc44f4e61bf76aa1b67eb1a5436aab30",
       "pr": [],
       "net_diff_sha256": "d380d783cc2fa2fed8c8630731663594a6aeed4d574b87d882f3b829e91113d3",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。原生路径记录模型冲突及端点。Chat 和 Responses 回退下的流与非流观测需分开验证。",
+      "decision": "adapted",
+      "reason": "Native and compatibility Anthropic paths preserve observed upstream model and service tier across streaming, buffered, missing, conflicting and partial-error cases.",
       "local_commit": "add7554af622df25c1dfad7242ca617923907927",
       "additional_commits": [
         "5c0e580fbe7c73da0ac768a64c6108d3b8412dc1",
-        "8ee2a6ea0fbb0d8f9ca79fab6f70577cbde41a64"
+        "8ee2a6ea0fbb0d8f9ca79fab6f70577cbde41a64",
+        "fa06c514c745ca4fc93bdaefcef3d0774b07cc7f"
       ],
       "evidence": [
-        "review216.md"
+        "review216.md",
+        "anthropic-observation-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "6d7e6b9d842a9a791398cf1c5f41c19e2a09dba6",
       "pr": [],
       "net_diff_sha256": "0c5ffa7dbe5bd1d07b023c7985d512a50c186e0ffd890b34aa80eec3a360c720",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。原生路径记录模型冲突及端点。Chat 和 Responses 回退下的流与非流观测需分开验证。",
+      "decision": "adapted",
+      "reason": "Native and compatibility Anthropic paths preserve observed upstream model and service tier across streaming, buffered, missing, conflicting and partial-error cases.",
       "local_commit": "add7554af622df25c1dfad7242ca617923907927",
       "additional_commits": [
         "5c0e580fbe7c73da0ac768a64c6108d3b8412dc1",
-        "8ee2a6ea0fbb0d8f9ca79fab6f70577cbde41a64"
+        "8ee2a6ea0fbb0d8f9ca79fab6f70577cbde41a64",
+        "fa06c514c745ca4fc93bdaefcef3d0774b07cc7f"
       ],
       "evidence": [
-        "review216.md"
+        "review216.md",
+        "anthropic-observation-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "b9d02c31a5ba47d21262ad50a37599456033e861",
       "pr": [],
       "net_diff_sha256": "4784ec4a472b0c5f677b855b626695ced9a525adac7f3a2d1e9ffb0c1b41fb60",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。原生路径记录模型冲突及端点。Chat 和 Responses 回退下的流与非流观测需分开验证。",
+      "decision": "adapted",
+      "reason": "Native and compatibility Anthropic paths preserve observed upstream model and service tier across streaming, buffered, missing, conflicting and partial-error cases.",
       "local_commit": "add7554af622df25c1dfad7242ca617923907927",
       "additional_commits": [
         "5c0e580fbe7c73da0ac768a64c6108d3b8412dc1",
-        "8ee2a6ea0fbb0d8f9ca79fab6f70577cbde41a64"
+        "8ee2a6ea0fbb0d8f9ca79fab6f70577cbde41a64",
+        "fa06c514c745ca4fc93bdaefcef3d0774b07cc7f"
       ],
       "evidence": [
-        "review216.md"
+        "review216.md",
+        "anthropic-observation-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "de34f50c1a2a723ae8717f56c964f1ebef3fc6ea",
       "pr": [],
       "net_diff_sha256": "c2e62a7b847c1b839db8622dc9478053053f0ccd4fe04ac59898f671e02ab513",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。原生路径记录模型冲突及端点。Chat 和 Responses 回退下的流与非流观测需分开验证。",
+      "decision": "adapted",
+      "reason": "Native and compatibility Anthropic paths preserve observed upstream model and service tier across streaming, buffered, missing, conflicting and partial-error cases.",
       "local_commit": "add7554af622df25c1dfad7242ca617923907927",
       "additional_commits": [
         "5c0e580fbe7c73da0ac768a64c6108d3b8412dc1",
-        "8ee2a6ea0fbb0d8f9ca79fab6f70577cbde41a64"
+        "8ee2a6ea0fbb0d8f9ca79fab6f70577cbde41a64",
+        "fa06c514c745ca4fc93bdaefcef3d0774b07cc7f"
       ],
       "evidence": [
-        "review216.md"
+        "review216.md",
+        "anthropic-observation-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "c487b215faea7a4158c20e74c5796d51c4393471",
       "pr": [],
       "net_diff_sha256": "30ac42e22a479453a34d09dd36de3009951dae3280c63aa4f28150a14edd7aa5",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。原生路径记录模型冲突及端点。Chat 和 Responses 回退下的流与非流观测需分开验证。",
+      "decision": "adapted",
+      "reason": "Native and compatibility Anthropic paths preserve observed upstream model and service tier across streaming, buffered, missing, conflicting and partial-error cases.",
       "local_commit": "add7554af622df25c1dfad7242ca617923907927",
       "additional_commits": [
         "5c0e580fbe7c73da0ac768a64c6108d3b8412dc1",
-        "8ee2a6ea0fbb0d8f9ca79fab6f70577cbde41a64"
+        "8ee2a6ea0fbb0d8f9ca79fab6f70577cbde41a64",
+        "fa06c514c745ca4fc93bdaefcef3d0774b07cc7f"
       ],
       "evidence": [
-        "review216.md"
+        "review216.md",
+        "anthropic-observation-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "90f115132490b39be090459455cdb51fdda43df9",
       "pr": [],
       "net_diff_sha256": "e049a4793866b9d2aaf5c9b167f33937dd16d91301f9bc6b935e2d587b82c67c",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。原生路径记录模型冲突及端点。Chat 和 Responses 回退下的流与非流观测需分开验证。",
+      "decision": "adapted",
+      "reason": "Native and compatibility Anthropic paths preserve observed upstream model and service tier across streaming, buffered, missing, conflicting and partial-error cases.",
       "local_commit": "add7554af622df25c1dfad7242ca617923907927",
       "additional_commits": [
         "5c0e580fbe7c73da0ac768a64c6108d3b8412dc1",
-        "8ee2a6ea0fbb0d8f9ca79fab6f70577cbde41a64"
+        "8ee2a6ea0fbb0d8f9ca79fab6f70577cbde41a64",
+        "fa06c514c745ca4fc93bdaefcef3d0774b07cc7f"
       ],
       "evidence": [
-        "review216.md"
+        "review216.md",
+        "anthropic-observation-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -6638,119 +6679,133 @@
       "source_sha": "f72ef070975445fe077c6c267369f08e38ca52e7",
       "pr": [],
       "net_diff_sha256": "3e558f1be97e15b5987d0d572e636adbbdd59e249e66cca5e631ccee87415716",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。openai_gateway_buffered_hosted_items.go 及测试按索引重建空终态、工具参数和分段结果，区分 xAI 搜索。未重跑流式与缓冲差分。",
+      "decision": "adapted",
+      "reason": "Buffered output rebuild and server-side search classification in stream adapters. Local upstream Responses parser and downstream compatibility converters exercised, including 40/40 source-added test names.",
       "local_commit": "900c1f335a1613e4b3342e979c5be86d5c817b24",
       "additional_commits": [
-        "6a182b052bc7e685ba982c57ff6bf9643e2a532e"
+        "6a182b052bc7e685ba982c57ff6bf9643e2a532e",
+        "4136a738cc78059afe1b177abb9d906f912f0677"
       ],
       "evidence": [
-        "review227.md"
+        "review227.md",
+        "buffered-final-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "00b09b892d7bbbf14c004b4246771ffe3e019ad0",
       "pr": [],
       "net_diff_sha256": "9ae8cc2b32307b73e774ec992e3fe0878bc17768924a955f66e1f9a1e17b56c9",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。openai_gateway_buffered_hosted_items.go 及测试按索引重建空终态、工具参数和分段结果，区分 xAI 搜索。未重跑流式与缓冲差分。",
+      "decision": "adapted",
+      "reason": "Buffered output rebuild and server-side search classification in stream adapters. Local upstream Responses parser and downstream compatibility converters exercised, including 40/40 source-added test names.",
       "local_commit": "900c1f335a1613e4b3342e979c5be86d5c817b24",
       "additional_commits": [
-        "6a182b052bc7e685ba982c57ff6bf9643e2a532e"
+        "6a182b052bc7e685ba982c57ff6bf9643e2a532e",
+        "4136a738cc78059afe1b177abb9d906f912f0677"
       ],
       "evidence": [
-        "review227.md"
+        "review227.md",
+        "buffered-final-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "fbe8c39a90e8b2b3153f418cc828dc6f97281ed9",
       "pr": [],
       "net_diff_sha256": "74911a24680b7143f53a7a74e5cbe9b32166a8f02f7b0d75e26e2afa4c9986dc",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。openai_gateway_buffered_hosted_items.go 及测试按索引重建空终态、工具参数和分段结果，区分 xAI 搜索。未重跑流式与缓冲差分。",
+      "decision": "adapted",
+      "reason": "Buffered output rebuild and server-side search classification in stream adapters. Local upstream Responses parser and downstream compatibility converters exercised, including 40/40 source-added test names.",
       "local_commit": "900c1f335a1613e4b3342e979c5be86d5c817b24",
       "additional_commits": [
-        "6a182b052bc7e685ba982c57ff6bf9643e2a532e"
+        "6a182b052bc7e685ba982c57ff6bf9643e2a532e",
+        "4136a738cc78059afe1b177abb9d906f912f0677"
       ],
       "evidence": [
-        "review227.md"
+        "review227.md",
+        "buffered-final-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "49ef5f6909661a2c0dfc88b586d83568fd3cde70",
       "pr": [],
       "net_diff_sha256": "3aad965e7206354b1be33876f3c607fbdc3b799bbbcd923f55a6ffcf09f5f1a6",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。openai_gateway_buffered_hosted_items.go 及测试按索引重建空终态、工具参数和分段结果，区分 xAI 搜索。未重跑流式与缓冲差分。",
+      "decision": "adapted",
+      "reason": "Buffered output rebuild and server-side search classification in stream adapters. Local upstream Responses parser and downstream compatibility converters exercised, including 40/40 source-added test names.",
       "local_commit": "900c1f335a1613e4b3342e979c5be86d5c817b24",
       "additional_commits": [
-        "6a182b052bc7e685ba982c57ff6bf9643e2a532e"
+        "6a182b052bc7e685ba982c57ff6bf9643e2a532e",
+        "4136a738cc78059afe1b177abb9d906f912f0677"
       ],
       "evidence": [
-        "review227.md"
+        "review227.md",
+        "buffered-final-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "5279823757cc8d836316243e5f37a13715ce4b81",
       "pr": [],
       "net_diff_sha256": "0bfd30d683b7a4eca0df31d401e5868467b36944d912e394cca3f49ced2b5e65",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。openai_gateway_buffered_hosted_items.go 及测试按索引重建空终态、工具参数和分段结果，区分 xAI 搜索。未重跑流式与缓冲差分。",
+      "decision": "adapted",
+      "reason": "Buffered output rebuild and server-side search classification in stream adapters. Local upstream Responses parser and downstream compatibility converters exercised, including 40/40 source-added test names.",
       "local_commit": "900c1f335a1613e4b3342e979c5be86d5c817b24",
       "additional_commits": [
-        "6a182b052bc7e685ba982c57ff6bf9643e2a532e"
+        "6a182b052bc7e685ba982c57ff6bf9643e2a532e",
+        "4136a738cc78059afe1b177abb9d906f912f0677"
       ],
       "evidence": [
-        "review227.md"
+        "review227.md",
+        "buffered-final-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "7f1ecfaa2dab996e39165ffbeadb71c0fb371927",
       "pr": [],
       "net_diff_sha256": "04c45bab9391729a75d50aa353305fd58e86c9acc737a0a6374eb13ae1ceb7cf",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。openai_gateway_buffered_hosted_items.go 及测试按索引重建空终态、工具参数和分段结果，区分 xAI 搜索。未重跑流式与缓冲差分。",
+      "decision": "adapted",
+      "reason": "Buffered output rebuild and server-side search classification in stream adapters. Local upstream Responses parser and downstream compatibility converters exercised, including 40/40 source-added test names.",
       "local_commit": "900c1f335a1613e4b3342e979c5be86d5c817b24",
       "additional_commits": [
-        "6a182b052bc7e685ba982c57ff6bf9643e2a532e"
+        "6a182b052bc7e685ba982c57ff6bf9643e2a532e",
+        "4136a738cc78059afe1b177abb9d906f912f0677"
       ],
       "evidence": [
-        "review227.md"
+        "review227.md",
+        "buffered-final-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "413f1cb08a449d855aaa5220b12940c93704bd88",
       "pr": [],
       "net_diff_sha256": "47866ffb08df247ff2d7c6099bc24ba5134021c7514c4dc630b1a6ba96ca6f7d",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。openai_gateway_buffered_hosted_items.go 及测试按索引重建空终态、工具参数和分段结果，区分 xAI 搜索。未重跑流式与缓冲差分。",
+      "decision": "adapted",
+      "reason": "Buffered output rebuild and server-side search classification in stream adapters. Local upstream Responses parser and downstream compatibility converters exercised, including 40/40 source-added test names.",
       "local_commit": "900c1f335a1613e4b3342e979c5be86d5c817b24",
       "additional_commits": [
-        "6a182b052bc7e685ba982c57ff6bf9643e2a532e"
+        "6a182b052bc7e685ba982c57ff6bf9643e2a532e",
+        "4136a738cc78059afe1b177abb9d906f912f0677"
       ],
       "evidence": [
-        "review227.md"
+        "review227.md",
+        "buffered-final-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -7905,216 +7960,240 @@
       "source_sha": "96e0ea1c6a473a1ae0f6ca17b0f15993338869a4",
       "pr": [],
       "net_diff_sha256": "9094570789912bce42d6ff630a5e88d70440d88719c7e7c6b811852ae542bfa5",
-      "decision": "adaptation-under-review",
-      "reason": "Plaza passive monitoring and grouped metrics. Cross-node testing pending.",
+      "decision": "adapted",
+      "reason": "Passive health aggregates respect disablement, bounded time windows and healthy filters. Storage/migration and UI evidence recorded in plaza-passive-proof.md. Multi-node checks use in-process cache instances, not physical hosts.",
       "local_commit": "7fd3f9cbabd64095ab3e04568627364fc66fe4e1",
       "additional_commits": [
-        "b8a6f6c8e67105851d6a574a358a85f5ae086b7b"
+        "b8a6f6c8e67105851d6a574a358a85f5ae086b7b",
+        "82e45a8b9810124696877c14f855c3f82a7912da"
       ],
       "evidence": [
         "README.md",
-        "review271.md"
+        "review271.md",
+        "plaza-passive-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "e7d20af5192c9bae45945038e373db8b1a782caf",
       "pr": [],
       "net_diff_sha256": "0675e22a41c13e08cd547de1481246ccbc1dbe088a025068635574f37c088b12",
-      "decision": "adaptation-under-review",
-      "reason": "Plaza passive monitoring and grouped metrics. Cross-node testing pending.",
+      "decision": "adapted",
+      "reason": "Passive health aggregates respect disablement, bounded time windows and healthy filters. Storage/migration and UI evidence recorded in plaza-passive-proof.md. Multi-node checks use in-process cache instances, not physical hosts.",
       "local_commit": "7fd3f9cbabd64095ab3e04568627364fc66fe4e1",
       "additional_commits": [
-        "b8a6f6c8e67105851d6a574a358a85f5ae086b7b"
+        "b8a6f6c8e67105851d6a574a358a85f5ae086b7b",
+        "82e45a8b9810124696877c14f855c3f82a7912da"
       ],
       "evidence": [
         "README.md",
-        "review271.md"
+        "review271.md",
+        "plaza-passive-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "fc705fec687df60b412bf7c0ca0a3754b6497ca0",
       "pr": [],
       "net_diff_sha256": "c5f6d852496c9d9f5eeaca9f5bd4efe4e5e5d44bcae5c5a108e8d818ad05e6e3",
-      "decision": "adaptation-under-review",
-      "reason": "Plaza passive monitoring and grouped metrics. Cross-node testing pending.",
+      "decision": "adapted",
+      "reason": "Passive health aggregates respect disablement, bounded time windows and healthy filters. Storage/migration and UI evidence recorded in plaza-passive-proof.md. Multi-node checks use in-process cache instances, not physical hosts.",
       "local_commit": "7fd3f9cbabd64095ab3e04568627364fc66fe4e1",
       "additional_commits": [
-        "b8a6f6c8e67105851d6a574a358a85f5ae086b7b"
+        "b8a6f6c8e67105851d6a574a358a85f5ae086b7b",
+        "82e45a8b9810124696877c14f855c3f82a7912da"
       ],
       "evidence": [
         "README.md",
-        "review271.md"
+        "review271.md",
+        "plaza-passive-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "7356340e9febf206150b935cccddad14aa1c2bfa",
       "pr": [],
       "net_diff_sha256": "ae64f4f9324fb9b62b83a7a8c0ca33d99cde35a6c75e354286937999417976b2",
-      "decision": "adaptation-under-review",
-      "reason": "Plaza passive monitoring and grouped metrics. Cross-node testing pending.",
+      "decision": "adapted",
+      "reason": "Passive health aggregates respect disablement, bounded time windows and healthy filters. Storage/migration and UI evidence recorded in plaza-passive-proof.md. Multi-node checks use in-process cache instances, not physical hosts.",
       "local_commit": "7fd3f9cbabd64095ab3e04568627364fc66fe4e1",
       "additional_commits": [
-        "b8a6f6c8e67105851d6a574a358a85f5ae086b7b"
+        "b8a6f6c8e67105851d6a574a358a85f5ae086b7b",
+        "82e45a8b9810124696877c14f855c3f82a7912da"
       ],
       "evidence": [
         "README.md",
-        "review271.md"
+        "review271.md",
+        "plaza-passive-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "272aba9f84781cc3eb2aeedd4d03938cbc5e992b",
       "pr": [],
       "net_diff_sha256": "62500208b05d31c58868c11f5acfa339fc9af0ae647ad38f8e9b8ee4fcd4ec99",
-      "decision": "adaptation-under-review",
-      "reason": "Plaza passive monitoring and grouped metrics. Cross-node testing pending.",
+      "decision": "adapted",
+      "reason": "Passive health aggregates respect disablement, bounded time windows and healthy filters. Storage/migration and UI evidence recorded in plaza-passive-proof.md. Multi-node checks use in-process cache instances, not physical hosts.",
       "local_commit": "7fd3f9cbabd64095ab3e04568627364fc66fe4e1",
       "additional_commits": [
-        "b8a6f6c8e67105851d6a574a358a85f5ae086b7b"
+        "b8a6f6c8e67105851d6a574a358a85f5ae086b7b",
+        "82e45a8b9810124696877c14f855c3f82a7912da"
       ],
       "evidence": [
         "README.md",
-        "review271.md"
+        "review271.md",
+        "plaza-passive-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "e44013cccb0a1d1826ca52c0ae673290392325fd",
       "pr": [],
       "net_diff_sha256": "fc4847fad910cdf7a39136bb6adcd14ecd6fbefd59cfa8f3025c72905b0251e2",
-      "decision": "adaptation-under-review",
-      "reason": "Plaza passive monitoring and grouped metrics. Cross-node testing pending.",
+      "decision": "adapted",
+      "reason": "Passive health aggregates respect disablement, bounded time windows and healthy filters. Storage/migration and UI evidence recorded in plaza-passive-proof.md. Multi-node checks use in-process cache instances, not physical hosts.",
       "local_commit": "7fd3f9cbabd64095ab3e04568627364fc66fe4e1",
       "additional_commits": [
-        "b8a6f6c8e67105851d6a574a358a85f5ae086b7b"
+        "b8a6f6c8e67105851d6a574a358a85f5ae086b7b",
+        "82e45a8b9810124696877c14f855c3f82a7912da"
       ],
       "evidence": [
         "README.md",
-        "review271.md"
+        "review271.md",
+        "plaza-passive-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "6d147bb4b749abc2ce30cb4e434acad325401a01",
       "pr": [],
       "net_diff_sha256": "0ac34592245405295645f7fa33218b921394400da2ddb7a2e4b06a37e41f63cd",
-      "decision": "adaptation-under-review",
-      "reason": "Plaza passive monitoring and grouped metrics. Cross-node testing pending.",
+      "decision": "adapted",
+      "reason": "Passive health aggregates respect disablement, bounded time windows and healthy filters. Storage/migration and UI evidence recorded in plaza-passive-proof.md. Multi-node checks use in-process cache instances, not physical hosts.",
       "local_commit": "7fd3f9cbabd64095ab3e04568627364fc66fe4e1",
       "additional_commits": [
-        "b8a6f6c8e67105851d6a574a358a85f5ae086b7b"
+        "b8a6f6c8e67105851d6a574a358a85f5ae086b7b",
+        "82e45a8b9810124696877c14f855c3f82a7912da"
       ],
       "evidence": [
         "README.md",
-        "review271.md"
+        "review271.md",
+        "plaza-passive-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "d91cb72f2170cbe63f5fb8310ca456fb47b6bcb6",
       "pr": [],
       "net_diff_sha256": "628237e161b4b05d41a6097732f56c6dad7c1fc96737190712018d9a66400a0f",
-      "decision": "adaptation-under-review",
-      "reason": "Plaza passive monitoring and grouped metrics. Cross-node testing pending.",
+      "decision": "adapted",
+      "reason": "Passive health aggregates respect disablement, bounded time windows and healthy filters. Storage/migration and UI evidence recorded in plaza-passive-proof.md. Multi-node checks use in-process cache instances, not physical hosts.",
       "local_commit": "7fd3f9cbabd64095ab3e04568627364fc66fe4e1",
       "additional_commits": [
-        "b8a6f6c8e67105851d6a574a358a85f5ae086b7b"
+        "b8a6f6c8e67105851d6a574a358a85f5ae086b7b",
+        "82e45a8b9810124696877c14f855c3f82a7912da"
       ],
       "evidence": [
         "README.md",
-        "review271.md"
+        "review271.md",
+        "plaza-passive-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "ec52cbe9f8b47e0fc85a4f03bb46453e39892178",
       "pr": [],
       "net_diff_sha256": "402825253f14e99ac94efff21e43dfe8a89896ff00ca820aeea9f42134c9100e",
-      "decision": "adaptation-under-review",
-      "reason": "Plaza passive monitoring and grouped metrics. Cross-node testing pending.",
+      "decision": "adapted",
+      "reason": "Passive health aggregates respect disablement, bounded time windows and healthy filters. Storage/migration and UI evidence recorded in plaza-passive-proof.md. Multi-node checks use in-process cache instances, not physical hosts.",
       "local_commit": "7fd3f9cbabd64095ab3e04568627364fc66fe4e1",
       "additional_commits": [
-        "b8a6f6c8e67105851d6a574a358a85f5ae086b7b"
+        "b8a6f6c8e67105851d6a574a358a85f5ae086b7b",
+        "82e45a8b9810124696877c14f855c3f82a7912da"
       ],
       "evidence": [
         "README.md",
-        "review271.md"
+        "review271.md",
+        "plaza-passive-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "d3385734a8da45402772dcc784d8a9b34a660609",
       "pr": [],
       "net_diff_sha256": "54c456e85562c143056e4f6dfbcdde09605f0f7acd8488e0685ec716978d2b89",
-      "decision": "adaptation-under-review",
-      "reason": "Plaza passive monitoring and grouped metrics. Cross-node testing pending.",
+      "decision": "adapted",
+      "reason": "Passive health aggregates respect disablement, bounded time windows and healthy filters. Storage/migration and UI evidence recorded in plaza-passive-proof.md. Multi-node checks use in-process cache instances, not physical hosts.",
       "local_commit": "7fd3f9cbabd64095ab3e04568627364fc66fe4e1",
       "additional_commits": [
-        "b8a6f6c8e67105851d6a574a358a85f5ae086b7b"
+        "b8a6f6c8e67105851d6a574a358a85f5ae086b7b",
+        "82e45a8b9810124696877c14f855c3f82a7912da"
       ],
       "evidence": [
         "README.md",
-        "review271.md"
+        "review271.md",
+        "plaza-passive-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "93ee854387a8461ad3fc5e32a49f9301e0235ed9",
       "pr": [],
       "net_diff_sha256": "c6042917ce228c2c33e46789f3983b56a5363295051700c85dfb02a8b7db9aaa",
-      "decision": "adaptation-under-review",
-      "reason": "Plaza passive monitoring and grouped metrics. Cross-node testing pending.",
+      "decision": "adapted",
+      "reason": "Passive health aggregates respect disablement, bounded time windows and healthy filters. Storage/migration and UI evidence recorded in plaza-passive-proof.md. Multi-node checks use in-process cache instances, not physical hosts.",
       "local_commit": "7fd3f9cbabd64095ab3e04568627364fc66fe4e1",
       "additional_commits": [
-        "b8a6f6c8e67105851d6a574a358a85f5ae086b7b"
+        "b8a6f6c8e67105851d6a574a358a85f5ae086b7b",
+        "82e45a8b9810124696877c14f855c3f82a7912da"
       ],
       "evidence": [
         "README.md",
-        "review271.md"
+        "review271.md",
+        "plaza-passive-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "b90204ce447f19556f356d66b6d5d9fdf370f8c3",
       "pr": [],
       "net_diff_sha256": "dc82b07a6e08a05bc32101542179a8eb024f16328060a98fab9b389b13e226bd",
-      "decision": "adaptation-under-review",
-      "reason": "Plaza passive monitoring and grouped metrics. Cross-node testing pending.",
+      "decision": "adapted",
+      "reason": "Passive health aggregates respect disablement, bounded time windows and healthy filters. Storage/migration and UI evidence recorded in plaza-passive-proof.md. Multi-node checks use in-process cache instances, not physical hosts.",
       "local_commit": "7fd3f9cbabd64095ab3e04568627364fc66fe4e1",
       "additional_commits": [
-        "b8a6f6c8e67105851d6a574a358a85f5ae086b7b"
+        "b8a6f6c8e67105851d6a574a358a85f5ae086b7b",
+        "82e45a8b9810124696877c14f855c3f82a7912da"
       ],
       "evidence": [
         "README.md",
-        "review271.md"
+        "review271.md",
+        "plaza-passive-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -9259,19 +9338,25 @@
         8864
       ],
       "net_diff_sha256": "a76c9b4b571047856b0795702f26c4b1f4e17d19420cb82f0cf004b990d571e5",
-      "decision": "adaptation-under-review",
-      "reason": "Pricing, reservation and tier behavior per reviewed source.",
+      "decision": "adapted",
+      "reason": "xAI server-side searches are counted separately from client tools and priced per thousand. Cross-check buffered reconstruction, conversion and native usage billing. See buffered-final-proof.md, cache-total-proof.md and inflight-proof.md.",
       "local_commit": "eb36462e24891c06f71d6feddad3fc822ec05258",
       "additional_commits": [
         "6a182b052bc7e685ba982c57ff6bf9643e2a532e",
-        "cb6bbff6e553b66e5a7e349cda76c28f2e43d760"
+        "cb6bbff6e553b66e5a7e349cda76c28f2e43d760",
+        "4136a738cc78059afe1b177abb9d906f912f0677",
+        "827e57c9988da99c4f65ad373899ad50357ac681",
+        "c6c6cc672d7036bac30db4eda30707cff701e715"
       ],
       "evidence": [
         "README.md",
-        "review218b.md"
+        "review218b.md",
+        "buffered-final-proof.md",
+        "cache-total-proof.md",
+        "inflight-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -9505,16 +9590,19 @@
       "source_sha": "70ad8365d9b5a0be5ebaf3c0065ff385f8c081fd",
       "pr": [],
       "net_diff_sha256": "318f817d99e279be9aa73cd2e00558eff0d5923be5e8f48e82f524ea4d8fb876",
-      "decision": "adaptation-under-review",
-      "reason": "Isolate xAI search calls during stream conversion.",
+      "decision": "adapted",
+      "reason": "Buffered output rebuild and server-side search classification in stream adapters. Local upstream Responses parser and downstream compatibility converters exercised, including 40/40 source-added test names.",
       "local_commit": "0dd64191661cd3f9b8864d2aa7ac636d2e24b407",
-      "additional_commits": [],
+      "additional_commits": [
+        "4136a738cc78059afe1b177abb9d906f912f0677"
+      ],
       "evidence": [
         "README.md",
-        "review232.md"
+        "review232.md",
+        "buffered-final-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
