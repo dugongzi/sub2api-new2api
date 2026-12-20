@@ -72,8 +72,14 @@ var (
 		end
 		redis.call('ZADD', KEYS[1], tonumber(ARGV[2]), ARGV[3])
 		redis.call('HSET', KEYS[2], ARGV[3], ARGV[4])
-		redis.call('PEXPIRE', KEYS[1], ARGV[6])
-		redis.call('PEXPIRE', KEYS[2], ARGV[6])
+		-- During a rolling config change, a shorter reservation must not
+		-- expire other requests sharing these two keys.
+		local ttl = tonumber(ARGV[6])
+		for i = 1, 2 do
+			if redis.call('PTTL', KEYS[i]) < ttl then
+				redis.call('PEXPIRE', KEYS[i], ttl)
+			end
+		end
 		return {1, tostring(sum), count}
 	`)
 
@@ -122,7 +128,9 @@ var (
 		local expired = redis.call('ZRANGEBYSCORE', KEYS[1], '-inf', now)
 		if #expired > 0 then
 			redis.call('ZREMRANGEBYSCORE', KEYS[1], '-inf', now)
-			redis.call('HDEL', KEYS[2], unpack(expired))
+			for i = 1, #expired, 512 do
+				redis.call('HDEL', KEYS[2], unpack(expired, i, math.min(i+511, #expired)))
+			end
 		end
 		local vals = redis.call('HVALS', KEYS[2])
 		local sum = 0
@@ -131,8 +139,14 @@ var (
 		end
 		redis.call('ZADD', KEYS[1], tonumber(ARGV[2]), ARGV[3])
 		redis.call('HSET', KEYS[2], ARGV[3], ARGV[4])
-		redis.call('PEXPIRE', KEYS[1], ARGV[5])
-		redis.call('PEXPIRE', KEYS[2], ARGV[5])
+		-- During a rolling config change, a shorter reservation must not
+		-- expire other requests sharing these two keys.
+		local ttl = tonumber(ARGV[5])
+		for i = 1, 2 do
+			if redis.call('PTTL', KEYS[i]) < ttl then
+				redis.call('PEXPIRE', KEYS[i], ttl)
+			end
+		end
 		return tostring(sum)
 	`)
 )
