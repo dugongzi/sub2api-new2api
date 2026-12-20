@@ -512,7 +512,7 @@ compactFallbackRetry:
 		if !openAIAuthRecoveryTried && s.openAITokenProvider != nil &&
 			shouldRefreshOpenAIOAuth401(account, resp.StatusCode, probeBody) {
 			openAIAuthRecoveryTried = true
-			if refreshedToken, refreshErr := s.tryRefreshOpenAIRequestToken(ctx, account); refreshErr != nil {
+			if refreshedToken, refreshErr := s.tryRefreshOpenAIRequestToken(ctx, c, account, "http_passthrough"); refreshErr != nil {
 				return nil, refreshErr
 			} else if refreshedToken != "" {
 				_ = resp.Body.Close()

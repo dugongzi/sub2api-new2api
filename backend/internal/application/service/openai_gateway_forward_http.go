@@ -145,7 +145,7 @@ func (s *OpenAIGatewayService) forwardPreparedResponsesHTTP(ctx context.Context,
 			if !openAIAuthRecoveryTried && s.openAITokenProvider != nil &&
 				shouldRefreshOpenAIOAuth401(account, resp.StatusCode, respBody) {
 				openAIAuthRecoveryTried = true
-				if refreshedToken, refreshErr := s.tryRefreshOpenAIRequestToken(ctx, account); refreshErr != nil {
+				if refreshedToken, refreshErr := s.tryRefreshOpenAIRequestToken(ctx, c, account, "http"); refreshErr != nil {
 					return nil, refreshErr
 				} else if refreshedToken != "" {
 					_ = resp.Body.Close()

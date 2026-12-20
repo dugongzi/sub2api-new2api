@@ -792,10 +792,10 @@ func (s *OpenAIGatewayService) forwardOpenAIWSV2(
 			errCodeRaw, errTypeRaw, errMsgRaw := parseOpenAIWSErrorEventFields(message)
 			if allowAuthRecovery && !wroteDownstream && s.openAITokenProvider != nil &&
 				isOpenAIWSTokenAuthRecoveryCandidate(message, account) {
-				if refreshErr := s.openAITokenProvider.RefreshAfterUnauthorized(ctx, account); refreshErr == nil {
+				if refreshed, refreshErr := s.refreshOpenAIAfter401(ctx, c, account, "ws_event"); refreshed {
 					lease.MarkBroken()
 					return nil, &openAIWSAuthRecoveredError{}
-				} else if isOpenAIOAuthPrincipalChangedError(refreshErr) {
+				} else if refreshErr != nil {
 					lease.MarkBroken()
 					return nil, refreshErr
 				}

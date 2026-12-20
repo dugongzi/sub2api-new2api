@@ -108,3 +108,19 @@ func TestOpenAIOAuthDispatchSharedDiscoveryCancellation(t *testing.T) {
 		})
 	}
 }
+
+func TestOpenAI401RefreshSharedAcrossTransportsAndShadows(t *testing.T) {
+	c := newWorkspaceRoutingTestContext(t)
+	owner := workspaceRoutingTestAccount()
+	shadow := &Account{ID: owner.ID + 1, ParentAccountID: &owner.ID, Platform: PlatformOpenAI}
+	require.True(t, claimOpenAI401Refresh(c, shadow, "ws_handshake"))
+	require.False(t, claimOpenAI401Refresh(c, owner, "http"))
+	require.False(t, claimOpenAI401Refresh(c, shadow, "ws_event"))
+	require.True(t, claimOpenAI401Refresh(c, &Account{ID: owner.ID + 2}, "http_passthrough"))
+	events := c.MustGet(OpsUpstreamErrorsKey).([]*OpsUpstreamErrorEvent)
+	require.Len(t, events, 2)
+	require.Equal(t, "ws_handshake", events[0].Stage)
+	require.Equal(t, "auth_retry", events[0].Kind)
+	require.True(t, events[1].Passthrough)
+	require.True(t, claimOpenAI401Refresh(newWorkspaceRoutingTestContext(t), owner, "http"))
+}

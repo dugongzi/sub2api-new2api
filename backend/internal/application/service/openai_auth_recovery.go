@@ -4,7 +4,10 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strconv"
 	"strings"
+
+	"github.com/gin-gonic/gin"
 )
 
 func isOpenAIWorkspaceDeactivatedError(statusCode int, responseBody []byte) bool {
@@ -15,18 +18,47 @@ func isOpenAIWorkspaceDeactivatedError(statusCode int, responseBody []byte) bool
 // An empty token leaves an unsuccessful refresh to the original upstream-error
 // policy. A changed principal is different: stop the current attempt before it
 // can replay a turn prepared for the previous account/user.
-func (s *OpenAIGatewayService) tryRefreshOpenAIRequestToken(ctx context.Context, account *Account) (string, error) {
-	if err := checkOpenAIDispatch(ctx); err != nil {
+func (s *OpenAIGatewayService) tryRefreshOpenAIRequestToken(ctx context.Context, c *gin.Context, account *Account, stage string) (string, error) {
+	if refreshed, err := s.refreshOpenAIAfter401(ctx, c, account, stage); !refreshed {
 		return "", err
-	}
-	if err := s.openAITokenProvider.RefreshAfterUnauthorized(ctx, account); err != nil {
-		if isOpenAIOAuthPrincipalChangedError(err) {
-			return "", err
-		}
-		return "", nil
 	}
 	token, _, err := s.GetAccessToken(ctx, account)
 	return token, err
+}
+
+// HTTP fallbacks and shadow accounts share one refresh per credential owner.
+func claimOpenAI401Refresh(c *gin.Context, account *Account, stage string) bool {
+	if c == nil {
+		return true
+	}
+	key := "openai_oauth_401_attempt:" + strconv.FormatInt(openAIOAuthGatewayRateLimitAccountID(account), 10)
+	if c.GetBool(key) {
+		return false
+	}
+	c.Set(key, true)
+	appendOpsUpstreamError(c, OpsUpstreamErrorEvent{
+		Platform: account.Platform, AccountID: account.ID, UpstreamStatusCode: http.StatusUnauthorized,
+		Kind: "auth_retry", Stage: stage, Passthrough: stage == "http_passthrough",
+		Message: "Attempting OpenAI OAuth refresh after unauthorized response",
+	})
+	return true
+}
+
+func (s *OpenAIGatewayService) refreshOpenAIAfter401(ctx context.Context, c *gin.Context, account *Account, stage string) (bool, error) {
+	if err := checkOpenAIDispatch(ctx); err != nil {
+		return false, err
+	}
+	if !claimOpenAI401Refresh(c, account, stage) {
+		return false, nil
+	}
+	err := s.openAITokenProvider.RefreshAfterUnauthorized(ctx, account)
+	if stopped := checkOpenAIDispatch(ctx); stopped != nil {
+		return false, stopped
+	}
+	if isOpenAIOAuthPrincipalChangedError(err) || errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+		return false, err
+	}
+	return err == nil, nil
 }
 
 // shouldRefreshOpenAIOAuth401 identifies an authentication response that may
