@@ -102,3 +102,29 @@ it.each<[AdminUsageQueryParams, string, boolean?]>([
     ...(legacyStream === undefined ? {} : { stream: legacyStream })
   })
 })
+
+it('shows an inherited legacy stream constraint and drops it when all request types are selected', async () => {
+  const wrapper = mount(UsageCleanupDialog, {
+    props: {
+      show: false, startDate: '2026-09-01', endDate: '2026-09-02',
+      filters: { stream: true, native_compaction_v2: true, upstream_model_mismatch: true, billing_mode: 'token' }
+    },
+    global: { stubs: { teleport: true } }
+  })
+  await wrapper.setProps({ show: true })
+  await wrapper.get('button[aria-controls]').trigger('click')
+  const type = wrapper.findAll('.select-trigger').find(select => select.text() === 'usage.stream')
+  expect(type).toBeDefined()
+  expect(wrapper.text()).not.toContain('usage.compactionFilter')
+  expect(wrapper.text()).not.toContain('admin.usage.upstreamModelAudit')
+  expect(wrapper.text()).not.toContain('admin.usage.billingMode')
+  await type!.trigger('click')
+  await wrapper.findAll('[role="option"]').find(option => option.text() === 'admin.usage.allTypes')!.trigger('click')
+  await wrapper.get('button.btn-danger').trigger('click')
+  const confirmation = wrapper.findAll('[role="dialog"]')[1]
+  expect(confirmation.get('p.break-words').text()).not.toContain('usage.type')
+  await confirmation.findAll('button').find(button => button.text() === 'admin.usage.cleanup.confirmSubmit')!.trigger('click')
+  expect(createCleanupTask).toHaveBeenLastCalledWith({
+    start_date: '2026-09-01', end_date: '2026-09-02', timezone: expect.any(String)
+  })
+})

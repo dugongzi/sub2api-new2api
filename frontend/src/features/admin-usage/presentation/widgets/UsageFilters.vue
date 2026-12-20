@@ -199,7 +199,7 @@
             <label class="mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400">
               {{ t('usage.type') }}
             </label>
-            <Select v-model="filters.request_type" :options="requestTypeOptions" @change="emitChange" />
+            <Select v-model="requestTypeFilter" :options="requestTypeOptions" @change="emitChange" />
           </div>
         <!-- Native compaction is independent of the transport request type. -->
         <div v-if="showCompactionFilter && (mode === 'usage' || mode === 'ranking')" class="min-w-0">
@@ -313,6 +313,21 @@ const emit = defineEmits([
 const { t } = useI18n()
 const filters = toRef(props, 'modelValue')
 
+// Keep a legacy stream-only cleanup request intact until the user edits its type.
+const requestTypeFilter = computed({
+  get: () => {
+    const f = filters.value
+    if (props.mode === 'cleanup' && f.request_type == null && f.stream != null) {
+      return f.stream ? 'stream' : 'sync'
+    }
+    return f.request_type
+  },
+  set: value => {
+    filters.value.request_type = value
+    if (props.mode === 'cleanup') delete filters.value.stream
+  }
+})
+
 const moreFiltersOpen = ref(false)
 const moreFiltersId = useId()
 const isFilterActive = (value: unknown) => value !== null && value !== undefined && value !== ''
@@ -324,6 +339,7 @@ const activeSecondaryFilterCount = computed(() => {
     keys.push('error_phase', 'error_category', 'status_code')
   } else {
     keys.push('request_type', 'billing_type')
+    if (props.mode === 'cleanup' && f.request_type == null) keys.push('stream')
     if (props.showCompactionFilter) keys.push('native_compaction_v2')
     if (props.mode === 'usage') {
       keys.push('billing_mode', 'upstream_model_mismatch')

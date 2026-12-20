@@ -208,6 +208,31 @@ describe('KeyUsageView daily detail', () => {
     expect(requestFrame).not.toHaveBeenCalled()
   })
 
+  it.each(['resolved', 'rejected'])('ignores a late %s query after unmount', async outcome => {
+    let finish!: () => void
+    const request = new Promise<Response>((resolve, reject) => {
+      finish = () => {
+        if (outcome === 'resolved') resolve(new Response(JSON.stringify({ mode: 'quota_limited' })))
+        else reject(new Error('late failure'))
+      }
+    })
+    vi.mocked(fetch).mockReturnValueOnce(request)
+    const frame = vi.fn()
+    vi.stubGlobal('requestAnimationFrame', frame)
+    const wrapper = mount(KeyUsageView, {
+      global: { stubs: { RouterLink: true, LocaleSwitcher: true, Icon: true } }
+    })
+    await wrapper.get('input').setValue('sk-test-key')
+    await wrapper.get('input').trigger('keydown.enter')
+    expect(fetch).toHaveBeenCalledTimes(1)
+    wrapper.unmount()
+    finish()
+    await flushPromises()
+    expect(frame).not.toHaveBeenCalled()
+    expect(showSuccess).not.toHaveBeenCalled()
+    expect(showError).not.toHaveBeenCalled()
+  })
+
   it('renders daily usage detail rows after a successful query', async () => {
     const wrapper = mount(KeyUsageView, {
       global: {

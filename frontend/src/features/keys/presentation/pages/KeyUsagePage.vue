@@ -893,22 +893,24 @@ async function queryKey() {
 
   try {
     const data = await fetchUsage(key)
+    if (ringDisposed) return
     resultData.value = data
     showLoading.value = false
     showDatePicker.value = true
 
     // Trigger ring animations after DOM update
     nextTick(() => {
-      triggerRingAnimation(ringItems.value)
+      if (!ringDisposed) triggerRingAnimation(ringItems.value)
     })
 
     appStore.showSuccess(t('keyUsage.querySuccess'))
   } catch (err) {
+    if (ringDisposed) return
     showResults.value = false
     showLoading.value = false
     appStore.showError((err as Error).message || t('keyUsage.queryFailedRetry'))
   } finally {
-    isQuerying.value = false
+    if (!ringDisposed) isQuerying.value = false
   }
 }
 
