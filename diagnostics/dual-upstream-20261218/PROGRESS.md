@@ -1,7 +1,7 @@
 任务: 8/8  名称: 双上游合入后的逐项验收
 状态: doing
-已提交: 3e87e65643（本地，未推）
-已通过验收: go test -race -p 2 -tags=unit ./internal/shared/antigravity ./internal/shared/apicompat -count=1 -v → 680 PASS，scheduler-189.log → 63 PASS，models-190.log → 14 PASS，provider-proof-3.log → 33 PASS，make check-docs → Documentation checks passed.
-当前失败: 本批无待修复失败，575 条处置记录仍在审查
-下一步: git show --stat f875f6269 核实 Gemini 档位和用量页模型差异
+已提交: bfe86823a2（本地，未推）
+已通过验收: effort-191.log → 51 PASS，ws-compaction-194.log → 3 轮 PASS，video-195.log → 127 个不同测试名 PASS，drain-final-proof-4.log → 122 PASS，前端专项 → 91、35、4 PASS
+当前失败: 本轮无待修复失败，N 尚有 550 条审查记录
+下一步: py -3 diagnostics/dual-upstream-20261218/inventory/verify_acceptance.py 并按 N 来源净差异核对历史能力
 不可回退点: c0c7121fcda033db5e46a84cc825c13395de5aa7

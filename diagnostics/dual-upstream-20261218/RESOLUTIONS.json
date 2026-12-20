@@ -123,14 +123,15 @@
       "source_sha": "f875f6269fcdb201c621ef934f2ce6fd268c6d88",
       "pr": [],
       "net_diff_sha256": "4ebbabf8ac959354c9d98498074a3a7354b090aaae5cb1973d3c58c68f9bcea8",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "provider validation, rate limits and model discovery",
       "local_commit": "641d800587aa6b3633e359adecdec2f3c7b5bd58",
       "evidence": [
-        "remaining-5.log"
+        "remaining-5.log",
+        "effort-model-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "W",
@@ -386,42 +387,51 @@
       "source_sha": "b4174c706ce874830813154ebfb16974d82a14e2",
       "pr": [],
       "net_diff_sha256": "107eab56f2605444f657b85115faf4140194560f218ebd0534f829716e1c3842",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "usage cleanup, route title and client import",
       "local_commit": "8b75b31d4cfdd5a34914b3ef54a87beb90d7ad94",
       "evidence": [
-        "frontend-test-run-3.log"
+        "frontend-test-run-3.log",
+        "frontend-final-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "W",
       "source_sha": "5a98decdb423ffeb9b4109d90c5c9f6abbc423e3",
       "pr": [],
       "net_diff_sha256": "0dffe1fdd85bd332d3b07139bdf0662afa5b4a4bc2ff713893f7fbac1c6e971e",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "usage cleanup, route title and client import",
       "local_commit": "8b75b31d4cfdd5a34914b3ef54a87beb90d7ad94",
       "evidence": [
-        "frontend-test-run-3.log"
+        "frontend-test-run-3.log",
+        "frontend-final-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true,
+      "additional_commits": [
+        "9b65636bb69b8292343b14ea814e40f2965d3231"
+      ]
     },
     {
       "source": "W",
       "source_sha": "7c8c0d7df849d7de3380364f8b52b977c6c04b1c",
       "pr": [],
       "net_diff_sha256": "0cae07620494a74cda88cd65a8c7af3bc0677595ffbcee2e01cb651a23775fad",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "usage cleanup, route title and client import",
       "local_commit": "8b75b31d4cfdd5a34914b3ef54a87beb90d7ad94",
       "evidence": [
-        "frontend-test-run-3.log"
+        "frontend-test-run-3.log",
+        "frontend-final-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true,
+      "additional_commits": [
+        "9b65636bb69b8292343b14ea814e40f2965d3231"
+      ]
     },
     {
       "source": "W",
@@ -443,15 +453,16 @@
       "source_sha": "edd73aa39475c3b00605519f498063081dc30953",
       "pr": [],
       "net_diff_sha256": "bb7a468f067028cdd6fb052f3db0c597a058e06e4486c3bd4fad1fe47b69279c",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "Messages stream interruptions",
       "local_commit": "fab525bf50313d2b02157663a1dc561df79eb7a4",
       "evidence": [
         "interruptions-1.log",
-        "drain-151.log"
+        "drain-151.log",
+        "drain-final-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false,
+      "diff_review_closed": true,
+      "capability_complete": true,
       "additional_commits": [
         "a4554fae1e1b230e58e3bdafffe806a5551cc954"
       ]
@@ -461,17 +472,19 @@
       "source_sha": "7703290398fff2aba1cbc3e9b4c01456f6ffdecd",
       "pr": [],
       "net_diff_sha256": "4466ca0e6db757f50c6b8a82f8cac9b3cb38f03f996915cc00c78e04c570a638",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "disconnect and committed usage",
       "local_commit": "d9385d9aa00034e1535fbe5ec5a1829fdc982cdd",
       "evidence": [
         "unit-full-7.log",
-        "drain-151.log"
+        "drain-151.log",
+        "drain-final-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false,
+      "diff_review_closed": true,
+      "capability_complete": true,
       "additional_commits": [
-        "a4554fae1e1b230e58e3bdafffe806a5551cc954"
+        "a4554fae1e1b230e58e3bdafffe806a5551cc954",
+        "bfe86823a2f7d5185da7143717c8dbbc8760f8ba"
       ]
     },
     {
@@ -479,59 +492,66 @@
       "source_sha": "0b162c6e108950c54a498a4e577ebb8ce758c9e2",
       "pr": [],
       "net_diff_sha256": "67f247f0b0248dc6130682fbb8a38b37cef367eb6373416dd109fdd3c7750955",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "disconnect and committed usage",
       "local_commit": "d9385d9aa00034e1535fbe5ec5a1829fdc982cdd",
       "evidence": [
-        "unit-full-7.log"
+        "unit-full-7.log",
+        "drain-final-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "W",
       "source_sha": "481fad1e73fa82abcd28fc27d2a27b3c4580983b",
       "pr": [],
       "net_diff_sha256": "24228111e0cac1da9a03c9b78a0465f5c8eb337a27641a1936b22a2cca3faebb",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "disconnect and committed usage",
       "local_commit": "d9385d9aa00034e1535fbe5ec5a1829fdc982cdd",
       "evidence": [
-        "unit-full-7.log"
+        "unit-full-7.log",
+        "drain-final-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "W",
       "source_sha": "a2a619c46188e148dea7700dc477c468efac83f2",
       "pr": [],
       "net_diff_sha256": "107cc825d54c3a1c823e622231488061aa03e846b262aeb9b7def09c95e8888a",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "active effort and developer prefix",
       "local_commit": "76355b67bec514a16e575c133191b4251baa1b10",
       "evidence": [
-        "effort-2.log"
+        "effort-2.log",
+        "effort-model-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true,
+      "additional_commits": [
+        "2ded1c97856f04f3134c545696200dbd0e1945bc"
+      ]
     },
     {
       "source": "W",
       "source_sha": "c4b72d454b57fec48d34d3a56cb9edd83264f87e",
       "pr": [],
       "net_diff_sha256": "f758eeff271fb360f8a1ab1a5eb30c76a8d368c4612f0b6d557a58a1d936f35d",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "active effort and developer prefix",
       "local_commit": "76355b67bec514a16e575c133191b4251baa1b10",
       "evidence": [
         "effort-2.log",
         "w-model-proof.md",
         "unit-proof-163.log",
-        "prefix-155.log"
+        "prefix-155.log",
+        "effort-model-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false,
+      "diff_review_closed": true,
+      "capability_complete": true,
       "additional_commits": [
         "be625fa240a8296a4255b9ceedcd03b3dad638f8",
         "c86f9c2e17654852fef2d00649845565b8e47074"
@@ -542,45 +562,48 @@
       "source_sha": "e86e168009eee6ee31ae960d476d63999f418e7d",
       "pr": [],
       "net_diff_sha256": "ab53179af7826d17d23e5e3c96be188ba6390270dca28b4029bae31074fba5a5",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "active effort and developer prefix",
       "local_commit": "76355b67bec514a16e575c133191b4251baa1b10",
       "evidence": [
-        "effort-2.log"
+        "effort-2.log",
+        "effort-model-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "W",
       "source_sha": "47624d075df8dae45d48d2f2488a0bcd25bd7b33",
       "pr": [],
       "net_diff_sha256": "08dede260b58f169ea92440eeee843118d4efd1840235a7ef9b48090e10fb01e",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "active effort and developer prefix",
       "local_commit": "76355b67bec514a16e575c133191b4251baa1b10",
       "evidence": [
-        "effort-2.log"
+        "effort-2.log",
+        "effort-model-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "W",
       "source_sha": "449d86d28df48f61ae8be769e23ff1b2fef159af",
       "pr": [],
       "net_diff_sha256": "0551755da54d333732a2427a876bc878d77dc4d88759041e0964dc8fef8d2e3b",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "active effort and developer prefix",
       "local_commit": "76355b67bec514a16e575c133191b4251baa1b10",
       "evidence": [
         "effort-2.log",
         "w-model-proof.md",
         "unit-proof-163.log",
-        "prefix-155.log"
+        "prefix-155.log",
+        "effort-model-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false,
+      "diff_review_closed": true,
+      "capability_complete": true,
       "additional_commits": [
         "be625fa240a8296a4255b9ceedcd03b3dad638f8",
         "c86f9c2e17654852fef2d00649845565b8e47074"
@@ -591,29 +614,31 @@
       "source_sha": "3db3dff9ff0588e3ac967b91ec176700fd475270",
       "pr": [],
       "net_diff_sha256": "fba21fce46d3626a96f07e68b80afd94488df1aca673e6ff590fbbb12d8ea319",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "video bridge, scheduling and turn usage",
       "local_commit": "f2928be8523229e123c1ac1e5cc99270cd6f89d3",
       "evidence": [
-        "integration-full-4.log"
+        "integration-full-4.log",
+        "effort-model-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "W",
       "source_sha": "73c3168ec3936ab814c1b66eeebb905ed0e89735",
       "pr": [],
       "net_diff_sha256": "3dc42d9037549d08a92a0e6e3a3ce251dfbf37a9cbd32272ddaabc1a2f0c8f20",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "video bridge, scheduling and turn usage",
       "local_commit": "f2928be8523229e123c1ac1e5cc99270cd6f89d3",
       "evidence": [
         "integration-full-4.log",
-        "drain-151.log"
+        "drain-151.log",
+        "video-final-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false,
+      "diff_review_closed": true,
+      "capability_complete": true,
       "additional_commits": [
         "a4554fae1e1b230e58e3bdafffe806a5551cc954"
       ]
@@ -623,29 +648,31 @@
       "source_sha": "acc1a5502a2051f1ed0f400c2a817ade438cd935",
       "pr": [],
       "net_diff_sha256": "920004da5386868b2a09599d2eb21f99da08e430633eb90a68ca69b4bfdd21c4",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "video bridge, scheduling and turn usage",
       "local_commit": "f2928be8523229e123c1ac1e5cc99270cd6f89d3",
       "evidence": [
-        "integration-full-4.log"
+        "integration-full-4.log",
+        "video-final-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "W",
       "source_sha": "28d44250718808b57e57c02581f7a3e41a4a3e47",
       "pr": [],
       "net_diff_sha256": "a5b36d63a21dfa2a90aecd27d3825d96a0fc9732ebbcbcd2ec86939b044c85b5",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "video bridge, scheduling and turn usage",
       "local_commit": "f2928be8523229e123c1ac1e5cc99270cd6f89d3",
       "evidence": [
         "integration-full-4.log",
-        "drain-151.log"
+        "drain-151.log",
+        "video-final-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false,
+      "diff_review_closed": true,
+      "capability_complete": true,
       "additional_commits": [
         "a4554fae1e1b230e58e3bdafffe806a5551cc954"
       ]
@@ -655,72 +682,77 @@
       "source_sha": "f031a2691db2e345a9aa096ebb8d4af59412e61b",
       "pr": [],
       "net_diff_sha256": "94d455d584ac4f67a2da673077f69d4a4b72ef44991a0200fd812cbaff95b919",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "video bridge, scheduling and turn usage",
       "local_commit": "f2928be8523229e123c1ac1e5cc99270cd6f89d3",
       "evidence": [
-        "integration-full-4.log"
+        "integration-full-4.log",
+        "video-final-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "W",
       "source_sha": "8a64a77ef0e7d767cfa05301ed22defa9e508fe2",
       "pr": [],
       "net_diff_sha256": "e35a43147a8b98dac17b860f18bcd650c743332b166cba63b525a151175ef56e",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "video bridge, scheduling and turn usage",
       "local_commit": "f2928be8523229e123c1ac1e5cc99270cd6f89d3",
       "evidence": [
-        "integration-full-4.log"
+        "integration-full-4.log",
+        "video-final-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "W",
       "source_sha": "d7117ec5c3a479b766c50d0cafd8e50911186c39",
       "pr": [],
       "net_diff_sha256": "d4c3910a4546cad64141e629348b814216b54073b0e7e979d0a434e2247c55d1",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "video bridge, scheduling and turn usage",
       "local_commit": "f2928be8523229e123c1ac1e5cc99270cd6f89d3",
       "evidence": [
-        "integration-full-4.log"
+        "integration-full-4.log",
+        "video-final-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "W",
       "source_sha": "6e253aa163b3ce443a56d88ca78a9a3e1f7fd2ee",
       "pr": [],
       "net_diff_sha256": "f556e1024bb2a73c2fb39047c147f3b933b83806d83f30c24e98b7cf4c3c8a4d",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "video bridge, scheduling and turn usage",
       "local_commit": "f2928be8523229e123c1ac1e5cc99270cd6f89d3",
       "evidence": [
-        "integration-full-4.log"
+        "integration-full-4.log",
+        "video-final-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "W",
       "source_sha": "9e72149cbea49d29ff0757406389eaf3c487f611",
       "pr": [],
       "net_diff_sha256": "889945bbd0a50f30bbda5b613dcb38ddf8b62a88ca1955affb2ed7189bd30e58",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "account opt-in invalidation and Redis projection",
       "local_commit": "af1e6d2cf820b4a2e92fa0519ba471a1b4357158",
       "evidence": [
         "integration-full-5.log",
         "w-model-proof.md",
-        "unit-proof-163.log"
+        "unit-proof-163.log",
+        "video-final-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false,
+      "diff_review_closed": true,
+      "capability_complete": true,
       "additional_commits": [
         "be625fa240a8296a4255b9ceedcd03b3dad638f8"
       ]
@@ -811,28 +843,30 @@
       "source_sha": "baabe595d0a90d58c017ff5462132b6b3b63ad7e",
       "pr": [],
       "net_diff_sha256": "02e6dedbe2a81eea8ae7d4a5dc47a5f753fd4661d5118ffda6a1e321a68307a6",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "compact fallback, Chat idle timeout and catalog",
       "local_commit": "a61b6921be09b897ec1b63a87f1d4426b8d3a00e",
       "evidence": [
-        "idle-3.log"
+        "idle-3.log",
+        "effort-model-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "W",
       "source_sha": "6b8dc4d02dc7a5e129278aea77e42ca641d21402",
       "pr": [],
       "net_diff_sha256": "7279c3dbef2393d8ae7222fef386a8f25c3c86d7ff7ceb9100a993a461836799",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "compact fallback, Chat idle timeout and catalog",
       "local_commit": "a61b6921be09b897ec1b63a87f1d4426b8d3a00e",
       "evidence": [
-        "idle-3.log"
+        "idle-3.log",
+        "effort-model-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "W",
@@ -869,14 +903,15 @@
       "source_sha": "f280b6833b20ac441f80d26f83a5719762cfa689",
       "pr": [],
       "net_diff_sha256": "0e52ff8cf7ff99382d485c1c76642e21f795591461263e10f4f2c1d7b12fcd6a",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "version floor with manual override",
       "local_commit": "82926a81bb43902328c3645138a70dedd35808e1",
       "evidence": [
-        "unit-full-8.log"
+        "unit-full-8.log",
+        "effort-model-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "W",

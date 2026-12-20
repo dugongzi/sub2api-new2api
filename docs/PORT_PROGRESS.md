@@ -1638,3 +1638,5 @@ Local start `9ef4a3ff1`, upstream range `874e1b337..b0d971761`. The first-parent
 dcafa257b3、7c7700b1e3、03afe4d6ac 已提交到本地 main。修复混用 TTL 时长预留过早失效、未定价备用金额遗漏、用量清理筛选与密钥页面延迟提示。额度、用量及余额预留共闭合八笔来源，剩余 597 条审查中。
 
 ca92c75059、3e87e65643 已在本地 main。扩展旧调度器快照更新和槽位释放验证，收紧 Cline 补充查询主机条件。闭合 22 条 W 来源，剩余 575 条审查中。见[调度与模型复验](../diagnostics/dual-upstream-20261218/scheduler-model-proof.md)。
+
+9b65636bb6、2ded1c9785、bfe86823a2 已在本地 main。补齐用量清理未知计费类型、推理强度全链路回归和非流式断连结算。W 最后一批 25 条已复核，N 仍有 550 条待审查，见[验收记录](../diagnostics/dual-upstream-20261218/README.md)。
