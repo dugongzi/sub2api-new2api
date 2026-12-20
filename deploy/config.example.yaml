@@ -1280,6 +1280,10 @@ pricing:
   fallback_file: "./resources/model-pricing/model_prices_and_context_window.json"
   # Optional JSON file with per-model overrides. Null removes a field.
   # 可选 JSON 文件，按模型逐字段覆盖目录和备用价，null 删除字段。内容变化会在哈希检查时重新加载。
+  # Explicit nonnegative DeepSeek input, output and cache-read prices (including zero) skip the peak multiplier.
+  # Omitted or null prices follow the official defaults and peak schedule.
+  # DeepSeek 输入、输出和缓存读取单价显式设为非负值（含 0）时，不叠加高峰倍率。
+  # 省略或设为 null 的单价仍沿用官方默认价与峰谷规则。
   override_file: ""
   # Derive long-context multipliers from the first *_above_XXXk_tokens tier.
   # 从最低的绝对价阶梯推算长上下文倍率。显式 long_context_* 配置优先。

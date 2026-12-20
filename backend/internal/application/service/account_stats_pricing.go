@@ -94,10 +94,17 @@ func tryModelFilePricing(billingService *BillingService, model string, tokens Us
 	if len(longContextBillingEnabled) > 0 {
 		enabled = longContextBillingEnabled[0]
 	}
-	breakdown, err := billingService.CalculateCostUnified(CostInput{
+	input := CostInput{
 		Model: model, Tokens: tokens, RateMultiplier: 1, PricingAt: pricingAt,
 		ServiceTier: normalizeBillingServiceTier(serviceTier), LongContextBillingEnabled: &enabled,
-	})
+	}
+	// DeepSeek peak rates apply only to fields without an explicit override.
+	// Use the catalog resolver to share that policy with request billing.
+	if isDeepSeekModel(model) {
+		input.Ctx = context.Background()
+		input.Resolver = NewModelPricingResolver(nil, billingService)
+	}
+	breakdown, err := billingService.CalculateCostUnified(input)
 	if err != nil || breakdown == nil || breakdown.TotalCost <= 0 {
 		return nil
 	}
