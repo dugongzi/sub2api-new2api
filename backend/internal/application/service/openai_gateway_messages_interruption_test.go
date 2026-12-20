@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/platform/config"
@@ -79,4 +80,60 @@ func TestForwardAsAnthropic_InterruptedAfterContent(t *testing.T) {
 			require.JSONEq(t, `{"type":"error","error":{"type":"api_error","message":"Upstream stream interrupted"}}`, last)
 		})
 	}
+}
+
+type cancelOnFirstWriteResponseWriter struct {
+	mu     sync.Mutex
+	header http.Header
+	body   bytes.Buffer
+	cancel context.CancelFunc
+	writes int
+	status int
+}
+
+func (w *cancelOnFirstWriteResponseWriter) Header() http.Header {
+	if w.header == nil {
+		w.header = make(http.Header)
+	}
+	return w.header
+}
+
+func (w *cancelOnFirstWriteResponseWriter) WriteHeader(status int) {
+	w.status = status
+}
+
+func (w *cancelOnFirstWriteResponseWriter) Write(p []byte) (int, error) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if w.writes == 0 && w.cancel != nil {
+		w.cancel()
+	}
+	w.writes++
+	return w.body.Write(p)
+}
+
+func (w *cancelOnFirstWriteResponseWriter) Flush() {}
+
+func TestForwardAsAnthropic_InterruptedAfterClientCancel(t *testing.T) {
+	_, _, body := newPreContentContext()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	writer := &cancelOnFirstWriteResponseWriter{cancel: cancel}
+	c, _ := gin.CreateTestContext(writer)
+	c.Request = httptest.NewRequestWithContext(ctx, http.MethodPost, "/v1/messages", bytes.NewReader(body))
+	stream := preContentCreatedFrame + `data: {"type":"response.output_text.delta","delta":"partial"}` + "\n\n"
+	upstream := &httpUpstreamRecorder{resp: &http.Response{
+		StatusCode: http.StatusOK,
+		Header:     http.Header{"Content-Type": {"text/event-stream"}},
+		Body:       &errTailReader{data: []byte(stream), err: io.ErrUnexpectedEOF},
+	}}
+	svc := &OpenAIGatewayService{cfg: rawChatCompletionsTestConfig(), httpUpstream: upstream}
+	_, err := svc.ForwardAsAnthropic(ctx, c, rawChatCompletionsTestAccount(), body, "", "")
+	require.ErrorIs(t, err, io.ErrUnexpectedEOF)
+	require.ErrorIs(t, ctx.Err(), context.Canceled)
+	require.Contains(t, writer.body.String(), `"text":"partial"`)
+	require.NotContains(t, writer.body.String(), "event: error")
+	require.Zero(t, c.GetInt(OpsUpstreamStatusCodeKey))
+	events, _ := c.Get(OpsUpstreamErrorsKey)
+	require.Empty(t, events)
 }
