@@ -337,9 +337,7 @@
     "TestOpenAIOAuthDispatchKeepsAcceptedRequestAlive",
     "TestOpenAIOAuthDispatchAfter401",
     "TestOpenAIOAuthDispatchWSLargeDialogueIsNotActivityLabelInference",
-    "TestOpenAIOAuthDispatchExpiredIsDistinctFromTransportTimeout",
-    "TestOpenAIOAuthDispatchCountTokensIssuerFailure",
-    "TestOpenAIOAuthDispatchTemporaryRefreshFailureIsNotRevocation"
+    "TestOpenAIOAuthDispatchExpiredIsDistinctFromTransportTimeout"
   ],
   "backend/internal/application/gateway/openai_oauth_passthrough_test.go": [
     "TestOpenAIGatewayService_OAuthPassthrough_UpstreamRequestDrainsAfterDispatch",

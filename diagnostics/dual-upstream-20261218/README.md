@@ -297,12 +297,18 @@ Windows 工作区使用 Docker Go 1.27.5 和 Node 24。以下命令退出码均�
 - c4cc74e5c2 的 `go test -tags=unit ./internal/application/service -run 'WorkspaceRouting|OpenAIDispatch|OpenAIOAuthDispatch' -count=3 -v` 通过，0.280s。首个调用和等待者分别取消，剩余请求能得到路由。见 dispatch-169.log。
 - 238ec5c2b3 的 `go test -tags=unit ./internal/application/service ./internal/transport/http/handler -run 'CountTokens|InputTokens' -count=1 -v` 通过，0.102s 和 0.065s。两种入口在取消后均未写响应。见 count-170.log。
 - 38e16f63f8 的 [月度归档](backup-proof.md) 54 项通过。a878e1913a 的 [支付恢复](payment-proof.md) 121 项通过。保留本地已验证迟到款默认恢复，环境变量显式设为 false 才启用 30 分钟限制。
-- 本轮关闭邮箱身份冲突及四笔月度归档修补的独立验收。剩余 611 条 adaptation-under-review 见 RESOLUTIONS.json，一项功能可能涉及多笔提交。OAuth 共享发现已覆盖，临时刷新错误分类仍需专项复核。
+- 本轮关闭邮箱身份冲突及四笔月度归档修补的独立验收。剩余 611 条 adaptation-under-review 见 RESOLUTIONS.json，一项功能可能涉及多笔提交。OAuth 共享发现已覆盖，临时刷新错误分类的后续验证见下节。
 - 15935d3975 的 `go test -tags=unit ./internal/application/service -run "OpenAI401|Unauthorized|AuthRecovery|TokenExpired|OpenAIWS" -count=1 -v` 通过，297 项，15.317s。见 auth-173.log。共享凭证和影子账户共用同一请求内的刷新次数，独立凭证和下一次请求不受影响。
 
 - 0c0f216cdf 的 `go test -tags=unit ./internal/application/service -run "WSFallbackShares401Budget|WSRefreshPrincipalChange|WSDial401" -count=1 -v` 通过，0.135s。两次 WebSocket 握手和一次 HTTP 发送均返回 401，模拟颁发方只收到一次刷新，见 ws-174.log。
 
 - a878e1913a 的 `make test-backend` 返回 0，lint 输出 `0 issues.`。全量 `go test -tags=unit ./...` 返回 0，service 323.642s、routes 8.050s，见 make-test-backend-171.log 和 unit-172.log。之后 401 改动仅执行上述专项。
+
+### 96d091100d 刷新错误分类
+
+- `go test -tags=unit ./internal/application/service ./internal/infrastructure/repository -run "Refresh|OpenAIOAuth|TokenExpired|AuthRecovery|OpenAIRefresh|WSFallbackShares401Budget" -count=1 -v` 退出 0，414 个顶层 PASS，service 12.029s、repository 0.117s，见 issuer-177.log。首次失败来自旧用例要求错误包含响应原文。现在验证状态码、允许的错误代码、Retry-After 和原文脱敏。
+- 普通、透传、两种计数接口分别模拟工作区 IP 拒绝、429 和 503。过期令牌刷新失败不发送计数请求，临时错误中即使出现 invalid_grant 也不当成凭证永久失效。
+- 两个跳过项中，单独创建临时 Redis 后运行 `go test -tags=unit ./internal/infrastructure/repository -run ^TestOpenAIOAuthGatewayRateLimitCacheAgainstRedis$ -count=1 -v`，PASS 0.01s，见 redis-178.log。外部账号实测仍跳过。本次没有重跑全量构建。
 
 ## 8. 最终验收清单
 

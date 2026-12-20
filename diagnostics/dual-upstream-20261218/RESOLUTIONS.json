@@ -2746,7 +2746,8 @@
         "c4cc74e5c2160e34be810550e91e5a0f23cb944b",
         "238ec5c2b371d27e7c4b81ca5681f4297fd8ab8c",
         "15935d397583615893e9c425f0bf75c958174520",
-        "0c0f216cdf544fae46013c2064f66d6049b2d947"
+        "0c0f216cdf544fae46013c2064f66d6049b2d947",
+        "96d091100de758f905cc0db6609831b32c623573"
       ],
       "evidence": [
         "README.md",
@@ -2757,7 +2758,9 @@
         "dispatch-169.log",
         "count-170.log",
         "auth-173.log",
-        "ws-174.log"
+        "ws-174.log",
+        "issuer-177.log",
+        "redis-178.log"
       ],
       "diff_review_closed": false,
       "capability_complete": false

@@ -1628,3 +1628,5 @@ Local start `9ef4a3ff1`, upstream range `874e1b337..b0d971761`. The first-parent
 ### 2026-12-20 双上游合入后的复验
 
 本地 main 从 f26b05f875 继续至 0c0f216cdf。补齐 Compact 回退保护、Claude 图片声明、Codex 指令整理、OAuth 条件写、401 重试次数共享与查询取消隔离、计数错误传播、月度归档边界及可选支付恢复期限。57 条 W 与 973 条 N 已定位，664 条处置记录通过摘要和祖先校验，611 条仍待语义复核。详见[验收记录](../diagnostics/dual-upstream-20261218/README.md)。未推送。
+
+96d091100d 补 OAuth 临时错误分类、计数请求提前停止与凭证响应脱敏。专项 414 项通过，另以隔离 Redis 补验跨节点限流通过。真实外部账号未测。
