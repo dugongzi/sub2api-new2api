@@ -401,3 +401,40 @@ func TestHeaderOverrideBetaMatchesRoutedWireValue(t *testing.T) {
 		}
 	}
 }
+
+func TestHeaderOverrideGroupIDFollowsGroupFallback(t *testing.T) {
+	key := routingAPIKey(activeRoutingGroup(3), activeRoutingGroup(9), nil)
+	ctx := WithHeaderOverrideRequestScope(context.Background(), 11, 22, key.GroupID)
+	ctx = WithAPIKeyGroupRouting(ctx, key)
+	ctx = context.WithValue(ctx, ctxkey.RequestID, "req;u=99")
+	acc := headerOverrideVarsAccount(PlatformOpenAI, AccountTypeAPIKey, map[string]any{
+		"x-group": "{{group_id}}",
+		"x-trace": "u={{ user_id }};k={{api_key_id}};g={{group_id}};r={{request_id}}",
+	})
+	headers := http.Header{"X-Group": {"forged"}}
+	acc.ApplyHeaderOverrides(ctx, headers)
+	require.Equal(t, []string{"3"}, headerValuesFold(headers, "x-group"))
+	require.Equal(t, []string{"u=11;k=22;g=3;r=req_u_99"}, headerValuesFold(headers, "x-trace"))
+
+	markAPIKeyGroupRoutingSelected(ctx, 9)
+	acc.ApplyHeaderOverrides(ctx, headers)
+	require.Equal(t, []string{"9"}, headerValuesFold(headers, "x-group"))
+	require.Equal(t, []string{"u=11;k=22;g=9;r=req_u_99"}, headerValuesFold(headers, "x-trace"))
+
+	acc.ApplyHeaderOverrides(withHeaderOverrideConnectionScope(ctx), headers)
+	require.Equal(t, []string{"9"}, headerValuesFold(headers, "x-group"))
+	require.Empty(t, headerValuesFold(headers, "x-trace"))
+}
+
+func TestHeaderOverrideProviderVariableEligibility(t *testing.T) {
+	for _, platform := range []string{PlatformCommandCode, PlatformCline, PlatformOllamaCloud, PlatformTypeSafe, PlatformMultimodal} {
+		t.Run(platform, func(t *testing.T) {
+			acc := headerOverrideVarsAccount(platform, AccountTypeAPIKey, map[string]any{"x-user": "{{user_id}}"})
+			h := http.Header{}
+			acc.ApplyHeaderOverrides(headerOverrideUserContext(), h)
+			require.Equal(t, []string{"7"}, headerValuesFold(h, "x-user"))
+			acc.ApplyHeaderOverrides(context.Background(), h)
+			require.Empty(t, headerValuesFold(h, "x-user"))
+		})
+	}
+}
