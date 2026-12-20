@@ -907,7 +907,7 @@ func (s *AccountUsageService) syncActiveToPassive(ctx context.Context, accountID
 
 func (s *AccountUsageService) getOpenAIUsage(ctx context.Context, account *Account, force bool) (*UsageInfo, error) {
 	now := time.Now()
-	usage := &UsageInfo{UpdatedAt: &now}
+	usage := &UsageInfo{Source: "passive"}
 
 	if account == nil {
 		return usage, nil
@@ -927,9 +927,7 @@ func (s *AccountUsageService) getOpenAIUsage(ctx context.Context, account *Accou
 					if hasOpenAIQuotaObservation(updates) {
 						mergeAccountExtra(account, updates)
 						s.persistOpenAICodexProbeSnapshotContext(ctx, account.ID, updates)
-						if usage.UpdatedAt == nil {
-							usage.UpdatedAt = &now
-						}
+						usage.Source = "active"
 						applyExtraToUsage(usage, account.Extra, now)
 					}
 				}
@@ -944,21 +942,21 @@ func (s *AccountUsageService) getOpenAIUsage(ctx context.Context, account *Accou
 					if updates := buildCodexSparkWindowExtraUpdates(quotaUsage, now); hasOpenAIQuotaObservation(updates) {
 						mergeAccountExtra(account, updates)
 						s.persistOpenAICodexProbeSnapshotForOwner(ctx, account.ID, *account.ParentAccountID, updates)
-						if usage.UpdatedAt == nil {
-							usage.UpdatedAt = &now
-						}
+						usage.Source = "active"
 						applyExtraToUsage(usage, account.Extra, now)
 					}
 				}
 			}
 		} else {
-			if updates, err := s.probeOpenAICodexSnapshot(ctx, account); err == nil && len(updates) > 0 {
+			if updates, err := s.probeOpenAICodexSnapshot(ctx, account); err == nil && hasOpenAIQuotaObservation(updates) {
 				mergeAccountExtra(account, updates)
-				if usage.UpdatedAt == nil {
-					usage.UpdatedAt = &now
-				}
+				usage.Source = "active"
 				applyExtraToUsage(usage, account.Extra, now)
 			}
+		}
+		if usage.Source != "active" {
+			usage.ErrorCode = errorCodeQuotaRefreshFailed
+			usage.Error = "Unable to refresh OpenAI quota; displayed values may be from an earlier observation"
 		}
 	}
 
@@ -971,15 +969,7 @@ func (s *AccountUsageService) getOpenAIUsage(ctx context.Context, account *Accou
 
 func (s *AccountUsageService) getOpenAIPassiveUsage(ctx context.Context, account *Account) *UsageInfo {
 	now := time.Now()
-	updatedAt := now
-	if account != nil && account.Extra != nil {
-		if raw, ok := account.Extra["codex_usage_updated_at"]; ok {
-			if parsed, err := parseTime(fmt.Sprint(raw)); err == nil {
-				updatedAt = parsed
-			}
-		}
-	}
-	usage := &UsageInfo{Source: "passive", UpdatedAt: &updatedAt}
+	usage := &UsageInfo{Source: "passive"}
 	if account == nil {
 		return usage
 	}
@@ -1170,7 +1160,7 @@ func (s *AccountUsageService) probeOpenAICodexSnapshot(ctx context.Context, acco
 	if err != nil {
 		return nil, err
 	}
-	if len(updates) > 0 {
+	if hasOpenAIQuotaObservation(updates) {
 		s.persistOpenAICodexProbeSnapshot(account.ID, updates)
 		return updates, nil
 	}
@@ -1252,6 +1242,13 @@ func mergeAccountExtra(account *Account, updates map[string]any) {
 func applyExtraToUsage(usage *UsageInfo, extra map[string]any, now time.Time) {
 	if usage == nil {
 		return
+	}
+	// A cache read must not advance the upstream observation time.
+	usage.UpdatedAt = nil
+	if raw, ok := extra["codex_usage_updated_at"]; ok {
+		if observedAt, err := parseTime(fmt.Sprint(raw)); err == nil && !observedAt.IsZero() {
+			usage.UpdatedAt = &observedAt
+		}
 	}
 	if progress := buildCodexUsageProgressFromExtra(extra, "5h", now); progress != nil {
 		usage.FiveHour = progress

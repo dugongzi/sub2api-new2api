@@ -70,3 +70,25 @@ func TestExtractGeminiReasoningEffortFromBody_ExplicitLevelOnly(t *testing.T) {
 		})
 	}
 }
+
+func TestGeminiCarbonThinkingConfig(t *testing.T) {
+	for _, tc := range []struct {
+		name, model, claudeBody, wantLevel string
+		wantNoConfig                       bool
+	}{
+		{name: "carbon low", model: "gemini-4-carbon", claudeBody: `{"output_config":{"effort":"low"}}`, wantLevel: "low"},
+		{name: "carbon medium", model: "models/gemini-4-carbon", claudeBody: `{"output_config":{"effort":"medium"}}`, wantLevel: "medium"},
+		{name: "carbon high", model: "gemini-4-carbon", claudeBody: `{"output_config":{"effort":"high"}}`, wantLevel: "high"},
+		{name: "carbon medium budget", model: "gemini-4-carbon", claudeBody: `{"thinking":{"type":"enabled","budget_tokens":4096}}`, wantLevel: "medium"},
+		{name: "carbon cannot disable thinking", model: "gemini-4-carbon", claudeBody: `{"thinking":{"type":"disabled"}}`, wantLevel: "low"},
+		{name: "carbon preserves upstream default", model: "gemini-4-carbon", claudeBody: `{}`, wantNoConfig: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			body := applyGeminiCompatThinkingConfig([]byte(`{}`), []byte(tc.claudeBody), tc.model, false)
+			config := gjson.GetBytes(body, "generationConfig.thinkingConfig")
+			require.Equal(t, !tc.wantNoConfig, config.Exists())
+			require.Equal(t, tc.wantLevel, config.Get("thinkingLevel").String())
+			require.False(t, config.Get("thinkingBudget").Exists())
+		})
+	}
+}
