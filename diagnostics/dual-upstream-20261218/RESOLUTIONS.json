@@ -6618,15 +6618,17 @@
       "source_sha": "5c96ee4d2941b484fe1960a8d57acaa739b62507",
       "pr": [],
       "net_diff_sha256": "f3b8e632b20e81d20dad6b7de8d92cc1ec934c5c1329938b79ba9b25d8f8b0ff",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。已有 some 布尔序列化，保存后读回待验。",
+      "decision": "adapted",
+      "reason": "channelFormCodec.ts writes a channel-level boolean and explicitly clears disabled Anthropic support. Channel and codec suites 27 PASS.",
       "local_commit": "b0ca8cc6aaa8fb65c426d5192bf5bc004d64c3be",
       "additional_commits": [],
       "evidence": [
-        "review216.md"
+        "review216.md",
+        "bedrock-ui-220.log",
+        "README.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
