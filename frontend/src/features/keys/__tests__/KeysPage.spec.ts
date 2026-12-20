@@ -965,18 +965,42 @@ describe('user KeysView column settings', () => {
     wrapper.unmount()
   })
 
-  it('offers HTTP Codex, Claude and Gemini for a composite key', async () => {
+  it.each([
+    { choice: 'claudeCode', app: 'claude' },
+    { choice: 'codexHttp', app: 'codex' },
+    { choice: 'geminiCli', app: 'gemini' },
+  ])('imports a composite key as $app only after choosing $choice', async ({ choice, app }) => {
     listKeys.mockResolvedValueOnce({
-      items: [{ ...createApiKey(), group: { id: 1, platform: 'composite', name: 'Mix' } }],
+      items: [{ ...createApiKey(), group_id: 1, group: { id: 1, platform: 'composite', name: 'Mix' } }],
       total: 1, page: 1, page_size: 20, pages: 1,
     })
     const wrapper = await mountView()
-    await getButtonByText(wrapper, 'keys.importToCcSwitch').trigger('click')
-    expect(wrapper.text()).toContain('keys.ccsClientSelect.claudeCode')
-    expect(wrapper.text()).toContain('keys.ccsClientSelect.geminiCli')
-    expect(wrapper.text()).toContain('keys.ccsClientSelect.codexHttp')
-    expect(wrapper.text()).not.toContain('keys.ccsClientSelect.codexWebSocket')
-    wrapper.unmount()
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+    try {
+      await getButtonByText(wrapper, 'keys.importToCcSwitch').trigger('click')
+      expect(open).not.toHaveBeenCalled()
+      expect(wrapper.text()).toContain('keys.ccsClientSelect.claudeCode')
+      expect(wrapper.text()).toContain('keys.ccsClientSelect.geminiCli')
+      expect(wrapper.text()).toContain('keys.ccsClientSelect.codexHttp')
+      expect(wrapper.text()).not.toContain('keys.ccsClientSelect.codexWebSocket')
+      await getButtonByText(wrapper, `keys.ccsClientSelect.${choice}`).trigger('click')
+      expect(wrapper.find('[data-test="import-composite-codex"]').exists()).toBe(false)
+      expect(open).toHaveBeenCalledTimes(1)
+      const params = new URL(String(open.mock.calls[0][0])).searchParams
+      expect(params.get('app')).toBe(app)
+      if (app === 'codex') {
+        const { config } = JSON.parse(atob(params.get('config') || '')) as { config: string }
+        const [, provider] = config.split('[model_providers.sub2api]\n')
+        expect(provider).toContain('\nsupports_websockets = false\n')
+        expect(provider).toContain(`base_url = "${window.location.origin}"`)
+      } else {
+        expect(params.get('endpoint')).toBe(window.location.origin)
+        expect(params.has('config')).toBe(false)
+      }
+    } finally {
+      open.mockRestore()
+      wrapper.unmount()
+    }
   })
 
   it('aggregates multiple managed Media Studio keys into one Web quota row and sums usage across aggregated_key_ids', async () => {

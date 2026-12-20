@@ -81,7 +81,8 @@ it.each<[AdminUsageQueryParams, string, boolean?]>([
   [{ request_type: 'stream', billing_type: 0 }, stream + balance, true],
   [{ request_type: 'stream', billing_type: 1 }, stream + subscription, true],
   [{ stream: false }, sync],
-  [{ stream: true }, stream]
+  [{ stream: true }, stream],
+  [{ billing_type: 7 }, ' · admin.usage.billingType: 7']
 ])('previews and submits cleanup filters %j', async (types, suffix, legacyStream) => {
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone
   const filters = { model: 'test-model', user_id: 11, group_id: 44, ...types }
