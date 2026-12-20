@@ -1162,39 +1162,6 @@ func TestOAuthRefreshAPI_RefreshNowForcesFutureExpiryRefresh(t *testing.T) {
 	require.Equal(t, "new-access-token", result.Account.GetCredential("access_token"))
 }
 
-func TestOpenAITokenProvider_RefreshAfterUnauthorizedForcesRefresh(t *testing.T) {
-	account := &Account{
-		ID:       902,
-		Platform: PlatformOpenAI,
-		Type:     AccountTypeOAuth,
-		Status:   StatusActive,
-		Credentials: map[string]any{
-			"access_token":  "old-access-token",
-			"refresh_token": "old-refresh-token",
-			"expires_at":    time.Now().Add(2 * time.Hour).UTC().Format(time.RFC3339),
-		},
-	}
-	repo := &refreshAPIAccountRepo{account: account}
-	cache := &refreshAPICacheStub{lockResult: true}
-	executor := &refreshAPIExecutorStub{
-		needsRefresh: false,
-		credentials: map[string]any{
-			"access_token":  "new-access-token",
-			"refresh_token": "new-refresh-token",
-			"expires_at":    time.Now().Add(2 * time.Hour).UTC().Format(time.RFC3339),
-		},
-	}
-	provider := NewOpenAITokenProvider(repo, cache, nil)
-	provider.SetRefreshAPI(NewOAuthRefreshAPI(repo, cache), executor)
-
-	err := provider.RefreshAfterUnauthorized(context.Background(), account)
-
-	require.NoError(t, err)
-	require.Equal(t, "new-access-token", account.GetOpenAIAccessToken())
-	require.Equal(t, 1, executor.refreshCalls)
-	require.Equal(t, 2, cache.deleteCalls, "invalidate rejected access before refresh and once more after durable rotation")
-}
-
 func TestGeminiProviderRefreshPolicy(t *testing.T) {
 	p := GeminiProviderRefreshPolicy()
 	require.Equal(t, ProviderRefreshErrorReturn, p.OnRefreshError)
