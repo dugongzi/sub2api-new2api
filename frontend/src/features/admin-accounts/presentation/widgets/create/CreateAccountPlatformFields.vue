@@ -7,7 +7,7 @@
           :required="!isGrokSSOInputMethod"
           class="input"
           :placeholder="t('admin.accounts.enterAccountName')"
-          data-tour="account-form-name"
+          id="create-account-name" data-tour="account-form-name"
         />
       </div>
       <div>
@@ -19,29 +19,6 @@
           :placeholder="t('admin.accounts.notesPlaceholder')"
         ></textarea>
         <p class="input-hint">{{ t('admin.accounts.notesHint') }}</p>
-      </div>
-
-      <!-- Platform Selection - Segmented Control Style -->
-      <div>
-        <label class="input-label">{{ t('admin.accounts.platform') }}</label>
-          <div class="mt-2 grid grid-cols-2 gap-1 rounded-lg bg-gray-100 p-1 sm:grid-cols-3 lg:grid-cols-5 dark:bg-dark-700" data-tour="account-form-platform">
-            <button
-              v-for="option in accountPlatformOptions"
-              :key="option.value"
-              type="button"
-              :data-testid="`account-platform-${option.value}`"
-              @click="form.platform = option.value"
-              :class="[
-                'flex min-w-0 items-center justify-center gap-2 rounded-md px-3 py-2.5 text-sm font-medium transition-all',
-                form.platform === option.value
-                  ? `bg-white shadow-sm dark:bg-dark-600 ${option.activeClass}`
-                  : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200'
-              ]"
-            >
-              <PlatformIcon :platform="option.value" size="sm" />
-              <span class="truncate">{{ option.label }}</span>
-            </button>
-          </div>
       </div>
 
       <!-- Account Type Selection (Anthropic) -->
@@ -733,7 +710,7 @@
       </div>
 
       <!-- Account Type Selection (Antigravity - OAuth or Upstream) -->
-      <div v-if="form.platform === 'antigravity'">
+      <div v-if="form.platform === 'antigravity'" data-tour="account-form-type">
         <label class="input-label">{{ t('admin.accounts.accountType') }}</label>
         <div class="mt-2 grid grid-cols-2 gap-3">
           <button
@@ -1013,27 +990,8 @@
 <script setup lang="ts">
 import Icon from '@/common/widgets/icons/Icon.vue'
 import PlatformIcon from '@/common/widgets/icons/PlatformIcon.vue'
-import type { AccountPlatform } from '@/types'
 import { isCNAccountPlatform } from '@/core/constants/account'
 import type { CreateAccountPlatformContext } from '../../accountEditorContext'
-
-const accountPlatformOptions: Array<{ value: AccountPlatform; label: string; activeClass: string }> = [
-  { value: 'anthropic', label: 'Anthropic', activeClass: 'text-orange-600 dark:text-orange-400' },
-  { value: 'openai', label: 'OpenAI', activeClass: 'text-emerald-600 dark:text-emerald-400' },
-  { value: 'gemini', label: 'Gemini', activeClass: 'text-blue-600 dark:text-blue-400' },
-  { value: 'antigravity', label: 'Antigravity', activeClass: 'text-purple-600 dark:text-purple-400' },
-  { value: 'grok', label: 'Grok', activeClass: 'text-zinc-900 dark:text-zinc-100' },
-  { value: 'kimi', label: 'Kimi', activeClass: 'text-pink-700 dark:text-pink-300' },
-  { value: 'zhipu', label: 'Zhipu GLM', activeClass: 'text-indigo-700 dark:text-indigo-300' },
-  { value: 'deepseek', label: 'DeepSeek', activeClass: 'text-cyan-700 dark:text-cyan-300' },
-  { value: 'minimax', label: 'MiniMax', activeClass: 'text-rose-700 dark:text-rose-300' },
-  { value: 'opencode_go', label: 'OpenCode', activeClass: 'text-amber-700 dark:text-amber-300' },
-  { value: 'typesafe', label: 'TypeSafe / Jev', activeClass: 'text-sky-700 dark:text-sky-300' },
-  { value: 'command_code', label: 'Command Code', activeClass: 'text-slate-700 dark:text-slate-300' },
-  { value: 'ollama_cloud', label: 'Ollama Cloud', activeClass: 'text-stone-700 dark:text-stone-300' },
-  { value: 'cline', label: 'Cline', activeClass: 'text-violet-700 dark:text-violet-300' },
-  { value: 'multimodal', label: 'Multimodal', activeClass: 'text-fuchsia-600 dark:text-fuchsia-400' },
-]
 
 const props = defineProps<{ context: CreateAccountPlatformContext }>()
 const { VERTEX_LOCATION_OPTIONS, accountCategory, addAntigravityModelMapping, addAntigravityPresetMapping, antigravityAccountType, antigravityModelMappings, antigravityPresetMappings, antigravityProjectId, form, geminiAIStudioOAuthEnabled, geminiHelpLinks, geminiOAuthType, geminiTierAIStudio, geminiTierGcp, geminiTierGoogleOne, getAntigravityModelMappingKey, handleSelectGeminiOAuthType, handleVertexServiceAccountDrop, handleVertexServiceAccountFile, isGrokSSOInputMethod, isValidWildcardPattern, removeAntigravityModelMapping, showAdvancedOAuth, showGeminiHelpDialog, t, upstreamApiKey, upstreamBaseUrl, vertexClientEmail, vertexLocation, vertexProjectId, vertexServiceAccountDragActive, vertexServiceAccountFileInput } = props.context

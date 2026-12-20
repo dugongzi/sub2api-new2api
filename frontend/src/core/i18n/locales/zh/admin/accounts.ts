@@ -1,3 +1,4 @@
+import setupMessages from './accounts.setup'
 import videoReadMessages from './accounts.video-read'
 import headerOverride from './accounts.header-override'
 import grokCatalog from './accounts.grok-catalog'
@@ -16,13 +17,8 @@ import accountCanvas from './accountCanvas'
 
 export default {
     accounts: {
+      ...setupMessages,
       ...accountCanvas,
-      accountSchedulingThresholdOverride: '账号自动停调阈值覆盖',
-      accountSchedulingThresholdOverrideHint:
-        '仅对当前账号覆盖平台级自动停调阈值；关闭后使用平台设置。',
-      accountSchedulingThresholdOverrideValue: '账号阈值百分比',
-      accountSchedulingThresholdOverrideDisabledHint:
-        '1-100，达到该用量百分比后临时不可调度；100 表示禁用当前账号自动停调。',
       upstreamUsage,
       opencodeGo: {
         refreshFailed: '刷新 OpenCode Go 用量失败',
@@ -569,6 +565,8 @@ export default {
         refreshFailed: '邀请已发送，但剩余次数刷新失败，请重新查询。'
       },
       openaiQuotaReset: {
+        observedAt: '观测于 {time}',
+        observationUnknown: '观测时间未知',
         points: '积分',
         pointsUnlimited: '无限',
         pointsAvailable: '可用',

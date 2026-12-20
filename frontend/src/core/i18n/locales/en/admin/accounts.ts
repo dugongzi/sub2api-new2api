@@ -1,3 +1,4 @@
+import setupMessages from './accounts.setup'
 import videoReadMessages from './accounts.video-read'
 import ollamaCloud from './accounts.ollama-cloud'
 import headerOverride from './accounts.header-override'
@@ -17,12 +18,8 @@ import accountCanvas from './accountCanvas'
 
 export default {
     accounts: {
+      ...setupMessages,
       ...accountCanvas,
-      accountSchedulingThresholdOverride: 'Account Auto-Pause Threshold Override',
-      accountSchedulingThresholdOverrideHint: 'Override the platform auto-pause threshold for this account only. Disable to use platform settings.',
-      accountSchedulingThresholdOverrideValue: 'Account threshold percent',
-      accountSchedulingThresholdOverrideDisabledHint:
-        'Use 1-100. The account becomes temporarily unschedulable after reaching this usage percent; 100 disables it for this account.',
       upstreamUsage,
       opencodeGo: {
         refreshFailed: 'Failed to refresh OpenCode Go usage',
@@ -1407,6 +1404,8 @@ export default {
         refreshFailed: 'The invitation was sent, but remaining capacity could not be refreshed. Query again.'
       },
       openaiQuotaReset: {
+        observedAt: 'Observed {time}',
+        observationUnknown: 'Observation time unknown',
         points: 'Points',
         pointsUnlimited: 'Unlimited',
         pointsAvailable: 'Available',

@@ -1,10 +1,4 @@
 <template>
-  <BaseDialog
-    :show="show"
-    :title="t('admin.accounts.createAccount')"
-    width="wide"
-    @close="handleClose"
-  >
     <CreateAccountStepIndicator :context="createAccountStepIndicatorContext" />
 
     <!-- Step 1: Basic Info -->
@@ -12,44 +6,51 @@
       v-if="step === 1"
       id="create-account-form"
       @submit.prevent="handleSubmit"
+      @invalid.capture="revealInvalid"
       class="space-y-5"
     >
-      <CreateAccountPlatformFields :context="createAccountPlatformContext" />
+      <AccountFormTabs v-model="tab" :openai="form.platform === 'openai'" />
+      <div v-show="tab === 'connection'" data-account-tab="connection" class="space-y-5">
+        <CreateAccountPlatformFields :context="createAccountPlatformContext" />
 
-      <UpstreamGroupSyncButton
-        v-if="isUpstreamBillingProbeEligible(form.platform, form.type)"
-        v-model:name="form.name"
-        v-model:notes="form.notes"
-        v-model:auto="upstreamGroupSyncEnabled"
-        :source="upstreamGroupSource"
-        allow-auto
-      />
+        <UpstreamGroupSyncButton
+          v-if="isUpstreamBillingProbeEligible(form.platform, form.type)"
+          v-model:name="form.name"
+          v-model:notes="form.notes"
+          v-model:auto="upstreamGroupSyncEnabled"
+          :source="upstreamGroupSource"
+          allow-auto
+        />
 
-      <label v-if="form.platform === 'openai' && accountCategory === 'apikey'" class="flex items-start gap-3 rounded-lg border p-3">
-        <input v-model="openAIIgnoreDefaultTierDowngrade" :disabled="!isCustomOpenAIBaseUrl(apiKeyBaseUrl)" type="checkbox" />
-        <span>{{ t('admin.accounts.openai.ignoreDefaultServiceTierDowngrade') }}
-          <small class="block">{{ t('admin.accounts.openai.ignoreDefaultServiceTierDowngradeDesc') }}</small>
-        </span>
-      </label>
-      <label v-if="form.platform === 'openai' && accountCategory === 'oauth-based'" class="flex items-start gap-3 rounded-lg border p-3">
-        <input v-model="codexRequestCompressionEnabled" data-testid="codex-request-compression" type="checkbox" />
-        <span>{{ t('admin.accounts.openai.codexRequestCompression') }}
-          <small class="block">{{ t('admin.accounts.openai.codexRequestCompressionDesc') }}</small>
-        </span>
-      </label>
-      <VideoReadPolicy v-if="form.platform === 'openai' && accountCategory === 'oauth-based'" v-model="videoReadMode" />
-      <CreateAccountCredentialFields :context="createAccountCredentialContext" />
- <OllamaCloudAccountFields v-if="form.platform === 'ollama_cloud'" v-model="ollamaSettings" />
+        <div :data-tour="['ollama_cloud', 'command_code', 'cline', 'typesafe'].includes(form.platform) ? 'account-form-type' : undefined">
+          <CreateAccountCredentialFields :context="createAccountCredentialContext" />
+        </div>
+        <OllamaCloudAccountFields v-if="form.platform === 'ollama_cloud'" v-model="ollamaSettings" />
+      </div>
+      <div v-if="form.platform === 'openai'" v-show="tab === 'openai'" data-account-tab="openai" class="space-y-5">
+        <label v-if="form.platform === 'openai' && accountCategory === 'apikey'" class="flex items-start gap-3 rounded-lg border p-3">
+          <input v-model="openAIIgnoreDefaultTierDowngrade" :disabled="!isCustomOpenAIBaseUrl(apiKeyBaseUrl)" type="checkbox" />
+          <span>{{ t('admin.accounts.openai.ignoreDefaultServiceTierDowngrade') }}
+            <small class="block">{{ t('admin.accounts.openai.ignoreDefaultServiceTierDowngradeDesc') }}</small>
+          </span>
+        </label>
+        <label v-if="form.platform === 'openai' && accountCategory === 'oauth-based'" class="flex items-start gap-3 rounded-lg border p-3">
+          <input v-model="codexRequestCompressionEnabled" data-testid="codex-request-compression" type="checkbox" />
+          <span>{{ t('admin.accounts.openai.codexRequestCompression') }}
+            <small class="block">{{ t('admin.accounts.openai.codexRequestCompressionDesc') }}</small>
+          </span>
+        </label>
+        <VideoReadPolicy v-if="form.platform === 'openai' && accountCategory === 'oauth-based'" v-model="videoReadMode" />
+        <OpenAIImageSizeTiersField v-if="form.platform === 'openai'" v-model="openAIImageSizeTiers" />
+      </div>
+      <div v-show="tab === 'scheduling'" data-account-tab="scheduling" class="space-y-5">
+        <AccountSchedulingThresholdField
+          v-if="canSetSchedulingThreshold"
+          v-model:enabled="thresholdEnabled" v-model:percent="thresholdPercent" mode="create"
+        />
 
-      <OpenAIImageSizeTiersField v-if="form.platform === 'openai'" v-model="openAIImageSizeTiers" />
-
-      <AccountSchedulingThresholdField
-        v-if="canSetSchedulingThreshold"
-        v-model:enabled="thresholdEnabled" v-model:percent="thresholdPercent" mode="create"
-      />
-
-      <CreateAccountAdvancedFields :context="createAccountAdvancedContext" />
-
+        <CreateAccountAdvancedFields :context="createAccountAdvancedContext" />
+      </div>
     </form>
 
     <!-- Step 2: OAuth Authorization -->
@@ -92,11 +93,6 @@
       />
 
     </div>
-
-    <template #footer>
-      <CreateAccountDialogFooter :context="createAccountFooterContext" />
-    </template>
-  </BaseDialog>
 
       <GeminiAccountHelpDialog :context="geminiAccountHelpContext" />
 
@@ -172,7 +168,7 @@ import type {
   CheckMixedChannelResponse,
   CreateAccountRequest
 } from '@/features/admin-accounts/data/dtos/adminAccountDtos'
-import BaseDialog from '@/common/widgets/feedback/BaseDialog.vue'
+import AccountFormTabs from './AccountFormTabs.vue'
 import ConfirmDialog from '@/common/widgets/feedback/ConfirmDialog.vue'
 import {
   applyHeaderOverride,
@@ -203,7 +199,7 @@ import CreateAccountAdvancedFields from './create/CreateAccountAdvancedFields.vu
 import OpenAIImageSizeTiersField from './OpenAIImageSizeTiersField.vue'
 import { buildCreateOpenAIExtra } from '../accountCreateOpenAIExtra'
 import { OPENAI_IMAGE_SIZE_TIERS, type OpenAIImageSizeTier } from '../openaiImageSizeTiers'
-import CreateAccountDialogFooter from './create/CreateAccountDialogFooter.vue'
+import { useAccountFormTab } from '../composables/useAccountFormTab'
 import CreateAccountStepIndicator from './create/CreateAccountStepIndicator.vue'
 import GeminiAccountHelpDialog from './create/GeminiAccountHelpDialog.vue'
 import {
@@ -250,11 +246,13 @@ const apiKeyHint = computed(() => accountAPIKeyFieldHint(t, form.platform, 'apiK
 
 interface Props {
   show: boolean
+  platform: AccountPlatform
   proxies: Proxy[]
   groups: AdminGroup[]
 }
 
 const props = defineProps<Props>()
+const { tab, revealInvalid } = useAccountFormTab()
 const availableGroups = computed(() => props.groups)
 const availableProxies = computed(() => props.proxies)
 const emit = defineEmits<{
@@ -1489,4 +1487,7 @@ const createAccountStepIndicatorContext = {
 const geminiAccountHelpContext = {
   geminiHelpLinks, geminiQuotaDocs, showGeminiHelpDialog, t,
 } satisfies GeminiAccountHelpContext
+// Each provider gets a fresh editor. Returning to the same provider preserves its draft.
+form.platform = props.platform
+defineExpose({ step, submitting, close: handleClose, footer: createAccountFooterContext })
 </script>

@@ -1,5 +1,7 @@
 # Admin Accounts
 
+新增账号从 `presentation/widgets/CreateAccountWizard.vue` 选择平台，切换平台重新建立表单，返回同一平台保留草稿。连接、OpenAI 和调度设置由 `AccountFormTabs.vue` 管理。列表与画布通过 `presentation/composables/useAccountDetail.ts` 获取完整详情，重复点击共用请求，仅最后一次选择可打开弹窗。OpenAI 渠道候选模型按独立目录排序，无平台限制时仍使用完整模型目录。
+
 管理账号 feature 负责账号列表、创建/编辑、批量更新、授权和用量展示。
 
 直连 OpenAI OAuth 账号的视频读取桥接可跟随渠道或全局配置，也可显式开启、关闭。批量编辑默认保持原值，继承与旧字段清理由 `presentation/videoReadPolicy.ts` 统一处理。

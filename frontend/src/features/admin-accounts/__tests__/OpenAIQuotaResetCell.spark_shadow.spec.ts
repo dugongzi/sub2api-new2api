@@ -768,3 +768,37 @@ it('shows cached Codex points alongside persisted rate limit windows', () => {
   expect(wrapper.get('[data-testid="openai-codex-credits"]').text()).toContain('3.50')
   wrapper.unmount()
 })
+
+describe('OpenAI quota observation time', () => {
+  it('retains the last observation when an active refresh fails', async () => {
+    const stamp = '2026-03-07T00:00:00.000Z'
+    const account = makeAccount({ id: 21701, extra: { codex_5h_used_percent: 17, codex_usage_updated_at: stamp } })
+    const wrapper = mount(OpenAIQuotaResetCell, { props: { account, liveEnabled: false } })
+    vi.mocked(refreshOpenAIQuota).mockRejectedValueOnce(new Error('quota unavailable'))
+    await wrapper.get('[data-testid="openai-primary-query"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[role="alert"]').text()).toContain('quota unavailable')
+    expect(wrapper.get('[data-testid="quota-observed-at"]').attributes('datetime')).toBe(stamp)
+    wrapper.unmount()
+  })
+
+  it('ignores a late refresh error when a row switches accounts', async () => {
+    let rejectRefresh!: (reason: Error) => void
+    vi.mocked(refreshOpenAIQuota).mockReturnValueOnce(new Promise((_, reject) => { rejectRefresh = reject }))
+    const wrapper = mount(OpenAIQuotaResetCell, { props: { account: makeAccount({ id: 21703 }), liveEnabled: false } })
+    await wrapper.get('[data-testid="openai-primary-query"]').trigger('click')
+    await wrapper.setProps({ account: makeAccount({ id: 21704 }) })
+    rejectRefresh(new Error('previous account'))
+    await flushPromises()
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('keeps an undated passive observation unknown', () => {
+    const account = makeAccount({ id: 21702, extra: { codex_7d_used_percent: 0 } })
+    const wrapper = mount(OpenAIQuotaResetCell, { props: { account, liveEnabled: false } })
+    expect(wrapper.text()).toContain('admin.accounts.openaiQuotaReset.observationUnknown')
+    expect(wrapper.find('time').exists()).toBe(false)
+    wrapper.unmount()
+  })
+})

@@ -49,6 +49,7 @@ import { createManualRefreshTracker } from '../composables/manualRefreshTracker'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/core/stores/appStore'
 import { useAuthStore } from '@/features/auth'
+import { useAccountDetail } from '../composables/useAccountDetail'
 import * as accountQueries from '@/features/admin-accounts/data/datasources/adminAccountQueries'
 import * as accountActions from '@/features/admin-accounts/data/datasources/adminAccountActions'
 import { getAllWithCount } from '@/features/admin-proxies/data/datasources/adminProxiesDatasource'
@@ -809,24 +810,9 @@ const {
   cols
 } = useAccountTablePresentation(hiddenColumns)
 
-let detailGeneration = 0
-const pendingDetails = new Map<number, Promise<Account>>()
-async function openAccountDetail(row: Pick<AccountListItem, 'id'>, open: (detail: Account) => void) {
-  const generation = ++detailGeneration
-  let request = pendingDetails.get(row.id)
-  if (!request) {
-    request = accountQueries.getById(row.id)
-    pendingDetails.set(row.id, request)
-  }
-  try {
-    const detail = await request
-    if (generation === detailGeneration) open(detail)
-  } catch (error) {
-    if (generation === detailGeneration) appStore.showError(extractApiErrorMessage(error, t('common.error')))
-  } finally {
-    if (pendingDetails.get(row.id) === request) pendingDetails.delete(row.id)
-  }
-}
+const openAccountDetail = useAccountDetail(error =>
+  appStore.showError(extractApiErrorMessage(error, t('common.error')))
+)
 const handleEdit = (row: AccountListItem) => openAccountDetail(row, detail => {
   edAcc.value = detail
   showEdit.value = true
@@ -1542,7 +1528,6 @@ onMounted(async () => {
 
 onUnmounted(() => {
   listGeneration++
-  detailGeneration++
   disposeUpstreamBilling()
   pauseUpstreamBillingRateRefresh()
   window.removeEventListener('scroll', handleScroll, true)

@@ -67,7 +67,7 @@ vi.mock('vue-i18n', async () => {
   }
 })
 
-import CreateAccountModal from '@/features/admin-accounts/presentation/widgets/CreateAccountDialog.vue'
+import CreateAccountModal from '@/features/admin-accounts/presentation/widgets/CreateAccountWizard.vue'
 
 const BaseDialogStub = defineComponent({
   name: 'BaseDialog',
@@ -143,6 +143,7 @@ async function submitApiKeyAccount(
   requestIdHeader?: string
 ) {
   const wrapper = mountModal()
+  if (platform === 'anthropic') await selectButtonByText(wrapper, 'Anthropic')
   await selectButtonByText(wrapper, platform === 'openai' ? 'OpenAI' : 'admin.accounts.claudeConsole')
   if (platform === 'openai') {
     await selectButtonByText(wrapper, 'API Key')
@@ -181,6 +182,28 @@ async function openCodexImportStep(toggleClicks = 0, requestIdHeader?: string) {
 }
 
 describe('CreateAccountModal creation options', () => {
+  it('chooses a provider before editing, keeps the same draft and isolates other providers', async () => {
+    const wrapper = mountModal()
+    expect(wrapper.find('form').exists()).toBe(false)
+    expect(wrapper.findAll('[data-testid^="account-platform-"]')).toHaveLength(15)
+    await wrapper.get('[data-testid="account-platform-openai"]').trigger('click')
+    const name = '[data-tour="account-form-name"]'
+    await wrapper.get(name).setValue('draft')
+    await wrapper.get('[data-tour="account-tab-scheduling"]').trigger('click')
+    expect(wrapper.get('[data-tour="account-tab-scheduling"]').attributes('aria-pressed')).toBe('true')
+    await wrapper.get('[data-tour="account-change-provider"]').trigger('click')
+    await selectButtonByText(wrapper, 'admin.accounts.providerSetup.back')
+    expect((wrapper.get(name).element as HTMLInputElement).value).toBe('draft')
+    await wrapper.get('[data-tour="account-change-provider"]').trigger('click')
+    await wrapper.get('[data-testid="account-platform-ollama_cloud"]').trigger('click')
+    expect((wrapper.get(name).element as HTMLInputElement).value).toBe('')
+    expect(wrapper.find('[data-tour="account-tab-openai"]').exists()).toBe(false)
+    await wrapper.setProps({ show: false })
+    await wrapper.setProps({ show: true })
+    expect(wrapper.find('form').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
   it('persists an explicit disabled Codex compression override', async () => {
     const wrapper = mountModal()
     await selectButtonByText(wrapper, 'OpenAI')
@@ -622,6 +645,7 @@ describe('CreateAccountModal OpenAI long-context billing', () => {
     await wrapper.get('[data-testid="account-platform-cline"]').trigger('click')
     await flushPromises()
     expect(wrapper.get('[data-testid="model-routed-provider-models"]').text()).toContain('cline-pass/glm-5.3')
+    await wrapper.get('[data-tour="account-change-provider"]').trigger('click')
     await wrapper.get('[data-testid="account-platform-opencode_go"]').trigger('click')
     await flushPromises()
     expect(wrapper.find('[data-testid="model-routed-provider-setup"]').exists()).toBe(false)

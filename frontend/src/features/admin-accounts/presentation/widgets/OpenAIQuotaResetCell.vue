@@ -90,6 +90,10 @@
     >
       <div class="flex items-center gap-1.5 text-[9px] font-medium text-gray-500 dark:text-gray-400">
         <span>{{ t('admin.accounts.upstreamBilling.quotaModeRateLimits') }}</span>
+        <time v-if="observationTime" :datetime="observationTime.toISOString()" data-testid="quota-observed-at">
+          {{ t('admin.accounts.openaiQuotaReset.observedAt', { time: observationTime.toLocaleString() }) }}
+        </time>
+        <span v-else>{{ t('admin.accounts.openaiQuotaReset.observationUnknown') }}</span>
         <span v-if="isPassiveQuotaData" class="italic text-gray-400 dark:text-gray-500">
           {{ t('admin.accounts.usageWindow.passiveSampled') }}
         </span>
@@ -241,6 +245,7 @@
     <!-- Error / success feedback -->
     <div
       v-if="error"
+      role="alert"
       class="text-[10px] text-red-600 dark:text-red-400"
       :title="error"
     >
@@ -499,6 +504,12 @@ data.value = initialQuotaData
 const isShadow = computed(() => props.account.parent_account_id != null)
 
 const availableResetCount = computed(() => data.value?.rate_limit_reset_credits?.available_count ?? 0)
+const observationTime = computed(() => {
+  const seconds = Number(data.value?.fetched_at)
+  const date = new Date(seconds * 1000)
+  return seconds > 0 && Number.isFinite(date.getTime()) ? date : null
+})
+
 const isPassiveQuotaData = computed(() => data.value?.source === 'passive')
 const resetCreditExpirations = computed(() =>
   ((data.value ?? cachedData.value)?.rate_limit_reset_credits?.credits ?? [])
@@ -897,6 +908,7 @@ const toggleResetCreditDetails = () => {
 
 const handleQuery = async () => {
   if (loading.value) return
+  const accountID = props.account.id
   loading.value = true
   error.value = null
   resetMessage.value = null
@@ -905,10 +917,11 @@ const handleQuery = async () => {
   try {
     // Start both reads together. The primary 查询 action therefore refreshes
     // local counters and the authoritative App Server snapshot as one gesture.
-    const quotaPromise = refreshOpenAIQuota(props.account.id)
+    const quotaPromise = refreshOpenAIQuota(accountID)
     const localPromise = props.queryLocalUsage?.() ?? Promise.resolve()
     const result = await quotaPromise
     await localPromise
+    if (props.account.id !== accountID) return
     const activeResult = { ...result, source: 'active' as const }
     openAIQuotaSnapshotCache.set(props.account.id, activeResult)
     data.value = activeResult
@@ -922,9 +935,9 @@ const handleQuery = async () => {
       resetWarning.value = t('admin.accounts.openaiQuotaReset.refreshCachePersistFailed')
     }
   } catch (e) {
-    error.value = extractErrorMessage(e)
+    if (props.account.id === accountID) error.value = extractErrorMessage(e)
   } finally {
-    loading.value = false
+    if (props.account.id === accountID) loading.value = false
   }
 }
 
