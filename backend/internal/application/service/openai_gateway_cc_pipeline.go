@@ -300,6 +300,7 @@ func (s *OpenAIGatewayService) sendCCUpstreamRequest(
 
 // ccStreamScanState 是 scanCCStream 返回的读取状态快照。
 type ccStreamScanState struct {
+	observation upstreamResponseModelObserver
 	// Usage 为 include_usage chunk 中最近一次出现的用量（上游可能重复发送，
 	// 总是保留最新值）；终态事件中的用量由调用方在 finalize 阶段自行覆盖。
 	Usage OpenAIUsage
@@ -374,6 +375,7 @@ func (s *OpenAIGatewayService) scanCCStream(
 			)
 			continue
 		}
+		st.observation.ObserveOpenAI([]byte(payload), "")
 		if st.FirstTokenMs == nil && !isOpenAIChatUsageOnlyStreamChunk(payload) && chatChunkStartsResponsesOutput(&chunk) {
 			ms := int(time.Since(startTime).Milliseconds())
 			st.FirstTokenMs = &ms
@@ -438,6 +440,7 @@ func (s *OpenAIGatewayService) readCCUpstreamJSONResponse(
 	if parsed, ok := extractOpenAIUsageFromJSONBytes(respBody); ok {
 		usage = parsed
 	}
+	beginUpstreamResponseModelObservation(c).ObserveOpenAI(respBody, "")
 	return &ccResp, usage, nil
 }
 
@@ -476,4 +479,14 @@ func (s *OpenAIGatewayService) chatStreamReader(body io.ReadCloser, scanner *buf
 		}
 		return line, err
 	}, pump.stop
+}
+
+// Preserve observations on partial failures as well as successful conversions.
+func applyChatFallbackObservation(c *gin.Context, result *OpenAIForwardResult) {
+	if result == nil {
+		return
+	}
+	result.UpstreamResponseModel = observedUpstreamResponseModel(c)
+	result.UpstreamResponseModelConflict = observedUpstreamResponseModelConflict(c)
+	result.UpstreamResponseServiceTier = observedUpstreamResponseServiceTier(c)
 }

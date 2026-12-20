@@ -30,7 +30,9 @@ func (s *OpenAIGatewayService) forwardResponsesViaRawChatCompletions(
 	account *Account,
 	body []byte,
 	startTime time.Time,
-) (*OpenAIForwardResult, error) {
+) (result *OpenAIForwardResult, forwardErr error) {
+	beginUpstreamResponseModelObservation(c)
+	defer func() { applyChatFallbackObservation(c, result) }()
 
 	var responsesReq apicompat.ResponsesRequest
 	if err := jsonx.Unmarshal(body, &responsesReq); err != nil {
@@ -400,6 +402,7 @@ func (s *OpenAIGatewayService) streamChatCompletionsAsResponses(
 		writeEvents(apicompat.ChatCompletionsChunkToResponsesEvents(chunk, state))
 	})
 
+	c.Set(upstreamResponseModelObserverContextKey, &scan.observation)
 	if scan.PolicyPayload != nil {
 		markOpenAICyberPolicyEvent(c, scan.PolicyPayload, http.StatusOK, &scan.Usage)
 		policyErr, _ := writeOpenAIUpstreamPolicyErrorForEndpoint(c, http.StatusOK, scan.PolicyPayload)

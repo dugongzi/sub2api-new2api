@@ -36,7 +36,9 @@ func (s *OpenAIGatewayService) forwardAnthropicViaRawChatCompletions(
 	account *Account,
 	body []byte,
 	defaultMappedModel string,
-) (*OpenAIForwardResult, error) {
+) (result *OpenAIForwardResult, forwardErr error) {
+	beginUpstreamResponseModelObservation(c)
+	defer func() { applyChatFallbackObservation(c, result) }()
 	startTime := time.Now()
 
 	// 1. Parse Anthropic request
@@ -262,6 +264,7 @@ func (s *OpenAIGatewayService) streamChatCompletionsAsAnthropic(
 	scan := s.scanCCStream(account, upstreamModel, resp, "openai messages chat fallback", requestID, startTime, emitChunk)
 	usage := scan.Usage
 
+	c.Set(upstreamResponseModelObserverContextKey, &scan.observation)
 	if scan.PolicyPayload != nil {
 		markOpenAICyberPolicyEvent(c, scan.PolicyPayload, http.StatusOK, &scan.Usage)
 		policyErr, _ := writeOpenAIUpstreamPolicyErrorForEndpoint(c, http.StatusOK, scan.PolicyPayload)

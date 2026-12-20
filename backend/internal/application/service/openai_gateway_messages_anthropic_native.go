@@ -306,6 +306,7 @@ func (s *OpenAIGatewayService) handleNativeAnthropicBufferedResponse(
 		// 上游响应体声明的模型与冲突标记，供计费/观测使用。
 		UpstreamResponseModel:         observedUpstreamResponseModel(c),
 		UpstreamResponseModelConflict: observedUpstreamResponseModelConflict(c),
+		UpstreamResponseServiceTier:   observedUpstreamResponseServiceTier(c),
 		UpstreamEndpoint:              "/v1/messages",
 		Stream:                        false,
 		ReasoningEffort:               reasoningEffort,
@@ -602,6 +603,7 @@ func (s *OpenAIGatewayService) nativeAnthropicStreamResult(
 		// 上游响应体声明的模型与冲突标记，供计费/观测使用。
 		UpstreamResponseModel:         observedUpstreamResponseModel(c),
 		UpstreamResponseModelConflict: observedUpstreamResponseModelConflict(c),
+		UpstreamResponseServiceTier:   observedUpstreamResponseServiceTier(c),
 		UpstreamEndpoint:              "/v1/messages",
 		Stream:                        true,
 		ReasoningEffort:               reasoningEffort,
