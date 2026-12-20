@@ -430,6 +430,24 @@ describe('ModelPlazaContent dual workbench & URL sync', () => {
     await flushPromises()
     expect(wrapper.findAll('[data-testid="plaza-catalog-row"]')).toHaveLength(2)
     expect(router.currentRoute.value.query.healthy).toBe('1')
+
+    // A healthy model cannot make an unhealthy or degraded group eligible.
+    for (const status of ['unhealthy', 'degraded'] as const) {
+      const next = structuredClone(healthSnapshot)
+      next.groups['10'].status = status
+      next.groups['10'].models['claude-haiku-4-5'].status = 'healthy'
+      const view = await mountPlaza('/model-plaza?healthy=1', next)
+      expect(view.wrapper.findAll('[data-testid="plaza-catalog-row"]')).toHaveLength(2)
+      expect(view.wrapper.text()).not.toContain('claude-haiku-4-5')
+      await view.wrapper.get('[data-testid="plaza-view-groups"]').trigger('click')
+      await flushPromises()
+      expect(view.wrapper.find('[data-testid="plaza-sidebar-group-10"]').exists()).toBe(false)
+      expect(view.wrapper.find('[data-testid="plaza-sidebar-group-20"]').exists()).toBe(true)
+      await view.wrapper.get('[data-testid="plaza-healthy-only-toggle"]').trigger('click')
+      expect(view.wrapper.find('[data-testid="plaza-sidebar-group-10"]').exists()).toBe(true)
+      view.wrapper.unmount()
+    }
+    wrapper.unmount()
   })
 })
 

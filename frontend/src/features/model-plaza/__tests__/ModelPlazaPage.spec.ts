@@ -49,6 +49,30 @@ describe('Model Plaza price and health loading', () => {
     }
   })
 
+  it.each(['early', 'late'])('discards an %s health response when the catalog disables monitoring', async order => {
+    vi.useFakeTimers()
+    const catalog = { description: '', groups: [], health_enabled: false }
+    let resolveHealth!: (value: PlazaHealthSnapshot) => void
+    let resolveCatalog!: (value: typeof catalog) => void
+    prices.mockImplementationOnce(() => new Promise(resolve => { resolveCatalog = resolve }))
+    health.mockImplementationOnce(() => new Promise(resolve => { resolveHealth = resolve }))
+    const page = shallowMount(ModelPlazaPage)
+    try {
+      if (order === 'early') resolveHealth(snapshot)
+      await flushPromises()
+      resolveCatalog(catalog)
+      await flushPromises()
+      if (order === 'late') resolveHealth(snapshot)
+      await flushPromises()
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(page.findComponent(ModelPlazaContent).props('health')).toBeNull()
+      expect(page.findComponent(ModelPlazaContent).props('response')).toEqual(catalog)
+      expect(health).toHaveBeenCalledTimes(1)
+    } finally {
+      page.unmount()
+    }
+  })
+
   it('drops an old user response and refreshes health for the current user', async () => {
     vi.useFakeTimers()
     prices.mockResolvedValue({ description: '', groups: [], health_enabled: true })

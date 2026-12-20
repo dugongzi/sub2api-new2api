@@ -4,11 +4,14 @@ package repository
 
 import (
 	"context"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/platform/config"
 	"github.com/DR-lin-eng/sub2api-no2api/migrations"
+	"github.com/redis/go-redis/v9"
 	"github.com/stretchr/testify/require"
 )
 
@@ -107,6 +110,24 @@ func TestModelPlazaHealthRepository_Integration(t *testing.T) {
 		`, user.ID, apiKey.ID, account.ID, group.ID, "claude-sonnet-4-5", "Claude-Sonnet-4-5", 1000+i*100, 3000+i*100, recent)
 		require.NoError(t, err)
 	}
+	// Nameless rows must not affect the group rollup or create a phantom model.
+	// A paid row with zero TTFT counts as a success but cannot contribute TPS.
+	_, err = integrationDB.ExecContext(ctx, `
+		INSERT INTO usage_logs (
+			user_id, api_key_id, account_id, group_id, model, requested_model,
+			input_tokens, output_tokens, total_cost, actual_cost,
+			first_token_ms, duration_ms, image_count, video_count, created_at
+		) VALUES
+			($1, $2, $3, $4, '', '', 100, 5000, 0.01, 0.01, 80, 100, 0, 0, $5),
+			($1, $2, $3, $4, 'claude-sonnet-4-5', '', 100, 5000, 0.01, 0.01, 0, 100, 0, 0, $5)
+	`, user.ID, apiKey.ID, account.ID, group.ID, recent)
+	require.NoError(t, err)
+	_, err = integrationDB.ExecContext(ctx, `
+		INSERT INTO ops_error_logs (error_type, error_phase, severity, status_code, platform, model, group_id, created_at)
+		VALUES ('upstream', 'upstream', 'error', 502, 'anthropic', '', $1, $2)
+	`, group.ID, recent)
+	require.NoError(t, err)
+
 	// Zero-cost usage log (must be ignored by actual_cost > 0 predicate).
 	_, err = integrationDB.ExecContext(ctx, `
 		INSERT INTO usage_logs (
@@ -180,18 +201,20 @@ func TestModelPlazaHealthRepository_Integration(t *testing.T) {
 	require.NotNil(t, gh)
 	require.Len(t, gh.Models, 3)
 	require.Contains(t, gh.Models, "internal-model")
-	require.Equal(t, int64(9), gh.SampleCount)
+	require.Equal(t, int64(10), gh.SampleCount)
+	require.Equal(t, 1250, *gh.P50TTFTMs)
 
-	// claude-sonnet-4-5: 6 billable succ + 2 eligible errors (502, 429) = 8 total -> 75% success rate, fail < 3 -> degraded
+	// claude-sonnet-4-5: 7 billable successes + 2 eligible errors (502, 429) -> degraded
 	sonnet := gh.Models["claude-sonnet-4-5"]
 	require.NotNil(t, sonnet)
-	require.Equal(t, int64(8), sonnet.SampleCount)
+	require.Equal(t, int64(9), sonnet.SampleCount)
 	require.Equal(t, "15m", sonnet.WindowUsed)
 	require.Equal(t, service.PlazaHealthStatusDegraded, sonnet.Status)
 	require.NotNil(t, sonnet.SuccessRate)
-	require.InDelta(t, 75.0, *sonnet.SuccessRate, 0.1)
+	require.InDelta(t, 700.0/9, *sonnet.SuccessRate, 0.1)
 	require.NotNil(t, sonnet.P50TTFTMs)
 	require.NotNil(t, sonnet.AvgTPS)
+	require.InDelta(t, 100.0, *sonnet.AvgTPS, 0.01)
 	require.Len(t, sonnet.Buckets6h, 12)
 
 	// gpt-image-1: 4 billable media logs in 60m -> healthy, avg_duration_ms = 12000
@@ -201,4 +224,45 @@ func TestModelPlazaHealthRepository_Integration(t *testing.T) {
 	require.Equal(t, "60m", img.WindowUsed)
 	require.NotNil(t, img.AvgDurationMs)
 	require.Equal(t, 12000, *img.AvgDurationMs)
+}
+
+type countedPlazaRepo struct {
+	service.ModelPlazaHealthRepository
+	scans atomic.Int32
+}
+
+func (r *countedPlazaRepo) QueryPassiveHealthWindow(ctx context.Context, start, recent, end time.Time) ([]service.ModelPlazaSuccessAggRow, []service.ModelPlazaFailureAggRow, error) {
+	r.scans.Add(1)
+	return r.ModelPlazaHealthRepository.QueryPassiveHealthWindow(ctx, start, recent, end)
+}
+
+func TestModelPlazaHealthRepository_SharedWorkerSnapshot(t *testing.T) {
+	ctx := t.Context()
+	const lease = leaderLockKeyPrefix + "model-plaza-health-refresh-v2"
+	require.NoError(t, integrationRedis.Del(ctx, plazaHealthRedisKey, lease).Err())
+	t.Cleanup(func() { integrationRedis.Del(context.Background(), plazaHealthRedisKey, lease) })
+	start := func(worker string, repo *countedPlazaRepo) *service.ModelPlazaHealthService {
+		cfg := &config.Config{}
+		cfg.Ops.ModelPlazaPassiveHealthEnabled = true
+		cfg.Deployment.WorkerEnabled = worker
+		client := redis.NewClient(integrationRedis.Options())
+		t.Cleanup(func() { require.NoError(t, client.Close()) })
+		node := service.ProvideModelPlazaHealthService(cfg, repo, NewModelPlazaHealthCache(client), NewLeaderLockCache(client), nil, nil)
+		t.Cleanup(node.Stop)
+		return node
+	}
+	readerRepo := &countedPlazaRepo{ModelPlazaHealthRepository: NewModelPlazaHealthRepository(integrationDB)}
+	reader := start("false", readerRepo)
+	require.Nil(t, reader.GetSnapshot(ctx))
+	require.Zero(t, readerRepo.scans.Load())
+	repo := &countedPlazaRepo{ModelPlazaHealthRepository: NewModelPlazaHealthRepository(integrationDB)}
+	start("true", repo)
+	start("auto", repo)
+	require.Eventually(t, func() bool {
+		return reader.GetSnapshot(ctx) != nil
+	}, 10*time.Second, 25*time.Millisecond)
+	require.Equal(t, int32(1), repo.scans.Load())
+	require.Zero(t, readerRepo.scans.Load())
+	require.Positive(t, integrationRedis.TTL(ctx, lease).Val())
+	require.Positive(t, integrationRedis.TTL(ctx, plazaHealthRedisKey).Val())
 }

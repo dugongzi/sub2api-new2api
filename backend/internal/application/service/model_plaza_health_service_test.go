@@ -343,3 +343,26 @@ func TestBuildPlazaHealthSnapshot_UsesGroupRollupMedian(t *testing.T) {
 	require.Equal(t, 950, *g1.P50TTFTMs)
 	require.Equal(t, PlazaHealthStatusHealthy, g1.Status)
 }
+
+func TestBuildPlazaHealthSnapshot_NoTTFTLeakIntoShortWindow(t *testing.T) {
+	now := time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC)
+	for _, rollup := range []bool{false, true} {
+		rows := []ModelPlazaSuccessAggRow{{
+			GroupID: 7, ModelKey: "recent", Succ15m: 5, Succ60m: 9,
+			P50TTFT60m: f64Ptr(15000), P95TTFT60m: f64Ptr(18000), OutTok60m: 600, GenMs60m: 2000,
+		}}
+		if rollup {
+			rows = append(rows, ModelPlazaSuccessAggRow{GroupID: 7, Succ15m: 5, Succ60m: 9, P50TTFT60m: f64Ptr(15000)})
+		}
+		group := BuildPlazaHealthSnapshot(now, rows, nil, nil).Groups[7]
+		require.NotNil(t, group)
+		require.Equal(t, "15m", group.WindowUsed)
+		require.Nil(t, group.P50TTFTMs)
+		require.Equal(t, PlazaHealthStatusHealthy, group.Status)
+		model := group.Models["recent"]
+		require.NotNil(t, model)
+		require.Nil(t, model.P50TTFTMs)
+		require.Nil(t, model.P95TTFTMs)
+		require.Nil(t, model.AvgTPS)
+	}
+}

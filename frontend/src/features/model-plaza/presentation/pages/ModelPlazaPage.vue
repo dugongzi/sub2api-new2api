@@ -63,7 +63,7 @@ watch(viewerID, async (_current, _previous, onCleanup) => {
     if (signal.aborted || document.visibilityState === 'hidden') return
     try {
       const snapshot = await getModelPlazaHealth({ signal })
-      if (!signal.aborted) health.value = snapshot
+      if (!signal.aborted && data.value?.health_enabled !== false) health.value = snapshot
     } catch {
       if (!signal.aborted) health.value = null
     }
@@ -81,6 +81,7 @@ watch(viewerID, async (_current, _previous, onCleanup) => {
     const response = await getModelPlaza({ signal })
     if (signal.aborted) return
     data.value = response
+    if (response.health_enabled === false) health.value = null
     if (response.health_enabled) void initialHealth.then(scheduleHealthRefresh)
   } catch {
     if (!signal.aborted) loadFailed.value = true
