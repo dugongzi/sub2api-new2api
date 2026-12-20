@@ -355,7 +355,7 @@ c6c6cc672d 修正 Alpha 每次与 X 每千次的计价差异。两类独立搜�
 
 - [Anthropic 观测](anthropic-observation-proof.md) 100 个顶层测试通过，补齐原生 Messages 服务档位、Chat 回退响应模型和 CN 兼容端点归因。
 
-本批按冻结净差异摘要额外关闭 7 条 N 审查记录。
+本批为七条已映射 Anthropic 来源补充原生路由及 Chat 回退观测证据。
 
 ## 8. 最终验收清单
 
