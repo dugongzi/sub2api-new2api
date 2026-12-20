@@ -208,6 +208,8 @@ type TopUsersByCurrency map[string][]TopUserStat
 // --- Service ---
 
 type PaymentService struct {
+	// Keep the local unlimited recovery default, including for zero-value test services.
+	restrictLateRecovery     bool
 	providerMu               sync.Mutex
 	providersLoaded          bool
 	entClient                *dbent.Client
@@ -225,6 +227,7 @@ type PaymentService struct {
 
 func NewPaymentService(entClient *dbent.Client, registry *payment.Registry, loadBalancer payment.LoadBalancer, redeemService *RedeemService, subscriptionSvc *SubscriptionService, configService *PaymentConfigService, userRepo UserRepository, groupRepo GroupRepository, affiliateService *AffiliateService) *PaymentService {
 	svc := &PaymentService{entClient: entClient, registry: registry, loadBalancer: newVisibleMethodLoadBalancer(loadBalancer, configService), redeemService: redeemService, subscriptionSvc: subscriptionSvc, configService: configService, userRepo: userRepo, groupRepo: groupRepo, affiliateService: affiliateService}
+	svc.restrictLateRecovery = strings.EqualFold(strings.TrimSpace(os.Getenv("PAYMENT_LATE_SUCCESS_RECOVERY_ENABLED")), "false")
 	svc.resumeService = psNewPaymentResumeService(configService)
 	return svc
 }

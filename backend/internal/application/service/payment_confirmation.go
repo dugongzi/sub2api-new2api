@@ -181,6 +181,9 @@ func (s *PaymentService) confirmPaymentWithProvider(ctx context.Context, oid int
 		s.writeAuditLog(ctx, o.ID, "PAYMENT_AMOUNT_MISMATCH", pk, map[string]any{"expected": o.PayAmount, "paid": paid, "tradeNo": tradeNo})
 		return fmt.Errorf("amount mismatch: expected %s, got %s", strconv.FormatFloat(o.PayAmount, 'f', -1, 64), strconv.FormatFloat(paid, 'f', -1, 64))
 	}
+	if paymentOrderRequiresInitialConfirmation(o) && s.restrictLateRecovery && !paymentOrderWithinRecoveryWindow(o, time.Now()) {
+		return s.rejectLatePayment(ctx, o, n, pk, time.Now())
+	}
 	if !paymentOrderRequiresInitialConfirmation(o) {
 		return s.alreadyProcessed(ctx, o)
 	}
@@ -227,11 +230,18 @@ func expectedNotificationProviderKey(registry *payment.Registry, orderPaymentTyp
 func (s *PaymentService) toPaid(ctx context.Context, o *dbent.PaymentOrder, tradeNo string, paid float64, pk string) error {
 	previousStatus := o.Status
 	now := time.Now()
-	c, err := s.entClient.PaymentOrder.Update().Where(
+	if paymentOrderRequiresInitialConfirmation(o) && s.restrictLateRecovery && !paymentOrderWithinRecoveryWindow(o, now) {
+		return s.rejectLatePayment(ctx, o, &payment.PaymentNotification{TradeNo: tradeNo, Amount: paid}, pk, now)
+	}
+	update := s.entClient.PaymentOrder.Update().Where(
 		paymentorder.IDEQ(o.ID),
 		paymentorder.PaidAtIsNil(),
 		paymentorder.StatusIn(OrderStatusPending, OrderStatusCancelled, OrderStatusExpired, OrderStatusFailed),
-	).SetStatus(OrderStatusPaid).SetPayAmount(paid).SetPaymentTradeNo(tradeNo).SetPaidAt(now).ClearFailedAt().ClearFailedReason().Save(ctx)
+	).SetStatus(OrderStatusPaid).SetPayAmount(paid).SetPaymentTradeNo(tradeNo).SetPaidAt(now).ClearFailedAt().ClearFailedReason()
+	if s.restrictLateRecovery {
+		update.Where(paymentorder.ExpiresAtGTE(now.Add(-paymentRecoveryWindow)))
+	}
+	c, err := update.Save(ctx)
 	if err != nil {
 		return fmt.Errorf("update to PAID: %w", err)
 	}
@@ -241,6 +251,9 @@ func (s *PaymentService) toPaid(ctx context.Context, o *dbent.PaymentOrder, trad
 			return fmt.Errorf("reload payment transition: %w", getErr)
 		}
 		if paymentOrderRequiresInitialConfirmation(current) {
+			if s.restrictLateRecovery && !paymentOrderWithinRecoveryWindow(current, time.Now()) {
+				return s.rejectLatePayment(ctx, current, &payment.PaymentNotification{TradeNo: tradeNo, Amount: paid}, pk, time.Now())
+			}
 			return nil
 		}
 		return s.alreadyProcessed(ctx, current)

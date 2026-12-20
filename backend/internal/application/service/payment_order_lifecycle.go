@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"strconv"
@@ -200,6 +201,9 @@ func (s *PaymentService) checkPaidWithOptions(ctx context.Context, o *dbent.Paym
 		notificationMetadata := clonePaymentNotificationMetadata(resp.Metadata)
 		notificationMetadata["notification_source"] = "upstream_query"
 		if err := s.HandlePaymentNotification(ctx, &payment.PaymentNotification{TradeNo: notificationTradeNo, OrderID: o.OutTradeNo, Amount: resp.Amount, Status: payment.ProviderStatusSuccess, Metadata: notificationMetadata}, prov.ProviderKey()); err != nil {
+			if errors.Is(err, ErrPaymentAfterRecoveryWindow) {
+				return checkPaidResultRecoveryWindowClosed
+			}
 			slog.Error("fulfillment failed during checkPaid", "orderID", o.ID, "error", err)
 			// Still return already_paid — order was paid, fulfillment can be retried
 		}

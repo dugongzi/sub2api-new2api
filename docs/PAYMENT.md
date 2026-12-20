@@ -276,7 +276,8 @@ User selects amount and payment method
 - Before marking an order as expired, the background job queries the upstream payment status first
 - If the user has actually paid but the callback was delayed, the system will reconcile automatically
 - The background job runs every 60 seconds to check for timed-out orders
-- Verified successful payments recover expired or cancelled orders regardless of elapsed time. Provider identity, merchant metadata, amount checks and upstream confirmation remain required. Expiry retains pending orders for up to one hour when the provider status query fails, then expires them while continuing to accept verified late success. The 30-minute unpaid-order reservation period applies only to checkout admission limits.
+- By default, verified successful payments recover expired or cancelled orders regardless of elapsed time. Provider identity, merchant metadata, amount checks and upstream confirmation remain required. Expiry retains pending orders for up to one hour when the provider status query fails, then expires them while continuing to accept verified late success. The 30-minute unpaid-order reservation period applies only to checkout admission limits.
+- To limit late recovery, set the environment variable `PAYMENT_LATE_SUCCESS_RECOVERY_ENABLED=false` on every payment worker and restart them. Initial settlement is then allowed only through 30 minutes after `expires_at`. Updating a trade number cannot extend the window. A late callback leaves the order unpaid and creates an audit record for manual reconciliation. Fulfillment retries on paid orders remain available. Leaving the variable unset or setting it to `true` keeps the default behavior.
 
 ### Refund and Concurrency Rules
 

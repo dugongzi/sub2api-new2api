@@ -216,3 +216,162 @@ func TestExpiryUnknownProviderStatusRetriesForOneHour(t *testing.T) {
 		})
 	}
 }
+
+func TestLatePaymentUsesExpiresAtAfterTradeNoRefresh(t *testing.T) {
+	ctx := context.Background()
+	client := newPaymentConfigServiceTestClient(t)
+	order := newPaymentRecoveryWindowOrder(t, ctx, client, OrderStatusExpired, time.Now().Add(-3*time.Hour), time.Now(), nil)
+
+	// Reconciliation writes the upstream trade number and refreshes updated_at.
+	_, err := client.PaymentOrder.UpdateOneID(order.ID).
+		SetPaymentTradeNo("upstream-trade").
+		SetUpdatedAt(time.Now()).
+		Save(ctx)
+	require.NoError(t, err)
+
+	svc := &PaymentService{restrictLateRecovery: true, entClient: client}
+	err = svc.HandlePaymentNotification(ctx, &payment.PaymentNotification{
+		OrderID: order.OutTradeNo,
+		TradeNo: "upstream-trade",
+		Amount:  order.PayAmount,
+		Status:  payment.NotificationStatusSuccess,
+	}, payment.TypeAlipay)
+	require.ErrorIs(t, err, ErrPaymentAfterRecoveryWindow)
+
+	stored, err := client.PaymentOrder.Get(ctx, order.ID)
+	require.NoError(t, err)
+	require.Equal(t, OrderStatusExpired, stored.Status)
+	require.Nil(t, stored.PaidAt)
+	count, err := client.PaymentAuditLog.Query().
+		Where(paymentauditlog.OrderIDEQ(strconv.FormatInt(order.ID, 10)), paymentauditlog.ActionEQ("PAYMENT_AFTER_EXPIRY")).
+		Count(ctx)
+	require.NoError(t, err)
+	require.Equal(t, 1, count)
+}
+
+func TestUnpaidFailedOrderCannotBeRevivedAfterRecoveryWindow(t *testing.T) {
+	ctx := context.Background()
+	client := newPaymentConfigServiceTestClient(t)
+	order := newPaymentRecoveryWindowOrder(t, ctx, client, OrderStatusFailed, time.Now().Add(-2*time.Hour), time.Now(), nil)
+
+	svc := &PaymentService{restrictLateRecovery: true, entClient: client}
+	err := svc.HandlePaymentNotification(ctx, &payment.PaymentNotification{
+		OrderID: order.OutTradeNo, TradeNo: "late-failed-trade", Amount: order.PayAmount,
+		Status: payment.NotificationStatusSuccess,
+	}, payment.TypeAlipay)
+	require.ErrorIs(t, err, ErrPaymentAfterRecoveryWindow)
+
+	stored, err := client.PaymentOrder.Get(ctx, order.ID)
+	require.NoError(t, err)
+	require.Equal(t, OrderStatusFailed, stored.Status)
+	require.Nil(t, stored.PaidAt)
+}
+
+func TestExpirySweepClosesLatePaidPendingOrderWithoutFulfillment(t *testing.T) {
+	ctx := context.Background()
+	client := newPaymentConfigServiceTestClient(t)
+	order := newPaymentRecoveryWindowOrder(t, ctx, client, OrderStatusPending, time.Now().Add(-2*time.Hour), time.Now(), nil)
+	provider := &paymentOrderLifecycleQueryProvider{
+		key: payment.TypeAlipay,
+		resp: &payment.QueryOrderResponse{
+			TradeNo: order.OutTradeNo,
+			Status:  payment.ProviderStatusPaid,
+			Amount:  order.PayAmount,
+		},
+	}
+	registry := payment.NewRegistry()
+	registry.Register(provider)
+	svc := &PaymentService{restrictLateRecovery: true, entClient: client, registry: registry, providersLoaded: true}
+
+	expired, err := svc.ExpireTimedOutOrders(ctx)
+	require.NoError(t, err)
+	require.Equal(t, 1, expired)
+	stored, err := client.PaymentOrder.Get(ctx, order.ID)
+	require.NoError(t, err)
+	require.Equal(t, OrderStatusExpired, stored.Status)
+	require.Nil(t, stored.PaidAt)
+}
+
+func TestLateSuccessRecoveryOptInRequiresConfirmationAndSettlesOnce(t *testing.T) {
+	ctx := t.Context()
+	client := newPaymentConfigServiceTestClient(t)
+	order := newPaymentRecoveryWindowOrder(t, ctx, client, OrderStatusExpired, time.Now().Add(-3*time.Hour), time.Now(), nil)
+	svc, userRepo := newLateRecoveryTestService(client, order)
+	calls := 0
+	provider := paymentConfirmTestProvider{paymentFulfillmentTestProvider: paymentFulfillmentTestProvider{key: payment.TypeAlipay}, calls: &calls, err: errors.New("unconfirmed")}
+	notification := &payment.PaymentNotification{OrderID: order.OutTradeNo, TradeNo: "late-success", Amount: order.PayAmount, Status: payment.NotificationStatusSuccess}
+	require.ErrorIs(t, svc.HandleVerifiedPaymentNotification(ctx, notification, provider), ErrPaymentUpstreamUnconfirmed)
+	stored, err := client.PaymentOrder.Get(ctx, order.ID)
+	require.NoError(t, err)
+	require.Nil(t, stored.PaidAt)
+	provider.err = nil
+	require.NoError(t, svc.HandleVerifiedPaymentNotification(ctx, notification, provider))
+	require.NoError(t, svc.HandleVerifiedPaymentNotification(ctx, notification, provider))
+	stored, err = client.PaymentOrder.Get(ctx, order.ID)
+	require.NoError(t, err)
+	require.Equal(t, OrderStatusCompleted, stored.Status)
+	require.NotNil(t, stored.PaidAt)
+	require.Equal(t, 2, calls, "the completed duplicate skips confirmation and fulfillment")
+	require.Equal(t, order.Amount, userRepo.getByIDUser.Balance)
+
+}
+
+func TestExpiryQueryFailureDelaysOnlyWithinBoundedWindow(t *testing.T) {
+	for _, age := range []time.Duration{10 * time.Minute, 2 * time.Hour} {
+		t.Run(age.String(), func(t *testing.T) {
+			ctx := t.Context()
+			client := newPaymentConfigServiceTestClient(t)
+			order := newPaymentRecoveryWindowOrder(t, ctx, client, OrderStatusPending, time.Now().Add(-age), time.Now(), nil)
+			provider := &paymentOrderLifecycleQueryProvider{key: payment.TypeAlipay}
+			registry := payment.NewRegistry()
+			registry.Register(provider)
+			svc := &PaymentService{restrictLateRecovery: true, entClient: client, registry: registry, providersLoaded: true}
+			expired, err := svc.ExpireTimedOutOrders(ctx)
+			require.NoError(t, err)
+			stored, err := client.PaymentOrder.Get(ctx, order.ID)
+			require.NoError(t, err)
+			if age < paymentExpiryQueryRetryWindow {
+				require.Zero(t, expired)
+				require.Equal(t, OrderStatusPending, stored.Status)
+				require.Zero(t, provider.cancelCalls)
+			} else {
+				require.Equal(t, 1, expired)
+				require.Equal(t, OrderStatusExpired, stored.Status)
+				require.Zero(t, provider.cancelCalls, "unknown upstream status must not cancel a potentially paid remote order")
+			}
+			require.Equal(t, 1, provider.queryCalls)
+		})
+	}
+}
+
+func TestPaymentRecoveryWindowStartupAndBoundary(t *testing.T) {
+	for _, tc := range []struct {
+		value      string
+		restricted bool
+	}{{"", false}, {"true", false}, {"false", true}, {" FALSE ", true}} {
+		t.Run("setting-"+tc.value, func(t *testing.T) {
+			t.Setenv("PAYMENT_LATE_SUCCESS_RECOVERY_ENABLED", tc.value)
+			svc := NewPaymentService(nil, nil, nil, nil, nil, nil, nil, nil, nil)
+			require.Equal(t, tc.restricted, svc.restrictLateRecovery)
+		})
+	}
+	now := time.Now()
+	order := &dbent.PaymentOrder{ExpiresAt: now.Add(-30 * time.Minute)}
+	require.True(t, paymentOrderWithinRecoveryWindow(order, now))
+	require.False(t, paymentOrderWithinRecoveryWindow(order, now.Add(time.Nanosecond)))
+}
+
+func TestPaymentRecoveryWindowConditionalUpdateRejectsStaleExpiry(t *testing.T) {
+	ctx := t.Context()
+	client := newPaymentConfigServiceTestClient(t)
+	order := newPaymentRecoveryWindowOrder(t, ctx, client, OrderStatusPending, time.Now(), time.Now(), nil)
+	svc, users := newLateRecoveryTestService(client, order)
+	svc.restrictLateRecovery = true
+	_, err := client.PaymentOrder.UpdateOneID(order.ID).SetExpiresAt(time.Now().Add(-time.Hour)).Save(ctx)
+	require.NoError(t, err)
+	require.ErrorIs(t, svc.toPaid(ctx, order, "trade", order.PayAmount, payment.TypeAlipay), ErrPaymentAfterRecoveryWindow)
+	stored, err := client.PaymentOrder.Get(ctx, order.ID)
+	require.NoError(t, err)
+	require.Nil(t, stored.PaidAt)
+	require.Zero(t, users.getByIDUser.Balance)
+}
