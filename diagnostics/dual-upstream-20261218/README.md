@@ -357,6 +357,10 @@ c6c6cc672d 修正 Alpha 每次与 X 每千次的计价差异。两类独立搜�
 
 本批为七条已映射 Anthropic 来源补充原生路由及 Chat 回退观测证据。
 
+### Bedrock 错误处理
+
+4b78e4d2fc 对照 N 23ac69a021，补齐 15 个源回归。bedrock-218.log 复现两项内容过滤错误返回 502。修复后执行 `go test -tags=unit ./internal/application/service -run Bedrock -count=1 -v`，bedrock-219.log 记录 81 个顶层 PASS、无跳过，0.062s。上游返回 500、502、503、504 且命中 Bedrock 内容过滤标记时，客户端收到 400 invalid_request_error，不换号、不处罚账号。普通服务端故障仍可换号。另覆盖 429 模型冷却、调度键、临时规则优先级与断流用量保留。使用模拟上游，未连接 AWS。
+
 ## 8. 最终验收清单
 
 勾选项已在相应源码检查点验证。日志记录工作目录、精确源码 SHA、命令、退出码、关键输出和环境。失败首次记录必须保留，基线存在的失败另列影响范围，不能记为 PASS。

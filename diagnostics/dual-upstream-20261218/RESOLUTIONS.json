@@ -5669,15 +5669,19 @@
       "source_sha": "23ac69a0219c77e29de7b8f4195a40ccc745a7b4",
       "pr": [],
       "net_diff_sha256": "789d17afc33b023c13f68f17d986430c64374c1960eeb7735b722f8cc8d30dd9",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。已有上游错误分类，过滤和中断后的用量留存待验。",
+      "decision": "adapted",
+      "reason": "Bedrock 400/404 account errors, per-model 429 cooldown, temporary policy priority, content filtering and interrupted stream usage. All 15 source regressions passed.",
       "local_commit": "75f060f873410e731889647aadec9f1ed6f0093e",
-      "additional_commits": [],
-      "evidence": [
-        "review216.md"
+      "additional_commits": [
+        "4b78e4d2fc2197b6afd7b960db496331f718d8b0"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "evidence": [
+        "review216.md",
+        "bedrock-219.log",
+        "README.md"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",

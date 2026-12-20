@@ -465,9 +465,6 @@
   "backend/internal/application/routing/upstream_sync_20261127_test.go": [
     "TestChannel_IsResponseModelExposed"
   ],
-  "backend/internal/application/scheduler/ratelimit_bedrock_test.go": [
-    "TestBedrockThrottlingWithoutModelFallsBackToAccountCooldown"
-  ],
   "backend/internal/application/scheduler/ratelimit_cn_cooldown_test.go": [
     "TestCodingPlan429CooldownFromUpstreamError"
   ],
@@ -511,22 +508,6 @@
   ],
   "backend/internal/application/service/oauth_refresh_rotation_test.go": [
     "TestRefreshIfNeeded_OpenAIEnrichmentTimeoutKeepsRotatedCredentials"
-  ],
-  "backend/internal/application/service/ratelimit_bedrock_test.go": [
-    "TestBedrockUpstreamErrors_AccountBlockedDisablesAndFailsOver",
-    "TestBedrockUpstreamErrors_UseCaseMissingDisablesAndFailsOver",
-    "TestBedrockUpstreamErrors_TempUnschedRuleOverridesAccountLevelDefaults",
-    "TestBedrockUpstreamErrors_ThrottlingCoolsOnlyRequestedModel",
-    "TestBedrockUpstreamErrors_DailyTokenRuleTakesPrecedenceOverThrottlingCooldown",
-    "TestBedrockUpstreamErrors_ContentFilterReturnsRequestErrorWithoutFailover",
-    "TestBedrockUpstreamErrors_ServerErrorsStillFailOverWithoutPenalty",
-    "TestBedrockUpstreamErrors_OtherValidationErrorsReturnToClient",
-    "TestForwardBedrockStreamInterruptionKeepsObservedUsage",
-    "TestBedrockUpstreamErrors_AccountBlockedMatchesWholeMessageOnly",
-    "TestBedrockUpstreamErrors_EchoedRequestContentDoesNotDisableAccount",
-    "TestBedrockUpstreamErrors_ChannelMappedModelCoolsSchedulingKey",
-    "TestBedrockUpstreamErrors_ThrottlingCooldownDisabledWritesNothing",
-    "TestBedrockUpstreamErrors_ContentFilterOnlyForRewrittenServerErrors"
   ],
   "backend/internal/application/service/ratelimit_coding_plan_test.go": [
     "TestZhipuPlatformOverload1305UsesShort429Cooldown"
@@ -983,9 +964,6 @@
   ],
   "backend/internal/transport/http/handler/openai_gateway_handler_test.go": [
     "TestOpenAIResponsesWebSocket_AnnouncesClientReadLimit"
-  ],
-  "backend/internal/transport/http/handler/openai_native_anthropic_endpoint_test.go": [
-    "TestOpenAINativeAnthropicEndpointDiagnostics"
   ],
   "backend/internal/transport/http/handler/openai_oauth_dispatch_test.go": [
     "TestOpenAIWorkspaceIPDeniedResponse",

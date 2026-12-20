@@ -3,7 +3,7 @@
 本地复验提交 48ad475c2e，冻结 N 为 bf5be384a8。Docker Go 1.27.5 命令：
 
 ```sh
-go test -tags=unit ./internal/application/service ./internal/transport/http/handler -run 'AnthropicResponseObservation|ChatFallbackResponseObservation|NativeAnthropicEndpointDiagnostics|AnthropicCompatUpstreamObservation' -count=1 -v
+go test -tags=unit ./internal/application/service ./internal/transport/http/handler -run 'AnthropicResponseObservation|ChatFallbackResponseObservation|EndpointDiagnostics|GetUpstreamEndpoint|AnthropicCompatUpstreamObservation|ChatFallback|UpstreamResponseModel|NativeAnthropic|ScanCCStream|ResponseBilling|ServiceTier' -count=1 -v
 ```
 
 observe-216.log 返回 0，service 与 handler 总计 100 个顶层测试通过，无跳过。TestAnthropicCompatUpstreamObservation 有 16 种协议/流式/元数据组合。NativeAnthropicResponseObservationReachesUsage 检查原生 Messages 的服务档位、model 缺失/冲突和部分输出后读错误。ChatFallbackResponseObservationReachesUsage 覆盖 Chat 回退及计费记录。NativeAnthropicEndpointDiagnostics 覆盖 Messages、Chat Completions、Responses、CN adaptive 的成功和各类失败。三个失败都先在 observe-212/213/214 复现，observe-216 记录修正后完整通过。
