@@ -36,6 +36,7 @@ func ResponsesToChatCompletionsRequest(req *ResponsesRequest) (*ChatCompletionsR
 		Model:               req.Model,
 		Messages:            messages,
 		MaxCompletionTokens: req.MaxOutputTokens,
+		Stop:                req.Stop,
 		Temperature:         req.Temperature,
 		TopP:                req.TopP,
 		Stream:              req.Stream,
