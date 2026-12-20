@@ -310,6 +310,24 @@ Windows 工作区使用 Docker Go 1.27.5 和 Node 24。以下命令退出码均�
 - 普通、透传、两种计数接口分别模拟工作区 IP 拒绝、429 和 503。过期令牌刷新失败不发送计数请求，临时错误中即使出现 invalid_grant 也不当成凭证永久失效。
 - 两个跳过项中，单独创建临时 Redis 后运行 `go test -tags=unit ./internal/infrastructure/repository -run ^TestOpenAIOAuthGatewayRateLimitCacheAgainstRedis$ -count=1 -v`，PASS 0.01s，见 redis-178.log。外部账号实测仍跳过。本次没有重跑全量构建。
 
+### 取消、续接与账号变量
+
+- 22e2ce0a11 执行 `go test -tags=unit ./internal/application/service -run "OpenAIOAuthDispatch|DesktopDeviceCheck|OpenAIDispatch|FirstOutputHeaderGuard|Prewarm|WorkspaceRouting" -count=1 -v`，69 项 PASS，0 SKIP，0.835s，见 dispatch-181.log。普通及透传的流式、非流式请求在凭证读取、发送前和发现后取消不再产生 502 或错误的上游耗时。已接收请求保留 4 个输入及 2 个输出 token。401 刷新中取消不重发，未取消时仅重放一次。
+- 首轮 dispatch-179.log 复现了取消分类丢失和响应 ID 为空。第二轮 dispatch-180.log 的三个旧测试依赖缺少设置服务时默认改写 user 角色。现与冻结 N、本地设置默认一致，保留 user，并显式开启旧行为测试重连。长对话 189000 字符保持原角色和内容，使用预热 ID 续接，最终 ID 写入 RequestID 和 ResponseID。模拟 WS，未联网。
+- 26c57c39d4 的 [账号请求头变量](header-proof.md) 后端 25 项、前端 97 项通过。按源提交分别闭合 06d3b014fa、a47e63b3c8、3d694092fe，跨域提交 23ef41e467 仍在审查。
+
+- 22e2ce0a11 扩展回归 `go test -tags=unit ./internal/application/service ./internal/transport/http/handler -run "OpenAIWS|OpenAIGatewayService|OpenAIPassthrough|OpenAIOAuthDispatch|WorkspaceRouting|CodexPrewarm" -count=1 -v`，842 个顶层 PASS，零 SKIP，service 70.176s、handler 0.098s。见 gateway-182.log。
+
+### W 独立小改动验收
+
+- 068165ae8 新增的七行断言及夹具均已迁入 openai_gpt63_test.go。unit-proof-163.log 的 mapped_OAuth_group_preserves_Astra_presets 子项 PASS，检查 ultra、xhigh 与 v2。
+- ec29d716b 新增的六行导入及等待逻辑均在 platform/middleware/rate_limiter_integration_test.go。Redis 等待就绪日志和 6379 内部端口，十秒超时。integration-full-165.log 对应包 4.613s 通过。
+- f168dfea4 的 manifest 链接在 frontend/index.html 及本地 webassets/dist/index.html 各出现一次。源码、构建产物的 manifest.webmanifest 均包含根作用域与 standalone 模式。验收范围为静态交付，未在 iOS 真机点按。
+
+### 独立搜索预留
+
+c6c6cc672d 修正 Alpha 每次与 X 每千次的计价差异。两类独立搜索按基础倍率预留，剔除模型 token 费用。固定模式保留固定预留。见 [83 项专项](inflight-proof.md)，含 10 个冻结 N 用例。两笔来源跨多个入口，保留审查状态。
+
 ## 8. 最终验收清单
 
 勾选项已在相应源码检查点验证。日志记录工作目录、精确源码 SHA、命令、退出码、关键输出和环境。失败首次记录必须保留，基线存在的失败另列影响范围，不能记为 PASS。

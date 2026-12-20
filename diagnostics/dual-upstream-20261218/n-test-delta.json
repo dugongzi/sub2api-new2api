@@ -6,8 +6,7 @@
     "TestApplyHeaderOverridesUnresolvedVariableDropsHeader",
     "TestHeaderOverrideTemplateValidation",
     "TestHeaderOverrideValueIgnoresVariableTemplates",
-    "TestHeaderOverrideReportedIdentitySeparatesUsers",
-    "TestHeaderOverrideGroupIDFollowsGroupFallback"
+    "TestHeaderOverrideReportedIdentitySeparatesUsers"
   ],
   "backend/internal/application/accounts/account_test_anthropic_probe_test.go": [
     "TestOfficialAnthropicAPIKeyProbeSelection"
@@ -101,20 +100,6 @@
     "TestDeepSeekPeakSkipsConfiguredHolidays",
     "TestKimiK3OneHourCacheWriteRate",
     "TestLegacyMarginalLongContextDoesNotStackCatalogLadder"
-  ],
-  "backend/internal/application/billing/billing_inflight_estimate_test.go": [
-    "TestInflightEstimateTokenUsesModelPriceAndLimits",
-    "TestInflightEstimateSkipsFreeAndUnmeteredAndReportsUnpriced",
-    "TestInflightEstimateBillingModelCandidates",
-    "TestInflightEstimateImageVideoAndSearch",
-    "TestReserveInflightAmountAppliesCap"
-  ],
-  "backend/internal/application/billing/billing_inflight_reservation_test.go": [
-    "TestReserveInflightBalanceDisabledByDefault",
-    "TestReserveInflightBalanceRejectsOverdraftAndReleasesOnce",
-    "TestReserveInflightBalanceCapacityAndFailOpen",
-    "TestReserveInflightBalanceSkipsSubscriptionMode",
-    "TestReserveInflightBalanceConcurrent"
   ],
   "backend/internal/application/billing/gemini_neon_pricing_test.go": [
     "TestDefaultPricingIncludesGeminiNeonOfficialRates"
@@ -331,13 +316,6 @@
   ],
   "backend/internal/application/gateway/openai_images_test.go": [
     "TestOpenAIGatewayServiceForwardImages_APIKeyRequestTimeoutReturnsFailoverBeforeWrite"
-  ],
-  "backend/internal/application/gateway/openai_oauth_dispatch_test.go": [
-    "TestOpenAIOAuthDispatchCancellation",
-    "TestOpenAIOAuthDispatchKeepsAcceptedRequestAlive",
-    "TestOpenAIOAuthDispatchAfter401",
-    "TestOpenAIOAuthDispatchWSLargeDialogueIsNotActivityLabelInference",
-    "TestOpenAIOAuthDispatchExpiredIsDistinctFromTransportTimeout"
   ],
   "backend/internal/application/gateway/openai_oauth_passthrough_test.go": [
     "TestOpenAIGatewayService_OAuthPassthrough_UpstreamRequestDrainsAfterDispatch",

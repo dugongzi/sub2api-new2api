@@ -397,14 +397,15 @@
       "source_sha": "f168dfea4b1de77cc9c304218b95225bc60bdf42",
       "pr": [],
       "net_diff_sha256": "b92c89817a2f42cee9596af2a13b5b6b55885687dcfb5b2c7d758f04f2e57023",
-      "decision": "adaptation-under-review",
-      "reason": "frontend manifest",
+      "decision": "adapted",
+      "reason": "Root-scoped standalone manifest linked in source and built index.html. Asset delivery checked locally, no iOS device run.",
       "local_commit": "f07dbcb94e22b25772f57f53e68c76b78df704f8",
       "evidence": [
-        "frontend-build-3.log"
+        "frontend-build-3.log",
+        "README.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "W",
@@ -796,28 +797,30 @@
       "source_sha": "068165ae8bc99a0c226bd983f7d15b53c58d0791",
       "pr": [],
       "net_diff_sha256": "9ede820987281b5eb2144d2f9baf6b81a27704bc9fc31501c95865afa77b0099",
-      "decision": "adaptation-under-review",
-      "reason": "compact fallback, Chat idle timeout and catalog",
+      "decision": "adapted",
+      "reason": "Mapped OAuth group test asserts Ultra, xhigh and v2. TestGPT63CodexCatalogPriorityAudioAndCapabilities/mapped_OAuth_group_preserves_Astra_presets PASS.",
       "local_commit": "a61b6921be09b897ec1b63a87f1d4426b8d3a00e",
       "evidence": [
-        "idle-3.log"
+        "idle-3.log",
+        "unit-proof-163.log"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "W",
       "source_sha": "ec29d716b0421698e11c1f1eb28be6b472927940",
       "pr": [],
       "net_diff_sha256": "d29ade4b7cb53b8932f5594b8c87200c0dc858a02a8e66eef9bae8ef91d76a74",
-      "decision": "adaptation-under-review",
-      "reason": "Redis readiness",
+      "decision": "adapted",
+      "reason": "Redis testcontainer waits for the ready log and internal port 6379 with 10 second timeout. Integration package passed in 4.613s.",
       "local_commit": "a61b6921be09b897ec1b63a87f1d4426b8d3a00e",
       "evidence": [
-        "integration-full-5.log"
+        "integration-full-5.log",
+        "integration-full-165.log"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "W",
@@ -2205,28 +2208,38 @@
       "source_sha": "a47e63b3c8a37874d14f15c85233e1987118b596",
       "pr": [],
       "net_diff_sha256": "55d465eb2e723beec3629fa8edb655e30def6618f819d4db04ce363884ac6fc7",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "Use selected routing group and match outbound Anthropic beta expansion for body filtering.",
       "local_commit": "a9f33f6413f31369b221de62059dd657cdfbdce4",
       "evidence": [
-        "header-identity-1.log"
+        "header-identity-1.log",
+        "header-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true,
+      "additional_commits": [
+        "cc1c632bfa43057527f48ec105983eb66ea6fd0d",
+        "26c57c39d48a8dabb8bb4b8dcb7177bbf71893fc"
+      ]
     },
     {
       "source": "N",
       "source_sha": "3d694092fe7eea0309022b0b0e119fe49528d0c2",
       "pr": [],
       "net_diff_sha256": "85ffe516f2d27bf3e0f0db7894f492259d0174e8ede751347542ac865cc4a74d",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "Use selected routing group and match outbound Anthropic beta expansion for body filtering.",
       "local_commit": "a9f33f6413f31369b221de62059dd657cdfbdce4",
       "evidence": [
-        "header-identity-1.log"
+        "header-identity-1.log",
+        "header-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true,
+      "additional_commits": [
+        "cc1c632bfa43057527f48ec105983eb66ea6fd0d",
+        "26c57c39d48a8dabb8bb4b8dcb7177bbf71893fc"
+      ]
     },
     {
       "source": "N",
@@ -2747,7 +2760,8 @@
         "238ec5c2b371d27e7c4b81ca5681f4297fd8ab8c",
         "15935d397583615893e9c425f0bf75c958174520",
         "0c0f216cdf544fae46013c2064f66d6049b2d947",
-        "96d091100de758f905cc0db6609831b32c623573"
+        "96d091100de758f905cc0db6609831b32c623573",
+        "22e2ce0a116f7192b4c6ae1bf05c08101b3634a9"
       ],
       "evidence": [
         "README.md",
@@ -2760,7 +2774,8 @@
         "auth-173.log",
         "ws-174.log",
         "issuer-177.log",
-        "redis-178.log"
+        "redis-178.log",
+        "dispatch-181.log"
       ],
       "diff_review_closed": false,
       "capability_complete": false
@@ -3100,10 +3115,13 @@
       "decision": "adaptation-under-review",
       "reason": "Bounded per-user reservations and fixed amounts, retain local estimates and handoff.",
       "local_commit": "9e4ea2cd80649f33b064a930280a96d10a658d67",
-      "additional_commits": [],
+      "additional_commits": [
+        "c6c6cc672d7036bac30db4eda30707cff701e715"
+      ],
       "evidence": [
         "README.md",
-        "inflightonly-3.log"
+        "inflightonly-3.log",
+        "inflight-proof.md"
       ],
       "diff_review_closed": false,
       "capability_complete": false
@@ -4431,16 +4449,20 @@
         9052
       ],
       "net_diff_sha256": "0867bd0b12a684b79c9d8d8fdc153dc998927a54653a0ad27af2472102d5d5a8",
-      "decision": "adaptation-under-review",
-      "reason": "Header template request context. Static cross-reference only.",
+      "decision": "adapted",
+      "reason": "Identity-aware API key header templates, connection scoping and validation. See header-proof.md.",
       "local_commit": "a9f33f6413f31369b221de62059dd657cdfbdce4",
-      "additional_commits": [],
+      "additional_commits": [
+        "cc1c632bfa43057527f48ec105983eb66ea6fd0d",
+        "26c57c39d48a8dabb8bb4b8dcb7177bbf71893fc"
+      ],
       "evidence": [
         "README.md",
-        "review256.md"
+        "review256.md",
+        "header-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -9177,11 +9199,13 @@
       "reason": "Pricing, reservation and tier behavior per reviewed source.",
       "local_commit": "2ef6b601d343bddde3d1b0b7054ef4451199bd8c",
       "additional_commits": [
-        "9e4ea2cd80649f33b064a930280a96d10a658d67"
+        "9e4ea2cd80649f33b064a930280a96d10a658d67",
+        "c6c6cc672d7036bac30db4eda30707cff701e715"
       ],
       "evidence": [
         "README.md",
-        "review218b.md"
+        "review218b.md",
+        "inflight-proof.md"
       ],
       "diff_review_closed": false,
       "capability_complete": false
