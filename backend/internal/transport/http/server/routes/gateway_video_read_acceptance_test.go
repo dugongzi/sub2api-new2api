@@ -188,7 +188,7 @@ func TestGatewayVideoReadDisconnectSettlesOnceAndReleases(t *testing.T) {
 		}
 		reader, writer := io.Pipe()
 		go func() {
-			defer writer.Close()
+			defer func() { _ = writer.Close() }()
 			if _, err := io.WriteString(writer, "data: {\"type\":\"response.created\"}\n\n"); err != nil {
 				return
 			}
