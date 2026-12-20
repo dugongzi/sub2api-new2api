@@ -93,6 +93,9 @@ func (s *OpenAIGatewayService) forwardOpenAIPassthrough(
 			budget,
 			replaySafe,
 		)
+		if IsOpenAIDispatchStopped(err) {
+			return result, err
+		}
 		err = normalizeOpenAIPassthroughRetrySafety(err, replaySafe)
 		if err != nil && replaySafe {
 			if retry, retryErr := s.retryOpenAIHTTP200Failure(ctx, c, account, body, canonicalImageIntentBody, nil, err); retryErr != nil {
@@ -396,7 +399,7 @@ func (s *OpenAIGatewayService) forwardOpenAIPassthroughOnce(
 	openAIAuthRecoveryTried := false
 compactFallbackRetry:
 	for {
-		upstreamCtx, releaseUpstreamCtx := detachUpstreamContext(ctx)
+		upstreamCtx, releaseUpstreamCtx := detachOpenAIUpstreamContext(ctx, account)
 		var headerGuard *openAIFirstOutputHeaderGuard
 		if firstOutputTimeout > 0 {
 			upstreamCtx, headerGuard = newOpenAIFirstOutputHeaderGuard(
@@ -441,6 +444,15 @@ compactFallbackRetry:
 
 		upstreamStart := time.Now()
 		resp, err = s.doOpenAIResponsesWithCompressionRecovery(ctx, c, upstreamReq, proxyURL, account, reqStream, canonicalImageIntentBody, budget)
+		if IsOpenAIDispatchStopped(err) {
+			if headerGuard != nil {
+				headerGuard.close()
+			}
+			if resp != nil && resp.Body != nil {
+				_ = resp.Body.Close()
+			}
+			return nil, err
+		}
 		SetOpsLatencyMs(c, OpsUpstreamLatencyMsKey, time.Since(upstreamStart).Milliseconds())
 		if headerGuard != nil && headerGuard.stopHeaderWait() {
 			if resp != nil && resp.Body != nil {

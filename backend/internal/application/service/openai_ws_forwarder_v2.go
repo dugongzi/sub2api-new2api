@@ -1092,6 +1092,7 @@ func (s *OpenAIGatewayService) forwardOpenAIWSV2(
 
 	result := &OpenAIForwardResult{
 		RequestID:                     responseID,
+		ResponseID:                    responseID,
 		Usage:                         *usage,
 		Model:                         originalModel,
 		UpstreamModel:                 mappedModel,

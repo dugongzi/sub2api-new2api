@@ -90,6 +90,15 @@ func (s *OpenAIGatewayService) forwardPreparedResponsesHTTP(ctx context.Context,
 		upstreamReq = tlsRecovery.trace(upstreamReq)
 		upstreamStart := time.Now()
 		resp, err := s.doOpenAIResponsesWithCompressionRecovery(ctx, c, upstreamReq, proxyURL, account, reqStream, canonicalImageIntentBody, nil)
+		if IsOpenAIDispatchStopped(err) {
+			if headerGuard != nil {
+				headerGuard.close()
+			}
+			if resp != nil && resp.Body != nil {
+				_ = resp.Body.Close()
+			}
+			return nil, err
+		}
 		SetOpsLatencyMs(c, OpsUpstreamLatencyMsKey, time.Since(upstreamStart).Milliseconds())
 		if headerGuard != nil && headerGuard.stopHeaderWait() {
 			if resp != nil && resp.Body != nil {

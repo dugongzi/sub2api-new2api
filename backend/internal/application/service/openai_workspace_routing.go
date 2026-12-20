@@ -420,8 +420,10 @@ func withOpenAIWorkspaceRoutingRedirectPolicy(ctx context.Context, routing *open
 	return WithHTTPUpstreamRedirectsDisabled(ctx)
 }
 
-func newOpenAIWorkspaceRoutingFailoverError(err error) *UpstreamFailoverError {
-	_ = err
+func newOpenAIWorkspaceRoutingFailoverError(err error) error {
+	if IsOpenAIDispatchStopped(err) || isOpenAIOAuthPrincipalChangedError(err) {
+		return err
+	}
 	return &UpstreamFailoverError{
 		StatusCode:        http.StatusBadGateway,
 		Scope:             GatewayFailureScopeAccount,

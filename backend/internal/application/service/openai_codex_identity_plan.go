@@ -145,8 +145,9 @@ func (s *OpenAIGatewayService) codexSimulationSettingsSnapshot(ctx context.Conte
 	}
 
 	settings := CodexSimulationSettings{
-		ContinuationMode: string(codexContinuationOff),
-		StateTTLSeconds:  codexSimulationDefaultStateTTLSeconds,
+		CodexPrewarmRoleRewriteDisabled: true,
+		ContinuationMode:                string(codexContinuationOff),
+		StateTTLSeconds:                 codexSimulationDefaultStateTTLSeconds,
 	}
 	if s != nil && s.settingService != nil {
 		settings = s.settingService.CodexSimulationSettingsSnapshot(ctx)

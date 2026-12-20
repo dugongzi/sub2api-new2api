@@ -259,7 +259,7 @@ func TestOpenAIGatewayServiceForwardWSv2CodexPrewarmContinuationStream(t *testin
 	require.Equal(t, "input_image", gjson.Get(business, "input.1.content.0.type").String())
 	require.Equal(t, "https://example.com/reference.png", gjson.Get(business, "input.1.content.0.image_url").String())
 	require.Equal(t, "assistant", gjson.Get(business, "input.2.role").String())
-	require.Equal(t, "developer", gjson.Get(business, "input.3.role").String())
+	require.Equal(t, "user", gjson.Get(business, "input.3.role").String())
 	require.Contains(t, rec.Header().Get("Content-Type"), "text/event-stream")
 	require.Contains(t, rec.Body.String(), "response.completed")
 }
@@ -268,6 +268,7 @@ func TestOpenAIGatewayServiceForwardWSv2CodexPrewarmContinuationClosedResendsFul
 	gin.SetMode(gin.TestMode)
 	rec := httptest.NewRecorder()
 	c, _ := gin.CreateTestContext(rec)
+	c.Set(codexSimulationSettingsContextKey, CodexSimulationSettings{CodexPrewarmRoleRewriteDisabled: false})
 	c.Request = httptest.NewRequest(http.MethodPost, "/openai/v1/responses", nil)
 	c.Request.Header.Set("User-Agent", "codex_cli_rs/0.98.0")
 	SetOpenAIClientTransport(c, OpenAIClientTransportHTTP)
