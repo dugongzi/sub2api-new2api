@@ -609,6 +609,7 @@ type BufferedResponseAccumulator struct {
 	reasoning            strings.Builder
 	funcCalls            []*bufferedFuncCall
 	outputIndexToFuncIdx map[int]int
+	toolSearchCalls      []ResponsesOutput
 }
 
 // NewBufferedResponseAccumulator returns an initialised accumulator.
@@ -645,6 +646,9 @@ func (a *BufferedResponseAccumulator) ProcessEvent(event *ResponsesStreamEvent) 
 			})
 		}
 	case "response.output_item.done":
+		if event.Item != nil && event.Item.Type == "tool_search_call" {
+			a.toolSearchCalls = append(a.toolSearchCalls, *event.Item)
+		}
 		if event.Item != nil {
 			if idx, ok := a.outputIndexToFuncIdx[event.OutputIndex]; ok {
 				call := a.funcCalls[idx]
@@ -683,7 +687,7 @@ func (a *BufferedResponseAccumulator) ProcessEvent(event *ResponsesStreamEvent) 
 
 // HasContent reports whether any content has been accumulated.
 func (a *BufferedResponseAccumulator) HasContent() bool {
-	return a.text.Len() > 0 || a.refusal.Len() > 0 || len(a.funcCalls) > 0 || a.reasoning.Len() > 0
+	return a.text.Len() > 0 || a.refusal.Len() > 0 || len(a.funcCalls) > 0 || len(a.toolSearchCalls) > 0 || a.reasoning.Len() > 0
 }
 
 // BuildOutput constructs a []ResponsesOutput from the accumulated delta
@@ -733,7 +737,7 @@ func (a *BufferedResponseAccumulator) BuildOutput() []ResponsesOutput {
 		})
 	}
 
-	return out
+	return append(out, a.toolSearchCalls...)
 }
 
 // SupplementResponseOutput fills missing terminal output or tool arguments.

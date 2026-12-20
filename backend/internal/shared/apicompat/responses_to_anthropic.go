@@ -51,6 +51,8 @@ func ResponsesToAnthropic(resp *ResponsesResponse, model string) *AnthropicRespo
 					})
 				}
 			}
+		case "tool_search_call":
+			blocks = append(blocks, toolSearchCallToolUse(item))
 		case "function_call":
 			// 移植自 W responses_to_anthropic.go:56：非对象参数（max_output_tokens 截断或为空）输出 {}，
 			// 避免非法 JSON 的 RawMessage 让整个响应序列化失败。
@@ -665,6 +667,10 @@ func resToAnthHandleBlockDoneIfType(
 func resToAnthHandleOutputItemDone(evt *ResponsesStreamEvent, state *ResponsesEventToAnthropicState) []AnthropicStreamEvent {
 	if evt.Item == nil {
 		return nil
+	}
+
+	if evt.Item.Type == "tool_search_call" {
+		return resToAnthHandleToolSearchDone(evt, state)
 	}
 
 	// Handle web_search_call → synthesize server_tool_use + web_search_tool_result blocks.
