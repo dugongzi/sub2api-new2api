@@ -2831,7 +2831,6 @@ func (s *OpenAIGatewayService) handleStreamingResponsePassthrough(
 					}
 					s.handleOpenAIStreamTerminalAccountSideEffects(c, account, dataBytes, failedMessage, resp.Header, mappedModel)
 					if openAIStreamFailureIsExplicitlyRetryable(dataBytes, failedMessage) {
-						s.applyOpenAICapacityModelCooldownForRequest(c, account, dataBytes, mappedModel)
 
 						if !capacityFailoverSuppressedLogged && isOpenAIUpstreamCapacityShedEvent(dataBytes) {
 							logOpenAICapacityFailoverSuppressed(ctx, account, "passthrough_sse", upstreamRequestID, eventType)

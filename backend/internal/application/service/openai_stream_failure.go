@@ -227,15 +227,7 @@ func (s *OpenAIGatewayService) handleOpenAIResponseFailedBeforeOutput(
 		failover := s.newOpenAIStreamFailoverErrorForModel(
 			c, account, passthrough, upstreamRequestID, payload, message, firstRequestedModel(canonicalModel), responseHeaders,
 		)
-		if isOpenAIUpstreamCapacityShedEvent(payload) {
-			ctx := context.Background()
-			if c != nil && c.Request != nil {
-				ctx = c.Request.Context()
-			}
-			if s.applyOpenAICapacityModelCooldown(ctx, account, http.StatusServiceUnavailable, payload, firstRequestedModel(canonicalModel)) {
-				failover.RetryableOnSameAccount = false
-			}
-		}
+		// The model-aware failover constructor already applies capacity rules.
 		return failover, true
 	}
 

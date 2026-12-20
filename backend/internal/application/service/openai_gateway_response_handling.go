@@ -688,7 +688,6 @@ func (s *OpenAIGatewayService) handleStreamingResponseWithReasoning(ctx context.
 					}
 					s.handleOpenAIStreamTerminalAccountSideEffects(c, account, dataBytes, failedMessage, resp.Header, mappedModel)
 					if openAIStreamFailureIsExplicitlyRetryable(dataBytes, failedMessage) {
-						s.applyOpenAICapacityModelCooldownForRequest(c, account, dataBytes, mappedModel)
 
 						if !capacityFailoverSuppressedLogged && isOpenAIUpstreamCapacityShedEvent(dataBytes) {
 							logOpenAICapacityFailoverSuppressed(ctx, account, "native_sse", upstreamRequestID, eventType)
