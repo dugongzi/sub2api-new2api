@@ -224,8 +224,8 @@ func (s *OpenAIGatewayService) handleOpenAIResponseFailedBeforeOutput(
 		return nil, false // The streaming caller forwards the terminal event.
 	}
 	if account != nil && openAIResponseFailureShouldFailover(payload, message) {
-		failover := s.newOpenAIStreamFailoverError(
-			c, account, passthrough, upstreamRequestID, payload, message, responseHeaders,
+		failover := s.newOpenAIStreamFailoverErrorForModel(
+			c, account, passthrough, upstreamRequestID, payload, message, firstRequestedModel(canonicalModel), responseHeaders,
 		)
 		if isOpenAIUpstreamCapacityShedEvent(payload) {
 			ctx := context.Background()

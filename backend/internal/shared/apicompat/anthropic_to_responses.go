@@ -19,16 +19,6 @@ func AnthropicToResponses(req *AnthropicRequest) (*ResponsesRequest, error) {
 
 // AnthropicToResponsesWithMinOutputTokens applies a configured compatibility floor.
 func AnthropicToResponsesWithMinOutputTokens(req *AnthropicRequest, minOutputTokens int) (*ResponsesRequest, error) {
-	if openai.GPT63ModelID(req.Model) != "" {
-		if req.OutputConfig != nil {
-			if err := openai.ValidateGPT63ReasoningEffort(req.Model, req.OutputConfig.Effort); err != nil {
-				return nil, err
-			}
-		}
-		if err := openai.ValidateGPT63ReasoningEffort(req.Model, anthropicReasoningEffort(req)); err != nil {
-			return nil, err
-		}
-	}
 	input, err := convertAnthropicToResponsesInput(req.System, req.Messages)
 	if err != nil {
 		return nil, err

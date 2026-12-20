@@ -126,13 +126,8 @@ func geminiResponsesOwnerFromContext(c *gin.Context) openAIHTTPResponseOwner {
 }
 
 func geminiResponsesOwnerAuthorized(stored geminiResponsesStoredState, caller openAIHTTPResponseOwner) bool {
-	if stored.UserID > 0 {
-		return caller.userID == stored.UserID
-	}
-	if stored.APIKeyID > 0 {
-		return caller.apiKeyID == stored.APIKeyID
-	}
-	return true
+	return stored.UserID > 0 && stored.APIKeyID > 0 &&
+		caller.userID == stored.UserID && caller.apiKeyID == stored.APIKeyID
 }
 
 func (s *GeminiMessagesCompatService) loadGeminiResponsesState(

@@ -74,12 +74,16 @@ func writeOpenAIUpstreamClientError(c *gin.Context, statusCode int, body []byte,
 	errorPayload := gin.H{"type": openAIUpstreamClientErrorFallbackType}
 	if errType := strings.TrimSpace(gjson.GetBytes(body, "error.type").String()); errType != "" {
 		errorPayload["type"] = errType
+	} else if nested := strings.TrimSpace(gjson.GetBytes(body, "response.error.type").String()); nested != "" {
+		errorPayload["type"] = nested
 	}
 	if code := strings.TrimSpace(extractUpstreamErrorCode(body)); code != "" {
 		errorPayload["code"] = code
 	}
 	if param := strings.TrimSpace(gjson.GetBytes(body, "error.param").String()); param != "" {
 		errorPayload["param"] = param
+	} else if nested := strings.TrimSpace(gjson.GetBytes(body, "response.error.param").String()); nested != "" {
+		errorPayload["param"] = nested
 	}
 	message := strings.TrimSpace(upstreamMsg)
 	if message == "" {

@@ -839,15 +839,15 @@ func (s *OpenAIGatewayService) proxyResponsesWebSocketV2Passthrough(
 	if capturedSessionModel != "" && capturedSessionModel != strings.TrimSpace(gjson.GetBytes(firstClientMessage, "model").String()) {
 		firstClientMessage = s.ReplaceModelInBody(firstClientMessage, capturedSessionModel)
 	}
-	if next, policyErr := enforceOpenAIWSGPT63PersistentCeiling(firstClientMessage, firstNonEmpty(capturedSessionModel, initialRequestModel), hooks); policyErr != nil {
+	if next, policyErr := s.enforceOpenAIWSGPT63PersistentCeiling(firstClientMessage, firstNonEmpty(capturedSessionModel, initialRequestModel), hooks); policyErr != nil {
 		return NewOpenAIWSClientCloseError(coderws.StatusPolicyViolation, policyErr.Error(), policyErr)
 	} else {
 		firstClientMessage = next
 	}
-	if err := validateGPT61CompatRequest(integrityOriginalFirstMessage, capturedSessionModel); err != nil {
+	if err := s.validateOpenAICompatEffort(integrityOriginalFirstMessage, capturedSessionModel); err != nil {
 		return NewOpenAIWSClientCloseError(coderws.StatusPolicyViolation, err.Error(), err)
 	}
-	if err := validateGPT61CompatRequest(firstClientMessage, capturedSessionModel); err != nil {
+	if err := s.validateOpenAICompatEffort(firstClientMessage, capturedSessionModel); err != nil {
 		return NewOpenAIWSClientCloseError(coderws.StatusPolicyViolation, err.Error(), err)
 	}
 	// 参照 W openai_ws_v2_passthrough_adapter.go:765-771。
@@ -1342,17 +1342,17 @@ func (s *OpenAIGatewayService) proxyResponsesWebSocketV2Passthrough(
 				payload = s.ReplaceModelInBody(payload, model)
 			}
 			if isResponseCreate {
-				if next, policyErr := enforceOpenAIWSGPT63PersistentCeiling(payload, model, hooks); policyErr != nil {
+				if next, policyErr := s.enforceOpenAIWSGPT63PersistentCeiling(payload, model, hooks); policyErr != nil {
 					return payload, nil, NewOpenAIWSClientCloseError(coderws.StatusPolicyViolation, policyErr.Error(), policyErr)
 				} else {
 					payload = next
 				}
 			}
 			if isResponseCreate {
-				if err := validateGPT61CompatRequest(responseCreateBeforeEffortPolicy, model); err != nil {
+				if err := s.validateOpenAICompatEffort(responseCreateBeforeEffortPolicy, model); err != nil {
 					return payload, nil, NewOpenAIWSClientCloseError(coderws.StatusPolicyViolation, err.Error(), err)
 				}
-				if err := validateGPT61CompatRequest(payload, model); err != nil {
+				if err := s.validateOpenAICompatEffort(payload, model); err != nil {
 					return payload, nil, NewOpenAIWSClientCloseError(coderws.StatusPolicyViolation, err.Error(), err)
 				}
 			}

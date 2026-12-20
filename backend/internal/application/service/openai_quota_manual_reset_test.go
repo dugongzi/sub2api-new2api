@@ -57,10 +57,10 @@ func runManualReset(t *testing.T, accountID int64, creditsStatus int, creditsBod
 func TestResetCreditConsumesEarliestExpiringCredit(t *testing.T) {
 	// Listed out of order, with a spent credit that expires even earlier.
 	upstream := runManualReset(t, 230, http.StatusOK, `{"available_count":3,"credits":[
-		{"id":"credit-dec-26","expires_at":"2026-12-26T00:00:00Z","status":"available"},
-		{"id":"credit-spent","expires_at":"2026-12-01T00:00:00Z","status":"used"},
-		{"id":"credit-dec-03","expires_at":"2026-12-03T00:00:00Z","status":"available"},
-		{"id":"credit-dec-13","expires_at":"2026-12-13T00:00:00Z","status":"available"}]}`)
+		{"id":"credit-dec-26","expires_at":"2099-12-26T00:00:00Z","status":"available"},
+		{"id":"credit-spent","expires_at":"2099-12-01T00:00:00Z","status":"used"},
+		{"id":"credit-dec-03","expires_at":"2099-12-03T00:00:00Z","status":"available"},
+		{"id":"credit-dec-13","expires_at":"2099-12-13T00:00:00Z","status":"available"}]}`)
 
 	require.Equal(t, []string{"GET " + manualResetCreditsPath, "POST " + manualResetConsumePath}, upstream.paths)
 	require.Equal(t, "credit-dec-03", upstream.consumeBody["credit_id"])
@@ -75,15 +75,15 @@ func TestResetCreditLetsUpstreamChooseWhenEarliestCreditIsUnknown(t *testing.T) 
 	}{
 		{"credit list unavailable", http.StatusInternalServerError, `{"error":"boom"}`},
 		{"earliest credit has no id", http.StatusOK, `{"credits":[
-			{"id":"credit-late","expires_at":"2026-12-26T00:00:00Z"},
-			{"expires_at":"2026-12-03T00:00:00Z"}]}`},
+			{"id":"credit-late","expires_at":"2099-12-26T00:00:00Z"},
+			{"expires_at":"2099-12-03T00:00:00Z"}]}`},
 		{"an available credit has no expiry", http.StatusOK, `{"credits":[
-			{"id":"credit-late","expires_at":"2026-12-26T00:00:00Z"},
+			{"id":"credit-late","expires_at":"2099-12-26T00:00:00Z"},
 			{"id":"credit-unknown"}]}`},
 		{"fewer credits listed than available", http.StatusOK, `{"available_count":2,"credits":[
-			{"id":"credit-late","expires_at":"2026-12-26T00:00:00Z"}]}`},
+			{"id":"credit-late","expires_at":"2099-12-26T00:00:00Z"}]}`},
 		{"expiry does not parse", http.StatusOK, `{"credits":[
-			{"id":"credit-late","expires_at":"2026-12-26T00:00:00Z"},
+			{"id":"credit-late","expires_at":"2099-12-26T00:00:00Z"},
 			{"id":"credit-odd","expires_at":"next week"}]}`},
 	}
 	for i, tc := range cases {

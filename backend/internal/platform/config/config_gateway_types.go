@@ -13,6 +13,7 @@ type GatewayUpstreamTCPDeadPeerConfig struct {
 }
 
 type GatewayConfig struct {
+	OpenAIGPT63StrictReasoning       bool  `mapstructure:"openai_gpt63_strict_reasoning"`
 	AnthropicLongContextModelAliases *bool `mapstructure:"anthropic_long_context_model_aliases"`
 	CodexModelSpecificInstructions   *bool `mapstructure:"codex_model_specific_instructions"`
 	OllamaCloudUsage429Cooldown      bool  `mapstructure:"ollama_cloud_usage_429_cooldown"`

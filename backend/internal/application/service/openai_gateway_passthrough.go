@@ -2190,6 +2190,18 @@ func (s *OpenAIGatewayService) newOpenAIStreamFailoverError(
 	message string,
 	responseHeaders ...http.Header,
 ) *UpstreamFailoverError {
+	return s.newOpenAIStreamFailoverErrorForModel(c, account, passthrough, upstreamRequestID, payload, message, "", responseHeaders...)
+}
+
+func (s *OpenAIGatewayService) newOpenAIStreamFailoverErrorForModel(
+	c *gin.Context,
+	account *Account,
+	passthrough bool,
+	upstreamRequestID string,
+	payload []byte,
+	message string, canonicalModel string,
+	responseHeaders ...http.Header,
+) *UpstreamFailoverError {
 	message = sanitizeUpstreamErrorMessage(strings.TrimSpace(message))
 	if message == "" {
 		message = "OpenAI stream disconnected before completion"
@@ -2200,7 +2212,7 @@ func (s *OpenAIGatewayService) newOpenAIStreamFailoverError(
 	}
 	// 流内 failed 事件承载于 HTTP 200；使用事件的语义状态更新账号健康，
 	// 再由 failover 引擎按 StatusCode/RetryableOnSameAccount 决定恢复策略。
-	statusCode, _ := s.handleOpenAIStreamTerminalAccountSideEffects(c, account, payload, message, headers)
+	statusCode, blocked := s.handleOpenAIStreamTerminalAccountSideEffects(c, account, payload, message, headers, canonicalModel)
 	message = s.recordOpenAIStreamUpstreamError(c, account, passthrough, upstreamRequestID, "failover", payload, message)
 	errType := "upstream_error"
 	if statusCode == http.StatusTooManyRequests {
@@ -2221,6 +2233,11 @@ func (s *OpenAIGatewayService) newOpenAIStreamFailoverError(
 	// 与 HTTP 错误共用同一套分类：结构化 access-state 视为凭据故障，
 	// 请求级容量降载保留上游可执行的重载消息，供耗尽失败后回写给客户端。
 	applyOpenAIUpstreamAccessAndCapacityClassification(failoverErr, statusCode, message, payload)
+	// A rule may already have cooled the serving account or model for this attempt.
+	if blocked {
+		failoverErr.RetryableOnSameAccount = false
+	}
+
 	if len(payload) > 0 && account != nil {
 		// 保留触发本次 failover 的帧，耗尽后可继续套用错误透传规则。
 		failoverErr.StreamFailedFrame = &OpenAIStreamFailedFrame{Platform: account.Platform, Payload: payload, Message: message}

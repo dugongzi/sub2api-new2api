@@ -135,7 +135,7 @@ func (s *OpenAIGatewayService) ForwardAsAnthropic(
 			anthropicCompactFallbackUpstreamModels = resolveOpenAICompactFallbackForwardModels(account, anthropicCompactRequestedModel, billingModel)
 		}
 	}
-	if err := validateGPT61RawEffort(body, upstreamModel); err != nil {
+	if err := s.validateOpenAIRawEffort(body, upstreamModel); err != nil {
 		writeAnthropicError(c, http.StatusBadRequest, "invalid_request_error", err.Error())
 		return nil, err
 	}
@@ -377,7 +377,7 @@ func (s *OpenAIGatewayService) ForwardAsAnthropic(
 			}
 		}
 	}
-	if err := validateGPT61CompatRequest(responsesBody, upstreamModel); err != nil {
+	if err := s.validateOpenAICompatEffort(responsesBody, upstreamModel); err != nil {
 		writeAnthropicError(c, http.StatusBadRequest, "invalid_request_error", err.Error())
 		return nil, err
 	}
@@ -760,7 +760,10 @@ func (s *OpenAIGatewayService) handleAnthropicCompactStreamingResponse(
 	}
 
 	if strings.TrimSpace(finalResponse.Status) == "failed" {
-		payload, _ := jsonx.Marshal(gin.H{"type": "response.failed", "response": finalResponse})
+		payload := acc.TerminalFailurePayload
+		if len(payload) == 0 {
+			payload, _ = jsonx.Marshal(gin.H{"type": "response.failed", "response": finalResponse})
+		}
 		if hit, code, msg := detectOpenAICyberPolicy(payload); hit {
 			MarkOpsCyberPolicy(c, CyberPolicyMark{
 				Code:            code,
@@ -816,7 +819,10 @@ func (s *OpenAIGatewayService) handleAnthropicBufferedStreamingResponse(
 	}
 
 	if strings.TrimSpace(finalResponse.Status) == "failed" {
-		payload, _ := jsonx.Marshal(gin.H{"type": "response.failed", "response": finalResponse})
+		payload := acc.TerminalFailurePayload
+		if len(payload) == 0 {
+			payload, _ = jsonx.Marshal(gin.H{"type": "response.failed", "response": finalResponse})
+		}
 		if hit, code, msg := detectOpenAICyberPolicy(payload); hit {
 			MarkOpsCyberPolicy(c, CyberPolicyMark{
 				Code:            code,
@@ -836,7 +842,7 @@ func (s *OpenAIGatewayService) handleAnthropicBufferedStreamingResponse(
 		}
 		message := openAICompatFailedResponseMessage(finalResponse)
 		if openAIStreamFailedEventShouldFailover(payload, message) {
-			return nil, s.newOpenAIStreamFailoverError(c, account, false, requestID, payload, message, resp.Header)
+			return nil, s.newOpenAIStreamFailoverErrorForModel(c, account, false, requestID, payload, message, upstreamModel, resp.Header)
 		}
 		s.handleOpenAIStreamTerminalAccountSideEffects(c, account, payload, message, resp.Header, upstreamModel)
 		message = s.recordOpenAIStreamUpstreamError(c, account, false, requestID, "http_error", payload, message)
@@ -2201,6 +2207,11 @@ func (s *OpenAIGatewayService) readOpenAICompatBufferedTerminal(
 						// W openai_gateway_messages.go:957/1001：经 openAICompatTerminalResponse 取终态（含无 response 的 failed/error），
 						// 并在 usage 合并后再 fillTerminalOutput。
 						if response := openAICompatTerminalResponse(&event, []byte(payload)); isOpenAICompatResponsesTerminalEvent(event.Type) && response != nil {
+							if response.Status == "failed" || event.Type == "response.failed" || event.Type == "error" {
+								response.Status = "failed"
+								acc.TerminalFailurePayload = []byte(payload)
+							}
+
 							if event.Usage != nil {
 								// Deviation: W does not enforce here the rule stated on mergeOpenAIUsageNonZero
 								// (W openai_gateway_response_handling.go:1330-1333): an all-zero terminal usage
@@ -2272,6 +2283,11 @@ func (s *OpenAIGatewayService) readOpenAICompatBufferedTerminal(
 			// W openai_gateway_messages.go:957/1001：经 openAICompatTerminalResponse 取终态（含无 response 的 failed/error），
 			// 并在 usage 合并后再 fillTerminalOutput。
 			if response := openAICompatTerminalResponse(&event, []byte(payload)); isOpenAICompatResponsesTerminalEvent(event.Type) && response != nil {
+				if response.Status == "failed" || event.Type == "response.failed" || event.Type == "error" {
+					response.Status = "failed"
+					acc.TerminalFailurePayload = []byte(payload)
+				}
+
 				if event.Usage != nil {
 					// Deviation: W does not enforce here the rule stated on mergeOpenAIUsageNonZero
 					// (W openai_gateway_response_handling.go:1330-1333): an all-zero terminal usage
@@ -2545,7 +2561,7 @@ func (s *OpenAIGatewayService) handleAnthropicStreamingResponse(
 				// two model streams together. Surface a proper Anthropic error event
 				// instead of returning a failover error that the handler cannot retry.
 				if !clientOutputStarted && openAIStreamFailedEventShouldFailover(payloadBytes, message) {
-					streamFailoverErr = s.newOpenAIStreamFailoverError(c, account, false, requestID, payloadBytes, message, resp.Header)
+					streamFailoverErr = s.newOpenAIStreamFailoverErrorForModel(c, account, false, requestID, payloadBytes, message, upstreamModel, resp.Header)
 					return true
 				}
 				s.handleOpenAIStreamTerminalAccountSideEffects(c, account, payloadBytes, message, resp.Header, upstreamModel)

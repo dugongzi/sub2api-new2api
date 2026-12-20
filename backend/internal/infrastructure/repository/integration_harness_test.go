@@ -390,6 +390,10 @@ func (h prefixHook) prefixCmd(cmd redisclient.Cmder) {
 		for i := 1; i < len(args); i++ {
 			prefixOne(i)
 		}
+	case "mset":
+		for i := 1; i+1 < len(args); i += 2 {
+			prefixOne(i)
+		}
 	case "del", "unlink":
 		for i := 1; i < len(args); i++ {
 			prefixOne(i)
@@ -463,4 +467,12 @@ func (s *IntegrationDBSuite) SetupTest() {
 func (s *IntegrationDBSuite) RequireNoError(err error, msgAndArgs ...any) {
 	s.T().Helper()
 	require.NoError(s.T(), err, msgAndArgs...)
+}
+
+func TestPrefixHookMSetOnlyPrefixesKeys(t *testing.T) {
+	hook := prefixHook{prefix: "scope:"}
+	cmd := redisclient.NewCmd(t.Context(), "MSET", "first", "value", []byte("second"), []byte("text"), "scope:third", 123)
+	hook.prefixCmd(cmd)
+	hook.prefixCmd(cmd)
+	require.Equal(t, []any{"MSET", "scope:first", "value", []byte("scope:second"), []byte("text"), "scope:third", 123}, cmd.Args())
 }

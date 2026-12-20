@@ -97,7 +97,7 @@ func (s *GeminiMessagesCompatService) forwardClaudeBodyAsOpenAI(
 		mappedModel = account.GetMappedModel(req.Model)
 	}
 
-	geminiReq, err := convertClaudeMessagesToGeminiGenerateContent(claudeBody, mappedModel)
+	geminiReq, err := buildGeminiGenerateContentForTarget(claudeBody, mappedModel, false, stripClaudeBillingHeaderLine, account.IsVertexServiceAccount())
 	if err != nil {
 		return nil, s.writeGeminiOpenAIError(c, opts.protocol, http.StatusBadRequest, "invalid_request_error", err.Error())
 	}

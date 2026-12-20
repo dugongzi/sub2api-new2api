@@ -2,6 +2,7 @@ package service
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"strings"
@@ -64,57 +65,57 @@ func (s *OpenAIGatewayService) handleOpenAINonStreamingFailureEnvelope(
 	return s.writeOpenAINonStreamingProtocolError(resp, c, message)
 }
 
-var openAISafetyReviewDetailPaths = []string{"response.error.misalignment", "error.misalignment"}
+func mayHaveSafetyDetails(payload []byte) bool {
+	return bytes.Contains(payload, []byte("misalignment")) || bytes.Contains(payload, []byte(`\u`))
+}
 
-// stripOpenAISafetyReviewDetailsForClient removes the upstream safety-review body
-// from a client-visible response.failed / error event. A shared OAuth account can
-// return an explanation that belongs to another downstream user's session; the
-// stable status, code and message are kept. Other payloads are returned as-is
-// without allocation. The bool is false only when the delete itself failed.
 func stripOpenAISafetyReviewDetailsForClient(payload []byte) ([]byte, bool) {
-	if !bytes.Contains(payload, []byte("misalignment")) {
+	if !mayHaveSafetyDetails(payload) {
 		return payload, true
 	}
 	return stripOpenAISafetyReviewDetailsForClientEvent(payload, gjson.GetBytes(payload, "type").String())
 }
 
-// stripOpenAISafetyReviewDetailsForClientEvent strips using an already resolved
-// event type, so SSE frames whose data omits "type" (the event: line names it)
-// are still covered.
 func stripOpenAISafetyReviewDetailsForClientEvent(payload []byte, eventType string) ([]byte, bool) {
-	if eventType != "response.failed" && eventType != "error" {
+	if (eventType != "response.failed" && eventType != "error") || !mayHaveSafetyDetails(payload) {
 		return payload, true
 	}
-	if !bytes.Contains(payload, []byte("misalignment")) {
-		return payload, true
-	}
-	updated := payload
-	for _, path := range openAISafetyReviewDetailPaths {
-		if !gjson.GetBytes(updated, path).Exists() {
-			continue
-		}
-		next, err := sjson.DeleteBytes(updated, path)
-		if err != nil {
-			return payload, false
-		}
-		updated = next
-	}
-	return updated, true
+	return stripOpenAISafetyEnvelope(payload, eventType)
 }
 
-// stripOpenAISafetyReviewDetailsFromFailedResponseForClient is the non-streaming
-// counterpart: payload is a bare Responses object, stripped only when failed.
+// Decode raw members to resolve escaped keys and discard earlier duplicate errors.
+// Retain token counts and other numeric values without a float64 round trip.
+func stripOpenAISafetyEnvelope(payload []byte, eventType string) ([]byte, bool) {
+	var envelope map[string]json.RawMessage
+	if json.Unmarshal(payload, &envelope) != nil || envelope == nil {
+		if eventType == "" {
+			return []byte(`{"status":"failed","error":{"type":"upstream_error","message":"Upstream response failed"}}`), true
+		}
+		return []byte(`{"type":"` + eventType + `","error":{"type":"upstream_error","message":"Upstream response failed"}}`), true
+	}
+	strip := func(container map[string]json.RawMessage) {
+		var obj map[string]json.RawMessage
+		if json.Unmarshal(container["error"], &obj) == nil && obj != nil {
+			delete(obj, "misalignment")
+			container["error"], _ = json.Marshal(obj)
+		}
+	}
+	strip(envelope)
+	var response map[string]json.RawMessage
+	if json.Unmarshal(envelope["response"], &response) == nil && response != nil {
+		strip(response)
+		envelope["response"], _ = json.Marshal(response)
+	}
+	cleaned, err := json.Marshal(envelope)
+	return cleaned, err == nil
+}
+
 func stripOpenAISafetyReviewDetailsFromFailedResponseForClient(payload []byte) []byte {
-	if !bytes.Contains(payload, []byte("misalignment")) ||
-		gjson.GetBytes(payload, "status").String() != "failed" ||
-		!gjson.GetBytes(payload, "error.misalignment").Exists() {
+	if !mayHaveSafetyDetails(payload) || gjson.GetBytes(payload, "status").String() != "failed" {
 		return payload
 	}
-	next, err := sjson.DeleteBytes(payload, "error.misalignment")
-	if err != nil {
-		return payload
-	}
-	return next
+	cleaned, _ := stripOpenAISafetyEnvelope(payload, "")
+	return cleaned
 }
 
 func sanitizeOpenAIResponseFailedEventForClient(payload []byte, eventType string, clientOutputStarted bool) ([]byte, bool) {

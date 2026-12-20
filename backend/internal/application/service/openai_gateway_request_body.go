@@ -21,9 +21,24 @@ import (
 	"github.com/tidwall/sjson"
 )
 
-func validateGPT61RawEffort(body []byte, model string) error {
+// Check the original request before a bridge normalizes its effort spelling.
+func (s *OpenAIGatewayService) validateOpenAICompatEffort(body []byte, model string) error {
+	if err := s.validateOpenAIRawEffort(body, model); err != nil {
+		return err
+	}
+	if openai.GPT63ModelID(model) == "" && gjson.GetBytes(body, "thinking.type").String() == "disabled" {
+		return openai.ValidateGPT61ReasoningEffort(model, "none")
+	}
+	return nil
+}
+
+func (s *OpenAIGatewayService) validateOpenAIRawEffort(body []byte, model string) error {
 	base := openai.ResponsesToolModelID(model)
 	if base == "" {
+		return nil
+	}
+	isAstra63 := openai.GPT63ModelID(model) != ""
+	if isAstra63 && (s == nil || s.cfg == nil || !s.cfg.Gateway.OpenAIGPT63StrictReasoning) {
 		return nil
 	}
 	for _, path := range []string{"reasoning.effort", "reasoning_effort", "output_config.effort"} {
@@ -31,21 +46,24 @@ func validateGPT61RawEffort(body []byte, model string) error {
 			return err
 		}
 	}
-	requested := openai.CanonicalizeOpenAIModelAliasSpelling(gjson.GetBytes(body, "model").String())
-	for _, effort := range []string{"none", "minimal"} {
-		if strings.HasSuffix(requested, "-"+effort) {
-			return openai.ValidateGPT61ReasoningEffort(base, effort)
+	if isAstra63 && gjson.GetBytes(body, "thinking.type").String() == "disabled" {
+		return openai.ValidateGPT61ReasoningEffort(base, "none")
+	}
+	candidates := []string{gjson.GetBytes(body, "model").String()}
+	if isAstra63 {
+		candidates = append(candidates, model)
+	}
+	for _, candidate := range candidates {
+		requested := openai.CanonicalizeOpenAIModelAliasSpelling(candidate)
+		for _, effort := range []string{"none", "minimal"} {
+			if strings.HasSuffix(requested, "-"+effort) {
+				return openai.ValidateGPT61ReasoningEffort(base, effort)
+			}
 		}
 	}
-	return nil
-}
-
-func validateGPT61CompatRequest(body []byte, model string) error {
-	if err := validateGPT61RawEffort(body, model); err != nil {
-		return err
-	}
-	if gjson.GetBytes(body, "thinking.type").String() == "disabled" {
-		return openai.ValidateGPT61ReasoningEffort(model, "none")
+	if isAstra63 {
+		_, effort := latestResponsesInputEffort(body, nil)
+		return openai.ValidateGPT63ReasoningEffort(base, effort)
 	}
 	return nil
 }
@@ -2369,11 +2387,11 @@ func isOpenAIRequestBodyJSONValidated(c *gin.Context) bool {
 	return ok && validated
 }
 
-func normalizeGPT63ResponsesRequest(body []byte, model string) ([]byte, error) {
+func (s *OpenAIGatewayService) normalizeGPT63ResponsesRequest(body []byte, model string) ([]byte, error) {
 	if openai.GPT63ModelID(model) == "" {
 		return body, nil
 	}
-	if err := validateGPT61RawEffort(body, model); err != nil {
+	if err := s.validateOpenAICompatEffort(body, model); err != nil {
 		return body, err
 	}
 	normalized, _, err := normalizeGPT6ResponsesSampling(body, model)

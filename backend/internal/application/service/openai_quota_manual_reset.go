@@ -14,7 +14,7 @@ import (
 // It returns "" whenever the details cannot name that credit with certainty
 // (query failed, an available credit has no expiry or id, an expiry does not
 // parse), and the caller then keeps the untargeted request.
-func earliestOpenAIResetCreditID(details *openAIRateLimitResetCreditDetails) string {
+func earliestOpenAIResetCreditID(details *openAIRateLimitResetCreditDetails, now time.Time) string {
 	if details == nil || len(details.AutoResetCandidates) == 0 {
 		return ""
 	}
@@ -29,7 +29,7 @@ func earliestOpenAIResetCreditID(details *openAIRateLimitResetCreditDetails) str
 	var earliestAt time.Time
 	for i, candidate := range candidates {
 		expiresAt, err := time.Parse(time.RFC3339, candidate.ExpiresAt)
-		if err != nil {
+		if err != nil || !expiresAt.After(now) {
 			return ""
 		}
 		if earliest < 0 || expiresAt.Before(earliestAt) {

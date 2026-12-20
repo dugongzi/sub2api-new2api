@@ -48,10 +48,10 @@ func TestGPT63PublicPersistentReasoning(t *testing.T) {
 
 	frame := []byte(`{"type":"response.create","reasoning":{"experimental":{"persistent":{"deadline":"24h"},"other":true}}}`)
 	hooks := &OpenAIWSIngressHooks{MaxReasoningEffort: "high", MaxReasoningEffortOverLimit: ReasoningEffortOverLimitDowngrade}
-	got, err := enforceOpenAIWSGPT63PersistentCeiling(frame, model, hooks)
+	got, err := strictAstraGateway().enforceOpenAIWSGPT63PersistentCeiling(frame, model, hooks)
 	require.NoError(t, err)
 	require.JSONEq(t, `{"type":"response.create","reasoning":{"effort":"high","experimental":{"other":true}}}`, string(got))
-	unchanged, err := enforceOpenAIWSGPT63PersistentCeiling(frame, "gpt-6.2-astra", hooks)
+	unchanged, err := strictAstraGateway().enforceOpenAIWSGPT63PersistentCeiling(frame, "gpt-6.2-astra", hooks)
 	require.NoError(t, err)
 	require.Equal(t, frame, unchanged)
 }
@@ -82,14 +82,14 @@ func TestGPT63IdentityEffortSamplingAndNoUltrafast(t *testing.T) {
 			`{"output_config":{"effort":"` + effort + `"}}`,
 			`{"model":"` + base + `-` + effort + `"}`,
 		} {
-			err := validateGPT61CompatRequest([]byte(body), base)
+			err := strictAstraGateway().validateOpenAICompatEffort([]byte(body), base)
 			require.ErrorContains(t, err, "does not support reasoning effort")
 			require.ErrorContains(t, err, "use low, medium, high, xhigh or max")
 		}
 		_, err := apicompat.ChatCompletionsToResponses(&apicompat.ChatCompletionsRequest{Model: base, ReasoningEffort: effort})
-		require.Error(t, err)
+		require.NoError(t, err)
 		_, err = apicompat.AnthropicToResponses(&apicompat.AnthropicRequest{Model: base, OutputConfig: &apicompat.AnthropicOutputConfig{Effort: effort}})
-		require.Error(t, err)
+		require.NoError(t, err)
 	}
 
 	sampling := 0.7
@@ -101,7 +101,7 @@ func TestGPT63IdentityEffortSamplingAndNoUltrafast(t *testing.T) {
 		require.Equal(t, effort, converted.Reasoning.Effort)
 		require.Nil(t, converted.Temperature)
 		require.Nil(t, converted.TopP)
-		require.NoError(t, validateGPT61CompatRequest([]byte(`{"reasoning":{"effort":"`+effort+`"}}`), base))
+		require.NoError(t, strictAstraGateway().validateOpenAICompatEffort([]byte(`{"reasoning":{"effort":"`+effort+`"}}`), base))
 		require.Equal(t, effort, normalizeOpenAIReasoningEffortForModel(effort, base))
 	}
 
@@ -124,7 +124,7 @@ func TestGPT63IdentityEffortSamplingAndNoUltrafast(t *testing.T) {
 	// Codex CLI sends reasoning.effort="disabled" for GPT-6.3 Persistent mode:
 	// allowed when no ceiling is set, downgraded or denied when max_reasoning_effort is configured.
 	persistentBody := []byte(`{"model":"gpt-6.3-astra","reasoning":{"effort":"disabled"}}`)
-	require.NoError(t, validateGPT61CompatRequest(persistentBody, base))
+	require.NoError(t, strictAstraGateway().validateOpenAICompatEffort(persistentBody, base))
 	unbounded, changed, err := ApplyOpenAIReasoningEffortPolicy(persistentBody, "", nil, ReasoningEffortOverLimitDowngrade)
 	require.NoError(t, err)
 	require.False(t, changed)
@@ -194,7 +194,7 @@ func TestGPT63IdentityEffortSamplingAndNoUltrafast(t *testing.T) {
 		MaxReasoningEffortOverLimit: ReasoningEffortOverLimitDowngrade,
 		ReasoningEffortMappings:     []ReasoningEffortMapping{{From: "low", To: "medium"}},
 	}
-	wsDowngraded, err := enforceOpenAIWSGPT63PersistentCeiling(wsOmittedModel, base, wsHooksDowngrade)
+	wsDowngraded, err := strictAstraGateway().enforceOpenAIWSGPT63PersistentCeiling(wsOmittedModel, base, wsHooksDowngrade)
 	require.NoError(t, err)
 	require.JSONEq(t, `{"type":"response.create","previous_response_id":"resp_1","reasoning":{"effort":"high"},"input":"keep going"}`, string(wsDowngraded))
 
@@ -202,12 +202,12 @@ func TestGPT63IdentityEffortSamplingAndNoUltrafast(t *testing.T) {
 		MaxReasoningEffort:          "high",
 		MaxReasoningEffortOverLimit: ReasoningEffortOverLimitDeny,
 	}
-	_, err = enforceOpenAIWSGPT63PersistentCeiling(wsOmittedModel, base, wsHooksDeny)
+	_, err = strictAstraGateway().enforceOpenAIWSGPT63PersistentCeiling(wsOmittedModel, base, wsHooksDeny)
 	require.Error(t, err)
 	require.True(t, IsReasoningEffortPolicyDenied(err))
 
 	wsNoDoubleMap := []byte(`{"type":"response.create","model":"gpt-6.3-astra","reasoning":{"effort":"low"},"input":"hi"}`)
-	wsUnchanged, err := enforceOpenAIWSGPT63PersistentCeiling(wsNoDoubleMap, base, wsHooksDowngrade)
+	wsUnchanged, err := strictAstraGateway().enforceOpenAIWSGPT63PersistentCeiling(wsNoDoubleMap, base, wsHooksDowngrade)
 	require.NoError(t, err)
 	require.JSONEq(t, string(wsNoDoubleMap), string(wsUnchanged))
 
@@ -327,7 +327,7 @@ func TestGPT63CompatHTTPRejectsDisabledReasoning(t *testing.T) {
 				c, _ := gin.CreateTestContext(recorder)
 				c.Request = httptest.NewRequest(http.MethodPost, "/v1/"+protocol, strings.NewReader(body))
 				account := &Account{ID: 1, Platform: PlatformOpenAI, Type: AccountTypeAPIKey, Credentials: map[string]any{"model_mapping": map[string]any{"public": model}}}
-				svc := &OpenAIGatewayService{cfg: &config.Config{}}
+				svc := strictAstraGateway()
 				var err error
 				switch protocol {
 				case "chat":
@@ -348,14 +348,14 @@ func TestGPT63WebSocketResolvedModel(t *testing.T) {
 	const dated = "gpt-6.3-astra-2026-12-11"
 	for _, effort := range []string{"none", "minimal"} {
 		body := []byte(fmt.Sprintf(`{"type":"response.create","reasoning":{"effort":%q}}`, effort))
-		_, err := enforceOpenAIWSGPT63PersistentCeiling(body, dated, nil)
+		_, err := strictAstraGateway().enforceOpenAIWSGPT63PersistentCeiling(body, dated, nil)
 		require.ErrorContains(t, err, "does not support reasoning effort")
 	}
 	body := []byte(`{"type":"response.create","temperature":0.4,"reasoning":{"effort":"disabled"}}`)
-	normalized, err := enforceOpenAIWSGPT63PersistentCeiling(body, dated, nil)
+	normalized, err := strictAstraGateway().enforceOpenAIWSGPT63PersistentCeiling(body, dated, nil)
 	require.NoError(t, err)
 	require.JSONEq(t, `{"type":"response.create","reasoning":{"effort":"disabled"}}`, string(normalized))
-	unchanged, err := enforceOpenAIWSGPT63PersistentCeiling(body, "gpt-4o", nil)
+	unchanged, err := strictAstraGateway().enforceOpenAIWSGPT63PersistentCeiling(body, "gpt-4o", nil)
 	require.NoError(t, err)
 	require.Equal(t, body, unchanged)
 }
@@ -379,6 +379,7 @@ func TestGPT63NativeResponsesOutbound(t *testing.T) {
 				body := []byte(fmt.Sprintf(`{"model":%q,"input":"hi","reasoning":{"effort":%q},"temperature":0.4,"top_p":0.8,"logprobs":true,"top_logprobs":2,"include":["message.output_text.logprobs","reasoning.encrypted_content"]}`, model, effort))
 				capture := &httpUpstreamRecorder{err: errors.New("capture outbound request")}
 				gateway := &OpenAIGatewayService{cfg: rawChatCompletionsTestConfig(), httpUpstream: capture}
+				gateway.cfg.Gateway.OpenAIGPT63StrictReasoning = true
 				request := adaptiveProtocolTestContext("/v1/responses", body)
 				_, err := gateway.Forward(context.Background(), request, account, body)
 				if effort == "none" || effort == "minimal" {
@@ -930,4 +931,33 @@ func newStubPricingServiceFromJSON(t *testing.T, raw string) *PricingService {
 	require.NoError(t, err)
 	svc.pricingData = data
 	return svc
+}
+
+func strictAstraGateway() *OpenAIGatewayService {
+	cfg := &config.Config{}
+	cfg.Gateway.OpenAIGPT63StrictReasoning = true
+	return &OpenAIGatewayService{cfg: cfg}
+}
+
+func TestGPT63StrictReasoningPreservesLegacyDefaultAndCanBeEnabled(t *testing.T) {
+	legacy := &OpenAIGatewayService{cfg: &config.Config{}}
+	for _, request := range []string{
+		`{"reasoning":{"effort":"minimal"}}`,
+		`{"thinking":{"type":"disabled"}}`,
+		`{"input":[{"type":"configuration_update","reasoning":{"effort":"none"}}]}`,
+	} {
+		body := []byte(request)
+		got, err := legacy.normalizeGPT63ResponsesRequest(body, "gpt-6.3-astra")
+		require.NoError(t, err)
+		require.Equal(t, body, got)
+		_, err = strictAstraGateway().normalizeGPT63ResponsesRequest(body, "gpt-6.3-astra")
+		require.ErrorContains(t, err, "does not support reasoning effort")
+	}
+	require.Error(t, legacy.validateOpenAICompatEffort([]byte(`{"reasoning_effort":"minimal"}`), "gpt-6.2-astra"))
+}
+
+func TestGPT63StrictReasoningUsesLatestUpdateAndModelSuffix(t *testing.T) {
+	svc := strictAstraGateway()
+	require.NoError(t, svc.validateOpenAICompatEffort([]byte(`{"input":[{"type":"configuration_update","reasoning":{"effort":"none"}},{"type":"configuration_update","reasoning":{"effort":"medium"}}]}`), "gpt-6.3-astra"))
+	require.ErrorContains(t, svc.validateOpenAICompatEffort([]byte(`{"model":"public"}`), "gpt-6.3-astra-minimal"), "does not support reasoning effort")
 }

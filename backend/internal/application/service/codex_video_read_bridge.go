@@ -507,7 +507,7 @@ func (s *OpenAIGatewayService) prepareOpenAIVideoTurnPayload(
 		working = patched
 	}
 
-	normalizedGPT63, err := normalizeGPT63ResponsesRequest(working, upstreamModel)
+	normalizedGPT63, err := s.normalizeGPT63ResponsesRequest(working, upstreamModel)
 	if err != nil {
 		return nil, "", nil, nil, err
 	}

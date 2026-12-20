@@ -342,6 +342,8 @@ gateway:
   # Desktop-only generation and _devicecheck cookie registration; does not
   # add DeviceCheck to ordinary Responses model requests.
   openai_desktop_devicecheck_enabled: false
+  # GPT-6.3 Astra 严格推理校验。开启后拒绝 none、minimal 及显式禁用推理。
+  openai_gpt63_strict_reasoning: false
   # Disable canonical Codex outbound identity enforcement.
   # 默认 false（强制统一开启）；仅在上游身份策略改变时用于回滚。
   # 旧键 disable_codex_originator_normalization 仍作为兼容别名接受。

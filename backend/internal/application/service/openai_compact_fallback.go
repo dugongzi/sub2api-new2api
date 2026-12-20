@@ -286,7 +286,7 @@ func (s *OpenAIGatewayService) prepareOpenAICompactFallbackRetry(
 		return currentBody, "", false
 	}
 	retryBody := ReplaceModelInBody(currentBody, fallbackModel)
-	retryBody, err := normalizeGPT63ResponsesRequest(retryBody, fallbackModel)
+	retryBody, err := s.normalizeGPT63ResponsesRequest(retryBody, fallbackModel)
 	if err != nil {
 		return currentBody, "", false
 	}

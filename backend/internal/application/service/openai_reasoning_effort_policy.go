@@ -546,8 +546,8 @@ func applyOpenAIWSReasoningEffortPolicy(payload []byte, hooks *OpenAIWSIngressHo
 // enforceOpenAIWSGPT63PersistentCeiling enforces max_reasoning_effort on GPT-6.3
 // Persistent mode ("disabled") once the frame's effective model is resolved
 // (after session-model inheritance or channel/account model_mapping).
-func enforceOpenAIWSGPT63PersistentCeiling(payload []byte, model string, hooks *OpenAIWSIngressHooks) ([]byte, error) {
-	normalized, err := normalizeGPT63ResponsesRequest(payload, model)
+func (s *OpenAIGatewayService) enforceOpenAIWSGPT63PersistentCeiling(payload []byte, model string, hooks *OpenAIWSIngressHooks) ([]byte, error) {
+	normalized, err := s.normalizeGPT63ResponsesRequest(payload, model)
 	if err != nil {
 		return payload, err
 	}

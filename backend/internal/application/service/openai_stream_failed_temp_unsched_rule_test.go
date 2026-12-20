@@ -240,3 +240,50 @@ func TestOpenAIStreamFailedTempUnschedRule_StreamReaders(t *testing.T) {
 		})
 	}
 }
+
+func TestCompatTerminalAccountCooldown(t *testing.T) {
+	for _, route := range []string{"chat", "messages"} {
+		for _, stream := range []bool{true, false} {
+			t.Run(route+map[bool]string{true: "-stream", false: "-buffered"}[stream], func(t *testing.T) {
+				svc, repo := newStreamFailedTempUnschedService()
+				account := streamFailedTempUnschedAccount(PlatformOpenAI, streamFailedTempUnschedRule(503, "temporarily unavailable", ""))
+				account.Credentials["pool_mode"] = true
+				c, _ := gin.CreateTestContext(httptest.NewRecorder())
+				c.Request = httptest.NewRequest(http.MethodPost, "/v1/"+route, nil)
+				resp := &http.Response{StatusCode: http.StatusOK, Header: http.Header{"Content-Type": {"text/event-stream"}}, Body: io.NopCloser(strings.NewReader("data: " + streamFailed503Payload + "\n\n"))}
+				var err error
+				switch {
+				case route == "chat" && stream:
+					_, err = svc.handleChatStreamingResponse(resp, c, account, "alias", "billing", "gpt-5.4", time.Now(), 0)
+				case route == "chat":
+					_, err = svc.handleChatBufferedStreamingResponse(resp, c, account, "alias", "billing", "gpt-5.4", time.Now())
+				case stream:
+					_, err = svc.handleAnthropicStreamingResponse(resp, c, account, "alias", "billing", "gpt-5.4", time.Now(), 0)
+				default:
+					_, err = svc.handleAnthropicBufferedStreamingResponse(resp, c, account, "alias", "billing", "gpt-5.4", time.Now())
+				}
+				var failover *UpstreamFailoverError
+				require.ErrorAs(t, err, &failover)
+				require.False(t, failover.RetryableOnSameAccount)
+				require.Equal(t, []string{"gpt-5.4"}, repo.modelScopes)
+			})
+		}
+	}
+}
+
+func TestCompatTerminalChatAfterOutputDoesNotSwitchAccount(t *testing.T) {
+	svc, repo := newStreamFailedTempUnschedService()
+	account := streamFailedTempUnschedAccount(PlatformOpenAI, streamFailedTempUnschedRule(503, "temporarily unavailable", ""))
+	rec := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(rec)
+	c.Request = httptest.NewRequest(http.MethodPost, "/v1/chat/completions", nil)
+	frames := "data: " + `{"type":"response.output_text.delta","delta":"first words"}` + "\n\ndata: " + streamFailed503Payload + "\n\n"
+	resp := &http.Response{StatusCode: http.StatusOK, Header: http.Header{"Content-Type": {"text/event-stream"}}, Body: io.NopCloser(strings.NewReader(frames))}
+	_, err := svc.handleChatStreamingResponse(resp, c, account, "alias", "billing", "gpt-5.4", time.Now(), 0)
+	require.Error(t, err)
+	var failover *UpstreamFailoverError
+	require.NotErrorAs(t, err, &failover)
+	require.Contains(t, rec.Body.String(), "first words")
+	require.Contains(t, rec.Body.String(), `"error"`)
+	require.Equal(t, []string{"gpt-5.4"}, repo.modelScopes)
+}

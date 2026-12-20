@@ -536,7 +536,7 @@ func (s *OpenAIQuotaService) resetCredit(ctx context.Context, accountID int64, c
 	agentIdentity := s.isAgentIdentityAccount(ctx, accountID)
 	if !targeted {
 		// A manual reset spends the credit that expires first, like the automatic reset.
-		creditID = earliestOpenAIResetCreditID(s.queryResetCreditDetails(callCtx, client, accessToken, chatGPTAccountID, fedRAMP, accountID))
+		creditID = earliestOpenAIResetCreditID(s.queryResetCreditDetails(callCtx, client, accessToken, chatGPTAccountID, fedRAMP, accountID), time.Now())
 	}
 
 	var payload OpenAIQuotaResetResult

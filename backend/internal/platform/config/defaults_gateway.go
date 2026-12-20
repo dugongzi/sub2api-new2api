@@ -7,6 +7,7 @@ import (
 )
 
 func setGatewayDefaults() {
+	viper.SetDefault("gateway.openai_gpt63_strict_reasoning", false)
 	viper.SetDefault("gateway.openai_ws.ws_max_request_bytes", 0)
 	viper.SetDefault("gateway.openai_ws.apikey_ws_max_request_bytes", 0)
 	viper.SetDefault("gateway.openai_ws.upstream_message_read_limit_bytes", 132*1024*1024)

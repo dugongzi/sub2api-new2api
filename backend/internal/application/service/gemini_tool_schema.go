@@ -28,6 +28,9 @@ var vertexSchemaFormats = map[string]map[string]bool{
 }
 
 func cleanToolSchemaNode(schema any, schemaNode bool) any {
+	return cleanToolSchemaNodeForTarget(schema, schemaNode, false)
+}
+func cleanToolSchemaNodeForTarget(schema any, schemaNode, vertex bool) any {
 	if schema == nil {
 		return nil
 	}
@@ -37,7 +40,7 @@ func cleanToolSchemaNode(schema any, schemaNode bool) any {
 		if !schemaNode {
 			cleaned := make(map[string]any, len(v))
 			for key, value := range v {
-				cleaned[key] = cleanToolSchemaNode(value, false)
+				cleaned[key] = cleanToolSchemaNodeForTarget(value, false, vertex)
 			}
 			return cleaned
 		}
@@ -48,8 +51,8 @@ func cleanToolSchemaNode(schema any, schemaNode bool) any {
 			// 跳过不支持的字段
 			if key == "$schema" || key == "$id" || key == "$ref" ||
 				key == "$defs" || key == "definitions" ||
-				key == "additionalProperties" || key == "patternProperties" || key == "minLength" ||
-				key == "maxLength" || key == "minItems" || key == "maxItems" || key == "exclusiveMinimum" ||
+				key == "additionalProperties" || key == "patternProperties" || (!vertex && key == "minLength") ||
+				(!vertex && (key == "maxLength" || key == "minItems" || key == "maxItems")) || key == "exclusiveMinimum" ||
 				key == "deprecated" || key == "examples" {
 				continue
 			}
@@ -72,26 +75,26 @@ func cleanToolSchemaNode(schema any, schemaNode bool) any {
 				if propertySchemas, ok := value.(map[string]any); ok {
 					cleanedProperties := make(map[string]any, len(propertySchemas))
 					for propertyName, propertySchema := range propertySchemas {
-						cleanedProperties[propertyName] = cleanToolSchemaNode(propertySchema, true)
+						cleanedProperties[propertyName] = cleanToolSchemaNodeForTarget(propertySchema, true, vertex)
 					}
 					cleaned[key] = cleanedProperties
 				} else {
-					cleaned[key] = cleanToolSchemaNode(value, false)
+					cleaned[key] = cleanToolSchemaNodeForTarget(value, false, vertex)
 				}
 			case "items":
-				cleaned[key] = cleanToolSchemaNode(value, true)
+				cleaned[key] = cleanToolSchemaNodeForTarget(value, true, vertex)
 			case "anyOf":
 				if schemas, ok := value.([]any); ok {
 					cleanedSchemas := make([]any, len(schemas))
 					for i, childSchema := range schemas {
-						cleanedSchemas[i] = cleanToolSchemaNode(childSchema, true)
+						cleanedSchemas[i] = cleanToolSchemaNodeForTarget(childSchema, true, vertex)
 					}
 					cleaned[key] = cleanedSchemas
 				} else {
-					cleaned[key] = cleanToolSchemaNode(value, false)
+					cleaned[key] = cleanToolSchemaNodeForTarget(value, false, vertex)
 				}
 			default:
-				cleaned[key] = cleanToolSchemaNode(value, false)
+				cleaned[key] = cleanToolSchemaNodeForTarget(value, false, vertex)
 			}
 		}
 		if constValue, exists := v["const"]; exists {
@@ -152,12 +155,14 @@ func cleanToolSchemaNode(schema any, schemaNode bool) any {
 				delete(cleaned, "format")
 			}
 		}
-		appendDroppedSchemaConstraints(cleaned, dropped)
+		if !vertex {
+			appendDroppedSchemaConstraints(cleaned, dropped)
+		}
 		return cleaned
 	case []any:
 		cleaned := make([]any, len(v))
 		for i, item := range v {
-			cleaned[i] = cleanToolSchemaNode(item, schemaNode)
+			cleaned[i] = cleanToolSchemaNodeForTarget(item, schemaNode, vertex)
 		}
 		return cleaned
 	default:

@@ -181,3 +181,25 @@ func TestWriteOpenAIUpstreamClientErrorUsesSanitizedMessage(t *testing.T) {
 	require.Equal(t, "failed for key=***", gjson.Get(recorder.Body.String(), "error.message").String())
 	require.NotContains(t, recorder.Body.String(), "secret123")
 }
+
+func TestHandleErrorResponseDeterministic400PreservesResponsesErrorEnvelope(t *testing.T) {
+	c, recorder := newOpenAIUpstreamErrorTestContext(t)
+	svc := &OpenAIGatewayService{cfg: &config.Config{}}
+	body := `{"response":{"error":{"type":"invalid_request_error","code":"invalid_encrypted_content","param":"input","message":"encrypted content is invalid"}}}`
+
+	_, err := svc.handleErrorResponse(
+		context.Background(),
+		newOpenAIUpstreamErrorResponse(http.StatusBadRequest, body),
+		c,
+		newOpenAIUpstreamErrorTestAccount(),
+		nil,
+	)
+
+	require.Error(t, err)
+	require.Equal(t, http.StatusBadRequest, recorder.Code)
+	responseBody := recorder.Body.String()
+	require.Equal(t, "invalid_request_error", gjson.Get(responseBody, "error.type").String())
+	require.Equal(t, "invalid_encrypted_content", gjson.Get(responseBody, "error.code").String())
+	require.Equal(t, "input", gjson.Get(responseBody, "error.param").String())
+	require.Equal(t, "encrypted content is invalid", gjson.Get(responseBody, "error.message").String())
+}

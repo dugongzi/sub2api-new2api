@@ -599,6 +599,10 @@ type bufferedFuncCall struct {
 // so that non-streaming handlers can reconstruct output when the terminal event
 // (response.completed / response.done) carries an empty output array.
 type BufferedResponseAccumulator struct {
+	// Preserve the terminal error envelope, including upstream status fields
+	// that the typed ResponsesError converter does not represent.
+	TerminalFailurePayload []byte
+
 	XAIServerSideSearch  bool
 	text                 strings.Builder
 	refusal              strings.Builder

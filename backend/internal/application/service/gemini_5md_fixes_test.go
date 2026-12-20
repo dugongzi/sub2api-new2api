@@ -410,12 +410,22 @@ func TestGeminiForwardAsResponses_PreviousResponseID_ToolCallAndIsolation(t *tes
 	require.Equal(t, http.StatusBadRequest, recBad.Code)
 	require.Equal(t, "previous_response_not_found", gjson.Get(recBad.Body.String(), "error.code").String())
 
-	// Same user (user 10, key 101) continues with function_call_output.
+	// A different API key from the same user cannot resume the conversation.
+	otherKey := httptest.NewRecorder()
+	cOther, _ := gin.CreateTestContext(otherKey)
+	cOther.Request = httptest.NewRequest(http.MethodPost, "/v1/responses", strings.NewReader(reqBadTenant))
+	SetOpenAIHTTPResponseOwner(cOther, 10, 101)
+	_, err = svc.ForwardAsResponses(context.Background(), cOther, account, []byte(reqBadTenant))
+	require.Error(t, err)
+	require.Equal(t, http.StatusBadRequest, otherKey.Code)
+	require.Equal(t, "previous_response_not_found", gjson.Get(otherKey.Body.String(), "error.code").String())
+
+	// The original owner continues with function_call_output.
 	req2 := `{"model":"gemini-4-hydrogen","previous_response_id":` + geminiTestMustJSON(t, resp1ID) + `,"input":[{"type":"function_call_output","call_id":` + geminiTestMustJSON(t, callID) + `,"output":"{\"temp\":22}"}]}`
 	rec2 := httptest.NewRecorder()
 	c2, _ := gin.CreateTestContext(rec2)
 	c2.Request = httptest.NewRequest(http.MethodPost, "/v1/responses", strings.NewReader(req2))
-	SetOpenAIHTTPResponseOwner(c2, 10, 101)
+	SetOpenAIHTTPResponseOwner(c2, 10, 100)
 	_, err = svc.ForwardAsResponses(context.Background(), c2, account, []byte(req2))
 	require.NoError(t, err)
 	require.Equal(t, http.StatusOK, rec2.Code)
@@ -976,4 +986,12 @@ func geminiTestMustJSON(t *testing.T, v any) string {
 	b, err := json.Marshal(v)
 	require.NoError(t, err)
 	return string(b)
+}
+
+func TestGeminiResponsesStateBindsBothAuthenticatedOwners(t *testing.T) {
+	caller := openAIHTTPResponseOwner{userID: 10, apiKeyID: 100}
+	for _, stored := range []geminiResponsesStoredState{{}, {UserID: 10}, {APIKeyID: 100}, {UserID: 11, APIKeyID: 100}, {UserID: 10, APIKeyID: 101}} {
+		require.False(t, geminiResponsesOwnerAuthorized(stored, caller))
+	}
+	require.True(t, geminiResponsesOwnerAuthorized(geminiResponsesStoredState{UserID: 10, APIKeyID: 100}, caller))
 }

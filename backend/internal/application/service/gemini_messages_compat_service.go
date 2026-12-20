@@ -590,7 +590,7 @@ func (s *GeminiMessagesCompatService) Forward(ctx context.Context, c *gin.Contex
 	// Vertex 账号的响应由 antigravity 处理器渲染：思考内容、thoughtSignature 与缓存用量都会回传给客户端，
 	// 非流式响应同样带思考内容；回给客户端的思考签名带 geminiVertexThinkingSignatureMarker。
 	renderWithAntigravity := account.IsVertexServiceAccount()
-	geminiReq, err := convertClaudeMessagesToGeminiRequest(body, mappedModel, true)
+	geminiReq, err := buildGeminiGenerateContentForTarget(body, mappedModel, true, stripClaudeBillingHeaderLine, renderWithAntigravity)
 	if err != nil {
 		return nil, s.writeClaudeError(c, http.StatusBadRequest, "invalid_request_error", err.Error())
 	}
@@ -834,7 +834,7 @@ func (s *GeminiMessagesCompatService) Forward(ctx context.Context, c *gin.Contex
 					stageName = "thinking+tools"
 					signatureRetryStage = 2
 				}
-				retryGeminiReq, txErr := convertClaudeMessagesToGeminiRequest(strippedClaudeBody, mappedModel, true)
+				retryGeminiReq, txErr := buildGeminiGenerateContentForTarget(strippedClaudeBody, mappedModel, true, stripClaudeBillingHeaderLine, renderWithAntigravity)
 				if txErr == nil {
 					logger.LegacyPrintf("service.gemini_messages_compat", "Gemini account %d: detected signature-related 400, retrying with downgraded Claude blocks (%s)", account.ID, stageName)
 					geminiReq = applyGeminiCompatThinkingConfig(retryGeminiReq, originalClaudeBody, mappedModel, includeThoughts)
@@ -3099,6 +3099,9 @@ func convertClaudeMessagesToGeminiRequest(body []byte, model string, markedThink
 }
 
 func buildGeminiGenerateContent(body []byte, model string, markedThinkingSignatures bool, filterSystemText func(string) string) ([]byte, error) {
+	return buildGeminiGenerateContentForTarget(body, model, markedThinkingSignatures, filterSystemText, false)
+}
+func buildGeminiGenerateContentForTarget(body []byte, model string, markedThinkingSignatures bool, filterSystemText func(string) string, vertex bool) ([]byte, error) {
 	var req map[string]any
 	if err := json.Unmarshal(body, &req); err != nil {
 		return nil, err
@@ -3120,7 +3123,7 @@ func buildGeminiGenerateContent(body []byte, model string, markedThinkingSignatu
 	}
 	out["contents"] = contents
 
-	if tools := convertClaudeToolsToGeminiTools(req["tools"]); tools != nil {
+	if tools := convertClaudeToolsToGeminiToolsForTarget(req["tools"], vertex); tools != nil {
 		out["tools"] = tools
 	}
 
@@ -3623,6 +3626,9 @@ func extractClaudeToolResultContent(v any) (string, []any) {
 }
 
 func convertClaudeToolsToGeminiTools(tools any) []any {
+	return convertClaudeToolsToGeminiToolsForTarget(tools, false)
+}
+func convertClaudeToolsToGeminiToolsForTarget(tools any, vertex bool) []any {
 	arr, ok := tools.([]any)
 	if !ok || len(arr) == 0 {
 		return nil
@@ -3673,7 +3679,7 @@ func convertClaudeToolsToGeminiTools(tools any) []any {
 			}
 		}
 		// 清理 JSON Schema
-		cleanedParams := cleanToolSchema(params)
+		cleanedParams := cleanToolSchemaNodeForTarget(params, true, vertex)
 
 		funcDecls = append(funcDecls, map[string]any{
 			"name":        name,
