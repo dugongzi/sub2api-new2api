@@ -1618,3 +1618,9 @@ Local start `9ef4a3ff1`, upstream range `874e1b337..b0d971761`. The first-parent
 
 - b370d920b7 后端常规测试和 lint 通过，前端 350 项通过，生产构建 52.30 秒。1384db6a05 新增请求体索引通过服务及接口专项。
 - 0c5dcfd44a 后端全量 unit 和前端 4422 项通过。57 条 W 与 973 条 N 的来源归属均已登记，664 条处置记录的净差异摘要全部匹配。4283f086a4 常规后端和隔离集成通过，374 条迁移同库重跑摘要一致，前端全量 4461 项通过。已关联条目的能力状态另见[本轮台账](../diagnostics/dual-upstream-20261218/RESOLUTIONS.json)。未合入 main，未推送。
+
+### 2026-12-20 本地 main 合入记录
+
+- 已将 sync/dual-upstream-20261218 快进合入本地 main，源码提交 f26b05f8757fc20ff1c9b78003cd3f36d75807bb，基线 c0c7121fcda033db5e46a84cc825c13395de5aa7。未推送、发布或部署。
+- 通过后端常规与全量 unit、隔离 integration、前端 642 文件 4466 项、生产构建、374 条迁移重跑及混合版本回退。详细命令和日志见[验收记录](../diagnostics/dual-upstream-20261218/README.md)。
+- 仍保留独立的能力审查标记。来源关联未清项为 0，不将所有历史适配计为已通过逐项能力验收。国产模型人民币价卡按 N 默认开启，包括未显式配置的旧实例。可用 cn_model_cny_pricing_enabled 关闭，显式渠道价格保留原单位。

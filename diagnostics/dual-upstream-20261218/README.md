@@ -11,7 +11,7 @@
 
 ## 3. 视频
 
-检查上传、删除、Responses 透传和解析、账号及渠道策略、资源释放及多轮计费。最终验收待完成。
+上传、删除、Responses 透传、账号与渠道策略、断连结算及多轮计费见 [协议验收](protocol-audit.md)。
 
 ## 4. 计费与调度
 
@@ -268,6 +268,23 @@ Windows 工作区使用 Docker Go 1.27.5 和 Node 24。以下命令退出码均�
 - [迁移](migration-audit.md)补验 374 条空库和升级库同库重跑、混合读写及回滚。[保留项](retained-checks.md)补验支付恢复、渠道错误分类、监控迁移与平台额度。[协议](protocol-audit.md)补验视频禁用、重启、断连与单次结算。
 - 18869a84d1 前端 641 文件 4461 项全部通过，full-front-116.log。128c08f5a6 通过 make test-frontend 和生产构建 51.21s，verify-front-122.log。9b2b859fcc 的本地生产镜像构建退出 0，production-build-132.log 中 #45 DONE 6.1s。
 
+### 本地 main 集成快照
+
+集成提交 f26b05f8757fc20ff1c9b78003cd3f36d75807bb。Windows 工作区使用独立 Git 归档，Docker Go 1.27.5、Node 24、pnpm 11.17.0。后端 Git 树 79e8ddf0ebaad6059fbd6a4741f0a4352c568cc6 与 48355f27a0 完全一致。下表所有命令退出码为 0。
+
+| 任务 | 工作目录与命令 | 关键输出与日志 |
+| --- | --- | --- |
+| 1/8 来源 | 根目录 `py -3 diagnostics/dual-upstream-20261218/inventory/map_introductions.py` | direct 599，previous-pr 163，previous-pr-20261215 141，shared 57，merge-evidence 13，未归属 0 |
+| 2/8 协议 | backend 下 [协议专项](protocol-audit.md)，追加 ToolSearch、CodexOAuthPreservesDeveloperPrefix、NormalizeCodexAdditionalUntrustedContext 和 apicompat | protocol-140.log 798 顶层 PASS，race-137.log 的视频、JSON、兼容转换均 ok，jsonx_std 两包 ok |
+| 3/8 视频 | backend 下 `go test -tags=unit ./internal/transport/http/server/routes -run GatewayVideoRead -v -count=1` | video-accept-3.log 13 项，断连重复 20 次成功。video-accept-4.log 新增 4 项 race 通过。视频服务端暂存仅支持非流式，客户端工具有 JSON 与 SSE，普通管理路由没有 WS 协议 |
+| 4/8 计费与调度 | backend 下 `go test -p 1 -tags=unit ./...` | unit-144.log service 331.117s，含账号归属、冷却、预留和计费测试 |
+| 5/8 管理端和通知 | 根目录 `make test-frontend`，frontend 下 `pnpm exec vitest run --maxWorkers=4`、`pnpm run build`，backend 下 `go test -count=1 -v ./internal/modules/adminnotify/...` | verify-front-141.log lint 和 typecheck 通过，350 passed，built in 48.89s，存在分块体积警告。full-front-142.log 642 files、4466 passed。notify-146.log 10 PASS，含停止排空、重试及跨天报表 |
+| 6/8 部署 | 根目录 `git archive f26b05f875` 输出 tar 为 `docker build --progress=plain -t sub2api-dual-verification:f26b05f875 -` 输入 | production-build-143.log #45 DONE 8.6s。mixed-128 和 mixed-129 空库及升级库重跑摘要一致。迁移树 d2548849c867d3cc86c3b9951e7b1fd179960bb3 未变 |
+| 7/8 全量 | 根目录 `make test-backend`，backend 下 `go test -tags=integration ./... -timeout 20m -count=1` | make-test-backend-138.log 0 issues.，integration-full-139.log service 180.765s、repository 51.435s，隔离库 dual_run_139 已清理 |
+| 8/8 合入 | 根目录 `git merge --ff-only --quiet sync/dual-upstream-20261218`、`git diff --check c0c7121fc..HEAD`、`git ls-files -u` | 本地 main 到 f26b05f875，差异检查退出 0，无未合并路径。新增文件名和常见密钥模式扫描无命中，未推送 |
+
+首轮失败记录保留在本地。unit-115.log 的重复模型冷却已由 e4fd03a442 修复，make-test-backend-136.log 的测试管道关闭由 48355f27a0 修复。账号侧栏与分时显示见 [账号检查](review-account-inspector.md) 和 [分时定价](review-plaza-time.md)。
+
 ## 8. 最终验收清单
 
 勾选项已在相应源码检查点验证。日志记录工作目录、精确源码 SHA、命令、退出码、关键输出和环境。失败首次记录必须保留，基线存在的失败另列影响范围，不能记为 PASS。
@@ -279,14 +296,14 @@ Windows 工作区使用 Docker Go 1.27.5 和 Node 24。以下命令退出码均�
 - [x] 根目录 `make test-frontend`，frontend 下的 `pnpm run typecheck`、`pnpm run lint:check` 和 `pnpm run build` 通过。
 - [x] 在 backend 运行 `go test -tags=integration ./...`，使用隔离 PostgreSQL/Redis 验证迁移、结算、并发和缓存。先读仓库测试环境说明，禁止借用生产或共享库。
 - [x] 使用仓库部署流程完成后端和前端生产构建。涉及 Ent/Wire 时执行 `cd backend` 后 `make generate`，审查并提交应有生成结果。
-- [ ] 对新增及受影响功能分别验证 JSON、SSE、WebSocket，无法适用的组合注明协议原因。视频默认关闭、开关继承、断连计费、重放与额度释放均有证据。
+- [x] 对新增及受影响功能分别验证 JSON、SSE、WebSocket，无法适用的组合注明协议原因。视频默认关闭、开关继承、断连计费、重放与额度释放均有证据。
 - [x] 迁移完成空库安装、基线升级、幂等重跑及混合版本兼容验证。失败回滚演练使用隔离数据，回退二进制不盲目执行 Down SQL。
 - [x] 本地保留项回归通过，包括 Ollama Cloud 保存设置、多模态监控、支付恢复和渠道错误统计。
-- [ ] `git diff --check` 通过，没有未解决冲突、密钥或临时日志误入提交。
-- [ ] PORT_PROGRESS 按本轮单独追加记录，保留历史事实。验收后的集成 SHA 已合入确认的目标分支，报告中列出实际 SHA 和逐项命令输出。
+- [x] `git diff --check` 通过，没有未解决冲突、密钥或临时日志误入提交。
+- [x] PORT_PROGRESS 按本轮单独追加记录，保留历史事实。验收后的集成 SHA 已合入确认的目标分支，报告中列出实际 SHA 和逐项命令输出。
 
 Windows 宿主无 Go 时使用仓库 Docker 流程及 Go 1.27.5。不要把本次已通过的旧测试当作合并后验收。本轮推送和发布不包含在“编写合并文档”中，后续执行时按用户授权范围处理。
 
 ## 9. 交付
 
-集成分支 sync/dual-upstream-20261218。尚未合入目标分支，未推送或部署。参见 [进度](PROGRESS.md)。
+集成分支 sync/dual-upstream-20261218 已快进合入本地 main，源码提交 f26b05f875。未推送、部署或发布。来源已全部定位，逐条语义验收仍有未闭合项，见 [差异边界](review-finish.md) 和 [进度](PROGRESS.md)。
