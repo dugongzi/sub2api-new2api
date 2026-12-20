@@ -10,6 +10,8 @@ OpenAI OAuth 模型请求在发送时通知后台额度同步服务：active 账
 
 ## API Key 模型请求
 
+HTTP 网关在路由和计费前检查 JSON 与 multipart 请求。WebSocket 首帧与后续请求帧共用 JSON 校验。重复或有歧义的控制字段（如 model、reasoning.effort、service_tier）会被拒绝。工具自定义 schema 的属性名不按网关控制字段处理，允许多文件的图片字段仍可重复。
+
 OpenAI 调度的两项账号倍率开关默认关闭。启用 `openai_oauth_scheduling_use_account_rate` 时，OAuth 使用账号倍率，关闭后恢复参考倍率（留空仍按账号倍率）。启用 `openai_scheduling_account_rate_fallback_enabled` 时，API Key 仅在缺少有效探测倍率时回退账号倍率。两者只影响旧调度的低倍率优先和高级调度的成本评分，不修改结算价格。
 
 余额模式在资格检查后按 `billing.inflight_reservation` 预留。默认沿用模型估算，`mode: fixed` 改用 `amount_usd`，免费分组和非计量请求仍跳过。模型无法估价时优先使用正数 `amount_usd`，并应用单次上限。没有备用金额时默认放行，启用 `fail_closed_on_unpriced` 才拒绝。已知零价不使用备用金额。Redis 先清理过期记录再原子检查每用户上限（默认 256），达到上限返回 HTTP 429。缓存故障时沿用原准入检查。断连只释放处理器引用，已接管预留的计费任务完成后才释放最后一个引用。可用 `release_grace_seconds` 缩短剩余 TTL 至指定宽限期，默认立即释放。实际扣费仍走原持久化结算链路。

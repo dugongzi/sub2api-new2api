@@ -65,27 +65,36 @@ func LooksLikeJSON(body []byte) bool {
 // 本身拒绝这种深度），其后的同层成员仍继续检查。扫描在首个顶层值结束时停止，
 // 与 gjson 读取的范围一致（其后的内容 encoding/json 会拒绝）。
 func ConflictingField(contentType string, body []byte) (string, bool) {
-	// 两种解读都要检查：JSON handler 不看请求头，按 JSON 读首个值；multipart
-	// handler 按 boundary 解析，并跳过首个 boundary 之前的前导内容（RFC 2046
-	// preamble），前导内容可以是任意 JSON。
-	looksJSON := LooksLikeJSON(TrimUTF8BOM(body))
+	doc := TrimUTF8BOM(body)
+	looksJSON := LooksLikeJSON(doc)
 	if looksJSON {
-		if field, conflict := scanDuplicateMember(TrimUTF8BOM(body)); conflict {
+		if field, conflict := scanDuplicateMember(doc); conflict {
 			return field, true
 		}
 	}
-	if !isMultipartContentType(contentType) {
+	if !strings.HasPrefix(strings.ToLower(strings.TrimSpace(contentType)), "multipart/") {
 		return "", false
 	}
-	field, conflict, parts := multipartConflictingField(contentType, body)
-	if conflict {
+	mediaType, params, err := mime.ParseMediaType(contentType)
+	if err != nil || !strings.EqualFold(mediaType, "multipart/form-data") {
+		return "", false
+	}
+	boundary := params["boundary"]
+	if strings.TrimSpace(boundary) == "" {
+		return "", false
+	}
+	check := func(boundary string) (string, bool) {
+		field, conflict, parts := multipartConflictingField(boundary, body)
+		if !conflict && parts > 0 && looksJSON {
+			return "Content-Type", true
+		}
+		return field, conflict
+	}
+	if field, conflict := check(boundary); conflict {
 		return field, true
 	}
-	if looksJSON && parts > 0 {
-		// 同一请求体既是 JSON 又含 multipart 字段：合成路由、白名单、JSON 与
-		// multipart handler 会各取一种解读（例如前导 JSON 的 model 与表单的
-		// model），整体视为歧义。
-		return "Content-Type", true
+	if trimmed := strings.TrimSpace(boundary); trimmed != boundary {
+		return check(trimmed)
 	}
 	return "", false
 }
@@ -423,15 +432,7 @@ func isRepeatableMultipartField(name string) bool {
 // （各解析器可能取不同的名字）；session 字段的 JSON 值内部按 JSON 规则检查。
 //
 // parts 返回成功解析出的 part 数，供调用方判断请求体是否同时含 multipart 内容。
-func multipartConflictingField(contentType string, body []byte) (field string, conflict bool, parts int) {
-	_, params, err := mime.ParseMediaType(strings.TrimSpace(contentType))
-	if err != nil {
-		return "", false, 0
-	}
-	boundary := strings.TrimSpace(params["boundary"])
-	if boundary == "" {
-		return "", false, 0
-	}
+func multipartConflictingField(boundary string, body []byte) (field string, conflict bool, parts int) {
 	reader := multipart.NewReader(bytes.NewReader(body), boundary)
 	seen := make(map[string]struct{})
 	for {
@@ -442,7 +443,7 @@ func multipartConflictingField(contentType string, body []byte) (field string, c
 		parts++
 		name := strings.TrimSpace(part.FormName())
 		dispositions := part.Header.Values("Content-Disposition")
-		if name == "" || len(dispositions) > 1 || hasExtendedNameParam(dispositions[0]) {
+		if name == "" || len(dispositions) != 1 || hasExtendedNameParam(dispositions[0]) {
 			return "Content-Disposition", true, parts
 		}
 		isFile := part.FileName() != ""

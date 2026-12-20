@@ -101,6 +101,17 @@ func TestGatewayRoutesRejectDuplicateModelsBeforeHandlers(t *testing.T) {
 			require.Equal(t, http.StatusBadRequest, w.Code, "path=%s body=%s", path, body)
 			require.Contains(t, w.Body.String(), "duplicate model", "path=%s", path)
 		}
+		for _, body := range []string{
+			`{"model":"m","reasoning":{"effort":"low","Effort":"high"}}`,
+			`{"model":"m","service_tier":"default","service_tier":"priority"}`,
+		} {
+			w := httptest.NewRecorder()
+			req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(body))
+			req.Header.Set("Content-Type", "application/json")
+			router.ServeHTTP(w, req)
+			require.Equal(t, http.StatusBadRequest, w.Code, path)
+			require.Contains(t, w.Body.String(), "duplicate or ambiguous", path)
+		}
 	}
 }
 
