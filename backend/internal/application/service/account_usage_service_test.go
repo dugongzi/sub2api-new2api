@@ -5,7 +5,18 @@ import (
 	"net/http"
 	"testing"
 	"time"
+
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/usagestats"
 )
+
+type usageBatchLogRepoStub struct{ UsageLogRepository }
+
+func (r *usageBatchLogRepoStub) GetAccountWindowStats(context.Context, int64, time.Time) (*usagestats.AccountStats, error) {
+	return &usagestats.AccountStats{}, nil
+}
+func (r *usageBatchLogRepoStub) GetAccountTodayStats(context.Context, int64) (*usagestats.AccountStats, error) {
+	return &usagestats.AccountStats{}, nil
+}
 
 type accountUsageCodexProbeRepo struct {
 	stubOpenAIAccountRepo

@@ -206,15 +206,6 @@ func (r *scopedStatisticsBatchRepo) GetByIDs(ctx context.Context, ids []int64) (
 }
 
 // usageBatchLogRepoStub：W 定义在 account_usage_service_batch_test.go（L 无该文件），此处以内嵌接口代替逐方法空实现。
-type usageBatchLogRepoStub struct{ UsageLogRepository }
-
-func (r *usageBatchLogRepoStub) GetAccountWindowStats(context.Context, int64, time.Time) (*usagestats.AccountStats, error) {
-	return &usagestats.AccountStats{}, nil
-}
-func (r *usageBatchLogRepoStub) GetAccountTodayStats(context.Context, int64) (*usagestats.AccountStats, error) {
-	return &usagestats.AccountStats{}, nil
-}
-
 type scopedStatisticsLogRepo struct {
 	usageBatchLogRepoStub
 	reads int
