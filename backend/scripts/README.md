@@ -2,6 +2,7 @@
 
 | 文件 | 作用 |
 | --- | --- |
+| `run-go-tests.sh` | CI 按标签发现测试包，unit 模式按 GO_TEST_SHARDS 拆分 service 和 handler，默认 4 份，保留 MCP 互操作测试 |
 | `resolve-version.sh` | 解析构建版本 |
 | `check-source-layout.sh` | 检查目录边界和超长文件基线 |
 | `finalize-ingress-reject-cleanup.sql` | 入口拒绝日志清理收尾 SQL |

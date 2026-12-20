@@ -23,7 +23,11 @@ jobs:
           /bin/sh deploy/tests/docker-deploy-admin-test.sh
           /bin/sh deploy/test-caddyfile-cache.sh
 
-  test:
+  backend-tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [unit, integration]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
@@ -36,12 +40,19 @@ jobs:
       - name: Verify Go version
         run: |
           go version | grep -q 'go1.27.5'
-      - name: Unit tests
+      - name: Run backend tests
         working-directory: backend
-        run: make test-unit
-      - name: Integration tests
-        working-directory: backend
-        run: make test-integration
+        run: sh scripts/run-go-tests.sh "${{ matrix.suite }}"
+
+  test:
+    needs: backend-tests
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require both test suites
+        env:
+          RESULT: ${{ needs.backend-tests.result }}
+        run: test "$RESULT" = success
 
   frontend:
     runs-on: ubuntu-latest
