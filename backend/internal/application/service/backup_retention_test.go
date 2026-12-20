@@ -298,6 +298,21 @@ func TestBackupRetention_Over100ArchivesRemainDiscoverable(t *testing.T) {
 	records, err := svc.ListBackups(ctx)
 	require.NoError(t, err)
 	require.Len(t, records, 105)
+
+	// A full archive pool must not hide new backups or evict an in-flight job.
+	newest := archiveRecord("newest", time.Now().UTC().Format(time.RFC3339))
+	running := archiveRecord("running", "2019-01-01T00:00:00Z")
+	running.Status = "running"
+	require.NoError(t, svc.saveRecord(ctx, running))
+	require.NoError(t, svc.saveRecord(ctx, newest))
+	require.NoError(t, svc.cleanupOldBackups(ctx, &BackupScheduleConfig{RetainCount: 1}))
+	records, err = svc.ListBackups(ctx)
+	require.NoError(t, err)
+	require.Len(t, records, 107)
+	require.Equal(t, newest.ID, records[0].ID)
+	active, err := svc.GetBackupRecord(ctx, running.ID)
+	require.NoError(t, err)
+	require.Equal(t, "running", active.Status)
 }
 
 type failingArchiveRepo struct {
