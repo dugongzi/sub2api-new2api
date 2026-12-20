@@ -456,7 +456,14 @@ export function buildModelCatalog(
       const aPriced = a.comparablePrice != null
       const bPriced = b.comparablePrice != null
       if (aPriced !== bPriced) return aPriced ? -1 : 1
-      if (a.currency === b.currency && a.comparablePrice != null && b.comparablePrice != null) {
+      const leftCurrency = a.currency || 'USD'
+      const rightCurrency = b.currency || 'USD'
+      if (leftCurrency !== rightCurrency) {
+        if (leftCurrency === 'USD') return -1
+        if (rightCurrency === 'USD') return 1
+        return leftCurrency.localeCompare(rightCurrency)
+      }
+      if (a.comparablePrice != null && b.comparablePrice != null) {
         if (Math.abs(a.comparablePrice - b.comparablePrice) > 1e-9) {
           return a.comparablePrice - b.comparablePrice
         }

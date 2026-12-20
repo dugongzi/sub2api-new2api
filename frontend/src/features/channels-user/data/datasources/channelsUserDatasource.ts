@@ -41,7 +41,7 @@ export interface UserPricingInterval {
 }
 
 export interface UserSupportedModelPricing {
-  time_pricing?: ChannelTimePricing
+  time_pricing?: ChannelTimePricing & { off_peak_dates?: string[] }
   billing_mode: BillingMode
   input_price: number | null
   output_price: number | null

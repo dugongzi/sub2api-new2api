@@ -44,6 +44,7 @@ func TestDeepseekOverrideFileTokenPrices(t *testing.T) {
 			dir := t.TempDir()
 			cfg := &config.Config{}
 			cfg.Pricing.DataDir = dir
+			cfg.Pricing.DeepSeekOffPeakDates = []string{"2026-08-25"}
 			cfg.Pricing.OverrideFile = filepath.Join(dir, "overrides.json")
 			require.NoError(t, os.WriteFile(cfg.Pricing.OverrideFile, []byte(`{"`+tc.model+`":`+tc.patch+`}`), 0644))
 			// Deliberately stale catalog rates must still be corrected for every
@@ -69,6 +70,7 @@ func TestDeepseekOverrideFileTokenPrices(t *testing.T) {
 			}{
 				{"off peak", time.Date(2026, 8, 24, 12, 0, 0, 0, time.UTC), tc.offPeak},
 				{"peak", time.Date(2026, 8, 24, 2, 0, 0, 0, time.UTC), tc.peak},
+				{"holiday", time.Date(2026, 8, 25, 2, 0, 0, 0, time.UTC), tc.offPeak},
 			} {
 				t.Run(slot.name, func(t *testing.T) {
 					cost, err := billing.CalculateCostUnified(CostInput{

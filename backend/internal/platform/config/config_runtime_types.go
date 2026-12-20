@@ -86,6 +86,7 @@ type OAuthModelSyncConfig struct {
 }
 
 type PricingConfig struct {
+	DeepSeekOffPeakDates []string `mapstructure:"deepseek_off_peak_dates"`
 	// 价格数据远程URL（默认使用LiteLLM镜像）
 	RemoteURL string `mapstructure:"remote_url"`
 	// 哈希校验文件URL

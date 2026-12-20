@@ -1,6 +1,10 @@
 package service
 
-import "context"
+import (
+	"context"
+	"strings"
+	"time"
+)
 
 // plazaTokenSchedule uses billing's segment boundaries and unit prices. Decide whether
 // to publish the 1h field before merging tiers: equal amounts may have different TTL offers.
@@ -51,8 +55,18 @@ func (s *ChannelService) plazaTokenSchedule(ctx context.Context, resolver *Model
 		standard := *resolved
 		standard.deepSeekPeakPricingDisabled = true
 		resolved = &standard
+		var offPeakDates []string
+		if cfg := s.billingService.cfg; cfg != nil {
+			for _, value := range cfg.Pricing.DeepSeekOffPeakDates {
+				date := strings.TrimSpace(value)
+				if _, err := time.Parse(time.DateOnly, date); err == nil {
+					offPeakDates = append(offPeakDates, date)
+				}
+			}
+		}
 		schedule = &TimePricingSchedule{
-			Timezone: "Asia/Shanghai", WeekdaysOnly: true,
+			OffPeakDates: offPeakDates,
+			Timezone:     "Asia/Shanghai", WeekdaysOnly: true,
 			Periods: []TimePricingPeriod{
 				{StartTime: "09:00", EndTime: "12:00", Multiplier: 2},
 				{StartTime: "14:00", EndTime: "18:00", Multiplier: 2},

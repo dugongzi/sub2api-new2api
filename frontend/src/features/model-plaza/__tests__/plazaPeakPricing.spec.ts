@@ -316,3 +316,46 @@ it('refreshes a live quote on the second boundary without refetching the catalog
     vi.useRealTimers()
   }
 })
+
+it.each([true, false])('applies the base model price for the entire configured local date (weekdays_only=%s)', weekdays => {
+  const schedule = {
+    timezone: 'Asia/Shanghai',
+    weekdays_only: weekdays,
+    off_peak_dates: ['2026-10-01'],
+    periods: [
+      { start_time: '00:00', end_time: '12:00', multiplier: 2 },
+      { start_time: '12:00', end_time: '00:00', multiplier: 0.5 }
+    ]
+  }
+  const at = (instant: string) => getTimePricingMultiplierAt(schedule, new Date(instant))
+  expect(at('2026-09-30T15:59:59Z')).toBe(0.5)
+  expect(at('2026-09-30T16:00:00Z')).toBe(1)
+  expect(at('2026-10-01T03:59:59Z')).toBe(1)
+  expect(at('2026-10-01T15:59:59Z')).toBe(1)
+  expect(at('2026-10-01T16:00:00Z')).toBe(2)
+})
+
+it('applies holiday pricing once across both response shapes, without disabling the independent group rate', () => {
+  const now = new Date('2026-10-01T01:15:00Z')
+  const schedule = {
+    timezone: 'Asia/Shanghai', weekdays_only: true, off_peak_dates: ['2026-10-01'],
+    periods: [{ start_time: '09:00', end_time: '12:00', multiplier: 2 }]
+  }
+  const top = makeTokenModel('deepseek-flash', 'deepseek', 1e-6, 2e-6, { time_pricing: schedule, currency: 'CNY' })
+  const nested = makeTokenModel('nested', 'deepseek', 1e-6, 2e-6)
+  nested.pricing!.time_pricing = schedule
+  const group = makeGroup(1, 'Subscriptions', 'deepseek', 5, [top, nested], {
+    subscription_type: 'subscription', user_rate_multiplier: 0.5,
+    peak_rate_enabled: true, peak_rate_multiplier: 3, peak_start: '09:00', peak_end: '12:00'
+  })
+  const options = { realtimePeak: true, serverUtcOffset: '+08:00', now }
+  const live = buildModelCatalog([group], undefined, options)
+  for (const entry of live) {
+    expect(entry.bestOffer.effectiveRate).toBe(1.5)
+    expect(entry.bestOffer.peakSchedule.liveTimePricingMultiplier).toBe(1)
+    expect(entry.bestOffer.peakSchedule.summaryText).toContain('2026-10-01')
+  }
+  expect(live.find(entry => entry.name === top.name)?.bestOffer.displayPrice).toBe('¥1.50 / ¥3.00')
+  group.peak_rate_enabled = false
+  expect(groupHasAnyPeakActiveNow(group, options)).toBe(false)
+})

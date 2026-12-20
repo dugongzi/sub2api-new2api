@@ -145,12 +145,14 @@ func TestPlazaDeepSeekOfficialTimePricing(t *testing.T) {
 	off, err := svc.plazaTokenSchedule(context.Background(), resolver, model, group, group.Platform)
 	require.NoError(t, err)
 	require.Nil(t, off.TimePricing)
+	svc.billingService.cfg.Pricing.DeepSeekOffPeakDates = []string{" 2026-10-01 ", "bad"}
 	group.DeepSeekPeakPricingEnabled = true
 	on, err := svc.plazaTokenSchedule(context.Background(), resolver, model, group, group.Platform)
 	require.NoError(t, err)
 	require.Equal(t, off.Tiers, on.Tiers)
 	require.NotNil(t, on.TimePricing)
 	require.True(t, on.TimePricing.WeekdaysOnly)
+	require.Equal(t, []string{"2026-10-01"}, on.TimePricing.OffPeakDates)
 	require.Equal(t, "Asia/Shanghai", on.TimePricing.Timezone)
 	require.Equal(t, []TimePricingPeriod{
 		{StartTime: "09:00", EndTime: "12:00", Multiplier: 2},

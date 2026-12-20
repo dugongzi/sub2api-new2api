@@ -358,7 +358,7 @@ import { formatTps, lookupGroupHealth, lookupModelHealth } from "../utils/plazaH
 import PlazaHealthBadge from "./PlazaHealthBadge.vue"
 const emit = defineEmits<{ estimate: [model: PlazaModel]; quickConnect: [model: PlazaModel]; inspectHealth: [id: number, group: string, model: string] }>()
 import { computed } from 'vue'
-import { modelTimePricing, resolvePeakOffPeakSchedule } from '../utils/plazaPeakPricing'
+import { formatOffPeakDates, modelTimePricing, resolvePeakOffPeakSchedule } from '../utils/plazaPeakPricing'
 import { usePlazaClock } from '../utils/usePlazaClock'
 import { useI18n } from 'vue-i18n'
 import Icon from '@/common/widgets/icons/Icon.vue'
@@ -586,7 +586,7 @@ function timePricingRowHint(m: PlazaModel): string {
       multiplier: props.peakRateMultiplier ?? 1
     })
   }
-  return hint
+  return hint + formatOffPeakDates(modelTimePricing(m))
 }
 
 /** “00:30–08:30”;整分钟的 HH:mm:ss 省略秒。 */

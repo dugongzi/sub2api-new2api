@@ -129,6 +129,18 @@ describe('plazaPricing & compact hydration', () => {
     expect(sonnet.bestOffer.displayPrice).toBe('$1.20 / $6.00')
   })
 
+  it('ranks omitted and explicit USD together, with a separate lowest price for CNY', () => {
+    const groups = [
+      makeGroup(1, 'Expensive', 'deepseek', 1, [makeModel('ds', 'deepseek', 4e-6, 6e-6)]),
+      makeGroup(2, 'Yuan', 'deepseek', 0.5, [makeModel('ds', 'deepseek', 1e-6, 2e-6, { currency: 'CNY' })]),
+      makeGroup(3, 'Explicit USD', 'deepseek', 2, [makeModel('ds', 'deepseek', 1e-6, 2e-6, { currency: 'USD' })]),
+    ]
+    const entry = buildModelCatalog(groups)[0]
+    expect(entry.offers.filter(o => o.isLowest).map(o => o.group.id).sort()).toEqual([2, 3])
+    expect(entry.offers.find(o => o.group.id === 3)?.displayPrice).toBe('$2.00 / $4.00')
+    expect(entry.offers.find(o => o.group.id === 2)?.displayPrice).toBe('¥0.50 / ¥1.00')
+  })
+
   it('handles CNY/USD mixed offers, user custom rates, and independent media rates', () => {
     const groups: ModelPlazaGroup[] = [
       makeGroup(

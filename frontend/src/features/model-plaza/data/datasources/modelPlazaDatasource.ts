@@ -53,6 +53,8 @@ export interface PlazaTimePricing {
   timezone: string
   /** true 时时段仅周一至周五生效，周末整天按标准价计费。 */
   weekdays_only?: boolean
+  /** 配置时区内的 YYYY-MM-DD，全天按模型基础价。 */
+  off_peak_dates?: string[]
   periods: PlazaTimePricingPeriod[]
 }
 

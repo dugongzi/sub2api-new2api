@@ -242,3 +242,52 @@ func TestFilterSnapshotByVisibleGroups_MatchesHandlerVisibility(t *testing.T) {
 	require.Contains(t, authedPruned.Groups, int64(2))
 	require.NotContains(t, authedPruned.Groups, int64(4))
 }
+
+func TestModelPlazaCurrencyContract(t *testing.T) {
+	for _, tc := range []struct{ paid, official string }{{"CNY", ""}, {"", "CNY"}, {"CNY", "CNY"}, {"", ""}} {
+		t.Run("paid="+tc.paid+"/official="+tc.official, func(t *testing.T) {
+			pricing := &service.ChannelModelPricing{BillingMode: service.BillingModeToken, InputPrice: testPtr(2e-6)}
+			model := service.PlazaModel{
+				Name: "deepseek-flash", Platform: "deepseek", Currency: tc.paid, Pricing: pricing,
+				OfficialPricing: &service.PlazaOfficialPricing{Currency: tc.official, InputPrice: testPtr(3e-6)},
+			}
+			group := service.PlazaGroup{ID: 1, Models: []service.PlazaModel{model}}
+			full := toModelPlazaGroupDTO(&group, nil)
+			compact := buildCompactModelPlazaResponse("", []service.PlazaGroup{group}, nil, "en")
+			available := toUserSupportedModels([]service.SupportedModel{{
+				Name: model.Name, Platform: model.Platform, Currency: tc.paid, Pricing: pricing,
+			}}, nil)
+			assertCurrency := func(dto any, currency string) {
+				t.Helper()
+				b, err := json.Marshal(dto)
+				require.NoError(t, err)
+				var fields map[string]any
+				require.NoError(t, json.Unmarshal(b, &fields))
+				if currency == "" {
+					require.NotContains(t, fields, "currency")
+				} else {
+					require.Equal(t, currency, fields["currency"])
+				}
+			}
+			assertCurrency(full.Models[0], tc.paid)
+			assertCurrency(full.Models[0].OfficialPricing, tc.official)
+			assertCurrency(compact.Groups[0].Models[0], tc.paid)
+			assertCurrency(compact.OfficialCatalog[model.Name], tc.official)
+			assertCurrency(available[0], tc.paid)
+			require.Equal(t, 2e-6, *available[0].Pricing.InputPrice)
+			require.Equal(t, 3e-6, *compact.OfficialCatalog[model.Name].InputPrice)
+		})
+	}
+}
+
+func TestPlazaTimePricingOffPeakDates(t *testing.T) {
+	schedule := &service.TimePricingSchedule{Timezone: "Asia/Shanghai", WeekdaysOnly: true,
+		Periods: []service.TimePricingPeriod{{StartTime: "09:00", EndTime: "12:00", Multiplier: 2}}}
+	before, err := json.Marshal(toModelPlazaTimePricing(schedule))
+	require.NoError(t, err)
+	require.NotContains(t, string(before), "off_peak_dates")
+	schedule.OffPeakDates = []string{"2026-10-01"}
+	after, err := json.Marshal(toModelPlazaTimePricing(schedule))
+	require.NoError(t, err)
+	require.Contains(t, string(after), `"off_peak_dates":["2026-10-01"]`)
+}

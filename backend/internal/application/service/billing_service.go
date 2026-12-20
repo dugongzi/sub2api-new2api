@@ -298,8 +298,22 @@ func isDeepSeekProModel(model string) bool {
 	return strings.Contains(strings.ToLower(strings.TrimSpace(model)), "deepseek-v4-pro")
 }
 
+var deepseekBeijingZone = time.FixedZone("Asia/Shanghai", 8*60*60)
+
+func (s *BillingService) deepseekPeakMultiplier(now time.Time) float64 {
+	if s != nil && s.cfg != nil && len(s.cfg.Pricing.DeepSeekOffPeakDates) > 0 {
+		day := now.In(deepseekBeijingZone).Format(time.DateOnly)
+		for _, date := range s.cfg.Pricing.DeepSeekOffPeakDates {
+			if strings.TrimSpace(date) == day {
+				return 1
+			}
+		}
+	}
+	return deepseekPeakMultiplierAt(now)
+}
+
 func deepseekPeakMultiplierAt(now time.Time) float64 {
-	beijing := now.In(time.FixedZone("Asia/Shanghai", 8*60*60))
+	beijing := now.In(deepseekBeijingZone)
 	switch beijing.Weekday() {
 	case time.Saturday, time.Sunday:
 		return 1
@@ -1783,7 +1797,7 @@ func (s *BillingService) calculateTokenCost(resolved *ResolvedPricing, input Cos
 	forceDefaultRates := resolved.Source == PricingSourceLiteLLM || resolved.Source == PricingSourceFallback
 	pricing = s.applyModelSpecificPricingPolicyEx(input.Model, pricing, forceDefaultRates, pricingAt)
 	if forceDefaultRates && isDeepSeekModel(input.Model) && !resolved.deepSeekPeakPricingDisabled {
-		if multiplier := deepseekPeakMultiplierAt(pricingAt); multiplier > 1 {
+		if multiplier := s.deepseekPeakMultiplier(pricingAt); multiplier > 1 {
 			cloned := *pricing
 			if !cloned.priceOverrides.Input {
 				cloned.InputPricePerToken *= multiplier

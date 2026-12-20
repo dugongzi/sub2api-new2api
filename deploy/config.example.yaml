@@ -1266,6 +1266,9 @@ rate_limit:
 # 定价数据源（可选）
 # =============================================================================
 pricing:
+  # DeepSeek dates without peak charges, in Beijing time. Example ["2026-10-01"].
+  # DeepSeek 全天低谷价日期，按北京时间填写 YYYY-MM-DD，默认不额外排除工作日。
+  deepseek_off_peak_dates: []
   # URL to fetch model pricing data (default: model-price-repo main branch)
   # 获取模型定价数据的 URL（默认跟踪 model-price-repo main 分支）
   remote_url: "https://raw.githubusercontent.com/Wei-Shaw/model-price-repo/refs/heads/main//model_prices_and_context_window.json"

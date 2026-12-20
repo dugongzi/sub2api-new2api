@@ -111,12 +111,13 @@ export function hasModelTimePricing(model?: Pick<PlazaModel, 'pricing' | 'time_p
 
 const formatters = new Map<string, Intl.DateTimeFormat>()
 
-function zonedClockAt(timezone: string, now: Date): { weekday: string; seconds: number } | null {
+function zonedClockAt(timezone: string, now: Date): { date: string; weekday: string; seconds: number } | null {
   const tz = timezone?.trim()
   if (!tz) return null
   try {
     const fmt = formatters.get(tz) ?? new Intl.DateTimeFormat('en-US', {
       timeZone: tz,
+      year: 'numeric', month: '2-digit', day: '2-digit',
       weekday: 'short',
       hour: '2-digit',
       minute: '2-digit',
@@ -125,18 +126,22 @@ function zonedClockAt(timezone: string, now: Date): { weekday: string; seconds: 
     })
     if (formatters.size < 128) formatters.set(tz, fmt)
     const parts = fmt.formatToParts(now)
+    let year = '', month = '', day = ''
     let weekday = ''
     let hour = 0
     let minute = 0
     let second = 0
     for (const part of parts) {
-      if (part.type === 'weekday') weekday = part.value.toLowerCase()
+      if (part.type === 'year') year = part.value
+      else if (part.type === 'month') month = part.value
+      else if (part.type === 'day') day = part.value
+      else if (part.type === 'weekday') weekday = part.value.toLowerCase()
       else if (part.type === 'hour') hour = Number(part.value) % 24
       else if (part.type === 'minute') minute = Number(part.value)
       else if (part.type === 'second') second = Number(part.value)
     }
     if (Number.isNaN(hour) || Number.isNaN(minute) || Number.isNaN(second)) return null
-    return { weekday, seconds: hour * 3600 + minute * 60 + second }
+    return { date: `${year}-${month}-${day}`, weekday, seconds: hour * 3600 + minute * 60 + second }
   } catch {
     return null
   }
@@ -154,6 +159,7 @@ export function getTimePricingMultiplierAt(
   if (!tp || !tp.periods?.length) return 1
   const clock = zonedClockAt(tp.timezone, now)
   if (!clock) return 1
+  if (tp.off_peak_dates?.includes(clock.date)) return 1
   if (tp.weekdays_only && WEEKEND_SHORT_NAMES.has(clock.weekday)) {
     return 1
   }
@@ -168,6 +174,10 @@ export function getTimePricingMultiplierAt(
   return 1
 }
 
+export function formatOffPeakDates(tp?: PlazaTimePricing | null): string {
+  return tp?.off_peak_dates?.length ? ` · ${tp.off_peak_dates.join(', ')} ×1` : ''
+}
+
 export function formatTimePricingSummary(
   tp?: PlazaTimePricing | null,
   weekdaysOnlyLabel?: string
@@ -175,7 +185,7 @@ export function formatTimePricingSummary(
   if (!tp || !tp.periods?.length) return ''
   const periods = tp.periods.map((p) => `${p.start_time}-${p.end_time} ×${p.multiplier}`).join(', ')
   const scope = tp.weekdays_only && weekdaysOnlyLabel ? ` ${weekdaysOnlyLabel}` : ''
-  return `${periods} (${tp.timezone})${scope}`
+  return `${periods} (${tp.timezone})${scope}${formatOffPeakDates(tp)}`
 }
 
 // Evaluate the union of boundaries in model-local seconds. Multiplying two
@@ -205,14 +215,15 @@ function combinedBounds(
     boundaries.add(wrap(to))
     return [{ from, to, multiplier: period.multiplier }]
   })
+  const hasBaseDay = tp.weekdays_only || !!tp.off_peak_dates?.length
   let min = Infinity
   let max = -Infinity
   for (const t of boundaries) {
     const server = wrap(t + shift)
     const peak = server >= start && server < end ? groupFactor : 1
     const model = windows.find(w => t >= w.from && t < w.to)?.multiplier ?? 1
-    min = Math.min(min, peak * model, tp.weekdays_only ? peak : Infinity)
-    max = Math.max(max, peak * model, tp.weekdays_only ? peak : -Infinity)
+    min = Math.min(min, peak * model, hasBaseDay ? peak : Infinity)
+    max = Math.max(max, peak * model, hasBaseDay ? peak : -Infinity)
   }
   return { min, max }
 }
