@@ -88,6 +88,8 @@ describe('plazaHealth aggregation and formatting', () => {
 
     const agg = aggregateModelHealth(snapshot, [
       { groupId: 1, modelName: 'Claude-Sonnet-4-5' },
+      // A composite group can advertise the same model on two platforms.
+      { groupId: 1, modelName: 'claude-sonnet-4-5' },
       { groupId: 2, modelName: 'claude-sonnet-4-5' },
       { groupId: 3, modelName: 'claude-sonnet-4-5' }
     ])

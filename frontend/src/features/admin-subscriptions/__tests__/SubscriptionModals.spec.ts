@@ -1,3 +1,4 @@
+import { formatDateTimeToMinute } from '@/core/utils/format'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import UserSearchSelect from '../presentation/widgets/UserSearchSelect.vue'
@@ -127,6 +128,55 @@ describe('Admin Subscription Widgets', () => {
 
     expect(wrapper.emitted('select')?.[0]).toEqual([{ id: 2, email: 'alice2@example.com' }])
     vi.useRealTimers()
+  })
+
+  it('clears previous matches immediately and consumes Escape only for the open dropdown', async () => {
+    vi.useFakeTimers()
+    const wrapper = mount(UserSearchSelect, {
+      props: { modelValue: null },
+      global: { stubs: { Icon: true } }
+    })
+    try {
+      searchUsers.mockResolvedValueOnce([{ id: 1, email: 'old@example.com' }])
+      const input = wrapper.find('input')
+      await input.setValue('old')
+      await vi.advanceTimersByTimeAsync(300)
+      expect(wrapper.text()).toContain('old@example.com')
+      await input.setValue('new')
+      expect(wrapper.text()).not.toContain('old@example.com')
+      await input.trigger('keydown', { key: 'Enter' })
+      expect(wrapper.emitted('select')).toBeUndefined()
+      const parentKeydown = vi.fn()
+      wrapper.element.addEventListener('keydown', parentKeydown)
+      await input.trigger('keydown', { key: 'Escape' })
+      expect(parentKeydown).not.toHaveBeenCalled()
+      await input.trigger('keydown', { key: 'Escape' })
+      expect(parentKeydown).toHaveBeenCalledTimes(1)
+    } finally {
+      wrapper.unmount()
+      vi.useRealTimers()
+    }
+  })
+
+  it('extends expired subscriptions from now', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-21T12:00:00Z'))
+    try {
+      const wrapper = mount(AdjustSubscriptionModal, {
+        props: {
+          show: true,
+          subscription: { ...sampleSubscription, expires_at: '2026-01-01T12:00:00Z' }
+        },
+        global: { stubs: { BaseDialog: BaseDialogStub } }
+      })
+      await wrapper.find('[data-test="quick-days-7"]').trigger('click')
+      expect(wrapper.find('[data-test="adjust-expiration-preview"]').text()).toContain(
+        formatDateTimeToMinute(new Date('2026-12-28T12:00:00Z'))
+      )
+      wrapper.unmount()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('AdjustSubscriptionModal supports quick presets, blocks 0 days, and shows live expiration preview', async () => {
