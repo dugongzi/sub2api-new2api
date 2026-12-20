@@ -447,7 +447,7 @@ func TestCodexVideoReadBridgeExplicitNilAndAdminCacheInvalidation(t *testing.T) 
 		require.Nil(t, acc.CodexVideoReadBridgeOverride())
 	})
 
-	t.Run("explicit invalidation clears the cached negative result", func(t *testing.T) {
+	t.Run("admin mutation invalidates the cached negative result via runtimeBlocker", func(t *testing.T) {
 		ctx := context.Background()
 		groupID := int64(909)
 		apiKey := &APIKey{
@@ -476,7 +476,8 @@ func TestCodexVideoReadBridgeExplicitNilAndAdminCacheInvalidation(t *testing.T) 
 		repo.accounts[0].Extra = map[string]any{CodexVideoReadBridgeExtraKey: true}
 		require.False(t, gwSvc.IsCodexVideoReadBridgeEnabledForAPIKey(ctx, apiKey), "cached negative result before invalidation")
 
-		gwSvc.InvalidateVideoOptInCache()
+		adminSvc := &adminServiceImpl{runtimeBlocker: gwSvc}
+		adminSvc.invalidateVideoAfterCommit(ctx)
 
 		require.True(t, gwSvc.IsCodexVideoReadBridgeEnabledForAPIKey(ctx, apiKey), "invalidation must immediately expose account opt-in")
 	})

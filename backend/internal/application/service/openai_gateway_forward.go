@@ -462,8 +462,7 @@ func (s *OpenAIGatewayService) Forward(ctx context.Context, c *gin.Context, acco
 		c.JSON(http.StatusBadRequest, gin.H{"error": gin.H{"type": "invalid_request_error", "message": err.Error()}})
 		return nil, err
 	}
-	// Select the Codex base prompt only after the final upstream model is
-	// known. This matters for aliases such as gpt-5.6, which normalize to Sol.
+	// Choose the prompt after alias resolution.
 	preserveCodexPrefix := false
 	if account.IsOpenAIOAuth() && !compatMessagesBridge {
 		decoded, decodeErr := ensureReqBody()
@@ -586,6 +585,7 @@ func (s *OpenAIGatewayService) Forward(ctx context.Context, c *gin.Context, acco
 		}
 		opts := codexForwardOAuthOptions(isCodexCLI, isCompactRequest, responsesLite, compatMessagesBridge)
 		opts.PreserveCallerInstructions = preserveCodexPrefix
+		opts.OmitPromotedSystemMessagesFromInput = !strings.EqualFold(requestView.TextFormatType, "json_object")
 		codexResult, preparedIDs, prepareErr := s.prepareOpenAIForwardOAuthRequest(c, account, decoded, opts)
 		if prepareErr != nil {
 			return nil, prepareErr
