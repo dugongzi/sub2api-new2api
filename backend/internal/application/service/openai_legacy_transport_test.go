@@ -118,9 +118,15 @@ func TestLegacySchedulerDecision_WebSocketDisabledDuringSlotAcquisition(t *testi
 	for _, tc := range []struct {
 		name     string
 		acquired bool
+		batch    bool
+		loadErr  error
 	}{
-		{"acquired", true},
-		{"wait_plan", false},
+		{"acquired", true, false, nil},
+		{"wait_plan", false, false, nil},
+		{"batch_acquired", true, true, nil},
+		{"batch_wait_plan", false, true, nil},
+		{"fallback_acquired", true, true, errors.New("load unavailable")},
+		{"fallback_wait_plan", false, true, errors.New("load unavailable")},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			accounts := newLegacySchedulerDecisionTestAccounts(groupID, false)
@@ -132,8 +138,9 @@ func TestLegacySchedulerDecision_WebSocketDisabledDuringSlotAcquisition(t *testi
 			updated := *candidate
 			updated.Extra = map[string]any{"openai_apikey_responses_websockets_v2_enabled": false}
 			var released []int64
-			svc := newLegacySchedulerDecisionTestService(accounts, false, legacySnapshotUpdateOnAcquire{
+			svc := newLegacySchedulerDecisionTestService(accounts, tc.batch, legacySnapshotUpdateOnAcquire{
 				schedulerTestConcurrencyCache: schedulerTestConcurrencyCache{
+					loadBatchErr:   tc.loadErr,
 					acquireResults: map[int64]bool{candidate.ID: tc.acquired},
 					releasedIDs:    &released,
 				},
@@ -143,11 +150,15 @@ func TestLegacySchedulerDecision_WebSocketDisabledDuringSlotAcquisition(t *testi
 			svc.schedulerSnapshot = &SchedulerSnapshotService{cache: snapshot, cfg: svc.cfg}
 			require.NoError(t, svc.BindStickySession(ctx, &groupID, session, sticky.ID))
 
-			_, _, err := svc.SelectAccountWithScheduler(ctx, &groupID, "", session, "gpt-5.1", nil, OpenAIUpstreamTransportResponsesWebsocketV2Ingress, false)
+			excluded := map[int64]struct{}{999: {}}
+			_, _, err := svc.SelectAccountWithScheduler(ctx, &groupID, "", session, "gpt-5.1", excluded, OpenAIUpstreamTransportResponsesWebsocketV2Ingress, false)
 			require.ErrorIs(t, err, ErrNoAvailableAccounts)
+			require.Equal(t, map[int64]struct{}{999: {}}, excluded)
 			require.Same(t, &updated, snapshot.accountsByID[candidate.ID])
 			if tc.acquired {
-				require.Contains(t, released, candidate.ID)
+				require.ElementsMatch(t, []int64{sticky.ID, candidate.ID}, released)
+			} else {
+				require.Equal(t, []int64{sticky.ID}, released)
 			}
 			bound, err := svc.getStickySessionAccountID(ctx, &groupID, session)
 			require.NoError(t, err)
