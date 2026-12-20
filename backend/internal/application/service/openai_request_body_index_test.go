@@ -55,8 +55,7 @@ func TestOpenAIRequestBodyIndexInputItemTypes(t *testing.T) {
 	body := []byte(`{"input":[{"role":"user","content":"x"},{"type":"function_call_output","output":"y"},"plain",{"type":"message"},{"type":"function_call_output"},{"type":7}],"model":"m"}`)
 	index := newOpenAIRequestBodyIndex(body)
 	require.Equal(t, []string{"", "function_call_output", "message", "7"}, index.InputItemTypes())
-	gin.SetMode(gin.TestMode)
-	c, _ := gin.CreateTestContext(httptest.NewRecorder())
+	c := newOpenAIRequestBodyIndexTestContext()
 	require.True(t, OpenAIRequestBodyMayHaveInputItemType(c, body, "function_call_output"))
 	require.False(t, OpenAIRequestBodyMayHaveInputItemType(c, body, "compaction_trigger"))
 	// Without a request context, and for bodies whose readers can disagree,
@@ -101,8 +100,7 @@ func TestOpenAIRequestBodyIndexInputItemTypesManyDistinct(t *testing.T) {
 }
 
 func TestOpenAIRequestBodyIndexForFollowsBodyRewrites(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	c, _ := gin.CreateTestContext(httptest.NewRecorder())
+	c := newOpenAIRequestBodyIndexTestContext()
 	body := []byte(`{"input":[{"role":"user","content":"hello"}],"model":"gpt-5.5","stream":true}`)
 
 	first := openAIRequestBodyIndexFor(c, body)

@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/ctxkey"
 	"hash/fnv"
 	"log/slog"
 	"math"
@@ -476,61 +475,6 @@ func newDefaultOpenAIAccountScheduler(service *OpenAIGatewayService, stats *open
 		service: service,
 		stats:   stats,
 	}
-}
-
-// attemptPreviousResponseLayer 尝试 previous_response_id 归属层：高级调度器
-// Select 与 legacy+active composite pool 两条路径共用同一套 pin 选择与
-// 兼容/transport/group/model/profit 复检。attempted=true 表示本层已执行（无论
-// 是否命中）；selection 非 nil 即命中（含 owner WaitPlan），decision 已置
-// StickyPreviousHit 与层名。
-func (s *defaultOpenAIAccountScheduler) attemptPreviousResponseLayer(
-	ctx context.Context,
-	req OpenAIAccountScheduleRequest,
-	decision *OpenAIAccountScheduleDecision,
-) (*AccountSelectionResult, bool, error) {
-	previousResponseID := strings.TrimSpace(req.PreviousResponseID)
-	if previousResponseID == "" || normalizeOpenAICompatiblePlatform(req.Platform) != PlatformOpenAI ||
-		(req.StickyWeighted && req.PreviousResponseCanMove) {
-		return nil, false, nil
-	}
-	selection, err := s.service.selectAccountByPreviousResponseIDForCapability(
-		ctx,
-		req.GroupID,
-		previousResponseID,
-		req.RequestedModel,
-		req.ExcludedIDs,
-		req.RequiredCapability,
-		req.RequireCompact,
-	)
-	if err != nil {
-		return nil, true, err
-	}
-	if selection != nil && selection.Account != nil {
-		compatible, _ := s.isAccountRequestCompatibleReason(withOpenAIImageSizeStickyAccount(ctx, selection.Account.ID), selection.Account, req)
-		hasGroupMetadata := len(selection.Account.GroupIDs) > 0 || len(selection.Account.AccountGroups) > 0
-		groupCompatible := !hasGroupMetadata || selection.Account.matchesSchedulingGroup(req.GroupID)
-		if hasGroupMetadata && s.service != nil {
-			groupCompatible = s.service.openAIAccountMatchesSchedulingGroup(selection.Account, req.GroupID)
-		}
-		if !groupCompatible ||
-			!compatible || !s.isAccountTransportCompatible(selection.Account, req.RequiredTransport) {
-			if selection.ReleaseFunc != nil {
-				selection.ReleaseFunc()
-			}
-			selection = nil
-		}
-	}
-	if selection != nil && selection.Account != nil {
-		decision.Layer = openAIAccountScheduleLayerPreviousResponse
-		decision.StickyPreviousHit = true
-		decision.SelectedAccountID = selection.Account.ID
-		decision.SelectedAccountType = selection.Account.Type
-		if req.SessionHash != "" {
-			_ = s.service.bindOpenAIStickySessionDuringSelection(ctx, req.GroupID, req.SessionHash, selection.Account.ID)
-		}
-		return selection, true, nil
-	}
-	return nil, true, nil
 }
 
 func (s *defaultOpenAIAccountScheduler) Select(
@@ -4044,39 +3988,6 @@ func calcLoadSkewByMoments(sum float64, sumSquares float64, count int) float64 {
 		variance = 0
 	}
 	return math.Sqrt(variance)
-}
-
-func (s *OpenAIGatewayService) openAIGroupRequiresPrivacySet(ctx context.Context, groupID *int64) bool {
-	if cached, ok := ctx.Value(openAIGroupPrivacyRequirementContextKey{}).(openAIGroupPrivacyRequirement); ok && cached.groupID == derefGroupID(groupID) {
-		return cached.required
-	}
-	return s.loadOpenAIGroupRequiresPrivacySet(ctx, groupID)
-}
-
-type openAIGroupPrivacyRequirementContextKey struct{}
-
-type openAIGroupPrivacyRequirement struct {
-	groupID  int64
-	required bool
-}
-
-func (s *OpenAIGatewayService) loadOpenAIGroupRequiresPrivacySet(ctx context.Context, groupID *int64) bool {
-	if s == nil || groupID == nil {
-		return false
-	}
-	// 直连请求的被调度分组即认证分组，复用 auth 快照；composite 等 ID 不一致时回源。
-	if ctxGroup, ok := ctx.Value(ctxkey.Group).(*Group); ok && IsGroupContextValid(ctxGroup) && ctxGroup.ID == *groupID {
-		return ctxGroup.RequirePrivacySet
-	}
-	if s.schedulerSnapshot == nil {
-		return false
-	}
-	// GetByID 会聚合账号计数；隐私开关只在分组行上。
-	group, err := s.schedulerSnapshot.GetGroupByIDLite(ctx, *groupID)
-	if err != nil {
-		return true
-	}
-	return group != nil && group.RequirePrivacySet
 }
 
 func applyLegacySelectionDecision(decision *OpenAIAccountScheduleDecision, selection *AccountSelectionResult) {

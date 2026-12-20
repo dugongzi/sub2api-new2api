@@ -74,7 +74,7 @@ func newOpenAIRequestBodyIndex(body []byte) *openAIRequestBodyIndex {
 }
 
 func (x *openAIRequestBodyIndex) covers(body []byte) bool {
-	return x != nil && len(x.body) == len(body) && unsafe.SliceData(x.body) == unsafe.SliceData(body)
+	return x != nil && sameOpenAIRequestBody(x.body, body)
 }
 
 // Lookup resolves a gjson path whose first segment is a plain top-level key.

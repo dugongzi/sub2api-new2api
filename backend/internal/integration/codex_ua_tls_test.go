@@ -151,6 +151,9 @@ func TestCodexUATLSHTTPAndWebSocketWire(t *testing.T) {
 	profile := profiles.ResolveTLSProfile(account)
 	require.NotNil(t, profile)
 	cfg := &config.Config{}
+	// The CONNECT fixture above routes only chatgpt.com:443 to our loopback
+	// listener. This wire test must not depend on public DNS for that name.
+	cfg.Security.URLAllowlist.AllowPrivateHosts = true
 	cfg.Gateway.OpenAIWS.Enabled = true
 	cfg.Gateway.OpenAIWS.OAuthEnabled = true
 	cfg.Gateway.OpenAIWS.ResponsesWebsocketsV2 = true
