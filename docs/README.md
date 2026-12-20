@@ -24,6 +24,7 @@ API 调用方可从[独立文档站](../docs-site/README.md)查阅端点、认�
 | --- | --- |
 | [活动中心](ACTIVITY_CENTER.md) | 抽奖、签到、兑换膨胀、资格与奖励记录 |
 | [在线客服](SUPPORT_CHAT.md) | 会话、图片、已读、转账、保留清理与多实例边界 |
+| [生图与视频 API 调用指南](MEDIA_API.md) | 生成、编辑、任务查询与下载示例 |
 | [自定义模型与媒体工坊](CUSTOM_MODELS_AND_MEDIA.md) | 能力配置、请求模板、媒体生成与分组路由 |
 | [PR #169 媒体工坊同步审查](../diagnostics/pr169-media-studio/VERIFICATION.md) | 浏览器历史边界、原子视频计费、性能、范围关闭与升级回退 |
 

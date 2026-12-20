@@ -56,6 +56,8 @@ cd frontend && pnpm exec vitest run src/features/custom-model-config src/feature
 
 ## 多模态账号与火山方舟
 
+[生图与视频 API 调用指南](MEDIA_API.md)提供从模型查询到下载结果的命令示例。
+
 管理 API 中为 multimodal 分组的 API Key 账号设置 `credentials.media_protocol` 为 `ark`，同时配置上游地址、密钥、模型映射和价格。未设置时保持 relay。支持文生图、参考图编辑、文生视频及首帧图生视频。
 
 原生任务入口为 `/api/v3/contents/generations/tasks`。POST 创建，GET 和 DELETE 在路径后追加任务 ID。使用创建时返回的完整 ID，查询、取片和取消都须校验任务所有者。取消之前先处理余额冻结和到期结算。按输出 token 定价时优先使用方舟返回的 completion_tokens。
