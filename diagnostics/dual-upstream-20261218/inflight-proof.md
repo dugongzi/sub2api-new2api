@@ -37,3 +37,9 @@ inflight-proof-3.log 退出 0，83 个顶层测试 PASS、无顶层 SKIP。servi
 - PASS `TestInflightEstimateBillingModelCandidates`
 - PASS `TestInflightEstimateImageVideoAndSearch`
 - PASS `TestReserveInflightAmountAppliesCap`
+
+## 入口与释放路径
+
+71a3953ea3 对照 adf9da5b86 的入口，通用 Chat、Responses、Messages（现为 gateway_messages_forward）、Gemini、Grok 媒体、OpenAI Chat、Messages、Responses、WebSocket、图片、向量、Alpha 和 X 搜索均有预留调用与 defer 归还。静态检查覆盖 19 个 handler 文件的 20 个调用点，含本地扩展。WebSocket 首轮成功后先释放，外层 defer 兜底，失败切换期间仍持有预留。
+
+`go test -tags=unit ./internal/transport/http/handler ./internal/platform/config -run "Inflight|Reservation|RequestMaxOutputTokens" -count=1 -v` 退出 0，15 项通过，handler 0.059s、config 0.005s，见 admission-183.log。新增用例模拟余额 10，异步结算持有 6，取消并两次归还 handler 引用后下一笔 6 仍被拒，任务完成后再次准入。媒体状态和内容查询不预留，图片按数量，视频按分辨率和秒数。此处使用缓存替身，未逐入口执行真实渠道请求。

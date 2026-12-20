@@ -979,8 +979,7 @@
     "TestAcquireUserSlotForAPIKeyWithWait_StopsWhenContextEnds"
   ],
   "backend/internal/transport/http/handler/gateway_inflight_reservation_test.go": [
-    "TestReserveInflightBalanceModes",
-    "TestGrokMediaInflightEstimate"
+    "TestReserveInflightBalanceModes"
   ],
   "backend/internal/transport/http/handler/gateway_key_billing_test.go": [
     "TestKeyBillingIncludesAcceptsListsAndRepeats",
