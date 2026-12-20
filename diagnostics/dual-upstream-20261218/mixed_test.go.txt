@@ -36,6 +36,8 @@ func TestDualRolling(t *testing.T) {
 		require.Eventually(t, func() bool { _, err := os.Stat("/tmp/" + name); return err == nil }, 3*time.Minute, 100*time.Millisecond)
 	}
 	switch os.Getenv("DUAL_PHASE") {
+	case "fresh":
+		verifyMigrationReceipts(t, ctx)
 	case "old":
 		write(old)
 		signal("old-ready")
@@ -45,6 +47,7 @@ func TestDualRolling(t *testing.T) {
 		signal("old-written")
 		t.Log("old driver read new data and wrote back")
 	case "new":
+		verifyMigrationReceipts(t, ctx)
 		check(old)
 		write(next)
 		signal("new-written")
@@ -65,4 +68,21 @@ func TestDualRolling(t *testing.T) {
 	default:
 		t.Fatal("missing phase")
 	}
+}
+
+func verifyMigrationReceipts(t *testing.T, ctx context.Context) {
+	t.Helper()
+	snapshot := func() (int, string) {
+		var count int
+		var digest string
+		require.NoError(t, integrationDB.QueryRowContext(ctx, "SELECT count(*), md5(string_agg(filename || checksum || applied_at::text, ',' ORDER BY filename)) FROM schema_migrations").Scan(&count, &digest))
+		return count, digest
+	}
+	n, before := snapshot()
+	require.Equal(t, 374, n)
+	require.NoError(t, ApplyMigrations(ctx, integrationDB))
+	m, after := snapshot()
+	require.Equal(t, n, m)
+	require.Equal(t, before, after)
+	t.Logf("migration receipts before=%d/%s after=%d/%s", n, before, m, after)
 }

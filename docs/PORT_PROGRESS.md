@@ -1617,4 +1617,4 @@ Local start `9ef4a3ff1`, upstream range `874e1b337..b0d971761`. The first-parent
 ### 2026-12-20 双上游核对
 
 - b370d920b7 后端常规测试和 lint 通过，前端 350 项通过，生产构建 52.30 秒。1384db6a05 新增请求体索引通过服务及接口专项。
-- 0c5dcfd44a 后端全量 unit 和前端 4422 项通过。仍有 49 条历史来源未关联，其中 W 6 条、N 43 条。已关联条目的能力状态另见[本轮台账](../diagnostics/dual-upstream-20261218/RESOLUTIONS.json)。未合入 main，未推送。
+- 0c5dcfd44a 后端全量 unit 和前端 4422 项通过。57 条 W 与 973 条 N 的来源归属均已登记，664 条处置记录的净差异摘要全部匹配。4283f086a4 常规后端和隔离集成通过，374 条迁移同库重跑摘要一致，前端全量 4461 项通过。已关联条目的能力状态另见[本轮台账](../diagnostics/dual-upstream-20261218/RESOLUTIONS.json)。未合入 main，未推送。

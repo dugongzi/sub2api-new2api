@@ -260,6 +260,14 @@ Windows 工作区使用 Docker Go 1.27.5 和 Node 24。以下命令退出码均�
 
 - 0c5dcfd44a 在 backend 运行 go test -p 1 -tags=unit ./... 退出 0，service 325.224s，见 unit-96.log。早期 unit-92.log 的 Ollama 上限失败已修复。前端首次 full-front-95.log 快照遗漏后端权限目录，完整快照 pnpm exec vitest run --maxWorkers=4 通过 627 文件、4422 项，见 full-front-97.log。CI 分片与发布工具验证见 review275.md。
 
+### 最新交叉核对
+
+- 57 个 W 普通提交在 RESOLUTIONS 中逐一关联。973 个 N 普通提交按 inventory/n-introductions.json 分为 599 个直接、163 个历史 PR、141 个 12 月历史 PR、57 个共享、13 个合并证据。共同提交复用 W 记录。所有 664 个处置记录的 SHA 和净差异摘要与冻结清单一致。历史 #7672 在来源内已撤销。关联覆盖不表示所有功能已验收。
+- [综述和差异](review-finish.md)、[历史批次](review-history-final.md)、[汇总批次](review-final-batches.md)、[前端](review-ui-final.md)、[账号](review-account-inspector.md)。
+- 4283f086a4 根目录 make test-backend 返回 0，lint 0 issues.，见 make-test-backend-125.log。隔离库 go test -tags=integration ./... -timeout 20m -count=1 返回 0，仓储 48.071s，见 integration-full-126.log。此前 121 未导入 strings、123 未用辅助函数、124 测试代理 DNS 问题均已修复。
+- [迁移](migration-audit.md)补验 374 条空库和升级库同库重跑、混合读写及回滚。[保留项](retained-checks.md)补验支付恢复、渠道错误分类、监控迁移与平台额度。[协议](protocol-audit.md)补验视频禁用、重启、断连与单次结算。
+- 18869a84d1 前端 641 文件 4461 项全部通过，full-front-116.log。128c08f5a6 通过 make test-frontend 和生产构建 51.21s，verify-front-122.log。9b2b859fcc 的本地生产镜像构建退出 0，production-build-132.log 中 #45 DONE 6.1s。
+
 ## 8. 最终验收清单
 
 勾选项已在相应源码检查点验证。日志记录工作目录、精确源码 SHA、命令、退出码、关键输出和环境。失败首次记录必须保留，基线存在的失败另列影响范围，不能记为 PASS。
@@ -272,8 +280,8 @@ Windows 工作区使用 Docker Go 1.27.5 和 Node 24。以下命令退出码均�
 - [x] 在 backend 运行 `go test -tags=integration ./...`，使用隔离 PostgreSQL/Redis 验证迁移、结算、并发和缓存。先读仓库测试环境说明，禁止借用生产或共享库。
 - [x] 使用仓库部署流程完成后端和前端生产构建。涉及 Ent/Wire 时执行 `cd backend` 后 `make generate`，审查并提交应有生成结果。
 - [ ] 对新增及受影响功能分别验证 JSON、SSE、WebSocket，无法适用的组合注明协议原因。视频默认关闭、开关继承、断连计费、重放与额度释放均有证据。
-- [ ] 迁移完成空库安装、基线升级、幂等重跑及混合版本兼容验证。失败回滚演练使用隔离数据，回退二进制不盲目执行 Down SQL。
-- [ ] 本地保留项回归通过，包括 Ollama Cloud 保存设置、多模态监控、支付恢复和渠道错误统计。
+- [x] 迁移完成空库安装、基线升级、幂等重跑及混合版本兼容验证。失败回滚演练使用隔离数据，回退二进制不盲目执行 Down SQL。
+- [x] 本地保留项回归通过，包括 Ollama Cloud 保存设置、多模态监控、支付恢复和渠道错误统计。
 - [ ] `git diff --check` 通过，没有未解决冲突、密钥或临时日志误入提交。
 - [ ] PORT_PROGRESS 按本轮单独追加记录，保留历史事实。验收后的集成 SHA 已合入确认的目标分支，报告中列出实际 SHA 和逐项命令输出。
 

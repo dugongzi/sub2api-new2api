@@ -10140,6 +10140,961 @@
       ],
       "diff_review_closed": false,
       "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "5a4f95abbf5e6c77250183b58c810393d7e8fe7a",
+      "pr": [],
+      "net_diff_sha256": "d5bc409f00bf4c5d7bfd3850c3092c3b23bad73a8fe5250a6f003e354776435d",
+      "decision": "adaptation-under-review",
+      "reason": "Source comparison, adaptations and remaining verification boundaries in review-ui-final.md",
+      "local_commit": "e342d64bb2188754ef291f09d33f2e17ce3b4af6",
+      "additional_commits": [
+        "8563fa7d5a698cfbe1ea5290b0777d4eb29d89e2",
+        "359ac3077f6266b5b827c17d4ddfbca8419dfc06",
+        "c90f0373c1f8c2979e9c02441526044b9c15b2b3",
+        "362bf7f157f6d89eaf225f473298086dcffa0c6a",
+        "b5161c15149a7b0a881bd667253c7cc350362ad8"
+      ],
+      "evidence": [
+        "README.md",
+        "review-ui-final.md",
+        "review-finish.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "ee3fc704d26756934f1387fcde3f5e50911d65f3",
+      "pr": [],
+      "net_diff_sha256": "1ad8874700fc40dfa1f992a647e7ad0c3aa3cbd16a61aaf6d730d9a70561d600",
+      "decision": "adaptation-under-review",
+      "reason": "Source comparison, adaptations and remaining verification boundaries in review-ui-final.md",
+      "local_commit": "e342d64bb2188754ef291f09d33f2e17ce3b4af6",
+      "additional_commits": [
+        "51a021fd50caca7c3a596eeac8296d1c39b699b8",
+        "d33dbea404fc6b824b0824a696d3dbb64a050d3e",
+        "1dd0e45c5c1540bd06479d074c1f1753275e17a6"
+      ],
+      "evidence": [
+        "README.md",
+        "review-ui-final.md",
+        "review-finish.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "cc81b98492ab5ab66b071ac2748d2f4a5d7caede",
+      "pr": [],
+      "net_diff_sha256": "3888fbd640479ea240061648fb3ffd36c5b39a728ecc0d2ab26ce8253d93a11a",
+      "decision": "adaptation-under-review",
+      "reason": "Source comparison, adaptations and remaining verification boundaries in review-ui-final.md",
+      "local_commit": "a01a9719705f3af45ce4b1fc791b683bd8e86751",
+      "additional_commits": [
+        "e342d64bb2188754ef291f09d33f2e17ce3b4af6",
+        "bab1d7bda952a2c702ab87656b125efd0d33eb80",
+        "9e8d6dfd3a6b2007cf7e1a2202e52cabb66047c4",
+        "25bdd7a71bddb239c834c37cec489c6aa17fa21f"
+      ],
+      "evidence": [
+        "README.md",
+        "review-ui-final.md",
+        "review-finish.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "4ec5728811413241f2e12a32cbbb8132e4f966b4",
+      "pr": [
+        239,
+        259
+      ],
+      "net_diff_sha256": "0d43a29fd16312fa302c2c893ef6b27a9ac5feee347340b6bedb0ed868cabd2d",
+      "decision": "adaptation-under-review",
+      "reason": "Source comparison, adaptations and remaining verification boundaries in review-ui-final.md",
+      "local_commit": "e342d64bb2188754ef291f09d33f2e17ce3b4af6",
+      "additional_commits": [
+        "fa345614e8337e1cb013e594f416c62fdb75ff55",
+        "d0630242e5ebcaac2eed756642d86724089bf04c",
+        "3b68b2f10ee9f52f81a38ad1ce9ae7b6bc211a45",
+        "47a098f819f582d7a0cfb3d0848f79d5dee09f57",
+        "2564d05dc49d86573ee9a85b2f4464828362027e",
+        "9e8d6dfd3a6b2007cf7e1a2202e52cabb66047c4",
+        "24c68ed9e9f13916fcf2c6ec469e75b0614cc65c",
+        "c97271b27aa015ded3410c5e1050bd95ef5ace9d"
+      ],
+      "evidence": [
+        "README.md",
+        "review-ui-final.md",
+        "review-finish.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "0358840d2d8469b3f2f97b49462ef6ba885f0166",
+      "pr": [],
+      "net_diff_sha256": "87d8c9ad95434aaa9016ed8a9098286bd38a5fce73053268f15aa13648945538",
+      "decision": "adaptation-under-review",
+      "reason": "Source comparison, adaptations and remaining verification boundaries in review-ui-final.md",
+      "local_commit": "a01a9719705f3af45ce4b1fc791b683bd8e86751",
+      "additional_commits": [
+        "5a9db3511a70164c75d2610a7ffe3521ec7e10d8",
+        "362bf7f157f6d89eaf225f473298086dcffa0c6a",
+        "ef0a97ca38a57f82364638e1ac0d4fcb0d2d6efe"
+      ],
+      "evidence": [
+        "README.md",
+        "review-ui-final.md",
+        "review-finish.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "0d41f2a1f2b7b5097511f08de49ce83b2084f666",
+      "pr": [],
+      "net_diff_sha256": "9576830e3c5dcc41c4003f3ec6311b57905a127acf3c217e94728d718f5f3e48",
+      "decision": "adaptation-under-review",
+      "reason": "Source comparison, adaptations and remaining verification boundaries in review-ui-final.md",
+      "local_commit": "e342d64bb2188754ef291f09d33f2e17ce3b4af6",
+      "additional_commits": [
+        "1b79f86b1e188b32ea25be98688b346fca7a049b",
+        "aed68d70f2afbb2cd0457c9109f868350388fd64"
+      ],
+      "evidence": [
+        "README.md",
+        "review-ui-final.md",
+        "review-finish.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "2e86e58be4e775594a37624b0d8343302f050cbd",
+      "pr": [],
+      "net_diff_sha256": "d587638059a0a1c5e145577ba328416143243a53246ef4e93c64303664a70cd3",
+      "decision": "adaptation-under-review",
+      "reason": "Source comparison, adaptations and remaining verification boundaries in review-ui-final.md",
+      "local_commit": "e342d64bb2188754ef291f09d33f2e17ce3b4af6",
+      "additional_commits": [
+        "d1e21dc8aae39f2cc9f4de8fc31f0fa27514feac",
+        "d1f016545c6944ce702e3d075640c23040ac89b1",
+        "362bf7f157f6d89eaf225f473298086dcffa0c6a"
+      ],
+      "evidence": [
+        "README.md",
+        "review-ui-final.md",
+        "review-finish.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "e80de4ea2b53aec731aae647c16bc9f51d17dcb8",
+      "pr": [],
+      "net_diff_sha256": "2fdd6f129016759dc0f992c025753754b733cd62b5cc25fce8ac33f987097c31",
+      "decision": "adaptation-under-review",
+      "reason": "Source comparison, adaptations and remaining verification boundaries in review-ui-final.md",
+      "local_commit": "e342d64bb2188754ef291f09d33f2e17ce3b4af6",
+      "additional_commits": [
+        "d1e21dc8aae39f2cc9f4de8fc31f0fa27514feac",
+        "41b4643276095f75889898d798b137342ce665bf",
+        "c97271b27aa015ded3410c5e1050bd95ef5ace9d"
+      ],
+      "evidence": [
+        "README.md",
+        "review-ui-final.md",
+        "review-finish.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "433abb461403e336dcff323e6a1ed9b83129eb98",
+      "pr": [],
+      "net_diff_sha256": "e6a130d898a613936b76b027721e5f50e105d198db084bd26b9d2622432624e3",
+      "decision": "adaptation-under-review",
+      "reason": "Source comparison, adaptations and remaining verification boundaries in review-final-batches.md",
+      "local_commit": "b8a6f6c8e67105851d6a574a358a85f5ae086b7b",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review-final-batches.md",
+        "review-finish.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "0c7ccc317db9808cffdf3a78fd1cbad8fd07722a",
+      "pr": [],
+      "net_diff_sha256": "0193f7cf63758197320a1826f15d2b2cce83783ec98002910769afd5c919b7bb",
+      "decision": "adaptation-under-review",
+      "reason": "Source comparison, adaptations and remaining verification boundaries in review-final-batches.md",
+      "local_commit": "9d5f199324d4fe9fbdc41f99e7d5d3b627fa77fa",
+      "additional_commits": [
+        "b8a6f6c8e67105851d6a574a358a85f5ae086b7b"
+      ],
+      "evidence": [
+        "README.md",
+        "review-final-batches.md",
+        "review-finish.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "aa43512a833a16f7ccce7aaef9549accedf4adbc",
+      "pr": [],
+      "net_diff_sha256": "2285a9d78492b54b30cf48d994af6aa637f5dd55987ca9e006562b45a4961476",
+      "decision": "adaptation-under-review",
+      "reason": "Source comparison, adaptations and remaining verification boundaries in review-final-batches.md",
+      "local_commit": "18869a84d150604055f015242faf0ac9e9938d1e",
+      "additional_commits": [
+        "b8a6f6c8e67105851d6a574a358a85f5ae086b7b",
+        "6e95a17fbec9c5f2758091cce112ae555d5235ea",
+        "4f641208a0a08e2b38df98ec226c6c1570077eee"
+      ],
+      "evidence": [
+        "README.md",
+        "review-final-batches.md",
+        "review-finish.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "3808b10c3b4fe2d5703e3c68411aba5b37eb2146",
+      "pr": [],
+      "net_diff_sha256": "1972a3e0dab06ca91b8bbd553995f3937869d801c7758d32c0a7a3f34334254b",
+      "decision": "adaptation-under-review",
+      "reason": "Source comparison, adaptations and remaining verification boundaries in review-final-batches.md",
+      "local_commit": "b8a6f6c8e67105851d6a574a358a85f5ae086b7b",
+      "additional_commits": [
+        "9091fc234ddf0b8b1c0f8a6fd02a067b28ff9538"
+      ],
+      "evidence": [
+        "README.md",
+        "review-final-batches.md",
+        "review-finish.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "7702378e010274752aba2ad7fc7a353a7d70d050",
+      "pr": [],
+      "net_diff_sha256": "ca91e28b8794cbdf1a955c14b938ca2b78351b09694cb29abd11f140e303ebe0",
+      "decision": "adaptation-under-review",
+      "reason": "Source comparison, adaptations and remaining verification boundaries in review-final-batches.md",
+      "local_commit": "18869a84d150604055f015242faf0ac9e9938d1e",
+      "additional_commits": [
+        "c08ba25d9e4d10129c5ddcf57e61dd03fcab79b4",
+        "6e95a17fbec9c5f2758091cce112ae555d5235ea"
+      ],
+      "evidence": [
+        "README.md",
+        "review-final-batches.md",
+        "review-finish.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "6354081a971a01c28acf84fba46b02dd6e195151",
+      "pr": [],
+      "net_diff_sha256": "ada224f0d1ea8a75337ff4d10651c659ffff918be9410c5dddf30c52dc3c2789",
+      "decision": "adaptation-under-review",
+      "reason": "Source comparison, adaptations and remaining verification boundaries in review-final-batches.md",
+      "local_commit": "fcb3c47e119dc844370cb3fca3df4c20e2d598a1",
+      "additional_commits": [
+        "30e85fb206beec425a01399a207915a42cd0d9f3",
+        "ffd5a9518abed9157442c165946757d4a6ff1f2c",
+        "ad5ffd42eb44012ab66cc0246cf927134aa502df",
+        "df2bd340210337fbbed380b591fcb83b56cab38f",
+        "d7c9064824da384d82d0563ccfdda175a03a08f1"
+      ],
+      "evidence": [
+        "README.md",
+        "review-final-batches.md",
+        "review-finish.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "9a1924785743c678ad8f0305fb1b5228a23f64ce",
+      "pr": [],
+      "net_diff_sha256": "8acc3733e8974e39e9e0ef66b854360c2f0b3b2033539e027689facb8901b1f1",
+      "decision": "adaptation-under-review",
+      "reason": "Source comparison, adaptations and remaining verification boundaries in review-final-batches.md",
+      "local_commit": "fcb3c47e119dc844370cb3fca3df4c20e2d598a1",
+      "additional_commits": [
+        "3d617de5771790154e1c8b5cf7131fdae43fdd6f",
+        "ae78df5c5ba1e1306da4e94769193d0313aae440",
+        "52cb443e2af60d52a4231fe73dfd199467fc824a"
+      ],
+      "evidence": [
+        "README.md",
+        "review-final-batches.md",
+        "review-finish.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "448a64f3ba8dcfe882cace9b0a71b5febcbbe4be",
+      "pr": [],
+      "net_diff_sha256": "7a5174c362de8f6b85d9aa0e7d99d9604c421d916a9ed1f80e049705c109ff8a",
+      "decision": "adaptation-under-review",
+      "reason": "Source comparison, adaptations and remaining verification boundaries in review-final-batches.md",
+      "local_commit": "0a6094a5b1bf45138b6b0ca276e4d9a9c862735a",
+      "additional_commits": [
+        "30e85fb206beec425a01399a207915a42cd0d9f3",
+        "d754be0d8ec8b85eb477b4b813af3045a1e9445d",
+        "f07dbcb94e22b25772f57f53e68c76b78df704f8"
+      ],
+      "evidence": [
+        "README.md",
+        "review-final-batches.md",
+        "review-finish.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "b99f3c4fbae0865ad451a9e4b753b1fb0ef8405b",
+      "pr": [
+        296
+      ],
+      "net_diff_sha256": "5d98d8ece3814fd2e9ecb7f0e202d2b688721475105ad1ff853b0269cf8e95dc",
+      "decision": "adaptation-under-review",
+      "reason": "Source comparison, adaptations and remaining verification boundaries in review-final-batches.md",
+      "local_commit": "641d800587aa6b3633e359adecdec2f3c7b5bd58",
+      "additional_commits": [
+        "d9385d9aa00034e1535fbe5ec5a1829fdc982cdd"
+      ],
+      "evidence": [
+        "README.md",
+        "review-final-batches.md",
+        "review-finish.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "353b84095443dbf7cf84e646744302de2fc8161a",
+      "pr": [
+        296
+      ],
+      "net_diff_sha256": "0bcfe8333ebedf1f5c9bb7b3c917da94c5e9bacca407080f8ffabc7e0620cf9e",
+      "decision": "adaptation-under-review",
+      "reason": "Source comparison, adaptations and remaining verification boundaries in review-final-batches.md",
+      "local_commit": "fcb3c47e119dc844370cb3fca3df4c20e2d598a1",
+      "additional_commits": [
+        "7ac1b6202000bc50311435796d99f5e33a958fc0",
+        "f2928be8523229e123c1ac1e5cc99270cd6f89d3",
+        "a2d794dfbb76ff0ef43b18a5d515b3a4a75b76f1",
+        "641d800587aa6b3633e359adecdec2f3c7b5bd58"
+      ],
+      "evidence": [
+        "README.md",
+        "review-final-batches.md",
+        "review-finish.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "2d942457c60342b5114cbe71a5adeef9cf98c41a",
+      "pr": [],
+      "net_diff_sha256": "084add6618afb88f42de7b2d33af1861978cc97b4a92ca8aaceefd45faac7287",
+      "decision": "adaptation-under-review",
+      "reason": "Source comparison, adaptations and remaining verification boundaries in review-history-final.md",
+      "local_commit": "fcb3c47e119dc844370cb3fca3df4c20e2d598a1",
+      "additional_commits": [
+        "826bd3efef734f5e486a46da5ba71c954c8e2f11"
+      ],
+      "evidence": [
+        "README.md",
+        "review-history-final.md",
+        "review-finish.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "b1e93ec1c86d50691b5ee3c3a37701969a5700d2",
+      "pr": [],
+      "net_diff_sha256": "b63abad291713d979c53082363333e4aa82be5126f2d94289965c3bea93ee069",
+      "decision": "adaptation-under-review",
+      "reason": "Source comparison, adaptations and remaining verification boundaries in review-history-final.md",
+      "local_commit": "fcb3c47e119dc844370cb3fca3df4c20e2d598a1",
+      "additional_commits": [
+        "cbe0418fc8f6d550e82beadb0e6a358f17125363"
+      ],
+      "evidence": [
+        "README.md",
+        "review-history-final.md",
+        "review-finish.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "641b484f58d0cf8f2b86086e08bb19e4b50f8738",
+      "pr": [],
+      "net_diff_sha256": "998d41722eee07942d3c417309b0e1e75be69324f2c67aa59d8baf484e753892",
+      "decision": "adaptation-under-review",
+      "reason": "Source comparison, adaptations and remaining verification boundaries in review-history-final.md",
+      "local_commit": "fcb3c47e119dc844370cb3fca3df4c20e2d598a1",
+      "additional_commits": [
+        "323254693182c70eeaeda9eda0af6dc501d9bacb",
+        "14dff126612e29afbec27fa8f45021fb82a479c1"
+      ],
+      "evidence": [
+        "README.md",
+        "review-history-final.md",
+        "review-finish.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "570e181a1bfeede7f2356777c5f4621ea4e4cc9c",
+      "pr": [],
+      "net_diff_sha256": "5927e2c1e1aae7835ff6e522421d220fa67b8d7fe60fdf9cfeb1a6eaac03dcac",
+      "decision": "adaptation-under-review",
+      "reason": "Source comparison, adaptations and remaining verification boundaries in review-history-final.md",
+      "local_commit": "fcb3c47e119dc844370cb3fca3df4c20e2d598a1",
+      "additional_commits": [
+        "7cac83ab67b9a8f9b729d48aa64296a6a2d49d6e",
+        "2d9834e65203a067f9fd25f76b80143051b427a8"
+      ],
+      "evidence": [
+        "README.md",
+        "review-history-final.md",
+        "review-finish.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "9494105c7e350937a61bd78b3f913a5a10867f58",
+      "pr": [
+        7672
+      ],
+      "net_diff_sha256": "06ba6b81226a302922a761a9fc3ae556d1d93051a4ef571689aff41b0177424c",
+      "decision": "adaptation-under-review",
+      "reason": "Source comparison, adaptations and remaining verification boundaries in review-history-final.md",
+      "local_commit": "fcb3c47e119dc844370cb3fca3df4c20e2d598a1",
+      "additional_commits": [
+        "8e9d57b3c60993543346c8139929b8143a829875",
+        "14dff126612e29afbec27fa8f45021fb82a479c1"
+      ],
+      "evidence": [
+        "README.md",
+        "review-history-final.md",
+        "review-finish.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "fa392150a3bb6e3c40ccba272a7e09a0cc533855",
+      "pr": [],
+      "net_diff_sha256": "e398fcd48942e1b7310a022c16e16a12cc2e049edcfa897fd31b8eef10c06274",
+      "decision": "adaptation-under-review",
+      "reason": "Source comparison, adaptations and remaining verification boundaries in review-history-final.md",
+      "local_commit": "fcb3c47e119dc844370cb3fca3df4c20e2d598a1",
+      "additional_commits": [
+        "37700ef7fabe6ca1262b52e81db04cf56a820eac",
+        "cf6ba5aadc3ed15a9cb8bb978d495b5a9ba528f5",
+        "fe4a418bdef9655a15c5d8d36a163ee9feb3e3c0"
+      ],
+      "evidence": [
+        "README.md",
+        "review-history-final.md",
+        "review-finish.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "1e5c349a56e54d82c760bc9c0ac005269211f881",
+      "pr": [],
+      "net_diff_sha256": "615404f7451cf55cae546a141c80e89ffba7a3b50e7b0238e3cf61befcade5df",
+      "decision": "adaptation-under-review",
+      "reason": "Source comparison, adaptations and remaining verification boundaries in review-history-final.md",
+      "local_commit": "fcb3c47e119dc844370cb3fca3df4c20e2d598a1",
+      "additional_commits": [
+        "8ff23c6a80207def45ad8d12455cb3f4ae283bfa",
+        "907712e6d73b184ab3d8402d353048419751b61a"
+      ],
+      "evidence": [
+        "README.md",
+        "review-history-final.md",
+        "review-finish.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "e73e93c4c920831ab41f2cbe55b4845cf9ca662e",
+      "pr": [],
+      "net_diff_sha256": "9a363b698fadd8a1b82d58f7a570e228d9f50bf18c7ce744dd6cb1e0692b07d1",
+      "decision": "adaptation-under-review",
+      "reason": "Source comparison, adaptations and remaining verification boundaries in review-history-final.md",
+      "local_commit": "fcb3c47e119dc844370cb3fca3df4c20e2d598a1",
+      "additional_commits": [
+        "9634859490b4b09e33ce4ef51a2cee9d421309fe",
+        "e7083aae270c5532f5c044e179306e5f03eb9ec0",
+        "d21db27a65a2a2bd6e76eac72ad4d6b285a6ad8a"
+      ],
+      "evidence": [
+        "README.md",
+        "review-history-final.md",
+        "review-finish.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "2571751d1a59a4d39827cb6a447108d89df493ce",
+      "pr": [],
+      "net_diff_sha256": "233e5816ffe1cb61463dcf96ae74dd8271a2530a2df3ba7a5e11d1cf63ff08ea",
+      "decision": "adaptation-under-review",
+      "reason": "Source comparison, adaptations and remaining verification boundaries in review-history-final.md",
+      "local_commit": "fcb3c47e119dc844370cb3fca3df4c20e2d598a1",
+      "additional_commits": [
+        "c9fde89e1891ba562379b29da264b85c94475c02",
+        "14dff126612e29afbec27fa8f45021fb82a479c1"
+      ],
+      "evidence": [
+        "README.md",
+        "review-history-final.md",
+        "review-finish.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "98814c1f36596cc77a1e5432cb73dee2de46e920",
+      "pr": [],
+      "net_diff_sha256": "e519df8c1c1d0fad0f8dd698cce4b50d3294ae39afbc0e9d3695d0151e34e915",
+      "decision": "adaptation-under-review",
+      "reason": "Restrict delegated endpoint updates, pin DNS and preserve privacy on group bindings.",
+      "local_commit": "0934a36ecf8fcfb7aca1765d63d738135dc2af53",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review-finish.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "5e322694e72ef39ffb59ec7b5920e206239eb895",
+      "pr": [],
+      "net_diff_sha256": "74596ae6d9c7c2b65891d9b0ec41641a8b1ef06eb08a0ef272d393d71e64fd97",
+      "decision": "adaptation-under-review",
+      "reason": "Native Codex tool search for supported OAuth models including forced-tool fallback.",
+      "local_commit": "0208a9215ee73b03d1ded748301117976943c36a",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review-finish.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "3f1a7c6d9d1906989a19aba330d477b8e72b80c1",
+      "pr": [],
+      "net_diff_sha256": "8bae5e0a3ffbbb6034216d85120b59e21899f721289b1f925e52a8345d749009",
+      "decision": "adaptation-under-review",
+      "reason": "Native Codex tool search for supported OAuth models including forced-tool fallback.",
+      "local_commit": "0208a9215ee73b03d1ded748301117976943c36a",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review-finish.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "d93ff7ad78605ec50f2b53de7d840e00909ce909",
+      "pr": [],
+      "net_diff_sha256": "7294be132065fb96c9551f9a4861f847abf433c23710e373e5df91c18459599d",
+      "decision": "adaptation-under-review",
+      "reason": "Root request scanning and input item indexing. Local protocol and performance boundaries retained.",
+      "local_commit": "1384db6a051511193fb39a8867f3c2f3c07ea902",
+      "additional_commits": [
+        "0dd64191661cd3f9b8864d2aa7ac636d2e24b407"
+      ],
+      "evidence": [
+        "README.md",
+        "review-finish.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "95c9edfd227b84507c1f54c1abf22f07e6964f7f",
+      "pr": [
+        6638,
+        7247
+      ],
+      "net_diff_sha256": "19ad67b66e46315dbd852ef805007aa96197247800ea08a38ffeb06de60b67ba",
+      "decision": "adaptation-under-review",
+      "reason": "Ark task and media usage documentation.",
+      "local_commit": "672a61f66b9f936672c81997c34e641f545eac95",
+      "additional_commits": [
+        "91611991993890d5472708d57be290e063820273"
+      ],
+      "evidence": [
+        "README.md",
+        "review-finish.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "f82620f3d92d246f45e22119b24874fab529d8fa",
+      "pr": [],
+      "net_diff_sha256": "fe8ceaea8bcc17bdf50234a124cd6ca3bac7a989fb5f2669cc422bd832277dc3",
+      "decision": "adaptation-under-review",
+      "reason": "Trusted users remain audited.",
+      "local_commit": "4bf9b69456e2cc744375bdd1852964da61958522",
+      "additional_commits": [
+        "de1d893da69181d2e1e7ce870413c02064da034a"
+      ],
+      "evidence": [
+        "README.md",
+        "review-finish.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "d41a8f171851e41015851e96d94f53c10d381259",
+      "pr": [],
+      "net_diff_sha256": "b15f73ddb099d8cf55d02b9de561d9a6fe649ca6fc38c7fe740c87a0d9e2c402",
+      "decision": "adaptation-under-review",
+      "reason": "Local gateway TCP probes and Fable controls documented.",
+      "local_commit": "b72e611d844a04e40986e7eee3e4526ab34a9ef8",
+      "additional_commits": [
+        "de1d893da69181d2e1e7ce870413c02064da034a"
+      ],
+      "evidence": [
+        "README.md",
+        "review-finish.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "8bd035293a30a6641f30be839117e4e3a306cb4a",
+      "pr": [],
+      "net_diff_sha256": "b2d37eaed350dada420c818e3dabb31e22395036e814b783e05d5db299a70e7a",
+      "decision": "adaptation-under-review",
+      "reason": "Pricing overrides and billing paths.",
+      "local_commit": "92d79ce529a5bb11669316aff6114ad9261503b7",
+      "additional_commits": [
+        "de1d893da69181d2e1e7ce870413c02064da034a"
+      ],
+      "evidence": [
+        "README.md",
+        "review-finish.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "2d908589291f9ee2b8e9334d35413781552974c9",
+      "pr": [],
+      "net_diff_sha256": "7c3e29f2eeda4b834443499da2cc9900f918351af592d34f12f83fd8a19b3831",
+      "decision": "adaptation-under-review",
+      "reason": "Backup and affiliate workflows.",
+      "local_commit": "e342d64bb2188754ef291f09d33f2e17ce3b4af6",
+      "additional_commits": [
+        "c0b80768553075a3ca55d7924f3098193a99f09c"
+      ],
+      "evidence": [
+        "README.md",
+        "review-finish.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "02daf33f461a011284feef1ba13c8b5c53a8bf67",
+      "pr": [],
+      "net_diff_sha256": "ea7492c4989fe285927e7b9836e85fc061a76b9c9d1ba0de1c9b0a4c1f8ab423",
+      "decision": "adaptation-under-review",
+      "reason": "Platform extension map reflects local ownership.",
+      "local_commit": "de1d893da69181d2e1e7ce870413c02064da034a",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review-finish.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "df29b06fc19a44d7ae944a545014ccd7f0245e0c",
+      "pr": [],
+      "net_diff_sha256": "105785f72a89c30db4d845fef0ef35382138d044d7463b2c8fdedbef47adc58b",
+      "decision": "adaptation-under-review",
+      "reason": "Session lease capability checks and bounded decode memo, local settings tests.",
+      "local_commit": "b5161c15149a7b0a881bd667253c7cc350362ad8",
+      "additional_commits": [
+        "79827567a70beae88e9aacdb920094f98716b244"
+      ],
+      "evidence": [
+        "README.md",
+        "review-finish.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "b67923d8c83d14f8e6583e4d269c82e6217f2e6b",
+      "pr": [],
+      "net_diff_sha256": "13962362f0283355c277a62b9cb68c1bf55bbc65a966c9c8a6e15743ae59caf2",
+      "decision": "adaptation-under-review",
+      "reason": "Local moderation and account layout, Ark and cache ownership.",
+      "local_commit": "de1d893da69181d2e1e7ce870413c02064da034a",
+      "additional_commits": [
+        "e342d64bb2188754ef291f09d33f2e17ce3b4af6",
+        "63c4f8acb4ffc56a753be0043a2d4b650d934188",
+        "672a61f66b9f936672c81997c34e641f545eac95"
+      ],
+      "evidence": [
+        "README.md",
+        "review-finish.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "645c32ba98f98e31ab0affddf580779fa037f7f9",
+      "pr": [],
+      "net_diff_sha256": "4b595698c050fc3f5ff355437ba8f474b892a3ecd209e989c0af4cacd14cdaf5",
+      "decision": "adaptation-under-review",
+      "reason": "Local moderation and account layout, Ark and cache ownership.",
+      "local_commit": "de1d893da69181d2e1e7ce870413c02064da034a",
+      "additional_commits": [
+        "e342d64bb2188754ef291f09d33f2e17ce3b4af6",
+        "63c4f8acb4ffc56a753be0043a2d4b650d934188",
+        "672a61f66b9f936672c81997c34e641f545eac95"
+      ],
+      "evidence": [
+        "README.md",
+        "review-finish.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "2e9fd6061210d60a8c7eae30012166face2d2036",
+      "pr": [],
+      "net_diff_sha256": "d6c156ca672cd8d791a197eec5846209d90fa5dc4d2f33718acdd88584fa40a3",
+      "decision": "adaptation-under-review",
+      "reason": "Local moderation and account layout, Ark and cache ownership.",
+      "local_commit": "de1d893da69181d2e1e7ce870413c02064da034a",
+      "additional_commits": [
+        "e342d64bb2188754ef291f09d33f2e17ce3b4af6",
+        "63c4f8acb4ffc56a753be0043a2d4b650d934188",
+        "672a61f66b9f936672c81997c34e641f545eac95"
+      ],
+      "evidence": [
+        "README.md",
+        "review-finish.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "ce7940a9007f77cd38294c4608d425b72bb6adda",
+      "pr": [],
+      "net_diff_sha256": "33f0fefdf01fe8eeb1225f2044325e6c9d4b0d0f97c6bdd02bf2f4590e6d4e1f",
+      "decision": "adaptation-under-review",
+      "reason": "Sponsor-only history. Keep local branding and links.",
+      "local_commit": "3de6e59600a059926c8c739f30037afcce5f275e",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review-finish.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "fa5fcab5f0e3f347aaed94ae038a2f7896b4932b",
+      "pr": [],
+      "net_diff_sha256": "5860023ac68b1b77929a49831b25817033bea40c888fff9190d80914d5508b8e",
+      "decision": "adaptation-under-review",
+      "reason": "Sponsor-only history. Keep local branding and links.",
+      "local_commit": "3de6e59600a059926c8c739f30037afcce5f275e",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review-finish.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "87d122ded648e96a74bcdb1c5ab92fabd29cc1b5",
+      "pr": [],
+      "net_diff_sha256": "58854bea865f3602106aa3a8e06f6d502a1a12055a193faa608250bb7a764d39",
+      "decision": "adaptation-under-review",
+      "reason": "Sponsor-only history. Keep local branding and links.",
+      "local_commit": "3de6e59600a059926c8c739f30037afcce5f275e",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review-finish.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "704e2aa7a895a6e38f341971fec31aac6999d5f7",
+      "pr": [],
+      "net_diff_sha256": "14d83b20af46032a39d85d14db6f3d8e4a75250292e4e8eb0b804ecd8e0a6f7b",
+      "decision": "adaptation-under-review",
+      "reason": "Preserve requested tracked merge evidence while excluding generated logs.",
+      "local_commit": "4ae04ee826d4934700525c6b5c817fc3ec41c4ac",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review-finish.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "147516ecfe8e194dc3ad21d91bc99a78297af479",
+      "pr": [],
+      "net_diff_sha256": "2149519944615576d70a2f747b58897ce04f405576363d28df2d7f951d43cd62",
+      "decision": "adaptation-under-review",
+      "reason": "Retain local architecture per plan, port behavior under the local owners rather than moving packages wholesale.",
+      "local_commit": "3938fcb49132b0e0900e887ca4ddef638051ee57",
+      "additional_commits": [
+        "9a68b23318ddc1fd3dcb8bad8100e297732ec889",
+        "128c08f5a67348927f570cb9ef9653345b24c666"
+      ],
+      "evidence": [
+        "README.md",
+        "review-finish.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "27f8f07cee90eee9ec49fff0de8a3e38f80a1953",
+      "pr": [],
+      "net_diff_sha256": "44731498fe364206c77e716f4d242d3dfe3e02966ce3eb476555d3bc620650b8",
+      "decision": "adaptation-under-review",
+      "reason": "Retain local architecture per plan, port behavior under the local owners rather than moving packages wholesale.",
+      "local_commit": "3938fcb49132b0e0900e887ca4ddef638051ee57",
+      "additional_commits": [
+        "9a68b23318ddc1fd3dcb8bad8100e297732ec889",
+        "128c08f5a67348927f570cb9ef9653345b24c666"
+      ],
+      "evidence": [
+        "README.md",
+        "review-finish.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "52bb47c981e02ef55c88c04428ea0fcd87756069",
+      "pr": [],
+      "net_diff_sha256": "65d0e51050790562d77b85ce251db1e3470dae8e66e4449121a5025acf664529",
+      "decision": "adaptation-under-review",
+      "reason": "Local selectable JSON codec review and equivalence evidence.",
+      "local_commit": "1be6b41d373de4860f5f9fef707ce7f083773be4",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review-finish.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "0b52c3c5e3aefcc5e7b4d02a21cac2f8e9edbacf",
+      "pr": [],
+      "net_diff_sha256": "95c31141d222a1c43ab276e716696ee2c629e7f6af3d7736f4993ef82e0ff6ad",
+      "decision": "adaptation-under-review",
+      "reason": "Bounded SSE reader adoption documented separately from source review.",
+      "local_commit": "40e5d6b962bbc80b8ae0b5e58de7f23ea9bc50d4",
+      "additional_commits": [
+        "0a5065facfe838d5f3c4fbfb89c4966100c28389"
+      ],
+      "evidence": [
+        "README.md",
+        "review-finish.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
     }
   ],
   "notes": [
