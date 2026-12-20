@@ -99,6 +99,7 @@ type codexOAuthTransformOptions struct {
 	IsCodexCLI                          bool
 	IsCompact                           bool
 	SkipDefaultInstructions             bool
+	PreserveCallerInstructions          bool
 	PreserveToolCallIDs                 bool
 	OmitPromotedSystemMessagesFromInput bool
 	// ResponsesLite carries hosted tools through input.additional_tools.
@@ -321,7 +322,7 @@ func applyCodexOAuthTransformWithOptions(reqBody map[string]any, opts codexOAuth
 	}
 
 	// instructions 处理逻辑：仅在 instructions 为空时填充默认值。
-	if !opts.SkipDefaultInstructions && isInstructionsEmpty(reqBody) {
+	if !opts.SkipDefaultInstructions && !opts.PreserveCallerInstructions && isInstructionsEmpty(reqBody) {
 		if useCacheableDeveloperPrefix && !opts.IsCompact {
 			if applyCacheableCodexDefault(reqBody, normalizedModel) {
 				result.Modified = true
