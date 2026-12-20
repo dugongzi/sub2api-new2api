@@ -225,6 +225,26 @@ func (r *tokenRefreshAccountRepo) UpdateGrokOAuthCredentialsIfUnchanged(
 	expectedProxyID *int64,
 	credentials map[string]any,
 ) (bool, error) {
+	return r.updateOAuthCredentialsIfUnchanged(PlatformGrok, id, expectedCredentials, expectedProxyID, credentials)
+}
+
+func (r *tokenRefreshAccountRepo) UpdateOpenAIOAuthCredentialsIfUnchanged(
+	_ context.Context,
+	id int64,
+	expectedCredentials map[string]any,
+	expectedProxyID *int64,
+	credentials map[string]any,
+) (bool, error) {
+	return r.updateOAuthCredentialsIfUnchanged(PlatformOpenAI, id, expectedCredentials, expectedProxyID, credentials)
+}
+
+func (r *tokenRefreshAccountRepo) updateOAuthCredentialsIfUnchanged(
+	platform string,
+	id int64,
+	expectedCredentials map[string]any,
+	expectedProxyID *int64,
+	credentials map[string]any,
+) (bool, error) {
 	r.conditionalSuccessCalls++
 	if r.conditionalSuccessErr != nil {
 		return false, r.conditionalSuccessErr
@@ -237,7 +257,7 @@ func (r *tokenRefreshAccountRepo) UpdateGrokOAuthCredentialsIfUnchanged(
 		resetAt := time.Now().Add(30 * time.Minute)
 		account.RateLimitResetAt = &resetAt
 	}
-	if account == nil || account.Platform != PlatformGrok ||
+	if account == nil || account.Platform != platform || (platform == PlatformOpenAI && account.IsCredentialShadow()) ||
 		account.Type != AccountTypeOAuth || !reflect.DeepEqual(account.Credentials, expectedCredentials) ||
 		!reflect.DeepEqual(account.ProxyID, expectedProxyID) {
 		return false, nil

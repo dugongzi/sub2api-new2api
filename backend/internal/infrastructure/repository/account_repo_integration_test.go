@@ -1701,6 +1701,115 @@ func (s *AccountRepoSuite) TestSetGrokOAuthErrorIfCredentialsUnchanged_SkipsConc
 	s.Require().Zero(outboxCount, "a lost compare-and-set race must not enqueue a stale account change")
 }
 
+func (s *AccountRepoSuite) TestUpdateOpenAIOAuthCredentialsIfUnchanged_AppliesAndPublishesSchedulerState() {
+	account := mustCreateAccount(s.T(), s.client, &service.Account{
+		Name:        "openai-refresh-success-cas-applied",
+		Platform:    service.PlatformOpenAI,
+		Type:        service.AccountTypeOAuth,
+		Status:      service.StatusActive,
+		Schedulable: true,
+		Credentials: map[string]any{
+			"access_token":   "attempted-access",
+			"refresh_token":  "attempted-refresh",
+			"_token_version": int64(10),
+		},
+	})
+	observed, err := s.repo.GetByID(s.ctx, account.ID)
+	s.Require().NoError(err)
+	cacheRecorder := &schedulerCacheRecorder{}
+	s.repo.schedulerCache = cacheRecorder
+	_, err = s.repo.sql.ExecContext(s.ctx, "TRUNCATE scheduler_outbox")
+	s.Require().NoError(err)
+
+	applied, err := s.repo.UpdateOpenAIOAuthCredentialsIfUnchanged(
+		s.ctx,
+		account.ID,
+		observed.Credentials,
+		observed.ProxyID,
+		map[string]any{
+			"access_token":   "rotated-access",
+			"refresh_token":  "rotated-refresh",
+			"_token_version": int64(11),
+		},
+	)
+
+	s.Require().NoError(err)
+	s.Require().True(applied)
+	got, err := s.repo.GetByID(s.ctx, account.ID)
+	s.Require().NoError(err)
+	s.Require().Equal("rotated-refresh", got.GetOpenAIRefreshToken())
+	s.Require().Len(cacheRecorder.setAccounts, 1)
+	s.Require().Equal("rotated-refresh", cacheRecorder.setAccounts[0].GetOpenAIRefreshToken())
+	s.Require().NoError(cacheRecorder.setCtxErr)
+
+	var outboxCount int
+	err = scanSingleRow(
+		s.ctx,
+		s.repo.sql,
+		"SELECT COUNT(*) FROM scheduler_outbox WHERE event_type = $1 AND account_id = $2",
+		[]any{service.SchedulerOutboxEventAccountChanged, account.ID},
+		&outboxCount,
+	)
+	s.Require().NoError(err)
+	s.Require().Equal(1, outboxCount)
+}
+
+func (s *AccountRepoSuite) TestUpdateOpenAIOAuthCredentialsIfUnchanged_SkipsConcurrentReauthorization() {
+	account := mustCreateAccount(s.T(), s.client, &service.Account{
+		Name:        "openai-refresh-success-cas-reauthorized",
+		Platform:    service.PlatformOpenAI,
+		Type:        service.AccountTypeOAuth,
+		Status:      service.StatusActive,
+		Schedulable: true,
+		Credentials: map[string]any{
+			"access_token":   "attempted-access",
+			"refresh_token":  "attempted-refresh",
+			"_token_version": int64(20),
+		},
+	})
+	observed, err := s.repo.GetByID(s.ctx, account.ID)
+	s.Require().NoError(err)
+	s.Require().NoError(s.repo.UpdateCredentials(s.ctx, account.ID, map[string]any{
+		"access_token":   "reauthorized-access",
+		"refresh_token":  "reauthorized-refresh",
+		"_token_version": int64(21),
+	}))
+	cacheRecorder := &schedulerCacheRecorder{}
+	s.repo.schedulerCache = cacheRecorder
+	_, err = s.repo.sql.ExecContext(s.ctx, "TRUNCATE scheduler_outbox")
+	s.Require().NoError(err)
+
+	applied, err := s.repo.UpdateOpenAIOAuthCredentialsIfUnchanged(
+		s.ctx,
+		account.ID,
+		observed.Credentials,
+		observed.ProxyID,
+		map[string]any{
+			"access_token":   "provider-access",
+			"refresh_token":  "provider-refresh",
+			"_token_version": int64(22),
+		},
+	)
+
+	s.Require().NoError(err)
+	s.Require().False(applied)
+	got, err := s.repo.GetByID(s.ctx, account.ID)
+	s.Require().NoError(err)
+	s.Require().Equal("reauthorized-refresh", got.GetOpenAIRefreshToken())
+	s.Require().Empty(cacheRecorder.setAccounts)
+
+	var outboxCount int
+	err = scanSingleRow(
+		s.ctx,
+		s.repo.sql,
+		"SELECT COUNT(*) FROM scheduler_outbox WHERE event_type = $1 AND account_id = $2",
+		[]any{service.SchedulerOutboxEventAccountChanged, account.ID},
+		&outboxCount,
+	)
+	s.Require().NoError(err)
+	s.Require().Zero(outboxCount)
+}
+
 func (s *AccountRepoSuite) TestUpdateGrokOAuthCredentialsIfUnchanged_AppliesAndPublishesSchedulerState() {
 	account := mustCreateAccount(s.T(), s.client, &service.Account{
 		Name:        "grok-refresh-success-cas-applied",

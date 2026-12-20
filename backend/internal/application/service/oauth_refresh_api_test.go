@@ -19,6 +19,10 @@ import (
 
 // refreshAPIAccountRepo implements AccountRepository for OAuthRefreshAPI tests.
 type refreshAPIAccountRepo struct {
+	openAISuccessCASCalls int
+	openAIPersistCtxErr   error
+	openAIPersistDeadline time.Time
+	respectReadContext    bool
 	mockAccountRepoForGemini
 	account                 *Account // returned by GetByID
 	getByIDErr              error
@@ -34,7 +38,10 @@ type refreshAPIAccountRepo struct {
 	lastExpectedProxyID     *int64
 }
 
-func (r *refreshAPIAccountRepo) GetByID(_ context.Context, _ int64) (*Account, error) {
+func (r *refreshAPIAccountRepo) GetByID(ctx context.Context, _ int64) (*Account, error) {
+	if r.respectReadContext && ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
 	r.getByIDCalls++
 	if r.getByIDErrAfterCall > 0 && r.getByIDCalls >= r.getByIDErrAfterCall {
 		return nil, r.getByIDErrAfterCallErr
@@ -107,14 +114,15 @@ func (r *refreshAPIAccountRepo) UpdateGrokOAuthCredentialsIfUnchanged(
 
 // refreshAPIExecutorStub implements OAuthRefreshExecutor for tests.
 type refreshAPIExecutorStub struct {
-	needsRefresh  bool
-	cannotRefresh bool
-	credentials   map[string]any
-	err           error
-	refreshCalls  int
-	canRefresh    func(*Account) bool
-	onRefresh     func()
-	delay         time.Duration
+	needsRefresh     bool
+	cannotRefresh    bool
+	credentials      map[string]any
+	err              error
+	refreshCalls     int
+	canRefresh       func(*Account) bool
+	onRefresh        func()
+	onRefreshContext func(context.Context)
+	delay            time.Duration
 }
 
 func (e *refreshAPIExecutorStub) CanRefresh(account *Account) bool {
@@ -131,7 +139,10 @@ func (e *refreshAPIExecutorStub) NeedsRefresh(_ *Account, _ time.Duration) bool 
 	return e.needsRefresh
 }
 
-func (e *refreshAPIExecutorStub) Refresh(_ context.Context, _ *Account) (map[string]any, error) {
+func (e *refreshAPIExecutorStub) Refresh(ctx context.Context, _ *Account) (map[string]any, error) {
+	if e.onRefreshContext != nil {
+		e.onRefreshContext(ctx)
+	}
 	e.refreshCalls++
 	if e.delay > 0 {
 		time.Sleep(e.delay)
@@ -1181,7 +1192,7 @@ func TestOpenAITokenProvider_RefreshAfterUnauthorizedForcesRefresh(t *testing.T)
 	require.NoError(t, err)
 	require.Equal(t, "new-access-token", account.GetOpenAIAccessToken())
 	require.Equal(t, 1, executor.refreshCalls)
-	require.Equal(t, 1, cache.deleteCalls)
+	require.Equal(t, 2, cache.deleteCalls, "invalidate rejected access before refresh and once more after durable rotation")
 }
 
 func TestGeminiProviderRefreshPolicy(t *testing.T) {
