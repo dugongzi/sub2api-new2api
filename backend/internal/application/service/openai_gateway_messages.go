@@ -2098,6 +2098,7 @@ func (s *OpenAIGatewayService) readOpenAICompatBufferedTerminal(
 		observer = upstreamResponseModelObserverFromContext(timingContext)
 	}
 	acc := apicompat.NewBufferedResponseAccumulator()
+	acc.XAIServerSideSearch = account != nil && account.IsGrok()
 	xaiServerSideSearch := account != nil && account.IsGrok()
 	outputSlots := &openAICompatOutputSlots{xaiServerSideSearch: xaiServerSideSearch}
 	var usage OpenAIUsage
@@ -2355,6 +2356,7 @@ func (s *OpenAIGatewayService) handleAnthropicStreamingResponse(
 	writeStreamHeaders := s.newStreamHeaderWriter(c, resp.Header)
 
 	state := apicompat.NewResponsesEventToAnthropicState()
+	state.XAIServerSideSearch = account != nil && account.IsGrok()
 	state.Model = compositeClientModel(c.Request.Context(), originalModel)
 	if estimatedInputTokens > 0 {
 		state.InputTokens = estimatedInputTokens
