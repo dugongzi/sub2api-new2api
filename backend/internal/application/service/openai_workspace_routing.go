@@ -87,6 +87,9 @@ func (s *OpenAIGatewayService) resolveOpenAIWorkspaceRouting(
 	}
 
 	credentialAccount, err := resolveCredentialAccount(ctx, s.accountRepo, account)
+	if stopped := checkOpenAIDispatch(ctx); stopped != nil {
+		return nil, stopped
+	}
 	if err != nil {
 		return nil, fmt.Errorf("%w: resolve credential account", errOpenAIWorkspaceRoutingUnavailable)
 	}
@@ -118,7 +121,7 @@ func (s *OpenAIGatewayService) resolveOpenAIWorkspaceRouting(
 	}
 
 	flightKey := fmt.Sprintf("%d:%x:%s", credentialAccount.ID, tokenDigest, chatGPTAccountID)
-	value, err, _ := s.openAIWorkspaceRoutingSF.Do(flightKey, func() (any, error) {
+	value, err := shareOpenAIPreparation(ctx, &s.openAIWorkspaceRoutingSF, flightKey, func() (any, error) {
 		if cached, ok := s.loadOpenAIWorkspaceRouting(credentialAccount.ID, tokenDigest, chatGPTAccountID); ok {
 			return cached, nil
 		}
@@ -129,6 +132,9 @@ func (s *OpenAIGatewayService) resolveOpenAIWorkspaceRouting(
 			accessToken,
 			chatGPTAccountID,
 		)
+		if stopped := checkOpenAIDispatch(ctx); stopped != nil {
+			return nil, stopped
+		}
 		var expiresAt time.Time
 		if errors.Is(discoverErr, errOpenAIWorkspaceRoutingDiscoveryDenied) {
 			// A Codex bearer can be accepted by Responses while WHAM discovery
@@ -158,6 +164,9 @@ func (s *OpenAIGatewayService) resolveOpenAIWorkspaceRouting(
 		})
 		return routing, nil
 	})
+	if IsOpenAIDispatchStopped(err) {
+		return nil, err
+	}
 	if err != nil {
 		slog.Warn("openai workspace routing discovery failed",
 			"account_id", account.ID,

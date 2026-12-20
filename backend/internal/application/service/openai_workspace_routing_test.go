@@ -20,11 +20,15 @@ type openAIWorkspaceRoutingUpstream struct {
 	mu        sync.Mutex
 	requests  []*http.Request
 	responses []*http.Response
+	onFirst   func()
 }
 
 func (u *openAIWorkspaceRoutingUpstream) Do(req *http.Request, _ string, _ int64, _ int) (*http.Response, error) {
 	u.mu.Lock()
 	defer u.mu.Unlock()
+	if len(u.requests) == 0 && u.onFirst != nil {
+		u.onFirst()
+	}
 	u.requests = append(u.requests, req.Clone(req.Context()))
 	if len(u.responses) == 0 {
 		return nil, io.EOF

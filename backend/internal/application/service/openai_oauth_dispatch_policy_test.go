@@ -2,11 +2,15 @@ package service
 
 import (
 	"context"
-	"github.com/stretchr/testify/require"
-	"golang.org/x/sync/singleflight"
+	"errors"
+	"fmt"
 	"net/http"
 	"testing"
+	"testing/synctest"
 	"time"
+
+	"github.com/stretchr/testify/require"
+	"golang.org/x/sync/singleflight"
 )
 
 func TestOpenAIDispatchPreservesDeadlineThroughDetach(t *testing.T) {
@@ -43,4 +47,64 @@ func TestOpenAIWorkspaceIPPolicyPreservesCredential(t *testing.T) {
 	}
 	require.False(t, IsOpenAIWorkspaceIPDenied(a, 403, []byte(`{"error":{"code":"ip_not_authorized"}}`)))
 	require.False(t, IsOpenAIWorkspaceIPDenied(a, 401, []byte(`{"error":{"message":"ip_not_authorized"}}`)))
+}
+
+func TestOpenAIOAuthDispatchSharedDiscoveryCancellation(t *testing.T) {
+	for _, cancelLeader := range []bool{true, false} {
+		t.Run(fmt.Sprintf("cancel_leader=%t", cancelLeader), func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				started, release := make(chan struct{}), make(chan struct{})
+				upstream := &openAIWorkspaceRoutingUpstream{responses: []*http.Response{
+					workspaceRoutingResponse(401, `{"detail":"Unauthorized"}`),
+					workspaceRoutingResponse(401, `{"detail":"Unauthorized"}`),
+				}}
+				upstream.onFirst = func() {
+					close(started)
+					<-release
+				}
+				svc := &OpenAIGatewayService{httpUpstream: upstream}
+				svc.enableOpenAIWorkspaceRouting()
+				account := workspaceRoutingTestAccount()
+				leader, cancelFirst := context.WithCancel(t.Context())
+				defer cancelFirst()
+				waiter, cancelSecond := context.WithCancel(t.Context())
+				defer cancelSecond()
+				resolve := func(ctx context.Context) <-chan error {
+					done := make(chan error, 1)
+					go func() {
+						upstreamCtx, cleanup := detachOpenAIUpstreamContext(ctx, account)
+						defer cleanup()
+						route, err := svc.resolveOpenAIWorkspaceRouting(upstreamCtx, account, "stored-token")
+						if err == nil && (route == nil || route.backendOrigin != "NO_CONSTRAINT") {
+							err = errors.New("missing discovery result")
+						}
+						done <- err
+					}()
+					return done
+				}
+				first := resolve(leader)
+				<-started
+				second := resolve(waiter)
+				synctest.Wait()
+				if cancelLeader {
+					cancelFirst()
+				} else {
+					cancelSecond()
+				}
+				close(release)
+				firstErr, secondErr := <-first, <-second
+				if cancelLeader {
+					require.ErrorIs(t, firstErr, context.Canceled)
+					require.NoError(t, secondErr)
+				} else {
+					require.NoError(t, firstErr)
+					require.ErrorIs(t, secondErr, context.Canceled)
+					require.Len(t, upstream.requests, 1)
+				}
+				require.LessOrEqual(t, len(upstream.requests), 2)
+				_, cached := svc.openAIWorkspaceRoutingCache.Load(account.ID)
+				require.True(t, cached)
+			})
+		})
+	}
 }
