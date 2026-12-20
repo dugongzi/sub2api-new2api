@@ -410,8 +410,9 @@ type InflightEstimateRequest struct {
 	Kind      InflightEstimateKind
 	// Units 按次/按张数量（<=0 视为 1）。
 	Units int
-	// SearchCalls 叠加的搜索次数（按分组 search_price_per_1k 计）。
-	SearchCalls int
+	// SearchCalls 标记独立搜索请求。网页搜索按次，Grok 搜索按每千次，不叠加 token 费用。
+	SearchCalls          int
+	GrokStandaloneSearch bool
 	// 视频：分辨率与时长（秒）。
 	VideoResolution      string
 	VideoDurationSeconds int
@@ -539,6 +540,16 @@ func (d inflightEstimateDeps) rates(ctx context.Context, apiKey *APIKey, pricing
 		}
 	}
 	return computePeakAwareMultipliers(apiKey, rate, pricingAt)
+}
+
+func (d inflightEstimateDeps) standaloneSearchRate(ctx context.Context, apiKey *APIKey) float64 {
+	if apiKey.GroupID != nil && apiKey.Group != nil {
+		return RateForKey(ctx, apiKey, apiKey.User.ID, *apiKey.GroupID, apiKey.Group.RateMultiplier, d.userGroupRate)
+	}
+	if d.cfg != nil {
+		return d.cfg.Default.RateMultiplier
+	}
+	return 1
 }
 
 func inflightPricingAt(ctx context.Context) time.Time {
@@ -672,13 +683,6 @@ func (d inflightEstimateDeps) estimateOne(ctx context.Context, apiKey *APIKey, m
 			cost = tokenCost()
 		}
 	}
-	if req.SearchCalls > 0 {
-		if d.billing != nil {
-			if b := d.billing.CalculateSearchCost(req.SearchCalls, groupSearchPricePer1kFromAPIKey(apiKey), textRate); b != nil && b.ActualCost > 0 {
-				cost += b.ActualCost
-			}
-		}
-	}
 	if !validCost(cost) {
 		return 0
 	}
@@ -695,16 +699,38 @@ func (d inflightEstimateDeps) estimate(ctx context.Context, apiKey *APIKey, req 
 		return 0, true
 	}
 	pricingAt := inflightPricingAt(ctx)
-	textRate, imageRate := d.rates(ctx, apiKey, pricingAt)
-	if textRate <= 0 && imageRate <= 0 {
-		// 免费分组：不计费，也无需预留。
-		return 0, true
-	}
-	if d.cfg != nil {
-		cfg := d.cfg.Billing.InflightReservation
-		if strings.EqualFold(strings.TrimSpace(cfg.Mode), config.InflightReservationModeFixed) {
+	cfg := inflightReservationCfg(d.cfg)
+	fixed := strings.EqualFold(strings.TrimSpace(cfg.Mode), config.InflightReservationModeFixed)
+	if req.SearchCalls > 0 {
+		// Both standalone endpoints settle at the pre-peak rate with no model charge.
+		baseRate := d.standaloneSearchRate(ctx, apiKey)
+		if baseRate <= 0 {
+			return 0, true
+		}
+		if fixed {
 			return cfg.AmountUSD, true
 		}
+		if d.billing == nil {
+			return 0, false
+		}
+		var amount float64
+		if req.GrokStandaloneSearch {
+			amount = d.billing.CalculateSearchCost(req.SearchCalls, groupSearchPricePer1kFromAPIKey(apiKey), baseRate).ActualCost
+		} else {
+			amount = d.billing.CalculateWebSearchCost(req.SearchCalls, webSearchPricePerCallFromAPIKey(apiKey), baseRate).ActualCost
+		}
+		// An explicit zero price is known, even under fail-closed admission.
+		if amount < 0 || math.IsNaN(amount) || math.IsInf(amount, 0) {
+			return 0, false
+		}
+		return amount, true
+	}
+	textRate, imageRate := d.rates(ctx, apiKey, pricingAt)
+	if textRate <= 0 && imageRate <= 0 {
+		return 0, true
+	}
+	if fixed {
+		return cfg.AmountUSD, true
 	}
 	composite := apiKey.Group != nil && apiKey.Group.Platform == PlatformComposite
 	if composite {
