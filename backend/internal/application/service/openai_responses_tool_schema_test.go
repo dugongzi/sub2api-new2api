@@ -1,6 +1,7 @@
 package service
 
 import (
+	"bytes"
 	"encoding/json"
 	"os"
 	"os/exec"
@@ -132,4 +133,46 @@ func TestSanitizeOpenAIResponsesToolParameterTypes_RewriteCountIndependentOfHits
 	require.NoError(t, err)
 	require.True(t, changed)
 	require.Equal(t, 2000, int(gjson.GetBytes(sanitized, "tools.#").Int()))
+}
+
+func TestSanitizeOpenAIResponsesToolParameterTypesNullGate(t *testing.T) {
+	for _, raw := range []string{
+		"",
+		`{"input":"say n\u0075ll","tools":[{"parameters":{"type":"\u006eull"}}]}`,
+		`{"input":"null","tools":[{"parameters":{"type":"null","default":null}}]}`,
+		`{"input":[{"content":"plain text"}],"tools":[{"parameters":{"type":"object","required":[]}}]}`,
+	} {
+		body := []byte(raw)
+		got, changed, err := sanitizeOpenAIResponsesToolParameterTypes(body)
+		require.NoError(t, err)
+		require.False(t, changed)
+		require.Equal(t, raw, string(got))
+		if len(body) > 0 {
+			require.Same(t, &body[0], &got[0])
+		}
+	}
+
+	const raw = `  {"input":[{"\u0074ools":[{"parameters":{"ty\u0070e":null,"requ\u0069red":null,"default":"\u006eull"}}]}]}`
+	body := []byte(raw)
+	got, changed, err := sanitizeOpenAIResponsesToolParameterTypes(body)
+	require.NoError(t, err)
+	require.True(t, changed)
+	require.Equal(t, raw, string(body))
+	require.Equal(t, `  {"input":[{"\u0074ools":[{"parameters":{"ty\u0070e":"object","requ\u0069red":[],"default":"\u006eull"}}]}]}`, string(got))
+}
+
+func BenchmarkOpenAIResponsesToolSchemaNullGate(b *testing.B) {
+	for _, marker := range []string{"clean", "null"} {
+		b.Run(marker, func(b *testing.B) {
+			body := append([]byte(`{"input":[{"content":"`), bytes.Repeat([]byte("x"), 1<<20)...)
+			body = append(body, marker+`"}],"tools":[{"parameters":{"type":"object"}}]}`...)
+			b.ReportAllocs()
+			b.SetBytes(int64(len(body)))
+			for b.Loop() {
+				if _, changed, err := sanitizeOpenAIResponsesToolParameterTypes(body); changed || err != nil {
+					b.Fatal("unexpected change to prompt")
+				}
+			}
+		})
+	}
 }
