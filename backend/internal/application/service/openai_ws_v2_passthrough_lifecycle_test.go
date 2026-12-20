@@ -1087,3 +1087,30 @@ func TestPassthroughLifecycle_SecondTurnTimeoutIsNotFailoverSafe(t *testing.T) {
 		t.Fatal("second turn first semantic output was left unbounded")
 	}
 }
+
+func TestCompositeWSPassthroughRoutesRepeatedAliasBeforeReasoningPolicy(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	ctx = WithCompositeRouteDecision(ctx, CompositeRouteDecision{
+		Matched: true, PublicModel: "public-alias", UpstreamModel: "gpt-5.1", TargetPlatform: PlatformOpenAI,
+	})
+	upstream := newStagedPassthroughConn()
+	hooks := &OpenAIWSIngressHooks{
+		ReasoningEffortMappings: []ReasoningEffortMapping{{From: "low", To: "medium", MatchType: "exact", Model: "gpt-5.1"}},
+	}
+	server, _ := startPassthroughLifecycleServer(t, ctx,
+		newPassthroughLifecycleService(passthroughLifecycleConfig(), upstream), passthroughLifecycleAccount(), hooks)
+	defer server.Close()
+	client := dialPassthroughLifecycleClient(t, server)
+	defer func() { _ = client.CloseNow() }()
+	first := requirePassthroughUpstreamWrite(t, upstream, 3*time.Second)
+	require.Equal(t, "gpt-5.1", gjson.GetBytes(first, "model").String())
+	upstream.Send(`{"type":"response.completed","response":{"id":"resp_first","model":"gpt-5.1","usage":{"input_tokens":1,"output_tokens":1}}}`)
+	_, err := readPassthroughLifecycleFrame(t, client, 3*time.Second)
+	require.NoError(t, err)
+	require.NoError(t, client.Write(ctx, coderws.MessageText, []byte(`{"type":"response.create","model":"public-alias","reasoning":{"effort":"low"},"previous_response_id":"resp_first"}`)))
+	second := requirePassthroughUpstreamWrite(t, upstream, 3*time.Second)
+	require.Equal(t, "gpt-5.1", gjson.GetBytes(second, "model").String())
+	require.Equal(t, "medium", gjson.GetBytes(second, "reasoning.effort").String())
+}

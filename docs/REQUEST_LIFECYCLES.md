@@ -10,6 +10,10 @@ OpenAI OAuth 模型请求在发送时通知后台额度同步服务：active 账
 
 ## API Key 模型请求
 
+Anthropic 转 Chat Completions 的两条流式路径都会将上游返回的用量汇总为单条末尾 usage 消息，即使客户端未请求或显式关闭 include_usage。上游未给出用量时，只有客户端显式请求才补发。全缓存命中时，缓存读量计入总输入一次。
+
+Antigravity 兼容 Chat Completions 和 Responses 的 SSE 流在开始读取响应体时启动首段等待计时。请求起点仍用于首令牌延迟统计。首段前心跳遵循 `gateway.stream_keepalive_interval`，默认 10 秒，最大间隔 15 秒，设为 0 可关闭。首拍前上游空流允许换号，心跳提交响应后则以流内错误结束。
+
 HTTP 网关在路由和计费前检查 JSON 与 multipart 请求。WebSocket 首帧与后续请求帧共用 JSON 校验。重复或有歧义的控制字段（如 model、reasoning.effort、service_tier）会被拒绝。工具自定义 schema 的属性名不按网关控制字段处理，允许多文件的图片字段仍可重复。
 
 OpenAI 调度的两项账号倍率开关默认关闭。启用 `openai_oauth_scheduling_use_account_rate` 时，OAuth 使用账号倍率，关闭后恢复参考倍率（留空仍按账号倍率）。启用 `openai_scheduling_account_rate_fallback_enabled` 时，API Key 仅在缺少有效探测倍率时回退账号倍率。两者只影响旧调度的低倍率优先和高级调度的成本评分，不修改结算价格。

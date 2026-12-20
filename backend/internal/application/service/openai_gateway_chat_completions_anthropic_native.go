@@ -481,6 +481,8 @@ func (s *OpenAIGatewayService) handleCCStreamingFromNativeAnthropic(
 			return false
 		}
 
+		// A late full cache hit can reduce the billable input count to zero.
+		syncAnthropicResponsesUsage(anthState, usage.ClaudeUsage)
 		responsesEvents := apicompat.AnthropicEventToResponsesEvents(event, anthState)
 		for _, resEvt := range responsesEvents {
 			ccChunks := apicompat.ResponsesEventToChatChunks(&resEvt, ccState)

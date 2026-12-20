@@ -619,6 +619,7 @@ func (s *GatewayService) handleCCStreamingFromAnthropic(
 			if stream.upstreamErrType != "" {
 				break
 			}
+			ccState.IncludeUsage = ccState.IncludeUsage || anthropicChatStreamHasUsage(&event, string(payload))
 			processAnthropicEvent(&event)
 		}
 		if stream.upstreamErrType != "" {

@@ -167,16 +167,14 @@ func (s *AntigravityGatewayService) handleAntigravityCompatStreamWithTiming(
 	if keepaliveTicker != nil {
 		defer keepaliveTicker.Stop()
 	}
-	keepaliveStart := startTime
-	if session.preContentKeepaliveSent {
-		keepaliveStart = streamStart
+	var preContentTimer *time.Timer
+	var preContentCh <-chan time.Time
+	if interval > 0 {
+		// Slow upstream headers must not trigger a ping before the first body event.
+		preContentTimer = time.NewTimer(time.Until(streamStart.Add(interval)))
+		defer preContentTimer.Stop()
+		preContentCh = preContentTimer.C
 	}
-	preContentDelay := time.Until(keepaliveStart.Add(interval))
-	if preContentDelay < 0 {
-		preContentDelay = 0
-	}
-	preContentTimer := time.NewTimer(preContentDelay)
-	defer preContentTimer.Stop()
 	preContentDeadline := streamStart.Add(maxPreContentWait)
 	deadlineDelay := time.Until(preContentDeadline)
 	if deadlineDelay < 0 {
@@ -241,7 +239,7 @@ func (s *AntigravityGatewayService) handleAntigravityCompatStreamWithTiming(
 			if session.hasMeaningfulData() && !writer.Disconnected() {
 				writer.Write([]byte(": ping\n\n"))
 			}
-		case now := <-preContentTimer.C:
+		case now := <-preContentCh:
 			if !session.hasMeaningfulData() && !writer.Disconnected() && !now.Before(preContentDeadline) {
 				return preContentTimeout()
 			}
@@ -314,14 +312,10 @@ func (s *AntigravityGatewayService) startAntigravityCompatScanner(
 }
 
 func (s *AntigravityGatewayService) antigravityCompatPreContentKeepaliveInterval() time.Duration {
-	interval := antigravityCompatPreContentKeepaliveInterval
-	if s.settingService != nil && s.settingService.cfg != nil {
-		configured := time.Duration(s.settingService.cfg.Gateway.StreamKeepaliveInterval) * time.Second
-		if configured > 0 && configured < interval {
-			interval = configured
-		}
+	if s.settingService == nil || s.settingService.cfg == nil {
+		return 0
 	}
-	return interval
+	return min(time.Duration(s.settingService.cfg.Gateway.StreamKeepaliveInterval)*time.Second, antigravityCompatPreContentKeepaliveInterval)
 }
 
 func (s *AntigravityGatewayService) antigravityCompatPreContentMaxWait() time.Duration {
