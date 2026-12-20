@@ -389,6 +389,7 @@ type videoRouteBillingCache struct {
 	hasBalance   bool
 	inflight     map[int64]map[string]float64
 	lastReserved float64
+	releases     int
 }
 
 func (c *videoRouteBillingCache) GetUserBalance(context.Context, int64) (float64, error) {
@@ -427,6 +428,7 @@ func (c *videoRouteBillingCache) ReleaseInflightBalance(_ context.Context, userI
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if userMap := c.inflight[userID]; userMap != nil {
+		c.releases++
 		delete(userMap, requestID)
 	}
 	return nil
@@ -686,6 +688,7 @@ type videoRouteHarness struct {
 }
 
 type videoRouteOptions struct {
+	usageBilling  service.UsageBillingRepository
 	moderationSvc *service.ContentModerationService
 	channelSvc    *service.ChannelService
 }
@@ -755,6 +758,7 @@ func newVideoRouteHarness(t *testing.T, bridgeEnabled bool, groupPlatform string
 	pricingResolver := service.NewModelPricingResolver(opt.channelSvc, billingService)
 	billingRaw := &videoRouteBillingCache{}
 	billingCache := service.NewBillingCacheService(billingRaw, nil, nil, nil, nil, nil, cfg, &videoRouteQuotaRepo{})
+	t.Cleanup(billingCache.Stop)
 	concurrencyRaw := &videoRouteConcurrencyCache{}
 	concurrencyService := service.NewConcurrencyService(concurrencyRaw)
 	deferred := &service.DeferredService{}
@@ -767,7 +771,7 @@ func newVideoRouteHarness(t *testing.T, bridgeEnabled bool, groupPlatform string
 		compositeResolver, nil, nil,
 	)
 	openAIGateway := service.NewOpenAIGatewayService(
-		accountRepo, nil, nil, &videoRouteUserRepo{}, nil, rateRepo, &videoRouteStickyCache{},
+		accountRepo, nil, opt.usageBilling, &videoRouteUserRepo{}, nil, rateRepo, &videoRouteStickyCache{},
 		cfg, nil, concurrencyService, billingService, nil, billingCache, upstream, deferred,
 		nil, nil, pricingResolver, opt.channelSvc, nil, nil, &videoRouteQuotaRepo{},
 	)
