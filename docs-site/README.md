@@ -28,6 +28,8 @@ pnpm --dir docs-site run build    # 输出到 docs-site/.vitepress/dist
 
 构建产物位于 `.vitepress/dist`，按站点根路径提供静态文件。与应用静态资源共用域名时，使用[合并脚本](../tools/assemble-pages.mjs)组装独立输出目录。部署前核对站点域名、网关地址和资源路径。
 
+设置仓库变量 `PAGES_ENABLED=true` 后，main 的站点和前端改动触发 Pages 构建。发布成功后复用 Release 的 frontend-dist。配置 EDGEONE_PROJECT 和 EDGEONE_API_TOKEN 后仅发布事件同步 EdgeOne。拉取请求只做构建验证。
+
 ## 编写约定
 
 - 示例中的网关地址统一写 `https://api.example.com`。读者在侧边栏填入自己的地址后，页面上的这个占位符会被替换。链接后加 `?base_url=https://你的域名` 可以预先填好。来自链接的地址只在当前标签页有效，且只接受不含 shell 特殊字符的 http(s) 地址。
