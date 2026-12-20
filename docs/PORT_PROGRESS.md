@@ -1624,3 +1624,7 @@ Local start `9ef4a3ff1`, upstream range `874e1b337..b0d971761`. The first-parent
 - 已将 sync/dual-upstream-20261218 快进合入本地 main，源码提交 f26b05f8757fc20ff1c9b78003cd3f36d75807bb，基线 c0c7121fcda033db5e46a84cc825c13395de5aa7。未推送、发布或部署。
 - 通过后端常规与全量 unit、隔离 integration、前端 642 文件 4466 项、生产构建、374 条迁移重跑及混合版本回退。详细命令和日志见[验收记录](../diagnostics/dual-upstream-20261218/README.md)。
 - 仍保留独立的能力审查标记。来源关联未清项为 0，不将所有历史适配计为已通过逐项能力验收。国产模型人民币价卡按 N 默认开启，包括未显式配置的旧实例。可用 cn_model_cny_pricing_enabled 关闭，显式渠道价格保留原单位。
+
+### 2026-12-20 双上游合入后的复验
+
+本地 main 从 f26b05f875 继续至 0c0f216cdf。补齐 Compact 回退保护、Claude 图片声明、Codex 指令整理、OAuth 条件写、401 重试次数共享与查询取消隔离、计数错误传播、月度归档边界及可选支付恢复期限。57 条 W 与 973 条 N 已定位，664 条处置记录通过摘要和祖先校验，611 条仍待语义复核。详见[验收记录](../diagnostics/dual-upstream-20261218/README.md)。未推送。

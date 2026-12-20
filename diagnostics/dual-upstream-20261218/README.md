@@ -285,6 +285,25 @@ Windows 工作区使用 Docker Go 1.27.5 和 Node 24。以下命令退出码均�
 
 首轮失败记录保留在本地。unit-115.log 的重复模型冷却已由 e4fd03a442 修复，make-test-backend-136.log 的测试管道关闭由 48355f27a0 修复。账号侧栏与分时显示见 [账号检查](review-account-inspector.md) 和 [分时定价](review-plaza-time.md)。
 
+### OAuth、模型和断连复验
+
+- `7390b662fd` 下 `go test -tags=unit -p 2 -count=1 -v ./...` 退出 0，见 unit-proof-163.log。邮箱身份冲突回归通过，耗时 0.02s。隔离集成测试 `go test -tags=integration ./...` 退出 0，仓储 51.466s，见 integration-full-165.log 及 [OAuth 条件写](oauth-cas-audit.md)。
+- `3a35469ae2` 只调整 401 用例位置。`make test-backend` 退出 0，输出 `0 issues.`，见 make-test-backend-166.log。生产镜像构建输出 `#45 DONE 6.7s`，见 production-build-167.log。
+- `py -3 inventory/verify_acceptance.py` 从本目录执行，使用本地 unit-proof-163.log 和 ffmpeg-160.log。核对 664 条冻结摘要和提交祖先关系，W 57 条共匹配 189 次测试引用，见 [测试索引](inventory/w-regressions.json)。替代用例和后续撤销以脚本映射为准。另见 [模型与视频](w-model-proof.md)。
+- `py -3 inventory/n_test_delta.py` 按当前 HEAD 生成 [N 测试名称差异](n-test-delta.json)。同名不能证明语义一致，异名也可能来自本地表驱动用例或包拆分。该文件仅用于定位后续审查范围。
+
+### 工作区查询、计数、归档和支付
+
+- c4cc74e5c2 的 `go test -tags=unit ./internal/application/service -run 'WorkspaceRouting|OpenAIDispatch|OpenAIOAuthDispatch' -count=3 -v` 通过，0.280s。首个调用和等待者分别取消，剩余请求能得到路由。见 dispatch-169.log。
+- 238ec5c2b3 的 `go test -tags=unit ./internal/application/service ./internal/transport/http/handler -run 'CountTokens|InputTokens' -count=1 -v` 通过，0.102s 和 0.065s。两种入口在取消后均未写响应。见 count-170.log。
+- 38e16f63f8 的 [月度归档](backup-proof.md) 54 项通过。a878e1913a 的 [支付恢复](payment-proof.md) 121 项通过。保留本地已验证迟到款默认恢复，环境变量显式设为 false 才启用 30 分钟限制。
+- 本轮关闭邮箱身份冲突及四笔月度归档修补的独立验收。剩余 611 条 adaptation-under-review 见 RESOLUTIONS.json，一项功能可能涉及多笔提交。OAuth 共享发现已覆盖，临时刷新错误分类仍需专项复核。
+- 15935d3975 的 `go test -tags=unit ./internal/application/service -run "OpenAI401|Unauthorized|AuthRecovery|TokenExpired|OpenAIWS" -count=1 -v` 通过，297 项，15.317s。见 auth-173.log。共享凭证和影子账户共用同一请求内的刷新次数，独立凭证和下一次请求不受影响。
+
+- 0c0f216cdf 的 `go test -tags=unit ./internal/application/service -run "WSFallbackShares401Budget|WSRefreshPrincipalChange|WSDial401" -count=1 -v` 通过，0.135s。两次 WebSocket 握手和一次 HTTP 发送均返回 401，模拟颁发方只收到一次刷新，见 ws-174.log。
+
+- a878e1913a 的 `make test-backend` 返回 0，lint 输出 `0 issues.`。全量 `go test -tags=unit ./...` 返回 0，service 323.642s、routes 8.050s，见 make-test-backend-171.log 和 unit-172.log。之后 401 改动仅执行上述专项。
+
 ## 8. 最终验收清单
 
 勾选项已在相应源码检查点验证。日志记录工作目录、精确源码 SHA、命令、退出码、关键输出和环境。失败首次记录必须保留，基线存在的失败另列影响范围，不能记为 PASS。
@@ -306,4 +325,4 @@ Windows 宿主无 Go 时使用仓库 Docker 流程及 Go 1.27.5。不要把本�
 
 ## 9. 交付
 
-集成分支 sync/dual-upstream-20261218 已快进合入本地 main，源码提交 f26b05f875。未推送、部署或发布。来源已全部定位，逐条语义验收仍有未闭合项，见 [差异边界](review-finish.md) 和 [进度](PROGRESS.md)。
+集成分支 sync/dual-upstream-20261218 已快进合入本地 main，合入点 f26b05f875，后续修补直接提交到本地 main。未推送、部署或发布。来源已全部定位，逐条语义验收仍有未闭合项，见 [差异边界](review-finish.md) 和 [进度](PROGRESS.md)。

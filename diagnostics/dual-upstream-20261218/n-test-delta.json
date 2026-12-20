@@ -1,0 +1,1101 @@
+{
+  "backend/internal/application/accounts/account_header_override_vars_test.go": [
+    "TestApplyHeaderOverridesWithContextExpandsVariables",
+    "TestApplyHeaderOverridesVariableHeadersDroppedWithoutIdentity",
+    "TestApplyHeaderOverridesVariablesOnlyForAPIKeyAccounts",
+    "TestApplyHeaderOverridesUnresolvedVariableDropsHeader",
+    "TestHeaderOverrideTemplateValidation",
+    "TestHeaderOverrideValueIgnoresVariableTemplates",
+    "TestHeaderOverrideReportedIdentitySeparatesUsers",
+    "TestHeaderOverrideGroupIDFollowsGroupFallback"
+  ],
+  "backend/internal/application/accounts/account_test_anthropic_probe_test.go": [
+    "TestOfficialAnthropicAPIKeyProbeSelection"
+  ],
+  "backend/internal/application/accounts/account_test_http_base_url_test.go": [
+    "TestAccountTestServiceConfiguredHTTPBaseURL"
+  ],
+  "backend/internal/application/accounts/account_test_service_payload_test.go": [
+    "TestCreateTestPayload_Temperature",
+    "TestBuildBedrockTestPayload_Temperature"
+  ],
+  "backend/internal/application/accounts/account_test_service_typesafe_test.go": [
+    "TestTypeSafeAccountTestAppliesAccountModelMapping"
+  ],
+  "backend/internal/application/accounts/account_usage_seven_day_window_stats_test.go": [
+    "TestAddSevenDayWindowStatsCachesPerWindowStart",
+    "TestAddSevenDayWindowStatsSkipsUnknownOrExpiredWindow"
+  ],
+  "backend/internal/application/accounts/upstream_billing_batch_e_test.go": [
+    "TestAnthropicSpeedServiceTierEligibility",
+    "TestParseGatewayRequestReadsAnthropicSpeed",
+    "TestAttachAnthropicSpeedServiceTier",
+    "TestOpenAIGroupForcedUltrafastRewritesBodyAndWSFrame"
+  ],
+  "backend/internal/application/accounts/upstream_billing_capabilities_test.go": [
+    "TestChannelServiceTierMultiplierOverride",
+    "TestOpenAICacheCreationTTLCost",
+    "TestIntervalPricingKeepsChannelTierMultipliers",
+    "TestResponsesUsageKeepsCacheWriteTTLSplit",
+    "TestOpenAIUsagePricingAtContext"
+  ],
+  "backend/internal/application/accounts/upstream_billing_group_sync_test.go": [
+    "TestUpstreamBillingProbeGroupSyncRequestsAndCarriesGroupText",
+    "TestUpstreamBillingGroupInfoDropsUnstorableText",
+    "TestUpstreamBillingGroupSyncRequiresProbe"
+  ],
+  "backend/internal/application/accounts/upstream_models_cline_test.go": [
+    "TestAppendClineRecommendedModelsOnlyForOfficialCline",
+    "TestClineRecommendedModelCatalogFallback"
+  ],
+  "backend/internal/application/accounts/upstream_sync_20261127_test.go": [
+    "TestAccountUsageService_AttachesUpstreamErrors"
+  ],
+  "backend/internal/application/accounttransport/upstream_sync_20261207_test.go": [
+    "TestUpstreamSyncOllamaHostClampCoversAllModels",
+    "TestUpstreamSyncOllamaChatCompletionBudgetClamp"
+  ],
+  "backend/internal/application/admin/admin_api_key_resource_policy_test.go": [
+    "TestAdminAPIKeyResourcePolicyLifecycle",
+    "TestLegacyAdminAPIKeyRejectsResourceRestrictions"
+  ],
+  "backend/internal/application/admin/admin_api_keys_test.go": [
+    "TestAdminAPIKeyFullAccessRequiresConfirmation"
+  ],
+  "backend/internal/application/admin/admin_group_manifest_test.go": [
+    "TestPinnedManifestValidation"
+  ],
+  "backend/internal/application/admin/admin_service_group_rate_test.go": [
+    "TestUpdateUserRatesPropagatesFailureBeforeInvalidation"
+  ],
+  "backend/internal/application/admin/openai_quota_auto_reset_config_test.go": [
+    "TestAutoResetPartialPatchCannotDisableFinalCondition",
+    "TestUpdateAccountExtraAutoResetAcceptsLegacyNullExtra"
+  ],
+  "backend/internal/application/admin/upstream_sync_20261127_test.go": [
+    "TestAdminProxy_AttachProxyLatencySetsCheckedAt"
+  ],
+  "backend/internal/application/affiliate/affiliate_withdraw_test.go": [
+    "TestAffiliateServiceAdminWithdrawQuotaValidation"
+  ],
+  "backend/internal/application/backup/backup_monthly_archive_test.go": [
+    "TestValidateBackupRetentionMonthlyArchive",
+    "TestMonthlyArchiveDatesClampsToMonthEnd",
+    "TestBackupServiceMarkMonthlyArchiveUsesDurableCheckpoint",
+    "TestBackupServiceCleanupKeepsSeparateArchivePool",
+    "TestTrimBackupRecordsKeepsArchives",
+    "TestBackupServiceMarkMonthlyArchiveCatchesUpPreviousMonthEnd",
+    "TestTrimBackupRecordsKeepsNewestWhenArchivesFillLimit",
+    "TestUpdateScheduleEnablingArchiveSkipsEarlierDates"
+  ],
+  "backend/internal/application/billing/balance_notify_identity_test.go": [
+    "TestBalanceLowCommittedIdentityAllowsAnotherCrossing"
+  ],
+  "backend/internal/application/billing/balance_notify_transition_test.go": [
+    "TestResolveBalanceTransitionUsesCommittedQuantizedDeduction",
+    "TestCommittedThresholdCrossingAfterRecharge"
+  ],
+  "backend/internal/application/billing/billing_cn_official_pricing_test.go": [
+    "TestCNOfficialFallbackPricing",
+    "TestMiniMaxM3OfficialTiers",
+    "TestDeepSeekPeakSkipsConfiguredHolidays",
+    "TestKimiK3OneHourCacheWriteRate",
+    "TestLegacyMarginalLongContextDoesNotStackCatalogLadder"
+  ],
+  "backend/internal/application/billing/billing_inflight_estimate_test.go": [
+    "TestInflightEstimateTokenUsesModelPriceAndLimits",
+    "TestInflightEstimateSkipsFreeAndUnmeteredAndReportsUnpriced",
+    "TestInflightEstimateBillingModelCandidates",
+    "TestInflightEstimateImageVideoAndSearch",
+    "TestReserveInflightAmountAppliesCap"
+  ],
+  "backend/internal/application/billing/billing_inflight_reservation_test.go": [
+    "TestReserveInflightBalanceDisabledByDefault",
+    "TestReserveInflightBalanceRejectsOverdraftAndReleasesOnce",
+    "TestReserveInflightBalanceCapacityAndFailOpen",
+    "TestReserveInflightBalanceSkipsSubscriptionMode",
+    "TestReserveInflightBalanceConcurrent"
+  ],
+  "backend/internal/application/billing/gemini_neon_pricing_test.go": [
+    "TestDefaultPricingIncludesGeminiNeonOfficialRates"
+  ],
+  "backend/internal/application/billing/gemini_standard_pricing_test.go": [
+    "TestDefaultCatalogGeminiFlashCardsUseStandardRates"
+  ],
+  "backend/internal/application/billing/gpt62_models_test.go": [
+    "TestGPT62OfficialPricingSourcesAndContextBoundary"
+  ],
+  "backend/internal/application/billing/gpt63_models_test.go": [
+    "TestGPT63OfficialPricesAcrossSourcesAndContextBoundary"
+  ],
+  "backend/internal/application/billing/ollama_model_pricing_test.go": [
+    "TestOllamaDefaultCatalogHasIdentifiedPositivePricing"
+  ],
+  "backend/internal/application/billing/pricing_service_corrections_test.go": [
+    "TestPricingService_CorrectsDefaultGeminiPromoCardsToStandardRates",
+    "TestPricingService_DoesNotChangeGeminiCardsOutsideDefaultFeed",
+    "TestPricingService_CorrectsGeminiBaseCardWithoutPriorityFields",
+    "TestPricingRefreshLimitPreservesWorkingCatalog"
+  ],
+  "backend/internal/application/cluster/cluster_release_service_test.go": [
+    "TestClusterReleaseService_AbsentUpdater"
+  ],
+  "backend/internal/application/content/content_moderation_engine_profiles_test.go": [
+    "TestContentModerationEngineProfilesKeepBothEnginesAndSwitch",
+    "TestContentModerationLegacyFlatConfigStaysActiveProfile",
+    "TestContentModerationEngineConfigsRejectUnknownEngine",
+    "TestContentModerationEngineMetaCountsSkippedImages"
+  ],
+  "backend/internal/application/content/content_moderation_image_safety_test.go": [
+    "TestImageSafetyRefusalCode"
+  ],
+  "backend/internal/application/content/content_moderation_lazy_queue_test.go": [
+    "TestContentModerationService_LazyQueueStartsEmptyAndPreservesFIFOOnGrow",
+    "TestContentModerationService_LazyQueueRespectsConfiguredCap"
+  ],
+  "backend/internal/application/content/content_moderation_typesafe_test.go": [
+    "TestContentModerationEngineDefaultsToOpenAI",
+    "TestCallTypeSafeModerationMapsNoulScores",
+    "TestCallTypeSafeModerationRejectsInvalidOrMissingInput",
+    "TestUpdateContentModerationConfigRejectsUnknownEngine"
+  ],
+  "backend/internal/application/gateway/account_runtime_state_cleaner_test.go": [
+    "TestDeleteAccountRuntimeStatePurgesAllOwnedState"
+  ],
+  "backend/internal/application/gateway/anthropic_chat_stream_usage_test.go": [
+    "TestAnthropicChatStreamAuthoritativeUsage"
+  ],
+  "backend/internal/application/gateway/anthropic_long_context_aliases_test.go": [
+    "TestGetAvailableModelsAnthropicLongContextAliases",
+    "TestAddAnthropicLongContextAliasesIgnoresOtherPlatformsAndMissingSnapshots"
+  ],
+  "backend/internal/application/gateway/composite_pool_selection_test.go": [
+    "TestCompositePoolKeepsPriorityAndCrossPlatformFailover"
+  ],
+  "backend/internal/application/gateway/dependencies_test.go": [
+    "TestGatewayConstructorsPreserveTypedNilCollaborators"
+  ],
+  "backend/internal/application/gateway/gateway_count_tokens_raw_headers_test.go": [
+    "TestCountTokensPassthroughSendsOneContentTypeAndVersion",
+    "TestBuildClaudeMimicDebugLineReadsRawCasedHeaders"
+  ],
+  "backend/internal/application/gateway/gateway_group_isolation_test.go": [
+    "TestMatchesSchedulingGroup"
+  ],
+  "backend/internal/application/gateway/gateway_multiplatform_test.go": [
+    "TestGatewayService_ResolveClaudeCodeRoutingGroupID"
+  ],
+  "backend/internal/application/gateway/gateway_scheduling_limits_test.go": [
+    "TestGatewayCandidatePageChecksBothLimits",
+    "TestFilterSchedulingAccountsKeepsOriginalOrderAndSource"
+  ],
+  "backend/internal/application/gateway/gateway_scheduling_load_test.go": [
+    "TestGatewayLoadSelectionRetriesWithoutReusingExcludedStickyOrBusySlots"
+  ],
+  "backend/internal/application/gateway/gateway_scheduling_order_test.go": [
+    "TestLoadAttemptsPreserveLayeredOrder",
+    "TestLoadAttemptsRecheckExpiredResetWindows",
+    "TestGatewayLoadSelectionWaitKeepsSaturatedCandidates",
+    "TestGatewayLoadSelectionReleasesRejectedRetryBeforeBinding",
+    "TestLoadAttemptsShuffledSnapshots"
+  ],
+  "backend/internal/application/gateway/gateway_systemone_test.go": [
+    "TestForwardSystemOneAppliesAccountModelMapping"
+  ],
+  "backend/internal/application/gateway/gateway_tool_rewrite_stream_test.go": [
+    "TestToolNameStreamRestorer_AnthropicSplitDeltas",
+    "TestToolNameStreamRestorer_AnthropicInputJSONDeltaSplit",
+    "TestToolNameStreamRestorer_ChatAndResponsesBridges"
+  ],
+  "backend/internal/application/gateway/gpt62_models_test.go": [
+    "TestGPT62ChatForwardingStreamsAndReasoning",
+    "TestGPT62ResponsesShapeOnChatURLPreservesReasoningPrefix",
+    "TestGPT62AnthropicForwardingReasoningAndActualTier"
+  ],
+  "backend/internal/application/gateway/gpt63_models_test.go": [
+    "TestGPT63DoesNotAdvertiseUltrafast"
+  ],
+  "backend/internal/application/gateway/grok_search_surcharge_test.go": [
+    "TestAddGrokSearchSurchargeIsAdditive"
+  ],
+  "backend/internal/application/gateway/openai_account_scheduler_test.go": [
+    "TestOpenAIGatewayService_SelectAccountWithScheduler_SkipsFailingAccountOnSharedProxy"
+  ],
+  "backend/internal/application/gateway/openai_capacity_shed_test.go": [
+    "TestOpenAIPassthroughOverloadRejectionFormats",
+    "TestOpenAIFlatOverloadPreservesOnlyRetryHintsUntilProjection"
+  ],
+  "backend/internal/application/gateway/openai_chat_stream_idle_test.go": [
+    "TestRawChatIdleSlowDownstreamKeepsFinalUsage",
+    "TestChatIdleStalledUpstream"
+  ],
+  "backend/internal/application/gateway/openai_codex_additional_tools_test.go": [
+    "TestFilterCodexInput_AdditionalToolsDeclarationID",
+    "TestFilterCodexInput_AdditionalToolsUUID",
+    "TestOpenAIResponsesCompatibility_AdditionalToolsUUID",
+    "TestOpenAIGatewayService_OAuthAdditionalToolsDeclarationID"
+  ],
+  "backend/internal/application/gateway/openai_codex_developer_prefix_test.go": [
+    "TestCacheableDeveloperPrefixSeparatesImageInput",
+    "TestCacheableDeveloperPrefixChatBridge",
+    "TestCacheableDeveloperPrefixKeepsConfigurationOrderAndContinuation"
+  ],
+  "backend/internal/application/gateway/openai_codex_models_fallback_test.go": [
+    "TestBuildLocalCodexModelsFallbackManifestAllowlistStaysWithinServableModels",
+    "TestBuildLocalCodexModelsFallbackManifestWildcardMappingExpandsConcreteAllowlist",
+    "TestBuildLocalCodexModelsFallbackManifestWildcardMappingWithoutAllowlistIsEmpty",
+    "TestBuildLocalCodexModelsFallbackManifestGPT63Capabilities"
+  ],
+  "backend/internal/application/gateway/openai_codex_models_mapping_test.go": [
+    "TestCodexPassthroughModelFilterRetainsSourceNamesAndSharedManifest",
+    "TestAdjustAPIKeyCodexManifestAdvertisesSearchToolOnlyForChatBridge",
+    "TestAdjustAPIKeyCodexManifestSkipsSearchToolForImageModels"
+  ],
+  "backend/internal/application/gateway/openai_codex_models_metadata_test.go": [
+    "TestGPT63CodexMetadataProjection"
+  ],
+  "backend/internal/application/gateway/openai_codex_probe_budget_test.go": [
+    "TestCodexProbeBudgetCapacityAndCancellation",
+    "TestCodexProbeBudgetRateLimitAndGradualRecovery",
+    "TestCodexProbeEventRateLimit",
+    "TestCodexProbeBudgetSharedByGatewayInstances"
+  ],
+  "backend/internal/application/gateway/openai_codex_version_consistency_test.go": [
+    "TestCodexVersionFloorOnlyForSyncedValue"
+  ],
+  "backend/internal/application/gateway/openai_compact_fallback_model_test.go": [
+    "TestResolveOpenAICompactFallbackModelHonorsAccountPlatformBoundary",
+    "TestResolveOpenAICompactFallbackModelKeepsExplicitCompactMapping",
+    "TestPrepareOpenAICompactFallbackRetryIsExplicitAndBounded"
+  ],
+  "backend/internal/application/gateway/openai_compact_retry_test.go": [
+    "TestCompactFallbackForwardPlatformAndStatus",
+    "TestCompactFallbackNeverInferredFromResponseInput",
+    "TestCompactFallbackNativeAndPassthrough"
+  ],
+  "backend/internal/application/gateway/openai_compact_sse_keepalive_restart_test.go": [
+    "TestOpenAIStartupSSEKeepalive_AccumulatesBytesAcrossFailoverRestarts"
+  ],
+  "backend/internal/application/gateway/openai_compat_model_test.go": [
+    "TestForwardAsAnthropic_UpstreamRequestDrainsAfterDispatch"
+  ],
+  "backend/internal/application/gateway/openai_content_session_seed_test.go": [
+    "TestDeriveOpenAIContentSessionSeed_ResponsesAPI_StopsAfterSeedIsComplete"
+  ],
+  "backend/internal/application/gateway/openai_first_output_timeout_test.go": [
+    "TestOpenAIFirstOutputStageCreateFailurePreservesBoundedBuffer",
+    "TestOpenAINativeFirstOutputWithUnavailableTempDir"
+  ],
+  "backend/internal/application/gateway/openai_gateway_chat_completions_test.go": [
+    "TestForwardAsChatCompletions_UpstreamRequestDrainsAfterDispatch"
+  ],
+  "backend/internal/application/gateway/openai_gateway_gemini_chat_history_test.go": [
+    "TestGeminiStudioChatHistoryKeepsSignedParallelBatches"
+  ],
+  "backend/internal/application/gateway/openai_gateway_grok_search_billing_test.go": [
+    "TestForwardGrokResponses_PropagatesSearchCountFromJSON",
+    "TestForwardGrokResponses_PropagatesSearchCountFromSSE",
+    "TestCountGrokNativeSearchCallsFromJSON_MessagesStyleBody"
+  ],
+  "backend/internal/application/gateway/openai_gateway_grok_server_side_search_test.go": [
+    "TestGrokServerSideSearchCustomToolCallIsNotAClientToolCall",
+    "TestGrokServerSideSearchCountsEveryPrefixAndKeepsClientTools",
+    "TestServerSideSearchRuleAppliesOnlyToGrokAccounts"
+  ],
+  "backend/internal/application/gateway/openai_gateway_kimi_dynamic_tools_test.go": [
+    "TestKimiChatDynamicToolsAcrossProtocols"
+  ],
+  "backend/internal/application/gateway/openai_gateway_messages_failed_response_test.go": [
+    "TestAnthropicBridgeInterruptionAfterContent"
+  ],
+  "backend/internal/application/gateway/openai_gateway_record_usage_test.go": [
+    "TestRecordUsageDefaultsDoNotLeakBetweenRequests"
+  ],
+  "backend/internal/application/gateway/openai_gateway_request_timeout_test.go": [
+    "TestShouldFailoverOpenAIUpstreamResponse_RequestTimeout",
+    "TestOpenAIRequestTimeout_CustomErrorCodesStillTakePrecedence"
+  ],
+  "backend/internal/application/gateway/openai_gateway_service_hotpath_test.go": [
+    "TestOpenAIRequestView_FieldsDoNotAliasBody"
+  ],
+  "backend/internal/application/gateway/openai_generated_image_proxy_test.go": [
+    "TestOpenAIGeneratedImageRejectsPrivateURLBeforeMapping"
+  ],
+  "backend/internal/application/gateway/openai_gpt63_sync_test.go": [
+    "TestGPT63ConfigurationUpdatesAndMixedCatalog",
+    "TestGPT63EscapedAndAliasedConfigurationUpdates",
+    "TestGPT63ModelSpellingAndLegacyMax"
+  ],
+  "backend/internal/application/gateway/openai_images_balance_test.go": [
+    "TestForwardOpenAIImagesAPIKeyInsufficientBalanceFailsOverWithImageCooldown"
+  ],
+  "backend/internal/application/gateway/openai_images_test.go": [
+    "TestOpenAIGatewayServiceForwardImages_APIKeyRequestTimeoutReturnsFailoverBeforeWrite"
+  ],
+  "backend/internal/application/gateway/openai_oauth_dispatch_test.go": [
+    "TestOpenAIOAuthDispatchCancellation",
+    "TestOpenAIOAuthDispatchKeepsAcceptedRequestAlive",
+    "TestOpenAIOAuthDispatchAfter401",
+    "TestOpenAIOAuthDispatchWSLargeDialogueIsNotActivityLabelInference",
+    "TestOpenAIOAuthDispatchExpiredIsDistinctFromTransportTimeout",
+    "TestOpenAIOAuthDispatchCountTokensIssuerFailure",
+    "TestOpenAIOAuthDispatchTemporaryRefreshFailureIsNotRevocation"
+  ],
+  "backend/internal/application/gateway/openai_oauth_passthrough_test.go": [
+    "TestOpenAIGatewayService_OAuthPassthrough_UpstreamRequestDrainsAfterDispatch",
+    "TestOpenAIGatewayService_OAuthLegacy_UpstreamRequestDrainsAfterDispatch"
+  ],
+  "backend/internal/application/gateway/openai_oauth_principal_test.go": [
+    "TestOpenAITokenProviderDesktopCachedPrincipal",
+    "TestOpenAITokenProviderDesktopReauthorizationDuringRefreshLock",
+    "TestOpenAITokenProviderDesktopVersionlessChangeOnCacheMiss",
+    "TestOpenAIOAuthDesktopPrincipalUsesImportedUserClaim"
+  ],
+  "backend/internal/application/gateway/openai_oauth_ws_completion_test.go": [
+    "TestOpenAIOAuthPrewarmRequiresCompletedParent",
+    "TestOpenAIOAuthWSOnlyFinalResponseCanBind",
+    "TestOpenAIOAuthWSFailedTurnClearsInferredParent"
+  ],
+  "backend/internal/application/gateway/openai_passthrough_model_filter_test.go": [
+    "TestOpenAIPassthroughModelFilterEligibility",
+    "TestOpenAIPassthroughModelFilterMixedPoolSelection",
+    "TestOpenAIPassthroughModelFilterPreservesForwardBody",
+    "TestOpenAIPassthroughModelFilterGroupCatalog"
+  ],
+  "backend/internal/application/gateway/openai_pinned_models_test.go": [
+    "TestPinnedOpenAIModelsSources"
+  ],
+  "backend/internal/application/gateway/openai_reasoning_effort_policy_test.go": [
+    "TestApplyOpenAIReasoningEffortPolicyOverLimitDeny",
+    "TestApplyOpenAIReasoningEffortPolicyModelScopedMappings"
+  ],
+  "backend/internal/application/gateway/openai_request_timezone_test.go": [
+    "TestNormalizeOpenAIRequestTimezoneForRequestMatchesLegacyWalk"
+  ],
+  "backend/internal/application/gateway/openai_requested_reasoning_effort_test.go": [
+    "TestRequestedReasoningEffortFromBody",
+    "TestApplyOpenAIWSReasoningEffortPolicyReportsRequestedOnRewrite",
+    "TestRequestedReasoningEffortForUsageStoresOnlyDifferences",
+    "TestRequestedReasoningEffortContextRoundTrip",
+    "TestPendingRequestedReasoningEffortReportedOnlyAfterPolicyRewrite"
+  ],
+  "backend/internal/application/gateway/openai_responses_plain_delta_test.go": [
+    "TestOpenAIResponsesPlainOutputTextDelta"
+  ],
+  "backend/internal/application/gateway/openai_service_tier_billing_test.go": [
+    "TestResolveOpenAIServiceTierBillingCustomRelayOptIn",
+    "TestOpenAIServiceTierEndpointValidation",
+    "TestGPT63CodexSubscriptionBillingIsOptIn",
+    "TestOpenAITierSettlementPriceAndAudit",
+    "TestOpenAITierBillingUsesPostPolicyTier"
+  ],
+  "backend/internal/application/gateway/openai_stream_read_flush_test.go": [
+    "TestStreamRawChatCompletions_CoalescesFlushesWithinOneUpstreamRead",
+    "TestStreamRawChatCompletions_FlushesBeforeWaitingForUpstream"
+  ],
+  "backend/internal/application/gateway/openai_stream_rule_test.go": [
+    "TestStreamRuleStatusAndScope",
+    "TestStreamRuleReaders",
+    "TestStreamRuleBuiltInStatus",
+    "TestStreamRuleCompatibilityBridges"
+  ],
+  "backend/internal/application/gateway/openai_upstream_batch_a_test.go": [
+    "TestMappedResponseModelPreservesOtherData",
+    "TestOpenAIPassthroughFinishesAtTerminalEventWithoutEOF"
+  ],
+  "backend/internal/application/gateway/openai_workspace_ip_test.go": [
+    "TestOpenAIOAuthWorkspaceIPStreamBoundary",
+    "TestOpenAIOAuthWorkspaceIPPassthroughWebSocket",
+    "TestOpenAIOAuthWorkspaceIPStopsRecovery",
+    "TestOpenAIOAuthWorkspaceIPRequiresStructuredEvidence"
+  ],
+  "backend/internal/application/gateway/openai_ws_forwarder_client_cancel_test.go": [
+    "TestForwardOpenAIWSV2_ClientCancellationDrainsWithoutSyntheticFailure",
+    "TestForwardOpenAIWSV2_ClientCancellationBeforeTerminalReturnsClientDisconnect",
+    "TestForwardOpenAIWSV2_ClientCancellationDuringInFlightReadDrainsUsage",
+    "TestForwardOpenAIWSV2_ClientCancellationDuringPreOutputReadIgnoresFirstOutputDeadline",
+    "TestForwardOpenAIWSV2_ClientCancellationSettlesDrainedFailedEvent"
+  ],
+  "backend/internal/application/gateway/openai_ws_forwarder_ingress_session_test.go": [
+    "TestOpenAIGatewayService_ProxyResponsesWebSocketFromClient_RejectsDuplicatePrevIDBeforeRecovery"
+  ],
+  "backend/internal/application/gateway/openai_ws_http_bridge_history_test.go": [
+    "TestOpenAIWSBridgeHistoryBudgetAcrossConnections",
+    "TestOpenAIWSBridgeReplayCollectorRejectsTruncatedHistory"
+  ],
+  "backend/internal/application/gateway/risk_control_allowlist_test.go": [
+    "TestCyberPolicyLogOnly_UsesCachedRuntime"
+  ],
+  "backend/internal/application/gateway/scheduler_snapshot_hydration_test.go": [
+    "TestSimpleModeGroupIsolationReleasesSlotAfterMembershipChanges"
+  ],
+  "backend/internal/application/gateway/upstream_model_tier_test.go": [
+    "TestGeminiThinkingTierSuffixNormalizationAndAudit"
+  ],
+  "backend/internal/application/gateway/upstream_sync_20261027_test.go": [
+    "TestGPT61And62ChatOnlyToolGateUsesMappedModel"
+  ],
+  "backend/internal/application/gateway/upstream_sync_20261116_test.go": [
+    "TestSyncAnthropicCompatibilityResponseModelObservation",
+    "TestSyncOpenAINativeCompatibilityResponseModelObservation"
+  ],
+  "backend/internal/application/gateway/upstream_sync_20261127_test.go": [
+    "TestGatewayService_BindStickySessionUnlessRebound"
+  ],
+  "backend/internal/application/gateway/upstream_sync_20261207_test.go": [
+    "TestUpstreamSyncLongCapacityHintPreservesPoolBudget",
+    "TestUpstreamSyncReasoningOnlyTerminalFailsBeforeOutput",
+    "TestUpstreamSyncCircuitIsolatesAccountsOnSharedProxy",
+    "TestUpstreamSyncDiagnosisCacheBoundsAndCopiesState",
+    "TestUpstreamSyncRecoveryUsesEarliestFullyRecoveredAccount",
+    "TestUpstreamSyncOllamaPricingRejectsUnknownBeforeTransport"
+  ],
+  "backend/internal/application/gateway/vertex_locations_test.go": [
+    "TestLegacyGeminiMarginalLongContextIsOptIn"
+  ],
+  "backend/internal/application/identity/api_key_auth_cache_version_test.go": [
+    "TestPinnedManifestAuthSnapshotRoundTrip"
+  ],
+  "backend/internal/application/identity/api_key_service_cache_test.go": [
+    "TestAuthLateLookupCannotRefillAfterPriceChange"
+  ],
+  "backend/internal/application/identity/user_restrict_public_groups_test.go": [
+    "TestCanBindGroupRestrictPublicGroups",
+    "TestGetUserGroupVisibilityReportsRestriction",
+    "TestAPIKeyAuthSnapshotKeepsRestrictPublicGroups"
+  ],
+  "backend/internal/application/openaiws/openai_ws_context_window_boundary_test.go": [
+    "TestNormalizeOpenAIWSContextWindowBoundary"
+  ],
+  "backend/internal/application/openaiws/openai_ws_forwarder_client_cancel_test.go": [
+    "TestOpenAIWSDetachedReadContextBoundsDrainFromCancellation"
+  ],
+  "backend/internal/application/protocol/gemini_subsecond_retry_test.go": [
+    "TestGeminiSubsecondRetryHintRoundsUp"
+  ],
+  "backend/internal/application/protocol/nonstream_client_disconnect_test.go": [
+    "TestNonStreamDisconnectDrainOptInAndDeadline",
+    "TestNonStreamDisconnectDrainStopsWhenHandlerFinishes",
+    "TestNonStreamDisconnectDrainTransportChild"
+  ],
+  "backend/internal/application/protocol/openai_authenticated_error_test.go": [
+    "TestOpenAIAuthErrorCarriesOnlyKnownFields",
+    "TestOpenAIAuthRetryAfterValidation"
+  ],
+  "backend/internal/application/routing/channel_plaza_models_test.go": [
+    "TestListPlazaGroups_SharedChannelIsolatesModelsByGroupAccountSupport",
+    "TestListPlazaGroups_OAuthSyncedSnapshotFiltersUnsupportedChannelModels",
+    "TestListPlazaGroups_RespectsGroupAllowlistAndChannelAliasMapping",
+    "TestListPlazaGroups_DeepSeekOfficialPeakTimePricingAndChannelTimePricingPreserved"
+  ],
+  "backend/internal/application/routing/channel_plaza_test.go": [
+    "TestListPlazaGroups_SnapshotCacheAndSingleflight"
+  ],
+  "backend/internal/application/routing/upstream_sync_20261127_test.go": [
+    "TestChannel_IsResponseModelExposed"
+  ],
+  "backend/internal/application/scheduler/ratelimit_bedrock_test.go": [
+    "TestBedrockThrottlingWithoutModelFallsBackToAccountCooldown"
+  ],
+  "backend/internal/application/scheduler/ratelimit_cn_cooldown_test.go": [
+    "TestCodingPlan429CooldownFromUpstreamError"
+  ],
+  "backend/internal/application/scheduler/ratelimit_cn_frequency_test.go": [
+    "TestCodingPlanFrequency429ClassificationAndQuotaGuard"
+  ],
+  "backend/internal/application/scheduler/ratelimit_cn_zhipu_quota_reset_test.go": [
+    "TestParseZhipuQuotaResetTime",
+    "TestCooldownZhipuCodingPlanToStatedReset"
+  ],
+  "backend/internal/application/scheduler/ratelimit_rollover_weekly_usage_test.go": [
+    "TestRolloverPassiveUsageClears"
+  ],
+  "backend/internal/application/scheduler/ratelimit_service_401_test.go": [
+    "TestOpenAIWorkspaceIPDenialNeverDeletesOrDisablesCredentials"
+  ],
+  "backend/internal/application/scheduler/ratelimit_service_ollama_429_test.go": [
+    "TestHandleOllamaCloudUsage429"
+  ],
+  "backend/internal/application/scheduler/scheduler_snapshot_transient_expiry_test.go": [
+    "TestSchedulerSnapshotRecoversTransientCooldownWithoutIntervalRebuild"
+  ],
+  "backend/internal/application/service/compat_client_error_test.go": [
+    "TestMapCompatClientError"
+  ],
+  "backend/internal/application/service/composite_platform_thinking_test.go": [
+    "TestCompositeRewriteToOpus55SendsEnabledThinkingAsAdaptive",
+    "TestCompositeRewriteToSonnet55SendsDisabledThinkingAsBetweenTools",
+    "TestDirectOpus55RequestWithEnabledThinkingIsStillRejected"
+  ],
+  "backend/internal/application/service/gpt62_models_test.go": [
+    "TestGPT62DiscoveryAndAliases",
+    "TestGPT62UltrafastPromotionPacificBoundaryAndOverrides",
+    "TestGPT62UltrafastPromotionWithoutResolver"
+  ],
+  "backend/internal/application/service/model_routed_providers_test.go": [
+    "TestCommandCodeDefaultProtocolRouting",
+    "TestCommandCodeAccountRulesOverrideDefaults",
+    "TestClineOnlyRoutesChatCompletions",
+    "TestModelRoutedProvidersKeepExistingOwners"
+  ],
+  "backend/internal/application/service/oauth_refresh_rotation_test.go": [
+    "TestRefreshIfNeeded_OpenAIEnrichmentTimeoutKeepsRotatedCredentials"
+  ],
+  "backend/internal/application/service/ratelimit_bedrock_test.go": [
+    "TestBedrockUpstreamErrors_AccountBlockedDisablesAndFailsOver",
+    "TestBedrockUpstreamErrors_UseCaseMissingDisablesAndFailsOver",
+    "TestBedrockUpstreamErrors_TempUnschedRuleOverridesAccountLevelDefaults",
+    "TestBedrockUpstreamErrors_ThrottlingCoolsOnlyRequestedModel",
+    "TestBedrockUpstreamErrors_DailyTokenRuleTakesPrecedenceOverThrottlingCooldown",
+    "TestBedrockUpstreamErrors_ContentFilterReturnsRequestErrorWithoutFailover",
+    "TestBedrockUpstreamErrors_ServerErrorsStillFailOverWithoutPenalty",
+    "TestBedrockUpstreamErrors_OtherValidationErrorsReturnToClient",
+    "TestForwardBedrockStreamInterruptionKeepsObservedUsage",
+    "TestBedrockUpstreamErrors_AccountBlockedMatchesWholeMessageOnly",
+    "TestBedrockUpstreamErrors_EchoedRequestContentDoesNotDisableAccount",
+    "TestBedrockUpstreamErrors_ChannelMappedModelCoolsSchedulingKey",
+    "TestBedrockUpstreamErrors_ThrottlingCooldownDisabledWritesNothing",
+    "TestBedrockUpstreamErrors_ContentFilterOnlyForRewrittenServerErrors"
+  ],
+  "backend/internal/application/service/ratelimit_coding_plan_test.go": [
+    "TestZhipuPlatformOverload1305UsesShort429Cooldown"
+  ],
+  "backend/internal/application/service/ratelimit_rollover_weekly_usage_test.go": [
+    "TestUpdateSessionWindow_RolloverKeepsCurrentWeeklyReadings"
+  ],
+  "backend/internal/application/service/reasoning_effort_billing_test.go": [
+    "TestReasoningEffortBillingMultiplier",
+    "TestValidateReasoningEffortMultipliers",
+    "TestChannelModelPricingCloneCopiesReasoningMultipliers",
+    "TestIntervalPricingKeepsReasoningMultipliers",
+    "TestCalculateCostUnified_ChannelPricingAppliesReasoningEffortMultiplier"
+  ],
+  "backend/internal/application/service/risk_control_allowlist_test.go": [
+    "TestRecordCyberPolicyEvent_TrustedUserKeepsAuditWithoutPenalty",
+    "TestContentModerationCheck_TrustedUserKeywordHitIsAuditedButAllowed"
+  ],
+  "backend/internal/application/service/rpm_override_group_repro_test.go": [
+    "TestBillingCacheService_CheckRPM_OverrideFromAnotherGroupMustNotApply",
+    "TestBillingCacheService_CheckRPM_SnapshotOverrideAppliesForItsOwnGroup"
+  ],
+  "backend/internal/application/service/setting_subscriptions_test.go": [
+    "TestPaymentService_ValidateOrderInput_RejectsSubscriptionWhenDisabled"
+  ],
+  "backend/internal/application/service/stream_flush_coalescing_test.go": [
+    "TestStreamFlushCoalescing_IsolatedEventIsFlushedWithoutWaiting",
+    "TestStreamFlushCoalescing_BurstKeepsEveryEventAndFlushesTail"
+  ],
+  "backend/internal/application/service/upstream_c06_billing_rules_test.go": [
+    "TestReasoningEffortPolicyCapsAnthropicOutputConfigEffort"
+  ],
+  "backend/internal/application/service/upstream_sync_20261027_test.go": [
+    "TestGPT61And62CompatEffortAliases"
+  ],
+  "backend/internal/application/service/upstream_sync_20261116_test.go": [
+    "TestSyncPricingStartupUsesLocalCardAndJoinsRemoteWorker",
+    "TestSyncConservativeSSEFastPath",
+    "TestSyncPerTurnBetaKeepsControlMessage"
+  ],
+  "backend/internal/application/service/upstream_sync_20261127_test.go": [
+    "TestOpenAITransportErrorClassificationAndCooldowns",
+    "TestExtractGeminiUsage_IgnoresNullAndEmptyMetadata",
+    "TestEnsureOpenAIChatReasoningContentOptIn",
+    "TestCodexModelsMetadata_ImageInputModelsExtra",
+    "TestOpenAICompatAnthropicReasoningEffort_DeepSeekDefaultHigh"
+  ],
+  "backend/internal/application/service/vertex_locations_test.go": [
+    "TestBuildVertexGeminiURLMultiRegionKeepsLocationPath",
+    "TestVertexLocationMultiRegionFallsBackToGlobal",
+    "TestVertexCachedContentLocationInBody",
+    "TestApplyUpstreamPriceFactor"
+  ],
+  "backend/internal/application/service/websearch_config_exa_test.go": [
+    "TestValidateWebSearchConfig_AcceptsExa"
+  ],
+  "backend/internal/application/settings/risk_control_allowlist_test.go": [
+    "TestCyberPolicySettingsKeepLastValidListOnParseError"
+  ],
+  "backend/internal/application/settings/setting_beta_policy_runtime_test.go": [
+    "TestGetBetaPolicyRuntimeSettings_ReadsRepositoryOncePerInterval",
+    "TestGetBetaPolicyRuntimeSettings_MissingSettingCachesDefault",
+    "TestSetBetaPolicySettings_PublishesToRuntimeCacheImmediately",
+    "TestGetBetaPolicyRuntimeSettings_RefreshFailureKeepsLastPolicy",
+    "TestGetBetaPolicyRuntimeSettings_FirstLoadFailureReturnsError",
+    "TestGetBetaPolicyRuntimeSettings_ConcurrentColdLoadSharesOneRead"
+  ],
+  "backend/internal/application/settings/setting_subscriptions_test.go": [
+    "TestSettingService_SubscriptionsEnabledDefaultAndToggle"
+  ],
+  "backend/internal/application/subscription/subscription_bulk_action_test.go": [
+    "TestBulkSubscriptionActionValidate",
+    "TestBulkSubscriptionActionRevokeDeduplicatesAndReportsItemFailures",
+    "TestBulkSubscriptionActionStopsWhenContextCanceled"
+  ],
+  "backend/internal/application/tokenrefresh/token_refresh_service_test.go": [
+    "TestOpenAIRefreshWorkspaceDenialDoesNotTripProvider",
+    "TestOpenAIRefreshRespectsRetryAfterWithoutDisablingAccount",
+    "TestTokenRefreshService_OpenAIRotationSurvivesAttemptDeadline",
+    "TestTokenRefreshService_OpenAIPersistenceFailureDoesNotRetryUpstream",
+    "TestTokenRefreshService_OpenAIParentCancellationStillPersists"
+  ],
+  "backend/internal/application/upstream/antigravity/account_runtime_state_cleaner_test.go": [
+    "TestAntigravityTokenProviderDeleteAccountRuntimeStateClearsBackfill"
+  ],
+  "backend/internal/application/upstream/antigravity/antigravity_gateway_compat_precontent_test.go": [
+    "TestAntigravityCompatPreContentKeepaliveThenContent",
+    "TestAntigravityCompatPreContentKeepaliveCommitsTerminalError",
+    "TestAntigravityCompatPreContentFailureBeforeKeepaliveStillFailsOver",
+    "TestAntigravityCompatPreContentKeepaliveFollowsGlobalSwitch",
+    "TestAntigravityCompatPreContentWindowStartsAtBodyNotRequest"
+  ],
+  "backend/internal/application/upstream/antigravity/antigravity_gateway_compat_test.go": [
+    "TestGeminiBillingHeaderScopedToDirectConversion"
+  ],
+  "backend/internal/application/upstream/antigravity/antigravity_gateway_service_test.go": [
+    "TestHandleGeminiStreamingResponse_ForwardedCommentFrames"
+  ],
+  "backend/internal/application/upstream/antigravity/upstream_sync_20261127_test.go": [
+    "TestAntigravityGeminiCompat_OmitIncludeThoughtsConfig"
+  ],
+  "backend/internal/application/upstream/cnprovider/cn_provider_balance_alert_test.go": [
+    "TestBalanceAlertUsesCompleteWalletProbe"
+  ],
+  "backend/internal/application/upstream/cnprovider/cn_provider_zhipu_team_test.go": [
+    "TestZhipuTeamQuotaRequest"
+  ],
+  "backend/internal/application/upstream/cnprovider/upstream_sync_20261116_test.go": [
+    "TestSyncKimiMonthlyAndMalformedSnapshot"
+  ],
+  "backend/internal/application/upstream/gemini/gemini_ai_studio_scheduling_test.go": [
+    "TestGeminiMixedModelCatalogUsesUnrestrictedSource"
+  ],
+  "backend/internal/application/upstream/gemini/gemini_cache_storage_pricing_test.go": [
+    "TestGeminiCachedContentStorageBillingDefaultOff",
+    "TestAddGeminiCacheStorageCost"
+  ],
+  "backend/internal/application/upstream/gemini/gemini_cached_content_test.go": [
+    "TestIsGeminiExplicitCacheAccount",
+    "TestBoundCacheGatewayFailoverError_SameAccountRetryOnlyInPoolMode",
+    "TestGeminiCachedContentResolveBinding",
+    "TestGeminiCachedContentListPagination",
+    "TestGeminiCachedContentCreateResultBillsCacheCreation",
+    "TestGeminiCachedContentPatchBillsOnlyNewStorageAcrossInstances"
+  ],
+  "backend/internal/application/upstream/gemini/gemini_hydrogen_session_test.go": [
+    "TestGeminiHydrogenPricingAndDiscovery",
+    "TestGeminiContentSessionStablePrefixAndTenantIsolation"
+  ],
+  "backend/internal/application/upstream/gemini/gemini_models_query_test.go": [
+    "TestGeminiModelsQueryPreservesOpaqueCursorAndOnlyAllowedFields"
+  ],
+  "backend/internal/application/upstream/gemini/gemini_neon_pricing_test.go": [
+    "TestGeminiNeonFallbackBillingByServiceTier"
+  ],
+  "backend/internal/application/upstream/gemini/gemini_responses_forward_test.go": [
+    "TestGeminiResponsesForwardPreservesTextUsageAndGrounding"
+  ],
+  "backend/internal/application/upstream/gemini/gemini_standard_pricing_test.go": [
+    "TestGeminiNonPromotionalFallbackBilling"
+  ],
+  "backend/internal/application/upstream/gemini/gemini_upstream_transport_error_test.go": [
+    "TestGeminiForwardNativeTransientTransportErrorFailsOverWithoutRetry",
+    "TestGeminiForwardNativePersistentTransportErrorUnschedulesAccount",
+    "TestGeminiForwardNativeClientCanceledReturnsOriginalError",
+    "TestGeminiForwardNativeCountTokensTransportErrorFallsBackToEstimate",
+    "TestGeminiForwardTransportErrorFailsOverWithoutRetry",
+    "TestGeminiForwardAsChatCompletionsTransportErrorFailsOverWithoutRetry"
+  ],
+  "backend/internal/application/upstream/grok/grok_search_surcharge_test.go": [
+    "TestGrokSearchStreamCounter"
+  ],
+  "backend/internal/application/upstream/grok/grok_upstream_error_fields_test.go": [
+    "TestGrokFlatErrorsDoNotBroadenOtherPlatformModelFailover"
+  ],
+  "backend/internal/application/upstream/openai/openai_quota_auto_reset_test.go": [
+    "TestOpenAIAutoResetNotifyIsBounded"
+  ],
+  "backend/internal/application/upstream/openai/openai_quota_cache_test.go": [
+    "TestCacheRateLimitSnapshotStoresCreditsBalance"
+  ],
+  "backend/internal/application/upstream/openai/openai_quota_reset_credits_test.go": [
+    "TestAutoResetCreditCandidatesStayPrivateAndTargeted"
+  ],
+  "backend/internal/application/upstream/openai/openai_usage_auth_test.go": [
+    "TestOpenAIUsagePreservesRefreshDenial",
+    "TestOpenAIUsageAuthenticatedErrors",
+    "TestOpenAIUsageThreadsRetryAfterPreventsSplit",
+    "TestOpenAIUsageReauthorizationBeforePublish"
+  ],
+  "backend/internal/domain/adminaccess/policy_test.go": [
+    "TestPolicyRulesAreNotCombinedAcrossRules",
+    "TestPolicyUngroupedAndAllGroups",
+    "TestPolicyPlacementRequiresEveryTargetGroupInOneRule",
+    "TestEmptyPolicyMatchesNothingAndNilMatchesEverything",
+    "TestPolicyNormalizeRejectsInvalidRules",
+    "TestAllowedIPs"
+  ],
+  "backend/internal/domain/composite_pool_claims_test.go": [
+    "TestCompositeClaimsPreferExplicitOwnershipAndNativeCatalogs",
+    "TestCompositePoolSelectionContextNeverCrossesExplicitPin"
+  ],
+  "backend/internal/domain/group_model_allowlist_test.go": [
+    "TestGroupModelAllowlistAllowsWildcardsAtAnyPosition",
+    "TestGroupModelAllowlistFilterForListingWildcardIntersections"
+  ],
+  "backend/internal/domain/model_rate_limit_openai_alias_test.go": [
+    "TestOpenAICooldownMatchesForwardedModel"
+  ],
+  "backend/internal/domain/openai_gpt63_test.go": [
+    "TestGPT63KnownAliasesPreserveHealthcareConfiguration"
+  ],
+  "backend/internal/domain/platforms_test.go": [
+    "TestPlatformRegistryMembership"
+  ],
+  "backend/internal/infrastructure/repository/account_repo_auto_reset_integration_test.go": [
+    "TestOpenAIAutoResetScanAndRuntimePreservation"
+  ],
+  "backend/internal/infrastructure/repository/account_repo_upstream_billing_probe_update_test.go": [
+    "TestBulkUpdateOpenAITierAddressChange"
+  ],
+  "backend/internal/infrastructure/repository/admin_resource_scope_integration_test.go": [
+    "TestAdminResourceScopeFiltersListsAndTotals"
+  ],
+  "backend/internal/infrastructure/repository/affiliate_withdraw_integration_test.go": [
+    "TestAffiliateRepository_WithdrawQuota_IdempotentDeduction"
+  ],
+  "backend/internal/infrastructure/repository/billing_inflight_cache_integration_test.go": [
+    "TestBillingInflightReservationConcurrentNoOverdraft",
+    "TestBillingInflightReservationReleaseAndGrace",
+    "TestBillingInflightReservationBoundedAndExpires"
+  ],
+  "backend/internal/infrastructure/repository/content_moderation_repo_test.go": [
+    "TestContentModerationRepositoryCountFlaggedByUserSince_ExcludesHashBlockAndImageSafety",
+    "TestContentModerationRepositoryCountFlaggedByUserSince_ExcludesTrustedLogOnlyRows"
+  ],
+  "backend/internal/infrastructure/repository/gateway_cache_sticky_cas_test.go": [
+    "TestGatewayCache_CompareAndSetSessionAccountID",
+    "TestGatewayCache_DeleteSessionAccountIDIfBound"
+  ],
+  "backend/internal/infrastructure/repository/gemini_cached_content_repo_integration_test.go": [
+    "TestGeminiCachedContentRepo_BoundedCreateListPatchDelete",
+    "TestGeminiCachedContentRepo_ConcurrentCreateRespectsLimit"
+  ],
+  "backend/internal/infrastructure/repository/http_upstream_dead_peer_test.go": [
+    "TestConfigureUpstreamDeadPeer"
+  ],
+  "backend/internal/infrastructure/repository/ollama_platform_migration_integration_test.go": [
+    "TestOllamaPlatformMigrationsPreserveExistingPlatforms"
+  ],
+  "backend/internal/infrastructure/repository/openai_oauth_desktop_integration_test.go": [
+    "TestOpenAIOAuthDesktopRotationAcrossProviders",
+    "TestOpenAIOAuthDesktopSettingsUpgrade"
+  ],
+  "backend/internal/infrastructure/repository/ops_runtime_cache_test.go": [
+    "TestOpsRuntimeCachePreservesKeysAndOwnerChecks",
+    "TestOpsRecentLogsDeleteOnlyMatchingRawRows"
+  ],
+  "backend/internal/infrastructure/repository/redeem_code_history_order_unit_test.go": [
+    "TestRedeemHistoryNewerFirstBreaksTiesByID"
+  ],
+  "backend/internal/infrastructure/repository/scheduler_cache_payload_unit_test.go": [
+    "TestSchedulerCacheAccountOmitsExpandedGroups",
+    "TestSchedulerCacheReadsLegacyExpandedGroups"
+  ],
+  "backend/internal/infrastructure/repository/scheduler_cache_test.go": [
+    "TestSchedulerMetadataVideoReadEligibility"
+  ],
+  "backend/internal/infrastructure/repository/scheduler_snapshot_membership_integration_test.go": [
+    "TestSchedulerSnapshotConfiguredMembership",
+    "TestSimpleModeGroupIsolationReadsExistingRedisBuckets"
+  ],
+  "backend/internal/infrastructure/repository/scheduler_snapshot_outbox_integration_test.go": [
+    "TestSimpleModeGroupIsolationRefreshesPoolsWhenAccountIsUnbound"
+  ],
+  "backend/internal/infrastructure/repository/upstream_billing_group_sync_integration_test.go": [
+    "TestProbeSnapshotWritesGroupTextOnlyWhenGroupSyncEnabled",
+    "TestDisablingProbeClearsGroupSync"
+  ],
+  "backend/internal/infrastructure/repository/usage_billing_durable_queue_integration_test.go": [
+    "TestDurableUsageBillingBatchUsesPersistedFingerprintForEachRetry",
+    "TestDurableUsageBillingBalanceBatchRollbackAndPrecision",
+    "TestDurableUsageBillingOverlappingProducers"
+  ],
+  "backend/internal/infrastructure/repository/usage_billing_queue_test.go": [
+    "TestUsageBillingClaimBatchAndPollBounds",
+    "TestDurableUsageBillingFailedBatchNeverAcknowledgesPartialResults",
+    "TestDurableUsageBillingConcurrentInsertRechecksOnce",
+    "TestDurableUsageBillingCleanupPipelineIsolatesFailures",
+    "TestDurableUsageBillingBatchSizeAndWindow"
+  ],
+  "backend/internal/infrastructure/repository/usage_log_repo_dashboard_query_test.go": [
+    "TestGetDashboardUserInsightsRanksTrendByActualCost"
+  ],
+  "backend/internal/infrastructure/repository/user_group_rate_repo_sync_test.go": [
+    "TestSyncGroupRateMultipliersCommitsInOneTransaction",
+    "TestSyncGroupRateMultipliersRollsBackOnInsertFailure",
+    "TestSyncGroupRPMOverridesCommitsInOneTransaction",
+    "TestSyncGroupRPMOverridesRollsBackOnInsertFailure",
+    "TestDedupeGroupRateMultiplierEntriesKeepsLastValue",
+    "TestDedupeGroupRPMOverrideEntriesKeepsLastValue"
+  ],
+  "backend/internal/modules/geminicache/geminicache_test.go": [
+    "TestPublicIDRoundTrip",
+    "TestFindAndRewriteReference",
+    "TestFindReferenceRejectsAmbiguousBodies",
+    "TestParseCreateRequest",
+    "TestParsePatchRequest",
+    "TestUpstreamNamesAndMeta"
+  ],
+  "backend/internal/modules/payment/usecase/payment_fulfillment_test.go": [
+    "TestCancelledPaymentRecoveryUsesOrderDeadline"
+  ],
+  "backend/internal/modules/securityaudit/prompt_memory_optimization_test.go": [
+    "TestAsyncAuditOutOfScopeSkipsLargeBodyCopy",
+    "TestTrimRunesMatchesOriginalWithoutAllocatingTheWholePrompt",
+    "TestSplitRunesPreservesChunksWithoutWholeTranscriptCopies",
+    "TestRedactPreviewPreservesCompleteInputReplacementOrder",
+    "TestAsyncAuditOwnsCopyBeforeLegacyOrHandlerCanMutateInput",
+    "TestAsyncAuditConcurrentRequestsStillEnqueueWithoutNewDrops",
+    "TestAuditTextOptimizationsMatchOriginalOnDeterministicCorpus"
+  ],
+  "backend/internal/platform/config/antigravity_gemini_thoughts_config_test.go": [
+    "TestLoad_AntigravityGeminiOmitIncludeThoughtsEnv"
+  ],
+  "backend/internal/platform/config/config_test.go": [
+    "TestSimpleModeGroupIsolationConfig",
+    "TestLoadDefaultNonStreamClientDisconnectTimeout"
+  ],
+  "backend/internal/platform/config/openai_gpt63_test.go": [
+    "TestGPT63RolloutSettings"
+  ],
+  "backend/internal/platform/egress/deadpeer_test.go": [
+    "TestDeadPeerZeroValueLeavesDialerUnchanged",
+    "TestDeadPeerApplyConfiguresProbesAndChainsControl",
+    "TestDeadPeerDialSetsOptionsOnRealSocket"
+  ],
+  "backend/internal/shared/antigravity/system_identity_codex_test.go": [
+    "TestNeutralizeSystemIdentity_VersionlessCodexOpener"
+  ],
+  "backend/internal/shared/antigravity/upstream_sync_20261116_test.go": [
+    "TestAllOfRequiredKeysUseStableOrder",
+    "TestSyncSchemaItemsFollowsFinalSelectedType"
+  ],
+  "backend/internal/shared/apicompat/chat_chunk_sse_test.go": [
+    "TestChatChunkToSSE_ContentDeltaMatchesEncodingJSON",
+    "TestChatChunkToSSE_OtherShapesUseEncodingJSON"
+  ],
+  "backend/internal/shared/apicompat/chatcompletions_responses_refusal_test.go": [
+    "TestChatCompletionsResponseToResponsesPreservesRefusalAndFilterReason",
+    "TestChatCompletionsRefusalStreamLifecycle"
+  ],
+  "backend/internal/shared/apicompat/chatcompletions_responses_stream_lifecycle_test.go": [
+    "TestStream_RefusalHasResponsesLifecycleAndFilterReason"
+  ],
+  "backend/internal/shared/apicompat/codex_bootstrap_test.go": [
+    "TestNormalizeCodexCallOutputBootstrap_HeartbeatWithUnescapedInstructionsAndHistory",
+    "TestNormalizeCodexCallOutputBootstrap_AutomationAndDelegationCoexist",
+    "TestNormalizeCodexCallOutputBootstrap_HeartbeatRejectsAmbiguousShapes"
+  ],
+  "backend/internal/shared/apicompat/codex_terminal_info_test.go": [
+    "TestNormalizeCodexPageContext_TerminalInfo"
+  ],
+  "backend/internal/shared/apicompat/responses_chat_input_test.go": [
+    "TestPreparedResponsesChatInputMatchesDirectConversion",
+    "TestResponsesChatInputPreservesValidationOrder",
+    "TestResponsesChatInputDoesNotAliasRequestOrSibling",
+    "TestChatToResponsesEmptyAndMixedRoles"
+  ],
+  "backend/internal/shared/apicompat/responses_sse_wire_test.go": [
+    "TestConvertedSSEMatchesEventJSON",
+    "TestConvertedSSEInvalidNestedJSONProducesNoFrame"
+  ],
+  "backend/internal/shared/apicompat/responses_to_anthropic_tool_pairing_test.go": [
+    "TestAnthropicPairing_ReordersResultsAndKeepsOtherContent",
+    "TestAnthropicPairing_InvalidArgumentDoesNotDiscardSiblings",
+    "TestAnthropicPairing_ResultBeforeCallRetainsIndependentContent",
+    "TestAnthropicPairing_LongParallelHistory"
+  ],
+  "backend/internal/shared/apicompat/responses_to_chatcompletions_parts_test.go": [
+    "TestResponsesToChatCompletions_MultipartTextAndCitations"
+  ],
+  "backend/internal/shared/apicompat/upstream_sync_20261116_test.go": [
+    "TestSyncBufferedEncryptedCallContentAcrossEventShapes",
+    "TestSyncExternalContextNeverPromotesRealToolResults"
+  ],
+  "backend/internal/shared/claude/sampling_test.go": [
+    "TestRejectsTemperature"
+  ],
+  "backend/internal/shared/httpbody/limited_test.go": [
+    "TestReadAllLimited",
+    "TestLimitedDecodedBodyAndCancel"
+  ],
+  "backend/internal/shared/httputil/body_lenient_json_test.go": [
+    "TestNormalizeLenientJSONRequestBody_matches_per_byte_reference"
+  ],
+  "backend/internal/shared/linebuffer/scanner_test.go": [
+    "TestLineBound"
+  ],
+  "backend/internal/shared/logger/slog_handler_test.go": [
+    "TestSlogBridgeRequestFieldsAndLevel"
+  ],
+  "backend/internal/shared/logredact/redact_test.go": [
+    "TestRedactDesktopAuthHeaders"
+  ],
+  "backend/internal/shared/nilcontract/value_test.go": [
+    "TestNormalizeOptionalDependency"
+  ],
+  "backend/internal/shared/openai/instructions_test.go": [
+    "TestModelSpecificCodexInstructionsAreOptIn"
+  ],
+  "backend/internal/shared/requestmodel/validation_test.go": [
+    "TestGatewayControlFieldsAndFreeformSchema"
+  ],
+  "backend/internal/shared/websearch/exa_test.go": [
+    "TestExaProvider_Name",
+    "TestManagerBuildsExaProvider",
+    "TestExaProvider_Search",
+    "TestExaProvider_SearchDefaultsNumResults",
+    "TestExaProvider_SearchHTTPError"
+  ],
+  "backend/internal/transport/http/handler/admin/account_handler_service_tier_billing_test.go": [
+    "TestAccountAdminBoundariesRejectMalformedOpenAIIgnoreDefaultServiceTierDowngrade",
+    "TestApplyOAuthCredentialsRejectsOpenAIIgnoreDefaultServiceTierDowngradeBeforeMutation",
+    "TestOpenAIOAuthCodexPATBoundaryRejectsMalformedOpenAIIgnoreDefaultServiceTierDowngradeBeforeTokenValidation",
+    "TestAccountCreateBoundaryAcceptsValidOpenAIIgnoreDefaultServiceTierDowngradeAndIgnoresOtherPlatforms"
+  ],
+  "backend/internal/transport/http/handler/admin/channel_handler_test.go": [
+    "TestGetModelDefaultPricing_IncludesCacheWrite12hAnd1hPricesWhenAvailable"
+  ],
+  "backend/internal/transport/http/handler/admin/content_moderation_handler_test.go": [
+    "TestContentModerationHandler_UpdateConfigForwardsEngine"
+  ],
+  "backend/internal/transport/http/handler/admin/dashboard_handler_cache_test.go": [
+    "TestDashboardHandler_UserUsageTrendMetricSeparatesCacheAndQuery"
+  ],
+  "backend/internal/transport/http/handler/admin/openai_authenticated_error_test.go": [
+    "TestOpenAIAuthenticatedExchangeKeepsFlowAndRetryHint",
+    "TestOpenAIAuthenticatedErrorPreservesRetryAfter"
+  ],
+  "backend/internal/transport/http/handler/auth_dingtalk_client_test.go": [
+    "TestDingTalkRejectsTruncatedOrOversizedPayload"
+  ],
+  "backend/internal/transport/http/handler/composite_platform_test.go": [
+    "TestAnthropicReasoningEffortPolicyForMessages"
+  ],
+  "backend/internal/transport/http/handler/dto/mappers_usage_test.go": [
+    "TestUsageLogReasoningEffortShowsRequestedAndAdminUpstream",
+    "TestUsageLogFromService_PreservesNativeCompaction"
+  ],
+  "backend/internal/transport/http/handler/dto/user_scheduling_tier_test.go": [
+    "TestRestrictPublicGroupsIsAdminOnly"
+  ],
+  "backend/internal/transport/http/handler/failover_cache_billing_bound_test.go": [
+    "TestForceCacheBillingOnlyForAccountDifferentFromStickyOwner"
+  ],
+  "backend/internal/transport/http/handler/gateway_compat_effort_policy_test.go": [
+    "TestGatewayCompatibilityHandlersReasoningEffortPolicy"
+  ],
+  "backend/internal/transport/http/handler/gateway_helper_user_slot_wait_test.go": [
+    "TestAcquireUserSlotForAPIKeyWithWait_ImmediateAcquireSkipsWaitQueue",
+    "TestAcquireUserSlotForAPIKeyWithWait_WaitsForFreedSlot",
+    "TestAcquireUserSlotForAPIKeyWithWait_TimesOut",
+    "TestAcquireUserSlotForAPIKeyWithWait_QueueFull",
+    "TestAcquireUserSlotForAPIKeyWithWait_StopsWhenContextEnds"
+  ],
+  "backend/internal/transport/http/handler/gateway_inflight_reservation_test.go": [
+    "TestReserveInflightBalanceModes",
+    "TestGrokMediaInflightEstimate"
+  ],
+  "backend/internal/transport/http/handler/gateway_key_billing_test.go": [
+    "TestKeyBillingIncludesAcceptsListsAndRepeats",
+    "TestKeyBillingInfoGroupFieldsOnlyWhenLoaded"
+  ],
+  "backend/internal/transport/http/handler/gateway_models_test.go": [
+    "TestCompositeCatalogSingleReadPerRequest"
+  ],
+  "backend/internal/transport/http/handler/model_plaza_handler_test.go": [
+    "TestFilterRestrictedPublicPlazaGroups_HidesUngrantedPublicGroups"
+  ],
+  "backend/internal/transport/http/handler/openai_client_disconnect_test.go": [
+    "TestOpenAIEnsureForwardErrorResponse_SkipsCanceledClient"
+  ],
+  "backend/internal/transport/http/handler/openai_gateway_handler_test.go": [
+    "TestOpenAIResponsesWebSocket_AnnouncesClientReadLimit"
+  ],
+  "backend/internal/transport/http/handler/openai_native_anthropic_endpoint_test.go": [
+    "TestOpenAINativeAnthropicEndpointDiagnostics"
+  ],
+  "backend/internal/transport/http/handler/openai_oauth_dispatch_test.go": [
+    "TestOpenAIWorkspaceIPDeniedResponse",
+    "TestOpenAIOAuthDispatchTimeoutIsLocal"
+  ],
+  "backend/internal/transport/http/handler/openai_responses_capacity_retry_test.go": [
+    "TestOpenAIResponsesOverloadExhausted",
+    "TestOpenAIResponsesOverloadKeepsStreamAliveDuringRetry",
+    "TestOpenAIResponsesOverloadCanceledOnHeartbeat",
+    "TestOpenAIResponsesOverloadAfterToolCall",
+    "TestOpenAIResponsesWSOverloadBeforeOutput",
+    "TestOpenAIResponsesWSOverloadAfterOutput"
+  ],
+  "backend/internal/transport/http/handler/openai_tool_result_http_retry_test.go": [
+    "TestOpenAIResponsesToolResultOverWS",
+    "TestOpenAIResponsesToolResultStopsAfterNewToolCall",
+    "TestOpenAIResponsesToolResultRetry"
+  ],
+  "backend/internal/transport/http/handler/openai_tool_result_retry_test.go": [
+    "TestOpenAIWebSocketToolResultRetry",
+    "TestOpenAIWebSocketToolResultOverload",
+    "TestOpenAIWebSocketToolResultAfterOutputStops"
+  ],
+  "backend/internal/transport/http/handler/openai_ws_current_turn_replay_failover_test.go": [
+    "TestOpenAIResponsesWebSocket_CurrentTurnReplayAfterContinuationIsNotRejected",
+    "TestOpenAIResponsesWebSocket_CurrentTurnOverloadRetry"
+  ],
+  "backend/internal/transport/http/handler/openai_ws_previous_response_sticky_weighted_test.go": [
+    "TestOpenAIResponsesWebSocket_FirstFrameContinuationPinsBoundAccountInStickyWeightedMode"
+  ],
+  "backend/internal/transport/http/handler/redeem_history_handler_test.go": [
+    "TestRedeemHistoryPagination"
+  ],
+  "backend/internal/transport/http/handler/usage_handler_response_model_test.go": [
+    "TestUsageHandler_ExposesResponseModelOnlyForOptedInActiveChannels"
+  ],
+  "backend/internal/transport/http/server/middleware/admin_auth_scope_test.go": [
+    "TestAdminAPIKeyFullAccessKeepsHardDenials"
+  ],
+  "backend/internal/transport/http/server/middleware/api_key_auth_video_path_test.go": [
+    "TestIsArkVideoTaskOwnerRequest"
+  ],
+  "backend/internal/transport/http/server/routes/admin_key_resource_scope_test.go": [
+    "TestAdminKeyResourcePolicyLimitsAccountsAndGroups",
+    "TestAdminKeyResourcePolicyCompatibility",
+    "TestAdminKeyAllowedIPs",
+    "TestAdminKeyResourceCatalogCoversAccountAndGroupRoutes"
+  ],
+  "backend/internal/transport/http/server/routes/admin_security_boundaries_test.go": [
+    "TestSiteMigrationAdminKeyGrantsHonorStepUp"
+  ],
+  "backend/internal/transport/http/server/routes/composite_platform_test.go": [
+    "TestCompositeTargetPlatformMiddlewareAdaptsThinkingToRewrittenModel"
+  ],
+  "backend/internal/transport/http/server/routes/gateway_video_read_limits_test.go": [
+    "TestClientVideoReadNativeResponses"
+  ],
+  "backend/internal/transport/webassets/embed_test.go": [
+    "TestInjectSiteBrandingPartialSettings",
+    "TestFrontendServer_InjectBrandingKeepsTemplateAndSettings"
+  ],
+  "backend/internal/transport/webassets/html_cache_headers_test.go": [
+    "TestApplyHTMLNoCacheHeaders",
+    "TestApplyHTMLNoCacheHeadersReplacesExistingValues"
+  ],
+  "backend/scripts/servicearch/main_test.go": [
+    "TestCompatibilityAliasAndCommentsAllowed",
+    "TestNewImplementationRejectedBelowCap",
+    "TestAliasCannotExceedWatermark",
+    "TestFacadeImportWatermarkRejectsAddedImport",
+    "TestReverseImportRejectedInEveryLayer",
+    "TestLowerLayersRejectImplementationDependencies",
+    "TestApplicationGuardIncludesWiringAndTaggedTests"
+  ]
+}

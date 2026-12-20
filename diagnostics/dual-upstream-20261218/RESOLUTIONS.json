@@ -101,10 +101,15 @@
       "reason": "provider validation, rate limits and model discovery",
       "local_commit": "641d800587aa6b3633e359adecdec2f3c7b5bd58",
       "evidence": [
-        "remaining-5.log"
+        "remaining-5.log",
+        "w-model-proof.md",
+        "unit-proof-163.log"
       ],
       "diff_review_closed": false,
-      "capability_complete": false
+      "capability_complete": false,
+      "additional_commits": [
+        "be625fa240a8296a4255b9ceedcd03b3dad638f8"
+      ]
     },
     {
       "source": "W",
@@ -241,10 +246,15 @@
       "reason": "model catalog and Claude session isolation",
       "local_commit": "4bfe0aa8f4e72dcd2976ae8fe2541f4f3cc1816c",
       "evidence": [
-        "unit-full-7.log"
+        "unit-full-7.log",
+        "w-model-proof.md",
+        "unit-proof-163.log"
       ],
       "diff_review_closed": false,
-      "capability_complete": false
+      "capability_complete": false,
+      "additional_commits": [
+        "be625fa240a8296a4255b9ceedcd03b3dad638f8"
+      ]
     },
     {
       "source": "W",
@@ -283,10 +293,15 @@
       "reason": "model catalog and Claude session isolation",
       "local_commit": "4bfe0aa8f4e72dcd2976ae8fe2541f4f3cc1816c",
       "evidence": [
-        "unit-full-7.log"
+        "unit-full-7.log",
+        "w-model-proof.md",
+        "unit-proof-163.log"
       ],
       "diff_review_closed": false,
-      "capability_complete": false
+      "capability_complete": false,
+      "additional_commits": [
+        "be625fa240a8296a4255b9ceedcd03b3dad638f8"
+      ]
     },
     {
       "source": "W",
@@ -297,10 +312,15 @@
       "reason": "model catalog and Claude session isolation",
       "local_commit": "4bfe0aa8f4e72dcd2976ae8fe2541f4f3cc1816c",
       "evidence": [
-        "unit-full-7.log"
+        "unit-full-7.log",
+        "w-model-proof.md",
+        "unit-proof-163.log"
       ],
       "diff_review_closed": false,
-      "capability_complete": false
+      "capability_complete": false,
+      "additional_commits": [
+        "be625fa240a8296a4255b9ceedcd03b3dad638f8"
+      ]
     },
     {
       "source": "W",
@@ -395,10 +415,14 @@
       "reason": "Messages stream interruptions",
       "local_commit": "fab525bf50313d2b02157663a1dc561df79eb7a4",
       "evidence": [
-        "interruptions-1.log"
+        "interruptions-1.log",
+        "drain-151.log"
       ],
       "diff_review_closed": false,
-      "capability_complete": false
+      "capability_complete": false,
+      "additional_commits": [
+        "a4554fae1e1b230e58e3bdafffe806a5551cc954"
+      ]
     },
     {
       "source": "W",
@@ -409,10 +433,14 @@
       "reason": "disconnect and committed usage",
       "local_commit": "d9385d9aa00034e1535fbe5ec5a1829fdc982cdd",
       "evidence": [
-        "unit-full-7.log"
+        "unit-full-7.log",
+        "drain-151.log"
       ],
       "diff_review_closed": false,
-      "capability_complete": false
+      "capability_complete": false,
+      "additional_commits": [
+        "a4554fae1e1b230e58e3bdafffe806a5551cc954"
+      ]
     },
     {
       "source": "W",
@@ -465,10 +493,17 @@
       "reason": "active effort and developer prefix",
       "local_commit": "76355b67bec514a16e575c133191b4251baa1b10",
       "evidence": [
-        "effort-2.log"
+        "effort-2.log",
+        "w-model-proof.md",
+        "unit-proof-163.log",
+        "prefix-155.log"
       ],
       "diff_review_closed": false,
-      "capability_complete": false
+      "capability_complete": false,
+      "additional_commits": [
+        "be625fa240a8296a4255b9ceedcd03b3dad638f8",
+        "c86f9c2e17654852fef2d00649845565b8e47074"
+      ]
     },
     {
       "source": "W",
@@ -507,10 +542,17 @@
       "reason": "active effort and developer prefix",
       "local_commit": "76355b67bec514a16e575c133191b4251baa1b10",
       "evidence": [
-        "effort-2.log"
+        "effort-2.log",
+        "w-model-proof.md",
+        "unit-proof-163.log",
+        "prefix-155.log"
       ],
       "diff_review_closed": false,
-      "capability_complete": false
+      "capability_complete": false,
+      "additional_commits": [
+        "be625fa240a8296a4255b9ceedcd03b3dad638f8",
+        "c86f9c2e17654852fef2d00649845565b8e47074"
+      ]
     },
     {
       "source": "W",
@@ -535,10 +577,14 @@
       "reason": "video bridge, scheduling and turn usage",
       "local_commit": "f2928be8523229e123c1ac1e5cc99270cd6f89d3",
       "evidence": [
-        "integration-full-4.log"
+        "integration-full-4.log",
+        "drain-151.log"
       ],
       "diff_review_closed": false,
-      "capability_complete": false
+      "capability_complete": false,
+      "additional_commits": [
+        "a4554fae1e1b230e58e3bdafffe806a5551cc954"
+      ]
     },
     {
       "source": "W",
@@ -563,10 +609,14 @@
       "reason": "video bridge, scheduling and turn usage",
       "local_commit": "f2928be8523229e123c1ac1e5cc99270cd6f89d3",
       "evidence": [
-        "integration-full-4.log"
+        "integration-full-4.log",
+        "drain-151.log"
       ],
       "diff_review_closed": false,
-      "capability_complete": false
+      "capability_complete": false,
+      "additional_commits": [
+        "a4554fae1e1b230e58e3bdafffe806a5551cc954"
+      ]
     },
     {
       "source": "W",
@@ -633,10 +683,15 @@
       "reason": "account opt-in invalidation and Redis projection",
       "local_commit": "af1e6d2cf820b4a2e92fa0519ba471a1b4357158",
       "evidence": [
-        "integration-full-5.log"
+        "integration-full-5.log",
+        "w-model-proof.md",
+        "unit-proof-163.log"
       ],
       "diff_review_closed": false,
-      "capability_complete": false
+      "capability_complete": false,
+      "additional_commits": [
+        "be625fa240a8296a4255b9ceedcd03b3dad638f8"
+      ]
     },
     {
       "source": "W",
@@ -1724,60 +1779,72 @@
       "source_sha": "491c3fa4d57c1f8a26182cccdd6cac013e51d25b",
       "pr": [],
       "net_diff_sha256": "c46ba66bb47ce07c9d29799de29442e57a856717ab38841a706782d0839a9bda",
-      "decision": "adaptation-under-review",
-      "reason": "Monthly catch-up, checkpoint monotonicity and local distributed lock. Retain untruncated metadata.",
+      "decision": "adapted",
+      "reason": "Month-end catchup and monotone archive checkpoint on re-enable. Local retention preserves all live archive records instead of trimming metadata at 100. See backup-proof.md.",
       "local_commit": "7531f4d2ae5362d507f27a9d37fcbbb927d7e632",
-      "additional_commits": [],
-      "evidence": [
-        "README.md"
+      "additional_commits": [
+        "38e16f63f8db98ab1f43dcda014472bc5e4f9d4e"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "evidence": [
+        "README.md",
+        "backup-proof.md"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "4c1b67ff15271c65c88bbb4f2490abfc37000bfa",
       "pr": [],
       "net_diff_sha256": "73eb2055db45e437a095ae9ec4bc766386c4d75a9398d9196bf06a408e7bddb3",
-      "decision": "adaptation-under-review",
-      "reason": "Monthly catch-up, checkpoint monotonicity and local distributed lock. Retain untruncated metadata.",
+      "decision": "adapted",
+      "reason": "Month-end catchup and monotone archive checkpoint on re-enable. Local retention preserves all live archive records instead of trimming metadata at 100. See backup-proof.md.",
       "local_commit": "7531f4d2ae5362d507f27a9d37fcbbb927d7e632",
-      "additional_commits": [],
-      "evidence": [
-        "README.md"
+      "additional_commits": [
+        "38e16f63f8db98ab1f43dcda014472bc5e4f9d4e"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "evidence": [
+        "README.md",
+        "backup-proof.md"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "9ee1f2aa9cdef8da3fd5075ef810a4db8306d4dd",
       "pr": [],
       "net_diff_sha256": "07d9c855e88b14e627618c9c6e2d31c05983dcb6b26cb11214293910fb4c2463",
-      "decision": "adaptation-under-review",
-      "reason": "Monthly catch-up, checkpoint monotonicity and local distributed lock. Retain untruncated metadata.",
+      "decision": "adapted",
+      "reason": "Month-end catchup and monotone archive checkpoint on re-enable. Local retention preserves all live archive records instead of trimming metadata at 100. See backup-proof.md.",
       "local_commit": "7531f4d2ae5362d507f27a9d37fcbbb927d7e632",
-      "additional_commits": [],
-      "evidence": [
-        "README.md"
+      "additional_commits": [
+        "38e16f63f8db98ab1f43dcda014472bc5e4f9d4e"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "evidence": [
+        "README.md",
+        "backup-proof.md"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "414d998c97a2e15426923355d5fb5338048070c2",
       "pr": [],
       "net_diff_sha256": "b41cc1379e17bc9af13b7b347fe2fff4aa1ea14d419dba986d285b9ed163c0d0",
-      "decision": "adaptation-under-review",
-      "reason": "Monthly catch-up, checkpoint monotonicity and local distributed lock. Retain untruncated metadata.",
+      "decision": "adapted",
+      "reason": "Month-end catchup and monotone archive checkpoint on re-enable. Local retention preserves all live archive records instead of trimming metadata at 100. See backup-proof.md.",
       "local_commit": "7531f4d2ae5362d507f27a9d37fcbbb927d7e632",
-      "additional_commits": [],
-      "evidence": [
-        "README.md"
+      "additional_commits": [
+        "38e16f63f8db98ab1f43dcda014472bc5e4f9d4e"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "evidence": [
+        "README.md",
+        "backup-proof.md"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -2673,11 +2740,24 @@
       "decision": "adaptation-under-review",
       "reason": "Workspace and image cancellation handling. Preserve settlement after acceptance.",
       "local_commit": "ddc77a93d4449757f32be576ea2bc0b2db067090",
-      "additional_commits": [],
+      "additional_commits": [
+        "7390b662fd6b14009892918e967f65fbba5c90ad",
+        "3a35469ae2c9b9e4be61ca96db5c4d5a7b06cda5",
+        "c4cc74e5c2160e34be810550e91e5a0f23cb944b",
+        "238ec5c2b371d27e7c4b81ca5681f4297fd8ab8c",
+        "15935d397583615893e9c425f0bf75c958174520",
+        "0c0f216cdf544fae46013c2064f66d6049b2d947"
+      ],
       "evidence": [
         "README.md",
         "workspace-3.log",
-        "oauth-images-early-1.log"
+        "oauth-images-early-1.log",
+        "oauth-cas-audit.md",
+        "cas-pg-162.log",
+        "dispatch-169.log",
+        "count-170.log",
+        "auth-173.log",
+        "ws-174.log"
       ],
       "diff_review_closed": false,
       "capability_complete": false
@@ -2767,11 +2847,14 @@
       "decision": "adaptation-under-review",
       "reason": "Exact historical binary patch. Current behavior tracked separately.",
       "local_commit": "b83123d9da07c42d99c5be26390129653404b6b6",
-      "additional_commits": [],
+      "additional_commits": [
+        "a878e1913aed386619f755076a7482c579b020df"
+      ],
       "evidence": [
         "README.md",
         "payment209-integration.log",
-        "payment209-unit.log"
+        "payment209-unit.log",
+        "payment-proof.md"
       ],
       "diff_review_closed": false,
       "capability_complete": false
@@ -3071,13 +3154,15 @@
       "reason": "Offline withdrawals with atomic reservation and savepoints. Archive catchup and form normalization.",
       "local_commit": "9e8d6dfd3a6b2007cf7e1a2202e52cabb66047c4",
       "additional_commits": [
-        "7531f4d2ae5362d507f27a9d37fcbbb927d7e632"
+        "7531f4d2ae5362d507f27a9d37fcbbb927d7e632",
+        "38e16f63f8db98ab1f43dcda014472bc5e4f9d4e"
       ],
       "evidence": [
         "README.md",
         "affiliate257-unit.log",
         "affiliate257-integration.log",
-        "affiliate257-front-1.log"
+        "affiliate257-front-1.log",
+        "backup-proof.md"
       ],
       "diff_review_closed": false,
       "capability_complete": false
@@ -5462,15 +5547,18 @@
       "source_sha": "197109ebce6ab4700052aad261b7200574b8932e",
       "pr": [],
       "net_diff_sha256": "7a661ed1482e8bf724e1f54de24f6dbdc0062b6468e3d3ecdbf113b656ebde56",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。存在身份同步回归，缺失败返回空对象路径验收。",
+      "decision": "adapted",
+      "reason": "Check nil before Metadata. TestAuthServiceRecordSuccessfulLogin_EmailIdentityOwnedByAnotherUser PASS (0.02s).",
       "local_commit": "ea27ac6fd7d21ec5b6ce6b861b3d7889293624d3",
-      "additional_commits": [],
-      "evidence": [
-        "review216.md"
+      "additional_commits": [
+        "343931f795b256f4dc5995c517d19d484a29f5dd"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "evidence": [
+        "review216.md",
+        "unit-proof-163.log"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -10345,12 +10433,14 @@
       "reason": "Source comparison, adaptations and remaining verification boundaries in review-final-batches.md",
       "local_commit": "9d5f199324d4fe9fbdc41f99e7d5d3b627fa77fa",
       "additional_commits": [
-        "b8a6f6c8e67105851d6a574a358a85f5ae086b7b"
+        "b8a6f6c8e67105851d6a574a358a85f5ae086b7b",
+        "f26b05f8757fc20ff1c9b78003cd3f36d75807bb"
       ],
       "evidence": [
         "README.md",
         "review-final-batches.md",
-        "review-finish.md"
+        "review-finish.md",
+        "review-plaza-time.md"
       ],
       "diff_review_closed": false,
       "capability_complete": false
@@ -10515,12 +10605,14 @@
         "7ac1b6202000bc50311435796d99f5e33a958fc0",
         "f2928be8523229e123c1ac1e5cc99270cd6f89d3",
         "a2d794dfbb76ff0ef43b18a5d515b3a4a75b76f1",
-        "641d800587aa6b3633e359adecdec2f3c7b5bd58"
+        "641d800587aa6b3633e359adecdec2f3c7b5bd58",
+        "a53bb480fd60828d3ece5fc5408e92ebc6471e2a"
       ],
       "evidence": [
         "README.md",
         "review-final-batches.md",
-        "review-finish.md"
+        "review-finish.md",
+        "compact-148.log"
       ],
       "diff_review_closed": false,
       "capability_complete": false

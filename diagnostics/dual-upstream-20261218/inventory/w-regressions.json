@@ -1,0 +1,1026 @@
+[
+  {
+    "source_sha": "d408be9436b43d524f39c877574e6f1d8ccc62ee",
+    "local_commit": "641d800587aa6b3633e359adecdec2f3c7b5bd58",
+    "added": [
+      "TestClaudeAccountTestAPIKeyPreservesHeaderOverrides",
+      "TestClaudeAccountTestAPIKeyUsesStandardAPI",
+      "TestClaudeAccountTestOAuthPreservesClaudeCode"
+    ],
+    "changed": [],
+    "local_checks": {},
+    "matched": [
+      "TestClaudeAccountTestAPIKeyPreservesHeaderOverrides",
+      "TestClaudeAccountTestAPIKeyUsesStandardAPI",
+      "TestClaudeAccountTestOAuthPreservesClaudeCode"
+    ],
+    "missing": []
+  },
+  {
+    "source_sha": "baabe595d0a90d58c017ff5462132b6b3b63ad7e",
+    "local_commit": "a61b6921be09b897ec1b63a87f1d4426b8d3a00e",
+    "added": [
+      "TestOpenAIGatewayForwardDoesNotSendGlobalOpenAICompactModelToDeepSeek",
+      "TestOpenAIGatewayForwardHonorsDeclaredCompactFallbackOnDeepSeek",
+      "TestResolveOpenAICompactFallbackModelKeepsGlobalOpenAIModelOffForeignPlatforms"
+    ],
+    "changed": [
+      "TestResolveOpenAICompactFallbackModelPrefersAccountMapping"
+    ],
+    "local_checks": {},
+    "matched": [
+      "TestOpenAIGatewayForwardDoesNotSendGlobalOpenAICompactModelToDeepSeek",
+      "TestOpenAIGatewayForwardHonorsDeclaredCompactFallbackOnDeepSeek",
+      "TestResolveOpenAICompactFallbackModelKeepsGlobalOpenAIModelOffForeignPlatforms",
+      "TestResolveOpenAICompactFallbackModelPrefersAccountMapping"
+    ],
+    "missing": []
+  },
+  {
+    "source_sha": "cfc9136e25acdf0cc4246b71a42a5c27c82ced5a",
+    "local_commit": "641d800587aa6b3633e359adecdec2f3c7b5bd58",
+    "added": [
+      "TestCNProviderQuotaService_ZhipuTeamAndPersonalRequests",
+      "TestNormalizeZhipuTeamIDs"
+    ],
+    "changed": [],
+    "local_checks": {},
+    "matched": [
+      "TestCNProviderQuotaService_ZhipuTeamAndPersonalRequests",
+      "TestNormalizeZhipuTeamIDs"
+    ],
+    "missing": []
+  },
+  {
+    "source_sha": "d1c127daec030e6acfac74eb755b93abfb268bb5",
+    "local_commit": "4bfe0aa8f4e72dcd2976ae8fe2541f4f3cc1816c",
+    "added": [
+      "TestBuildCodexModelsManifestForGroupUsesAnthropicClaudeImageCapabilities"
+    ],
+    "changed": [
+      "TestGatewayCodexModels_NonOpenAIGroupsUseMappedModels"
+    ],
+    "local_checks": {
+      "TestGatewayCodexModels_NonOpenAIGroupsUseMappedModels": [
+        "TestBuildCodexModelsManifestForGroupUsesAnthropicClaudeImageCapabilities"
+      ]
+    },
+    "matched": [
+      "TestBuildCodexModelsManifestForGroupUsesAnthropicClaudeImageCapabilities"
+    ],
+    "missing": []
+  },
+  {
+    "source_sha": "7703290398fff2aba1cbc3e9b4c01456f6ffdecd",
+    "local_commit": "d9385d9aa00034e1535fbe5ec5a1829fdc982cdd",
+    "added": [
+      "TestClassifyNonStreamUnbilled",
+      "TestDetachStreamUpstreamContext_NonStreamDrainPolicy",
+      "TestGatewayMessagesNonStreamClientDisconnect_BillsAfterUpstreamFinishes",
+      "TestGatewayMessagesNonStreamClientDisconnect_DisabledKeepsOldBehavior",
+      "TestGatewayMessagesNonStreamClientDisconnect_NonPassthroughBillsAfterUpstreamFinishes",
+      "TestGatewayMessagesNonStreamClientDisconnect_UpstreamErrorAfterDisconnect",
+      "TestLoad_DefaultNonStreamClientDisconnectTimeout",
+      "TestLogNonStreamDisconnectBilling",
+      "TestNonStreamDisconnectDrain_ClientCancelKeepsUpstreamAndReturnsUsage",
+      "TestNonStreamDisconnectDrain_DisabledCancelsUpstreamWithClient",
+      "TestNonStreamDisconnectDrain_TimeoutCancelsUpstream",
+      "TestNonStreamDrainTracker_LogsUnbilledOnlyWhenDisconnectedWithoutResult",
+      "TestPrepareNonStreamDisconnectDrain_CleanupReleasesForgottenSlots",
+      "TestPrepareNonStreamDisconnectDrain_HoldsSlotsUntilExplicitRelease",
+      "TestPrepareNonStreamDisconnectDrain_StreamAndDisabledKeepOldBehavior",
+      "TestValidate_NonStreamClientDisconnectTimeout",
+      "TestWithNonStreamDisconnectDrain_DisabledAndDisconnectTime"
+    ],
+    "changed": [],
+    "local_checks": {},
+    "matched": [
+      "TestClassifyNonStreamUnbilled",
+      "TestDetachStreamUpstreamContext_NonStreamDrainPolicy",
+      "TestGatewayMessagesNonStreamClientDisconnect_BillsAfterUpstreamFinishes",
+      "TestGatewayMessagesNonStreamClientDisconnect_DisabledKeepsOldBehavior",
+      "TestGatewayMessagesNonStreamClientDisconnect_NonPassthroughBillsAfterUpstreamFinishes",
+      "TestGatewayMessagesNonStreamClientDisconnect_UpstreamErrorAfterDisconnect",
+      "TestLoad_DefaultNonStreamClientDisconnectTimeout",
+      "TestLogNonStreamDisconnectBilling",
+      "TestNonStreamDisconnectDrain_ClientCancelKeepsUpstreamAndReturnsUsage",
+      "TestNonStreamDisconnectDrain_DisabledCancelsUpstreamWithClient",
+      "TestNonStreamDisconnectDrain_TimeoutCancelsUpstream",
+      "TestNonStreamDrainTracker_LogsUnbilledOnlyWhenDisconnectedWithoutResult",
+      "TestPrepareNonStreamDisconnectDrain_CleanupReleasesForgottenSlots",
+      "TestPrepareNonStreamDisconnectDrain_HoldsSlotsUntilExplicitRelease",
+      "TestPrepareNonStreamDisconnectDrain_StreamAndDisabledKeepOldBehavior",
+      "TestValidate_NonStreamClientDisconnectTimeout",
+      "TestWithNonStreamDisconnectDrain_DisabledAndDisconnectTime"
+    ],
+    "missing": []
+  },
+  {
+    "source_sha": "f4b550f2e56253f839b51b1699ce2ff6cbe1061c",
+    "local_commit": "ee8b32dc7e62e80bf9c8ba979423976b1792a199",
+    "added": [
+      "TestCleanJSONSchema_AllOfRequiredOrder"
+    ],
+    "changed": [],
+    "local_checks": {},
+    "matched": [
+      "TestCleanJSONSchema_AllOfRequiredOrder"
+    ],
+    "missing": []
+  },
+  {
+    "source_sha": "62f5921c0b450d3973310c5875c1dd340deba64e",
+    "local_commit": "8b75b31d4cfdd5a34914b3ef54a87beb90d7ad94",
+    "added": [],
+    "changed": [],
+    "local_checks": {},
+    "matched": [],
+    "missing": []
+  },
+  {
+    "source_sha": "f80c2771232b78cc1d67e9a8f5f9b5d8b79e3086",
+    "local_commit": "ee8b32dc7e62e80bf9c8ba979423976b1792a199",
+    "added": [
+      "TestChatToResponsesPreservesRefusal",
+      "TestChatToResponsesStreamsRefusal"
+    ],
+    "changed": [],
+    "local_checks": {},
+    "matched": [
+      "TestChatToResponsesPreservesRefusal",
+      "TestChatToResponsesStreamsRefusal"
+    ],
+    "missing": []
+  },
+  {
+    "source_sha": "47f4f412d9eb674f69bbb6b82bfc182f0123c201",
+    "local_commit": "ee8b32dc7e62e80bf9c8ba979423976b1792a199",
+    "added": [],
+    "changed": [
+      "TestChatToResponsesStreamsRefusal"
+    ],
+    "local_checks": {},
+    "matched": [
+      "TestChatToResponsesStreamsRefusal"
+    ],
+    "missing": []
+  },
+  {
+    "source_sha": "cb6bbc2d2de701b6a837d274e88b7a760553e35e",
+    "local_commit": "641d800587aa6b3633e359adecdec2f3c7b5bd58",
+    "added": [
+      "TestGeminiNativeModelsMixedMappingsUseUnrestrictedSource"
+    ],
+    "changed": [],
+    "local_checks": {},
+    "matched": [
+      "TestGeminiNativeModelsMixedMappingsUseUnrestrictedSource"
+    ],
+    "missing": []
+  },
+  {
+    "source_sha": "f875f6269fcdb201c621ef934f2ce6fd268c6d88",
+    "local_commit": "641d800587aa6b3633e359adecdec2f3c7b5bd58",
+    "added": [
+      "TestGetMappedModelKeepsSuffixedGemini4TierIDs",
+      "TestTrimGeminiThinkingTierSuffix",
+      "TestUpstreamModelMismatchKeepsRealGeminiSubstitutions",
+      "TestUpstreamModelMismatchTreatsGeminiThinkingTierBaseResponseAsSameModel"
+    ],
+    "changed": [],
+    "local_checks": {},
+    "matched": [
+      "TestGetMappedModelKeepsSuffixedGemini4TierIDs",
+      "TestTrimGeminiThinkingTierSuffix",
+      "TestUpstreamModelMismatchKeepsRealGeminiSubstitutions",
+      "TestUpstreamModelMismatchTreatsGeminiThinkingTierBaseResponseAsSameModel"
+    ],
+    "missing": []
+  },
+  {
+    "source_sha": "c4032085a85fe1550c45473c0761ea88ce549591",
+    "local_commit": "641d800587aa6b3633e359adecdec2f3c7b5bd58",
+    "added": [
+      "TestHandleGeminiUpstreamError_APIKeySubsecondRetryHint"
+    ],
+    "changed": [],
+    "local_checks": {},
+    "matched": [
+      "TestHandleGeminiUpstreamError_APIKeySubsecondRetryHint"
+    ],
+    "missing": []
+  },
+  {
+    "source_sha": "5ffae099e34a68c6968e0f80b9ce912c31da9c93",
+    "local_commit": "8b75b31d4cfdd5a34914b3ef54a87beb90d7ad94",
+    "added": [],
+    "changed": [],
+    "local_checks": {},
+    "matched": [],
+    "missing": []
+  },
+  {
+    "source_sha": "b4174c706ce874830813154ebfb16974d82a14e2",
+    "local_commit": "8b75b31d4cfdd5a34914b3ef54a87beb90d7ad94",
+    "added": [],
+    "changed": [],
+    "local_checks": {},
+    "matched": [],
+    "missing": []
+  },
+  {
+    "source_sha": "ec29d716b0421698e11c1f1eb28be6b472927940",
+    "local_commit": "a61b6921be09b897ec1b63a87f1d4426b8d3a00e",
+    "added": [],
+    "changed": [],
+    "local_checks": {},
+    "matched": [],
+    "missing": []
+  },
+  {
+    "source_sha": "f168dfea4b1de77cc9c304218b95225bc60bdf42",
+    "local_commit": "f07dbcb94e22b25772f57f53e68c76b78df704f8",
+    "added": [],
+    "changed": [],
+    "local_checks": {},
+    "matched": [],
+    "missing": []
+  },
+  {
+    "source_sha": "edd73aa39475c3b00605519f498063081dc30953",
+    "local_commit": "fab525bf50313d2b02157663a1dc561df79eb7a4",
+    "added": [
+      "TestCompositePoolMessagesDelegatedReadErrorAfterContent",
+      "TestForwardAsAnthropic_InterruptedAfterClientCancel",
+      "TestForwardAsAnthropic_InterruptedAfterContent"
+    ],
+    "changed": [],
+    "local_checks": {},
+    "matched": [
+      "TestCompositePoolMessagesDelegatedReadErrorAfterContent",
+      "TestForwardAsAnthropic_InterruptedAfterClientCancel",
+      "TestForwardAsAnthropic_InterruptedAfterContent"
+    ],
+    "missing": []
+  },
+  {
+    "source_sha": "8a837060ccfdf21e35ec2f43b826044fef83d302",
+    "local_commit": "641d800587aa6b3633e359adecdec2f3c7b5bd58",
+    "added": [
+      "TestBuildAntigravityCompatGeminiBody_BillingHeader",
+      "TestConvertClaudeMessagesToGeminiGenerateContent_BillingHeader"
+    ],
+    "changed": [],
+    "local_checks": {},
+    "matched": [
+      "TestBuildAntigravityCompatGeminiBody_BillingHeader",
+      "TestConvertClaudeMessagesToGeminiGenerateContent_BillingHeader"
+    ],
+    "missing": []
+  },
+  {
+    "source_sha": "068165ae8bc99a0c226bd983f7d15b53c58d0791",
+    "local_commit": "a61b6921be09b897ec1b63a87f1d4426b8d3a00e",
+    "added": [],
+    "changed": [
+      "TestGPT63CodexCatalogPriorityAudioAndCapabilities"
+    ],
+    "local_checks": {},
+    "matched": [
+      "TestGPT63CodexCatalogPriorityAudioAndCapabilities"
+    ],
+    "missing": []
+  },
+  {
+    "source_sha": "a2a619c46188e148dea7700dc477c468efac83f2",
+    "local_commit": "76355b67bec514a16e575c133191b4251baa1b10",
+    "added": [
+      "TestForwardedReasoningEffortFromConfigurationUpdates"
+    ],
+    "changed": [
+      "TestOpenAIResponsesUsageReportsConfigurationUpdateEffort"
+    ],
+    "local_checks": {
+      "TestOpenAIResponsesUsageReportsConfigurationUpdateEffort": [
+        "TestCanonicalRequestedReasoningEffortPrefersLatestConfigurationUpdate",
+        "TestForwardedReasoningEffortFromConfigurationUpdates",
+        "TestUsageLogFromService_UsersSeeRequestedReasoningEffortOnly",
+        "TestBindRequestedReasoningEffortCapturesValueBeforePolicyRewrite"
+      ]
+    },
+    "matched": [
+      "TestForwardedReasoningEffortFromConfigurationUpdates"
+    ],
+    "missing": []
+  },
+  {
+    "source_sha": "c4b72d454b57fec48d34d3a56cb9edd83264f87e",
+    "local_commit": "76355b67bec514a16e575c133191b4251baa1b10",
+    "added": [
+      "TestResponsesCacheableCodexDefaults"
+    ],
+    "changed": [],
+    "local_checks": {},
+    "matched": [
+      "TestResponsesCacheableCodexDefaults"
+    ],
+    "missing": []
+  },
+  {
+    "source_sha": "3804ed8dfd0fe0213425dd8b9171cd327f7153a8",
+    "local_commit": "4bfe0aa8f4e72dcd2976ae8fe2541f4f3cc1816c",
+    "added": [
+      "TestFetchOpenAIModelsListOAuthPreservesContextWindowMetadata",
+      "TestPinnedOpenAIModelsListOAuthSupplementsImageModelsWhenAllowed"
+    ],
+    "changed": [],
+    "local_checks": {},
+    "matched": [
+      "TestFetchOpenAIModelsListOAuthPreservesContextWindowMetadata",
+      "TestPinnedOpenAIModelsListOAuthSupplementsImageModelsWhenAllowed"
+    ],
+    "missing": []
+  },
+  {
+    "source_sha": "e86e168009eee6ee31ae960d476d63999f418e7d",
+    "local_commit": "76355b67bec514a16e575c133191b4251baa1b10",
+    "added": [
+      "TestForwardResponses_ChatFallbackRecordsSerializedReasoningEffort"
+    ],
+    "changed": [],
+    "local_checks": {},
+    "matched": [
+      "TestForwardResponses_ChatFallbackRecordsSerializedReasoningEffort"
+    ],
+    "missing": []
+  },
+  {
+    "source_sha": "5a98decdb423ffeb9b4109d90c5c9f6abbc423e3",
+    "local_commit": "8b75b31d4cfdd5a34914b3ef54a87beb90d7ad94",
+    "added": [],
+    "changed": [],
+    "local_checks": {},
+    "matched": [],
+    "missing": []
+  },
+  {
+    "source_sha": "47624d075df8dae45d48d2f2488a0bcd25bd7b33",
+    "local_commit": "76355b67bec514a16e575c133191b4251baa1b10",
+    "added": [],
+    "changed": [
+      "TestResponsesCacheableCodexDefaults"
+    ],
+    "local_checks": {},
+    "matched": [
+      "TestResponsesCacheableCodexDefaults"
+    ],
+    "missing": []
+  },
+  {
+    "source_sha": "729156503a54f4b3f71aaa7c0126e4efd0ca2bf7",
+    "local_commit": "4bfe0aa8f4e72dcd2976ae8fe2541f4f3cc1816c",
+    "added": [
+      "TestForwardAsChatCompletions_SessionHeaderFallback"
+    ],
+    "changed": [],
+    "local_checks": {},
+    "matched": [
+      "TestForwardAsChatCompletions_SessionHeaderFallback"
+    ],
+    "missing": []
+  },
+  {
+    "source_sha": "449d86d28df48f61ae8be769e23ff1b2fef159af",
+    "local_commit": "76355b67bec514a16e575c133191b4251baa1b10",
+    "added": [
+      "TestApplyCodexOAuthTransform_GPT62And63RewritesSystemToDeveloperInPlace",
+      "TestForwardAsChatCompletions_OAuthGPT62And63RewritesSystemToDeveloperInInput"
+    ],
+    "changed": [
+      "TestResponsesCacheableCodexDefaults"
+    ],
+    "local_checks": {},
+    "matched": [
+      "TestApplyCodexOAuthTransform_GPT62And63RewritesSystemToDeveloperInPlace",
+      "TestForwardAsChatCompletions_OAuthGPT62And63RewritesSystemToDeveloperInInput",
+      "TestResponsesCacheableCodexDefaults"
+    ],
+    "missing": []
+  },
+  {
+    "source_sha": "3db3dff9ff0588e3ac967b91ec176700fd475270",
+    "local_commit": "f2928be8523229e123c1ac1e5cc99270cd6f89d3",
+    "added": [
+      "TestOpenAIWSNativeCompactionPerTurn",
+      "TestOpenAIWSNativeCompactionPreservedAcrossFailover"
+    ],
+    "changed": [],
+    "local_checks": {},
+    "matched": [
+      "TestOpenAIWSNativeCompactionPerTurn",
+      "TestOpenAIWSNativeCompactionPreservedAcrossFailover"
+    ],
+    "missing": []
+  },
+  {
+    "source_sha": "6cd4d77e692fe564ca18c14a04b04416b94a2e73",
+    "local_commit": "4bfe0aa8f4e72dcd2976ae8fe2541f4f3cc1816c",
+    "added": [],
+    "changed": [
+      "TestBuildCodexModelsManifestForGroupUsesAnthropicClaudeImageCapabilities"
+    ],
+    "local_checks": {},
+    "matched": [
+      "TestBuildCodexModelsManifestForGroupUsesAnthropicClaudeImageCapabilities"
+    ],
+    "missing": []
+  },
+  {
+    "source_sha": "328009bd1c12edca3c139d934693e8f138d87000",
+    "local_commit": "641d800587aa6b3633e359adecdec2f3c7b5bd58",
+    "added": [
+      "TestAccountTestService_ClaudeConnectionTest_OfficialVsRelayEndToEnd",
+      "TestClaudeAccountTestThirdPartyRelayAPIKeyPreservesClaudeCode",
+      "TestIsOfficialAnthropicAPIBaseURL"
+    ],
+    "changed": [
+      "TestClaudeAccountTestAPIKeyUsesStandardAPI",
+      "TestClaudeAccountTestOAuthPreservesClaudeCode",
+      "TestClaudeAccountTestAPIKeyPreservesHeaderOverrides"
+    ],
+    "local_checks": {},
+    "matched": [
+      "TestAccountTestService_ClaudeConnectionTest_OfficialVsRelayEndToEnd",
+      "TestClaudeAccountTestAPIKeyPreservesHeaderOverrides",
+      "TestClaudeAccountTestAPIKeyUsesStandardAPI",
+      "TestClaudeAccountTestOAuthPreservesClaudeCode",
+      "TestClaudeAccountTestThirdPartyRelayAPIKeyPreservesClaudeCode",
+      "TestIsOfficialAnthropicAPIBaseURL"
+    ],
+    "missing": []
+  },
+  {
+    "source_sha": "481fad1e73fa82abcd28fc27d2a27b3c4580983b",
+    "local_commit": "d9385d9aa00034e1535fbe5ec5a1829fdc982cdd",
+    "added": [
+      "TestResolveBalanceTransition_CrossingUsesCommittedDeduction",
+      "TestResolveBalanceTransition_FallsBackToSnapshot",
+      "TestResolveBalanceTransition_RechargeThenDropAlertsAgain"
+    ],
+    "changed": [],
+    "local_checks": {},
+    "matched": [
+      "TestResolveBalanceTransition_CrossingUsesCommittedDeduction",
+      "TestResolveBalanceTransition_FallsBackToSnapshot",
+      "TestResolveBalanceTransition_RechargeThenDropAlertsAgain"
+    ],
+    "missing": []
+  },
+  {
+    "source_sha": "f280b6833b20ac441f80d26f83a5719762cfa689",
+    "local_commit": "82926a81bb43902328c3645138a70dedd35808e1",
+    "added": [
+      "TestCodexCLIVersionMeetsEmbeddedModelMinimums"
+    ],
+    "changed": [
+      "TestGetOpenAICodexClientVersionPriority",
+      "TestGetOpenAICodexCanonicalUserAgentOutboundIdentity"
+    ],
+    "local_checks": {
+      "TestGetOpenAICodexCanonicalUserAgentOutboundIdentity": [
+        "TestCodexUAConfiguredDesktopPreservesBothVersions",
+        "TestCodexUAClearSettingRestoresSynchronizedDefault",
+        "TestCodexUAInvalidSettingPreservesSynchronizedVersion"
+      ],
+      "TestGetOpenAICodexClientVersionPriority": [
+        "TestOpenAICodexClientVersionPrecedenceAndInvalidation",
+        "TestCodexVersionFloorPreservesManualOverride"
+      ]
+    },
+    "matched": [
+      "TestCodexCLIVersionMeetsEmbeddedModelMinimums"
+    ],
+    "missing": []
+  },
+  {
+    "source_sha": "6b8dc4d02dc7a5e129278aea77e42ca641d21402",
+    "local_commit": "a61b6921be09b897ec1b63a87f1d4426b8d3a00e",
+    "added": [
+      "TestForwardAsRawChatCompletions_StreamIdleAfterOutputFailsRequest",
+      "TestForwardAsRawChatCompletions_StreamIdleAfterTerminalChunkKeepsUsage",
+      "TestForwardAsRawChatCompletions_StreamIdleBeforeOutputTriggersFailover",
+      "TestForwardAsRawChatCompletions_StreamIdleTimeoutResetsOnData",
+      "TestForwardResponses_ChatFallbackStreamIdleTimeoutSkipsFinalize",
+      "TestScanCCStream_IdleTimeoutEndsHungStream",
+      "TestScanCCStream_IdleTimeoutResetsOnEachLine"
+    ],
+    "changed": [],
+    "local_checks": {},
+    "matched": [
+      "TestForwardAsRawChatCompletions_StreamIdleAfterOutputFailsRequest",
+      "TestForwardAsRawChatCompletions_StreamIdleAfterTerminalChunkKeepsUsage",
+      "TestForwardAsRawChatCompletions_StreamIdleBeforeOutputTriggersFailover",
+      "TestForwardAsRawChatCompletions_StreamIdleTimeoutResetsOnData",
+      "TestForwardResponses_ChatFallbackStreamIdleTimeoutSkipsFinalize",
+      "TestScanCCStream_IdleTimeoutEndsHungStream",
+      "TestScanCCStream_IdleTimeoutResetsOnEachLine"
+    ],
+    "missing": []
+  },
+  {
+    "source_sha": "74d0e9f5f92941b7190198aa0181a35ba744255b",
+    "local_commit": "228932dd5265055de4b2cfd5e74560e1adb917a8",
+    "added": [
+      "TestOpenAIStreamFailedTempUnschedRule_DefaultScopeCoolsModel",
+      "TestOpenAIStreamFailedTempUnschedRule_ExistingStatusHandlingUnchanged",
+      "TestOpenAIStreamFailedTempUnschedRule_NoMatchLeavesAccountAlone",
+      "TestOpenAIStreamFailedTempUnschedRule_NoStatusUsesMappedStatus",
+      "TestOpenAIStreamFailedTempUnschedRule_RequestScoped403",
+      "TestOpenAIStreamFailedTempUnschedRule_StreamReaders",
+      "TestOpenAIStreamFailedTempUnschedRule_UpstreamStatusMatchesRule"
+    ],
+    "changed": [],
+    "local_checks": {},
+    "matched": [
+      "TestOpenAIStreamFailedTempUnschedRule_DefaultScopeCoolsModel",
+      "TestOpenAIStreamFailedTempUnschedRule_ExistingStatusHandlingUnchanged",
+      "TestOpenAIStreamFailedTempUnschedRule_NoMatchLeavesAccountAlone",
+      "TestOpenAIStreamFailedTempUnschedRule_NoStatusUsesMappedStatus",
+      "TestOpenAIStreamFailedTempUnschedRule_RequestScoped403",
+      "TestOpenAIStreamFailedTempUnschedRule_StreamReaders",
+      "TestOpenAIStreamFailedTempUnschedRule_UpstreamStatusMatchesRule"
+    ],
+    "missing": []
+  },
+  {
+    "source_sha": "0b162c6e108950c54a498a4e577ebb8ce758c9e2",
+    "local_commit": "d9385d9aa00034e1535fbe5ec5a1829fdc982cdd",
+    "added": [
+      "TestFailoverState_ForceCacheBillingFor",
+      "TestGatewayMessagesForceCacheBillingFollowsServingAccount"
+    ],
+    "changed": [],
+    "local_checks": {},
+    "matched": [
+      "TestFailoverState_ForceCacheBillingFor",
+      "TestGatewayMessagesForceCacheBillingFollowsServingAccount"
+    ],
+    "missing": []
+  },
+  {
+    "source_sha": "8545aa116438e294bae347470eda460e3927bcdd",
+    "local_commit": "641d800587aa6b3633e359adecdec2f3c7b5bd58",
+    "added": [
+      "TestHandleUpstreamError_NonZhipuIgnoresStatedReset",
+      "TestHandleUpstreamError_ZhipuQuota429CoolsUntilStatedReset",
+      "TestHandleUpstreamError_ZhipuQuota429InvalidStatedResetFallsBackToSnapshot",
+      "TestHandleUpstreamError_ZhipuQuota429PlainTextAnd1308",
+      "TestParseZhipuQuotaResetTime_UsesBeijingTime"
+    ],
+    "changed": [],
+    "local_checks": {},
+    "matched": [
+      "TestHandleUpstreamError_NonZhipuIgnoresStatedReset",
+      "TestHandleUpstreamError_ZhipuQuota429CoolsUntilStatedReset",
+      "TestHandleUpstreamError_ZhipuQuota429InvalidStatedResetFallsBackToSnapshot",
+      "TestHandleUpstreamError_ZhipuQuota429PlainTextAnd1308",
+      "TestParseZhipuQuotaResetTime_UsesBeijingTime"
+    ],
+    "missing": []
+  },
+  {
+    "source_sha": "6becd15b920307789d0f14b5af3247577f1f902d",
+    "local_commit": "641d800587aa6b3633e359adecdec2f3c7b5bd58",
+    "added": [
+      "TestFetchUpstreamSupportedModelsAddsClineRecommendedModels",
+      "TestFetchUpstreamSupportedModelsIgnoresClineRecommendedFailures",
+      "TestFetchUpstreamSupportedModelsSkipsClineRecommendedOutsideOfficialCline"
+    ],
+    "changed": [],
+    "local_checks": {},
+    "matched": [
+      "TestFetchUpstreamSupportedModelsAddsClineRecommendedModels",
+      "TestFetchUpstreamSupportedModelsIgnoresClineRecommendedFailures",
+      "TestFetchUpstreamSupportedModelsSkipsClineRecommendedOutsideOfficialCline"
+    ],
+    "missing": []
+  },
+  {
+    "source_sha": "20d35cb53f480c704ec8c5808b8f1033cc2a2edb",
+    "local_commit": "4bfe0aa8f4e72dcd2976ae8fe2541f4f3cc1816c",
+    "added": [],
+    "changed": [
+      "TestBuildCodexModelsManifestForGroupUsesAnthropicClaudeImageCapabilities"
+    ],
+    "local_checks": {},
+    "matched": [
+      "TestBuildCodexModelsManifestForGroupUsesAnthropicClaudeImageCapabilities"
+    ],
+    "missing": []
+  },
+  {
+    "source_sha": "f1394d5201957d7a0444e4fdcfbe9f8f785f0404",
+    "local_commit": "641d800587aa6b3633e359adecdec2f3c7b5bd58",
+    "added": [
+      "TestHandleUpstreamError_KimiEngineOverloadedUsesShortCooldown",
+      "TestHandleUpstreamError_KimiEngineOverloadedWithExhaustedSnapshotKeepsWindowCooldown"
+    ],
+    "changed": [
+      "TestCNProviderResponseIndicatesFrequencyLimit"
+    ],
+    "local_checks": {},
+    "matched": [
+      "TestCNProviderResponseIndicatesFrequencyLimit",
+      "TestHandleUpstreamError_KimiEngineOverloadedUsesShortCooldown",
+      "TestHandleUpstreamError_KimiEngineOverloadedWithExhaustedSnapshotKeepsWindowCooldown"
+    ],
+    "missing": []
+  },
+  {
+    "source_sha": "7c8c0d7df849d7de3380364f8b52b977c6c04b1c",
+    "local_commit": "8b75b31d4cfdd5a34914b3ef54a87beb90d7ad94",
+    "added": [],
+    "changed": [],
+    "local_checks": {},
+    "matched": [],
+    "missing": []
+  },
+  {
+    "source_sha": "e1638c0b19a08f70095fa4deb4b620b61314224a",
+    "local_commit": "641d800587aa6b3633e359adecdec2f3c7b5bd58",
+    "added": [
+      "TestAccountTestService_CustomOpenAIAPIKeyResponsesUsesCodexProbeHeaders",
+      "TestAccountTestService_OfficialOpenAIAPIKeyResponsesUsesStandardRequest"
+    ],
+    "changed": [],
+    "local_checks": {},
+    "matched": [
+      "TestAccountTestService_CustomOpenAIAPIKeyResponsesUsesCodexProbeHeaders",
+      "TestAccountTestService_OfficialOpenAIAPIKeyResponsesUsesStandardRequest"
+    ],
+    "missing": []
+  },
+  {
+    "source_sha": "3c7625de071ece2c83993883afb7e37f947b2af4",
+    "local_commit": "64295f9fc094cb7c02f0014b05f62e4adc9eb612",
+    "added": [
+      "TestInjectAnthropicCacheControlTTL1h_TrailingSystem"
+    ],
+    "changed": [],
+    "local_checks": {},
+    "matched": [
+      "TestInjectAnthropicCacheControlTTL1h_TrailingSystem"
+    ],
+    "missing": []
+  },
+  {
+    "source_sha": "b825f226be9efb12760626e8d807d38ab4060582",
+    "local_commit": "d1e21dc8aae39f2cc9f4de8fc31f0fa27514feac",
+    "added": [],
+    "changed": [],
+    "local_checks": {},
+    "matched": [],
+    "missing": []
+  },
+  {
+    "source_sha": "826ff2a70b99dec2f59954d6e49eeb45ab96e0bd",
+    "local_commit": "ee8b32dc7e62e80bf9c8ba979423976b1792a199",
+    "added": [
+      "TestAnthropicToChatCompletionsRequest_SchemalessClientTools",
+      "TestAnthropicToChatCompletionsRequest_ServerToolChoice"
+    ],
+    "changed": [],
+    "local_checks": {},
+    "matched": [
+      "TestAnthropicToChatCompletionsRequest_SchemalessClientTools",
+      "TestAnthropicToChatCompletionsRequest_ServerToolChoice"
+    ],
+    "missing": []
+  },
+  {
+    "source_sha": "73c3168ec3936ab814c1b66eeebb905ed0e89735",
+    "local_commit": "f2928be8523229e123c1ac1e5cc99270cd6f89d3",
+    "added": [
+      "TestCodexVideoReadBridgeFeatureGatePrecedence",
+      "TestFFmpegFixturesValidate",
+      "TestFinalizeWaitsForUpstream",
+      "TestFixturesHaveExpectedLayouts",
+      "TestForwardOpenAICodexVideoReadFullLoop",
+      "TestForwardOpenAICodexVideoReadRejectsIneligibleBeforeUpload",
+      "TestGatewayVideoReadCompositePoolNarrowsToOpenAIOAuth",
+      "TestGatewayVideoReadDisabledByDefaultAndNoRegression",
+      "TestGatewayVideoReadEndToEndLifecycleOwnershipAndMixedPool",
+      "TestGatewayVideoReadFailoverBoundaryPreVsPostUpload",
+      "TestIdentityFailsClosedAndIsolatesOwners",
+      "TestOwnerAndGlobalQuotasCountInFlightAndDrain",
+      "TestParallelOwnersStayWithinQuota",
+      "TestPutBlobRetriesAndHonorsCancellation",
+      "TestSanitizeFilenameAndDetachesLongBackingBuffer",
+      "TestSessionClosePropagatesCancellation",
+      "TestSupportsOpenAIEndpointCapabilityCodexVideoRead",
+      "TestUploadCreatesPutsAndFinalizes",
+      "TestUploadDoesNotTouchDiskAndRejectsHostileMP4",
+      "TestUploadLookupDeleteRoundTrip",
+      "TestUploadRejectsInvalidRequests",
+      "TestUploadRejectsUnsafeUploadURLsAndOmitsSignatures",
+      "TestUploadSizeAndQuotaLimits",
+      "TestVideoCredentialFailureScope",
+      "TestVideoFailsClosed",
+      "TestVideoFailureCanceled",
+      "TestVideoReadRealisticReplay",
+      "TestVideoReadRounds",
+      "TestVideoRejectsChangedFileReferenceAndTamperedPayload",
+      "TestVideoUnsupportedAndOrdinary",
+      "TestViewStreamableHTTPWithSSEAndValidation"
+    ],
+    "changed": [
+      "TestNormalizeInboundEndpoint",
+      "TestDeriveUpstreamEndpoint",
+      "TestEveryGatewayPOSTRouteIsClassifiedForPromptAuditCoverage"
+    ],
+    "local_checks": {},
+    "matched": [
+      "TestCodexVideoReadBridgeFeatureGatePrecedence",
+      "TestDeriveUpstreamEndpoint",
+      "TestEveryGatewayPOSTRouteIsClassifiedForPromptAuditCoverage",
+      "TestFFmpegFixturesValidate",
+      "TestFinalizeWaitsForUpstream",
+      "TestFixturesHaveExpectedLayouts",
+      "TestForwardOpenAICodexVideoReadFullLoop",
+      "TestForwardOpenAICodexVideoReadRejectsIneligibleBeforeUpload",
+      "TestGatewayVideoReadCompositePoolNarrowsToOpenAIOAuth",
+      "TestGatewayVideoReadDisabledByDefaultAndNoRegression",
+      "TestGatewayVideoReadEndToEndLifecycleOwnershipAndMixedPool",
+      "TestGatewayVideoReadFailoverBoundaryPreVsPostUpload",
+      "TestIdentityFailsClosedAndIsolatesOwners",
+      "TestNormalizeInboundEndpoint",
+      "TestOwnerAndGlobalQuotasCountInFlightAndDrain",
+      "TestParallelOwnersStayWithinQuota",
+      "TestPutBlobRetriesAndHonorsCancellation",
+      "TestSanitizeFilenameAndDetachesLongBackingBuffer",
+      "TestSessionCloseDetachesFromCallerCancellation",
+      "TestSupportsOpenAIEndpointCapabilityCodexVideoRead",
+      "TestUploadCreatesPutsAndFinalizes",
+      "TestUploadDoesNotTouchDiskAndRejectsHostileMP4",
+      "TestUploadLookupDeleteRoundTrip",
+      "TestUploadRejectsInvalidRequests",
+      "TestUploadRejectsUnsafeUploadURLsAndOmitsSignatures",
+      "TestUploadSizeAndQuotaLimits",
+      "TestVideoCredentialFailureScope",
+      "TestVideoFailsClosed",
+      "TestVideoFailureCanceled",
+      "TestVideoReadRealisticReplay",
+      "TestVideoReadRounds",
+      "TestVideoRejectsChangedFileReferenceAndTamperedPayload",
+      "TestVideoUnsupportedAndOrdinary",
+      "TestViewStreamableHTTPWithSSEAndValidation"
+    ],
+    "missing": []
+  },
+  {
+    "source_sha": "acc1a5502a2051f1ed0f400c2a817ade438cd935",
+    "local_commit": "f2928be8523229e123c1ac1e5cc99270cd6f89d3",
+    "added": [
+      "TestAcquireLeaseRetainsQuotaUntilReleased",
+      "TestBlobRetryAfterClampedAndOverflowSafe",
+      "TestCodexVideoReadBridgeChannelErrorFailsClosedAndRateLimitPreservesOptIn",
+      "TestCodexVideoReadBridgeCyberPolicyAndFailedTurnUsageSettlement",
+      "TestCodexVideoReadBridgeIncrementalSSEDefaultReasoningAndClientModel",
+      "TestCodexVideoReadBridgePerTurnLongContextPricing",
+      "TestFinalizeTimeoutStopsStuckRetryLoop",
+      "TestGatewayVideoReadAccountOptInCompositeGuardAndStagedDeleteCleanup",
+      "TestGatewayVideoReadModerationBlocksExtractedFramesBeforeSecondTurn",
+      "TestGatewayVideoReadSparkSchedulingAndChannelAliasRestoration",
+      "TestUnicodeEscapedReferenceAndFloatWindowBoundary",
+      "TestUploadTotalTimeoutReleasesReservationOnTricklingStream",
+      "TestUsageAggregationPreservesNestedTTLAndFrameModeration",
+      "TestValidStdBase64RejectsCRLFInFinalQuartet"
+    ],
+    "changed": [],
+    "local_checks": {},
+    "matched": [
+      "TestAcquireLeaseRetainsQuotaUntilReleased",
+      "TestBlobRetryAfterClampedAndOverflowSafe",
+      "TestCodexVideoReadBridgeChannelErrorFailsClosedAndRateLimitPreservesOptIn",
+      "TestCodexVideoReadBridgeCyberPolicyAndFailedTurnUsageSettlement",
+      "TestCodexVideoReadBridgeIncrementalSSEDefaultReasoningAndClientModel",
+      "TestCodexVideoReadBridgePerTurnLongContextPricing",
+      "TestFinalizeTimeoutStopsStuckRetryLoop",
+      "TestGatewayVideoReadAccountOptInCompositeGuardAndStagedDeleteCleanup",
+      "TestGatewayVideoReadModerationBlocksExtractedFramesBeforeSecondTurn",
+      "TestGatewayVideoReadSparkSchedulingAndChannelAliasRestoration",
+      "TestUnicodeEscapedReferenceAndFloatWindowBoundary",
+      "TestUploadTotalTimeoutReleasesReservationOnTricklingStream",
+      "TestUsageAggregationPreservesNestedTTLAndFrameModeration",
+      "TestValidStdBase64RejectsCRLFInFinalQuartet"
+    ],
+    "missing": []
+  },
+  {
+    "source_sha": "313fd60fa867259fe9b6f520137c62af6141a16b",
+    "local_commit": "727115333afd22cde0a355ab488950c5e065dca9",
+    "added": [
+      "TestLegacySchedulerDecision_WebSocketProbePreservesHTTPBinding"
+    ],
+    "changed": [],
+    "local_checks": {},
+    "matched": [
+      "TestLegacySchedulerDecision_WebSocketProbePreservesHTTPBinding"
+    ],
+    "missing": []
+  },
+  {
+    "source_sha": "b13c8634d8fe4b173e317aad56f7d3d7006fcf56",
+    "local_commit": "727115333afd22cde0a355ab488950c5e065dca9",
+    "added": [
+      "TestLegacySchedulerDecision_WebSocketDisabledDuringSlotAcquisition"
+    ],
+    "changed": [],
+    "local_checks": {},
+    "matched": [
+      "TestLegacySchedulerDecision_WebSocketDisabledDuringSlotAcquisition"
+    ],
+    "missing": []
+  },
+  {
+    "source_sha": "28d44250718808b57e57c02581f7a3e41a4a3e47",
+    "local_commit": "f2928be8523229e123c1ac1e5cc99270cd6f89d3",
+    "added": [
+      "TestAggregateUserQuotaAcrossMultipleAPIKeys",
+      "TestCodexVideoReadBridgeRound2Regressions",
+      "TestGatewayVideoReadFullMiddlewareChainStalledUploadTimeout",
+      "TestOpsCaptureWriter_DelegatesDeadlinesAndBlocksStaleHandle",
+      "TestSharedWorkingLeaseBoundsConcurrentFrameAndReplayMemory",
+      "TestViewEnforcesRemainingFrameBudgetDuringReadAndDecodeAndIdleTimeout"
+    ],
+    "changed": [
+      "TestUploadTotalTimeoutReleasesReservationOnTricklingStream",
+      "TestUsageAggregationPreservesNestedTTLAndFrameModeration",
+      "TestGatewayVideoReadAccountOptInCompositeGuardAndStagedDeleteCleanup"
+    ],
+    "local_checks": {},
+    "matched": [
+      "TestAggregateUserQuotaAcrossMultipleAPIKeys",
+      "TestCodexVideoReadBridgeRound2Regressions",
+      "TestGatewayVideoReadAccountOptInCompositeGuardAndStagedDeleteCleanup",
+      "TestGatewayVideoReadFullMiddlewareChainStalledUploadTimeout",
+      "TestOpsCaptureWriter_DelegatesDeadlinesAndBlocksStaleHandle",
+      "TestSharedWorkingLeaseBoundsConcurrentFrameAndReplayMemory",
+      "TestUploadTotalTimeoutReleasesReservationOnTricklingStream",
+      "TestUsageAggregationPreservesNestedTTLAndFrameModeration",
+      "TestViewEnforcesRemainingFrameBudgetDuringReadAndDecodeAndIdleTimeout"
+    ],
+    "missing": []
+  },
+  {
+    "source_sha": "b3cdc293f60f47ab3b1c658146c521ec72068c51",
+    "local_commit": "641d800587aa6b3633e359adecdec2f3c7b5bd58",
+    "added": [
+      "TestCompositePoolCountTokensVertexServiceAccountReturnsNotFoundWithoutUpstream",
+      "TestForwardCountTokensVertexServiceAccountGuardKeepsGeminiServiceAccountNotFound",
+      "TestForwardCountTokensVertexServiceAccountGuardPreservesSonnet55Validation",
+      "TestForwardCountTokensVertexServiceAccountReturnsNotFoundWithoutUpstream"
+    ],
+    "changed": [],
+    "local_checks": {},
+    "matched": [
+      "TestCompositePoolCountTokensVertexServiceAccountReturnsNotFoundWithoutUpstream",
+      "TestForwardCountTokensVertexServiceAccountGuardKeepsGeminiServiceAccountNotFound",
+      "TestForwardCountTokensVertexServiceAccountGuardPreservesSonnet55Validation",
+      "TestForwardCountTokensVertexServiceAccountReturnsNotFoundWithoutUpstream"
+    ],
+    "missing": []
+  },
+  {
+    "source_sha": "96524c6aa36067654fb53540e1ddefbf2efe9572",
+    "local_commit": "228932dd5265055de4b2cfd5e74560e1adb917a8",
+    "added": [
+      "TestOpenAIWSCompatibilityKeepsAdditionalToolsIDs",
+      "TestOpenAIWSHTTPBridgeCompactsAdditionalToolsIDsForOAuth"
+    ],
+    "changed": [],
+    "local_checks": {},
+    "matched": [
+      "TestOpenAIWSCompatibilityKeepsAdditionalToolsIDs",
+      "TestOpenAIWSHTTPBridgeCompactsAdditionalToolsIDsForOAuth"
+    ],
+    "missing": []
+  },
+  {
+    "source_sha": "f031a2691db2e345a9aa096ebb8d4af59412e61b",
+    "local_commit": "f2928be8523229e123c1ac1e5cc99270cd6f89d3",
+    "added": [
+      "TestCodexVideoReadBridgeRound3Regressions",
+      "TestGatewayVideoReadCompositeDeleteBypassDoesNotBreakCustomVoicesAndInflightReservation",
+      "TestSessionCloseDetachesFromCallerCancellation",
+      "TestVideoTerminalValidationAndOverlappingReplayWorkingLease"
+    ],
+    "changed": [
+      "TestSharedWorkingLeaseBoundsConcurrentFrameAndReplayMemory",
+      "TestViewEnforcesRemainingFrameBudgetDuringReadAndDecodeAndIdleTimeout",
+      "TestCodexVideoReadBridgeRound2Regressions"
+    ],
+    "local_checks": {},
+    "matched": [
+      "TestCodexVideoReadBridgeRound2Regressions",
+      "TestCodexVideoReadBridgeRound3Regressions",
+      "TestGatewayVideoReadCompositeDeleteBypassDoesNotBreakCustomVoicesAndInflightReservation",
+      "TestSessionCloseDetachesFromCallerCancellation",
+      "TestSharedWorkingLeaseBoundsConcurrentFrameAndReplayMemory",
+      "TestVideoTerminalValidationAndOverlappingReplayWorkingLease",
+      "TestViewEnforcesRemainingFrameBudgetDuringReadAndDecodeAndIdleTimeout"
+    ],
+    "missing": []
+  },
+  {
+    "source_sha": "8a64a77ef0e7d767cfa05301ed22defa9e508fe2",
+    "local_commit": "f2928be8523229e123c1ac1e5cc99270cd6f89d3",
+    "added": [],
+    "changed": [
+      "TestSharedWorkingLeaseBoundsConcurrentFrameAndReplayMemory",
+      "TestViewEnforcesRemainingFrameBudgetDuringReadAndDecodeAndIdleTimeout",
+      "TestVideoTerminalValidationAndOverlappingReplayWorkingLease",
+      "TestGatewayVideoReadCompositeDeleteBypassDoesNotBreakCustomVoicesAndInflightReservation",
+      "TestCodexVideoReadBridgeRound3Regressions"
+    ],
+    "local_checks": {},
+    "matched": [
+      "TestCodexVideoReadBridgeRound3Regressions",
+      "TestGatewayVideoReadCompositeDeleteBypassDoesNotBreakCustomVoicesAndInflightReservation",
+      "TestSharedWorkingLeaseBoundsConcurrentFrameAndReplayMemory",
+      "TestVideoTerminalValidationAndOverlappingReplayWorkingLease",
+      "TestViewEnforcesRemainingFrameBudgetDuringReadAndDecodeAndIdleTimeout"
+    ],
+    "missing": []
+  },
+  {
+    "source_sha": "d7117ec5c3a479b766c50d0cafd8e50911186c39",
+    "local_commit": "f2928be8523229e123c1ac1e5cc99270cd6f89d3",
+    "added": [
+      "TestCodexVideoReadBridgeRound5Regressions"
+    ],
+    "changed": [
+      "TestViewEnforcesRemainingFrameBudgetDuringReadAndDecodeAndIdleTimeout",
+      "TestVideoTerminalValidationAndOverlappingReplayWorkingLease",
+      "TestGatewayVideoReadCompositeDeleteBypassDoesNotBreakCustomVoicesAndInflightReservation",
+      "TestCodexVideoReadBridgeRound3Regressions"
+    ],
+    "local_checks": {},
+    "matched": [
+      "TestCodexVideoReadBridgeRound3Regressions",
+      "TestCodexVideoReadBridgeRound5Regressions",
+      "TestGatewayVideoReadCompositeDeleteBypassDoesNotBreakCustomVoicesAndInflightReservation",
+      "TestVideoTerminalValidationAndOverlappingReplayWorkingLease",
+      "TestViewEnforcesRemainingFrameBudgetDuringReadAndDecodeAndIdleTimeout"
+    ],
+    "missing": []
+  },
+  {
+    "source_sha": "6e253aa163b3ce443a56d88ca78a9a3e1f7fd2ee",
+    "local_commit": "f2928be8523229e123c1ac1e5cc99270cd6f89d3",
+    "added": [],
+    "changed": [
+      "TestSharedWorkingLeaseBoundsConcurrentFrameAndReplayMemory",
+      "TestViewEnforcesRemainingFrameBudgetDuringReadAndDecodeAndIdleTimeout",
+      "TestVideoTerminalValidationAndOverlappingReplayWorkingLease",
+      "TestGatewayVideoReadCompositeDeleteBypassDoesNotBreakCustomVoicesAndInflightReservation",
+      "TestCodexVideoReadBridgeRound5Regressions"
+    ],
+    "local_checks": {},
+    "matched": [
+      "TestCodexVideoReadBridgeRound5Regressions",
+      "TestGatewayVideoReadCompositeDeleteBypassDoesNotBreakCustomVoicesAndInflightReservation",
+      "TestSharedWorkingLeaseBoundsConcurrentFrameAndReplayMemory",
+      "TestVideoTerminalValidationAndOverlappingReplayWorkingLease",
+      "TestViewEnforcesRemainingFrameBudgetDuringReadAndDecodeAndIdleTimeout"
+    ],
+    "missing": []
+  },
+  {
+    "source_sha": "9e72149cbea49d29ff0757406389eaf3c487f611",
+    "local_commit": "af1e6d2cf820b4a2e92fa0519ba471a1b4357158",
+    "added": [
+      "TestCodexVideoReadBridgeExplicitNilAndAdminCacheInvalidation",
+      "TestSchedulerMetadataAccountKeepsOpenAIVideoReadBridgeProjection"
+    ],
+    "changed": [
+      "TestCodexVideoReadBridgeRound5Regressions"
+    ],
+    "local_checks": {},
+    "matched": [
+      "TestCodexVideoReadBridgeExplicitNilAndAdminCacheInvalidation",
+      "TestCodexVideoReadBridgeRound5Regressions",
+      "TestSchedulerMetadataAccountKeepsOpenAIVideoReadBridgeProjection"
+    ],
+    "missing": []
+  },
+  {
+    "source_sha": "bbdd6de93857a7c3c1a678488f9a963ba4406896",
+    "local_commit": "c0c7121fcda033db5e46a84cc825c13395de5aa7",
+    "added": [],
+    "changed": [],
+    "local_checks": {},
+    "matched": [],
+    "missing": []
+  }
+]
