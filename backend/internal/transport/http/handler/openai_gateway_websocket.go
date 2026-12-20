@@ -223,6 +223,7 @@ func (h *OpenAIGatewayHandler) ResponsesWebSocket(c *gin.Context) {
 	}
 	firstMessage = normalizeOpenAIWSBootstrapBeforeScheduling(reqLog, firstMessage)
 	ctx = c.Request.Context()
+	publicModel := reqModel
 	if apiKey.Group != nil && apiKey.Group.Platform == service.PlatformComposite {
 		decision, err := h.gatewayService.ResolveCompositeWebSocketRoute(ctx, apiKey.Group.ID, reqModel)
 		if err != nil || !decision.Matched || decision.OAuthAmbiguous() {
@@ -784,7 +785,11 @@ func (h *OpenAIGatewayHandler) ResponsesWebSocket(c *gin.Context) {
 					model = reqModel
 				}
 				c.Request = c.Request.WithContext(h.gatewayService.WithImageScheduling(c.Request.Context(), model))
-				if apiKey.Group != nil && apiKey.Group.ModelAllowlistEnabled() && !apiKey.Group.ModelAllowlist.Allows(model) {
+				admissionModel := model
+				if model == reqModel {
+					admissionModel = publicModel
+				}
+				if apiKey.Group != nil && apiKey.Group.ModelAllowlistEnabled() && !apiKey.Group.ModelAllowlist.Allows(admissionModel) {
 					service.MarkOpsClientBusinessLimited(c, service.OpsClientBusinessLimitedReasonLocalModelConfiguration)
 					middleware2.MarkIngressRejected(c, middleware2.IngressRejectModelNotAllowed)
 					return service.NewOpenAIWSClientCloseError(coderws.StatusPolicyViolation, fmt.Sprintf("Model %q is not available for this group", model), nil)
@@ -799,6 +804,9 @@ func (h *OpenAIGatewayHandler) ResponsesWebSocket(c *gin.Context) {
 				model := strings.TrimSpace(originalModel)
 				if model == "" {
 					model = reqModel
+				}
+				if turn > 1 && model != reqModel && !h.compositeWSModelSwitchAllowed(wsAttemptCtx, apiKey, model) {
+					return "", newOpenAIWSUnsupportedModelSwitchError(model)
 				}
 				mapping, _ := h.gatewayService.ResolveChannelMappingAndRestrict(wsAttemptCtx, apiKey.GroupID, model)
 				mappedModelUnchanged := false
@@ -1185,4 +1193,16 @@ func writePreviousResponseNotFoundWSError(ctx context.Context, conn *coderws.Con
 	writeCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
 	defer cancel()
 	_ = conn.Write(writeCtx, coderws.MessageText, payload)
+}
+
+func (h *OpenAIGatewayHandler) compositeWSModelSwitchAllowed(ctx context.Context, apiKey *service.APIKey, model string) bool {
+	if apiKey == nil || apiKey.Group == nil || apiKey.Group.Platform != service.PlatformComposite {
+		return true
+	}
+	target, ok := service.ResolvedTargetPlatformFromContext(ctx)
+	if !ok {
+		return false
+	}
+	decision, err := h.gatewayService.ResolveCompositeWebSocketRoute(ctx, apiKey.Group.ID, model)
+	return err == nil && decision.Matched && decision.TargetPlatform == target && strings.TrimSpace(decision.UpstreamModel) == model
 }

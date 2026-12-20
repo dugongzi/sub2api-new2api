@@ -355,3 +355,15 @@ func (s *GatewayService) resolveCompositeRouteDecision(ctx context.Context, grou
 }
 
 func isConcreteRequestPlatform(platform string) bool { return domain.IsConcretePlatform(platform) }
+
+// CompositeWSFrameModel reuses the route selected for the first frame.
+func CompositeWSFrameModel(ctx context.Context, model string) string {
+	publicModel, ok := RequestedPublicModelFromContext(ctx)
+	if !ok || model != publicModel {
+		return model
+	}
+	if upstreamModel, ok := ResolvedUpstreamModelFromContext(ctx); ok {
+		return upstreamModel
+	}
+	return model
+}

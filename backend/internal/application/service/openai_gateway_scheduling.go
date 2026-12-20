@@ -1204,7 +1204,7 @@ func (s *OpenAIGatewayService) selectLegacyStickyAccountBeforePoolScan(
 		if !preserveStickyBinding {
 			_ = s.refreshStickySessionTTL(ctx, groupID, sessionHash, openaiStickySessionTTL)
 		}
-		return selection, true, false, nil
+		return markStickySessionHit(selection), true, false, nil
 	}
 	if !forceSticky {
 		waitingCount, _ := s.concurrencyService.GetAccountWaitingCount(ctx, accountID)
@@ -1218,7 +1218,7 @@ func (s *OpenAIGatewayService) selectLegacyStickyAccountBeforePoolScan(
 		Timeout:        cfg.StickySessionWaitTimeout,
 		MaxWaiting:     cfg.StickySessionMaxWaiting,
 	})
-	return selection, true, false, selectErr
+	return markStickySessionHit(selection), true, false, selectErr
 }
 
 // selectOpenAIContentSessionBurstCandidates continues high-concurrency content
@@ -2073,4 +2073,11 @@ func (s *OpenAIGatewayService) schedulingConfig() config.GatewaySchedulingConfig
 		LoadBatchEnabled:         true,
 		SlotCleanupInterval:      30 * time.Second,
 	}
+}
+
+func markStickySessionHit(selection *AccountSelectionResult) *AccountSelectionResult {
+	if selection != nil {
+		selection.stickySessionHit = true
+	}
+	return selection
 }

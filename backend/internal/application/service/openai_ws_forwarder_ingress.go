@@ -387,7 +387,9 @@ func (s *OpenAIGatewayService) ProxyResponsesWebSocketFromClient(
 			}
 		}
 
-		originalModel := strings.TrimSpace(values[1].String())
+		clientModel := strings.TrimSpace(values[1].String())
+		originalModel := CompositeWSFrameModel(ctx, clientModel)
+		modelRouted := originalModel != clientModel
 		modelMissing := originalModel == ""
 		if originalModel == "" {
 			// 入站 WS 长会话里，部分客户端只在第一轮 response.create 上声明
@@ -405,7 +407,7 @@ func (s *OpenAIGatewayService) ProxyResponsesWebSocketFromClient(
 			}
 		}
 		// Apply model-scoped mappings to the client model even on follow-up frames.
-		if modelMissing {
+		if modelMissing || modelRouted {
 			withModel, setErr := applyPayloadMutation(normalized, "model", originalModel)
 			if setErr != nil {
 				return openAIWSClientPayload{}, NewOpenAIWSClientCloseError(coderws.StatusPolicyViolation, "invalid websocket request payload", setErr)
@@ -544,7 +546,7 @@ func (s *OpenAIGatewayService) ProxyResponsesWebSocketFromClient(
 		if err := validateGPT61CompatRequest(normalized, upstreamModel); err != nil {
 			return openAIWSClientPayload{}, NewOpenAIWSClientCloseError(coderws.StatusPolicyViolation, err.Error(), err)
 		}
-		if modelMissing || upstreamModel != originalModel {
+		if modelMissing || modelRouted || upstreamModel != originalModel {
 			next, setErr := applyPayloadMutation(normalized, "model", upstreamModel)
 			if setErr != nil {
 				return openAIWSClientPayload{}, NewOpenAIWSClientCloseError(coderws.StatusPolicyViolation, "invalid websocket request payload", setErr)

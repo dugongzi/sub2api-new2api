@@ -1262,6 +1262,11 @@ func (s *OpenAIGatewayService) proxyResponsesWebSocketV2Passthrough(
 					}
 					payload = replayPayload
 				}
+				if frameModel := usageMeta.requestModelForFrame(payload); frameModel != "" {
+					if routed := CompositeWSFrameModel(ctx, frameModel); routed != frameModel {
+						payload = s.ReplaceModelInBody(payload, routed)
+					}
+				}
 				responseCreateBeforeEffortPolicy = append([]byte(nil), payload...)
 				if next, policyErr := applyOpenAIWSReasoningEffortPolicy(payload, hooks); policyErr != nil {
 					return payload, nil, NewOpenAIWSClientCloseError(coderws.StatusPolicyViolation, policyErr.Error(), policyErr)

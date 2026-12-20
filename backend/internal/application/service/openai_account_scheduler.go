@@ -3023,29 +3023,15 @@ func (s *OpenAIGatewayService) selectAccountWithSchedulerOnce(
 	decision := OpenAIAccountScheduleDecision{}
 	scheduler := s.getOpenAIAccountScheduler(ctx)
 	if scheduler == nil {
-		// A WS continuation belongs to the account that created the response, even
-		// with the legacy scheduler. An unresolved owner is reported by ingress.
-		if requiredTransport == OpenAIUpstreamTransportResponsesWebsocketV2Ingress && platform == PlatformOpenAI && previousResponseID != "" && !previousResponseCanMove {
-			if s.checkChannelPricingRestriction(ctx, groupID, requestedModel) {
-				return nil, decision, ErrNoAvailableAccounts
-			}
-			selection, err := s.selectAccountByPreviousResponseIDForCapability(ctx, groupID, previousResponseID, requestedModel, excludedIDs, requiredCapability, requireCompact)
-			if err != nil {
-				return nil, decision, err
-			}
-			if selection != nil && selection.Account != nil {
-				privacyRequired, _ := ctx.Value(openAIPrivacyRequiredKey{}).(bool)
-				if (!privacyRequired || selection.Account.IsPrivacySet()) && s.isOpenAIAccountTransportCompatible(selection.Account, requiredTransport) {
-					decision.Layer = openAIAccountScheduleLayerPreviousResponse
-					decision.StickyPreviousHit = true
-					decision.SelectedAccountID = selection.Account.ID
-					decision.SelectedAccountType = selection.Account.Type
-					return selection, decision, nil
-				}
-				if selection.ReleaseFunc != nil {
-					selection.ReleaseFunc()
-				}
-			}
+		// A previous response is owned by one account. Validate eligibility before consuming a slot.
+		if selection, hit, err := s.selectLegacyAccountByPreviousResponse(ctx, groupID, previousResponseID, sessionHash, requestedModel, excludedIDs, requiredTransport, requiredCapability, requiredImageCapability, requireCompact, platform, preserveStickyBinding); err != nil {
+			return nil, decision, err
+		} else if hit {
+			decision.Layer = openAIAccountScheduleLayerPreviousResponse
+			decision.StickyPreviousHit = true
+			decision.SelectedAccountID = selection.Account.ID
+			decision.SelectedAccountType = selection.Account.Type
+			return selection, decision, nil
 		}
 		decision.Layer = openAIAccountScheduleLayerLoadBalance
 		// 移植自 W backend/internal/service/openai_account_scheduler.go:2386-2415（328db26f4）。
@@ -3084,33 +3070,6 @@ func (s *OpenAIGatewayService) selectAccountWithSchedulerOnce(
 		// 移植自 W backend/internal/service/openai_account_scheduler.go:2416-2419（328db26f4）。
 		// 偏差：W 在 preserveStickyBinding 为真时清空 legacy 会话哈希；L 的 preserveStickyBinding
 		// 还包含内容会话突发等 L 自有语义，故只对 guardian 父哈希命中清空，避免改写父线程绑定。
-		// composite account_pool：legacy 调度的 previous_response_id 归属层。
-		// 高级调度器关闭时 legacy 分支原本完全忽略 prevID；仅对「active pool +
-		// 非空 prevID」复用与高级调度器相同的 pin 选择与兼容/transport/group/
-		// model/profit 复检，命中或 owner WaitPlan 均置 StickyPreviousHit。
-		// 非池请求（含普通 legacy OpenAI）不进入本层，行为不变。
-		if strings.TrimSpace(previousResponseID) != "" && openAICompositePoolActive(ctx) {
-			legacyScheduler := &defaultOpenAIAccountScheduler{service: s, stats: newOpenAIAccountRuntimeStats()}
-			pinSelection, attempted, pinErr := legacyScheduler.attemptPreviousResponseLayer(ctx, OpenAIAccountScheduleRequest{
-				GroupID:                 groupID,
-				Platform:                platform,
-				SessionHash:             sessionHash,
-				RequestedModel:          requestedModel,
-				RequiredTransport:       requiredTransport,
-				RequiredCapability:      requiredCapability,
-				RequiredImageCapability: requiredImageCapability,
-				RequireCompact:          requireCompact,
-				ExcludedIDs:             excludedIDs,
-				RequirePrivacySet:       s.openAIGroupRequiresPrivacySet(ctx, groupID),
-				PreviousResponseID:      previousResponseID,
-			}, &decision)
-			if pinErr != nil {
-				return nil, decision, pinErr
-			}
-			if attempted && pinSelection != nil && pinSelection.Account != nil {
-				return pinSelection, decision, nil
-			}
-		}
 		legacySessionHash := sessionHash
 		if guardianPreserveBinding {
 			legacySessionHash = ""
@@ -3141,6 +3100,7 @@ func (s *OpenAIGatewayService) selectAccountWithSchedulerOnce(
 					return selection, decision, nil
 				}
 				if accountSupportsOpenAICapabilities(selection.Account, requiredCapability, requiredImageCapability) {
+					applyLegacySelectionDecision(&decision, selection)
 					return selection, decision, nil
 				}
 				if selection.ReleaseFunc != nil {
@@ -3167,6 +3127,7 @@ func (s *OpenAIGatewayService) selectAccountWithSchedulerOnce(
 			}
 			if s.isOpenAIAccountTransportCompatible(selection.Account, requiredTransport) &&
 				accountSupportsOpenAICapabilities(selection.Account, requiredCapability, requiredImageCapability) {
+				applyLegacySelectionDecision(&decision, selection)
 				return selection, decision, nil
 			}
 			if selection.ReleaseFunc != nil {
@@ -4116,4 +4077,112 @@ func (s *OpenAIGatewayService) loadOpenAIGroupRequiresPrivacySet(ctx context.Con
 		return true
 	}
 	return group != nil && group.RequirePrivacySet
+}
+
+func applyLegacySelectionDecision(decision *OpenAIAccountScheduleDecision, selection *AccountSelectionResult) {
+	if decision == nil || selection == nil || selection.Account == nil {
+		return
+	}
+	decision.SelectedAccountID = selection.Account.ID
+	decision.SelectedAccountType = selection.Account.Type
+	if selection.stickySessionHit {
+		decision.Layer = openAIAccountScheduleLayerSessionSticky
+		decision.StickySessionHit = true
+	}
+}
+
+func (s *OpenAIGatewayService) selectLegacyAccountByPreviousResponse(
+	ctx context.Context,
+	groupID *int64,
+	previousResponseID string,
+	sessionHash string,
+	requestedModel string,
+	excludedIDs map[int64]struct{},
+	requiredTransport OpenAIUpstreamTransport,
+	requiredCapability OpenAIEndpointCapability,
+	requiredImageCapability OpenAIImagesCapability,
+	requireCompact bool,
+	platform string,
+	preserveStickyBinding bool,
+) (*AccountSelectionResult, bool, error) {
+	if strings.TrimSpace(previousResponseID) == "" || platform != PlatformOpenAI {
+		return nil, false, nil
+	}
+	if s.checkChannelPricingRestriction(ctx, groupID, requestedModel) {
+		return nil, false, fmt.Errorf("%w supporting model: %s (channel pricing restriction)", ErrNoAvailableAccounts, requestedModel)
+	}
+	accountID, account, responseID, store := s.resolveAccountByPreviousResponseIDForCapability(ctx, groupID, previousResponseID, requestedModel, excludedIDs, requiredCapability, requireCompact)
+	if accountID <= 0 || account == nil || store == nil {
+		return nil, false, nil
+	}
+	if vetoed, _ := openAIImageSizeVetoReason(withOpenAIImageSizeStickyAccount(ctx, accountID), account); vetoed {
+		return nil, false, nil
+	}
+	requirePrivacySet := false
+	if required, known := ctx.Value(openAIPrivacyRequiredKey{}).(bool); known {
+		requirePrivacySet = required
+	} else if group := s.openAIPrivacyGroup(ctx, groupID); group != nil {
+		requirePrivacySet = group.RequirePrivacySet
+	}
+	// Validate before acquiring: a low-tier priority request has a single slot
+	// probe, which must not be spent on an owner that cannot serve it.
+	checker := &defaultOpenAIAccountScheduler{service: s}
+	compatible, _ := checker.isAccountRequestCompatibleReason(withOpenAIImageSizeStickyAccount(ctx, accountID), account, OpenAIAccountScheduleRequest{
+		GroupID:                 groupID,
+		Platform:                platform,
+		RequestedModel:          requestedModel,
+		RequiredTransport:       requiredTransport,
+		RequiredCapability:      requiredCapability,
+		RequiredImageCapability: requiredImageCapability,
+		RequireCompact:          requireCompact,
+		ExcludedIDs:             excludedIDs,
+		RequirePrivacySet:       requirePrivacySet,
+	})
+	if !compatible || !s.openAIAccountMatchesSchedulingGroup(account, groupID) || !checker.isAccountTransportCompatible(account, requiredTransport) {
+		return nil, false, nil
+	}
+	if s.concurrencyService != nil {
+		capped, available := s.concurrencyService.applyCPAPoolCapacity(ctx, account)
+		if !available {
+			return nil, false, nil
+		}
+		account = capped
+	}
+	bindSticky := func() {
+		if sessionHash != "" && !preserveStickyBinding {
+			_ = s.bindOpenAIStickySessionDuringSelection(ctx, groupID, sessionHash, accountID)
+		}
+	}
+	result, acquireErr := s.tryAcquireAccountSlot(ctx, accountID, account.Concurrency)
+	if errors.Is(acquireErr, ErrPriorityAdmissionUnavailable) {
+		return nil, false, acquireErr
+	}
+	if acquireErr == nil && result.Acquired {
+		logOpenAIWSBindResponseAccountWarn(
+			derefGroupID(groupID),
+			accountID,
+			responseID,
+			store.BindResponseAccount(ctx, derefGroupID(groupID), responseID, accountID, s.openAIWSResponseStickyTTL()),
+		)
+		bindSticky()
+		return &AccountSelectionResult{Account: account, Acquired: true, ReleaseFunc: result.ReleaseFunc}, true, nil
+	}
+	if s.concurrencyService == nil {
+		return nil, false, nil
+	}
+	if result != nil && result.PriorityAdmissionTerminal {
+		cfg := s.schedulingConfig()
+		return priorityAdmissionTerminalSelection(account, cfg.FallbackWaitTimeout, cfg.FallbackMaxWaiting), true, nil
+	}
+	cfg := s.schedulingConfig()
+	bindSticky()
+	return &AccountSelectionResult{
+		Account: account,
+		WaitPlan: &AccountWaitPlan{
+			AccountID:      accountID,
+			MaxConcurrency: account.Concurrency,
+			Timeout:        cfg.StickySessionWaitTimeout,
+			MaxWaiting:     cfg.StickySessionMaxWaiting,
+		},
+	}, true, nil
 }

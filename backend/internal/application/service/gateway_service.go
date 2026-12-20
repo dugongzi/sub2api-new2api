@@ -547,6 +547,7 @@ type AccountWaitPlan struct {
 }
 
 type AccountSelectionResult struct {
+	stickySessionHit          bool
 	Account                   *Account
 	Acquired                  bool
 	ReleaseFunc               func()

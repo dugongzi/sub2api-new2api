@@ -910,6 +910,10 @@ func (s *OpenAIGatewayService) resolveAccountByPreviousResponseIDForCapability(
 		return 0, nil, "", nil
 	}
 	validOwner := func(owner *Account) bool {
+		// A non-pool request cannot consume or invalidate a compatible pool owner's binding.
+		if !keepOnTransient && owner != nil && !owner.IsOpenAI() && owner.Type == AccountTypeAPIKey && owner.IsOpenAICompatible() {
+			return false
+		}
 		if previousResponseOwnerPermanentlyUnusable(ctx, owner) {
 			_ = store.DeleteResponseAccount(ctx, derefGroupID(groupID), responseID)
 			return false
