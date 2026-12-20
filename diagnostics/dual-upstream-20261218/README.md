@@ -353,6 +353,10 @@ c6c6cc672d 修正 Alpha 每次与 X 每千次的计价差异。两类独立搜�
 
 这批额外关闭 37 条 N 处置记录。仍有 513 条 adaptation-under-review，详见 RESOLUTIONS.json。
 
+- [Anthropic 观测](anthropic-observation-proof.md) 100 个顶层测试通过，补齐原生 Messages 服务档位、Chat 回退响应模型和 CN 兼容端点归因。
+
+本批按冻结净差异摘要额外关闭 7 条 N 审查记录。
+
 ## 8. 最终验收清单
 
 勾选项已在相应源码检查点验证。日志记录工作目录、精确源码 SHA、命令、退出码、关键输出和环境。失败首次记录必须保留，基线存在的失败另列影响范围，不能记为 PASS。

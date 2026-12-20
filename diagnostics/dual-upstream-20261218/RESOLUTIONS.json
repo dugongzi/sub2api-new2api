@@ -5752,16 +5752,18 @@
       "pr": [],
       "net_diff_sha256": "f015b675abbdee292a84832eea3fe20f2a01e286c39f38ee5cd28c78bd357f44",
       "decision": "adapted",
-      "reason": "Native and compatibility Anthropic paths preserve observed upstream model and service tier across streaming, buffered, missing, conflicting and partial-error cases.",
+      "reason": "Native and compatibility Anthropic paths preserve observed model and service tier across buffered, streaming, missing/conflicting declarations and partial errors. Actual outbound endpoint diagnostics include CN-compatible platform paths. See anthropic-observation-proof.md.",
       "local_commit": "add7554af622df25c1dfad7242ca617923907927",
       "additional_commits": [
         "5c0e580fbe7c73da0ac768a64c6108d3b8412dc1",
         "8ee2a6ea0fbb0d8f9ca79fab6f70577cbde41a64",
-        "fa06c514c745ca4fc93bdaefcef3d0774b07cc7f"
+        "fa06c514c745ca4fc93bdaefcef3d0774b07cc7f",
+        "48ad475c2e302760751d74ff9b2a0a71838dfd76"
       ],
       "evidence": [
         "review216.md",
-        "anthropic-observation-proof.md"
+        "anthropic-observation-proof.md",
+        "observe-216.log"
       ],
       "diff_review_closed": true,
       "capability_complete": true
@@ -5772,16 +5774,18 @@
       "pr": [],
       "net_diff_sha256": "d380d783cc2fa2fed8c8630731663594a6aeed4d574b87d882f3b829e91113d3",
       "decision": "adapted",
-      "reason": "Native and compatibility Anthropic paths preserve observed upstream model and service tier across streaming, buffered, missing, conflicting and partial-error cases.",
+      "reason": "Native and compatibility Anthropic paths preserve observed model and service tier across buffered, streaming, missing/conflicting declarations and partial errors. Actual outbound endpoint diagnostics include CN-compatible platform paths. See anthropic-observation-proof.md.",
       "local_commit": "add7554af622df25c1dfad7242ca617923907927",
       "additional_commits": [
         "5c0e580fbe7c73da0ac768a64c6108d3b8412dc1",
         "8ee2a6ea0fbb0d8f9ca79fab6f70577cbde41a64",
-        "fa06c514c745ca4fc93bdaefcef3d0774b07cc7f"
+        "fa06c514c745ca4fc93bdaefcef3d0774b07cc7f",
+        "48ad475c2e302760751d74ff9b2a0a71838dfd76"
       ],
       "evidence": [
         "review216.md",
-        "anthropic-observation-proof.md"
+        "anthropic-observation-proof.md",
+        "observe-216.log"
       ],
       "diff_review_closed": true,
       "capability_complete": true
@@ -5792,16 +5796,18 @@
       "pr": [],
       "net_diff_sha256": "0c5ffa7dbe5bd1d07b023c7985d512a50c186e0ffd890b34aa80eec3a360c720",
       "decision": "adapted",
-      "reason": "Native and compatibility Anthropic paths preserve observed upstream model and service tier across streaming, buffered, missing, conflicting and partial-error cases.",
+      "reason": "Native and compatibility Anthropic paths preserve observed model and service tier across buffered, streaming, missing/conflicting declarations and partial errors. Actual outbound endpoint diagnostics include CN-compatible platform paths. See anthropic-observation-proof.md.",
       "local_commit": "add7554af622df25c1dfad7242ca617923907927",
       "additional_commits": [
         "5c0e580fbe7c73da0ac768a64c6108d3b8412dc1",
         "8ee2a6ea0fbb0d8f9ca79fab6f70577cbde41a64",
-        "fa06c514c745ca4fc93bdaefcef3d0774b07cc7f"
+        "fa06c514c745ca4fc93bdaefcef3d0774b07cc7f",
+        "48ad475c2e302760751d74ff9b2a0a71838dfd76"
       ],
       "evidence": [
         "review216.md",
-        "anthropic-observation-proof.md"
+        "anthropic-observation-proof.md",
+        "observe-216.log"
       ],
       "diff_review_closed": true,
       "capability_complete": true
@@ -5812,16 +5818,18 @@
       "pr": [],
       "net_diff_sha256": "4784ec4a472b0c5f677b855b626695ced9a525adac7f3a2d1e9ffb0c1b41fb60",
       "decision": "adapted",
-      "reason": "Native and compatibility Anthropic paths preserve observed upstream model and service tier across streaming, buffered, missing, conflicting and partial-error cases.",
+      "reason": "Native and compatibility Anthropic paths preserve observed model and service tier across buffered, streaming, missing/conflicting declarations and partial errors. Actual outbound endpoint diagnostics include CN-compatible platform paths. See anthropic-observation-proof.md.",
       "local_commit": "add7554af622df25c1dfad7242ca617923907927",
       "additional_commits": [
         "5c0e580fbe7c73da0ac768a64c6108d3b8412dc1",
         "8ee2a6ea0fbb0d8f9ca79fab6f70577cbde41a64",
-        "fa06c514c745ca4fc93bdaefcef3d0774b07cc7f"
+        "fa06c514c745ca4fc93bdaefcef3d0774b07cc7f",
+        "48ad475c2e302760751d74ff9b2a0a71838dfd76"
       ],
       "evidence": [
         "review216.md",
-        "anthropic-observation-proof.md"
+        "anthropic-observation-proof.md",
+        "observe-216.log"
       ],
       "diff_review_closed": true,
       "capability_complete": true
@@ -5832,16 +5840,18 @@
       "pr": [],
       "net_diff_sha256": "c2e62a7b847c1b839db8622dc9478053053f0ccd4fe04ac59898f671e02ab513",
       "decision": "adapted",
-      "reason": "Native and compatibility Anthropic paths preserve observed upstream model and service tier across streaming, buffered, missing, conflicting and partial-error cases.",
+      "reason": "Native and compatibility Anthropic paths preserve observed model and service tier across buffered, streaming, missing/conflicting declarations and partial errors. Actual outbound endpoint diagnostics include CN-compatible platform paths. See anthropic-observation-proof.md.",
       "local_commit": "add7554af622df25c1dfad7242ca617923907927",
       "additional_commits": [
         "5c0e580fbe7c73da0ac768a64c6108d3b8412dc1",
         "8ee2a6ea0fbb0d8f9ca79fab6f70577cbde41a64",
-        "fa06c514c745ca4fc93bdaefcef3d0774b07cc7f"
+        "fa06c514c745ca4fc93bdaefcef3d0774b07cc7f",
+        "48ad475c2e302760751d74ff9b2a0a71838dfd76"
       ],
       "evidence": [
         "review216.md",
-        "anthropic-observation-proof.md"
+        "anthropic-observation-proof.md",
+        "observe-216.log"
       ],
       "diff_review_closed": true,
       "capability_complete": true
@@ -5852,16 +5862,18 @@
       "pr": [],
       "net_diff_sha256": "30ac42e22a479453a34d09dd36de3009951dae3280c63aa4f28150a14edd7aa5",
       "decision": "adapted",
-      "reason": "Native and compatibility Anthropic paths preserve observed upstream model and service tier across streaming, buffered, missing, conflicting and partial-error cases.",
+      "reason": "Native and compatibility Anthropic paths preserve observed model and service tier across buffered, streaming, missing/conflicting declarations and partial errors. Actual outbound endpoint diagnostics include CN-compatible platform paths. See anthropic-observation-proof.md.",
       "local_commit": "add7554af622df25c1dfad7242ca617923907927",
       "additional_commits": [
         "5c0e580fbe7c73da0ac768a64c6108d3b8412dc1",
         "8ee2a6ea0fbb0d8f9ca79fab6f70577cbde41a64",
-        "fa06c514c745ca4fc93bdaefcef3d0774b07cc7f"
+        "fa06c514c745ca4fc93bdaefcef3d0774b07cc7f",
+        "48ad475c2e302760751d74ff9b2a0a71838dfd76"
       ],
       "evidence": [
         "review216.md",
-        "anthropic-observation-proof.md"
+        "anthropic-observation-proof.md",
+        "observe-216.log"
       ],
       "diff_review_closed": true,
       "capability_complete": true
@@ -5872,16 +5884,18 @@
       "pr": [],
       "net_diff_sha256": "e049a4793866b9d2aaf5c9b167f33937dd16d91301f9bc6b935e2d587b82c67c",
       "decision": "adapted",
-      "reason": "Native and compatibility Anthropic paths preserve observed upstream model and service tier across streaming, buffered, missing, conflicting and partial-error cases.",
+      "reason": "Native and compatibility Anthropic paths preserve observed model and service tier across buffered, streaming, missing/conflicting declarations and partial errors. Actual outbound endpoint diagnostics include CN-compatible platform paths. See anthropic-observation-proof.md.",
       "local_commit": "add7554af622df25c1dfad7242ca617923907927",
       "additional_commits": [
         "5c0e580fbe7c73da0ac768a64c6108d3b8412dc1",
         "8ee2a6ea0fbb0d8f9ca79fab6f70577cbde41a64",
-        "fa06c514c745ca4fc93bdaefcef3d0774b07cc7f"
+        "fa06c514c745ca4fc93bdaefcef3d0774b07cc7f",
+        "48ad475c2e302760751d74ff9b2a0a71838dfd76"
       ],
       "evidence": [
         "review216.md",
-        "anthropic-observation-proof.md"
+        "anthropic-observation-proof.md",
+        "observe-216.log"
       ],
       "diff_review_closed": true,
       "capability_complete": true
