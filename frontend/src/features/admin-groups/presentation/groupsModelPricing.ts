@@ -93,7 +93,7 @@ export const validateReasoningEffortMultipliers = (
     if (!REASONING_EFFORT_LEVELS.some((level) => level === effort)) {
       return t("admin.channels.form.reasoningEffortLevelInvalid", { effort });
     }
-    if (multiplier !== "" && !isValidPositiveMultiplier(multiplier)) {
+    if (multiplier !== "" && (!isValidPositiveMultiplier(multiplier) || Number(multiplier) > 1000)) {
       return t("admin.channels.form.reasoningEffortMultiplierPositive", {
         effort,
       });

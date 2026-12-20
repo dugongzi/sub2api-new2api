@@ -727,8 +727,8 @@ func validatePricingEntries(pricing []ChannelModelPricing) error {
 			default:
 				return infraerrors.BadRequest("INVALID_REASONING_EFFORT_MULTIPLIER", fmt.Sprintf("unknown effort key %q for models %v", effort, entry.Models))
 			}
-			if factor <= 0 || math.IsNaN(factor) || math.IsInf(factor, 0) {
-				return infraerrors.BadRequest("INVALID_REASONING_EFFORT_MULTIPLIER", fmt.Sprintf("multiplier for %q must be finite and positive", effort))
+			if factor <= 0 || factor > 1000 || math.IsNaN(factor) || math.IsInf(factor, 0) {
+				return infraerrors.BadRequest("INVALID_REASONING_EFFORT_MULTIPLIER", fmt.Sprintf("multiplier for %q must be greater than 0 and at most 1000", effort))
 			}
 		}
 		if err := ValidateChannelTimePricing(entry.TimePricing); err != nil {

@@ -335,7 +335,6 @@ func (r *ModelPricingResolver) GetIntervalPricing(resolved *ResolvedPricing, tot
 		pricing.FastMultiplier = resolved.channelPricing.FastMultiplier
 		pricing.FlexMultiplier = resolved.channelPricing.FlexMultiplier
 		pricing.UltrafastMultiplierOverride = resolved.channelPricing.UltrafastMultiplier
-		pricing.ReasoningEffortMultipliers = maps.Clone(resolved.channelPricing.ReasoningEffortMultipliers)
 	}
 	// BasePricing 为 nil（仅配置区间）时拷贝不到该标志，从 resolved 回填，
 	// 保证 computeCacheCreationCost 的 5m/1h 分档判断不被区间路径吞掉。
@@ -349,6 +348,9 @@ func intervalToModelPricing(iv *PricingInterval, base *ModelPricing, chPricing *
 	pricing := &ModelPricing{}
 	if base != nil {
 		*pricing = *base
+	} else if chPricing != nil {
+		// Interval-only cards can also be resolved directly to their first tier.
+		pricing.ReasoningEffortMultipliers = maps.Clone(chPricing.ReasoningEffortMultipliers)
 	}
 	applyMultiplier := func(value float64, multiplier *float64) float64 {
 		if multiplier == nil {

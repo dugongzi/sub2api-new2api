@@ -53,11 +53,11 @@ describe('reasoning effort multipliers', () => {
 
   it('accepts supported levels with positive finite multipliers, including discounts', () => {
     expect(validateReasoningEffortMultipliers({
-      none: 0.01, minimal: 0.5, low: 1, medium: '1.2', high: 2, xhigh: 2.5, max: 3,
+      none: 0.01, minimal: 0.5, low: 1, medium: '1.2', high: 2, xhigh: 2.5, max: 1000,
     }, t)).toBeNull()
   })
 
-  it.each([0, -1, Infinity, NaN, 'invalid', 'Infinity'])('rejects invalid multiplier %s', multiplier => {
+  it.each([0, -1, 1000.01, '1001', Infinity, NaN, 'invalid', 'Infinity'])('rejects invalid multiplier %s', multiplier => {
     expect(validateReasoningEffortMultipliers({ high: multiplier }, t)).toContain('reasoningEffortMultiplierPositive')
   })
 

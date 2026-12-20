@@ -164,7 +164,7 @@ export default {
         reasoningEffortMultiplierLabel: '{effort} reasoning effort multiplier',
         reasoningEffortMultiplierDefault: 'Default: 1',
         clearReasoningEffortMultipliers: 'Clear multipliers',
-        reasoningEffortMultiplierPositive: 'The {effort} reasoning effort multiplier must be a finite number greater than 0',
+        reasoningEffortMultiplierPositive: 'The {effort} reasoning effort multiplier must be greater than 0 and at most 1000',
         reasoningEffortLevelInvalid: 'Unsupported reasoning effort: {effort}',
         inputMultiplier: 'Input Mult.',
         outputMultiplier: 'Output Mult.',

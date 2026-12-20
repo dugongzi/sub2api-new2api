@@ -164,7 +164,7 @@ export default {
         reasoningEffortMultiplierLabel: '{effort} 思考等级倍率',
         reasoningEffortMultiplierDefault: '默认 1',
         clearReasoningEffortMultipliers: '清空倍率',
-        reasoningEffortMultiplierPositive: '{effort} 思考等级倍率必须为大于 0 的有限数字',
+        reasoningEffortMultiplierPositive: '{effort} 思考等级倍率必须大于 0 且不超过 1000',
         reasoningEffortLevelInvalid: '不支持的思考等级：{effort}',
         inputMultiplier: '输入倍率',
         outputMultiplier: '输出倍率',

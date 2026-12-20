@@ -416,7 +416,7 @@ export function formReasoningEffortMultipliersToAPI(
   return entries.length ? Object.fromEntries(entries) : null
 }
 
-/** 校验思考等级倍率：仅允许受支持的等级，且填写值必须为大于 0 的有限数字。 */
+/** 校验思考等级倍率：仅允许受支持的等级，且填写值必须大于 0 且不超过 1000。 */
 export function validateReasoningEffortMultipliers(
   value: PricingFormEntry['reasoning_effort_multipliers'],
   t: TranslateFn,
@@ -425,7 +425,7 @@ export function validateReasoningEffortMultipliers(
     if (!REASONING_EFFORT_LEVELS.some(level => level === effort)) {
       return t('admin.channels.form.reasoningEffortLevelInvalid', { effort })
     }
-    if (multiplier !== '' && !isValidPositiveMultiplier(multiplier)) {
+    if (multiplier !== '' && (!isValidPositiveMultiplier(multiplier) || Number(multiplier) > 1000)) {
       return t('admin.channels.form.reasoningEffortMultiplierPositive', { effort })
     }
   }
