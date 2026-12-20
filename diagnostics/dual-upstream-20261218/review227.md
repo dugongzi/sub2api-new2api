@@ -40,3 +40,7 @@
 | f2386f9b2d | 6b54f8358a | PlazaModelPricingTable.spec.ts 校验复制点击行的原始 ID。未做浏览器剪贴板验证。 |
 | 7ded9ffb46 | 53f7a99191 e47cf46bcf | antigravity_quota_fetcher.go 调用 FetchAvailableModels，需追踪实际转发端点和 daily 失败回退。 |
 | 6cfc422529 d5c31b059c 6b3c92d711 | 900c1f335a 70a2cb15c6 3938fcb491 1020152db9 | N 聚合适配、协议测试及后续透传策略修订。复用上面对应行为，尚未证明来源回填、上下文及升级行为全部等价。 |
+
+## 后续复测
+
+0dd6419166 增加 gateway_request_fields.go、等价回归、随机用例和基准。Chat、Responses 两个入口均调用 ParseGatewayRequestValidated。gateway-86.log 中 ParseGatewayRequest 等专项通过，未声称性能增幅。冻结 N 的 docs/UPSTREAM_SYNC_20261120.md 仍将原生 ToolSearch 历史协议列为独立边界。
