@@ -60,3 +60,15 @@ func TestAffiliateWithdrawClaimsOperationBeforeDeducting(t *testing.T) {
 	require.Contains(t, string(migration), "CREATE UNIQUE INDEX IF NOT EXISTS idx_user_affiliate_ledger_operation_id")
 	require.Contains(t, string(migration), "WHERE operation_id IS NOT NULL")
 }
+
+func TestAffiliateDashboardSQLTracksMaturedFrozenAndDebt(t *testing.T) {
+	summary := strings.Join(strings.Fields(affiliateDashboardSummarySQL), " ")
+	require.Contains(t, summary, "GREATEST(ua.aff_quota + COALESCE(m.matured_frozen, 0), 0)")
+	require.Contains(t, summary, "GREATEST(-(ua.aff_quota + COALESCE(m.matured_frozen, 0)), 0)")
+	require.Contains(t, summary, "GREATEST(ua.aff_frozen_quota - COALESCE(m.matured_frozen, 0), 0)")
+	require.Contains(t, summary, "action = 'refund'")
+
+	daily := strings.Join(strings.Fields(affiliateDashboardDailySQL), " ")
+	require.Contains(t, daily, "AT TIME ZONE $1")
+	require.Contains(t, daily, "FULL OUTER JOIN ledger_daily")
+}
