@@ -53,3 +53,22 @@ func hasCodexDeveloperPrefix(input any) bool {
 	}
 	return false
 }
+
+// A mixed system message needs its text next to the split image, and JSON
+// mode needs the caller's formatting instructions in the input.
+func omitPromotedResponsesSystemText(format string, body map[string]any) bool {
+	if strings.EqualFold(format, "json_object") {
+		return false
+	}
+	items, _ := body["input"].([]any)
+	for _, item := range items {
+		message, _ := item.(map[string]any)
+		if message["role"] != "system" {
+			continue
+		}
+		if _, _, hasText, hasImage := splitCodexInstructionContent(message["content"]); hasText && hasImage {
+			return false
+		}
+	}
+	return true
+}
