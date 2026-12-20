@@ -9774,6 +9774,372 @@
       ],
       "diff_review_closed": false,
       "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "4d36991cb949884201f299bdba0529ab33c08071",
+      "pr": [
+        7380,
+        7427,
+        7526
+      ],
+      "net_diff_sha256": "b3dfd8c410439f5c16c6e55d25d9e61639cc9d789011f3a8ff0f34832d0514a2",
+      "decision": "adaptation-under-review",
+      "reason": "Composite routing and scheduler review with pricing boundaries documented.",
+      "local_commit": "727115333afd22cde0a355ab488950c5e065dca9",
+      "additional_commits": [
+        "fe4a418bdef9655a15c5d8d36a163ee9feb3e3c0",
+        "8f808b708d236b1099d2a76aadf1abf06b70ae26"
+      ],
+      "evidence": [
+        "README.md",
+        "review256b.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "89d5183efa7ce1322fb1f1c97856cdd1fe5eab59",
+      "pr": [],
+      "net_diff_sha256": "37c2948ef2017bc7d21b90638aef0e905ec209c7aba00912da002a41122376ad",
+      "decision": "adaptation-under-review",
+      "reason": "Composite routing and scheduler review with pricing boundaries documented.",
+      "local_commit": "727115333afd22cde0a355ab488950c5e065dca9",
+      "additional_commits": [
+        "a919bc16eaea5433926b48fa725877e79613ff20",
+        "8f808b708d236b1099d2a76aadf1abf06b70ae26"
+      ],
+      "evidence": [
+        "README.md",
+        "review256b.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "f307b8c1461731ea4265972b46edc1abf75566b9",
+      "pr": [
+        7615,
+        7643
+      ],
+      "net_diff_sha256": "35ebad7e863553a835251f1fc05dee8e19fd94f366eff32d8d1fb6fc5865a6ac",
+      "decision": "adaptation-under-review",
+      "reason": "Composite routing and scheduler review with pricing boundaries documented.",
+      "local_commit": "a1d7a9f5bca0a29258d26a89f9c1128f3351fcaf",
+      "additional_commits": [
+        "5a995ab6f150d6d1879612ff72017046bc42efd3",
+        "8f808b708d236b1099d2a76aadf1abf06b70ae26"
+      ],
+      "evidence": [
+        "README.md",
+        "review256b.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "2634fdda622eeff221f0c2e9730de62e9d3252d9",
+      "pr": [],
+      "net_diff_sha256": "de138f5bf65d634e912fe34327daa76c9817c0f6f30f06670ba6b42649b5f30d",
+      "decision": "adaptation-under-review",
+      "reason": "Composite routing and scheduler review with pricing boundaries documented.",
+      "local_commit": "5a995ab6f150d6d1879612ff72017046bc42efd3",
+      "additional_commits": [
+        "40e5d6b962bbc80b8ae0b5e58de7f23ea9bc50d4",
+        "8f808b708d236b1099d2a76aadf1abf06b70ae26"
+      ],
+      "evidence": [
+        "README.md",
+        "review256b.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "554ed8e1b88048915cfd72420fef2b769496219b",
+      "pr": [
+        7378
+      ],
+      "net_diff_sha256": "5543b49cb56693bf20db81899d873569476d3393ac11bf70a52c838c47beb276",
+      "decision": "adaptation-under-review",
+      "reason": "Composite routing and scheduler review with pricing boundaries documented.",
+      "local_commit": "13bb974d51ad9b3a189e0bd2c49ee1d628891718",
+      "additional_commits": [
+        "5bb489c1cf9bf8851f8f800408ea50a07188a942",
+        "8f808b708d236b1099d2a76aadf1abf06b70ae26"
+      ],
+      "evidence": [
+        "README.md",
+        "review256b.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "9f041726f60a85d5f175396d6ba64ad925ae55ce",
+      "pr": [],
+      "net_diff_sha256": "2b09e4e9b38492264ca0d18c4884079f987458f5967a60aeebfb8b97e91298c7",
+      "decision": "adaptation-under-review",
+      "reason": "Composite routing and scheduler review with pricing boundaries documented.",
+      "local_commit": "13bb974d51ad9b3a189e0bd2c49ee1d628891718",
+      "additional_commits": [
+        "34eb0a09bebbfd517160ad7b2c91d098dd03c72a",
+        "8f808b708d236b1099d2a76aadf1abf06b70ae26"
+      ],
+      "evidence": [
+        "README.md",
+        "review256b.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "534e9300ac89de6764b137b27b5b11d439c5452e",
+      "pr": [],
+      "net_diff_sha256": "77c9538bb6ec8c2bb0da7825c61560b372335faf6ecfb1a9a18ad94c4a81ee0c",
+      "decision": "adaptation-under-review",
+      "reason": "Composite routing and scheduler review with pricing boundaries documented.",
+      "local_commit": "ac6fb33887630a8a134f9e22bae21046cd1c552a",
+      "additional_commits": [
+        "34eb0a09bebbfd517160ad7b2c91d098dd03c72a",
+        "8f808b708d236b1099d2a76aadf1abf06b70ae26"
+      ],
+      "evidence": [
+        "README.md",
+        "review256b.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "a6cea23e7bae1db235a8a0de111277cd7687e6aa",
+      "pr": [
+        7412
+      ],
+      "net_diff_sha256": "249304fdd2c365f144b94add39c775291656c6a3a4c61d25cc5cc65c0ef066e7",
+      "decision": "adaptation-under-review",
+      "reason": "Composite routing and scheduler review with pricing boundaries documented.",
+      "local_commit": "633d5176b994540463f7853a766dd9bc4bf126b9",
+      "additional_commits": [
+        "bde85480a7180c78fd996500bbd1f194a636fec9",
+        "8f808b708d236b1099d2a76aadf1abf06b70ae26"
+      ],
+      "evidence": [
+        "README.md",
+        "review256b.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "be22b7d4f4e4092634eada87060932792f938fa9",
+      "pr": [],
+      "net_diff_sha256": "6bcd4d9424b4f066141ab047805aaa452a052d61acd4bd2f765c459bd275c884",
+      "decision": "adaptation-under-review",
+      "reason": "Composite routing and scheduler review with pricing boundaries documented.",
+      "local_commit": "c9b010396b8f89de08093220d77113c68baa97b5",
+      "additional_commits": [
+        "633d5176b994540463f7853a766dd9bc4bf126b9",
+        "8f808b708d236b1099d2a76aadf1abf06b70ae26"
+      ],
+      "evidence": [
+        "README.md",
+        "review256b.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "6036635f4adf799448163007f06bb42d864190a0",
+      "pr": [],
+      "net_diff_sha256": "c1f6c2bb6fbeaa26505301cd8b10e5d7bfe7c56da755676ae3b59d506bde1cea",
+      "decision": "adaptation-under-review",
+      "reason": "Composite routing and scheduler review with pricing boundaries documented.",
+      "local_commit": "bde85480a7180c78fd996500bbd1f194a636fec9",
+      "additional_commits": [
+        "af9988569f596bac9c4a4b44f89cb74e10da648c",
+        "8f808b708d236b1099d2a76aadf1abf06b70ae26"
+      ],
+      "evidence": [
+        "README.md",
+        "review256b.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "20376b5ec2d6a94308c9de7461f9898123790709",
+      "pr": [],
+      "net_diff_sha256": "b75061a2e0e58c5da21c638d0b702ef8d8ef075293674d38421c4d466aeff577",
+      "decision": "adaptation-under-review",
+      "reason": "Composite routing and scheduler review with pricing boundaries documented.",
+      "local_commit": "bde85480a7180c78fd996500bbd1f194a636fec9",
+      "additional_commits": [
+        "6385e647e6db4495b863e4f1eeede9096adbbbbc",
+        "8f808b708d236b1099d2a76aadf1abf06b70ae26"
+      ],
+      "evidence": [
+        "README.md",
+        "review256b.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "bd4902e6caf8b42839c07d1d34f87cf759384c74",
+      "pr": [],
+      "net_diff_sha256": "abc27d99585f9556eafda873bba85ad027c0b8d47a3a8091ab363e4fca88adb0",
+      "decision": "adaptation-under-review",
+      "reason": "Simple-mode group isolation and YAML inheritance in all four Compose variants.",
+      "local_commit": "43725e638c27400e956bfbf31f2f963480d20556",
+      "additional_commits": [
+        "0c5dcfd44a93aa45e9f74cf75a9470455f4facb5"
+      ],
+      "evidence": [
+        "README.md",
+        "review256b.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "b4309a3355a1f585aea3b4c5b0b7c84547bef7e2",
+      "pr": [],
+      "net_diff_sha256": "373a26e711e598e4e42ef37c0b81510ecb5e61f61c44abdf65fef7ed293450d7",
+      "decision": "adaptation-under-review",
+      "reason": "Sharded CI, required aggregate checks and concurrent handshake timeout. Local setup-go handles caching.",
+      "local_commit": "b97b1fd43365ba8648736a53e90173bd8ec9117b",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review275.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "b69cf3edc73c116af25b50dd759b6aa2e874831b",
+      "pr": [],
+      "net_diff_sha256": "53feeaf38282044bb7b35eea414df29ac8e492d1dc5afe418009df22d353200e",
+      "decision": "adaptation-under-review",
+      "reason": "Sharded CI, required aggregate checks and concurrent handshake timeout. Local setup-go handles caching.",
+      "local_commit": "b97b1fd43365ba8648736a53e90173bd8ec9117b",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review275.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "2e06dbdc1096f28f8170a2e4f41929e41c0454bf",
+      "pr": [],
+      "net_diff_sha256": "1bde24473b36cb734884d36c6ee07f81590b69842ef785c26a4c956f90718dfa",
+      "decision": "adaptation-under-review",
+      "reason": "Sharded CI, required aggregate checks and concurrent handshake timeout. Local setup-go handles caching.",
+      "local_commit": "b97b1fd43365ba8648736a53e90173bd8ec9117b",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review275.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "58386c47b545948e170c07432ab5c71473046a31",
+      "pr": [],
+      "net_diff_sha256": "e70fe7b2e190cc923d15ba8e16f65ca682a05309927fbc947222b8f441aa118b",
+      "decision": "adaptation-under-review",
+      "reason": "Existing release matrix and signed update checks retained.",
+      "local_commit": "a1b5083f34bee4848f51451d03dedd92437a70d2",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review275.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "36f6848fb5f16b5c7f35a97c52352f294f0d1302",
+      "pr": [],
+      "net_diff_sha256": "15703d8922b1318a6af0b77bfed7e609866860442a91340a34d24247da18ca2a",
+      "decision": "adaptation-under-review",
+      "reason": "Existing release matrix and signed update checks retained.",
+      "local_commit": "a1b5083f34bee4848f51451d03dedd92437a70d2",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review275.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "93d72004dc9f2213de48aeeb34ff8d055c3f6251",
+      "pr": [],
+      "net_diff_sha256": "2d9fe17f8a1bf277ae45b8c9e4080692465ed71c3a1984a0bf951b96fcc0c5b7",
+      "decision": "adaptation-under-review",
+      "reason": "CLA workflows guarded by upstream repository identity.",
+      "local_commit": "3de6e59600a059926c8c739f30037afcce5f275e",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review275.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "d4cbe1beb79d4d5aaba6c3eef4a862e61a39f8a1",
+      "pr": [],
+      "net_diff_sha256": "610881fe46d4d8fa57b3faf6c4f506e2e6e0c39e82ce866ffcb8d65683e882c6",
+      "decision": "adaptation-under-review",
+      "reason": "API examples and local route documentation.",
+      "local_commit": "91611991993890d5472708d57be290e063820273",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review275.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
+    },
+    {
+      "source": "N",
+      "source_sha": "c357e20449a8307d4a49664008ff297a8dd62273",
+      "pr": [],
+      "net_diff_sha256": "fbf564eed06f6c2fd91bd581c0eb505a5df6b22e622948516127a453ad6178dc",
+      "decision": "adaptation-under-review",
+      "reason": "Local idle heap uses checked assertions. Other pool and reader changes remain under review.",
+      "local_commit": "2c04b6d35da5c69bd830a2a3f3d36455e23bdbf7",
+      "additional_commits": [],
+      "evidence": [
+        "README.md",
+        "review275.md"
+      ],
+      "diff_review_closed": false,
+      "capability_complete": false
     }
   ],
   "notes": [

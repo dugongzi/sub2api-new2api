@@ -258,6 +258,8 @@ Windows 工作区使用 Docker Go 1.27.5 和 Node 24。以下命令退出码均�
 - b370d920b7 根目录 make test-backend 退出 0，lint 0 issues.，见 make-test-backend-89.log。此前 JPEG 缓冲断言和未用函数见 make-test-backend-84.log，凭据限流跨分钟失败见 make-test-backend-85.log。
 - 同一提交 make test-frontend 31 文件 350 项通过。verify-front-85.log 缺少 common.restricted 已修正，verify-front-89.log 的生产构建因快照遗漏 docs/legal 失败。补齐同提交 docs 后 pnpm run build 通过 52.30s，见 build-front-90.log。
 
+- 0c5dcfd44a 在 backend 运行 go test -p 1 -tags=unit ./... 退出 0，service 325.224s，见 unit-96.log。早期 unit-92.log 的 Ollama 上限失败已修复。前端首次 full-front-95.log 快照遗漏后端权限目录，完整快照 pnpm exec vitest run --maxWorkers=4 通过 627 文件、4422 项，见 full-front-97.log。CI 分片与发布工具验证见 review275.md。
+
 ## 8. 最终验收清单
 
 勾选项已在相应源码检查点验证。日志记录工作目录、精确源码 SHA、命令、退出码、关键输出和环境。失败首次记录必须保留，基线存在的失败另列影响范围，不能记为 PASS。
