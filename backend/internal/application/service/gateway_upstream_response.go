@@ -512,6 +512,14 @@ func (s *GatewayService) handleErrorResponse(ctx context.Context, resp *http.Res
 		errType = "overloaded_error"
 		errMsg = "Upstream service overloaded, please retry later"
 	case 500, 502, 503, 504:
+		// A Bedrock filtering decision is request-scoped. Keep the upstream
+		// status in diagnostics but prevent clients retrying the same input.
+		if account.IsBedrock() && isBedrockContentFilterError(resp.StatusCode, body) && upstreamMsg != "" {
+			statusCode = http.StatusBadRequest
+			errType = "invalid_request_error"
+			errMsg = upstreamMsg
+			break
+		}
 		statusCode = http.StatusBadGateway
 		errType = "upstream_error"
 		errMsg = "Upstream service temporarily unavailable"
