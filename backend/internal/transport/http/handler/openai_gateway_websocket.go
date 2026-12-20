@@ -170,10 +170,10 @@ func (h *OpenAIGatewayHandler) ResponsesWebSocket(c *gin.Context) {
 		)
 		return
 	}
-	defer func() {
-		_ = wsConn.CloseNow()
-	}()
 	wsConn.SetReadLimit(clientReadLimit)
+	ctx, stopClientReader := service.WatchOpenAIWSClient(ctx, wsConn)
+	defer stopClientReader()
+	c.Request = c.Request.WithContext(ctx)
 
 	firstMessageTimeout := service.ResolveOpenAIWSClientFirstMessageTimeout(h.cfg)
 	msgType, firstMessage, err := service.ReadOpenAIWSClientMessage(
@@ -346,8 +346,18 @@ func (h *OpenAIGatewayHandler) ResponsesWebSocket(c *gin.Context) {
 	acquireUserTurnSlot := func() (func(), bool, error) {
 		// Reuse the bounded HTTP queue and API-key admission without SSE writes.
 		var streamStarted bool
-		release, err := h.concurrencyHelper.acquireUserSlotWithWaitTimeout(c, subject.UserID, subject.Concurrency, time.Minute, false, &streamStarted)
+		waitCtx, stopWaiting := service.OpenAIWSClientAdmissionContext(c.Request.Context())
+		defer stopWaiting()
+		waiting := c.Copy()
+		waiting.Request = c.Request.WithContext(waitCtx)
+		release, err := h.concurrencyHelper.acquireUserSlotWithWaitTimeout(waiting, subject.UserID, subject.Concurrency, time.Minute, false, &streamStarted)
 		if err != nil {
+			return nil, false, err
+		}
+		if err := waitCtx.Err(); err != nil {
+			if release != nil {
+				release()
+			}
 			return nil, false, err
 		}
 		return release, true, nil

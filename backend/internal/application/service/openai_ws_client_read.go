@@ -16,6 +16,81 @@ type openAIWSClientReadResult struct {
 	release     func()
 }
 
+func readBudgetedWSClientMessage(conn *coderws.Conn) openAIWSClientReadResult {
+	kind, payload, err := conn.Read(context.Background())
+	if err != nil {
+		return openAIWSClientReadResult{messageType: kind, err: err}
+	}
+	release, ok := AcquireOpenAIWSMessageBudget(int64(max(1, len(payload))))
+	if !ok {
+		return openAIWSClientReadResult{messageType: kind, err: errors.New("openai websocket process memory budget exceeded")}
+	}
+	return openAIWSClientReadResult{messageType: kind, payload: payload, release: release}
+}
+
+type openAIWSClientReaderKey struct{}
+
+type openAIWSClientReader struct {
+	conn    *coderws.Conn
+	results chan openAIWSClientReadResult
+	ended   context.Context
+	stop    context.CancelFunc
+	done    chan struct{}
+}
+
+// WatchOpenAIWSClient runs one reader for the connection, including while a turn
+// waits for admission. Reading ahead stops at one pending message.
+func WatchOpenAIWSClient(ctx context.Context, conn *coderws.Conn) (context.Context, func()) {
+	readCtx, stop := context.WithCancel(ctx)
+	ended, end := context.WithCancelCause(context.Background())
+	reader := &openAIWSClientReader{
+		conn: conn, results: make(chan openAIWSClientReadResult), ended: ended,
+		stop: stop, done: make(chan struct{}),
+	}
+	go func() {
+		defer close(reader.done)
+		defer end(nil)
+		for readCtx.Err() == nil {
+			result := readBudgetedWSClientMessage(conn)
+			if result.err != nil {
+				end(result.err)
+				return
+			}
+			select {
+			case reader.results <- result:
+			case <-readCtx.Done():
+				if result.release != nil {
+					result.release()
+				}
+				return
+			}
+		}
+	}()
+	return context.WithValue(ctx, openAIWSClientReaderKey{}, reader), func() {
+		stop()
+		_ = conn.CloseNow()
+		<-reader.done
+	}
+}
+
+// OpenAIWSClientAdmissionContext cancels a queued turn when the peer closes.
+// The forwarding context remains available for draining upstream usage.
+func OpenAIWSClientAdmissionContext(ctx context.Context) (context.Context, func()) {
+	reader, _ := ctx.Value(openAIWSClientReaderKey{}).(*openAIWSClientReader)
+	waitCtx, cancel := context.WithCancelCause(ctx)
+	if reader == nil {
+		return waitCtx, func() { cancel(nil) }
+	}
+	stopCallback := context.AfterFunc(reader.ended, func() { cancel(context.Cause(reader.ended)) })
+	if reader.ended.Err() != nil {
+		cancel(context.Cause(reader.ended))
+	}
+	return waitCtx, func() {
+		stopCallback()
+		cancel(nil)
+	}
+}
+
 // ReadOpenAIWSClientMessage keeps one reader alive while control events send
 // their close frame, then closes the transport and joins that reader.
 func ReadOpenAIWSClientMessage(
@@ -55,20 +130,20 @@ func readOpenAIWSClientMessageWithTimeoutStart(
 		controlCtx = context.Background()
 	}
 
-	readDone := make(chan openAIWSClientReadResult, 1)
-	go func() {
-		messageType, payload, err := conn.Read(context.Background())
-		var release func()
-		if err == nil {
-			var ok bool
-			release, ok = AcquireOpenAIWSMessageBudget(int64(max(1, len(payload))))
-			if !ok {
-				err = errors.New("openai websocket process memory budget exceeded")
-				payload = nil
-			}
-		}
-		readDone <- openAIWSClientReadResult{messageType: messageType, payload: payload, err: err, release: release}
-	}()
+	reader, _ := controlCtx.Value(openAIWSClientReaderKey{}).(*openAIWSClientReader)
+	var readDone <-chan openAIWSClientReadResult
+	var readerEnded <-chan struct{}
+	if reader != nil && reader.conn == conn {
+		readDone = reader.results
+		readerEnded = reader.ended.Done()
+	} else {
+		reader = nil
+		result := make(chan openAIWSClientReadResult, 1)
+		readDone = result
+		go func() {
+			result <- readBudgetedWSClientMessage(conn)
+		}()
+	}
 
 	var timer *time.Timer
 	var timeoutCh <-chan time.Time
@@ -99,10 +174,17 @@ func readOpenAIWSClientMessageWithTimeoutStart(
 	}()
 
 	closeAndJoin := func(status coderws.StatusCode, reason string, cause error) (coderws.MessageType, []byte, error) {
+		if reader != nil {
+			reader.stop()
+		}
 		_ = conn.Close(status, reason)
 		_ = conn.CloseNow()
-		if result := <-readDone; result.release != nil {
-			result.release()
+		if reader != nil {
+			<-reader.done
+		} else {
+			if result := <-readDone; result.release != nil {
+				result.release()
+			}
 		}
 		return 0, nil, NewOpenAIWSClientCloseError(status, reason, cause)
 	}
@@ -120,6 +202,8 @@ func readOpenAIWSClientMessageWithTimeoutStart(
 				}
 			}
 			return result.messageType, result.payload, result.err
+		case <-readerEnded:
+			return 0, nil, context.Cause(reader.ended)
 		case <-timeoutStart:
 			startTimeout()
 		case <-timeoutCh:
