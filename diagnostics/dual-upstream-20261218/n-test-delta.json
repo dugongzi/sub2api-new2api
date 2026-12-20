@@ -140,9 +140,6 @@
   "backend/internal/application/gateway/account_runtime_state_cleaner_test.go": [
     "TestDeleteAccountRuntimeStatePurgesAllOwnedState"
   ],
-  "backend/internal/application/gateway/anthropic_chat_stream_usage_test.go": [
-    "TestAnthropicChatStreamAuthoritativeUsage"
-  ],
   "backend/internal/application/gateway/anthropic_long_context_aliases_test.go": [
     "TestGetAvailableModelsAnthropicLongContextAliases",
     "TestAddAnthropicLongContextAliasesIgnoresOtherPlatformsAndMissingSnapshots"
@@ -274,9 +271,6 @@
     "TestForwardGrokResponses_PropagatesSearchCountFromJSON",
     "TestForwardGrokResponses_PropagatesSearchCountFromSSE",
     "TestCountGrokNativeSearchCallsFromJSON_MessagesStyleBody"
-  ],
-  "backend/internal/application/gateway/openai_gateway_kimi_dynamic_tools_test.go": [
-    "TestKimiChatDynamicToolsAcrossProtocols"
   ],
   "backend/internal/application/gateway/openai_gateway_messages_failed_response_test.go": [
     "TestAnthropicBridgeInterruptionAfterContent"
@@ -424,9 +418,6 @@
     "TestGetUserGroupVisibilityReportsRestriction",
     "TestAPIKeyAuthSnapshotKeepsRestrictPublicGroups"
   ],
-  "backend/internal/application/openaiws/openai_ws_context_window_boundary_test.go": [
-    "TestNormalizeOpenAIWSContextWindowBoundary"
-  ],
   "backend/internal/application/openaiws/openai_ws_forwarder_client_cancel_test.go": [
     "TestOpenAIWSDetachedReadContextBoundsDrainFromCancellation"
   ],
@@ -505,11 +496,7 @@
     "TestUpdateSessionWindow_RolloverKeepsCurrentWeeklyReadings"
   ],
   "backend/internal/application/service/reasoning_effort_billing_test.go": [
-    "TestReasoningEffortBillingMultiplier",
-    "TestValidateReasoningEffortMultipliers",
-    "TestChannelModelPricingCloneCopiesReasoningMultipliers",
-    "TestIntervalPricingKeepsReasoningMultipliers",
-    "TestCalculateCostUnified_ChannelPricingAppliesReasoningEffortMultiplier"
+    "TestValidateReasoningEffortMultipliers"
   ],
   "backend/internal/application/service/risk_control_allowlist_test.go": [
     "TestRecordCyberPolicyEvent_TrustedUserKeepsAuditWithoutPenalty",
@@ -581,13 +568,6 @@
   ],
   "backend/internal/application/upstream/antigravity/account_runtime_state_cleaner_test.go": [
     "TestAntigravityTokenProviderDeleteAccountRuntimeStateClearsBackfill"
-  ],
-  "backend/internal/application/upstream/antigravity/antigravity_gateway_compat_precontent_test.go": [
-    "TestAntigravityCompatPreContentKeepaliveThenContent",
-    "TestAntigravityCompatPreContentKeepaliveCommitsTerminalError",
-    "TestAntigravityCompatPreContentFailureBeforeKeepaliveStillFailsOver",
-    "TestAntigravityCompatPreContentKeepaliveFollowsGlobalSwitch",
-    "TestAntigravityCompatPreContentWindowStartsAtBodyNotRequest"
   ],
   "backend/internal/application/upstream/antigravity/antigravity_gateway_compat_test.go": [
     "TestGeminiBillingHeaderScopedToDirectConversion"
@@ -874,9 +854,6 @@
   ],
   "backend/internal/shared/openai/instructions_test.go": [
     "TestModelSpecificCodexInstructionsAreOptIn"
-  ],
-  "backend/internal/shared/requestmodel/validation_test.go": [
-    "TestGatewayControlFieldsAndFreeformSchema"
   ],
   "backend/internal/shared/websearch/exa_test.go": [
     "TestExaProvider_Name",

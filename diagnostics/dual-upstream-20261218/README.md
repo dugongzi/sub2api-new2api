@@ -381,6 +381,12 @@ c6c6cc672d 修正 Alpha 每次与 X 每千次的计价差异。两类独立搜�
 
 aab4b1af66 生产镜像构建成功。make-test-backend-246 和 integration-full-249 发现旧 WS 回归允许重复续接 ID。4f6157b961 将合法重试和重复字段拒绝放在同一会话依次断言，go test -tags=unit ./internal/application/service -run PreviousResponseNotFoundRecovery -count=3 -v 通过，0.098s。全量复测另记。
 
+### 2026-12-21 流式用量、启动和分组限速
+
+本地 main 到 a96cf67a7c，新增 22 条适配，N 待复核 426 条。查阅 [路由与流式回归](routing-next-proof.md)、[价格与限速](pricing-next-proof.md)。已核验 664 条摘要和祖先，W 测试引用 189 条。仅按测试名统计的差异为 249 文件 499 项，用于定位后续复核。
+
+前端 make test-frontend 通过，关键测试 350 passed，pnpm run build 用时 1m 50s。首次全量测试的临时快照缺后端权限目录，见 verify-front-251.log。以 8d57c1dcf6 完整源码重跑 pnpm --dir frontend exec vitest run --maxWorkers=4，642 文件 4481 项通过，257.04s，见 full-front-255.log。
+
 ## 8. 最终验收清单
 
 勾选项已在相应源码检查点验证。日志记录工作目录、精确源码 SHA、命令、退出码、关键输出和环境。失败首次记录必须保留，基线存在的失败另列影响范围，不能记为 PASS。

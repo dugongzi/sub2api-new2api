@@ -1660,3 +1660,9 @@ a9b7b2befa 补充套餐授权、计价和推理映射回归，12 条 N 来源复
 本地 main 到 4f6157b961。本批复核 36 条，34 条适配，保留显式 none 计价与 Fable 提前恢复开关两项差异。N 还剩 448 条 adaptation-under-review。证据见 [网关](../diagnostics/dual-upstream-20261218/gateway-245-proof.md)、[工具 schema](../diagnostics/dual-upstream-20261218/schema-final-proof.md)、[推理倍率](../diagnostics/dual-upstream-20261218/effort-price-proof.md)、[兑换](../diagnostics/dual-upstream-20261218/redemption-proof.md)、[站点迁移](../diagnostics/dual-upstream-20261218/site-final-proof.md) 和上文 Fable 日志。
 
 aab4b1af66 生产镜像构建成功。make-test-backend-246 和 integration-full-249 发现旧 WS 回归允许重复续接 ID。4f6157b961 将合法重试和重复字段拒绝放在同一会话依次断言，go test -tags=unit ./internal/application/service -run PreviousResponseNotFoundRecovery -count=3 -v 通过，0.098s。全量复测另记。
+
+### 2026-12-21 流式用量、启动和分组限速
+
+本地 main 到 a96cf67a7c，新增 22 条适配，N 待复核 426 条。查阅 [路由与流式回归](../diagnostics/dual-upstream-20261218/routing-next-proof.md)、[价格与限速](../diagnostics/dual-upstream-20261218/pricing-next-proof.md)。已核验 664 条摘要和祖先，W 测试引用 189 条。仅按测试名统计的差异为 249 文件 499 项，用于定位后续复核。
+
+前端 make test-frontend 通过，关键测试 350 passed，pnpm run build 用时 1m 50s。首次全量测试的临时快照缺后端权限目录，见 verify-front-251.log。以 8d57c1dcf6 完整源码重跑 pnpm --dir frontend exec vitest run --maxWorkers=4，642 文件 4481 项通过，257.04s，见 full-front-255.log。

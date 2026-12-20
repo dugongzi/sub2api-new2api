@@ -2001,48 +2001,57 @@
       "source_sha": "df577c9254df9554d039ca83f96ab1db86c22d16",
       "pr": [],
       "net_diff_sha256": "b552129e210a54679223fbfd989d08c4f84a8fa974fec21723e66b5c95116f15",
-      "decision": "adaptation-under-review",
-      "reason": "Override precedence, content reload and long context derivation.",
+      "decision": "adapted",
+      "reason": "冻结定价、启动与仓储专项按来源逐条复核，详见对应测试行",
       "local_commit": "92d79ce529a5bb11669316aff6114ad9261503b7",
-      "additional_commits": [],
+      "additional_commits": [
+        "3004a7a591725c310aa582ecb1dd1bc7e2a24d0b"
+      ],
       "evidence": [
         "README.md",
-        "pricing-overrides-3.log"
+        "pricing-overrides-3.log",
+        "pricing-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "14d5f4d303051314b712dd696cba1e879661ac0b",
       "pr": [],
       "net_diff_sha256": "d88442a1323a5c43de1070d2d4115e2e712cb8476772d70d3838d61d9756a5e2",
-      "decision": "adaptation-under-review",
-      "reason": "Override precedence, content reload and long context derivation.",
+      "decision": "adapted",
+      "reason": "冻结定价、启动与仓储专项按来源逐条复核，详见对应测试行",
       "local_commit": "92d79ce529a5bb11669316aff6114ad9261503b7",
-      "additional_commits": [],
+      "additional_commits": [
+        "3004a7a591725c310aa582ecb1dd1bc7e2a24d0b"
+      ],
       "evidence": [
         "README.md",
-        "pricing-overrides-3.log"
+        "pricing-overrides-3.log",
+        "pricing-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "91c932575fe2df4cb1298bcb0f6b82367081e29a",
       "pr": [],
       "net_diff_sha256": "0078d20cee024980c4201b202b958f92ef62d4ad2e915ab5388406120983a78d",
-      "decision": "adaptation-under-review",
-      "reason": "Override precedence, content reload and long context derivation.",
+      "decision": "adapted",
+      "reason": "冻结定价、启动与仓储专项按来源逐条复核，详见对应测试行",
       "local_commit": "92d79ce529a5bb11669316aff6114ad9261503b7",
-      "additional_commits": [],
+      "additional_commits": [
+        "3004a7a591725c310aa582ecb1dd1bc7e2a24d0b"
+      ],
       "evidence": [
         "README.md",
-        "pricing-overrides-3.log"
+        "pricing-overrides-3.log",
+        "pricing-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -2145,20 +2154,22 @@
       "source_sha": "970f463c0f376053fec784ec61dc3f7eba4367b8",
       "pr": [],
       "net_diff_sha256": "65648bcf454c6f4eb24e66f868f71208ed537fe17975d2f9bed3231e30adb3dd",
-      "decision": "adaptation-under-review",
-      "reason": "Standard Sol rates, refreshed models and fallback catalog.",
+      "decision": "adapted",
+      "reason": "冻结定价、启动与仓储专项按来源逐条复核，详见对应测试行",
       "local_commit": "1616d28ad1e873980514ff383199eee9dd2cdc50",
       "additional_commits": [
         "fa1d5a1c54885b05ee79c194c109fe6c963a21a5",
-        "547e31ea669c95b37ae26bb25758b62deb12084c"
+        "547e31ea669c95b37ae26bb25758b62deb12084c",
+        "3004a7a591725c310aa582ecb1dd1bc7e2a24d0b"
       ],
       "evidence": [
         "README.md",
         "sol-price-1.log",
-        "cards-5.log"
+        "cards-5.log",
+        "pricing-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -4974,17 +4985,20 @@
       "source_sha": "c0255fd3a9a2968b6c43f237e2e4bdfd2e9efcf5",
       "pr": [],
       "net_diff_sha256": "850884aa1bae5901537d7254f1dd52f0ad379bcbcd00715f5ebcc9e2b42c2f60",
-      "decision": "adaptation-under-review",
-      "reason": "Pending requested effort is published after rewrite.",
+      "decision": "adapted",
+      "reason": "HTTP 桥接使用 AfterTurn 验证请求推理强度",
       "local_commit": "09a2ca67e73e8546445e79a50c1d3be71692c281",
-      "additional_commits": [],
+      "additional_commits": [
+        "8e2048dabde54494ff9bb5fef754613ab9f875b9"
+      ],
       "evidence": [
         "README.md",
         "review256.md",
-        "effort-46.log"
+        "effort-46.log",
+        "routing-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -5596,34 +5610,38 @@
       "source_sha": "37a0f3870b5a269b2957987d86bc76022710bca1",
       "pr": [],
       "net_diff_sha256": "57a89b13eaf10d728ed7822450e1eb73b7dc4cdf9f57031b586fec931172bcd0",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。已按组识别覆盖值，事务同步需验证失败回滚。",
+      "decision": "adapted",
+      "reason": "RPM 覆盖仅复用同组快照，组未知或不匹配回源",
       "local_commit": "c7124076aa33009447b3d2b257e1500f062df001",
       "additional_commits": [
-        "2776881904a1c149c8fdd43d20e7b93b723f5b13"
+        "2776881904a1c149c8fdd43d20e7b93b723f5b13",
+        "899a8c205c1b665b8b7cbea5de894c4fe47281f7"
       ],
       "evidence": [
-        "review216.md"
+        "review216.md",
+        "pricing-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "98a44ba3f36f3acfd77cebc796fc10248c582018",
       "pr": [],
       "net_diff_sha256": "ab3abe1080ac1eb29f84f5cbbc42932009c364959e69c22ecd1e2f4d3215cf99",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。已按组识别覆盖值，事务同步需验证失败回滚。",
+      "decision": "adapted",
+      "reason": "冻结定价、启动与仓储专项按来源逐条复核，详见对应测试行",
       "local_commit": "c7124076aa33009447b3d2b257e1500f062df001",
       "additional_commits": [
-        "2776881904a1c149c8fdd43d20e7b93b723f5b13"
+        "2776881904a1c149c8fdd43d20e7b93b723f5b13",
+        "3004a7a591725c310aa582ecb1dd1bc7e2a24d0b"
       ],
       "evidence": [
-        "review216.md"
+        "review216.md",
+        "pricing-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -6189,15 +6207,18 @@
       "source_sha": "fc8af440ed517602b682dc9d2c1630eadf6f4392",
       "pr": [],
       "net_diff_sha256": "a5fd97cf8c6f90a28e8b3f37cb1a89381bc75c883f145c2bfce4c71e6ade3451",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。需要确认全部使用固定 PricingAt。",
+      "decision": "adapted",
+      "reason": "冻结定价、启动与仓储专项按来源逐条复核，详见对应测试行",
       "local_commit": "1034f576d79902aa910b14c6f1db636f798e023b",
-      "additional_commits": [],
-      "evidence": [
-        "review216.md"
+      "additional_commits": [
+        "3004a7a591725c310aa582ecb1dd1bc7e2a24d0b"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "evidence": [
+        "review216.md",
+        "pricing-next-proof.md"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -6377,17 +6398,19 @@
       "source_sha": "c45ef4116f0cb680a6fc87bb2e75d78869140e81",
       "pr": [],
       "net_diff_sha256": "d682c88f2b339cf7b1ab68c6f938df6c5c4aba2bd5ac8e0a9d8aa4b39bee3fca",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。后台检查和显式价格字段可见，显式零覆盖及远端延迟待验。",
+      "decision": "adapted",
+      "reason": "冻结定价、启动与仓储专项按来源逐条复核，详见对应测试行",
       "local_commit": "50288e6b01b806dc2ba57f31bbe5c499b50728be",
       "additional_commits": [
-        "9d5f199324d4fe9fbdc41f99e7d5d3b627fa77fa"
+        "9d5f199324d4fe9fbdc41f99e7d5d3b627fa77fa",
+        "3004a7a591725c310aa582ecb1dd1bc7e2a24d0b"
       ],
       "evidence": [
-        "review216.md"
+        "review216.md",
+        "pricing-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -6725,15 +6748,18 @@
       "source_sha": "32e70f3d4048ce5978dc15f72d5dd81f2e383a28",
       "pr": [],
       "net_diff_sha256": "817e26742b5d95ea2638f4ca2692edf310866232a5810bece3b4664ebe81e812",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。存在 Gemini 4 Hydrogen 价卡，缓存存储计价需独立验证。",
+      "decision": "adapted",
+      "reason": "冻结定价、启动与仓储专项按来源逐条复核，详见对应测试行",
       "local_commit": "547e31ea669c95b37ae26bb25758b62deb12084c",
-      "additional_commits": [],
-      "evidence": [
-        "review216.md"
+      "additional_commits": [
+        "3004a7a591725c310aa582ecb1dd1bc7e2a24d0b"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "evidence": [
+        "review216.md",
+        "pricing-next-proof.md"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -9356,32 +9382,38 @@
       "source_sha": "43c1ca01483c4e21b2dd62bd1168cf374436b9ca",
       "pr": [],
       "net_diff_sha256": "a7606578109970d0e8c2d787f87fea055b6733a9d18828b82bc8a0a93307dbfe",
-      "decision": "adaptation-under-review",
-      "reason": "Pricing, reservation and tier behavior per reviewed source.",
+      "decision": "adapted",
+      "reason": "冻结定价、启动与仓储专项按来源逐条复核，详见对应测试行",
       "local_commit": "5f2d043cee49fca5bb763a96141badb658eb718b",
-      "additional_commits": [],
+      "additional_commits": [
+        "3004a7a591725c310aa582ecb1dd1bc7e2a24d0b"
+      ],
       "evidence": [
         "README.md",
-        "review218b.md"
+        "review218b.md",
+        "pricing-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "796455c1c9f57241c82115e78dcb67938609af4d",
       "pr": [],
       "net_diff_sha256": "8989d16c13521e9f7c00281df3198de427ae1ae429c60734e4facdf2d6a5e925",
-      "decision": "adaptation-under-review",
-      "reason": "Pricing, reservation and tier behavior per reviewed source.",
+      "decision": "adapted",
+      "reason": "冻结定价、启动与仓储专项按来源逐条复核，详见对应测试行",
       "local_commit": "5f2d043cee49fca5bb763a96141badb658eb718b",
-      "additional_commits": [],
+      "additional_commits": [
+        "3004a7a591725c310aa582ecb1dd1bc7e2a24d0b"
+      ],
       "evidence": [
         "README.md",
-        "review218b.md"
+        "review218b.md",
+        "pricing-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -9458,16 +9490,19 @@
       "source_sha": "495da654acfea27d4f58c4e11a033e29e8b07c24",
       "pr": [],
       "net_diff_sha256": "bbbbce89cb3ed836fd43b7cd32b729eaa9ff4263390e73294af574c6b34af46d",
-      "decision": "adaptation-under-review",
-      "reason": "Pricing, reservation and tier behavior per reviewed source.",
+      "decision": "adapted",
+      "reason": "冻结定价、启动与仓储专项按来源逐条复核，详见对应测试行",
       "local_commit": "5f2d043cee49fca5bb763a96141badb658eb718b",
-      "additional_commits": [],
+      "additional_commits": [
+        "3004a7a591725c310aa582ecb1dd1bc7e2a24d0b"
+      ],
       "evidence": [
         "README.md",
-        "review218b.md"
+        "review218b.md",
+        "pricing-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -10039,18 +10074,20 @@
       "source_sha": "c9165ab232f3da5e7aedf8cb719848387ba3e7c3",
       "pr": [],
       "net_diff_sha256": "ce29763d40815658195a71b9ae7da26d608164ea730623b5324543a0fcedb377",
-      "decision": "adaptation-under-review",
-      "reason": "Validate default prices and explicit free cache writes outside intervals.",
+      "decision": "adapted",
+      "reason": "冻结定价、启动与仓储专项按来源逐条复核，详见对应测试行",
       "local_commit": "9d5f199324d4fe9fbdc41f99e7d5d3b627fa77fa",
       "additional_commits": [
-        "30aff8e15a2c523eba80cd61e89a1b76ccf7826c"
+        "30aff8e15a2c523eba80cd61e89a1b76ccf7826c",
+        "3004a7a591725c310aa582ecb1dd1bc7e2a24d0b"
       ],
       "evidence": [
         "README.md",
-        "review229b.md"
+        "review229b.md",
+        "pricing-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -10248,38 +10285,42 @@
         7526
       ],
       "net_diff_sha256": "b3dfd8c410439f5c16c6e55d25d9e61639cc9d789011f3a8ff0f34832d0514a2",
-      "decision": "adaptation-under-review",
-      "reason": "Composite routing and scheduler review with pricing boundaries documented.",
+      "decision": "adapted",
+      "reason": "逐项路由、流式用量、心跳和别名策略验证见对应来源行",
       "local_commit": "727115333afd22cde0a355ab488950c5e065dca9",
       "additional_commits": [
         "fe4a418bdef9655a15c5d8d36a163ee9feb3e3c0",
-        "8f808b708d236b1099d2a76aadf1abf06b70ae26"
+        "8f808b708d236b1099d2a76aadf1abf06b70ae26",
+        "8d57c1dcf6e8382cc34918f3784dbc9b6d974898"
       ],
       "evidence": [
         "README.md",
-        "review256b.md"
+        "review256b.md",
+        "routing-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "89d5183efa7ce1322fb1f1c97856cdd1fe5eab59",
       "pr": [],
       "net_diff_sha256": "37c2948ef2017bc7d21b90638aef0e905ec209c7aba00912da002a41122376ad",
-      "decision": "adaptation-under-review",
-      "reason": "Composite routing and scheduler review with pricing boundaries documented.",
+      "decision": "adapted",
+      "reason": "逐项路由、流式用量、心跳和别名策略验证见对应来源行",
       "local_commit": "727115333afd22cde0a355ab488950c5e065dca9",
       "additional_commits": [
         "a919bc16eaea5433926b48fa725877e79613ff20",
-        "8f808b708d236b1099d2a76aadf1abf06b70ae26"
+        "8f808b708d236b1099d2a76aadf1abf06b70ae26",
+        "8d57c1dcf6e8382cc34918f3784dbc9b6d974898"
       ],
       "evidence": [
         "README.md",
-        "review256b.md"
+        "review256b.md",
+        "routing-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -10289,38 +10330,42 @@
         7643
       ],
       "net_diff_sha256": "35ebad7e863553a835251f1fc05dee8e19fd94f366eff32d8d1fb6fc5865a6ac",
-      "decision": "adaptation-under-review",
-      "reason": "Composite routing and scheduler review with pricing boundaries documented.",
+      "decision": "adapted",
+      "reason": "逐项路由、流式用量、心跳和别名策略验证见对应来源行",
       "local_commit": "a1d7a9f5bca0a29258d26a89f9c1128f3351fcaf",
       "additional_commits": [
         "5a995ab6f150d6d1879612ff72017046bc42efd3",
-        "8f808b708d236b1099d2a76aadf1abf06b70ae26"
+        "8f808b708d236b1099d2a76aadf1abf06b70ae26",
+        "8d57c1dcf6e8382cc34918f3784dbc9b6d974898"
       ],
       "evidence": [
         "README.md",
-        "review256b.md"
+        "review256b.md",
+        "routing-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "2634fdda622eeff221f0c2e9730de62e9d3252d9",
       "pr": [],
       "net_diff_sha256": "de138f5bf65d634e912fe34327daa76c9817c0f6f30f06670ba6b42649b5f30d",
-      "decision": "adaptation-under-review",
-      "reason": "Composite routing and scheduler review with pricing boundaries documented.",
+      "decision": "adapted",
+      "reason": "逐项路由、流式用量、心跳和别名策略验证见对应来源行",
       "local_commit": "5a995ab6f150d6d1879612ff72017046bc42efd3",
       "additional_commits": [
         "40e5d6b962bbc80b8ae0b5e58de7f23ea9bc50d4",
-        "8f808b708d236b1099d2a76aadf1abf06b70ae26"
+        "8f808b708d236b1099d2a76aadf1abf06b70ae26",
+        "8d57c1dcf6e8382cc34918f3784dbc9b6d974898"
       ],
       "evidence": [
         "README.md",
-        "review256b.md"
+        "review256b.md",
+        "routing-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -10329,57 +10374,63 @@
         7378
       ],
       "net_diff_sha256": "5543b49cb56693bf20db81899d873569476d3393ac11bf70a52c838c47beb276",
-      "decision": "adaptation-under-review",
-      "reason": "Composite routing and scheduler review with pricing boundaries documented.",
+      "decision": "adapted",
+      "reason": "逐项路由、流式用量、心跳和别名策略验证见对应来源行",
       "local_commit": "13bb974d51ad9b3a189e0bd2c49ee1d628891718",
       "additional_commits": [
         "5bb489c1cf9bf8851f8f800408ea50a07188a942",
-        "8f808b708d236b1099d2a76aadf1abf06b70ae26"
+        "8f808b708d236b1099d2a76aadf1abf06b70ae26",
+        "8d57c1dcf6e8382cc34918f3784dbc9b6d974898"
       ],
       "evidence": [
         "README.md",
-        "review256b.md"
+        "review256b.md",
+        "routing-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "9f041726f60a85d5f175396d6ba64ad925ae55ce",
       "pr": [],
       "net_diff_sha256": "2b09e4e9b38492264ca0d18c4884079f987458f5967a60aeebfb8b97e91298c7",
-      "decision": "adaptation-under-review",
-      "reason": "Composite routing and scheduler review with pricing boundaries documented.",
+      "decision": "adapted",
+      "reason": "逐项路由、流式用量、心跳和别名策略验证见对应来源行",
       "local_commit": "13bb974d51ad9b3a189e0bd2c49ee1d628891718",
       "additional_commits": [
         "34eb0a09bebbfd517160ad7b2c91d098dd03c72a",
-        "8f808b708d236b1099d2a76aadf1abf06b70ae26"
+        "8f808b708d236b1099d2a76aadf1abf06b70ae26",
+        "8d57c1dcf6e8382cc34918f3784dbc9b6d974898"
       ],
       "evidence": [
         "README.md",
-        "review256b.md"
+        "review256b.md",
+        "routing-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "534e9300ac89de6764b137b27b5b11d439c5452e",
       "pr": [],
       "net_diff_sha256": "77c9538bb6ec8c2bb0da7825c61560b372335faf6ecfb1a9a18ad94c4a81ee0c",
-      "decision": "adaptation-under-review",
-      "reason": "Composite routing and scheduler review with pricing boundaries documented.",
+      "decision": "adapted",
+      "reason": "逐项路由、流式用量、心跳和别名策略验证见对应来源行",
       "local_commit": "ac6fb33887630a8a134f9e22bae21046cd1c552a",
       "additional_commits": [
         "34eb0a09bebbfd517160ad7b2c91d098dd03c72a",
-        "8f808b708d236b1099d2a76aadf1abf06b70ae26"
+        "8f808b708d236b1099d2a76aadf1abf06b70ae26",
+        "8d57c1dcf6e8382cc34918f3784dbc9b6d974898"
       ],
       "evidence": [
         "README.md",
-        "review256b.md"
+        "review256b.md",
+        "routing-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -11311,18 +11362,20 @@
       "source_sha": "8bd035293a30a6641f30be839117e4e3a306cb4a",
       "pr": [],
       "net_diff_sha256": "b2d37eaed350dada420c818e3dabb31e22395036e814b783e05d5db299a70e7a",
-      "decision": "adaptation-under-review",
-      "reason": "Pricing overrides and billing paths.",
+      "decision": "adapted",
+      "reason": "同步分档、渠道图片继承和本地价格配置说明",
       "local_commit": "92d79ce529a5bb11669316aff6114ad9261503b7",
       "additional_commits": [
-        "de1d893da69181d2e1e7ce870413c02064da034a"
+        "de1d893da69181d2e1e7ce870413c02064da034a",
+        "a96cf67a7c36951aedf47ac0b0c781be72bd4276"
       ],
       "evidence": [
         "README.md",
-        "review-finish.md"
+        "review-finish.md",
+        "pricing-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
