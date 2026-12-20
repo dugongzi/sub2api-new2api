@@ -1,5 +1,11 @@
 # Model Plaza
 
+## 分时价格
+
+模型目录和分组工作台共用 `presentation/utils/plazaPeakPricing.ts` 和 `usePlazaClock.ts`。实时 token 单价按用户专属倍率（缺省取分组倍率）、服务器高峰倍率和模型时段倍率相乘。模型顶层 `time_pricing` 优先于嵌套配置，两处同时返回也只计算一次。模型时段取配置时区，分组窗口取站点 UTC 偏移。缺少站点偏移时沿用本地时区。峰谷范围按窗口交集计算，采用当前日期的时区偏移。
+
+按价排序和最低价使用当前显示口径。分时明细保留各时段单独的对照价，实际生效的叠加价格见实时主行。官方参考价及独立图片、视频倍率不叠加 token 时段倍率。页面隐藏时暂停刷新，恢复可见时立即重算。
+
 ## Responsibilities
 
 - `data/datasources/`: public model-plaza API contract and request adapter.

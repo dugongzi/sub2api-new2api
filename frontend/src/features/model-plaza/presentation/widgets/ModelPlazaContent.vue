@@ -135,6 +135,7 @@
 </template>
 
 <script setup lang="ts">
+import { providePlazaClock } from '../utils/usePlazaClock'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -159,10 +160,10 @@ import type {
 import { lookupGroupHealth, lookupModelHealth } from '../utils/plazaHealth'
 import { useAppStore } from '@/core/stores/appStore'
 import { useAuthStore } from '@/features/auth'
-import { hasPeakRate } from '@/core/utils/peak-rate'
 import {
-  effectiveGroupDisplayRate,
-  isPeakRateActiveNow,
+  effectiveModelRate,
+  groupHasAnyPeakActiveNow,
+  groupHasAnyPeakPricing,
   matchesRateBucket,
   modelBillingMode,
   type RateBucket
@@ -254,6 +255,7 @@ const descriptionHtml = computed(() => {
 })
 
 const allGroups = computed(() => props.response?.groups ?? [])
+const pricingNow = providePlazaClock(() => allGroups.value)
 
 const platforms = computed(() =>
   [...new Set(allGroups.value.map((g) => g.platform).filter(Boolean))].sort()
@@ -266,16 +268,16 @@ const hasExclusiveGroups = computed(() => allGroups.value.some((g) => g.is_exclu
 const hasSubscriptionGroups = computed(() =>
   allGroups.value.some((g) => g.subscription_type === 'subscription')
 )
-const hasPeakConfigured = computed(() => allGroups.value.some((g) => hasPeakRate(g)))
+const hasPeakConfigured = computed(() => allGroups.value.some((g) => groupHasAnyPeakPricing(g)))
 const anyPeakActiveNow = computed(() =>
-  allGroups.value.some((g) => isPeakRateActiveNow(g, serverUtcOffset.value))
+  allGroups.value.some((g) => groupHasAnyPeakActiveNow(g, { now: pricingNow.value, serverUtcOffset: serverUtcOffset.value }))
 )
 
 const filteredGroups = computed(() => {
   const q = searchQuery.value.trim().toLowerCase()
   const peakOpts = {
     realtimePeak: realtimePeak.value,
-    serverUtcOffset: serverUtcOffset.value
+    now: pricingNow.value, serverUtcOffset: serverUtcOffset.value
   }
 
   const out: ModelPlazaGroup[] = []
@@ -289,12 +291,10 @@ const filteredGroups = computed(() => {
     if (onlySubscription.value && g.subscription_type !== 'subscription') {
       continue
     }
-    const groupRate = effectiveGroupDisplayRate(g, peakOpts).rate
-    if (!matchesRateBucket(groupRate, selectedRateBucket.value)) {
-      continue
-    }
-
     let models = g.models
+    if (selectedRateBucket.value !== 'all') {
+      models = models.filter(m => matchesRateBucket(effectiveModelRate(g, m, peakOpts).rate, selectedRateBucket.value))
+    }
     if (selectedBillingMode.value !== 'all') {
       models = models.filter((m) => modelBillingMode(m) === selectedBillingMode.value)
     }

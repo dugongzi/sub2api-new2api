@@ -100,7 +100,7 @@
                 class="inline-flex items-center whitespace-nowrap rounded-md bg-gray-100 px-1 py-0.5 font-mono text-[10px] font-medium text-gray-500 dark:bg-dark-700/70 dark:text-dark-300"
                 :title="timePricingRowHint(m)"
               >
-                <span v-if="m.time_pricing?.weekdays_only" class="mr-1 font-sans">{{
+                <span v-if="modelTimePricing(m)?.weekdays_only" class="mr-1 font-sans">{{
                   t('modelPlaza.table.timePricingWeekdays')
                 }}</span>
                 {{ formatTimeWindow(period) }}
@@ -153,6 +153,10 @@
                 </div>
               </template>
               <template v-else>{{ paidPerMillion(m, m.pricing?.input_price, period) }}</template>
+              <div v-if="!period && schedules.get(m)?.hasPeakOffPeak" class="text-xs font-normal text-gray-500"
+                :title="schedules.get(m)?.summaryText" data-testid="plaza-peak-offpeak-price">
+                {{ priceRange(m, 'input_price') }}
+              </div>
             </td>
             <td class="pz-cell px-3 py-2.5 align-middle font-mono font-semibold text-gray-900 dark:text-gray-50">
               <template v-if="tokenIntervals(m).length">
@@ -166,6 +170,10 @@
                 </div>
               </template>
               <template v-else>{{ paidPerMillion(m, m.pricing?.output_price, period) }}</template>
+              <div v-if="!period && schedules.get(m)?.hasPeakOffPeak" class="text-xs font-normal text-gray-500"
+                :title="schedules.get(m)?.summaryText" data-testid="plaza-peak-offpeak-price">
+                {{ priceRange(m, 'output_price') }}
+              </div>
             </td>
             <td class="pz-cell px-3 py-2.5 align-middle">
               <template v-if="hasTierCachePricing(tokenIntervals(m))">
@@ -334,9 +342,9 @@
             >{{ requestRate(m) }}x</span>
             <template v-else-if="hasCustomRate">
               <span class="mr-1 text-gray-400 line-through dark:text-dark-500">{{ rateMultiplier }}x</span>
-              <span class="font-bold text-primary-600 dark:text-primary-400">{{ effectiveRate }}x</span>
+              <span class="font-bold text-primary-600 dark:text-primary-400">{{ liveRate(m) }}x</span>
             </template>
-            <span v-else class="font-bold text-gray-700 dark:text-gray-300">{{ effectiveRate }}x</span>
+            <span v-else class="font-bold text-gray-700 dark:text-gray-300">{{ liveRate(m) }}x</span>
           </td>
         </tr>
       </tbody>
@@ -350,6 +358,8 @@ import { formatTps, lookupGroupHealth, lookupModelHealth } from "../utils/plazaH
 import PlazaHealthBadge from "./PlazaHealthBadge.vue"
 const emit = defineEmits<{ estimate: [model: PlazaModel]; quickConnect: [model: PlazaModel]; inspectHealth: [id: number, group: string, model: string] }>()
 import { computed } from 'vue'
+import { modelTimePricing, resolvePeakOffPeakSchedule } from '../utils/plazaPeakPricing'
+import { usePlazaClock } from '../utils/usePlazaClock'
 import { useI18n } from 'vue-i18n'
 import Icon from '@/common/widgets/icons/Icon.vue'
 import { useClipboard } from '@/common/composables/useClipboard'
@@ -394,11 +404,11 @@ const props = withDefaults(defineProps<{
   imageRateMultiplier?: number | null
   videoRateIndependent?: boolean
   videoRateMultiplier?: number | null
-  /**
-   * 高峰窗口描述(含倍率与服务器时区标注),空串/缺省 = 分组未启用高峰。
-   * 表格所有价格均为不含高峰因子的口径,该窗口仅用于分时时段行的 tooltip 披露:
-   * 与高峰重叠的部分实付还会再乘高峰倍率。
-   */
+  realtimePeak?: boolean
+  serverUtcOffset?: string | null
+  peakRateEnabled?: boolean
+  peakStart?: string
+  peakEnd?: string
   peakWindow?: string
   peakRateMultiplier?: number | null
 }>(), { showOfficial: true })
@@ -425,6 +435,37 @@ const sortedModels = computed(() => {
     return b.name.localeCompare(a.name)
   })
 })
+
+const pricingNow = usePlazaClock()
+const schedules = computed(() => {
+  const group = {
+    peak_rate_enabled: !!props.peakRateEnabled,
+    peak_start: props.peakStart ?? '',
+    peak_end: props.peakEnd ?? '',
+    peak_rate_multiplier: props.peakRateMultiplier ?? 1
+  }
+  const options = { serverUtcOffset: props.serverUtcOffset, now: pricingNow.value }
+  return new Map(props.models.map(model => [
+    model, resolvePeakOffPeakSchedule(group, model, options, t('modelPlaza.table.timePricingWeekdays'))
+  ]))
+})
+
+function liveRate(model: PlazaModel) {
+  const factor = props.realtimePeak ? schedules.value.get(model)?.liveFactor ?? 1 : 1
+  return Number((effectiveRate.value * factor).toFixed(10))
+}
+
+function priceRange(model: PlazaModel, field: 'input_price' | 'output_price') {
+  const schedule = schedules.value.get(model)
+  const price = tokenIntervals(model)[0]?.[field] ?? model.pricing?.[field]
+  if (!schedule?.hasPeakOffPeak || price == null) return ''
+  const format = (factor: number) => formatScaled(
+    price * effectiveRate.value * factor, PER_MILLION, MIN_DECIMALS, model.currency
+  )
+  return t('modelPlaza.peak.valleyPeakInline', {
+    valley: format(schedule.offPeakFactor), peak: format(schedule.peakFactor)
+  })
+}
 
 const effectiveRate = computed(() => props.userRateMultiplier ?? props.rateMultiplier)
 const hasCustomRate = computed(
@@ -472,13 +513,13 @@ const rows = computed<PlazaRow[]>(() =>
 
 /** 时段行的生效倍率 = 生效倍率 × 时段倍率(去掉浮点噪声)。 */
 function periodRate(period: PlazaTimePricingPeriod): number {
-  return Math.round(effectiveRate.value * period.multiplier * 1000) / 1000
+  return Number((effectiveRate.value * period.multiplier).toFixed(10))
 }
 
 /** 实付价 = 渠道单价 × 生效倍率(时段行再乘时段倍率),按对应币种每百万 token 展示。 */
 function paidPerMillion(m: PlazaModel, value: number | null | undefined, period: PlazaTimePricingPeriod | null = null): string {
   if (value == null) return '-'
-  const rate = period ? periodRate(period) : effectiveRate.value
+  const rate = period ? periodRate(period) : liveRate(m)
   return formatScaled(value * rate, PER_MILLION, MIN_DECIMALS, m.currency)
 }
 
@@ -527,7 +568,7 @@ function hasOfficialCache(o: NonNullable<PlazaModel['official_pricing']>): boole
 
 /** 分时倍率时段(后端只给出倍率 ≠ 1 的时段,已升序)。 */
 function timePeriods(m: PlazaModel): PlazaTimePricingPeriod[] {
-  return m.time_pricing?.periods ?? []
+  return modelTimePricing(m)?.periods ?? []
 }
 
 /**
@@ -535,10 +576,10 @@ function timePeriods(m: PlazaModel): PlazaTimePricingPeriod[] {
  * 分组启用高峰倍率时追加披露——本行价格不含高峰因子,与高峰窗口重叠的部分实付再乘高峰倍率。
  */
 function timePricingRowHint(m: PlazaModel): string {
-  const key = m.time_pricing?.weekdays_only
+  const key = modelTimePricing(m)?.weekdays_only
     ? 'modelPlaza.table.timePricingRowHintWeekdays'
     : 'modelPlaza.table.timePricingRowHint'
-  let hint = t(key, { timezone: m.time_pricing?.timezone })
+  let hint = t(key, { timezone: modelTimePricing(m)?.timezone })
   if (props.peakWindow) {
     hint += t('modelPlaza.table.timePricingRowHintPeak', {
       window: props.peakWindow,

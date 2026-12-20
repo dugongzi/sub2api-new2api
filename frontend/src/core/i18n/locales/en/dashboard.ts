@@ -978,7 +978,7 @@ export default {
       onlyHealthyHint: 'Show only groups and models with healthy status (success rate ≥ 95% and no latency alert)',
       basePrice: 'Base Price',
       livePeakPrice: 'Live Peak Price',
-      peakToggleHint: 'Switch between base group rates and live server-timezone peak multipliers',
+      peakToggleHint: 'Show base prices or apply the current group and model time multipliers together',
       viewSwitchLabel: 'Switch plaza view'
     },
     modes: {
@@ -998,10 +998,18 @@ export default {
     peak: {
       activeNow: 'Peak active',
       shortPeak: 'Peak',
+      shortPeakOffPeak: 'Peak/Off-peak',
+      configuredBadge: 'Peak / Off-peak',
       offPeakNow: 'Off-peak',
+      offPeakDiscountNow: 'Off-peak ×{multiplier}',
       offPeakDetail: 'Off-peak (base rate)',
       activeDetail: 'Peak active ×{multiplier}',
-      peakMultiplierBadge: 'Peak ×{multiplier}'
+      peakMultiplierBadge: 'Peak ×{multiplier}',
+      valleyLabel: 'Off-peak',
+      peakLabel: 'Peak',
+      valleyPeakInline: 'Off-peak {valley} · Peak {peak}',
+      valleyPeakRate: 'Off-peak {valley}x / Peak {peak}x',
+      timePricingGroupBadge: 'Time-of-day pricing'
     },
     catalog: {
       summary: '{models} models · across {groups} groups',

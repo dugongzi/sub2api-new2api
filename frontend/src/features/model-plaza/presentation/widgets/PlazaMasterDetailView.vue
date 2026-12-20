@@ -104,6 +104,7 @@
 </template>
 
 <script setup lang="ts">
+import { usePlazaClock } from '../utils/usePlazaClock'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from '@/common/widgets/icons/Icon.vue'
@@ -118,6 +119,7 @@ import type {
 } from '../../data/datasources/modelPlazaDatasource'
 import { effectiveGroupDisplayRate, sortPlazaGroupsForSidebar } from '../utils/plazaPricing'
 
+const pricingNow = usePlazaClock()
 const props = defineProps<{
   groups: ModelPlazaGroup[]
   health?: PlazaHealthSnapshot | null
@@ -140,6 +142,7 @@ const showMobileSheet = ref(false)
 const sortedGroups = computed(() =>
   sortPlazaGroupsForSidebar(props.groups, {
     realtimePeak: props.realtimePeak,
+    now: pricingNow.value,
     serverUtcOffset: props.serverUtcOffset
   })
 )
@@ -157,6 +160,7 @@ const activeGroupRate = computed(() => {
   if (!activeGroup.value) return 1
   return effectiveGroupDisplayRate(activeGroup.value, {
     realtimePeak: props.realtimePeak,
+    now: pricingNow.value,
     serverUtcOffset: props.serverUtcOffset
   }).rate
 })

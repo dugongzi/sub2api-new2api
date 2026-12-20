@@ -983,7 +983,7 @@ export default {
       onlyHealthyHint: '仅展示当前状态为健康（成功率 ≥ 95% 且无延迟告警）的分组与模型',
       basePrice: '按基准价',
       livePeakPrice: '按当前实时价',
-      peakToggleHint: '切换按分组基准倍率或按当前服务器实时峰谷倍率展示价格',
+      peakToggleHint: '按分组基准价或当前分组与模型时段叠加后的价格展示',
       viewSwitchLabel: '切换广场视图'
     },
     modes: {
@@ -1003,10 +1003,18 @@ export default {
     peak: {
       activeNow: '含高峰生效',
       shortPeak: '高峰',
+      shortPeakOffPeak: '峰谷',
+      configuredBadge: '峰谷计价',
       offPeakNow: '当前平谷',
+      offPeakDiscountNow: '当前谷时 ×{multiplier}',
       offPeakDetail: '当前平谷（基准价）',
       activeDetail: '当前高峰 ×{multiplier}',
-      peakMultiplierBadge: '高峰 ×{multiplier}'
+      peakMultiplierBadge: '高峰 ×{multiplier}',
+      valleyLabel: '谷',
+      peakLabel: '峰',
+      valleyPeakInline: '谷 {valley} · 峰 {peak}',
+      valleyPeakRate: '谷 {valley}x / 峰 {peak}x',
+      timePricingGroupBadge: '含分时峰谷价'
     },
     catalog: {
       summary: '{models} 个模型 · 覆盖 {groups} 个分组',
