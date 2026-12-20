@@ -77,7 +77,7 @@ describe('安全设置中的 F6 管理员密钥', () => {
 
     expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({
       name: 'Automation',
-      policy: { rules: [{ permissions: [], group_ids: [], all_groups: false, include_ungrouped: false, account_types: [], platforms: [] }], global_permissions: [] },
+      policy: { rules: [], global_permissions: [] },
     }))
     expect(mocks.stepUp).toHaveBeenCalledOnce()
     expect(wrapper.text()).toContain('one-time-secret')

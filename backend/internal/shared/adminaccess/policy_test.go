@@ -142,3 +142,79 @@ func TestScopedAdminGroupModelsAreExplicitAndScoped(t *testing.T) {
 	require.False(t, RouteAllowed(p, "DELETE", "/api/v1/admin/groups/:id"))
 	require.Error(t, ValidatePolicy(Policy{GlobalPermissions: []string{"groups.models.write"}}))
 }
+
+func TestScopedAdminPolicyNormalizeAndClone(t *testing.T) {
+	p := Policy{GlobalPermissions: []string{"users.read"}, Rules: []Rule{{
+		Permissions: []string{"accounts.read"}, GroupIDs: []int64{3, 1, 3},
+		AccountTypes: []string{" oauth ", "oauth"}, Platforms: []string{" openai ", "openai"},
+	}}}
+	original := p
+	require.NoError(t, p.Normalize())
+	require.Equal(t, []int64{3, 1, 3}, original.Rules[0].GroupIDs)
+	require.Equal(t, []int64{1, 3}, p.Rules[0].GroupIDs)
+	require.Equal(t, []string{"oauth"}, p.Rules[0].AccountTypes)
+	require.Equal(t, []string{"openai"}, p.Rules[0].Platforms)
+	clone := p.Clone()
+	clone.GlobalPermissions[0] = "users.write"
+	clone.Rules[0].GroupIDs[0] = 99
+	clone.Rules[0].Permissions[0] = "accounts.create"
+	clone.Rules[0].Platforms[0] = "gemini"
+	clone.Rules[0].AccountTypes[0] = "apikey"
+	require.True(t, p.AllowsAccount("accounts.read", Account{GroupIDs: []int64{1}, Type: "oauth", Platform: "openai"}))
+	require.Equal(t, "users.read", p.GlobalPermissions[0])
+	for _, invalid := range []Policy{
+		{Rules: []Rule{{}}},
+		{Rules: []Rule{{GroupIDs: []int64{0}}}},
+		{Rules: []Rule{{AllGroups: true, Platforms: []string{" * "}}}},
+		{Rules: []Rule{{AllGroups: true, AccountTypes: []string{" "}}}},
+		{Rules: make([]Rule, MaxRules+1)},
+		{Rules: []Rule{{AllGroups: true, GroupIDs: make([]int64, MaxRuleGroupIDs+1)}}},
+	} {
+		require.Error(t, invalid.Normalize())
+	}
+}
+
+func TestScopedAdminPolicySingleRulePlacementAndContext(t *testing.T) {
+	const create = "accounts.create"
+	p := Policy{Rules: []Rule{
+		{Permissions: []string{create}, GroupIDs: []int64{1, 2}, AccountTypes: []string{"oauth"}, Platforms: []string{"openai"}},
+		{Permissions: []string{create}, GroupIDs: []int64{3}, AccountTypes: []string{"oauth"}},
+	}}
+	require.NoError(t, p.Normalize())
+	a := Account{GroupIDs: []int64{1, 2}, Type: "oauth", Platform: "openai"}
+	require.True(t, p.AllowsPlacement(create, a))
+	a.GroupIDs = []int64{1, 3}
+	require.False(t, p.AllowsPlacement(create, a))
+	a.GroupIDs = nil
+	require.False(t, p.AllowsPlacement(create, a))
+	p.Rules[0].AllGroups = true
+	a.GroupIDs = []int64{0, -1}
+	require.False(t, p.AllowsAccount(create, a))
+	require.False(t, p.AllowsPlacement(create, a))
+	empty := &Principal{}
+	require.Same(t, empty, RestrictedFromContext(WithPrincipal(t.Context(), empty)))
+	require.Nil(t, RestrictedFromContext(WithPrincipal(t.Context(), &Principal{Policy: Policy{FullAccess: true}})))
+	require.Nil(t, RestrictedFromContext(t.Context()))
+	require.False(t, empty.Policy.AllowsAccount(create, a))
+	require.False(t, empty.Policy.AllowsPlacement(create, a))
+	require.False(t, empty.Policy.AllowsGroupConfig("groups.models.read", 1, "openai"))
+}
+
+func TestScopedAdminPolicyIPBoundary(t *testing.T) {
+	ips, err := NormalizeAllowedIPs([]string{
+		" 192.0.2.10 ", "::ffff:192.0.2.11", "198.51.100.7/24", "2001:db8::/32", "",
+		"::ffff:198.51.100.2/120", "192.0.2.10",
+	})
+	require.NoError(t, err)
+	require.Equal(t, []string{"192.0.2.10", "192.0.2.11", "198.51.100.0/24", "2001:db8::/32"}, ips)
+	for _, ip := range []string{"192.0.2.10", "::ffff:192.0.2.11", "198.51.100.200", "2001:db8::1"} {
+		require.True(t, IPAllowed(ips, ip))
+	}
+	require.False(t, IPAllowed(ips, "203.0.113.1"))
+	require.False(t, IPAllowed(ips, "not-an-ip"))
+	require.True(t, IPAllowed(nil, "not-an-ip"))
+	for _, invalid := range [][]string{{"example.com"}, {" "}, {"::ffff:192.0.2.11/95"}, make([]string, MaxAllowedIPs+1)} {
+		_, err = NormalizeAllowedIPs(invalid)
+		require.Error(t, err)
+	}
+}

@@ -7,7 +7,7 @@ import (
 	"crypto/subtle"
 	"encoding/hex"
 	"errors"
-	"net/netip"
+	"slices"
 	"strings"
 	"time"
 
@@ -55,23 +55,26 @@ type ScopedAdminKeyRepository interface {
 
 func validateScopedAdminKeyInput(in *ScopedAdminKeyInput) error {
 	in.Name = strings.TrimSpace(in.Name)
-	if in.Name == "" || len(in.Name) > 100 || len(in.Description) > 1000 || len(in.AllowedIPs) > 100 {
+	if in.Name == "" || len(in.Name) > 100 || len(in.Description) > 1000 || len(in.AllowedIPs) > adminaccess.MaxAllowedIPs {
 		return infraerrors.BadRequest("INVALID_ADMIN_KEY_INPUT", "名称、备注或 IP 列表无效")
 	}
 	if in.ExpiresAt != nil && !in.ExpiresAt.After(time.Now()) {
 		return infraerrors.BadRequest("INVALID_ADMIN_KEY_EXPIRY", "有效期必须在未来")
 	}
-	for _, ip := range in.AllowedIPs {
-		if _, e := netip.ParseAddr(ip); e != nil {
-			if _, e = netip.ParsePrefix(ip); e != nil {
-				return infraerrors.BadRequest("INVALID_ADMIN_KEY_IP", "IP 或 CIDR 无效")
-			}
-		}
+	allowed, err := adminaccess.NormalizeAllowedIPs(in.AllowedIPs)
+	if err != nil {
+		return infraerrors.BadRequest("INVALID_ADMIN_KEY_IP", "IP 或 CIDR 无效")
 	}
-	if in.AllowedIPs == nil {
-		in.AllowedIPs = []string{}
+	in.AllowedIPs = allowed
+	// Old versions of the settings panel submitted an empty editor row for
+	// keys with no resource grants. Drop only those inert rows before validation.
+	if len(in.Policy.Rules) <= adminaccess.MaxRules {
+		in.Policy.Rules = slices.DeleteFunc(slices.Clone(in.Policy.Rules), func(r adminaccess.Rule) bool {
+			return !r.AllGroups && !r.IncludeUngrouped && len(r.GroupIDs) == 0 &&
+				len(r.AccountTypes) == 0 && len(r.Platforms) == 0 && len(r.Permissions) == 0
+		})
 	}
-	if err := adminaccess.ValidatePolicy(in.Policy); err != nil {
+	if err := in.Policy.Normalize(); err != nil {
 		return infraerrors.BadRequest("INVALID_ADMIN_KEY_POLICY", "权限策略无效")
 	}
 	return nil
@@ -88,32 +91,6 @@ func generateScopedAdminKey(id string) (string, string, error) {
 func verifyScopedAdminKey(key, hash string) bool {
 	h := sha256.Sum256([]byte(key))
 	return subtle.ConstantTimeCompare([]byte(hex.EncodeToString(h[:])), []byte(hash)) == 1
-}
-func scopedAdminIPAllowed(allowed []string, ip string) bool {
-	if len(allowed) == 0 {
-		return true
-	}
-	addr, err := netip.ParseAddr(ip)
-	if err != nil {
-		return false
-	}
-	addr = addr.Unmap()
-	for _, s := range allowed {
-		if a, e := netip.ParseAddr(s); e == nil && a.Unmap() == addr {
-			return true
-		}
-		if p, e := netip.ParsePrefix(s); e == nil {
-			candidate := addr
-			if p.Addr().Is4In6() && addr.Is4() {
-				// 使用前缀的映射地址表示，保留原始位数和网段边界。
-				candidate = netip.AddrFrom16(addr.As16())
-			}
-			if p.Contains(candidate) {
-				return true
-			}
-		}
-	}
-	return false
 }
 func (s *SettingService) scopedAdminKeys() (ScopedAdminKeyRepository, error) {
 	if s.scopedAdminKeyRepo == nil {
@@ -251,7 +228,7 @@ func (s *SettingService) AuthenticateScopedAdminKey(ctx context.Context, key, ip
 	if !verifyScopedAdminKey(key, item.Hash) {
 		return nil, ErrScopedAdminKeyInvalid
 	}
-	if !item.Enabled || item.RevokedAt != nil || (item.ExpiresAt != nil && !item.ExpiresAt.After(time.Now())) || !scopedAdminIPAllowed(item.AllowedIPs, ip) {
+	if !item.Enabled || item.RevokedAt != nil || (item.ExpiresAt != nil && !item.ExpiresAt.After(time.Now())) || !adminaccess.IPAllowed(item.AllowedIPs, ip) {
 		return item, ErrScopedAdminKeyInvalid
 	}
 	if e = r.TouchScopedAdminKey(ctx, item.ID, item.Hash, item.UpdatedAt, ip, time.Now().UTC()); e != nil {

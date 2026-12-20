@@ -4,8 +4,17 @@ package adminaccess
 import (
 	"context"
 	"fmt"
+	"net/netip"
 	"slices"
 	"strings"
+)
+
+const (
+	MaxRules         = 32
+	MaxRuleGroupIDs  = 1000
+	MaxRuleTypes     = 32
+	MaxRulePlatforms = 64
+	MaxAllowedIPs    = 100
 )
 
 type Rule struct {
@@ -44,6 +53,9 @@ func WithPrincipal(ctx context.Context, principal *Principal) context.Context {
 }
 
 func FromContext(ctx context.Context) *Principal {
+	if ctx == nil {
+		return nil
+	}
 	principal, _ := ctx.Value(principalContextKey{}).(*Principal)
 	return principal
 }
@@ -66,11 +78,8 @@ func (r Rule) Matches(a Account) bool {
 	if len(a.GroupIDs) == 0 {
 		return r.IncludeUngrouped
 	}
-	if r.AllGroups {
-		return true
-	}
 	for _, id := range a.GroupIDs {
-		if id > 0 && slices.Contains(r.GroupIDs, id) {
+		if id > 0 && (r.AllGroups || slices.Contains(r.GroupIDs, id)) {
 			return true
 		}
 	}
@@ -99,13 +108,18 @@ func (p Policy) AllowsAccount(permission string, a Account) bool {
 // AllowsPlacement 要求一条规则同时覆盖账户类型、平台和全部创建目标分组。
 func (p Policy) AllowsPlacement(permission string, a Account) bool {
 	for _, r := range p.RulesFor(permission) {
-		if r.Matches(a) && !slices.ContainsFunc(a.GroupIDs, func(id int64) bool {
-			return id <= 0 || (!r.AllGroups && !slices.Contains(r.GroupIDs, id))
-		}) {
+		if r.AllowsPlacement(a) {
 			return true
 		}
 	}
 	return false
+}
+
+// AllowsPlacement validates all target groups without combining rules.
+func (r Rule) AllowsPlacement(a Account) bool {
+	return r.Matches(a) && !slices.ContainsFunc(a.GroupIDs, func(id int64) bool {
+		return id <= 0 || (!r.AllGroups && !slices.Contains(r.GroupIDs, id))
+	})
 }
 
 // AllowsGroup 只有当前账户及目标分组在同一授权规则内，才能调整该关联。
@@ -135,9 +149,71 @@ func (p Policy) AllowsGroupConfig(permission string, id int64, platform string) 
 	return false
 }
 
-func ValidatePolicy(p Policy) error {
-	if len(p.Rules) > 32 || len(p.GlobalPermissions) > 128 {
+// Clone isolates all mutable policy data from the caller and stored snapshots.
+func (p Policy) Clone() Policy {
+	out := p
+	out.GlobalPermissions = slices.Clone(p.GlobalPermissions)
+	out.Rules = slices.Clone(p.Rules)
+	for i := range out.Rules {
+		r := &out.Rules[i]
+		r.Permissions = slices.Clone(r.Permissions)
+		r.GroupIDs = slices.Clone(r.GroupIDs)
+		r.AccountTypes = slices.Clone(r.AccountTypes)
+		r.Platforms = slices.Clone(r.Platforms)
+	}
+	return out
+}
+
+func normalizeTokens(values []string) []string {
+	out := make([]string, 0, len(values))
+	for _, raw := range values {
+		value := strings.TrimSpace(raw)
+		if !slices.Contains(out, value) {
+			out = append(out, value)
+		}
+	}
+	return out
+}
+
+// Normalize checks submitted sizes before removing duplicates. Missing account
+// types still grant no account permissions, including for all_groups.
+func (p *Policy) Normalize() error {
+	if p == nil {
+		return nil
+	}
+	if err := validatePolicySize(*p); err != nil {
+		return err
+	}
+	out := p.Clone()
+	for i := range out.Rules {
+		r := &out.Rules[i]
+		slices.Sort(r.GroupIDs)
+		r.GroupIDs = slices.Compact(r.GroupIDs)
+		r.AccountTypes = normalizeTokens(r.AccountTypes)
+		r.Platforms = normalizeTokens(r.Platforms)
+	}
+	if err := ValidatePolicy(out); err != nil {
+		return err
+	}
+	*p = out
+	return nil
+}
+
+func validatePolicySize(p Policy) error {
+	if len(p.Rules) > MaxRules || len(p.GlobalPermissions) > 128 {
 		return fmt.Errorf("授权规则数量超过限制")
+	}
+	for _, r := range p.Rules {
+		if len(r.Permissions) > 64 || len(r.GroupIDs) > MaxRuleGroupIDs || len(r.AccountTypes) > MaxRuleTypes || len(r.Platforms) > MaxRulePlatforms {
+			return fmt.Errorf("授权范围超过限制")
+		}
+	}
+	return nil
+}
+
+func ValidatePolicy(p Policy) error {
+	if err := validatePolicySize(p); err != nil {
+		return err
 	}
 	catalog := make(map[string]string)
 	for _, permission := range PermissionCatalog() {
@@ -149,8 +225,8 @@ func ValidatePolicy(p Policy) error {
 		}
 	}
 	for _, r := range p.Rules {
-		if len(r.Permissions) > 64 || len(r.GroupIDs) > 1000 || len(r.AccountTypes) > 32 || len(r.Platforms) > 64 {
-			return fmt.Errorf("授权范围超过限制")
+		if !r.AllGroups && !r.IncludeUngrouped && len(r.GroupIDs) == 0 {
+			return fmt.Errorf("授权规则必须选择分组或未分组账户")
 		}
 		for _, permission := range r.Permissions {
 			if catalog[permission] != "account" && catalog[permission] != "group" {
@@ -174,4 +250,67 @@ func ValidatePolicy(p Policy) error {
 		}
 	}
 	return nil
+}
+
+// NormalizeAllowedIPs canonicalizes addresses and masks host bits before storage.
+func NormalizeAllowedIPs(values []string) ([]string, error) {
+	if len(values) > MaxAllowedIPs {
+		return nil, fmt.Errorf("IP 列表超过限制")
+	}
+	out := make([]string, 0, len(values))
+	for _, raw := range values {
+		value := strings.TrimSpace(raw)
+		if value == "" {
+			continue
+		}
+		if addr, err := netip.ParseAddr(value); err == nil {
+			value = addr.Unmap().String()
+		} else if prefix, err := netip.ParsePrefix(value); err == nil {
+			if prefix.Addr().Is4In6() {
+				if prefix.Bits() < 96 {
+					return nil, fmt.Errorf("IPv4 映射前缀不能小于 96 位")
+				}
+				prefix = netip.PrefixFrom(prefix.Addr().Unmap(), prefix.Bits()-96)
+			}
+			value = prefix.Masked().String()
+		} else {
+			return nil, fmt.Errorf("IP 或 CIDR 无效")
+		}
+		if !slices.Contains(out, value) {
+			out = append(out, value)
+		}
+	}
+	// A supplied but blank list must not silently grant access from every IP.
+	if len(values) != 0 && len(out) == 0 {
+		return nil, fmt.Errorf("IP 列表仅含空白")
+	}
+	return out, nil
+}
+
+// IPAllowed also accepts legacy unnormalized mapped IPv4 prefixes.
+func IPAllowed(allowed []string, ip string) bool {
+	if len(allowed) == 0 {
+		return true
+	}
+	addr, err := netip.ParseAddr(strings.TrimSpace(ip))
+	if err != nil {
+		return false
+	}
+	addr = addr.Unmap()
+	for _, s := range allowed {
+		if a, e := netip.ParseAddr(s); e == nil && a.Unmap() == addr {
+			return true
+		}
+		if p, e := netip.ParsePrefix(s); e == nil {
+			candidate := addr
+			if p.Addr().Is4In6() && addr.Is4() {
+				// 使用前缀的映射地址表示，保留原始位数和网段边界。
+				candidate = netip.AddrFrom16(addr.As16())
+			}
+			if p.Contains(candidate) {
+				return true
+			}
+		}
+	}
+	return false
 }

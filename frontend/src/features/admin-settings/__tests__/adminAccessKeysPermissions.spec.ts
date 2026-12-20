@@ -51,7 +51,7 @@ describe('管理员受限密钥配置', () => {
     expect(input.policy.rules[0].account_types).toEqual([])
     expect(input.policy.global_permissions).toEqual([])
   })
-  it('分组选择不会隐式授予操作或全局权限，并支持多个规则', async () => {
+  it('保留分组选择但不隐式授权，提交前移除空白规则', async () => {
     mocks.create.mockResolvedValue({ key: 'once-secret', item: { id: '1' } })
     const wrapper = mountSettings()
     await flushPromises()
@@ -63,7 +63,7 @@ describe('管理员受限密钥配置', () => {
     await flushPromises()
     const input = mocks.create.mock.calls[0]![0]
     expect(input.policy.global_permissions).toEqual([])
-    expect(input.policy.rules).toHaveLength(2)
+    expect(input.policy.rules).toHaveLength(1)
     expect(input.policy.rules[0].permissions).toEqual([])
     expect(input.policy.rules[0].account_types).toEqual([])
     expect(input.policy.rules[0].group_ids).toEqual([7])

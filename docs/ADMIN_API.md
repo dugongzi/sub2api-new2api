@@ -14,7 +14,45 @@
 
 Admin API Key 适合服务间调用。管理员 JWT 适合浏览器管理页面和需要交互式 TOTP step-up 的操作。
 
-## 创建 Admin API Key
+## 自定义管理密钥与传统密钥
+
+| 密钥类型 | 管理路径 | 授权字段 |
+| --- | --- | --- |
+| 自定义管理密钥，前缀 `adm_sc_` | `/api/v1/admin/settings/admin-api-keys` | `policy` 和 `allowed_ips` |
+| 传统 scopes 密钥 | `/api/v1/admin/settings/admin-api-key-legacy` | `scopes` |
+
+两条管理路径均使用管理员 JWT，不携带机器密钥。自定义管理密钥写操作还需按站点策略完成二次验证。请勿将两种请求体混用。
+
+### 创建与维护自定义管理密钥
+
+先向 `/api/v1/admin/settings/admin-api-keys` 发送 GET 请求，从响应中的 `data.permissions` 读取权限目录。下面的 POST 请求体只允许从指定网段读取分组 7 中的 OpenAI OAuth 账号。请将示例网段和分组 ID 替换成实际授权范围。
+
+```json
+{
+  "name": "分组只读",
+  "enabled": true,
+  "allowed_ips": ["192.0.2.0/24"],
+  "policy": {
+    "rules": [{
+      "permissions": ["accounts.read"],
+      "group_ids": [7],
+      "account_types": ["oauth"],
+      "platforms": ["openai"]
+    }],
+    "global_permissions": []
+  }
+}
+```
+
+创建成功后从 `data.key` 保存一次性密钥，`data.item` 为元数据。编辑用 `PUT /:id`，应提交完整配置，保留原有授权和 IP 限制。轮换用 `POST /:id/rotate`，撤销用 `DELETE /:id`。这些相对路径均追加在自定义管理密钥路径后。
+
+- 默认不授予权限。空规则列表不授权任何资源，空白编辑行会被移除。每条有效规则需选择正整数分组 ID、`all_groups` 或 `include_ungrouped`。全部分组不自动包含未分组账号。
+- 账号操作需在同一规则内匹配操作权限、分组、账号类型和平台。账号类型为空不授权账号操作，平台为空不限制平台。创建账号或调整分组时，所有请求的目标分组须由同一规则覆盖。调整分组会保留无权修改的原有关联。移除最后一个分组须明确允许未分组账号。全站权限仅从 `global_permissions` 明确授予。
+- 最多 32 条规则，每条最多 1000 个分组 ID、32 个账号类型、64 个平台和 64 个权限。重复分组 ID、账号类型和平台会去重。星号不能作为平台通配符。
+- `allowed_ips` 最多 100 项，允许 IPv4、IPv6 和 CIDR。空数组表示不限制来源。仅含空白的非空列表会被拒绝。地址和网段会规范化，非空限制下无法识别的来源地址会被拒绝。
+- 开启 `policy.full_access` 须显式确认。全权密钥仍不能管理密钥，IP、启用状态、撤销和有效期检查仍生效。
+
+## 创建传统 scopes 密钥
 
 首次创建建议在管理页面完成：
 
@@ -32,7 +70,7 @@ Admin API Key 适合服务间调用。管理员 JWT 适合浏览器管理页面�
 BASE="https://<your-domain>"
 ADMIN_JWT="<admin-jwt>"
 
-curl -X POST "${BASE}/api/v1/admin/settings/admin-api-keys" \
+curl -X POST "${BASE}/api/v1/admin/settings/admin-api-key-legacy" \
   -H "Authorization: Bearer ${ADMIN_JWT}" \
   -H "Content-Type: application/json" \
   -d '{
@@ -65,7 +103,7 @@ curl -X POST "${BASE}/api/v1/admin/settings/admin-api-keys" \
 
 不要把返回的完整 Key 写入日志、URL、前端代码或 Git 仓库。
 
-## 权限范围
+## 传统密钥权限范围
 
 账号质量诊断接口详见[降智账号 API](ACCOUNT_QUALITY_DEGRADED_ACCOUNTS_API.md)。`GET /api/v1/admin/account-quality/degraded-accounts` 需要 `admin.accounts.read` scope（或管理员 JWT 对应的 `accounts.manage` 权限），返回降智 OAuth 账号的 `email`、`account_id`，并在数据项中保留上游 401（`http_status: 401`）。
 
@@ -152,7 +190,7 @@ curl -X PUT "${BASE}/api/v1/admin/settings/permission-groups" \
   }'
 ```
 
-## 使用 scoped Key 调用 Admin API
+## 使用传统 scopes 密钥调用 Admin API
 
 ```bash
 BASE="https://<your-domain>"
@@ -289,16 +327,16 @@ curl -X PUT "${BASE}/api/v1/admin/settings/oauth-401-cleanup" \
 该操作需要 `admin.settings.write`。两个恢复开关关闭时，自动停调仍保持原有的人工恢复行为；
 管理员在账号管理中单个或批量更新调度开关时，暂停原因、自动恢复标记和 Redis 连续失败计数会清除。
 
-## Key 管理接口
+## 传统 scopes 密钥管理接口
 
 ### 查询列表
 
-`GET /api/v1/admin/settings/admin-api-keys`
+`GET /api/v1/admin/settings/admin-api-key-legacy`
 
-需要管理员 JWT，或具有 `admin.settings.read` / `admin.read` 的 Admin API Key。
+需要管理员 JWT。机器密钥不能访问密钥管理路径。
 
 ```bash
-curl -sS "${BASE}/api/v1/admin/settings/admin-api-keys" \
+curl -sS "${BASE}/api/v1/admin/settings/admin-api-key-legacy" \
   -H "Authorization: Bearer ${ADMIN_JWT}"
 ```
 
@@ -306,10 +344,10 @@ curl -sS "${BASE}/api/v1/admin/settings/admin-api-keys" \
 
 ### 编辑名称、权限和有效期
 
-`PUT /api/v1/admin/settings/admin-api-keys/:id`
+`PUT /api/v1/admin/settings/admin-api-key-legacy/:id`
 
 ```bash
-curl -X PUT "${BASE}/api/v1/admin/settings/admin-api-keys/<key-id>" \
+curl -X PUT "${BASE}/api/v1/admin/settings/admin-api-key-legacy/<key-id>" \
   -H "Authorization: Bearer ${ADMIN_JWT}" \
   -H "Content-Type: application/json" \
   -d '{
@@ -329,14 +367,14 @@ curl -X PUT "${BASE}/api/v1/admin/settings/admin-api-keys/<key-id>" \
 }
 ```
 
-`scopes` 是完整替换；编辑已有 scoped Key 时应一并保留原有授权。
+`scopes` 是完整替换；编辑已有传统密钥 时应一并保留原有授权。
 
 ### 轮换 Key
 
-`POST /api/v1/admin/settings/admin-api-keys/:id/rotate`
+`POST /api/v1/admin/settings/admin-api-key-legacy/:id/rotate`
 
 ```bash
-curl -X POST "${BASE}/api/v1/admin/settings/admin-api-keys/<key-id>/rotate" \
+curl -X POST "${BASE}/api/v1/admin/settings/admin-api-key-legacy/<key-id>/rotate" \
   -H "Authorization: Bearer ${ADMIN_JWT}"
 ```
 
@@ -351,10 +389,10 @@ curl -X POST "${BASE}/api/v1/admin/settings/admin-api-keys/<key-id>/rotate" \
 
 ### 撤销 Key
 
-`DELETE /api/v1/admin/settings/admin-api-keys/:id`
+`DELETE /api/v1/admin/settings/admin-api-key-legacy/:id`
 
 ```bash
-curl -X DELETE "${BASE}/api/v1/admin/settings/admin-api-keys/<key-id>" \
+curl -X DELETE "${BASE}/api/v1/admin/settings/admin-api-key-legacy/<key-id>" \
   -H "Authorization: Bearer ${ADMIN_JWT}"
 ```
 
@@ -394,4 +432,4 @@ curl -X DELETE "${BASE}/api/v1/admin/settings/admin-api-keys/<key-id>" \
 
 ## 机器密钥的面板限流
 
-启用面板限流时，Admin API Key 按 Key ID 独立计算普通和重查询请求额度；机器密钥不继承“管理员豁免”。管理员 JWT 仍沿用现有豁免设置，Redis 失败处理保持原策略。资源级账户操作/IP 范围授权尚未随上游 #8319 整体导入，具体状态见 [同步审查](UPSTREAM_SYNC_20261026.md)。
+启用面板限流时，Admin API Key 按 Key ID 独立计算普通和重查询请求额度；机器密钥不继承“管理员豁免”。管理员 JWT 仍沿用现有豁免设置，Redis 失败处理保持原策略。自定义管理密钥通过 `policy` 和 `allowed_ips` 限定资源及来源。

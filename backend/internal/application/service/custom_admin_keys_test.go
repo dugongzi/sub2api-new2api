@@ -11,6 +11,7 @@ import (
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/adminaccess"
 	infraerrors "github.com/DR-lin-eng/sub2api-no2api/internal/shared/errors"
+	"github.com/stretchr/testify/require"
 )
 
 func TestScopedAdminKeyValidation(t *testing.T) {
@@ -37,7 +38,7 @@ func TestScopedAdminKeySecret(t *testing.T) {
 	if key == hash || !verifyScopedAdminKey(key, hash) || verifyScopedAdminKey(key+"x", hash) {
 		t.Fatal("密钥摘要校验错误")
 	}
-	if !scopedAdminIPAllowed([]string{"192.0.2.0/24"}, "192.0.2.5") || scopedAdminIPAllowed([]string{"192.0.2.0/24"}, "198.51.100.1") {
+	if !adminaccess.IPAllowed([]string{"192.0.2.0/24"}, "192.0.2.5") || adminaccess.IPAllowed([]string{"192.0.2.0/24"}, "198.51.100.1") {
 		t.Fatal("IP 范围错误")
 	}
 }
@@ -226,4 +227,76 @@ func TestScopedAdminKeyMappedCIDRAuthentication(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestScopedAdminKeyLegacyBlankRuleAndRejectedUpdates(t *testing.T) {
+	ctx := t.Context()
+	repo := &scopedKeyMemoryRepo{}
+	settings := &SettingService{scopedAdminKeyRepo: repo}
+	input := ScopedAdminKeyInput{
+		Name: "legacy", Enabled: true, AllowedIPs: []string{" 198.51.100.7/24 ", "198.51.100.0/24"},
+		Policy: adminaccess.Policy{Rules: []adminaccess.Rule{{}}},
+	}
+	secret, item, err := settings.CreateScopedAdminKey(ctx, input, 7)
+	require.NoError(t, err)
+	require.Empty(t, item.Policy.Rules)
+	require.Len(t, input.Policy.Rules, 1)
+	require.Equal(t, []string{"198.51.100.0/24"}, item.AllowedIPs)
+	require.False(t, adminaccess.RouteAllowed(item.Policy, "GET", "/api/v1/admin/accounts"))
+	repo.item.Policy.Rules = []adminaccess.Rule{{}}
+	repo.item.AllowedIPs = []string{"::ffff:198.51.100.7/120"}
+	_, err = settings.AuthenticateScopedAdminKey(ctx, secret, "198.51.100.1")
+	require.NoError(t, err)
+	_, err = settings.AuthenticateScopedAdminKey(ctx, secret, "203.0.113.1")
+	require.ErrorIs(t, err, ErrScopedAdminKeyInvalid)
+
+	edited := repo.item.ScopedAdminKeyInput
+	edited.Name = "renamed"
+	saved, err := settings.UpdateScopedAdminKey(ctx, item.ID, edited)
+	require.NoError(t, err)
+	require.Empty(t, saved.Policy.Rules)
+	require.Equal(t, []string{"198.51.100.0/24"}, saved.AllowedIPs)
+
+	bad := edited
+	bad.Policy = adminaccess.Policy{Rules: []adminaccess.Rule{{Permissions: []string{"accounts.read"}}}}
+	_, err = settings.UpdateScopedAdminKey(ctx, item.ID, bad)
+	require.Error(t, err)
+	bad = edited
+	bad.AllowedIPs = []string{" "}
+	_, err = settings.UpdateScopedAdminKey(ctx, item.ID, bad)
+	require.Error(t, err)
+	bad = edited
+	bad.Policy.FullAccess = true
+	_, err = settings.UpdateScopedAdminKey(ctx, item.ID, bad)
+	require.Error(t, err)
+	require.False(t, repo.item.Policy.FullAccess)
+	require.Empty(t, repo.item.Policy.Rules)
+	require.Equal(t, []string{"198.51.100.0/24"}, repo.item.AllowedIPs)
+}
+
+func TestScopedAdminKeyRegroupRequiresSingleRuleAndPreservesHiddenLinks(t *testing.T) {
+	policy := adminaccess.Policy{Rules: []adminaccess.Rule{
+		{Permissions: []string{"accounts.groups"}, AccountTypes: []string{"oauth"}, GroupIDs: []int64{1, 2}},
+		{Permissions: []string{"accounts.groups"}, AccountTypes: []string{"oauth"}, GroupIDs: []int64{1, 3}},
+	}}
+	account := adminaccess.Account{GroupIDs: []int64{1}, Type: "oauth"}
+	for _, denied := range [][]int64{{2, 3}, {9}, {0}, nil} {
+		_, err := scopedAdminMergeGroups(policy, account, account.GroupIDs, denied)
+		require.Error(t, err)
+	}
+	got, err := scopedAdminMergeGroups(policy, account, account.GroupIDs, []int64{2})
+	require.NoError(t, err)
+	require.Equal(t, []int64{2}, got)
+	account.GroupIDs = []int64{1, 9}
+	got, err = scopedAdminMergeGroups(policy, account, account.GroupIDs, []int64{2, 2})
+	require.NoError(t, err)
+	require.Equal(t, []int64{9, 2}, got)
+	got, err = scopedAdminMergeGroups(policy, account, account.GroupIDs, nil)
+	require.NoError(t, err)
+	require.Equal(t, []int64{9}, got)
+	account.GroupIDs = []int64{1}
+	policy.Rules[0].IncludeUngrouped = true
+	got, err = scopedAdminMergeGroups(policy, account, account.GroupIDs, nil)
+	require.NoError(t, err)
+	require.Empty(t, got)
 }

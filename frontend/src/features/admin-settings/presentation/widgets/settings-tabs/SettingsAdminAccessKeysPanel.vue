@@ -209,6 +209,11 @@ async function save() {
   const date = expiration.value ? new Date(expiration.value) : null
   if (date && !Number.isFinite(date.getTime())) { error.value = t('admin.adminAccessKeys.expirationInvalid'); return }
   const input: AdminKeyInput = JSON.parse(JSON.stringify(draft.value))
+  // Empty editor rows are placeholders. Never infer all_groups or an account type.
+  input.policy.rules = input.policy.rules.filter(rule =>
+    rule.all_groups || rule.include_ungrouped || rule.group_ids.length ||
+    rule.permissions.length || rule.account_types.length || rule.platforms.length
+  )
   input.confirm_full_access = !!input.policy.full_access && fullAccessConfirmed.value
   input.name = input.name.trim()
   // 未修改日期时保留服务端原值，避免丢失秒数、微秒或时区精度。

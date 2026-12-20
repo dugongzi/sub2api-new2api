@@ -354,10 +354,24 @@ func scopedAdminMergeGroups(policy adminaccess.Policy, resource adminaccess.Acco
 			groups = append(groups, id)
 		}
 	}
-	for _, id := range requested {
-		if !policy.AllowsGroup("accounts.groups", resource, id) {
+	// Existing links outside this key's scope stay untouched. A single rule
+	// matching the source account must cover every requested destination.
+	// An empty effective result also requires explicit ungrouped access.
+	if len(requested) > 0 || len(groups) == 0 {
+		target := resource
+		target.GroupIDs = requested
+		allowed := false
+		for _, rule := range policy.RulesFor("accounts.groups") {
+			if rule.Matches(resource) && rule.AllowsPlacement(target) {
+				allowed = true
+				break
+			}
+		}
+		if !allowed {
 			return nil, infraerrors.Forbidden("SCOPED_ACCOUNT_GROUP", "目标分组未授权")
 		}
+	}
+	for _, id := range requested {
 		if !slices.Contains(groups, id) {
 			groups = append(groups, id)
 		}
