@@ -47,6 +47,7 @@ func (c *releaseCountingConcurrencyCache) ReleaseAccountSlot(context.Context, in
 // 时改为返回该错误状态码）；请求 context 被取消时返回错误（与真实 transport 一致）。
 type blockingMessagesUpstream struct {
 	service.HTTPUpstream
+	compatSSE    bool
 	failStatus   int
 	received     chan struct{}
 	release      chan struct{}
@@ -68,6 +69,28 @@ func (u *blockingMessagesUpstream) DoWithTLS(req *http.Request, _ string, _ int6
 				Header:     http.Header{"Content-Type": []string{"application/json"}, "x-request-id": []string{"rid-msg-drain-err"}},
 				Body:       io.NopCloser(strings.NewReader(`{"type":"error","error":{"type":"api_error","message":"bad gateway"}}`)),
 			}, nil
+		}
+		if u.compatSSE {
+			const frames = `event: message_start
+data: {"type":"message_start","message":{"id":"msg_drain","type":"message","role":"assistant","model":"claude-sonnet-4.5","content":[],"usage":{"input_tokens":321,"output_tokens":0}}}
+
+event: content_block_start
+data: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ok"}}
+
+event: content_block_stop
+data: {"type":"content_block_stop","index":0}
+
+event: message_delta
+data: {"type":"message_delta","delta":{"stop_reason":"end_turn"},"usage":{"output_tokens":45}}
+
+event: message_stop
+data: {"type":"message_stop"}
+
+`
+			return &http.Response{StatusCode: http.StatusOK, Header: http.Header{"Content-Type": {"text/event-stream"}, "X-Request-Id": {"rid-compat-drain"}}, Body: io.NopCloser(strings.NewReader(frames))}, nil
 		}
 		return &http.Response{
 			StatusCode: http.StatusOK,
@@ -146,17 +169,30 @@ func newDrainMessagesHarnessWith(t *testing.T, opts drainHarnessOptions) *drainM
 }
 
 func (hs *drainMessagesHarness) serve(ctx context.Context) <-chan struct{} {
+	return hs.serveEndpoint(ctx, "/v1/messages")
+}
+
+func (hs *drainMessagesHarness) serveEndpoint(ctx context.Context, path string) <-chan struct{} {
 	rec := httptest.NewRecorder()
 	c, _ := gin.CreateTestContext(rec)
 	body := `{"model":"claude-sonnet-4.5","max_tokens":16,"stream":false,"messages":[{"role":"user","content":"drain test"}]}`
-	c.Request = httptest.NewRequest(http.MethodPost, "/v1/messages", strings.NewReader(body)).WithContext(logger.IntoContext(ctx, hs.logger))
+	serve := hs.handler.Messages
+	switch path {
+	case "/v1/chat/completions":
+		serve = hs.handler.ChatCompletions
+	case "/v1/responses":
+		serve = hs.handler.Responses
+		body = `{"model":"claude-sonnet-4.5","input":"drain test","stream":false}`
+	}
+	hs.upstream.compatSSE = path != "/v1/messages"
+	c.Request = httptest.NewRequest(http.MethodPost, path, strings.NewReader(body)).WithContext(logger.IntoContext(ctx, hs.logger))
 	c.Request.Header.Set("Content-Type", "application/json")
 	c.Set(string(middleware.ContextKeyAPIKey), hs.apiKey)
 	c.Set(string(middleware.ContextKeyUser), middleware.AuthSubject{UserID: 9703, Concurrency: 5})
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		hs.handler.Messages(c)
+		serve(c)
 	}()
 	return done
 }
@@ -284,4 +320,62 @@ func TestGatewayMessagesNonStreamClientDisconnect_DisabledKeepsOldBehavior(t *te
 	require.Empty(t, hs.usageRepo.snapshot())
 	require.Equal(t, int32(1), hs.concurrency.userReleases.Load())
 	require.Equal(t, int32(1), hs.concurrency.accountReleases.Load())
+}
+
+func TestGatewayCompatNonStreamClientDisconnect(t *testing.T) {
+	for _, path := range []string{"/v1/chat/completions", "/v1/responses"} {
+		t.Run(path, func(t *testing.T) {
+			for _, tc := range []struct {
+				name    string
+				timeout int
+				status  int
+			}{{"billed", 1800, 0}, {"failed", 1800, 502}, {"disabled", 0, 0}} {
+				t.Run(tc.name, func(t *testing.T) {
+					hs := newDrainMessagesHarnessWith(t, drainHarnessOptions{timeoutSeconds: tc.timeout, failStatus: tc.status})
+					ctx, cancel := context.WithCancel(t.Context())
+					defer cancel()
+					done := hs.serveEndpoint(ctx, path)
+					if tc.timeout == 0 {
+						select {
+						case <-hs.upstream.received:
+						case <-done:
+							t.Fatal("upstream was not called")
+						case <-time.After(5 * time.Second):
+							t.Fatal("upstream did not start")
+						}
+						cancel()
+						select {
+						case <-done:
+						case <-time.After(3 * time.Second):
+							close(hs.upstream.release)
+							t.Fatal("disabled drain must cancel the upstream")
+						}
+						require.True(t, hs.upstream.canceled.Load())
+					} else {
+						hs.disconnectAndHold(t, cancel)
+						hs.releaseAndWait(t, done)
+					}
+					require.Equal(t, int32(1), hs.upstream.calls.Load())
+					require.Equal(t, int32(1), hs.concurrency.userReleases.Load())
+					require.Equal(t, int32(1), hs.concurrency.accountReleases.Load())
+					if tc.timeout == 0 || tc.status != 0 {
+						require.Empty(t, hs.usageRepo.snapshot())
+						require.Zero(t, hs.logs.FilterMessage("gateway.nonstream_client_disconnected_billed").Len())
+						if tc.status != 0 {
+							require.Equal(t, 1, hs.logs.FilterMessage("gateway.nonstream_client_disconnected_unbilled").Len())
+						}
+						return
+					}
+					require.Eventually(t, func() bool { return len(hs.usageRepo.snapshot()) > 0 }, time.Second, 10*time.Millisecond)
+					logs := hs.usageRepo.snapshot()
+					require.Len(t, logs, 1)
+					require.Equal(t, 321, logs[0].InputTokens)
+					require.Equal(t, 45, logs[0].OutputTokens)
+					require.Positive(t, logs[0].TotalCost)
+					require.Zero(t, hs.logs.FilterMessage("gateway.nonstream_client_disconnected_unbilled").Len())
+					require.Equal(t, 1, hs.logs.FilterMessage("gateway.nonstream_client_disconnected_billed").Len())
+				})
+			}
+		})
+	}
 }

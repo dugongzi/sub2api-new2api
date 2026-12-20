@@ -131,7 +131,9 @@ func (s *GatewayService) ForwardAsChatCompletions(
 	var forwardedBody []byte
 	var resp *http.Response
 	for retriedRotatedToken := false; ; {
-		upstreamCtx, releaseUpstreamCtx := detachStreamUpstreamContext(ctx, reqStream)
+		// Anthropic always streams internally. Cancellation policy follows the
+		// downstream request so buffered calls honor the configured drain deadline.
+		upstreamCtx, releaseUpstreamCtx := detachStreamUpstreamContext(ctx, clientStream)
 		upstreamReq, forwardedBody, err = s.buildUpstreamRequest(upstreamCtx, c, account, anthropicBody, token, tokenType, mappedModel, reqStream, shouldMimicClaudeCode)
 		releaseUpstreamCtx()
 		if err != nil {
