@@ -7,12 +7,12 @@ import (
 	"net/url"
 	"strings"
 
+	"github.com/DR-lin-eng/sub2api-no2api/internal/modules/cline"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/modules/modelcatalog"
-
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/jsonx"
 )
 
-const clineRecommendedModelsURL = "https://api.cline.bot/api/v1/ai/cline/recommended-models"
+const clineRecommendedModelsURL = cline.APIBase + "/api/v1/ai/cline/recommended-models"
 
 func (s *AccountTestService) appendClineRecommendedModels(listReq *http.Request, account *Account, models []string, remainingBytes int) []string {
 	combined := s.clineModelIDs(listReq, account, models, remainingBytes)
@@ -25,7 +25,7 @@ func (s *AccountTestService) appendClineRecommendedModels(listReq *http.Request,
 
 func (s *AccountTestService) clineModelIDs(listReq *http.Request, account *Account, models []string, remainingBytes int) []string {
 	if account == nil || account.Platform != PlatformCline || listReq == nil || listReq.URL == nil ||
-		!strings.EqualFold(strings.TrimSuffix(listReq.URL.Hostname(), "."), "api.cline.bot") || remainingBytes <= 0 {
+		!cline.IsOfficialHost(listReq.URL.String()) || remainingBytes <= 0 {
 		return models
 	}
 	target, err := url.Parse(clineRecommendedModelsURL)

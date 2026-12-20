@@ -722,3 +722,18 @@ func TestBuildDeepSeekUpstreamModelsRequestUsesAccountBaseURL(t *testing.T) {
 		}
 	}
 }
+
+func TestClineRecommendedModelsRequireOfficialHTTPS(t *testing.T) {
+	for _, target := range []string{"http://api.cline.bot/api/v1/models", "https://api.cline.bot./api/v1/models", "https://api.cline.bot.example.com/api/v1/models"} {
+		t.Run(target, func(t *testing.T) {
+			upstream := &httpUpstreamRecorder{responses: []*http.Response{clineModelSyncResponse(http.StatusOK, `{"clinePass":[{"id":"cline-pass/glm-5.3-flash"}]}`)}}
+			svc := &AccountTestService{httpUpstream: upstream, cfg: upstreamModelSyncTestConfig()}
+			req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, target, nil)
+			require.NoError(t, err)
+			req.Header.Set("Authorization", "Bearer relay-key")
+			models := svc.appendClineRecommendedModels(req, clineModelSyncAccount(86), []string{"existing-model"}, 4096)
+			require.Empty(t, upstream.requests)
+			require.Equal(t, []string{"existing-model"}, models)
+		})
+	}
+}
