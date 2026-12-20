@@ -207,3 +207,7 @@ TypeSafe 原生协议入口为 [独立模块](../backend/internal/modules/typesa
 - Anthropic Messages 准入见 `gateway_handler_messages.go`，通过审核后由 `gateway_messages_forward.go` 调度并结算。断连跟踪见 `gateway_nonstream_drain.go`。
 
 站间迁移入口为 `backend/cmd/server/migrate.go`、`backend/internal/modules/sitemigration/` 与 `frontend/src/features/admin-backup/presentation/pages/SiteMigrationPage.vue`。
+
+## 账号状态和平台扩展
+
+账号列表与状态统计使用 `backend/internal/infrastructure/repository/account_repo_list.go` 和 `account_repo_status_summary.go`。新平台还需核对账号模型、调度、凭据、探测、导入导出、模型目录及管理端创建向导。前端入口为 `frontend/src/features/admin-accounts/presentation/widgets/CreateAccountWizard.vue`，计费覆盖与区间回退见 `backend/internal/application/service/model_pricing_resolver.go`。

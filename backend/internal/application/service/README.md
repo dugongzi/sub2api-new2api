@@ -157,3 +157,7 @@ ChatGPT App 账号测试对 GIF 使用 App conversation 的动画意图并验证
 ## Responses 和视频
 
 `openai_gateway_forward.go` 完成请求预处理和 WebSocket 选择，HTTP 转发及恢复循环见 `openai_gateway_forward_http.go`。视频资格、租约预算、审核及按轮结算由 `codex_video_read_*.go` 和 `openai_turn_billing.go` 协作处理。Wire 提供者集合位于 `wire_providers.go`。
+
+## 媒体结算与缓存
+
+`multimodal_ark_cancel.go` 在取消方舟任务前核对任务状态和冻结金额，`multimodal_video_token_billing.go` 处理视频预估与按实际用量结算。`gemini_cache_storage_pricing.go` 负责显式缓存的存储计价。WebSocket 轮次的定价时间和扣费标识由 HTTP handler 的 `openai_gateway_websocket_billing.go` 管理。

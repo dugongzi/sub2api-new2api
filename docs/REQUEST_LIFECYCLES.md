@@ -848,3 +848,11 @@ DeepSeek 默认价格的峰谷切换由分组字段 `deepseek_peak_pricing_enabl
 渠道定价的 `inherit_catalog_image_prices` 默认关闭。开启后，未填的图片输入、输出单价沿用目录价，显式填写的输出价 0 仍按免费处理。该规则同时用于基础价与区间价。
 
 方舟视频任务按分组分流。多模态分组使用 mediaprotocol 和原账号任务归属，OpenAI 与复合分组沿用 Seedance。图像生成支持 JSON 和 SSE，任务取消先检查归属和结算状态。
+
+## 返佣、账号统计和可信用户策略
+
+管理员通过 `/admin/affiliates/settings` 单独更新返佣规则。通用设置页只提交返佣总开关，避免保存其他设置时覆盖已调整的规则。返佣看板按请求时区聚合邀请和账本数据。账户状态汇总沿用列表的非状态筛选，受限密钥的分组、平台与账号类型必须在同一条授权规则内匹配。
+
+`cyber_policy_user_allowlist` 中的用户仍会留下审计记录。风险控制和网络安全策略的仅记录事件分别标记为 `risk_control_log_only` 和 `cyber_log_only`，不用于本地封禁。上游自身拒绝仍然有效。
+
+Codex OAuth 的 Messages 桥接仅在模型声明支持搜索时启用原生 ToolSearch。强制指定搜索或延迟工具的请求保留函数映射。WS 排队时客户端断开会取消准入等待，已进入转发的用量排空沿用独立生命周期。

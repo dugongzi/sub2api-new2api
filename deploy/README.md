@@ -861,3 +861,7 @@ Compose 用户修改 `.env` 后，在部署目录执行 `docker compose up -d su
 ## PostgreSQL 查询模式
 
 应用和安装流程通过 pgx/v5 stdlib 连接 PostgreSQL。默认留空 `DATABASE_QUERY_EXEC_MODE`，由 pgx 使用 `cache_statement`。事务池无法保留预处理语句时设置 `cache_describe`。安装、迁移和依赖会话锁的任务仍需使用直连或绑定会话的连接。切换前在隔离库验证连接池行为和备份恢复。
+
+## 网关连接与模型目录
+
+`GATEWAY_UPSTREAM_TCP_DEAD_PEER_ENABLED` 控制上游连接探测，本地默认开启。`GATEWAY_ANTHROPIC_FABLE_WINDOW_EARLY_RECOVERY` 默认关闭。模型目录的本地覆盖文件在 `pricing.override_file` 指定，默认不使用。部署时注意区分未填写的价格与显式零价。
