@@ -152,8 +152,11 @@ func (h *OpenAIGatewayHandler) ResponsesInputTokens(c *gin.Context) {
 			return
 		}
 
+		if service.IsOpenAIDispatchStopped(forwardErr) {
+			return
+		}
 		var failoverErr *service.UpstreamFailoverError
-		if !errors.As(forwardErr, &failoverErr) || !failoverErr.IsOpenAIOAuthGatewayRateLimit() {
+		if !errors.As(forwardErr, &failoverErr) || (failoverErr.ShouldRetryNextAccount() && !failoverErr.IsOpenAIOAuthGatewayRateLimit()) {
 			reqLog.Error("openai_input_tokens.forward_failed", zap.Int64("account_id", account.ID), zap.Error(forwardErr))
 			return
 		}
@@ -457,6 +460,9 @@ func (h *OpenAIGatewayHandler) CountTokens(c *gin.Context) {
 			return
 		}
 
+		if service.IsOpenAIDispatchStopped(forwardErr) {
+			return
+		}
 		var failoverErr *service.UpstreamFailoverError
 		if !errors.As(forwardErr, &failoverErr) {
 			reqLog.Error("openai_count_tokens.forward_failed", zap.Int64("account_id", account.ID), zap.Error(forwardErr))

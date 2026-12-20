@@ -66,6 +66,9 @@ func (s *OpenAIGatewayService) ForwardResponsesInputTokens(
 
 	token, _, err := s.GetAccessToken(ctx, account)
 	if err != nil {
+		if openAICountTokensDispatchStopped(err) {
+			return err
+		}
 		writeOpenAIResponsesInputTokensError(c, http.StatusBadGateway, "upstream_error", "Failed to get access token")
 		return fmt.Errorf("responses input_tokens: get access token: %w", err)
 	}
@@ -81,6 +84,9 @@ func (s *OpenAIGatewayService) ForwardResponsesInputTokens(
 	}
 	resp, err := s.doAccountHTTPUpstream(upstreamReq, proxyURL, account)
 	if err != nil {
+		if IsOpenAIDispatchStopped(err) {
+			return err
+		}
 		if limited := openAIOAuthGatewayRateLimitFailover(err); limited != nil {
 			return limited
 		}
@@ -289,6 +295,9 @@ func (s *OpenAIGatewayService) ForwardCountTokensAsAnthropic(
 
 	token, _, err := s.GetAccessToken(ctx, account)
 	if err != nil {
+		if openAICountTokensDispatchStopped(err) {
+			return err
+		}
 		writeAnthropicCountTokensError(c, http.StatusBadGateway, "upstream_error", "Failed to get access token")
 		return fmt.Errorf("get access token: %w", err)
 	}
@@ -309,6 +318,9 @@ func (s *OpenAIGatewayService) ForwardCountTokensAsAnthropic(
 	}
 	resp, err := s.doAccountHTTPUpstream(upstreamReq, proxyURL, account)
 	if err != nil {
+		if IsOpenAIDispatchStopped(err) {
+			return err
+		}
 		if limited := openAIOAuthGatewayRateLimitFailover(err); limited != nil {
 			return limited
 		}
@@ -766,4 +778,10 @@ func openAIInputTokensEncodingForModel(model string) tokenizer.Encoding {
 	default:
 		return tokenizer.O200kBase
 	}
+}
+
+// Leave terminal issuer responses to the handler so it can preserve Retry-After.
+func openAICountTokensDispatchStopped(err error) bool {
+	var failure *UpstreamFailoverError
+	return IsOpenAIDispatchStopped(err) || (errors.As(err, &failure) && !failure.ShouldRetryNextAccount())
 }

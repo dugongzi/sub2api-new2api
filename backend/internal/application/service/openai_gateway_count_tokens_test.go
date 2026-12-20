@@ -527,3 +527,23 @@ func TestTokenCountersLimitUnknownLength(t *testing.T) {
 		}
 	}
 }
+
+func TestOpenAICountTokensDispatchStopped(t *testing.T) {
+	require.True(t, openAICountTokensDispatchStopped(fmt.Errorf("lookup: %w", &UpstreamFailoverError{NextAccountAction: NextAccountStop})))
+	require.False(t, openAICountTokensDispatchStopped(context.DeadlineExceeded))
+	for _, anthropic := range []bool{false, true} {
+		ctx, cancel := context.WithCancel(t.Context())
+		cancel()
+		c := newWorkspaceRoutingTestContext(t)
+		svc := &OpenAIGatewayService{cfg: &config.Config{}}
+		account := workspaceRoutingTestAccount()
+		var err error
+		if anthropic {
+			err = svc.ForwardCountTokensAsAnthropic(ctx, c, account, []byte(`{"model":"claude-opus-4-1","messages":[{"role":"user","content":"hello"}]}`), "gpt-5.4")
+		} else {
+			err = svc.ForwardResponsesInputTokens(ctx, c, account, []byte(`{"model":"gpt-5.4","input":"hello"}`))
+		}
+		require.ErrorIs(t, err, context.Canceled)
+		require.False(t, c.Writer.Written())
+	}
+}
