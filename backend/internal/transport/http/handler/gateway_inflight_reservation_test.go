@@ -122,3 +122,51 @@ func TestInflightReservationCapacityError(t *testing.T) {
 	require.Equal(t, "rate_limit_exceeded", code)
 	require.Equal(t, 1, retry)
 }
+
+func TestGrokMediaInflightEstimate(t *testing.T) {
+	info := service.GrokMediaRequestInfo{N: 2, Resolution: "720p", DurationSeconds: 8}
+	body := make([]byte, 12)
+	for _, endpoint := range []service.GrokMediaEndpoint{service.GrokMediaEndpointImagesGenerations, service.GrokMediaEndpointImagesEdits} {
+		require.Equal(t, service.InflightEstimateRequest{Model: "img", BodyBytes: 12, Kind: service.InflightEstimateImage, Units: 2},
+			grokMediaInflightEstimate(endpoint, "img", info, body))
+	}
+	for _, endpoint := range []service.GrokMediaEndpoint{service.GrokMediaEndpointVideosGenerations, service.GrokMediaEndpointVideosEdits, service.GrokMediaEndpointVideosExtensions} {
+		require.Equal(t, service.InflightEstimateRequest{Model: "vid", BodyBytes: 12, Kind: service.InflightEstimateVideo, Units: 1, VideoResolution: "720p", VideoDurationSeconds: 8},
+			grokMediaInflightEstimate(endpoint, "vid", info, body))
+	}
+	for _, endpoint := range []service.GrokMediaEndpoint{service.GrokMediaEndpointVideoStatus, service.GrokMediaEndpointVideoContent} {
+		require.Zero(t, grokMediaInflightEstimate(endpoint, "vid", info, body))
+	}
+}
+
+func TestInflightReservationCanceledHandlerKeepsOutstandingUsage(t *testing.T) {
+	cache := newHandlerInflightCache(10)
+	cfg := &config.Config{}
+	cfg.Billing.InflightReservation = config.InflightReservationConfig{Enabled: true, TTLSeconds: 60}
+	billing := service.NewBillingCacheService(cache, nil, nil, nil, nil, nil, cfg, nil)
+	t.Cleanup(billing.Stop)
+	key := &service.APIKey{User: &service.User{ID: 42}}
+	est := &countingEstimator{cost: 6, priced: true}
+	req := tokenInflightEstimate("m", []byte(`{"max_output_tokens":64}`))
+	client, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	ctx, done, err := reserveInflightBalanceCtx(client, billing, est, key, nil, req)
+	require.NoError(t, err)
+	require.Equal(t, 6.0, service.InflightReservationFromContext(ctx).Amount())
+	task, abandon := wrapUsageRecordTaskContext(ctx, func(context.Context) {})
+	defer abandon()
+	cancel()
+	done()
+	done()
+	require.Equal(t, 1, cache.count())
+	_, rejected, err := reserveInflightBalanceCtx(t.Context(), billing, est, key, nil, req)
+	require.ErrorIs(t, err, service.ErrInsufficientBalance)
+	rejected()
+	require.Equal(t, 1, cache.count())
+	task(t.Context())
+	require.Zero(t, cache.count())
+	_, release, err := reserveInflightBalanceCtx(t.Context(), billing, est, key, nil, req)
+	require.NoError(t, err)
+	release()
+	require.Zero(t, cache.count())
+}
