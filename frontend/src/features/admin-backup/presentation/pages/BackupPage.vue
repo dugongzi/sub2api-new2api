@@ -286,6 +286,28 @@
       </div>
     </div>
 
+    <ConfirmDialog
+      :show="!!pendingDelete"
+      :title="t('common.delete')"
+      :message="t(pendingDelete?.archived ? 'admin.backup.archive.deleteConfirm' : 'admin.backup.actions.deleteConfirm')"
+      :danger="true"
+      @cancel="pendingDelete = null"
+      @confirm="confirmDelete"
+    />
+    <ConfirmDialog
+      :show="!!restoreTarget"
+      :title="t('admin.backup.actions.restore')"
+      :message="t('admin.backup.actions.restoreConfirm')"
+      :danger="true"
+      @cancel="cancelRestore"
+      @confirm="confirmRestore"
+    >
+      <label class="block">
+        {{ t('admin.backup.actions.restorePasswordPrompt') }}
+        <input v-model="restorePassword" type="password" autocomplete="current-password" class="input mt-2" />
+      </label>
+    </ConfirmDialog>
+
     <!-- Cloudflare R2 Setup Guide Modal -->
     <teleport to="body">
       <transition name="modal">
@@ -432,6 +454,7 @@ import type {
 } from '@/features/admin-backup/data/datasources/adminBackupDatasource'
 import { useStepUp, isStepUpBlocked, isStepUpCancelled, stepUpBlockReason } from '@/common/composables/useStepUp'
 import TotpStepUpDialog from '@/features/auth/totpStepUpDialog'
+import ConfirmDialog from '@/common/widgets/feedback/ConfirmDialog.vue'
 import BackupArchiveSettings from '@/features/admin-backup/presentation/widgets/BackupArchiveSettings.vue'
 
 const { t } = useI18n()
@@ -872,10 +895,25 @@ function closeDownloadParts() {
   downloadParts.value = []
 }
 
-async function restoreBackup(id: string) {
-  if (!window.confirm(t('admin.backup.actions.restoreConfirm'))) return
-  const password = window.prompt(t('admin.backup.actions.restorePasswordPrompt'))
-  if (!password) return
+const restoreTarget = ref('')
+const restorePassword = ref('')
+const pendingDelete = ref<{ id: string; archived: boolean } | null>(null)
+
+function restoreBackup(id: string) {
+  restorePassword.value = ''
+  restoreTarget.value = id
+}
+
+function cancelRestore() {
+  restoreTarget.value = ''
+  restorePassword.value = ''
+}
+
+async function confirmRestore() {
+  const id = restoreTarget.value
+  const password = restorePassword.value
+  if (!id || !password || restoringId.value) return
+  cancelRestore()
   restoringId.value = id
   try {
     const record = await backupStepUp.run(() => adminAPI.backup.restoreBackup(id, password))
@@ -894,9 +932,15 @@ async function restoreBackup(id: string) {
   }
 }
 
-async function removeBackup(id: string) {
-  const archived = !!backups.value.find(record => record.id === id)?.monthly_archive
-  if (!window.confirm(t(archived ? 'admin.backup.archive.deleteConfirm' : 'admin.backup.actions.deleteConfirm'))) return
+function removeBackup(id: string) {
+  const record = backups.value.find(item => item.id === id)
+  if (record) pendingDelete.value = { id, archived: !!record.monthly_archive }
+}
+
+async function confirmDelete() {
+  if (!pendingDelete.value) return
+  const { id, archived } = pendingDelete.value
+  pendingDelete.value = null
   try {
     await adminAPI.backup.deleteBackup(id, archived)
     appStore.showSuccess(t('admin.backup.actions.deleted'))

@@ -104,7 +104,7 @@ const baseRecord = (id: string, parts?: unknown[]) => ({
 
 function mountBackupPage() {
   return mount(SettingsBackupTab, {
-    global: { stubs: { TotpStepUpDialog: true } },
+    global: { stubs: { TotpStepUpDialog: true, ConfirmDialog: true } },
   })
 }
 
@@ -346,34 +346,39 @@ describe('BackupPage split archives', () => {
       monthly_archive: { enabled: true, days: [1], include_month_end: false, retain_count: 0 },
     }))
 
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const confirm = wrapper.findAllComponents({ name: 'ConfirmDialog' })[0]
     const remove = (id: string) => wrapper.findAll('tbody tr')
       .find(row => row.get('td').text() === id)!.findAll('button')
       .find(button => button.text() === 'common.delete')!.trigger('click')
     await remove('ordinary')
     await flushPromises()
-    expect(confirm).toHaveBeenLastCalledWith('admin.backup.actions.deleteConfirm')
+    expect(confirm.props('message')).toBe('admin.backup.actions.deleteConfirm')
+    confirm.vm.$emit('confirm')
+    await flushPromises()
     expect(del).toHaveBeenLastCalledWith('/admin/backups/ordinary', undefined)
     await remove('monthly')
     await flushPromises()
-    expect(confirm).toHaveBeenLastCalledWith('admin.backup.archive.deleteConfirm')
+    expect(confirm.props('message')).toBe('admin.backup.archive.deleteConfirm')
+    confirm.vm.$emit('confirm')
+    await flushPromises()
     expect(del).toHaveBeenLastCalledWith('/admin/backups/monthly', { params: { delete_archived: true } })
     wrapper.unmount()
   })
 
   it('归档删除需要单独确认，有限归档不会显示永不过期', async () => {
     listBackups.mockResolvedValue({ items: [{ ...baseRecord('archived'), monthly_archive: { dates: ['2026-09-01', '2026-09-15'], retain_count: 12 } }] })
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
     const wrapper = mountBackupPage()
     await flushPromises()
     expect(wrapper.text()).toContain('admin.backup.archive.badge')
     expect(wrapper.get('tbody tr td:nth-child(6)').text()).toBe('admin.backup.archive.retainLatest')
     const button = wrapper.findAll('button').find(button => button.text() === 'common.delete')!
     await button.trigger('click')
-    expect(confirm).toHaveBeenCalledWith('admin.backup.archive.deleteConfirm')
+    const confirm = wrapper.findAllComponents({ name: 'ConfirmDialog' })[0]
+    expect(confirm.props('message')).toBe('admin.backup.archive.deleteConfirm')
+    confirm.vm.$emit('cancel')
     expect(deleteBackup).not.toHaveBeenCalled()
-    confirm.mockReturnValue(true)
     await button.trigger('click')
+    confirm.vm.$emit('confirm')
     await flushPromises()
     expect(deleteBackup).toHaveBeenCalledWith('archived', true)
   })

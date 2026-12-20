@@ -381,10 +381,10 @@ describe("SettingsPage P0 lazy loading, error retry, admin gating, and section n
     await flushPromises();
     expect(getProviders).toHaveBeenCalledTimes(1);
 
-    // Local affiliate management loads when the features panel becomes visible.
+    // The dedicated affiliate settings route owns its user list.
     await wrapper.get("#settings-tab-features").trigger("click");
     await flushPromises();
-    expect(listAffiliateUsers).toHaveBeenCalledTimes(1);
+    expect(listAffiliateUsers).not.toHaveBeenCalled();
 
     // Visiting gateway loads web search + gateway policies once
     await wrapper.get("#settings-tab-gateway").trigger("click");

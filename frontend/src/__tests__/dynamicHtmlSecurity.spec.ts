@@ -61,6 +61,7 @@ const requiredSafetySignals: Record<string, string> = {
   'features/channels-user/presentation/pages/CustomLandingPage.vue': 'sanitizeCustomPageHtml',
   'features/keys/presentation/pages/KeyUsagePage.vue': 'iconSvg: ICON_',
   'features/keys/presentation/widgets/UseKeyDialog.vue': 'const escapeHtml',
+  'features/media-studio/presentation/widgets/MediaStudioMessageList.vue': 'renderMediaStudioMarkdown',
   'features/media-studio/presentation/utils/mediaStudioMarkdown.ts': 'DOMPurify.sanitize',
   'features/model-plaza/presentation/widgets/ModelPlazaContent.vue': 'DOMPurify.sanitize',
 }

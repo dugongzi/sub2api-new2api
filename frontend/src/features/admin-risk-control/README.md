@@ -1,5 +1,7 @@
 # Admin Risk Control
 
+保存前通过 `riskControlValidation.ts` 校验各标签页，切换阈值预设只修改当前草稿。放弃修改会恢复已保存配置。状态轮询在页面不可见时暂停，回到前台立即刷新，上一轮未完成时跳过重复请求。图片读取由 `useModerationTestImages.ts` 管理。
+
 风险控制 feature 负责审核配置、入口与边缘防护运行状态、命中记录和管理员解禁操作。
 
 - `data/datasources/`: 风控配置、状态、日志和管理动作协议。

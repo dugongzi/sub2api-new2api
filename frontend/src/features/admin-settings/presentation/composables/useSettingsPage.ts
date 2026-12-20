@@ -47,7 +47,6 @@ import {
 } from "./settingsSavePreparation";
 import { applySettingsSaveResponse } from "./settingsSaveResponse";
 import { useSettingsAdminApiKeys } from "./useSettingsAdminApiKeys";
-import { useSettingsAffiliate } from "./useSettingsAffiliate";
 import { useSettingsClaudePromptBlocks } from "./useSettingsClaudePromptBlocks";
 import { useSettingsGatewayPolicies } from "./useSettingsGatewayPolicies";
 import { useSettingsIdentityAccess } from "./useSettingsIdentityAccess";
@@ -404,7 +403,6 @@ export function useSettingsPage() {
   } = useSettingsGatewayPolicies()
   const { addWebSearchProvider, apiKeyVisible, copyApiKey, expandedProviders, formatSubscribedAt, loadWebSearchConfig, openTestDialog, parseSubscribedAt, quotaPercentage, removeWebSearchProvider, resetWebSearchUsage, saveWebSearchConfig, testWebSearchProvider, toggleProviderExpand, webSearchConfig, webSearchProxies, wsTestDialogOpen, wsTestLoading, wsTestQuery, wsTestResult } = useSettingsWebSearch()
   const { allPaymentTypes, cancelRateLimitModeOptions, cancelRateLimitUnitOptions, confirmDeleteProvider, editingProvider, enabledProviderKeyOptions, handleDeleteProvider, handleReorderProviders, handleSaveProvider, handleToggleField, handleToggleType, hasAnyPaymentTypeEnabled, isPaymentTypeEnabled, loadBalanceOptions, loadProviders, openCreateProvider, openEditProvider, providerDialogRef, providerKeyOptions, providerSaving, providers, providersLoading, showDeleteProviderDialog, showProviderDialog, togglePaymentType } = useSettingsPaymentProviders(form, saveSettings)
-  const { affiliateBatchModal, affiliateConfirmDialog, affiliateModal, affiliateModalCanSubmit, affiliateState, askResetAffiliateUser, cancelAffiliateConfirm, changeAffiliatePage, clearSelectedAffiliateUser, closeAffiliateModal, handleAffiliateConfirm, onAffiliateSearchInput, onAffiliateUserSearchInput, openAffiliateBatchModal, openAffiliateModal, selectAffiliateUser, submitAffiliateBatchModal, submitAffiliateModal, toggleAffiliateSelect, toggleAffiliateSelectAll } = useSettingsAffiliate(form, () => mountedTabs.has("features"))
 
   async function loadSettings() {
     loading.value = true;
@@ -854,16 +852,10 @@ export function useSettingsPage() {
     adminApiKeyPanelOperating,
     adminApiKeyPanelSecret,
     adminApiKeyScopeOptions,
-    affiliateBatchModal,
-    affiliateConfirmDialog,
-    affiliateModal,
-    affiliateModalCanSubmit,
-    affiliateState,
     allPaymentTypes,
     apiKeyVisible,
     applyBetaPreset,
     applyClaudeOAuthSystemPromptPreset,
-    askResetAffiliateUser,
     authSourceDefaults,
     authSourceDefaultsMeta,
     betaPolicyActionOptions,
@@ -872,20 +864,16 @@ export function useSettingsPage() {
     betaPolicySaving,
     betaPolicyScopeOptions,
     betaPresets,
-    cancelAffiliateConfirm,
     cancelEditScopedAdminApiKey,
     cancelRateLimitModeOptions,
     cancelRateLimitUnitOptions,
-    changeAffiliatePage,
     claudeOAuthSystemPromptBlockTypeOptions,
     claudeOAuthSystemPromptBlocks,
     claudeOAuthSystemPromptCacheTTLOptions,
     claudeOAuthSystemPromptPresetOptions,
-    clearSelectedAffiliateUser,
     clientIPLastRefreshText,
     clientIPResolutionModeOptions,
     clientIPTrustedProxiesText,
-    closeAffiliateModal,
     codexBlacklistRows,
     codexFingerprintNoRequired,
     codexFingerprintRows,
@@ -924,7 +912,6 @@ export function useSettingsPage() {
     globalTempUnschedulableLoading,
     globalTempUnschedulableSaving,
     googleOAuthRedirectUrlSuggestion,
-    handleAffiliateConfirm,
     handleDeleteProvider,
     handleRegistrationEmailSuffixWhitelistDraftInput,
     handleRegistrationEmailSuffixWhitelistDraftKeydown,
@@ -957,11 +944,7 @@ export function useSettingsPage() {
     ollamaCloudUsageForm,
     ollamaCloudUsageLoading,
     ollamaCloudUsageSaving,
-    onAffiliateSearchInput,
-    onAffiliateUserSearchInput,
     openAIAdvancedSchedulerWeightFields,
-    openAffiliateBatchModal,
-    openAffiliateModal,
     openCreateProvider,
     openEditProvider,
     openTestDialog,
@@ -1028,7 +1011,6 @@ export function useSettingsPage() {
     schedulerV2StatusClass,
     schedulerV2StatusLabel,
     scopedAdminApiKeys,
-    selectAffiliateUser,
     selectSettingsTab,
     sendTestEmail,
     sendingTestEmail,
@@ -1045,8 +1027,6 @@ export function useSettingsPage() {
     streamTimeoutForm,
     streamTimeoutLoading,
     streamTimeoutSaving,
-    submitAffiliateBatchModal,
-    submitAffiliateModal,
     subscriptionGroups,
     t,
     tablePageSizeOptionsInput,
@@ -1054,8 +1034,6 @@ export function useSettingsPage() {
     testSmtpConnection,
     testWebSearchProvider,
     testingSmtp,
-    toggleAffiliateSelect,
-    toggleAffiliateSelectAll,
     toggleClaudeOAuthSystemPromptBlock,
     togglePaymentType,
     toggleProviderExpand,

@@ -1,5 +1,7 @@
 # Admin Operations
 
+仪表盘的分区导航与折叠由 `OpsAnchorNav.vue` 和 `OpsCollapsibleSection.vue` 管理。时间范围按钮仍由 `OpsDashboardToolbar.vue` 负责本地时间转换。
+
 运维仪表盘 feature 负责系统健康、实时流量、告警、并发和运行设置。
 
 - `data/dtos/opsDashboardDtos.ts`: 仪表盘 overview、snapshot、趋势、延迟和错误分布协议。

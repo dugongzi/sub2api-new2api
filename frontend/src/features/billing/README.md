@@ -1,5 +1,7 @@
 # Billing
 
+窄屏下 `OrderTable.vue` 使用 `OrderMobileList.vue` 展示订单及可用操作。
+
 `billing` owns user payment protocols, checkout orchestration, payment recovery, shared payment display rules, and user-facing payment pages.
 
 ## Stable Public Contracts

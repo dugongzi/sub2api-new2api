@@ -1,5 +1,6 @@
 export default {
   common: {
+    switchLanguage: '切换语言',
     restricted: '已限制',
     assetLoadFailure: '页面资源加载失败，请先保存编辑内容。',
     retryLocalAssets: '从本站重新加载',
@@ -271,9 +272,11 @@ export default {
     redeem: '兑换',
     affiliate: '邀请返利',
     affiliateManagement: '邀请返利',
+    affiliateDashboard: '数据看板',
     affiliateInviteRecords: '邀请记录',
     affiliateRebateRecords: '返利记录',
     affiliateTransferRecords: '提取记录',
+    affiliateSettings: '返利设置',
     profile: '个人资料',
     users: '用户管理',
     groups: '分组管理',

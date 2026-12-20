@@ -2539,7 +2539,7 @@ describe("admin SettingsView payment visible method controls", () => {
     expect(payload).not.toHaveProperty("payment_visible_method_wxpay_enabled");
   });
 
-  it("submits the admin recharge affiliate rebate setting", async () => {
+  it("saves the master switch without overwriting dedicated affiliate settings", async () => {
     getSettings.mockResolvedValueOnce({
       ...baseSettingsResponse,
       affiliate_enabled: true,
@@ -2555,9 +2555,11 @@ describe("admin SettingsView payment visible method controls", () => {
     expect(updateSettings).toHaveBeenCalledTimes(1);
     expect(updateSettings).toHaveBeenCalledWith(
       expect.objectContaining({
-        affiliate_admin_recharge_enabled: true,
+        affiliate_enabled: true,
       }),
     );
+    expect(updateSettings.mock.calls[0][0]).not.toHaveProperty("affiliate_admin_recharge_enabled");
+    expect(updateSettings.mock.calls[0][0]).not.toHaveProperty("affiliate_rebate_rate");
   });
 
   it("submits Anthropic cache TTL injection gateway setting", async () => {

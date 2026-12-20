@@ -171,15 +171,7 @@
         @confirm="handleDeleteProvider"
         @cancel="showDeleteProviderDialog = false"
       />
-      <ConfirmDialog
-        :show="affiliateConfirmDialog.show"
-        :title="affiliateConfirmDialog.title"
-        :message="affiliateConfirmDialog.message"
-        :confirm-text="affiliateConfirmDialog.confirmText"
-        danger
-        @confirm="handleAffiliateConfirm"
-        @cancel="cancelAffiliateConfirm"
-      />
+
       <!-- 关闭 step-up 开关等敏感保存操作触发的 TOTP 二次验证 -->
       <TotpStepUpDialog :controller="settingsStepUp" />
     </div>
@@ -216,7 +208,7 @@ const settingsPage = useSettingsPage()
 provideSettingsPageContext(settingsPage)
 
 const authStore = useAuthStore()
-const { form, mountedTabs, requestedSectionId, updateSettingsSectionQuery, loadErrorMessage, retryLoadSettings, activeTab, affiliateConfirmDialog, allPaymentTypes, cancelAffiliateConfirm, editingProvider, enabledProviderKeyOptions, handleAffiliateConfirm, handleDeleteProvider, handleSaveProvider, handleSettingsTabKeydown, loadFailed, loading, providerDialogRef, providerKeyOptions, providerSaving, saveSettings, saving, selectSettingsTab, settingsStepUp, settingsTabs, showDeleteProviderDialog, showProviderDialog, t } = settingsPage
+const { form, mountedTabs, requestedSectionId, updateSettingsSectionQuery, loadErrorMessage, retryLoadSettings, activeTab, allPaymentTypes, editingProvider, enabledProviderKeyOptions, handleDeleteProvider, handleSaveProvider, handleSettingsTabKeydown, loadFailed, loading, providerDialogRef, providerKeyOptions, providerSaving, saveSettings, saving, selectSettingsTab, settingsStepUp, settingsTabs, showDeleteProviderDialog, showProviderDialog, t } = settingsPage
 const navContext = computed(() => ({
   form,
   isAdmin: authStore.isAdmin,

@@ -12,7 +12,7 @@ vi.mock('@/features/admin-settings/data/datasources/adminSettingsQueries', () =>
   listAdminApiKeys: vi.fn().mockResolvedValue({ items: [] }),
 }))
 
-import { useSettingsAdminApiKeys } from '../presentation/composables/useSettingsAdminApiKeys'
+import { formatLocalDateTimeInput, useSettingsAdminApiKeys } from '../presentation/composables/useSettingsAdminApiKeys'
 
 describe('voucher permission on existing admin keys', () => {
   beforeEach(() => vi.clearAllMocks())
@@ -38,4 +38,10 @@ describe('voucher permission on existing admin keys', () => {
     expect(stepUpRun).toHaveBeenCalledTimes(1)
     expect(panel.adminApiKeyPanelSecret.value).toBe('')
   })
+})
+
+it('round trips local expiration input without applying the timezone offset twice', () => {
+  const date = new Date(2027, 8, 9, 13, 25)
+  expect(formatLocalDateTimeInput(date)).toBe('2027-09-09T13:25')
+  expect(new Date(formatLocalDateTimeInput(date)).toISOString()).toBe(date.toISOString())
 })

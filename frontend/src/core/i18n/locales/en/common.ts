@@ -1,5 +1,6 @@
 export default {
   common: {
+    switchLanguage: 'Switch language',
     restricted: 'Restricted',
     assetLoadFailure: 'Page resources failed to load. Save your changes before reloading.',
     retryLocalAssets: 'Reload from this site',
@@ -271,9 +272,11 @@ export default {
     redeem: 'Redeem',
     affiliate: 'Affiliate Rebates',
     affiliateManagement: 'Affiliate Rebates',
+    affiliateDashboard: 'Rebate Dashboard',
     affiliateInviteRecords: 'Invite Records',
     affiliateRebateRecords: 'Rebate Records',
     affiliateTransferRecords: 'Transfer Records',
+    affiliateSettings: 'Rebate Settings',
     profile: 'Profile',
     users: 'Users',
     groups: 'Groups',

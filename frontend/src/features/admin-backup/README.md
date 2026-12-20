@@ -1,5 +1,7 @@
 # Admin Backup
 
+删除与恢复使用确认对话框。恢复密码只保留到确认或取消，归档删除仍需明确确认。
+
 本 feature 的 `BackupPage` 嵌入系统设置的备份页签，当前没有独立 `/admin/backup` 路由。
 
 ## 两套接口

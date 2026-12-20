@@ -21,6 +21,12 @@ import { useAppStore } from '@/core/stores/appStore'
 import { isStepUpCancelled } from '@/common/composables/useStepUp'
 import type { StepUpController } from '@/common/composables/useStepUp'
 
+export function formatLocalDateTimeInput(date: Date): string {
+  if (Number.isNaN(date.getTime())) return ''
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
 export function useSettingsAdminApiKeys(
   copyToClipboard: (text: string, successMessage?: string) => Promise<boolean>,
   // 管理密钥的签发/轮换/吊销/删除都会变更全局凭据，后端对应路由挂了
@@ -42,7 +48,7 @@ export function useSettingsAdminApiKeys(
   const adminApiKeyPanelOperating = ref(false);
   const adminApiKeyPanelSecret = ref("");
   const editingAdminApiKeyId = ref<string | null>(null);
-  const adminApiKeyMinExpiry = new Date(Date.now() + 60_000).toISOString().slice(0, 16);
+  const adminApiKeyMinExpiry = formatLocalDateTimeInput(new Date(Date.now() + 60_000));
   const adminApiKeyForm = reactive<{ name: string; scopes: AdminApiKeyScope[]; expires_at: string }>({
     name: "",
     scopes: ["admin.read"],
@@ -130,7 +136,7 @@ export function useSettingsAdminApiKeys(
     editingAdminApiKeyId.value = key.id;
     adminApiKeyForm.name = key.name;
     adminApiKeyForm.scopes = [...key.scopes];
-    adminApiKeyForm.expires_at = key.expires_at ? new Date(key.expires_at).toISOString().slice(0, 16) : "";
+    adminApiKeyForm.expires_at = key.expires_at ? formatLocalDateTimeInput(new Date(key.expires_at)) : "";
     adminApiKeyPanelSecret.value = "";
   }
 

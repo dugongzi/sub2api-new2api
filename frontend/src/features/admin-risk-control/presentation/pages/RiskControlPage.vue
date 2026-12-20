@@ -81,7 +81,7 @@
         />
       </template>
 
-      <BaseDialog :show="settingsOpen" :title="t('admin.riskControl.settingsTitle')" width="extra-wide" @close="settingsOpen = false">
+      <BaseDialog :show="settingsOpen" :title="t('admin.riskControl.settingsTitle')" width="extra-wide" @close="closeSettings()">
         <div class="space-y-6">
           <div class="flex gap-2 overflow-x-auto border-b border-gray-100 pb-3 dark:border-dark-700">
             <button
@@ -93,9 +93,14 @@
               @click="activeSettingsTab = tab.id"
             >
               {{ tab.label }}
+              <span v-if="showValidation && validation.errorTabs.has(tab.id)" class="ml-1 text-red-500">!</span>
             </button>
           </div>
 
+          <p v-if="dirty" class="text-sm text-amber-600">{{ t('admin.riskControl.unsavedChangesIndicator') }}</p>
+          <ul v-if="showValidation && !validation.valid" role="alert" class="text-sm text-red-600">
+            <li v-for="(message, field) in validation.errors" :key="field">{{ message }}</li>
+          </ul>
           <div v-if="activeSettingsTab === 'basic'" class="space-y-5">
             <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
               <div>
@@ -285,10 +290,10 @@
                       <div v-if="moderationTestImages.length > 0" class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
                         <div
                           v-for="(image, index) in moderationTestImages"
-                          :key="image.slice(0, 64) + index"
+                          :key="image.id"
                           class="group relative aspect-square overflow-hidden rounded-lg border border-gray-100 bg-gray-100 dark:border-dark-700 dark:bg-dark-700"
                         >
-                          <img :src="image" alt="" class="h-full w-full object-cover" />
+                          <img :src="image.dataUrl" alt="" class="h-full w-full object-cover" />
                           <button
                             type="button"
                             class="absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-black/60 text-white opacity-0 transition-opacity group-hover:opacity-100"
@@ -645,6 +650,11 @@
               </button>
             </div>
 
+            <div class="flex flex-wrap items-center gap-2">
+              <span>{{ t('admin.riskControl.riskThresholdPresetsLabel') }}</span>
+              <button v-for="(label, preset) in presetLabels" :key="preset" type="button" class="btn btn-secondary"
+                @click="configForm.thresholds = { ...riskThresholdPresets[preset] }">{{ label }}</button>
+            </div>
             <div class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
               <div
                 v-for="row in riskThresholdRows"
@@ -770,7 +780,7 @@
 
         <template #footer>
           <div class="flex justify-end gap-2">
-            <button type="button" class="btn btn-secondary" @click="settingsOpen = false">{{ t('common.cancel') }}</button>
+            <button type="button" class="btn btn-secondary" @click="closeSettings()">{{ t('common.cancel') }}</button>
             <button type="button" class="btn btn-primary inline-flex items-center gap-2" :disabled="saving" @click="saveConfig">
               <Icon v-if="saving" name="refresh" size="sm" class="animate-spin" />
               <Icon v-else name="check" size="sm" />
@@ -799,6 +809,8 @@ import RiskControlOverviewCards from '@/features/admin-risk-control/presentation
 import RiskControlRuntimeCards from '@/features/admin-risk-control/presentation/widgets/RiskControlRuntimeCards.vue'
 import RiskControlExcludedAccountsSelector from '../widgets/RiskControlExcludedAccountsSelector.vue'
 import RiskControlRecordsPanel from '@/features/admin-risk-control/presentation/widgets/RiskControlRecordsPanel.vue'
+import { useModerationTestImages } from '../composables/useModerationTestImages'
+import { validateRiskControlForm, riskThresholdPresets } from '../composables/riskControlValidation'
 import { useRiskControlPolling } from '@/features/admin-risk-control/presentation/composables/useRiskControlPolling'
 import { useRiskControlAPIKeyState } from '@/features/admin-risk-control/presentation/composables/useRiskControlAPIKeyState'
 import {
@@ -871,8 +883,6 @@ type RiskThresholdRow = {
   defaultValue: number
 }
 
-const maxModerationTestImages = 1
-const maxModerationTestImageSize = 8 * 1024 * 1024
 const blockedKeywordMax = 10000
 
 const { t } = useI18n()
@@ -899,8 +909,13 @@ const testedApiKeyStatuses = ref<ContentModerationAPIKeyStatus[]>([])
 const pendingDeleteApiKeyHashes = ref<string[]>([])
 const apiKeyRowsExpanded = ref<boolean>(false)
 const moderationTestPrompt = ref('')
-const moderationTestImages = ref<string[]>([])
+const {
+  moderationTestImages, moderationTestImageDataUrls, removeModerationTestImage, clearModerationTestImages,
+  handleModerationImageUpload, handleModerationImageDrop, handleModerationImagePaste,
+} = useModerationTestImages()
 const moderationTestResult = ref<ContentModerationTestAuditResult | null>(null)
+const savedConfig = ref<ContentModerationConfig | null>(null)
+const showValidation = ref(false)
 const savedEngine = ref<ModerationEngine>('openai')
 const engineOptions = moderationEngineOptions
 const engineLabel = moderationEngineLabel
@@ -1005,7 +1020,8 @@ const modelFilterPreviewModels = computed(() => configForm.model_filter_models.s
 
 const hiddenModelFilterModelCount = computed(() => Math.max(0, configForm.model_filter_models.length - modelFilterPreviewModels.value.length))
 
-const excludedAccountsCount = computed(() => configForm.excluded_accounts.length)
+const savedExclusions = computed(() => savedConfig.value?.excluded_accounts ?? [])
+const excludedAccountsCount = computed(() => savedExclusions.value.length)
 
 const excludedAccountsSummary = computed(() =>
   excludedAccountsCount.value > 0
@@ -1013,10 +1029,10 @@ const excludedAccountsSummary = computed(() =>
     : t('admin.riskControl.excludedAccounts.summaryNone')
 )
 
-const excludedAccountPreviewItems = computed(() => configForm.excluded_accounts.slice(0, 6))
+const excludedAccountPreviewItems = computed(() => savedExclusions.value.slice(0, 6))
 
 const hiddenExcludedAccountCount = computed(() =>
-  Math.max(0, configForm.excluded_accounts.length - excludedAccountPreviewItems.value.length)
+  Math.max(0, savedExclusions.value.length - excludedAccountPreviewItems.value.length)
 )
 
 const filteredGroups = computed(() => {
@@ -1140,6 +1156,8 @@ const runtimeBadgeClass = computed(() => {
 })
 
 function applyConfig(config: ContentModerationConfig) {
+  savedConfig.value = config
+  showValidation.value = false
   savedEngine.value = config.engine ?? 'openai'
   configForm.engine = savedEngine.value
   configForm.enabled = config.enabled
@@ -1236,7 +1254,36 @@ async function loadStatus(silent = true) {
   }
 }
 
+const validation = computed(() => validateRiskControlForm(configForm, t))
+const presetLabels = computed(() => ({
+  strict: t('admin.riskControl.riskThresholdPresetStrict'),
+  balanced: t('admin.riskControl.riskThresholdPresetBalanced'),
+  relaxed: t('admin.riskControl.riskThresholdPresetRelaxed'),
+}))
+const draftSnapshot = () => JSON.stringify(
+  [configForm, engineDrafts.value, pendingDeleteApiKeyHashes.value],
+  (key, value) => key === 'api_key_statuses' ? undefined : value,
+)
+const initialDraft = ref('')
+const dirty = computed(() => settingsOpen.value && draftSnapshot() !== initialDraft.value)
+function closeSettings() {
+  if (saving.value || apiKeyTesting.value) return
+  if (dirty.value && !window.confirm(t('admin.riskControl.discardChangesMessage'))) return
+  settingsOpen.value = false
+  if (savedConfig.value) applyConfig(savedConfig.value)
+  testedApiKeyStatuses.value = []
+  clearModerationTestInput()
+  initialDraft.value = ''
+}
+
 async function saveConfig() {
+  if (saving.value || apiKeyTesting.value) return
+  showValidation.value = true
+  if (!validation.value.valid) {
+    activeSettingsTab.value = validation.value.firstErrorTab ?? 'basic'
+    appStore.showError(Object.values(validation.value.errors)[0] ?? t('admin.riskControl.saveFailed'))
+    return
+  }
   saving.value = true
   try {
     const modelFilterPayload = buildModelFilterPayload(
@@ -1289,6 +1336,8 @@ async function saveConfig() {
     const updated = await adminAPI.riskControl.updateConfig(payload)
     applyConfig(updated)
     settingsOpen.value = false
+    initialDraft.value = ''
+    clearModerationTestInput()
     appStore.showSuccess(t('admin.riskControl.saved'))
     await Promise.all([loadStatus(true), loadLogs()])
   } catch (err: unknown) {
@@ -1374,6 +1423,7 @@ async function clearFlaggedHashes() {
 
 function openSettings() {
   activeSettingsTab.value = 'basic'
+  initialDraft.value = draftSnapshot()
   settingsOpen.value = true
 }
 
@@ -1442,7 +1492,7 @@ async function testApiKeys(useInputKeys: boolean) {
       timeout_ms: Number(configForm.timeout_ms) || 3000,
       proxy_id: configForm.proxy_id ?? 0,
       prompt: moderationTestPrompt.value,
-      images: moderationTestImages.value,
+      images: moderationTestImageDataUrls.value,
     })
     moderationTestResult.value = result.audit_result ?? null
     if (useInputKeys) {
@@ -1490,58 +1540,8 @@ function prunePendingDeleteAPIKeyHashes() {
 
 function clearModerationTestInput() {
   moderationTestPrompt.value = ''
-  moderationTestImages.value = []
+  clearModerationTestImages()
   moderationTestResult.value = null
-}
-
-function removeModerationTestImage(index: number) {
-  moderationTestImages.value.splice(index, 1)
-}
-
-async function handleModerationImageUpload(event: Event) {
-  const input = event.target as HTMLInputElement
-  await addModerationTestFiles(input.files)
-  input.value = ''
-}
-
-async function handleModerationImageDrop(event: DragEvent) {
-  await addModerationTestFiles(event.dataTransfer?.files ?? null)
-}
-
-async function handleModerationImagePaste(event: ClipboardEvent) {
-  const files = Array.from(event.clipboardData?.files ?? []).filter((file) => file.type.startsWith('image/'))
-  if (files.length === 0) return
-  event.preventDefault()
-  await addModerationTestFiles(files)
-}
-
-async function addModerationTestFiles(files: FileList | File[] | null) {
-  if (!files) return
-  const items = Array.from(files).filter((file) => file.type.startsWith('image/'))
-  for (const file of items) {
-    if (moderationTestImages.value.length >= maxModerationTestImages) {
-      appStore.showError(t('admin.riskControl.auditTestImageLimit', { count: maxModerationTestImages }))
-      return
-    }
-    if (file.size > maxModerationTestImageSize) {
-      appStore.showError(t('admin.riskControl.auditTestImageTooLarge'))
-      continue
-    }
-    try {
-      moderationTestImages.value.push(await fileToDataURL(file))
-    } catch {
-      appStore.showError(t('admin.riskControl.auditTestImageReadFailed'))
-    }
-  }
-}
-
-function fileToDataURL(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(String(reader.result || ''))
-    reader.onerror = () => reject(reader.error)
-    reader.readAsDataURL(file)
-  })
 }
 
 function toggleGroup(groupID: number) {

@@ -457,6 +457,13 @@ export function buildAdminNavigationSections(ctx: BuildNavigationContext): NavSe
           featureFlag: flags.flagAffiliate,
           children: [
             {
+              id: 'admin-affiliates-dashboard',
+              path: '/admin/affiliates/dashboard',
+              label: t('nav.affiliateDashboard'),
+              keywords: ['affiliate', 'dashboard', 'analytics', 'overview', 'rebate'],
+              icon: 'chart',
+            },
+            {
               id: 'admin-affiliates-invites',
               path: '/admin/affiliates/invites',
               label: t('nav.affiliateInviteRecords'),
@@ -476,6 +483,13 @@ export function buildAdminNavigationSections(ctx: BuildNavigationContext): NavSe
               label: t('nav.affiliateTransferRecords'),
               keywords: ['transfers', 'withdraw'],
               icon: 'creditCard',
+            },
+            {
+              id: 'admin-affiliates-settings',
+              path: '/admin/affiliates/settings',
+              label: t('nav.affiliateSettings'),
+              keywords: ['affiliate', 'settings', 'rate', 'rebate', 'custom'],
+              icon: 'cog',
             },
           ],
         },

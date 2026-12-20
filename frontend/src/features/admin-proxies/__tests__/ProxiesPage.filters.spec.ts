@@ -162,7 +162,11 @@ it('replaces the exit IP, location and check time after connectivity and quality
   await table.handleQualityCheck(row)
   expect(row).toMatchObject({ ip_address: '2001:db8::1', region: 'California', city: 'Oakland', latency_ms: 2 })
   checkProxyQuality.mockResolvedValueOnce({ items: [{ target: 'base_connectivity', status: 'fail' }] })
-  await wrapper.get('button[title="admin.proxies.batchQualityCheck"]').trigger('click')
+  await wrapper.get('button[title="admin.proxies.moreActions"]').trigger('click')
+  const quality = Array.from(document.body.querySelectorAll('button')).find(button =>
+    button.textContent?.includes('admin.proxies.batchQualityCheck'))
+  expect(quality).toBeDefined()
+  quality!.click()
   await flushPromises()
   expect(row.latency_status).toBe('failed')
   expect(row.ip_address).toBeUndefined()

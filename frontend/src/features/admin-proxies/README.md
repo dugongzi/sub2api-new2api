@@ -1,5 +1,7 @@
 # Admin Proxies
 
+`ProxyToolbar.vue` 负责筛选、批量操作入口和列配置。`useProxyColumnPreferences.ts` 持久化列偏好，页面负责请求、选择与翻页。
+
 管理代理 feature 负责代理列表、创建和编辑、连接与质量检测、自动均衡分配、失活迁移、批量操作及数据导入导出。
 
 - `data/datasources/`: 代理管理 API 与请求协议。

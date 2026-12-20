@@ -13,7 +13,7 @@ vi.mock('@/core/i18n', () => ({
   ]
 }))
 
-vi.mock('vue-i18n', () => ({ useI18n: () => ({ locale: { value: 'zh' } }) }))
+vi.mock('vue-i18n', () => ({ useI18n: () => ({ locale: { value: 'zh' }, t: (key: string) => key }) }))
 
 const reload = vi.fn()
 
@@ -21,7 +21,9 @@ const mountSwitcher = () =>
   mount(LocaleSwitcher, { global: { stubs: { Icon: true, transition: false } } })
 
 const choose = async (wrapper: ReturnType<typeof mountSwitcher>, name: string) => {
+  expect(wrapper.get('button').attributes('aria-label')).toBe('common.switchLanguage')
   await wrapper.get('button').trigger('click')
+  expect(wrapper.get('button').attributes('aria-expanded')).toBe('true')
   const option = wrapper.findAll('button').find((button) => button.text().includes(name))
   await option!.trigger('click')
   await flushPromises()

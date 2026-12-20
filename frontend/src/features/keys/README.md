@@ -1,5 +1,7 @@
 # API Keys
 
+窄屏通过 `KeysMobileList.vue` 展示密钥卡片，与 `KeysTable.vue` 共用选择状态、托管密钥判定和操作回调。
+
 API Key feature 负责密钥列表、创建编辑、用量刷新和客户端导入。
 
 媒体工坊托管密钥按 Web 额度聚合展示，使用 `aggregated_key_ids` 汇总用量，不展示密钥或提供编辑、复制及批量修改入口。纯聚合规则位于 `presentation/managedWebKeys.ts`。

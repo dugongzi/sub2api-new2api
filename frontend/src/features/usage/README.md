@@ -1,5 +1,7 @@
 # User Usage
 
+窄屏下错误记录由 `UserErrorRequestsMobileList.vue` 展示，操作委托给父表格。
+
 本 feature 持有 `/usage` 的本人请求记录、统计、导出、错误列表与详情，并向用户仪表盘提供用量数据接口。
 
 - [data/datasources/usageDatasource.ts](data/datasources/usageDatasource.ts)：本人列表、统计、错误、dashboard 快照及 Key 已结算/待结算查询。

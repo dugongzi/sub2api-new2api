@@ -328,6 +328,29 @@ describe('admin RiskControlView', () => {
     wrapper.unmount()
   })
 
+  it('rejects invalid URLs and restores the saved draft on discard', async () => {
+    const wrapper = mount(RiskControlView, { global: { stubs: { AppLayout: AppLayoutStub, BaseDialog: BaseDialogStub, Icon: true, Select: true, Toggle: true, Pagination: true, ModelWhitelistSelector: ModelWhitelistSelectorStub, ProxySelector: true } } })
+    await flushPromises()
+    await findButtonByText(wrapper, 'admin.riskControl.openSettings').trigger('click')
+    const url = '[data-test="audit-base-url"]'
+    const previous = (wrapper.get(url).element as HTMLInputElement).value
+    await wrapper.get(url).setValue('file:///tmp/invalid')
+    await findButtonByText(wrapper, 'admin.riskControl.saveConfig').trigger('click')
+    expect(updateConfig).not.toHaveBeenCalled()
+    expect(wrapper.text()).toContain('admin.riskControl.validation.invalidUrl')
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
+    try {
+      await findButtonByText(wrapper, 'common.cancel').trigger('click')
+      expect((wrapper.get(url).element as HTMLInputElement).value).toBe('file:///tmp/invalid')
+      await findButtonByText(wrapper, 'common.cancel').trigger('click')
+      await findButtonByText(wrapper, 'admin.riskControl.openSettings').trigger('click')
+      expect((wrapper.get(url).element as HTMLInputElement).value).toBe(previous)
+    } finally {
+      confirm.mockRestore()
+      wrapper.unmount()
+    }
+  })
+
   it('preserves both engine drafts and saves thresholds independently', async () => {
     const wrapper = mount(RiskControlView, { global: { stubs: { AppLayout: AppLayoutStub, BaseDialog: BaseDialogStub, Icon: true, Select: true, Toggle: true, Pagination: true, ModelWhitelistSelector: ModelWhitelistSelectorStub, ProxySelector: true } } })
     await flushPromises()
