@@ -7248,15 +7248,16 @@
       "source_sha": "155b83badbbe4bad3b7ba42f7a4a5c38fec88aa3",
       "pr": [],
       "net_diff_sha256": "4901c384fb8c859579fa09bfeb041f80cb4b5bac1e0951e69589b2491938b56a",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "静态定位，行为覆盖待验。overview.ts 有 Ultrafast 提示和模型适用范围。未逐语言核对文案。",
       "local_commit": "bba4e9b14b2c9a57916deb911930f1ca40cb52b0",
       "additional_commits": [],
       "evidence": [
-        "review227.md"
+        "review227.md",
+        "tier-final-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -7607,16 +7608,17 @@
       "source_sha": "2b95ab76dc6abe5a076a56e1cf318bc019ed8621",
       "pr": [],
       "net_diff_sha256": "5ec597294df2076465e589f74a65a722f8a7f75f569735b22ca44b9145ebd460",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "Inherited WS model reaches effort policy and Messages fallback uses forced tier.",
       "local_commit": "418ae976b1857dab31c37cbb970b5e48d57d995d",
       "additional_commits": [],
       "evidence": [
         "README.md",
-        "review240.md"
+        "review240.md",
+        "tier-final-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -8388,19 +8390,21 @@
       "source_sha": "2d20707f16dcd5d2d692a9535370dbbdb9b8b6f0",
       "pr": [],
       "net_diff_sha256": "ab71a905e0bd7c6dab6e371abfbbb02d3c7a47596a8ae5a50f1e1c0b44cd3317",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "Local implementation evidence with remaining verification boundaries in review220.md",
       "local_commit": "3938fcb49132b0e0900e887ca4ddef638051ee57",
       "additional_commits": [
         "cdc7d2b8d6803378cae980e7a78ff5a23e2fa546",
-        "bba4e9b14b2c9a57916deb911930f1ca40cb52b0"
+        "bba4e9b14b2c9a57916deb911930f1ca40cb52b0",
+        "a9b7b2befa94d5f864c3b3167be247223ed561f0"
       ],
       "evidence": [
         "README.md",
-        "review220.md"
+        "review220.md",
+        "tier-final-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -9048,28 +9052,30 @@
       "source_sha": "6a7e6c0b233ac1e546b8bc03c88a4cb2a9fec9a3",
       "pr": [],
       "net_diff_sha256": "baa7f9c5f684610a6f5b98e3762ae2f88c94acb4a6bdee40dd3eece5ff327562",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "Channel tier pricing and platform switches. See per-source evidence.",
       "local_commit": "0d9f14c8b9e886dc2ac393ee6692517313b9dcc6",
       "additional_commits": [
         "712dcaeda3773f0369681ca5368ac241fbb26498",
         "c9b010396b8f89de08093220d77113c68baa97b5",
         "cdc7d2b8d6803378cae980e7a78ff5a23e2fa546",
-        "3b68b2f10ee9f52f81a38ad1ce9ae7b6bc211a45"
+        "3b68b2f10ee9f52f81a38ad1ce9ae7b6bc211a45",
+        "a9b7b2befa94d5f864c3b3167be247223ed561f0"
       ],
       "evidence": [
         "README.md",
-        "review240b.md"
+        "review240b.md",
+        "tier-final-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "51a4c78b2c6c5f4789615fa49cb353084b77bb0c",
       "pr": [],
       "net_diff_sha256": "c98534e08a106bdb3bd026c822603974bbd519f2ba8932c2d9671b16be23b731",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "Channel tier pricing and platform switches. See per-source evidence.",
       "local_commit": "78b2ecd67b7fa725748f4bca73af3d3a16305d21",
       "additional_commits": [
@@ -9079,17 +9085,18 @@
       ],
       "evidence": [
         "README.md",
-        "review240b.md"
+        "review240b.md",
+        "tier-final-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "53c098a538172f724417d94efa55c6ff0de34e2d",
       "pr": [],
       "net_diff_sha256": "97daca79421891fb05004537a70c36d5d1347950c56c7bd3ba26274aba40f152",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "Channel tier pricing and platform switches. See per-source evidence.",
       "local_commit": "d0630242e5ebcaac2eed756642d86724089bf04c",
       "additional_commits": [
@@ -9099,17 +9106,18 @@
       ],
       "evidence": [
         "README.md",
-        "review240b.md"
+        "review240b.md",
+        "tier-final-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "fa6f68c649a16245f9c89d1e57c537826e171f8c",
       "pr": [],
       "net_diff_sha256": "d3a64e6097e5d37c7705eb9496c7746c7044578c23627da5e21f14909e362a4e",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "Channel tier pricing and platform switches. See per-source evidence.",
       "local_commit": "0d9f14c8b9e886dc2ac393ee6692517313b9dcc6",
       "additional_commits": [
@@ -9120,17 +9128,18 @@
       ],
       "evidence": [
         "README.md",
-        "review240b.md"
+        "review240b.md",
+        "tier-final-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "f6ace1cea38f3bc3b38083ab78bfab8734a89e61",
       "pr": [],
       "net_diff_sha256": "dfe9b775900afeea64440ce3c798af26bb9317173d0b32fc70083c05afe79306",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "Channel tier pricing and platform switches. See per-source evidence.",
       "local_commit": "9d5f199324d4fe9fbdc41f99e7d5d3b627fa77fa",
       "additional_commits": [
@@ -9138,17 +9147,18 @@
       ],
       "evidence": [
         "README.md",
-        "review240b.md"
+        "review240b.md",
+        "tier-final-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "6e8ff2f7d7fed502b6800ccad8c21e5f06c98c1f",
       "pr": [],
       "net_diff_sha256": "1f8b89d53fe39d8048348c83eae95f4d93ea8aec8760f260576e47a1c34871bb",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "Channel tier pricing and platform switches. See per-source evidence.",
       "local_commit": "9d5f199324d4fe9fbdc41f99e7d5d3b627fa77fa",
       "additional_commits": [
@@ -9157,17 +9167,18 @@
       ],
       "evidence": [
         "README.md",
-        "review240b.md"
+        "review240b.md",
+        "tier-final-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "5eca9fac54847367de72c8c9d18539360739ac9a",
       "pr": [],
       "net_diff_sha256": "39a4d5471be036c140d95ea5295c3239a4298af0876115169712e7c1d34c9c82",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "Channel tier pricing and platform switches. See per-source evidence.",
       "local_commit": "9d5f199324d4fe9fbdc41f99e7d5d3b627fa77fa",
       "additional_commits": [
@@ -9176,17 +9187,18 @@
       ],
       "evidence": [
         "README.md",
-        "review240b.md"
+        "review240b.md",
+        "tier-final-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "3a2913c67f5bb4b01e98f1955f59fa91ec835810",
       "pr": [],
       "net_diff_sha256": "f3214e42a7bfeba799f548ab3ed117041aa8cb00018abe04c44a840c9e830949",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "Channel tier pricing and platform switches. See per-source evidence.",
       "local_commit": "6385e647e6db4495b863e4f1eeede9096adbbbbc",
       "additional_commits": [
@@ -9194,10 +9206,11 @@
       ],
       "evidence": [
         "README.md",
-        "review240b.md"
+        "review240b.md",
+        "tier-final-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -9302,18 +9315,20 @@
       "source_sha": "926d3cd86d8b104d59c1dfd474863d9a0223c953",
       "pr": [],
       "net_diff_sha256": "75af84bc4ec9f898844a508c3ecba876d971059fc521a0644b64530d8e14e0f7",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "reason": "Pricing, reservation and tier behavior per reviewed source.",
       "local_commit": "cdc7d2b8d6803378cae980e7a78ff5a23e2fa546",
       "additional_commits": [
-        "bba4e9b14b2c9a57916deb911930f1ca40cb52b0"
+        "bba4e9b14b2c9a57916deb911930f1ca40cb52b0",
+        "a9b7b2befa94d5f864c3b3167be247223ed561f0"
       ],
       "evidence": [
         "README.md",
-        "review218b.md"
+        "review218b.md",
+        "tier-final-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",

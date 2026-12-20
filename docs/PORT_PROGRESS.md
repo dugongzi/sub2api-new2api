@@ -1648,3 +1648,5 @@ ca92c75059、3e87e65643 已在本地 main。扩展旧调度器快照更新和槽
 4b78e4d2fc 修复 Bedrock 内容过滤的响应码。15 项源新增回归全部通过，Bedrock 专项 81 PASS。N 剩余 512 条待复核。
 
 5c96ee4d2 的渠道级 Bedrock 布尔开关已复验，前端 27 项通过。N 仍有 511 条待审查。
+
+a9b7b2befa 补充套餐授权、计价和推理映射回归，12 条 N 来源复验通过，剩余 499 条待审查。见[档位验收](../diagnostics/dual-upstream-20261218/tier-final-proof.md)。

@@ -336,10 +336,6 @@
   "backend/internal/application/gateway/openai_pinned_models_test.go": [
     "TestPinnedOpenAIModelsSources"
   ],
-  "backend/internal/application/gateway/openai_reasoning_effort_policy_test.go": [
-    "TestApplyOpenAIReasoningEffortPolicyOverLimitDeny",
-    "TestApplyOpenAIReasoningEffortPolicyModelScopedMappings"
-  ],
   "backend/internal/application/gateway/openai_request_timezone_test.go": [
     "TestNormalizeOpenAIRequestTimezoneForRequestMatchesLegacyWalk"
   ],

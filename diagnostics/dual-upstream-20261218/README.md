@@ -363,6 +363,10 @@ c6c6cc672d 修正 Alpha 每次与 X 每千次的计价差异。两类独立搜�
 
 5c96ee4d2 的 Bedrock 兼容开关由 channelFormCodec.ts 写入渠道级布尔值，关闭时明确发送 false，读取时仅接受 true，与 channel.go 一致。frontend 下执行 `vitest run src/features/admin-channels/__tests__/ChannelsPage.bedrockCompat.spec.ts src/features/admin-channels/__tests__/channelFormCodec.spec.ts`，bedrock-ui-220.log 显示 2 文件 27 项通过。使用模拟接口。
 
+### 渠道与服务档位
+
+[渠道价格和服务档位复验](tier-final-proof.md) 记录 12 条 N 来源及对应命令。a9b7b2befa 补套餐授权、计费倍率、推理强度拒绝和模型映射回归。未改变生产费率。剩余 N 499 条待核。
+
 ## 8. 最终验收清单
 
 勾选项已在相应源码检查点验证。日志记录工作目录、精确源码 SHA、命令、退出码、关键输出和环境。失败首次记录必须保留，基线存在的失败另列影响范围，不能记为 PASS。
