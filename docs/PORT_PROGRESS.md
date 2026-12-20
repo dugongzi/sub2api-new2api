@@ -1654,3 +1654,9 @@ a9b7b2befa 补充套餐授权、计价和推理映射回归，12 条 N 来源复
 98d46eb85f、e60c37d535、395a19e3cd、9039a56fca 已在本地 main。补管理密钥权限校验和 Kimi 月度额度，复验分组事务、DeepSeek 模型发现与免费 Fast 分时结算。新增关闭 7 条来源，N 余 492 条待核。
 
 9285baeab4、debf7fa802 修正 DeepSeek 高峰价统计，新增按北京时间配置低谷日期，统一广场展示与计价。见[八条来源复验](../diagnostics/dual-upstream-20261218/cn-final-proof.md)，N 余 484 条待审查。
+
+### 2026-12-21 网关与迁移复核
+
+本地 main 到 4f6157b961。本批复核 36 条，34 条适配，保留显式 none 计价与 Fable 提前恢复开关两项差异。N 还剩 448 条 adaptation-under-review。证据见 [网关](../diagnostics/dual-upstream-20261218/gateway-245-proof.md)、[工具 schema](../diagnostics/dual-upstream-20261218/schema-final-proof.md)、[推理倍率](../diagnostics/dual-upstream-20261218/effort-price-proof.md)、[兑换](../diagnostics/dual-upstream-20261218/redemption-proof.md)、[站点迁移](../diagnostics/dual-upstream-20261218/site-final-proof.md) 和上文 Fable 日志。
+
+aab4b1af66 生产镜像构建成功。make-test-backend-246 和 integration-full-249 发现旧 WS 回归允许重复续接 ID。4f6157b961 将合法重试和重复字段拒绝放在同一会话依次断言，go test -tags=unit ./internal/application/service -run PreviousResponseNotFoundRecovery -count=3 -v 通过，0.098s。全量复测另记。

@@ -375,6 +375,12 @@ c6c6cc672d 修正 Alpha 每次与 X 每千次的计价差异。两类独立搜�
 
 [国产模型计价与高峰例外](cn-final-proof.md) 覆盖 8 条 N 来源。9285baeab4 修复 DeepSeek 账号统计高峰价，debf7fa802 加入低谷日期并同步模型广场。剩余 N 484 条待审查。
 
+### 2026-12-21 网关与迁移复核
+
+本地 main 到 4f6157b961。本批复核 36 条，34 条适配，保留显式 none 计价与 Fable 提前恢复开关两项差异。N 还剩 448 条 adaptation-under-review。证据见 [网关](gateway-245-proof.md)、[工具 schema](schema-final-proof.md)、[推理倍率](effort-price-proof.md)、[兑换](redemption-proof.md)、[站点迁移](site-final-proof.md) 和上文 Fable 日志。
+
+aab4b1af66 生产镜像构建成功。make-test-backend-246 和 integration-full-249 发现旧 WS 回归允许重复续接 ID。4f6157b961 将合法重试和重复字段拒绝放在同一会话依次断言，go test -tags=unit ./internal/application/service -run PreviousResponseNotFoundRecovery -count=3 -v 通过，0.098s。全量复测另记。
+
 ## 8. 最终验收清单
 
 勾选项已在相应源码检查点验证。日志记录工作目录、精确源码 SHA、命令、退出码、关键输出和环境。失败首次记录必须保留，基线存在的失败另列影响范围，不能记为 PASS。
