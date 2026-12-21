@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
-	"sync/atomic"
 	"time"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/platform/config"
@@ -165,45 +164,15 @@ func (s *AntigravityGatewayService) streamUpstreamResponse(c *gin.Context, resp 
 	if s.settingService.cfg != nil && s.settingService.cfg.Gateway.MaxLineSize > 0 {
 		maxLineSize = s.settingService.cfg.Gateway.MaxLineSize
 	}
-	scanner.Buffer(make([]byte, 64*1024), maxLineSize)
+	scanBuf := getSSEScannerBuf64K()
+	scanner.Buffer(scanBuf[:0], maxLineSize)
 	// Ported from W backend/internal/service/antigravity_gateway_upstream.go:168.
 	scanner.Split(newBoundedSSESplit(s.settingService.cfg, maxLineSize, nil))
 
-	type scanEvent struct {
-		line string
-		err  error
-	}
-	events := make(chan scanEvent, 16)
-	done := make(chan struct{})
-	// Ported from W backend/internal/service/antigravity_gateway_upstream.go:176-187 (release on dequeue :241-243).
 	queueBudget := newSSEQueueBudget(s.settingService.cfg)
-	sendEvent := func(ev scanEvent) bool {
-		if !queueBudget.acquire(len(ev.line), done) {
-			return false
-		}
-		select {
-		case events <- ev:
-			return true
-		case <-done:
-			queueBudget.release(len(ev.line))
-			return false
-		}
-	}
-	var lastReadAt int64
-	atomic.StoreInt64(&lastReadAt, time.Now().UnixNano())
-	go func() {
-		defer close(events)
-		for scanner.Scan() {
-			atomic.StoreInt64(&lastReadAt, time.Now().UnixNano())
-			if !sendEvent(scanEvent{line: scanner.Text()}) {
-				return
-			}
-		}
-		if err := scanner.Err(); err != nil {
-			_ = sendEvent(scanEvent{err: err})
-		}
-	}()
-	defer close(done)
+	pump := startSSELinePump(scanner, scanBuf, true, queueBudget)
+	defer pump.stop()
+	events := pump.events
 
 	streamInterval := time.Duration(0)
 	if s.settingService.cfg != nil && s.settingService.cfg.Gateway.StreamDataIntervalTimeout > 0 {
@@ -275,7 +244,7 @@ func (s *AntigravityGatewayService) streamUpstreamResponse(c *gin.Context, resp 
 			cw.Fprintf("%s\n", line)
 
 		case <-intervalCh:
-			lastRead := time.Unix(0, atomic.LoadInt64(&lastReadAt))
+			lastRead := time.Unix(0, pump.lastReadAt())
 			if time.Since(lastRead) < streamInterval {
 				continue
 			}

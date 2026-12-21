@@ -12,7 +12,6 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
-	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -802,43 +801,10 @@ func (s *GatewayService) handleStreamingResponse(ctx context.Context, resp *http
 	// Ported from W backend/internal/service/gateway_upstream_response.go:792.
 	scanner.Split(newBoundedSSESplit(s.cfg, maxLineSize, nil))
 
-	type scanEvent struct {
-		line string
-		err  error
-	}
-	// 独立 goroutine 读取上游，避免读取阻塞导致超时/keepalive无法处理
-	events := make(chan scanEvent, 16)
-	done := make(chan struct{})
-	// Ported from W backend/internal/service/gateway_upstream_response.go:801-812 (release on dequeue :1104-1106).
 	queueBudget := newSSEQueueBudget(s.cfg)
-	sendEvent := func(ev scanEvent) bool {
-		if !queueBudget.acquire(len(ev.line), done) {
-			return false
-		}
-		select {
-		case events <- ev:
-			return true
-		case <-done:
-			queueBudget.release(len(ev.line))
-			return false
-		}
-	}
-	var lastReadAt int64
-	atomic.StoreInt64(&lastReadAt, time.Now().UnixNano())
-	go func(scanBuf *sseScannerBuf64K) {
-		defer putSSEScannerBuf64K(scanBuf)
-		defer close(events)
-		for scanner.Scan() {
-			atomic.StoreInt64(&lastReadAt, time.Now().UnixNano())
-			if !sendEvent(scanEvent{line: scanner.Text()}) {
-				return
-			}
-		}
-		if err := scanner.Err(); err != nil {
-			_ = sendEvent(scanEvent{err: err})
-		}
-	}(scanBuf)
-	defer close(done)
+	pump := startSSELinePump(scanner, scanBuf, true, queueBudget)
+	defer pump.stop()
+	events := pump.events
 
 	streamInterval := time.Duration(0)
 	if s.cfg != nil && s.cfg.Gateway.StreamDataIntervalTimeout > 0 {
@@ -1310,7 +1276,7 @@ func (s *GatewayService) handleStreamingResponse(ctx context.Context, resp *http
 			pendingEventBytes += lineBytes
 
 		case <-intervalCh:
-			lastRead := time.Unix(0, atomic.LoadInt64(&lastReadAt))
+			lastRead := time.Unix(0, pump.lastReadAt())
 			if time.Since(lastRead) < streamInterval {
 				continue
 			}

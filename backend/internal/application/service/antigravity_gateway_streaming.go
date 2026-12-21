@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
-	"sync/atomic"
 	"time"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/platform/config"
@@ -143,43 +142,10 @@ func (s *AntigravityGatewayService) handleGeminiStreamingResponse(c *gin.Context
 	usage := &ClaudeUsage{}
 	var firstTokenMs *int
 
-	type scanEvent struct {
-		line string
-		err  error
-	}
-	// 独立 goroutine 读取上游，避免读取阻塞影响超时处理
-	events := make(chan scanEvent, 16)
-	done := make(chan struct{})
-	// Ported from W backend/internal/service/antigravity_gateway_streaming.go:156-167 (release on dequeue :239-241).
 	queueBudget := newSSEQueueBudget(s.settingService.cfg)
-	sendEvent := func(ev scanEvent) bool {
-		if !queueBudget.acquire(len(ev.line), done) {
-			return false
-		}
-		select {
-		case events <- ev:
-			return true
-		case <-done:
-			queueBudget.release(len(ev.line))
-			return false
-		}
-	}
-	var lastReadAt int64
-	atomic.StoreInt64(&lastReadAt, time.Now().UnixNano())
-	go func(scanBuf *sseScannerBuf64K) {
-		defer putSSEScannerBuf64K(scanBuf)
-		defer close(events)
-		for scanner.Scan() {
-			atomic.StoreInt64(&lastReadAt, time.Now().UnixNano())
-			if !sendEvent(scanEvent{line: scanner.Text()}) {
-				return
-			}
-		}
-		if err := scanner.Err(); err != nil {
-			_ = sendEvent(scanEvent{err: err})
-		}
-	}(scanBuf)
-	defer close(done)
+	pump := startSSELinePump(scanner, scanBuf, true, queueBudget)
+	defer pump.stop()
+	events := pump.events
 
 	// 上游数据间隔超时保护（防止上游挂起长期占用连接）
 	streamInterval := time.Duration(0)
@@ -316,7 +282,7 @@ func (s *AntigravityGatewayService) handleGeminiStreamingResponse(c *gin.Context
 			cw.Fprintf("%s\n", line)
 
 		case <-intervalCh:
-			lastRead := time.Unix(0, atomic.LoadInt64(&lastReadAt))
+			lastRead := time.Unix(0, pump.lastReadAt())
 			if time.Since(lastRead) < streamInterval {
 				continue
 			}
@@ -367,45 +333,10 @@ func (s *AntigravityGatewayService) handleGeminiStreamToNonStreaming(c *gin.Cont
 	var lastWithParts map[string]any
 	var collectedParts []map[string]any // 收集所有 parts（text、thinking、functionCall、inlineData 等）
 
-	type scanEvent struct {
-		line string
-		err  error
-	}
-
-	// 独立 goroutine 读取上游，避免读取阻塞影响超时处理
-	events := make(chan scanEvent, 16)
-	done := make(chan struct{})
-	// Ported from W backend/internal/service/antigravity_gateway_streaming.go:381-392 (release on dequeue :430-432).
 	queueBudget := newSSEQueueBudget(s.settingService.cfg)
-	sendEvent := func(ev scanEvent) bool {
-		if !queueBudget.acquire(len(ev.line), done) {
-			return false
-		}
-		select {
-		case events <- ev:
-			return true
-		case <-done:
-			queueBudget.release(len(ev.line))
-			return false
-		}
-	}
-
-	var lastReadAt int64
-	atomic.StoreInt64(&lastReadAt, time.Now().UnixNano())
-	go func(scanBuf *sseScannerBuf64K) {
-		defer putSSEScannerBuf64K(scanBuf)
-		defer close(events)
-		for scanner.Scan() {
-			atomic.StoreInt64(&lastReadAt, time.Now().UnixNano())
-			if !sendEvent(scanEvent{line: scanner.Text()}) {
-				return
-			}
-		}
-		if err := scanner.Err(); err != nil {
-			_ = sendEvent(scanEvent{err: err})
-		}
-	}(scanBuf)
-	defer close(done)
+	pump := startSSELinePump(scanner, scanBuf, true, queueBudget)
+	defer pump.stop()
+	events := pump.events
 
 	// 上游数据间隔超时保护（防止上游挂起长期占用连接）
 	streamInterval := time.Duration(0)
@@ -497,7 +428,7 @@ func (s *AntigravityGatewayService) handleGeminiStreamToNonStreaming(c *gin.Cont
 			}
 
 		case <-intervalCh:
-			lastRead := time.Unix(0, atomic.LoadInt64(&lastReadAt))
+			lastRead := time.Unix(0, pump.lastReadAt())
 			if time.Since(lastRead) < streamInterval {
 				continue
 			}
@@ -850,43 +781,10 @@ func streamGeminiSSEAsClaude(c *gin.Context, resp *http.Response, startTime time
 		}
 	}
 
-	type scanEvent struct {
-		line string
-		err  error
-	}
-	// 独立 goroutine 读取上游，避免读取阻塞影响超时处理
-	events := make(chan scanEvent, 16)
-	done := make(chan struct{})
-	// Ported from W backend/internal/service/antigravity_gateway_streaming.go:1040-1051 (release on dequeue :1122-1124).
 	queueBudget := newSSEQueueBudget(cfg)
-	sendEvent := func(ev scanEvent) bool {
-		if !queueBudget.acquire(len(ev.line), done) {
-			return false
-		}
-		select {
-		case events <- ev:
-			return true
-		case <-done:
-			queueBudget.release(len(ev.line))
-			return false
-		}
-	}
-	var lastReadAt int64
-	atomic.StoreInt64(&lastReadAt, time.Now().UnixNano())
-	go func(scanBuf *sseScannerBuf64K) {
-		defer putSSEScannerBuf64K(scanBuf)
-		defer close(events)
-		for scanner.Scan() {
-			atomic.StoreInt64(&lastReadAt, time.Now().UnixNano())
-			if !sendEvent(scanEvent{line: scanner.Text()}) {
-				return
-			}
-		}
-		if err := scanner.Err(); err != nil {
-			_ = sendEvent(scanEvent{err: err})
-		}
-	}(scanBuf)
-	defer close(done)
+	pump := startSSELinePump(scanner, scanBuf, true, queueBudget)
+	defer pump.stop()
+	events := pump.events
 
 	streamInterval := time.Duration(0)
 	if cfg != nil && cfg.Gateway.StreamDataIntervalTimeout > 0 {
@@ -987,7 +885,7 @@ func streamGeminiSSEAsClaude(c *gin.Context, resp *http.Response, startTime time
 			}
 
 		case <-intervalCh:
-			lastRead := time.Unix(0, atomic.LoadInt64(&lastReadAt))
+			lastRead := time.Unix(0, pump.lastReadAt())
 			if time.Since(lastRead) < streamInterval {
 				continue
 			}

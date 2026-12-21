@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
-	"sync/atomic"
 	"time"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/apicompat"
@@ -59,7 +58,8 @@ func (s *OpenAIGatewayService) handleChatStreamingResponse(
 		observer = beginUpstreamResponseModelObservation(c)
 	}
 
-	scanner := s.newUpstreamSSEScanner(resp.Body)
+	scanner, scannerLease := s.newPooledUpstreamSSEScanner(resp.Body)
+	defer scannerLease.release()
 
 	streamInterval := time.Duration(0)
 	if s.cfg != nil && s.cfg.Gateway.StreamDataIntervalTimeout > 0 {
@@ -389,41 +389,10 @@ func (s *OpenAIGatewayService) handleChatStreamingResponse(
 	}
 
 	// With keepalive: goroutine + channel + select
-	type scanEvent struct {
-		line string
-		err  error
-	}
-	events := make(chan scanEvent, 16)
-	done := make(chan struct{})
-	var lastReadAt int64
-	atomic.StoreInt64(&lastReadAt, time.Now().UnixNano())
-	// Ported from W backend/internal/service/openai_gateway_chat_completions.go:1258-1270 (SSE queue budget).
 	queueBudget := newSSEQueueBudget(s.cfg)
-	sendEvent := func(ev scanEvent) bool {
-		if !queueBudget.acquire(len(ev.line), done) {
-			return false
-		}
-		select {
-		case events <- ev:
-			return true
-		case <-done:
-			queueBudget.release(len(ev.line))
-			return false
-		}
-	}
-	go func() {
-		defer close(events)
-		for scanner.Scan() {
-			atomic.StoreInt64(&lastReadAt, time.Now().UnixNano())
-			if !sendEvent(scanEvent{line: scanner.Text()}) {
-				return
-			}
-		}
-		if err := scanner.Err(); err != nil {
-			_ = sendEvent(scanEvent{err: err})
-		}
-	}()
-	defer close(done)
+	pump := startSSELinePump(scanner, scannerLease.take(), true, queueBudget)
+	defer pump.stop()
+	events := pump.events
 
 	var keepaliveTicker *time.Ticker
 	if keepaliveInterval > 0 {
@@ -476,7 +445,7 @@ func (s *OpenAIGatewayService) handleChatStreamingResponse(
 			}
 
 		case <-intervalCh:
-			lastRead := time.Unix(0, atomic.LoadInt64(&lastReadAt))
+			lastRead := time.Unix(0, pump.lastReadAt())
 			if time.Since(lastRead) < streamInterval {
 				continue
 			}
