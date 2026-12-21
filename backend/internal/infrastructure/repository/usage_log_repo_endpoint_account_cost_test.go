@@ -50,14 +50,12 @@ func TestEndpointAccountCostBySource(t *testing.T) {
 		upstream, err := repo.GetUpstreamEndpointStatsWithFilters(ctx, start, end, userID, 0, 1, 0, "", nil, nil, nil)
 		require.NoError(t, err)
 		check(upstream, map[string]float64{"x": 6, "y": 7, "z": 0})
-		wantActual := 5.
-		if userID == 0 {
-			wantActual = 13
-		} // L historically displays account cost on account-only endpoint reports.
+		// Account cost and user charges must stay separate even without a user filter.
 		for _, rows := range [][]EndpointStat{stats.Endpoints, inbound} {
 			for _, r := range rows {
 				if r.Endpoint == "a" {
-					require.Equal(t, wantActual, r.ActualCost)
+					require.Equal(t, 5., r.ActualCost)
+					require.Equal(t, 13., *r.AccountCost)
 					require.Equal(t, 17., r.Cost)
 				}
 			}
