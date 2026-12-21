@@ -10,6 +10,20 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestContentModerationEngineRejectsUnknownSelectionAndProfile(t *testing.T) {
+	unknown := "unknown-engine"
+	for _, input := range []UpdateContentModerationConfigInput{
+		{Engine: &unknown},
+		{EngineConfigs: map[string]UpdateContentModerationEngineInput{unknown: {}}},
+	} {
+		repo := &contentModerationTestSettingRepo{values: map[string]string{}}
+		svc := &ContentModerationService{settingRepo: repo}
+		_, err := svc.UpdateConfig(t.Context(), input)
+		require.Error(t, err)
+		require.Empty(t, repo.values)
+	}
+}
+
 func TestContentModerationLegacyConfigKeepsOpenAIEngine(t *testing.T) {
 	cfg, err := parseContentModerationConfig(`{"enabled":true,"mode":"pre_block","base_url":"https://moderation.example","model":"omni-legacy","api_key":"legacy-key","thresholds":{"sexual":0.65}}`)
 	require.NoError(t, err)

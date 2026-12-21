@@ -228,6 +228,41 @@ func TestIdempotencyCoordinator_ReplaySucceededResult(t *testing.T) {
 	require.Equal(t, uint64(1), metrics.ReplayTotal)
 }
 
+type deadlineCheckingRepo struct {
+	*inMemoryIdempotencyRepo
+	t *testing.T
+}
+
+func (r *deadlineCheckingRepo) MarkSucceeded(ctx context.Context, id int64, status int, body string, expires time.Time) error {
+	require.NoError(r.t, ctx.Err())
+	_, bounded := ctx.Deadline()
+	require.True(r.t, bounded)
+	return r.inMemoryIdempotencyRepo.MarkSucceeded(ctx, id, status, body, expires)
+}
+
+func TestIdempotencyCoordinator_ReplaysPartialResultAfterExecutionDeadline(t *testing.T) {
+	repo := &deadlineCheckingRepo{inMemoryIdempotencyRepo: newInMemoryIdempotencyRepo(), t: t}
+	coordinator := NewIdempotencyCoordinator(repo, DefaultIdempotencyConfig())
+	opts := IdempotencyExecuteOptions{
+		Scope: "test.partial", Method: "POST", Route: "/batch", ActorScope: "admin:1",
+		IdempotencyKey: "partial", RequireKey: true, ExecutionTimeout: 25 * time.Millisecond,
+	}
+	first, err := coordinator.Execute(t.Context(), opts, func(ctx context.Context) (any, error) {
+		<-ctx.Done()
+		require.ErrorIs(t, ctx.Err(), context.DeadlineExceeded)
+		return map[string]any{"partial": true}, nil
+	})
+	require.NoError(t, err)
+	require.False(t, first.Replayed)
+	replay, err := coordinator.Execute(t.Context(), opts, func(context.Context) (any, error) {
+		t.Fatal("previously committed work must not run twice")
+		return nil, nil
+	})
+	require.NoError(t, err)
+	require.True(t, replay.Replayed)
+	require.Equal(t, first.Data, replay.Data)
+}
+
 func TestIdempotencyCoordinator_ReclaimExpiredSucceededRecord(t *testing.T) {
 	resetIdempotencyMetricsForTest()
 	repo := newInMemoryIdempotencyRepo()

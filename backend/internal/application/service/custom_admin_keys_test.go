@@ -229,6 +229,51 @@ func TestScopedAdminKeyMappedCIDRAuthentication(t *testing.T) {
 	}
 }
 
+func TestScopedAdminKeyFullAccessPreservesResourcePolicyAndIPRules(t *testing.T) {
+	ctx := t.Context()
+	repo := &scopedKeyMemoryRepo{}
+	settings := &SettingService{scopedAdminKeyRepo: repo}
+	in := ScopedAdminKeyInput{
+		Name: "policy", Enabled: true, AllowedIPs: []string{"198.51.100.5/24"},
+		Policy: adminaccess.Policy{FullAccess: true, Rules: []adminaccess.Rule{{
+			Permissions: []string{"accounts.read"}, GroupIDs: []int64{7, 3, 7},
+			AccountTypes: []string{"oauth"}, Platforms: []string{"openai"},
+		}}},
+	}
+	_, _, err := settings.CreateScopedAdminKey(ctx, in, 1)
+	require.Error(t, err)
+	require.Nil(t, repo.item)
+	in.Policy.FullAccess = false
+	secret, item, err := settings.CreateScopedAdminKey(ctx, in, 1)
+	require.NoError(t, err)
+	require.Equal(t, []int64{7, 3, 7}, in.Policy.Rules[0].GroupIDs)
+	require.Equal(t, []int64{3, 7}, item.Policy.Rules[0].GroupIDs)
+	in.Policy.FullAccess = true
+	_, err = settings.UpdateScopedAdminKey(ctx, item.ID, in)
+	require.Error(t, err)
+	in.ConfirmFullAccess = true
+	saved, err := settings.UpdateScopedAdminKey(ctx, item.ID, in)
+	require.NoError(t, err)
+	require.False(t, saved.ConfirmFullAccess)
+	in.ConfirmFullAccess = false
+	in.Name = "renamed"
+	_, err = settings.UpdateScopedAdminKey(ctx, item.ID, in)
+	require.NoError(t, err)
+	authenticated, err := settings.AuthenticateScopedAdminKey(ctx, secret, "198.51.100.7")
+	require.NoError(t, err)
+	require.True(t, authenticated.Policy.FullAccess)
+	require.Equal(t, []string{"198.51.100.0/24"}, authenticated.AllowedIPs)
+	_, err = settings.AuthenticateScopedAdminKey(ctx, secret, "203.0.113.8")
+	require.ErrorIs(t, err, ErrScopedAdminKeyInvalid)
+	in.Policy.FullAccess = false
+	_, err = settings.UpdateScopedAdminKey(ctx, item.ID, in)
+	require.NoError(t, err)
+	authenticated, err = settings.AuthenticateScopedAdminKey(ctx, secret, "198.51.100.7")
+	require.NoError(t, err)
+	require.False(t, authenticated.Policy.FullAccess)
+	require.Equal(t, []int64{3, 7}, authenticated.Policy.Rules[0].GroupIDs)
+}
+
 func TestScopedAdminKeyLegacyBlankRuleAndRejectedUpdates(t *testing.T) {
 	ctx := t.Context()
 	repo := &scopedKeyMemoryRepo{}

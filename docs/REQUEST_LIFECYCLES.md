@@ -873,6 +873,6 @@ DeepSeek 默认价格的峰谷切换由分组字段 `deepseek_peak_pricing_enabl
 
 管理员通过 `/admin/affiliates/settings` 单独更新返佣规则。通用设置页只提交返佣总开关，避免保存其他设置时覆盖已调整的规则。返佣看板按请求时区聚合邀请和账本数据。账户状态汇总沿用列表的非状态筛选，受限密钥的分组、平台与账号类型必须在同一条授权规则内匹配。
 
-`cyber_policy_user_allowlist` 中的用户仍会留下审计记录。风险控制和网络安全策略的仅记录事件分别标记为 `risk_control_log_only` 和 `cyber_log_only`，不用于本地封禁。上游自身拒绝仍然有效。
+`cyber_policy_user_allowlist` 按平台用户 ID 配置，默认为空。可信用户命中内容审核、关键词、哈希或网络安全策略时仍会留下审计记录，分别标记为 `risk_control_log_only` 和 `cyber_log_only`。这些事件不触发本地拦截、会话屏蔽读写、哈希写入、自动封禁计数或通知邮件。上游自身的拒绝和用量计费仍然有效。
 
 Codex OAuth 的 Messages 桥接仅在模型声明支持搜索时启用原生 ToolSearch。强制指定搜索或延迟工具的请求保留函数映射。WS 排队时客户端断开会取消准入等待，已进入转发的用量排空沿用独立生命周期。
