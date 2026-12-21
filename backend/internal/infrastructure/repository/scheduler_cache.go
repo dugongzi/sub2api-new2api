@@ -441,7 +441,10 @@ func (c *schedulerCache) GetSnapshotValues(ctx context.Context, bucket service.S
 		if v.Err != nil || v.Val == nil {
 			return nil, false, v.Err
 		}
-		data := v.Val.(schedulerSnapshotPayload)
+		data, ok := v.Val.(schedulerSnapshotPayload)
+		if !ok {
+			return nil, false, fmt.Errorf("invalid shared scheduler result")
+		}
 		return c.decodeSchedulerValues(data.ids, data.values, data.lastUsed)
 	}
 }

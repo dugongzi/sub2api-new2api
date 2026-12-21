@@ -319,7 +319,10 @@ func (s *SchedulerSnapshotService) listSchedulableAccounts(ctx context.Context, 
 		if result.Err != nil {
 			return nil, useMixed, result.Err
 		}
-		accounts := result.Val.([]Account)
+		accounts, ok := result.Val.([]Account)
+		if !ok {
+			return nil, useMixed, fmt.Errorf("invalid shared scheduler result")
+		}
 		if result.Shared {
 			accounts = slices.Clone(accounts)
 		}
