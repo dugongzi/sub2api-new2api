@@ -6,7 +6,9 @@ import (
 	"errors"
 	"fmt"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/domain"
+	"golang.org/x/sync/singleflight"
 	"log/slog"
+	"slices"
 	"sort"
 	"strconv"
 	"sync"
@@ -136,6 +138,7 @@ type schedulerActiveGroupIDLister interface {
 }
 
 type SchedulerSnapshotService struct {
+	fallbackLoads                singleflight.Group
 	cache                        SchedulerCache
 	outboxRepo                   SchedulerOutboxRepository
 	accountRepo                  AccountRepository
@@ -279,22 +282,85 @@ func (s *SchedulerSnapshotService) listSchedulableAccounts(ctx context.Context, 
 		return accounts, useMixed, err
 	}
 
-	var writeToken SchedulerBucketWriteToken
-	canPublish := false
-
 	if s.cache != nil {
-		cached, hit, err := s.cache.GetSnapshot(ctx, bucket)
+		cached, hit, err := readSchedulingSnapshot(ctx, s.cache, bucket)
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return nil, useMixed, ctxErr
 		}
 		if err != nil {
 			logger.LegacyPrintf("service.scheduler_snapshot", "[Scheduler] cache read failed: bucket=%s err=%v", bucket.String(), err)
 		} else if hit {
-			return derefSchedulableAccounts(cached), useMixed, nil
+			return cached, useMixed, nil
 		}
+	}
+	// Only ordinary bucket misses share work. Image and v2 reads have separate pools.
+	results := s.fallbackLoads.DoChan(bucket.String(), func() (value any, err error) {
+		defer func() {
+			if cause := recover(); cause != nil {
+				slog.Error("scheduler fallback panic", "bucket", bucket.String(), "panic", cause)
+				value, err = nil, fmt.Errorf("scheduler fallback failed for %s", bucket.String())
+			}
+		}()
+		timeout := 30 * time.Second
+		if s.cfg != nil && s.cfg.Gateway.Scheduling.DbFallbackTimeoutSeconds > 0 {
+			timeout = time.Duration(s.cfg.Gateway.Scheduling.DbFallbackTimeoutSeconds) * time.Second
+		}
+		shared, cancel := context.WithTimeout(context.WithoutCancel(ctx), timeout)
+		defer cancel()
+		return s.loadAndPublishFallback(shared, bucket, useMixed)
+	})
+	select {
+	case <-ctx.Done():
+		return nil, useMixed, ctx.Err()
+	case result := <-results:
+		if err := ctx.Err(); err != nil {
+			return nil, useMixed, err
+		}
+		if result.Err != nil {
+			return nil, useMixed, result.Err
+		}
+		accounts := result.Val.([]Account)
+		if result.Shared {
+			accounts = slices.Clone(accounts)
+		}
+		return accounts, useMixed, nil
+	}
+}
+
+// A values reader returns a request-owned slice, so eligibility can be
+// rechecked on every cache hit without allocating a second account array.
+func readSchedulingSnapshot(ctx context.Context, cache SchedulerCache, bucket SchedulerBucket) ([]Account, bool, error) {
+	if reader, ok := cache.(interface {
+		GetSnapshotValues(context.Context, SchedulerBucket) ([]Account, bool, error)
+	}); ok {
+		accounts, hit, err := reader.GetSnapshotValues(ctx, bucket)
+		if err != nil || !hit {
+			return nil, false, err
+		}
+		eligible := accounts[:0]
+		for i := range accounts {
+			if accounts[i].IsSchedulable() {
+				eligible = append(eligible, accounts[i])
+			}
+		}
+		clear(accounts[len(eligible):])
+		return eligible, true, nil
+	}
+	accounts, hit, err := cache.GetSnapshot(ctx, bucket)
+	if err != nil || !hit {
+		return nil, false, err
+	}
+	return derefSchedulableAccounts(accounts), true, nil
+}
+
+func (s *SchedulerSnapshotService) loadAndPublishFallback(ctx context.Context, bucket SchedulerBucket, useMixed bool) ([]Account, error) {
+	var writeToken SchedulerBucketWriteToken
+	canPublish := false
+
+	if s.cache != nil {
 		token, err := s.cache.CaptureBucketWriteToken(ctx, bucket)
 		if ctxErr := ctx.Err(); ctxErr != nil {
-			return nil, useMixed, ctxErr
+			return nil, ctxErr
 		}
 		if err != nil {
 			if errors.Is(err, ErrSchedulerBucketRetired) || errors.Is(err, ErrSchedulerBucketWriteFenced) {
@@ -309,7 +375,7 @@ func (s *SchedulerSnapshotService) listSchedulableAccounts(ctx context.Context, 
 	}
 
 	if err := s.guardFallback(ctx); err != nil {
-		return nil, useMixed, err
+		return nil, err
 	}
 
 	fallbackCtx, cancel := s.withFallbackTimeout(ctx)
@@ -317,10 +383,10 @@ func (s *SchedulerSnapshotService) listSchedulableAccounts(ctx context.Context, 
 
 	accounts, err := s.loadAccountsFromDB(fallbackCtx, bucket, useMixed)
 	if err != nil {
-		return nil, useMixed, err
+		return nil, err
 	}
 	if ctxErr := ctx.Err(); ctxErr != nil {
-		return nil, useMixed, ctxErr
+		return nil, ctxErr
 	}
 
 	if s.cache != nil && canPublish {
@@ -339,7 +405,7 @@ func (s *SchedulerSnapshotService) listSchedulableAccounts(ctx context.Context, 
 			eligible = append(eligible, accounts[i])
 		}
 	}
-	return eligible, useMixed, nil
+	return eligible, nil
 }
 
 func (s *SchedulerSnapshotService) SchedulerEngineState(ctx context.Context) SchedulerEngineState {

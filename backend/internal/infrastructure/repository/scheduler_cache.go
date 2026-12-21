@@ -14,6 +14,7 @@ import (
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
 	"github.com/redis/go-redis/v9"
+	"golang.org/x/sync/singleflight"
 )
 
 const (
@@ -353,6 +354,7 @@ return 1
 )
 
 type schedulerCache struct {
+	snapshotReads  singleflight.Group
 	rdb            *redis.Client
 	mgetChunkSize  int
 	writeChunkSize int
@@ -379,6 +381,27 @@ func newSchedulerCacheWithChunkSizes(rdb *redis.Client, mgetChunkSize, writeChun
 }
 
 func (c *schedulerCache) GetSnapshot(ctx context.Context, bucket service.SchedulerBucket) ([]*service.Account, bool, error) {
+	accounts, hit, err := c.GetSnapshotValues(ctx, bucket)
+	if err != nil || !hit {
+		return nil, false, err
+	}
+	return schedulerAccountPointers(accounts), true, nil
+}
+
+func schedulerAccountPointers(accounts []service.Account) []*service.Account {
+	out := make([]*service.Account, len(accounts))
+	for i := range accounts {
+		out[i] = &accounts[i]
+	}
+	return out
+}
+
+type schedulerSnapshotPayload struct {
+	ids              []string
+	values, lastUsed []any
+}
+
+func (c *schedulerCache) GetSnapshotValues(ctx context.Context, bucket service.SchedulerBucket) ([]service.Account, bool, error) {
 	state, err := c.rdb.MGet(ctx,
 		schedulerBucketKey(schedulerReadyPrefix, bucket),
 		schedulerBucketKey(schedulerActivePrefix, bucket),
@@ -393,25 +416,34 @@ func (c *schedulerCache) GetSnapshot(ctx context.Context, bucket service.Schedul
 	}
 
 	snapshotKey := schedulerSnapshotKey(bucket, activeVal)
-	ids, err := c.rdb.ZRange(ctx, snapshotKey, 0, -1).Result()
-	if err != nil {
-		return nil, false, err
+	// Share only immutable Redis payloads for the exact active version.
+	// Decoding stays request-local to isolate mutable account metadata.
+	result := c.snapshotReads.DoChan(snapshotKey, func() (any, error) {
+		readCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
+		defer cancel()
+		ids, err := c.rdb.ZRange(readCtx, snapshotKey, 0, -1).Result()
+		if err != nil || len(ids) == 0 {
+			return nil, err
+		}
+		values, lastUsed, err := c.mgetMetaAndLastUsed(readCtx, ids)
+		if err != nil {
+			return nil, err
+		}
+		return schedulerSnapshotPayload{ids, values, lastUsed}, nil
+	})
+	select {
+	case <-ctx.Done():
+		return nil, false, ctx.Err()
+	case v := <-result:
+		if err := ctx.Err(); err != nil {
+			return nil, false, err
+		}
+		if v.Err != nil || v.Val == nil {
+			return nil, false, v.Err
+		}
+		data := v.Val.(schedulerSnapshotPayload)
+		return c.decodeSchedulerValues(data.ids, data.values, data.lastUsed)
 	}
-	if len(ids) == 0 {
-		// 空快照视为缓存未命中，触发数据库回退查询
-		// 这解决了新分组创建后立即绑定账号时的竞态条件问题
-		return nil, false, nil
-	}
-
-	values, lastUsedValues, err := c.mgetMetaAndLastUsed(ctx, ids)
-	if err != nil {
-		return nil, false, err
-	}
-	accounts, ok, err := c.decodeSchedulerAccounts(ids, values, lastUsedValues)
-	if err != nil || !ok {
-		return nil, false, err
-	}
-	return accounts, true, nil
 }
 
 // mgetMetaAndLastUsed reads metadata and last_used values for ids in one
@@ -455,6 +487,14 @@ func (c *schedulerCache) mgetMetaAndLastUsed(ctx context.Context, ids []string) 
 // accounts. A missing payload makes the read incomplete (ok=false) so callers
 // rebuild instead of silently skipping an account.
 func (c *schedulerCache) decodeSchedulerAccounts(ids []string, values, lastUsedValues []any) ([]*service.Account, bool, error) {
+	decoded, ok, err := c.decodeSchedulerValues(ids, values, lastUsedValues)
+	if err != nil || !ok {
+		return nil, false, err
+	}
+	return schedulerAccountPointers(decoded), true, nil
+}
+
+func (c *schedulerCache) decodeSchedulerValues(ids []string, values, lastUsedValues []any) ([]service.Account, bool, error) {
 	payloads := make([]string, len(values))
 	accountIDs := make([]int64, len(values))
 	for i, value := range values {
@@ -475,7 +515,6 @@ func (c *schedulerCache) decodeSchedulerAccounts(ids []string, values, lastUsedV
 	if err := c.decodeMemo.decodeInto(decoded, payloads, accountIDs); err != nil {
 		return nil, false, err
 	}
-	accounts := make([]*service.Account, len(decoded))
 	for i := range decoded {
 		if decoded[i].ID != accountIDs[i] {
 			return nil, false, nil
@@ -483,9 +522,8 @@ func (c *schedulerCache) decodeSchedulerAccounts(ids []string, values, lastUsedV
 		if err := applySchedulerLastUsed(&decoded[i], lastUsedValues[i]); err != nil {
 			return nil, false, err
 		}
-		accounts[i] = &decoded[i]
 	}
-	return accounts, true, nil
+	return decoded, true, nil
 }
 
 func (c *schedulerCache) CaptureBucketWriteToken(ctx context.Context, bucket service.SchedulerBucket) (service.SchedulerBucketWriteToken, error) {
