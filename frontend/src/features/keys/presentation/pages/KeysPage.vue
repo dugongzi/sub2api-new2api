@@ -407,6 +407,7 @@ const loading = ref(false)
 const submitting = ref(false)
 const now = ref(new Date())
 let resetTimer: ReturnType<typeof setInterval> | null = null
+let ccSwitchTimer: ReturnType<typeof setTimeout> | undefined
 let usageRefreshTimer: ReturnType<typeof setTimeout> | null = null
 let usageRefreshAbortController: AbortController | null = null
 let lastFullUsageRefreshAt = 0
@@ -1375,7 +1376,8 @@ const executeCcsImport = (row: ApiKey, clientType: CcSwitchClientType) => {
     window.open(deeplink, '_self')
 
     // Check if the protocol handler worked by detecting if we're still focused
-    setTimeout(() => {
+    clearTimeout(ccSwitchTimer)
+    ccSwitchTimer = setTimeout(() => {
       if (document.hasFocus()) {
         // Still focused means the protocol handler likely failed
         appStore.showError(t('keys.ccSwitchNotInstalled'))
@@ -1487,6 +1489,7 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  clearTimeout(ccSwitchTimer)
   document.removeEventListener('click', closeColumnDropdown)
   document.removeEventListener('visibilitychange', handleUsageVisibilityChange)
   stopUsageRefresh()
