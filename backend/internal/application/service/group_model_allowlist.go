@@ -108,10 +108,17 @@ func (a GroupModelAllowlist) Allows(model string) bool {
 		if entry == "" {
 			continue
 		}
-		for _, candidate := range candidates {
-			if groupAllowlistPatternMatches(entry, candidate) {
-				return true
-			}
+		if groupAllowlistMatchesCandidate(entry, candidates) {
+			return true
+		}
+	}
+	return false
+}
+
+func groupAllowlistMatchesCandidate(entry string, candidates []string) bool {
+	for _, candidate := range candidates {
+		if groupAllowlistPatternMatches(entry, candidate) {
+			return true
 		}
 	}
 	return false
@@ -190,6 +197,8 @@ func (a GroupModelAllowlist) FilterForListing(source []string) []string {
 		return nil
 	}
 
+	// Normalize each source at most once, even for multiple wildcard rules.
+	var normalized [][]string
 	seen := make(map[string]struct{}, len(a.Models)+len(patterns))
 	filtered := make([]string, 0, len(patterns))
 	add := func(model string) {
@@ -207,8 +216,14 @@ func (a GroupModelAllowlist) FilterForListing(source []string) []string {
 			continue
 		}
 		if strings.Contains(entry, "*") {
-			for _, pattern := range patterns {
-				if groupAllowlistPatternMatches(entry, pattern) {
+			if normalized == nil {
+				normalized = make([][]string, len(patterns))
+				for i, pattern := range patterns {
+					normalized[i] = groupModelAllowlistCandidates(pattern)
+				}
+			}
+			for i, pattern := range patterns {
+				if groupAllowlistMatchesCandidate(entry, normalized[i]) {
 					add(pattern)
 				} else if strings.HasSuffix(pattern, "*") &&
 					!strings.Contains(strings.TrimSuffix(pattern, "*"), "*") &&

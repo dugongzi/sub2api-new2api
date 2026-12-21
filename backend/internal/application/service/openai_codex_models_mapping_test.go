@@ -91,3 +91,19 @@ func TestCodexSearchToolBridgeAliasesAndCache(t *testing.T) {
 	require.NoError(t, err)
 	require.NotContains(t, string(native), `"supports_search_tool":true`)
 }
+
+func TestAdjustAPIKeyCodexManifestSkipsSearchToolForImageModels(t *testing.T) {
+	account := &Account{Platform: PlatformOpenAI, Type: AccountTypeAPIKey, Extra: map[string]any{
+		"openai_responses_supported": false,
+		"openai_force_image_api":     true,
+	}}
+	out, err := adjustAPIKeyCodexModelsManifest([]byte(`{"models":[{"slug":"gpt-image-1"},{"slug":"gpt-5.4"}]}`), account)
+	require.NoError(t, err)
+	var envelope struct {
+		Models []map[string]json.RawMessage `json:"models"`
+	}
+	require.NoError(t, json.Unmarshal(out, &envelope))
+	_, imageAdvertised := envelope.Models[0]["supports_search_tool"]
+	require.False(t, imageAdvertised)
+	require.Equal(t, "true", string(envelope.Models[1]["supports_search_tool"]))
+}

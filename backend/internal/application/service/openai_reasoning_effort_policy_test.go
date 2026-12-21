@@ -443,3 +443,20 @@ func TestForwardedReasoningEffortFromConfigurationUpdates(t *testing.T) {
 		})
 	}
 }
+
+func TestReasoningEffortPolicyCapsAnthropicOutputConfigEffort(t *testing.T) {
+	body := []byte(`{"model":"claude-fable-5-1","output_config":{"effort":"max"}}`)
+	got, changed, err := ApplyOpenAIReasoningEffortPolicy(body, "high", nil, "")
+	require.NoError(t, err)
+	require.True(t, changed)
+	require.Equal(t, "high", gjson.GetBytes(got, "output_config.effort").String())
+
+	_, _, err = ApplyOpenAIReasoningEffortPolicy(body, "high", nil, ReasoningEffortOverLimitDeny)
+	require.Error(t, err)
+
+	untouched := []byte(`{"model":"claude-fable-5-1","thinking":{"type":"enabled","budget_tokens":2048}}`)
+	got, changed, err = ApplyOpenAIReasoningEffortPolicy(untouched, "low", nil, "")
+	require.NoError(t, err)
+	require.False(t, changed)
+	require.Equal(t, untouched, got)
+}

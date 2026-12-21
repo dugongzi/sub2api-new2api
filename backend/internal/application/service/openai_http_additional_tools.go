@@ -32,6 +32,25 @@ func normalizeCodexAdditionalToolsID(id string) string {
 	return "at_" + compactUUID
 }
 
+func codexAdditionalToolsIDMappings(input []any) map[string]string {
+	var mappings map[string]string
+	for _, rawItem := range input {
+		item, ok := rawItem.(map[string]any)
+		if !ok || item["type"] != "additional_tools" {
+			continue
+		}
+		if id, ok := item["id"].(string); ok {
+			if normalizedID := normalizeCodexAdditionalToolsID(id); normalizedID != id {
+				if mappings == nil {
+					mappings = make(map[string]string)
+				}
+				mappings[id] = normalizedID
+			}
+		}
+	}
+	return mappings
+}
+
 func normalizeCodexAdditionalToolsIDsBody(body []byte) ([]byte, bool, error) {
 	input := parseRawJSONView(body).Get("input")
 	if !input.IsArray() {

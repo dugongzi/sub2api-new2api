@@ -5,6 +5,8 @@ package service
 import (
 	"strings"
 	"testing"
+
+	"github.com/stretchr/testify/require"
 )
 
 func TestNormalizeGroupModelAllowlist(t *testing.T) {
@@ -306,4 +308,35 @@ func TestGroupModelAllowlistFilterForListing(t *testing.T) {
 			t.Fatalf("expected empty output for enabled empty config, got %#v", got)
 		}
 	})
+}
+
+func TestGroupModelAllowlistAllowsWildcardsAtAnyPosition(t *testing.T) {
+	allowlist := GroupModelAllowlist{Enabled: true, Models: []string{"gpt-*-codex-*", "*sonnet*", "gemini-?.*-pro"}}
+	for _, model := range []string{"gpt-5-codex-high", "CLAUDE-SONNET-4.5", "models/claude-sonnet-4.5"} {
+		require.True(t, allowlist.Allows(model), model)
+	}
+	for _, model := range []string{"xgpt-5-codex-high", "gpt-5-codex", "gemini-2.5-pro"} {
+		require.False(t, allowlist.Allows(model), model)
+	}
+	require.True(t, groupAllowlistPatternMatches("a*a", "aa"))
+	require.False(t, groupAllowlistPatternMatches("ab*ba", "aba"))
+	require.True(t, groupAllowlistPatternMatches("*", ""))
+}
+
+func TestGroupModelAllowlistFilterForListingWildcardIntersections(t *testing.T) {
+	source := []string{"gpt-5.5-codex", "gpt-5-mini", "claude-sonnet-4.5"}
+	allowlist := GroupModelAllowlist{Enabled: true, Models: []string{"gpt-*-codex", "*sonnet*"}}
+	require.Equal(t, []string{"gpt-5.5-codex", "claude-sonnet-4.5"}, allowlist.FilterForListing(source))
+
+	aliased := GroupModelAllowlist{Enabled: true, Models: []string{"gpt-*-codex"}}
+	require.True(t, aliased.Allows("gpt-5.3-codex-high"))
+	require.Equal(t, []string{"gpt-5.3-codex-high"}, aliased.FilterForListing([]string{"gpt-5.3-codex-high"}))
+
+	interior := GroupModelAllowlist{Enabled: true, Models: []string{"gpt-*-codex"}}
+	require.Equal(t, []string{"gpt-*-codex"}, interior.FilterForListing([]string{"gpt-*"}))
+	for _, unsafe := range [][]string{{"gpt-5*"}, {"*-codex"}} {
+		require.Empty(t, interior.FilterForListing(unsafe), unsafe)
+	}
+	leading := GroupModelAllowlist{Enabled: true, Models: []string{"*codex"}}
+	require.Empty(t, leading.FilterForListing([]string{"gpt-*"}))
 }

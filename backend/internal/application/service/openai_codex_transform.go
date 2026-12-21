@@ -96,6 +96,7 @@ type codexTransformResult struct {
 }
 
 type codexOAuthTransformOptions struct {
+	KeepAdditionalToolsIDs              bool
 	IsCodexCLI                          bool
 	IsCompact                           bool
 	SkipDefaultInstructions             bool
@@ -351,8 +352,9 @@ func applyCodexOAuthTransformWithOptions(reqBody map[string]any, opts codexOAuth
 			result.Modified = true
 		}
 		input = filterCodexInputWithOptions(input, codexInputFilterOptions{
-			PreserveReferences: needsToolContinuation,
-			PreserveCallIDs:    opts.PreserveToolCallIDs,
+			PreserveReferences:     needsToolContinuation,
+			PreserveCallIDs:        opts.PreserveToolCallIDs,
+			KeepAdditionalToolsIDs: opts.KeepAdditionalToolsIDs,
 		})
 		reqBody["input"] = input
 		result.Modified = true
@@ -361,8 +363,9 @@ func applyCodexOAuthTransformWithOptions(reqBody map[string]any, opts codexOAuth
 		// ChatGPT internal endpoint requires a list. Normalize the shape and
 		// reuse the same ID/context policy as array input.
 		reqBody["input"] = filterCodexInputWithOptions([]any{inputItem}, codexInputFilterOptions{
-			PreserveReferences: needsToolContinuation,
-			PreserveCallIDs:    opts.PreserveToolCallIDs,
+			PreserveReferences:     needsToolContinuation,
+			PreserveCallIDs:        opts.PreserveToolCallIDs,
+			KeepAdditionalToolsIDs: opts.KeepAdditionalToolsIDs,
 		})
 		result.Modified = true
 	} else if inputStr, ok := reqBody["input"].(string); ok {
@@ -1561,8 +1564,9 @@ func isInstructionsEmpty(reqBody map[string]any) bool {
 }
 
 type codexInputFilterOptions struct {
-	PreserveReferences bool
-	PreserveCallIDs    bool
+	KeepAdditionalToolsIDs bool
+	PreserveReferences     bool
+	PreserveCallIDs        bool
 }
 
 // filterCodexInput 按需过滤 item_reference 与 id。
@@ -1615,6 +1619,11 @@ func codexReferenceIDs(input []any, preserveCallIDs bool) (map[string]string, ma
 
 func filterCodexInputWithOptions(input []any, opts codexInputFilterOptions) []any {
 	filtered := make([]any, 0, len(input))
+	// HTTP needs compact declaration IDs, but WS must retain prewarm IDs.
+	var additionalToolsIDs map[string]string
+	if !opts.KeepAdditionalToolsIDs {
+		additionalToolsIDs = codexAdditionalToolsIDMappings(input)
+	}
 	var referenceIDMappings map[string]string
 	var inputItemIDs map[string]struct{}
 	if opts.PreserveReferences {
@@ -1695,6 +1704,8 @@ func filterCodexInputWithOptions(input []any, opts codexInputFilterOptions) []an
 				_, existing := inputItemIDs[trimmedID]
 				mapped, sameTurn := referenceIDMappings[trimmedID]
 				switch {
+				case additionalToolsIDs[id] != "":
+					newItem["id"] = additionalToolsIDs[id]
 				case existing || (!strings.HasPrefix(trimmedID, "call_") && len(id) <= openAIResponsesIDMaxLength):
 					// A resolvable item ID takes precedence over a call with the same ID.
 				case mapped != "":
@@ -1767,7 +1778,12 @@ func filterCodexInputWithOptions(input []any, opts codexInputFilterOptions) []an
 			}
 		}
 
-		if !opts.PreserveReferences {
+		if typ == "additional_tools" {
+			if id, ok := m["id"].(string); ok && additionalToolsIDs[id] != "" {
+				ensureCopy()
+				newItem["id"] = additionalToolsIDs[id]
+			}
+		} else if !opts.PreserveReferences {
 			ensureCopy()
 			delete(newItem, "id")
 		} else if id, exists := m["id"]; exists {
