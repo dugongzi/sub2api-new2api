@@ -76,6 +76,7 @@ Lenovo 归因与证明的独立网关开关、持久化和验证边界见 [OAuth
 | 能力 | 功能文档 | 实现入口 |
 | --- | --- | --- |
 | Anthropic、OpenAI、Gemini 等协议、SSE 和 WebSocket | [关键请求链路](REQUEST_LIFECYCLES.md) | [gateway 路由](../backend/internal/transport/http/server/routes/gateway.go) |
+| Gemini 显式上下文缓存 | [绑定、续期与预付](REQUEST_LIFECYCLES.md#gemini-显式上下文缓存) | [缓存服务](../backend/internal/application/service/gemini_cached_content.go)、[缓存接口](../backend/internal/transport/http/handler/gemini_cached_contents_handler.go) |
 | 调度、账号选择、多分组与失败切换 | [代码地图](CODE_MAP.md)、[候选索引](SCHEDULER_CANDIDATE_INDEX_OPTIMIZATION_CN.md)、[CPA 号池](CPA_POOL_DYNAMIC_LOAD_BALANCING_CN.md) | [application service](../backend/internal/application/service/README.md) |
 | 用量结算与余额、订阅投影 | [关键请求链路](REQUEST_LIFECYCLES.md)、[支付集成](ADMIN_PAYMENT_INTEGRATION_API.md) | [repository](../backend/internal/infrastructure/repository/README.md) |
 | 异步图片提交、查询与内容 | [异步图片 API](ASYNC_IMAGE_TASKS.md) | [Images handler](../backend/internal/transport/http/handler/) |

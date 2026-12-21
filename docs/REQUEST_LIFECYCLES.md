@@ -51,7 +51,7 @@ sequenceDiagram
 
 流式事件可能在最终用量结算前已经发送给客户端；这也是结算必须可恢复、幂等且不能依赖客户端连接继续存活的原因。
 
-OpenAI 文本 Responses 流式请求在本地校验和安全检查通过后、并发准入和选号之前启动下游 SSE 注释心跳，原生与透传 Forward 的令牌读取/刷新也复用同一个心跳器，避免等待上游 HTTP 请求发出前，下游 Sub2API/New API 已因收不到响应头超时。首拍仍遵循管理员的 `stream_keepalive_interval_seconds`（默认 10 秒，0 为关闭）；快速错误保留原 HTTP 状态，首拍之后的错误使用 `response.failed` 终止事件。心跳不算语义输出，不阻止安全换号；非流式和图片请求保留各自的响应方式。下游先断开时，本站通常只观察到客户端取消，后台启用 `IgnoreContextCanceled` 时会过滤这类记录，不能据此排除下游等待超时。
+OpenAI 文本 Responses 流式请求在本地校验和安全检查通过后、并发准入和选号之前启动下游 SSE 注释心跳，原生与透传 Forward 的令牌读取/刷新也复用同一个心跳器，避免等待上游 HTTP 请求发出前，下游 Sub2API/New API 已因收不到响应头超时。心跳遵循管理员的 `stream_keepalive_interval_seconds`（默认 10 秒，0 为关闭）。启用时，容量重试允许提前发送首拍。首拍前的快速错误保留原 HTTP 状态，首拍之后的错误使用 `response.failed` 终止事件。心跳不算语义输出，不阻止安全换号；非流式和图片请求保留各自的响应方式。下游先断开时，本站通常只观察到客户端取消，后台启用 `IgnoreContextCanceled` 时会过滤这类记录，不能据此排除下游等待超时。
 
 上游用量中的 reasoning token 作为输出 token 的子集记录在 `usage_logs.reasoning_tokens`：OpenAI Responses/Chat Completions（HTTP、SSE 和 WebSocket）读取对应的 `*_tokens_details.reasoning_tokens`，Gemini 兼容链路读取 `usageMetadata.thoughtsTokenCount`。未报告计数及历史数据保持 NULL，明确返回 0 则保存 0。该字段不加入计费总量，只由管理员 DTO 返回，并在管理端请求明细、详情和导出中独立展示；用户 DTO 和用户 audience 不展示。
 
@@ -93,6 +93,16 @@ OpenAI OAuth 历史重放会移除 `type=reasoning` 条目中的非空 `content`
 HTTP 200 中的 Responses 通用失败支持嵌套、扁平、named/bare SSE 以及有界 JSON 错误信封。错误在输出前分类，只有原始/最终请求均可安全重放、尚无语义输出且未报告用量时，才在同账号上等待 250 ms 后重试一次；之后仍失败则由既有调度处理。输出后的真实 EOF/读取错误保留已发送和缓冲的正文，补齐帧边界并以明确分类的 `response.failed` 终止，不继续重放。当前逻辑请求已经协商的压缩编码保留到重试结束，新请求仍默认 zstd。实现、边界与 Docker 证据见 [HTTP 200 流内失败与断流恢复](../diagnostics/http200-stream-20261113/README.md)。
 
 [媒体工坊对话附件](CUSTOM_MODELS_AND_MEDIA.md#对话附件)由浏览器整理为 `/v1/chat/completions` 用户消息。正文使用 `text`，图片使用 `image_url`，PDF 原件使用 `file`。工坊请求携带托管 Cookie 和会话标记，复用网关鉴权、调度和计费链路。
+
+## Gemini 显式上下文缓存
+
+`/v1beta/cachedContents` 支持 POST 创建和 GET 列表。在路径后追加网关返回的缓存 ID，可用 GET 读取、PATCH 更新有效期、DELETE 删除。创建可选官方 AI Studio API Key、显式声明 `explicit_cache_upstream` 的第三方网关账号或使用服务账号 JSON 的 Vertex 账号。Vertex API Key 不参与缓存创建。
+
+本地默认启用 `gateway.gemini_cached_content.enabled` 和 `gateway.gemini_cached_content.storage_billing_enabled`。每个 API Key 的未过期缓存数量由 `gateway.gemini_cached_content.max_active_per_api_key` 控制，默认 0 表示不限。全局有效期上限使用 `gateway.gemini_cached_content_max_ttl_seconds`，默认 86400 秒。若账号还配置了更短的上限，按较短值执行。
+
+创建时检查容量、权限、用户并发和计费资格。上游返回实际 token 数后预留费用，再持久化缓存与 API Key、分组、上游账号和模型的绑定。保存失败时尝试删除上游缓存。启用存储计费时，创建按获准有效期预收存储费，延期只对新增的 token 小时计费。单纯延期不重复收取模型调用费。关闭存储费不影响创建时的输入 token 计费。
+
+原生生成和 token 统计请求引用网关缓存时，先校验 API Key、分组和有效期，再将引用替换为上游资源名。调度只允许持有该缓存的账号，并继续校验渠道模型限制。持有账号不可用时不会切到其他账号。更新和删除使用同一变更租约，防止并发操作相互覆盖。
 
 ## ChatGPT App 专用生图
 
@@ -206,7 +216,7 @@ OpenAI 兼容入口的会话键按以下顺序解析：显式 `session_id`/
 系统提示、工具或消息尾部变化时仍保持账号粘性。对 OpenAI OAuth 的原生
 `/v1/responses` 请求，如果客户端只提供 Claude 元数据，网关会生成一个稳定、独立
 命名空间的 `prompt_cache_key`，不向任意 API-key 兼容网关强行注入未知字段。若某次
-OpenAI Responses 对 HTTP 400 和流内的模型容量不足错误按请求级重试预算处理。已有语义输出时禁止重放，WebSocket 转 SSE 的客户端错误副本使用可重试的 `server_error`，保留原始事件用于分类。
+OpenAI Responses 对 HTTP 400 和流内的模型容量不足错误按请求级重试预算处理。启用心跳时，等待重试期间继续发送 SSE 注释或 WebSocket ping。HTTP 桥接每轮独立暂存首个语义输出前的事件，仅在能安全重建本轮输入时重放。空增量和心跳不计入语义输出，完整工具调用计入。已有语义输出时禁止重放，WebSocket 转 SSE 的客户端错误副本使用可重试的 `server_error`，保留原始事件用于分类。
 
 请求因上游容量/传输等 request-scoped 错误临时切换账号，当前请求可以由备用账号完成，
 但后续轮次仍保留原粘性账号绑定；只有账号级不可用状态才清理该绑定。
