@@ -18,9 +18,6 @@
     "TestCreateTestPayload_Temperature",
     "TestBuildBedrockTestPayload_Temperature"
   ],
-  "backend/internal/application/accounts/account_test_service_typesafe_test.go": [
-    "TestTypeSafeAccountTestAppliesAccountModelMapping"
-  ],
   "backend/internal/application/accounts/account_usage_seven_day_window_stats_test.go": [
     "TestAddSevenDayWindowStatsCachesPerWindowStart",
     "TestAddSevenDayWindowStatsSkipsUnknownOrExpiredWindow"
@@ -165,9 +162,6 @@
     "TestGatewayLoadSelectionReleasesRejectedRetryBeforeBinding",
     "TestLoadAttemptsShuffledSnapshots"
   ],
-  "backend/internal/application/gateway/gateway_systemone_test.go": [
-    "TestForwardSystemOneAppliesAccountModelMapping"
-  ],
   "backend/internal/application/gateway/gateway_tool_rewrite_stream_test.go": [
     "TestToolNameStreamRestorer_AnthropicSplitDeltas",
     "TestToolNameStreamRestorer_AnthropicInputJSONDeltaSplit",
@@ -186,10 +180,6 @@
   ],
   "backend/internal/application/gateway/openai_account_scheduler_test.go": [
     "TestOpenAIGatewayService_SelectAccountWithScheduler_SkipsFailingAccountOnSharedProxy"
-  ],
-  "backend/internal/application/gateway/openai_capacity_shed_test.go": [
-    "TestOpenAIPassthroughOverloadRejectionFormats",
-    "TestOpenAIFlatOverloadPreservesOnlyRetryHintsUntilProjection"
   ],
   "backend/internal/application/gateway/openai_chat_stream_idle_test.go": [
     "TestRawChatIdleSlowDownstreamKeepsFinalUsage",
@@ -260,10 +250,6 @@
   "backend/internal/application/gateway/openai_gateway_record_usage_test.go": [
     "TestRecordUsageDefaultsDoNotLeakBetweenRequests"
   ],
-  "backend/internal/application/gateway/openai_gateway_request_timeout_test.go": [
-    "TestShouldFailoverOpenAIUpstreamResponse_RequestTimeout",
-    "TestOpenAIRequestTimeout_CustomErrorCodesStillTakePrecedence"
-  ],
   "backend/internal/application/gateway/openai_gateway_service_hotpath_test.go": [
     "TestOpenAIRequestView_FieldsDoNotAliasBody"
   ],
@@ -277,9 +263,6 @@
   ],
   "backend/internal/application/gateway/openai_images_balance_test.go": [
     "TestForwardOpenAIImagesAPIKeyInsufficientBalanceFailsOverWithImageCooldown"
-  ],
-  "backend/internal/application/gateway/openai_images_test.go": [
-    "TestOpenAIGatewayServiceForwardImages_APIKeyRequestTimeoutReturnsFailoverBeforeWrite"
   ],
   "backend/internal/application/gateway/openai_oauth_passthrough_test.go": [
     "TestOpenAIGatewayService_OAuthPassthrough_UpstreamRequestDrainsAfterDispatch",
@@ -547,9 +530,6 @@
   "backend/internal/application/upstream/antigravity/antigravity_gateway_compat_test.go": [
     "TestGeminiBillingHeaderScopedToDirectConversion"
   ],
-  "backend/internal/application/upstream/antigravity/antigravity_gateway_service_test.go": [
-    "TestHandleGeminiStreamingResponse_ForwardedCommentFrames"
-  ],
   "backend/internal/application/upstream/antigravity/upstream_sync_20261127_test.go": [
     "TestAntigravityGeminiCompat_OmitIncludeThoughtsConfig"
   ],
@@ -572,8 +552,6 @@
   "backend/internal/application/upstream/gemini/gemini_cached_content_test.go": [
     "TestIsGeminiExplicitCacheAccount",
     "TestBoundCacheGatewayFailoverError_SameAccountRetryOnlyInPoolMode",
-    "TestGeminiCachedContentResolveBinding",
-    "TestGeminiCachedContentListPagination",
     "TestGeminiCachedContentCreateResultBillsCacheCreation",
     "TestGeminiCachedContentPatchBillsOnlyNewStorageAcrossInstances"
   ],
@@ -881,14 +859,6 @@
     "TestOpenAIWorkspaceIPDeniedResponse",
     "TestOpenAIOAuthDispatchTimeoutIsLocal"
   ],
-  "backend/internal/transport/http/handler/openai_responses_capacity_retry_test.go": [
-    "TestOpenAIResponsesOverloadExhausted",
-    "TestOpenAIResponsesOverloadKeepsStreamAliveDuringRetry",
-    "TestOpenAIResponsesOverloadCanceledOnHeartbeat",
-    "TestOpenAIResponsesOverloadAfterToolCall",
-    "TestOpenAIResponsesWSOverloadBeforeOutput",
-    "TestOpenAIResponsesWSOverloadAfterOutput"
-  ],
   "backend/internal/transport/http/handler/openai_tool_result_http_retry_test.go": [
     "TestOpenAIResponsesToolResultOverWS",
     "TestOpenAIResponsesToolResultStopsAfterNewToolCall",
@@ -898,9 +868,6 @@
     "TestOpenAIWebSocketToolResultRetry",
     "TestOpenAIWebSocketToolResultOverload",
     "TestOpenAIWebSocketToolResultAfterOutputStops"
-  ],
-  "backend/internal/transport/http/handler/openai_ws_current_turn_replay_failover_test.go": [
-    "TestOpenAIResponsesWebSocket_CurrentTurnOverloadRetry"
   ],
   "backend/internal/transport/http/handler/redeem_history_handler_test.go": [
     "TestRedeemHistoryPagination"

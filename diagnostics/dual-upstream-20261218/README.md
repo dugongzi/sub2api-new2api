@@ -399,6 +399,12 @@ a92386c3d2 的 make test-backend 退出 0，0 issues.。go test -tags=unit -p 1 
 
 本轮 53 项复核，N 尚有 304 条待查。参见 [用量](usage-more-proof.md)、[Codex](ws-more-proof.md)、[支付](payment-more-proof.md)、[风控与窗口](policy-more-proof.md)、[前端](ui-next-proof.md)。61ae745e1e 前端全量 4487 passed。随后补充的压缩文案另有 82 项回归。
 
+### 2026-12-21 模型协议、媒体工坊和重试
+
+本地 main 到 f322db3ac1，本批按来源去重后复核 71 条，N 待复核 233 条。详见 [协议](protocol-more-proof.md)、[媒体工坊](studio-more-proof.md)、[监控](monitor-more-proof.md)、[Gemini](gemini-more-proof.md) 和 [容量重试](stream-more-proof.md)。重新比对 664 条摘要及本地祖先。上游单独出现的 456 个测试名用于排查，不能直接等同能力缺口。
+
+43b745805f 前端 643 文件 4485 项通过，关键测试 350 项，构建用时 2m 2s。3cdfcc486a 的 Antigravity 两包 207 项通过。20ec99396f 的容量及 HTTP 408 定向测试 264 项通过。后续批量编辑和多分组修改另行复验。
+
 ## 8. 最终验收清单
 
 勾选项已在相应源码检查点验证。日志记录工作目录、精确源码 SHA、命令、退出码、关键输出和环境。失败首次记录必须保留，基线存在的失败另列影响范围，不能记为 PASS。

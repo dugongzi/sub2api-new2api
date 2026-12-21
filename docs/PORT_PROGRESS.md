@@ -1678,3 +1678,9 @@ aab4b1af66 生产镜像构建成功。make-test-backend-246 和 integration-full
 a92386c3d2 的 make test-backend 退出 0，0 issues.。go test -tags=unit -p 1 ./... 退出 0，service 331.336s。go test -tags=integration -p 2 ./... 在仅限内部的网络上仓储通过 69.121s，TLS 测试因 DNS 失败。使用可出网的专用网络和独立 PostgreSQL、Redis 复跑，TLS 5.735s，仓储缓存命中，整体退出 0。见 make-test-backend-275、unit-276 和 integration-full-277、278。首次布局检查超限见 274，已将选项组装移入准备函数。
 
 本轮 53 项复核，N 尚有 304 条待查。参见 [用量](../diagnostics/dual-upstream-20261218/usage-more-proof.md)、[Codex](../diagnostics/dual-upstream-20261218/ws-more-proof.md)、[支付](../diagnostics/dual-upstream-20261218/payment-more-proof.md)、[风控与窗口](../diagnostics/dual-upstream-20261218/policy-more-proof.md)、[前端](../diagnostics/dual-upstream-20261218/ui-next-proof.md)。61ae745e1e 前端全量 4487 passed。随后补充的压缩文案另有 82 项回归。
+
+### 2026-12-21 模型协议、媒体工坊和重试
+
+本地 main 到 f322db3ac1，本批按来源去重后复核 71 条，N 待复核 233 条。详见 [协议](../diagnostics/dual-upstream-20261218/protocol-more-proof.md)、[媒体工坊](../diagnostics/dual-upstream-20261218/studio-more-proof.md)、[监控](../diagnostics/dual-upstream-20261218/monitor-more-proof.md)、[Gemini](../diagnostics/dual-upstream-20261218/gemini-more-proof.md) 和 [容量重试](../diagnostics/dual-upstream-20261218/stream-more-proof.md)。重新比对 664 条摘要及本地祖先。上游单独出现的 456 个测试名用于排查，不能直接等同能力缺口。
+
+43b745805f 前端 643 文件 4485 项通过，关键测试 350 项，构建用时 2m 2s。3cdfcc486a 的 Antigravity 两包 207 项通过。20ec99396f 的容量及 HTTP 408 定向测试 264 项通过。后续批量编辑和多分组修改另行复验。

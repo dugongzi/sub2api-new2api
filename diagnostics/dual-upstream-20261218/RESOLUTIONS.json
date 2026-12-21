@@ -988,14 +988,18 @@
       "source_sha": "b15c820783435e823ebada28a8c788236968153a",
       "pr": [],
       "net_diff_sha256": "6b516273aa2941c5ef5e314d0f2d7d6a700edf1016b6d7cafaa1aeb08b446c44",
-      "decision": "adaptation-under-review",
-      "reason": "capacity errors and recovery heartbeats",
+      "decision": "adapted",
+      "reason": "前导事件、重试、超时与输出提交边界均按各来源复核",
       "local_commit": "c3384c189b5ae10ab3617fc67b79acf5a466f129",
       "evidence": [
-        "capacity-2.log"
+        "capacity-2.log",
+        "stream-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true,
+      "additional_commits": [
+        "20ec99396fc0e47b43ab9f82f51bb370765752c3"
+      ]
     },
     {
       "source": "N",
@@ -1172,42 +1176,54 @@
       "source_sha": "04e2c6e84aaca615e5b0220ae4e43034058ed27b",
       "pr": [],
       "net_diff_sha256": "67d37c68262c7cf82201e3cf9dc109a9f97d1af36b3f34373e93eaec3974fed4",
-      "decision": "adaptation-under-review",
-      "reason": "media catalog and available groups, preserving local route API",
+      "decision": "adapted",
+      "reason": "媒体工坊自动发现分组、对话和附件，移除无效管理入口",
       "local_commit": "04d07272ba81f7c4649d9cbb826a8ae0ca84dc17",
       "evidence": [
-        "media-owned-test.log"
+        "media-owned-test.log",
+        "studio-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true,
+      "additional_commits": [
+        "43b745805fc9e8b1356bfa57b865116eab3c367c"
+      ]
     },
     {
       "source": "N",
       "source_sha": "d991496e8ed57d9130d8f8f83d35d599f288ee36",
       "pr": [],
       "net_diff_sha256": "cc6e64f7e438e52d2c71c380cc3bdf283589b4a2303feee65147f172f2e0a354",
-      "decision": "adaptation-under-review",
-      "reason": "media catalog and available groups, preserving local route API",
+      "decision": "adapted",
+      "reason": "媒体工坊自动发现分组、对话和附件，移除无效管理入口",
       "local_commit": "04d07272ba81f7c4649d9cbb826a8ae0ca84dc17",
       "evidence": [
-        "media-owned-test.log"
+        "media-owned-test.log",
+        "studio-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true,
+      "additional_commits": [
+        "43b745805fc9e8b1356bfa57b865116eab3c367c"
+      ]
     },
     {
       "source": "N",
       "source_sha": "850f26f0c1b6c70607025bf73cb6ea50aa843964",
       "pr": [],
       "net_diff_sha256": "483d14c7955111b2e6e36d68b9885ffe765a4936a31cd8997e62913b483a908b",
-      "decision": "adaptation-under-review",
-      "reason": "document attachments",
+      "decision": "adapted",
+      "reason": "媒体工坊自动发现分组、对话和附件，移除无效管理入口",
       "local_commit": "d1e21dc8aae39f2cc9f4de8fc31f0fa27514feac",
       "evidence": [
-        "frontend-test-run-3.log"
+        "frontend-test-run-3.log",
+        "studio-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true,
+      "additional_commits": [
+        "43b745805fc9e8b1356bfa57b865116eab3c367c"
+      ]
     },
     {
       "source": "N",
@@ -1384,14 +1400,18 @@
       "source_sha": "2dc87a8249074b52290f27154c5da031c854e876",
       "pr": [],
       "net_diff_sha256": "5c61fa6bc3329009a633496f029d37dcac4f2e11b0e8980d962ad7a3a960213d",
-      "decision": "adaptation-under-review",
-      "reason": "Catalog image price opt-in; local interval converter copies the base before overrides",
+      "decision": "adapted",
+      "reason": "按分项验证渠道图片继承、GPT-6.3 价格、仪表盘排序与峰谷显示",
       "local_commit": "af9988569f596bac9c4a4b44f89cb74e10da648c",
       "evidence": [
-        "pricing-1.log"
+        "pricing-1.log",
+        "protocol-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true,
+      "additional_commits": [
+        "f322db3ac1c661865a42a3dfc7673a8ee0dbb3a6"
+      ]
     },
     {
       "source": "N",
@@ -1880,14 +1900,18 @@
       "source_sha": "b735da0b830f5f9f65ba8bbf9f1912c7210e72c0",
       "pr": [],
       "net_diff_sha256": "7d1abbc9f86ed8a69ec5f978d94e80a29762a1e1340f035be624e75bcb384510",
-      "decision": "adaptation-under-review",
+      "decision": "retain-local",
       "local_commit": "e8c35c19e956a01c9d443e4391ca3d9162bc53fc",
       "diff_review_closed": false,
       "capability_complete": false,
       "evidence": [
-        "README.md"
+        "README.md",
+        "gemini-more-proof.md"
       ],
-      "reason": "Configurable capacity and storage billing. Retain local TTL and default unlimited key capacity."
+      "reason": "保留本地缓存和存储预付默认开启、每 Key 不限和现有 TTL 配置",
+      "additional_commits": [
+        "f322db3ac1c661865a42a3dfc7673a8ee0dbb3a6"
+      ]
     },
     {
       "pr": [],
@@ -1914,17 +1938,20 @@
       "source": "N",
       "source_sha": "5a1d39d2c3a50931aaf711b75c6144fb4b70943b",
       "net_diff_sha256": "6f8ab0f4981ed8eee275d8c288d9150de9ddbb6684d2e6132c5ce81e75aaaa97",
-      "decision": "adaptation-under-review",
-      "reason": "Astra healthcare identity, priority pricing and long context fallback. Dated request IDs preserved.",
+      "decision": "adapted",
+      "reason": "按分项验证渠道图片继承、GPT-6.3 价格、仪表盘排序与峰谷显示",
       "local_commit": "b000cdfbb137c435af8be5a8de2eb2864bd55a74",
-      "additional_commits": [],
+      "additional_commits": [
+        "f322db3ac1c661865a42a3dfc7673a8ee0dbb3a6"
+      ],
       "evidence": [
         "README.md",
         "make-test-backend-25.log",
-        "verify-front-26.log"
+        "verify-front-26.log",
+        "protocol-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -2093,16 +2120,18 @@
       "source_sha": "28cf6079aa94f82fef8391df22880611821cefb0",
       "pr": [],
       "net_diff_sha256": "fff2f2b417e62a964df71ea179ec76a23626e4de40d469aceea3a5fa1bf677cd",
-      "decision": "adaptation-under-review",
-      "reason": "Authenticated board scope, ranking and failed-policy handling. Local minimum remains five.",
+      "decision": "retain-local",
+      "reason": "保留本地默认最少 5 个样本，可显式配置为 1，最近 15 分钟健康判定为 10",
       "local_commit": "756986779f7ff628ee89acc05cd1fa4fd4f7bf0b",
       "additional_commits": [
-        "455076a18c044642438a41342f1567a7ff54926d"
+        "455076a18c044642438a41342f1567a7ff54926d",
+        "a92386c3d23c99c811776a766c209cadfe07c3a0"
       ],
       "evidence": [
         "README.md",
         "monitor-n-3.log",
-        "monitor-it-1.log"
+        "monitor-it-1.log",
+        "monitor-more-proof.md"
       ],
       "diff_review_closed": false,
       "capability_complete": false
@@ -2112,34 +2141,38 @@
       "source_sha": "d4194cbffddd4e7fd173e66c50dea6b22f00339f",
       "pr": [],
       "net_diff_sha256": "63e5e31fa17822a4271efe34529b6f24c40228250f375bf81df3b3b7614224a9",
-      "decision": "adaptation-under-review",
-      "reason": "Authenticated board scope, ranking and failed-policy handling. Local minimum remains five.",
+      "decision": "adapted",
+      "reason": "读取策略失败时收紧访问范围，额度探测失败保留已知状态",
       "local_commit": "756986779f7ff628ee89acc05cd1fa4fd4f7bf0b",
       "additional_commits": [
-        "455076a18c044642438a41342f1567a7ff54926d"
+        "455076a18c044642438a41342f1567a7ff54926d",
+        "a92386c3d23c99c811776a766c209cadfe07c3a0"
       ],
       "evidence": [
         "README.md",
         "monitor-n-3.log",
-        "monitor-it-1.log"
+        "monitor-it-1.log",
+        "monitor-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "31104645b7d2c4b585329ad939744eda869a42f2",
       "pr": [],
       "net_diff_sha256": "9e834e156d442e29f13cf9e95742e47f0a20d388775b550b24c316a7bfdbc987",
-      "decision": "adaptation-under-review",
-      "reason": "Ranking and admin settings UI plus weekly window cost estimate.",
+      "decision": "retain-local",
+      "reason": "保留本地默认最少 5 个样本，可显式配置为 1，最近 15 分钟健康判定为 10",
       "local_commit": "da48517debb4bd7be9627fb15613e5ca60b17bc9",
       "additional_commits": [
-        "0ac0390d3f4eff10dc798e9e648c6c193b039c90"
+        "0ac0390d3f4eff10dc798e9e648c6c193b039c90",
+        "a92386c3d23c99c811776a766c209cadfe07c3a0"
       ],
       "evidence": [
         "README.md",
-        "monitor-front-1.log"
+        "monitor-front-1.log",
+        "monitor-more-proof.md"
       ],
       "diff_review_closed": false,
       "capability_complete": false
@@ -2360,16 +2393,19 @@
         8811
       ],
       "net_diff_sha256": "a5eb48e93e0d8a6c27c1fc415db4ee6a2fe95dcc41c6d5dd7fee78ce3078b355",
-      "decision": "adaptation-under-review",
-      "reason": "Bounded Messages prelude and local Responses heartbeat during pre-output staging.",
+      "decision": "adapted",
+      "reason": "前导事件、重试、超时与输出提交边界均按各来源复核",
       "local_commit": "ec4c4d15c4cade8d5bae1fc4b300ec0364b65408",
-      "additional_commits": [],
+      "additional_commits": [
+        "20ec99396fc0e47b43ab9f82f51bb370765752c3"
+      ],
       "evidence": [
         "README.md",
-        "ka-2.log"
+        "ka-2.log",
+        "stream-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -2378,16 +2414,19 @@
         8813
       ],
       "net_diff_sha256": "67506b13448e31a6eb6b489e96450978181048fc2d7bed083efdc25fd9bcdbd2",
-      "decision": "adaptation-under-review",
-      "reason": "Bounded Messages prelude and local Responses heartbeat during pre-output staging.",
+      "decision": "adapted",
+      "reason": "前导事件、重试、超时与输出提交边界均按各来源复核",
       "local_commit": "ec4c4d15c4cade8d5bae1fc4b300ec0364b65408",
-      "additional_commits": [],
+      "additional_commits": [
+        "20ec99396fc0e47b43ab9f82f51bb370765752c3"
+      ],
       "evidence": [
         "README.md",
-        "ka-2.log"
+        "ka-2.log",
+        "stream-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -2516,16 +2555,19 @@
         8826
       ],
       "net_diff_sha256": "bb5152cafa9e0169e06ccc7b5874b4054f933a13998829ca4964325f3e51b229",
-      "decision": "adaptation-under-review",
-      "reason": "Atomic sticky release after committed empty response.",
+      "decision": "adapted",
+      "reason": "额度端点、注释帧、冷却和流式终止按逐条回归复核",
       "local_commit": "4c0d4bec4700e4fd2bde489f83558b4027c135f5",
-      "additional_commits": [],
+      "additional_commits": [
+        "3cdfcc486af97fb9f35b1fd28bef2bc5946d5017"
+      ],
       "evidence": [
         "README.md",
-        "anti-cas-1.log"
+        "anti-cas-1.log",
+        "protocol-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -2643,32 +2685,42 @@
         7448
       ],
       "net_diff_sha256": "38589747d4bcecfb1a90d4ba3ac4bf2ae9a7be78124b65c8ae44ff4919be5c83",
-      "decision": "adaptation-under-review",
-      "reason": "Transport cancellation, failover and short reachability cooldown.",
+      "decision": "adapted",
+      "reason": "Gemini 协议、缓存、模型和计费行为按各来源复验",
       "local_commit": "72ac04670c1a070cff06fcdc333c561315c16bb3",
-      "additional_commits": [],
+      "additional_commits": [
+        "20ec99396fc0e47b43ab9f82f51bb370765752c3",
+        "f322db3ac1c661865a42a3dfc7673a8ee0dbb3a6"
+      ],
       "evidence": [
         "README.md",
-        "gemini-256-1.log"
+        "gemini-256-1.log",
+        "stream-more-proof.md",
+        "gemini-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "7694f697a237e80173f58e0ed386b9d7361fa96e",
       "pr": [],
       "net_diff_sha256": "3743eafd3107f79c4fd40f2b4e39cc6e574a71ddb8517ab8807c042d2aa110e0",
-      "decision": "adaptation-under-review",
-      "reason": "Transport cancellation, failover and short reachability cooldown.",
+      "decision": "adapted",
+      "reason": "Gemini 协议、缓存、模型和计费行为按各来源复验",
       "local_commit": "72ac04670c1a070cff06fcdc333c561315c16bb3",
-      "additional_commits": [],
+      "additional_commits": [
+        "20ec99396fc0e47b43ab9f82f51bb370765752c3",
+        "f322db3ac1c661865a42a3dfc7673a8ee0dbb3a6"
+      ],
       "evidence": [
         "README.md",
-        "gemini-256-1.log"
+        "gemini-256-1.log",
+        "stream-more-proof.md",
+        "gemini-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -2677,19 +2729,21 @@
         7609
       ],
       "net_diff_sha256": "198ba52199635c0ac893c15f5416d812b24d7e5df835dfdceb36626fa8f075c3",
-      "decision": "adaptation-under-review",
-      "reason": "Gemini and Alpha Search cancellation handling. Other protocols reviewed separately.",
+      "decision": "adapted",
+      "reason": "前导事件、重试、超时与输出提交边界均按各来源复核",
       "local_commit": "72ac04670c1a070cff06fcdc333c561315c16bb3",
       "additional_commits": [
-        "a383934923c46db1b31488ab4311f37b05d4e05d"
+        "a383934923c46db1b31488ab4311f37b05d4e05d",
+        "20ec99396fc0e47b43ab9f82f51bb370765752c3"
       ],
       "evidence": [
         "README.md",
         "gemini-256-1.log",
-        "alpha-read-1.log"
+        "alpha-read-1.log",
+        "stream-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -2698,48 +2752,57 @@
         7442
       ],
       "net_diff_sha256": "3d3d76f86ed233aa8a3ba545eaef8062e4473ec7095727a1eddf296d3ab09ce4",
-      "decision": "adaptation-under-review",
-      "reason": "Only structured balance markers can trigger cooldown. Respect passthrough rules and safe retry hints.",
+      "decision": "adapted",
+      "reason": "前导事件、重试、超时与输出提交边界均按各来源复核",
       "local_commit": "39bf0756462c9ea23921d8e11819cbb9f6bf7be8",
-      "additional_commits": [],
+      "additional_commits": [
+        "20ec99396fc0e47b43ab9f82f51bb370765752c3"
+      ],
       "evidence": [
         "README.md",
-        "images-balance-1.log"
+        "images-balance-1.log",
+        "stream-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "c20c868e572205805a02b21e282de3ce5d7d7725",
       "pr": [],
       "net_diff_sha256": "3a6dabb8e6f89a62a8bbd7d79dab155669e7bc512ddbc4377ad85d691dbcbec5",
-      "decision": "adaptation-under-review",
-      "reason": "Only structured balance markers can trigger cooldown. Respect passthrough rules and safe retry hints.",
+      "decision": "adapted",
+      "reason": "前导事件、重试、超时与输出提交边界均按各来源复核",
       "local_commit": "39bf0756462c9ea23921d8e11819cbb9f6bf7be8",
-      "additional_commits": [],
+      "additional_commits": [
+        "20ec99396fc0e47b43ab9f82f51bb370765752c3"
+      ],
       "evidence": [
         "README.md",
-        "images-balance-1.log"
+        "images-balance-1.log",
+        "stream-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "2a3a913e5aa03f43b2f47b22f8a6525f995f9dec",
       "pr": [],
       "net_diff_sha256": "60a2f6dff5f6d90c0758417a6086e634610a39aaa9d48501a4a29275b67111c6",
-      "decision": "adaptation-under-review",
-      "reason": "Only structured balance markers can trigger cooldown. Respect passthrough rules and safe retry hints.",
+      "decision": "adapted",
+      "reason": "前导事件、重试、超时与输出提交边界均按各来源复核",
       "local_commit": "39bf0756462c9ea23921d8e11819cbb9f6bf7be8",
-      "additional_commits": [],
+      "additional_commits": [
+        "20ec99396fc0e47b43ab9f82f51bb370765752c3"
+      ],
       "evidence": [
         "README.md",
-        "images-balance-1.log"
+        "images-balance-1.log",
+        "stream-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -2763,16 +2826,19 @@
       "source_sha": "de51796426da73ff1e07e453287dca04dcec50e3",
       "pr": [],
       "net_diff_sha256": "554d872da5525c605a9a806f3a856fea70d924e6b695736def8a12295efae020",
-      "decision": "adaptation-under-review",
-      "reason": "Send an SSE error on exhausted keepalive-only streams, no duplicate after a forwarder wrote output.",
+      "decision": "adapted",
+      "reason": "前导事件、重试、超时与输出提交边界均按各来源复核",
       "local_commit": "4fc7289c0c3834b7e5b1028f901da22bf25c814c",
-      "additional_commits": [],
+      "additional_commits": [
+        "20ec99396fc0e47b43ab9f82f51bb370765752c3"
+      ],
       "evidence": [
         "README.md",
-        "cc-end-1.log"
+        "cc-end-1.log",
+        "stream-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -3071,15 +3137,18 @@
         211
       ],
       "net_diff_sha256": "b982441d95999f1e37bc8ec4785db31c339a511d31a8153b55d03ee70fff1364",
-      "decision": "adaptation-under-review",
-      "reason": "Exact historical binary patch. Current behavior tracked separately.",
+      "decision": "adapted",
+      "reason": "前导事件、重试、超时与输出提交边界均按各来源复核",
       "local_commit": "0ee85372ea3d769f8d9cc1c14cee4f87fc77d193",
-      "additional_commits": [],
-      "evidence": [
-        "README.md"
+      "additional_commits": [
+        "20ec99396fc0e47b43ab9f82f51bb370765752c3"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "evidence": [
+        "README.md",
+        "stream-more-proof.md"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -3498,72 +3567,80 @@
       "source_sha": "16558e709c29c77ec8ab4904dcf82d7e6a7d7b91",
       "pr": [],
       "net_diff_sha256": "676dffdbe4405debb247e4aa95b9bbd82374c8b6926dba67794ca736d029afff",
-      "decision": "adaptation-under-review",
-      "reason": "Vertex host selection and default-only regional pricing.",
+      "decision": "adapted",
+      "reason": "Gemini 协议、缓存、模型和计费行为按各来源复验",
       "local_commit": "062b6078e7739782103792d8de3627d1487971c6",
       "additional_commits": [
-        "d9385d9aa00034e1535fbe5ec5a1829fdc982cdd"
+        "d9385d9aa00034e1535fbe5ec5a1829fdc982cdd",
+        "f322db3ac1c661865a42a3dfc7673a8ee0dbb3a6"
       ],
       "evidence": [
         "README.md",
-        "compat-34.log"
+        "compat-34.log",
+        "gemini-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "b32ad6dfe113ed3e0ad64679d5c06adec6241961",
       "pr": [],
       "net_diff_sha256": "d2d5791022ed09777b91784def4c71ec336c253584397dccc9e408e104f45f98",
-      "decision": "adaptation-under-review",
-      "reason": "Vertex host selection and default-only regional pricing.",
+      "decision": "adapted",
+      "reason": "Gemini 协议、缓存、模型和计费行为按各来源复验",
       "local_commit": "062b6078e7739782103792d8de3627d1487971c6",
       "additional_commits": [
-        "d9385d9aa00034e1535fbe5ec5a1829fdc982cdd"
+        "d9385d9aa00034e1535fbe5ec5a1829fdc982cdd",
+        "f322db3ac1c661865a42a3dfc7673a8ee0dbb3a6"
       ],
       "evidence": [
         "README.md",
-        "compat-34.log"
+        "compat-34.log",
+        "gemini-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "68071ddde1ee4de8fb31b82536568cd831fde7be",
       "pr": [],
       "net_diff_sha256": "86d56d566f06082e41d551c56e344ebe715d9457f06db860d317c49b2db25daa",
-      "decision": "adaptation-under-review",
-      "reason": "Vertex host selection and default-only regional pricing.",
+      "decision": "adapted",
+      "reason": "Gemini 协议、缓存、模型和计费行为按各来源复验",
       "local_commit": "062b6078e7739782103792d8de3627d1487971c6",
       "additional_commits": [
-        "d9385d9aa00034e1535fbe5ec5a1829fdc982cdd"
+        "d9385d9aa00034e1535fbe5ec5a1829fdc982cdd",
+        "f322db3ac1c661865a42a3dfc7673a8ee0dbb3a6"
       ],
       "evidence": [
         "README.md",
-        "compat-34.log"
+        "compat-34.log",
+        "gemini-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "2164ea48781731d3d129268d33c4220f55e6183b",
       "pr": [],
       "net_diff_sha256": "e11a378aab74b7758e5ef6912a0c4a8effd06d3e496601a44230fedd7e00dbad",
-      "decision": "adaptation-under-review",
-      "reason": "Vertex host selection and default-only regional pricing.",
+      "decision": "adapted",
+      "reason": "Gemini 协议、缓存、模型和计费行为按各来源复验",
       "local_commit": "062b6078e7739782103792d8de3627d1487971c6",
       "additional_commits": [
-        "d9385d9aa00034e1535fbe5ec5a1829fdc982cdd"
+        "d9385d9aa00034e1535fbe5ec5a1829fdc982cdd",
+        "f322db3ac1c661865a42a3dfc7673a8ee0dbb3a6"
       ],
       "evidence": [
         "README.md",
-        "compat-34.log"
+        "compat-34.log",
+        "gemini-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -3643,31 +3720,36 @@
       "source_sha": "ad86982f8fd6a99afd072778321aa94ae0f3cfee",
       "pr": [],
       "net_diff_sha256": "bb42d38db7164001e6e995502bf634c800d5f2d2c3efb124586b4cc7d31e2c7f",
-      "decision": "adaptation-under-review",
-      "reason": "Existing per-account explicit cache controls and TTL.",
+      "decision": "adapted",
+      "reason": "Gemini 协议、缓存、模型和计费行为按各来源复验",
       "local_commit": "f1bffa28bfe96a47eb1c1840b53decc8925ff0bb",
-      "additional_commits": [],
+      "additional_commits": [
+        "f322db3ac1c661865a42a3dfc7673a8ee0dbb3a6"
+      ],
       "evidence": [
         "README.md",
-        "gcache-fe2.log"
+        "gcache-fe2.log",
+        "gemini-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "8356e951268ba84df78ad1bc15fc8c2c2b3d5df1",
       "pr": [],
       "net_diff_sha256": "6576ed9fc271c55d65db2fad7fbd304ddae92a684d3256b1d1a4a1b5cab605c4",
-      "decision": "adaptation-under-review",
-      "reason": "Actual granted lifetime, storage-only extensions and price fallback. Local storage billing default retained.",
+      "decision": "retain-local",
+      "reason": "保留本地缓存和存储预付默认开启、每 Key 不限和现有 TTL 配置",
       "local_commit": "898240d9d10306b76438b7c3cf7ad2f22fa4aa85",
       "additional_commits": [
-        "e8c35c19e956a01c9d443e4391ca3d9162bc53fc"
+        "e8c35c19e956a01c9d443e4391ca3d9162bc53fc",
+        "f322db3ac1c661865a42a3dfc7673a8ee0dbb3a6"
       ],
       "evidence": [
         "README.md",
-        "geminicacheonly-2.log"
+        "geminicacheonly-2.log",
+        "gemini-more-proof.md"
       ],
       "diff_review_closed": false,
       "capability_complete": false
@@ -3677,18 +3759,20 @@
       "source_sha": "506fcd7daf5def9eb12f6cf936a3b15980e9e476",
       "pr": [],
       "net_diff_sha256": "9ecc8ea73b92927dc5eceb9878c473cfb68d73a5626588099255669fb74af063",
-      "decision": "adaptation-under-review",
-      "reason": "Actual granted lifetime, storage-only extensions and price fallback. Local storage billing default retained.",
+      "decision": "adapted",
+      "reason": "Gemini 协议、缓存、模型和计费行为按各来源复验",
       "local_commit": "898240d9d10306b76438b7c3cf7ad2f22fa4aa85",
       "additional_commits": [
-        "e8c35c19e956a01c9d443e4391ca3d9162bc53fc"
+        "e8c35c19e956a01c9d443e4391ca3d9162bc53fc",
+        "f322db3ac1c661865a42a3dfc7673a8ee0dbb3a6"
       ],
       "evidence": [
         "README.md",
-        "geminicacheonly-2.log"
+        "geminicacheonly-2.log",
+        "gemini-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -4130,15 +4214,18 @@
       "source_sha": "e7a556ff53f50d9907c088bab4ed560a5420cf04",
       "pr": [],
       "net_diff_sha256": "22e6e01d3a0740955d3d66ddc434465434e3b0e06ed681b2dc112056108c454f",
-      "decision": "adaptation-under-review",
-      "reason": "Identical postimage at d7c9064824 for {'backend/internal/service/antigravity_bare429_after_loop_test.go': 'backend/internal/application/service/antigravity_bare429_after_loop_test.go'}. Cross-module behavior still under review.",
+      "decision": "adapted",
+      "reason": "额度端点、注释帧、冷却和流式终止按逐条回归复核",
       "local_commit": "70a2cb15c6a6188db91d2b76e2ec955e40c0ecd4",
-      "additional_commits": [],
-      "evidence": [
-        "README.md"
+      "additional_commits": [
+        "3cdfcc486af97fb9f35b1fd28bef2bc5946d5017"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "evidence": [
+        "README.md",
+        "protocol-more-proof.md"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -4396,64 +4483,76 @@
         7752
       ],
       "net_diff_sha256": "2b1f46450dabfec44f988ef1ed7c169cd2db2ac5139c8d0809fdbafeb7d10200",
-      "decision": "adaptation-under-review",
-      "reason": "Atomic undeleted-key cap before hourly Redis increment, disabled by default, Studio exemption and Compose propagation.",
+      "decision": "adapted",
+      "reason": "媒体工坊自动发现分组、对话和附件，移除无效管理入口",
       "local_commit": "5b9eadacde6ba7e73167d28845ddf8c33faf299e",
-      "additional_commits": [],
+      "additional_commits": [
+        "43b745805fc9e8b1356bfa57b865116eab3c367c"
+      ],
       "evidence": [
         "README.md",
-        "review256.md"
+        "review256.md",
+        "studio-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "82561e304edeb5e6d3e1362bef967692ebc3dab7",
       "pr": [],
       "net_diff_sha256": "4c58904b28b68d2214d497ef41fb27b01a70d4a4ffbfefacab10d65d6e041dbc",
-      "decision": "adaptation-under-review",
-      "reason": "Atomic undeleted-key cap before hourly Redis increment, disabled by default, Studio exemption and Compose propagation.",
+      "decision": "adapted",
+      "reason": "媒体工坊自动发现分组、对话和附件，移除无效管理入口",
       "local_commit": "5b9eadacde6ba7e73167d28845ddf8c33faf299e",
-      "additional_commits": [],
+      "additional_commits": [
+        "43b745805fc9e8b1356bfa57b865116eab3c367c"
+      ],
       "evidence": [
         "README.md",
-        "review256.md"
+        "review256.md",
+        "studio-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "f54bd06faac8c8c768dfe420efd9556b59446437",
       "pr": [],
       "net_diff_sha256": "92981824a7f4016c86e0be04cc285872fc582afbd9e16b4c1b32a97ad4e57ec1",
-      "decision": "adaptation-under-review",
-      "reason": "Atomic undeleted-key cap before hourly Redis increment, disabled by default, Studio exemption and Compose propagation.",
+      "decision": "adapted",
+      "reason": "媒体工坊自动发现分组、对话和附件，移除无效管理入口",
       "local_commit": "5b9eadacde6ba7e73167d28845ddf8c33faf299e",
-      "additional_commits": [],
+      "additional_commits": [
+        "43b745805fc9e8b1356bfa57b865116eab3c367c"
+      ],
       "evidence": [
         "README.md",
-        "review256.md"
+        "review256.md",
+        "studio-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "1fe49a72f07474b98f150b5eff67f535d0114f12",
       "pr": [],
       "net_diff_sha256": "9fe578c6bc23bcdc494b3d2afa2ecd1ccfa388757197b07c5e34c4f2b1393c9a",
-      "decision": "adaptation-under-review",
-      "reason": "Atomic undeleted-key cap before hourly Redis increment, disabled by default, Studio exemption and Compose propagation.",
+      "decision": "adapted",
+      "reason": "媒体工坊自动发现分组、对话和附件，移除无效管理入口",
       "local_commit": "5b9eadacde6ba7e73167d28845ddf8c33faf299e",
-      "additional_commits": [],
+      "additional_commits": [
+        "43b745805fc9e8b1356bfa57b865116eab3c367c"
+      ],
       "evidence": [
         "README.md",
-        "review256.md"
+        "review256.md",
+        "studio-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -4814,16 +4913,19 @@
         7646
       ],
       "net_diff_sha256": "9a71910b09e03ddb65c1dd133be106d1970c1ef3a36ce1f8fe0383ded11ade0b",
-      "decision": "adaptation-under-review",
-      "reason": "Dashboard trend metric selection. Static cross-reference only.",
+      "decision": "adapted",
+      "reason": "按分项验证渠道图片继承、GPT-6.3 价格、仪表盘排序与峰谷显示",
       "local_commit": "fdfc96972daf8e5c6b861015aca193370e531d24",
-      "additional_commits": [],
+      "additional_commits": [
+        "f322db3ac1c661865a42a3dfc7673a8ee0dbb3a6"
+      ],
       "evidence": [
         "README.md",
-        "review256.md"
+        "review256.md",
+        "protocol-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -5273,65 +5375,77 @@
       "source_sha": "aa5a020bd16bcac8c9c18f71040abfa50e2c9984",
       "pr": [],
       "net_diff_sha256": "c6855cdaba1c4024f027c9c7f213fc3728e51445020e55497ca0917776f4cbd7",
-      "decision": "adaptation-under-review",
-      "reason": "Completed search sources in SSE and JSON.",
+      "decision": "adapted",
+      "reason": "协议字段、来源与工具快照按逐项用例复验",
       "local_commit": "36ea3d8bd4b55906c0872b3e399579bffe66083a",
-      "additional_commits": [],
+      "additional_commits": [
+        "a92386c3d23c99c811776a766c209cadfe07c3a0"
+      ],
       "evidence": [
         "README.md",
-        "review227.md"
+        "review227.md",
+        "protocol-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "30152d1b16fb2fbc5d3d58a8ca71d2bd6fea8a89",
       "pr": [],
       "net_diff_sha256": "c6ce6f59183656fffe6440af34b125c77389f3893d81371bfb8a0da32990a3e4",
-      "decision": "adaptation-under-review",
-      "reason": "Completed search sources in SSE and JSON.",
+      "decision": "adapted",
+      "reason": "协议字段、来源与工具快照按逐项用例复验",
       "local_commit": "36ea3d8bd4b55906c0872b3e399579bffe66083a",
-      "additional_commits": [],
+      "additional_commits": [
+        "a92386c3d23c99c811776a766c209cadfe07c3a0"
+      ],
       "evidence": [
         "README.md",
-        "review227.md"
+        "review227.md",
+        "protocol-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "b6c21cd5e75acfab663a5b916572d9ed56c70d8a",
       "pr": [],
       "net_diff_sha256": "be534c9f0e10d9e1324dad057fafcf9184221569a874cd5caf5f559052dcf35e",
-      "decision": "adaptation-under-review",
-      "reason": "Native Gemini session affinity using stable content prefix.",
+      "decision": "adapted",
+      "reason": "Gemini 协议、缓存、模型和计费行为按各来源复验",
       "local_commit": "a4bdf84b03ddbed216efede9c7b7c03f21e59203",
-      "additional_commits": [],
+      "additional_commits": [
+        "f322db3ac1c661865a42a3dfc7673a8ee0dbb3a6"
+      ],
       "evidence": [
         "README.md",
-        "review216.md"
+        "review216.md",
+        "gemini-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "d085bb1a377bb42248da3bfa6d12cf205769fb56",
       "pr": [],
       "net_diff_sha256": "112d08d16b4e1d4e9fa0dfb8531c944aa56f121e8e2a913361ada707fca6e1a8",
-      "decision": "adaptation-under-review",
-      "reason": "Default omitted JSON schema strict mode to false.",
+      "decision": "adapted",
+      "reason": "协议字段、来源与工具快照按逐项用例复验",
       "local_commit": "1e746711c23d2e7c6d27c6ad90ebcccffee2fa1e",
-      "additional_commits": [],
+      "additional_commits": [
+        "a92386c3d23c99c811776a766c209cadfe07c3a0"
+      ],
       "evidence": [
         "README.md",
         "review216.md",
-        "api-48.log"
+        "api-48.log",
+        "protocol-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -5355,32 +5469,38 @@
       "source_sha": "4584dcb39228ec606193f63d79b7a465e8751c1e",
       "pr": [],
       "net_diff_sha256": "312737cf103f9147d2ba08d7698d59a2d4ef380f9f6dfc4216dbd68a77742db7",
-      "decision": "adaptation-under-review",
-      "reason": "Preserve buffered encrypted_content through done and final output, translate mid-turn system messages to developer.",
+      "decision": "adapted",
+      "reason": "协议字段、来源与工具快照按逐项用例复验",
       "local_commit": "fcd57e9f6d839c104b47e604615a298a47ab4375",
-      "additional_commits": [],
+      "additional_commits": [
+        "a92386c3d23c99c811776a766c209cadfe07c3a0"
+      ],
       "evidence": [
         "README.md",
-        "review216.md"
+        "review216.md",
+        "protocol-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "6c79fdfc7ab55e2c067b475ee4a498efd12423c2",
       "pr": [],
       "net_diff_sha256": "a9b25f79d74591a3c4ba3321da6edffb1dec57dfbbc558ef726fbc29fa167764",
-      "decision": "adaptation-under-review",
-      "reason": "Preserve buffered encrypted_content through done and final output, translate mid-turn system messages to developer.",
+      "decision": "adapted",
+      "reason": "协议字段、来源与工具快照按逐项用例复验",
       "local_commit": "fcd57e9f6d839c104b47e604615a298a47ab4375",
-      "additional_commits": [],
+      "additional_commits": [
+        "a92386c3d23c99c811776a766c209cadfe07c3a0"
+      ],
       "evidence": [
         "README.md",
-        "review216.md"
+        "review216.md",
+        "protocol-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -5428,16 +5548,19 @@
       "source_sha": "5846bfbbfaccb3bfad8f3bc006e2619306aaadb4",
       "pr": [],
       "net_diff_sha256": "55eddece8aad1ff309e56c3a0890ce925a2adf5f8a6b058b39b125f4df89c342",
-      "decision": "adaptation-under-review",
-      "reason": "Gemini schema cross-entry regression tests.",
+      "decision": "adapted",
+      "reason": "协议字段、来源与工具快照按逐项用例复验",
       "local_commit": "7db9f642080c0309f6dee88008b4663d31107cf7",
-      "additional_commits": [],
+      "additional_commits": [
+        "a92386c3d23c99c811776a766c209cadfe07c3a0"
+      ],
       "evidence": [
         "README.md",
-        "review216.md"
+        "review216.md",
+        "protocol-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -6032,15 +6155,18 @@
       "source_sha": "733722f8c7de5f459a490957c36344cb8e20b019",
       "pr": [],
       "net_diff_sha256": "be0f2fb2d9ef7ae5642329492edeb220053a3f0f0daba13213dbdb986c7d2720",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。已有断连回归，实际 Redis 断连后写入待验。",
+      "decision": "adapted",
+      "reason": "前导事件、重试、超时与输出提交边界均按各来源复核",
       "local_commit": "2d9834e65203a067f9fd25f76b80143051b427a8",
-      "additional_commits": [],
-      "evidence": [
-        "review216.md"
+      "additional_commits": [
+        "20ec99396fc0e47b43ab9f82f51bb370765752c3"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "evidence": [
+        "review216.md",
+        "stream-more-proof.md"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -6843,17 +6969,19 @@
       "source_sha": "8d57f461ca85f89cef0bf94ae71acc01e35042ca",
       "pr": [],
       "net_diff_sha256": "1f5955a93269da38f1c09614ec88131876987370eaf99eddd70342a9a8fe565b",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。已有 ForceCacheBilling，缺冻结 N handler:435 按密钥、模型和首轮稳定内容生成散列。",
+      "decision": "adapted",
+      "reason": "Gemini 协议、缓存、模型和计费行为按各来源复验",
       "local_commit": "0170d19fa7d9fdb5467dfbecb2dcef3372423066",
       "additional_commits": [
-        "98ccda7831995a7910caf954f530dc4c2413fd42"
+        "98ccda7831995a7910caf954f530dc4c2413fd42",
+        "f322db3ac1c661865a42a3dfc7673a8ee0dbb3a6"
       ],
       "evidence": [
-        "review216.md"
+        "review216.md",
+        "gemini-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -6875,60 +7003,72 @@
       "source_sha": "5cbcb1b59104333a74520e4da6d57de8180358da",
       "pr": [],
       "net_diff_sha256": "d1faacf9b66367ab0cc50696055b7315abd34e240cca431754f0c4786c0ee8f9",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。已有已提交无内容回归与释放粘性调用，跨入口待验。",
+      "decision": "adapted",
+      "reason": "前导事件、重试、超时与输出提交边界均按各来源复核",
       "local_commit": "568f19aa7ea7e4f6489646b3e21678d4079170fb",
-      "additional_commits": [],
-      "evidence": [
-        "review216.md"
+      "additional_commits": [
+        "20ec99396fc0e47b43ab9f82f51bb370765752c3"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "evidence": [
+        "review216.md",
+        "stream-more-proof.md"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "b0d60a8c867b54919bccdb6dca8eb86dde2644b5",
       "pr": [],
       "net_diff_sha256": "0f10ee54c22ba2e48b2c0e6e8086895143bb1bbbe32ada70e392204471e464b8",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。存在同名并行边界和累积字符串识别，分片终态待回归。",
+      "decision": "adapted",
+      "reason": "协议字段、来源与工具快照按逐项用例复验",
       "local_commit": "3950a7905b1b85388d5818bce44117568cdd0989",
-      "additional_commits": [],
-      "evidence": [
-        "review216.md"
+      "additional_commits": [
+        "a92386c3d23c99c811776a766c209cadfe07c3a0"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "evidence": [
+        "review216.md",
+        "protocol-more-proof.md"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "27a61be4c9e72857fcde5b0d6085d31bdb73d10b",
       "pr": [],
       "net_diff_sha256": "5013d1e8ed14bab29dcdfcb38e38c446aa35ccb7560fd0b32ebcd6ecea08900f",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。存在同名并行边界和累积字符串识别，分片终态待回归。",
+      "decision": "adapted",
+      "reason": "协议字段、来源与工具快照按逐项用例复验",
       "local_commit": "3950a7905b1b85388d5818bce44117568cdd0989",
-      "additional_commits": [],
-      "evidence": [
-        "review216.md"
+      "additional_commits": [
+        "a92386c3d23c99c811776a766c209cadfe07c3a0"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "evidence": [
+        "review216.md",
+        "protocol-more-proof.md"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "ce026a2cbf1e1d366ddd64fe098e8a0334949a7b",
       "pr": [],
       "net_diff_sha256": "9712e314f367c3d25ebec891b88473b9876c6610327ea96b06c199479026e407",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。存在同名并行边界和累积字符串识别，分片终态待回归。",
+      "decision": "adapted",
+      "reason": "Gemini 协议、缓存、模型和计费行为按各来源复验",
       "local_commit": "3950a7905b1b85388d5818bce44117568cdd0989",
-      "additional_commits": [],
-      "evidence": [
-        "review216.md"
+      "additional_commits": [
+        "f322db3ac1c661865a42a3dfc7673a8ee0dbb3a6"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "evidence": [
+        "review216.md",
+        "gemini-more-proof.md"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -7475,34 +7615,38 @@
       "source_sha": "44db3dd72b99467776be3db188be27767bc6b54d",
       "pr": [],
       "net_diff_sha256": "5d82476a99727ab0788763d9ba26d23d7b07931c0a2be24b4e9ccb3919e72838",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。gemini_messages_compat_service.go 处理末轮工具结果，gemini_tool_result_images_test.go 有断言。Antigravity 注释帧原样转发尚未确认。",
+      "decision": "adapted",
+      "reason": "并行工具返回值与图片拆分到不同消息，保留原顺序",
       "local_commit": "1020152db90ca6e7674337378602bfa95caf870f",
       "additional_commits": [
-        "4f7b911d73cfbf6c73d3ba5191468729ff336f06"
+        "4f7b911d73cfbf6c73d3ba5191468729ff336f06",
+        "866c04da25e8792e155c2fd2601904bda0116b63"
       ],
       "evidence": [
-        "review227.md"
+        "review227.md",
+        "protocol-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "735bcb0573c9823880cf232db1dc670581ac77d4",
       "pr": [],
       "net_diff_sha256": "9fdb213dd2b826a0324d874fee79717cceb075f9afcab7beafbffeed5ee6dd3d",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。gemini_messages_compat_service.go 处理末轮工具结果，gemini_tool_result_images_test.go 有断言。Antigravity 注释帧原样转发尚未确认。",
+      "decision": "adapted",
+      "reason": "额度端点、注释帧、冷却和流式终止按逐条回归复核",
       "local_commit": "1020152db90ca6e7674337378602bfa95caf870f",
       "additional_commits": [
-        "4f7b911d73cfbf6c73d3ba5191468729ff336f06"
+        "4f7b911d73cfbf6c73d3ba5191468729ff336f06",
+        "3cdfcc486af97fb9f35b1fd28bef2bc5946d5017"
       ],
       "evidence": [
-        "review227.md"
+        "review227.md",
+        "protocol-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -7636,17 +7780,19 @@
       "source_sha": "4480cd90a42df239f83e0cc14033efd439128c6a",
       "pr": [],
       "net_diff_sha256": "9581d8fd82b57f48c302568778861d64ae656b818045bca6f585bd14373411a4",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。openai_images_test.go 有错误映射测试。尚未确认 408 切换与自定义错误码优先级。",
+      "decision": "adapted",
+      "reason": "前导事件、重试、超时与输出提交边界均按各来源复核",
       "local_commit": "e177d5f99f43723d33612e1d435930b12ee4217c",
       "additional_commits": [
-        "39bf0756462c9ea23921d8e11819cbb9f6bf7be8"
+        "39bf0756462c9ea23921d8e11819cbb9f6bf7be8",
+        "20ec99396fc0e47b43ab9f82f51bb370765752c3"
       ],
       "evidence": [
-        "review227.md"
+        "review227.md",
+        "stream-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -7778,51 +7924,57 @@
       "source_sha": "747d228a215fe8c6c6ac2c3d3937e6d530f8681e",
       "pr": [],
       "net_diff_sha256": "c08e2bc2df6836d4409b0c40a51d05a25c4d1bc4377ea07652f6b2a11fafb5e9",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。antigravity_bare429_scope.go 和两套裸 429 测试限制请求内重复冷却。未重跑多账号用例。",
+      "decision": "adapted",
+      "reason": "额度端点、注释帧、冷却和流式终止按逐条回归复核",
       "local_commit": "70a2cb15c6a6188db91d2b76e2ec955e40c0ecd4",
       "additional_commits": [
-        "cf6ba5aadc3ed15a9cb8bb978d495b5a9ba528f5"
+        "cf6ba5aadc3ed15a9cb8bb978d495b5a9ba528f5",
+        "3cdfcc486af97fb9f35b1fd28bef2bc5946d5017"
       ],
       "evidence": [
-        "review227.md"
+        "review227.md",
+        "protocol-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "26b68da5c5f9a6e165d7abb04aadfdef2260a2c5",
       "pr": [],
       "net_diff_sha256": "13dea8c84ab2bd13186c4e47b05fdaae3167c5b1072f527fa70de5b42b426264",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。antigravity_bare429_scope.go 和两套裸 429 测试限制请求内重复冷却。未重跑多账号用例。",
+      "decision": "adapted",
+      "reason": "额度端点、注释帧、冷却和流式终止按逐条回归复核",
       "local_commit": "70a2cb15c6a6188db91d2b76e2ec955e40c0ecd4",
       "additional_commits": [
-        "cf6ba5aadc3ed15a9cb8bb978d495b5a9ba528f5"
+        "cf6ba5aadc3ed15a9cb8bb978d495b5a9ba528f5",
+        "3cdfcc486af97fb9f35b1fd28bef2bc5946d5017"
       ],
       "evidence": [
-        "review227.md"
+        "review227.md",
+        "protocol-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "e0328a62acf0ecf55622c297069eec93cca045e5",
       "pr": [],
       "net_diff_sha256": "a43ba64a6d9d0ecf5798bf8f8677dc124a09769859ec57687d50ed9a5eef3a32",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。antigravity_bare429_scope.go 和两套裸 429 测试限制请求内重复冷却。未重跑多账号用例。",
+      "decision": "adapted",
+      "reason": "额度端点、注释帧、冷却和流式终止按逐条回归复核",
       "local_commit": "70a2cb15c6a6188db91d2b76e2ec955e40c0ecd4",
       "additional_commits": [
-        "cf6ba5aadc3ed15a9cb8bb978d495b5a9ba528f5"
+        "cf6ba5aadc3ed15a9cb8bb978d495b5a9ba528f5",
+        "3cdfcc486af97fb9f35b1fd28bef2bc5946d5017"
       ],
       "evidence": [
-        "review227.md"
+        "review227.md",
+        "protocol-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -7847,17 +7999,19 @@
       "source_sha": "7ded9ffb46ee24b0b0fe9144ab0d7068affec126",
       "pr": [],
       "net_diff_sha256": "4ac935328067724b786ddd6f8f823043cd73d189d64d7a3308ef20b4c9810794",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。antigravity_quota_fetcher.go 调用 FetchAvailableModels，需追踪实际转发端点和 daily 失败回退。",
+      "decision": "adapted",
+      "reason": "额度端点、注释帧、冷却和流式终止按逐条回归复核",
       "local_commit": "53f7a991915745e40a21596eeba9427b77d186c6",
       "additional_commits": [
-        "e47cf46bcf849b67645de02a9c3f06168170abf7"
+        "e47cf46bcf849b67645de02a9c3f06168170abf7",
+        "3cdfcc486af97fb9f35b1fd28bef2bc5946d5017"
       ],
       "evidence": [
-        "review227.md"
+        "review227.md",
+        "protocol-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -8002,34 +8156,40 @@
       "source_sha": "189b336f47133dabe68ad0fa5d2c35a128210c73",
       "pr": [],
       "net_diff_sha256": "5c53297f04d9f513210e93e1edd0b982e2c51582d406ae0ab05d1eba41d824f6",
-      "decision": "adaptation-under-review",
-      "reason": "Track Responses read idleness and flush native Chat at read boundaries.",
+      "decision": "adapted",
+      "reason": "前导事件、重试、超时与输出提交边界均按各来源复核",
       "local_commit": "a2d794dfbb76ff0ef43b18a5d515b3a4a75b76f1",
-      "additional_commits": [],
+      "additional_commits": [
+        "20ec99396fc0e47b43ab9f82f51bb370765752c3"
+      ],
       "evidence": [
         "README.md",
         "review217.md",
-        "idle-3.log"
+        "idle-3.log",
+        "stream-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "29809eef099843ccc35c1b01991f56362a3dc9b5",
       "pr": [],
       "net_diff_sha256": "91b2a5aa93404586925b346750441ef62b1292e8b0a940d459873d6303f83a44",
-      "decision": "adaptation-under-review",
-      "reason": "Track Responses read idleness and flush native Chat at read boundaries.",
+      "decision": "adapted",
+      "reason": "前导事件、重试、超时与输出提交边界均按各来源复核",
       "local_commit": "a2d794dfbb76ff0ef43b18a5d515b3a4a75b76f1",
-      "additional_commits": [],
+      "additional_commits": [
+        "20ec99396fc0e47b43ab9f82f51bb370765752c3"
+      ],
       "evidence": [
         "README.md",
         "review217.md",
-        "idle-3.log"
+        "idle-3.log",
+        "stream-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -8053,67 +8213,77 @@
       "source_sha": "964d85c0d74bee6d688967a0d6dd20b635aef782",
       "pr": [],
       "net_diff_sha256": "37d67c0e2cc54771a471e87dee2081b6b687dc1821cb41af56fbac61a36d249e",
-      "decision": "adaptation-under-review",
-      "reason": "Explicit cache owner remains subject to channel model restrictions. Upstream cache lifecycle untested.",
+      "decision": "adapted",
+      "reason": "Gemini 协议、缓存、模型和计费行为按各来源复验",
       "local_commit": "6919d4e6936912f6f124b9d1df712287f1ccb56a",
       "additional_commits": [
-        "062b6078e7739782103792d8de3627d1487971c6"
+        "062b6078e7739782103792d8de3627d1487971c6",
+        "f322db3ac1c661865a42a3dfc7673a8ee0dbb3a6"
       ],
       "evidence": [
         "README.md",
         "review240.md",
-        "gemchannel-1.log"
+        "gemchannel-1.log",
+        "gemini-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "b426408008d3d39bec9cfa64517334cc7d256ad0",
       "pr": [],
       "net_diff_sha256": "b33dce4717a38c9da11521efd447f0d3774eb7a5d5e6dab0e1d58f55cac57f9e",
-      "decision": "adaptation-under-review",
-      "reason": "Explicit cache owner remains subject to channel model restrictions. Upstream cache lifecycle untested.",
+      "decision": "adapted",
+      "reason": "Gemini 协议、缓存、模型和计费行为按各来源复验",
       "local_commit": "6919d4e6936912f6f124b9d1df712287f1ccb56a",
       "additional_commits": [
-        "062b6078e7739782103792d8de3627d1487971c6"
+        "062b6078e7739782103792d8de3627d1487971c6",
+        "f322db3ac1c661865a42a3dfc7673a8ee0dbb3a6"
       ],
       "evidence": [
         "README.md",
         "review240.md",
-        "gemchannel-1.log"
+        "gemchannel-1.log",
+        "gemini-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "90aa329adb08efff71eeac38e99835f2321a160d",
       "pr": [],
       "net_diff_sha256": "c1e7b9fac2984724f6b161c4376d5bad509917a6d7e5294998ce0c0238620ac2",
-      "decision": "adaptation-under-review",
-      "reason": "Reject invalid tool output after streamed reasoning.",
+      "decision": "adapted",
+      "reason": "额度端点、注释帧、冷却和流式终止按逐条回归复核",
       "local_commit": "5a995ab6f150d6d1879612ff72017046bc42efd3",
-      "additional_commits": [],
+      "additional_commits": [
+        "3cdfcc486af97fb9f35b1fd28bef2bc5946d5017"
+      ],
       "evidence": [
         "README.md",
-        "review267.md"
+        "review267.md",
+        "protocol-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "78a96a6a6d6d17bc583106c727c3dd8cfbca79c8",
       "pr": [],
       "net_diff_sha256": "e2f7240039dd8c39e964fc8823554bc75f0b75a7c9f0565a178a535837c8faba",
-      "decision": "adaptation-under-review",
-      "reason": "Preserve Antigravity reauthorization evidence.",
+      "decision": "retain-local",
+      "reason": "保留本地更严格的错误恢复条件，成功读取额度也不清除刷新错误",
       "local_commit": "e47cf46bcf849b67645de02a9c3f06168170abf7",
-      "additional_commits": [],
+      "additional_commits": [
+        "3cdfcc486af97fb9f35b1fd28bef2bc5946d5017"
+      ],
       "evidence": [
         "README.md",
-        "review267.md"
+        "review267.md",
+        "protocol-more-proof.md"
       ],
       "diff_review_closed": false,
       "capability_complete": false
@@ -8718,16 +8888,19 @@
       "source_sha": "b343b203f23366f4c4ffade0cc3fd7351cbeaa2d",
       "pr": [],
       "net_diff_sha256": "6ec5d8bab37e724af361e52e8b770a6681171b092c8fa96c349d3b52d74a18a3",
-      "decision": "adaptation-under-review",
-      "reason": "Pre-output capacity retries and WS error normalization.",
+      "decision": "adapted",
+      "reason": "前导事件、重试、超时与输出提交边界均按各来源复核",
       "local_commit": "34ae65f6b3925bd8233f4ba0201a151362946e63",
-      "additional_commits": [],
+      "additional_commits": [
+        "20ec99396fc0e47b43ab9f82f51bb370765752c3"
+      ],
       "evidence": [
         "README.md",
-        "review271.md"
+        "review271.md",
+        "stream-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -8979,16 +9152,19 @@
         9166
       ],
       "net_diff_sha256": "9b6a5c67b73dbf3d05152227eae69e7953f0b6fa1b5cd2fe9d36e93f97197768",
-      "decision": "adaptation-under-review",
-      "reason": "Local implementation evidence with remaining verification boundaries in review267b.md",
+      "decision": "adapted",
+      "reason": "Gemini 协议、缓存、模型和计费行为按各来源复验",
       "local_commit": "d21db27a65a2a2bd6e76eac72ad4d6b285a6ad8a",
-      "additional_commits": [],
+      "additional_commits": [
+        "f322db3ac1c661865a42a3dfc7673a8ee0dbb3a6"
+      ],
       "evidence": [
         "README.md",
-        "review267b.md"
+        "review267b.md",
+        "gemini-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -9013,16 +9189,19 @@
       "source_sha": "eace62207bb0c74fa5663e8b41f1e638b4d2cc26",
       "pr": [],
       "net_diff_sha256": "5ee2a6928745d7d4109382ec2cacefb33dc867fcd6f65c52a3d3a2da44019ddb",
-      "decision": "adaptation-under-review",
-      "reason": "Local implementation evidence with remaining verification boundaries in review267b.md",
+      "decision": "adapted",
+      "reason": "Gemini 协议、缓存、模型和计费行为按各来源复验",
       "local_commit": "d21db27a65a2a2bd6e76eac72ad4d6b285a6ad8a",
-      "additional_commits": [],
+      "additional_commits": [
+        "f322db3ac1c661865a42a3dfc7673a8ee0dbb3a6"
+      ],
       "evidence": [
         "README.md",
-        "review267b.md"
+        "review267b.md",
+        "gemini-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -9067,34 +9246,39 @@
       "source_sha": "e9e4a1c38f299fe518cbdae05d58905e61090a54",
       "pr": [],
       "net_diff_sha256": "b098fe7f54043d04b540c62eaa3aa44a5f80b9b0a49a264072e10ad3b4fc1197",
-      "decision": "adaptation-under-review",
-      "reason": "Vertex host validation and settings snapshots.",
+      "decision": "adapted",
+      "reason": "Gemini 协议、缓存、模型和计费行为按各来源复验",
       "local_commit": "641d800587aa6b3633e359adecdec2f3c7b5bd58",
       "additional_commits": [
-        "c588447b1ccaf76e7657dc52bb54fd17aa8be352"
+        "c588447b1ccaf76e7657dc52bb54fd17aa8be352",
+        "f322db3ac1c661865a42a3dfc7673a8ee0dbb3a6"
       ],
       "evidence": [
         "README.md",
-        "review257b.md"
+        "review257b.md",
+        "gemini-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "980790fd1ed0150281e7b0764f7cff1ed946bf63",
       "pr": [],
       "net_diff_sha256": "f62e1586e56f1231eb1ce36ec07c6f851e4f729f346923c97bc6f5fece369c6f",
-      "decision": "adaptation-under-review",
-      "reason": "Cached bindings pass through channel-aware scheduling.",
+      "decision": "adapted",
+      "reason": "Gemini 协议、缓存、模型和计费行为按各来源复验",
       "local_commit": "1020152db90ca6e7674337378602bfa95caf870f",
-      "additional_commits": [],
+      "additional_commits": [
+        "f322db3ac1c661865a42a3dfc7673a8ee0dbb3a6"
+      ],
       "evidence": [
         "README.md",
-        "review257b.md"
+        "review257b.md",
+        "gemini-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -10157,42 +10341,46 @@
       "source_sha": "d70a23f84b7329ca76dacae590df132993d415fc",
       "pr": [],
       "net_diff_sha256": "25a4abe74e54fd6087dce9f9016ac82e234d791f90fd74a1ab2123025e5fe796",
-      "decision": "adaptation-under-review",
-      "reason": "Local evidence and scope boundaries by source.",
+      "decision": "adapted",
+      "reason": "Gemini 协议、缓存、模型和计费行为按各来源复验",
       "local_commit": "93f63f361285d2be78354eac1fc9bd7fbfee3c16",
       "additional_commits": [
         "0ebf743863170d13c1eceb4068629a1b770db920",
         "fa1d5a1c54885b05ee79c194c109fe6c963a21a5",
         "eff03a6eafecbfa783dcb29313eb2ef0641e88fe",
-        "362bf7f157f6d89eaf225f473298086dcffa0c6a"
+        "362bf7f157f6d89eaf225f473298086dcffa0c6a",
+        "f322db3ac1c661865a42a3dfc7673a8ee0dbb3a6"
       ],
       "evidence": [
         "README.md",
-        "review217b.md"
+        "review217b.md",
+        "gemini-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "e677462549985a360fe032d2b66334bbbdfcad12",
       "pr": [],
       "net_diff_sha256": "ec401b8ae52b9c1482dc1be81862d74d6cb5300746d0256079f9123d7f2d87d7",
-      "decision": "adaptation-under-review",
-      "reason": "Local evidence and scope boundaries by source.",
+      "decision": "adapted",
+      "reason": "读取策略失败时收紧访问范围，额度探测失败保留已知状态",
       "local_commit": "65f357c6c26125005a307661a0562109b221cd92",
       "additional_commits": [
         "b82c419ae3537139ee6f005d54475d4450dfb446",
         "4f6e6096ab9deedb3e00f307baf7efb79bf568fe",
         "eff03a6eafecbfa783dcb29313eb2ef0641e88fe",
-        "362bf7f157f6d89eaf225f473298086dcffa0c6a"
+        "362bf7f157f6d89eaf225f473298086dcffa0c6a",
+        "a92386c3d23c99c811776a766c209cadfe07c3a0"
       ],
       "evidence": [
         "README.md",
-        "review217b.md"
+        "review217b.md",
+        "monitor-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -10275,19 +10463,21 @@
       "source_sha": "bf3951a59e23974f6efecfe62e835c701e73fa25",
       "pr": [],
       "net_diff_sha256": "8efe876b5a52f22d2ae7bc2fcca6f04291faafa5350014200daa229bdb377b5b",
-      "decision": "adaptation-under-review",
-      "reason": "Local evidence and scope boundaries by source.",
+      "decision": "adapted",
+      "reason": "读取策略失败时收紧访问范围，额度探测失败保留已知状态",
       "local_commit": "13bb974d51ad9b3a189e0bd2c49ee1d628891718",
       "additional_commits": [
         "eff03a6eafecbfa783dcb29313eb2ef0641e88fe",
-        "362bf7f157f6d89eaf225f473298086dcffa0c6a"
+        "362bf7f157f6d89eaf225f473298086dcffa0c6a",
+        "a92386c3d23c99c811776a766c209cadfe07c3a0"
       ],
       "evidence": [
         "README.md",
-        "review217b.md"
+        "review217b.md",
+        "monitor-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -10348,16 +10538,19 @@
       "source_sha": "4191f702182b425a8174a27e0bdd41c28b64c588",
       "pr": [],
       "net_diff_sha256": "7098ea38d08c0aa620417cb790ff66c434857e4f1f2edb380e5af290d1e92800",
-      "decision": "adaptation-under-review",
-      "reason": "Provider setup, guide and account detail loading. Other source scopes not closed.",
+      "decision": "adapted",
+      "reason": "账号表格与额度单元格复用同一等级读取逻辑",
       "local_commit": "362bf7f157f6d89eaf225f473298086dcffa0c6a",
-      "additional_commits": [],
+      "additional_commits": [
+        "43b745805fc9e8b1356bfa57b865116eab3c367c"
+      ],
       "evidence": [
         "README.md",
-        "review229b.md"
+        "review229b.md",
+        "protocol-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -11141,21 +11334,23 @@
       "source_sha": "2e86e58be4e775594a37624b0d8343302f050cbd",
       "pr": [],
       "net_diff_sha256": "d587638059a0a1c5e145577ba328416143243a53246ef4e93c64303664a70cd3",
-      "decision": "adaptation-under-review",
-      "reason": "Source comparison, adaptations and remaining verification boundaries in review-ui-final.md",
+      "decision": "adapted",
+      "reason": "媒体工坊自动发现分组、对话和附件，移除无效管理入口",
       "local_commit": "e342d64bb2188754ef291f09d33f2e17ce3b4af6",
       "additional_commits": [
         "d1e21dc8aae39f2cc9f4de8fc31f0fa27514feac",
         "d1f016545c6944ce702e3d075640c23040ac89b1",
-        "362bf7f157f6d89eaf225f473298086dcffa0c6a"
+        "362bf7f157f6d89eaf225f473298086dcffa0c6a",
+        "43b745805fc9e8b1356bfa57b865116eab3c367c"
       ],
       "evidence": [
         "README.md",
         "review-ui-final.md",
-        "review-finish.md"
+        "review-finish.md",
+        "studio-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -11200,21 +11395,23 @@
       "source_sha": "0c7ccc317db9808cffdf3a78fd1cbad8fd07722a",
       "pr": [],
       "net_diff_sha256": "0193f7cf63758197320a1826f15d2b2cce83783ec98002910769afd5c919b7bb",
-      "decision": "adaptation-under-review",
-      "reason": "Source comparison, adaptations and remaining verification boundaries in review-final-batches.md",
+      "decision": "adapted",
+      "reason": "按分项验证渠道图片继承、GPT-6.3 价格、仪表盘排序与峰谷显示",
       "local_commit": "9d5f199324d4fe9fbdc41f99e7d5d3b627fa77fa",
       "additional_commits": [
         "b8a6f6c8e67105851d6a574a358a85f5ae086b7b",
-        "f26b05f8757fc20ff1c9b78003cd3f36d75807bb"
+        "f26b05f8757fc20ff1c9b78003cd3f36d75807bb",
+        "f322db3ac1c661865a42a3dfc7673a8ee0dbb3a6"
       ],
       "evidence": [
         "README.md",
         "review-final-batches.md",
         "review-finish.md",
-        "review-plaza-time.md"
+        "review-plaza-time.md",
+        "protocol-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
