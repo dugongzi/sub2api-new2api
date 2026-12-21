@@ -45,7 +45,7 @@ func scopedOpenAIError(c *gin.Context, err error) {
 		scopedAdminAccountError(c, err)
 		return
 	}
-	response.ErrorFrom(c, err)
+	writeOpenAIAuthenticatedError(c, err)
 }
 
 func (h *OpenAIOAuthHandler) scopedQuotaDTO(c *gin.Context, id int64, u *service.OpenAIQuotaUsage) *service.OpenAIQuotaUsage {

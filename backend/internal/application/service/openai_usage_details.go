@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	infraerrors "github.com/DR-lin-eng/sub2api-no2api/internal/shared/errors"
@@ -102,6 +103,9 @@ func (r OpenAIUsageDetailsRequest) validate() error {
 // particular, plan percentages, credit balances and token totals never share
 // a counter. Credentials are resolved before cache lookup to isolate reauth.
 func (s *OpenAIQuotaService) QueryUsageDetails(ctx context.Context, accountID int64, query OpenAIUsageDetailsRequest) (*OpenAIUsageDetails, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	if err := query.validate(); err != nil {
 		return nil, err
 	}
@@ -112,6 +116,10 @@ func (s *OpenAIQuotaService) QueryUsageDetails(ctx context.Context, accountID in
 	if !account.IsOpenAIOAuth() {
 		return nil, usageInvalid("usage details require an OpenAI OAuth account")
 	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	expected := snapshotOAuthRefreshAccount(account)
 	proxyURL := ""
 	if account.Proxy != nil {
 		proxyURL = account.Proxy.URL()
@@ -135,8 +143,14 @@ func (s *OpenAIQuotaService) QueryUsageDetails(ctx context.Context, accountID in
 	result := s.usageDetailsFlight.DoChan(key, func() (any, error) {
 		callCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
 		defer cancel()
+		// Keep the cache key, all pages and parallel batches on the same
+		// principal. An individual observer can stop waiting independently.
+		callCtx = context.WithValue(callCtx, usageExpectedOwnerKey{}, expected)
 		value, err := s.fetchUsageDetails(callCtx, accountID, query)
 		if err != nil {
+			return nil, err
+		}
+		if _, err := s.quotaCredentialAccount(callCtx, accountID); err != nil {
 			return nil, err
 		}
 		s.usageDetailsMu.Lock()
@@ -156,6 +170,9 @@ func (s *OpenAIQuotaService) QueryUsageDetails(ctx context.Context, accountID in
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	case result := <-result:
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		if result.Err != nil {
 			return nil, result.Err
 		}
@@ -187,10 +204,7 @@ func (s *OpenAIQuotaService) fetchUsageDetails(ctx context.Context, accountID in
 		if err != nil {
 			return nil, err
 		}
-		principal := strings.TrimSpace(account.GetCredential("chatgpt_account_id"))
-		if principal == "" {
-			principal = strings.TrimSpace(account.GetCredential("organization_id"))
-		}
+		principal := quotaWorkspaceID(account)
 		if principal == "" {
 			return nil, usageInvalid("account identity is unavailable")
 		}
@@ -217,16 +231,17 @@ func (s *OpenAIQuotaService) fetchUsageDetails(ctx context.Context, accountID in
 		body = map[string]any{"threads": query.Threads}
 		result.RefreshAfterSeconds = 300
 	}
-	status, _, data, err := s.usageHTTP(ctx, accountID, method, path, params, body)
+	status, headers, data, err := s.usageHTTP(ctx, accountID, method, path, params, body)
 	if err != nil {
 		return nil, err
 	}
 	if status == 401 || status == 403 || status == 404 || status == 503 {
 		result.Unavailable, result.UpstreamStatus = true, status
+		result.RefreshAfterSeconds = max(result.RefreshAfterSeconds, OpenAIAuthRetryAfterSeconds(headers))
 		return result, nil
 	}
 	if status < 200 || status >= 300 {
-		return nil, infraerrors.Newf(http.StatusBadGateway, "OPENAI_USAGE_UPSTREAM_ERROR", "usage query returned %d", status)
+		return nil, OpenAIAuthenticatedError(http.StatusBadGateway, "OPENAI_USAGE_UPSTREAM_ERROR", "usage query failed", status, headers, data)
 	}
 	if !json.Valid(data) {
 		return nil, fmt.Errorf("invalid usage response")
@@ -267,12 +282,12 @@ func (s *OpenAIQuotaService) collectUsageBalancePages(ctx context.Context, accou
 		}
 		seen[cursor] = true
 		params.Set("cursor", cursor)
-		status, _, data, err := s.usageHTTP(ctx, accountID, http.MethodGet, path, params, nil)
+		status, headers, data, err := s.usageHTTP(ctx, accountID, http.MethodGet, path, params, nil)
 		if err != nil {
 			return nil, false, err
 		}
 		if status < 200 || status >= 300 {
-			return nil, false, fmt.Errorf("balance history page returned %d", status)
+			return nil, false, OpenAIAuthenticatedError(http.StatusBadGateway, "OPENAI_USAGE_UPSTREAM_ERROR", "balance history page failed", status, headers, data)
 		}
 		var next struct {
 			Points []json.RawMessage `json:"points"`
@@ -296,11 +311,25 @@ func (s *OpenAIQuotaService) queryUsageThreads(ctx context.Context, accountID in
 	type threadReply struct {
 		Threads []json.RawMessage `json:"threads"`
 	}
+	var retryAfter atomic.Int64
+	g, groupCtx := errgroup.WithContext(ctx)
 	var fetch func([]string) (*threadReply, int, error)
 	fetch = func(batch []string) (*threadReply, int, error) {
-		status, _, data, err := s.usageHTTP(ctx, accountID, http.MethodPost, "/wham/usage/thread_usage/query", nil, map[string]any{"thread_ids": batch})
+		if retryAfter.Load() > 0 {
+			return nil, http.StatusServiceUnavailable, nil
+		}
+		status, headers, data, err := s.usageHTTP(groupCtx, accountID, http.MethodPost, "/wham/usage/thread_usage/query", nil, map[string]any{"thread_ids": batch})
 		if err != nil {
 			return nil, status, err
+		}
+		if status == http.StatusServiceUnavailable {
+			// Keep the existing unavailable contract, but do not split the
+			// batch or send queued work while the server asks us to pause.
+			if seconds := int64(OpenAIAuthRetryAfterSeconds(headers)); seconds > 0 {
+				for old := retryAfter.Load(); old < seconds && !retryAfter.CompareAndSwap(old, seconds); old = retryAfter.Load() {
+				}
+				return nil, status, nil
+			}
 		}
 		if status == 503 && strings.Contains(string(data), "Thread usage is incomplete.") && len(batch) > 1 {
 			mid := (len(batch) + 1) / 2
@@ -321,7 +350,7 @@ func (s *OpenAIQuotaService) queryUsageThreads(ctx context.Context, accountID in
 			return nil, status, nil
 		}
 		if status < 200 || status >= 300 {
-			return nil, status, fmt.Errorf("thread usage returned %d", status)
+			return nil, status, OpenAIAuthenticatedError(http.StatusBadGateway, "OPENAI_USAGE_UPSTREAM_ERROR", "thread usage failed", status, headers, data)
 		}
 		var reply threadReply
 		err = json.Unmarshal(data, &reply)
@@ -330,7 +359,6 @@ func (s *OpenAIQuotaService) queryUsageThreads(ctx context.Context, accountID in
 	count := (len(ids) + 99) / 100
 	replies := make([]*threadReply, count)
 	statuses := make([]int, count)
-	g, groupCtx := errgroup.WithContext(ctx)
 	g.SetLimit(2)
 	for i := 0; i < count; i++ {
 		g.Go(func() error {
@@ -350,6 +378,7 @@ func (s *OpenAIQuotaService) queryUsageThreads(ctx context.Context, accountID in
 	for i, reply := range replies {
 		if reply == nil {
 			result.Unavailable, result.UpstreamStatus = true, statuses[i]
+			result.RefreshAfterSeconds = max(result.RefreshAfterSeconds, int(retryAfter.Load()))
 			return result, nil
 		}
 		all.Threads = append(all.Threads, reply.Threads...)
