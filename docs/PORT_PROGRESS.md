@@ -1692,3 +1692,7 @@ a92386c3d2 的 make test-backend 退出 0，0 issues.。go test -tags=unit -p 1 
 ## 2026-12-21 双上游专项复验
 
 本地 main 到 0e1e659be9。N 待复核 150 条。见 [管理界面](../diagnostics/dual-upstream-20261218/ui-more-proof.md)、[CI](../diagnostics/dual-upstream-20261218/ci-more-proof.md)、[工作区](../diagnostics/dual-upstream-20261218/workspace-more-proof.md)、[探测](../diagnostics/dual-upstream-20261218/account-more-proof.md)、[向导](../diagnostics/dual-upstream-20261218/provider-more-proof.md)。前端全量 4494 项通过后发生页面卸载异常，8e100fc52f 修复后 KeysPage 30 项通过。后端全量在隐私筛选测试替身触发空指针，5e7c22aa17 修复后 legacy 和 advanced 均通过。全量复验尚未结束。
+
+## 2026-12-21 调度、窗口计费与网关解析
+
+本地 main 到 d91f347a11，N 还有 128 条待复核。新增 22 条处置，见 [调度](../diagnostics/dual-upstream-20261218/scheduler-more-proof.md)、[工作区](../diagnostics/dual-upstream-20261218/workspace-more-proof.md)、[网关解析](../diagnostics/dual-upstream-20261218/gateway-review-2.md)、[费用与用量](../diagnostics/dual-upstream-20261218/billing-review-2.md)、[构建](../diagnostics/dual-upstream-20261218/ci-more-proof.md)。9c8649745b 的 make test-frontend、构建及 Vitest 全量 644 文件 4498 项通过。ca396d46cd 的 go test -tags=unit -p 1 ./... 退出 0，make test-backend 在 lint 检出两处类型断言未检查，8c78283175 已修复。d91f347a11 后端全量与隔离集成仍待收取。

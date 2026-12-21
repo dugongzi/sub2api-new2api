@@ -413,6 +413,10 @@ a92386c3d2 的 make test-backend 退出 0，0 issues.。go test -tags=unit -p 1 
 
 本地 main 到 0e1e659be9。N 待复核 150 条。见 [管理界面](ui-more-proof.md)、[CI](ci-more-proof.md)、[工作区](workspace-more-proof.md)、[探测](account-more-proof.md)、[向导](provider-more-proof.md)。前端全量 4494 项通过后发生页面卸载异常，8e100fc52f 修复后 KeysPage 30 项通过。后端全量在隐私筛选测试替身触发空指针，5e7c22aa17 修复后 legacy 和 advanced 均通过。全量复验尚未结束。
 
+### 2026-12-21 调度、窗口计费与网关解析
+
+本地 main 到 d91f347a11，N 还有 128 条待复核。新增 22 条处置，见 [调度](scheduler-more-proof.md)、[工作区](workspace-more-proof.md)、[网关解析](gateway-review-2.md)、[费用与用量](billing-review-2.md)、[构建](ci-more-proof.md)。9c8649745b 的 make test-frontend、构建及 Vitest 全量 644 文件 4498 项通过。ca396d46cd 的 go test -tags=unit -p 1 ./... 退出 0，make test-backend 在 lint 检出两处类型断言未检查，8c78283175 已修复。d91f347a11 后端全量与隔离集成仍待收取。
+
 ## 8. 最终验收清单
 
 勾选项已在相应源码检查点验证。日志记录工作目录、精确源码 SHA、命令、退出码、关键输出和环境。失败首次记录必须保留，基线存在的失败另列影响范围，不能记为 PASS。

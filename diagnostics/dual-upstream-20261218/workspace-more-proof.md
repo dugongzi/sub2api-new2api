@@ -12,7 +12,7 @@
 | 501ba60b5a | 8ac204b963 | 独立撤销开关。workspace-501-it-1.log 的跨组及影子账号、并发变更保护、outbox 失败回滚三例通过（包 5.049s）。workspace-501-front-1.log 两文件 85 项通过，revocation-unit-1.log 服务及管理端通过（0.205s、0.052s）。 |
 | a7be371d49 | 8ac204b963 | 清理条件静态修正已在 ratelimit_oauth_401_delete.go 合并，沿用上一行撤销回归。 |
 
-## PR #293 仍需核实的边界
+## PR #293 补充验收
 
 `6149a44761` 与 `659fa9e05b` 的业务改动相同，合并差异涉及 .github/workflows/cla.yml。两行共用下列证据，测试数只算一次。
 
@@ -40,3 +40,5 @@ focus-296.log, focus-298.log, auth-173.log, dispatch-181.log, issuer-177.log, ws
 - TestOpenAIRefreshRespectsRetryAfterWithoutDisablingAccount
 - TestOpenAIRefreshWorkspaceDenialDoesNotTripProvider
 - TestOpenAIWorkspaceIPDenialNeverDeletesOrDisablesCredentials
+
+c1786b2978 对上列 16 项逐名补验。workspace-more-4.log 暴露流式边界、错误恢复与误删问题，随后修复。focus-309.log 的 go test -p 1 -tags=unit -count=1 -v ./internal/application/service -run 'OpenAIAuthErrorCarriesOnlyKnownFields|OpenAIAuthRetryAfterValidation|UpstreamRequestDrainsAfterDispatch|OpenAIOAuthWSFailedTurnClearsInferredParent|WorkspaceIP|RefreshWorkspaceDenial|RefreshRespectsRetryAfter' 顶层 16 项 PASS（含上述 14 项），0.456s。另两项由 workspace-more-it-1.log 的隔离 PostgreSQL 和 Redis 仓库集成测试通过，5.945s。工作区策略拒绝后不会换号、删除账号或判定共享发行方故障。前轮失败后清空推断历史，断连后执行必要收尾。沿用本地 CI，未启用上游 CLA 工作流。

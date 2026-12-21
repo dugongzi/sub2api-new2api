@@ -20,3 +20,8 @@ focus-290.log 142 项，仓储 0.359s，服务 0.636s。integration-full-292.log
 ## 网关补充
 
 937c5e97f9 的 focus-294.log 对 HTTP handler 运行 go test -p 1 -tags=unit -count=1 -v ./internal/transport/http/handler -run 'OpenAIWorkspaceIPDeniedResponse|OpenAIOAuthDispatchTimeoutIsLocal|OpenAIDispatch|FailoverExhausted|OpenAIResponsesCapacity|OpenAIWSCurrentTurn|OpenAIClientDisconnect'，19 项通过，10.649s。普通响应与 SSE 分别检查工作区限制对外 403、保留原 401 供运维使用、请求发出前超时不计上游失败。仅验证此部分，不代表整个 OAuth 改动完成。
+
+## 9c32800986 并发回源
+
+1a0f6e5120 在普通调度按分组、平台、模式合并数据库回源，图像和 V2 路径保持独立。等待者取消不终止共享查询，共享查询设独立超时。Redis 先读取活动版本，再按版本合并 ID 和元数据查询，逐请求解码，避免共享可变缓存对象。数据库回源按上游约定只复制顶层账号切片，嵌套数据只读。保留动态可调度检查。
+focus-308.log 使用 go test -p 1 -tags=unit -count=1 -v ./internal/application/service ./internal/infrastructure/repository -run 'Scheduler|SchedulingThreshold|UpstreamRequestDrainsAfterDispatch|WorkspaceIP|OAuthWS'，365 项通过，分别 0.317s 和 0.297s。覆盖单次回源、取消、原地过滤、值切片及并发解码。未测线上吞吐。

@@ -14,10 +14,6 @@
   "backend/internal/application/accounts/account_test_http_base_url_test.go": [
     "TestAccountTestServiceConfiguredHTTPBaseURL"
   ],
-  "backend/internal/application/accounts/account_test_service_payload_test.go": [
-    "TestCreateTestPayload_Temperature",
-    "TestBuildBedrockTestPayload_Temperature"
-  ],
   "backend/internal/application/accounts/account_usage_seven_day_window_stats_test.go": [
     "TestAddSevenDayWindowStatsCachesPerWindowStart",
     "TestAddSevenDayWindowStatsSkipsUnknownOrExpiredWindow"
@@ -32,7 +28,6 @@
     "TestChannelServiceTierMultiplierOverride",
     "TestOpenAICacheCreationTTLCost",
     "TestIntervalPricingKeepsChannelTierMultipliers",
-    "TestResponsesUsageKeepsCacheWriteTTLSplit",
     "TestOpenAIUsagePricingAtContext"
   ],
   "backend/internal/application/accounts/upstream_billing_group_sync_test.go": [
@@ -223,18 +218,12 @@
   "backend/internal/application/gateway/openai_compact_sse_keepalive_restart_test.go": [
     "TestOpenAIStartupSSEKeepalive_AccumulatesBytesAcrossFailoverRestarts"
   ],
-  "backend/internal/application/gateway/openai_compat_model_test.go": [
-    "TestForwardAsAnthropic_UpstreamRequestDrainsAfterDispatch"
-  ],
   "backend/internal/application/gateway/openai_content_session_seed_test.go": [
     "TestDeriveOpenAIContentSessionSeed_ResponsesAPI_StopsAfterSeedIsComplete"
   ],
   "backend/internal/application/gateway/openai_first_output_timeout_test.go": [
     "TestOpenAIFirstOutputStageCreateFailurePreservesBoundedBuffer",
     "TestOpenAINativeFirstOutputWithUnavailableTempDir"
-  ],
-  "backend/internal/application/gateway/openai_gateway_chat_completions_test.go": [
-    "TestForwardAsChatCompletions_UpstreamRequestDrainsAfterDispatch"
   ],
   "backend/internal/application/gateway/openai_gateway_gemini_chat_history_test.go": [
     "TestGeminiStudioChatHistoryKeepsSignedParallelBatches"
@@ -263,21 +252,6 @@
   ],
   "backend/internal/application/gateway/openai_images_balance_test.go": [
     "TestForwardOpenAIImagesAPIKeyInsufficientBalanceFailsOverWithImageCooldown"
-  ],
-  "backend/internal/application/gateway/openai_oauth_passthrough_test.go": [
-    "TestOpenAIGatewayService_OAuthPassthrough_UpstreamRequestDrainsAfterDispatch",
-    "TestOpenAIGatewayService_OAuthLegacy_UpstreamRequestDrainsAfterDispatch"
-  ],
-  "backend/internal/application/gateway/openai_oauth_principal_test.go": [
-    "TestOpenAITokenProviderDesktopCachedPrincipal",
-    "TestOpenAITokenProviderDesktopReauthorizationDuringRefreshLock",
-    "TestOpenAITokenProviderDesktopVersionlessChangeOnCacheMiss",
-    "TestOpenAIOAuthDesktopPrincipalUsesImportedUserClaim"
-  ],
-  "backend/internal/application/gateway/openai_oauth_ws_completion_test.go": [
-    "TestOpenAIOAuthPrewarmRequiresCompletedParent",
-    "TestOpenAIOAuthWSOnlyFinalResponseCanBind",
-    "TestOpenAIOAuthWSFailedTurnClearsInferredParent"
   ],
   "backend/internal/application/gateway/openai_passthrough_model_filter_test.go": [
     "TestOpenAIPassthroughModelFilterEligibility",
@@ -321,12 +295,6 @@
   "backend/internal/application/gateway/openai_upstream_batch_a_test.go": [
     "TestMappedResponseModelPreservesOtherData",
     "TestOpenAIPassthroughFinishesAtTerminalEventWithoutEOF"
-  ],
-  "backend/internal/application/gateway/openai_workspace_ip_test.go": [
-    "TestOpenAIOAuthWorkspaceIPStreamBoundary",
-    "TestOpenAIOAuthWorkspaceIPPassthroughWebSocket",
-    "TestOpenAIOAuthWorkspaceIPStopsRecovery",
-    "TestOpenAIOAuthWorkspaceIPRequiresStructuredEvidence"
   ],
   "backend/internal/application/gateway/openai_ws_forwarder_client_cancel_test.go": [
     "TestForwardOpenAIWSV2_ClientCancellationDrainsWithoutSyntheticFailure",
@@ -391,14 +359,7 @@
     "TestNonStreamDisconnectDrainStopsWhenHandlerFinishes",
     "TestNonStreamDisconnectDrainTransportChild"
   ],
-  "backend/internal/application/protocol/openai_authenticated_error_test.go": [
-    "TestOpenAIAuthErrorCarriesOnlyKnownFields",
-    "TestOpenAIAuthRetryAfterValidation"
-  ],
   "backend/internal/application/routing/channel_plaza_models_test.go": [
-    "TestListPlazaGroups_SharedChannelIsolatesModelsByGroupAccountSupport",
-    "TestListPlazaGroups_OAuthSyncedSnapshotFiltersUnsupportedChannelModels",
-    "TestListPlazaGroups_RespectsGroupAllowlistAndChannelAliasMapping",
     "TestListPlazaGroups_DeepSeekOfficialPeakTimePricingAndChannelTimePricingPreserved"
   ],
   "backend/internal/application/routing/channel_plaza_test.go": [
@@ -417,17 +378,8 @@
     "TestParseZhipuQuotaResetTime",
     "TestCooldownZhipuCodingPlanToStatedReset"
   ],
-  "backend/internal/application/scheduler/ratelimit_rollover_weekly_usage_test.go": [
-    "TestRolloverPassiveUsageClears"
-  ],
-  "backend/internal/application/scheduler/ratelimit_service_401_test.go": [
-    "TestOpenAIWorkspaceIPDenialNeverDeletesOrDisablesCredentials"
-  ],
   "backend/internal/application/scheduler/ratelimit_service_ollama_429_test.go": [
     "TestHandleOllamaCloudUsage429"
-  ],
-  "backend/internal/application/scheduler/scheduler_snapshot_transient_expiry_test.go": [
-    "TestSchedulerSnapshotRecoversTransientCooldownWithoutIntervalRebuild"
   ],
   "backend/internal/application/service/compat_client_error_test.go": [
     "TestMapCompatClientError"
@@ -453,9 +405,6 @@
   ],
   "backend/internal/application/service/ratelimit_coding_plan_test.go": [
     "TestZhipuPlatformOverload1305UsesShort429Cooldown"
-  ],
-  "backend/internal/application/service/ratelimit_rollover_weekly_usage_test.go": [
-    "TestUpdateSessionWindow_RolloverKeepsCurrentWeeklyReadings"
   ],
   "backend/internal/application/service/reasoning_effort_billing_test.go": [
     "TestValidateReasoningEffortMultipliers"
@@ -495,9 +444,6 @@
     "TestVertexLocationMultiRegionFallsBackToGlobal",
     "TestVertexCachedContentLocationInBody"
   ],
-  "backend/internal/application/service/websearch_config_exa_test.go": [
-    "TestValidateWebSearchConfig_AcceptsExa"
-  ],
   "backend/internal/application/settings/risk_control_allowlist_test.go": [
     "TestCyberPolicySettingsKeepLastValidListOnParseError"
   ],
@@ -518,8 +464,6 @@
     "TestBulkSubscriptionActionStopsWhenContextCanceled"
   ],
   "backend/internal/application/tokenrefresh/token_refresh_service_test.go": [
-    "TestOpenAIRefreshWorkspaceDenialDoesNotTripProvider",
-    "TestOpenAIRefreshRespectsRetryAfterWithoutDisablingAccount",
     "TestTokenRefreshService_OpenAIRotationSurvivesAttemptDeadline",
     "TestTokenRefreshService_OpenAIPersistenceFailureDoesNotRetryUpstream",
     "TestTokenRefreshService_OpenAIParentCancellationStillPersists"
@@ -588,12 +532,6 @@
   "backend/internal/application/upstream/openai/openai_quota_reset_credits_test.go": [
     "TestAutoResetCreditCandidatesStayPrivateAndTargeted"
   ],
-  "backend/internal/application/upstream/openai/openai_usage_auth_test.go": [
-    "TestOpenAIUsagePreservesRefreshDenial",
-    "TestOpenAIUsageAuthenticatedErrors",
-    "TestOpenAIUsageThreadsRetryAfterPreventsSplit",
-    "TestOpenAIUsageReauthorizationBeforePublish"
-  ],
   "backend/internal/domain/adminaccess/policy_test.go": [
     "TestPolicyRulesAreNotCombinedAcrossRules",
     "TestPolicyUngroupedAndAllGroups",
@@ -645,10 +583,6 @@
   "backend/internal/infrastructure/repository/ollama_platform_migration_integration_test.go": [
     "TestOllamaPlatformMigrationsPreserveExistingPlatforms"
   ],
-  "backend/internal/infrastructure/repository/openai_oauth_desktop_integration_test.go": [
-    "TestOpenAIOAuthDesktopRotationAcrossProviders",
-    "TestOpenAIOAuthDesktopSettingsUpgrade"
-  ],
   "backend/internal/infrastructure/repository/ops_runtime_cache_test.go": [
     "TestOpsRuntimeCachePreservesKeysAndOwnerChecks",
     "TestOpsRecentLogsDeleteOnlyMatchingRawRows"
@@ -656,15 +590,10 @@
   "backend/internal/infrastructure/repository/redeem_code_history_order_unit_test.go": [
     "TestRedeemHistoryNewerFirstBreaksTiesByID"
   ],
-  "backend/internal/infrastructure/repository/scheduler_cache_payload_unit_test.go": [
-    "TestSchedulerCacheAccountOmitsExpandedGroups",
-    "TestSchedulerCacheReadsLegacyExpandedGroups"
-  ],
   "backend/internal/infrastructure/repository/scheduler_cache_test.go": [
     "TestSchedulerMetadataVideoReadEligibility"
   ],
   "backend/internal/infrastructure/repository/scheduler_snapshot_membership_integration_test.go": [
-    "TestSchedulerSnapshotConfiguredMembership",
     "TestSimpleModeGroupIsolationReadsExistingRedisBuckets"
   ],
   "backend/internal/infrastructure/repository/scheduler_snapshot_outbox_integration_test.go": [
@@ -768,9 +697,6 @@
     "TestSyncBufferedEncryptedCallContentAcrossEventShapes",
     "TestSyncExternalContextNeverPromotesRealToolResults"
   ],
-  "backend/internal/shared/claude/sampling_test.go": [
-    "TestRejectsTemperature"
-  ],
   "backend/internal/shared/httpbody/limited_test.go": [
     "TestReadAllLimited",
     "TestLimitedDecodedBodyAndCancel"
@@ -784,21 +710,11 @@
   "backend/internal/shared/logger/slog_handler_test.go": [
     "TestSlogBridgeRequestFieldsAndLevel"
   ],
-  "backend/internal/shared/logredact/redact_test.go": [
-    "TestRedactDesktopAuthHeaders"
-  ],
   "backend/internal/shared/nilcontract/value_test.go": [
     "TestNormalizeOptionalDependency"
   ],
   "backend/internal/shared/openai/instructions_test.go": [
     "TestModelSpecificCodexInstructionsAreOptIn"
-  ],
-  "backend/internal/shared/websearch/exa_test.go": [
-    "TestExaProvider_Name",
-    "TestManagerBuildsExaProvider",
-    "TestExaProvider_Search",
-    "TestExaProvider_SearchDefaultsNumResults",
-    "TestExaProvider_SearchHTTPError"
   ],
   "backend/internal/transport/http/handler/admin/account_handler_service_tier_billing_test.go": [
     "TestAccountAdminBoundariesRejectMalformedOpenAIIgnoreDefaultServiceTierDowngrade",
@@ -815,10 +731,6 @@
   "backend/internal/transport/http/handler/admin/dashboard_handler_cache_test.go": [
     "TestDashboardHandler_UserUsageTrendMetricSeparatesCacheAndQuery"
   ],
-  "backend/internal/transport/http/handler/admin/openai_authenticated_error_test.go": [
-    "TestOpenAIAuthenticatedExchangeKeepsFlowAndRetryHint",
-    "TestOpenAIAuthenticatedErrorPreservesRetryAfter"
-  ],
   "backend/internal/transport/http/handler/auth_dingtalk_client_test.go": [
     "TestDingTalkRejectsTruncatedOrOversizedPayload"
   ],
@@ -828,9 +740,6 @@
   "backend/internal/transport/http/handler/dto/mappers_usage_test.go": [
     "TestUsageLogReasoningEffortShowsRequestedAndAdminUpstream",
     "TestUsageLogFromService_PreservesNativeCompaction"
-  ],
-  "backend/internal/transport/http/handler/dto/user_scheduling_tier_test.go": [
-    "TestRestrictPublicGroupsIsAdminOnly"
   ],
   "backend/internal/transport/http/handler/failover_cache_billing_bound_test.go": [
     "TestForceCacheBillingOnlyForAccountDifferentFromStickyOwner"
@@ -854,10 +763,6 @@
   ],
   "backend/internal/transport/http/handler/model_plaza_handler_test.go": [
     "TestFilterRestrictedPublicPlazaGroups_HidesUngrantedPublicGroups"
-  ],
-  "backend/internal/transport/http/handler/openai_oauth_dispatch_test.go": [
-    "TestOpenAIWorkspaceIPDeniedResponse",
-    "TestOpenAIOAuthDispatchTimeoutIsLocal"
   ],
   "backend/internal/transport/http/handler/openai_tool_result_http_retry_test.go": [
     "TestOpenAIResponsesToolResultOverWS",

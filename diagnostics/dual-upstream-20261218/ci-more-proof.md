@@ -7,7 +7,7 @@
 | N | 净差异 | 本地依据 |
 | --- | --- | --- |
 | 36f6848fb5 | 15703d8922b1 | a1b5083f34 在 release.yml 使用 merge-multiple，release_matrix.py 按平台收集并校验产物。保留本地 Simple Release 配置生成器。 |
-| 58386c47b5 | e70fe7b2e190 | a1b5083f34 从相同源提交派生目标矩阵，Go 缓存按平台、模块摘要与源提交恢复和保存，发布阶段不再编译。保留签名更新流程。尚未移植 vite.config.ts 的 enableBuild: false，矩阵已验，来源整体保留。 |
+| 58386c47b5 | e70fe7b2e190 | a1b5083f34 从相同源提交派生目标矩阵，Go 缓存按平台、模块摘要与源提交恢复和保存，发布阶段不再编译。保留签名更新流程。0e1e659be9 启用 enableBuild: false，保留构建前 vue-tsc -b 与独立类型检查。 |
 | 2e06dbdc10 | 1bde24473b36 | b97b1fd433 的 http_upstream_tls_reconnect_test.go 与此来源无差异，负载用例为 10 秒。backend-ci 通过 setup-go 内建缓存，release 的 cache/restore、save 固定在来源的 55cc8345863c。 |
 | b4309a3355 | 373a26e711e5 | b97b1fd433 的 backend-ci 并行 unit、integration 并要求两者成功。run-go-tests.sh 按标签枚举 TestGoFiles 和 XTestGoFiles，重型单测包默认四片，集成测试不分割单包。 |
 | 202e23b2b8 | 9b857c0fbb19 | 3de6e59600 使用 Go 1.27.5，backend/go.mod、backend-ci、release、security-scan 都高于来源 1.27.4。 |
@@ -18,7 +18,7 @@
 | 1d54a38020 | 6c7f1bc76e13 | 上述四处默认展开均为 `${SIMPLE_MODE_AUTO_CREATE_DEFAULT_GROUPS:-}`，未设置时保留 YAML 决策。 |
 | 7b879c56a6 | 0d6235965998 | 2f4a41cb8e，本地 pnpm-workspace.yaml 覆盖低版本，pnpm-lock.yaml 实际解析 follow-redirects 1.16.2。 |
 | ee61187d14 | db622afbaeb6 | frontend/pnpm-lock.yaml 的 vue-i18n 和 @intlify/message-compiler 均为 11.4.25。 |
-| 68f64399bc | 8551c91c5d32 | frontend/package.json 与锁文件采用 DOMPurify 3.5.1，高于来源 3.5.0，但 pnpm-workspace.yaml 覆盖门槛仍为 3.4.14，整体保留。前端三项依赖另有 front-287.log 的全套 4489 项回归。 |
+| 68f64399bc | 8551c91c5d32 | frontend/package.json 与锁文件采用 DOMPurify 3.5.1，高于来源 3.5.0，0e1e659be9 将工作区和锁文件覆盖门槛同步为 3.5.0。前端三项依赖另有 front-287.log 的全套 4489 项回归。 |
 
 ## 可关闭文档差异，保留本地证据的 6 项
 
@@ -52,3 +52,5 @@ python -B -m unittest discover -s .github/release-tools
 ```
 
 两次 Linux 复跑均通过，ci-more-linux.log 记录 Ran 12 tests in 0.779s，OK，最后复验 Ran 12 tests in 0.891s，OK，退出 0。v9.8.7 与 9.8.6 的差异为手动旧标签测试夹具预期警告。未运行线上 Actions、发布镜像或部署 Compose。
+
+afaa22d1da 在 Node 24、pnpm 11.17.0 下执行 pnpm --dir frontend install --frozen-lockfile、make test-frontend、pnpm --dir frontend run build、pnpm --dir frontend exec vitest run --maxWorkers=3。front-306.log 记录 644 文件、4496 项通过，命令链退出 0。
