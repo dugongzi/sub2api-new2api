@@ -846,6 +846,12 @@ func (s *OpenAIGatewayService) ResolveAccountIDByPreviousResponseIDForScheduler(
 	return accountID
 }
 
+// OpenAIWSPreviousResponseAffinityTracked reports whether a continuation needs
+// a native WSv2 owner. HTTP bridges can rebuild movable turns from local input.
+func (s *OpenAIGatewayService) OpenAIWSPreviousResponseAffinityTracked(account *Account) bool {
+	return s != nil && account != nil && s.getOpenAIWSProtocolResolver().Resolve(account).Transport == OpenAIUpstreamTransportResponsesWebsocketV2
+}
+
 // openAICompositePoolHTTPResponsesOwner 报告账号是否可作为 composite account_pool
 // 请求的 native HTTP Responses previous_response_id 归属账号。判定口径（已核对
 // 实际方法而非名称推论）：池上下文 + OpenAI 兼容族（IsOpenAICompatible = 7 族

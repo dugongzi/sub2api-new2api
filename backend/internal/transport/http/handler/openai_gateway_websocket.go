@@ -521,7 +521,9 @@ func (h *OpenAIGatewayHandler) ResponsesWebSocket(c *gin.Context) {
 			return
 		}
 
-		if strictPreviousAffinity && !scheduleDecision.StickyPreviousHit {
+		if strictPreviousAffinity && !scheduleDecision.StickyPreviousHit &&
+			(!previousResponseCanMove || service.CodexContinuationSchedulingAffinityActive(ctx) ||
+				h.gatewayService.OpenAIWSPreviousResponseAffinityTracked(selection.Account)) {
 			if selection.ReleaseFunc != nil {
 				selection.ReleaseFunc()
 			}

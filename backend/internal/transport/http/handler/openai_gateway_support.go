@@ -629,6 +629,10 @@ func (h *OpenAIGatewayHandler) ensureForwardErrorResponse(c *gin.Context, stream
 	}
 	imageKeepalivePresent := service.OpenAIImagesJSONKeepalivePresent(c)
 	service.StopOpenAIImagesJSONKeepaliveCommitted(c)
+	if c.Request != nil && c.Request.Context().Err() == context.Canceled {
+		failoverClientGone(c)
+		return false
+	}
 	imageKeepalivePaddingOnly := false
 	imageKeepaliveResponseWritten := false
 	if imageKeepalivePresent {

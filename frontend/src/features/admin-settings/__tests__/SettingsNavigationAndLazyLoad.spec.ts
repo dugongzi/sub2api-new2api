@@ -469,6 +469,9 @@ describe("SettingsPage P0 lazy loading, error retry, admin gating, and section n
     expect(wrapper.find('[data-testid="settings-section-nav"]').exists()).toBe(true);
     expect(wrapper.find('[data-testid="settings-section-rail"]').exists()).toBe(true);
     expect(wrapper.get('[data-testid="settings-section-popover"]').attributes("aria-hidden")).toBe("true");
+    const popover = wrapper.get('[data-testid="settings-section-popover"]');
+    expect(popover.element.parentElement?.classList.contains("pointer-events-none")).toBe(true);
+    expect(popover.classes()).toContain("pointer-events-none");
 
     // Clicking a vertical minimap tick directly jumps to the target section
     await wrapper.get('[data-testid="settings-rail-tick-custom-menu"]').trigger("click");
@@ -496,6 +499,7 @@ describe("SettingsPage P0 lazy loading, error retry, admin gating, and section n
     await wrapper.get('[data-testid="settings-section-nav"]').trigger("mouseenter");
     await flushPromises();
     expect(wrapper.get('[data-testid="settings-section-popover"]').attributes("aria-hidden")).toBe("false");
+    expect(popover.classes()).toContain("pointer-events-auto");
 
     // Cross-tab search: search "429" from general tab -> match in gateway tab
     await wrapper.get('[data-testid="settings-section-search"]').setValue("429");
