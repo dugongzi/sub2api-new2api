@@ -325,6 +325,7 @@ describe('channel form codec', () => {
         'zhipu',
         'deepseek',
         'minimax',
+        'ollama_cloud',
         'opencode_go',
         'typesafe',
         'command_code',

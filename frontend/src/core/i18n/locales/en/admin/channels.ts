@@ -48,6 +48,30 @@ export default {
 
     // Channel Management
     channels: {
+      wizard: {
+        configureLater: 'Configure later',
+        groupSearch: 'Search groups by name or ID',
+        chooseHint: 'Select the model provider or platform for this channel.',
+        configuredProviders: 'Configured providers',
+        changeProvider: 'Change provider',
+        addProvider: 'Add provider',
+        removeProvider: 'Remove {name}',
+        back: 'Back to configuration',
+        configureHint: 'Link a group to create the channel. Accounts in the group supply the upstream connection and credentials.',
+        settings: 'Channel settings',
+        basic: 'Basics & groups',
+        models: 'Models & mapping',
+        billing: 'Billing & statistics',
+        noGroups: 'Create a group for this provider in Groups, or use a composite group.',
+        providerOptions: '{name} options',
+        all: 'All',
+        vendors: 'Model providers',
+        platforms: 'Platforms',
+        search: 'Search providers',
+        noMatches: 'No matching providers',
+        groupLoadError: 'Unable to load groups. Retry before saving.',
+      },
+
       title: 'Channel Management',
       description: 'Manage channels and custom model pricing',
       searchChannels: 'Search channels...',

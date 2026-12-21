@@ -67,12 +67,6 @@ async function clickButton(wrapper: View, text: string) {
   await flushPromises()
 }
 
-function platformCheckbox(wrapper: View, platform: string) {
-  return wrapper.findAll('label')
-    .find(label => label.text() === `admin.groups.platforms.${platform}`)!
-    .get('input[type="checkbox"]')
-}
-
 function bedrockToggle(wrapper: View) {
   return wrapper.findAll('[role="switch"]')
     .find(toggle => toggle.element.parentElement?.textContent?.includes('admin.channels.form.bedrockCCCompat'))!
@@ -126,9 +120,8 @@ describe('ChannelsView channel features', () => {
     const wrapper = mountView()
     await flushPromises()
     await clickButton(wrapper, 'admin.channels.createChannel')
-    await wrapper.get('input[required]').setValue('Test channel')
-    await platformCheckbox(wrapper, platform).setValue(true)
     await clickButton(wrapper, `admin.groups.platforms.${platform}`)
+    await wrapper.get('input[required]').setValue('Test channel')
     await wrapper.findAll('label').find(label => label.text().includes('Test group'))!
       .get('input[type="checkbox"]').setValue(true)
     const toggle = wrapper.findAll('[role="switch"]').find(el =>
@@ -146,9 +139,8 @@ describe('ChannelsView channel features', () => {
     const wrapper = mountView()
     await flushPromises()
     await clickButton(wrapper, 'admin.channels.createChannel')
-    await wrapper.get('input[required]').setValue('Bedrock relay')
-    await platformCheckbox(wrapper, 'anthropic').setValue(true)
     await clickButton(wrapper, 'admin.groups.platforms.anthropic')
+    await wrapper.get('input[required]').setValue('Bedrock relay')
     await wrapper.findAll('label').find(label => label.text().includes('Anthropic group'))!
       .get('input[type="checkbox"]').setValue(true)
     if (enabled) await bedrockToggle(wrapper).trigger('click')
@@ -194,7 +186,7 @@ describe('ChannelsView channel features', () => {
     const wrapper = mountView()
     await flushPromises()
     await clickButton(wrapper, 'common.edit')
-    await platformCheckbox(wrapper, 'anthropic').setValue(false)
+    await wrapper.get('[data-testid="remove-provider-anthropic"]').trigger('click')
 
     await wrapper.get('#channel-form').trigger('submit')
     await flushPromises()
@@ -211,10 +203,9 @@ describe('ChannelsView channel features', () => {
     const wrapper = mountView()
     await flushPromises()
     await clickButton(wrapper, 'admin.channels.createChannel')
+    await clickButton(wrapper, 'admin.groups.platforms.anthropic')
     expect((exposeCheckbox(wrapper).element as HTMLInputElement).checked).toBe(false)
     await wrapper.get('input[required]').setValue('Relay')
-    await platformCheckbox(wrapper, 'anthropic').setValue(true)
-    await clickButton(wrapper, 'admin.groups.platforms.anthropic')
     await wrapper.findAll('label').find(label => label.text().includes('Anthropic group'))!
       .get('input[type="checkbox"]').setValue(true)
     if (enabled) await exposeCheckbox(wrapper).setValue(true)

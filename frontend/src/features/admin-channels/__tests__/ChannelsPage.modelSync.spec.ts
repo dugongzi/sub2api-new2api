@@ -63,11 +63,11 @@ async function openDialog(wrapper: ReturnType<typeof mountView>) {
 }
 
 async function enablePlatform(wrapper: ReturnType<typeof mountView>, platform: string) {
-  const text = `admin.groups.platforms.${platform}`
-  const label = wrapper.findAll('label').find(label => label.text() === text)
-  expect(label).toBeDefined()
-  await label!.get('input[type="checkbox"]').setValue(true)
-  await wrapper.findAll('button.channel-tab').find(button => button.text() === text)!.trigger('click')
+  if (!wrapper.find(`[data-testid="channel-provider-${platform}"]`).exists()) {
+    await wrapper.findAll('button').find(button => button.text().includes('admin.channels.wizard.addProvider'))!.trigger('click')
+  }
+  await wrapper.get(`[data-testid="channel-provider-${platform}"]`).trigger('click')
+  await wrapper.get('[data-testid="channel-tab-models"]').trigger('click')
 }
 
 function visibleSyncButtons(wrapper: ReturnType<typeof mountView>) {
@@ -111,9 +111,7 @@ describe('ChannelsView pricing model sync', () => {
     await openDialog(wrapper)
     await enablePlatform(wrapper, 'openai')
     expect(visibleSyncButtons(wrapper)).toHaveLength(0)
-    const label = wrapper.findAll('label').find(label => label.text() === 'new_provider')!
-    await label.get('input').setValue(true)
-    await wrapper.findAll('button.channel-tab').find(button => button.text() === 'new_provider')!.trigger('click')
+    await enablePlatform(wrapper, 'new_provider')
     await visibleSyncButtons(wrapper)[0].trigger('click')
     await flushPromises()
     expect(syncPricingModels).toHaveBeenCalledWith('new_provider')

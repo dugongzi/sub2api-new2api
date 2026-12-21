@@ -48,6 +48,30 @@ export default {
 
     // Channel Management
     channels: {
+      wizard: {
+        configureLater: '稍后配置',
+        groupSearch: '搜索分组名称或编号',
+        chooseHint: '选择渠道使用的模型厂商或接入平台。',
+        configuredProviders: '已配置的厂商',
+        changeProvider: '更换厂商',
+        addProvider: '添加厂商',
+        removeProvider: '移除 {name}',
+        back: '返回配置',
+        configureHint: '关联分组后即可创建渠道。上游连接和凭证由分组内的账号提供。',
+        settings: '渠道参数',
+        basic: '基础与分组',
+        models: '模型与映射',
+        billing: '计费与统计',
+        noGroups: '请先在分组管理中创建该厂商的分组，或使用组合分组。',
+        providerOptions: '{name} 专属选项',
+        all: '全部',
+        vendors: '模型厂商',
+        platforms: '接入平台',
+        search: '搜索厂商或平台',
+        noMatches: '没有匹配的厂商或平台',
+        groupLoadError: '分组加载失败，请重试后保存。',
+      },
+
       title: '渠道管理',
       description: '管理渠道和自定义模型定价',
       searchChannels: '搜索渠道...',

@@ -10,6 +10,7 @@ const platformKeys = {
   zhipu: 'admin.groups.platforms.zhipu',
   deepseek: 'admin.groups.platforms.deepseek',
   minimax: 'admin.groups.platforms.minimax',
+  ollama_cloud: 'admin.groups.platforms.ollama_cloud',
   opencode_go: 'admin.groups.platforms.opencode_go',
   typesafe: 'admin.groups.platforms.typesafe',
   command_code: 'admin.groups.platforms.command_code',

@@ -96,12 +96,11 @@ describe('ChannelsView Ultra Fast pricing', () => {
     const wrapper = mountView()
     await flushPromises()
     await clickButton(wrapper, 'admin.channels.createChannel')
-    await wrapper.get('input[required]').setValue('Ultra Fast channel')
-    await wrapper.findAll('label').find(label => label.text() === 'admin.groups.platforms.openai')!
-      .get('input[type="checkbox"]').setValue(true)
     await clickButton(wrapper, 'admin.groups.platforms.openai')
+    await wrapper.get('input[required]').setValue('Ultra Fast channel')
     await wrapper.findAll('label').find(label => label.text().includes('OpenAI group'))!
       .get('input[type="checkbox"]').setValue(true)
+    await clickButton(wrapper, 'admin.channels.wizard.models')
     await wrapper.findAll('button').filter(button => button.text() === '+ common.add').at(-1)!.trigger('click')
     await flushPromises()
     const modelInput = wrapper.get('input[placeholder="admin.channels.form.modelsPlaceholder"]')
@@ -128,7 +127,7 @@ describe('ChannelsView Ultra Fast pricing', () => {
 
     for (const [previous, next] of [['3', '1.25'], ['1.25', '']]) {
       await clickButton(wrapper, 'common.edit')
-      await clickButton(wrapper, 'admin.groups.platforms.openai')
+      await clickButton(wrapper, 'admin.channels.wizard.models')
       expect(multiplierInput(wrapper).value).toBe(previous)
       await setMultiplier(wrapper, next)
       await wrapper.get('#channel-form').trigger('submit')
@@ -137,7 +136,7 @@ describe('ChannelsView Ultra Fast pricing', () => {
       expect(update.mock.lastCall![1].model_pricing[0].ultrafast_multiplier).toBe(next ? Number(next) : null)
     }
     await clickButton(wrapper, 'common.edit')
-    await clickButton(wrapper, 'admin.groups.platforms.openai')
+    await clickButton(wrapper, 'admin.channels.wizard.models')
     expect(multiplierInput(wrapper).value).toBe('')
     wrapper.unmount()
   })
