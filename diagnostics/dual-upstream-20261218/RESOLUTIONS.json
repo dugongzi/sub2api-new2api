@@ -952,28 +952,36 @@
         268
       ],
       "net_diff_sha256": "7446afef76f323b922dcfefdb4e802b77a95de71a72c98ae281a03f607c97ea8",
-      "decision": "adaptation-under-review",
-      "reason": "pgx stdlib, COPY, arrays, local setup and database pools",
+      "decision": "adapted",
+      "reason": "pgx、日志写入、月度备份与提现按净差异复核，见分项测试",
       "local_commit": "c9fde89e1891ba562379b29da264b85c94475c02",
       "evidence": [
-        "integration-full-9.log"
+        "integration-full-9.log",
+        "db-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true,
+      "additional_commits": [
+        "df509b46bcc065882d7580d80d6213edb38c7688"
+      ]
     },
     {
       "source": "N",
       "source_sha": "90a938148d93cf7357f583de861770d5486da718",
       "pr": [],
       "net_diff_sha256": "b352e50de119a4a1a8930bc7f94f05ee7e180b457416de9e170a9fc0260646fa",
-      "decision": "adaptation-under-review",
-      "reason": "pgx stdlib, COPY, arrays, local setup and database pools",
+      "decision": "adapted",
+      "reason": "pgx、日志写入、月度备份与提现按净差异复核，见分项测试",
       "local_commit": "c9fde89e1891ba562379b29da264b85c94475c02",
       "evidence": [
-        "integration-full-9.log"
+        "integration-full-9.log",
+        "db-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true,
+      "additional_commits": [
+        "df509b46bcc065882d7580d80d6213edb38c7688"
+      ]
     },
     {
       "source": "N",
@@ -1488,30 +1496,38 @@
       "source_sha": "99f978f22f1d7b4792719efcfb6c9f055d495e27",
       "pr": [],
       "net_diff_sha256": "f55c65b884c939a1285ec83a6c6d03a1a09d058d0e7e2260b9161d0dfbf4d615",
-      "decision": "adaptation-under-review",
-      "reason": "Ark media protocol, native task ownership, token pricing and cancellation",
+      "decision": "adapted",
+      "reason": "方舟媒体协议、归属与结算，保留本地 Seedance 路由",
       "local_commit": "672a61f66b9f936672c81997c34e641f545eac95",
       "evidence": [
         "ark-3.log",
-        "integration-full-19.log"
+        "integration-full-19.log",
+        "ark-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true,
+      "additional_commits": [
+        "e61fe1658fa6050d79cf61275ee8d6c1ad323973"
+      ]
     },
     {
       "source": "N",
       "source_sha": "a2a10bc1941dbff691e668a4121671447140e1ce",
       "pr": [],
       "net_diff_sha256": "69634f4b3516644531225acd4233df5bcdc5d261127cad0cbfed319246a62cab",
-      "decision": "adaptation-under-review",
-      "reason": "Ark media protocol, native task ownership, token pricing and cancellation",
+      "decision": "adapted",
+      "reason": "方舟媒体协议、归属与结算，保留本地 Seedance 路由",
       "local_commit": "672a61f66b9f936672c81997c34e641f545eac95",
       "evidence": [
         "ark-3.log",
-        "integration-full-19.log"
+        "integration-full-19.log",
+        "ark-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true,
+      "additional_commits": [
+        "e61fe1658fa6050d79cf61275ee8d6c1ad323973"
+      ]
     },
     {
       "source": "N",
@@ -1590,45 +1606,57 @@
         7247
       ],
       "net_diff_sha256": "e240d302929937a60b08e8494e9a4debf7439c030ba9fc090253124140ed9251",
-      "decision": "adaptation-under-review",
-      "reason": "Ark media protocol, native task ownership, token pricing and cancellation",
+      "decision": "adapted",
+      "reason": "方舟媒体协议、归属与结算，保留本地 Seedance 路由",
       "local_commit": "672a61f66b9f936672c81997c34e641f545eac95",
       "evidence": [
         "ark-3.log",
-        "integration-full-19.log"
+        "integration-full-19.log",
+        "ark-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true,
+      "additional_commits": [
+        "e61fe1658fa6050d79cf61275ee8d6c1ad323973"
+      ]
     },
     {
       "source": "N",
       "source_sha": "9f32b5ca17eda0f84bb8944cb709c5a160499839",
       "pr": [],
       "net_diff_sha256": "eaf9bc96775b471c552d50331f5b9206c3c60c466d888ee60100690d4530f2b9",
-      "decision": "adaptation-under-review",
-      "reason": "Ark media protocol, native task ownership, token pricing and cancellation",
+      "decision": "adapted",
+      "reason": "方舟媒体协议、归属与结算，保留本地 Seedance 路由",
       "local_commit": "672a61f66b9f936672c81997c34e641f545eac95",
       "evidence": [
         "ark-3.log",
-        "integration-full-19.log"
+        "integration-full-19.log",
+        "ark-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true,
+      "additional_commits": [
+        "e61fe1658fa6050d79cf61275ee8d6c1ad323973"
+      ]
     },
     {
       "source": "N",
       "source_sha": "0a12c6c559417436b6134e4a7a2182412cf84833",
       "pr": [],
       "net_diff_sha256": "28532a937ca0f617532b56a21b24f17cc3f1db4c3b7d82dfe8693fca32330b9d",
-      "decision": "adaptation-under-review",
-      "reason": "Ark media protocol, native task ownership, token pricing and cancellation",
+      "decision": "adapted",
+      "reason": "方舟媒体协议、归属与结算，保留本地 Seedance 路由",
       "local_commit": "672a61f66b9f936672c81997c34e641f545eac95",
       "evidence": [
         "ark-3.log",
-        "integration-full-19.log"
+        "integration-full-19.log",
+        "ark-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true,
+      "additional_commits": [
+        "e61fe1658fa6050d79cf61275ee8d6c1ad323973"
+      ]
     },
     {
       "source": "N",
@@ -1834,14 +1862,18 @@
       "source_sha": "e4ab787f22dd998e29c967d17ffbff1e893d7e65",
       "pr": [],
       "net_diff_sha256": "3fbd20159ad51902f5a50d22c93298b4e7cbff2f01357fe92234bfb262354eb1",
-      "decision": "adaptation-under-review",
+      "decision": "adapted",
       "local_commit": "2f3fcaf03202ef45fe6a7889dd5ce9aa81826316",
-      "diff_review_closed": false,
-      "capability_complete": false,
+      "diff_review_closed": true,
+      "capability_complete": true,
       "evidence": [
-        "README.md"
+        "README.md",
+        "ark-next-proof.md"
       ],
-      "reason": "Owner-only task GET and DELETE on four registered routes."
+      "reason": "方舟媒体协议、归属与结算，保留本地 Seedance 路由",
+      "additional_commits": [
+        "e61fe1658fa6050d79cf61275ee8d6c1ad323973"
+      ]
     },
     {
       "source": "N",
@@ -1971,15 +2003,18 @@
       "source_sha": "ae31313b74c9c235c946fe290659bbc5cad63385",
       "pr": [],
       "net_diff_sha256": "94ffd1b538c48e1c6f0ae859e731fbf65e869c5fd4feee053171afd788f377b1",
-      "decision": "adaptation-under-review",
-      "reason": "Monthly catch-up, checkpoint monotonicity and local distributed lock. Retain untruncated metadata.",
+      "decision": "adapted",
+      "reason": "pgx、日志写入、月度备份与提现按净差异复核，见分项测试",
       "local_commit": "7531f4d2ae5362d507f27a9d37fcbbb927d7e632",
-      "additional_commits": [],
-      "evidence": [
-        "README.md"
+      "additional_commits": [
+        "df509b46bcc065882d7580d80d6213edb38c7688"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "evidence": [
+        "README.md",
+        "db-next-proof.md"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -2134,20 +2169,22 @@
       "source_sha": "7529414d2be3567831013a67060408b8546758a0",
       "pr": [],
       "net_diff_sha256": "e69c28b65696cf8206293621d1b0bc7e2f1d0e1d4984c549a91d621eaf18b592",
-      "decision": "adaptation-under-review",
-      "reason": "Standard Sol rates, refreshed models and fallback catalog.",
+      "decision": "adapted",
+      "reason": "Gemini 标准价、长上下文与 Vertex 区域倍率按定价来源分流，详见逐项验收",
       "local_commit": "1616d28ad1e873980514ff383199eee9dd2cdc50",
       "additional_commits": [
         "fa1d5a1c54885b05ee79c194c109fe6c963a21a5",
-        "547e31ea669c95b37ae26bb25758b62deb12084c"
+        "547e31ea669c95b37ae26bb25758b62deb12084c",
+        "c3052c9dbd6a4db8326db68a97ab9f3cd4d83505"
       ],
       "evidence": [
         "README.md",
         "sol-price-1.log",
-        "cards-5.log"
+        "cards-5.log",
+        "pricing-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -2176,16 +2213,19 @@
       "source_sha": "5a5c1241d612e43d96e98ad0eb8d6dc363849fe4",
       "pr": [],
       "net_diff_sha256": "6e9a73eeafdb33a7cec8806e94b1692c88a6b361e99f7dae970e9127385ea607",
-      "decision": "adaptation-under-review",
-      "reason": "Catalog and fallback rates only. Vertex routing requires separate review.",
+      "decision": "adapted",
+      "reason": "Gemini 标准价、长上下文与 Vertex 区域倍率按定价来源分流，详见逐项验收",
       "local_commit": "547e31ea669c95b37ae26bb25758b62deb12084c",
-      "additional_commits": [],
+      "additional_commits": [
+        "c3052c9dbd6a4db8326db68a97ab9f3cd4d83505"
+      ],
       "evidence": [
         "README.md",
-        "cards-5.log"
+        "cards-5.log",
+        "pricing-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -2195,16 +2235,19 @@
         8827
       ],
       "net_diff_sha256": "ffa663471c94d09d496391ac9529c84f9a8e7ab2cb9fc16ad61bbab0e069abb5",
-      "decision": "adaptation-under-review",
-      "reason": "Catalog and fallback rates only. Vertex routing requires separate review.",
+      "decision": "adapted",
+      "reason": "Gemini 标准价、长上下文与 Vertex 区域倍率按定价来源分流，详见逐项验收",
       "local_commit": "547e31ea669c95b37ae26bb25758b62deb12084c",
-      "additional_commits": [],
+      "additional_commits": [
+        "c3052c9dbd6a4db8326db68a97ab9f3cd4d83505"
+      ],
       "evidence": [
         "README.md",
-        "cards-5.log"
+        "cards-5.log",
+        "pricing-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -2466,64 +2509,76 @@
       "source_sha": "8da45e925dacfcff09b9afd44a574d962b8ff8ed",
       "pr": [],
       "net_diff_sha256": "72cdd2cd029160aaf7e0c23d243e94c980186636d654a4449496dc6b4516457d",
-      "decision": "adaptation-under-review",
-      "reason": "Bounded terminal usage drain and image settlement on client disconnect.",
+      "decision": "adapted",
+      "reason": "按冻结差异逐项验证，具体行为、执行命令与边界见 ws-next-proof 对应行",
       "local_commit": "970f46d7fc645e322600c337809210c5e7c13f0f",
-      "additional_commits": [],
+      "additional_commits": [
+        "ef7262cff1622a8621feddb4f6e9f8ca4ca3741e"
+      ],
       "evidence": [
         "README.md",
-        "ws-drain-1.log"
+        "ws-drain-1.log",
+        "ws-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "05438ff679f69aaba410cd25917cbf213de94316",
       "pr": [],
       "net_diff_sha256": "7836db6a8f602fdf702bf47d19f1b6760be10273c807d251dc82fef201a0ccc4",
-      "decision": "adaptation-under-review",
-      "reason": "Bounded terminal usage drain and image settlement on client disconnect.",
+      "decision": "adapted",
+      "reason": "按冻结差异逐项验证，具体行为、执行命令与边界见 ws-next-proof 对应行",
       "local_commit": "970f46d7fc645e322600c337809210c5e7c13f0f",
-      "additional_commits": [],
+      "additional_commits": [
+        "ef7262cff1622a8621feddb4f6e9f8ca4ca3741e"
+      ],
       "evidence": [
         "README.md",
-        "ws-drain-1.log"
+        "ws-drain-1.log",
+        "ws-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "acde524c4e66a1572fcce204db1157a990a13b31",
       "pr": [],
       "net_diff_sha256": "eee0eaa57db4d15682a4472cda8d85884903d10e32114ae48b690f15b131f3c5",
-      "decision": "adaptation-under-review",
-      "reason": "Bounded terminal usage drain and image settlement on client disconnect.",
+      "decision": "adapted",
+      "reason": "按冻结差异逐项验证，具体行为、执行命令与边界见 ws-next-proof 对应行",
       "local_commit": "970f46d7fc645e322600c337809210c5e7c13f0f",
-      "additional_commits": [],
+      "additional_commits": [
+        "ef7262cff1622a8621feddb4f6e9f8ca4ca3741e"
+      ],
       "evidence": [
         "README.md",
-        "ws-drain-1.log"
+        "ws-drain-1.log",
+        "ws-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "f87b94c1f72cca03bf6ea5e134286b9de6a6dd8d",
       "pr": [],
       "net_diff_sha256": "9f73f8a46dc00138e3db5adcb6a1898dca1409e266919b2e59cc5f27d6b1da94",
-      "decision": "adaptation-under-review",
-      "reason": "Bounded terminal usage drain and image settlement on client disconnect.",
+      "decision": "adapted",
+      "reason": "按冻结差异逐项验证，具体行为、执行命令与边界见 ws-next-proof 对应行",
       "local_commit": "970f46d7fc645e322600c337809210c5e7c13f0f",
-      "additional_commits": [],
+      "additional_commits": [
+        "ef7262cff1622a8621feddb4f6e9f8ca4ca3741e"
+      ],
       "evidence": [
         "README.md",
-        "ws-drain-1.log"
+        "ws-drain-1.log",
+        "ws-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -2940,12 +2995,15 @@
       "source_sha": "9e7d776df80744a2b246c119f88c6b26f1cd442e",
       "pr": [],
       "net_diff_sha256": "077157f1fdea04a48fb607cd30498e7bcabc0d3362a542ed4a19825eb26380d8",
-      "decision": "adaptation-under-review",
-      "reason": "CLA job comment filter matches, retain pinned action.",
+      "decision": "retain-local",
+      "reason": "仅原上游触发 CLA，保留固定 action 和评论过滤",
       "local_commit": "3de6e59600a059926c8c739f30037afcce5f275e",
-      "additional_commits": [],
+      "additional_commits": [
+        "61ae745e1ec5e733406a6d9725c48aef661122e4"
+      ],
       "evidence": [
-        "README.md"
+        "README.md",
+        "workflow-next-proof.md"
       ],
       "diff_review_closed": false,
       "capability_complete": false
@@ -2955,15 +3013,18 @@
       "source_sha": "2c15e6293878a2b56f487ddc5d16865f60260f10",
       "pr": [],
       "net_diff_sha256": "50d14adee405125d627bf9f5da52e490201a6f6fc6376ac3760241d298a7ce9e",
-      "decision": "adaptation-under-review",
-      "reason": "Exact historical binary patch. Current behavior tracked separately.",
+      "decision": "adapted",
+      "reason": "冻结 N 目标文件内容一致，逐项检查调用与对应测试见复核表",
       "local_commit": "9d623baca33de440fd8396277ffe161cc45e684d",
-      "additional_commits": [],
-      "evidence": [
-        "README.md"
+      "additional_commits": [
+        "ebce8050c43d628f42dd2ecfd210d41abf6b0706"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "evidence": [
+        "README.md",
+        "ui-next-proof.md"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -3069,15 +3130,18 @@
       "source_sha": "edd313bff80b554dfeb7c40f4238db19931775e0",
       "pr": [],
       "net_diff_sha256": "4962d4803237b1916e7dd098f7668dc35459f56db5510ab05fa2b6f24f2aa449",
-      "decision": "adaptation-under-review",
-      "reason": "Exact historical binary patch. Current behavior tracked separately.",
+      "decision": "adapted",
+      "reason": "CI、站点发布范围和模块导入见逐项验证",
       "local_commit": "39ea4774671a5035ea996ef0553a8b31be67fb3b",
-      "additional_commits": [],
-      "evidence": [
-        "README.md"
+      "additional_commits": [
+        "61ae745e1ec5e733406a6d9725c48aef661122e4"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "evidence": [
+        "README.md",
+        "workflow-next-proof.md"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -3316,42 +3380,46 @@
       "source_sha": "ef93eebeeb317254656590891c185f885a1712eb",
       "pr": [],
       "net_diff_sha256": "90c7dcaddc7b159dc0f92739d9f5f809ea488d81619ec67e7ecd30fc8331b208",
-      "decision": "adaptation-under-review",
-      "reason": "Offline withdrawals with atomic reservation and savepoints. Archive catchup and form normalization.",
-      "local_commit": "9e8d6dfd3a6b2007cf7e1a2202e52cabb66047c4",
-      "additional_commits": [
-        "7531f4d2ae5362d507f27a9d37fcbbb927d7e632"
-      ],
-      "evidence": [
-        "README.md",
-        "affiliate257-unit.log",
-        "affiliate257-integration.log",
-        "affiliate257-front-1.log"
-      ],
-      "diff_review_closed": false,
-      "capability_complete": false
-    },
-    {
-      "source": "N",
-      "source_sha": "0a3a574f4cad33863c6836af34cba90a3d183e87",
-      "pr": [],
-      "net_diff_sha256": "8df9a21eb1d0f1a7c6805f75892667d4246d766ed247231365a20d273937fca6",
-      "decision": "adaptation-under-review",
-      "reason": "Offline withdrawals with atomic reservation and savepoints. Archive catchup and form normalization.",
+      "decision": "adapted",
+      "reason": "pgx、日志写入、月度备份与提现按净差异复核，见分项测试",
       "local_commit": "9e8d6dfd3a6b2007cf7e1a2202e52cabb66047c4",
       "additional_commits": [
         "7531f4d2ae5362d507f27a9d37fcbbb927d7e632",
-        "38e16f63f8db98ab1f43dcda014472bc5e4f9d4e"
+        "df509b46bcc065882d7580d80d6213edb38c7688"
       ],
       "evidence": [
         "README.md",
         "affiliate257-unit.log",
         "affiliate257-integration.log",
         "affiliate257-front-1.log",
-        "backup-proof.md"
+        "db-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
+    },
+    {
+      "source": "N",
+      "source_sha": "0a3a574f4cad33863c6836af34cba90a3d183e87",
+      "pr": [],
+      "net_diff_sha256": "8df9a21eb1d0f1a7c6805f75892667d4246d766ed247231365a20d273937fca6",
+      "decision": "adapted",
+      "reason": "pgx、日志写入、月度备份与提现按净差异复核，见分项测试",
+      "local_commit": "9e8d6dfd3a6b2007cf7e1a2202e52cabb66047c4",
+      "additional_commits": [
+        "7531f4d2ae5362d507f27a9d37fcbbb927d7e632",
+        "38e16f63f8db98ab1f43dcda014472bc5e4f9d4e",
+        "df509b46bcc065882d7580d80d6213edb38c7688"
+      ],
+      "evidence": [
+        "README.md",
+        "affiliate257-unit.log",
+        "affiliate257-integration.log",
+        "affiliate257-front-1.log",
+        "backup-proof.md",
+        "db-next-proof.md"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -4038,75 +4106,90 @@
       "source_sha": "c4ffff670b1152394b8038707e4bdc2a023cbac9",
       "pr": [],
       "net_diff_sha256": "7072499a74ed6244c2d941550bb8aacdd3711f3d1164ccbac65eceec8ba8d8bd",
-      "decision": "adaptation-under-review",
-      "reason": "Identical postimage at d7c9064824 for {'backend/internal/modules/payment/commerce_stats.go': 'backend/internal/modules/payment/commerce_stats.go'}. Cross-module behavior still under review.",
+      "decision": "adapted",
+      "reason": "冻结 N 目标文件内容一致，逐项检查调用与对应测试见复核表",
       "local_commit": "359ac3077f6266b5b827c17d4ddfbca8419dfc06",
-      "additional_commits": [],
-      "evidence": [
-        "README.md"
+      "additional_commits": [
+        "ebce8050c43d628f42dd2ecfd210d41abf6b0706"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "evidence": [
+        "README.md",
+        "ui-next-proof.md"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "66eeb2145c50a675b6d40e0faa1adab1de23bded",
       "pr": [],
       "net_diff_sha256": "6f2cab4cd614d44f8ce7cb4c64851e1588a2fe25a37530f860553106251a8013",
-      "decision": "adaptation-under-review",
-      "reason": "Identical postimage at d7c9064824 for {'frontend/src/features/model-plaza/presentation/widgets/PlazaQuickConnectDrawer.vue': 'frontend/src/features/model-plaza/presentation/widgets/PlazaQuickConnectDrawer.vue'}. Cross-module behavior still under review.",
+      "decision": "adapted",
+      "reason": "快速连接健康候选与公共额度标签已验证",
       "local_commit": "b8a6f6c8e67105851d6a574a358a85f5ae086b7b",
-      "additional_commits": [],
-      "evidence": [
-        "README.md"
+      "additional_commits": [
+        "ffdd610c4d0eb7800d1f94ce8edbcba2819d022e"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "evidence": [
+        "README.md",
+        "ui-next-proof.md"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "34f4d89ec75924f3f9f72bb5dd27cc3e697f8b27",
       "pr": [],
       "net_diff_sha256": "49a3f5f681d3cb00a5aba24328946c9d11c8c15e5985b128917c3c346fc1fb16",
-      "decision": "adaptation-under-review",
-      "reason": "Identical postimage at d7c9064824 for {'frontend/src/features/model-plaza/presentation/utils/plazaHealth.ts': 'frontend/src/features/model-plaza/presentation/utils/plazaHealth.ts'}. Cross-module behavior still under review.",
+      "decision": "adapted",
+      "reason": "跨平台去重、搜索切换、Esc 冒泡及过期续订验证",
       "local_commit": "b8a6f6c8e67105851d6a574a358a85f5ae086b7b",
-      "additional_commits": [],
-      "evidence": [
-        "README.md"
+      "additional_commits": [
+        "354134497b5d28c95bee2d873139cefeca69e1ad"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "evidence": [
+        "README.md",
+        "ui-next-proof.md"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "935cfd7b323c69bc67d28603f2b00f86b71aaffb",
       "pr": [],
       "net_diff_sha256": "bfebbb45c9eddd9d1980bb047dd340e48db30720cdeccf207bf128edbce84219",
-      "decision": "adaptation-under-review",
-      "reason": "Identical postimage at d7c9064824 for {'backend/internal/modules/adminnotify/report.go': 'backend/internal/modules/adminnotify/report.go'}. Cross-module behavior still under review.",
+      "decision": "adapted",
+      "reason": "冻结 N 目标文件内容一致，逐项检查调用与对应测试见复核表",
       "local_commit": "98f0592a109229b60e7a29fcb2ffed7772796e99",
-      "additional_commits": [],
-      "evidence": [
-        "README.md"
+      "additional_commits": [
+        "ebce8050c43d628f42dd2ecfd210d41abf6b0706"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "evidence": [
+        "README.md",
+        "ui-next-proof.md"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "1df27f88e789f480dbfe81e48a3966d575db3a74",
       "pr": [],
       "net_diff_sha256": "bba1395be227ac036150bf663c6bbb1ead5fcfee60c9628fe0e9f11955f514d8",
-      "decision": "adaptation-under-review",
-      "reason": "Mixed-case data URI redaction and tests match the frozen N files.",
+      "decision": "adapted",
+      "reason": "冻结 N 目标文件内容一致，逐项检查调用与对应测试见复核表",
       "local_commit": "9421a5c732b31fd772870fbebe3c0cfe2069aa83",
-      "additional_commits": [],
-      "evidence": [
-        "README.md"
+      "additional_commits": [
+        "ebce8050c43d628f42dd2ecfd210d41abf6b0706"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "evidence": [
+        "README.md",
+        "ui-next-proof.md"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -4199,18 +4282,20 @@
       "source_sha": "b320a6d1b756c8d2926a85bd85a762f66c2ae654",
       "pr": [],
       "net_diff_sha256": "eeef1e2a65c0f615d90a0cd6a481aa5199fe01cfbf75df20a80268a75fed240c",
-      "decision": "adaptation-under-review",
-      "reason": "Intermediate Ark token video cost path reviewed with cancellation and reserve handling.",
+      "decision": "adapted",
+      "reason": "方舟媒体协议、归属与结算，保留本地 Seedance 路由",
       "local_commit": "672a61f66b9f936672c81997c34e641f545eac95",
       "additional_commits": [
-        "2f3fcaf03202ef45fe6a7889dd5ce9aa81826316"
+        "2f3fcaf03202ef45fe6a7889dd5ce9aa81826316",
+        "e61fe1658fa6050d79cf61275ee8d6c1ad323973"
       ],
       "evidence": [
         "README.md",
-        "review258.md"
+        "review258.md",
+        "ark-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -4708,16 +4793,19 @@
         7091
       ],
       "net_diff_sha256": "392a7a83832581c64d7550d19a094f2e7c7b4c10a7a871c9a2468c95ac716cf7",
-      "decision": "adaptation-under-review",
-      "reason": "Bulk subscription receipts, idempotency and replay, static translation review pending. Static cross-reference only.",
+      "decision": "adapted",
+      "reason": "批量操作回执、重试及失败回滚实测",
       "local_commit": "d82a541318562bc4cdae8380cdddb63588976ab2",
-      "additional_commits": [],
+      "additional_commits": [
+        "b25fe5467d97f89af14cf049abafbaf655387ee1"
+      ],
       "evidence": [
         "README.md",
-        "review256.md"
+        "review256.md",
+        "subscription-db-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -4726,32 +4814,38 @@
         7091
       ],
       "net_diff_sha256": "b9113a3d8af6ce4b6f5e148a525dcdc0f1e0d0f81a0392d05e634ed799cff5d5",
-      "decision": "adaptation-under-review",
-      "reason": "Bulk subscription receipts, idempotency and replay, static translation review pending. Static cross-reference only.",
+      "decision": "adapted",
+      "reason": "批量订阅操作、到期筛选与窗口复验见分项记录",
       "local_commit": "d82a541318562bc4cdae8380cdddb63588976ab2",
-      "additional_commits": [],
+      "additional_commits": [
+        "b22d37806ba16fa216e55f265d0b75e7b4d25bb2"
+      ],
       "evidence": [
         "README.md",
-        "review256.md"
+        "review256.md",
+        "ui-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "0bb6a3b33b58de0fd55c8809bdaee24033b0868c",
       "pr": [],
       "net_diff_sha256": "b1bc0583be488eea1a66c88b9d040a62f5bfc3725a3b874282b6386c60815e13",
-      "decision": "adaptation-under-review",
-      "reason": "Bulk subscription receipts, idempotency and replay, static translation review pending. Static cross-reference only.",
+      "decision": "adapted",
+      "reason": "订阅静态翻译、请求重试、分页、支付入口和路由同步已复验",
       "local_commit": "d82a541318562bc4cdae8380cdddb63588976ab2",
-      "additional_commits": [],
+      "additional_commits": [
+        "b22d37806ba16fa216e55f265d0b75e7b4d25bb2"
+      ],
       "evidence": [
         "README.md",
-        "review256.md"
+        "review256.md",
+        "ui-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -4774,16 +4868,19 @@
       "source_sha": "8d0586fbe07b040bed4be9906a561b0263ea94b8",
       "pr": [],
       "net_diff_sha256": "f5611acd73464dc90a0df8185384a1553513187a39a6083a249454ba7a98bd99",
-      "decision": "adaptation-under-review",
-      "reason": "Bulk subscription receipts, idempotency and replay, static translation review pending. Static cross-reference only.",
+      "decision": "adapted",
+      "reason": "订阅静态翻译、请求重试、分页、支付入口和路由同步已复验",
       "local_commit": "d82a541318562bc4cdae8380cdddb63588976ab2",
-      "additional_commits": [],
+      "additional_commits": [
+        "b22d37806ba16fa216e55f265d0b75e7b4d25bb2"
+      ],
       "evidence": [
         "README.md",
-        "review256.md"
+        "review256.md",
+        "ui-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -5281,19 +5378,21 @@
         7038
       ],
       "net_diff_sha256": "be20459ede396df423cf4595119bc0691c1ed912bbd22d30eaa68281f5b26b7b",
-      "decision": "adaptation-under-review",
-      "reason": "Mapped Lite payload sanitized before compression, disconnect drain regression.",
+      "decision": "adapted",
+      "reason": "按冻结差异逐项验证，具体行为、执行命令与边界见 ws-next-proof 对应行",
       "local_commit": "7dc167273b2516bbee044f266ba23106691d8715",
       "additional_commits": [
-        "970f46d7fc645e322600c337809210c5e7c13f0f"
+        "970f46d7fc645e322600c337809210c5e7c13f0f",
+        "ef7262cff1622a8621feddb4f6e9f8ca4ca3741e"
       ],
       "evidence": [
         "README.md",
         "review256.md",
-        "lite7038-1.log"
+        "lite7038-1.log",
+        "ws-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -7892,112 +7991,135 @@
       "source_sha": "4f061501642af7624708243e9aa176414a1aff44",
       "pr": [],
       "net_diff_sha256": "b63fffd0265f67963be304658b68ecc633f92e1804a578fbd7635eba02cc04ad",
-      "decision": "adaptation-under-review",
-      "reason": "Selectable codec for matching conversion paths. Split upstream files require further parity checks.",
+      "decision": "adapted",
+      "reason": "JSON 转换与标准库回退双构建标签复验",
       "local_commit": "1be6b41d373de4860f5f9fef707ce7f083773be4",
-      "additional_commits": [],
+      "additional_commits": [
+        "ef7262cff1622a8621feddb4f6e9f8ca4ca3741e"
+      ],
       "evidence": [
         "README.md",
-        "review265.md"
+        "review265.md",
+        "workflow-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "fa7c26eb6966fce8f66812083a46c57ced54c6e1",
       "pr": [],
       "net_diff_sha256": "50ce6200a9eb4cf9eb402f7ea2eff23b7713f545f9838663eeb80f8fe89b9ddc",
-      "decision": "adaptation-under-review",
-      "reason": "Selectable codec for matching conversion paths. Split upstream files require further parity checks.",
+      "decision": "adapted",
+      "reason": "JSON 转换与标准库回退双构建标签复验",
       "local_commit": "1be6b41d373de4860f5f9fef707ce7f083773be4",
-      "additional_commits": [],
+      "additional_commits": [
+        "ef7262cff1622a8621feddb4f6e9f8ca4ca3741e"
+      ],
       "evidence": [
         "README.md",
-        "review265.md"
+        "review265.md",
+        "workflow-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "407f0d2ffbcf56f1d0f0c671e3593603329b3703",
       "pr": [],
       "net_diff_sha256": "91a7db451597ee244c3b81e8adb7357dbb98aec1324d215c6745388097c1e6a6",
-      "decision": "adaptation-under-review",
-      "reason": "Selectable codec for matching conversion paths. Split upstream files require further parity checks.",
+      "decision": "adapted",
+      "reason": "JSON 转换与标准库回退双构建标签复验",
       "local_commit": "1be6b41d373de4860f5f9fef707ce7f083773be4",
-      "additional_commits": [],
+      "additional_commits": [
+        "ef7262cff1622a8621feddb4f6e9f8ca4ca3741e"
+      ],
       "evidence": [
         "README.md",
-        "review265.md"
+        "review265.md",
+        "workflow-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "8b1cf0fa44595a8792b71983da51416387c947f0",
       "pr": [],
       "net_diff_sha256": "24422f3b40811e2842232c85af91b9cbcf9f33473f1a6fff5aa8421b4013ad7f",
-      "decision": "adaptation-under-review",
-      "reason": "Selectable codec for matching conversion paths. Split upstream files require further parity checks.",
+      "decision": "adapted",
+      "reason": "JSON 转换与标准库回退双构建标签复验",
       "local_commit": "1be6b41d373de4860f5f9fef707ce7f083773be4",
-      "additional_commits": [],
+      "additional_commits": [
+        "ef7262cff1622a8621feddb4f6e9f8ca4ca3741e"
+      ],
       "evidence": [
         "README.md",
-        "review265.md"
+        "review265.md",
+        "workflow-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "e518af33e3325bf692b4305dba562d907e33dedc",
       "pr": [],
       "net_diff_sha256": "5e65c788a10af23f5ed76a2ab579a0fc9ecc6e1cb23224add4ac0c97905406e1",
-      "decision": "adaptation-under-review",
-      "reason": "Selectable codec for matching conversion paths. Split upstream files require further parity checks.",
+      "decision": "adapted",
+      "reason": "JSON 转换与标准库回退双构建标签复验",
       "local_commit": "1be6b41d373de4860f5f9fef707ce7f083773be4",
-      "additional_commits": [],
+      "additional_commits": [
+        "ef7262cff1622a8621feddb4f6e9f8ca4ca3741e"
+      ],
       "evidence": [
         "README.md",
-        "review265.md"
+        "review265.md",
+        "workflow-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "63e39d6b7b43f74bb6ddeca3ddc9a3e028781ec1",
       "pr": [],
       "net_diff_sha256": "da1966570b570df3ee031b31bffedf8e759bc0deeea725e4e9a102956eab0f9a",
-      "decision": "adaptation-under-review",
-      "reason": "Server-side expiry filtering and subscription reset timestamps. Frontend validation pending.",
+      "decision": "adapted",
+      "reason": "订阅静态翻译、请求重试、分页、支付入口和路由同步已复验",
       "local_commit": "0a0735990adcee2fa77481d47cfa309aced13a51",
-      "additional_commits": [],
+      "additional_commits": [
+        "b22d37806ba16fa216e55f265d0b75e7b4d25bb2"
+      ],
       "evidence": [
         "README.md",
-        "review265.md"
+        "review265.md",
+        "ui-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "1450b7f131daca97c12e5eb2f71f1bea4b18fb3a",
       "pr": [],
       "net_diff_sha256": "8931ec4968749a1c76145684117673cecfc148e35097dffa8dae92b8a5628709",
-      "decision": "adaptation-under-review",
-      "reason": "Server-side expiry filtering and subscription reset timestamps. Frontend validation pending.",
+      "decision": "adapted",
+      "reason": "批量订阅操作、到期筛选与窗口复验见分项记录",
       "local_commit": "0a0735990adcee2fa77481d47cfa309aced13a51",
-      "additional_commits": [],
+      "additional_commits": [
+        "b25fe5467d97f89af14cf049abafbaf655387ee1",
+        "b22d37806ba16fa216e55f265d0b75e7b4d25bb2"
+      ],
       "evidence": [
         "README.md",
-        "review265.md"
+        "review265.md",
+        "subscription-db-proof.md",
+        "ui-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -8038,90 +8160,100 @@
       "source_sha": "413da18d960a87d3ebd974e30d754e4a5bf891c4",
       "pr": [],
       "net_diff_sha256": "1213e6ea01e0e8adbca4e400d558078975640626628757c92725596f5a06e4e2",
-      "decision": "adaptation-under-review",
-      "reason": "Subscription UI, quota and visibility controls. Browser integration pending.",
+      "decision": "adapted",
+      "reason": "快速连接健康候选与公共额度标签已验证",
       "local_commit": "47a098f819f582d7a0cfb3d0848f79d5dee09f57",
       "additional_commits": [
-        "0a0735990adcee2fa77481d47cfa309aced13a51"
+        "0a0735990adcee2fa77481d47cfa309aced13a51",
+        "ffdd610c4d0eb7800d1f94ce8edbcba2819d022e"
       ],
       "evidence": [
         "README.md",
-        "review265.md"
+        "review265.md",
+        "ui-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "1e3156b73733156d7439c8e2dfaa4d73557464a0",
       "pr": [],
       "net_diff_sha256": "2c56300299f348fa22c0d671f85d359fdc2a7199afa4636f51367355b57c872a",
-      "decision": "adaptation-under-review",
-      "reason": "Subscription UI, quota and visibility controls. Browser integration pending.",
+      "decision": "adapted",
+      "reason": "跨平台去重、搜索切换、Esc 冒泡及过期续订验证",
       "local_commit": "47a098f819f582d7a0cfb3d0848f79d5dee09f57",
       "additional_commits": [
-        "0a0735990adcee2fa77481d47cfa309aced13a51"
+        "0a0735990adcee2fa77481d47cfa309aced13a51",
+        "354134497b5d28c95bee2d873139cefeca69e1ad"
       ],
       "evidence": [
         "README.md",
-        "review265.md"
+        "review265.md",
+        "ui-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "57c76c3f9f4783e8b25a10042eee86722f50762d",
       "pr": [],
       "net_diff_sha256": "577227189a6b938fdf9cff677601b96828be936728d5f557c83a6c7138d414e8",
-      "decision": "adaptation-under-review",
-      "reason": "Subscription UI, quota and visibility controls. Browser integration pending.",
+      "decision": "adapted",
+      "reason": "跨平台去重、搜索切换、Esc 冒泡及过期续订验证",
       "local_commit": "47a098f819f582d7a0cfb3d0848f79d5dee09f57",
       "additional_commits": [
-        "0a0735990adcee2fa77481d47cfa309aced13a51"
+        "0a0735990adcee2fa77481d47cfa309aced13a51",
+        "354134497b5d28c95bee2d873139cefeca69e1ad"
       ],
       "evidence": [
         "README.md",
-        "review265.md"
+        "review265.md",
+        "ui-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "49627beb73737a6e7d39eb824680c20a1857b5b8",
       "pr": [],
       "net_diff_sha256": "ac07e11b27dea72f4ae55a90ccc04cb6a250c40f2074326402278e7155c7388c",
-      "decision": "adaptation-under-review",
-      "reason": "Subscription UI, quota and visibility controls. Browser integration pending.",
+      "decision": "adapted",
+      "reason": "跨平台去重、搜索切换、Esc 冒泡及过期续订验证",
       "local_commit": "47a098f819f582d7a0cfb3d0848f79d5dee09f57",
       "additional_commits": [
-        "0a0735990adcee2fa77481d47cfa309aced13a51"
+        "0a0735990adcee2fa77481d47cfa309aced13a51",
+        "354134497b5d28c95bee2d873139cefeca69e1ad"
       ],
       "evidence": [
         "README.md",
-        "review265.md"
+        "review265.md",
+        "ui-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "bd79feeb53b72141377eee620004f2ac0d22f9f0",
       "pr": [],
       "net_diff_sha256": "f4675d7ef9ae8ce36b31515f8d062dc84ed3303d7476c654d87d3aa6409c1999",
-      "decision": "adaptation-under-review",
-      "reason": "Subscription UI, quota and visibility controls. Browser integration pending.",
+      "decision": "adapted",
+      "reason": "订阅静态翻译、请求重试、分页、支付入口和路由同步已复验",
       "local_commit": "47a098f819f582d7a0cfb3d0848f79d5dee09f57",
       "additional_commits": [
-        "0a0735990adcee2fa77481d47cfa309aced13a51"
+        "0a0735990adcee2fa77481d47cfa309aced13a51",
+        "b22d37806ba16fa216e55f265d0b75e7b4d25bb2"
       ],
       "evidence": [
         "README.md",
-        "review265.md"
+        "review265.md",
+        "ui-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -8670,16 +8802,19 @@
         9213
       ],
       "net_diff_sha256": "808b33d7ee49b0210639694ab9d20a1a167b344e4f6f02a97f9b2893b7fb7e20",
-      "decision": "adaptation-under-review",
-      "reason": "Local implementation evidence with remaining verification boundaries in review267b.md",
+      "decision": "adapted",
+      "reason": "按冻结差异逐项验证，具体行为、执行命令与边界见 ws-next-proof 对应行",
       "local_commit": "d964261e0dc1892d29cdc55a5e000c3eb63928d7",
-      "additional_commits": [],
+      "additional_commits": [
+        "ef7262cff1622a8621feddb4f6e9f8ca4ca3741e"
+      ],
       "evidence": [
         "README.md",
-        "review267b.md"
+        "review267b.md",
+        "ws-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -8688,16 +8823,19 @@
         9208
       ],
       "net_diff_sha256": "77dc0bc230a4faba27579543cdd2586922251b156cee95d122a3ca570fc77d88",
-      "decision": "adaptation-under-review",
-      "reason": "Local implementation evidence with remaining verification boundaries in review267b.md",
+      "decision": "adapted",
+      "reason": "按冻结差异逐项验证，具体行为、执行命令与边界见 ws-next-proof 对应行",
       "local_commit": "f57d47baae7b860b9dd388942e50cd1a36626ed8",
-      "additional_commits": [],
+      "additional_commits": [
+        "ef7262cff1622a8621feddb4f6e9f8ca4ca3741e"
+      ],
       "evidence": [
         "README.md",
-        "review267b.md"
+        "review267b.md",
+        "ws-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -8774,18 +8912,20 @@
       "source_sha": "9981c29c3f55024b981759432bc3d878532664f4",
       "pr": [],
       "net_diff_sha256": "13feaff311fbfc86d5ee5128fbdff8c1199c44a3abc440914ae348484a9f276f",
-      "decision": "adaptation-under-review",
-      "reason": "Local implementation evidence with remaining verification boundaries in review267b.md",
+      "decision": "adapted",
+      "reason": "pgx、日志写入、月度备份与提现按净差异复核，见分项测试",
       "local_commit": "c9fde89e1891ba562379b29da264b85c94475c02",
       "additional_commits": [
-        "c713e684b07139dd63406da92085e06e262daf96"
+        "c713e684b07139dd63406da92085e06e262daf96",
+        "df509b46bcc065882d7580d80d6213edb38c7688"
       ],
       "evidence": [
         "README.md",
-        "review267b.md"
+        "review267b.md",
+        "db-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -8874,112 +9014,135 @@
       "source_sha": "0db615c4a8c73f232214ab3505d8e6d87baabc24",
       "pr": [],
       "net_diff_sha256": "8a707ee234dcb67eefe7301621dec6138a38b32165723f20abc306acefa55aa9",
-      "decision": "adaptation-under-review",
-      "reason": "Prewarm, full resend and setting tests. Transport and menu differences noted.",
+      "decision": "adapted",
+      "reason": "按冻结差异逐项验证，具体行为、执行命令与边界见 ws-next-proof 对应行",
       "local_commit": "a06939817846828fa02f6f7b8e1927159e94bce3",
-      "additional_commits": [],
+      "additional_commits": [
+        "ef7262cff1622a8621feddb4f6e9f8ca4ca3741e"
+      ],
       "evidence": [
         "README.md",
-        "review238.md"
+        "review238.md",
+        "ws-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "09c56f04528ea2aad2e28de798c75ac7d9377904",
       "pr": [],
       "net_diff_sha256": "ca3c794c21a0e24a46f14babe7e980c5ecb03aeaf550822ceb0fc9fae3940cfa",
-      "decision": "adaptation-under-review",
-      "reason": "Prewarm, full resend and setting tests. Transport and menu differences noted.",
+      "decision": "adapted",
+      "reason": "按冻结差异逐项验证，具体行为、执行命令与边界见 ws-next-proof 对应行",
       "local_commit": "a06939817846828fa02f6f7b8e1927159e94bce3",
-      "additional_commits": [],
+      "additional_commits": [
+        "ef7262cff1622a8621feddb4f6e9f8ca4ca3741e"
+      ],
       "evidence": [
         "README.md",
-        "review238.md"
+        "review238.md",
+        "ws-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "6a542b14ae11ae439b30afd857c9bc8613842bb5",
       "pr": [],
       "net_diff_sha256": "8afb6728400c3d889823f9f052d2ea85488e6505f179b1d75291834187ce6f2d",
-      "decision": "adaptation-under-review",
-      "reason": "Prewarm, full resend and setting tests. Transport and menu differences noted.",
+      "decision": "adapted",
+      "reason": "按冻结差异逐项验证，具体行为、执行命令与边界见 ws-next-proof 对应行",
       "local_commit": "a06939817846828fa02f6f7b8e1927159e94bce3",
-      "additional_commits": [],
+      "additional_commits": [
+        "ef7262cff1622a8621feddb4f6e9f8ca4ca3741e"
+      ],
       "evidence": [
         "README.md",
-        "review238.md"
+        "review238.md",
+        "ws-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "c355010c1b5b54337e33f48e377faee66c51e65e",
       "pr": [],
       "net_diff_sha256": "753ce97c3cbcf7830b94d6da86cf9e5ccc5fe7a2beea47fb120a7ce23cbf411b",
-      "decision": "adaptation-under-review",
-      "reason": "Prewarm, full resend and setting tests. Transport and menu differences noted.",
+      "decision": "adapted",
+      "reason": "按冻结差异逐项验证，具体行为、执行命令与边界见 ws-next-proof 对应行",
       "local_commit": "a06939817846828fa02f6f7b8e1927159e94bce3",
-      "additional_commits": [],
+      "additional_commits": [
+        "ef7262cff1622a8621feddb4f6e9f8ca4ca3741e"
+      ],
       "evidence": [
         "README.md",
-        "review238.md"
+        "review238.md",
+        "ws-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "e573a161bb493330253ff6d9d88104c4ae88a443",
       "pr": [],
       "net_diff_sha256": "4d48acb963104cb16660750421979b93926257d156bc7c0ff84dc4e339adac9e",
-      "decision": "adaptation-under-review",
-      "reason": "Prewarm, full resend and setting tests. Transport and menu differences noted.",
+      "decision": "adapted",
+      "reason": "按冻结差异逐项验证，具体行为、执行命令与边界见 ws-next-proof 对应行",
       "local_commit": "a06939817846828fa02f6f7b8e1927159e94bce3",
-      "additional_commits": [],
+      "additional_commits": [
+        "ef7262cff1622a8621feddb4f6e9f8ca4ca3741e"
+      ],
       "evidence": [
         "README.md",
-        "review238.md"
+        "review238.md",
+        "ws-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "4d2652f7fa307d30ff09592b809ec7b6e3641347",
       "pr": [],
       "net_diff_sha256": "82f7f342b32e0ae74d5d5e7866474944b16f493ed548ec215f85c76534e55572",
-      "decision": "adaptation-under-review",
-      "reason": "Prewarm, full resend and setting tests. Transport and menu differences noted.",
+      "decision": "adapted",
+      "reason": "按冻结差异逐项验证，具体行为、执行命令与边界见 ws-next-proof 对应行",
       "local_commit": "a06939817846828fa02f6f7b8e1927159e94bce3",
-      "additional_commits": [],
+      "additional_commits": [
+        "ebce8050c43d628f42dd2ecfd210d41abf6b0706",
+        "ef7262cff1622a8621feddb4f6e9f8ca4ca3741e"
+      ],
       "evidence": [
         "README.md",
-        "review238.md"
+        "review238.md",
+        "ui-next-proof.md",
+        "ws-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "a1d159e4bd0efd55dce0afed390e9d2bcf21e80d",
       "pr": [],
       "net_diff_sha256": "9c3deb2fc2ba622c2e5641bd5e9f2ff8a395b83f9887d2d5471365eda381bd9a",
-      "decision": "adaptation-under-review",
-      "reason": "Prewarm, full resend and setting tests. Transport and menu differences noted.",
+      "decision": "adapted",
+      "reason": "按冻结差异逐项验证，具体行为、执行命令与边界见 ws-next-proof 对应行",
       "local_commit": "a06939817846828fa02f6f7b8e1927159e94bce3",
-      "additional_commits": [],
+      "additional_commits": [
+        "ef7262cff1622a8621feddb4f6e9f8ca4ca3741e"
+      ],
       "evidence": [
         "README.md",
-        "review238.md"
+        "review238.md",
+        "ws-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -9052,16 +9215,19 @@
       "source_sha": "bb1f3f41704d42997d5a04ea7a12eedc25c16f8b",
       "pr": [],
       "net_diff_sha256": "258d5f5bfeb09ce6bf13e2ffe2126cd9b004aeddb79af79952831b79f711f61d",
-      "decision": "adaptation-under-review",
-      "reason": "Home, route metadata and dashboard loading. Backend SEO remains under review.",
+      "decision": "adapted",
+      "reason": "冻结 N 目标文件内容一致，逐项检查调用与对应测试见复核表",
       "local_commit": "9aacad2fa64178e3cca742b21dc92ef6475f6afe",
-      "additional_commits": [],
+      "additional_commits": [
+        "ebce8050c43d628f42dd2ecfd210d41abf6b0706"
+      ],
       "evidence": [
         "README.md",
-        "review-home.md"
+        "review-home.md",
+        "ui-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -9671,32 +9837,38 @@
       "source_sha": "b125764e632f2d2e3ecdc2189ad467177cc757fb",
       "pr": [],
       "net_diff_sha256": "fbe92069cec632c73c0913f0c51faa0d69e5c2fd881fe3d1334f906a6723725a",
-      "decision": "adaptation-under-review",
-      "reason": "User table split, locale ownership and subscription navigation.",
+      "decision": "adapted",
+      "reason": "订阅静态翻译、请求重试、分页、支付入口和路由同步已复验",
       "local_commit": "24c68ed9e9f13916fcf2c6ec469e75b0614cc65c",
-      "additional_commits": [],
+      "additional_commits": [
+        "b22d37806ba16fa216e55f265d0b75e7b4d25bb2"
+      ],
       "evidence": [
         "README.md",
-        "review261b.md"
+        "review261b.md",
+        "ui-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "c5439489f73610d668f077887e124483d39d1d73",
       "pr": [],
       "net_diff_sha256": "2edcd88c58dcbe5d23c03d1625c07e9a94a7a6d21079b022a88e9bc1387710c2",
-      "decision": "adaptation-under-review",
-      "reason": "User table split, locale ownership and subscription navigation.",
+      "decision": "adapted",
+      "reason": "订阅静态翻译、请求重试、分页、支付入口和路由同步已复验",
       "local_commit": "24c68ed9e9f13916fcf2c6ec469e75b0614cc65c",
-      "additional_commits": [],
+      "additional_commits": [
+        "b22d37806ba16fa216e55f265d0b75e7b4d25bb2"
+      ],
       "evidence": [
         "README.md",
-        "review261b.md"
+        "review261b.md",
+        "ui-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -9735,32 +9907,38 @@
       "source_sha": "6460a7292787a25b2aa7245cc54d04b3f378ae62",
       "pr": [],
       "net_diff_sha256": "f7d1489b8410b74f7b271ef7727a203584aee1923613cc12a0c11e5820af36b2",
-      "decision": "adaptation-under-review",
-      "reason": "Pinned docs workflow, release-only EdgeOne and opt-in Pages.",
+      "decision": "adapted",
+      "reason": "CI、站点发布范围和模块导入见逐项验证",
       "local_commit": "cb26b55270d104f4f90ffe409cf38cbd5cd690b0",
-      "additional_commits": [],
+      "additional_commits": [
+        "61ae745e1ec5e733406a6d9725c48aef661122e4"
+      ],
       "evidence": [
         "README.md",
-        "review232.md"
+        "review232.md",
+        "workflow-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "8e07243493c8603bd625bf8c434913fad0ac562b",
       "pr": [],
       "net_diff_sha256": "8e4aefa22dadcb3eef58895ad34ee7f27db129c75c21fecc3df507654b9ba3f7",
-      "decision": "adaptation-under-review",
-      "reason": "Pinned docs workflow, release-only EdgeOne and opt-in Pages.",
+      "decision": "adapted",
+      "reason": "CI、站点发布范围和模块导入见逐项验证",
       "local_commit": "cb26b55270d104f4f90ffe409cf38cbd5cd690b0",
-      "additional_commits": [],
+      "additional_commits": [
+        "61ae745e1ec5e733406a6d9725c48aef661122e4"
+      ],
       "evidence": [
         "README.md",
-        "review232.md"
+        "review232.md",
+        "workflow-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -9994,13 +10172,16 @@
       "source_sha": "9cd1a1eb21e84707685e1998dcb5a3d1ceafae49",
       "pr": [],
       "net_diff_sha256": "187505cb0abdb945ff1a80236bf385caa3dd14ccbaff01e68a49e4d9049e2048",
-      "decision": "adaptation-under-review",
-      "reason": "Local evidence and scope boundaries by source.",
+      "decision": "retain-local",
+      "reason": "上游赞助专属改动，保留本地品牌",
       "local_commit": "3de6e59600a059926c8c739f30037afcce5f275e",
-      "additional_commits": [],
+      "additional_commits": [
+        "61ae745e1ec5e733406a6d9725c48aef661122e4"
+      ],
       "evidence": [
         "README.md",
-        "review217b.md"
+        "review217b.md",
+        "workflow-next-proof.md"
       ],
       "diff_review_closed": false,
       "capability_complete": false
@@ -10557,16 +10738,19 @@
       "source_sha": "b69cf3edc73c116af25b50dd759b6aa2e874831b",
       "pr": [],
       "net_diff_sha256": "53feeaf38282044bb7b35eea414df29ac8e492d1dc5afe418009df22d353200e",
-      "decision": "adaptation-under-review",
-      "reason": "Sharded CI, required aggregate checks and concurrent handshake timeout. Local setup-go handles caching.",
+      "decision": "adapted",
+      "reason": "CI、站点发布范围和模块导入见逐项验证",
       "local_commit": "b97b1fd43365ba8648736a53e90173bd8ec9117b",
-      "additional_commits": [],
+      "additional_commits": [
+        "61ae745e1ec5e733406a6d9725c48aef661122e4"
+      ],
       "evidence": [
         "README.md",
-        "review275.md"
+        "review275.md",
+        "workflow-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -10621,13 +10805,16 @@
       "source_sha": "93d72004dc9f2213de48aeeb34ff8d055c3f6251",
       "pr": [],
       "net_diff_sha256": "2d9fe17f8a1bf277ae45b8c9e4080692465ed71c3a1984a0bf951b96fcc0c5b7",
-      "decision": "adaptation-under-review",
-      "reason": "CLA workflows guarded by upstream repository identity.",
+      "decision": "retain-local",
+      "reason": "仅原上游触发 CLA，保留固定 action 和评论过滤",
       "local_commit": "3de6e59600a059926c8c739f30037afcce5f275e",
-      "additional_commits": [],
+      "additional_commits": [
+        "61ae745e1ec5e733406a6d9725c48aef661122e4"
+      ],
       "evidence": [
         "README.md",
-        "review275.md"
+        "review275.md",
+        "workflow-next-proof.md"
       ],
       "diff_review_closed": false,
       "capability_complete": false
@@ -10637,16 +10824,19 @@
       "source_sha": "d4cbe1beb79d4d5aaba6c3eef4a862e61a39f8a1",
       "pr": [],
       "net_diff_sha256": "610881fe46d4d8fa57b3faf6c4f506e2e6e0c39e82ce866ffcb8d65683e882c6",
-      "decision": "adaptation-under-review",
-      "reason": "API examples and local route documentation.",
+      "decision": "adapted",
+      "reason": "方舟媒体协议、归属与结算，保留本地 Seedance 路由",
       "local_commit": "91611991993890d5472708d57be290e063820273",
-      "additional_commits": [],
+      "additional_commits": [
+        "e61fe1658fa6050d79cf61275ee8d6c1ad323973"
+      ],
       "evidence": [
         "README.md",
-        "review275.md"
+        "review275.md",
+        "ark-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -10925,20 +11115,22 @@
       "source_sha": "7702378e010274752aba2ad7fc7a353a7d70d050",
       "pr": [],
       "net_diff_sha256": "ca91e28b8794cbdf1a955c14b938ca2b78351b09694cb29abd11f140e303ebe0",
-      "decision": "adaptation-under-review",
-      "reason": "Source comparison, adaptations and remaining verification boundaries in review-final-batches.md",
+      "decision": "adapted",
+      "reason": "按冻结差异逐项验证，具体行为、执行命令与边界见 ws-next-proof 对应行",
       "local_commit": "18869a84d150604055f015242faf0ac9e9938d1e",
       "additional_commits": [
         "c08ba25d9e4d10129c5ddcf57e61dd03fcab79b4",
-        "6e95a17fbec9c5f2758091cce112ae555d5235ea"
+        "6e95a17fbec9c5f2758091cce112ae555d5235ea",
+        "ef7262cff1622a8621feddb4f6e9f8ca4ca3741e"
       ],
       "evidence": [
         "README.md",
         "review-final-batches.md",
-        "review-finish.md"
+        "review-finish.md",
+        "ws-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -11308,18 +11500,20 @@
         7247
       ],
       "net_diff_sha256": "19ad67b66e46315dbd852ef805007aa96197247800ea08a38ffeb06de60b67ba",
-      "decision": "adaptation-under-review",
-      "reason": "Ark task and media usage documentation.",
+      "decision": "adapted",
+      "reason": "方舟媒体协议、归属与结算，保留本地 Seedance 路由",
       "local_commit": "672a61f66b9f936672c81997c34e641f545eac95",
       "additional_commits": [
-        "91611991993890d5472708d57be290e063820273"
+        "91611991993890d5472708d57be290e063820273",
+        "e61fe1658fa6050d79cf61275ee8d6c1ad323973"
       ],
       "evidence": [
         "README.md",
-        "review-finish.md"
+        "review-finish.md",
+        "ark-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -11382,18 +11576,20 @@
       "source_sha": "2d908589291f9ee2b8e9334d35413781552974c9",
       "pr": [],
       "net_diff_sha256": "7c3e29f2eeda4b834443499da2cc9900f918351af592d34f12f83fd8a19b3831",
-      "decision": "adaptation-under-review",
-      "reason": "Backup and affiliate workflows.",
+      "decision": "adapted",
+      "reason": "pgx、日志写入、月度备份与提现按净差异复核，见分项测试",
       "local_commit": "e342d64bb2188754ef291f09d33f2e17ce3b4af6",
       "additional_commits": [
-        "c0b80768553075a3ca55d7924f3098193a99f09c"
+        "c0b80768553075a3ca55d7924f3098193a99f09c",
+        "df509b46bcc065882d7580d80d6213edb38c7688"
       ],
       "evidence": [
         "README.md",
-        "review-finish.md"
+        "review-finish.md",
+        "db-next-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -11494,13 +11690,16 @@
       "source_sha": "ce7940a9007f77cd38294c4608d425b72bb6adda",
       "pr": [],
       "net_diff_sha256": "33f0fefdf01fe8eeb1225f2044325e6c9d4b0d0f97c6bdd02bf2f4590e6d4e1f",
-      "decision": "adaptation-under-review",
-      "reason": "Sponsor-only history. Keep local branding and links.",
+      "decision": "retain-local",
+      "reason": "上游赞助专属改动，保留本地品牌",
       "local_commit": "3de6e59600a059926c8c739f30037afcce5f275e",
-      "additional_commits": [],
+      "additional_commits": [
+        "61ae745e1ec5e733406a6d9725c48aef661122e4"
+      ],
       "evidence": [
         "README.md",
-        "review-finish.md"
+        "review-finish.md",
+        "workflow-next-proof.md"
       ],
       "diff_review_closed": false,
       "capability_complete": false
@@ -11510,13 +11709,16 @@
       "source_sha": "fa5fcab5f0e3f347aaed94ae038a2f7896b4932b",
       "pr": [],
       "net_diff_sha256": "5860023ac68b1b77929a49831b25817033bea40c888fff9190d80914d5508b8e",
-      "decision": "adaptation-under-review",
-      "reason": "Sponsor-only history. Keep local branding and links.",
+      "decision": "retain-local",
+      "reason": "上游赞助专属改动，保留本地品牌",
       "local_commit": "3de6e59600a059926c8c739f30037afcce5f275e",
-      "additional_commits": [],
+      "additional_commits": [
+        "61ae745e1ec5e733406a6d9725c48aef661122e4"
+      ],
       "evidence": [
         "README.md",
-        "review-finish.md"
+        "review-finish.md",
+        "workflow-next-proof.md"
       ],
       "diff_review_closed": false,
       "capability_complete": false
@@ -11526,13 +11728,16 @@
       "source_sha": "87d122ded648e96a74bcdb1c5ab92fabd29cc1b5",
       "pr": [],
       "net_diff_sha256": "58854bea865f3602106aa3a8e06f6d502a1a12055a193faa608250bb7a764d39",
-      "decision": "adaptation-under-review",
-      "reason": "Sponsor-only history. Keep local branding and links.",
+      "decision": "retain-local",
+      "reason": "上游赞助专属改动，保留本地品牌",
       "local_commit": "3de6e59600a059926c8c739f30037afcce5f275e",
-      "additional_commits": [],
+      "additional_commits": [
+        "61ae745e1ec5e733406a6d9725c48aef661122e4"
+      ],
       "evidence": [
         "README.md",
-        "review-finish.md"
+        "review-finish.md",
+        "workflow-next-proof.md"
       ],
       "diff_review_closed": false,
       "capability_complete": false

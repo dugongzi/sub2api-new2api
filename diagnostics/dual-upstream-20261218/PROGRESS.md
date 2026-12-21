@@ -1,7 +1,7 @@
 任务: 8/8  名称: 双上游合入后的逐项验收
 状态: doing
-已提交: a96cf67a7c（本地，未推）
-已通过验收: pnpm --dir frontend exec vitest run --maxWorkers=4 → 642 files 4481 passed。py -3 inventory/verify_acceptance.py → verified resolutions 664 W entries 57 matched test references 189。go test -tags=unit ./internal/application/service -run PreviousResponseNotFoundRecovery -count=3 -v → PASS 0.098s。make check-docs → Documentation checks passed.
-当前失败: make test-backend、go test -tags=integration ./... → 旧 WS 测试收到 StatusPolicyViolation（第 1 次），已更新并通过专项，等待全量复验
-下一步: make test-backend，复核剩余 426 条 N 来源
+已提交: e61fe1658f（本地，未推）
+已通过验收: 8d57c1dcf6 make test-backend → 0 issues.。899a8c205c go test -tags=integration ./... → repository 58.941s。go test -tags=unit ./... → routes 8.424s。ef7262cff1 go test -tags=jsonx_std ./internal/shared/jsonx ./internal/shared/apicompat → 0.003s、0.405s。
+当前失败: Docker 重启时全量复测中断 → exit 125（第 1 次），已恢复服务，分批重跑
+下一步: make test-backend，复核剩余 357 条 N 记录
 不可回退点: c0c7121fcda033db5e46a84cc825c13395de5aa7

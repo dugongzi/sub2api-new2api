@@ -387,6 +387,12 @@ aab4b1af66 生产镜像构建成功。make-test-backend-246 和 integration-full
 
 前端 make test-frontend 通过，关键测试 350 passed，pnpm run build 用时 1m 50s。首次全量测试的临时快照缺后端权限目录，见 verify-front-251.log。以 8d57c1dcf6 完整源码重跑 pnpm --dir frontend exec vitest run --maxWorkers=4，642 文件 4481 项通过，257.04s，见 full-front-255.log。
 
+### 2026-12-21 订阅、媒体和协议复验
+
+本地 main 到 e61fe1658f。本批从 426 条待审查记录降至 357 条，63 条适配，6 条保留本站范围。参见 [界面](ui-next-proof.md)、[订阅事务](subscription-db-proof.md)、[数据库](db-next-proof.md)、[WS](ws-next-proof.md)、[定价](pricing-more-proof.md)、[媒体](ark-next-proof.md) 与 [工作流](workflow-next-proof.md)。
+
+8d57c1dcf6 的 make test-backend 通过，0 issues.。899a8c205c 的单元和集成全量通过。front-264.log 首次未同步动态语言键清单，已由 8f4a847a52 修正。Docker Desktop 无响应，用户授权重启，263、265、266、267、268 日志均为中断记录，退出 125。重启后四个原有服务全部 healthy。codec-270 双模式已通过。中断前的测试结果不计作新代码验收。
+
 ## 8. 最终验收清单
 
 勾选项已在相应源码检查点验证。日志记录工作目录、精确源码 SHA、命令、退出码、关键输出和环境。失败首次记录必须保留，基线存在的失败另列影响范围，不能记为 PASS。
