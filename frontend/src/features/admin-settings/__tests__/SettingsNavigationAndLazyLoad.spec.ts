@@ -401,6 +401,29 @@ describe("SettingsPage P0 lazy loading, error retry, admin gating, and section n
     expect(getRateLimit429CooldownSettings).toHaveBeenCalledTimes(1);
   });
 
+  it("offers Exa and preserves its provider type and quota when saving", async () => {
+    getWebSearchEmulationConfig.mockResolvedValueOnce({
+      enabled: true,
+      providers: [{ type: "exa", quota_limit: 150, api_key_configured: true }],
+    });
+    routeQuery.tab = "gateway";
+    const wrapper = mountPage();
+    await vi.dynamicImportSettled();
+    await flushPromises();
+
+    const section = wrapper.get('[data-settings-section="gateway-web-search"]');
+    const provider = section.findAllComponents({ name: "Select" })
+      .find(select => select.props("modelValue") === "exa");
+    expect(provider?.props("options")).toContainEqual({ value: "exa", label: "Exa" });
+    await wrapper.get("form").trigger("submit.prevent");
+    await flushPromises();
+    expect(updateWebSearchEmulationConfig).toHaveBeenCalledWith({
+      enabled: true,
+      providers: [expect.objectContaining({ type: "exa", quota_limit: 150 })],
+    });
+    wrapper.unmount();
+  });
+
   it("renders error state with retry action when loading settings fails instead of empty default form", async () => {
     getSettings
       .mockRejectedValueOnce(new Error("Network offline"))
