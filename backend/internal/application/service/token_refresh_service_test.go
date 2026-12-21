@@ -31,6 +31,8 @@ type tokenRefreshAccountRepo struct {
 	conditionalErrorCalls        int
 	conditionalTempCalls         int
 	conditionalSuccessCalls      int
+	openAIPersistCtxErr          error
+	openAIPersistDeadline        time.Time
 	conditionalErrorErr          error
 	conditionalTempErr           error
 	conditionalSuccessErr        error
@@ -229,12 +231,17 @@ func (r *tokenRefreshAccountRepo) UpdateGrokOAuthCredentialsIfUnchanged(
 }
 
 func (r *tokenRefreshAccountRepo) UpdateOpenAIOAuthCredentialsIfUnchanged(
-	_ context.Context,
+	ctx context.Context,
 	id int64,
 	expectedCredentials map[string]any,
 	expectedProxyID *int64,
 	credentials map[string]any,
 ) (bool, error) {
+	r.openAIPersistCtxErr = ctx.Err()
+	r.openAIPersistDeadline, _ = ctx.Deadline()
+	if err := ctx.Err(); err != nil {
+		return false, err
+	}
 	return r.updateOAuthCredentialsIfUnchanged(PlatformOpenAI, id, expectedCredentials, expectedProxyID, credentials)
 }
 

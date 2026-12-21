@@ -253,6 +253,8 @@ func (s *OpenAIGatewayService) forwardAsChatCompletions(
 		if err != nil {
 			return nil, fmt.Errorf("marshal responses request: %w", err)
 		}
+		// Only scalar fields are needed for billing after the stream.
+		responsesReq.Input = nil
 	}
 
 	logFields := []zap.Field{

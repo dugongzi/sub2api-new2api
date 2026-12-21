@@ -451,7 +451,7 @@ func (h *OpenAIGatewayHandler) Messages(c *gin.Context) {
 					return
 				}
 				h.gatewayService.ReportOpenAIAccountStreamScheduleResult(account, account.GetMappedModel(currentRoutingModel), false, nil, reqStream, err)
-				wroteFallback := h.ensureAnthropicErrorResponse(c, streamStarted)
+				wroteFallback := h.ensureAnthropicErrorResponse(c, streamStarted, writerSizeBeforeForward)
 				reqLog.Warn("openai_messages.forward_failed",
 					zap.Int64("account_id", account.ID),
 					zap.Bool("fallback_error_response_written", wroteFallback),
@@ -647,9 +647,9 @@ func (h *OpenAIGatewayHandler) mapAnthropicFailoverBodyError(failoverErr *servic
 	return status, errType, errMsg, true
 }
 
-// ensureAnthropicErrorResponse writes a fallback Anthropic error if no response was written.
-func (h *OpenAIGatewayHandler) ensureAnthropicErrorResponse(c *gin.Context, streamStarted bool) bool {
-	if c == nil || c.Writer == nil || c.Writer.Written() {
+// ensureAnthropicErrorResponse permits a fallback after queue pings but never after attempt output.
+func (h *OpenAIGatewayHandler) ensureAnthropicErrorResponse(c *gin.Context, streamStarted bool, before int) bool {
+	if c == nil || c.Writer == nil || service.IsResponseCommitted(c) || c.Writer.Size() != before || (c.Writer.Written() && !streamStarted) {
 		return false
 	}
 	h.anthropicStreamingAwareError(c, http.StatusBadGateway, "api_error", "Upstream request failed", streamStarted)
