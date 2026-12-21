@@ -40,6 +40,37 @@ func TestUsageLogRepoSuite(t *testing.T) {
 	suite.Run(t, new(UsageLogRepoSuite))
 }
 
+func (s *UsageLogRepoSuite) TestListWithFilters_NativeCompactionV2() {
+	user := mustCreateUser(s.T(), s.client, &service.User{Email: "compaction-filter@example.invalid"})
+	key := mustCreateApiKey(s.T(), s.client, &service.APIKey{UserID: user.ID, Key: "compaction-filter-fixture", Name: "compaction"})
+	account := mustCreateAccount(s.T(), s.client, &service.Account{Name: "compaction-filter"})
+	for _, compact := range []bool{true, false} {
+		log := &service.UsageLog{
+			UserID: user.ID, APIKeyID: key.ID, AccountID: account.ID,
+			RequestID: uuid.NewString(), Model: "gpt-5", Stream: true,
+			InputTokens: 10, OutputTokens: 20, CreatedAt: time.Now(),
+			NativeCompactionV2: compact,
+		}
+		_, err := s.repo.Create(s.ctx, log)
+		s.Require().NoError(err)
+	}
+	params := pagination.PaginationParams{Page: 1, PageSize: 10}
+	filters := usagestats.UsageLogFilters{UserID: user.ID, ExactTotal: true}
+	all, page, err := s.repo.ListWithFilters(s.ctx, params, filters)
+	s.Require().NoError(err)
+	s.Require().EqualValues(2, page.Total)
+	s.Require().Len(all, 2)
+	for _, compact := range []bool{true, false} {
+		filters.NativeCompactionV2 = &compact
+		logs, page, err := s.repo.ListWithFilters(s.ctx, params, filters)
+		s.Require().NoError(err)
+		s.Require().EqualValues(1, page.Total)
+		s.Require().Len(logs, 1)
+		s.Require().Equal(compact, logs[0].NativeCompactionV2)
+		s.Require().True(logs[0].Stream)
+	}
+}
+
 // truncateToDayUTC 截断到 UTC 日期边界（测试辅助函数）
 func truncateToDayUTC(t time.Time) time.Time {
 	t = t.UTC()

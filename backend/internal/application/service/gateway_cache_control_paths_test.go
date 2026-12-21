@@ -120,6 +120,30 @@ func cacheControlPathsBenchmarkBody(payloadBytes int) []byte {
 var benchmarkCacheControlPathsSnapshotSink cacheControlPathsSnapshot
 var benchmarkCacheControlPathsBodySink []byte
 
+func BenchmarkCacheControlThinkingTTL(b *testing.B) {
+	// Thinking forces block validation even when no long-lived breakpoint exists.
+	body := bytes.Replace(cacheControlPathsBenchmarkBody(32<<10), []byte(`"messages":[`),
+		[]byte(`"thinking":{"type":"enabled","budget_tokens":1024},"messages":[{"role":"assistant","content":[{"type":"thinking","thinking":"ok"},{"type":"text","text":"a","cache_control":{"type":"ephemeral","ttl":"5m"}}]},`), 1)
+	for _, tc := range []struct {
+		name string
+		body []byte
+	}{
+		{"no1h", body},
+		{"with1h", bytes.ReplaceAll(body, []byte(`"5m"`), []byte(`"1h"`))},
+	} {
+		b.Run(tc.name, func(b *testing.B) {
+			if got := enforceCacheControlLimit(tc.body); !bytes.Equal(got, tc.body) {
+				b.Fatal("valid thinking request changed")
+			}
+			b.ReportAllocs()
+			b.ResetTimer()
+			for i := 0; i < b.N; i++ {
+				benchmarkCacheControlPathsBodySink = enforceCacheControlLimit(tc.body)
+			}
+		})
+	}
+}
+
 // Fixed breakpoint count, increasing opaque message content: cumulative
 // allocation bytes should stay bounded instead of copying messages per scan.
 func BenchmarkCacheControlPathsLargeContent(b *testing.B) {
