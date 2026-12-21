@@ -26,27 +26,6 @@ type guardianAffinityAccountRepo struct {
 	setErrorCalls int
 }
 
-func (r *guardianAffinityAccountRepo) ListModelAvailabilityCandidates(ctx context.Context, groupID *int64, platforms []string, includeGrouped bool) ([]Account, error) {
-	var result []Account
-	for _, platform := range platforms {
-		var accounts []Account
-		var err error
-		switch {
-		case groupID != nil:
-			accounts, err = r.ListSchedulableByGroupIDAndPlatform(ctx, *groupID, platform)
-		case includeGrouped:
-			accounts, err = r.ListSchedulableByPlatform(ctx, platform)
-		default:
-			accounts, err = r.ListSchedulableUngroupedByPlatform(ctx, platform)
-		}
-		if err != nil {
-			return nil, err
-		}
-		result = append(result, accounts...)
-	}
-	return result, nil
-}
-
 func (r *guardianAffinityAccountRepo) SetError(context.Context, int64, string) error {
 	r.setErrorCalls++
 	return nil

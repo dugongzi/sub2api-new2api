@@ -68,6 +68,27 @@ type schedulerGroupAwareOpenAIAccountRepo struct {
 	schedulerTestOpenAIAccountRepo
 }
 
+func (r schedulerGroupAwareOpenAIAccountRepo) ListModelAvailabilityCandidates(ctx context.Context, groupID *int64, platforms []string, includeGrouped bool) ([]Account, error) {
+	var result []Account
+	for _, platform := range platforms {
+		var accounts []Account
+		var err error
+		switch {
+		case groupID != nil:
+			accounts, err = r.ListSchedulableByGroupIDAndPlatform(ctx, *groupID, platform)
+		case includeGrouped:
+			accounts, err = r.ListSchedulableByPlatform(ctx, platform)
+		default:
+			accounts, err = r.ListSchedulableUngroupedByPlatform(ctx, platform)
+		}
+		if err != nil {
+			return nil, err
+		}
+		result = append(result, accounts...)
+	}
+	return result, nil
+}
+
 func (r schedulerGroupAwareOpenAIAccountRepo) ListSchedulableByGroupIDAndPlatform(ctx context.Context, groupID int64, platform string) ([]Account, error) {
 	var result []Account
 	for _, acc := range r.accounts {
