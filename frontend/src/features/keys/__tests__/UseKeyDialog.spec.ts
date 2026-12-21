@@ -23,6 +23,51 @@ vi.mock('@/common/composables/useClipboard', () => ({
 import UseKeyModal from '../presentation/widgets/UseKeyDialog.vue'
 
 describe('UseKeyModal', () => {
+  it.each(['anthropic', 'openai', 'antigravity', 'grok', 'deepseek', 'kimi', 'zhipu', 'minimax', 'composite'] as const)(
+    'offers both Messages and Responses templates on %s when allowed', async (platform) => {
+      const wrapper = mount(UseKeyModal, {
+        props: { show: true, platform, apiKey: 'fixture-key', baseUrl: 'https://example.com', allowMessagesDispatch: true },
+        global: { stubs: { Teleport: true } }
+      })
+      const tab = (id: string) => wrapper.findAll('button').find(button => button.text() === 'keys.useKeyModal.cliTabs.' + id)
+      const code = () => wrapper.findAll('pre code').map(block => block.text()).join('\n')
+      try {
+        await tab('codexCli')!.trigger('click')
+        expect(code()).toContain('wire_api = "responses"')
+        expect(wrapper.find('[data-testid="codex-model-catalog"]').exists()).toBe(['openai', 'composite'].includes(platform))
+        await tab('claudeCode')!.trigger('click')
+        expect(code()).toContain('ANTHROPIC_AUTH_TOKEN="fixture-key"')
+        expect(code()).not.toContain('wire_api = "responses"')
+      } finally {
+        wrapper.unmount()
+      }
+    }
+  )
+
+  it('shows OpenAI Messages only while dispatch is enabled and omits text examples for media groups', async () => {
+    const wrapper = mount(UseKeyModal, {
+      props: { show: true, platform: 'openai', apiKey: 'fixture-key', baseUrl: 'https://example.com' },
+      global: { stubs: { Teleport: true } }
+    })
+    const tab = (id: string) => wrapper.findAll('button').find(button => button.text() === 'keys.useKeyModal.cliTabs.' + id)
+    try {
+      expect(tab('claudeCode')).toBeUndefined()
+      await wrapper.setProps({ allowMessagesDispatch: true })
+      await tab('claudeCode')!.trigger('click')
+      expect(wrapper.text()).toContain('ANTHROPIC_AUTH_TOKEN')
+      await wrapper.setProps({ allowMessagesDispatch: false })
+      expect(tab('claudeCode')).toBeUndefined()
+      expect(wrapper.text()).not.toContain('ANTHROPIC_AUTH_TOKEN')
+      expect(wrapper.text()).toContain('wire_api = "responses"')
+      await wrapper.setProps({ platform: 'gemini' })
+      expect(wrapper.text()).toContain('GOOGLE_GEMINI_BASE_URL')
+      await wrapper.setProps({ platform: 'multimodal' })
+      for (const id of ['sdk', 'ideAgents', 'guiClients']) expect(tab(id)).toBeUndefined()
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
   it('offers GUI, IDE and SDK setup without bypassing restricted group tabs', async () => {
     const wrapper = mount(UseKeyModal, {
       props: { show: true, justCreated: true, apiKey: 'key-test', baseUrl: 'https://example.test/v1', platform: 'openai' },

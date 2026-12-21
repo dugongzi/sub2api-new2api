@@ -439,6 +439,12 @@ watch(() => [props.platform, props.claudeCodeOnly], () => {
   codexAuthMode.value = 'api-key'
 }, { immediate: true })
 
+watch(() => props.allowMessagesDispatch, (allowed) => {
+  if (!allowed && props.platform === 'openai' && activeClientTab.value === 'claude') {
+    activeClientTab.value = defaultClientTab.value
+  }
+})
+
 watch(() => props.show, (show) => {
   if (show) {
     codexAuthMode.value = 'api-key'
@@ -522,7 +528,7 @@ const SparkleIcon = {
 }
 
 const clientTabs = computed((): TabConfig[] => {
-  if (!props.platform || props.claudeCodeOnly || props.platform === 'typesafe') return cliTabs.value
+  if (!props.platform || props.claudeCodeOnly || props.platform === 'typesafe' || props.platform === 'multimodal') return cliTabs.value
   return [...cliTabs.value,
     { id: 'gui', label: t('keys.useKeyModal.cliTabs.guiClients'), icon: TerminalIcon },
     { id: 'ide', label: t('keys.useKeyModal.cliTabs.ideAgents'), icon: TerminalIcon },

@@ -13,6 +13,7 @@ const {
   getAvailableGroups,
   listAvailableRoutingSchemes,
   getUserGroupRates,
+  createKey,
   updateKey,
   bulkUpdateKeys,
   showError,
@@ -28,6 +29,7 @@ const {
   getAvailableGroups: vi.fn(),
   listAvailableRoutingSchemes: vi.fn(),
   getUserGroupRates: vi.fn(),
+  createKey: vi.fn(),
   updateKey: vi.fn(),
   bulkUpdateKeys: vi.fn(),
   showError: vi.fn(),
@@ -93,7 +95,7 @@ const messages: Record<string, string> = {
 vi.mock('@/features/keys/data/datasources/keysDatasource', () => ({
   keysAPI: {
     list: listKeys,
-    create: vi.fn(),
+    create: createKey,
     update: updateKey,
     bulkUpdate: bulkUpdateKeys,
     delete: vi.fn(),
@@ -306,7 +308,10 @@ const mountView = async () => {
         Select: SelectStub,
         SearchInput: SearchInputStub,
         Icon: IconStub,
-        UseKeyModal: true,
+        UseKeyModal: {
+          props: ['show', 'apiKey'],
+          template: '<div v-if="show" data-test="connection-dialog-stub">{{ apiKey }}</div>',
+        },
         EndpointPopover: true,
         GroupBadge: {
           props: ['name', 'rateMultiplier'],
@@ -382,6 +387,7 @@ describe('user KeysView column settings', () => {
     listAvailableRoutingSchemes.mockReset().mockResolvedValue([])
     getAvailableGroups.mockReset()
     getUserGroupRates.mockReset()
+    createKey.mockReset()
     updateKey.mockReset()
     bulkUpdateKeys.mockReset().mockResolvedValue({ succeededIds: [1], failures: [] })
     showError.mockReset()
@@ -890,6 +896,47 @@ describe('user KeysView column settings', () => {
       (column) => column.key === 'current_concurrency'
     )
     expect(currentConcurrencyColumn?.sortable).toBe(true)
+  })
+
+  it.each(['saved', 'rejected', 'ignored'])('checks the concurrency limit from an older create endpoint (%s)', async (outcome) => {
+    const savedKey = { ...createApiKey(), id: 99, name: 'Rolling Upgrade', group_id: 42, concurrency_limit: 0 }
+    getAvailableGroups.mockResolvedValue([{ id: 42, name: 'Anthropic Main', platform: 'anthropic', rate_multiplier: 1 }])
+    createKey.mockResolvedValueOnce(savedKey)
+    const updateSucceeds = outcome === 'saved'
+    if (updateSucceeds) {
+      updateKey.mockResolvedValueOnce({ ...savedKey, concurrency_limit: 6 })
+    } else if (outcome === 'ignored') {
+      updateKey.mockResolvedValueOnce(savedKey)
+    } else {
+      updateKey.mockRejectedValueOnce(new Error('Update failed'))
+    }
+
+    const wrapper = await mountView()
+    await wrapper.get('[data-tour="keys-create-btn"]').trigger('click')
+    await wrapper.get('[data-tour="key-form-name"]').setValue(savedKey.name)
+    wrapper.findComponent({ name: 'KeyGroupBindingsEditor' }).vm.$emit('update:modelValue', [
+      { group_id: 42, max_rate_multiplier: null },
+    ])
+    await wrapper.get('[data-test="key-concurrency-limit"]').setValue('6')
+    await wrapper.get('#key-form').trigger('submit')
+    await flushPromises()
+
+    expect(createKey).toHaveBeenCalledTimes(1)
+    expect(createKey.mock.calls[0].at(-1)).toBe(6)
+    expect(updateKey).toHaveBeenCalledTimes(1)
+    expect(updateKey).toHaveBeenCalledWith(99, { concurrency_limit: 6 })
+    await nextTick()
+    expect(wrapper.find('[data-test="connection-dialog-stub"]').exists()).toBe(updateSucceeds)
+    if (!updateSucceeds) {
+      expect(wrapper.get('#key-form').exists()).toBe(true)
+      expect((wrapper.get('[data-test="key-concurrency-limit"]').element as HTMLInputElement).value).toBe('6')
+      expect(showError).toHaveBeenCalledWith('keys.createdKeyLimitNotSaved')
+      await wrapper.get('#key-form').trigger('submit')
+      await flushPromises()
+      expect(createKey).toHaveBeenCalledTimes(1)
+      expect(updateKey).toHaveBeenLastCalledWith(99, expect.objectContaining({ concurrency_limit: 6 }))
+    }
+    wrapper.unmount()
   })
 
   it('submits the per-key concurrency limit from edit mode', async () => {
