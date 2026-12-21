@@ -81,6 +81,18 @@ describe('keys datasource', () => {
     expect(put).not.toHaveBeenCalled()
   })
 
+  it('sends ordered bindings and explicit zero limits to each selected key', async () => {
+    const changes = {
+      routing_scheme_id: 0 as const,
+      group_id: 3,
+      group_bindings: [{ group_id: 3, max_rate_multiplier: null }, { group_id: 1, max_rate_multiplier: 2 }],
+      concurrency_limit: 0
+    }
+    await bulkUpdate([1, 2], changes)
+    expect(put).toHaveBeenNthCalledWith(1, '/keys/1', changes)
+    expect(put).toHaveBeenNthCalledWith(2, '/keys/2', changes)
+  })
+
   it('sends ordered group bindings together with the legacy primary group', async () => {
     const groupBindings = [
       { group_id: 7, max_rate_multiplier: 1.2 },

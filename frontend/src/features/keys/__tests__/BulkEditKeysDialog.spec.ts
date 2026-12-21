@@ -1,12 +1,26 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import BulkEditKeysModal from '../presentation/widgets/BulkEditKeysDialog.vue'
+import type { GroupOption } from '../presentation/keysPageContext'
 
+const group = (value: number, overrides: Partial<GroupOption> = {}): GroupOption => ({
+  value, label: `Group ${value}`, platform: 'openai', description: null,
+  rate: 1, userRate: null, peakRateEnabled: false, peakRateMultiplier: 1,
+  peakStart: '', peakEnd: '', subscriptionType: 'standard', ...overrides
+})
 
 const { bulkUpdate, showSuccess, showError } = vi.hoisted(() => ({
   bulkUpdate: vi.fn(), showSuccess: vi.fn(), showError: vi.fn()
 }))
 vi.mock('@/features/keys/data/datasources/keysDatasource', () => ({ keysAPI: { bulkUpdate } }))
+vi.mock('../presentation/widgets/KeyGroupBindingsEditor.vue', () => ({
+  default: {
+    name: 'KeyGroupBindingsEditor',
+    props: ['modelValue', 'groupOptions'],
+    emits: ['update:modelValue'],
+    template: '<div />'
+  }
+}))
 vi.mock('@/core/stores/appStore', () => ({ useAppStore: () => ({ showSuccess, showError }) }))
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({ t: (key: string, params?: Record<string, unknown>) => `${key} ${JSON.stringify(params ?? {})}` })
@@ -16,7 +30,7 @@ const mountModal = () => mount(BulkEditKeysModal, {
   props: {
     show: true,
     selectedKeys: [{ id: 1, name: 'First' }, { id: 2, name: 'Second' }],
-    groups: [{ value: 7, label: 'Available group' }]
+    groups: [group(7), group(8), group(9, { platform: 'anthropic' }), group(10, { subscriptionType: 'subscription' })]
   },
   global: {
     stubs: {
@@ -77,14 +91,45 @@ describe('BulkEditKeysModal', () => {
     expect(wrapper.get('[data-test="submit"]').attributes('disabled')).toBeDefined()
   })
 
-  it('requires an available group when changing group', async () => {
+  it('replaces a routing scheme with ordered manual groups and submits the primary group', async () => {
     const wrapper = mountModal()
     await wrapper.get('[data-test="enable-group"]').setValue(true)
     await wrapper.get('form').trigger('submit')
     expect(bulkUpdate).not.toHaveBeenCalled()
-    await wrapper.get('[data-test="group-input"]').setValue('7')
+    const editor = wrapper.getComponent({ name: 'KeyGroupBindingsEditor' })
+    const bindings = [{ group_id: 8, max_rate_multiplier: 1.5 }, { group_id: 7, max_rate_multiplier: null }]
+    editor.vm.$emit('update:modelValue', bindings)
     await wrapper.get('form').trigger('submit')
-    expect(bulkUpdate).toHaveBeenCalledWith([1, 2], { group_id: 7 })
+    expect(bulkUpdate).toHaveBeenCalledWith([1, 2], {
+      group_id: 8, group_bindings: bindings, routing_scheme_id: 0
+    })
+  })
+
+  it('rejects unavailable, duplicate, cross-platform, subscription fallback and invalid multiplier bindings', async () => {
+    const wrapper = mountModal()
+    await wrapper.get('[data-test="enable-group"]').setValue(true)
+    const editor = wrapper.getComponent({ name: 'KeyGroupBindingsEditor' })
+    for (const groupId of [11, 7, 9, 10]) {
+      editor.vm.$emit('update:modelValue', [7, groupId].map(group_id => ({ group_id, max_rate_multiplier: null })))
+      await wrapper.get('form').trigger('submit')
+    }
+    editor.vm.$emit('update:modelValue', [{ group_id: 7, max_rate_multiplier: 0 }])
+    await wrapper.get('form').trigger('submit')
+    expect(bulkUpdate).not.toHaveBeenCalled()
+  })
+
+  it.each([0, 3])('sends only a checked integer concurrency limit of %i', async limit => {
+    const wrapper = mountModal()
+    await wrapper.get('[data-test="enable-concurrency_limit"]').setValue(true)
+    const input = wrapper.get('[data-test="concurrency_limit-input"]')
+    for (const invalid of ['', '-1', '1.5']) {
+      await input.setValue(invalid)
+      await wrapper.get('form').trigger('submit')
+    }
+    expect(bulkUpdate).not.toHaveBeenCalled()
+    await input.setValue(String(limit))
+    await wrapper.get('form').trigger('submit')
+    expect(bulkUpdate).toHaveBeenCalledWith([1, 2], { concurrency_limit: limit })
   })
 
   it('clears only an explicitly selected IP list and expiration', async () => {
