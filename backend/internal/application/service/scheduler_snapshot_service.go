@@ -290,7 +290,7 @@ func (s *SchedulerSnapshotService) listSchedulableAccounts(ctx context.Context, 
 		if err != nil {
 			logger.LegacyPrintf("service.scheduler_snapshot", "[Scheduler] cache read failed: bucket=%s err=%v", bucket.String(), err)
 		} else if hit {
-			return derefAccounts(cached), useMixed, nil
+			return derefSchedulableAccounts(cached), useMixed, nil
 		}
 		token, err := s.cache.CaptureBucketWriteToken(ctx, bucket)
 		if ctxErr := ctx.Err(); ctxErr != nil {
@@ -333,7 +333,13 @@ func (s *SchedulerSnapshotService) listSchedulableAccounts(ctx context.Context, 
 		}
 	}
 
-	return accounts, useMixed, nil
+	eligible := make([]Account, 0, len(accounts))
+	for i := range accounts {
+		if accounts[i].IsSchedulable() {
+			eligible = append(eligible, accounts[i])
+		}
+	}
+	return eligible, useMixed, nil
 }
 
 func (s *SchedulerSnapshotService) SchedulerEngineState(ctx context.Context) SchedulerEngineState {
@@ -2280,6 +2286,37 @@ func (s *SchedulerSnapshotService) loadAccountsFromDB(ctx context.Context, bucke
 	if s.accountRepo == nil {
 		return nil, ErrSchedulerCacheNotReady
 	}
+	if ImageIndependentSchedulingFromContext(ctx) {
+		return s.loadImageSchedulingAccountsFromDB(ctx, bucket, useMixed)
+	}
+	var groupID *int64
+	if !s.isRunModeSimple() && bucket.GroupID > 0 {
+		groupID = &bucket.GroupID
+	}
+	platforms := []string{bucket.Platform}
+	if useMixed {
+		platforms = append(platforms, PlatformAntigravity)
+	}
+	// Cache the configured pool, as model availability does. Time-based blocks
+	// must be checked on each read so expiry needs no write or outbox event.
+	accounts, err := s.accountRepo.ListModelAvailabilityCandidates(ctx, groupID, platforms, s.isRunModeSimple())
+	if err != nil || !useMixed {
+		return accounts, err
+	}
+	filtered := make([]Account, 0, len(accounts))
+	for _, acc := range accounts {
+		if acc.Platform == PlatformAntigravity && !acc.IsMixedSchedulingEnabled() {
+			continue
+		}
+		filtered = append(filtered, acc)
+	}
+	return filtered, nil
+}
+
+func (s *SchedulerSnapshotService) loadImageSchedulingAccountsFromDB(ctx context.Context, bucket SchedulerBucket, useMixed bool) ([]Account, error) {
+	if s.accountRepo == nil {
+		return nil, ErrSchedulerCacheNotReady
+	}
 	groupID := bucket.GroupID
 	if s.isRunModeSimple() {
 		groupID = 0
@@ -2465,13 +2502,13 @@ func dedupeBuckets(in []SchedulerBucket) []SchedulerBucket {
 	return out
 }
 
-func derefAccounts(accounts []*Account) []Account {
+func derefSchedulableAccounts(accounts []*Account) []Account {
 	if len(accounts) == 0 {
 		return []Account{}
 	}
 	out := make([]Account, 0, len(accounts))
 	for _, account := range accounts {
-		if account == nil {
+		if account == nil || !account.IsSchedulable() {
 			continue
 		}
 		out = append(out, *account)

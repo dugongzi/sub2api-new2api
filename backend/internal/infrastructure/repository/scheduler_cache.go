@@ -1498,6 +1498,9 @@ func (c *schedulerCache) writeAccountPayloads(ctx context.Context, accounts []se
 }
 
 func marshalSchedulerCacheAccount(account service.Account) ([]byte, []byte, error) {
+	// Only the cache copy drops expanded objects. Bucket selection still uses the caller's graph.
+	account.Groups = nil
+	account.AccountGroups = filterSchedulerAccountGroups(account.AccountGroups)
 	fullPayload, err := json.Marshal(account)
 	if err != nil {
 		return nil, nil, fmt.Errorf("marshal account: %w", err)

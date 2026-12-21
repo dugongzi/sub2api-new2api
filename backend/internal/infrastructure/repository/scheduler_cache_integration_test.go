@@ -102,7 +102,13 @@ func TestSchedulerCacheSnapshotUsesSlimMetadataButKeepsFullAccount(t *testing.T)
 	require.Equal(t, "secret-access-token", full.GetCredential("access_token"))
 	require.Equal(t, strings.Repeat("x", 4096), full.GetCredential("huge_blob"))
 	require.Len(t, full.AccountGroups, 1)
-	require.NotNil(t, full.AccountGroups[0].Group)
+	require.Equal(t, account.GroupIDs, full.GroupIDs)
+	require.Empty(t, full.Groups)
+	require.Equal(t, account.ID, full.AccountGroups[0].AccountID)
+	require.Equal(t, bucket.GroupID, full.AccountGroups[0].GroupID)
+	require.Equal(t, 5, full.AccountGroups[0].Priority)
+	require.Nil(t, full.AccountGroups[0].Group)
+	require.Nil(t, full.AccountGroups[0].Account)
 }
 
 func TestSchedulerCacheRetireAndReopenFencesOldEpochIntegration(t *testing.T) {
