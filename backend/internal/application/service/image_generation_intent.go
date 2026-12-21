@@ -1,6 +1,7 @@
 package service
 
 import (
+	"bytes"
 	"net/http"
 	"strings"
 
@@ -91,25 +92,87 @@ func GroupForcesOpenAIImageToolForPlatform(group *Group, targetPlatform string) 
 	return group.Platform == PlatformComposite && targetPlatform == PlatformOpenAI
 }
 
-// IsImageGenerationIntent classifies requests that can produce generated images.
-func IsImageGenerationIntent(endpoint string, requestedModel string, body []byte) bool {
-	return imageGenerationIntent(endpoint, requestedModel, body, true)
+// Only declaration values containing image_gen or a supported image model
+// can match. Escaped strings and Unicode dotted I (lowercased to i by Go)
+// require a full scan even when the raw bytes lack those ASCII spellings.
+func openAIBodyMayDeclareImageGeneration(body []byte) bool {
+	return bytes.Contains(body, []byte("image_gen")) ||
+		containsASCIIFold(body, []byte("imag")) ||
+		bytes.Contains(body, jsonUnicodeEscapeBytes) ||
+		bytes.Contains(body, []byte("İ"))
 }
 
-func imageGenerationIntent(endpoint string, requestedModel string, body []byte, validate bool) bool {
-	if IsImageGenerationEndpoint(endpoint) {
+// IsImageGenerationIntent classifies requests that can produce generated images.
+func IsImageGenerationIntent(endpoint string, requestedModel string, body []byte) bool {
+	return openAIImageGenerationIntent(endpoint, requestedModel, body, false, true)
+}
+
+// IsExplicitImageGenerationIntent 仅检测原生 image_generation 工具、图片模型和显式 tool_choice，
+// 不检测被动的 image_gen namespace 声明。用于 capability 路由决策——被动 namespace 不应
+// 强制要求原生 Responses 能力，否则 Chat Completions-only 账号会被误过滤（#4476）。
+func IsExplicitImageGenerationIntent(endpoint string, requestedModel string, body []byte) bool {
+	return openAIImageGenerationIntent(endpoint, requestedModel, body, true, true)
+}
+
+// IsExplicitImageGenerationIntentValidated assumes the caller validated this body.
+func IsExplicitImageGenerationIntentValidated(endpoint string, requestedModel string, body []byte) bool {
+	return openAIImageGenerationIntent(endpoint, requestedModel, body, true, false)
+}
+
+// IsImageGenerationIntentForPlatform applies platform-specific intent rules.
+//
+// Codex advertises the image_gen namespace on ordinary Responses requests so
+// that it is available if the model needs it. Grok strips namespace and
+// Responses Lite additional_tools declarations before forwarding, so those
+// declarations alone must not turn every Codex request into an image request.
+// Native image_generation tools, explicit image selection and image models
+// remain image intent. Other platforms retain the original declaration rule.
+func IsImageGenerationIntentForPlatform(endpoint string, requestedModel string, body []byte, platform string) bool {
+	return openAIImageGenerationIntentForPlatform(endpoint, requestedModel, body, platform, true)
+}
+
+// IsImageGenerationIntentForPlatformValidated 与 IsImageGenerationIntentForPlatform 判定相同，
+// 但要求调用方已经确认 body 是合法 JSON（例如 handler 已对同一份字节做过 gjson.ValidBytes）。
+// 它跳过这次全量校验——大 body 上这一项占判定耗时的六成以上。非法 JSON 的语义与未校验
+// 版本不同，只允许在校验过同一份字节、且后续改写只经由 sjson / json.Marshal 的调用点使用。
+func IsImageGenerationIntentForPlatformValidated(endpoint string, requestedModel string, body []byte, platform string) bool {
+	return openAIImageGenerationIntentForPlatform(endpoint, requestedModel, body, platform, false)
+}
+
+func openAIImageGenerationIntentForPlatform(endpoint string, requestedModel string, body []byte, platform string, validate bool) bool {
+	if !strings.EqualFold(strings.TrimSpace(platform), PlatformGrok) {
+		return openAIImageGenerationIntent(endpoint, requestedModel, body, false, validate)
+	}
+	// Grok removes namespace catalogs before forwarding. Native image_generation
+	// remains an explicit capability request.
+	return openAIImageGenerationIntent(endpoint, requestedModel, body, true, validate)
+}
+
+// openAIImageGenerationIntent 统一入口：先做 O(1) 端点/模型判断，再用字节级预检查
+// 挡住不可能命中扫描的 body，最后才按需校验并遍历根对象。
+func openAIImageGenerationIntent(endpoint string, requestedModel string, body []byte, explicit bool, validate bool) bool {
+	if IsImageGenerationEndpoint(endpoint) || isOpenAIImageGenerationModel(requestedModel) {
 		return true
 	}
-	if isOpenAIImageGenerationModel(requestedModel) {
-		return true
-	}
-	if len(body) == 0 || (validate && !gjson.ValidBytes(body)) {
+	if !openAIBodyMayDeclareImageGeneration(body) {
 		return false
 	}
+	if validate && !gjson.ValidBytes(body) {
+		return false
+	}
+	root := parseRawJSONView(body)
+	if explicit {
+		return explicitImageGenerationDeclarationsFromRoot(root)
+	}
+	return imageGenerationDeclarationsFromRoot(root)
+}
 
+// imageGenerationDeclarationsFromRoot 走一遍根对象，保留「重复键取第一个」语义，
+// 覆盖 model、tools、input.additional_tools 与 tool_choice。调用方负责 JSON 合法性。
+func imageGenerationDeclarationsFromRoot(root gjson.Result) bool {
 	var modelSeen, toolsSeen, inputSeen, toolChoiceSeen bool
 	imageIntent := false
-	parseRawJSONView(body).ForEach(func(key, value gjson.Result) bool {
+	root.ForEach(func(key, value gjson.Result) bool {
 		// GetBytes returns the first duplicate key; retain that behavior while walking the root once.
 		switch key.Str {
 		case "model":
@@ -138,31 +201,12 @@ func imageGenerationIntent(endpoint string, requestedModel string, body []byte, 
 	return imageIntent
 }
 
-// IsExplicitImageGenerationIntent 仅检测原生 image_generation 工具、图片模型和显式 tool_choice，
-// 不检测被动的 image_gen namespace 声明。用于 capability 路由决策——被动 namespace 不应
-// 强制要求原生 Responses 能力，否则 Chat Completions-only 账号会被误过滤（#4476）。
-func IsExplicitImageGenerationIntent(endpoint string, requestedModel string, body []byte) bool {
-	if IsImageGenerationEndpoint(endpoint) || isOpenAIImageGenerationModel(requestedModel) {
-		return true
-	}
-	if len(body) == 0 || !gjson.ValidBytes(body) {
-		return false
-	}
-	return IsExplicitImageGenerationIntentValidated(endpoint, requestedModel, body)
-}
-
-// IsExplicitImageGenerationIntentValidated 与 IsExplicitImageGenerationIntent 语义一致，
-// 要求调用方已确认 body 是合法 JSON，跳过重复的 gjson.ValidBytes 全量校验。
-func IsExplicitImageGenerationIntentValidated(endpoint string, requestedModel string, body []byte) bool {
-	if IsImageGenerationEndpoint(endpoint) || isOpenAIImageGenerationModel(requestedModel) {
-		return true
-	}
-	if len(body) == 0 {
-		return false
-	}
+// explicitImageGenerationDeclarationsFromRoot 只认原生 image_generation 工具、图片模型
+// 与显式 tool_choice，不认被动的 image_gen namespace 声明。
+func explicitImageGenerationDeclarationsFromRoot(root gjson.Result) bool {
 	var modelSeen, toolsSeen, toolChoiceSeen bool
 	imageIntent := false
-	parseRawJSONView(body).ForEach(func(key, value gjson.Result) bool {
+	root.ForEach(func(key, value gjson.Result) bool {
 		switch key.Str {
 		case "model":
 			if !modelSeen {
@@ -172,65 +216,6 @@ func IsExplicitImageGenerationIntentValidated(endpoint string, requestedModel st
 		case "tools":
 			if !toolsSeen {
 				toolsSeen = true
-				imageIntent = openAIJSONToolsContainNativeImageGeneration(value)
-			}
-		case "tool_choice":
-			if !toolChoiceSeen {
-				toolChoiceSeen = true
-				imageIntent = openAIJSONToolChoiceSelectsExplicitImageGeneration(value)
-			}
-		}
-		return !imageIntent && (!modelSeen || !toolsSeen || !toolChoiceSeen)
-	})
-	return imageIntent
-}
-
-// IsImageGenerationIntentForPlatform applies platform-specific intent rules.
-//
-// Codex advertises the image_gen namespace on ordinary Responses requests so
-// that it is available if the model needs it. Grok strips namespace and
-// Responses Lite additional_tools declarations before forwarding, so those
-// declarations alone must not turn every Codex request into an image request.
-// Native image_generation tools, explicit image selection and image models
-// remain image intent. Other platforms retain the original declaration rule.
-func IsImageGenerationIntentForPlatform(endpoint string, requestedModel string, body []byte, platform string) bool {
-	return imageGenerationIntentForPlatform(endpoint, requestedModel, body, platform, true)
-}
-
-// IsImageGenerationIntentForPlatformValidated requires a previously validated JSON body.
-func IsImageGenerationIntentForPlatformValidated(endpoint string, requestedModel string, body []byte, platform string) bool {
-	return imageGenerationIntentForPlatform(endpoint, requestedModel, body, platform, false)
-}
-
-func imageGenerationIntentForPlatform(endpoint string, requestedModel string, body []byte, platform string, validate bool) bool {
-	if !strings.EqualFold(strings.TrimSpace(platform), PlatformGrok) {
-		return imageGenerationIntent(endpoint, requestedModel, body, validate)
-	}
-	return isExplicitGrokImageGenerationIntent(endpoint, requestedModel, body, validate)
-}
-
-func isExplicitGrokImageGenerationIntent(endpoint string, requestedModel string, body []byte, validate bool) bool {
-	if IsImageGenerationEndpoint(endpoint) || isOpenAIImageGenerationModel(requestedModel) {
-		return true
-	}
-	if len(body) == 0 || (validate && !gjson.ValidBytes(body)) {
-		return false
-	}
-
-	var modelSeen, toolsSeen, toolChoiceSeen bool
-	imageIntent := false
-	parseRawJSONView(body).ForEach(func(key, value gjson.Result) bool {
-		switch key.Str {
-		case "model":
-			if !modelSeen {
-				modelSeen = true
-				imageIntent = isOpenAIImageGenerationModel(strings.TrimSpace(value.String()))
-			}
-		case "tools":
-			if !toolsSeen {
-				toolsSeen = true
-				// Grok removes namespace catalogs before forwarding. Native
-				// image_generation remains an explicit capability request.
 				imageIntent = openAIJSONToolsContainNativeImageGeneration(value)
 			}
 		case "tool_choice":
@@ -352,7 +337,7 @@ func openAIJSONInputContainsImageGenTool(input gjson.Result) bool {
 }
 
 func openAIRequestBodyHasImageGenerationDeclaration(body []byte) bool {
-	if len(body) == 0 || !gjson.ValidBytes(body) {
+	if !openAIBodyMayDeclareImageGeneration(body) || !gjson.ValidBytes(body) {
 		return false
 	}
 	root := parseRawJSONView(body)
@@ -362,7 +347,7 @@ func openAIRequestBodyHasImageGenerationDeclaration(body []byte) bool {
 }
 
 func openAIRequestBodyImageGenerationToolNeedsNormalization(body []byte) bool {
-	if len(body) == 0 || !gjson.ValidBytes(body) {
+	if !openAIBodyMayDeclareImageGeneration(body) || !gjson.ValidBytes(body) {
 		return false
 	}
 	tools := gjson.GetBytes(body, "tools")

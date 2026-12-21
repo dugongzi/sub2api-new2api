@@ -297,6 +297,14 @@ func buildOpenAIImagesStreamCompletedPayload(
 		payload, _ = sjson.SetBytes(payload, "model", img.Model)
 	}
 	if len(usageRaw) > 0 && gjson.ValidBytes(usageRaw) {
+		// Pretty-printed upstream usage must fit on one SSE data line.
+		if bytes.IndexAny(usageRaw, "\r\n") >= 0 {
+			var compact bytes.Buffer
+			if err := json.Compact(&compact, usageRaw); err != nil {
+				return payload
+			}
+			usageRaw = compact.Bytes()
+		}
 		payload, _ = sjson.SetRawBytes(payload, "usage", usageRaw)
 	}
 	return payload
