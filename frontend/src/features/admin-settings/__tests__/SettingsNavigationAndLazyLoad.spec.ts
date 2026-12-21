@@ -444,6 +444,45 @@ describe("SettingsPage P0 lazy loading, error retry, admin gating, and section n
     expect(wrapper.find("form").exists()).toBe(true);
   });
 
+  it("shows only deployment-approved asset origins and submits only changed fields", async () => {
+    getSettings.mockResolvedValue({
+      ...baseSettings,
+      frontend_assets: { enabled: false, china_origin: "local", global_origin: "local", unknown_region: "local" },
+      frontend_asset_origins: ["https://static.example.org"],
+    });
+    const wrapper = mountPage();
+    await flushPromises();
+    await vi.dynamicImportSettled();
+    const origin = wrapper.get('[data-testid="frontend-assets-china_origin"]');
+    expect(origin.findAll("option").map(option => option.attributes("value"))).toEqual([
+      "local", "https://static.example.org",
+    ]);
+    expect(wrapper.find('[data-testid="settings-rail-tick-frontend-assets"]').exists()).toBe(true);
+    await wrapper.get('[data-testid="frontend-assets-enable"]').setValue(true);
+    await origin.setValue("https://static.example.org");
+    await wrapper.get("form").trigger("submit.prevent");
+    await flushPromises();
+    expect(updateSettings.mock.calls.at(-1)?.[0].frontend_assets).toEqual({
+      enabled: true,
+      china_origin: "https://static.example.org",
+    });
+    wrapper.unmount();
+  });
+
+  it("omits the asset card and navigation target when no origin is approved", async () => {
+    getSettings.mockResolvedValue({
+      ...baseSettings,
+      frontend_assets: { enabled: false, china_origin: "local", global_origin: "local", unknown_region: "local" },
+      frontend_asset_origins: [],
+    });
+    const wrapper = mountPage();
+    await flushPromises();
+    await vi.dynamicImportSettled();
+    expect(wrapper.find('[data-testid="frontend-assets"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="settings-rail-tick-frontend-assets"]').exists()).toBe(false);
+    wrapper.unmount();
+  });
+
   it("hides script delivery controls from staff and omits them on save", async () => {
     authState.isAdmin = false;
     getSettings.mockResolvedValue({

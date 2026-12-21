@@ -18,6 +18,7 @@ export interface SettingsNavVisibilityContext {
   form: Pick<
     SettingsForm,
     | "frontend_assets"
+    | "frontend_asset_origins"
     | "channel_monitor_enabled"
     | "activity_center_enabled"
     | "media_studio_enabled"

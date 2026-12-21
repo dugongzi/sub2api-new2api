@@ -29,7 +29,7 @@ export const GENERAL_AND_PRODUCT_NAV_GROUPS: readonly SettingsNavGroup[] = [
         tab: "general",
         labelKey: "admin.settings.site.assets.title",
         keywords: ["cdn", "edgeone", "github pages", "静态", "资源", "加速"],
-        visible: (ctx) => ctx.isAdmin && !!ctx.form.frontend_assets,
+        visible: (ctx) => ctx.isAdmin && !!ctx.form.frontend_assets && !!ctx.form.frontend_asset_origins?.length,
         enabled: (ctx) => !!ctx.form.frontend_assets?.enabled,
       },
       {
