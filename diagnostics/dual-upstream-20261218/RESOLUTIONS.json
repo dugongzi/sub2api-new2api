@@ -2534,19 +2534,21 @@
         7678
       ],
       "net_diff_sha256": "82b0be57d0dfae8216c9d62b6352bb0e46b610b0cc33eb749b96ef0dea66e4d8",
-      "decision": "adaptation-under-review",
-      "reason": "Composite Live, Codex and Alpha Search. Retain Claude Code key restrictions.",
+      "decision": "adapted",
+      "reason": "管理设置、分组、审核和使用窗口按逐项验收复核，资源策略差异另列",
       "local_commit": "010383a512b9e8e5c5ffbc3b973f5f83a5c1cb7a",
       "additional_commits": [
-        "5fe4efddde1a4be04da9244aa93f75753e12a5ee"
+        "5fe4efddde1a4be04da9244aa93f75753e12a5ee",
+        "714ce5e8560d7acb877211653b80c88dd1293a72"
       ],
       "evidence": [
         "README.md",
         "composite-257-3.log",
-        "ids-1.log"
+        "ids-1.log",
+        "admin-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -2650,17 +2652,20 @@
       "source_sha": "5b8d18b1d138f6bc74d28523484eb850d69a074b",
       "pr": [],
       "net_diff_sha256": "a48f5e3277e909786534d114da1d863c704fd2ff99bd54ff2c40c92fbf728e6a",
-      "decision": "adaptation-under-review",
-      "reason": "Lease ownership and expiry cleanup. Opt-in and disabled by default.",
+      "decision": "adapted",
+      "reason": "按来源验证临时冷却到期、元数据投影、解码缓存及租约归属",
       "local_commit": "79827567a70beae88e9aacdb920094f98716b244",
-      "additional_commits": [],
+      "additional_commits": [
+        "5220a37de021ab5ec63f81dc3124b7b3d7764b2d"
+      ],
       "evidence": [
         "README.md",
         "leases-unit-2.log",
-        "leases-int-1.log"
+        "leases-int-1.log",
+        "scheduler-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -3388,17 +3393,20 @@
       "source_sha": "631edd36cf9f7e5f900f2cd7cd570ab4341031a1",
       "pr": [],
       "net_diff_sha256": "1844deb5b76a0a2daa15e96d8bc7e68e3c0c69015d8372327a68c1fcad451dfa",
-      "decision": "adaptation-under-review",
-      "reason": "Bounded scheduler memo with copies. Selectors explicitly opt into compact projection to preserve existing lite clients.",
+      "decision": "adapted",
+      "reason": "按来源验证临时冷却到期、元数据投影、解码缓存及租约归属",
       "local_commit": "b5161c15149a7b0a881bd667253c7cc350362ad8",
-      "additional_commits": [],
+      "additional_commits": [
+        "5220a37de021ab5ec63f81dc3124b7b3d7764b2d"
+      ],
       "evidence": [
         "README.md",
         "memo-2.log",
-        "compact-list-front.log"
+        "compact-list-front.log",
+        "scheduler-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -3422,18 +3430,20 @@
       "source_sha": "dce1e1016eca1544befd16c85f1c61adb537388d",
       "pr": [],
       "net_diff_sha256": "b8ee4066e8d0ba0553fccbd7e8b851539dca27e588d9195a7f3822e49ef550e4",
-      "decision": "adaptation-under-review",
-      "reason": "Opt-in account rate fallback and default settings contract.",
+      "decision": "adapted",
+      "reason": "按来源验证临时冷却到期、元数据投影、解码缓存及租约归属",
       "local_commit": "a919bc16eaea5433926b48fa725877e79613ff20",
       "additional_commits": [
-        "9e4ea2cd80649f33b064a930280a96d10a658d67"
+        "9e4ea2cd80649f33b064a930280a96d10a658d67",
+        "5220a37de021ab5ec63f81dc3124b7b3d7764b2d"
       ],
       "evidence": [
         "README.md",
-        "inflightonly-3.log"
+        "inflightonly-3.log",
+        "scheduler-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -3647,16 +3657,19 @@
       "source_sha": "5620cd6bacd216dada8861d94dd8bd38aefc0703",
       "pr": [],
       "net_diff_sha256": "a939f8d417b0f2d8a6142fb7bdc3ab881f93c283ff0139656ab4e3a78894688c",
-      "decision": "adaptation-under-review",
-      "reason": "Generated Codex configuration uses sandbox_workspace_write and drops retired options.",
+      "decision": "adapted",
+      "reason": "管理设置、分组、审核和使用窗口按逐项验收复核，资源策略差异另列",
       "local_commit": "80f7ccf0c68b318aad33897a15642ce442ef8414",
-      "additional_commits": [],
+      "additional_commits": [
+        "714ce5e8560d7acb877211653b80c88dd1293a72"
+      ],
       "evidence": [
         "README.md",
-        "keys-legacy-1.log"
+        "keys-legacy-1.log",
+        "admin-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -3680,19 +3693,21 @@
       "source_sha": "89f95dafe7665202251ba5f46d516ef93af141cb",
       "pr": [],
       "net_diff_sha256": "f4cf7e3af52c9e0a261177f97711b41b8ddbfacf9360ceb857d8c71b796d1495",
-      "decision": "adaptation-under-review",
-      "reason": "Existing TypeSafe text audit, skipped image metadata and independent engine profiles.",
+      "decision": "adapted",
+      "reason": "管理设置、分组、审核和使用窗口按逐项验收复核，资源策略差异另列",
       "local_commit": "41b4643276095f75889898d798b137342ce665bf",
       "additional_commits": [
         "e9892aac5dd3bb03780ec8843bd1134f0413031e",
-        "1b79f86b1e188b32ea25be98688b346fca7a049b"
+        "1b79f86b1e188b32ea25be98688b346fca7a049b",
+        "714ce5e8560d7acb877211653b80c88dd1293a72"
       ],
       "evidence": [
         "README.md",
-        "typesafe-check-1.log"
+        "typesafe-check-1.log",
+        "admin-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -3701,19 +3716,21 @@
         7387
       ],
       "net_diff_sha256": "2b0e51296d9a06def3026ad3c77f61d001301bb5ce3a90026d0e7ff4d048b6eb",
-      "decision": "adaptation-under-review",
-      "reason": "Existing TypeSafe text audit, skipped image metadata and independent engine profiles.",
+      "decision": "adapted",
+      "reason": "管理设置、分组、审核和使用窗口按逐项验收复核，资源策略差异另列",
       "local_commit": "41b4643276095f75889898d798b137342ce665bf",
       "additional_commits": [
         "e9892aac5dd3bb03780ec8843bd1134f0413031e",
-        "1b79f86b1e188b32ea25be98688b346fca7a049b"
+        "1b79f86b1e188b32ea25be98688b346fca7a049b",
+        "714ce5e8560d7acb877211653b80c88dd1293a72"
       ],
       "evidence": [
         "README.md",
-        "typesafe-check-1.log"
+        "typesafe-check-1.log",
+        "admin-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -4622,48 +4639,57 @@
         7478
       ],
       "net_diff_sha256": "a07decd4754d1d9b205ff7bc656e06465df2b30b08eee3d01b3b7bb068e95f3b",
-      "decision": "adaptation-under-review",
-      "reason": "Optional simple-mode per-key spend windows including subsequent WS turns and slot release.",
+      "decision": "adapted",
+      "reason": "管理设置、分组、审核和使用窗口按逐项验收复核，资源策略差异另列",
       "local_commit": "b68ae2ebd4dfc496d9df0a4c029e186951e5a83d",
-      "additional_commits": [],
+      "additional_commits": [
+        "714ce5e8560d7acb877211653b80c88dd1293a72"
+      ],
       "evidence": [
         "README.md",
-        "review256.md"
+        "review256.md",
+        "admin-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "dedc71fb1285b08d9b04ec6ab7df63f5c8be5894",
       "pr": [],
       "net_diff_sha256": "6b249727e6caa2cc46371fb5ea754f549bee74dd77066b53a28fb377ea41d20b",
-      "decision": "adaptation-under-review",
-      "reason": "Optional simple-mode per-key spend windows including subsequent WS turns and slot release.",
+      "decision": "adapted",
+      "reason": "管理设置、分组、审核和使用窗口按逐项验收复核，资源策略差异另列",
       "local_commit": "b68ae2ebd4dfc496d9df0a4c029e186951e5a83d",
-      "additional_commits": [],
+      "additional_commits": [
+        "714ce5e8560d7acb877211653b80c88dd1293a72"
+      ],
       "evidence": [
         "README.md",
-        "review256.md"
+        "review256.md",
+        "admin-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "c3b8965d0fa4ac7762a2db495e600e82ab739ab5",
       "pr": [],
       "net_diff_sha256": "fa41e07dfc4b5e7042936e4e527b5e67fe728a949cba2a2fd5e63d2a255425c8",
-      "decision": "adaptation-under-review",
-      "reason": "Optional simple-mode per-key spend windows including subsequent WS turns and slot release.",
+      "decision": "adapted",
+      "reason": "管理设置、分组、审核和使用窗口按逐项验收复核，资源策略差异另列",
       "local_commit": "b68ae2ebd4dfc496d9df0a4c029e186951e5a83d",
-      "additional_commits": [],
+      "additional_commits": [
+        "714ce5e8560d7acb877211653b80c88dd1293a72"
+      ],
       "evidence": [
         "README.md",
-        "review256.md"
+        "review256.md",
+        "admin-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -4777,17 +4803,20 @@
         6303
       ],
       "net_diff_sha256": "eebae6e6ccf392a5611d3a28ef4596f5681ad4ad7bd92339cb25aebd3ea835fa",
-      "decision": "adaptation-under-review",
-      "reason": "Restricted owners receive a grant when an admin rebinds a key to a public standard group.",
+      "decision": "adapted",
+      "reason": "管理设置、分组、审核和使用窗口按逐项验收复核，资源策略差异另列",
       "local_commit": "f5d3be2db74196030d1d29229dd88a08deea53b4",
-      "additional_commits": [],
+      "additional_commits": [
+        "714ce5e8560d7acb877211653b80c88dd1293a72"
+      ],
       "evidence": [
         "README.md",
         "review256.md",
-        "restricted-45.log"
+        "restricted-45.log",
+        "admin-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -4796,17 +4825,20 @@
         6303
       ],
       "net_diff_sha256": "61b39b773a070eebf406dab50a3bb6411e5d4c3ce45cc7823e63f300a5a5b992",
-      "decision": "adaptation-under-review",
-      "reason": "Restricted owners receive a grant when an admin rebinds a key to a public standard group.",
+      "decision": "adapted",
+      "reason": "管理设置、分组、审核和使用窗口按逐项验收复核，资源策略差异另列",
       "local_commit": "f5d3be2db74196030d1d29229dd88a08deea53b4",
-      "additional_commits": [],
+      "additional_commits": [
+        "714ce5e8560d7acb877211653b80c88dd1293a72"
+      ],
       "evidence": [
         "README.md",
         "review256.md",
-        "restricted-45.log"
+        "restricted-45.log",
+        "admin-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -4895,16 +4927,19 @@
         6691
       ],
       "net_diff_sha256": "6f0ca0dbd142ac533b0fb5fae2681effccb084ca1a3ca75d37740e6a261775be",
-      "decision": "adaptation-under-review",
-      "reason": "Bulk key edit field selection. Static cross-reference only.",
+      "decision": "adapted",
+      "reason": "管理设置、分组、审核和使用窗口按逐项验收复核，资源策略差异另列",
       "local_commit": "bdcff73029d98525a45f12a8cb5186dbaf94528a",
-      "additional_commits": [],
+      "additional_commits": [
+        "714ce5e8560d7acb877211653b80c88dd1293a72"
+      ],
       "evidence": [
         "README.md",
-        "review256.md"
+        "review256.md",
+        "admin-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -4993,16 +5028,19 @@
       "source_sha": "1b4d4e2d5fc3806dd5cf58984c5dc09aa887d089",
       "pr": [],
       "net_diff_sha256": "e6fdea5e4e0b285211cf43123f84f528ef9b288c50ca0790ff597523550de0a5",
-      "decision": "adaptation-under-review",
-      "reason": "Bulk subscription receipts, idempotency and replay, static translation review pending. Static cross-reference only.",
+      "decision": "adapted",
+      "reason": "管理设置、分组、审核和使用窗口按逐项验收复核，资源策略差异另列",
       "local_commit": "d82a541318562bc4cdae8380cdddb63588976ab2",
-      "additional_commits": [],
+      "additional_commits": [
+        "714ce5e8560d7acb877211653b80c88dd1293a72"
+      ],
       "evidence": [
         "README.md",
-        "review256.md"
+        "review256.md",
+        "admin-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -5727,17 +5765,20 @@
       "source_sha": "121a4cca17ae153bf675f40d14919738c0411f70",
       "pr": [],
       "net_diff_sha256": "8db8f8cd1f0cf692c768c965798102e05d9494043e7e1b2251a381b5a4f6da31",
-      "decision": "adaptation-under-review",
-      "reason": "Keep explicit passthrough filter in scheduler snapshot. UI remains separately tracked.",
+      "decision": "adapted",
+      "reason": "按来源验证临时冷却到期、元数据投影、解码缓存及租约归属",
       "local_commit": "b4e9dc874fd10f8264b924d584d86af51e429207",
-      "additional_commits": [],
+      "additional_commits": [
+        "5220a37de021ab5ec63f81dc3124b7b3d7764b2d"
+      ],
       "evidence": [
         "README.md",
         "review217.md",
-        "meta-55.log"
+        "meta-55.log",
+        "scheduler-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -6327,34 +6368,38 @@
       "source_sha": "636981b28b22fb217222035617c77e7cf7adbe60",
       "pr": [],
       "net_diff_sha256": "552a663cad7102d4d2ae387ceb566155ad5b88abf02c51e395997cde9f3537ac",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。投影含 openai_capabilities。冷却过期后无重建恢复和按桶合并回源待验证。",
+      "decision": "adapted",
+      "reason": "按来源验证临时冷却到期、元数据投影、解码缓存及租约归属",
       "local_commit": "8edad3a45577a1f638be426bb6e3984f533b7a9b",
       "additional_commits": [
-        "88fa72eba8803f351cf24d697b1395563d619389"
+        "88fa72eba8803f351cf24d697b1395563d619389",
+        "5220a37de021ab5ec63f81dc3124b7b3d7764b2d"
       ],
       "evidence": [
-        "review216.md"
+        "review216.md",
+        "scheduler-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "39bac35a374f53264a353b69ed21661de9849971",
       "pr": [],
       "net_diff_sha256": "b22093fa92188f936368e99313190ff0c5acc0cecaee4b4d313eaf443719e00d",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。投影含 openai_capabilities。冷却过期后无重建恢复和按桶合并回源待验证。",
+      "decision": "adapted",
+      "reason": "按来源验证临时冷却到期、元数据投影、解码缓存及租约归属",
       "local_commit": "8edad3a45577a1f638be426bb6e3984f533b7a9b",
       "additional_commits": [
-        "88fa72eba8803f351cf24d697b1395563d619389"
+        "88fa72eba8803f351cf24d697b1395563d619389",
+        "5220a37de021ab5ec63f81dc3124b7b3d7764b2d"
       ],
       "evidence": [
-        "review216.md"
+        "review216.md",
+        "scheduler-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -6378,17 +6423,19 @@
       "source_sha": "cca745e8beefa08e1afa1312e64f7f04b98bcfce",
       "pr": [],
       "net_diff_sha256": "c138718b827ff7feb463c616b153d13a12cb5b44da73858741b19f41520eab75",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。投影含 openai_capabilities。冷却过期后无重建恢复和按桶合并回源待验证。",
+      "decision": "adapted",
+      "reason": "Seedance 元数据和未列出字段投影测试通过",
       "local_commit": "8edad3a45577a1f638be426bb6e3984f533b7a9b",
       "additional_commits": [
-        "88fa72eba8803f351cf24d697b1395563d619389"
+        "88fa72eba8803f351cf24d697b1395563d619389",
+        "25c67bba4b56ed9dd35af45914a5a3ff31fa5374"
       ],
       "evidence": [
-        "review216.md"
+        "review216.md",
+        "scheduler-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -7532,17 +7579,19 @@
       "source_sha": "18c42a29d2edb2e314eef5115021fe33b7fa5af6",
       "pr": [],
       "net_diff_sha256": "642803c40aa7e60997b91f09310a87abfec2ebce7eb7a00ef2b7ef5daadb3cce",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。scheduler_cache.go 保留 AccountGroups 和 GroupIDs。旧缓存读取与紧凑行兼容仍需回归。",
+      "decision": "adapted",
+      "reason": "按来源验证临时冷却到期、元数据投影、解码缓存及租约归属",
       "local_commit": "aa5ac8b1d01bd3276d75ba79f706ed1d4edb9930",
       "additional_commits": [
-        "b5161c15149a7b0a881bd667253c7cc350362ad8"
+        "b5161c15149a7b0a881bd667253c7cc350362ad8",
+        "5220a37de021ab5ec63f81dc3124b7b3d7764b2d"
       ],
       "evidence": [
-        "review227.md"
+        "review227.md",
+        "scheduler-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -7600,15 +7649,18 @@
       "source_sha": "a4b72bef0977b9174fd4c3cc19a8ad055649145c",
       "pr": [],
       "net_diff_sha256": "5f23e7f45b3149aea4380dfc4ee9766401204631bdbd2540d4549fd15858640d",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。admin_service_create_user_test.go 有管理员创建配额测试。本地保留配置开关及仅注册生效的默认值。",
+      "decision": "adapted",
+      "reason": "管理设置、分组、审核和使用窗口按逐项验收复核，资源策略差异另列",
       "local_commit": "d7c9064824da384d82d0563ccfdda175a03a08f1",
-      "additional_commits": [],
-      "evidence": [
-        "review227.md"
+      "additional_commits": [
+        "714ce5e8560d7acb877211653b80c88dd1293a72"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "evidence": [
+        "review227.md",
+        "admin-more-proof.md"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -7799,17 +7851,19 @@
       "source_sha": "3e190f7e057b1d9c1c1041b36d928f4413c3b2ca",
       "pr": [],
       "net_diff_sha256": "a28e97231dd97335db722c338f89e1d871f6e1e84c4ff1813bae83a0b705133e",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。gateway_systemone.go 支持模型改写和上游归因。未联调 TypeSafe。",
+      "decision": "adapted",
+      "reason": "管理设置、分组、审核和使用窗口按逐项验收复核，资源策略差异另列",
       "local_commit": "1831936e89d13bc69b0183972c18b44603c4f1d3",
       "additional_commits": [
-        "cc1c632bfa43057527f48ec105983eb66ea6fd0d"
+        "cc1c632bfa43057527f48ec105983eb66ea6fd0d",
+        "714ce5e8560d7acb877211653b80c88dd1293a72"
       ],
       "evidence": [
-        "review227.md"
+        "review227.md",
+        "admin-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -8428,16 +8482,19 @@
       "source_sha": "724b5a6e99cd92e0fa6bc63d4fb022bf9b4607ec",
       "pr": [],
       "net_diff_sha256": "2519a27ad7fcba432375d0a8362ade9be6dedf2738ede125f8a74a02483fc2da",
-      "decision": "adaptation-under-review",
-      "reason": "Independent secondary request scopes.",
+      "decision": "adapted",
+      "reason": "管理设置、分组、审核和使用窗口按逐项验收复核，资源策略差异另列",
       "local_commit": "1c1c88ccf00089182ba3b8c6b634899623d6ca57",
-      "additional_commits": [],
+      "additional_commits": [
+        "714ce5e8560d7acb877211653b80c88dd1293a72"
+      ],
       "evidence": [
         "README.md",
-        "review265.md"
+        "review265.md",
+        "admin-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -9285,16 +9342,19 @@
       "source_sha": "22eb8ea724e28c2ba0fa3a70b03691edc8bdb407",
       "pr": [],
       "net_diff_sha256": "c85e5b7b80b082fbc5452c5870e55eecbab73dc2451e5fc5ebb9952322cabd8f",
-      "decision": "adaptation-under-review",
-      "reason": "Allowlist included in setting equivalence checks.",
+      "decision": "adapted",
+      "reason": "管理设置、分组、审核和使用窗口按逐项验收复核，资源策略差异另列",
       "local_commit": "c588447b1ccaf76e7657dc52bb54fd17aa8be352",
-      "additional_commits": [],
+      "additional_commits": [
+        "714ce5e8560d7acb877211653b80c88dd1293a72"
+      ],
       "evidence": [
         "README.md",
-        "review257b.md"
+        "review257b.md",
+        "admin-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -10146,16 +10206,19 @@
       "source_sha": "9c6e636935c913b87000d14d8d4b82fb754845f0",
       "pr": [],
       "net_diff_sha256": "677893146fe1a24a8eb872a0c017a8a6e5585e0ff4765c4d77e87372b6eb9ae9",
-      "decision": "adaptation-under-review",
-      "reason": "User table split, locale ownership and subscription navigation.",
+      "decision": "adapted",
+      "reason": "管理设置、分组、审核和使用窗口按逐项验收复核，资源策略差异另列",
       "local_commit": "24c68ed9e9f13916fcf2c6ec469e75b0614cc65c",
-      "additional_commits": [],
+      "additional_commits": [
+        "714ce5e8560d7acb877211653b80c88dd1293a72"
+      ],
       "evidence": [
         "README.md",
-        "review261b.md"
+        "review261b.md",
+        "admin-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -11869,18 +11932,20 @@
       "source_sha": "f82620f3d92d246f45e22119b24874fab529d8fa",
       "pr": [],
       "net_diff_sha256": "fe8ceaea8bcc17bdf50234a124cd6ca3bac7a989fb5f2669cc422bd832277dc3",
-      "decision": "adaptation-under-review",
-      "reason": "Trusted users remain audited.",
+      "decision": "adapted",
+      "reason": "管理设置、分组、审核和使用窗口按逐项验收复核，资源策略差异另列",
       "local_commit": "4bf9b69456e2cc744375bdd1852964da61958522",
       "additional_commits": [
-        "de1d893da69181d2e1e7ce870413c02064da034a"
+        "de1d893da69181d2e1e7ce870413c02064da034a",
+        "714ce5e8560d7acb877211653b80c88dd1293a72"
       ],
       "evidence": [
         "README.md",
-        "review-finish.md"
+        "review-finish.md",
+        "admin-more-proof.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",

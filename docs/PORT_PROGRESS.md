@@ -1684,3 +1684,7 @@ a92386c3d2 的 make test-backend 退出 0，0 issues.。go test -tags=unit -p 1 
 本地 main 到 f322db3ac1，本批按来源去重后复核 71 条，N 待复核 233 条。详见 [协议](../diagnostics/dual-upstream-20261218/protocol-more-proof.md)、[媒体工坊](../diagnostics/dual-upstream-20261218/studio-more-proof.md)、[监控](../diagnostics/dual-upstream-20261218/monitor-more-proof.md)、[Gemini](../diagnostics/dual-upstream-20261218/gemini-more-proof.md) 和 [容量重试](../diagnostics/dual-upstream-20261218/stream-more-proof.md)。重新比对 664 条摘要及本地祖先。上游单独出现的 456 个测试名用于排查，不能直接等同能力缺口。
 
 43b745805f 前端 643 文件 4485 项通过，关键测试 350 项，构建用时 2m 2s。3cdfcc486a 的 Antigravity 两包 207 项通过。20ec99396f 的容量及 HTTP 408 定向测试 264 项通过。后续批量编辑和多分组修改另行复验。
+
+### 2026-12-21 调度缓存与管理端复验
+
+本地 main 到 25c67bba4b。新增 25 条复核，N 待复核 208 条。见 [调度和请求超时](../diagnostics/dual-upstream-20261218/scheduler-more-proof.md)、[管理权限及审核](../diagnostics/dual-upstream-20261218/admin-more-proof.md)。5220a37de0 全量 go test -tags=unit -p 1 ./... 退出 0，routes 8.237s。937c5e97f9 的网关专项通过 19 项。f322db3ac1 前端全量 643 文件 4489 项通过，后续 Exa 设置需复验。
