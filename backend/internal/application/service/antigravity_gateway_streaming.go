@@ -201,7 +201,9 @@ func (s *AntigravityGatewayService) handleGeminiStreamingResponse(c *gin.Context
 	if s.settingService.cfg != nil && s.settingService.cfg.Gateway.StreamKeepaliveInterval > 0 {
 		keepaliveInterval = time.Duration(s.settingService.cfg.Gateway.StreamKeepaliveInterval) * time.Second
 	}
-	if keepaliveInterval > 0 && downstreamRejectsSSEComments(c) {
+	rejectComments := downstreamRejectsSSEComments(c)
+	var needsEventSeparator bool
+	if rejectComments {
 		keepaliveInterval = 0
 	}
 	var keepaliveTicker *time.Ticker
@@ -256,6 +258,7 @@ func (s *AntigravityGatewayService) handleGeminiStreamingResponse(c *gin.Context
 			s.observeAntigravityGeminiSSELine(c, line)
 			trimmed := strings.TrimRight(line, "\r\n")
 			if strings.HasPrefix(trimmed, "data:") {
+				needsEventSeparator = false
 				payload := strings.TrimSpace(strings.TrimPrefix(trimmed, "data:"))
 				if payload == "" || payload == "[DONE]" {
 					cw.Fprintf("%s\n", line)
@@ -298,13 +301,18 @@ func (s *AntigravityGatewayService) handleGeminiStreamingResponse(c *gin.Context
 				continue
 			}
 
-			// The data branch above already emits exactly one SSE separator. Do not
-			// relay the upstream blank separator again or the next event starts with
-			// an extra newline for strict \n\n-delimited Gemini clients.
+			// Rewritten data events already have a separator. Preserve it for forwarded frames.
 			if trimmed == "" {
+				if needsEventSeparator {
+					cw.Fprintf("\n")
+					needsEventSeparator = false
+				}
 				continue
 			}
-
+			if rejectComments && strings.HasPrefix(trimmed, ":") {
+				continue
+			}
+			needsEventSeparator = true
 			cw.Fprintf("%s\n", line)
 
 		case <-intervalCh:
@@ -328,6 +336,7 @@ func (s *AntigravityGatewayService) handleGeminiStreamingResponse(c *gin.Context
 				continue
 			}
 			// SSE ping/keepalive：保持连接活跃防止 Cloudflare Tunnel 等代理断开
+			needsEventSeparator = false
 			if !cw.Fprintf(":\n\n") {
 				logger.LegacyPrintf("service.antigravity_gateway", "Client disconnected during keepalive ping (antigravity gemini), continuing to drain upstream for billing")
 				continue
