@@ -1080,3 +1080,17 @@ func openAIWSContinuationID(account *Account, result *OpenAIForwardResult) strin
 	}
 	return strings.TrimSpace(result.RequestID)
 }
+
+func (s *OpenAIGatewayService) classifyWSContinuationRetry(ctx context.Context, c *gin.Context, wsErr error) (string, bool, error) {
+	reason, retryable := classifyOpenAIWSReconnectReason(wsErr)
+	if reason == "invalid_encrypted_content" {
+		s.markCodexContinuationExternalOnInvalidEncryptedContent(ctx, c)
+	}
+	if codexContinuationRecoveryForbidden(c) {
+		return "", false, newCodexContinuationTerminalError(
+			"Codex incremental continuation lost its required upstream connection",
+			wsErr,
+		)
+	}
+	return reason, retryable, nil
+}

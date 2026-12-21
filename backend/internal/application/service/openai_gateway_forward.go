@@ -1035,15 +1035,9 @@ func (s *OpenAIGatewayService) Forward(ctx context.Context, c *gin.Context, acco
 				continue
 			}
 
-			reason, retryable := classifyOpenAIWSReconnectReason(wsErr)
-			if reason == "invalid_encrypted_content" {
-				s.markCodexContinuationExternalOnInvalidEncryptedContent(ctx, c)
-			}
-			if codexContinuationRecoveryForbidden(c) {
-				return nil, newCodexContinuationTerminalError(
-					"Codex incremental continuation lost its required upstream connection",
-					wsErr,
-				)
+			reason, retryable, continuationErr := s.classifyWSContinuationRetry(ctx, c, wsErr)
+			if continuationErr != nil {
+				return nil, continuationErr
 			}
 			if reason != "" {
 				wsLastFailureReason = reason
