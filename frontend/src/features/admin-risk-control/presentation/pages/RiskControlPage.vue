@@ -613,22 +613,25 @@
                   <p class="text-sm font-medium text-gray-900 dark:text-white">{{ t('admin.riskControl.autoBan') }}</p>
                   <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ t('admin.riskControl.autoBanHint') }}</p>
                 </div>
-                <Toggle v-model="configForm.auto_ban_enabled" />
+                <Toggle v-model="configForm.auto_ban_enabled" data-testid="toggle-auto-ban" />
               </div>
+              <p v-if="!configForm.auto_ban_enabled" class="text-xs text-gray-500 dark:text-gray-400 lg:col-span-2" data-testid="auto-ban-disabled-hint">
+                {{ t('admin.riskControl.autoBanDisabledHint') }}
+              </p>
               <div class="flex items-center justify-between rounded-lg border border-gray-100 p-4 dark:border-dark-700 lg:col-span-2">
                 <div>
                   <p class="text-sm font-medium text-gray-900 dark:text-white">{{ t('admin.riskControl.cyberPolicyExcludeBan') }}</p>
                   <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ t('admin.riskControl.cyberPolicyExcludeBanHint') }}</p>
                 </div>
-                <Toggle v-model="configForm.cyber_policy_exclude_from_ban_count" />
+                <Toggle v-model="configForm.cyber_policy_exclude_from_ban_count" :disabled="!configForm.auto_ban_enabled" data-testid="toggle-ban-exclusions" />
               </div>
               <div>
                 <label class="input-label">{{ t('admin.riskControl.banThreshold') }}</label>
-                <input v-model.number="configForm.ban_threshold" type="number" min="1" max="1000" class="input" />
+                <input v-model.number="configForm.ban_threshold" :disabled="!configForm.auto_ban_enabled" type="number" min="1" max="1000" class="input" />
               </div>
               <div>
                 <label class="input-label">{{ t('admin.riskControl.violationWindowHours') }}</label>
-                <input v-model.number="configForm.violation_window_hours" type="number" min="1" max="8760" class="input" />
+                <input v-model.number="configForm.violation_window_hours" :disabled="!configForm.auto_ban_enabled" type="number" min="1" max="8760" class="input" />
               </div>
             </div>
           </div>
@@ -814,7 +817,7 @@ import { validateRiskControlForm, riskThresholdPresets } from '../composables/ri
 import { useRiskControlPolling } from '@/features/admin-risk-control/presentation/composables/useRiskControlPolling'
 import { useRiskControlAPIKeyState } from '@/features/admin-risk-control/presentation/composables/useRiskControlAPIKeyState'
 import {
-  buildModerationEngineDraftPayload,
+  buildModerationEngineUpdates,
   captureModerationEngineDraft,
   cloneModerationEngineDraft,
   moderationEngineLabel,
@@ -1295,16 +1298,12 @@ async function saveConfig() {
       return
     }
     engineDrafts.value[configForm.engine] = captureModerationEngineDraft(configForm, pendingDeleteApiKeyHashes.value)
-    const engineConfigs: Partial<Record<ModerationEngine, ReturnType<typeof buildModerationEngineDraftPayload>>> = {}
-    for (const engine of ['openai', 'typesafe'] as const) {
-      const draft = engineDrafts.value[engine] ?? createModerationEngineDraft(undefined, engine)
-      try {
-        engineConfigs[engine] = buildModerationEngineDraftPayload(draft, engine !== configForm.engine)
-      } catch {
-        appStore.showError(t('admin.riskControl.apiKeysReplaceNoInput'))
-        return
-      }
-      engineDrafts.value[engine] = draft
+    let engineConfigs: ReturnType<typeof buildModerationEngineUpdates>
+    try {
+      engineConfigs = buildModerationEngineUpdates(configForm.engine, engineDrafts.value, savedConfig.value)
+    } catch {
+      appStore.showError(t('admin.riskControl.apiKeysReplaceNoInput'))
+      return
     }
     const payload: UpdateContentModerationConfig = {
       engine: configForm.engine,

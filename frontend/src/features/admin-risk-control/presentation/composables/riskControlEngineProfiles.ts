@@ -99,6 +99,27 @@ export function createModerationEngineDraft(
   }
 }
 
+export function buildModerationEngineUpdates(
+  active: ModerationEngine,
+  drafts: Partial<Record<ModerationEngine, ModerationEngineDraft>>,
+  saved: ContentModerationConfig | null,
+): Partial<Record<ModerationEngine, UpdateModerationEngineConfig>> {
+  const updates: Partial<Record<ModerationEngine, UpdateModerationEngineConfig>> = {}
+  for (const engine of ['openai', 'typesafe'] as const) {
+    const draft = drafts[engine]
+    if (!draft) continue
+    const profile = buildModerationEngineDraftPayload(draft, engine !== active)
+    if (engine !== active) {
+      // Compare only writable fields. Key health can change while a draft is open.
+      const legacy = (saved?.engine ?? 'openai') === engine ? saved : undefined
+      const baseline = createModerationEngineDraft(saved?.engine_configs?.[engine] ?? legacy ?? undefined, engine)
+      if (JSON.stringify(profile) === JSON.stringify(buildModerationEngineDraftPayload(baseline))) continue
+    }
+    updates[engine] = profile
+  }
+  return updates
+}
+
 export function buildModerationEngineDraftPayload(
   draft: ModerationEngineDraft,
   allowEmptyReplace = false,

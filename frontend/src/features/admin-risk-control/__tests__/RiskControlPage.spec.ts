@@ -351,6 +351,44 @@ describe('admin RiskControlView', () => {
     }
   })
 
+  it('disables dependent auto-ban controls and restores their values when enabled again', async () => {
+    const wrapper = mount(RiskControlView, { global: { stubs: { AppLayout: AppLayoutStub, BaseDialog: BaseDialogStub, Icon: true, Select: true, Pagination: true, ModelWhitelistSelector: ModelWhitelistSelectorStub, ProxySelector: true } } })
+    await flushPromises()
+    await findButtonByText(wrapper, 'admin.riskControl.openSettings').trigger('click')
+    await findButtonByText(wrapper, 'admin.riskControl.tabs.response').trigger('click')
+    const threshold = wrapper.get<HTMLInputElement>('input[max="1000"]')
+    const windowHours = wrapper.get<HTMLInputElement>('input[max="8760"]')
+    const exclusions = wrapper.get<HTMLButtonElement>('[data-testid="toggle-ban-exclusions"]')
+    const toggle = wrapper.get('[data-testid="toggle-auto-ban"]')
+    await threshold.setValue('42')
+    await toggle.trigger('click')
+    expect(wrapper.text()).toContain('admin.riskControl.autoBanDisabledHint')
+    for (const control of [threshold, windowHours, exclusions]) expect(control.element.disabled).toBe(true)
+    await toggle.trigger('click')
+    expect(wrapper.text()).not.toContain('admin.riskControl.autoBanDisabledHint')
+    for (const control of [threshold, windowHours, exclusions]) expect(control.element.disabled).toBe(false)
+    expect(threshold.element.value).toBe('42')
+    wrapper.unmount()
+  })
+
+  it('omits the original engine after switching away from a reverted legacy profile', async () => {
+    getConfig.mockResolvedValue({ ...baseConfig(), model: 'custom-openai' })
+    const wrapper = mount(RiskControlView, { global: { stubs: { AppLayout: AppLayoutStub, BaseDialog: BaseDialogStub, Icon: true, Select: true, Toggle: true, Pagination: true, ModelWhitelistSelector: ModelWhitelistSelectorStub, ProxySelector: true } } })
+    await flushPromises()
+    await findButtonByText(wrapper, 'admin.riskControl.openSettings').trigger('click')
+    await wrapper.get('[data-test="audit-model"]').setValue('edited')
+    await wrapper.get('[data-test="audit-model"]').setValue('custom-openai')
+    wrapper.findComponent('[data-test="audit-engine-select"]').vm.$emit('update:modelValue', 'typesafe')
+    await flushPromises()
+    await findButtonByText(wrapper, 'admin.riskControl.saveConfig').trigger('click')
+    await flushPromises()
+    expect(updateConfig).toHaveBeenCalledWith(expect.objectContaining({
+      engine: 'typesafe',
+      engine_configs: { typesafe: expect.objectContaining({ model: 'jev-latest' }) },
+    }))
+    wrapper.unmount()
+  })
+
   it('preserves both engine drafts and saves thresholds independently', async () => {
     const wrapper = mount(RiskControlView, { global: { stubs: { AppLayout: AppLayoutStub, BaseDialog: BaseDialogStub, Icon: true, Select: true, Toggle: true, Pagination: true, ModelWhitelistSelector: ModelWhitelistSelectorStub, ProxySelector: true } } })
     await flushPromises()
@@ -427,10 +465,9 @@ describe('admin RiskControlView', () => {
         type: 'include',
         models: ['gpt-5.5', 'gpt-5.4'],
       },
-      engine_configs: expect.objectContaining({
+      engine_configs: {
         openai: expect.objectContaining({ thresholds: expect.any(Object) }),
-        typesafe: expect.objectContaining({ thresholds: expect.any(Object) }),
-      }),
+      },
     }))
     expect(showError).not.toHaveBeenCalled()
   })
