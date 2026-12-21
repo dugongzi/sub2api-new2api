@@ -1688,3 +1688,7 @@ a92386c3d2 的 make test-backend 退出 0，0 issues.。go test -tags=unit -p 1 
 ### 2026-12-21 调度缓存与管理端复验
 
 本地 main 到 25c67bba4b。新增 25 条复核，N 待复核 208 条。见 [调度和请求超时](../diagnostics/dual-upstream-20261218/scheduler-more-proof.md)、[管理权限及审核](../diagnostics/dual-upstream-20261218/admin-more-proof.md)。5220a37de0 全量 go test -tags=unit -p 1 ./... 退出 0，routes 8.237s。937c5e97f9 的网关专项通过 19 项。f322db3ac1 前端全量 643 文件 4489 项通过，后续 Exa 设置需复验。
+
+## 2026-12-21 双上游专项复验
+
+本地 main 到 0e1e659be9。N 待复核 150 条。见 [管理界面](../diagnostics/dual-upstream-20261218/ui-more-proof.md)、[CI](../diagnostics/dual-upstream-20261218/ci-more-proof.md)、[工作区](../diagnostics/dual-upstream-20261218/workspace-more-proof.md)、[探测](../diagnostics/dual-upstream-20261218/account-more-proof.md)、[向导](../diagnostics/dual-upstream-20261218/provider-more-proof.md)。前端全量 4494 项通过后发生页面卸载异常，8e100fc52f 修复后 KeysPage 30 项通过。后端全量在隐私筛选测试替身触发空指针，5e7c22aa17 修复后 legacy 和 advanced 均通过。全量复验尚未结束。

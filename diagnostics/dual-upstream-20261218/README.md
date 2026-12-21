@@ -409,6 +409,10 @@ a92386c3d2 的 make test-backend 退出 0，0 issues.。go test -tags=unit -p 1 
 
 本地 main 到 25c67bba4b。新增 25 条复核，N 待复核 208 条。见 [调度和请求超时](scheduler-more-proof.md)、[管理权限及审核](admin-more-proof.md)。5220a37de0 全量 go test -tags=unit -p 1 ./... 退出 0，routes 8.237s。937c5e97f9 的网关专项通过 19 项。f322db3ac1 前端全量 643 文件 4489 项通过，后续 Exa 设置需复验。
 
+### 2026-12-21 用量、探测和调度复验
+
+本地 main 到 0e1e659be9。N 待复核 150 条。见 [管理界面](ui-more-proof.md)、[CI](ci-more-proof.md)、[工作区](workspace-more-proof.md)、[探测](account-more-proof.md)、[向导](provider-more-proof.md)。前端全量 4494 项通过后发生页面卸载异常，8e100fc52f 修复后 KeysPage 30 项通过。后端全量在隐私筛选测试替身触发空指针，5e7c22aa17 修复后 legacy 和 advanced 均通过。全量复验尚未结束。
+
 ## 8. 最终验收清单
 
 勾选项已在相应源码检查点验证。日志记录工作目录、精确源码 SHA、命令、退出码、关键输出和环境。失败首次记录必须保留，基线存在的失败另列影响范围，不能记为 PASS。

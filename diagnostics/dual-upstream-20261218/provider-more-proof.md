@@ -18,7 +18,7 @@
 | 8beecca992 | 071e224d4858 | 8185446137。TestClaude52FastTierBilling、TestAnthropicFastModeGating 和 TestParseGatewayRequestAnthropicSpeed 覆盖 Fable/Mythos 5.2 快速计费、排除 Bedrock 和非 Anthropic 请求。TestKimiK31BundledPricing 与 TestKimiK31RemotePricingOverridesBundledDefaults 验证内置价和远程替代。OpenAI 强制 ultrafast 的 JSON 和 WS 测试均通过。 |
 | c3027a8e22 | 77c02ad595b1 | 362bf7f157。OpenAI 渠道目录单独生成，ModelWhitelistSelector 与 useModelWhitelist 的 17、24 项用例通过，覆盖自定义选择与默认列表。 |
 | 6791aba82e | 7d6224b03710 | 362bf7f157、9c8ad93bca。列表和画布复用 useAccountDetail，详情请求去重，只有最后一次选择可打开弹窗。广场按组获取可调度账号，过滤共享渠道的模型，匹配组白名单、渠道别名及 OAuth 同步目录，更新与删除分组时清理广场快照。详情见 AccountsPage.lite 19 项及 3 项冻结原始广场回归。仓储保留本站 account_repo_list.go 的过滤与排序实现，未照搬中间目录拆分。 |
-| 4ce3ba6a6e | 6dcc7787c289 | 待核验。账号向导和系统引导见 review229b.md。仅有账号向导不代表渠道端已完整实现。 |
+| 4ce3ba6a6e | 6dcc7787c289 | 账号向导和系统引导见 review229b.md。bd58f19d26 补渠道向导，保留 Ollama Cloud 顺序。channels-2.log 中 16 文件 147 项通过，覆盖迟到模型结果隔离和分组请求失败保留草稿。 |
 
 ## 复验
 
