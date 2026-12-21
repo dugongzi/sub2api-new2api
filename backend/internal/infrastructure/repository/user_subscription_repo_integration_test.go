@@ -931,11 +931,21 @@ func (s *UserSubscriptionRepoSuite) TestList_ExpiringSoonFiltersBeforePagination
 	create("already-expired", service.SubscriptionStatusActive, now.Add(-time.Minute))
 	create("suspended-soon", service.SubscriptionStatusSuspended, now.Add(3*24*time.Hour))
 
-	for page, want := range []int64{later, soon} {
-		subs, result, err := s.repo.List(s.ctx, pagination.PaginationParams{Page: page + 1, PageSize: 1}, &user.ID, nil, "expiring_soon", "", "expires_at", "desc")
-		s.Require().NoError(err)
-		s.Require().Equal(int64(2), result.Total)
-		s.Require().Len(subs, 1)
-		s.Require().Equal(want, subs[0].ID)
+	// Equal timestamps must not duplicate or skip rows across page boundaries.
+	tied := create("expire-later-tied", service.SubscriptionStatusActive, now.Add(6*24*time.Hour))
+	for _, tc := range []struct {
+		order string
+		ids   []int64
+	}{
+		{"desc", []int64{tied, later, soon}},
+		{"asc", []int64{soon, later, tied}},
+	} {
+		for page, want := range tc.ids {
+			subs, result, err := s.repo.List(s.ctx, pagination.PaginationParams{Page: page + 1, PageSize: 1}, &user.ID, nil, "expiring_soon", "", "expires_at", tc.order)
+			s.Require().NoError(err)
+			s.Require().Equal(int64(len(tc.ids)), result.Total)
+			s.Require().Len(subs, 1)
+			s.Require().Equal(want, subs[0].ID)
+		}
 	}
 }
