@@ -3,6 +3,8 @@ package service
 import (
 	"slices"
 	"strings"
+
+	"github.com/DR-lin-eng/sub2api-no2api/internal/platform/config"
 )
 
 const (
@@ -81,10 +83,18 @@ func vertexGeminiRequestLocation(account *Account, model, cachedContentLocation 
 // 且模型在 vertexModelLocations 中声明支持该多区域时为 vertexMultiRegionPriceMultiplier，其余为 1。
 // cachedContentLocation 为请求引用的显式缓存所在区域，未引用时为空。
 func VertexUpstreamPriceMultiplier(account *Account, model, cachedContentLocation string) float64 {
+	return ConfiguredVertexUpstreamPriceMultiplier(nil, account, model, cachedContentLocation)
+}
+
+// ConfiguredVertexUpstreamPriceMultiplier uses the configured rate for eligible requests.
+func ConfiguredVertexUpstreamPriceMultiplier(cfg *config.Config, account *Account, model, cachedContentLocation string) float64 {
 	if account == nil || account.Platform != PlatformGemini || !account.IsVertexServiceAccount() {
 		return 1
 	}
 	if vertexModelSupportsMultiRegion(model, vertexGeminiRequestLocation(account, model, cachedContentLocation)) {
+		if cfg != nil && cfg.Pricing.VertexMultiRegionPriceMultiplier > 0 {
+			return cfg.Pricing.VertexMultiRegionPriceMultiplier
+		}
 		return vertexMultiRegionPriceMultiplier
 	}
 	return 1

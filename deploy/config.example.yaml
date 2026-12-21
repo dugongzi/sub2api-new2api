@@ -1291,6 +1291,10 @@ pricing:
   # Derive long-context multipliers from the first *_above_XXXk_tokens tier.
   # 从最低的绝对价阶梯推算长上下文倍率。显式 long_context_* 配置优先。
   derive_long_context_from_catalog: true
+  # Use marginal billing above the Gemini threshold instead of the catalog ladder.
+  gemini_legacy_marginal_long_context: false
+  # Default token price multiplier for supported Vertex us/eu endpoints. Set 1 to disable.
+  vertex_multi_region_price_multiplier: 1.1
   # Update interval in hours
   # 更新间隔（小时）
   update_interval_hours: 24

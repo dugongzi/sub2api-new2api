@@ -322,7 +322,7 @@ func (s *GeminiMessagesCompatService) forwardClaudeBodyAsOpenAI(
 		ImageInputSize:   imageInputSize,
 		ClientDisconnect: clientDisconnect,
 		// Vertex 按实际端点计价时相对计费模型价格的倍数（见 VertexUpstreamPriceMultiplier）。
-		UpstreamPriceMultiplier: VertexUpstreamPriceMultiplier(account, mappedModel, ""),
+		UpstreamPriceMultiplier: ConfiguredVertexUpstreamPriceMultiplier(s.cfg, account, mappedModel, ""),
 	}, nil
 }
 

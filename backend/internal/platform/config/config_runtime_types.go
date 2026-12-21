@@ -94,9 +94,11 @@ type PricingConfig struct {
 	// 本地数据目录
 	DataDir string `mapstructure:"data_dir"`
 	// 回退文件路径
-	FallbackFile                 string `mapstructure:"fallback_file"`
-	OverrideFile                 string `mapstructure:"override_file"`
-	DeriveLongContextFromCatalog bool   `mapstructure:"derive_long_context_from_catalog"`
+	FallbackFile                     string  `mapstructure:"fallback_file"`
+	OverrideFile                     string  `mapstructure:"override_file"`
+	DeriveLongContextFromCatalog     bool    `mapstructure:"derive_long_context_from_catalog"`
+	GeminiLegacyMarginalLongContext  bool    `mapstructure:"gemini_legacy_marginal_long_context"`
+	VertexMultiRegionPriceMultiplier float64 `mapstructure:"vertex_multi_region_price_multiplier"`
 	// 更新间隔（小时）
 	UpdateIntervalHours int `mapstructure:"update_interval_hours"`
 	// 哈希校验间隔（分钟）

@@ -982,7 +982,8 @@ func (h *GatewayHandler) GeminiV1BetaModels(c *gin.Context) {
 		channelUsageFields := clientRequestedUsageFields(c, channelMapping, reqModel, result.UpstreamModel)
 		h.submitUsageRecordTask(c.Request.Context(), func(ctx context.Context) {
 			// W backend/internal/handler/gemini_v1beta_handler.go:823-844 uses catalog context pricing.
-			if err := h.gatewayService.RecordUsage(ctx, &service.RecordUsageInput{
+			if err := h.gatewayService.RecordUsageWithLongContext(ctx, &service.RecordUsageLongContextInput{
+				LongContextThreshold: 200_000, LongContextMultiplier: 2,
 				Result:             result,
 				QuotaPlatform:      quotaPlatform,
 				APIKey:             apiKey,

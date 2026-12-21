@@ -286,9 +286,9 @@ func (h *GatewayHandler) GeminiCachedContentsCreate(c *gin.Context) {
 			Result: &service.ForwardResult{
 				Model: modelName, UpstreamModel: mappedModel,
 				Usage: service.ClaudeUsage{InputTokens: int(tokens)}, CacheStorageTokenHours: storageTokenHours,
-				UpstreamPriceMultiplier: service.VertexUpstreamPriceMultiplier(account, mappedModel, ""),
+				UpstreamPriceMultiplier: service.GeminiCacheCreationPriceMultiplier(h.cfg, account, mappedModel, upstream.Name),
 			},
-			APIKey: apiKey, User: apiKey.User, Subscription: subscription, PricingAt: pricingAt, ChannelUsageFields: usageFields,
+			APIKey: apiKey, User: apiKey.User, Account: account, Subscription: subscription, PricingAt: pricingAt, ChannelUsageFields: usageFields,
 		})
 		inflightRelease()
 		chargeDone, err := h.reserveGeminiCachedContentCharge(c, apiKey, subscription, amount)
@@ -296,7 +296,7 @@ func (h *GatewayHandler) GeminiCachedContentsCreate(c *gin.Context) {
 			reqLog.Info("gemini.cached_content.storage_charge_rejected", zap.Float64("amount", amount), zap.Error(err))
 			h.cleanupGeminiCachedContentUpstream(reqLog, account, upstream.Name)
 			h.submitGeminiCachedContentUsage(c, apiKey, account, subscription, pricingAt,
-				service.GeminiCachedContentCreateUsageRequestID(publicID), modelName, mappedModel, int(tokens), 0, usageFields, body)
+				service.GeminiCachedContentCreateUsageRequestID(publicID), modelName, mappedModel, upstream.Name, int(tokens), 0, usageFields, body)
 			writeGeminiCachedContentBillingError(c, err)
 			return
 		}
@@ -331,7 +331,7 @@ func (h *GatewayHandler) GeminiCachedContentsCreate(c *gin.Context) {
 		}
 
 		h.submitGeminiCachedContentUsage(c, apiKey, account, subscription, pricingAt,
-			service.GeminiCachedContentCreateUsageRequestID(publicID), modelName, mappedModel, int(tokens), storageTokenHours, usageFields, body)
+			service.GeminiCachedContentCreateUsageRequestID(publicID), modelName, mappedModel, upstream.Name, int(tokens), storageTokenHours, usageFields, body)
 		c.JSON(http.StatusOK, service.GeminiCachedContentView(record))
 		return
 	}
@@ -520,7 +520,7 @@ func (h *GatewayHandler) GeminiCachedContentsPatch(c *gin.Context) {
 	// 提交前库中的到期时间一直是修改前的值：按本次实际推进的时长收费。
 	if extended := expireTime.Sub(mutation.Baseline()); extended > 0 && svc.StorageBillingEnabled() {
 		h.submitGeminiCachedContentUsage(c, apiKey, account, subscription, pricingAt,
-			service.GeminiCachedContentPatchUsageRequestID(record.PublicID), record.Model, record.UpstreamModelID(), 0,
+			service.GeminiCachedContentPatchUsageRequestID(record.PublicID), record.Model, record.UpstreamModelID(), record.UpstreamName, 0,
 			service.GeminiCachedContentStorageTokenHours(record.TotalTokenCount, extended), record.ChannelUsage, body)
 	}
 	c.JSON(http.StatusOK, service.GeminiCachedContentView(record))
@@ -703,6 +703,7 @@ func (h *GatewayHandler) submitGeminiCachedContentUsage(
 	requestID string,
 	model string,
 	upstreamModel string,
+	upstreamName string,
 	inputTokens int,
 	storageTokenHours float64,
 	usageFields service.ChannelUsageFields,
@@ -711,7 +712,7 @@ func (h *GatewayHandler) submitGeminiCachedContentUsage(
 	if inputTokens <= 0 && storageTokenHours <= 0 {
 		return
 	}
-	priceMultiplier := service.VertexUpstreamPriceMultiplier(account, upstreamModel, "")
+	priceMultiplier := service.GeminiCacheCreationPriceMultiplier(h.cfg, account, upstreamModel, upstreamName)
 	if upstreamModel == model {
 		upstreamModel = ""
 	}
@@ -730,7 +731,8 @@ func (h *GatewayHandler) submitGeminiCachedContentUsage(
 	requestPayloadHash := service.HashUsageRequestPayload(payload)
 	quotaPlatform := service.QuotaPlatform(c.Request.Context(), apiKey)
 	h.submitMandatoryUsageRecordTask(c.Request.Context(), func(ctx context.Context) {
-		if err := h.gatewayService.RecordUsage(ctx, &service.RecordUsageInput{
+		if err := h.gatewayService.RecordUsageWithLongContext(ctx, &service.RecordUsageLongContextInput{
+			LongContextThreshold: 200_000, LongContextMultiplier: 2,
 			Result:             result,
 			APIKey:             apiKey,
 			User:               apiKey.User,

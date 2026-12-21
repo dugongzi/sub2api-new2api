@@ -61,6 +61,15 @@ func TestGatewayGeminiTokenCostRequestUsesCatalogLongContextPolicy(t *testing.T)
 			require.InDelta(t, 0.4212, cost.TotalCost, 1e-12)
 			require.InDelta(t, 0.6318, cost.ActualCost, 1e-12)
 			require.False(t, cost.LongContextBillingApplied)
+			svc.cfg = &config.Config{}
+			svc.cfg.Pricing.GeminiLegacyMarginalLongContext = true
+			opts := svc.legacyLongContextOpts(&RecordUsageLongContextInput{LongContextThreshold: 200_000, LongContextMultiplier: 2})
+			result := &ForwardResult{Model: model, Stream: stream, Usage: ClaudeUsage{InputTokens: tokens.InputTokens, OutputTokens: tokens.OutputTokens}}
+			marginal := svc.calculateRecordUsageCost(context.Background(), result, apiKey, model, 1.5, 1, opts)
+			require.InDelta(t, legacy.ActualCost, marginal.ActualCost, 1e-12)
+			disabledGroup := &Group{ID: 79, Platform: PlatformGemini}
+			disabled := svc.calculateRecordUsageCost(context.Background(), result, &APIKey{GroupID: &disabledGroup.ID, Group: disabledGroup}, model, 1.5, 1, opts)
+			require.InDelta(t, cost.ActualCost, disabled.ActualCost, 1e-12)
 		})
 	}
 }

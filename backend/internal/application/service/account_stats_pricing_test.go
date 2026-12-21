@@ -1025,3 +1025,17 @@ func TestAccountStatsCostUsesBillingInstant(t *testing.T) {
 	}
 	require.InDelta(t, 2*cost(cutoff.Add(-time.Second)), cost(cutoff), 1e-12)
 }
+
+func TestVertexAccountStatsOnlyScalesModelFile(t *testing.T) {
+	bs := newTestBillingServiceWithPrices(map[string]*ModelPricing{"gemini-3.7-flash": {InputPricePerToken: 0.001}})
+	for _, tc := range []struct {
+		apply bool
+		want  float64
+	}{{false, 0.11}, {true, 0.5}} {
+		cs := newTestChannelServiceForStats(t, &Channel{ID: 1, Status: StatusActive, ApplyPricingToAccountStats: tc.apply}, 10, "gemini")
+		usage := &UsageLog{}
+		applyAccountStatsCostScaled(context.Background(), 1.1, usage, cs, bs, 1, 10, "gemini-3.7-flash", "", UsageTokens{InputTokens: 100}, 0.5, time.Time{})
+		require.NotNil(t, usage.AccountStatsCost)
+		require.InDelta(t, tc.want, *usage.AccountStatsCost, 1e-12)
+	}
+}

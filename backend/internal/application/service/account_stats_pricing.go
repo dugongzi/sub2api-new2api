@@ -33,7 +33,7 @@ func resolveAccountStatsCost(
 	serviceTier string,
 	longContextBillingEnabled ...bool,
 ) *float64 {
-	return resolveAccountStatsCostWithEffort(ctx, channelService, billingService, accountID, groupID, upstreamModel, tokens, requestCount, totalCost, serviceTier, "", time.Time{}, longContextBillingEnabled...)
+	return resolveAccountStatsCostWithEffort(ctx, 1, channelService, billingService, accountID, groupID, upstreamModel, tokens, requestCount, totalCost, serviceTier, "", time.Time{}, longContextBillingEnabled...)
 }
 
 // resolveAccountStatsCostWithEffort is resolveAccountStatsCost with the final
@@ -41,6 +41,7 @@ func resolveAccountStatsCost(
 // configured effort multiplier.
 func resolveAccountStatsCostWithEffort(
 	ctx context.Context,
+	upstreamPriceFactor float64,
 	channelService *ChannelService,
 	billingService *BillingService,
 	accountID int64,
@@ -80,7 +81,11 @@ func resolveAccountStatsCostWithEffort(
 
 	// 优先级 3：模型定价文件（LiteLLM）默认价格
 	if billingService != nil {
-		return tryModelFilePricing(billingService, upstreamModel, tokens, serviceTier, pricingAt, longContextBillingEnabled...)
+		cost := tryModelFilePricing(billingService, upstreamModel, tokens, serviceTier, pricingAt, longContextBillingEnabled...)
+		if cost != nil && upstreamPriceFactor > 0 {
+			*cost *= upstreamPriceFactor
+		}
+		return cost
 	}
 
 	return nil
@@ -285,6 +290,21 @@ func applyAccountStatsCost(
 	pricingAt time.Time,
 	longContextBillingEnabled ...bool,
 ) {
+	applyAccountStatsCostScaled(ctx, 1, usageLog, cs, bs, accountID, groupID, upstreamModel, requestedModel, tokens, totalCost, pricingAt, longContextBillingEnabled...)
+}
+
+func applyAccountStatsCostScaled(
+	ctx context.Context,
+	upstreamPriceFactor float64,
+	usageLog *UsageLog,
+	cs *ChannelService, bs *BillingService,
+	accountID int64, groupID int64,
+	upstreamModel, requestedModel string,
+	tokens UsageTokens,
+	totalCost float64,
+	pricingAt time.Time,
+	longContextBillingEnabled ...bool,
+) {
 	model := upstreamModel
 	if model == "" {
 		model = requestedModel
@@ -302,6 +322,6 @@ func applyAccountStatsCost(
 		reasoningEffort = *usageLog.ReasoningEffort
 	}
 	usageLog.AccountStatsCost = resolveAccountStatsCostWithEffort(
-		ctx, cs, bs, accountID, groupID, model, tokens, requestCount, totalCost, serviceTier, reasoningEffort, pricingAt, longContextBillingEnabled...,
+		ctx, upstreamPriceFactor, cs, bs, accountID, groupID, model, tokens, requestCount, totalCost, serviceTier, reasoningEffort, pricingAt, longContextBillingEnabled...,
 	)
 }

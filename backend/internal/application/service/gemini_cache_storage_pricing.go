@@ -3,6 +3,8 @@ package service
 import (
 	"slices"
 	"strings"
+
+	"github.com/DR-lin-eng/sub2api-no2api/internal/platform/config"
 )
 
 // Gemini 显式上下文缓存存储的内置官方单价（USD / token / 小时，Standard 档）。
@@ -69,4 +71,13 @@ func builtinGeminiCacheStoragePrice(model string) float64 {
 		return geminiFlashCacheStoragePrice
 	}
 	return 0
+}
+
+// GeminiCacheCreationPriceMultiplier uses the actual location returned by Vertex.
+func GeminiCacheCreationPriceMultiplier(cfg *config.Config, account *Account, model, upstreamName string) float64 {
+	location := ""
+	if match := geminiCachedContentVertexName.FindStringSubmatch(upstreamName); match != nil {
+		location = match[1]
+	}
+	return ConfiguredVertexUpstreamPriceMultiplier(cfg, account, model, location)
 }

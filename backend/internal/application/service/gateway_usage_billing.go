@@ -705,10 +705,20 @@ func (s *GatewayService) RecordUsageWithLongContext(ctx context.Context, input *
 		APIKeyService:      input.APIKeyService,
 		QuotaPlatform:      input.QuotaPlatform,
 		ChannelUsageFields: input.ChannelUsageFields,
-	}, &recordUsageOpts{
+	}, s.legacyLongContextOpts(input))
+}
+
+// legacyLongContextOpts returns the pre-catalog Gemini marginal long-context
+// rule only when pricing.gemini_legacy_marginal_long_context is set; otherwise
+// the catalog ladder of the billing model applies like any other request.
+func (s *GatewayService) legacyLongContextOpts(input *RecordUsageLongContextInput) *recordUsageOpts {
+	if s == nil || s.cfg == nil || !s.cfg.Pricing.GeminiLegacyMarginalLongContext {
+		return nil
+	}
+	return &recordUsageOpts{
 		LongContextThreshold:  input.LongContextThreshold,
 		LongContextMultiplier: input.LongContextMultiplier,
-	})
+	}
 }
 
 // recordUsageCoreInput 是 recordUsageCore 的公共输入字段，从两种输入结构体中提取。
@@ -850,7 +860,7 @@ func (s *GatewayService) recordUsageCore(ctx context.Context, input *recordUsage
 	// 计算账号统计定价费用（使用最终上游模型匹配自定义规则）。纯存储费不是一次模型请求，
 	// 账号统计成本回落 total_cost（官方存储价）。
 	if apiKey.GroupID != nil && !isCacheStorageOnlyResult(result) {
-		applyAccountStatsCost(ctx, usageLog, s.channelService, s.billingService,
+		applyAccountStatsCostScaled(ctx, result.upstreamPriceFactor(), usageLog, s.channelService, s.billingService,
 			account.ID, *apiKey.GroupID, result.UpstreamModel, result.Model,
 			// Anthropic's input_tokens excludes cache_read and cache_creation (billed separately);
 			// OpenAI gateway uses actualInputTokens which also excludes cache_read for the same reason.

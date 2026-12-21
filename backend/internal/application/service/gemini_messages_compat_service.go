@@ -1121,7 +1121,7 @@ func (s *GeminiMessagesCompatService) Forward(ctx context.Context, c *gin.Contex
 		ImageCount:                    imageCount,
 		ImageSize:                     imageSize,
 		ImageInputSize:                imageInputSize,
-		UpstreamPriceMultiplier:       VertexUpstreamPriceMultiplier(account, mappedModel, ""),
+		UpstreamPriceMultiplier:       ConfiguredVertexUpstreamPriceMultiplier(s.cfg, account, mappedModel, ""),
 	}, nil
 }
 
@@ -1659,7 +1659,7 @@ func (s *GeminiMessagesCompatService) ForwardNative(ctx context.Context, c *gin.
 		ImageCount:                    imageCount,
 		ImageSize:                     imageSize,
 		ImageInputSize:                imageInputSize,
-		UpstreamPriceMultiplier:       VertexUpstreamPriceMultiplier(account, mappedModel, cachedContentLocation),
+		UpstreamPriceMultiplier:       ConfiguredVertexUpstreamPriceMultiplier(s.cfg, account, mappedModel, cachedContentLocation),
 	}, nil
 }
 

@@ -190,5 +190,6 @@ func TestAdminService_CompositeModelsListCandidatesIncludeConcreteAccountMapping
 	require.Contains(t, candidates, "gemini-custom")
 	require.Contains(t, candidates, "gpt-5.5")
 	require.Contains(t, candidates, "gemini-4-carbon")
+	require.Contains(t, candidates, "gemini-3.8-flash")
 	require.NotContains(t, candidates, "gemini-2.5-flash")
 }

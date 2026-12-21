@@ -87,7 +87,11 @@ func (s *GatewayService) QuoteUsageCost(ctx context.Context, input *RecordUsageI
 	multiplier, imageMultiplier, pricingAt := s.recordUsageMultipliers(ctx, input.APIKey, user, input.PricingAt)
 	billingModel := s.recordUsageBillingModel(ctx, input.APIKey, input.Account, input.Result, input.ChannelUsageFields)
 	resolved := s.resolveBillingPricing(ctx, input.APIKey, billingModel)
-	cost := s.calculateRecordUsageCostWithPricing(ctx, input.Result, input.APIKey, billingModel, multiplier, imageMultiplier, pricingAt, nil, resolved)
+	var opts *recordUsageOpts
+	if input.Account != nil && input.Account.Platform == PlatformGemini {
+		opts = s.legacyLongContextOpts(&RecordUsageLongContextInput{LongContextThreshold: 200_000, LongContextMultiplier: 2})
+	}
+	cost := s.calculateRecordUsageCostWithPricing(ctx, input.Result, input.APIKey, billingModel, multiplier, imageMultiplier, pricingAt, opts, resolved)
 	if cost == nil {
 		return 0
 	}
@@ -104,22 +108,18 @@ func addCacheStorageToAccountStatsCost(usageLog *UsageLog, storageCost float64) 
 	usageLog.AccountStatsCost = &cost
 }
 
-// upstreamPriceFactorApplies 判断上游端点价格倍数是否作用于本次 token 费用：只作用于默认模型价（LiteLLM/fallback）。
-// 管理员配置的分组价、渠道价视为最终价，不再叠加倍数，与账号统计成本只在默认价档位加价的口径一致。
-// 本地适配：分组价/渠道价统一由 hasExplicitAdminPricing 判定。
-func (s *GatewayService) upstreamPriceFactorApplies(ctx context.Context, result *ForwardResult, apiKey *APIKey, billingModel string) bool {
-	if result.upstreamPriceFactor() == 1 {
-		return false
-	}
-	return !s.hasExplicitAdminPricing(ctx, apiKey, billingModel)
-}
-
-// applyUpstreamPriceFactor 把上游端点价格倍数作用于按 token 计费的费用，按次等其他计费模式不受影响。
-func applyUpstreamPriceFactor(cost *CostBreakdown, result *ForwardResult) {
-	if cost == nil || (cost.BillingMode != "" && cost.BillingMode != string(BillingModeToken)) {
+// applyUpstreamPriceFactor scales default-priced (LiteLLM/fallback) token cost
+// by the upstream endpoint price multiplier. Group and channel prices set by
+// the administrator are final, and non-token billing modes are untouched.
+func applyUpstreamPriceFactor(cost *CostBreakdown, result *ForwardResult, resolved *ResolvedPricing) {
+	factor := result.upstreamPriceFactor()
+	if cost == nil || factor == 1 || isExplicitAdminPricing(resolved) {
 		return
 	}
-	applyCostBreakdownMultiplier(cost, result.upstreamPriceFactor())
+	if cost.BillingMode != "" && cost.BillingMode != string(BillingModeToken) {
+		return
+	}
+	applyCostBreakdownMultiplier(cost, factor)
 }
 
 // calculateRecordUsageCost 根据请求类型和选项计算费用。
@@ -178,9 +178,7 @@ func (s *GatewayService) calculateRecordUsageCostWithPricing(
 		tokenCost = &CostBreakdown{}
 	} else {
 		tokenCost = s.calculateTokenCostWithPricing(ctx, result, apiKey, billingModel, multiplier, pricingAt, opts, resolved)
-		if s.upstreamPriceFactorApplies(ctx, result, apiKey, billingModel) {
-			applyUpstreamPriceFactor(tokenCost, result)
-		}
+		applyUpstreamPriceFactor(tokenCost, result, resolved)
 	}
 	// W backend/internal/service/gateway_usage_billing.go:1079-1091: search calls add a per-1k surcharge to token cost.
 	if result.SearchCount > 0 {
@@ -444,11 +442,17 @@ func (s *GatewayService) calculateTokenCostWithPricing(
 	if apiKey != nil {
 		group = apiKey.Group
 	}
-	cost, err := s.billingService.CalculateTokenCostForRequest(TokenCostRequest{
-		Ctx: ctx, Model: billingModel, Group: group, Tokens: tokens, RateMultiplier: multiplier,
-		PricingAt: pricingAt, ServiceTier: optionalStringValue(result.ServiceTier),
-		ReasoningEffort: optionalStringValue(result.ReasoningEffort), Resolver: s.resolver, Resolved: resolved,
-	})
+	var cost *CostBreakdown
+	var err error
+	if s.cfg != nil && s.cfg.Pricing.GeminiLegacyMarginalLongContext && opts != nil && opts.LongContextThreshold > 0 && !isExplicitAdminPricing(resolved) && (group == nil || group.LongContextPricingEnabled) {
+		cost, err = s.billingService.CalculateCostWithLongContext(billingModel, tokens, multiplier, opts.LongContextThreshold, opts.LongContextMultiplier)
+	} else {
+		cost, err = s.billingService.CalculateTokenCostForRequest(TokenCostRequest{
+			Ctx: ctx, Model: billingModel, Group: group, Tokens: tokens, RateMultiplier: multiplier,
+			PricingAt: pricingAt, ServiceTier: optionalStringValue(result.ServiceTier),
+			ReasoningEffort: optionalStringValue(result.ReasoningEffort), Resolver: s.resolver, Resolved: resolved,
+		})
+	}
 	if err != nil {
 		logger.LegacyPrintf("service.gateway", "Calculate cost failed: %v", err)
 		return &CostBreakdown{ActualCost: 0}
