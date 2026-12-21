@@ -391,6 +391,10 @@ func defaultModelsListCandidateIDs(platform string) []string {
 		return []string{typesafe.JevLatestModel}
 	case PlatformOpenCodeGo:
 		return DefaultOpenCodeGoModelIDs()
+	case PlatformCommandCode:
+		return DefaultCommandCodeModelIDs()
+	case PlatformCline:
+		return DefaultClineModelIDs()
 	case PlatformMultimodal:
 		return DefaultMultimodalModelIDs()
 	case PlatformOllamaCloud:
@@ -424,7 +428,7 @@ func compositeDefaultModelsListCandidateIDs() []string {
 	ids := make([]string, 0)
 	for _, platform := range []string{
 		PlatformAnthropic, PlatformGemini, PlatformOpenAI, PlatformAntigravity, PlatformGrok,
-		PlatformKimi, PlatformZhipu, PlatformDeepseek, PlatformMiniMax, PlatformOpenCodeGo, PlatformOllamaCloud,
+		PlatformKimi, PlatformZhipu, PlatformDeepseek, PlatformMiniMax, PlatformOpenCodeGo, PlatformCommandCode, PlatformCline, PlatformOllamaCloud,
 		PlatformMultimodal,
 	} {
 		for _, id := range defaultModelsListCandidateIDs(platform) {
@@ -1231,6 +1235,8 @@ func (s *adminServiceImpl) UpdateGroup(ctx context.Context, id int64, input *Upd
 	}
 	if group.Platform != previousPlatform && s.channelCacheInvalidator != nil {
 		s.channelCacheInvalidator.InvalidateCache()
+	} else {
+		s.invalidatePlazaCache()
 	}
 
 	// 如果指定了复制账号的源分组，同步绑定（替换当前分组的账号）
@@ -1422,6 +1428,7 @@ func (s *adminServiceImpl) deleteGroup(ctx context.Context, id int64, requireEmp
 		}
 	}
 
+	s.invalidatePlazaCache()
 	return nil
 }
 

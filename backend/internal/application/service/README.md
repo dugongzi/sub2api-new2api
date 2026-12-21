@@ -4,6 +4,8 @@
 
 ## 文件索引
 
+`channel_plaza_models.go` 按分组核对可调度账号、渠道别名和模型限制，供模型广场生成展示目录。共享渠道的价格表不会自动赋予其他分组相同的模型能力。自动展示会跳过独占分组，用户侧仍按授权过滤分组。`model_routed_provider_catalog.go` 提供 Command Code 与 Cline 的离线候选，供分组编辑器、模型列表与广场共用。
+
 `billing_qwen3_input.go` 为 SiliconFlow 的 Qwen3 Embedding（8B、4B、0.6B）及 Reranker（8B、0.6B）提供仅输入计费的回退价。未列出的尺寸、版本和 VL 变体需单独定价。
 
 后台定时任务由 `timing_wheel_service.go` 使用 Go 标准库调度。相同名称的任务会替换旧任务，运行中的周期回调结束后会检查是否已取消或被替换。

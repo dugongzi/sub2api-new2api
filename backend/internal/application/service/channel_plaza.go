@@ -264,6 +264,10 @@ func (s *ChannelService) buildPlazaGroups(ctx context.Context, opts PlazaListOpt
 		pg.Models = append(pg.Models, model)
 	}
 
+	accountCache := newPlazaGroupAccountCache(opts.ModelSource)
+	availableCache := newPlazaAvailableModelsCache(opts.ModelSource)
+	channelByGroupID := make(map[int64]*Channel, len(groups))
+
 	for i := range channels {
 		ch := &channels[i]
 		if ch.Status != StatusActive {
@@ -278,10 +282,35 @@ func (s *ChannelService) buildPlazaGroups(ctx context.Context, opts PlazaListOpt
 			if !ok {
 				continue
 			}
+			if _, exists := channelByGroupID[gid]; !exists {
+				channelByGroupID[gid] = ch
+			}
+			group := groupByID[gid]
+			var groupAccounts []Account
+			if accountCache != nil {
+				groupAccounts, err = accountCache.accountsForGroup(ctx, gid)
+				if err != nil {
+					return nil, fmt.Errorf("list group %d model catalog accounts: %w", gid, err)
+				}
+			}
 			for j := range supported {
 				m := supported[j]
 				if !isPlatformPricingMatch(pg.Platform, m.Platform) {
 					continue
+				}
+				if !groupAllowsPlazaModel(group, m.Name) {
+					continue
+				}
+				routedModel := channelMappedTargetModel(ch, m.Platform, m.Name)
+				if accountCache != nil {
+					if !accountsSupportPlazaModel(groupAccounts, m.Platform, m.Name, routedModel) {
+						continue
+					}
+				} else if availableCache != nil {
+					if available := availableCache.get(ctx, gid, m.Platform); available != nil &&
+						!modelInAvailableList(available, m.Name, routedModel) {
+						continue
+					}
 				}
 				addModel(pg, PlazaModel{
 					Name:     m.Name,
@@ -299,10 +328,12 @@ func (s *ChannelService) buildPlazaGroups(ctx context.Context, opts PlazaListOpt
 			if pg.IsExclusive {
 				continue
 			}
+			group := groupByID[gid]
+			groupChannel := channelByGroupID[gid]
 			for _, platform := range plazaAutoPlatforms(pg.Platform) {
-				candidates := plazaDefaultModelCandidateIDs(platform)
-				if opts.ModelSource != nil {
-					candidates = mergePlazaModelIDs(candidates, opts.ModelSource.GetAvailableModels(ctx, &pg.ID, platform))
+				candidates, err := resolvePlazaAutoCandidates(ctx, group, groupChannel, platform, accountCache, availableCache)
+				if err != nil {
+					return nil, fmt.Errorf("resolve plaza auto models for group %d: %w", gid, err)
 				}
 				for _, modelName := range candidates {
 					addModel(pg, PlazaModel{
@@ -453,7 +484,7 @@ func plazaAutoPlatforms(groupPlatform string) []string {
 	case PlatformComposite:
 		return matchingPlatforms(groupPlatform)
 	case PlatformAnthropic, PlatformGemini, PlatformOpenAI, PlatformAntigravity, PlatformGrok,
-		PlatformKimi, PlatformZhipu, PlatformDeepseek, PlatformMiniMax, PlatformOpenCodeGo, PlatformMultimodal:
+		PlatformKimi, PlatformZhipu, PlatformDeepseek, PlatformMiniMax, PlatformOpenCodeGo, PlatformCommandCode, PlatformCline, PlatformMultimodal:
 		return []string{groupPlatform}
 	default:
 		return nil
@@ -463,7 +494,7 @@ func plazaAutoPlatforms(groupPlatform string) []string {
 func plazaDefaultModelCandidateIDs(platform string) []string {
 	switch platform {
 	case PlatformAnthropic, PlatformGemini, PlatformOpenAI, PlatformAntigravity, PlatformGrok,
-		PlatformKimi, PlatformZhipu, PlatformDeepseek, PlatformMiniMax, PlatformOpenCodeGo, PlatformMultimodal:
+		PlatformKimi, PlatformZhipu, PlatformDeepseek, PlatformMiniMax, PlatformOpenCodeGo, PlatformCommandCode, PlatformCline, PlatformMultimodal:
 		return defaultModelsListCandidateIDs(platform)
 	default:
 		return nil

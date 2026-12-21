@@ -231,7 +231,7 @@ func (h *GatewayHandler) compositeAvailableModels(ctx context.Context, groupID *
 	for _, platform := range []string{
 		service.PlatformAnthropic, service.PlatformGemini, service.PlatformOpenAI, service.PlatformAntigravity, service.PlatformGrok,
 		service.PlatformKimi, service.PlatformZhipu, service.PlatformDeepseek, service.PlatformMiniMax,
-		service.PlatformOpenCodeGo, service.PlatformTypeSafe, service.PlatformMultimodal, service.PlatformOllamaCloud,
+		service.PlatformOpenCodeGo, service.PlatformCommandCode, service.PlatformCline, service.PlatformTypeSafe, service.PlatformMultimodal, service.PlatformOllamaCloud,
 	} {
 		if platform == service.PlatformTypeSafe && !includeSystemOne {
 			continue
@@ -523,6 +523,10 @@ func defaultModelIDsForPlatform(platform string) []string {
 		return []string{"jev-latest"}
 	case service.PlatformOpenCodeGo:
 		return service.DefaultOpenCodeGoModelIDs()
+	case service.PlatformCommandCode:
+		return service.DefaultCommandCodeModelIDs()
+	case service.PlatformCline:
+		return service.DefaultClineModelIDs()
 	case service.PlatformOllamaCloud:
 		return service.DefaultOllamaCloudModelIDs()
 	case service.PlatformComposite:
@@ -531,7 +535,7 @@ func defaultModelIDsForPlatform(platform string) []string {
 		for _, concretePlatform := range []string{
 			service.PlatformAnthropic, service.PlatformGemini, service.PlatformOpenAI, service.PlatformAntigravity, service.PlatformGrok,
 			service.PlatformKimi, service.PlatformZhipu, service.PlatformDeepseek, service.PlatformMiniMax,
-			service.PlatformOpenCodeGo, service.PlatformMultimodal, service.PlatformOllamaCloud,
+			service.PlatformOpenCodeGo, service.PlatformCommandCode, service.PlatformCline, service.PlatformMultimodal, service.PlatformOllamaCloud,
 		} {
 			for _, id := range defaultModelIDsForPlatform(concretePlatform) {
 				if _, ok := seen[id]; ok {

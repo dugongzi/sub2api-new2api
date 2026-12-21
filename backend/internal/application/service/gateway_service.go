@@ -1281,6 +1281,15 @@ func (s *GatewayService) getOAuthToken(ctx context.Context, account *Account) (s
 	return accessToken, "oauth", nil
 }
 
+// ListGroupModelCatalogAccounts returns the schedulable accounts assigned to a
+// group so display catalogs like Model Plaza can verify per-group model support.
+func (s *GatewayService) ListGroupModelCatalogAccounts(ctx context.Context, groupID int64) ([]Account, error) {
+	if s == nil || s.accountRepo == nil {
+		return nil, nil
+	}
+	return s.listModelCatalogAccounts(ctx, &groupID)
+}
+
 func (s *GatewayService) listModelCatalogAccounts(ctx context.Context, groupID *int64) ([]Account, error) {
 	if groupID != nil {
 		return s.accountRepo.ListSchedulableByGroupID(ctx, *groupID)
