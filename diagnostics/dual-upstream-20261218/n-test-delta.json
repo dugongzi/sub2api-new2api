@@ -94,12 +94,6 @@
     "TestResolveBalanceTransitionUsesCommittedQuantizedDeduction",
     "TestCommittedThresholdCrossingAfterRecharge"
   ],
-  "backend/internal/application/billing/gemini_neon_pricing_test.go": [
-    "TestDefaultPricingIncludesGeminiNeonOfficialRates"
-  ],
-  "backend/internal/application/billing/gemini_standard_pricing_test.go": [
-    "TestDefaultCatalogGeminiFlashCardsUseStandardRates"
-  ],
   "backend/internal/application/billing/gpt62_models_test.go": [
     "TestGPT62OfficialPricingSourcesAndContextBoundary"
   ],
@@ -110,9 +104,6 @@
     "TestOllamaDefaultCatalogHasIdentifiedPositivePricing"
   ],
   "backend/internal/application/billing/pricing_service_corrections_test.go": [
-    "TestPricingService_CorrectsDefaultGeminiPromoCardsToStandardRates",
-    "TestPricingService_DoesNotChangeGeminiCardsOutsideDefaultFeed",
-    "TestPricingService_CorrectsGeminiBaseCardWithoutPriorityFields",
     "TestPricingRefreshLimitPreservesWorkingCatalog"
   ],
   "backend/internal/application/cluster/cluster_release_service_test.go": [
@@ -204,12 +195,6 @@
     "TestRawChatIdleSlowDownstreamKeepsFinalUsage",
     "TestChatIdleStalledUpstream"
   ],
-  "backend/internal/application/gateway/openai_codex_additional_tools_test.go": [
-    "TestFilterCodexInput_AdditionalToolsDeclarationID",
-    "TestFilterCodexInput_AdditionalToolsUUID",
-    "TestOpenAIResponsesCompatibility_AdditionalToolsUUID",
-    "TestOpenAIGatewayService_OAuthAdditionalToolsDeclarationID"
-  ],
   "backend/internal/application/gateway/openai_codex_developer_prefix_test.go": [
     "TestCacheableDeveloperPrefixSeparatesImageInput",
     "TestCacheableDeveloperPrefixChatBridge",
@@ -217,14 +202,11 @@
   ],
   "backend/internal/application/gateway/openai_codex_models_fallback_test.go": [
     "TestBuildLocalCodexModelsFallbackManifestAllowlistStaysWithinServableModels",
-    "TestBuildLocalCodexModelsFallbackManifestWildcardMappingExpandsConcreteAllowlist",
-    "TestBuildLocalCodexModelsFallbackManifestWildcardMappingWithoutAllowlistIsEmpty",
     "TestBuildLocalCodexModelsFallbackManifestGPT63Capabilities"
   ],
   "backend/internal/application/gateway/openai_codex_models_mapping_test.go": [
     "TestCodexPassthroughModelFilterRetainsSourceNamesAndSharedManifest",
-    "TestAdjustAPIKeyCodexManifestAdvertisesSearchToolOnlyForChatBridge",
-    "TestAdjustAPIKeyCodexManifestSkipsSearchToolForImageModels"
+    "TestAdjustAPIKeyCodexManifestAdvertisesSearchToolOnlyForChatBridge"
   ],
   "backend/internal/application/gateway/openai_codex_models_metadata_test.go": [
     "TestGPT63CodexMetadataProjection"
@@ -404,9 +386,6 @@
     "TestUpstreamSyncRecoveryUsesEarliestFullyRecoveredAccount",
     "TestUpstreamSyncOllamaPricingRejectsUnknownBeforeTransport"
   ],
-  "backend/internal/application/gateway/vertex_locations_test.go": [
-    "TestLegacyGeminiMarginalLongContextIsOptIn"
-  ],
   "backend/internal/application/identity/api_key_auth_cache_version_test.go": [
     "TestPinnedManifestAuthSnapshotRoundTrip"
   ],
@@ -513,9 +492,6 @@
     "TestStreamFlushCoalescing_IsolatedEventIsFlushedWithoutWaiting",
     "TestStreamFlushCoalescing_BurstKeepsEveryEventAndFlushesTail"
   ],
-  "backend/internal/application/service/upstream_c06_billing_rules_test.go": [
-    "TestReasoningEffortPolicyCapsAnthropicOutputConfigEffort"
-  ],
   "backend/internal/application/service/upstream_sync_20261027_test.go": [
     "TestGPT61And62CompatEffortAliases"
   ],
@@ -534,8 +510,7 @@
   "backend/internal/application/service/vertex_locations_test.go": [
     "TestBuildVertexGeminiURLMultiRegionKeepsLocationPath",
     "TestVertexLocationMultiRegionFallsBackToGlobal",
-    "TestVertexCachedContentLocationInBody",
-    "TestApplyUpstreamPriceFactor"
+    "TestVertexCachedContentLocationInBody"
   ],
   "backend/internal/application/service/websearch_config_exa_test.go": [
     "TestValidateWebSearchConfig_AcceptsExa"
@@ -609,14 +584,8 @@
   "backend/internal/application/upstream/gemini/gemini_models_query_test.go": [
     "TestGeminiModelsQueryPreservesOpaqueCursorAndOnlyAllowedFields"
   ],
-  "backend/internal/application/upstream/gemini/gemini_neon_pricing_test.go": [
-    "TestGeminiNeonFallbackBillingByServiceTier"
-  ],
   "backend/internal/application/upstream/gemini/gemini_responses_forward_test.go": [
     "TestGeminiResponsesForwardPreservesTextUsageAndGrounding"
-  ],
-  "backend/internal/application/upstream/gemini/gemini_standard_pricing_test.go": [
-    "TestGeminiNonPromotionalFallbackBilling"
   ],
   "backend/internal/application/upstream/gemini/gemini_upstream_transport_error_test.go": [
     "TestGeminiForwardNativeTransientTransportErrorFailsOverWithoutRetry",
@@ -658,10 +627,6 @@
   "backend/internal/domain/composite_pool_claims_test.go": [
     "TestCompositeClaimsPreferExplicitOwnershipAndNativeCatalogs",
     "TestCompositePoolSelectionContextNeverCrossesExplicitPin"
-  ],
-  "backend/internal/domain/group_model_allowlist_test.go": [
-    "TestGroupModelAllowlistAllowsWildcardsAtAnyPosition",
-    "TestGroupModelAllowlistFilterForListingWildcardIntersections"
   ],
   "backend/internal/domain/model_rate_limit_openai_alias_test.go": [
     "TestOpenAICooldownMatchesForwardedModel"
@@ -799,11 +764,6 @@
   "backend/internal/shared/apicompat/chatcompletions_responses_stream_lifecycle_test.go": [
     "TestStream_RefusalHasResponsesLifecycleAndFilterReason"
   ],
-  "backend/internal/shared/apicompat/codex_bootstrap_test.go": [
-    "TestNormalizeCodexCallOutputBootstrap_HeartbeatWithUnescapedInstructionsAndHistory",
-    "TestNormalizeCodexCallOutputBootstrap_AutomationAndDelegationCoexist",
-    "TestNormalizeCodexCallOutputBootstrap_HeartbeatRejectsAmbiguousShapes"
-  ],
   "backend/internal/shared/apicompat/codex_terminal_info_test.go": [
     "TestNormalizeCodexPageContext_TerminalInfo"
   ],
@@ -917,12 +877,6 @@
   "backend/internal/transport/http/handler/model_plaza_handler_test.go": [
     "TestFilterRestrictedPublicPlazaGroups_HidesUngrantedPublicGroups"
   ],
-  "backend/internal/transport/http/handler/openai_client_disconnect_test.go": [
-    "TestOpenAIEnsureForwardErrorResponse_SkipsCanceledClient"
-  ],
-  "backend/internal/transport/http/handler/openai_gateway_handler_test.go": [
-    "TestOpenAIResponsesWebSocket_AnnouncesClientReadLimit"
-  ],
   "backend/internal/transport/http/handler/openai_oauth_dispatch_test.go": [
     "TestOpenAIWorkspaceIPDeniedResponse",
     "TestOpenAIOAuthDispatchTimeoutIsLocal"
@@ -946,11 +900,7 @@
     "TestOpenAIWebSocketToolResultAfterOutputStops"
   ],
   "backend/internal/transport/http/handler/openai_ws_current_turn_replay_failover_test.go": [
-    "TestOpenAIResponsesWebSocket_CurrentTurnReplayAfterContinuationIsNotRejected",
     "TestOpenAIResponsesWebSocket_CurrentTurnOverloadRetry"
-  ],
-  "backend/internal/transport/http/handler/openai_ws_previous_response_sticky_weighted_test.go": [
-    "TestOpenAIResponsesWebSocket_FirstFrameContinuationPinsBoundAccountInStickyWeightedMode"
   ],
   "backend/internal/transport/http/handler/redeem_history_handler_test.go": [
     "TestRedeemHistoryPagination"

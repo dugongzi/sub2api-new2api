@@ -27,3 +27,11 @@
 - ffdd610c4d 在 frontend 执行 pnpm exec vitest run src/features/model-plaza/__tests__/PlazaQuickConnectDrawer.spec.ts src/features/subscriptions/__tests__/SubscriptionQuotaBars.spec.ts，2 passed。66eeb2145c 断言健康候选排除订阅专用组并选择其余健康组。413da18d96 检查表格三种周期及失效窗口的公共语言键。首次测试缺少 createI18n 和已过期的窗口起点，补齐夹具后通过。以上三轮修改文件的 ESLint、pnpm run typecheck 退出 0。日志 ui-259、ui-260、ui-262。
 - 8d57c1dcf6 的 pnpm --dir frontend exec vitest run --maxWorkers=4 通过 4481 项。bb1f3f4170 的 DashboardPage.spec.ts 七项含接近视口时加载、主动刷新时加载。
 - 8d57c1dcf6 的 make test-backend 退出 0，golangci-lint 输出 0 issues.。899a8c205c 在 backend 执行 go test -tags=unit ./...、go test -tags=integration ./... 均退出 0，见 make-test-backend-254、unit-258、integration-full-257。2c15e62938 的归属测试清理使用独立 5 秒上下文，仓储 58.941s。c4ffff670b 仅商务统计格式化，payment 0.018s。935cfd7b32 改用格式化写入渠道报告，adminnotify 0.015s。1df27f88e7 包含混合大小写内联数据标识测试，securityaudit 0.412s。4d2652f7fa 固定传输最小 TLS 版本并向解析器传入有效上下文，httpclient 0.024s、urlvalidator 0.012s。
+
+## 账号白名单与模型广场
+
+61ae745e1e 的 make test-frontend 关键用例 350 passed，生产构建 1m 20s，pnpm --dir frontend exec vitest run --maxWorkers=3 结果 644 文件 4487 passed，见 front-269.log。动态键清单已由 8f4a847a52 修正。
+
+- 97705d147、24d77b330、346a7dac0、7e75ee4b6 对应账号模型白名单，不影响分组的通配允许规则。ModelWhitelistSelector.spec.ts 17 项覆盖点击与回车拒绝、保留输入和更正后提交。中英文 accounts.ts 均提供 modelWildcardNotSupported。
+- 65be27787 的 AccountActionMenu 有 refreshTokenHint，AccountsPage 按账号调用 createManualRefreshTracker。manualRefreshTracker.spec.ts 覆盖一分钟滚动边界、账号及页面隔离，1 passed。
+- f2386f9b2 的 PlazaModelPricingTable.spec.ts 44 项通过，两个布局都检查 copyModelId 按钮与剪贴板收到的完整名称。

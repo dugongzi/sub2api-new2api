@@ -1672,3 +1672,9 @@ aab4b1af66 生产镜像构建成功。make-test-backend-246 和 integration-full
 本地 main 到 e61fe1658f。本批从 426 条待审查记录降至 357 条，63 条适配，6 条保留本站范围。参见 [界面](../diagnostics/dual-upstream-20261218/ui-next-proof.md)、[订阅事务](../diagnostics/dual-upstream-20261218/subscription-db-proof.md)、[数据库](../diagnostics/dual-upstream-20261218/db-next-proof.md)、[WS](../diagnostics/dual-upstream-20261218/ws-next-proof.md)、[定价](../diagnostics/dual-upstream-20261218/pricing-more-proof.md)、[媒体](../diagnostics/dual-upstream-20261218/ark-next-proof.md) 与 [工作流](../diagnostics/dual-upstream-20261218/workflow-next-proof.md)。
 
 8d57c1dcf6 的 make test-backend 通过，0 issues.。899a8c205c 的单元和集成全量通过。front-264.log 首次未同步动态语言键清单，已由 8f4a847a52 修正。Docker Desktop 无响应，用户授权重启，263、265、266、267、268 日志均为中断记录，退出 125。重启后四个原有服务全部 healthy。codec-270 双模式已通过。中断前的测试结果不计作新代码验收。
+
+### 2026-12-21 用量、Codex 和支付复验
+
+a92386c3d2 的 make test-backend 退出 0，0 issues.。go test -tags=unit -p 1 ./... 退出 0，service 331.336s。go test -tags=integration -p 2 ./... 在仅限内部的网络上仓储通过 69.121s，TLS 测试因 DNS 失败。使用可出网的专用网络和独立 PostgreSQL、Redis 复跑，TLS 5.735s，仓储缓存命中，整体退出 0。见 make-test-backend-275、unit-276 和 integration-full-277、278。首次布局检查超限见 274，已将选项组装移入准备函数。
+
+本轮 53 项复核，N 尚有 304 条待查。参见 [用量](../diagnostics/dual-upstream-20261218/usage-more-proof.md)、[Codex](../diagnostics/dual-upstream-20261218/ws-more-proof.md)、[支付](../diagnostics/dual-upstream-20261218/payment-more-proof.md)、[风控与窗口](../diagnostics/dual-upstream-20261218/policy-more-proof.md)、[前端](../diagnostics/dual-upstream-20261218/ui-next-proof.md)。61ae745e1e 前端全量 4487 passed。随后补充的压缩文案另有 82 项回归。

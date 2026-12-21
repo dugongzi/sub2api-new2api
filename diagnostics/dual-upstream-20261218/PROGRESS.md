@@ -1,7 +1,7 @@
 任务: 8/8  名称: 双上游合入后的逐项验收
 状态: doing
-已提交: e61fe1658f（本地，未推）
-已通过验收: 8d57c1dcf6 make test-backend → 0 issues.。899a8c205c go test -tags=integration ./... → repository 58.941s。go test -tags=unit ./... → routes 8.424s。ef7262cff1 go test -tags=jsonx_std ./internal/shared/jsonx ./internal/shared/apicompat → 0.003s、0.405s。
-当前失败: Docker 重启时全量复测中断 → exit 125（第 1 次），已恢复服务，分批重跑
-下一步: make test-backend，复核剩余 357 条 N 记录
+已提交: a92386c3d2（本地，未推）
+已通过验收: make test-backend → 0 issues.。go test -tags=unit -p 1 ./... → service 331.336s。go test -tags=integration -p 2 ./... → tlsfingerprint 5.735s，exit 0。pnpm --dir frontend exec vitest run --maxWorkers=3 → 4487 passed。
+当前失败: 上轮失败均已复测，剩余 304 条 N 记录待复核
+下一步: py -3 diagnostics/dual-upstream-20261218/inventory/verify_acceptance.py
 不可回退点: c0c7121fcda033db5e46a84cc825c13395de5aa7
