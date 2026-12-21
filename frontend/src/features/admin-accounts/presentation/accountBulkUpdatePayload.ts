@@ -26,6 +26,7 @@ export interface BulkAccountUpdatePayloadState {
   enableBaseUrl: boolean
   baseUrl: string
   enableOpenAIPassthrough: boolean
+  enableOpenAIPassthroughModelFilter: boolean
   openaiPassthroughEnabled: boolean
   openaiPassthroughModelFilterEnabled: boolean
   enableOpenAIFlattenNamespaces: boolean
@@ -135,8 +136,11 @@ export function buildBulkAccountUpdatePayload(
   if (state.enableOpenAIPassthrough) {
     const extra = ensureExtra()
     extra.openai_passthrough = state.openaiPassthroughEnabled
-    extra.openai_passthrough_model_filter = state.openaiPassthroughEnabled && state.openaiPassthroughModelFilterEnabled
     if (!state.openaiPassthroughEnabled) extra.openai_oauth_passthrough = false
+  }
+
+  if (state.enableOpenAIPassthroughModelFilter) {
+    ensureExtra().openai_passthrough_model_filter = state.openaiPassthroughModelFilterEnabled
   }
 
   if (state.videoReadMode && state.videoReadMode !== 'unchanged') Object.assign(ensureExtra(), videoReadPatch(state.videoReadMode))

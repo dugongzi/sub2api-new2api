@@ -48,13 +48,51 @@
             />
           </button>
         </div>
-        <label v-if="enableOpenAIPassthrough && openaiPassthroughEnabled" class="mt-3 flex min-w-0 items-start gap-2">
-          <input v-model="openaiPassthroughModelFilterEnabled" type="checkbox" data-testid="bulk-openai-passthrough-model-filter" class="mt-1 shrink-0" />
-          <span class="min-w-0 break-words text-sm">
-            {{ t('admin.accounts.openai.passthroughModelFilter') }}
-            <span class="block text-xs text-gray-500 dark:text-gray-400">{{ t('admin.accounts.openai.passthroughModelFilterDesc') }}</span>
-          </span>
-        </label>
+      </div>
+
+      <!-- OpenAI passthrough model filtering -->
+      <div
+        v-if="allOpenAIPassthroughCapable"
+        class="border-t border-gray-200 pt-4 dark:border-dark-600"
+      >
+        <div class="mb-3 flex items-center justify-between">
+          <div class="flex-1 pr-4">
+            <label
+              id="bulk-edit-openai-passthrough-model-filter-label"
+              class="input-label mb-0"
+              for="bulk-edit-openai-passthrough-model-filter-enabled"
+            >
+              {{ t('admin.accounts.openai.passthroughModelFilter') }}
+            </label>
+            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+              {{ t('admin.accounts.openai.passthroughModelFilterDesc') }}
+            </p>
+          </div>
+          <input
+            v-model="enableOpenAIPassthroughModelFilter"
+            id="bulk-edit-openai-passthrough-model-filter-enabled"
+            type="checkbox"
+            aria-controls="bulk-edit-openai-passthrough-model-filter-body"
+            class="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+          />
+        </div>
+        <div
+          id="bulk-edit-openai-passthrough-model-filter-body"
+          :class="!enableOpenAIPassthroughModelFilter && 'pointer-events-none opacity-50'"
+          role="group"
+          aria-labelledby="bulk-edit-openai-passthrough-model-filter-label"
+        >
+          <label class="flex items-center gap-2 text-sm">
+            <input
+              v-model="openaiPassthroughModelFilterEnabled"
+              type="checkbox"
+              data-testid="bulk-openai-passthrough-model-filter"
+              :disabled="!enableOpenAIPassthroughModelFilter"
+              class="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+            />
+            {{ t('common.enabled') }}
+          </label>
+        </div>
       </div>
 
       <!-- OpenAI Codex namespace flattening compatibility (OAuth only) -->
@@ -611,6 +649,7 @@ const {
   enableModelRestriction,
   enableOpenAIFlattenNamespaces,
   enableOpenAIPassthrough,
+  enableOpenAIPassthroughModelFilter,
   filteredPresets,
   headerOverrideEnabled,
   headerOverrideAllowVariables,

@@ -824,6 +824,7 @@ const enableRateMultiplier = ref(false)
 const enableStatus = ref(false)
 const enableGroups = ref(false)
 const enableOpenAIPassthrough = ref(false)
+const enableOpenAIPassthroughModelFilter = ref(false)
 const openAIImageSizeTiersUpdate = ref<string[] | null>(null)
 const enableOpenAIFlattenNamespaces = ref(false)
 const videoReadMode = ref<import('../videoReadPolicy').VideoReadUpdate>('unchanged')
@@ -943,7 +944,9 @@ const isOpenAIModelRestrictionDisabled = computed(
   () =>
     allOpenAIPassthroughCapable.value &&
     enableOpenAIPassthrough.value &&
-    openaiPassthroughEnabled.value && !openaiPassthroughModelFilterEnabled.value
+    openaiPassthroughEnabled.value &&
+    enableOpenAIPassthroughModelFilter.value &&
+    !openaiPassthroughModelFilterEnabled.value
 )
 
 const openAIWSModeOptions = computed(() => [
@@ -1042,6 +1045,7 @@ const bulkEditRoutingPolicyContext = {
   enableModelRestriction,
   enableOpenAIFlattenNamespaces,
   enableOpenAIPassthrough,
+  enableOpenAIPassthroughModelFilter,
   filteredPresets,
   headerOverrideEnabled,
   headerOverrideAllowVariables,
@@ -1107,7 +1111,8 @@ const buildUpdatePayload = (): Record<string, unknown> | null => {
     groupIds: groupIds.value,
     enableBaseUrl: enableBaseUrl.value,
     baseUrl: baseUrl.value,
-    enableOpenAIPassthrough: enableOpenAIPassthrough.value,
+    enableOpenAIPassthrough: allOpenAIPassthroughCapable.value && enableOpenAIPassthrough.value,
+    enableOpenAIPassthroughModelFilter: allOpenAIPassthroughCapable.value && enableOpenAIPassthroughModelFilter.value,
     openaiPassthroughEnabled: openaiPassthroughEnabled.value,
     openaiPassthroughModelFilterEnabled: openaiPassthroughModelFilterEnabled.value,
     enableOpenAIFlattenNamespaces: enableOpenAIFlattenNamespaces.value,
@@ -1225,7 +1230,7 @@ const handleSubmit = async () => {
   const hasAnyFieldEnabled =
     (allOpenAIPassthroughCapable.value && openAIImageSizeTiersUpdate.value !== null) ||
     enableBaseUrl.value ||
-    enableOpenAIPassthrough.value ||
+    (allOpenAIPassthroughCapable.value && (enableOpenAIPassthrough.value || enableOpenAIPassthroughModelFilter.value)) ||
     enableOpenAIFlattenNamespaces.value ||
     (allOpenAIOAuthOnly.value && videoReadMode.value !== 'unchanged') ||
     (allOpenAIOAuthOnly.value && excelBpsMode.value !== 'unchanged') ||
@@ -1408,6 +1413,7 @@ watch(
       enableStatus.value = false
       enableGroups.value = false
       enableOpenAIPassthrough.value = false
+      enableOpenAIPassthroughModelFilter.value = false
       openAIImageSizeTiersUpdate.value = null
       enableOpenAIFlattenNamespaces.value = false
       videoReadMode.value = 'unchanged'
