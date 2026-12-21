@@ -60,7 +60,7 @@
                 class="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
                 :disabled="parametersLocked"
               />
-              {{ t(`admin.subscriptions.${window}`) }}
+              {{ t(windowLabels[window]) }}
             </label>
           </div>
           <p class="text-xs text-gray-500 dark:text-gray-400">
@@ -136,6 +136,11 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const quotaWindows = ['daily', 'weekly', 'monthly'] as const
+const windowLabels = {
+  daily: 'admin.subscriptions.daily',
+  weekly: 'admin.subscriptions.weekly',
+  monthly: 'admin.subscriptions.monthly'
+} as const
 const days = ref<number | string>(30)
 const windows = reactive({ daily: true, weekly: true, monthly: true })
 const submitting = ref(false)

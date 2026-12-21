@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { completeBulkSubscriptionOperation, prepareBulkSubscriptionOperation } from '../presentation/widgets/bulkSubscriptionOperation'
 
 let adminId = 1000
@@ -9,6 +9,18 @@ beforeEach(() => {
 })
 
 describe('bulk subscription operation identity', () => {
+  it('keeps a retry key when randomUUID is unavailable', () => {
+    vi.stubGlobal('crypto', {})
+    try {
+      const request = { action: 'extend' as const, subscription_ids: [1], days: 7 }
+      const first = prepareBulkSubscriptionOperation(request)
+      expect(first.key).toMatch(/^subscription-bulk-\d+-\d+-[a-z0-9]+$/)
+      expect(prepareBulkSubscriptionOperation(request).key).toBe(first.key)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('canonicalizes duplicate and reordered IDs for storage and the sent request', () => {
     const first = prepareBulkSubscriptionOperation({ action: 'extend', subscription_ids: [3, 1, 3], days: 7 })
     const retry = prepareBulkSubscriptionOperation({ subscription_ids: [1, 3], days: 7, action: 'extend' })
