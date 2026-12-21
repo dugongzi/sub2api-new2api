@@ -1073,7 +1073,7 @@ func (s *GatewayService) handleStreamingResponse(ctx context.Context, resp *http
 		}
 		// composite 路由按客户端公开模型名回显：上游被改写成别的模型时，
 		// 响应里的 model 仍报客户端请求的名字。
-		if clientModel != "" {
+		if clientModel != "" && eventType == "message_start" {
 			if msg, ok := event["message"].(map[string]any); ok {
 				if _, ok := msg["model"].(string); ok && msg["model"] != clientModel {
 					msg["model"] = clientModel
