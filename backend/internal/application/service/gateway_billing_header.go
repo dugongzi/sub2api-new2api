@@ -42,6 +42,7 @@ func syncBillingHeaderVersion(body []byte, userAgent string) []byte {
 	}
 
 	replacement := "cc_version=" + version
+	var versionWithSuffix string
 	idx := 0
 	systemResult.ForEach(func(_, item gjson.Result) bool {
 		text := item.Get("text")
@@ -49,7 +50,10 @@ func syncBillingHeaderVersion(body []byte, userAgent string) []byte {
 			strings.HasPrefix(text.String(), "x-anthropic-billing-header") {
 			newText := text.String()
 			if ccVersionWithFingerprintInBillingRe.MatchString(newText) {
-				newText = ccVersionWithFingerprintInBillingRe.ReplaceAllString(newText, replacement+"."+computeClaudeCodeFingerprint(body, version))
+				if versionWithSuffix == "" {
+					versionWithSuffix = replacement + "." + computeClaudeCodeFingerprint(body, version)
+				}
+				newText = ccVersionWithFingerprintInBillingRe.ReplaceAllString(newText, versionWithSuffix)
 			}
 			newText = ccVersionInBillingRe.ReplaceAllString(newText, replacement)
 			if newText != text.String() {
