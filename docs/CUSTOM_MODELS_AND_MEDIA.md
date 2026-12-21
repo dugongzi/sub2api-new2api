@@ -60,4 +60,21 @@ cd frontend && pnpm exec vitest run src/features/custom-model-config src/feature
 
 管理 API 中为 multimodal 分组的 API Key 账号设置 `credentials.media_protocol` 为 `ark`，同时配置上游地址、密钥、模型映射和价格。未设置时保持 relay。支持文生图、参考图编辑、文生视频及首帧图生视频。
 
-原生任务入口为 `/api/v3/contents/generations/tasks`。POST 创建，GET 和 DELETE 在路径后追加任务 ID。使用创建时返回的完整 ID，查询、取片和取消都须校验任务所有者。取消之前先处理余额冻结和到期结算。按输出 token 定价时优先使用方舟返回的 completion_tokens。
+### 方舟原生任务协议
+
+Ark SDK 的 Base URL 填写网关地址加 `/api/v3`。在 `/api/v3/contents/generations/tasks` 上用 POST 创建任务，GET 查询和 DELETE 取消时在路径后追加创建响应中的完整网关 ID。前缀也可用 `/v3`、`/v1` 或省略。多模态分组按本节处理，OpenAI 和复合分组仍走本地 Seedance 链路。
+
+提交 `model` 和包含 1 至 16 项的 `content` 数组。至少提供一项非空 `text`，所有文本合并后送审。图片支持首帧、尾帧和参考图，参考视频与参考音频使用 HTTPS 地址。通过顶层 `duration` 和 `resolution` 指定计价参数，可选 `ratio`、`seed`、`camera_fixed`、`watermark`、`generate_audio`、`return_last_frame`。不接受文本中的时长或分辨率指令，也不接受 `frames`、`callback_url`、`service_tier` 和 `execution_expires_after`。
+
+查询、取片和取消都校验原用户、API Key、分组与账号。已冻结全部可用余额时仍可查询或取消已有任务。新建任务仍需通过正常准入。只有成功结算后才会交付带签名的下载地址。
+
+| 删除时的任务状态 | 网关处理 |
+| --- | --- |
+| 排队中 | 上游确认取消后释放冻结 |
+| 运行中 | 返回 HTTP 409，保留冻结 |
+| 成功 | 先结算再删除，结算失败时保留任务 |
+| 失败、过期或已取消 | 先释放冻结再删除 |
+
+### 视频价格与冻结
+
+按输出 token 收费时，在渠道中为视频模型显式配置 token 计费和输出单价。冻结量按分辨率档位的最大像素面积乘以 24 帧每秒和时长，除以 1024，增加 10% 余量并向上取整。结算时按方舟返回的 `completion_tokens` 与预估量之比折算，最高扣除原冻结额。上游未报告有效用量时按原冻结额结算。按次计费仍使用请求的分辨率档位，时长变化不影响单次费用。

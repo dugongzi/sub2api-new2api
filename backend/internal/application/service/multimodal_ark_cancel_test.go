@@ -140,6 +140,31 @@ func TestMultimodalVideoTokenSettlementRatio(t *testing.T) {
 	require.Equal(t, 1.0, multimodalVideoTokenSettlementRatio(record, estimate*3))
 }
 
+func TestArkVideoTokenPriceUsesChannelOutputRate(t *testing.T) {
+	const model = "seedance-video"
+	group := &Group{ID: 39, Platform: PlatformMultimodal}
+	apiKey := &APIKey{ID: 7, UserID: 42, GroupID: &group.ID, Group: group}
+	svc := &OpenAIGatewayService{
+		billingService: NewBillingService(&config.Config{}, nil),
+		resolver:       newOpenAITokenImageChannelPricingResolverForTest(t, group.ID, model),
+	}
+	result := &OpenAIForwardResult{VideoCount: 1, VideoResolution: VideoBillingResolution720P, VideoDurationSeconds: 5}
+	for _, reported := range []int{0, 1200} {
+		result.VideoCompletionTokens = reported
+		cost, err := svc.calculateOpenAIVideoCost(t.Context(), model, apiKey, result, 1.5)
+		require.NoError(t, err)
+		tokens := reported
+		if tokens == 0 {
+			tokens = EstimateMultimodalVideoCompletionTokens(result.VideoResolution, result.VideoDurationSeconds)
+		}
+		require.Equal(t, string(BillingModeToken), cost.BillingMode)
+		require.InDelta(t, float64(tokens)*15e-6, cost.TotalCost, 1e-9)
+		require.InDelta(t, 1.5*cost.TotalCost, cost.ActualCost, 1e-9)
+	}
+	_, err := svc.calculateOpenAIVideoCost(t.Context(), "unpriced-video", apiKey, result, 1)
+	require.Error(t, err)
+}
+
 func TestMultimodalVideoTokenCaptureUsesReportedTokens(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	c, _ := gin.CreateTestContext(httptest.NewRecorder())
