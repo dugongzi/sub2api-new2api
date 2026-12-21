@@ -65,12 +65,14 @@ func normalizeOpenAIForwardLiteRequest(c *gin.Context, account *Account, body []
 	return body, nil
 }
 
-func codexForwardOAuthOptions(isCodexCLI, compact, lite, compatMessagesBridge bool) codexOAuthTransformOptions {
+func codexForwardOAuthOptions(isCodexCLI, compact, lite, compatMessagesBridge, preservePrefix bool, transport OpenAIUpstreamTransport) codexOAuthTransformOptions {
 	return codexOAuthTransformOptions{
-		IsCodexCLI:              isCodexCLI,
-		IsCompact:               compact,
-		SkipDefaultInstructions: compatMessagesBridge,
-		PreserveToolCallIDs:     compatMessagesBridge,
-		ResponsesLite:           lite,
+		IsCodexCLI:                 isCodexCLI,
+		KeepAdditionalToolsIDs:     transport == OpenAIUpstreamTransportResponsesWebsocketV2,
+		PreserveCallerInstructions: preservePrefix,
+		IsCompact:                  compact,
+		SkipDefaultInstructions:    compatMessagesBridge,
+		PreserveToolCallIDs:        compatMessagesBridge,
+		ResponsesLite:              lite,
 	}
 }
