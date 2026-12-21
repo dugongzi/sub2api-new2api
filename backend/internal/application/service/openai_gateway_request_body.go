@@ -1324,6 +1324,44 @@ func stripOpenAIInternalInputMetadataDecoded(reqBody map[string]any) bool {
 	return changed
 }
 
+// stripOAuthInputMetadata removes fields on input items only. Rebuild the
+// input array once rather than copying the whole history for each deletion.
+func stripOAuthInputMetadata(body []byte) ([]byte, bool, error) {
+	input := parseRawJSONView(body).Get("input")
+	if !input.IsArray() {
+		return body, false, nil
+	}
+	const field = "internal_chat_message_metadata_passthrough"
+	hasMetadata := false
+	input.ForEach(func(_, item gjson.Result) bool {
+		hasMetadata = item.IsObject() && item.Get(field).Exists()
+		return !hasMetadata
+	})
+	if !hasMetadata {
+		return body, false, nil
+	}
+
+	// Clean each item locally, then rebuild the request once. Deleting by
+	// input.N on the full body copies the entire history for every message.
+	var items []string
+	var normalizeErr error
+	input.ForEach(func(_, item gjson.Result) bool {
+		raw := item.Raw
+		if item.IsObject() && item.Get(field).Exists() {
+			raw, normalizeErr = sjson.Delete(raw, field)
+			if normalizeErr != nil {
+				return false
+			}
+		}
+		items = append(items, raw)
+		return true
+	})
+	if normalizeErr != nil {
+		return body, false, fmt.Errorf("normalize oauth input metadata: %w", normalizeErr)
+	}
+	return replaceOpenAIRawInput(body, input, items), true, nil
+}
+
 // normalizeOpenAIPassthroughOAuthBody 将透传 OAuth 请求体收敛为旧链路关键行为：
 // 1) 删除 ChatGPT internal API 不支持的顶层 Responses 参数
 // 2) store=false 3) 非 compact 保持 stream=true；compact 强制 stream=false
@@ -1375,22 +1413,12 @@ func normalizeOpenAIPassthroughOAuthBody(body []byte, compact bool) ([]byte, boo
 		}
 	}
 
-	// Remove only the provider-internal field on input items. User content and
-	// same-named top-level fields remain byte-exact.
-	input := gjson.GetBytes(normalized, "input")
-	if input.IsArray() {
-		for i, item := range input.Array() {
-			if !item.IsObject() || !item.Get("internal_chat_message_metadata_passthrough").Exists() {
-				continue
-			}
-			next, err := sjson.DeleteBytes(normalized, fmt.Sprintf("input.%d.internal_chat_message_metadata_passthrough", i))
-			if err != nil {
-				return body, false, fmt.Errorf("normalize oauth input metadata: %w", err)
-			}
-			normalized = next
-			changed = true
-		}
+	cleaned, stripped, err := stripOAuthInputMetadata(normalized)
+	if err != nil {
+		return body, false, err
 	}
+	normalized = cleaned
+	changed = changed || stripped
 
 	if compact {
 		if store := gjson.GetBytes(normalized, "store"); store.Exists() {
