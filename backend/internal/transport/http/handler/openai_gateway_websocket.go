@@ -420,6 +420,7 @@ func (h *OpenAIGatewayHandler) ResponsesWebSocket(c *gin.Context) {
 	var failedAccountIDs map[int64]struct{}
 	profitVetoCount := 0
 	var lastFailoverErr *service.UpstreamFailoverError
+	var capacityRetries sameAccountRetryBudget
 	var oauth429FailoverState service.OpenAIOAuth429FailoverState
 	wsAttemptMessage := append([]byte(nil), firstMessage...)
 	handleWSFailover := func(account *service.Account, failoverErr *service.UpstreamFailoverError) bool {
@@ -436,6 +437,18 @@ func (h *OpenAIGatewayHandler) ResponsesWebSocket(c *gin.Context) {
 		}
 		if ctx.Err() != nil {
 			return false
+		}
+		if failoverErr.IsOpenAICapacityShed() && failoverErr.RetryableOnSameAccount {
+			delay := sameAccountRetryDelayFor(failoverErr, capacityRetries.SameAccountRetryCount[account.ID]+1)
+			if interval := h.openAICompactKeepaliveInterval(c); interval > 0 && interval < delay {
+				defer service.StartOpenAIWSIngressClientPing(ctx, wsConn, interval)()
+			}
+			switch capacityRetries.wait(ctx, account.ID, account.GetPoolModeRetryCount(), failoverErr, reqLog, "openai.websocket_capacity_retry") {
+			case FailoverContinue:
+				return ensureUserSlotHeld()
+			case FailoverCanceled:
+				return false
+			}
 		}
 		if failoverErr.Scope == service.GatewayFailureScopeRequest && sessionHash != "" {
 			ctx = h.gatewayService.PreserveOpenAIStickyBindingForFailover(ctx, apiKey.GroupID, sessionHash, account.ID)

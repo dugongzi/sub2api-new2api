@@ -227,7 +227,10 @@ func (s *OpenAIGatewayService) performOpenAIWSGeneratePrewarm(
 
 		eventType, eventResponseID, _ := parseOpenAIWSEventEnvelope(message)
 		if eventType == "" {
-			continue
+			if !openAIResponsesCapacityFailure(message) {
+				continue
+			}
+			eventType = "error"
 		}
 		prewarmEventCount++
 		if prewarmResponseID == "" && eventResponseID != "" {
@@ -654,6 +657,13 @@ func (s *OpenAIGatewayService) handleOpenAIWSPreOutputFailure(
 	payload []byte,
 	message string,
 ) *UpstreamFailoverError {
+	if isOpenAIUpstreamCapacityShedEvent(payload) {
+		failure := newOpenAIWSOverloadFailoverError(headers, payload, message)
+		if s.handleOpenAIAccountUpstreamError(ctx, account, failure.StatusCode, headers, payload, canonicalModel) {
+			failure.RetryableOnSameAccount = false
+		}
+		return failure
+	}
 	if !shouldFailoverOpenAIWSPreOutputFailure(statusCode, payload) {
 		return nil
 	}

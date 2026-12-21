@@ -19,6 +19,8 @@ func (s *OpenAIGatewayService) doOpenAIResponsesUpstream(ctx context.Context, c 
 	if interval <= 0 {
 		return s.doAccountHTTPUpstream(req, proxyURL, account)
 	}
+	// Only one timer may write to the downstream at a time.
+	StopOpenAICompactSSEKeepaliveCommitted(c)
 	if ctx == nil {
 		ctx = context.Background()
 	}

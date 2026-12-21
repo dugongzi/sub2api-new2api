@@ -456,3 +456,28 @@ func TestWriteOpenAIFastPolicyBlockedResponse_BeforeKeepaliveCommit(t *testing.T
 	require.Equal(t, http.StatusForbidden, rec.Code)
 	require.Equal(t, "permission_error", gjson.Get(rec.Body.String(), "error.type").String())
 }
+
+func TestOpenAICapacityRetryHeartbeatHandoff(t *testing.T) {
+	c, rec := newCompactBridgeTestContext(t, false)
+	stop := StartOpenAIResponsesSSEKeepalive(c, time.Hour)
+	defer stop()
+	first, ok := c.Writer.(*openAICompactKeepaliveWriter)
+	require.True(t, ok)
+	require.True(t, first.k.beat())
+	require.True(t, StopOpenAICompactSSEKeepaliveCommitted(c))
+	beat := time.Unix(0, first.k.accounting.lastBeat.Load())
+	require.True(t, beat.Equal(openAIStreamLastWriteAt(c)))
+
+	resume := StartOpenAIResponsesSSEKeepalive(c, time.Hour)
+	defer resume()
+	next, ok := c.Writer.(*openAICompactKeepaliveWriter)
+	require.True(t, ok)
+	require.NotSame(t, first, next)
+	require.Same(t, first.k.accounting, next.k.accounting)
+	require.True(t, next.k.beat())
+	require.Equal(t, -1, OpenAICompactKeepaliveAdjustedWrittenSize(c))
+	_, err := c.Writer.WriteString("data: complete\n\n")
+	require.NoError(t, err)
+	require.False(t, next.k.beat())
+	require.Equal(t, ": keepalive\n\n: keepalive\n\ndata: complete\n\n", rec.Body.String())
+}

@@ -500,6 +500,7 @@ func (s *OpenAIGatewayService) forwardOpenAIWSV2(
 		c.Header("Cache-Control", "no-cache")
 		c.Header("Connection", "keep-alive")
 		c.Header("X-Accel-Buffering", "no")
+		defer s.startOpenAIResponsePreparationKeepalive(ctx, c, account, true)()
 		f, ok := c.Writer.(http.Flusher)
 		if !ok {
 			lease.MarkBroken()
@@ -688,7 +689,10 @@ func (s *OpenAIGatewayService) forwardOpenAIWSV2(
 
 		eventType, eventResponseID, _ := parseOpenAIWSEventEnvelope(message)
 		if eventType == "" {
-			continue
+			if !openAIResponsesCapacityFailure(message) {
+				continue
+			}
+			eventType = "error"
 		}
 		s.observeCodexEncryptedContentPayload(ctx, c, account, mappedModel, message, "ws")
 		MarkOpenAIVerificationRecommendation(c, message, http.StatusOK)
@@ -714,16 +718,20 @@ func (s *OpenAIGatewayService) forwardOpenAIWSV2(
 		if isTokenEvent {
 			tokenEventCount++
 		}
-		if startsStreamOutput {
-			streamOutputStarted = true
-		}
 		isTerminalEvent := isOpenAIWSTerminalEvent(eventType)
 		if isTerminalEvent {
 			terminalEventCount++
 		}
-		if !firstOutputComplete && (isTerminalEvent || openAIStreamDataStartsClientOutput(string(message), eventType)) {
-			firstOutputComplete = true
+		// Empty deltas do not commit a turn, but a complete tool call does.
+		checkDelivery := !streamOutputStarted && (startsStreamOutput || openAIStreamEventIsReplaySafeStructureTrimmed(eventType))
+		if !firstOutputComplete || checkDelivery {
+			semantic := openAIStreamDataStartsClientOutput(string(message), eventType)
+			firstOutputComplete = firstOutputComplete || isTerminalEvent || semantic
+			if checkDelivery {
+				startsStreamOutput = semantic
+			}
 		}
+		streamOutputStarted = streamOutputStarted || startsStreamOutput
 		isLocalFirstEventTTFT := isOpenAILocalFirstEventType(eventType)
 		if isTTFTEvent && (firstTokenMs == nil || isLocalFirstEventTTFT) {
 			ms := int(time.Since(startTime).Milliseconds())
@@ -864,7 +872,8 @@ func (s *OpenAIGatewayService) forwardOpenAIWSV2(
 			}
 			// error 事件后连接不再可复用，避免回池后污染下一请求。
 			lease.MarkBroken()
-			if !wroteDownstream && (isOpenAIWSOverloadError(errCodeRaw, errTypeRaw, errMsgRaw) || isOpenAIWSOverloadPayload(message)) {
+			overload := isOpenAIWSOverloadError(errCodeRaw, errTypeRaw, errMsgRaw) || isOpenAIWSOverloadPayload(message)
+			if !wroteDownstream && overload {
 				return nil, newOpenAIWSOverloadFailoverError(
 					lease.HandshakeHeaders(), message, errMsg,
 				)
@@ -881,13 +890,18 @@ func (s *OpenAIGatewayService) forwardOpenAIWSV2(
 				return nil, wrapOpenAIWSFallback(fallbackReason, errors.New(errMsg))
 			}
 			statusCode = openAIWSErrorHTTPStatusFromRaw(errCodeRaw, errTypeRaw)
-			if isOpenAIWSOverloadError(errCodeRaw, errTypeRaw, errMsgRaw) {
+			if overload {
 				statusCode = http.StatusServiceUnavailable
 			}
 			setOpsUpstreamError(c, statusCode, errMsg, "")
 			if reqStream && !clientDisconnected {
 				flushBufferedStreamEvents("error_event", false)
-				emitStreamMessage(message, true)
+				if overload {
+					MarkResponseCommitted(c)
+					writeOpenAICompactSSEFailureMessage(c, statusCode, openAICapacityShedRetryableClientCode, openAIReplayUnsafeTransientFailureMessage)
+				} else {
+					emitStreamMessage(message, true)
+				}
 			}
 			if !reqStream {
 				MarkResponseCommitted(c)

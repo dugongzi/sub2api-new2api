@@ -544,7 +544,8 @@ func (s *OpenAIGatewayService) proxyOpenAIWSHTTPBridgeTurnWithFingerprint(
 			if shouldFailover && (turn == 1 || resp.StatusCode == http.StatusTooManyRequests) {
 				return nil, newOpenAIUpstreamFailoverError(resp.StatusCode, resp.Header, respBody, upstreamMsg, false)
 			}
-		} else if shouldFailover && (turn == 1 || resp.StatusCode == http.StatusTooManyRequests) {
+		} else if shouldFailover && (turn == 1 || resp.StatusCode == http.StatusTooManyRequests ||
+			(account.IsOpenAI() && isOpenAIUpstreamCapacityShedEvent(respBody))) {
 			return nil, s.handleFailoverErrorResponsePassthrough(ctx, resp, c, account, body, respBody)
 		}
 		if account.Platform != PlatformGrok && (shouldFailover || shouldCooldownOpenAITransientUpstreamError(resp.StatusCode, respBody)) {
@@ -667,6 +668,15 @@ func (s *OpenAIGatewayService) proxyOpenAIWSHTTPBridgeTurnWithFingerprint(
 			upstreamMessage = normalized
 		}
 		eventType, eventResponseID, _ := parseOpenAIWSEventEnvelope(upstreamMessage)
+		if account.IsOpenAI() {
+			if eventType == openAIStreamKeepaliveEventType && !wroteDownstream {
+				continue
+			}
+			if eventType == "" && openAIResponsesCapacityFailure(upstreamMessage) {
+				upstreamMessage, _ = normalizeOpenAIResponsesErrorEvent(upstreamMessage)
+				eventType, eventResponseID, _ = parseOpenAIWSEventEnvelope(upstreamMessage)
+			}
+		}
 		if !wroteDownstream {
 			if failure := openAIEventWorkspaceIPFailure(account, upstreamMessage, resp.Header); failure != nil {
 				return nil, failure
@@ -753,8 +763,9 @@ func (s *OpenAIGatewayService) proxyOpenAIWSHTTPBridgeTurnWithFingerprint(
 			// 非 Grok 平台在本轮会升级为 failover 时，账号副作用由
 			// newOpenAIStreamFailoverError 内部统一执行；这里不能再记一次，
 			// 否则同一终端帧会把 429/凭据失败重复计入账号。
-			returnsFailover := !wroteDownstream && shouldFailover &&
-				(turn == 1 || statusCode == http.StatusTooManyRequests)
+			canRetryTurn := turn == 1 || statusCode == http.StatusTooManyRequests ||
+				(account.IsOpenAI() && requestScopedCapacity)
+			returnsFailover := !wroteDownstream && shouldFailover && canRetryTurn
 			if account.Platform == PlatformGrok && eventType == "error" {
 				// SSE error events do not carry an HTTP status. The local status
 				// mapper therefore defaults unknown xAI codes (for example
@@ -774,7 +785,7 @@ func (s *OpenAIGatewayService) proxyOpenAIWSHTTPBridgeTurnWithFingerprint(
 				canonicalModel := canonicalOpenAIAccountSchedulingModel(account, originalModel)
 				s.handleOpenAIAccountUpstreamError(ctx, account, accountStatus, resp.Header, upstreamMessage, canonicalModel)
 			}
-			if !wroteDownstream && shouldFailover && (turn == 1 || statusCode == http.StatusTooManyRequests) {
+			if !wroteDownstream && shouldFailover && canRetryTurn {
 				if account.Platform == PlatformGrok {
 					return nil, newOpenAIUpstreamFailoverError(statusCode, resp.Header, upstreamMessage, errMessage, false)
 				}
@@ -804,12 +815,15 @@ func (s *OpenAIGatewayService) proxyOpenAIWSHTTPBridgeTurnWithFingerprint(
 			}
 		}
 		if !clientDisconnected {
-			stageBeforeSemanticOutput := (turn == 1 || openAIToolResultTurn(body)) && account.Platform == PlatformOpenAI && !wroteDownstream
+			// Rejected turns can be replayed only until semantic output is committed.
+			stageBeforeSemanticOutput := account.Platform == PlatformOpenAI && !wroteDownstream
+			stageFull := int64(len(clientMessage)) > openAIFirstOutputStageMaxBytes-pendingClientMessageBytes
 			commitStagedMessages := !stageBeforeSemanticOutput ||
+				(turn > 1 && (stageFull || upstreamEventErr != nil)) ||
 				openAIStreamDataStartsClientOutput(string(clientMessage), eventType) ||
 				isOpenAIWSTerminalEvent(eventType)
 			if stageBeforeSemanticOutput && !commitStagedMessages {
-				if int64(len(clientMessage)) > openAIFirstOutputStageMaxBytes-pendingClientMessageBytes {
+				if stageFull {
 					return nil, s.newOpenAIStreamFailoverError(
 						c,
 						account,

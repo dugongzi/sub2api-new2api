@@ -33,7 +33,7 @@ func (b *openAIHTTP200JSONErrorBody) Read(p []byte) (int, error) {
 		switch {
 		case err != nil:
 			b.reader = io.MultiReader(bytes.NewReader(prefix), &openAIHTTP200PrefixError{err: err})
-		case int64(len(prefix)) <= b.limit && (IsOpenAIGenericUpstreamFailureBody(prefix) || (b.toolResult && openAIToolResultTransientFailure(prefix))) && !openAIJSONFailureHasSemanticOutput(prefix):
+		case int64(len(prefix)) <= b.limit && (IsOpenAIGenericUpstreamFailureBody(prefix) || openAIResponsesCapacityFailure(prefix) || (b.toolResult && openAIToolResultTransientFailure(prefix))) && !openAIJSONFailureHasSemanticOutput(prefix):
 			var compact bytes.Buffer
 			if compactErr := json.Compact(&compact, prefix); compactErr == nil {
 				b.reader = io.MultiReader(strings.NewReader("data: "), bytes.NewReader(compact.Bytes()), strings.NewReader("\n\n"))

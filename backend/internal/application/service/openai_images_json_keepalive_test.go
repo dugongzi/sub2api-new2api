@@ -282,6 +282,7 @@ func TestOpenAIImagesJSONKeepalive_HeartbeatBeforeForwardStillFailsOver(t *testi
 	}
 
 	result, err := forwardLegacyOpenAIImagesForTest(svc, context.Background(), c, account, body, parsed, "")
+	stop() // Join the heartbeat writer before reading the response.
 
 	require.Nil(t, result)
 	var failoverErr *UpstreamFailoverError

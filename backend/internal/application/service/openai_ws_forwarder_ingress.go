@@ -56,7 +56,9 @@ func (s *OpenAIGatewayService) openAIWSHTTPBridgeKeepaliveInterval(imageIntent b
 	return time.Duration(seconds) * time.Second
 }
 
-func startOpenAIWSIngressClientPing(ctx context.Context, clientConn *coderws.Conn, interval time.Duration) func() {
+// StartOpenAIWSIngressClientPing keeps the downstream alive during bounded waits.
+// The caller stops it before resuming the relay.
+func StartOpenAIWSIngressClientPing(ctx context.Context, clientConn *coderws.Conn, interval time.Duration) func() {
 	if clientConn == nil || interval <= 0 {
 		return func() {}
 	}
@@ -1009,7 +1011,7 @@ func (s *OpenAIGatewayService) ProxyResponsesWebSocketFromClient(
 					return fmt.Errorf("resolve Grok websocket cache identity: %w", err)
 				}
 			}
-			stopBridgeKeepalive := startOpenAIWSIngressClientPing(
+			stopBridgeKeepalive := StartOpenAIWSIngressClientPing(
 				ctx,
 				clientConn,
 				s.openAIWSHTTPBridgeKeepaliveInterval(currentBridgePayload.imageBillingModel != ""),
@@ -1053,8 +1055,9 @@ func (s *OpenAIGatewayService) ProxyResponsesWebSocketFromClient(
 					if retryPayloadErr != nil {
 						return fmt.Errorf("build websocket current-turn failover payload: %w", retryPayloadErr)
 					}
-					if !retrySafe || (failoverErr.OpenAICapacityShed && toolOutputCoverage.HasFunctionCallOutput &&
-						(!openAIToolResultRetryAllowed(c, account) || !openAIToolResultTransientFailure(failoverErr.ResponseBody) || !openAICompleteToolResultRequest(retryPayload))) {
+					if !retrySafe || (failoverErr.IsOpenAICapacityShed() && !openAIWSHTTPReplaySafeBody(retryPayload)) ||
+						(failoverErr.OpenAICapacityShed && toolOutputCoverage.HasFunctionCallOutput &&
+							(!openAIToolResultRetryAllowed(c, account) || !openAIToolResultTransientFailure(failoverErr.ResponseBody) || !openAICompleteToolResultRequest(retryPayload))) {
 						retryPayload = nil
 					}
 					return newOpenAIWSCurrentTurnFailoverError(bridgeErr, retryPayload)
@@ -1553,6 +1556,10 @@ func (s *OpenAIGatewayService) ProxyResponsesWebSocketFromClient(
 			}
 
 			eventType, eventResponseID, _ := parseOpenAIWSEventEnvelope(upstreamMessage)
+			if eventType == "" && openAIResponsesCapacityFailure(upstreamMessage) {
+				upstreamMessage, _ = normalizeOpenAIResponsesErrorEvent(upstreamMessage)
+				eventType, eventResponseID, _ = parseOpenAIWSEventEnvelope(upstreamMessage)
+			}
 			if !wroteDownstream {
 				if failure := openAIEventWorkspaceIPFailure(account, upstreamMessage, lease.HandshakeHeaders()); failure != nil {
 					lease.MarkBroken()

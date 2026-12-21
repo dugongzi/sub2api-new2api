@@ -968,7 +968,9 @@ func shouldFailoverOpenAIPassthroughResponse(account *Account, statusCode int, r
 	if statusCode == http.StatusBadRequest && isOpenAIContextWindowError("", responseBody) {
 		return false
 	}
-	if statusCode == http.StatusBadRequest && isOpenAIUpstreamCapacityShedEvent(responseBody) {
+	if statusCode == http.StatusBadRequest && (isOpenAIUpstreamCapacityShedEvent(responseBody) ||
+		isOpenAICapacityShedMessage(gjson.GetBytes(responseBody, "detail").Str) ||
+		(!gjson.ValidBytes(responseBody) && isOpenAICapacityShedMessage(string(responseBody)))) {
 		return true
 	}
 	// Providers sometimes return the gateway's generic envelope with HTTP 400.
@@ -1579,14 +1581,23 @@ func openAIStreamLastWriteAt(c *gin.Context) time.Time {
 	if c == nil {
 		return time.Now()
 	}
-	if value, ok := c.Get(openAIStreamLastWriteKey); ok {
-		if lastWrite, valid := value.(time.Time); valid {
-			return lastWrite
+	// Startup, retry, header and body loops share one downstream heartbeat clock.
+	prev, _ := c.Get(openAIStreamLastWriteKey)
+	lastWrite, _ := prev.(time.Time)
+	if value, ok := c.Get(openAICompactSSEKeepaliveAccountingKey); ok {
+		if acc, ok := value.(*openAICompactSSEKeepaliveAccounting); ok && acc != nil {
+			if beat := acc.lastBeat.Load(); beat > 0 {
+				if lastBeat := time.Unix(0, beat); lastBeat.After(lastWrite) {
+					return lastBeat
+				}
+			}
 		}
 	}
-	now := time.Now()
-	c.Set(openAIStreamLastWriteKey, now)
-	return now
+	if lastWrite.IsZero() {
+		lastWrite = time.Now()
+		c.Set(openAIStreamLastWriteKey, lastWrite)
+	}
+	return lastWrite
 }
 
 func openAIStreamClientOutputStarted(c *gin.Context, localStarted bool) bool {
@@ -1608,7 +1619,7 @@ func openAIStreamClientOutputStarted(c *gin.Context, localStarted bool) bool {
 
 func openAIStreamEventIsPreambleTrimmed(eventType string) bool {
 	switch eventType {
-	case "response.created", "response.queued", "response.in_progress", "response.metadata", "codex.rate_limits", "codex.response.metadata":
+	case "response.created", "response.queued", "response.in_progress", "response.metadata", "codex.rate_limits", "codex.response.metadata", openAIStreamKeepaliveEventType:
 		// Transport metadata is not model output, even when carried in data frames.
 		return true
 	default:
@@ -1959,7 +1970,8 @@ func sanitizeOpenAICapacityShedErrorForClient(payload []byte) ([]byte, bool) {
 		}
 		path := prefix + "code"
 		code := strings.ToLower(strings.TrimSpace(gjson.GetBytes(updated, path).String()))
-		if code != "" && code != "server_is_overloaded" && code != "slow_down" && code != openAICapacityShedRetryableClientCode {
+		if code != "" && code != "server_is_overloaded" && code != "slow_down" && code != openAICapacityShedRetryableClientCode &&
+			(code != "upstream_error" || !isOpenAICapacityShedMessage(gjson.GetBytes(payload, prefix+"message").Str)) {
 			continue
 		}
 		if code != openAICapacityShedRetryableClientCode {
@@ -1971,7 +1983,7 @@ func sanitizeOpenAICapacityShedErrorForClient(payload []byte) ([]byte, bool) {
 			changed = true
 		}
 		messagePath := prefix + "message"
-		if strings.HasPrefix(strings.ToLower(strings.TrimSpace(gjson.GetBytes(payload, messagePath).Str)), openAIModelAtCapacityPrefix) {
+		if isOpenAICapacityShedMessage(gjson.GetBytes(payload, messagePath).Str) {
 			next, err := sjson.SetBytes(updated, messagePath, openAIReplayUnsafeTransientFailureMessage)
 			if err != nil {
 				return payload, false
@@ -2642,6 +2654,7 @@ func (s *OpenAIGatewayService) handleStreamingResponsePassthrough(
 	}
 	// A relay can precede its authoritative failure (and billing usage) with a
 	// bare error. Wait for at most one second and retain only one bounded frame.
+	var upstreamKeepalive openAIUpstreamKeepalive
 	var deferredFailure []byte
 	var failureTimeout <-chan time.Time
 	var upstreamEventType string
@@ -2712,6 +2725,20 @@ func (s *OpenAIGatewayService) handleStreamingResponsePassthrough(
 			failureTimeout = nil
 			deferredFailure = nil
 		}
+		staging := preOutputStage != nil && !clientOutputStarted && !controlEventInProgress
+		if skip, emit := upstreamKeepalive.consumeLine(line, staging); skip {
+			if emit && !clientDisconnected && staging {
+				n, err := w.Write(openAIStreamLocalKeepaliveEvent)
+				recordOpenAIStreamKeepaliveBytes(c, n)
+				if err != nil {
+					clientDisconnected = true
+				} else {
+					flusher.Flush()
+					lastDownstreamWriteAt = time.Now()
+				}
+			}
+			continue
+		}
 		if isOpenAISSEErrorEventLine(line) {
 			pendingErrorEvent = true
 			continue
@@ -2746,6 +2773,11 @@ func (s *OpenAIGatewayService) handleStreamingResponsePassthrough(
 			trimmedData := strings.TrimSpace(data)
 			MarkOpenAIVerificationRecommendation(c, dataBytes, http.StatusOK)
 			rawEventType := strings.TrimSpace(gjson.GetBytes(dataBytes, "type").String())
+			if skip, restore := upstreamKeepalive.consumeData(rawEventType, staging); skip {
+				continue
+			} else if restore {
+				line = "event: " + openAIStreamKeepaliveEventType + "\n" + line
+			}
 			if !clientOutputStarted && (rawEventType == "error" || rawEventType == "") && !openAIStreamClientOutputStarted(c, false) && openAIHTTPToolResultRetry(c, account, dataBytes) {
 				return resultWithUsage(), s.toolResultFailover(ctx, c, account, resp.Header, dataBytes, mappedModel)
 			}

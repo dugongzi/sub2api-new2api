@@ -24,12 +24,14 @@ const openAICompactSSEKeepaliveAccountingKey = "openai_compact_sse_keepalive_acc
 
 // openAICompactSSEKeepaliveAccounting 是请求级心跳字节计数，跨心跳器实例共享。
 type openAICompactSSEKeepaliveAccounting struct {
-	bytes atomic.Int64
+	bytes    atomic.Int64
+	lastBeat atomic.Int64
 }
 
 func (a *openAICompactSSEKeepaliveAccounting) add(n int) {
 	if a != nil && n > 0 {
 		a.bytes.Add(int64(n))
+		a.lastBeat.Store(time.Now().UnixNano())
 	}
 }
 
@@ -82,7 +84,7 @@ func StartOpenAICompactSSEKeepalive(c *gin.Context, interval time.Duration) func
 // the existing protocol-aware error paths remain available. Response construction
 // stops the timer under the writer lock before taking over the response.
 func StartOpenAIResponsesSSEKeepalive(c *gin.Context, interval time.Duration) func() {
-	if c == nil || c.Writer == nil || interval <= 0 || c.Writer.Written() {
+	if c == nil || c.Writer == nil || interval <= 0 || OpenAICompactKeepaliveAdjustedWrittenSize(c) >= 0 || IsResponseCommitted(c) {
 		return func() {}
 	}
 	return startOpenAIStartupSSEKeepalive(c, interval)
@@ -104,8 +106,13 @@ func StartOpenAICapacityRetryKeepalive(c *gin.Context, interval time.Duration) f
 func startOpenAIStartupHeartbeat(c *gin.Context, interval time.Duration, retry bool) func() {
 	// A handler and its Forward call share one owner. Nested wrappers would
 	// stop each other's timers and make heartbeat bytes count more than once.
-	if _, active := c.Writer.(*openAICompactKeepaliveWriter); active {
-		return func() {}
+	if existing, ok := c.Writer.(*openAICompactKeepaliveWriter); ok && existing.k != nil {
+		existing.k.mu.Lock()
+		active := !existing.k.stopped
+		existing.k.mu.Unlock()
+		if active {
+			return func() {}
+		}
 	}
 	if !c.Writer.Written() {
 		declareOpenAIStreamResponseMetadataTrailers(c)
@@ -113,7 +120,7 @@ func startOpenAIStartupHeartbeat(c *gin.Context, interval time.Duration, retry b
 	originalWriter := c.Writer
 	k := &openAICompactSSEKeepalive{
 		writer:     originalWriter,
-		started:    retry && originalWriter.Written(),
+		started:    originalWriter.Written(),
 		accounting: openAICompactSSEKeepaliveAccountingFor(c),
 		stop:       make(chan struct{}),
 	}
@@ -128,8 +135,9 @@ func startOpenAIStartupHeartbeat(c *gin.Context, interval time.Duration, retry b
 	if c.Request != nil {
 		reqDone = c.Request.Context().Done()
 	}
+	firstDelay := openAIStreamKeepaliveDelay(c, interval)
 	go func() {
-		timer := time.NewTimer(interval)
+		timer := time.NewTimer(firstDelay)
 		defer timer.Stop()
 		for {
 			select {
