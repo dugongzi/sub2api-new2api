@@ -20,10 +20,6 @@ const {
   getLiveCapability: vi.fn(),
 }));
 
-vi.mock('@/features/admin-groups/data/datasources/mediaStudioGroupRouteDatasource', () => ({
-  getMediaStudioGroupRoutes: vi.fn().mockResolvedValue([]),
-}))
-
 vi.mock("@/features/admin-groups/data/datasources/adminGroupQueries", () => ({
   list: listGroups,
   getAll: vi.fn(),

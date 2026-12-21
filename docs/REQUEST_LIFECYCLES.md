@@ -92,6 +92,8 @@ OpenAI OAuth 历史重放会移除 `type=reasoning` 条目中的非空 `content`
 
 HTTP 200 中的 Responses 通用失败支持嵌套、扁平、named/bare SSE 以及有界 JSON 错误信封。错误在输出前分类，只有原始/最终请求均可安全重放、尚无语义输出且未报告用量时，才在同账号上等待 250 ms 后重试一次；之后仍失败则由既有调度处理。输出后的真实 EOF/读取错误保留已发送和缓冲的正文，补齐帧边界并以明确分类的 `response.failed` 终止，不继续重放。当前逻辑请求已经协商的压缩编码保留到重试结束，新请求仍默认 zstd。实现、边界与 Docker 证据见 [HTTP 200 流内失败与断流恢复](../diagnostics/http200-stream-20261113/README.md)。
 
+[媒体工坊对话附件](CUSTOM_MODELS_AND_MEDIA.md#对话附件)由浏览器整理为 `/v1/chat/completions` 用户消息。正文使用 `text`，图片使用 `image_url`，PDF 原件使用 `file`。工坊请求携带托管 Cookie 和会话标记，复用网关鉴权、调度和计费链路。
+
 ## ChatGPT App 专用生图
 
 普通 ChatGPT OAuth 的 Images 请求默认捕获新版模式，经过验证准备、参考图上传、

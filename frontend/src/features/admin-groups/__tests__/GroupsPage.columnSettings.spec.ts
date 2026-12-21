@@ -53,10 +53,6 @@ const messages: Record<string, string> = {
   'admin.groups.columns.actions': 'Actions',
 }
 
-vi.mock('@/features/admin-groups/data/datasources/mediaStudioGroupRouteDatasource', () => ({
-  getMediaStudioGroupRoutes: vi.fn().mockResolvedValue([]),
-}))
-
 vi.mock('@/features/admin-groups/data/datasources/adminGroupQueries', () => ({
   list: listGroups,
   getAll: getAllGroups,
@@ -272,6 +268,23 @@ describe('admin GroupsView column settings', () => {
 
   afterEach(() => {
     localStorage.clear()
+  })
+
+  it('keeps sorting directly available without a manual Media Studio route menu', async () => {
+    const wrapper = await mountView()
+    expect(wrapper.text()).not.toContain('admin.groups.moreTools')
+    expect(wrapper.text()).not.toContain('admin.groups.mediaStudioRouting.action')
+    const sort = wrapper.findAll('button').find(button => button.text().includes('admin.groups.sortOrder'))
+    expect(sort).toBeDefined()
+    getAllGroups.mockResolvedValueOnce([])
+    await sort!.trigger('click')
+    await flushPromises()
+    expect(getAllGroups).toHaveBeenCalled()
+    wrapper.unmount()
+
+    const simple = await mountView(true)
+    expect(simple.text()).not.toContain('admin.groups.sortOrder')
+    simple.unmount()
   })
 
   it('filters groups by every supported platform including Command Code', async () => {

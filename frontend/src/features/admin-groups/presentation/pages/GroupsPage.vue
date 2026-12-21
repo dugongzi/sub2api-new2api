@@ -57,7 +57,7 @@
             </button>
             <div class="relative" ref="columnDropdownRef">
               <button
-                @click="showColumnDropdown = !showColumnDropdown; showMoreTools = false"
+                @click="showColumnDropdown = !showColumnDropdown"
                 class="btn btn-secondary px-2.5 2xl:px-3"
                 :title="t('admin.groups.columnSettings')"
               >
@@ -87,40 +87,15 @@
                 </button>
               </div>
             </div>
-            <div v-if="!simpleMode" class="relative" ref="moreToolsDropdownRef">
-              <button
-                type="button"
-                @click="showMoreTools = !showMoreTools; showColumnDropdown = false"
-                class="btn btn-secondary inline-flex items-center gap-1.5"
-                :title="t('admin.groups.moreTools')"
-                :aria-expanded="showMoreTools"
-              >
-                <Icon name="sliders" size="sm" />
-                <span>{{ t("admin.groups.moreTools") }}</span>
-                <Icon name="chevronDown" size="xs" />
-              </button>
-              <div
-                v-if="showMoreTools"
-                class="absolute right-0 top-full z-50 mt-1 w-48 rounded-lg border border-gray-200 bg-white py-1 shadow-lg dark:border-dark-600 dark:bg-dark-800"
-              >
-                <button
-                  type="button"
-                  @click="openSortModal(); showMoreTools = false"
-                  class="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-dark-700"
-                >
-                  <Icon name="arrowsUpDown" size="sm" class="text-gray-400" />
-                  <span>{{ t("admin.groups.sortOrder") }}</span>
-                </button>
-                <button
-                  type="button"
-                  @click="showMediaStudioRouting = true; showMoreTools = false"
-                  class="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-dark-700"
-                >
-                  <Icon name="sparkles" size="sm" class="text-primary-500" />
-                  <span>{{ t("admin.groups.mediaStudioRouting.action") }}</span>
-                </button>
-              </div>
-            </div>
+            <button
+              v-if="!simpleMode"
+              type="button"
+              class="btn btn-secondary inline-flex items-center gap-1.5"
+              @click="showColumnDropdown = false; openSortModal()"
+            >
+              <Icon name="arrowsUpDown" size="sm" />
+              {{ t("admin.groups.sortOrder") }}
+            </button>
             <button
               @click="openCreateModal"
               class="btn btn-primary"
@@ -143,18 +118,8 @@
           default-sort-order="asc"
           @sort="handleSort"
         >
-          <template #cell-name="{ value, row }">
-            <div class="flex flex-wrap items-center gap-1.5">
-              <span class="font-medium text-gray-900 dark:text-white">{{
-                value
-              }}</span>
-              <span
-                v-if="isMediaStudioGroup(row.id)"
-                class="inline-flex items-center rounded-md bg-primary-100 px-1.5 py-0.5 text-[11px] font-medium text-primary-700 dark:bg-primary-500/15 dark:text-primary-300"
-              >
-                {{ t("admin.groups.mediaStudioRouting.tag") }}
-              </span>
-            </div>
+          <template #cell-name="{ value }">
+            <span class="font-medium text-gray-900 dark:text-white">{{ value }}</span>
           </template>
 
           <template #cell-id="{ value }">
@@ -469,11 +434,6 @@
       @close-rpm-overrides="showRPMOverridesModal = false"
       @reload="loadGroups"
     />
-    <MediaStudioGroupRoutingDialog
-      :visible="showMediaStudioRouting"
-      @close="showMediaStudioRouting = false"
-      @saved="handleMediaStudioRoutesSaved"
-    />
 
     <Teleport to="body">
       <div
@@ -543,10 +503,6 @@ import { useGroupsListController } from "../composables/useGroupsListController"
 import CreateGroupDialog from "../widgets/CreateGroupDialog.vue";
 import EditGroupDialog from "../widgets/EditGroupDialog.vue";
 import GroupPageDialogs from "../widgets/GroupPageDialogs.vue";
-import MediaStudioGroupRoutingDialog from "../widgets/MediaStudioGroupRoutingDialog.vue";
-import {
-  getMediaStudioGroupRoutes,
-} from "../../data/datasources/mediaStudioGroupRouteDatasource";
 import BasicGroupDialog from "../widgets/BasicGroupDialog.vue";
 import type { AdminGroup } from "../../data/dtos/adminGroupDtos";
 import { groupPlatformLabel, groupStatusLabel } from "../groupsLocale";
@@ -554,10 +510,6 @@ import { groupPlatformLabel, groupStatusLabel } from "../groupsLocale";
 const props = defineProps<{ simpleMode?: boolean }>();
 const basicEditor = ref<{ group?: AdminGroup } | null>(null);
 const { t } = useI18n();
-const showMediaStudioRouting = ref(false);
-const mediaStudioGroupIds = ref<Set<number>>(new Set());
-const showMoreTools = ref(false);
-const moreToolsDropdownRef = ref<HTMLElement | null>(null);
 const rowActionMenu = reactive<{
   row: AdminGroup | null;
   top: number | null;
@@ -597,7 +549,6 @@ const toggleRowActionMenu = (row: AdminGroup, event: MouseEvent) => {
   rowActionMenu.bottom = pos.bottom;
   rowActionMenu.left = pos.left;
   rowActionMenu.width = pos.width;
-  showMoreTools.value = false;
   showColumnDropdown.value = false;
 };
 const runRowAction = (action: (group: AdminGroup) => void) => {
@@ -697,42 +648,17 @@ const confirmUnsupportedLive = () => {
 const handleClickOutside = (event: MouseEvent) => {
   editorRuntime.handleDocumentClick(event);
   listController.handleDocumentClick(event);
-  const target = event.target as Node | null;
-  if (moreToolsDropdownRef.value && target && !moreToolsDropdownRef.value.contains(target)) {
-    showMoreTools.value = false;
-  }
   closeRowActionMenu();
 };
 const handleKeydown = (event: KeyboardEvent) => {
   if (event.key === "Escape") {
-    showMoreTools.value = false;
     closeRowActionMenu();
   }
 };
 
-async function loadMediaStudioGroupIds(): Promise<void> {
-  try {
-    const routes = await getMediaStudioGroupRoutes();
-    mediaStudioGroupIds.value = new Set(
-      routes.filter(route => route.enabled).map(route => route.group_id),
-    );
-  } catch {
-    mediaStudioGroupIds.value = new Set();
-  }
-}
-
-function isMediaStudioGroup(groupId: number): boolean {
-  return mediaStudioGroupIds.value.has(groupId);
-}
-
-function handleMediaStudioRoutesSaved(): void {
-  void loadMediaStudioGroupIds();
-}
-
 onMounted(() => {
   loadGroups();
   if (!props.simpleMode) {
-    void loadMediaStudioGroupIds();
     void editorRuntime.loadLiveCapability();
     void loadCreateModelsListCandidates();
   }
