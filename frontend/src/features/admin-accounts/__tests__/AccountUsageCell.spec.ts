@@ -264,6 +264,27 @@ describe('AccountUsageCell', () => {
     wrapper.unmount()
   })
 
+  it('keeps the previous Gemini bars visible until the replacement is ready', async () => {
+    const account = makeAccount({ id: 98211, platform: 'gemini', type: 'oauth', credentials: { oauth_type: 'google_one' } })
+    let finish!: (value: unknown) => void
+    getUsage.mockResolvedValueOnce({ gemini_shared_daily: { utilization: 31 } })
+      .mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+    const wrapper = mount(AccountUsageCell, {
+      props: { account, manualRefreshToken: 0 },
+      global: { stubs: { UsageProgressBar: { props: ['utilization'], template: '<span>{{ utilization }}%</span>' } } }
+    })
+    await flushPromises()
+    expect(wrapper.text()).toContain('31%')
+    await wrapper.setProps({ manualRefreshToken: 1 })
+    await flushPromises()
+    expect(getUsage).toHaveBeenCalledTimes(2)
+    expect(wrapper.text()).toContain('31%')
+    finish({ gemini_shared_daily: { utilization: 72 } })
+    await flushPromises()
+    expect(wrapper.text()).toContain('72%')
+    wrapper.unmount()
+  })
+
   it('refetches Gemini usage when the account quota tier changes', async () => {
     const account = makeAccount({ id: 98210, platform: 'gemini', type: 'oauth', credentials: { oauth_type: 'google_one', tier_id: 'google_ai_pro' } })
     getUsage.mockResolvedValue({ gemini_shared_daily: { utilization: 31 } })

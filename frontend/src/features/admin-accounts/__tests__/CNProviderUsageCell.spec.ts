@@ -221,6 +221,20 @@ describe('CNProviderUsageCell', () => {
     expect(wrapper.text()).not.toContain('99')
   })
 
+  it('adopts a new snapshot version even with equal usage and removes cleared bars', async () => {
+    const original = account({ extra: { kimi_5h_used_percent: 19 } })
+    const wrapper = mountCell(original)
+    queryQuota.mockResolvedValueOnce({ success: true, tiers: [{ window: '5h', used_percent: 27 }] })
+    await wrapper.get('button').trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('27')
+    await wrapper.setProps({ account: { ...original, extra: { ...original.extra, kimi_usage_updated_at: new Date(Date.now() + 1000).toISOString() } } })
+    expect(wrapper.text()).toContain('19')
+    await wrapper.setProps({ account: { ...original, extra: {} } })
+    expect(wrapper.text()).not.toContain('19')
+    wrapper.unmount()
+  })
+
   it('replaces a manual result only when the quota snapshot changes', async () => {
     const original = account({ extra: { kimi_5h_used_percent: 12 } })
     const wrapper = mountCell(original)

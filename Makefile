@@ -1,6 +1,7 @@
 .PHONY: build-docs-site build build-backend build-frontend test test-backend test-frontend test-frontend-critical check-docs
 
 FRONTEND_CRITICAL_VITEST := \
+	src/features/admin-accounts/__tests__/CNProviderUsageCell.spec.ts \
 	src/common/widgets/data/__tests__/GroupOptionItem.spec.ts \
 	src/common/widgets/layout/__tests__/AppHeaderResponsive.spec.ts \
 	src/core/i18n/__tests__/routeLocaleCoverage.spec.ts \
