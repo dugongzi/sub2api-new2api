@@ -147,7 +147,6 @@ const auditedDynamicCalls: Record<string, number> = {
   // W subscription actions and quota windows are closed enums in both admin locales.
   'features/admin-settings/presentation/widgets/settings-tabs/gateway-resilience/SettingsOpenAIFastPolicyCard.vue :: `admin.settings.openaiFastPolicy.summaryAction.${action}`': 1,
   'features/admin-subscriptions/presentation/pages/SubscriptionsPage.vue :: `admin.subscriptions.bulk.${action}`': 1,
-  'features/admin-subscriptions/presentation/widgets/BulkSubscriptionActionDialog.vue :: `admin.subscriptions.${window}`': 1,
   'features/admin-subscriptions/presentation/widgets/BulkSubscriptionActionDialog.vue :: `admin.subscriptions.bulk.${currentAction}Hint`': 1,
   'features/admin-subscriptions/presentation/widgets/BulkSubscriptionActionDialog.vue :: `admin.subscriptions.bulk.${currentAction}`': 1,
   'features/admin-users/presentation/widgets/UsersTable.vue :: `admin.users.schedulingTiers.${schedulingTierKey(value)}`': 1,
