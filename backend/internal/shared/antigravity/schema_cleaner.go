@@ -360,6 +360,8 @@ func cleanJSONSchemaRecursive(value any) any {
 			if !ok || len(items) == 0 {
 				schemaMap["items"] = map[string]any{"type": "string"}
 			}
+		} else {
+			delete(schemaMap, "items")
 		}
 
 		if isEffectivelyNullable {
