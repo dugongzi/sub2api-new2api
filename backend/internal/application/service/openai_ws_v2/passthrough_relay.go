@@ -27,6 +27,8 @@ type Usage struct {
 	ImageInputTokens         int
 	OutputTokens             int
 	CacheCreationInputTokens int
+	CacheCreation30mTokens   int
+	CacheCreation12hTokens   int
 	CacheReadInputTokens     int
 	ImageOutputTokens        int
 }

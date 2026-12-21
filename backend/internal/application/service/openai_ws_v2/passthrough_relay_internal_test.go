@@ -638,3 +638,31 @@ func TestObserveUpstreamMessage_ResponseIDFallbackPolicy(t *testing.T) {
 	require.True(t, observed.terminal)
 	require.Equal(t, "resp_fallback", observed.responseID)
 }
+
+func TestParseUsageAndAccumulateCacheWriteTTL(t *testing.T) {
+	t.Parallel()
+	state := &relayState{}
+	parse := func(usage string) Usage {
+		return parseUsageAndAccumulate(state, []byte(`{"response":{"usage":`+usage+`}}`), "response.completed", nil)
+	}
+	first := parse(`{"input_tokens":10,"output_tokens":2,"input_tokens_details":{"cache_write_tokens":7,"cache_write_tokens_details":{"ttl_30m_tokens":2,"ttl_12h_tokens":5}}}`)
+	require.Equal(t, 2, first.CacheCreation30mTokens)
+	require.Equal(t, 5, first.CacheCreation12hTokens)
+
+	second := parse(`{"prompt_tokens":10,"completion_tokens":1,"prompt_tokens_details":{"cache_write_tokens":4,"cache_write_tokens_details":{"ttl_30m_tokens":3,"ttl_12h_tokens":1}}}`)
+	require.Equal(t, 3, second.CacheCreation30mTokens)
+	require.Equal(t, 1, second.CacheCreation12hTokens)
+	result := &RelayResult{}
+	enrichResult(result, state, 0)
+	require.Equal(t, 11, result.Usage.CacheCreationInputTokens)
+	require.Equal(t, 5, result.Usage.CacheCreation30mTokens)
+	require.Equal(t, 6, result.Usage.CacheCreation12hTokens)
+
+	invalid := parse(`{"input_tokens":10,"output_tokens":2,"input_tokens_details":{"cache_write_tokens":3,"cache_write_tokens_details":{"ttl_30m_tokens":3,"ttl_12h_tokens":3}}}`)
+	require.Equal(t, 3, invalid.CacheCreationInputTokens)
+	require.Zero(t, invalid.CacheCreation30mTokens)
+	require.Zero(t, invalid.CacheCreation12hTokens)
+	require.Equal(t, 14, state.usage.CacheCreationInputTokens)
+	require.Equal(t, 5, state.usage.CacheCreation30mTokens)
+	require.Equal(t, 6, state.usage.CacheCreation12hTokens)
+}

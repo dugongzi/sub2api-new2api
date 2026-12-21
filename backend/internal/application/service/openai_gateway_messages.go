@@ -2223,7 +2223,7 @@ func (s *OpenAIGatewayService) readOpenAICompatBufferedTerminal(
 								// (W openai_gateway_response_handling.go:1330-1333): an all-zero terminal usage
 								// must not erase non-zero progressive usage. L adds the openAIUsageHasTokens
 								// guard; approved by the user on 2026-11-30.
-								if terminalUsage := messagesTerminalUsage(event.Usage, payload, "usage"); openAIUsageHasTokens(&terminalUsage) {
+								if terminalUsage := copyOpenAIUsageFromResponsesUsage(event.Usage); openAIUsageHasTokens(&terminalUsage) {
 									usage = terminalUsage
 								}
 								if response.Usage == nil {
@@ -2235,7 +2235,7 @@ func (s *OpenAIGatewayService) readOpenAICompatBufferedTerminal(
 								// (W openai_gateway_response_handling.go:1330-1333): an all-zero terminal usage
 								// must not erase non-zero progressive usage. L adds the openAIUsageHasTokens
 								// guard; approved by the user on 2026-11-30.
-								if terminalUsage := messagesTerminalUsage(response.Usage, payload, "response.usage"); openAIUsageHasTokens(&terminalUsage) {
+								if terminalUsage := copyOpenAIUsageFromResponsesUsage(response.Usage); openAIUsageHasTokens(&terminalUsage) {
 									usage = terminalUsage
 								}
 							}
@@ -2299,7 +2299,7 @@ func (s *OpenAIGatewayService) readOpenAICompatBufferedTerminal(
 					// (W openai_gateway_response_handling.go:1330-1333): an all-zero terminal usage
 					// must not erase non-zero progressive usage. L adds the openAIUsageHasTokens
 					// guard; approved by the user on 2026-11-30.
-					if terminalUsage := messagesTerminalUsage(event.Usage, payload, "usage"); openAIUsageHasTokens(&terminalUsage) {
+					if terminalUsage := copyOpenAIUsageFromResponsesUsage(event.Usage); openAIUsageHasTokens(&terminalUsage) {
 						usage = terminalUsage
 					}
 					if response.Usage == nil {
@@ -2311,7 +2311,7 @@ func (s *OpenAIGatewayService) readOpenAICompatBufferedTerminal(
 					// (W openai_gateway_response_handling.go:1330-1333): an all-zero terminal usage
 					// must not erase non-zero progressive usage. L adds the openAIUsageHasTokens
 					// guard; approved by the user on 2026-11-30.
-					if terminalUsage := messagesTerminalUsage(response.Usage, payload, "response.usage"); openAIUsageHasTokens(&terminalUsage) {
+					if terminalUsage := copyOpenAIUsageFromResponsesUsage(response.Usage); openAIUsageHasTokens(&terminalUsage) {
 						usage = terminalUsage
 					}
 				}
@@ -2506,7 +2506,7 @@ func (s *OpenAIGatewayService) handleAnthropicStreamingResponse(
 				// (W openai_gateway_response_handling.go:1330-1333): an all-zero terminal usage
 				// must not erase non-zero progressive usage. L adds the openAIUsageHasTokens
 				// guard; approved by the user on 2026-11-30.
-				if terminalUsage := messagesTerminalUsage(event.Usage, payload, "usage"); openAIUsageHasTokens(&terminalUsage) {
+				if terminalUsage := copyOpenAIUsageFromResponsesUsage(event.Usage); openAIUsageHasTokens(&terminalUsage) {
 					usage = terminalUsage
 				}
 			}
@@ -2519,7 +2519,7 @@ func (s *OpenAIGatewayService) handleAnthropicStreamingResponse(
 					// (W openai_gateway_response_handling.go:1330-1333): an all-zero terminal usage
 					// must not erase non-zero progressive usage. L adds the openAIUsageHasTokens
 					// guard; approved by the user on 2026-11-30.
-					if terminalUsage := messagesTerminalUsage(event.Response.Usage, payload, "response.usage"); openAIUsageHasTokens(&terminalUsage) {
+					if terminalUsage := copyOpenAIUsageFromResponsesUsage(event.Response.Usage); openAIUsageHasTokens(&terminalUsage) {
 						usage = terminalUsage
 					}
 				}
@@ -3192,23 +3192,15 @@ func copyOpenAIUsageFromResponsesUsage(usage *apicompat.ResponsesUsage) OpenAIUs
 		return OpenAIUsage{}
 	}
 	result := OpenAIUsage{
-		ReasoningTokens:          usage.ReasoningTokenCount(),
-		InputTokens:              usage.InputTokens,
-		OutputTokens:             usage.OutputTokens,
-		CacheCreationInputTokens: usage.CacheCreationInputTokens,
+		ReasoningTokens:             usage.ReasoningTokenCount(),
+		InputTokens:                 usage.InputTokens,
+		OutputTokens:                usage.OutputTokens,
+		CacheCreationInputTokens:    usage.CacheCreationInputTokens,
+		CacheCreation30mInputTokens: usage.CacheCreation30mInputTokens,
+		CacheCreation12hInputTokens: usage.CacheCreation12hInputTokens,
 	}
 	if usage.InputTokensDetails != nil {
 		result.CacheReadInputTokens = usage.InputTokensDetails.CachedTokens
-	}
-	return result
-}
-
-// ResponsesUsage carries the canonical aggregate but omits cache write lifetimes.
-// Read the split from the same event and validate it against that aggregate.
-func messagesTerminalUsage(usage *apicompat.ResponsesUsage, payload, path string) OpenAIUsage {
-	result := copyOpenAIUsageFromResponsesUsage(usage)
-	if result.CacheCreationInputTokens > 0 {
-		result.CacheCreation30mInputTokens, result.CacheCreation12hInputTokens = openAICacheCreationTTLTokensFromUsage(gjson.Get(payload, path), result.CacheCreationInputTokens)
 	}
 	return result
 }

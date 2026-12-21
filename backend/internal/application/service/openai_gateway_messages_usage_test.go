@@ -3,6 +3,7 @@
 package service
 
 import (
+	"encoding/json"
 	"github.com/gin-gonic/gin"
 	"io"
 	"net/http"
@@ -60,4 +61,21 @@ data: {"type":"response.completed","response":{"id":"resp_1","status":"completed
 	summed := sumOpenAIUsage(buffered, stream.Usage)
 	require.Equal(t, 6, summed.CacheCreation30mInputTokens)
 	require.Equal(t, 14, summed.CacheCreation12hInputTokens)
+}
+
+func TestResponsesUsageKeepsCacheWriteTTLSplit(t *testing.T) {
+	var usage apicompat.ResponsesUsage
+	require.NoError(t, json.Unmarshal([]byte(`{"input_tokens":12,"cache_creation_input_tokens":99,"input_tokens_details":{"cache_write_tokens":10,"cache_write_tokens_details":{"ttl_30m_tokens":3,"ttl_12h_tokens":7}}}`), &usage))
+	got := copyOpenAIUsageFromResponsesUsage(&usage)
+	require.Equal(t, 10, got.CacheCreationInputTokens)
+	require.Equal(t, 3, got.CacheCreation30mInputTokens)
+	require.Equal(t, 7, got.CacheCreation12hInputTokens)
+	data, err := json.Marshal(usage)
+	require.NoError(t, err)
+	require.NotContains(t, string(data), "ttl_")
+	require.NotContains(t, string(data), "CacheCreation")
+
+	require.NoError(t, json.Unmarshal([]byte(`{"input_tokens":5,"cache_creation_input_tokens":3}`), &usage))
+	require.Zero(t, usage.CacheCreation30mInputTokens)
+	require.Zero(t, usage.CacheCreation12hInputTokens)
 }

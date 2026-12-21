@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/jsonx"
+	"github.com/tidwall/gjson"
 )
 
 // ---------------------------------------------------------------------------
@@ -701,6 +702,10 @@ type ResponsesUsage struct {
 	TotalTokens              int  `json:"total_tokens"`
 	CacheCreationInputTokens int  `json:"cache_creation_input_tokens,omitempty"`
 
+	// Billing-only fields survive typed bridges without changing the wire format.
+	CacheCreation30mInputTokens int `json:"-"`
+	CacheCreation12hInputTokens int `json:"-"`
+
 	// Optional detailed breakdown
 	InputTokensDetails  *ResponsesInputTokensDetails  `json:"input_tokens_details,omitempty"`
 	OutputTokensDetails *ResponsesOutputTokensDetails `json:"output_tokens_details,omitempty"`
@@ -769,6 +774,9 @@ func (u *ResponsesUsage) UnmarshalJSON(data []byte) error {
 	}
 	if canonicalCacheCreationTokens != nil {
 		u.CacheCreationInputTokens = max(*canonicalCacheCreationTokens, 0)
+	}
+	if u.CacheCreationInputTokens > 0 {
+		u.CacheCreation30mInputTokens, u.CacheCreation12hInputTokens = CacheCreationTTLTokensFromUsage(gjson.ParseBytes(data), u.CacheCreationInputTokens)
 	}
 	if u.TotalTokens == 0 && (u.InputTokens != 0 || u.OutputTokens != 0) {
 		u.TotalTokens = u.InputTokens + u.OutputTokens
