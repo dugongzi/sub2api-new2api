@@ -298,7 +298,7 @@ func buildOpenAIImagesStreamCompletedPayload(
 	}
 	if len(usageRaw) > 0 && gjson.ValidBytes(usageRaw) {
 		// Pretty-printed upstream usage must fit on one SSE data line.
-		if bytes.IndexAny(usageRaw, "\r\n") >= 0 {
+		if bytes.ContainsAny(usageRaw, "\r\n") {
 			var compact bytes.Buffer
 			if err := json.Compact(&compact, usageRaw); err != nil {
 				return payload
