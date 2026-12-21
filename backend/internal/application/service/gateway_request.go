@@ -927,11 +927,12 @@ func sanitizeAnthropicBodyForBetaTokens(body []byte, anthropicBetaHeader string)
 }
 
 // stripAnthropicMessageOutputConfigUnlessBeta removes the message-level
-// output_config extension unless the matching beta is present. It deliberately
+// output_config extension unless either supported beta is present. It deliberately
 // leaves top-level output_config untouched and preserves every message except
 // the empty system control message emitted by some clients.
 func stripAnthropicMessageOutputConfigUnlessBeta(body []byte, anthropicBetaHeader string) ([]byte, bool) {
 	if anthropicBetaTokensContains(anthropicBetaHeader, claude.BetaMidConversationOutputConfig) ||
+		anthropicBetaTokensContains(anthropicBetaHeader, claude.BetaPerTurnControl) ||
 		!bytes.Contains(body, []byte("output_config")) {
 		return body, false
 	}
