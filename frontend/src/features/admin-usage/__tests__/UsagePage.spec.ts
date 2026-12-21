@@ -250,6 +250,26 @@ describe('admin UsageView request ID column visibility', () => {
     expect(columns()).not.toContain('username')
   })
 
+  it('keeps the original compaction filter across all export pages', async () => {
+    vi.useRealTimers()
+    const wrapper = mountRouteFilteredUsageView()
+    await flushPromises()
+    const vm = wrapper.vm as any
+    vm.filters.native_compaction_v2 = false
+    list.mockClear()
+    list.mockImplementationOnce(async () => {
+      vm.filters.native_compaction_v2 = true
+      return { items: Array.from({ length: 100 }, () => ({ model: 'first' })), total: 101 }
+    }).mockResolvedValueOnce({ items: [{ model: 'last' }], total: 101 })
+    await vm.exportToExcel()
+    expect(list.mock.calls.map(([params]) => [params.page, params.native_compaction_v2])).toEqual([
+      [1, false],
+      [2, false],
+    ])
+    expect(vm.filters.native_compaction_v2).toBe(true)
+    wrapper.unmount()
+  })
+
   it('writes separately identifiable upstream diagnostics into the downloaded workbook', async () => {
     vi.useRealTimers()
     const wrapper = mountRouteFilteredUsageView()
