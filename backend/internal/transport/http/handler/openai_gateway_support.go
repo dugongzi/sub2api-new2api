@@ -3,6 +3,7 @@ package handler
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"runtime/debug"
@@ -239,6 +240,12 @@ func copyOpenAIPassthroughFailoverHeaders(dst http.Header, src http.Header) {
 func (h *OpenAIGatewayHandler) handleFailoverExhausted(c *gin.Context, failoverErr *service.UpstreamFailoverError, streamStarted bool) {
 	if failoverErr == nil {
 		h.handleFailoverExhaustedSimple(c, http.StatusBadGateway, streamStarted)
+		return
+	}
+	if failoverErr.Reason == service.OpenAIWorkspaceIPDeniedReason {
+		service.SetOpsUpstreamError(c, failoverErr.StatusCode, service.OpenAIWorkspaceIPDeniedMessage, "")
+		copyFailoverRetryAfter(c, failoverErr.ResponseHeaders)
+		h.handleStreamingAwareErrorWithCode(c, http.StatusForbidden, "permission_error", string(failoverErr.Reason), service.OpenAIWorkspaceIPDeniedMessage, streamStarted, false)
 		return
 	}
 	if failoverErr.Reason == service.OpenAIAlphaSearchRejectedReason && !streamStarted {
@@ -827,6 +834,11 @@ func openAIWSNextAttemptMessage(current, retryPayload []byte, retryCurrentTurn b
 }
 
 func closeOpenAIWSFailoverExhausted(c *gin.Context, conn *coderws.Conn, failoverErr *service.UpstreamFailoverError) {
+	if failoverErr != nil && failoverErr.Reason == service.OpenAIWorkspaceIPDeniedReason {
+		service.MarkOpsStreamFailure(c, "permission_error", string(failoverErr.Reason), service.OpenAIWorkspaceIPDeniedMessage, http.StatusForbidden)
+		closeOpenAIClientWS(conn, coderws.StatusPolicyViolation, service.OpenAIWorkspaceIPDeniedMessage)
+		return
+	}
 	intendedStatus := http.StatusBadGateway
 	errorType := "upstream_error"
 	errorCode := "upstream_ws_failover_exhausted"
@@ -945,3 +957,20 @@ func writeCyberSessionBlockedWSError(ctx context.Context, conn *coderws.Conn) {
 
 // cyberPolicyRecordedKey guards against double-firing recordCyberPolicyIfMarked
 // within one request (e.g. in a retry/failover loop).
+
+func (h *OpenAIGatewayHandler) handleOpenAIDispatchStop(c *gin.Context, err error, streamStarted, anthropic bool) bool {
+	if !service.IsOpenAIDispatchStopped(err) {
+		return false
+	}
+	if errors.Is(err, context.Canceled) || c.Request.Context().Err() == context.Canceled {
+		return true
+	}
+	const message = "Request expired before dispatch"
+	streamStarted = streamStarted || c.Writer.Written()
+	if anthropic {
+		h.anthropicStreamingAwareError(c, http.StatusRequestTimeout, "timeout_error", message, streamStarted)
+	} else {
+		h.handleStreamingAwareErrorWithCode(c, http.StatusRequestTimeout, "timeout_error", "request_expired_before_dispatch", message, streamStarted, false)
+	}
+	return true
+}
