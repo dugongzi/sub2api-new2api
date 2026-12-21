@@ -1675,14 +1675,28 @@ func (s *AccountUsageService) addWindowStats(ctx context.Context, account *Accou
 	if s == nil || s.usageLogRepo == nil || s.cache == nil || account == nil || usage == nil {
 		return
 	}
-	s.addSevenDayWindowStats(ctx, account, usage)
+	defer s.addSevenDayWindowStats(ctx, account, usage)
 	if usage.FiveHour == nil {
 		return
+	}
+	startTime := account.GetCurrentWindowStartTime()
+	if account.Platform == PlatformAnthropic && (account.Type == AccountTypeOAuth || account.Type == AccountTypeSetupToken) {
+		reset := usage.FiveHour.ResetsAt
+		if reset == nil {
+			reset = account.SessionWindowEnd
+		}
+		if reset != nil {
+			now := time.Now()
+			startTime = reset.Add(-5 * time.Hour)
+			if !now.Before(*reset) || startTime.After(now) {
+				return
+			}
+		}
 	}
 	// 检查窗口统计缓存（1 分钟）
 	var windowStats *WindowStats
 	if cached, ok := s.cache.windowStatsCache.Load(account.ID); ok {
-		if cache, ok := cached.(*windowStatsCache); ok && time.Since(cache.timestamp) < windowStatsCacheTTL {
+		if cache, ok := cached.(*windowStatsCache); ok && cache != nil && cache.startTime.Equal(startTime) && time.Since(cache.timestamp) < windowStatsCacheTTL {
 			windowStats = cache.stats
 		}
 		if windowStats == nil {
@@ -1692,15 +1706,15 @@ func (s *AccountUsageService) addWindowStats(ctx context.Context, account *Accou
 
 	// 如果没有缓存，从数据库查询
 	if windowStats == nil {
-		// 使用统一的窗口开始时间计算逻辑（考虑窗口过期情况）
-		startTime := account.GetCurrentWindowStartTime()
-
 		stats, err := s.usageLogRepo.GetAccountWindowStats(ctx, account.ID, startTime)
 		if err != nil {
 			log.Printf("Failed to get window stats for account %d: %v", account.ID, err)
 			return
 		}
 
+		if stats == nil {
+			return
+		}
 		windowStats = &WindowStats{
 			Requests:     stats.Requests,
 			Tokens:       stats.Tokens,
@@ -1713,6 +1727,7 @@ func (s *AccountUsageService) addWindowStats(ctx context.Context, account *Accou
 		s.cache.windowStatsCache.Store(account.ID, &windowStatsCache{
 			stats:     windowStats,
 			timestamp: time.Now(),
+			startTime: startTime,
 		})
 	}
 
