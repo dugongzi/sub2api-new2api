@@ -1974,13 +1974,7 @@ func (s *OpenAIGatewayService) ProxyResponsesWebSocketFromClient(
 	turnPrevRecoveryTried := false
 	lastTurnFinishedAt := time.Time{}
 	lastTurnWindowID := ""
-	lastTurnResponseID := ""
-	lastTurnPayload := []byte(nil)
-	var lastTurnStrictState *openAIWSIngressPreviousTurnStrictState
-	lastTurnReplayInput := []json.RawMessage(nil)
-	lastTurnReplayInputExists := false
-	// W openai_ws_forwarder_ingress.go:1376：记录上一轮 replay input 是否覆盖完整历史。
-	lastTurnReplayInputComplete := false
+	var previous openAIWSIngressHistory
 	currentTurnReplayInput := []json.RawMessage(nil)
 	currentTurnReplayInputExists := false
 	skipBeforeTurn := false
@@ -2130,12 +2124,7 @@ func (s *OpenAIGatewayService) ProxyResponsesWebSocketFromClient(
 			}
 			currentPayload = boundaryPayload
 			currentPayloadBytes = len(boundaryPayload)
-			lastTurnResponseID = ""
-			lastTurnPayload = nil
-			lastTurnStrictState = nil
-			lastTurnReplayInput = nil
-			lastTurnReplayInputExists = false
-			lastTurnReplayInputComplete = false
+			previous = openAIWSIngressHistory{}
 		}
 		if boundary.WindowID != "" {
 			lastTurnWindowID = boundary.WindowID
@@ -2146,12 +2135,12 @@ func (s *OpenAIGatewayService) ProxyResponsesWebSocketFromClient(
 				currentPayload = stripped
 				currentPayloadBytes = len(stripped)
 			}
-			if lastTurnReplayInputExists {
-				lastTurnReplayInput, _ = stripOpenAIInvalidEncryptedContentFromReplayItems(lastTurnReplayInput, invalidDigests)
+			if previous.replayInputExists {
+				previous.replayInput, _ = stripOpenAIInvalidEncryptedContentFromReplayItems(previous.replayInput, invalidDigests)
 			}
 		}
 		currentPreviousResponseID := openAIWSPayloadStringFromRaw(currentPayload, "previous_response_id")
-		expectedPrev := strings.TrimSpace(lastTurnResponseID)
+		expectedPrev := strings.TrimSpace(previous.responseID)
 		toolSignals := ToolContinuationSignals{
 			HasFunctionCallOutput: openAIWSRawPayloadHasToolCallOutput(currentPayload),
 		}
@@ -2195,15 +2184,15 @@ func (s *OpenAIGatewayService) ProxyResponsesWebSocketFromClient(
 			}
 		}
 		nextReplayInput, nextReplayInputExists, replayInputErr := buildOpenAIWSReplayInputSequence(
-			lastTurnReplayInput,
-			lastTurnReplayInputExists,
+			previous.replayInput,
+			previous.replayInputExists,
 			currentPayload,
 			currentPreviousResponseID != "",
 		)
 		// W openai_ws_forwarder_ingress.go:1592-1593：仅当无 previous_response_id，或其指向上一轮且上一轮历史完整时，
 		// 本轮 replay input 才视为完整历史。
 		currentTurnReplayInputComplete := replayInputErr == nil && (currentPreviousResponseID == "" ||
-			(lastTurnReplayInputComplete && currentPreviousResponseID == lastTurnResponseID))
+			(previous.replayInputComplete && currentPreviousResponseID == previous.responseID))
 		if replayInputErr != nil {
 			logOpenAIWSModeInfo(
 				"ingress_ws_replay_input_skip account_id=%d turn=%d conn_id=%s reason=build_error cause=%s",
@@ -2225,18 +2214,18 @@ func (s *OpenAIGatewayService) ProxyResponsesWebSocketFromClient(
 			shouldKeepPreviousResponseID := false
 			strictReason := ""
 			var strictErr error
-			if lastTurnStrictState != nil {
+			if previous.strictState != nil {
 				shouldKeepPreviousResponseID, strictReason, strictErr = shouldKeepIngressPreviousResponseIDWithStrictState(
-					lastTurnStrictState,
+					previous.strictState,
 					currentPayload,
-					lastTurnResponseID,
+					previous.responseID,
 					hasFunctionCallOutput,
 				)
 			} else {
 				shouldKeepPreviousResponseID, strictReason, strictErr = shouldKeepIngressPreviousResponseID(
-					lastTurnPayload,
+					previous.payload,
 					currentPayload,
-					lastTurnResponseID,
+					previous.responseID,
 					hasFunctionCallOutput,
 				)
 			}
@@ -2547,38 +2536,7 @@ func (s *OpenAIGatewayService) ProxyResponsesWebSocketFromClient(
 		if result.SucceededForScheduling() {
 			s.completeCodexSimulationSuccess(ctx, c, account, responseID, connID)
 		}
-		lastTurnResponseID = responseID
-		lastTurnPayload = cloneOpenAIWSPayloadBytes(currentPayload)
-		lastTurnReplayInput = cloneOpenAIWSRawMessages(currentTurnReplayInput)
-		lastTurnReplayInputExists = currentTurnReplayInputExists
-		// W openai_ws_forwarder_ingress.go:1911。
-		lastTurnReplayInputComplete = currentTurnReplayInputComplete && result.wsReplayOutputsComplete
-		if result.wsReplayInputExists {
-			lastTurnReplayInput = append(lastTurnReplayInput, cloneOpenAIWSRawMessages(result.wsReplayInput)...)
-			lastTurnReplayInputExists = true
-		}
-		nextStrictState, strictStateErr := buildOpenAIWSIngressPreviousTurnStrictState(currentPayload)
-		if strictStateErr != nil {
-			lastTurnStrictState = nil
-			logOpenAIWSModeInfo(
-				"ingress_ws_prev_response_strict_state_skip account_id=%d turn=%d conn_id=%s reason=build_error cause=%s",
-				account.ID,
-				turn,
-				truncateOpenAIWSLogValue(connID, openAIWSIDValueMaxLen),
-				truncateOpenAIWSLogValue(strictStateErr.Error(), openAIWSLogValueMaxLen),
-			)
-		} else {
-			lastTurnStrictState = nextStrictState
-		}
-
-		if account.IsOpenAIOAuth() && responseID == "" {
-			lastTurnPayload = nil
-			lastTurnReplayInput = nil
-			lastTurnReplayInputExists = false
-			lastTurnReplayInputComplete = false
-			lastTurnStrictState = nil
-		}
-
+		previous.capture(account, responseID, currentPayload, currentTurnReplayInput, currentTurnReplayInputExists, currentTurnReplayInputComplete, result, turn, connID)
 		if responseID != "" && stateStore != nil {
 			ttl := s.openAIWSResponseStickyTTL()
 			logOpenAIWSBindResponseAccountWarn(groupID, account.ID, responseID, stateStore.BindResponseAccount(ctx, groupID, responseID, account.ID, ttl))
@@ -2643,7 +2601,7 @@ func (s *OpenAIGatewayService) ProxyResponsesWebSocketFromClient(
 		}
 		setOpenAICodexRoutingHint(baseAcquireReq.Headers, account, nextRoutingFields[0].String(), nextRoutingFields[1].String())
 		if nextPayload.previousResponseID != "" {
-			expectedPrev := strings.TrimSpace(lastTurnResponseID)
+			expectedPrev := strings.TrimSpace(previous.responseID)
 			chainedFromLast := expectedPrev != "" && nextPayload.previousResponseID == expectedPrev
 			nextPreviousResponseIDKind := ClassifyOpenAIPreviousResponseIDKind(nextPayload.previousResponseID)
 			logOpenAIWSModeInfo(
@@ -2708,4 +2666,45 @@ func (s *OpenAIGatewayService) ProxyResponsesWebSocketFromClient(
 		}
 		turn++
 	}
+}
+
+type openAIWSIngressHistory struct {
+	responseID          string
+	payload             []byte
+	strictState         *openAIWSIngressPreviousTurnStrictState
+	replayInput         []json.RawMessage
+	replayInputExists   bool
+	replayInputComplete bool
+}
+
+// Failed OAuth turns cannot be inferred as parents of subsequent tool outputs.
+func (previous *openAIWSIngressHistory) capture(account *Account, responseID string, currentPayload []byte, currentTurnReplayInput []json.RawMessage, currentTurnReplayInputExists, currentTurnReplayInputComplete bool, result *OpenAIForwardResult, turn int, connID string) {
+	if account.IsOpenAIOAuth() && responseID == "" {
+		*previous = openAIWSIngressHistory{}
+		return
+	}
+	previous.responseID = responseID
+	previous.payload = cloneOpenAIWSPayloadBytes(currentPayload)
+	previous.replayInput = cloneOpenAIWSRawMessages(currentTurnReplayInput)
+	previous.replayInputExists = currentTurnReplayInputExists
+	// W openai_ws_forwarder_ingress.go:1911。
+	previous.replayInputComplete = currentTurnReplayInputComplete && result.wsReplayOutputsComplete
+	if result.wsReplayInputExists {
+		previous.replayInput = append(previous.replayInput, cloneOpenAIWSRawMessages(result.wsReplayInput)...)
+		previous.replayInputExists = true
+	}
+	nextStrictState, strictStateErr := buildOpenAIWSIngressPreviousTurnStrictState(currentPayload)
+	if strictStateErr != nil {
+		previous.strictState = nil
+		logOpenAIWSModeInfo(
+			"ingress_ws_prev_response_strict_state_skip account_id=%d turn=%d conn_id=%s reason=build_error cause=%s",
+			account.ID,
+			turn,
+			truncateOpenAIWSLogValue(connID, openAIWSIDValueMaxLen),
+			truncateOpenAIWSLogValue(strictStateErr.Error(), openAIWSLogValueMaxLen),
+		)
+	} else {
+		previous.strictState = nextStrictState
+	}
+
 }

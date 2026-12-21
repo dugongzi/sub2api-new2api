@@ -443,6 +443,10 @@ func (p *tokenRefreshProviderState) recordResult(err error) {
 		p.consecutiveFailures = 0
 		return
 	}
+	if IsOpenAIRefreshWorkspaceIPDenied(err) {
+		// A workspace policy does not describe shared issuer health.
+		return
+	}
 	if errors.Is(err, errRefreshSkipped) || errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 		var attemptTimeoutErr *refreshAttemptTimeoutError
 		if !errors.As(err, &attemptTimeoutErr) {
@@ -1081,6 +1085,16 @@ func (s *TokenRefreshService) refreshWithRetryWithRateGate(
 		// 如果还有重试机会，等待后重试
 		if attempt < maxRetries {
 			backoff := s.retryBackoff(account.ID, attempt)
+			if account.IsOpenAIOAuth() {
+				hint := OpenAIAuthRetryAfter(err)
+				if hint > maxTokenRefreshRetryBackoff {
+					// Avoid holding a refresh worker or retrying before a long upstream pause ends.
+					return err
+				}
+				if hint > backoff {
+					backoff = hint
+				}
+			}
 			if backoff > 0 {
 				timer := time.NewTimer(backoff)
 				select {

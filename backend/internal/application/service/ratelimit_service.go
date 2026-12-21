@@ -399,6 +399,9 @@ const (
 // CheckErrorPolicy 检查自定义错误码和临时不可调度规则。
 // 自定义错误码开启时覆盖后续所有逻辑（包括临时不可调度）。
 func (s *RateLimitService) CheckErrorPolicy(ctx context.Context, account *Account, statusCode int, responseBody []byte, requestedModel ...string) ErrorPolicyResult {
+	if IsOpenAIWorkspaceIPDenied(account, statusCode, responseBody) {
+		return ErrorPolicySkipped
+	}
 	ctx = withTempUnschedulableModel(ctx, requestedModel)
 	if statusCode == http.StatusTooManyRequests && account.BypassesLocalOpenAI429SchedulingBlocks() {
 		return ErrorPolicySkipped
@@ -429,6 +432,9 @@ func (s *RateLimitService) CheckErrorPolicy(ctx context.Context, account *Accoun
 // 返回是否应该停止该账号的调度
 func (s *RateLimitService) HandleUpstreamError(ctx context.Context, account *Account, statusCode int, headers http.Header, responseBody []byte, requestedModel ...string) (shouldDisable bool) {
 	ctx = withTempUnschedulableModel(ctx, requestedModel)
+	if IsOpenAIWorkspaceIPDenied(account, statusCode, responseBody) {
+		return false
+	}
 	s.maybeHandleOpenAITeamLinkedError(ctx, account, statusCode, responseBody)
 	if s.tryAutoDeleteOAuthAccountOnAuthError(ctx, account, statusCode, responseBody) {
 		return true

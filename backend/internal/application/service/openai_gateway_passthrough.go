@@ -2754,8 +2754,20 @@ func (s *OpenAIGatewayService) handleStreamingResponsePassthrough(
 			firstUpstreamDataEvent := !seenUpstreamDataEvent
 			seenUpstreamDataEvent = true
 			dataBytes := []byte(data)
+			policyEventType := effectiveOpenAISSEEventType(dataBytes, upstreamEventType)
+			workspaceDenied := (policyEventType == "error" || policyEventType == "response.failed") && isOpenAIWorkspaceIPEvent(account, dataBytes)
+			if workspaceDenied {
+				if !openAIStreamClientOutputStarted(c, clientOutputStarted) {
+					denied := newOpenAIWorkspaceIPFailure(resp.Header)
+					return resultWithUsage(), denied
+				}
+				s.parseSSEUsageBytesWithType(dataBytes, policyEventType, usage)
+				dataBytes = openAIWorkspaceIPClientEvent(dataBytes)
+				data = string(dataBytes)
+				line = "data: " + data
+			}
 			normalizedData, normalizedPolicyEvent := normalizeOpenAIResponsesErrorEvent(dataBytes)
-			if !normalizedPolicyEvent && account != nil && account.IsOpenAI() && effectiveOpenAISSEEventType(dataBytes, upstreamEventType) == "error" &&
+			if !workspaceDenied && !normalizedPolicyEvent && account != nil && account.IsOpenAI() && effectiveOpenAISSEEventType(dataBytes, upstreamEventType) == "error" &&
 				!openAIStreamFailureIsExplicitlyRetryable(dataBytes, extractOpenAISSEErrorMessage(dataBytes)) {
 				if failure, ok := openAIFailedResponseFromError(dataBytes); ok {
 					s.parseSSEUsageBytesWithType(dataBytes, "error", usage)
@@ -2826,7 +2838,13 @@ func (s *OpenAIGatewayService) handleStreamingResponsePassthrough(
 				failureEnvelopeMessage = extractOpenAISSEErrorMessage(dataBytes)
 				isFailureEnvelope = openAIStreamFailureIsExplicitlyRetryable(dataBytes, failureEnvelopeMessage)
 			}
-			if isFailureEnvelope {
+			if workspaceDenied {
+				sawResponseFailedEvent = eventType == "response.failed"
+				failedMessage = OpenAIWorkspaceIPDeniedMessage
+				forceFlushFailedEvent = true
+				sawFailedEvent = true
+				sawTerminalEvent = true
+			} else if isFailureEnvelope {
 				sawResponseFailedEvent = eventType == "response.failed"
 				failedMessage = failureEnvelopeMessage
 				if failedMessage == "" {

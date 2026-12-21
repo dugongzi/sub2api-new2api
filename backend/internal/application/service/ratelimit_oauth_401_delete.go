@@ -51,6 +51,9 @@ func (s *RateLimitService) tryAutoDeleteOAuthAccountOnAuthError(ctx context.Cont
 	if s == nil || account == nil || account.Type != AccountTypeOAuth || account.IsCredentialShadow() {
 		return false
 	}
+	if IsOpenAIWorkspaceIPDenied(account, statusCode, responseBody) {
+		return false
+	}
 	if statusCode != http.StatusUnauthorized &&
 		(!isOpenAIOAuthAccount(account) || !isOpenAIWorkspaceDeactivatedError(statusCode, responseBody)) {
 		return false

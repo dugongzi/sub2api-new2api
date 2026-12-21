@@ -1,6 +1,7 @@
 package service
 
 import (
+	"encoding/json"
 	"fmt"
 	"testing"
 	"time"
@@ -82,4 +83,14 @@ func TestOpenAIOAuthWSContinuationRejectsFailedAndDisconnectedTurns(t *testing.T
 	result.ClientDisconnect = false
 	result.UpstreamTerminalEvent = "response.failed"
 	require.Empty(t, openAIWSContinuationID(account, result))
+}
+
+func TestOpenAIOAuthWSFailedTurnClearsInferredParent(t *testing.T) {
+	previous := openAIWSIngressHistory{responseID: "resp_previous", payload: []byte(`{"model":"old"}`), strictState: &openAIWSIngressPreviousTurnStrictState{}, replayInput: []json.RawMessage{json.RawMessage(`"old"`)}, replayInputExists: true, replayInputComplete: true}
+	account := workspaceRoutingTestAccount()
+	result := &OpenAIForwardResult{RequestID: "resp_failed", OpenAIWSMode: true, UpstreamTerminalEvent: "response.failed"}
+	responseID := openAIWSContinuationID(account, result)
+	require.Empty(t, responseID)
+	previous.capture(account, responseID, []byte(`{"model":"new"}`), nil, true, true, result, 2, "conn")
+	require.Zero(t, previous)
 }

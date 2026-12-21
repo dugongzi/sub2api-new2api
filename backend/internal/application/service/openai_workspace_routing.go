@@ -246,6 +246,9 @@ func (s *OpenAIGatewayService) discoverOpenAIWorkspaceRouting(
 	if len(body) > openAIWorkspaceRoutingBodyLimit {
 		return openAIWorkspaceRouting{}, fmt.Errorf("%w: discovery response is too large", errOpenAIWorkspaceRoutingUnavailable)
 	}
+	if denied := openAIWorkspaceIPFailure(credentialAccount, resp.StatusCode, resp.Header, body); denied != nil {
+		return openAIWorkspaceRouting{}, denied
+	}
 	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
 		return openAIWorkspaceRouting{}, fmt.Errorf("%w: %w (HTTP %d)", errOpenAIWorkspaceRoutingUnavailable, errOpenAIWorkspaceRoutingDiscoveryDenied, resp.StatusCode)
 	}
@@ -421,6 +424,10 @@ func withOpenAIWorkspaceRoutingRedirectPolicy(ctx context.Context, routing *open
 }
 
 func newOpenAIWorkspaceRoutingFailoverError(err error) error {
+	var denied *UpstreamFailoverError
+	if errors.As(err, &denied) && denied.Reason == OpenAIWorkspaceIPDeniedReason {
+		return denied
+	}
 	if IsOpenAIDispatchStopped(err) || isOpenAIOAuthPrincipalChangedError(err) {
 		return err
 	}

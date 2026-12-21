@@ -284,6 +284,9 @@ func (s *OpenAIGatewayService) forwardOpenAIWSV2(
 		}(),
 	})
 	if err != nil {
+		if denied := openAIWSDialWorkspaceIPFailure(account, err); denied != nil {
+			return nil, denied
+		}
 		if forcePreferredConn {
 			if ctx != nil && ctx.Err() != nil {
 				return nil, ctx.Err()
@@ -780,6 +783,17 @@ func (s *OpenAIGatewayService) forwardOpenAIWSV2(
 		}
 		imageCounter.AddSSEData(message)
 		if eventType == "error" || eventType == "response.failed" {
+			if denied := openAIEventWorkspaceIPFailure(account, message, lease.HandshakeHeaders()); denied != nil {
+				lease.MarkBroken()
+				if !wroteDownstream && !clientDisconnected {
+					return nil, denied
+				}
+				if reqStream && !clientDisconnected {
+					emitStreamMessage(openAIWorkspaceIPClientEvent(message), true)
+				}
+				upstreamTerminalEvent = eventType
+				break
+			}
 			markOpenAICyberPolicyEvent(c, message, http.StatusOK, usage)
 		}
 		if clientDisconnected {

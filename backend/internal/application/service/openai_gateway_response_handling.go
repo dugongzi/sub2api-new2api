@@ -598,6 +598,19 @@ func (s *OpenAIGatewayService) handleStreamingResponseWithReasoning(ctx context.
 			firstUpstreamDataEvent := !seenUpstreamDataEvent
 			seenUpstreamDataEvent = true
 			dataBytes := []byte(data)
+			policyEventType := strings.TrimSpace(gjson.GetBytes(dataBytes, "type").String())
+			workspaceDenied := (policyEventType == "error" || policyEventType == "response.failed") && isOpenAIWorkspaceIPEvent(account, dataBytes)
+			if workspaceDenied {
+				if !openAIStreamClientOutputStarted(c, clientOutputStarted) {
+					denied := newOpenAIWorkspaceIPFailure(resp.Header)
+					streamEarlyErr = denied
+					return
+				}
+				s.parseSSEUsageBytesWithType(dataBytes, policyEventType, usage)
+				dataBytes = openAIWorkspaceIPClientEvent(dataBytes)
+				data = string(dataBytes)
+				line = "data: " + data
+			}
 			normalizedData, normalizedPolicyEvent := normalizeOpenAIResponsesErrorEvent(dataBytes)
 			if normalizedPolicyEvent {
 				dataBytes = normalizedData
@@ -633,7 +646,13 @@ func (s *OpenAIGatewayService) handleStreamingResponseWithReasoning(ctx context.
 				responseID = extractOpenAIResponseIDFromJSONBytes(dataBytes)
 			}
 			forceFlushFailedEvent := false
-			if isFailureEnvelope {
+			if workspaceDenied {
+				sawResponseFailedEvent = eventType == "response.failed"
+				failedMessage = OpenAIWorkspaceIPDeniedMessage
+				forceFlushFailedEvent = true
+				sawFailedEvent = true
+				sawTerminalEvent = true
+			} else if isFailureEnvelope {
 				sawResponseFailedEvent = eventType == "response.failed"
 				failedMessage = failureEnvelopeMessage
 				if failedMessage == "" {

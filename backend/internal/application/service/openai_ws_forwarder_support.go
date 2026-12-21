@@ -232,6 +232,12 @@ func (s *OpenAIGatewayService) performOpenAIWSGeneratePrewarm(
 			}
 			eventType = "error"
 		}
+		if eventType == "error" || eventType == "response.failed" {
+			if denied := openAIEventWorkspaceIPFailure(account, message, lease.HandshakeHeaders()); denied != nil {
+				lease.MarkBroken()
+				return denied
+			}
+		}
 		prewarmEventCount++
 		if !account.IsOpenAIOAuth() && prewarmResponseID == "" && eventResponseID != "" {
 			prewarmResponseID = eventResponseID

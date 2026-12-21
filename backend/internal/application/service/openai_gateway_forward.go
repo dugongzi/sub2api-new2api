@@ -997,6 +997,10 @@ func (s *OpenAIGatewayService) Forward(ctx context.Context, c *gin.Context, acco
 			if wsErr == nil || (wsResult != nil && wsResult.ClientDisconnect) {
 				break
 			}
+			var denied *UpstreamFailoverError
+			if errors.As(wsErr, &denied) && denied.Reason == OpenAIWorkspaceIPDeniedReason {
+				return nil, denied
+			}
 			var wsAuthRecovered *openAIWSAuthRecoveredError
 			if errors.As(wsErr, &wsAuthRecovered) {
 				wsAuthRecoveryTried = true
