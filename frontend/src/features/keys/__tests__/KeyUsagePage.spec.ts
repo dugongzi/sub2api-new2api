@@ -233,6 +233,23 @@ describe('KeyUsageView daily detail', () => {
     expect(showError).not.toHaveBeenCalled()
   })
 
+  it('does not render any hardcoded github.com links in footer', () => {
+    const wrapper = mount(KeyUsageView, {
+      global: {
+        stubs: {
+          RouterLink: { template: '<a><slot /></a>' },
+          LocaleSwitcher: true,
+          Icon: true,
+        },
+      },
+    })
+
+    const anchors = wrapper.findAll('footer a')
+    expect(anchors.some((a) => (a.attributes('href') || '').includes('github.com'))).toBe(false)
+
+    wrapper.unmount()
+  })
+
   it('renders daily usage detail rows after a successful query', async () => {
     const wrapper = mount(KeyUsageView, {
       global: {
