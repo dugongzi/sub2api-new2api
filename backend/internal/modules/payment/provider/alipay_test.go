@@ -480,6 +480,36 @@ func TestAlipayRefundRecordsOutRequestNoAsRefundID(t *testing.T) {
 	}
 }
 
+func TestAlipayRefundRetryUsesStableMinorUnitID(t *testing.T) {
+	orig := alipayTradeRefund
+	t.Cleanup(func() { alipayTradeRefund = orig })
+	var ids []string
+	alipayTradeRefund = func(_ context.Context, _ *alipay.Client, req alipay.TradeRefund) (*alipay.TradeRefundRsp, error) {
+		ids = append(ids, req.OutRequestNo)
+		if len(ids) == 1 {
+			return nil, context.DeadlineExceeded
+		}
+		return &alipay.TradeRefundRsp{FundChange: alipayFundChangeYes}, nil
+	}
+	provider := &Alipay{client: &alipay.Client{}}
+	for i, amount := range []string{"12.50", "12.5", "12.51"} {
+		resp, err := provider.Refund(t.Context(), payment.RefundRequest{OrderID: "order7", Amount: amount})
+		if len(ids) != i+1 || resp == nil || resp.RefundID != ids[i] {
+			t.Fatalf("attempt %d: result=%+v ids=%v", i, resp, ids)
+		}
+		if i == 0 {
+			if err == nil || resp.Status != payment.ProviderStatusPending {
+				t.Fatalf("timeout must retain pending state: result=%+v err=%v", resp, err)
+			}
+		} else if err != nil || resp.Status != payment.ProviderStatusSuccess {
+			t.Fatalf("retry %d: result=%+v err=%v", i, resp, err)
+		}
+	}
+	if len(ids) != 3 || ids[0] != "order7-refund-1250" || ids[1] != ids[0] || ids[2] != "order7-refund-1251" {
+		t.Fatalf("unexpected refund request IDs: %v", ids)
+	}
+}
+
 func TestAlipayQueryRefundMapsStatus(t *testing.T) {
 	origQuery := alipayTradeFastPayRefundQuery
 	t.Cleanup(func() { alipayTradeFastPayRefundQuery = origQuery })
