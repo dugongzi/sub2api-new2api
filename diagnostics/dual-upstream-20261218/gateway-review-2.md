@@ -8,3 +8,7 @@
 - 203de719c3。c6efab3995 按原始输入项清理内部元数据，避免每个条目重写完整请求。focus-316.log 的 TestOAuthInputInternalMetadataLargeHistory、PreservesRawContent 和 UnchangedHistory 通过。BenchmarkOAuthInputInternalMetadataHistory 使用 -benchtime=1x -benchmem 跑 1、32、128 项，未作统计性性能承诺。
 - 1546c0c18e。dcb14a4328 在 gateway_upstream_response.go 对转发事件使用快速路径。TestSSEEventNeedsJSONParse、TestHandleStreamingResponse_FastPathForwardsDeltaBytesVerbatim、TestReverseToolNamesStringMatchesBytes 均通过。保留对其他协议路径的复核。
 - 71ef577054、a8481f0dec、ade20f4e47、64113ee7ba 仍需核对工具数组遍历、基准测试、零拷贝及跨链路复用范围。未凭单个协议通过关闭整组。
+
+## 补充验收
+
+71ef577054、a8481f0dec。c8f4725d96 移植请求 JSON 等价测试和基准，工具和消息改用遍历，按需生成诊断。focus-321.log 的 TestRequestJSONHelpersMatchLegacy、TestToolHelpersMatchLegacy、TestClaudeMimicDebugLineIsLazyAndMatchesEager、TestSyncBillingHeaderVersionMatchesLegacy、随机缓存控制等价测试均通过。

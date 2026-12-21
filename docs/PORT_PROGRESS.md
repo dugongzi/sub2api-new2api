@@ -1696,3 +1696,7 @@ a92386c3d2 的 make test-backend 退出 0，0 issues.。go test -tags=unit -p 1 
 ## 2026-12-21 调度、窗口计费与网关解析
 
 本地 main 到 d91f347a11，N 还有 128 条待复核。新增 22 条处置，见 [调度](../diagnostics/dual-upstream-20261218/scheduler-more-proof.md)、[工作区](../diagnostics/dual-upstream-20261218/workspace-more-proof.md)、[网关解析](../diagnostics/dual-upstream-20261218/gateway-review-2.md)、[费用与用量](../diagnostics/dual-upstream-20261218/billing-review-2.md)、[构建](../diagnostics/dual-upstream-20261218/ci-more-proof.md)。9c8649745b 的 make test-frontend、构建及 Vitest 全量 644 文件 4498 项通过。ca396d46cd 的 go test -tags=unit -p 1 ./... 退出 0，make test-backend 在 lint 检出两处类型断言未检查，8c78283175 已修复。d91f347a11 后端全量与隔离集成仍待收取。
+
+## 2026-12-22 协议与费用专项
+
+本地 main 到 e2c5661d9a。N 待复核 70 条。相对 ee22ee109e 新增 58 条处置，其中保留本地策略的条目仍单列。证据见 [成本](../diagnostics/dual-upstream-20261218/cost-check.md)、[协议](../diagnostics/dual-upstream-20261218/protocol-check.md)、[补充协议](../diagnostics/dual-upstream-20261218/protocol-check-2.md)、[配额](../diagnostics/dual-upstream-20261218/quota-check.md)、[图片与流式](../diagnostics/dual-upstream-20261218/image-check.md)、[页面](../diagnostics/dual-upstream-20261218/ui-check-3.md)、[档位](../diagnostics/dual-upstream-20261218/tier-check-3.md)。d91f347a11 的 make test-backend 返回 0 issues，隔离集成 routes 8.088s。2340bb8cff 前端全量 644 文件 4517 项通过。后续全量复验仍在执行。

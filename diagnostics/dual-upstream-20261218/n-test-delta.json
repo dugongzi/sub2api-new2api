@@ -133,10 +133,6 @@
   "backend/internal/application/gateway/dependencies_test.go": [
     "TestGatewayConstructorsPreserveTypedNilCollaborators"
   ],
-  "backend/internal/application/gateway/gateway_count_tokens_raw_headers_test.go": [
-    "TestCountTokensPassthroughSendsOneContentTypeAndVersion",
-    "TestBuildClaudeMimicDebugLineReadsRawCasedHeaders"
-  ],
   "backend/internal/application/gateway/gateway_group_isolation_test.go": [
     "TestMatchesSchedulingGroup"
   ],
@@ -221,10 +217,6 @@
   "backend/internal/application/gateway/openai_content_session_seed_test.go": [
     "TestDeriveOpenAIContentSessionSeed_ResponsesAPI_StopsAfterSeedIsComplete"
   ],
-  "backend/internal/application/gateway/openai_first_output_timeout_test.go": [
-    "TestOpenAIFirstOutputStageCreateFailurePreservesBoundedBuffer",
-    "TestOpenAINativeFirstOutputWithUnavailableTempDir"
-  ],
   "backend/internal/application/gateway/openai_gateway_gemini_chat_history_test.go": [
     "TestGeminiStudioChatHistoryKeepsSignedParallelBatches"
   ],
@@ -253,12 +245,6 @@
   "backend/internal/application/gateway/openai_images_balance_test.go": [
     "TestForwardOpenAIImagesAPIKeyInsufficientBalanceFailsOverWithImageCooldown"
   ],
-  "backend/internal/application/gateway/openai_passthrough_model_filter_test.go": [
-    "TestOpenAIPassthroughModelFilterEligibility",
-    "TestOpenAIPassthroughModelFilterMixedPoolSelection",
-    "TestOpenAIPassthroughModelFilterPreservesForwardBody",
-    "TestOpenAIPassthroughModelFilterGroupCatalog"
-  ],
   "backend/internal/application/gateway/openai_pinned_models_test.go": [
     "TestPinnedOpenAIModelsSources"
   ],
@@ -281,10 +267,6 @@
     "TestGPT63CodexSubscriptionBillingIsOptIn",
     "TestOpenAITierSettlementPriceAndAudit",
     "TestOpenAITierBillingUsesPostPolicyTier"
-  ],
-  "backend/internal/application/gateway/openai_stream_read_flush_test.go": [
-    "TestStreamRawChatCompletions_CoalescesFlushesWithinOneUpstreamRead",
-    "TestStreamRawChatCompletions_FlushesBeforeWaitingForUpstream"
   ],
   "backend/internal/application/gateway/openai_stream_rule_test.go": [
     "TestStreamRuleStatusAndScope",
@@ -544,9 +526,6 @@
     "TestCompositeClaimsPreferExplicitOwnershipAndNativeCatalogs",
     "TestCompositePoolSelectionContextNeverCrossesExplicitPin"
   ],
-  "backend/internal/domain/model_rate_limit_openai_alias_test.go": [
-    "TestOpenAICooldownMatchesForwardedModel"
-  ],
   "backend/internal/domain/openai_gpt63_test.go": [
     "TestGPT63KnownAliasesPreserveHealthcareConfiguration"
   ],
@@ -743,9 +722,6 @@
   ],
   "backend/internal/transport/http/handler/failover_cache_billing_bound_test.go": [
     "TestForceCacheBillingOnlyForAccountDifferentFromStickyOwner"
-  ],
-  "backend/internal/transport/http/handler/gateway_compat_effort_policy_test.go": [
-    "TestGatewayCompatibilityHandlersReasoningEffortPolicy"
   ],
   "backend/internal/transport/http/handler/gateway_helper_user_slot_wait_test.go": [
     "TestAcquireUserSlotForAPIKeyWithWait_ImmediateAcquireSkipsWaitQueue",
