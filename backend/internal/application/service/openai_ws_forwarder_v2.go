@@ -469,6 +469,7 @@ func (s *OpenAIGatewayService) forwardOpenAIWSV2(
 	var localFirstEventTTFTMs *int
 	streamOutputStarted := false
 	responseID := ""
+	completedID := ""
 	var nonStreamResponse *openAIWSNonStreamingResponse
 	if !reqStream {
 		nonStreamResponse = newOpenAIWSNonStreamingResponse(s.cfg)
@@ -687,7 +688,7 @@ func (s *OpenAIGatewayService) forwardOpenAIWSV2(
 			message = normalized
 		}
 
-		eventType, eventResponseID, _ := parseOpenAIWSEventEnvelope(message)
+		eventType, eventResponseID, response := parseOpenAIWSEventEnvelope(message)
 		if eventType == "" {
 			if !openAIResponsesCapacityFailure(message) {
 				continue
@@ -719,6 +720,12 @@ func (s *OpenAIGatewayService) forwardOpenAIWSV2(
 			tokenEventCount++
 		}
 		isTerminalEvent := isOpenAIWSTerminalEvent(eventType)
+		if isTerminalEvent && account.IsOpenAIOAuth() {
+			completedID = openAIWSCompletedParentID(eventType, response)
+			if completedID != "" {
+				responseID = completedID
+			}
+		}
 		if isTerminalEvent {
 			terminalEventCount++
 		}
@@ -1066,12 +1073,16 @@ func (s *OpenAIGatewayService) forwardOpenAIWSV2(
 		flushStreamWriter(true)
 	}
 
-	if !clientDisconnected && responseID != "" && stateStore != nil {
+	if !account.IsOpenAIOAuth() {
+		completedID = responseID
+	}
+	publish := !clientDisconnected && (!account.IsOpenAIOAuth() || (cleanExit && completedID != ""))
+	if publish && completedID != "" && stateStore != nil {
 		ttl := s.openAIWSResponseStickyTTL()
 		logOpenAIWSBindResponseAccountWarn(groupID, account.ID, responseID, stateStore.BindResponseAccount(ctx, groupID, responseID, account.ID, ttl))
 		stateStore.BindResponseConn(responseID, lease.ConnID(), ttl)
 	}
-	if !clientDisconnected && stateStore != nil && storeDisabled && sessionHash != "" {
+	if publish && stateStore != nil && storeDisabled && sessionHash != "" {
 		stateStore.BindSessionConn(groupID, sessionHash, lease.ConnID(), s.openAIWSSessionStickyTTL())
 	}
 	if localFirstEventTTFTMs != nil &&
@@ -1106,7 +1117,7 @@ func (s *OpenAIGatewayService) forwardOpenAIWSV2(
 
 	result := &OpenAIForwardResult{
 		RequestID:                     responseID,
-		ResponseID:                    responseID,
+		ResponseID:                    completedID,
 		Usage:                         *usage,
 		Model:                         originalModel,
 		UpstreamModel:                 mappedModel,
@@ -1128,7 +1139,7 @@ func (s *OpenAIGatewayService) forwardOpenAIWSV2(
 	if clientDisconnected && terminalEventCount == 0 {
 		return result, fmt.Errorf("openai ws stream incomplete after client disconnect: %w", context.Canceled)
 	}
-	if !clientDisconnected && result.SucceededForScheduling() {
+	if publish && result.SucceededForScheduling() {
 		s.completeCodexSimulationSuccess(ctx, c, account, responseID, lease.ConnID())
 	}
 	return result, nil

@@ -1068,9 +1068,9 @@ func (s *OpenAIGatewayService) ProxyResponsesWebSocketFromClient(
 				return errors.New("websocket http bridge turn result is nil")
 			}
 			if result.SucceededForScheduling() {
-				s.completeCodexSimulationSuccess(ctx, c, account, strings.TrimSpace(result.RequestID), "")
+				s.completeCodexSimulationSuccess(ctx, c, account, openAIWSContinuationID(account, result), "")
 			}
-			historyLost = !cacheTurn || collector.overflow
+			historyLost = !cacheTurn || collector.overflow || (account.IsOpenAIOAuth() && openAIWSContinuationID(account, result) == "")
 			if historyLost {
 				bridgeReplayInput, bridgeAccountFailoverInput = nil, nil
 				bridgeReplayInputExists, bridgeAccountFailoverInputExists = false, false
@@ -1110,7 +1110,7 @@ func (s *OpenAIGatewayService) ProxyResponsesWebSocketFromClient(
 			if contextWindowBoundary.WindowID != "" {
 				lastBridgeWindowID = contextWindowBoundary.WindowID
 			}
-			responseID := strings.TrimSpace(result.RequestID)
+			responseID := openAIWSContinuationID(account, result)
 			bridgeLastResponseID = ""
 			if result.UpstreamTerminalEvent == "response.completed" || result.UpstreamTerminalEvent == "response.done" {
 				bridgeLastResponseID = responseID
@@ -1857,6 +1857,8 @@ func (s *OpenAIGatewayService) ProxyResponsesWebSocketFromClient(
 				imageCount := imageCounter.Count()
 				result := &OpenAIForwardResult{
 					RequestID:                     responseID,
+					ClientDisconnect:              clientDisconnected,
+					ResponseID:                    openAIWSCompletedParentID(terminalEvent, gjson.GetBytes(upstreamMessage, "response")),
 					Usage:                         usage,
 					Model:                         originalModel,
 					UpstreamModel:                 mappedModel,
@@ -2541,7 +2543,7 @@ func (s *OpenAIGatewayService) ProxyResponsesWebSocketFromClient(
 		if result == nil {
 			return errors.New("websocket turn result is nil")
 		}
-		responseID := strings.TrimSpace(result.RequestID)
+		responseID := openAIWSContinuationID(account, result)
 		if result.SucceededForScheduling() {
 			s.completeCodexSimulationSuccess(ctx, c, account, responseID, connID)
 		}
@@ -2569,12 +2571,20 @@ func (s *OpenAIGatewayService) ProxyResponsesWebSocketFromClient(
 			lastTurnStrictState = nextStrictState
 		}
 
+		if account.IsOpenAIOAuth() && responseID == "" {
+			lastTurnPayload = nil
+			lastTurnReplayInput = nil
+			lastTurnReplayInputExists = false
+			lastTurnReplayInputComplete = false
+			lastTurnStrictState = nil
+		}
+
 		if responseID != "" && stateStore != nil {
 			ttl := s.openAIWSResponseStickyTTL()
 			logOpenAIWSBindResponseAccountWarn(groupID, account.ID, responseID, stateStore.BindResponseAccount(ctx, groupID, responseID, account.ID, ttl))
 			stateStore.BindResponseConn(responseID, connID, ttl)
 		}
-		if stateStore != nil && storeDisabled && sessionHash != "" {
+		if stateStore != nil && storeDisabled && sessionHash != "" && (!account.IsOpenAIOAuth() || responseID != "") {
 			stateStore.BindSessionConn(groupID, sessionHash, connID, s.openAIWSSessionStickyTTL())
 		}
 		if connID != "" {

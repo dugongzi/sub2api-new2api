@@ -225,7 +225,7 @@ func (s *OpenAIGatewayService) performOpenAIWSGeneratePrewarm(
 			return wrapOpenAIWSFallback("prewarm_"+classifyOpenAIWSReadFallbackReason(readErr), readErr)
 		}
 
-		eventType, eventResponseID, _ := parseOpenAIWSEventEnvelope(message)
+		eventType, eventResponseID, response := parseOpenAIWSEventEnvelope(message)
 		if eventType == "" {
 			if !openAIResponsesCapacityFailure(message) {
 				continue
@@ -233,7 +233,7 @@ func (s *OpenAIGatewayService) performOpenAIWSGeneratePrewarm(
 			eventType = "error"
 		}
 		prewarmEventCount++
-		if prewarmResponseID == "" && eventResponseID != "" {
+		if !account.IsOpenAIOAuth() && prewarmResponseID == "" && eventResponseID != "" {
 			prewarmResponseID = eventResponseID
 		}
 		if prewarmEventCount <= openAIWSPrewarmEventLogHead || eventType == "error" || isOpenAIWSTerminalEvent(eventType) {
@@ -310,6 +310,13 @@ func (s *OpenAIGatewayService) performOpenAIWSGeneratePrewarm(
 					return failoverErr
 				}
 			}
+			if account.IsOpenAIOAuth() {
+				prewarmResponseID = openAIWSCompletedParentID(eventType, response)
+				if prewarmResponseID == "" || !gjson.ValidBytes(message) {
+					lease.MarkBroken()
+					return wrapOpenAIWSFallback("prewarm_invalid_completion", errors.New("OpenAI websocket prewarm did not return a completed response id"))
+				}
+			}
 			prewarmTerminalCount++
 			break
 		}
@@ -332,7 +339,7 @@ func (s *OpenAIGatewayService) performOpenAIWSGeneratePrewarm(
 	}
 
 	lease.MarkPrewarmed()
-	if prewarmResponseID != "" && stateStore != nil {
+	if !account.IsOpenAIOAuth() && prewarmResponseID != "" && stateStore != nil {
 		ttl := s.openAIWSResponseStickyTTL()
 		logOpenAIWSBindResponseAccountWarn(groupID, account.ID, prewarmResponseID, stateStore.BindResponseAccount(ctx, groupID, prewarmResponseID, account.ID, ttl))
 		stateStore.BindResponseConn(prewarmResponseID, lease.ConnID(), ttl)
@@ -1036,4 +1043,34 @@ func (s *OpenAIGatewayService) HasPreviousResponseBinding(ctx context.Context, g
 	}
 	accountID, err := store.GetResponseAccount(ctx, derefGroupID(groupID), responseID)
 	return err == nil && accountID > 0
+}
+
+// Only successful terminal responses can become OAuth continuation parents.
+// Earlier IDs remain available for diagnostics and usage accounting.
+func openAIWSCompletedParentID(eventType string, response gjson.Result) string {
+	if eventType != "response.completed" && eventType != "response.done" {
+		return ""
+	}
+	if status := response.Get("status"); status.Exists() && status.String() != "completed" &&
+		(eventType != "response.done" || status.String() != "done") {
+		return ""
+	}
+	if response.Get("error").Type != gjson.Null {
+		return ""
+	}
+	id := response.Get("id")
+	if id.Type != gjson.String {
+		return ""
+	}
+	return strings.Clone(strings.TrimSpace(id.Str))
+}
+
+func openAIWSContinuationID(account *Account, result *OpenAIForwardResult) string {
+	if account.IsOpenAIOAuth() {
+		if result.ClientDisconnect || !result.SucceededForScheduling() {
+			return ""
+		}
+		return result.ResponseID
+	}
+	return strings.TrimSpace(result.RequestID)
 }
