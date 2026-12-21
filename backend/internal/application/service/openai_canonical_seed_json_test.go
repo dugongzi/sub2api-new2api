@@ -39,8 +39,10 @@ func TestWriteCanonicalSeedJSONMatchesNormalizeCompatSeedJSON(t *testing.T) {
 			var buf bytes.Buffer
 			ok := writeCanonicalSeedJSON(&buf, tc.raw)
 			require.Equal(t, tc.wantOK, ok)
+			raw := json.RawMessage(tc.raw)
+			want := normalizeCompatSeedJSONDecoded(raw)
+			require.Equal(t, want, normalizeCompatSeedJSON(raw))
 			if ok {
-				want := normalizeCompatSeedJSON(json.RawMessage(tc.raw))
 				require.Equal(t, want, buf.String())
 			}
 		})
@@ -95,6 +97,8 @@ func TestWriteCanonicalSeedJSONDeepObjectExceedsScanBudget(t *testing.T) {
 
 	var out bytes.Buffer
 	require.False(t, writeCanonicalSeedJSON(&out, b.String()))
+	raw := json.RawMessage(b.String())
+	require.Equal(t, normalizeCompatSeedJSONDecoded(raw), normalizeCompatSeedJSON(raw))
 
 	// 深层嵌套对象包裹大段空白同样触发预算上限。
 	var ws strings.Builder
