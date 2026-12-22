@@ -12,7 +12,7 @@ import (
 // CodexManifestMappingEnabled limits projection to stored administrator mappings.
 // Default OAuth aliases and explicit passthrough retain the existing manifest policy.
 func CodexManifestMappingEnabled(account *Account) bool {
-	if account == nil || account.IsOpenAIPassthroughEnabled() {
+	if account == nil || (account.IsOpenAIPassthroughEnabled() && !account.IsOpenAIPassthroughModelFilterEnabled()) {
 		return false
 	}
 	switch mapping := account.Credentials["model_mapping"].(type) {
@@ -86,6 +86,9 @@ func projectCodexAccountModelsBody(body []byte, account *Account, group *Group) 
 			continue
 		}
 		target, matched := account.ResolveMappedModel(id)
+		if account.IsOpenAIPassthroughEnabled() {
+			target, matched = id, account.IsModelSupported(id)
+		}
 		raw, available := byID[strings.TrimSpace(target)]
 		if !matched || !available {
 			continue
@@ -135,7 +138,7 @@ func ProjectCodexModelsManifestForAccount(manifest *OpenAIModelsResponse, accoun
 	enriched := source
 	var err error
 	// Passthrough keeps the existing manifest metadata and bytes. Its new
-	// projection gate exists solely to remove retired ChatGPT targets.
+	// projection only removes retired targets or filters source names.
 	if !account.IsOpenAIPassthroughEnabled() {
 		enriched, err = enrichCodexModelsManifest(source, account)
 		if err != nil {

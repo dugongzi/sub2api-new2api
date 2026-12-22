@@ -509,9 +509,8 @@ func (s *OpenAIQuotaService) resetCredit(ctx context.Context, accountID int64, c
 			return nil, ErrSparkShadowResetNotSupported
 		}
 	}
-	// C 级传输模拟只覆盖不带 credit_id 的旧消费；目标化消费必须走真实直连路径。
-	if !targeted && s != nil && cLevelTransportSimulationEnabled(s.settingService) && s.httpUpstream != nil {
-		return s.resetCreditWithAccountTransport(ctx, accountID)
+	if s != nil && cLevelTransportSimulationEnabled(s.settingService) && s.httpUpstream != nil {
+		return s.resetCreditWithAccountTransport(ctx, accountID, creditID, redeemRequestID)
 	}
 
 	var route platformegress.Route

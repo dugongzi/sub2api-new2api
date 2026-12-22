@@ -170,3 +170,32 @@ func cloneOpenAIAutoResetExtra(source map[string]any) map[string]any {
 	}
 	return cloned
 }
+
+// Account edits can submit only one window. Validate the effective configuration
+// and keep the untouched window and thresholds when saving that patch.
+func normalizeOpenAIAutoResetCreditUpdate(account *Account, accountType string, extra map[string]any) (map[string]any, error) {
+	if accountType == AccountTypeOAuth && isOpenAIAutoResetCreditAccount(account) && extra != nil {
+		extra = cloneOpenAIAutoResetExtra(extra)
+		for _, key := range []string{
+			OpenAIAutoResetCreditEnabledExtraKey,
+			OpenAIAutoResetCredit5hDisabledExtraKey, OpenAIAutoResetCredit7dDisabledExtraKey,
+			OpenAIAutoResetCredit5hThresholdExtraKey, OpenAIAutoResetCredit7dThresholdExtraKey,
+		} {
+			if _, present := extra[key]; present {
+				continue
+			}
+			if _, exists := account.Extra[key]; !exists {
+				continue
+			}
+			switch key {
+			case OpenAIAutoResetCredit5hThresholdExtraKey, OpenAIAutoResetCredit7dThresholdExtraKey:
+				if value, ok := resolveAccountExtraNumber(account.Extra, key); ok && isValidOpenAIAutoResetThreshold(value) {
+					extra[key] = value
+				}
+			default:
+				extra[key] = resolveAccountExtraBool(account.Extra, key)
+			}
+		}
+	}
+	return normalizeOpenAIAutoResetCreditExtra(account.Platform, accountType, account.IsShadow(), extra)
+}

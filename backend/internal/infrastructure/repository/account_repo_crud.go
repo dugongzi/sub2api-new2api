@@ -583,7 +583,8 @@ func lockAndMergeAccountProbeExtra(
 			extra -> 'upstream_model_metadata',
 			extra -> 'openai_location_persistent_offset',
 			extra -> 'openai_lenovo_attribution',
-extra -> 'upstream_billing_group_sync_enabled'
+			extra -> 'upstream_billing_group_sync_enabled',
+			extra -> 'codex_auto_reset_credit_state'
 		FROM accounts
 		WHERE id = $1 AND deleted_at IS NULL
 		FOR NO KEY UPDATE
@@ -617,6 +618,7 @@ extra -> 'upstream_billing_group_sync_enabled'
 		currentLocationOffset          []byte
 		currentLenovoAttribution       []byte
 		currentGroupSyncEnabled        []byte
+		currentAutoResetState          []byte
 	)
 	if err := rows.Scan(
 		&identityUnchanged,
@@ -635,6 +637,7 @@ extra -> 'upstream_billing_group_sync_enabled'
 		&currentLocationOffset,
 		&currentLenovoAttribution,
 		&currentGroupSyncEnabled,
+		&currentAutoResetState,
 	); err != nil {
 		return nil, err
 	}
@@ -643,6 +646,15 @@ extra -> 'upstream_billing_group_sync_enabled'
 	}
 
 	extra := copyJSONMap(normalizeJSONMap(account.Extra))
+	// Reset workers can update redemption state after the admin form was read.
+	delete(extra, service.OpenAIAutoResetCreditStateExtraKey)
+	if account.Platform == service.PlatformOpenAI && account.Type == service.AccountTypeOAuth && !account.IsShadow() {
+		if value, ok, err := decodeAccountExtraJSON(currentAutoResetState); err != nil {
+			return nil, err
+		} else if ok {
+			extra[service.OpenAIAutoResetCreditStateExtraKey] = value
+		}
+	}
 	// A stale admin form or background update must not reset a location that
 	// another request has already fixed for this account.
 	delete(extra, service.OpenAILocationPersistentOffsetExtraKey)

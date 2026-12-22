@@ -197,7 +197,7 @@ func (s *OpenAIQuotaService) queryResetCreditDetailsWithAccountTransport(
 	return &details
 }
 
-func (s *OpenAIQuotaService) resetCreditWithAccountTransport(ctx context.Context, accountID int64) (*OpenAIQuotaResetResult, error) {
+func (s *OpenAIQuotaService) resetCreditWithAccountTransport(ctx context.Context, accountID int64, creditID, redeemRequestID string) (*OpenAIQuotaResetResult, error) {
 	var route platformegress.Route
 	accessToken, chatGPTAccountID, _, fedRAMP, err := s.prepareUpstreamCall(ctx, accountID, &route)
 	if err != nil {
@@ -207,12 +207,12 @@ func (s *OpenAIQuotaService) resetCreditWithAccountTransport(ctx context.Context
 	if err != nil {
 		return nil, infraerrors.Newf(http.StatusBadGateway, "OPENAI_QUOTA_ACCOUNT_RESOLVE_FAILED", "failed to resolve quota account: %v", err)
 	}
-	redeemRequestID, err := generateRedeemRequestID()
-	if err != nil {
-		return nil, infraerrors.Newf(http.StatusInternalServerError, "OPENAI_QUOTA_REDEEM_ID_FAILED", "failed to generate redeem id: %v", err)
-	}
 	agentIdentity := s.isAgentIdentityAccount(ctx, accountID)
-	requestBody, _ := json.Marshal(map[string]string{"redeem_request_id": redeemRequestID})
+	fields := map[string]string{"redeem_request_id": redeemRequestID}
+	if creditID != "" {
+		fields["credit_id"] = creditID
+	}
+	requestBody, _ := json.Marshal(fields)
 	var payload OpenAIQuotaResetResult
 	for recovered := false; ; {
 		headers, expectedTaskID, headerErr := s.buildCodexQuotaHeaders(ctx, accountID, accessToken, chatGPTAccountID, fedRAMP)

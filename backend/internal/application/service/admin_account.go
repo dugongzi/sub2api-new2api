@@ -961,7 +961,7 @@ func (s *adminServiceImpl) UpdateAccount(ctx context.Context, id int64, input *U
 		if err != nil {
 			return nil, err
 		}
-		normalizedExtra, err = normalizeOpenAIAutoResetCreditExtra(account.Platform, effectiveType, account.IsShadow(), normalizedExtra)
+		normalizedExtra, err = normalizeOpenAIAutoResetCreditUpdate(account, effectiveType, normalizedExtra)
 		if err != nil {
 			return nil, err
 		}
