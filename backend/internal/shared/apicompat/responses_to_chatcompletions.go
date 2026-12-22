@@ -36,8 +36,7 @@ func ResponsesToChatCompletions(resp *ResponsesResponse, model string) *ChatComp
 		Model:   model,
 	}
 
-	var contentText string
-	var refusalText string
+	var contentText, refusalText strings.Builder
 	var reasoningText strings.Builder
 	var toolCalls []ChatToolCall
 	var annotations []ChatAnnotation
@@ -57,11 +56,11 @@ func ResponsesToChatCompletions(resp *ResponsesResponse, model string) *ChatComp
 						}
 					}
 					if part.Text != "" {
-						contentText += part.Text
-						textRuneOffset += len([]rune(part.Text))
+						_, _ = contentText.WriteString(part.Text)
+						textRuneOffset += utf8.RuneCountInString(part.Text)
 					}
 				case part.Type == "refusal" && part.Refusal != "":
-					refusalText += part.Refusal
+					_, _ = refusalText.WriteString(part.Refusal)
 				}
 			}
 		case "function_call":
@@ -85,15 +84,15 @@ func ResponsesToChatCompletions(resp *ResponsesResponse, model string) *ChatComp
 		}
 	}
 
-	msg := ChatMessage{Role: "assistant", Refusal: refusalText}
+	msg := ChatMessage{Role: "assistant", Refusal: refusalText.String()}
 	if len(toolCalls) > 0 {
 		msg.ToolCalls = toolCalls
 	}
 	if len(annotations) > 0 {
 		msg.Annotations = annotations
 	}
-	if contentText != "" {
-		raw, _ := jsonx.Marshal(contentText)
+	if contentText.Len() > 0 {
+		raw, _ := jsonx.Marshal(contentText.String())
 		msg.Content = raw
 	}
 	if reasoningText.Len() > 0 {

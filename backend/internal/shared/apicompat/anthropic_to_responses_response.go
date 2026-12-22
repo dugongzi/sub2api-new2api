@@ -4,11 +4,11 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
-	"fmt"
 	"strings"
 	"time"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/claude"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/jsonx"
 )
 
 // ---------------------------------------------------------------------------
@@ -462,11 +462,11 @@ func FinalizeAnthropicResponsesStream(state *AnthropicEventToResponsesState) []R
 
 // ResponsesEventToSSE formats a ResponsesStreamEvent as an SSE data line.
 func ResponsesEventToSSE(evt ResponsesStreamEvent) (string, error) {
-	data, err := json.Marshal(evt)
+	data, err := jsonx.Marshal(evt)
 	if err != nil {
 		return "", err
 	}
-	return fmt.Sprintf("event: %s\ndata: %s\n\n", evt.Type, data), nil
+	return "event: " + evt.Type + "\ndata: " + string(data) + "\n\n", nil
 }
 
 // --- internal handlers ---
