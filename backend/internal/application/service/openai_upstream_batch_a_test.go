@@ -40,7 +40,7 @@ func TestOpenAIPassthroughFinishesAtTerminalEventWithoutEOF(t *testing.T) {
 	svc := &OpenAIGatewayService{cfg: &config.Config{Gateway: config.GatewayConfig{MaxLineSize: defaultMaxLineSize}}}
 	reader, writer := io.Pipe()
 	body := &firstOutputCloseTrackingBody{ReadCloser: reader, closed: make(chan struct{})}
-	defer body.Close()
+	t.Cleanup(func() { require.NoError(t, body.Close()) })
 	go func() {
 		_, _ = io.WriteString(writer, "data: {\"type\":\"response.output_text.delta\",\"delta\":\"hi\"}\n\n")
 		_, _ = io.WriteString(writer, "data: {\"type\":\"response.completed\",\"response\":{\"id\":\"resp_1\",\"usage\":{\"input_tokens\":3,\"output_tokens\":2}}}\n\n")
