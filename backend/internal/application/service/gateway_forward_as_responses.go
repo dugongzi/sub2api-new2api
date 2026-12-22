@@ -1,7 +1,6 @@
 package service
 
 import (
-	"bufio"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -507,12 +506,12 @@ func (s *GatewayService) handleResponsesBufferedStreamingResponse(
 	observer := beginUpstreamResponseModelObservation(c)
 	requestID := resp.Header.Get("x-request-id")
 
-	scanner := bufio.NewScanner(resp.Body)
 	maxLineSize := defaultMaxLineSize
 	if s.cfg != nil && s.cfg.Gateway.MaxLineSize > 0 {
 		maxLineSize = s.cfg.Gateway.MaxLineSize
 	}
-	scanner.Buffer(make([]byte, 0, 64*1024), maxLineSize)
+	scanner, lease := newLeasedSSEScanner(resp.Body, maxLineSize)
+	defer lease.release()
 	// Ported from W backend/internal/service/gateway_forward_as_responses.go:460.
 	scanner.Split(newBoundedSSESplit(s.cfg, maxLineSize, nil))
 

@@ -9,7 +9,6 @@ package service
 // 发送/错误处理对齐 OpenAI 网关语义（模型映射、failover、transport error）。
 
 import (
-	"bufio"
 	"context"
 	"errors"
 	"fmt"
@@ -167,13 +166,8 @@ func (s *OpenAIGatewayService) handleResponsesBufferedFromNativeAnthropic(
 ) (*OpenAIForwardResult, error) {
 	requestID := resp.Header.Get("x-request-id")
 
-	scanner := bufio.NewScanner(resp.Body)
-	maxLineSize := defaultMaxLineSize
-	if s.cfg != nil && s.cfg.Gateway.MaxLineSize > 0 {
-		maxLineSize = s.cfg.Gateway.MaxLineSize
-	}
-	scanner.Buffer(make([]byte, 0, 64*1024), maxLineSize)
-	scanner.Split(newBoundedSSESplit(s.cfg, maxLineSize, nil))
+	scanner, lease := s.newPooledUpstreamSSEScanner(resp.Body)
+	defer lease.release()
 
 	var finalResp *apicompat.AnthropicResponse
 	var thinkingCollector apicompat.AnthropicSignedThinkingCollector
@@ -182,7 +176,7 @@ func (s *OpenAIGatewayService) handleResponsesBufferedFromNativeAnthropic(
 
 	// 读间隔上限：上游挂住 SSE 时中止组装（缓冲路径尚未提交响应头，可回 502）。
 	streamInterval := s.anthropicNativeStreamInterval()
-	pump := newAnthropicNativeLinePump(scanner, streamInterval, s.cfg)
+	pump := newAnthropicNativeLinePump(scanner, lease.take(), streamInterval, s.cfg)
 	// Ported from W backend/internal/service/openai_gateway_responses_anthropic_native.go:178.
 	streamStatus := &anthropicCompatStream{body: resp.Body}
 	defer pump.stop()
@@ -381,13 +375,8 @@ func (s *OpenAIGatewayService) handleResponsesStreamingFromNativeAnthropic(
 	firstChunk := true
 	clientDisconnected := false
 
-	scanner := bufio.NewScanner(resp.Body)
-	maxLineSize := defaultMaxLineSize
-	if s.cfg != nil && s.cfg.Gateway.MaxLineSize > 0 {
-		maxLineSize = s.cfg.Gateway.MaxLineSize
-	}
-	scanner.Buffer(make([]byte, 0, 64*1024), maxLineSize)
-	scanner.Split(newBoundedSSESplit(s.cfg, maxLineSize, nil))
+	scanner, lease := s.newPooledUpstreamSSEScanner(resp.Body)
+	defer lease.release()
 
 	resultWithUsage := func() *OpenAIForwardResult {
 		return &OpenAIForwardResult{
@@ -411,7 +400,7 @@ func (s *OpenAIGatewayService) handleResponsesStreamingFromNativeAnthropic(
 	// WithoutCancel 且 http.Client 无整体 Timeout，无此界限则 scanner.Scan()
 	// 永久阻塞（见 anthropic native pump 文件注释）。
 	streamInterval := s.anthropicNativeStreamInterval()
-	pump := newAnthropicNativeLinePump(scanner, streamInterval, s.cfg)
+	pump := newAnthropicNativeLinePump(scanner, lease.take(), streamInterval, s.cfg)
 	// Ported from W backend/internal/service/openai_gateway_responses_anthropic_native.go:386.
 	streamStatus := &anthropicCompatStream{body: resp.Body}
 	defer pump.stop()

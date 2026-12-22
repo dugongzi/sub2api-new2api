@@ -415,25 +415,23 @@ func (s *GatewayService) handleStreamingResponseAnthropicAPIKeyPassthrough(
 	sawTerminalEvent := false
 	clientModel := compositeClientModel(ctx, "")
 
-	scanner := bufio.NewScanner(resp.Body)
 	maxLineSize := defaultMaxLineSize
 	if s.cfg != nil && s.cfg.Gateway.MaxLineSize > 0 {
 		maxLineSize = s.cfg.Gateway.MaxLineSize
 	}
-	scanBuf := getSSEScannerBuf64K()
-	scanner.Buffer(scanBuf[:0], maxLineSize)
+	scanner, scanBuf := newPooledSSEScanner(resp.Body, maxLineSize)
 	// Ported from W backend/internal/service/gateway_anthropic_passthrough.go:425.
 	scanner.Split(newBoundedSSESplit(s.cfg, maxLineSize, nil))
 
 	queueBudget := newSSEQueueBudget(s.cfg)
-	pump := startSSELinePump(scanner, scanBuf, true, queueBudget)
-	defer pump.stop()
-	events := pump.events
-
 	streamInterval := time.Duration(0)
 	if s.cfg != nil && s.cfg.Gateway.StreamDataIntervalTimeout > 0 {
 		streamInterval = time.Duration(s.cfg.Gateway.StreamDataIntervalTimeout) * time.Second
 	}
+	pump := startSSELinePump(scanner, scanBuf, streamInterval > 0, queueBudget)
+	defer pump.stop()
+	events := pump.events
+
 	var intervalTicker *time.Ticker
 	if streamInterval > 0 {
 		intervalTicker = time.NewTicker(streamInterval)

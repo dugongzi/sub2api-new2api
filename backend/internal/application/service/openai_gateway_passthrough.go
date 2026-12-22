@@ -2599,13 +2599,11 @@ func (s *OpenAIGatewayService) handleStreamingResponsePassthrough(
 		}
 	}
 
-	scanner := bufio.NewScanner(resp.Body)
 	maxLineSize := defaultMaxLineSize
 	if s.cfg != nil && s.cfg.Gateway.MaxLineSize > 0 {
 		maxLineSize = s.cfg.Gateway.MaxLineSize
 	}
-	scanBuf := getSSEScannerBuf64K()
-	scanner.Buffer(scanBuf[:0], maxLineSize)
+	scanner, scanBuf := newPooledSSEScanner(resp.Body, maxLineSize)
 	// Ported from W backend/internal/service/openai_gateway_passthrough.go:2040.
 	scanner.Split(newBoundedSSESplit(s.cfg, maxLineSize, nil))
 	documentScanner := newOpenAISSEJSONDocumentScanner(scanner)
@@ -2614,30 +2612,17 @@ func (s *OpenAIGatewayService) handleStreamingResponsePassthrough(
 		dataValid bool
 		err       error
 	}
-	scanCtx, cancelScan := context.WithCancel(context.Background())
-	defer cancelScan()
-	events := make(chan passthroughScanEvent, openAIFirstOutputEventQueueSize(firstOutputTimeout > 0))
-	go func(scanBuf *sseScannerBuf64K) {
-		defer putSSEScannerBuf64K(scanBuf)
-		defer close(events)
-		for documentScanner.Scan() {
-			event := passthroughScanEvent{
-				line:      documentScanner.Text(),
-				dataValid: documentScanner.DataValid(),
-			}
-			select {
-			case events <- event:
-			case <-scanCtx.Done():
-				return
-			}
-		}
-		if err := documentScanner.Err(); err != nil {
-			select {
-			case events <- passthroughScanEvent{err: err}:
-			case <-scanCtx.Done():
-			}
-		}
-	}(scanBuf)
+	pump := startSSEStreamPump(sseStreamPumpConfig[*openAISSEJSONDocumentScanner, passthroughScanEvent]{
+		source:    documentScanner,
+		scanBuf:   scanBuf,
+		queueSize: openAIFirstOutputEventQueueSize(firstOutputTimeout > 0),
+		event: func(source *openAISSEJSONDocumentScanner) passthroughScanEvent {
+			return passthroughScanEvent{line: source.Text(), dataValid: source.DataValid()}
+		},
+		errEvent: func(err error) passthroughScanEvent { return passthroughScanEvent{err: err} },
+	})
+	defer pump.stop()
+	events := pump.events
 
 	needModelReplace := strings.TrimSpace(originalModel) != "" && strings.TrimSpace(mappedModel) != "" && strings.TrimSpace(originalModel) != strings.TrimSpace(mappedModel)
 	resultWithUsage := func() *openaiStreamingResultPassthrough {
@@ -2679,7 +2664,7 @@ func (s *OpenAIGatewayService) handleStreamingResponsePassthrough(
 			streamEnded = true
 		case <-firstOutputCh:
 			_ = resp.Body.Close()
-			cancelScan()
+			pump.stop()
 			return resultWithUsage(), s.newOpenAIFirstOutputTimeoutError(
 				ctx, c, account, opsUpstreamProxyID(account), opsUpstreamProxyName(account),
 				startTime, originalModel, reasoningEffort,

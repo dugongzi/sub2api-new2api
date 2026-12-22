@@ -28,58 +28,26 @@ import (
 // errAnthropicNativeStreamIdle 表示上游流读间隔超时（见上方文件注释）。
 var errAnthropicNativeStreamIdle = errors.New("stream data interval timeout")
 
-// anthropicNativeLineEvent 是行泵交付的单次读取结果：line 为一行 SSE 文本，
-// err 为 scanner 读错误（流自然结束时 next 返回 io.EOF，不经过本字段）。
-type anthropicNativeLineEvent struct {
-	line string
-	err  error
-}
-
 // anthropicNativeLinePump 以独立 goroutine 泵送 scanner 的行，并对逐行到达
 // 间隔施加 interval 上限（<=0 表示禁用，保持无界读的旧行为）。
 type anthropicNativeLinePump struct {
-	events      chan anthropicNativeLineEvent
-	done        chan struct{}
+	*sseStreamPump[sseLineEvent]
 	timer       *time.Timer
 	interval    time.Duration
 	queueBudget *sseQueueBudget
 }
 
 // newAnthropicNativeLinePump 启动泵 goroutine；调用方 defer pump.stop()。
-func newAnthropicNativeLinePump(scanner *bufio.Scanner, interval time.Duration, configs ...*config.Config) *anthropicNativeLinePump {
-	var cfg *config.Config
-	if len(configs) > 0 {
-		cfg = configs[0]
-	}
+func newAnthropicNativeLinePump(scanner *bufio.Scanner, buf *sseScannerBuf64K, interval time.Duration, cfg *config.Config) *anthropicNativeLinePump {
+	budget := newSSEQueueBudget(cfg)
 	p := &anthropicNativeLinePump{
-		events:      make(chan anthropicNativeLineEvent, 16),
-		done:        make(chan struct{}),
-		interval:    interval,
-		queueBudget: newSSEQueueBudget(cfg),
+		sseStreamPump: startSSELinePump(scanner, buf, false, budget),
+		interval:      interval,
+		queueBudget:   budget,
 	}
 	if interval > 0 {
 		p.timer = time.NewTimer(interval)
 	}
-	go func() {
-		defer close(p.events)
-		for scanner.Scan() {
-			if !p.queueBudget.acquire(len(scanner.Bytes()), p.done) {
-				return
-			}
-			select {
-			case p.events <- anthropicNativeLineEvent{line: scanner.Text()}:
-			case <-p.done:
-				p.queueBudget.release(len(scanner.Bytes()))
-				return
-			}
-		}
-		if err := scanner.Err(); err != nil {
-			select {
-			case p.events <- anthropicNativeLineEvent{err: err}:
-			case <-p.done:
-			}
-		}
-	}()
 	return p
 }
 
@@ -121,7 +89,7 @@ func (p *anthropicNativeLinePump) resetTimer() {
 // stop 终止泵 goroutine。注意：goroutine 若正阻塞在 scanner.Read 上，需由
 // 调用方关闭 resp.Body（间隔超时分支已做）才能真正退出。
 func (p *anthropicNativeLinePump) stop() {
-	close(p.done)
+	p.sseStreamPump.stop()
 	if p.timer != nil {
 		if !p.timer.Stop() {
 			select {

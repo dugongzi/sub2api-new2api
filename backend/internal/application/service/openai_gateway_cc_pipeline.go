@@ -31,19 +31,6 @@ import (
 // （GLM effort 归一化、fast policy、Grok 分支、ClientDisconnect 语义等）仍留在
 // 调用方，属于有意保留的行为差异，不在此强行统一。
 
-// newUpstreamSSEScanner 构造读取上游 SSE 流的行扫描器，按配置放大单行上限。
-func (s *OpenAIGatewayService) newUpstreamSSEScanner(r io.Reader) *bufio.Scanner {
-	scanner := bufio.NewScanner(r)
-	maxLineSize := defaultMaxLineSize
-	if s.cfg != nil && s.cfg.Gateway.MaxLineSize > 0 {
-		maxLineSize = s.cfg.Gateway.MaxLineSize
-	}
-	scanner.Buffer(make([]byte, 0, 64*1024), maxLineSize)
-	// Ported from W backend/internal/service/openai_gateway_cc_pipeline.go:58.
-	scanner.Split(newBoundedSSESplit(s.cfg, maxLineSize, nil))
-	return scanner
-}
-
 func (s *OpenAIGatewayService) newPooledUpstreamSSEScanner(r io.Reader) (*bufio.Scanner, *sseScannerLease) {
 	maxLineSize := defaultMaxLineSize
 	if s.cfg != nil && s.cfg.Gateway.MaxLineSize > 0 {
@@ -330,8 +317,9 @@ func (s *OpenAIGatewayService) scanCCStream(
 ) ccStreamScanState {
 	var st ccStreamScanState
 
-	scanner := s.newUpstreamSSEScanner(resp.Body)
-	nextLine, stop := s.chatStreamReader(resp.Body, scanner)
+	scanner, lease := s.newPooledUpstreamSSEScanner(resp.Body)
+	defer lease.release()
+	nextLine, stop := s.chatStreamReader(resp.Body, scanner, lease)
 	defer stop()
 	var readErr error
 	for {
@@ -458,7 +446,7 @@ func writeOpenAIResponsesFallbackError(c *gin.Context, statusCode int, errType, 
 
 // chatStreamReader keeps writes on the caller goroutine and interrupts a blocked
 // upstream read on an idle timeout. A zero interval preserves synchronous reads.
-func (s *OpenAIGatewayService) chatStreamReader(body io.ReadCloser, scanner *bufio.Scanner) (func() (string, error), func()) {
+func (s *OpenAIGatewayService) chatStreamReader(body io.ReadCloser, scanner *bufio.Scanner, lease *sseScannerLease) (func() (string, error), func()) {
 	interval := s.anthropicNativeStreamInterval()
 	if interval <= 0 {
 		return func() (string, error) {
@@ -471,7 +459,7 @@ func (s *OpenAIGatewayService) chatStreamReader(body io.ReadCloser, scanner *buf
 			return "", io.EOF
 		}, func() {}
 	}
-	pump := newAnthropicNativeLinePump(scanner, interval, s.cfg)
+	pump := newAnthropicNativeLinePump(scanner, lease.take(), interval, s.cfg)
 	return func() (string, error) {
 		line, err := pump.next()
 		if errors.Is(err, errAnthropicNativeStreamIdle) {

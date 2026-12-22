@@ -65,14 +65,14 @@ func (s *AntigravityGatewayService) collectClaudeStreamResponseWithLimitsAndObse
 	budget := newAntigravityStreamBudget(limits)
 
 	queueBudget := newSSEQueueBudget(s.antigravitySSEConfig())
-	pump := startSSELinePump(scanner, lease.take(), true, queueBudget)
-	defer pump.stop()
-	events := pump.events
-
 	streamInterval := time.Duration(0)
 	if s.settingService != nil && s.settingService.cfg != nil && s.settingService.cfg.Gateway.StreamDataIntervalTimeout > 0 {
 		streamInterval = time.Duration(s.settingService.cfg.Gateway.StreamDataIntervalTimeout) * time.Second
 	}
+	pump := startSSELinePump(scanner, lease.take(), streamInterval > 0, queueBudget)
+	defer pump.stop()
+	events := pump.events
+
 	var intervalTicker *time.Ticker
 	if streamInterval > 0 {
 		intervalTicker = time.NewTicker(streamInterval)

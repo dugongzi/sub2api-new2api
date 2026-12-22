@@ -390,7 +390,7 @@ func (s *OpenAIGatewayService) handleChatStreamingResponse(
 
 	// With keepalive: goroutine + channel + select
 	queueBudget := newSSEQueueBudget(s.cfg)
-	pump := startSSELinePump(scanner, scannerLease.take(), true, queueBudget)
+	pump := startSSELinePump(scanner, scannerLease.take(), streamInterval > 0, queueBudget)
 	defer pump.stop()
 	events := pump.events
 

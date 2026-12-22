@@ -32,6 +32,7 @@ var anthropicCompatDisconnectDrainInterval = 180 * time.Second
 // 限制；该配置未启用时，客户端断开后以 anthropicCompatDisconnectDrainInterval 限制。
 type anthropicCompatStream struct {
 	scanner          *bufio.Scanner
+	scannerLease     *sseScannerLease
 	watchdog         *anthropicCompatReadWatchdog
 	stopContextWatch func() bool
 	body             io.Closer
@@ -84,8 +85,8 @@ func newAnthropicCompatStream(cfg *config.Config, c *gin.Context, resp *http.Res
 			stream.stopContextWatch = context.AfterFunc(c.Request.Context(), func() { watchdog.enableInterval(drainInterval) })
 		}
 	}
-	scanner := bufio.NewScanner(anthropicCompatStreamReader{stream: stream, body: resp.Body})
-	scanner.Buffer(make([]byte, 0, 64*1024), maxLineSize)
+	scanner, lease := newLeasedSSEScanner(anthropicCompatStreamReader{stream: stream, body: resp.Body}, maxLineSize)
+	stream.scannerLease = lease
 	// Ported from W backend/internal/service/gateway_forward_compat_stream.go:68.
 	scanner.Split(newBoundedSSESplit(cfg, maxLineSize, nil))
 	stream.scanner = scanner
@@ -93,6 +94,7 @@ func newAnthropicCompatStream(cfg *config.Config, c *gin.Context, resp *http.Res
 }
 
 func (st *anthropicCompatStream) stop() {
+	defer st.scannerLease.release()
 	if st.stopContextWatch != nil {
 		st.stopContextWatch()
 	}

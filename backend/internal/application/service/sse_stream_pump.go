@@ -92,6 +92,8 @@ type sseStreamPumpConfig[S sseScanSource, T any] struct {
 	event func(source S) T
 	// errEvent 把扫描错误包装为事件。
 	errEvent func(err error) T
+	// Optional protocol-specific recovery must publish before closing events.
+	panicEvent func(recovered any) T
 	// send 可选：自定义入队（背压、逐事件确认等）。返回 false 表示泵应退出。
 	// 实现必须在 ctx 取消后及时返回。
 	send func(ctx context.Context, events chan<- T, ev T) bool
@@ -125,6 +127,13 @@ func startSSEStreamPump[S sseScanSource, T any](cfg sseStreamPumpConfig[S, T]) *
 	go func() {
 		defer close(events)
 		defer putSSEScannerBuf64K(cfg.scanBuf)
+		if cfg.panicEvent != nil {
+			defer func() {
+				if recovered := recover(); recovered != nil {
+					_ = send(cfg.panicEvent(recovered))
+				}
+			}()
+		}
 		for {
 			select {
 			case <-done:

@@ -132,10 +132,32 @@ func TestGatewayStreamingUndelimitedEventFailsWithoutSuccessfulTerminal(t *testi
 	require.NotContains(t, rec.Body.String(), "message_stop")
 }
 
+func TestSSECompatReaderTransfersLeaseOnlyForTimedReads(t *testing.T) {
+	for _, interval := range []int{0, 5} {
+		t.Run(fmt.Sprintf("interval=%d", interval), func(t *testing.T) {
+			svc := &OpenAIGatewayService{cfg: &config.Config{}}
+			svc.cfg.Gateway.StreamDataIntervalTimeout = interval
+			body := io.NopCloser(strings.NewReader("data: hello\n"))
+			defer body.Close()
+			scanner, lease := svc.newPooledUpstreamSSEScanner(body)
+			defer lease.release()
+			next, stop := svc.chatStreamReader(body, scanner, lease)
+			defer stop()
+
+			require.Equal(t, interval == 0, lease.buf != nil)
+			line, err := next()
+			require.NoError(t, err)
+			require.Equal(t, "data: hello", line)
+			_, err = next()
+			require.ErrorIs(t, err, io.EOF)
+		})
+	}
+}
+
 func TestAnthropicNativePumpLargeLineBudgetAndStop(t *testing.T) {
 	cfg := &config.Config{Gateway: config.GatewayConfig{SSEQueueMaxBytes: 64}}
-	scanner := bufio.NewScanner(strings.NewReader(strings.Repeat(strings.Repeat("x", 1024)+"\n", 32)))
-	pump := newAnthropicNativeLinePump(scanner, time.Second, cfg)
+	scanner, buf := newPooledSSEScanner(strings.NewReader(strings.Repeat(strings.Repeat("x", 1024)+"\n", 32)), 0)
+	pump := newAnthropicNativeLinePump(scanner, buf, time.Second, cfg)
 	line, err := pump.next()
 	require.NoError(t, err)
 	require.Len(t, line, 1024)

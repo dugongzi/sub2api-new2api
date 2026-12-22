@@ -178,9 +178,7 @@ func (s *OpenAIGatewayService) handleStreamingResponseWithReasoning(ctx context.
 	responseID := ""
 	var firstOutputScanGuard atomic.Bool
 	firstOutputScanGuard.Store(stageFirstOutput)
-	scanner := bufio.NewScanner(resp.Body)
-	scanBuf := getSSEScannerBuf64K()
-	scanner.Buffer(scanBuf[:0], maxLineSize)
+	scanner, scanBuf := newPooledSSEScanner(resp.Body, maxLineSize)
 	// Ported from W backend/internal/service/openai_gateway_response_handling.go:168.
 	scanner.Split(newBoundedSSESplit(s.cfg, maxLineSize, nil))
 	if stageFirstOutput {
@@ -987,12 +985,8 @@ func (s *OpenAIGatewayService) handleStreamingResponseWithReasoning(ctx context.
 	// 独立 goroutine 读取上游，避免读取阻塞影响 keepalive/超时处理。
 	// Guard 模式逐事件确认；普通流保留 16 槽排空语义。两种模式都受
 	// 字节预算限制，避免多条大 SSE 行同时驻留。
-	events := make(chan scanEvent, openAIFirstOutputEventQueueSize(guardFirstOutput))
-	// W openai_gateway_response_handling.go:899. Hold bytes until processing finishes locally.
 	queueBudget := newSSEQueueBudget(s.cfg)
-	scanCtx, cancelScan := context.WithCancel(context.Background())
-	defer cancelScan()
-	sendEvent := func(ev scanEvent) bool {
+	sendEvent := func(scanCtx context.Context, events chan<- scanEvent, ev scanEvent) bool {
 		if firstOutputScanGuard.Load() {
 			ev.processed = make(chan struct{})
 		}
@@ -1021,30 +1015,23 @@ func (s *OpenAIGatewayService) handleStreamingResponseWithReasoning(ctx context.
 		}
 		queueBudget.release(len(ev.line))
 	}
-	var lastReadAt int64
-	atomic.StoreInt64(&lastReadAt, time.Now().UnixNano())
-	go func(scanBuf *sseScannerBuf64K) {
-		defer putSSEScannerBuf64K(scanBuf)
-		defer close(events)
-		// Must run before close(events): LIFO; a send on a closed channel would panic.
-		defer func() {
-			recovered := recover()
-			if recovered == nil {
-				return
-			}
+	pump := startSSEStreamPump(sseStreamPumpConfig[*openAISSEJSONDocumentScanner, scanEvent]{
+		source:        documentScanner,
+		scanBuf:       scanBuf,
+		queueSize:     openAIFirstOutputEventQueueSize(guardFirstOutput),
+		trackReadTime: streamInterval > 0,
+		event: func(source *openAISSEJSONDocumentScanner) scanEvent {
+			return scanEvent{line: source.Text(), dataValid: source.DataValid()}
+		},
+		errEvent: func(err error) scanEvent { return scanEvent{err: err} },
+		panicEvent: func(recovered any) scanEvent {
 			logger.LegacyPrintf("service.openai_gateway", "OpenAI SSE reader panic: account=%d model=%s error=%v\n%s", account.ID, originalModel, recovered, debug.Stack())
-			_ = sendEvent(scanEvent{err: errOpenAISSEPanic})
-		}()
-		for documentScanner.Scan() {
-			atomic.StoreInt64(&lastReadAt, time.Now().UnixNano())
-			if !sendEvent(scanEvent{line: documentScanner.Text(), dataValid: documentScanner.DataValid()}) {
-				return
-			}
-		}
-		if err := documentScanner.Err(); err != nil {
-			_ = sendEvent(scanEvent{err: err})
-		}
-	}(scanBuf)
+			return scanEvent{err: errOpenAISSEPanic}
+		},
+		send: sendEvent,
+	})
+	defer pump.stop()
+	events := pump.events
 
 	for {
 		select {
@@ -1073,7 +1060,7 @@ func (s *OpenAIGatewayService) handleStreamingResponseWithReasoning(ctx context.
 			}
 
 		case <-intervalCh:
-			lastRead := time.Unix(0, atomic.LoadInt64(&lastReadAt))
+			lastRead := time.Unix(0, pump.lastReadAt())
 			if remaining := streamInterval - time.Since(lastRead); remaining > 0 {
 				intervalTimer.Reset(remaining)
 				continue
