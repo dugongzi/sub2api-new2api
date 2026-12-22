@@ -605,3 +605,21 @@ type helperConcurrencyCacheStubWithError struct {
 func (s *helperConcurrencyCacheStubWithError) AcquireAccountSlot(ctx context.Context, accountID int64, maxConcurrency int, requestID string) (bool, error) {
 	return false, s.err
 }
+
+func TestAcquireUserSlotWithWait_QueueFullSkipsAPIKeyAndPolling(t *testing.T) {
+	cache := &helperConcurrencyCacheStub{waitAllowed: false}
+	helper := NewConcurrencyHelper(service.NewConcurrencyService(cache), SSEPingFormatNone, time.Second)
+	c, _ := newHelperTestContext(http.MethodGet, "/v1/responses")
+	c.Set(string(middleware2.ContextKeyAPIKey), &service.APIKey{ID: 42})
+	streamStarted := false
+	release, err := helper.acquireUserSlotWithWaitTimeout(c, 7, 3, time.Second, false, &streamStarted)
+	require.Nil(t, release)
+	var full *WaitQueueFullError
+	require.ErrorAs(t, err, &full)
+	require.Equal(t, "user", full.SlotType)
+	require.Equal(t, 1, cache.userAcquireCalls)
+	require.Equal(t, 1, cache.waitIncrementCalls)
+	require.Zero(t, cache.waitDecrementCalls)
+	require.Zero(t, cache.apiKeyTrackCalls)
+	require.False(t, streamStarted)
+}

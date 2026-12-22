@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/platform/config"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/httpbody"
 	"github.com/stretchr/testify/require"
 )
 
@@ -260,4 +261,27 @@ func TestPricingService_CorrectsGeminiBaseCardWithoutPriorityFields(t *testing.T
 	require.InDelta(t, 20e-6, pricing.OutputCostPerToken, 1e-15)
 	require.InDelta(t, 0.2e-6, pricing.CacheReadInputTokenCost, 1e-15)
 	require.Zero(t, pricing.InputCostPerTokenPriority)
+}
+
+type oversizedCatalog struct{ *solCatalogRemote }
+
+func (oversizedCatalog) FetchPricingJSON(context.Context, string) ([]byte, error) {
+	return nil, httpbody.ErrTooLarge
+}
+
+func TestPricingRefreshLimitPreservesWorkingCatalog(t *testing.T) {
+	cfg := &config.Config{Pricing: config.PricingConfig{RemoteURL: "https://raw.githubusercontent.com/Wei-Shaw/model-price-repo/main/model_prices_and_context_window.json", DataDir: t.TempDir()}}
+	remote := &solCatalogRemote{body: []byte(solExpiredPromoCatalog)}
+	svc := NewPricingService(cfg, remote)
+	require.NoError(t, svc.downloadPricingData())
+	savedHash := svc.localHash
+	before := svc.GetModelPricing("gpt-5.6-sol")
+	require.NotNil(t, before)
+	svc.remoteClient = oversizedCatalog{remote}
+	require.ErrorIs(t, svc.downloadPricingData(), httpbody.ErrTooLarge)
+	require.Equal(t, before, svc.GetModelPricing("gpt-5.6-sol"))
+	require.Equal(t, savedHash, svc.localHash)
+	raw, err := os.ReadFile(svc.getPricingFilePath())
+	require.NoError(t, err)
+	require.Equal(t, remote.body, raw)
 }

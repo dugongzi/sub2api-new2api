@@ -5,6 +5,8 @@ import (
 	"io"
 	"net/http"
 	"strings"
+
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/httpbody"
 )
 
 func prepareOpenAISIWCProbe(req *http.Request, account *Account) error {
@@ -15,7 +17,7 @@ func prepareOpenAISIWCProbe(req *http.Request, account *Account) error {
 	if req.Method != http.MethodPost || req.Body == nil || !strings.Contains(req.URL.Path, "/responses") {
 		return nil
 	}
-	body, err := io.ReadAll(req.Body)
+	body, err := httpbody.ReadAllLimited(req.Body, 8<<20)
 	if err != nil {
 		return err
 	}

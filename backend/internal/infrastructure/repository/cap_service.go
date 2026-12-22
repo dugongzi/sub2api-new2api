@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/httpbody"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/httpclient"
 )
 
@@ -45,7 +46,11 @@ func (v *capVerifier) VerifyToken(ctx context.Context, apiEndpoint, secretKey, t
 	}
 	defer func() { _ = resp.Body.Close() }()
 	var result service.CapVerifyResponse
-	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+	responseBody, err := httpbody.ReadAllLimited(resp.Body, 1<<20)
+	if err != nil {
+		return nil, fmt.Errorf("read response: %w", err)
+	}
+	if err := json.Unmarshal(responseBody, &result); err != nil {
 		return nil, fmt.Errorf("decode response: %w", err)
 	}
 	return &result, nil

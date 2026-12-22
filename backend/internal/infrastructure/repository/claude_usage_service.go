@@ -4,12 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"io"
 	"net/http"
 	"time"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
 	infraerrors "github.com/DR-lin-eng/sub2api-no2api/internal/shared/errors"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/httpbody"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/httpclient"
 )
 
@@ -109,13 +109,20 @@ func (s *claudeUsageService) FetchUsageWithOptions(ctx context.Context, opts *se
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
-		body, _ := io.ReadAll(resp.Body)
+		body, readErr := httpbody.ReadAllLimited(resp.Body, 64<<10)
+		if readErr != nil {
+			return nil, fmt.Errorf("read Claude usage error response: %w", readErr)
+		}
 		msg := fmt.Sprintf("API returned status %d: %s", resp.StatusCode, string(body))
 		return nil, infraerrors.New(http.StatusInternalServerError, "UPSTREAM_ERROR", msg)
 	}
 
 	var usageResp service.ClaudeUsageResponse
-	if err := json.NewDecoder(resp.Body).Decode(&usageResp); err != nil {
+	responseBody, err := httpbody.ReadAllLimited(resp.Body, 1<<20)
+	if err != nil {
+		return nil, fmt.Errorf("read response: %w", err)
+	}
+	if err := json.Unmarshal(responseBody, &usageResp); err != nil {
 		return nil, fmt.Errorf("decode response failed: %w", err)
 	}
 

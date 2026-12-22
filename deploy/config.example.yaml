@@ -412,6 +412,8 @@ gateway:
     continuation_mode: off
     # owner、response 与 Compact generation 短状态 TTL；默认 7 天。
     state_ttl_seconds: 604800
+    # Shared by all automatic Codex HTTP and WebSocket probes in this process (1-128).
+    probe_concurrency: 64
   # ChatGPT Frameless Live 单会话硬上限（秒）。
   live:
     max_session_duration_seconds: 3600

@@ -22,6 +22,7 @@ import (
 	"github.com/DR-lin-eng/sub2api-no2api/internal/platform/config"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/claude"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/geminicli"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/httpbody"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/openai"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/openai_compat"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/tlsfingerprint"
@@ -601,7 +602,7 @@ func (s *AccountTestService) testClaudeAccountConnection(c *gin.Context, account
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
-		body, _ := io.ReadAll(resp.Body)
+		body := accountProbeErrorBody(resp.Body)
 		errMsg := fmt.Sprintf("API returned %d: %s", resp.StatusCode, string(body))
 
 		// 403 表示账号被上游封禁，标记为 error 状态
@@ -673,7 +674,7 @@ func (s *AccountTestService) testClaudeVertexServiceAccountConnection(c *gin.Con
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
-		body, _ := io.ReadAll(resp.Body)
+		body := accountProbeErrorBody(resp.Body)
 		errMsg := fmt.Sprintf("API returned %d: %s", resp.StatusCode, string(body))
 		if resp.StatusCode == http.StatusForbidden {
 			_ = s.accountRepo.SetError(ctx, account.ID, errMsg)
@@ -764,7 +765,10 @@ func (s *AccountTestService) testBedrockAccountConnection(c *gin.Context, ctx co
 	}
 	defer func() { _ = resp.Body.Close() }()
 
-	body, _ := io.ReadAll(resp.Body)
+	body, readErr := httpbody.ReadAllLimited(resp.Body, 1<<20)
+	if readErr != nil {
+		return s.sendErrorAndEnd(c, fmt.Sprintf("read Bedrock response: %s", readErr))
+	}
 
 	if resp.StatusCode != http.StatusOK {
 		return s.sendErrorAndEnd(c, fmt.Sprintf("API returned %d: %s", resp.StatusCode, string(body)))
@@ -999,7 +1003,7 @@ func (s *AccountTestService) testOpenAIAccountConnection(c *gin.Context, account
 	}
 
 	if resp.StatusCode != http.StatusOK {
-		body, _ := io.ReadAll(resp.Body)
+		body := accountProbeErrorBody(resp.Body)
 		body = redactAgentIdentitySensitiveBodyForAccount(ctx, s.accountRepo, credentialAccount, body)
 		if !agentIdentityTaskRecoveryWasTried(ctx) && credentialAccount.IsOpenAIAgentIdentity() && isAgentIdentityTaskInvalidHTTPResponse(resp.StatusCode, body) {
 			expectedTaskID := credentialAccount.GetCredential("task_id")
@@ -1087,7 +1091,7 @@ func (s *AccountTestService) testOpenAIChatCompletionsConnection(
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
-		body, _ := io.ReadAll(resp.Body)
+		body := accountProbeErrorBody(resp.Body)
 		if resp.StatusCode == http.StatusTooManyRequests {
 			s.reconcileOpenAI429State(ctx, account, resp.Header, body)
 		}
@@ -1384,7 +1388,7 @@ func (s *AccountTestService) testGeminiAccountConnection(c *gin.Context, account
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
-		body, _ := io.ReadAll(resp.Body)
+		body := accountProbeErrorBody(resp.Body)
 		return s.sendErrorAndEnd(c, fmt.Sprintf("API returned %d: %s", resp.StatusCode, string(body)))
 	}
 
@@ -2156,4 +2160,16 @@ func (s *AccountTestService) testNativeResponsesConnection(c *gin.Context, accou
 	c.Writer.Flush()
 	s.sendEvent(c, TestEvent{Type: "test_start", Model: mappedModelID})
 	return s.testCNProviderAdaptiveResponsesConnection(c, account, mappedModelID, authToken)
+}
+
+// Preserve status-based account handling even when the error body is unusable.
+func accountProbeErrorBody(body io.Reader) []byte {
+	data, err := httpbody.ReadAllLimited(body, 64<<10)
+	if err != nil {
+		if errors.Is(err, httpbody.ErrTooLarge) {
+			return []byte("upstream error response exceeds 64 KiB")
+		}
+		return []byte("upstream error response could not be read")
+	}
+	return data
 }

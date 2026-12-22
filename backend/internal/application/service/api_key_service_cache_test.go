@@ -759,3 +759,47 @@ func TestAPIKeyService_GetByKey_SingleflightCollapses(t *testing.T) {
 	}
 	require.Equal(t, int32(1), atomic.LoadInt32(&calls))
 }
+
+func TestAuthLateLookupCannotRefillAfterPriceChange(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	cache := &authCacheStub{}
+	started, proceed := make(chan struct{}), make(chan struct{})
+	var reads atomic.Int32
+	repo := &authRepoStub{getByKeyForAuth: func(ctx context.Context, key string) (*APIKey, error) {
+		rate := reads.Add(1)
+		if rate == 1 {
+			close(started)
+			select {
+			case <-proceed:
+			case <-ctx.Done():
+				return nil, ctx.Err()
+			}
+		}
+		id := int64(8)
+		return &APIKey{ID: 4, UserID: 7, User: &User{ID: 7}, GroupID: &id, Group: &Group{ID: id, RateMultiplier: float64(rate), Hydrated: true}}, nil
+	}}
+	cfg := &config.Config{APIKeyAuth: config.APIKeyAuthCacheConfig{L1Size: 256, L1TTLSeconds: 60, L2TTLSeconds: 60, Singleflight: true}}
+	svc := NewAPIKeyService(repo, nil, nil, nil, nil, cache, cfg)
+	defer svc.authCacheL1.Close()
+	old := make(chan *APIKey, 1)
+	go func() { k, _ := svc.GetByKey(ctx, "rate-change"); old <- k }()
+	select {
+	case <-started:
+	case <-ctx.Done():
+		t.Fatal("initial lookup did not reach repository")
+	}
+	svc.InvalidateAuthCacheByKey(ctx, "rate-change")
+	next, err := svc.GetByKey(ctx, "rate-change")
+	close(proceed)
+	require.NoError(t, err)
+	require.Equal(t, 2., next.Group.RateMultiplier)
+	previous := <-old
+	require.NotNil(t, previous)
+	require.Equal(t, 1., previous.Group.RateMultiplier)
+	require.Len(t, cache.setAuthKeys, 1)
+	latest, err := svc.GetByKey(ctx, "rate-change")
+	require.NoError(t, err)
+	require.Equal(t, 2., latest.Group.RateMultiplier)
+	require.EqualValues(t, 2, reads.Load())
+}

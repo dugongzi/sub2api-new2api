@@ -159,6 +159,12 @@ func validateGatewayCodexSimulation(c *Config) error {
 	if c.Gateway.CodexSimulation.StateTTLSeconds <= 0 {
 		return fmt.Errorf("gateway.codex_simulation.state_ttl_seconds must be positive")
 	}
+	if c.Gateway.CodexSimulation.ProbeConcurrency == 0 {
+		c.Gateway.CodexSimulation.ProbeConcurrency = DefaultCodexProbeConcurrency
+	}
+	if n := c.Gateway.CodexSimulation.ProbeConcurrency; n < 1 || n > MaxCodexProbeConcurrency {
+		return fmt.Errorf("gateway.codex_simulation.probe_concurrency must be between 1 and %d", MaxCodexProbeConcurrency)
+	}
 	if c.Gateway.CodexSimulation.FullSimulationEnabled || mode != "off" {
 		secret := strings.TrimSpace(c.Gateway.CodexSimulation.IdentitySecret)
 		if secret == "" {

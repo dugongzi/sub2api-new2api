@@ -161,6 +161,14 @@ func (s *APIKeyService) StartAuthCacheInvalidationSubscriber(ctx context.Context
 	})
 }
 
+// Keys are SHA-256 hex. Stripe collisions only suppress a concurrent fill.
+func (s *APIKeyService) authEpochIndex(key string) uint8 {
+	if len(key) < 2 {
+		return 0
+	}
+	return key[0]*31 + key[1]
+}
+
 func (s *APIKeyService) invalidateLocalAuthCache(cacheKey string) {
 	if s != nil && cacheKey == rateInvalidationEvent {
 		s.invalidateUserRates()
@@ -169,6 +177,7 @@ func (s *APIKeyService) invalidateLocalAuthCache(cacheKey string) {
 	if s == nil {
 		return
 	}
+	s.authEpoch[s.authEpochIndex(cacheKey)].Add(1)
 	if s.authCacheL1 != nil {
 		s.authCacheL1.Del(cacheKey)
 	}
@@ -327,7 +336,7 @@ func (s *APIKeyService) getLocalAuthCacheEntry(cacheKey string) (*APIKeyAuthCach
 	return nil, false
 }
 
-func (s *APIKeyService) getAuthCacheEntry(ctx context.Context, cacheKey string) (*APIKeyAuthCacheEntry, bool) {
+func (s *APIKeyService) getAuthCacheEntry(ctx context.Context, cacheKey string, generation uint64) (*APIKeyAuthCacheEntry, bool) {
 	if entry, ok := s.getLocalAuthCacheEntry(cacheKey); ok {
 		return entry, true
 	}
@@ -338,7 +347,12 @@ func (s *APIKeyService) getAuthCacheEntry(ctx context.Context, cacheKey string) 
 	if err != nil {
 		return nil, false
 	}
-	s.setAuthCacheL1(cacheKey, entry)
+	if s.authEpoch[s.authEpochIndex(cacheKey)].Load() == generation {
+		s.setAuthCacheL1(cacheKey, entry)
+		if s.authEpoch[s.authEpochIndex(cacheKey)].Load() != generation {
+			s.invalidateLocalAuthCache(cacheKey)
+		}
+	}
 	return entry, true
 }
 
@@ -372,13 +386,7 @@ func (s *APIKeyService) setAuthCacheEntry(ctx context.Context, cacheKey string, 
 }
 
 func (s *APIKeyService) deleteAuthCache(ctx context.Context, cacheKey string) {
-	s.clearAuthHotCacheEntry(cacheKey)
-	if s.authCacheL1 != nil {
-		s.authCacheL1.Del(cacheKey)
-	}
-	if s.authNegativeCacheL1 != nil {
-		s.authNegativeCacheL1.Del(cacheKey)
-	}
+	s.invalidateLocalAuthCache(cacheKey)
 	if s.cache == nil {
 		return
 	}
@@ -387,16 +395,19 @@ func (s *APIKeyService) deleteAuthCache(ctx context.Context, cacheKey string) {
 	_ = s.cache.PublishAuthCacheInvalidation(ctx, cacheKey)
 }
 
-func (s *APIKeyService) loadAuthCacheEntry(ctx context.Context, key, cacheKey string) (*APIKeyAuthCacheEntry, error) {
+func (s *APIKeyService) loadAuthCacheEntry(ctx context.Context, key, cacheKey string, generation uint64) (*APIKeyAuthCacheEntry, error) {
 	apiKey, err := s.lookupAPIKeyForAuth(ctx, key)
 	if err != nil {
 		if errors.Is(err, ErrAPIKeyNotFound) {
 			entry := &APIKeyAuthCacheEntry{NotFound: true}
-			if s.authCfg.negativeEnabled() {
+			if s.authCfg.negativeEnabled() && s.authEpoch[s.authEpochIndex(cacheKey)].Load() == generation {
 				// Invalid keys are attacker-controlled and high-cardinality. Keep their
 				// negative entries in the bounded process-local cache; do not amplify
 				// random-key scans into Redis writes on every instance.
 				s.setAuthCacheL1(cacheKey, entry)
+				if s.authEpoch[s.authEpochIndex(cacheKey)].Load() != generation {
+					s.invalidateLocalAuthCache(cacheKey)
+				}
 			}
 			return entry, nil
 		}
@@ -408,7 +419,15 @@ func (s *APIKeyService) loadAuthCacheEntry(ctx context.Context, key, cacheKey st
 		return nil, fmt.Errorf("get api key: %w", ErrAPIKeyNotFound)
 	}
 	entry := &APIKeyAuthCacheEntry{Snapshot: snapshot}
-	s.setAuthCacheEntry(ctx, cacheKey, entry, s.authCfg.l2TTL)
+	epoch := &s.authEpoch[s.authEpochIndex(cacheKey)]
+	if epoch.Load() == generation {
+		s.setAuthCacheEntry(ctx, cacheKey, entry, s.authCfg.l2TTL)
+		if epoch.Load() != generation {
+			// A cross-node invalidation raced the Redis SET. Remove the
+			// possible stale value and notify readers that could have seen it.
+			s.deleteAuthCache(ctx, cacheKey)
+		}
+	}
 	return entry, nil
 }
 

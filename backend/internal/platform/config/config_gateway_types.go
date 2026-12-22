@@ -244,6 +244,9 @@ type GatewayGrokConfig struct {
 	FreeQuotaStatsCacheSeconds int `mapstructure:"free_quota_stats_cache_seconds"`
 }
 
+const DefaultCodexProbeConcurrency = 64
+const MaxCodexProbeConcurrency = 128
+
 // GatewayCodexSimulationConfig controls the second-generation Codex request
 // identity plan and cross-principal continuation policy. Both features are
 // disabled by default so upgrades preserve existing account behavior.
@@ -261,6 +264,8 @@ type GatewayCodexSimulationConfig struct {
 	// ContinuationMode accepts off, shadow, or enforce.
 	ContinuationMode string `mapstructure:"continuation_mode"`
 	StateTTLSeconds  int    `mapstructure:"state_ttl_seconds"`
+	// ProbeConcurrency limits automatic background requests across targets and transports.
+	ProbeConcurrency int `mapstructure:"probe_concurrency"`
 }
 
 type GatewayLiveConfig struct {

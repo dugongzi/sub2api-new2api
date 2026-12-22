@@ -24,16 +24,27 @@ func (s *APIKeyService) GetByKey(ctx context.Context, key string) (*APIKey, erro
 		}
 	}
 	cacheKey := authCacheKeyFromDigest(digest)
+	epoch := &s.authEpoch[s.authEpochIndex(cacheKey)]
+	generation := epoch.Load()
+	promote := func(entry *APIKeyAuthCacheEntry) {
+		if epoch.Load() != generation {
+			return
+		}
+		s.setAuthHotCacheEntry(digest, key, entry)
+		if epoch.Load() != generation {
+			s.clearAuthHotCacheEntry(cacheKey)
+		}
+	}
 
 	entry, cached := s.getLocalAuthCacheEntry(cacheKey)
 	if !cached {
 		if s.authBloomRejects(ctx, digest) {
 			return nil, fmt.Errorf("get api key: %w", ErrAPIKeyNotFound)
 		}
-		entry, cached = s.getAuthCacheEntry(ctx, cacheKey)
+		entry, cached = s.getAuthCacheEntry(ctx, cacheKey, generation)
 	}
 	if cached {
-		s.setAuthHotCacheEntry(digest, key, entry)
+		promote(entry)
 		if apiKey, used, err := s.applyAuthCacheEntry(key, entry); used {
 			if err != nil {
 				return nil, fmt.Errorf("get api key: %w", err)
@@ -43,14 +54,14 @@ func (s *APIKeyService) GetByKey(ctx context.Context, key string) (*APIKey, erro
 	}
 
 	if s.authCfg.singleflight {
-		value, err, _ := s.authGroup.Do(cacheKey, func() (any, error) {
-			return s.loadAuthCacheEntry(ctx, key, cacheKey)
+		value, err, _ := s.authGroup.Do(fmt.Sprintf("%s:%d", cacheKey, generation), func() (any, error) {
+			return s.loadAuthCacheEntry(ctx, key, cacheKey, generation)
 		})
 		if err != nil {
 			return nil, err
 		}
 		entry, _ := value.(*APIKeyAuthCacheEntry)
-		s.setAuthHotCacheEntry(digest, key, entry)
+		promote(entry)
 		if apiKey, used, err := s.applyAuthCacheEntry(key, entry); used {
 			if err != nil {
 				return nil, fmt.Errorf("get api key: %w", err)
@@ -58,11 +69,11 @@ func (s *APIKeyService) GetByKey(ctx context.Context, key string) (*APIKey, erro
 			return apiKey, nil
 		}
 	} else {
-		entry, err := s.loadAuthCacheEntry(ctx, key, cacheKey)
+		entry, err := s.loadAuthCacheEntry(ctx, key, cacheKey, generation)
 		if err != nil {
 			return nil, err
 		}
-		s.setAuthHotCacheEntry(digest, key, entry)
+		promote(entry)
 		if apiKey, used, err := s.applyAuthCacheEntry(key, entry); used {
 			if err != nil {
 				return nil, fmt.Errorf("get api key: %w", err)
