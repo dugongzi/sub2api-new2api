@@ -383,8 +383,11 @@ func (s *OpenAIGatewayService) forwardOpenAIPassthroughOnce(
 
 	if c != nil {
 		c.Set("openai_passthrough", true)
-		setOpenAIHTTPToolResultRetry(c, account, body)
-		defer c.Set(openAIToolResultRetryKey, nil)
+		// Preserve the original turn captured before passthrough rewriting.
+		if original, _ := c.Get(openAIToolResultRetryKey); original == nil {
+			setOpenAIHTTPToolResultRetry(c, account, body)
+			defer c.Set(openAIToolResultRetryKey, nil)
+		}
 	}
 
 	var resp *http.Response
@@ -2780,7 +2783,7 @@ func (s *OpenAIGatewayService) handleStreamingResponsePassthrough(
 			}
 			observer.ObserveOpenAI(dataBytes, rawEventType)
 			observeOpenAITiming(c, dataBytes, rawEventType)
-			if needModelReplace && strings.Contains(data, mappedModel) {
+			if needModelReplace && strings.Contains(data, `"model"`) {
 				line = s.replaceModelInSSELine(line, mappedModel, originalModel)
 				if replacedData, replaced := extractOpenAISSEDataLine(line); replaced {
 					dataBytes = []byte(replacedData)
@@ -3075,6 +3078,11 @@ func (s *OpenAIGatewayService) handleStreamingResponsePassthrough(
 			// or wait for a relay to close an otherwise still-live connection.
 			_ = resp.Body.Close()
 			return resultWithUsage(), fmt.Errorf("upstream response failed: %s", failedMessage)
+		}
+		if successfulTerminalEvent && !sawFailedEvent && line == "" {
+			// The complete event carries usage even if the relay keeps the socket open.
+			_ = resp.Body.Close()
+			streamEnded = true
 		}
 	}
 	if scanErr != nil {

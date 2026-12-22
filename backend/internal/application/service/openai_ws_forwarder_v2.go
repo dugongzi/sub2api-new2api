@@ -692,6 +692,12 @@ func (s *OpenAIGatewayService) forwardOpenAIWSV2(
 		}
 
 		eventType, eventResponseID, response := parseOpenAIWSEventEnvelope(message)
+		if !wroteDownstream && !streamOutputStarted && !clientDisconnected &&
+			(eventType == "error" || eventType == "response.failed" || eventType == "") &&
+			openAIHTTPToolResultRetry(c, account, message) {
+			lease.MarkBroken()
+			return nil, s.toolResultFailover(ctx, c, account, lease.HandshakeHeaders(), message, mappedModel)
+		}
 		if eventType == "" {
 			if !openAIResponsesCapacityFailure(message) {
 				continue

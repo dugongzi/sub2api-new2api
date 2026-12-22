@@ -657,8 +657,12 @@ func (c *openAIWSClientFrameConn) ReadFrame(ctx context.Context) (coderws.Messag
 	if c.controlCtx != nil {
 		controlCtx = c.controlCtx
 	}
-	msgType, payload, err := readOpenAIWSClientMessageWithTimeoutStart(
-		controlCtx,
+	var attemptDone <-chan struct{}
+	if ctx != nil {
+		attemptDone = ctx.Done()
+	}
+	msgType, payload, err := readOpenAIWSClientMessageForAttempt(
+		controlCtx, attemptDone,
 		c.conn,
 		c.interTurnIdleTimeout,
 		coderws.StatusNormalClosure,

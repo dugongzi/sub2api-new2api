@@ -147,5 +147,7 @@ func openAIHTTPToolResultRequest(c *gin.Context) bool {
 	}
 	value, _ := c.Get(openAIToolResultRetryKey)
 	body, _ := value.([]byte)
-	return openAIPassthroughRequestReplaySafe(c, gjson.GetBytes(body, "model").Str, body, body, false) && openAICompleteToolResultRequest(body)
+	// Generic transport retries reject every tool output. Only a classified
+	// transient failure can reach this dedicated complete-turn validator.
+	return openAICompleteToolResultRequest(body)
 }

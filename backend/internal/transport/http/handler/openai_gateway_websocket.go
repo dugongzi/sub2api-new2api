@@ -423,12 +423,13 @@ func (h *OpenAIGatewayHandler) ResponsesWebSocket(c *gin.Context) {
 	var capacityRetries sameAccountRetryBudget
 	var oauth429FailoverState service.OpenAIOAuth429FailoverState
 	wsAttemptMessage := append([]byte(nil), firstMessage...)
+	wsAttemptModel := reqModel
 	handleWSFailover := func(account *service.Account, failoverErr *service.UpstreamFailoverError) bool {
 		if ctx.Err() != nil {
 			return false
 		}
 		if failoverErr.ShouldReportAccountScheduleFailure() {
-			h.gatewayService.ReportOpenAIAccountStreamScheduleResult(account, account.GetMappedModel(reqModel), false, nil, true, failoverErr)
+			h.gatewayService.ReportOpenAIAccountStreamScheduleResult(account, account.GetMappedModel(wsAttemptModel), false, nil, true, failoverErr)
 		}
 		releaseAccountSlot()
 		if !failoverErr.ShouldRetryNextAccount() {
@@ -494,13 +495,16 @@ func (h *OpenAIGatewayHandler) ResponsesWebSocket(c *gin.Context) {
 			return
 		}
 		strictPreviousAffinity := previousResponseID != "" && requestPlatform == service.PlatformOpenAI
+		// A replayed turn may have switched models since the handshake. Freeze
+		// its selection, mapping and billing model for this attempt's hooks.
+		attemptModel := wsAttemptModel
 		reqLog.Debug("openai.websocket_account_selecting", zap.Int("excluded_account_count", len(failedAccountIDs)))
 		selection, scheduleDecision, err := h.gatewayService.SelectAccountWithSchedulerForCapability(
 			wsSelectionCtx,
 			apiKey.GroupID,
 			previousResponseID,
 			sessionHash,
-			reqModel,
+			attemptModel,
 			failedAccountIDs,
 			requiredTransport,
 			requiredCapability,
@@ -549,7 +553,7 @@ func (h *OpenAIGatewayHandler) ResponsesWebSocket(c *gin.Context) {
 		channelMappingWS := baseMappingWS
 		if compositePoolAttemptPolicyApplies(c, apiKey) {
 			attemptPolicyWS := evaluateCompositePoolAttemptPolicy(
-				ctx, h.billingCacheService, h.gatewayService, apiKey, subscription, account, reqModel, false)
+				ctx, h.billingCacheService, h.gatewayService, apiKey, subscription, account, attemptModel, false)
 			wsAttemptCtx = attemptPolicyWS.AttemptCtx
 			channelMappingWS = attemptPolicyWS.Mapping
 			if attemptPolicyWS.Failure.denied() {
@@ -570,6 +574,8 @@ func (h *OpenAIGatewayHandler) ResponsesWebSocket(c *gin.Context) {
 				wsSelectionCtx = retryCtx
 				continue
 			}
+		} else if attemptModel != reqModel {
+			channelMappingWS, _ = h.gatewayService.ResolveChannelMappingAndRestrict(wsAttemptCtx, apiKey.GroupID, attemptModel)
 		}
 		accountMaxConcurrency := account.Concurrency
 		accountMaxWaiting := 0
@@ -708,7 +714,7 @@ func (h *OpenAIGatewayHandler) ResponsesWebSocket(c *gin.Context) {
 		maxReasoningEffort, reasoningEffortMappings, maxReasoningEffortOverLimit, _ := openAIWSReasoningEffortPolicyForAccount(c, apiKey, account)
 		var requestPayloadHash string
 		var turnChannelMapping openAIWSTurnChannelMappingState
-		turnChannelMapping.Store(1, reqModel, channelMappingWS)
+		turnChannelMapping.Store(1, attemptModel, channelMappingWS)
 		var turnPricing openAIWSTurnPricing
 		var turnBillingAPIKeys openAIWSTurnBillingAPIKeys
 		attemptUsageCtx := openAIWSAttemptUsageContext(wsAttemptCtx)
@@ -733,7 +739,7 @@ func (h *OpenAIGatewayHandler) ResponsesWebSocket(c *gin.Context) {
 		}
 		hooks := &service.OpenAIWSIngressHooks{
 			ClientLifecycleContext:      clientLifecycleCtx,
-			InitialRequestModel:         reqModel,
+			InitialRequestModel:         attemptModel,
 			InitialTurnStartedAt:        firstTurnStartedAt,
 			TurnStarted:                 recordTurnStart,
 			MaxReasoningEffort:          maxReasoningEffort,
@@ -762,7 +768,7 @@ func (h *OpenAIGatewayHandler) ResponsesWebSocket(c *gin.Context) {
 					model = strings.TrimSpace(gjson.GetBytes(payload, "model").String())
 				}
 				if model == "" {
-					model = reqModel
+					model = attemptModel
 				}
 				c.Request = c.Request.WithContext(h.gatewayService.WithImageScheduling(c.Request.Context(), model))
 				admissionModel := model
@@ -783,7 +789,7 @@ func (h *OpenAIGatewayHandler) ResponsesWebSocket(c *gin.Context) {
 			MapRequestModel: func(turn int, originalModel string) (string, error) {
 				model := strings.TrimSpace(originalModel)
 				if model == "" {
-					model = reqModel
+					model = attemptModel
 				}
 				if turn > 1 && model != reqModel && !h.compositeWSModelSwitchAllowed(wsAttemptCtx, apiKey, model) {
 					return "", newOpenAIWSUnsupportedModelSwitchError(model)
@@ -901,7 +907,7 @@ func (h *OpenAIGatewayHandler) ResponsesWebSocket(c *gin.Context) {
 					clearCyberPolicyAttemptState(c, !cyberBlockPendingAfterFailover)
 				}()
 				releaseTurnSlots()
-				turnRequestedModel := reqModel
+				turnRequestedModel := attemptModel
 				turnMapping := channelMappingWS
 				if snapshot, ok := turnChannelMapping.Load(turn); ok {
 					if snapshot.requestedModel != "" {
@@ -1044,8 +1050,9 @@ func (h *OpenAIGatewayHandler) ResponsesWebSocket(c *gin.Context) {
 					}
 					retryModModel := strings.TrimSpace(gjson.GetBytes(retryModPayload, "model").String())
 					if retryModModel == "" {
-						retryModModel = reqModel
+						retryModModel = attemptModel
 					}
+					wsAttemptModel = retryModModel
 					if retryDecision := resetWSRetryAccountModeration(
 						c,
 						reqLog,
@@ -1097,7 +1104,7 @@ func (h *OpenAIGatewayHandler) ResponsesWebSocket(c *gin.Context) {
 			}
 
 			if shouldReportOpenAIWSProxyAccountFailure(err) {
-				h.gatewayService.ReportOpenAIAccountStreamScheduleResult(account, account.GetMappedModel(reqModel), false, nil, true, err)
+				h.gatewayService.ReportOpenAIAccountStreamScheduleResult(account, account.GetMappedModel(attemptModel), false, nil, true, err)
 			}
 			closeStatus, closeReason := summarizeWSCloseErrorForLog(err)
 			proxyFailedFields := []zap.Field{

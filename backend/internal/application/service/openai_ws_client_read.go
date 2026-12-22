@@ -123,6 +123,16 @@ func readOpenAIWSClientMessageWithTimeoutStart(
 	timeoutStart <-chan struct{},
 	timeoutActive func() bool,
 ) (coderws.MessageType, []byte, error) {
+	return readOpenAIWSClientMessageForAttempt(controlCtx, nil, conn, timeout, timeoutStatus, timeoutReason, timeoutStart, timeoutActive)
+}
+
+// A rejected relay must release its consumer before the next attempt starts.
+// The socket reader itself belongs to the whole client connection.
+func readOpenAIWSClientMessageForAttempt(
+	controlCtx context.Context, attemptDone <-chan struct{}, conn *coderws.Conn,
+	timeout time.Duration, timeoutStatus coderws.StatusCode, timeoutReason string,
+	timeoutStart <-chan struct{}, timeoutActive func() bool,
+) (coderws.MessageType, []byte, error) {
 	if conn == nil {
 		return 0, nil, errors.New("openai websocket client connection is nil")
 	}
@@ -137,6 +147,7 @@ func readOpenAIWSClientMessageWithTimeoutStart(
 		readDone = reader.results
 		readerEnded = reader.ended.Done()
 	} else {
+		attemptDone = nil // Standalone socket reads must be joined on close.
 		reader = nil
 		result := make(chan openAIWSClientReadResult, 1)
 		readDone = result
@@ -208,6 +219,11 @@ func readOpenAIWSClientMessageWithTimeoutStart(
 			startTimeout()
 		case <-timeoutCh:
 			return closeAndJoin(timeoutStatus, timeoutReason, context.DeadlineExceeded)
+		case <-attemptDone:
+			if controlCtx.Err() == nil {
+				return 0, nil, context.Canceled
+			}
+			attemptDone = nil
 		case <-controlCtx.Done():
 			cause := context.Cause(controlCtx)
 			if errors.Is(cause, ErrOpenAIWSIngressLeaseLost) {
