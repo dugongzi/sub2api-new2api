@@ -222,21 +222,42 @@ func (s *FrontendServer) injectSettings(settingsJSON []byte) []byte {
 }
 
 func injectSettingsInto(template, settingsJSON []byte) []byte {
-	// Create the script tag to inject with nonce placeholder
-	// The placeholder will be replaced with actual nonce at request time
-	script := []byte(`<script nonce="` + NonceHTMLPlaceholder + `">window.__APP_CONFIG__=` + string(settingsJSON) + `;</script>`)
-
-	// Inject before </head>
+	// Only substitute branding in the HTML template. The serialized settings
+	// may themselves contain titles or other HTML fragments.
+	result := injectSiteBranding(template, settingsJSON)
 	headClose := []byte("</head>")
-	result := bytes.Replace(template, headClose, append(script, headClose...), 1)
+	i := bytes.Index(result, headClose)
+	if i < 0 {
+		return bytes.Clone(result)
+	}
+	const prefix = `<script nonce="` + NonceHTMLPlaceholder + `">window.__APP_CONFIG__=`
+	const suffix = `;</script>`
+	out := make([]byte, 0, len(result)+len(prefix)+len(settingsJSON)+len(suffix))
+	out = append(out, result[:i]...)
+	out = append(out, prefix...)
+	out = append(out, settingsJSON...)
+	out = append(out, suffix...)
+	return append(out, result[i:]...)
+}
 
-	// Apply custom branding and SEO metadata before the browser or crawler reads static defaults.
-	result = injectSiteTitle(result, settingsJSON)
-	result = injectSiteFavicon(result, settingsJSON)
-	result = injectSiteLogoPreload(result, settingsJSON)
-	result = injectSiteSEOMeta(result, settingsJSON)
+type siteBranding struct {
+	SiteName     string `json:"site_name"`
+	SiteSubtitle string `json:"site_subtitle"`
+	SiteLogo     string `json:"site_logo"`
+}
 
-	return result
+func injectSiteBranding(template, settingsJSON []byte) []byte {
+	var cfg siteBranding
+	if err := json.Unmarshal(settingsJSON, &cfg); err != nil {
+		// A type mismatch for one setting must not suppress independent fields.
+		result := injectSiteTitle(template, settingsJSON)
+		result = injectSiteFavicon(result, settingsJSON)
+		return injectSiteLogoPreload(result, settingsJSON)
+	}
+	result := cfg.title(template)
+	result = cfg.favicon(result)
+	result = cfg.logoPreload(result)
+	return cfg.seoMeta(result)
 }
 
 // injectSiteFavicon replaces the static favicon with a configured, browser-safe image URL.
@@ -248,6 +269,10 @@ func injectSiteFavicon(html, settingsJSON []byte) []byte {
 		return html
 	}
 
+	return siteBranding{SiteLogo: cfg.SiteLogo}.favicon(html)
+}
+
+func (cfg siteBranding) favicon(html []byte) []byte {
 	logoURL := safeImageURL(cfg.SiteLogo)
 	if logoURL == "" {
 		return html
@@ -281,6 +306,10 @@ func injectSiteLogoPreload(html, settingsJSON []byte) []byte {
 		return html
 	}
 
+	return siteBranding{SiteLogo: cfg.SiteLogo}.logoPreload(html)
+}
+
+func (cfg siteBranding) logoPreload(html []byte) []byte {
 	logoURL := safeImageURL(cfg.SiteLogo)
 	if logoURL == "" {
 		return html
@@ -333,6 +362,13 @@ func injectSiteTitle(html, settingsJSON []byte) []byte {
 		return html
 	}
 
+	return siteBranding{SiteName: cfg.SiteName}.title(html)
+}
+
+func (cfg siteBranding) title(html []byte) []byte {
+	if cfg.SiteName == "" {
+		return html
+	}
 	// Find and replace the existing <title>...</title>
 	titleStart := bytes.Index(html, []byte("<title>"))
 	titleEnd := bytes.Index(html, []byte("</title>"))
@@ -351,15 +387,14 @@ func injectSiteTitle(html, settingsJSON []byte) []byte {
 // injectSiteSEOMeta updates static description, Open Graph, and Twitter Card metadata
 // using the configured site name, subtitle, and safe logo URL.
 func injectSiteSEOMeta(html, settingsJSON []byte) []byte {
-	var cfg struct {
-		SiteName     string `json:"site_name"`
-		SiteSubtitle string `json:"site_subtitle"`
-		SiteLogo     string `json:"site_logo"`
-	}
+	var cfg siteBranding
 	if err := json.Unmarshal(settingsJSON, &cfg); err != nil {
 		return html
 	}
+	return cfg.seoMeta(html)
+}
 
+func (cfg siteBranding) seoMeta(html []byte) []byte {
 	siteName := strings.TrimSpace(cfg.SiteName)
 	siteSubtitle := strings.TrimSpace(cfg.SiteSubtitle)
 	ogImage := safeOGImageURL(cfg.SiteLogo)

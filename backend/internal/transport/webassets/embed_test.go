@@ -300,6 +300,31 @@ func TestFrontendServer_InjectSettings(t *testing.T) {
 	})
 }
 
+func TestInjectSiteBrandingPartialSettings(t *testing.T) {
+	base := []byte(`<title>Old</title><link rel="icon" href="/old.svg"><meta name="description" content="old">`)
+	title := injectSiteBranding(base, []byte(`{"site_name":"New","site_logo":false}`))
+	require.Equal(t, `<title>New - AI API Gateway</title><link rel="icon" href="/old.svg"><meta name="description" content="old">`, string(title))
+	logo := injectSiteBranding(base, []byte(`{"site_name":false,"site_logo":"/new.svg"}`))
+	require.Equal(t, `<title>Old</title><link rel="icon" href="/new.svg" /><meta name="description" content="old">`, string(logo))
+}
+
+func TestFrontendServer_InjectBrandingKeepsTemplateAndSettings(t *testing.T) {
+	base := []byte(`<html><head><link rel="icon" href="/old.svg"><title>Default</title><meta name="description" content="default"></head></html>`)
+	settings := []byte(`{"site_name":"Site & Co","site_logo":"/new.svg","home_content":"\u003ctitle\u003estory\u003c/title\u003e"}`)
+	server := &FrontendServer{baseHTML: bytes.Clone(base)}
+	got := server.injectSettings(settings)
+	require.Contains(t, string(got), `<title>Site &amp; Co - AI API Gateway</title>`)
+	require.Contains(t, string(got), `<link rel="icon" href="/new.svg" />`)
+	require.Contains(t, string(got), `<meta name="description" content="Site &amp; Co - AI API Gateway" />`)
+	require.Contains(t, string(got), `window.__APP_CONFIG__=`+string(settings)+`;</script></head>`)
+	require.Equal(t, base, server.baseHTML)
+	require.Equal(t, got, server.injectSettings(settings))
+
+	server.baseHTML = []byte("<html><head></head></html>")
+	literal := []byte(`{"site_name":"Site","home_content":"<title>story</title>"}`)
+	require.Contains(t, string(server.injectSettings(literal)), "window.__APP_CONFIG__="+string(literal)+";</script></head>")
+}
+
 func TestFrontendServer_ServeIndexHTML(t *testing.T) {
 	t.Run("serves_html_with_nonce", func(t *testing.T) {
 		provider := &mockSettingsProvider{
