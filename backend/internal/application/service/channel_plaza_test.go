@@ -5,7 +5,9 @@ package service
 import (
 	"context"
 	"errors"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/platform/config"
 	"github.com/stretchr/testify/require"
@@ -48,6 +50,47 @@ func (s plazaModelSourceStub) GetAvailableModels(_ context.Context, groupID *int
 		return nil
 	}
 	return s[*groupID][platform]
+}
+
+func TestListPlazaGroups_SnapshotCacheAndSingleflight(t *testing.T) {
+	var calls atomic.Int32
+	groups := []Group{{ID: 10, Name: "main", Platform: PlatformAnthropic, RateMultiplier: 1}}
+	repo := &mockChannelRepository{listAllFn: func(context.Context) ([]Channel, error) {
+		calls.Add(1)
+		time.Sleep(15 * time.Millisecond)
+		return []Channel{plazaPricedChannel(1, "A", []int64{10}, PlatformAnthropic, "claude-sonnet-4-6")}, nil
+	}}
+	svc := NewChannelService(repo, &stubGroupRepoForAvailable{activeGroups: groups}, nil, nil)
+	type result struct {
+		groups []PlazaGroup
+		err    error
+	}
+	results := make(chan result, 12)
+	for range cap(results) {
+		go func() {
+			got, err := svc.ListPlazaGroups(context.Background(), PlazaListOptions{})
+			results <- result{got, err}
+		}()
+	}
+	for range cap(results) {
+		got := <-results
+		require.NoError(t, got.err)
+		require.Len(t, got.groups, 1)
+		require.Len(t, got.groups[0].Models, 1)
+	}
+	check := func(opts PlazaListOptions, expected int32) {
+		t.Helper()
+		_, err := svc.ListPlazaGroups(context.Background(), opts)
+		require.NoError(t, err)
+		require.Equal(t, expected, calls.Load())
+	}
+	check(PlazaListOptions{}, 1)
+	check(PlazaListOptions{AutoPublicModels: true}, 2)
+	svc.InvalidatePlazaCache()
+	check(PlazaListOptions{}, 3)
+	check(PlazaListOptions{AutoPublicModels: true}, 4)
+	svc.clearCache()
+	check(PlazaListOptions{}, 5)
 }
 
 func TestListPlazaGroups_GroupCentricAggregation(t *testing.T) {

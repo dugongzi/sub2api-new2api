@@ -775,3 +775,45 @@ func TestChannelListAdvertisesPricingSyncPlatforms(t *testing.T) {
 	require.Equal(t, 1, data.Pages)
 	require.Equal(t, []string{"anthropic", "antigravity", "deepseek", "gemini", "grok", "kimi", "minimax", "openai", "opencode_go", "typesafe", "zhipu"}, data.Platforms)
 }
+
+func TestGetModelDefaultPricing_IncludesCacheWrite12hAnd1hPricesWhenAvailable(t *testing.T) {
+	router := setupModelDefaultPricingRouter()
+
+	t.Run("gpt-5.6-sol includes cache_write_12h_price", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodGet, "/channels/model-pricing?model=gpt-5.6-sol", nil)
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, req)
+
+		require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+		var resp struct {
+			Data struct {
+				Found              bool     `json:"found"`
+				InputPrice         float64  `json:"input_price"`
+				CacheWrite12hPrice *float64 `json:"cache_write_12h_price"`
+				CacheWrite1hPrice  *float64 `json:"cache_write_1h_price"`
+			} `json:"data"`
+		}
+		require.NoError(t, json.Unmarshal(w.Body.Bytes(), &resp))
+		require.True(t, resp.Data.Found)
+		require.NotNil(t, resp.Data.CacheWrite12hPrice)
+		require.InDelta(t, resp.Data.InputPrice*2.5, *resp.Data.CacheWrite12hPrice, 1e-12)
+		require.Nil(t, resp.Data.CacheWrite1hPrice)
+	})
+
+	t.Run("claude-sonnet-4 omits unset cache_write_12h_price", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodGet, "/channels/model-pricing?model=claude-sonnet-4", nil)
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, req)
+
+		require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+		var resp struct {
+			Data struct {
+				Found              bool     `json:"found"`
+				CacheWrite12hPrice *float64 `json:"cache_write_12h_price"`
+			} `json:"data"`
+		}
+		require.NoError(t, json.Unmarshal(w.Body.Bytes(), &resp))
+		require.True(t, resp.Data.Found)
+		require.Nil(t, resp.Data.CacheWrite12hPrice)
+	})
+}
