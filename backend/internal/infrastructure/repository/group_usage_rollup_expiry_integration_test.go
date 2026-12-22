@@ -21,6 +21,54 @@ type groupUsageRollupBucket struct {
 	computedAt time.Time
 }
 
+func TestGroupUsageRollupCurrentWriteDuringInterruptedRebuild(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	schema := createGroupUsageRollupTestSchema(t, ctx, false)
+	db := openGroupUsageRollupSchemaDB(t, schema)
+	today := service.GroupUsageTodayStart(time.Now())
+	_, err := db.ExecContext(ctx, "INSERT INTO users VALUES (1); INSERT INTO groups VALUES (10)")
+	require.NoError(t, err)
+	_, err = db.ExecContext(ctx, "INSERT INTO usage_logs VALUES (1,1,10,2,$1)", today.Add(-time.Hour))
+	require.NoError(t, err)
+
+	// Stall the real rebuild after the advisory barrier, before it can publish.
+	blocker, err := db.BeginTx(ctx, nil)
+	require.NoError(t, err)
+	defer func() { _ = blocker.Rollback() }()
+	_, err = blocker.ExecContext(ctx, "LOCK TABLE usage_group_daily_rollups IN ACCESS EXCLUSIVE MODE")
+	require.NoError(t, err)
+	repo := newDashboardAggregationRepositoryWithSQL(db)
+	buildCtx, stopBuild := context.WithCancel(ctx)
+	defer stopBuild()
+	done := make(chan error, 1)
+	go func() { done <- repo.SyncGroupUsageRollups(buildCtx, today) }()
+	require.Eventually(t, func() bool {
+		var waiting bool
+		err := blocker.QueryRowContext(ctx, `
+			SELECT EXISTS (SELECT 1 FROM pg_locks
+				WHERE relation = 'usage_group_daily_rollups'::regclass
+				AND NOT granted AND pg_backend_pid() = ANY(pg_blocking_pids(pid)))
+		`).Scan(&waiting)
+		return err == nil && waiting
+	}, 5*time.Second, 20*time.Millisecond)
+	writeCtx, stopWrite := context.WithTimeout(ctx, 2*time.Second)
+	defer stopWrite()
+	_, err = db.ExecContext(writeCtx, "INSERT INTO usage_logs VALUES (2,1,10,3,clock_timestamp())")
+	require.NoError(t, err)
+	stopBuild()
+	require.Error(t, <-done)
+	require.NoError(t, blocker.Rollback())
+	require.NoError(t, repo.SyncGroupUsageRollups(ctx, today))
+	require.NoError(t, repo.SyncGroupUsageRollups(ctx, today))
+	summary, err := newUsageLogRepositoryWithSQL(nil, db).GetAllGroupUsageSummary(ctx, today)
+	require.NoError(t, err)
+	require.Len(t, summary, 1)
+	require.Equal(t, 5.0, summary[0].TotalCost)
+	require.Equal(t, 3.0, summary[0].TodayCost)
+	require.Equal(t, 2.0, summary[0].YesterdayCost)
+}
+
 // openGroupUsageRollupSchemaDB 打开一个 search_path 固定到测试 schema 的独立连接池，
 // 使需要 *sql.DB 的清理路径（每批独立事务）也能在隔离 schema 内运行。
 func openGroupUsageRollupSchemaDB(t *testing.T, schema string) *sql.DB {

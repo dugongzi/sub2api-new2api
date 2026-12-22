@@ -654,11 +654,8 @@ func applyAggregatedUsageBillingEffects(ctx context.Context, tx *sql.Tx, command
 			return err
 		}
 	}
-	for _, userID := range sortedUsageBillingInt64Keys(balances) {
-		amount := balances[userID]
-		if _, _, err := deductUsageBillingBalance(ctx, tx, userID, amount); err != nil {
-			return err
-		}
+	if err := deductQueuedUsageBalances(ctx, tx, balances); err != nil {
+		return err
 	}
 	for _, apiKeyID := range sortedUsageBillingInt64Keys(apiKeyQuotas) {
 		amount := apiKeyQuotas[apiKeyID]
@@ -688,6 +685,45 @@ func applyAggregatedUsageBillingEffects(ctx context.Context, tx *sql.Tx, command
 		if err := incrementUsageBillingUserPlatformQuota(ctx, tx, quota.userID, quota.platform, quota.amount); err != nil {
 			return err
 		}
+	}
+	return nil
+}
+
+func deductQueuedUsageBalances(ctx context.Context, tx *sql.Tx, balances map[int64]float64) error {
+	if len(balances) <= 1 {
+		for id, cost := range balances {
+			_, _, err := deductUsageBillingBalance(ctx, tx, id, cost)
+			return err
+		}
+		return nil
+	}
+	ids := sortedUsageBillingInt64Keys(balances)
+	amounts := make([]string, len(ids))
+	for i, id := range ids {
+		amounts[i] = strconv.FormatFloat(balances[id], 'f', -1, 64)
+	}
+	result, err := tx.ExecContext(ctx, `
+		WITH locked AS MATERIALIZED (
+			SELECT u.id, b.amount::numeric AS cost
+			FROM unnest($1::bigint[], $2::text[]) AS b(id, amount)
+			JOIN users u ON u.id = b.id
+			WHERE u.deleted_at IS NULL
+			ORDER BY u.id
+			FOR NO KEY UPDATE OF u
+		)
+		UPDATE users AS u
+		SET balance = u.balance - locked.cost, updated_at = NOW()
+		FROM locked WHERE u.id = locked.id
+	`, pgsql.Array(ids), pgsql.Array(amounts))
+	if err != nil {
+		return err
+	}
+	updated, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if updated != int64(len(ids)) {
+		return service.ErrUserNotFound
 	}
 	return nil
 }
