@@ -1935,13 +1935,35 @@ func rewriteSystemMessagesToDeveloper(reqBody map[string]any) bool {
 		return false
 	}
 	modified := false
-	for _, item := range input {
+	var split []any
+	start := 0
+	for i, item := range input {
 		m, ok := item.(map[string]any)
-		if !ok || m["role"] != "system" {
+		if !ok || (m["role"] != "system" && m["role"] != "developer") {
 			continue
 		}
-		m["role"] = "developer"
+		guidance, images, hasGuidance, hasImage := splitCodexInstructionContent(m["content"])
+		if !hasImage {
+			if m["role"] == "system" {
+				m["role"] = "developer"
+				modified = true
+			}
+			continue
+		}
+		// The cacheable prefix stays in input. Images must be separate user
+		// messages and must not duplicate the original message ID.
+		split = append(split, input[start:i]...)
+		image := cloneCodexInputItemWithContent(m, "user", images)
+		if hasGuidance {
+			split = append(split, cloneCodexInputItemWithContent(m, "developer", guidance))
+			delete(image, "id")
+		}
+		split = append(split, image)
+		start = i + 1
 		modified = true
+	}
+	if start > 0 {
+		reqBody["input"] = append(split, input[start:]...)
 	}
 	return modified
 }

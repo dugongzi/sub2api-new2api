@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -643,8 +644,10 @@ func TestAutomaticCodexTurnStateSweepRunsTargetsAndAccountRouteAttemptsInParalle
 		release: release,
 		state:   strings.Repeat("p", openAICodexDefaultTurnStateCharacters),
 	}
+	// Repository reads populate per-account model caches. Keep the list
+	// used to simulate target churn independent of these mutable fields.
 	svc := &OpenAIGatewayService{
-		accountRepo:               &stubOpenAIAccountRepo{accounts: accounts},
+		accountRepo:               &stubOpenAIAccountRepo{accounts: slices.Clone(accounts)},
 		settingService:            automaticTurnStateTestSettings(t, "gpt-5.6-codex"),
 		cfg:                       &config.Config{},
 		openaiWSPassthroughDialer: dialer,
@@ -655,7 +658,7 @@ func TestAutomaticCodexTurnStateSweepRunsTargetsAndAccountRouteAttemptsInParalle
 	}
 
 	svc.runOpenAICodexAutoProbeSweep(context.Background(), time.Now())
-	wantConcurrentAttempts := openAICodexAutoProbeMaxConcurrent * openAICodexAutoProbeAttemptsPerTarget
+	wantConcurrentAttempts := config.DefaultCodexProbeConcurrency
 	for range wantConcurrentAttempts {
 		select {
 		case <-entered:
@@ -677,11 +680,35 @@ func TestAutomaticCodexTurnStateSweepRunsTargetsAndAccountRouteAttemptsInParalle
 	svc.codexAutoProbeMu.Unlock()
 	require.Equal(t, openAICodexAutoProbeMaxConcurrent, inFlight)
 
+	// Simulate disable/enable or target churn with every dial still blocked.
+	svc.codexAutoProbeMu.Lock()
+	clear(svc.codexAutoProbeTargets)
+	var pending Account
+	for _, candidate := range accounts {
+		if _, ok := svc.codexAutoProbeRunning[openAICodexAutoTurnStateKey(&candidate, "gpt-5.6-codex")]; !ok {
+			pending = candidate
+			break
+		}
+	}
+	svc.codexAutoProbeMu.Unlock()
+	svc.noteOpenAICodexAutoProbeObservation(&pending, "gpt-5.6-codex", false, dueAt)
+	svc.runOpenAICodexAutoProbeSweep(t.Context(), time.Now())
+	svc.codexAutoProbeMu.Lock()
+	running := len(svc.codexAutoProbeRunning)
+	var premature bool
+	for _, target := range svc.codexAutoProbeTargets {
+		premature = premature || target.InFlight
+	}
+	svc.codexAutoProbeMu.Unlock()
+	require.Equal(t, openAICodexAutoProbeMaxConcurrent, running)
+	require.False(t, premature)
+	t.Logf("target replacement: active targets=%d peak attempts=%d", running, peak)
 	close(release)
 	svc.codexAutoProbeWorkers.Wait()
 	svc.runOpenAICodexAutoProbeSweep(context.Background(), time.Now())
 	svc.codexAutoProbeWorkers.Wait()
-	calls, _ = dialer.snapshot()
+	calls, peak = dialer.snapshot()
+	require.LessOrEqual(t, peak, wantConcurrentAttempts)
 	require.GreaterOrEqual(t, calls, wantConcurrentAttempts+1)
 	require.LessOrEqual(t, calls, targetCount*openAICodexAutoProbeAttemptsPerTarget)
 }

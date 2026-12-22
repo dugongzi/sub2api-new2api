@@ -45,6 +45,7 @@ func TestResolveBalanceTransition_CrossingUsesCommittedDeduction(t *testing.T) {
 		wantCross bool
 	}{
 		{"issue 9355: sub-scale cost rounds up and crosses 10", 10, "10", 0.000078125, true},
+		{"sub-scale cost rounds down to one unit", 1, "1", 0.000000014, true},
 		{"cost of 0.01 crosses threshold 9.89999", 9.89999, "9.89999", 0.01, true},
 		{"landing exactly on threshold does not fire", 9.89999, "10.60999", 0.71, false},
 		{"12 to exactly 10 does not fire", 10, "12", 2, false},

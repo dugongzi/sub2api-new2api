@@ -583,6 +583,7 @@ type OpenAIGatewayService struct {
 	codexAutoTurnStates           map[string]openAICodexAutoTurnStateBinding
 	codexAutoProbeMu              sync.Mutex
 	codexAutoProbeTargets         map[string]openAICodexAutoProbeTarget
+	codexAutoProbeRunning         map[string]struct{}
 	codexAutoProbeOnce            sync.Once
 	codexAutoProbeCancel          context.CancelFunc
 	codexAutoProbeWG              sync.WaitGroup

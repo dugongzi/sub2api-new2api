@@ -581,13 +581,17 @@ func (r *usageLogRepository) GetAccountWindowStatsByStartBatch(ctx context.Conte
 	return result, nil
 }
 
-// accountUpstreamErrorPredicate 与运维看板的上游错误口径一致（不区分 429/529）。
-// ops_error_logs 每个请求一行，account_id 为最终（或最后失败的）账号，故障转移中间尝试不单独计入。
-const accountUpstreamErrorPredicate = `error_owner = 'provider' AND NOT is_business_limited`
+// 仅统计供应商错误，排除业务限制、计数请求和上游限流。优先采用原始上游状态码。
+// 故障转移恢复后，最终 HTTP 200 不应掩盖已记录的供应商故障。
+const accountUpstreamErrorPredicate = `error_owner = 'provider'
+			AND COALESCE(is_business_limited, FALSE) = FALSE
+			AND COALESCE(is_count_tokens, FALSE) = FALSE
+			AND COALESCE(upstream_status_code, status_code, 0) NOT IN (429, 529)`
 
 // GetAccountUpstreamErrorCountsBatch 批量统计多个账号自 startTime 起的上游错误次数。
 // 未命中的账号返回 0。
 func (r *usageLogRepository) GetAccountUpstreamErrorCountsBatch(ctx context.Context, accountIDs []int64, startTime time.Time) (map[int64]int64, error) {
+	accountIDs = normalizePositiveInt64IDs(accountIDs)
 	result := make(map[int64]int64, len(accountIDs))
 	if len(accountIDs) == 0 {
 		return result, nil
@@ -628,6 +632,9 @@ func (r *usageLogRepository) GetAccountUpstreamErrorCountsBatch(ctx context.Cont
 // GetAccountDailyUpstreamErrorCounts 按日统计账号在 [startTime, endTime) 内的上游错误次数，key 为 YYYY-MM-DD。
 // 日期分组口径与 GetAccountUsageStats 保持一致。
 func (r *usageLogRepository) GetAccountDailyUpstreamErrorCounts(ctx context.Context, accountID int64, startTime, endTime time.Time) (map[string]int64, error) {
+	if accountID <= 0 {
+		return map[string]int64{}, nil
+	}
 	query := `
 		SELECT TO_CHAR(created_at AT TIME ZONE $4, 'YYYY-MM-DD') as date, COUNT(*)
 		FROM ops_error_logs

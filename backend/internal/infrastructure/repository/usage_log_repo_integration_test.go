@@ -1054,6 +1054,17 @@ func (s *UsageLogRepoSuite) TestAccountUpstreamErrorCounts() {
 	}
 	insert(account.ID, "provider", false, 502, today)
 	insert(account.ID, "provider", false, 429, today)
+	insert(account.ID, "provider", false, 529, today)
+	_, err := s.tx.ExecContext(s.ctx, `
+		INSERT INTO ops_error_logs (
+			account_id, error_phase, error_type, severity, status_code, upstream_status_code, error_owner, is_count_tokens, created_at
+		) VALUES
+			($1, 'upstream', 'upstream_error', 'P2', 502, 429, 'provider', false, $2),
+			($1, 'upstream', 'upstream_error', 'P2', 502, 529, 'provider', false, $2),
+			($1, 'upstream', 'upstream_error', 'P2', 502, 500, 'provider', true, $2),
+			($1, 'upstream', 'upstream_error', 'P2', 429, 502, 'provider', false, $2)`,
+		account.ID, today)
+	s.Require().NoError(err)
 	// 故障转移后恢复的请求：最终状态码 < 400，仍计为上游错误。
 	insert(account.ID, "provider", false, 200, today)
 	insert(account.ID, "provider", false, 500, yesterday)
@@ -1061,12 +1072,13 @@ func (s *UsageLogRepoSuite) TestAccountUpstreamErrorCounts() {
 	insert(account.ID, "provider", true, 503, today)
 	insert(other.ID, "provider", false, 500, today)
 
-	counts, err := s.repo.GetAccountUpstreamErrorCountsBatch(s.ctx, []int64{account.ID, 999999}, timezone.Today())
+	counts, err := s.repo.GetAccountUpstreamErrorCountsBatch(s.ctx, []int64{account.ID, account.ID, 999999, 0, -1}, timezone.Today())
 	s.Require().NoError(err)
 	s.Require().Equal(int64(3), counts[account.ID])
 	s.Require().Contains(counts, int64(999999))
 	s.Require().Equal(int64(0), counts[999999])
 	s.Require().NotContains(counts, other.ID)
+	s.Require().Len(counts, 2)
 
 	daily, err := s.repo.GetAccountDailyUpstreamErrorCounts(s.ctx, account.ID, timezone.Today().Add(-24*time.Hour), timezone.Today().Add(24*time.Hour))
 	s.Require().NoError(err)

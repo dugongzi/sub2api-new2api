@@ -249,7 +249,12 @@ func convertResponsesInputToAnthropic(instructions string, inputRaw json.RawMess
 				Name:  item.Name,
 				Input: input,
 			}
-			blockJSON, _ := json.Marshal([]AnthropicContentBlock{block})
+			blockJSON, err := json.Marshal([]AnthropicContentBlock{block})
+			if err != nil {
+				// A partial argument fragment cannot form an Anthropic tool_use.
+				// Pairing below will remove its orphan result, preserving siblings.
+				continue
+			}
 			messages = append(messages, AnthropicMessage{
 				Role:    "assistant",
 				Content: blockJSON,
@@ -694,19 +699,24 @@ func mergeConsecutiveMessages(messages []AnthropicMessage) []AnthropicMessage {
 		return messages
 	}
 
-	var merged []AnthropicMessage
-	for _, msg := range messages {
-		if len(merged) == 0 || merged[len(merged)-1].Role != msg.Role {
-			merged = append(merged, msg)
-			continue
+	// Decode each message only once per run. Re-encoding every accumulated
+	// prefix makes parallel tool histories quadratic in their call count.
+	merged := make([]AnthropicMessage, 0, len(messages))
+	for begin := 0; begin < len(messages); {
+		end := begin + 1
+		for end < len(messages) && messages[end].Role == messages[begin].Role {
+			end++
 		}
-
-		// Same role — merge content arrays
-		last := &merged[len(merged)-1]
-		lastBlocks := parseContentBlocks(last.Content)
-		newBlocks := parseContentBlocks(msg.Content)
-		combined := append(lastBlocks, newBlocks...)
-		last.Content, _ = json.Marshal(combined)
+		msg := messages[begin]
+		if end > begin+1 {
+			blocks := make([]AnthropicContentBlock, 0, end-begin)
+			for _, part := range messages[begin:end] {
+				blocks = append(blocks, parseContentBlocks(part.Content)...)
+			}
+			msg.Content, _ = json.Marshal(blocks)
+		}
+		merged = append(merged, msg)
+		begin = end
 	}
 	return merged
 }
