@@ -19,54 +19,18 @@
       <p v-if="batchAssignEnabled" class="input-hint">{{ t('admin.subscriptions.batchAssign.hint') }}</p>
       <div>
         <label class="input-label">{{ t('admin.subscriptions.form.user') }}</label>
-        <div class="relative" data-assign-user-search>
-          <input
-            v-model="userSearchKeyword"
-            type="text"
-            :disabled="submitting || (batchAssignEnabled && assignUsers.length >= 100)"
-            class="input pr-8"
-            :placeholder="t('admin.usage.searchUserPlaceholder')"
-            @input="debounceSearchUsers"
-            @focus="showUserDropdown = true"
-          />
-          <button
-            v-if="selectedUser"
-            @click="clearUserSelection"
-            type="button"
-            class="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
-          >
-            <Icon name="x" size="sm" :stroke-width="2" />
-          </button>
-          <!-- User Dropdown -->
-          <div
-            v-if="showUserDropdown && (userSearchResults.length > 0 || userSearchKeyword)"
-            class="absolute z-50 mt-1 max-h-60 w-full overflow-auto rounded-lg border border-gray-200 bg-white shadow-lg dark:border-dark-700 dark:bg-dark-800"
-          >
-            <div
-              v-if="userSearchLoading"
-              class="px-4 py-3 text-sm text-gray-500 dark:text-gray-400"
-            >
-              {{ t('common.loading') }}
-            </div>
-            <div
-              v-else-if="userSearchResults.length === 0 && userSearchKeyword"
-              class="px-4 py-3 text-sm text-gray-500 dark:text-gray-400"
-            >
-              {{ t('common.noOptionsFound') }}
-            </div>
-            <button
-              v-for="user in userSearchResults"
-              :key="user.id"
-              type="button"
-              :disabled="submitting || (batchAssignEnabled && assignUsers.some((selected) => selected.id === user.id))"
-              @click="selectUser(user)"
-              class="w-full px-4 py-2 text-left text-sm hover:bg-gray-100 disabled:opacity-50 dark:hover:bg-dark-700"
-            >
-              <span class="font-medium text-gray-900 dark:text-white">{{ user.email }}</span>
-              <span class="ml-2 text-gray-500 dark:text-gray-400">#{{ user.id }}</span>
-            </button>
-          </div>
-        </div>
+        <UserSearchSelect
+          :key="Number(batchAssignEnabled)"
+          v-model="selectedUser"
+          data-assign-user-search
+          search-key="assign-subscription"
+          :placeholder="t('admin.usage.searchUserPlaceholder')"
+          :disabled="submitting || (batchAssignEnabled && assignUsers.length >= 100)"
+          :clear-after-select="batchAssignEnabled"
+          :load-users="searchCurrentUsers"
+          @select="selectUser"
+          @clear="assignForm.user_id = null"
+        />
         <div v-if="batchAssignEnabled && assignUsers.length > 0" class="mt-2 space-y-2" data-test="assign-users">
           <p class="text-sm text-gray-600 dark:text-gray-400">
             {{ t('admin.subscriptions.batchAssign.selected', { count: assignUsers.length }) }}
@@ -169,13 +133,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { extractApiErrorMessage } from '@/core/utils/apiError'
 import { useAppStore } from '@/core/stores/appStore'
 import { list as listUsers } from '@/features/admin-users/data/datasources/adminUsersDatasource'
 import { assign, bulkAssign, type BulkAssignSubscriptionResult } from '@/features/admin-subscriptions/data/datasources/adminSubscriptionsDatasource'
-import type { AdminUser, Group, GroupPlatform, SubscriptionType } from '@/types'
+import UserSearchSelect from './UserSearchSelect.vue'
+import type { SimpleUser } from '@/features/admin-usage/data/datasources/adminUsageDatasource'
+import type { Group, GroupPlatform, SubscriptionType } from '@/types'
 import BaseDialog from '@/common/widgets/feedback/BaseDialog.vue'
 import Select from '@/common/widgets/forms/Select.vue'
 import GroupBadge from '@/common/widgets/data/GroupBadge.vue'
@@ -197,15 +163,10 @@ interface GroupOption {
   rate: number
 }
 
-const userSearchKeyword = ref('')
-const userSearchResults = ref<AdminUser[]>([])
-const userSearchLoading = ref(false)
-const showUserDropdown = ref(false)
-const selectedUser = ref<AdminUser | null>(null)
+const selectedUser = ref<SimpleUser | null>(null)
 const batchAssignEnabled = ref(false)
-const assignUsers = ref<AdminUser[]>([])
+const assignUsers = ref<SimpleUser[]>([])
 const batchAssignResult = ref<BulkAssignSubscriptionResult | null>(null)
-let userSearchTimeout: ReturnType<typeof setTimeout> | null = null
 
 const assignForm = reactive({
   user_id: null as number | null,
@@ -227,65 +188,28 @@ const subscriptionGroupOptions = computed(() =>
     }))
 )
 
-// User search with debounce
-const debounceSearchUsers = () => {
-  // Invalidate the assignment target before the debounced search runs.
-  if (selectedUser.value && userSearchKeyword.value.trim() !== selectedUser.value.email) {
-    selectedUser.value = null
-    assignForm.user_id = null
-  }
-  userSearchResults.value = []
-  if (userSearchTimeout) clearTimeout(userSearchTimeout)
-  userSearchTimeout = setTimeout(searchUsers, 300)
+// The usage filter also includes deleted users, which cannot receive subscriptions.
+async function searchCurrentUsers(search: string, signal: AbortSignal): Promise<SimpleUser[]> {
+  const { items } = await listUsers(1, 30, { search, sort_by: 'email', sort_order: 'asc' }, { signal })
+  return items
+    .filter(user => !batchAssignEnabled.value || !assignUsers.value.some(selected => selected.id === user.id))
+    .map(({ id, email }) => ({ id, email, deleted: false }))
 }
 
-const searchUsers = async () => {
-  const keyword = userSearchKeyword.value.trim()
-
-  if (!keyword) {
-    userSearchResults.value = []
-    return
-  }
-
-  userSearchLoading.value = true
-  try {
-    const result = await listUsers(1, 30, {
-      search: keyword, sort_by: 'email', sort_order: 'asc'
-    })
-    if (userSearchKeyword.value.trim() === keyword) userSearchResults.value = result.items
-  } catch (error) {
-    console.error('Failed to search users:', error)
-  } finally {
-    userSearchLoading.value = false
-  }
-}
-
-const selectUser = (user: AdminUser) => {
+const selectUser = (user: SimpleUser) => {
   if (submitting.value) return
   if (batchAssignEnabled.value) {
     if (assignUsers.value.length < 100 && !assignUsers.value.some((selected) => selected.id === user.id)) {
       assignUsers.value = [...assignUsers.value, user]
     }
-    userSearchKeyword.value = ''
-    userSearchResults.value = []
-    showUserDropdown.value = false
     return
   }
-  selectedUser.value = user
-  userSearchKeyword.value = user.email
-  showUserDropdown.value = false
   assignForm.user_id = user.id
 }
 
-const clearUserSelection = () => {
-  selectedUser.value = null
-  userSearchKeyword.value = ''
-  userSearchResults.value = []
-  assignForm.user_id = null
-}
-
 const resetAssignUsers = () => {
-  clearUserSelection()
+  selectedUser.value = null
+  assignForm.user_id = null
   assignUsers.value = []
   batchAssignResult.value = null
 }
@@ -342,14 +266,4 @@ const handleAssignSubscription = async () => {
     submitting.value = false
   }
 }
-
-function onOutsideClick(event: MouseEvent) {
-  if (!(event.target as HTMLElement).closest('[data-assign-user-search]')) showUserDropdown.value = false
-}
-
-onMounted(() => document.addEventListener('click', onOutsideClick))
-onUnmounted(() => {
-  document.removeEventListener('click', onOutsideClick)
-  if (userSearchTimeout) clearTimeout(userSearchTimeout)
-})
 </script>

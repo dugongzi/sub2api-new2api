@@ -18,7 +18,10 @@
               <Icon name="refresh" size="sm" :class="statusLoading ? 'animate-spin' : ''" />
               {{ t('admin.riskControl.refreshStatus') }}
             </button>
-            <button type="button" class="btn btn-primary inline-flex items-center gap-2" @click="openSettings">
+            <button type="button" class="btn btn-secondary inline-flex items-center gap-2" @click="openSettings('sandbox')" data-testid="open-sandbox-btn">
+              {{ t('admin.riskControl.openSandbox') }}
+            </button>
+            <button type="button" class="btn btn-primary inline-flex items-center gap-2" @click="openSettings('basic')">
               <Icon name="cog" size="sm" />
               {{ t('admin.riskControl.openSettings') }}
             </button>
@@ -55,9 +58,9 @@
             </div>
         <RiskControlRuntimeCards
           :status="status"
-          :mode="configForm.mode"
-          :worker-count="configForm.worker_count"
-          :queue-size="configForm.queue_size"
+          :mode="currentConfig.mode"
+          :worker-count="currentConfig.worker_count"
+          :queue-size="currentConfig.queue_size"
         />
 
         <RiskControlRecordsPanel
@@ -83,10 +86,16 @@
 
       <BaseDialog :show="settingsOpen" :title="t('admin.riskControl.settingsTitle')" width="extra-wide" @close="closeSettings()">
         <div class="space-y-6">
-          <div class="flex gap-2 overflow-x-auto border-b border-gray-100 pb-3 dark:border-dark-700">
+          <div role="tablist" :aria-label="t('admin.riskControl.settingsTitle')" class="flex gap-2 overflow-x-auto border-b border-gray-100 pb-3 dark:border-dark-700">
             <button
               v-for="tab in settingsTabs"
               :key="tab.id"
+              role="tab"
+              :id="'risk-settings-tab-' + tab.id"
+              aria-controls="risk-settings-panel"
+              :tabindex="activeSettingsTab === tab.id ? 0 : -1"
+              :aria-selected="activeSettingsTab === tab.id"
+              @keydown="moveSettingsTab"
               type="button"
               class="inline-flex whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors"
               :class="activeSettingsTab === tab.id ? 'bg-primary-50 text-primary-700 dark:bg-primary-900/30 dark:text-primary-300' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-dark-700 dark:hover:text-white'"
@@ -101,8 +110,8 @@
           <ul v-if="showValidation && !validation.valid" role="alert" class="text-sm text-red-600">
             <li v-for="(message, field) in validation.errors" :key="field">{{ message }}</li>
           </ul>
-          <div v-if="activeSettingsTab === 'basic'" class="space-y-5">
-            <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          <div v-if="activeSettingsTab === 'basic' || activeSettingsTab === 'sandbox'" v-bind="panelAttrs" class="space-y-5">
+            <div v-if="activeSettingsTab === 'basic'" class="grid grid-cols-1 gap-5 lg:grid-cols-2">
               <div>
                 <label class="input-label">{{ t('admin.riskControl.engine') }}</label>
                 <Select data-test="audit-engine-select" :model-value="configForm.engine" :options="engineOptions" :disabled="apiKeyTesting || saving" @update:model-value="switchEngine" />
@@ -247,7 +256,7 @@
                     </span>
                   </div>
 
-                  <div class="rounded-lg border border-gray-100 bg-gray-50 p-3 dark:border-dark-700 dark:bg-dark-900/30" @paste="handleModerationImagePaste">
+                  <div v-if="activeSettingsTab === 'sandbox'" class="rounded-lg border border-gray-100 bg-gray-50 p-3 dark:border-dark-700 dark:bg-dark-900/30" @paste="handleModerationImagePaste">
                     <div class="mb-3 flex items-center justify-between gap-3">
                       <div>
                         <p class="text-sm font-semibold text-gray-900 dark:text-white">{{ t('admin.riskControl.auditTestInput') }}</p>
@@ -284,7 +293,7 @@
                         <label class="btn btn-secondary inline-flex cursor-pointer items-center gap-2">
                           <Icon name="plus" size="sm" />
                           {{ t('admin.riskControl.addAuditTestImage') }}
-                          <input type="file" accept="image/*" multiple class="sr-only" @change="handleModerationImageUpload" />
+                          <input type="file" accept="image/*" data-testid="audit-test-image-input" class="sr-only" @change="handleModerationImageUpload" />
                         </label>
                       </div>
                       <div v-if="moderationTestImages.length > 0" class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -420,60 +429,12 @@
             </div>
           </div>
 
-          <div v-else-if="activeSettingsTab === 'scope'" class="space-y-5">
-            <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-              <div>
-                <h3 class="text-base font-semibold text-gray-900 dark:text-white">{{ t('admin.riskControl.groupScope') }}</h3>
-                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ t('admin.riskControl.groupScopeHint') }}</p>
-              </div>
-              <div class="inline-flex rounded-lg bg-gray-100 p-1 dark:bg-dark-700">
-                <button
-                  type="button"
-                  class="rounded-md px-3 py-1.5 text-sm font-medium transition-colors"
-                  :class="configForm.all_groups ? 'bg-white text-gray-900 shadow-sm dark:bg-dark-800 dark:text-white' : 'text-gray-500 dark:text-gray-400'"
-                  @click="configForm.all_groups = true"
-                >
-                  {{ t('admin.riskControl.allGroups') }}
-                </button>
-                <button
-                  type="button"
-                  class="rounded-md px-3 py-1.5 text-sm font-medium transition-colors"
-                  :class="!configForm.all_groups ? 'bg-white text-gray-900 shadow-sm dark:bg-dark-800 dark:text-white' : 'text-gray-500 dark:text-gray-400'"
-                  @click="configForm.all_groups = false"
-                >
-                  {{ t('admin.riskControl.selectedGroups') }}
-                </button>
-              </div>
-            </div>
-
-            <div v-if="!configForm.all_groups" class="space-y-4">
-              <div class="relative">
-                <Icon name="search" size="sm" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                <input v-model.trim="groupSearch" type="search" class="input pl-9" :placeholder="t('admin.riskControl.searchGroups')" />
-              </div>
-              <div class="grid max-h-[420px] grid-cols-1 gap-3 overflow-y-auto pr-1 md:grid-cols-2 xl:grid-cols-3">
-                <button
-                  v-for="group in filteredGroups"
-                  :key="group.id"
-                  type="button"
-                  class="flex min-h-20 items-center justify-between rounded-lg border p-4 text-left transition-colors"
-                  :class="isGroupSelected(group.id) ? 'border-primary-300 bg-primary-50 dark:border-primary-700 dark:bg-primary-900/20' : 'border-gray-100 hover:bg-gray-50 dark:border-dark-700 dark:hover:bg-dark-700/60'"
-                  @click="toggleGroup(group.id)"
-                >
-                  <span class="min-w-0">
-                    <span class="block truncate text-sm font-semibold text-gray-900 dark:text-white">{{ group.name }}</span>
-                    <span class="mt-1 inline-flex rounded-md bg-gray-100 px-2 py-0.5 text-xs text-gray-500 dark:bg-dark-700 dark:text-gray-400">{{ group.platform }}</span>
-                  </span>
-                  <span
-                    class="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full border"
-                    :class="isGroupSelected(group.id) ? 'border-primary-500 bg-primary-500 text-white' : 'border-gray-300 text-transparent dark:border-dark-500'"
-                  >
-                    <Icon name="check" size="xs" :stroke-width="2" />
-                  </span>
-                </button>
-                <p v-if="filteredGroups.length === 0" class="text-sm text-gray-500 dark:text-gray-400">{{ t('admin.riskControl.noGroups') }}</p>
-              </div>
-            </div>
+          <div v-else-if="activeSettingsTab === 'scope'" v-bind="panelAttrs" class="space-y-5">
+            <RiskControlGroupScope
+              v-model:all-groups="configForm.all_groups"
+              v-model:group-ids="configForm.group_ids"
+              :groups="groups"
+            />
 
             <div class="space-y-4 rounded-lg border border-gray-100 p-4 dark:border-dark-700">
               <div class="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
@@ -528,7 +489,7 @@
             />
           </div>
 
-          <div v-else-if="activeSettingsTab === 'runtime'" class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          <div v-else-if="activeSettingsTab === 'runtime'" v-bind="panelAttrs" class="grid grid-cols-1 gap-5 lg:grid-cols-2">
             <div>
               <label class="input-label">{{ t('admin.riskControl.workerCount') }}</label>
               <input v-model.number="configForm.worker_count" type="number" min="1" max="32" class="input" />
@@ -564,7 +525,7 @@
                     type="button"
                     class="btn btn-secondary inline-flex items-center justify-center gap-2 text-red-600 hover:text-red-700 dark:text-red-300"
                     :disabled="hashActionLoading || (status?.flagged_hash_count ?? 0) === 0"
-                    @click="clearFlaggedHashes"
+                    @click="confirmClearHashes = true"
                   >
                     <Icon name="trash" size="sm" :class="hashActionLoading ? 'animate-pulse' : ''" />
                     {{ t('admin.riskControl.clearFlaggedHashes') }}
@@ -591,7 +552,7 @@
             </div>
           </div>
 
-          <div v-else-if="activeSettingsTab === 'response'" class="space-y-5">
+          <div v-else-if="activeSettingsTab === 'response'" v-bind="panelAttrs" class="space-y-5">
             <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
               <div>
                 <label class="input-label">{{ t('admin.riskControl.blockStatus') }}</label>
@@ -636,7 +597,7 @@
             </div>
           </div>
 
-          <div v-else-if="activeSettingsTab === 'riskThresholds'" class="space-y-5">
+          <div v-else-if="activeSettingsTab === 'riskThresholds'" v-bind="panelAttrs" class="space-y-5">
             <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
               <div>
                 <h3 class="text-base font-semibold text-gray-900 dark:text-white">{{ t('admin.riskControl.riskThresholds') }}</h3>
@@ -699,7 +660,7 @@
             </div>
           </div>
 
-          <div v-else-if="activeSettingsTab === 'keywords'" class="space-y-5">
+          <div v-else-if="activeSettingsTab === 'keywords'" v-bind="panelAttrs" class="space-y-5">
             <div
               class="flex items-start gap-3 rounded-lg border p-4"
               :class="keywordNotice.toneClass"
@@ -745,25 +706,14 @@
             </div>
 
             <div>
-              <div class="mb-2 flex items-center justify-between">
-                <label class="input-label mb-0">{{ t('admin.riskControl.blockedKeywords') }}</label>
-                <span class="inline-flex rounded-md bg-gray-100 px-2 py-1 text-xs text-gray-500 dark:bg-dark-700 dark:text-gray-300">
-                  {{ t('admin.riskControl.blockedKeywordCount', { count: blockedKeywordCount }) }}
-                </span>
-              </div>
-              <textarea
+              <RiskControlKeywords
                 v-model="configForm.blocked_keywords_text"
-                class="input min-h-52 resize-y font-mono text-sm"
-                :placeholder="t('admin.riskControl.blockedKeywordsPlaceholder')"
                 :disabled="configForm.keyword_blocking_mode === 'api_only'"
-              ></textarea>
-              <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
-                {{ t('admin.riskControl.blockedKeywordsLimit', { max: blockedKeywordMax }) }}
-              </p>
+              />
             </div>
           </div>
 
-          <div v-else class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          <div v-else v-bind="panelAttrs" class="grid grid-cols-1 gap-5 lg:grid-cols-2">
             <div>
               <label class="input-label">{{ t('admin.riskControl.hitRetentionDays') }}</label>
               <input v-model.number="configForm.hit_retention_days" type="number" min="1" max="3650" class="input" />
@@ -792,6 +742,25 @@
           </div>
         </template>
       </BaseDialog>
+      <ConfirmDialog
+        :show="confirmDiscard"
+        :title="t('admin.riskControl.discardChangesTitle')"
+        :message="t('admin.riskControl.discardChangesMessage')"
+        :confirm-text="t('admin.riskControl.discardChangesConfirm')"
+        :cancel-text="t('admin.riskControl.discardChangesKeepEditing')"
+        danger
+        @confirm="closeSettings(true)"
+        @cancel="confirmDiscard = false"
+      />
+      <ConfirmDialog
+        :show="confirmClearHashes"
+        :title="t('admin.riskControl.clearFlaggedHashes')"
+        :message="t('admin.riskControl.clearFlaggedHashesConfirm')"
+        :loading="hashActionLoading"
+        danger
+        @confirm="clearFlaggedHashes"
+        @cancel="confirmClearHashes = false"
+      />
 
 
     </div>
@@ -810,6 +779,9 @@ import ProxySelector from '@/common/widgets/data/ProxySelector.vue'
 import ModelWhitelistSelector from '@/features/admin-accounts/presentation/widgets/ModelWhitelistSelector.vue'
 import RiskControlOverviewCards from '@/features/admin-risk-control/presentation/widgets/RiskControlOverviewCards.vue'
 import RiskControlRuntimeCards from '@/features/admin-risk-control/presentation/widgets/RiskControlRuntimeCards.vue'
+import RiskControlKeywords from '../widgets/RiskControlKeywords.vue'
+import ConfirmDialog from '@/common/widgets/feedback/ConfirmDialog.vue'
+import RiskControlGroupScope from '../widgets/RiskControlGroupScope.vue'
 import RiskControlExcludedAccountsSelector from '../widgets/RiskControlExcludedAccountsSelector.vue'
 import RiskControlRecordsPanel from '@/features/admin-risk-control/presentation/widgets/RiskControlRecordsPanel.vue'
 import { useModerationTestImages } from '../composables/useModerationTestImages'
@@ -837,7 +809,6 @@ import {
   normalizeKeywordBlockingMode,
   normalizeModelFilter,
   parseApiKeys,
-  parseBlockedKeywords,
   riskThresholdCategories,
   riskThresholdDefaults,
   riskThresholdsFromConfig,
@@ -886,7 +857,6 @@ type RiskThresholdRow = {
   defaultValue: number
 }
 
-const blockedKeywordMax = 10000
 
 const { t } = useI18n()
 const { apiKeyStatusLabel, apiKeyStatusBadgeClass, apiKeyStatusDotClass, apiKeyStatusMeta } = useRiskControlStatusFormat()
@@ -902,7 +872,11 @@ const hashActionLoading = ref(false)
 const unbanningUserID = ref<number | null>(null)
 const settingsOpen = ref(false)
 const activeSettingsTab = ref<RiskControlSettingsTab>('basic')
-const groupSearch = ref('')
+const panelAttrs = computed(() => ({
+  id: 'risk-settings-panel',
+  role: 'tabpanel',
+  'aria-labelledby': 'risk-settings-tab-' + activeSettingsTab.value,
+}))
 const flaggedHashInput = ref('')
 const groups = ref<AdminGroup[]>([])
 const proxies = ref<Proxy[]>([])
@@ -1005,23 +979,26 @@ const {
   settingsTabs,
 } = useRiskControlOptions(t, groups, configForm)
 
-const selectedGroupCount = computed(() => String(configForm.group_ids.length))
+const savedHealth = ref('')
+const currentConfig = computed(() => savedConfig.value ?? configForm)
+const selectedGroupCount = computed(() => String(currentConfig.value.group_ids?.length ?? 0))
+const activeModelFilter = computed(() => normalizeModelFilter(savedConfig.value?.model_filter))
 
 const modelFilterModelCount = computed(() => configForm.model_filter_models.length)
 
 const modelFilterSummary = computed(() => {
-  if (configForm.model_filter_type === 'include') {
-    return t('admin.riskControl.modelFilterIncludeSummary', { count: modelFilterModelCount.value })
+  if (activeModelFilter.value.type === 'include') {
+    return t('admin.riskControl.modelFilterIncludeSummary', { count: activeModelFilter.value.models.length })
   }
-  if (configForm.model_filter_type === 'exclude') {
-    return t('admin.riskControl.modelFilterExcludeSummary', { count: modelFilterModelCount.value })
+  if (activeModelFilter.value.type === 'exclude') {
+    return t('admin.riskControl.modelFilterExcludeSummary', { count: activeModelFilter.value.models.length })
   }
   return t('admin.riskControl.modelFilterAllSummary')
 })
 
-const modelFilterPreviewModels = computed(() => configForm.model_filter_models.slice(0, 6))
+const modelFilterPreviewModels = computed(() => activeModelFilter.value.models.slice(0, 6))
 
-const hiddenModelFilterModelCount = computed(() => Math.max(0, configForm.model_filter_models.length - modelFilterPreviewModels.value.length))
+const hiddenModelFilterModelCount = computed(() => Math.max(0, activeModelFilter.value.models.length - modelFilterPreviewModels.value.length))
 
 const savedExclusions = computed(() => savedConfig.value?.excluded_accounts ?? [])
 const excludedAccountsCount = computed(() => savedExclusions.value.length)
@@ -1037,19 +1014,6 @@ const excludedAccountPreviewItems = computed(() => savedExclusions.value.slice(0
 const hiddenExcludedAccountCount = computed(() =>
   Math.max(0, savedExclusions.value.length - excludedAccountPreviewItems.value.length)
 )
-
-const filteredGroups = computed(() => {
-  const keyword = groupSearch.value.trim().toLowerCase()
-  if (!keyword) return groups.value
-  return groups.value.filter((group) => {
-    return group.name.toLowerCase().includes(keyword) || String(group.platform).toLowerCase().includes(keyword)
-  })
-})
-
-const blockedKeywordList = computed(() => parseBlockedKeywords(configForm.blocked_keywords_text))
-
-const blockedKeywordCount = computed(() => blockedKeywordList.value.length)
-
 
 const hasModerationAuditInput = computed(() => {
   return moderationTestPrompt.value.trim() !== '' || moderationTestImages.value.length > 0
@@ -1086,10 +1050,10 @@ const overviewItems = computed<OverviewItem[]>(() => [
   {
     key: 'status',
     label: t('admin.riskControl.overview.status'),
-    value: configForm.enabled ? t('admin.riskControl.overview.enabled') : t('admin.riskControl.overview.disabled'),
-    meta: modeLabel(configForm.mode),
+    value: currentConfig.value.enabled ? t('admin.riskControl.overview.enabled') : t('admin.riskControl.overview.disabled'),
+    meta: modeLabel(currentConfig.value.mode),
     icon: 'shield',
-    iconClass: configForm.enabled
+    iconClass: currentConfig.value.enabled
       ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-900/20 dark:text-emerald-300'
       : 'bg-gray-100 text-gray-500 dark:bg-dark-700 dark:text-gray-400',
     badge: runtimeBadgeText.value,
@@ -1098,15 +1062,15 @@ const overviewItems = computed<OverviewItem[]>(() => [
   {
     key: 'api-key',
     label: t('admin.riskControl.overview.apiKey'),
-    value: configForm.api_key_configured ? t('admin.riskControl.apiKeyCount', { count: configForm.api_key_count }) : t('admin.riskControl.notConfigured'),
-    meta: configForm.api_key_configured ? apiKeyHealthSummary.value || configForm.model || '-' : configForm.model || '-',
+    value: currentConfig.value.api_key_configured ? t('admin.riskControl.apiKeyCount', { count: currentConfig.value.api_key_count }) : t('admin.riskControl.notConfigured'),
+    meta: currentConfig.value.api_key_configured ? (settingsOpen.value ? savedHealth.value : apiKeyHealthSummary.value) || currentConfig.value.model || '-' : currentConfig.value.model || '-',
     icon: 'key',
     iconClass: 'bg-sky-50 text-sky-600 dark:bg-sky-900/20 dark:text-sky-300',
   },
   {
     key: 'scope',
     label: t('admin.riskControl.overview.groupScope'),
-    value: configForm.all_groups ? t('admin.riskControl.allGroups') : selectedGroupCount.value,
+    value: currentConfig.value.all_groups ? t('admin.riskControl.allGroups') : selectedGroupCount.value,
     meta: modelFilterSummary.value,
     icon: 'users',
     iconClass: 'bg-violet-50 text-violet-600 dark:bg-violet-900/20 dark:text-violet-300',
@@ -1147,12 +1111,12 @@ const riskThresholdRows = computed<RiskThresholdRow[]>(() => (
 
 const runtimeBadgeText = computed(() => {
   if (!status.value?.risk_control_enabled) return t('admin.riskControl.riskSwitchOff')
-  if (!configForm.enabled || configForm.mode === 'off') return t('admin.riskControl.overview.disabled')
+  if (!currentConfig.value.enabled || currentConfig.value.mode === 'off') return t('admin.riskControl.overview.disabled')
   return t('admin.riskControl.overview.enabled')
 })
 
 const runtimeBadgeClass = computed(() => {
-  if (!status.value?.risk_control_enabled || !configForm.enabled || configForm.mode === 'off') {
+  if (!status.value?.risk_control_enabled || !currentConfig.value.enabled || currentConfig.value.mode === 'off') {
     return 'bg-gray-100 text-gray-600 dark:bg-dark-700 dark:text-gray-300'
   }
   return 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-300'
@@ -1269,9 +1233,15 @@ const draftSnapshot = () => JSON.stringify(
 )
 const initialDraft = ref('')
 const dirty = computed(() => settingsOpen.value && draftSnapshot() !== initialDraft.value)
-function closeSettings() {
+const confirmDiscard = ref(false)
+const confirmClearHashes = ref(false)
+function closeSettings(discard = false) {
   if (saving.value || apiKeyTesting.value) return
-  if (dirty.value && !window.confirm(t('admin.riskControl.discardChangesMessage'))) return
+  if (dirty.value && !discard) {
+    confirmDiscard.value = true
+    return
+  }
+  confirmDiscard.value = false
   settingsOpen.value = false
   if (savedConfig.value) applyConfig(savedConfig.value)
   testedApiKeyStatuses.value = []
@@ -1328,7 +1298,7 @@ async function saveConfig() {
       hit_retention_days: Number(configForm.hit_retention_days) || 180,
       non_hit_retention_days: Math.min(Math.max(Number(configForm.non_hit_retention_days) || 3, 1), 3),
       pre_hash_check_enabled: configForm.pre_hash_check_enabled,
-      blocked_keywords: blockedKeywordList.value,
+      blocked_keywords: validation.value.parsedKeywords,
       keyword_blocking_mode: configForm.keyword_blocking_mode,
       model_filter: modelFilterPayload,
     }
@@ -1346,7 +1316,9 @@ async function saveConfig() {
   }
 }
 
+let logsRequest = 0
 async function loadLogs() {
+  const request = ++logsRequest
   logsLoading.value = true
   try {
     const params = {
@@ -1360,15 +1332,16 @@ async function loadLogs() {
       to: normalizeDateTimeLocal(filters.to),
     }
     const result = await adminAPI.riskControl.listLogs(params)
+    if (request !== logsRequest) return
     logs.value = result.items
     pagination.total = result.total
     pagination.page = result.page
     pagination.page_size = result.page_size
     pagination.pages = result.pages
   } catch (err: unknown) {
-    appStore.showError(extractApiErrorMessage(err, t('admin.riskControl.logsFailed')))
+    if (request === logsRequest) appStore.showError(extractApiErrorMessage(err, t('admin.riskControl.logsFailed')))
   } finally {
-    logsLoading.value = false
+    if (request === logsRequest) logsLoading.value = false
   }
 }
 
@@ -1406,8 +1379,7 @@ async function deleteFlaggedHash() {
 
 async function clearFlaggedHashes() {
   if (hashActionLoading.value) return
-  const confirmed = window.confirm(t('admin.riskControl.clearFlaggedHashesConfirm'))
-  if (!confirmed) return
+  if (!confirmClearHashes.value) return
   hashActionLoading.value = true
   try {
     const result = await adminAPI.riskControl.clearFlaggedHashes()
@@ -1416,13 +1388,26 @@ async function clearFlaggedHashes() {
   } catch (err: unknown) {
     appStore.showError(extractApiErrorMessage(err, t('admin.riskControl.flaggedHashesClearFailed')))
   } finally {
+    confirmClearHashes.value = false
     hashActionLoading.value = false
   }
 }
 
-function openSettings() {
-  activeSettingsTab.value = 'basic'
+function moveSettingsTab(event: KeyboardEvent) {
+  if (!['Home', 'End', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return
+  const tabs = settingsTabs.value
+  const index = tabs.findIndex(tab => tab.id === activeSettingsTab.value)
+  const offset = event.key === 'ArrowLeft' ? -1 : 1
+  const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (index + offset + tabs.length) % tabs.length
+  event.preventDefault()
+  activeSettingsTab.value = tabs[next].id
+  document.getElementById('risk-settings-tab-' + activeSettingsTab.value)?.focus()
+}
+
+function openSettings(tab: RiskControlSettingsTab) {
+  activeSettingsTab.value = tab
   initialDraft.value = draftSnapshot()
+  savedHealth.value = apiKeyHealthSummary.value
   settingsOpen.value = true
 }
 
@@ -1541,19 +1526,6 @@ function clearModerationTestInput() {
   moderationTestPrompt.value = ''
   clearModerationTestImages()
   moderationTestResult.value = null
-}
-
-function toggleGroup(groupID: number) {
-  const index = configForm.group_ids.indexOf(groupID)
-  if (index >= 0) {
-    configForm.group_ids.splice(index, 1)
-  } else {
-    configForm.group_ids.push(groupID)
-  }
-}
-
-function isGroupSelected(groupID: number): boolean {
-  return configForm.group_ids.includes(groupID)
 }
 
 function modeLabel(mode: ModerationMode): string {

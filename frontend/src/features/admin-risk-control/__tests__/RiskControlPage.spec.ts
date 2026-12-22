@@ -13,6 +13,7 @@ const {
   searchAccounts,
   getStatus,
   listLogs,
+  clearFlaggedHashes,
   testAPIKeys,
   getGroups,
   getProxies,
@@ -24,6 +25,7 @@ const {
   searchAccounts: vi.fn(),
   getStatus: vi.fn(),
   listLogs: vi.fn(),
+  clearFlaggedHashes: vi.fn(),
   testAPIKeys: vi.fn(),
   getGroups: vi.fn(),
   getProxies: vi.fn(),
@@ -43,7 +45,7 @@ vi.mock('@/api/admin', () => ({
       listLogs,
       testAPIKeys,
       deleteFlaggedHash: vi.fn(),
-      clearFlaggedHashes: vi.fn(),
+      clearFlaggedHashes,
       unbanUser: vi.fn(),
     },
     groups: {
@@ -76,6 +78,7 @@ vi.mock('vue-i18n', async () => {
     ...actual,
     useI18n: () => ({
       t: (key: string, params?: Record<string, string | number>) => {
+        if (key === 'admin.riskControl.blockedKeywordCount') return String(params?.count)
         if (key === 'admin.riskControl.skippedImages') return `skipped ${params?.count} images`
         if (key === 'admin.riskControl.preBlockAPIKeyLoadSummary') {
           return `同步并发 ${params?.active} / 可用 Key ${params?.available}，累计 ${params?.total} 次，worker：${params?.workerActive} / ${params?.workerTotal}`
@@ -249,6 +252,95 @@ describe('admin RiskControlView', () => {
     }))
   })
 
+  function mountSettingsPage() {
+    return mount(RiskControlView, {
+      global: {
+        stubs: {
+          AppLayout: AppLayoutStub, BaseDialog: BaseDialogStub, Icon: true, Select: true, Toggle: true,
+          Pagination: true, ModelWhitelistSelector: ModelWhitelistSelectorStub, ProxySelector: true,
+        },
+      },
+    })
+  }
+
+  it('updates the deduplicated keyword count on blur and saves the latest draft immediately', async () => {
+    const wrapper = mountSettingsPage()
+    await flushPromises()
+    await findButtonByText(wrapper, 'admin.riskControl.openSettings').trigger('click')
+    await wrapper.get('#risk-settings-tab-keywords').trigger('click')
+    const field = wrapper.get('[data-testid="blocked-keywords-textarea"]')
+    await field.setValue('alpha\nALPHA\nbeta')
+    await field.trigger('blur')
+    expect(wrapper.get('[data-testid="blocked-keyword-count"]').text()).toBe('2')
+    await field.setValue('second\nSECOND\nthird')
+    await findButtonByText(wrapper, 'admin.riskControl.saveConfig').trigger('click')
+    await flushPromises()
+    expect(updateConfig.mock.calls[0][0].blocked_keywords).toEqual(['second', 'third'])
+    wrapper.unmount()
+  })
+
+  it('requires a separate confirmation before clearing all flagged hashes', async () => {
+    getStatus.mockResolvedValue({ ...runtimeStatus(), flagged_hash_count: 3 })
+    clearFlaggedHashes.mockResolvedValue({ deleted: 3 })
+    const wrapper = mountSettingsPage()
+    await flushPromises()
+    await findButtonByText(wrapper, 'admin.riskControl.openSettings').trigger('click')
+    await wrapper.get('#risk-settings-tab-runtime').trigger('click')
+    await findButtonByText(wrapper, 'admin.riskControl.clearFlaggedHashes').trigger('click')
+    expect(clearFlaggedHashes).not.toHaveBeenCalled()
+    await findButtonByText(wrapper, 'common.confirm').trigger('click')
+    await flushPromises()
+    expect(clearFlaggedHashes).toHaveBeenCalledOnce()
+    wrapper.unmount()
+  })
+
+  it('keeps the latest log response and ignores a slower previous request', async () => {
+    const wrapper = mountSettingsPage()
+    await flushPromises()
+    const records = wrapper.getComponent({ name: 'RiskControlRecordsPanel' })
+    let resolvePrevious!: (response: unknown) => void
+    listLogs.mockReturnValueOnce(new Promise(resolve => { resolvePrevious = resolve }))
+    records.vm.$emit('refresh')
+    listLogs.mockResolvedValueOnce({ items: [], total: 21, page: 2, page_size: 20, pages: 2 })
+    records.vm.$emit('pageChange', 2)
+    await flushPromises()
+    resolvePrevious({ items: [], total: 10, page: 1, page_size: 20, pages: 1 })
+    await flushPromises()
+    expect(records.props('pagination')).toMatchObject({ total: 21, page: 2 })
+    expect(records.props('loading')).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('opens single-image sandbox and keeps draft group and model choices off the live page', async () => {
+    getGroups.mockResolvedValue([{ id: 1, name: 'Alpha', platform: 'openai' }, { id: 2, name: 'Beta', platform: 'anthropic' }])
+    const wrapper = mountSettingsPage()
+    await flushPromises()
+    const overview = wrapper.getComponent({ name: 'RiskControlOverviewCards' })
+    const records = wrapper.getComponent({ name: 'RiskControlRecordsPanel' })
+    const before = overview.text()
+    const summary = records.props('modelFilterSummary')
+    await wrapper.get('[data-testid="open-sandbox-btn"]').trigger('click')
+    const sandbox = wrapper.get('#risk-settings-tab-sandbox')
+    expect(sandbox.attributes('aria-selected')).toBe('true')
+    expect(wrapper.get('[data-testid="audit-test-image-input"]').attributes('multiple')).toBeUndefined()
+    await sandbox.trigger('keydown', { key: 'ArrowRight' })
+    expect(wrapper.get('[role="tabpanel"]').attributes('aria-labelledby')).toBe('risk-settings-tab-scope')
+    await findButtonByText(wrapper, 'admin.riskControl.selectedGroups').trigger('click')
+    const groupScope = wrapper.getComponent({ name: 'RiskControlGroupScope' })
+    await groupScope.get('input[type="search"]').setValue('alpha')
+    await groupScope.get('[data-testid="groups-select-filtered"]').trigger('click')
+    expect(groupScope.props('groupIds')).toEqual([1])
+    await groupScope.get('input[type="search"]').setValue('beta')
+    await groupScope.get('[data-testid="groups-select-filtered"]').trigger('click')
+    expect(groupScope.props('groupIds')).toEqual([1, 2])
+    await findButtonByText(wrapper, 'admin.riskControl.clearSelectedGroups').trigger('click')
+    expect(groupScope.props('groupIds')).toEqual([])
+    await findButtonByText(wrapper, 'admin.riskControl.modelFilterInclude').trigger('click')
+    expect(overview.text()).toBe(before)
+    expect(records.props('modelFilterSummary')).toBe(summary)
+    wrapper.unmount()
+  })
+
   it.each(['openai', 'typesafe'] as const)('shows the selected draft engine keys while %s remains active', async (activeEngine) => {
     const openaiKey: ContentModerationAPIKeyStatus = {
       index: 1, key_hash: 'openai-hash', masked: '********oa01', status: 'frozen',
@@ -338,15 +430,15 @@ describe('admin RiskControlView', () => {
     await findButtonByText(wrapper, 'admin.riskControl.saveConfig').trigger('click')
     expect(updateConfig).not.toHaveBeenCalled()
     expect(wrapper.text()).toContain('admin.riskControl.validation.invalidUrl')
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
     try {
       await findButtonByText(wrapper, 'common.cancel').trigger('click')
+      await findButtonByText(wrapper, 'admin.riskControl.discardChangesKeepEditing').trigger('click')
       expect((wrapper.get(url).element as HTMLInputElement).value).toBe('file:///tmp/invalid')
       await findButtonByText(wrapper, 'common.cancel').trigger('click')
+      await findButtonByText(wrapper, 'admin.riskControl.discardChangesConfirm').trigger('click')
       await findButtonByText(wrapper, 'admin.riskControl.openSettings').trigger('click')
       expect((wrapper.get(url).element as HTMLInputElement).value).toBe(previous)
     } finally {
-      confirm.mockRestore()
       wrapper.unmount()
     }
   })

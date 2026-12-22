@@ -447,7 +447,7 @@ export default {
       allGroupsHint: 'Auditing all groups',
       selectedGroupsHint: 'Auditing selected groups',
       groupScope: 'Audit Groups',
-      groupScopeHint: 'Switch on for all groups, or turn off to choose specific groups.',
+      groupScopeHint: 'Choose all groups or filter by name or platform to select specific groups in bulk.',
       selectedGroups: 'Selected Groups',
       searchGroups: 'Search group name or platform',
       groupSelectedCount: '{selected} / {total} selected',

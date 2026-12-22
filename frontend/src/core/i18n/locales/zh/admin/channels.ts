@@ -447,7 +447,7 @@ export default {
       allGroupsHint: '当前审计全部分组',
       selectedGroupsHint: '当前审计指定分组',
       groupScope: '审计分组',
-      groupScopeHint: '开启右侧开关表示全部分组，关闭后选择指定分组。',
+      groupScopeHint: '选择全部分组，或指定分组后按名称或平台筛选并批量选择。',
       selectedGroups: '指定分组',
       searchGroups: '搜索分组名称或平台',
       groupSelectedCount: '已选 {selected} / {total}',

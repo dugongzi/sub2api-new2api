@@ -11,6 +11,7 @@
       v-model="keyword"
       type="text"
       role="combobox"
+      :disabled="disabled"
       aria-autocomplete="list"
       :aria-expanded="isDropdownVisible"
       :placeholder="placeholder"
@@ -23,6 +24,7 @@
       v-if="modelValue || keyword"
       type="button"
       data-test="user-search-clear"
+      :disabled="disabled"
       class="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
       :title="t('common.clear')"
       @click="handleClear"
@@ -53,6 +55,7 @@
         :key="user.id"
         type="button"
         role="option"
+        :disabled="disabled"
         :aria-selected="index === activeIndex"
         :data-active="index === activeIndex ? 'true' : 'false'"
         :class="[
@@ -86,6 +89,9 @@ interface Props {
   placeholder?: string
   showSearchIcon?: boolean
   searchKey?: string
+  disabled?: boolean
+  clearAfterSelect?: boolean
+  loadUsers?: (keyword: string, signal: AbortSignal) => Promise<SimpleUser[]>
 }
 
 interface Emits {
@@ -119,7 +125,7 @@ const debouncedSearch = useKeyedDebouncedSearch<SimpleUser[]>({
   delay: 300,
   search: async (q, { signal }) => {
     loading.value = true
-    return searchUsers(q, { signal })
+    return props.loadUsers ? props.loadUsers(q, signal) : searchUsers(q, { signal })
   },
   onSuccess: (_key, users) => {
     results.value = users || []
@@ -175,12 +181,14 @@ function handleFocus() {
 }
 
 function selectUser(user: SimpleUser) {
+  if (props.disabled) return
   debouncedSearch.clearKey(props.searchKey)
-  keyword.value = user.email
+  keyword.value = props.clearAfterSelect ? '' : user.email
+  results.value = []
   dropdownOpen.value = false
   activeIndex.value = -1
   loading.value = false
-  emit('update:modelValue', user)
+  emit('update:modelValue', props.clearAfterSelect ? null : user)
   emit('select', user)
 }
 
@@ -196,16 +204,20 @@ function handleClear() {
 }
 
 function handleKeydown(event: KeyboardEvent) {
+  if (event.isComposing || props.disabled) return
   if (event.key === 'Escape') {
     if (isDropdownVisible.value) {
       event.preventDefault()
       event.stopPropagation()
+      debouncedSearch.clearKey(props.searchKey)
+      loading.value = false
     }
     dropdownOpen.value = false
     activeIndex.value = -1
     return
   }
 
+  if (event.key === 'Enter' && isDropdownVisible.value) event.preventDefault()
   if (loading.value || !isDropdownVisible.value || results.value.length === 0) return
 
   if (event.key === 'ArrowDown') {

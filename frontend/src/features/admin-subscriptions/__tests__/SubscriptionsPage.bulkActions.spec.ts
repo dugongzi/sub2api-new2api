@@ -131,7 +131,7 @@ describe('subscription bulk operations', () => {
       await search.setValue(`user${id}`)
       await vi.advanceTimersByTimeAsync(300)
       await flushPromises()
-      await form.get('[data-assign-user-search] button').trigger('click')
+      await form.get('[data-assign-user-search] [role="option"]').trigger('click')
     }
     expect(form.get('[data-test="assign-users"]').text()).toContain('user11@example.com')
     expect(form.get('[data-test="assign-users"]').text()).toContain('user22@example.com')

@@ -153,13 +153,47 @@ describe('admin subscription users', () => {
 
       expect(listUsers).toHaveBeenCalledWith(1, 30, {
         search: 'example.com', sort_by: 'email', sort_order: 'asc'
-      })
+      }, { signal: expect.any(AbortSignal) })
       expect(searchUsageUsers).not.toHaveBeenCalled()
       const picker = wrapper.get('[data-assign-user-search]')
       expect(picker.text()).toContain('reader@example.com')
       expect(picker.text()).not.toContain('deleted@example.com')
-      await picker.get('button').trigger('click')
+      await picker.get('[role="option"]').trigger('click')
       expect((search.element as HTMLInputElement).value).toBe('reader@example.com')
+    } finally {
+      wrapper.unmount()
+      vi.useRealTimers()
+    }
+  })
+
+  it('aborts stale assignment lookups and selects the active user by keyboard', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const wrapper = mountView()
+    try {
+      await flushPromises()
+      await wrapper.findAll('button')
+        .find(button => button.text() === 'admin.subscriptions.assignSubscription')!.trigger('click')
+      const input = wrapper.get('[data-assign-user-search] input')
+      let resolveOld!: (value: unknown) => void
+      listUsers.mockReturnValueOnce(new Promise(resolve => { resolveOld = resolve }))
+      await input.setValue('first')
+      await vi.advanceTimersByTimeAsync(300)
+      const signal = listUsers.mock.calls[0][3].signal as AbortSignal
+      await input.setValue('second')
+      expect(signal.aborted).toBe(true)
+      listUsers.mockResolvedValueOnce({ items: [{ id: 7, email: 'one@example.com' }, { id: 8, email: 'two@example.com' }] })
+      await vi.advanceTimersByTimeAsync(300)
+      resolveOld({ items: [{ id: 9, email: 'stale@example.com' }] })
+      await flushPromises()
+      expect(wrapper.get('[data-assign-user-search]').text()).not.toContain('stale@')
+      await input.trigger('keydown', { key: 'ArrowDown' })
+      await input.trigger('keydown', { key: 'Enter' })
+      expect((input.element as HTMLInputElement).value).toBe('two@example.com')
+      expect(input.attributes('aria-expanded')).toBe('false')
+      await input.setValue('cancel')
+      await input.trigger('keydown', { key: 'Escape' })
+      await vi.advanceTimersByTimeAsync(300)
+      expect(listUsers).toHaveBeenCalledTimes(2)
     } finally {
       wrapper.unmount()
       vi.useRealTimers()
@@ -181,7 +215,7 @@ describe('admin subscription users', () => {
       await search.setValue('reader')
       await vi.advanceTimersByTimeAsync(300)
       await flushPromises()
-      await wrapper.get('[data-assign-user-search] button').trigger('click')
+      await wrapper.get('[data-assign-user-search] [role="option"]').trigger('click')
 
       await search.setValue(keyword)
       await form.trigger('submit')
@@ -196,7 +230,7 @@ describe('admin subscription users', () => {
       await search.setValue('another')
       await vi.advanceTimersByTimeAsync(300)
       await flushPromises()
-      await wrapper.get('[data-assign-user-search] button').trigger('click')
+      await wrapper.get('[data-assign-user-search] [role="option"]').trigger('click')
       await form.trigger('submit')
       await flushPromises()
 
