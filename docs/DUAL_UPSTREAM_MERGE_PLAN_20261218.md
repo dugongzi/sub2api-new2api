@@ -4,9 +4,7 @@
 
 将 `Wei-Shaw/sub2api` 与 `DR-lin-eng/sub2api-no2api` 的新增能力和修复统一整合到本项目，保留本项目的架构、功能和兼容契约。两个来源必须分别建立覆盖台账，重复能力只实现一次。
 
-本文当前是执行方案，尚未实施合并、运行合并验收或推送。冻结点来自本地 Git 对象和 2026-12-18 已完成的 fetch。执行时先复核远程变化，新提交另记增量，不能静默改变本轮范围。
-
-建议在 `sync/dual-upstream-20261218` 集成，验收后合入 `main`。这是本方案提出的分支安排。根目录 AGENTS.md 第 9 节的固定汇报目标仍为 `sync/from-source-20261123`，执行前必须核对其适用范围并明确本轮实际目标，不能把合入其他分支报告成已合入该历史目标。
+本轮冻结于 2026-12-18。集成分支 `sync/dual-upstream-20261218` 已在 `f26b05f875` 快进合入本地 `main`，后续修复直接提交在本地 `main`。未推送、发布或部署。历史分支 `sync/from-source-20261123` 不用于本轮。查看[交付与差异](../diagnostics/dual-upstream-20261218/delivery.md)和[验收记录](../diagnostics/dual-upstream-20261218/README.md)。
 
 ## 2. 冻结基线和证据
 
@@ -122,18 +120,18 @@ git log --no-merges --oneline b0d971761..bbdd6de93857a7c3c1a678488f9a963ba440689
 
 以下均为待执行条件。日志记录工作目录、精确源码 SHA、命令、退出码、关键输出和环境。失败首次记录必须保留，基线存在的失败另列影响范围，不能记为 PASS。
 
-- [ ] 两个来源窗口全部入账，共有项关联到唯一实现，所有未完成能力明确列出。未完成项存在时整体不能宣称完整合并。
-- [ ] `make check-docs` 通过，新增专题加入 docs/README，修改目录的职责与契约文档同步。
-- [ ] 根目录 `make test-backend` 通过。该目标包含后端测试及 lint，不能用小范围测试替代。
-- [ ] 在 backend 运行 `go test -tags=unit ./...` 通过，确保带 unit build tag 的配额等用例实际执行。
-- [ ] 根目录 `make test-frontend`，frontend 下的 `pnpm run typecheck`、`pnpm run lint:check` 和 `pnpm run build` 通过。
-- [ ] 在 backend 运行 `go test -tags=integration ./...`，使用隔离 PostgreSQL/Redis 验证迁移、结算、并发和缓存。先读仓库测试环境说明，禁止借用生产或共享库。
-- [ ] 使用仓库部署流程完成后端和前端生产构建。涉及 Ent/Wire 时执行 `cd backend` 后 `make generate`，审查并提交应有生成结果。
-- [ ] 对新增及受影响功能分别验证 JSON、SSE、WebSocket，无法适用的组合注明协议原因。视频默认关闭、开关继承、断连计费、重放与额度释放均有证据。
-- [ ] 迁移完成空库安装、基线升级、幂等重跑及混合版本兼容验证。失败回滚演练使用隔离数据，回退二进制不盲目执行 Down SQL。
-- [ ] 本地保留项回归通过，包括 Ollama Cloud 保存设置、多模态监控、支付恢复和渠道错误统计。
-- [ ] `git diff --check` 通过，没有未解决冲突、密钥或临时日志误入提交。
-- [ ] PORT_PROGRESS 按本轮单独追加记录，保留历史事实。验收后的集成 SHA 已合入确认的目标分支，报告中列出实际 SHA 和逐项命令输出。
+- [x] 两个来源窗口全部入账，共有项关联到唯一实现，所有未完成能力明确列出。未完成项存在时整体不能宣称完整合并。
+- [x] `make check-docs` 通过，新增专题加入 docs/README，修改目录的职责与契约文档同步。
+- [x] 根目录 `make test-backend` 通过。该目标包含后端测试及 lint，不能用小范围测试替代。
+- [x] 在 backend 运行 `go test -tags=unit ./...` 通过，确保带 unit build tag 的配额等用例实际执行。
+- [x] 根目录 `make test-frontend`，frontend 下的 `pnpm run typecheck`、`pnpm run lint:check` 和 `pnpm run build` 通过。
+- [x] 在 backend 运行 `go test -tags=integration ./...`，使用隔离 PostgreSQL/Redis 验证迁移、结算、并发和缓存。先读仓库测试环境说明，禁止借用生产或共享库。
+- [x] 使用仓库部署流程完成后端和前端生产构建。涉及 Ent/Wire 时执行 `cd backend` 后 `make generate`，审查并提交应有生成结果。
+- [x] 对新增及受影响功能分别验证 JSON、SSE、WebSocket，无法适用的组合注明协议原因。视频默认关闭、开关继承、断连计费、重放与额度释放均有证据。
+- [x] 迁移完成空库安装、基线升级、幂等重跑及混合版本兼容验证。失败回滚演练使用隔离数据，回退二进制不盲目执行 Down SQL。
+- [x] 本地保留项回归通过，包括 Ollama Cloud 保存设置、多模态监控、支付恢复和渠道错误统计。
+- [x] `git diff --check` 通过，没有未解决冲突、密钥或临时日志误入提交。
+- [x] PORT_PROGRESS 按本轮单独追加记录，保留历史事实。验收后的集成 SHA 已合入确认的目标分支，报告中列出实际 SHA 和逐项命令输出。
 
 Windows 宿主无 Go 时使用仓库 Docker 流程及 Go 1.27.5。不要把本次已通过的旧测试当作合并后验收。本轮推送和发布不包含在“编写合并文档”中，后续执行时按用户授权范围处理。
 

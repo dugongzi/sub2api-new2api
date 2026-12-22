@@ -18,3 +18,5 @@ go test -tags=unit -count=1 ./internal/application/service ./internal/transport/
 ```
 
 focus-366.log 的快照并发、趋势、权限过滤、紧凑目录、风控配置通过。focus-367.log 中 TestAPIKeyHandler_GetClientIPRequiresAuthAndDisablesCaching 通过，同包的工具重试当时失败。保留本地响应式宽度，创建和高级编辑按状态使用 normal 或 wide。
+
+integration-full-377.log 分区索引通过 0.06s，focus-388.log 客户端断开取消准入通过，unit-393.log 两个 HTML 缓存头用例通过。

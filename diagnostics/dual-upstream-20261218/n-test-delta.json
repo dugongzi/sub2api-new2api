@@ -94,9 +94,6 @@
   "backend/internal/application/billing/ollama_model_pricing_test.go": [
     "TestOllamaDefaultCatalogHasIdentifiedPositivePricing"
   ],
-  "backend/internal/application/billing/pricing_service_corrections_test.go": [
-    "TestPricingRefreshLimitPreservesWorkingCatalog"
-  ],
   "backend/internal/application/cluster/cluster_release_service_test.go": [
     "TestClusterReleaseService_AbsentUpdater"
   ],
@@ -139,17 +136,11 @@
     "TestGatewayService_ResolveClaudeCodeRoutingGroupID"
   ],
   "backend/internal/application/gateway/gateway_scheduling_limits_test.go": [
-    "TestGatewayCandidatePageChecksBothLimits",
     "TestFilterSchedulingAccountsKeepsOriginalOrderAndSource"
-  ],
-  "backend/internal/application/gateway/gateway_scheduling_load_test.go": [
-    "TestGatewayLoadSelectionRetriesWithoutReusingExcludedStickyOrBusySlots"
   ],
   "backend/internal/application/gateway/gateway_scheduling_order_test.go": [
     "TestLoadAttemptsPreserveLayeredOrder",
     "TestLoadAttemptsRecheckExpiredResetWindows",
-    "TestGatewayLoadSelectionWaitKeepsSaturatedCandidates",
-    "TestGatewayLoadSelectionReleasesRejectedRetryBeforeBinding",
     "TestLoadAttemptsShuffledSnapshots"
   ],
   "backend/internal/application/gateway/gateway_tool_rewrite_stream_test.go": [
@@ -171,14 +162,8 @@
   "backend/internal/application/gateway/openai_account_scheduler_test.go": [
     "TestOpenAIGatewayService_SelectAccountWithScheduler_SkipsFailingAccountOnSharedProxy"
   ],
-  "backend/internal/application/gateway/openai_chat_stream_idle_test.go": [
-    "TestRawChatIdleSlowDownstreamKeepsFinalUsage",
-    "TestChatIdleStalledUpstream"
-  ],
   "backend/internal/application/gateway/openai_codex_developer_prefix_test.go": [
-    "TestCacheableDeveloperPrefixSeparatesImageInput",
-    "TestCacheableDeveloperPrefixChatBridge",
-    "TestCacheableDeveloperPrefixKeepsConfigurationOrderAndContinuation"
+    "TestCacheableDeveloperPrefixChatBridge"
   ],
   "backend/internal/application/gateway/openai_codex_models_fallback_test.go": [
     "TestBuildLocalCodexModelsFallbackManifestAllowlistStaysWithinServableModels",
@@ -189,12 +174,6 @@
   ],
   "backend/internal/application/gateway/openai_codex_models_metadata_test.go": [
     "TestGPT63CodexMetadataProjection"
-  ],
-  "backend/internal/application/gateway/openai_codex_probe_budget_test.go": [
-    "TestCodexProbeBudgetCapacityAndCancellation",
-    "TestCodexProbeBudgetRateLimitAndGradualRecovery",
-    "TestCodexProbeEventRateLimit",
-    "TestCodexProbeBudgetSharedByGatewayInstances"
   ],
   "backend/internal/application/gateway/openai_codex_version_consistency_test.go": [
     "TestCodexVersionFloorOnlyForSyncedValue"
@@ -288,9 +267,6 @@
     "TestUpstreamSyncRecoveryUsesEarliestFullyRecoveredAccount",
     "TestUpstreamSyncOllamaPricingRejectsUnknownBeforeTransport"
   ],
-  "backend/internal/application/identity/api_key_service_cache_test.go": [
-    "TestAuthLateLookupCannotRefillAfterPriceChange"
-  ],
   "backend/internal/application/identity/user_restrict_public_groups_test.go": [
     "TestCanBindGroupRestrictPublicGroups",
     "TestGetUserGroupVisibilityReportsRestriction",
@@ -326,9 +302,6 @@
   "backend/internal/application/scheduler/ratelimit_service_ollama_429_test.go": [
     "TestHandleOllamaCloudUsage429"
   ],
-  "backend/internal/application/service/compat_client_error_test.go": [
-    "TestMapCompatClientError"
-  ],
   "backend/internal/application/service/gpt62_models_test.go": [
     "TestGPT62DiscoveryAndAliases",
     "TestGPT62UltrafastPromotionPacificBoundaryAndOverrides",
@@ -351,8 +324,7 @@
     "TestContentModerationCheck_TrustedUserKeywordHitIsAuditedButAllowed"
   ],
   "backend/internal/application/service/rpm_override_group_repro_test.go": [
-    "TestBillingCacheService_CheckRPM_OverrideFromAnotherGroupMustNotApply",
-    "TestBillingCacheService_CheckRPM_SnapshotOverrideAppliesForItsOwnGroup"
+    "TestBillingCacheService_CheckRPM_OverrideFromAnotherGroupMustNotApply"
   ],
   "backend/internal/application/service/setting_subscriptions_test.go": [
     "TestPaymentService_ValidateOrderInput_RejectsSubscriptionWhenDisabled"
@@ -362,7 +334,6 @@
   ],
   "backend/internal/application/service/upstream_sync_20261116_test.go": [
     "TestSyncPricingStartupUsesLocalCardAndJoinsRemoteWorker",
-    "TestSyncConservativeSSEFastPath",
     "TestSyncPerTurnBetaKeepsControlMessage"
   ],
   "backend/internal/application/service/upstream_sync_20261127_test.go": [
@@ -416,11 +387,9 @@
   "backend/internal/application/upstream/gemini/gemini_cached_content_test.go": [
     "TestIsGeminiExplicitCacheAccount",
     "TestBoundCacheGatewayFailoverError_SameAccountRetryOnlyInPoolMode",
-    "TestGeminiCachedContentCreateResultBillsCacheCreation",
-    "TestGeminiCachedContentPatchBillsOnlyNewStorageAcrossInstances"
+    "TestGeminiCachedContentCreateResultBillsCacheCreation"
   ],
   "backend/internal/application/upstream/gemini/gemini_hydrogen_session_test.go": [
-    "TestGeminiHydrogenPricingAndDiscovery",
     "TestGeminiContentSessionStablePrefixAndTenantIsolation"
   ],
   "backend/internal/application/upstream/gemini/gemini_models_query_test.go": [
@@ -555,35 +524,12 @@
   "backend/internal/shared/apicompat/codex_terminal_info_test.go": [
     "TestNormalizeCodexPageContext_TerminalInfo"
   ],
-  "backend/internal/shared/apicompat/responses_chat_input_test.go": [
-    "TestChatToResponsesEmptyAndMixedRoles"
-  ],
-  "backend/internal/shared/apicompat/responses_sse_wire_test.go": [
-    "TestConvertedSSEMatchesEventJSON",
-    "TestConvertedSSEInvalidNestedJSONProducesNoFrame"
-  ],
-  "backend/internal/shared/apicompat/responses_to_anthropic_tool_pairing_test.go": [
-    "TestAnthropicPairing_ReordersResultsAndKeepsOtherContent",
-    "TestAnthropicPairing_InvalidArgumentDoesNotDiscardSiblings",
-    "TestAnthropicPairing_ResultBeforeCallRetainsIndependentContent",
-    "TestAnthropicPairing_LongParallelHistory"
-  ],
-  "backend/internal/shared/apicompat/responses_to_chatcompletions_parts_test.go": [
-    "TestResponsesToChatCompletions_MultipartTextAndCitations"
-  ],
   "backend/internal/shared/apicompat/upstream_sync_20261116_test.go": [
     "TestSyncBufferedEncryptedCallContentAcrossEventShapes",
     "TestSyncExternalContextNeverPromotesRealToolResults"
   ],
-  "backend/internal/shared/httpbody/limited_test.go": [
-    "TestReadAllLimited",
-    "TestLimitedDecodedBodyAndCancel"
-  ],
   "backend/internal/shared/linebuffer/scanner_test.go": [
     "TestLineBound"
-  ],
-  "backend/internal/shared/logger/slog_handler_test.go": [
-    "TestSlogBridgeRequestFieldsAndLevel"
   ],
   "backend/internal/shared/nilcontract/value_test.go": [
     "TestNormalizeOptionalDependency"
@@ -593,9 +539,6 @@
   ],
   "backend/internal/transport/http/handler/admin/dashboard_handler_cache_test.go": [
     "TestDashboardHandler_UserUsageTrendMetricSeparatesCacheAndQuery"
-  ],
-  "backend/internal/transport/http/handler/auth_dingtalk_client_test.go": [
-    "TestDingTalkRejectsTruncatedOrOversizedPayload"
   ],
   "backend/internal/transport/http/handler/composite_platform_test.go": [
     "TestAnthropicReasoningEffortPolicyForMessages"
@@ -647,14 +590,6 @@
   ],
   "backend/internal/transport/http/server/routes/gateway_video_read_limits_test.go": [
     "TestClientVideoReadNativeResponses"
-  ],
-  "backend/internal/transport/webassets/embed_test.go": [
-    "TestInjectSiteBrandingPartialSettings",
-    "TestFrontendServer_InjectBrandingKeepsTemplateAndSettings"
-  ],
-  "backend/internal/transport/webassets/html_cache_headers_test.go": [
-    "TestApplyHTMLNoCacheHeaders",
-    "TestApplyHTMLNoCacheHeadersReplacesExistingValues"
   ],
   "backend/scripts/servicearch/main_test.go": [
     "TestCompatibilityAliasAndCommentsAllowed",

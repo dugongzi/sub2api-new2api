@@ -1708,3 +1708,11 @@ N 的 664 条记录中 565 条适配、18 条待复核。37 条本地策略、24
 - backend 下 go test -tags=unit -p 1 -count=1 -v ./internal/application/service ./internal/transport/http/handler 按工具重试、WS、额度和模型过滤，focus-375 两包通过，19.490s 和 14.282s。
 - backend 下 go test -tags=integration -p 1 -count=1 -v ./internal/infrastructure/repository 按汇总、结算和分区索引筛选，integration-full-377 通过，14.720s。Gemini 跨实例缓存增量计费 integration-full-380 通过，4.724s。
 - 前端 front-373 类型检查暴露 VueUse 无 cancel 方法，89b92a183d 已改为回调执行前检查卸载状态。全量验收仍在进行。
+
+### 2026-12-22 双上游本地合入与复验
+
+集成点 f26b05f875，后续本地 main 代码与测试到 30de0c3a5a。两个来源均已入账，待分类 0。W 有 56 项适配和 1 项保留版本。N 有 526 项适配，另有 37 条策略和 24 条版本差异、19 条审查记录及 1 条空补丁。57 条共享来源复用 W，不重复记新增。详见[交付记录](../diagnostics/dual-upstream-20261218/delivery.md)。
+
+前端 644 文件、4523 项通过，后端 unit 与隔离集成退出 0。空库与升级均有 376 条迁移回执，故障回滚和旧进程读写通过。生成结果一致，生产镜像仅在本机构建。未推送、发布或部署。
+
+30de0c3a5a 的 `make test-backend` 退出 0，service 184.039s、routes 7.959s、golangci-lint 0 issues。

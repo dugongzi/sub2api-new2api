@@ -79,7 +79,7 @@ func verifyMigrationReceipts(t *testing.T, ctx context.Context) {
 		return count, digest
 	}
 	n, before := snapshot()
-	require.Equal(t, 374, n)
+	require.Equal(t, 376, n) // 363 baseline receipts plus migrations 391 through 403
 	require.NoError(t, ApplyMigrations(ctx, integrationDB))
 	m, after := snapshot()
 	require.Equal(t, n, m)
