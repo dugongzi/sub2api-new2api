@@ -4,11 +4,37 @@ package handler
 
 import (
 	"math"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/DR-lin-eng/sub2api-no2api/internal/application/service"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/transport/http/server/middleware"
+	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
 )
+
+func TestAPIKeyHandler_GetClientIPRequiresAuthAndDisablesCaching(t *testing.T) {
+	h := &APIKeyHandler{}
+	for _, authenticated := range []bool{false, true} {
+		rec := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(rec)
+		c.Request = httptest.NewRequest(http.MethodGet, "/api/v1/keys/client-ip", nil)
+		c.Request.RemoteAddr = "192.0.2.8:6250"
+		if authenticated {
+			c.Set(string(middleware.ContextKeyUser), middleware.AuthSubject{UserID: 17})
+		}
+		h.GetClientIP(c)
+		if !authenticated {
+			require.Equal(t, http.StatusUnauthorized, rec.Code)
+			require.NotContains(t, rec.Body.String(), "192.0.2.8")
+			continue
+		}
+		require.Equal(t, http.StatusOK, rec.Code)
+		require.Equal(t, "private, no-store", rec.Header().Get("Cache-Control"))
+		require.Contains(t, rec.Body.String(), `"ip":"192.0.2.8"`)
+	}
+}
 
 func TestValidateAPIKeyCreateRequest(t *testing.T) {
 	zero, large, negative, nan, inf := 0.0, 1e100, -1.0, math.NaN(), math.Inf(1)
