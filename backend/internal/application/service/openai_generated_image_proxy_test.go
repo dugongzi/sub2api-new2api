@@ -505,3 +505,17 @@ func TestOpenAIGeneratedImage_RejectsNonHashFilename(t *testing.T) {
 	_, err := svc.OpenGeneratedImage(context.Background(), "https://example.com/image.png", nil)
 	require.ErrorIs(t, err, ErrGeneratedImageNotFound)
 }
+
+func TestOpenAIGeneratedImageRejectsPrivateURLBeforeMapping(t *testing.T) {
+	for _, allowPrivate := range []bool{false, true} {
+		cfg := &config.Config{}
+		cfg.Security.URLAllowlist.AllowPrivateHosts = allowPrivate
+		store := &generatedImageStoreStub{}
+		svc := &OpenAIGatewayService{cache: store, cfg: cfg}
+		for _, rawURL := range []string{"https://127.0.0.1/internal.png", "https://[::1]/internal.png", "https://localhost/internal.png"} {
+			require.Equal(t, rawURL, svc.mapGeneratedImageURL(t.Context(), store, "https://images.example", rawURL))
+			require.Empty(t, store.urls)
+			require.Empty(t, store.routes)
+		}
+	}
+}

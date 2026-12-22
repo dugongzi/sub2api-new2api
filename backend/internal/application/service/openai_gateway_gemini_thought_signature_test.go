@@ -70,3 +70,18 @@ func TestEnsureGeminiChatThoughtSignatures_KeepsExistingAndOtherUpstreams(t *tes
 	missing := []byte(`{"model":"gemini-4-neon","messages":[{"role":"assistant","tool_calls":[{"id":"call_a","type":"function","function":{"name":"x","arguments":"{}"}}]}]}`)
 	require.Equal(t, string(missing), string(ensureGeminiChatThoughtSignatures(other, missing)))
 }
+
+func TestGeminiStudioChatHistoryKeepsSignedParallelBatches(t *testing.T) {
+	body := []byte(`{"messages":[
+		{"role":"assistant","tool_calls":[{"type":"function","function":{"name":"lookup"}},{"type":"function","function":{"name":"search"}}]},
+		{"role":"tool","content":"ok"},
+		{"role":"assistant","tool_calls":[{"type":"function","function":{"name":"lookup"}},{"type":"function","function":{"name":"search"},"extra_content":{"google":{"thought_signature":"provider-original"}}}]}
+	]}`)
+	out := ensureGeminiChatThoughtSignatures(aiStudioOpenAIAccount(), body)
+	require.True(t, gjson.ValidBytes(out))
+	for _, call := range gjson.GetBytes(out, "messages.0.tool_calls").Array() {
+		require.Equal(t, geminiDummyThoughtSignature, call.Get("extra_content.google.thought_signature").Str)
+	}
+	require.Equal(t, gjson.GetBytes(body, "messages.2").Raw, gjson.GetBytes(out, "messages.2").Raw)
+	require.Equal(t, out, ensureGeminiChatThoughtSignatures(aiStudioOpenAIAccount(), out))
+}

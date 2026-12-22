@@ -217,21 +217,21 @@ func PrepareBedrockRequestBodyWithTokens(body []byte, modelID string, betaTokens
 		}
 		logger.LegacyPrintf("service.gateway", "[Bedrock] Injected beta tokens: %v (model=%s ccCompat=%v)", betaTokens, modelID, ccCompat)
 	} else {
-		body, _ = sjson.DeleteBytes(body, "anthropic_beta")
+		body, _ = deleteJSONPathIfPresent(body, "anthropic_beta")
 	}
 
 	// 移除 Bedrock 不支持的 Anthropic 直连 API 专有顶层字段
-	body, _ = sjson.DeleteBytes(body, "provider")
-	body, _ = sjson.DeleteBytes(body, "metadata")
+	body, _ = deleteJSONPathIfPresent(body, "provider")
+	body, _ = deleteJSONPathIfPresent(body, "metadata")
 
 	// 移除 model 字段（Bedrock 通过 URL 指定模型）
-	body, err = sjson.DeleteBytes(body, "model")
+	body, err = deleteJSONPathIfPresent(body, "model")
 	if err != nil {
 		return nil, fmt.Errorf("remove model field: %w", err)
 	}
 
 	// 移除 stream 字段（Bedrock 通过不同端点控制流式，不接受请求体中的 stream 字段）
-	body, err = sjson.DeleteBytes(body, "stream")
+	body, err = deleteJSONPathIfPresent(body, "stream")
 	if err != nil {
 		return nil, fmt.Errorf("remove stream field: %w", err)
 	}
@@ -241,7 +241,7 @@ func PrepareBedrockRequestBodyWithTokens(body []byte, modelID string, betaTokens
 	body = convertOutputFormatToInlineSchema(body)
 
 	// 移除 output_config 字段（Bedrock Invoke 不支持）
-	body, err = sjson.DeleteBytes(body, "output_config")
+	body, err = deleteJSONPathIfPresent(body, "output_config")
 	if err != nil {
 		return nil, fmt.Errorf("remove output_config field: %w", err)
 	}
@@ -280,7 +280,7 @@ func convertOutputFormatToInlineSchema(body []byte) []byte {
 	}
 
 	// 先从请求体中移除 output_format
-	body, _ = sjson.DeleteBytes(body, "output_format")
+	body, _ = deleteJSONPathIfPresent(body, "output_format")
 
 	schema := outputFormat.Get("schema")
 	if !schema.Exists() {
@@ -379,47 +379,54 @@ func isBedrockClaude45OrNewer(modelID string) bool {
 func sanitizeBedrockCacheControl(body []byte, modelID string) []byte {
 	isClaude45 := isBedrockClaude45OrNewer(modelID)
 
+	// 两段扫描都读零拷贝视图：sjson 每次删除都写入新 buffer，视图所指的旧 body
+	// 不会被修改；删除只发生在 cache_control 内部，数组下标保持不变。
+
 	// 清理 system 数组中的 cache_control
-	systemArr := gjson.GetBytes(body, "system")
-	if systemArr.Exists() && systemArr.IsArray() {
-		for i, item := range systemArr.Array() {
-			if !item.IsObject() {
-				continue
+	systemArr := parseRawJSONView(body).Get("system")
+	if systemArr.IsArray() {
+		i := -1
+		systemArr.ForEach(func(_, item gjson.Result) bool {
+			i++
+			if cc := item.Get("cache_control"); item.IsObject() && cc.IsObject() {
+				body = deleteCacheControlUnsupportedFields(body, fmt.Sprintf("system.%d.cache_control", i), cc, isClaude45)
 			}
-			cc := item.Get("cache_control")
-			if !cc.Exists() || !cc.IsObject() {
-				continue
-			}
-			body = deleteCacheControlUnsupportedFields(body, fmt.Sprintf("system.%d.cache_control", i), cc, isClaude45)
-		}
+			return true
+		})
 	}
 
 	// 清理 messages 中的 cache_control
-	messages := gjson.GetBytes(body, "messages")
-	if !messages.Exists() || !messages.IsArray() {
+	messages := parseRawJSONView(body).Get("messages")
+	if !messages.IsArray() {
 		return body
 	}
-	for mi, msg := range messages.Array() {
-		if !msg.IsObject() {
-			continue
-		}
+	mi := -1
+	messages.ForEach(func(_, msg gjson.Result) bool {
+		mi++
 		content := msg.Get("content")
-		if !content.Exists() || !content.IsArray() {
-			continue
+		if !msg.IsObject() || !content.IsArray() {
+			return true
 		}
-		for ci, block := range content.Array() {
-			if !block.IsObject() {
-				continue
+		ci := -1
+		content.ForEach(func(_, block gjson.Result) bool {
+			ci++
+			if cc := block.Get("cache_control"); block.IsObject() && cc.IsObject() {
+				body = deleteCacheControlUnsupportedFields(body, fmt.Sprintf("messages.%d.content.%d.cache_control", mi, ci), cc, isClaude45)
 			}
-			cc := block.Get("cache_control")
-			if !cc.Exists() || !cc.IsObject() {
-				continue
-			}
-			body = deleteCacheControlUnsupportedFields(body, fmt.Sprintf("messages.%d.content.%d.cache_control", mi, ci), cc, isClaude45)
-		}
-	}
+			return true
+		})
+		return true
+	})
 
 	return body
+}
+
+// Avoid copying the entire request for an absent, fixed JSON path.
+func deleteJSONPathIfPresent(body []byte, path string) ([]byte, error) {
+	if !parseRawJSONView(body).Get(path).Exists() {
+		return body, nil
+	}
+	return sjson.DeleteBytes(body, path)
 }
 
 // deleteCacheControlUnsupportedFields 删除给定 cache_control 路径下 Bedrock 不支持的字段
@@ -835,7 +842,7 @@ func sanitizeBedrockCCBetaTokens(body []byte, modelID string) []byte {
 
 	if len(tokens) == 0 {
 		// 所有 token 都被过滤掉，删除 anthropic_beta 字段
-		body, _ = sjson.DeleteBytes(body, "anthropic_beta")
+		body, _ = deleteJSONPathIfPresent(body, "anthropic_beta")
 		logger.LegacyPrintf("service.gateway", "[Bedrock CC Compat] Removed all beta tokens: original=%v", originalTokens)
 	} else {
 		// 更新为过滤后的 token 列表

@@ -234,3 +234,12 @@ func (x *openAIRequestBodyIndex) singleInputObject() bool {
 func sameOpenAIRequestBody(a, b []byte) bool {
 	return len(a) == len(b) && unsafe.SliceData(a) == unsafe.SliceData(b)
 }
+
+// openAIRequestBodyFieldView is OpenAIRequestBodyField without the copy. The
+// result aliases body and must not outlive the caller's use of it.
+func openAIRequestBodyFieldView(c *gin.Context, body []byte, path string) gjson.Result {
+	if c == nil {
+		return gjson.Get(unsafe.String(unsafe.SliceData(body), len(body)), path)
+	}
+	return openAIRequestBodyIndexFor(c, body).Lookup(path)
+}

@@ -445,3 +445,48 @@ func TestOpenAIWSHTTPBridgeEndOfTurnResizeFailureDropsHistory(t *testing.T) {
 	require.Len(t, upstream.requests, 1)
 	require.Equal(t, processBytes, sharedResponsesWSBridgeHistory.bytes.Load())
 }
+
+func TestOpenAIWSBridgeHistoryBudgetAcrossConnections(t *testing.T) {
+	const slots = responsesWSBridgeProcessHistoryLimit / ResponsesWSBridgeHistoryLimit
+	var sessions [slots + 1]ResponsesWSBridgeHistory
+	for i := range sessions {
+		session := &sessions[i]
+		t.Cleanup(func() { session.Release(session.bytes) })
+		if i == slots {
+			require.False(t, session.TryReserve(1))
+			break
+		}
+		require.True(t, session.TryReserve(ResponsesWSBridgeHistoryLimit))
+		require.False(t, session.TryReserve(1))
+	}
+	sessions[0].Release(ResponsesWSBridgeHistoryLimit)
+	require.True(t, sessions[slots].TryReserve(len(`{"input":[{"type":"message"}]}`)))
+}
+
+func TestOpenAIWSBridgeReplayCollectorRejectsTruncatedHistory(t *testing.T) {
+	var budget ResponsesWSBridgeHistory
+	t.Cleanup(func() { budget.Release(budget.bytes) })
+	collector := &openAIWSToolCallReplayCollector{reserve: budget.TryReserve}
+	call := []byte(`{"item":{"type":"function_call","id":"call","arguments":"{}"}}`)
+	collector.AddEvent("response.output_item.done", call)
+	initial := budget.bytes
+	require.Positive(t, initial)
+	collector.AddEvent("response.output_item.done", call)
+	require.Equal(t, initial, budget.bytes)
+	for i := 0; i < openAIWSAccountFailoverReplayMaxItems; i++ {
+		event := fmt.Appendf(nil, `{"item":{"type":"message","id":"msg_%d"}}`, i)
+		collector.AddEvent("response.output_item.done", event)
+	}
+	// The local bridge discards both histories when its budgeted stream truncates.
+	require.True(t, collector.allTruncated)
+	require.True(t, collector.overflow)
+	require.Empty(t, collector.AllItems())
+	require.Empty(t, collector.Items())
+
+	collector = &openAIWSToolCallReplayCollector{reserve: budget.TryReserve}
+	require.True(t, budget.TryReserve(ResponsesWSBridgeHistoryLimit-budget.bytes-1))
+	collector.AddEvent("response.output_item.done", call)
+	require.True(t, collector.overflow)
+	require.Empty(t, collector.Items())
+	require.Empty(t, collector.AllItems())
+}

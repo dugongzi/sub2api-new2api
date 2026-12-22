@@ -138,7 +138,7 @@ func TestSSECompatReaderTransfersLeaseOnlyForTimedReads(t *testing.T) {
 			svc := &OpenAIGatewayService{cfg: &config.Config{}}
 			svc.cfg.Gateway.StreamDataIntervalTimeout = interval
 			body := io.NopCloser(strings.NewReader("data: hello\n"))
-			defer body.Close()
+			defer func() { _ = body.Close() }()
 			scanner, lease := svc.newPooledUpstreamSSEScanner(body)
 			defer lease.release()
 			next, stop := svc.chatStreamReader(body, scanner, lease)

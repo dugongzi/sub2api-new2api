@@ -281,14 +281,11 @@ func storeGeneratedImageURL(ctx context.Context, store GeneratedImageURLStore, h
 
 func (s *OpenAIGatewayService) validateGeneratedImageURL(rawURL string) (string, *url.URL, error) {
 	allowInsecureHTTP := false
-	allowPrivate := false
 	if s != nil && s.cfg != nil {
 		allowInsecureHTTP = s.cfg.Security.URLAllowlist.AllowInsecureHTTP
-		allowPrivate = s.cfg.Security.URLAllowlist.AllowPrivateHosts
 	}
-	validated, err := urlvalidator.ValidateHTTPURL(rawURL, allowInsecureHTTP, urlvalidator.ValidationOptions{
-		AllowPrivate: allowPrivate,
-	})
+	// An image URL comes from the upstream response, not an administrator.
+	validated, err := urlvalidator.ValidatePublicHTTPURL(rawURL, allowInsecureHTTP)
 	if err != nil {
 		return "", nil, err
 	}

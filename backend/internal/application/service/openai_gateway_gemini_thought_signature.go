@@ -24,8 +24,8 @@ func targetsGeminiAIStudio(account *Account) bool {
 	return strings.EqualFold(u.Hostname(), geminiAIStudioHost)
 }
 
-// ensureGeminiChatThoughtSignatures gives every replayed assistant tool call a
-// Gemini thought signature before the request goes to AI Studio.
+// ensureGeminiChatThoughtSignatures fills only wholly unsigned assistant batches.
+// Preserve provider-signed parallel calls as one batch, including unsigned siblings.
 //
 // Gemini returns the signature in tool_calls[].extra_content.google, but the
 // Responses items Codex keeps have no place for it, so history comes back
@@ -53,8 +53,19 @@ func ensureGeminiChatThoughtSignatures(account *Account, body []byte) []byte {
 		if !calls.IsArray() {
 			continue
 		}
-		for j, call := range calls.Array() {
-			if call.Get("extra_content.google.thought_signature").String() != "" {
+		batch := calls.Array()
+		signed := false
+		for _, call := range batch {
+			if strings.TrimSpace(call.Get("extra_content.google.thought_signature").Str) != "" {
+				signed = true
+				break
+			}
+		}
+		if signed {
+			continue
+		}
+		for j, call := range batch {
+			if call.Get("type").Str != "function" || call.Get("function.name").Str == "" {
 				continue
 			}
 			path := "messages." + strconv.Itoa(i) + ".tool_calls." + strconv.Itoa(j) + ".extra_content.google.thought_signature"

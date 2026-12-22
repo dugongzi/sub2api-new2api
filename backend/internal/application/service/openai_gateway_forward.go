@@ -39,7 +39,7 @@ func (s *OpenAIGatewayService) Forward(ctx context.Context, c *gin.Context, acco
 		body = stripDistillationCacheFields(body)
 	}
 	integrityOriginalBody := s.captureOpenAIRequestIntegritySnapshot(ctx, account, body)
-	body = s.normalizeOpenAIRequestTimezone(ctx, account, body, "http")
+	body = s.normalizeOpenAIRequestTimezone(ctx, c, account, body, "http")
 	ctx = s.withOpenAIStreamRuntimeSettingsForRequest(ctx, c)
 	beginAccountUpstreamResponseModelObservation(c, account)
 	beginOpenAITimingObservation(c)

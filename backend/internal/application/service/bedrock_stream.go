@@ -190,7 +190,7 @@ func (s *GatewayService) handleBedrockStreamingResponse(
 // extractBedrockChunkData 从 Bedrock EventStream payload 中提取 Claude SSE 事件数据
 // Bedrock payload 格式：{"bytes":"<base64-encoded-json>"}
 func extractBedrockChunkData(payload []byte) []byte {
-	b64 := gjson.GetBytes(payload, "bytes").String()
+	b64 := parseRawJSONView(payload).Get("bytes").String()
 	if b64 == "" {
 		return nil
 	}

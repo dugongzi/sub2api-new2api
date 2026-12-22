@@ -562,3 +562,30 @@ func TestDeriveOpenAIStablePrefixSessionSeed_RequiresMeaningfulPrefix(t *testing
 		require.Empty(t, deriveOpenAIStablePrefixSessionSeed(body))
 	}
 }
+
+func TestDeriveOpenAIContentSessionSeed_ResponsesAPI_StopsAfterSeedIsComplete(t *testing.T) {
+	tests := []struct {
+		name string
+		body string
+		want string
+	}{
+		{
+			name: "system items after a bare input_text item stay in the prefix",
+			body: `{"model":"gpt-5.4","input":[{"role":"system","type":"input_text","text":"first","content":"S1"},{"role":"system","content":"S2"},{"role":"user","content":"U"},{"role":"system","content":"S3"}]}`,
+			want: `compat_cs_model=gpt-5.4|system="S1"|first_user=first|system="S2"`,
+		},
+		{
+			name: "items after the first user turn are ignored",
+			body: `{"model":"gpt-5.4","input":[{"role":"developer","content":"D"},{"role":"user","content":"U"},{"role":"system","content":"late"},{"type":"input_text","text":"late"},{"role":"user","content":"U2"}]}`,
+			want: `compat_cs_model=gpt-5.4|system="D"|first_user="U"`,
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			require.Equal(t, test.want, deriveOpenAIContentSessionSeed([]byte(test.body)))
+			fields, ok := scanOpenAISessionRootFields([]byte(test.body))
+			require.True(t, ok)
+			require.Equal(t, test.want, deriveOpenAIContentSessionSeedFallbackFromFields(fields))
+		})
+	}
+}

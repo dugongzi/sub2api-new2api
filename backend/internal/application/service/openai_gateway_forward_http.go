@@ -305,7 +305,10 @@ func (s *OpenAIGatewayService) forwardPreparedResponsesHTTP(ctx context.Context,
 			// Keep the replay decision with this request so a body-read timeout
 			// from the experimental client cannot be mistaken for a downstream
 			// disconnect or replay an unsafe tool request.
-			setOpenAIStreamReplaySafe(c, openAIPassthroughRequestReplaySafe(c, reqModel, body, canonicalImageIntentBody, false))
+			replayModel, replayBody, replayCanonical := reqModel, body, canonicalImageIntentBody
+			setOpenAIStreamReplaySafeLazy(c, func() bool {
+				return openAIPassthroughRequestReplaySafe(c, replayModel, replayBody, replayCanonical, false)
+			})
 			streamResult, streamErr := s.handleStreamingResponseWithReasoning(ctx, resp, c, account, startTime, originalModel, upstreamModel, reasoningEffortValue)
 			var resetErr *UpstreamFailoverError
 			if !connectionResetRetryUsed && errors.As(streamErr, &resetErr) && openAIStreamReplaySafe(c) && openAIUpstreamResetRetryAllowed(c, upstreamReq, ctx, attemptOutputSizeBefore, resetErr.ConnectionResetBeforeOutput) {

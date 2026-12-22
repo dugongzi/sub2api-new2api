@@ -125,6 +125,10 @@ func (s *OpenAIGatewayService) handleChatStreamingResponse(
 		}
 	}
 
+	clientFlusher := streamFlushCoalescer{enabled: streamPerformanceModeEnabled(s.settingService, c), flush: c.Writer.Flush}
+	defer clientFlusher.Drain()
+	moreUpstreamQueued := func() bool { return false }
+
 	processDataLine := func(payload string) bool {
 		payload = string(restoreCodexToolNamesFromContext(c, []byte(payload))) // W chat_completions.go:945
 		observer.ObserveOpenAI([]byte(payload), strings.TrimSpace(gjson.Get(payload, "type").String()))
@@ -140,7 +144,10 @@ func (s *OpenAIGatewayService) handleChatStreamingResponse(
 		}
 
 		var event apicompat.ResponsesStreamEvent
-		if err := json.Unmarshal([]byte(payload), &event); err != nil {
+		if delta, plain := openAIResponsesPlainOutputTextDelta(payload); plain {
+			event.Type = openAIResponsesOutputTextDeltaEventType
+			event.Delta = delta
+		} else if err := json.Unmarshal([]byte(payload), &event); err != nil {
 			logger.L().Warn("openai chat_completions stream: failed to parse event",
 				zap.Error(err),
 				zap.String("request_id", requestID),
@@ -261,7 +268,7 @@ func (s *OpenAIGatewayService) handleChatStreamingResponse(
 			}
 		}
 		if len(chunks) > 0 && !clientDisconnected && clientOutputStarted {
-			c.Writer.Flush()
+			clientFlusher.Flush(moreUpstreamQueued())
 		}
 		return isTerminalEvent
 	}
@@ -393,6 +400,7 @@ func (s *OpenAIGatewayService) handleChatStreamingResponse(
 	pump := startSSELinePump(scanner, scannerLease.take(), streamInterval > 0, queueBudget)
 	defer pump.stop()
 	events := pump.events
+	moreUpstreamQueued = func() bool { return len(events) > 0 }
 
 	var keepaliveTicker *time.Ticker
 	if keepaliveInterval > 0 {
@@ -407,6 +415,9 @@ func (s *OpenAIGatewayService) handleChatStreamingResponse(
 	var parser openAICompatSSEFrameParser
 
 	for {
+		if len(events) == 0 {
+			clientFlusher.Drain()
+		}
 		select {
 		case ev, ok := <-events:
 			// Ported from W openai_gateway_chat_completions.go:1300-1302 (release on dequeue).

@@ -431,3 +431,18 @@ func TestOpenAIStreamControlErrorPairRetainsTerminalUsage(t *testing.T) {
 		})
 	}
 }
+
+func TestOpenAIStreamReplaySafeLazyCachesDecision(t *testing.T) {
+	c := newOpenAIRequestBodyIndexTestContext()
+	for _, safe := range []bool{true, false} {
+		calls := 0
+		setOpenAIStreamReplaySafeLazy(c, func() bool {
+			calls++
+			return safe
+		})
+		require.Zero(t, calls)
+		require.Equal(t, safe, openAIStreamReplaySafe(c))
+		require.Equal(t, safe, openAIStreamReplaySafe(c))
+		require.Equal(t, 1, calls)
+	}
+}

@@ -1097,6 +1097,9 @@ func (s *GatewayService) handleStreamingResponse(ctx context.Context, resp *http
 		// clientDisconnected 守卫跳过。
 	}
 
+	clientFlusher := streamFlushCoalescer{enabled: streamPerformanceModeEnabled(s.settingService, c), flush: flusher.Flush}
+	defer clientFlusher.Drain()
+
 	writeRestoredBlock := func(block string) {
 		if clientDisconnected {
 			return
@@ -1105,7 +1108,7 @@ func (s *GatewayService) handleStreamingResponse(ctx context.Context, resp *http
 			markDisconnected()
 			return
 		}
-		flusher.Flush()
+		clientFlusher.Flush(len(events) > 0)
 		lastDataAt = time.Now()
 		resetKeepaliveTimer()
 	}
@@ -1127,12 +1130,15 @@ func (s *GatewayService) handleStreamingResponse(ctx context.Context, resp *http
 			markDisconnected()
 			return
 		}
-		flusher.Flush()
+		clientFlusher.Flush(len(events) > 0)
 		lastDataAt = time.Now()
 		resetKeepaliveTimer()
 	}
 
 	for {
+		if len(events) == 0 {
+			clientFlusher.Drain()
+		}
 		select {
 		case ev, ok := <-events:
 			if ok {

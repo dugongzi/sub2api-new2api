@@ -215,7 +215,7 @@ func writeOpenAIContentSessionSeedFromFields(w io.Writer, fields openAISessionRo
 			default:
 				systemPrefixOpen = false
 			}
-			return true
+			return systemPrefixOpen || !firstUserCaptured
 		})
 	} else if inp := fields.input; inp.Exists() {
 		if inp.Type == gjson.String {
@@ -260,7 +260,7 @@ func writeOpenAIContentSessionSeedFromFields(w io.Writer, fields openAISessionRo
 					}
 					firstUserCaptured = true
 				}
-				return true
+				return systemPrefixOpen || !firstUserCaptured
 			})
 		}
 	}
@@ -361,7 +361,7 @@ func deriveOpenAIContentSessionSeedFallbackFromFields(fields openAISessionRootFi
 			default:
 				systemPrefixOpen = false
 			}
-			return true
+			return systemPrefixOpen || !firstUserCaptured
 		})
 	} else if inp := fields.input; inp.Exists() {
 		if inp.Type == gjson.String {
@@ -400,7 +400,7 @@ func deriveOpenAIContentSessionSeedFallbackFromFields(fields openAISessionRootFi
 					}
 					firstUserCaptured = true
 				}
-				return true
+				return systemPrefixOpen || !firstUserCaptured
 			})
 		}
 	}
