@@ -10,7 +10,6 @@ vi.mock('@vueuse/core', () => ({
       if (timer) clearTimeout(timer)
       timer = setTimeout(() => fn(...args), ms)
     }
-    debounced.cancel = () => { if (timer) clearTimeout(timer) }
     return debounced
   },
 }))

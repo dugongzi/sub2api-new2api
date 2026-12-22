@@ -75,6 +75,7 @@ export function useTableLoader<T, P extends Record<string, any>>(options: TableL
   }
 
   const reload = () => {
+    if (disposed) return Promise.resolve()
     pagination.page = 1
     return load()
   }
@@ -97,7 +98,6 @@ export function useTableLoader<T, P extends Record<string, any>>(options: TableL
 
   onUnmounted(() => {
     disposed = true
-    debouncedReload.cancel?.()
     abortController?.abort()
   })
 
