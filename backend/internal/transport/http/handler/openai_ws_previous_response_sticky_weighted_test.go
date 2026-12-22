@@ -164,7 +164,13 @@ func TestOpenAIResponsesWebSocket_FirstFrameContinuationPinsBoundAccountInSticky
 		c.Set(string(middleware.ContextKeyUser), middleware.AuthSubject{UserID: apiKey.User.ID, Concurrency: 1})
 		c.Next()
 	})
-	router.GET("/openai/v1/responses", h.ResponsesWebSocket)
+	// A WebSocket close handshake can finish before the handler releases
+	// the upstream lease and finishes updating continuation state.
+	handlerDone := make(chan struct{}, 2)
+	router.GET("/openai/v1/responses", func(c *gin.Context) {
+		h.ResponsesWebSocket(c)
+		handlerDone <- struct{}{}
+	})
 	handlerServer := httptest.NewServer(router)
 	defer handlerServer.Close()
 
@@ -194,6 +200,12 @@ func TestOpenAIResponsesWebSocket_FirstFrameContinuationPinsBoundAccountInSticky
 	require.Equal(t, "resp_ws_weighted_turn_1", gjson.GetBytes(msgA, "response.id").String())
 	require.NoError(t, connA.Close(coderws.StatusNormalClosure, "done"))
 
+	select {
+	case <-handlerDone:
+	case <-time.After(3 * time.Second):
+		t.Fatal("first WebSocket handler did not finish")
+	}
+
 	// Make higher-priority account 9913 schedulable before reconnecting on Socket B.
 	accountRepo.accounts[0].Schedulable = true
 
@@ -208,7 +220,7 @@ func TestOpenAIResponsesWebSocket_FirstFrameContinuationPinsBoundAccountInSticky
 	_, msgB, err := connB.Read(readCtx2)
 	cancelRead2()
 	require.NoError(t, err)
-	require.Equal(t, "response.completed", gjson.GetBytes(msgB, "type").String())
+	require.Equal(t, "response.completed", gjson.GetBytes(msgB, "type").String(), "continuation frame: %s", msgB)
 	require.Equal(t, "resp_ws_weighted_turn_2", gjson.GetBytes(msgB, "response.id").String())
 	require.Equal(t, int32(0), preferredHits.Load(), "bound continuation must pin to owning account rather than drifting to higher-priority account")
 }
