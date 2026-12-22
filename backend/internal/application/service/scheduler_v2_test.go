@@ -495,7 +495,7 @@ func TestSchedulerSnapshotV2_AccountEventUsesIncrementalReplacement(t *testing.T
 	repo := &schedulerV2AccountRepoStub{accounts: []Account{account}}
 	svc := NewSchedulerSnapshotService(cache, nil, repo, nil, &config.Config{})
 
-	require.NoError(t, svc.handleAccountEvent(context.Background(), &account.ID, nil, nil))
+	require.NoError(t, svc.handleAccountEvent(context.Background(), &account.ID, nil, false, nil))
 	require.Equal(t, account.ID, cache.replacedAccountID)
 	require.Contains(t, cache.replacedBuckets, SchedulerBucket{GroupID: groupID, Platform: PlatformGemini, Mode: SchedulerModeMixed})
 	require.Contains(t, cache.replacedBuckets, SchedulerBucket{GroupID: groupID, Platform: PlatformAntigravity, Mode: SchedulerModeForced})
