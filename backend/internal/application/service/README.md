@@ -169,3 +169,5 @@ ChatGPT App 账号测试对 GIF 使用 App conversation 的动画意图并验证
 Gemini 原生请求和显式缓存创建默认使用价格目录。启用 `pricing.gemini_legacy_marginal_long_context` 时，允许长上下文计费的分组对超出 200,000 的输入与缓存读取部分使用双倍倍率。分组价和渠道价仍优先。
 
 `pricing.vertex_multi_region_price_multiplier` 默认为 1.1，设为 1 可关闭加价。仅在模型支持且实际请求命中 Vertex us/eu 时调整默认 token 价。账号统计单独按模型文件计费时使用同一倍率。显式缓存创建按上游返回的资源区域计算，存储费不加价。
+
+Command Code ? Cline ???????? `command_code_usage.go` ? `cline_usage.go` ?? `CNProviderBalanceService` ?????????????????????????????
