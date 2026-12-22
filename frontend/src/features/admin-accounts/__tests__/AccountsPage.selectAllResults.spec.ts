@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises, mount } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 
 import AccountsView from '../presentation/pages/AccountsPage.vue'
 
@@ -111,6 +111,8 @@ const AccountTableFiltersStub = {
   template: '<button data-test="change-filter" @click="$emit(\'change\')">change filter</button>'
 }
 
+enableAutoUnmount(afterEach)
+
 const mountView = () => mount(AccountsView, {
   global: {
     stubs: {
@@ -203,7 +205,6 @@ describe('admin AccountsView select all filtered results', () => {
       await flushPromises()
       expect(batchRefresh).toHaveBeenLastCalledWith(expectedIds)
     }
-    wrapper.unmount()
   })
 
   it('selects all matching IDs in one commit and clears the selection when filters change', async () => {
