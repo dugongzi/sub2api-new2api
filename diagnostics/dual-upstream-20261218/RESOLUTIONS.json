@@ -1302,14 +1302,18 @@
         295
       ],
       "net_diff_sha256": "ac064bfb3a29b1089f6ba18cc0ec22ba6c88f1f3117db69129ad78578ff06687",
-      "decision": "adaptation-under-review",
-      "reason": "OAuth dispatch and guarded retries, full parity pending",
+      "decision": "adapted",
+      "reason": "HTTP 普通及透传、Responses 经 WS、原生 WS 三模式覆盖临时失败恢复，首输出或新工具调用后禁止重试。",
       "local_commit": "55d1fc2a2da103e655c5a943779ba178539dd611",
       "evidence": [
-        "unit-full-7.log"
+        "unit-full-7.log",
+        "early-last.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true,
+      "additional_commits": [
+        "a51a333356a6cc60f800ed8f3db14854bc324a01"
+      ]
     },
     {
       "source": "N",
@@ -1318,14 +1322,18 @@
         294
       ],
       "net_diff_sha256": "ad24fad5967801f6794c42333b4829ae381388520d446dcf288d4ab7eb7f52d8",
-      "decision": "adaptation-under-review",
-      "reason": "security changes adapted to local service and repository",
+      "decision": "adapted",
+      "reason": "已适配，逐项代码位置及测试记录见 early-check.md 中 532b5b9a7a 对应条目。",
       "local_commit": "64295f9fc094cb7c02f0014b05f62e4adc9eb612",
       "evidence": [
-        "integration-full-4.log"
+        "integration-full-4.log",
+        "early-check.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true,
+      "additional_commits": [
+        "7f64609ddc7e06e98991d19d8d0eea83dd278c97"
+      ]
     },
     {
       "source": "N",
@@ -1866,14 +1874,18 @@
         8476
       ],
       "net_diff_sha256": "da928ea58d37a74f851de3f3941f162bc19cf338b676cbed3fdfa397a9a62c0a",
-      "decision": "adaptation-under-review",
+      "decision": "retain-local",
       "local_commit": "a379a3d40f14fed05d015309ea55f6bf9c9e7dec",
       "diff_review_closed": false,
       "capability_complete": false,
       "evidence": [
-        "README.md"
+        "README.md",
+        "admin-scope-check.md"
       ],
-      "reason": "Single-rule placement and post-default validation. Retain local policy.rules instead of importing resource_policy."
+      "reason": "保留本地策略，具体差异及未覆盖范围见 admin-scope-check.md 中 5a42788b5e 对应条目。",
+      "additional_commits": [
+        "0a26774f6c44b32ce19476e2da453ef454341aa7"
+      ]
     },
     {
       "source": "N",
@@ -2194,20 +2206,22 @@
       "source_sha": "be6d825d65bfe0d4186872aab509a791c1a89eac",
       "pr": [],
       "net_diff_sha256": "1b46c890b073877747e0779c6aabb0cf4e906669ebf3eb3fb9ce477ca4e4d760",
-      "decision": "adaptation-under-review",
-      "reason": "Standard Sol rates, refreshed models and fallback catalog.",
+      "decision": "adapted",
+      "reason": "已适配，逐项代码位置及测试记录见 early-check.md 中 be6d825d65 对应条目。",
       "local_commit": "1616d28ad1e873980514ff383199eee9dd2cdc50",
       "additional_commits": [
         "fa1d5a1c54885b05ee79c194c109fe6c963a21a5",
-        "547e31ea669c95b37ae26bb25758b62deb12084c"
+        "547e31ea669c95b37ae26bb25758b62deb12084c",
+        "7f64609ddc7e06e98991d19d8d0eea83dd278c97"
       ],
       "evidence": [
         "README.md",
         "sol-price-1.log",
-        "cards-5.log"
+        "cards-5.log",
+        "early-check.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -3728,12 +3742,15 @@
         8476
       ],
       "net_diff_sha256": "fe8edba6fcda79410a4382acdc0a6f97becc104b7775452d012171e9d1d4cd61",
-      "decision": "adaptation-under-review",
-      "reason": "Local policy.full_access uses explicit confirmation and separate legacy routes. Local full access has broader routing scope. Not equivalent.",
+      "decision": "retain-local",
+      "reason": "保留本地策略，具体差异及未覆盖范围见 admin-scope-check.md 中 099ea2f538 对应条目。",
       "local_commit": "062b6078e7739782103792d8de3627d1487971c6",
-      "additional_commits": [],
+      "additional_commits": [
+        "0a26774f6c44b32ce19476e2da453ef454341aa7"
+      ],
       "evidence": [
-        "README.md"
+        "README.md",
+        "admin-scope-check.md"
       ],
       "diff_review_closed": false,
       "capability_complete": false
@@ -3953,12 +3970,15 @@
         9107
       ],
       "net_diff_sha256": "ebb3634ce5acc15e2ce314e16a832ca276da46e7c5eadc4da4f88f34f7fec7eb",
-      "decision": "adaptation-under-review",
-      "reason": "Credit badge and explicit switches retaining local alias and instruction defaults.",
+      "decision": "retain-local",
+      "reason": "保留本地策略，具体差异及未覆盖范围见 cross-2.md 中 746ed533b3 对应条目。",
       "local_commit": "4f6e6096ab9deedb3e00f307baf7efb79bf568fe",
-      "additional_commits": [],
+      "additional_commits": [
+        "7f64609ddc7e06e98991d19d8d0eea83dd278c97"
+      ],
       "evidence": [
-        "README.md"
+        "README.md",
+        "cross-2.md"
       ],
       "diff_review_closed": false,
       "capability_complete": false
@@ -3972,17 +3992,19 @@
         9117
       ],
       "net_diff_sha256": "2f42cd643c8fa883c80551b550dec4191ac1c1d008bb3524958883d8bfa30c80",
-      "decision": "adaptation-under-review",
-      "reason": "Plan badge and key catalog options. Moderation changes still require review. Image safety follow-up handles structured 403/422 codes, excludes synthesized errors and records message-only refusals.",
+      "decision": "adapted",
+      "reason": "已适配，逐项代码位置及测试记录见 cross-2.md 中 893c1498f3 对应条目。",
       "local_commit": "09f5a43b572b8d5783899f1293823ba21e933180",
       "additional_commits": [
-        "6a5914c2b8cfc136a60169b61eb8b59b9d150c43"
+        "6a5914c2b8cfc136a60169b61eb8b59b9d150c43",
+        "7f64609ddc7e06e98991d19d8d0eea83dd278c97"
       ],
       "evidence": [
-        "README.md"
+        "README.md",
+        "cross-2.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -4420,13 +4442,16 @@
       "source_sha": "56b0096369e16484393a39b2d83e80877995318b",
       "pr": [],
       "net_diff_sha256": "28fbb659fb164f244961cc7394b5ba0e5696a0310b271168ea9fc4eea210ade9",
-      "decision": "adaptation-under-review",
-      "reason": "Resource policy, IP scopes and lifecycle mapped to shared/adminaccess. Local full_access semantics retained pending route-level review.",
+      "decision": "retain-local",
+      "reason": "保留本地策略，具体差异及未覆盖范围见 admin-scope-check.md 中 56b0096369 对应条目。",
       "local_commit": "a379a3d40f14fed05d015309ea55f6bf9c9e7dec",
-      "additional_commits": [],
+      "additional_commits": [
+        "0a26774f6c44b32ce19476e2da453ef454341aa7"
+      ],
       "evidence": [
         "README.md",
-        "review258.md"
+        "review258.md",
+        "admin-scope-check.md"
       ],
       "diff_review_closed": false,
       "capability_complete": false
@@ -4436,13 +4461,16 @@
       "source_sha": "06f878f5e64b5b1a74b5ef4f6d3531ca9f1df3e4",
       "pr": [],
       "net_diff_sha256": "f8a7a49b48718fd22629cacf0574f828bccafb507e4868bab9d93d01daa13737",
-      "decision": "adaptation-under-review",
-      "reason": "Resource policy, IP scopes and lifecycle mapped to shared/adminaccess. Local full_access semantics retained pending route-level review.",
+      "decision": "retain-local",
+      "reason": "保留本地策略，具体差异及未覆盖范围见 admin-scope-check.md 中 06f878f5e6 对应条目。",
       "local_commit": "a379a3d40f14fed05d015309ea55f6bf9c9e7dec",
-      "additional_commits": [],
+      "additional_commits": [
+        "0a26774f6c44b32ce19476e2da453ef454341aa7"
+      ],
       "evidence": [
         "README.md",
-        "review258.md"
+        "review258.md",
+        "admin-scope-check.md"
       ],
       "diff_review_closed": false,
       "capability_complete": false
@@ -4452,13 +4480,16 @@
       "source_sha": "e30744bc80af0997503380e83475c5faf454a30a",
       "pr": [],
       "net_diff_sha256": "5f0933903ca622ffe8f41d738cab0841ea98abace010e2e659690b8167bc8915",
-      "decision": "adaptation-under-review",
-      "reason": "Resource policy, IP scopes and lifecycle mapped to shared/adminaccess. Local full_access semantics retained pending route-level review.",
+      "decision": "retain-local",
+      "reason": "保留本地策略，具体差异及未覆盖范围见 admin-scope-check.md 中 e30744bc80 对应条目。",
       "local_commit": "a379a3d40f14fed05d015309ea55f6bf9c9e7dec",
-      "additional_commits": [],
+      "additional_commits": [
+        "0a26774f6c44b32ce19476e2da453ef454341aa7"
+      ],
       "evidence": [
         "README.md",
-        "review258.md"
+        "review258.md",
+        "admin-scope-check.md"
       ],
       "diff_review_closed": false,
       "capability_complete": false
@@ -4954,16 +4985,19 @@
         9008
       ],
       "net_diff_sha256": "9080580cf097e9f69c5ed376b0406f6d8279f3b466b9831861df31cfbcdc3b05",
-      "decision": "adaptation-under-review",
-      "reason": "Conditional probe and metadata synchronization. Static cross-reference only.",
+      "decision": "adapted",
+      "reason": "已适配，逐项代码位置及测试记录见 cross-2.md 中 4b08414caf 对应条目。",
       "local_commit": "ba387472c703719bb62a6690cf89d4437391b2e7",
-      "additional_commits": [],
+      "additional_commits": [
+        "7f64609ddc7e06e98991d19d8d0eea83dd278c97"
+      ],
       "evidence": [
         "README.md",
-        "review256.md"
+        "review256.md",
+        "cross-2.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -6039,19 +6073,21 @@
       "source_sha": "b3ab8cccd7688f8fd2f0dadb8aea80d5ebcee7b3",
       "pr": [],
       "net_diff_sha256": "b4127b3bc351e43b13deeb56b382ff4408491e835e6dc276aa67ff617948b9e8",
-      "decision": "adaptation-under-review",
-      "reason": "Create, edit and bulk filtering controls with wrapping text and scheduler metadata. Narrow viewport not visually verified.",
+      "decision": "adapted",
+      "reason": "订阅、风控、账号开关和筛选标签复验，42 文件 491 项通过。",
       "local_commit": "23fbfe15961254c461deb319dce13724db431d7d",
       "additional_commits": [
-        "b4e9dc874fd10f8264b924d584d86af51e429207"
+        "b4e9dc874fd10f8264b924d584d86af51e429207",
+        "edea7f9424552c0afcf314674c79ae7176d83269"
       ],
       "evidence": [
         "README.md",
         "review217.md",
-        "model-filter-62.log"
+        "model-filter-62.log",
+        "ui-final-check.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -6114,18 +6150,20 @@
       "source_sha": "1546c0c18e97225cc657444ea8406d1088ebd740",
       "pr": [],
       "net_diff_sha256": "8c25f8d8f08f01b746e38c2edd8aca4b33bc4d8a970385d3191580f8f7f877af",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。存在事件解析分支和局部改写，基准、errcheck、载荷等价未重跑。",
+      "decision": "adapted",
+      "reason": "整合扫描器与读取泵，保留内存预算、计费和首输出保护，完整 unit 通过。",
       "local_commit": "dcb14a43283b1ecbb53fc1888429caacf7be6274",
       "additional_commits": [
         "097fcde0f2fd06a1dcec93ea05160a5f7ad632e5",
-        "11f7b835229273e993d016c9f7190e29400d8256"
+        "11f7b835229273e993d016c9f7190e29400d8256",
+        "c4f3d21caa2dd45ea570a0d4b4ebd2bcf5e7af64"
       ],
       "evidence": [
-        "review216.md"
+        "review216.md",
+        "sse-final.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -6172,15 +6210,17 @@
       "source_sha": "ade20f4e4749b743dab268e006d3ad10b58af554",
       "pr": [],
       "net_diff_sha256": "f17f303e969b53871f399fe83bb188da6f92475df122924416e754685dc603a0",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。存在事件解析分支和局部改写，基准、errcheck、载荷等价未重跑。",
+      "decision": "retain-local",
+      "reason": "接入 Bedrock 等热点优化，保留本地工具规则和部分独立扫描。未逐处验证性能等价。",
       "local_commit": "dcb14a43283b1ecbb53fc1888429caacf7be6274",
       "additional_commits": [
         "097fcde0f2fd06a1dcec93ea05160a5f7ad632e5",
-        "11f7b835229273e993d016c9f7190e29400d8256"
+        "11f7b835229273e993d016c9f7190e29400d8256",
+        "b2a310526a1e980618575e4451edef3f94aaeb5f"
       ],
       "evidence": [
-        "review216.md"
+        "review216.md",
+        "gateway-last.md"
       ],
       "diff_review_closed": false,
       "capability_complete": false
@@ -6283,17 +6323,19 @@
       "source_sha": "829bf2cdb9a6a235a5d447ccd92405dbbc123577",
       "pr": [],
       "net_diff_sha256": "96725cfb903f6e3ef0fdd9c31e58acb555553fe82a26327698c6b5561aab9283",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。有原始尾段及聚合边界，重建期间写入保护待查。",
+      "decision": "adapted",
+      "reason": "按冻结版短屏障和状态行事务核验，真实锁等待下当日写入、中断恢复及保留期清理通过。",
       "local_commit": "a8e08c1fe1dbc98302897936298992ec2c284562",
       "additional_commits": [
-        "8004ff72e3f355fe82f1bd53d4d4282481086531"
+        "8004ff72e3f355fe82f1bd53d4d4282481086531",
+        "50fb097dc2d40289c5c56e5e691409bee89c0e40"
       ],
       "evidence": [
-        "review216.md"
+        "review216.md",
+        "billing-last.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -6603,15 +6645,18 @@
       "source_sha": "b0f6f8391153ee4ce6753d1733ab54a1c2c81b71",
       "pr": [],
       "net_diff_sha256": "692aa81089b7d39d70557166f9dbc35c711e91e94ca7fb43d79c7a5e786d561d",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。已有轮换检查，需补并发重试验收。",
+      "decision": "adapted",
+      "reason": "已适配，逐项代码位置及测试记录见 protocol-check-2.md 中 b0f6f83911 对应条目。",
       "local_commit": "8185446137c741080139316923bc49ce37d971eb",
-      "additional_commits": [],
-      "evidence": [
-        "review216.md"
+      "additional_commits": [
+        "01f7dffe8827affd1e9427eca674a6f2f1206096"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "evidence": [
+        "review216.md",
+        "protocol-check-2.md"
+      ],
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -7119,72 +7164,80 @@
       "source_sha": "38eb97bd7a2ac4635e0ba5e38a963b49554efa58",
       "pr": [],
       "net_diff_sha256": "a2e8e90cc5a3b2433c4bb931e3ee3ddb0725fc787d1b2c5f5409555ea6ef66b4",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。已有首输出测试和终止事件账号处理，需覆盖临时文件失败、心跳后耗尽和首内容前切号。",
+      "decision": "adapted",
+      "reason": "已适配，逐项代码位置及测试记录见 protocol-check-2.md 中 38eb97bd7a 对应条目。",
       "local_commit": "fc4089f29262eb331243c315c7852f6c31c64471",
       "additional_commits": [
         "f9aa28654229f67512d75b8b72338d7d4421489e",
-        "4d23ad4bac38dea348acd2cec10b7b4b009fd7e8"
+        "4d23ad4bac38dea348acd2cec10b7b4b009fd7e8",
+        "01f7dffe8827affd1e9427eca674a6f2f1206096"
       ],
       "evidence": [
-        "review216.md"
+        "review216.md",
+        "protocol-check-2.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "c1c9d195b3a4c7f4af5673d032c12083d4ae8cb1",
       "pr": [],
       "net_diff_sha256": "9ed3924a5d1646e30b925dc5d508ffd969069e5ed42beb72c2247af760b32ce3",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。已有首输出测试和终止事件账号处理，需覆盖临时文件失败、心跳后耗尽和首内容前切号。",
+      "decision": "adapted",
+      "reason": "已适配，逐项代码位置及测试记录见 protocol-check-2.md 中 c1c9d195b3 对应条目。",
       "local_commit": "fc4089f29262eb331243c315c7852f6c31c64471",
       "additional_commits": [
         "f9aa28654229f67512d75b8b72338d7d4421489e",
-        "4d23ad4bac38dea348acd2cec10b7b4b009fd7e8"
+        "4d23ad4bac38dea348acd2cec10b7b4b009fd7e8",
+        "01f7dffe8827affd1e9427eca674a6f2f1206096"
       ],
       "evidence": [
-        "review216.md"
+        "review216.md",
+        "protocol-check-2.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "975b2807d12966823ace2428290ce53c72d59dc6",
       "pr": [],
       "net_diff_sha256": "a4bc43be9f61e8172d63df9473345022092d877c398cafc071e85c141214daab",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。已有首输出测试和终止事件账号处理，需覆盖临时文件失败、心跳后耗尽和首内容前切号。",
+      "decision": "adapted",
+      "reason": "已适配，逐项代码位置及测试记录见 protocol-check-2.md 中 975b2807d1 对应条目。",
       "local_commit": "fc4089f29262eb331243c315c7852f6c31c64471",
       "additional_commits": [
         "f9aa28654229f67512d75b8b72338d7d4421489e",
-        "4d23ad4bac38dea348acd2cec10b7b4b009fd7e8"
+        "4d23ad4bac38dea348acd2cec10b7b4b009fd7e8",
+        "01f7dffe8827affd1e9427eca674a6f2f1206096"
       ],
       "evidence": [
-        "review216.md"
+        "review216.md",
+        "protocol-check-2.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "f1013f177f7a5918af5816f0235a61ea71699efd",
       "pr": [],
       "net_diff_sha256": "7d15ad902d2712da6ca1bea4194dde30ba069fc022ee5fca98d56f9d08491082",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。已有首输出测试和终止事件账号处理，需覆盖临时文件失败、心跳后耗尽和首内容前切号。",
+      "decision": "adapted",
+      "reason": "已适配，逐项代码位置及测试记录见 protocol-check-2.md 中 f1013f177f 对应条目。",
       "local_commit": "fc4089f29262eb331243c315c7852f6c31c64471",
       "additional_commits": [
         "f9aa28654229f67512d75b8b72338d7d4421489e",
-        "4d23ad4bac38dea348acd2cec10b7b4b009fd7e8"
+        "4d23ad4bac38dea348acd2cec10b7b4b009fd7e8",
+        "01f7dffe8827affd1e9427eca674a6f2f1206096"
       ],
       "evidence": [
-        "review216.md"
+        "review216.md",
+        "protocol-check-2.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -7581,17 +7634,19 @@
       "source_sha": "f42dad9b7113ad26dfcfc59b4ce1bfe3352c9493",
       "pr": [],
       "net_diff_sha256": "a3dbbb80dff5ecee2aa6cc7f67877b2124b1a89b1b14ad4d857b550233636ae8",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。复合路由及 Claude 5.5 映射后 thinking 适配，见 composite_platform_test.go。未重测全部映射。",
+      "decision": "adapted",
+      "reason": "验证 Claude 5.5 复合映射与 Codex 全候选预检。",
       "local_commit": "91315e865c6ed054247621578604d029aec9201b",
       "additional_commits": [
-        "5fe4efddde1a4be04da9244aa93f75753e12a5ee"
+        "5fe4efddde1a4be04da9244aa93f75753e12a5ee",
+        "b2a310526a1e980618575e4451edef3f94aaeb5f"
       ],
       "evidence": [
-        "review227.md"
+        "review227.md",
+        "gateway-last.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -7655,17 +7710,19 @@
       "source_sha": "fb52c6e136a9401d5c078bade0533b32715706f7",
       "pr": [],
       "net_diff_sha256": "f88b38190d6c7fb3cbfe27f28f9016411ea7fa00840ed6851e383bde2865da98",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。oauth_refresh_api_test.go 有轮换凭据检查，未验证补充资料超时与并发写入。",
+      "decision": "adapted",
+      "reason": "已适配，逐项代码位置及测试记录见 image-followup.md 中 fb52c6e136 对应条目。",
       "local_commit": "3a18c3cba243d0c19831e189e2c59c664ee9b8de",
       "additional_commits": [
-        "f9ed33d3b270a38ac7be87f4cc871d87e285c5d9"
+        "f9ed33d3b270a38ac7be87f4cc871d87e285c5d9",
+        "01f7dffe8827affd1e9427eca674a6f2f1206096"
       ],
       "evidence": [
-        "review227.md"
+        "review227.md",
+        "image-followup.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -7727,17 +7784,19 @@
       "source_sha": "bcb22d4de855635ffb2827a610ecde0c846461f0",
       "pr": [],
       "net_diff_sha256": "f6fd0870ea1cd311b724ac5fc082a6663a21874d62ea59d39a34b81896475911",
-      "decision": "adaptation-under-review",
-      "reason": "静态定位，行为覆盖待验。openai_gateway_request_body.go 有 parseRawJSONView。请求结束后大缓冲区释放未做内存验证。",
+      "decision": "adapted",
+      "reason": "已适配，逐项代码位置及测试记录见 image-followup.md 中 bcb22d4de8 对应条目。",
       "local_commit": "76355b67bec514a16e575c133191b4251baa1b10",
       "additional_commits": [
-        "6bb4d4423daf552c67c09a0a4b964986bf9e982d"
+        "6bb4d4423daf552c67c09a0a4b964986bf9e982d",
+        "01f7dffe8827affd1e9427eca674a6f2f1206096"
       ],
       "evidence": [
-        "review227.md"
+        "review227.md",
+        "image-followup.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -8715,18 +8774,20 @@
       "source_sha": "62b9e6c2577584825e2acced85083402dab46ebc",
       "pr": [],
       "net_diff_sha256": "d728d903d32291333a82c130b76abe5eef438037399092959df5bc5c5c741b90",
-      "decision": "adaptation-under-review",
-      "reason": "Subscription UI, quota and visibility controls. Browser integration pending.",
+      "decision": "adapted",
+      "reason": "订阅、风控、账号开关和筛选标签复验，42 文件 491 项通过。",
       "local_commit": "47a098f819f582d7a0cfb3d0848f79d5dee09f57",
       "additional_commits": [
-        "0a0735990adcee2fa77481d47cfa309aced13a51"
+        "0a0735990adcee2fa77481d47cfa309aced13a51",
+        "edea7f9424552c0afcf314674c79ae7176d83269"
       ],
       "evidence": [
         "README.md",
-        "review265.md"
+        "review265.md",
+        "ui-final-check.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -9073,50 +9134,58 @@
       "source_sha": "04f5c20d791c50729788fb40cce264a9fce3b25c",
       "pr": [],
       "net_diff_sha256": "013ece83a7756d40d2fe997d62c3c92932ebd7a26d6934d5147fac218354a77d",
-      "decision": "adaptation-under-review",
-      "reason": "Shared pump and selected bounded readers. Remaining stream paths under review.",
+      "decision": "adapted",
+      "reason": "整合扫描器与读取泵，保留内存预算、计费和首输出保护，完整 unit 通过。",
       "local_commit": "40e5d6b962bbc80b8ae0b5e58de7f23ea9bc50d4",
-      "additional_commits": [],
+      "additional_commits": [
+        "c4f3d21caa2dd45ea570a0d4b4ebd2bcf5e7af64"
+      ],
       "evidence": [
         "README.md",
-        "review271.md"
+        "review271.md",
+        "sse-final.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "9a1432a328d78b8fd0ba5a88bb8119acda803486",
       "pr": [],
       "net_diff_sha256": "eecf1ddf6ed7ad84926c8ac10e1206227dc78378a0a61cb12faf4289fe7a7975",
-      "decision": "adaptation-under-review",
-      "reason": "Shared pump and selected bounded readers. Remaining stream paths under review.",
+      "decision": "adapted",
+      "reason": "整合扫描器与读取泵，保留内存预算、计费和首输出保护，完整 unit 通过。",
       "local_commit": "40e5d6b962bbc80b8ae0b5e58de7f23ea9bc50d4",
-      "additional_commits": [],
+      "additional_commits": [
+        "c4f3d21caa2dd45ea570a0d4b4ebd2bcf5e7af64"
+      ],
       "evidence": [
         "README.md",
-        "review271.md"
+        "review271.md",
+        "sse-final.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "d62d35075b81123a7e96c9bbf31f513439f73aa2",
       "pr": [],
       "net_diff_sha256": "039d758e2a9d10cefe1cec93fa121a3ca0305bfd2ce3fb56734be8a5ae9f0cb1",
-      "decision": "adaptation-under-review",
-      "reason": "Key editor and client templates with route restrictions.",
+      "decision": "adapted",
+      "reason": "创建并发校验与本人 IP 接口已覆盖，密钥授权与客户端渲染见 ui-final-check.md，保留本地对话框布局和路由限制。",
       "local_commit": "c97271b27aa015ded3410c5e1050bd95ef5ace9d",
       "additional_commits": [
-        "61dc2d32970d541645318972980889321a2388ea"
+        "61dc2d32970d541645318972980889321a2388ea",
+        "9c5c2d5e1e0072b2d2c3510dfbeff7718b479f64"
       ],
       "evidence": [
         "README.md",
-        "review271.md"
+        "review271.md",
+        "plaza-last.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -9201,16 +9270,19 @@
       "source_sha": "8a1315e8ccb60bf4389f6a436deb5447445ac560",
       "pr": [],
       "net_diff_sha256": "a791058f9bfac4b0e70b02492f2967d79e461ab88e1d2b19eb7505e7aa8f2fbb",
-      "decision": "adaptation-under-review",
-      "reason": "Local implementation evidence with remaining verification boundaries in review220.md",
+      "decision": "adapted",
+      "reason": "隔离进程验证共享倍率解析与两万个无价模型的堆增长和数据库读取。",
       "local_commit": "9e4ea2cd80649f33b064a930280a96d10a658d67",
-      "additional_commits": [],
+      "additional_commits": [
+        "50fb097dc2d40289c5c56e5e691409bee89c0e40"
+      ],
       "evidence": [
         "README.md",
-        "review220.md"
+        "review220.md",
+        "billing-last.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -9316,19 +9388,21 @@
       "source_sha": "0c4f0acee682292449a5dd3ad7fb1b61f49c4fa5",
       "pr": [],
       "net_diff_sha256": "2bbdd62bd84bc5540d21ef4d69489030c76e4770cab18ff92f966d10aa93add5",
-      "decision": "adaptation-under-review",
-      "reason": "Local implementation evidence with remaining verification boundaries in review220.md",
+      "decision": "adapted",
+      "reason": "已适配，逐项代码位置及测试记录见 cross-2.md 中 0c4f0acee6 对应条目。",
       "local_commit": "fe4a418bdef9655a15c5d8d36a163ee9feb3e3c0",
       "additional_commits": [
         "a2d794dfbb76ff0ef43b18a5d515b3a4a75b76f1",
-        "ec4c4d15c4cade8d5bae1fc4b300ec0364b65408"
+        "ec4c4d15c4cade8d5bae1fc4b300ec0364b65408",
+        "7f64609ddc7e06e98991d19d8d0eea83dd278c97"
       ],
       "evidence": [
         "README.md",
-        "review220.md"
+        "review220.md",
+        "cross-2.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -9461,16 +9535,19 @@
         9241
       ],
       "net_diff_sha256": "115837038a4808e8d3526bda7169e90a26a5a22bae347a21ff2a070aae6e774c",
-      "decision": "adaptation-under-review",
-      "reason": "Local implementation evidence with remaining verification boundaries in review267b.md",
+      "decision": "adapted",
+      "reason": "已适配，逐项代码位置及测试记录见 cross-2.md 中 63e673dc64 对应条目。",
       "local_commit": "6bb4d4423daf552c67c09a0a4b964986bf9e982d",
-      "additional_commits": [],
+      "additional_commits": [
+        "7f64609ddc7e06e98991d19d8d0eea83dd278c97"
+      ],
       "evidence": [
         "README.md",
-        "review267b.md"
+        "review267b.md",
+        "cross-2.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -9496,18 +9573,20 @@
       "source_sha": "72afc33ca8edf992c0edb971689fca64e5a6d156",
       "pr": [],
       "net_diff_sha256": "bff37abea238127e1ca3af449758f43159b297ac6dfe62dddd816a2b358d3169",
-      "decision": "adaptation-under-review",
-      "reason": "Local implementation evidence with remaining verification boundaries in review267b.md",
+      "decision": "adapted",
+      "reason": "已适配，逐项代码位置及测试记录见 cross-2.md 中 72afc33ca8 对应条目。",
       "local_commit": "9097f542fb2012737094e3de0c572ab05b1c1ccd",
       "additional_commits": [
-        "d964261e0dc1892d29cdc55a5e000c3eb63928d7"
+        "d964261e0dc1892d29cdc55a5e000c3eb63928d7",
+        "7f64609ddc7e06e98991d19d8d0eea83dd278c97"
       ],
       "evidence": [
         "README.md",
-        "review267b.md"
+        "review267b.md",
+        "cross-2.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -10182,13 +10261,16 @@
       "source_sha": "b0e0c3122d51d1cbd7d5aa78108a03d55fe47e66",
       "pr": [],
       "net_diff_sha256": "93efd9af5d66d4a51377f24c936804a1609ccd9848312cef47cd5c5d572fdb40",
-      "decision": "adaptation-under-review",
-      "reason": "Settings navigation, search, lazy loading and save protection.",
+      "decision": "retain-local",
+      "reason": "保留本站设置卡片划分和模型目录优先回退策略。",
       "local_commit": "25bdd7a71bddb239c834c37cec489c6aa17fa21f",
-      "additional_commits": [],
+      "additional_commits": [
+        "edea7f9424552c0afcf314674c79ae7176d83269"
+      ],
       "evidence": [
         "README.md",
-        "review238.md"
+        "review238.md",
+        "ui-final-check.md"
       ],
       "diff_review_closed": false,
       "capability_complete": false
@@ -10662,15 +10744,17 @@
       "source_sha": "64113ee7bac913352a00cbb1e4d1089e520515a9",
       "pr": [],
       "net_diff_sha256": "a43f7250d77ced115fac0f7ecd78c976892af9c89976eb0a7b45ed68b5fc9257",
-      "decision": "adaptation-under-review",
-      "reason": "Input item type indexing and gateway root field scan. Other streaming optimizations remain under review.",
+      "decision": "retain-local",
+      "reason": "接入 Bedrock 等热点优化，保留本地工具规则和部分独立扫描。未逐处验证性能等价。",
       "local_commit": "1384db6a051511193fb39a8867f3c2f3c07ea902",
       "additional_commits": [
-        "0dd64191661cd3f9b8864d2aa7ac636d2e24b407"
+        "0dd64191661cd3f9b8864d2aa7ac636d2e24b407",
+        "b2a310526a1e980618575e4451edef3f94aaeb5f"
       ],
       "evidence": [
         "README.md",
-        "review232.md"
+        "review232.md",
+        "gateway-last.md"
       ],
       "diff_review_closed": false,
       "capability_complete": false
@@ -11098,37 +11182,41 @@
       "source_sha": "d5c31b059ca285ca508c2c32b5e8254c2f7fc23e",
       "pr": [],
       "net_diff_sha256": "4dedf00a12602d9eb1d7b1344f8f8e57536a30c72cf83100a98b7c2c67ce5e44",
-      "decision": "adaptation-under-review",
-      "reason": "Composite upstream commits, incomplete verification per review.",
+      "decision": "adapted",
+      "reason": "验证 Claude 5.5 复合映射与 Codex 全候选预检。",
       "local_commit": "900c1f335a1613e4b3342e979c5be86d5c817b24",
       "additional_commits": [
         "70a2cb15c6a6188db91d2b76e2ec955e40c0ecd4",
         "3938fcb49132b0e0900e887ca4ddef638051ee57",
-        "1020152db90ca6e7674337378602bfa95caf870f"
+        "1020152db90ca6e7674337378602bfa95caf870f",
+        "b2a310526a1e980618575e4451edef3f94aaeb5f"
       ],
       "evidence": [
         "README.md",
-        "review227.md"
+        "review227.md",
+        "gateway-last.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "6b3c92d711510c2181f134604ef3cc372987ec8c",
       "pr": [],
       "net_diff_sha256": "6a240f0780013116e26748f37ca09eb6a852f2fcc7525d3063c8ed837b380ef3",
-      "decision": "adaptation-under-review",
-      "reason": "Composite upstream commits, incomplete verification per review.",
+      "decision": "retain-local",
+      "reason": "保留本地策略，具体差异及未覆盖范围见 cross-2.md 中 6b3c92d711 对应条目。",
       "local_commit": "900c1f335a1613e4b3342e979c5be86d5c817b24",
       "additional_commits": [
         "70a2cb15c6a6188db91d2b76e2ec955e40c0ecd4",
         "3938fcb49132b0e0900e887ca4ddef638051ee57",
-        "1020152db90ca6e7674337378602bfa95caf870f"
+        "1020152db90ca6e7674337378602bfa95caf870f",
+        "7f64609ddc7e06e98991d19d8d0eea83dd278c97"
       ],
       "evidence": [
         "README.md",
-        "review227.md"
+        "review227.md",
+        "cross-2.md"
       ],
       "diff_review_closed": false,
       "capability_complete": false
@@ -11138,18 +11226,20 @@
       "source_sha": "2101f4f94005518529f0b391d823ef1cd2ade4c5",
       "pr": [],
       "net_diff_sha256": "d49912aca033da3d7ffd035de999650fb3b56d50ebd798972bfe479a2d5df661",
-      "decision": "adaptation-under-review",
-      "reason": "Removed unused billing lane. Retain current settlement path pending throughput verification.",
+      "decision": "adapted",
+      "reason": "对齐冻结版的持久化队列，按用户加总、有序扣费，覆盖缺失用户回滚与并发恰好一次。",
       "local_commit": "a6bc68717c08da863b8a5d831f51d59b9cd36d38",
       "additional_commits": [
-        "c82e7c04209fe7350a444b6e59efd9636135fe15"
+        "c82e7c04209fe7350a444b6e59efd9636135fe15",
+        "50fb097dc2d40289c5c56e5e691409bee89c0e40"
       ],
       "evidence": [
         "README.md",
-        "review216.md"
+        "review216.md",
+        "billing-last.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -11419,18 +11509,20 @@
       "source_sha": "bd4902e6caf8b42839c07d1d34f87cf759384c74",
       "pr": [],
       "net_diff_sha256": "abc27d99585f9556eafda873bba85ad027c0b8d47a3a8091ab363e4fca88adb0",
-      "decision": "adaptation-under-review",
-      "reason": "Simple-mode group isolation and YAML inheritance in all four Compose variants.",
+      "decision": "adapted",
+      "reason": "已适配，逐项代码位置及测试记录见 cross-2.md 中 bd4902e6ca 对应条目。",
       "local_commit": "43725e638c27400e956bfbf31f2f963480d20556",
       "additional_commits": [
-        "0c5dcfd44a93aa45e9f74cf75a9470455f4facb5"
+        "0c5dcfd44a93aa45e9f74cf75a9470455f4facb5",
+        "7f64609ddc7e06e98991d19d8d0eea83dd278c97"
       ],
       "evidence": [
         "README.md",
-        "review256b.md"
+        "review256b.md",
+        "cross-2.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -11570,16 +11662,19 @@
       "source_sha": "c357e20449a8307d4a49664008ff297a8dd62273",
       "pr": [],
       "net_diff_sha256": "fbf564eed06f6c2fd91bd581c0eb505a5df6b22e622948516127a453ad6178dc",
-      "decision": "adaptation-under-review",
-      "reason": "Local idle heap uses checked assertions. Other pool and reader changes remain under review.",
+      "decision": "adapted",
+      "reason": "保留已检查类型的本地堆实现，补 gzip 内外读取器关闭检查，覆盖连接池忙碌上限及读取取消。",
       "local_commit": "2c04b6d35da5c69bd830a2a3f3d36455e23bdbf7",
-      "additional_commits": [],
+      "additional_commits": [
+        "0df4d83c142f0f354b5166b497d3b6f01453c86e"
+      ],
       "evidence": [
         "README.md",
-        "review275.md"
+        "review275.md",
+        "billing-last.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -11710,20 +11805,22 @@
       "source_sha": "0d41f2a1f2b7b5097511f08de49ce83b2084f666",
       "pr": [],
       "net_diff_sha256": "9576830e3c5dcc41c4003f3ec6311b57905a127acf3c217e94728d718f5f3e48",
-      "decision": "adaptation-under-review",
-      "reason": "Source comparison, adaptations and remaining verification boundaries in review-ui-final.md",
+      "decision": "adapted",
+      "reason": "订阅、风控、账号开关和筛选标签复验，42 文件 491 项通过。",
       "local_commit": "e342d64bb2188754ef291f09d33f2e17ce3b4af6",
       "additional_commits": [
         "1b79f86b1e188b32ea25be98688b346fca7a049b",
-        "aed68d70f2afbb2cd0457c9109f868350388fd64"
+        "aed68d70f2afbb2cd0457c9109f868350388fd64",
+        "edea7f9424552c0afcf314674c79ae7176d83269"
       ],
       "evidence": [
         "README.md",
         "review-ui-final.md",
-        "review-finish.md"
+        "review-finish.md",
+        "ui-final-check.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -11776,17 +11873,20 @@
       "source_sha": "433abb461403e336dcff323e6a1ed9b83129eb98",
       "pr": [],
       "net_diff_sha256": "e6a130d898a613936b76b027721e5f50e105d198db084bd26b9d2622432624e3",
-      "decision": "adaptation-under-review",
-      "reason": "Source comparison, adaptations and remaining verification boundaries in review-final-batches.md",
+      "decision": "adapted",
+      "reason": "快照并发去重、分组可见性、失效及紧凑目录已验。前端聚合和预选见 plaza-review-2.md，保留本站人民币规则，不作吞吐量承诺。",
       "local_commit": "b8a6f6c8e67105851d6a574a358a85f5ae086b7b",
-      "additional_commits": [],
+      "additional_commits": [
+        "7ec8970616fdc0e0d2354e6fdd39da434a752637"
+      ],
       "evidence": [
         "README.md",
         "review-final-batches.md",
-        "review-finish.md"
+        "review-finish.md",
+        "plaza-last.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -11837,16 +11937,18 @@
       "source_sha": "3808b10c3b4fe2d5703e3c68411aba5b37eb2146",
       "pr": [],
       "net_diff_sha256": "1972a3e0dab06ca91b8bbd553995f3937869d801c7758d32c0a7a3f34334254b",
-      "decision": "adaptation-under-review",
-      "reason": "Source comparison, adaptations and remaining verification boundaries in review-final-batches.md",
+      "decision": "retain-local",
+      "reason": "保留本站设置卡片划分和模型目录优先回退策略。",
       "local_commit": "b8a6f6c8e67105851d6a574a358a85f5ae086b7b",
       "additional_commits": [
-        "9091fc234ddf0b8b1c0f8a6fd02a067b28ff9538"
+        "9091fc234ddf0b8b1c0f8a6fd02a067b28ff9538",
+        "edea7f9424552c0afcf314674c79ae7176d83269"
       ],
       "evidence": [
         "README.md",
         "review-final-batches.md",
-        "review-finish.md"
+        "review-finish.md",
+        "ui-final-check.md"
       ],
       "diff_review_closed": false,
       "capability_complete": false
@@ -11990,58 +12092,64 @@
       "source_sha": "2d942457c60342b5114cbe71a5adeef9cf98c41a",
       "pr": [],
       "net_diff_sha256": "084add6618afb88f42de7b2d33af1861978cc97b4a92ca8aaceefd45faac7287",
-      "decision": "adaptation-under-review",
-      "reason": "Source comparison, adaptations and remaining verification boundaries in review-history-final.md",
+      "decision": "adapted",
+      "reason": "已适配，逐项代码位置及测试记录见 late-check.md 中 2d942457c6 对应条目。",
       "local_commit": "fcb3c47e119dc844370cb3fca3df4c20e2d598a1",
       "additional_commits": [
-        "826bd3efef734f5e486a46da5ba71c954c8e2f11"
+        "826bd3efef734f5e486a46da5ba71c954c8e2f11",
+        "d7cb2165c97f3fbc13928b04cfb5219cd3b8a1d5"
       ],
       "evidence": [
         "README.md",
         "review-history-final.md",
-        "review-finish.md"
+        "review-finish.md",
+        "late-check.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "b1e93ec1c86d50691b5ee3c3a37701969a5700d2",
       "pr": [],
       "net_diff_sha256": "b63abad291713d979c53082363333e4aa82be5126f2d94289965c3bea93ee069",
-      "decision": "adaptation-under-review",
-      "reason": "Source comparison, adaptations and remaining verification boundaries in review-history-final.md",
+      "decision": "adapted",
+      "reason": "图片地址映射、设置与监控及兑换并发的补充测试通过。",
       "local_commit": "fcb3c47e119dc844370cb3fca3df4c20e2d598a1",
       "additional_commits": [
-        "cbe0418fc8f6d550e82beadb0e6a358f17125363"
+        "cbe0418fc8f6d550e82beadb0e6a358f17125363",
+        "b2a310526a1e980618575e4451edef3f94aaeb5f"
       ],
       "evidence": [
         "README.md",
         "review-history-final.md",
-        "review-finish.md"
+        "review-finish.md",
+        "late-check.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "641b484f58d0cf8f2b86086e08bb19e4b50f8738",
       "pr": [],
       "net_diff_sha256": "998d41722eee07942d3c417309b0e1e75be69324f2c67aa59d8baf484e753892",
-      "decision": "adaptation-under-review",
-      "reason": "Source comparison, adaptations and remaining verification boundaries in review-history-final.md",
+      "decision": "adapted",
+      "reason": "已适配，逐项代码位置及测试记录见 late-check.md 中 641b484f58 对应条目。",
       "local_commit": "fcb3c47e119dc844370cb3fca3df4c20e2d598a1",
       "additional_commits": [
         "323254693182c70eeaeda9eda0af6dc501d9bacb",
-        "14dff126612e29afbec27fa8f45021fb82a479c1"
+        "14dff126612e29afbec27fa8f45021fb82a479c1",
+        "d7cb2165c97f3fbc13928b04cfb5219cd3b8a1d5"
       ],
       "evidence": [
         "README.md",
         "review-history-final.md",
-        "review-finish.md"
+        "review-finish.md",
+        "late-check.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -12070,17 +12178,19 @@
         7672
       ],
       "net_diff_sha256": "06ba6b81226a302922a761a9fc3ae556d1d93051a4ef571689aff41b0177424c",
-      "decision": "adaptation-under-review",
-      "reason": "Source comparison, adaptations and remaining verification boundaries in review-history-final.md",
+      "decision": "retain-local",
+      "reason": "保留本地策略，具体差异及未覆盖范围见 late-check.md 中 9494105c7e 对应条目。",
       "local_commit": "fcb3c47e119dc844370cb3fca3df4c20e2d598a1",
       "additional_commits": [
         "8e9d57b3c60993543346c8139929b8143a829875",
-        "14dff126612e29afbec27fa8f45021fb82a479c1"
+        "14dff126612e29afbec27fa8f45021fb82a479c1",
+        "d7cb2165c97f3fbc13928b04cfb5219cd3b8a1d5"
       ],
       "evidence": [
         "README.md",
         "review-history-final.md",
-        "review-finish.md"
+        "review-finish.md",
+        "late-check.md"
       ],
       "diff_review_closed": false,
       "capability_complete": false
@@ -12090,18 +12200,20 @@
       "source_sha": "fa392150a3bb6e3c40ccba272a7e09a0cc533855",
       "pr": [],
       "net_diff_sha256": "e398fcd48942e1b7310a022c16e16a12cc2e049edcfa897fd31b8eef10c06274",
-      "decision": "adaptation-under-review",
-      "reason": "Source comparison, adaptations and remaining verification boundaries in review-history-final.md",
+      "decision": "retain-local",
+      "reason": "保留本站 Gemini 无签名批次逐项填充及截断后清空历史策略。",
       "local_commit": "fcb3c47e119dc844370cb3fca3df4c20e2d598a1",
       "additional_commits": [
         "37700ef7fabe6ca1262b52e81db04cf56a820eac",
         "cf6ba5aadc3ed15a9cb8bb978d495b5a9ba528f5",
-        "fe4a418bdef9655a15c5d8d36a163ee9feb3e3c0"
+        "fe4a418bdef9655a15c5d8d36a163ee9feb3e3c0",
+        "b2a310526a1e980618575e4451edef3f94aaeb5f"
       ],
       "evidence": [
         "README.md",
         "review-history-final.md",
-        "review-finish.md"
+        "review-finish.md",
+        "late-check.md"
       ],
       "diff_review_closed": false,
       "capability_complete": false
@@ -12133,18 +12245,20 @@
       "source_sha": "e73e93c4c920831ab41f2cbe55b4845cf9ca662e",
       "pr": [],
       "net_diff_sha256": "9a363b698fadd8a1b82d58f7a570e228d9f50bf18c7ce744dd6cb1e0692b07d1",
-      "decision": "adaptation-under-review",
-      "reason": "Source comparison, adaptations and remaining verification boundaries in review-history-final.md",
+      "decision": "retain-local",
+      "reason": "保留本站 Gemini 无签名批次逐项填充及截断后清空历史策略。",
       "local_commit": "fcb3c47e119dc844370cb3fca3df4c20e2d598a1",
       "additional_commits": [
         "9634859490b4b09e33ce4ef51a2cee9d421309fe",
         "e7083aae270c5532f5c044e179306e5f03eb9ec0",
-        "d21db27a65a2a2bd6e76eac72ad4d6b285a6ad8a"
+        "d21db27a65a2a2bd6e76eac72ad4d6b285a6ad8a",
+        "b2a310526a1e980618575e4451edef3f94aaeb5f"
       ],
       "evidence": [
         "README.md",
         "review-history-final.md",
-        "review-finish.md"
+        "review-finish.md",
+        "late-check.md"
       ],
       "diff_review_closed": false,
       "capability_complete": false
@@ -12154,36 +12268,41 @@
       "source_sha": "2571751d1a59a4d39827cb6a447108d89df493ce",
       "pr": [],
       "net_diff_sha256": "233e5816ffe1cb61463dcf96ae74dd8271a2530a2df3ba7a5e11d1cf63ff08ea",
-      "decision": "adaptation-under-review",
-      "reason": "Source comparison, adaptations and remaining verification boundaries in review-history-final.md",
+      "decision": "adapted",
+      "reason": "MSET 只对键加前缀，Vertex 工具 schema 断言检查类型转换。",
       "local_commit": "fcb3c47e119dc844370cb3fca3df4c20e2d598a1",
       "additional_commits": [
         "c9fde89e1891ba562379b29da264b85c94475c02",
-        "14dff126612e29afbec27fa8f45021fb82a479c1"
+        "14dff126612e29afbec27fa8f45021fb82a479c1",
+        "0a26774f6c44b32ce19476e2da453ef454341aa7"
       ],
       "evidence": [
         "README.md",
         "review-history-final.md",
-        "review-finish.md"
+        "review-finish.md",
+        "protocol-check-2.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "98814c1f36596cc77a1e5432cb73dee2de46e920",
       "pr": [],
       "net_diff_sha256": "e519df8c1c1d0fad0f8dd698cce4b50d3294ae39afbc0e9d3695d0151e34e915",
-      "decision": "adaptation-under-review",
-      "reason": "Restrict delegated endpoint updates, pin DNS and preserve privacy on group bindings.",
+      "decision": "adapted",
+      "reason": "图片地址映射、设置与监控及兑换并发的补充测试通过。",
       "local_commit": "0934a36ecf8fcfb7aca1765d63d738135dc2af53",
-      "additional_commits": [],
+      "additional_commits": [
+        "b2a310526a1e980618575e4451edef3f94aaeb5f"
+      ],
       "evidence": [
         "README.md",
-        "review-finish.md"
+        "review-finish.md",
+        "late-check.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -12370,38 +12489,42 @@
       "source_sha": "df29b06fc19a44d7ae944a545014ccd7f0245e0c",
       "pr": [],
       "net_diff_sha256": "105785f72a89c30db4d845fef0ef35382138d044d7463b2c8fdedbef47adc58b",
-      "decision": "adaptation-under-review",
-      "reason": "Session lease capability checks and bounded decode memo, local settings tests.",
+      "decision": "adapted",
+      "reason": "图片地址映射、设置与监控及兑换并发的补充测试通过。",
       "local_commit": "b5161c15149a7b0a881bd667253c7cc350362ad8",
       "additional_commits": [
-        "79827567a70beae88e9aacdb920094f98716b244"
+        "79827567a70beae88e9aacdb920094f98716b244",
+        "b2a310526a1e980618575e4451edef3f94aaeb5f"
       ],
       "evidence": [
         "README.md",
-        "review-finish.md"
+        "review-finish.md",
+        "late-check.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
       "source_sha": "b67923d8c83d14f8e6583e4d269c82e6217f2e6b",
       "pr": [],
       "net_diff_sha256": "13962362f0283355c277a62b9cb68c1bf55bbc65a966c9c8a6e15743ae59caf2",
-      "decision": "adaptation-under-review",
-      "reason": "Local moderation and account layout, Ark and cache ownership.",
+      "decision": "adapted",
+      "reason": "订阅、风控、账号开关和筛选标签复验，42 文件 491 项通过。",
       "local_commit": "de1d893da69181d2e1e7ce870413c02064da034a",
       "additional_commits": [
         "e342d64bb2188754ef291f09d33f2e17ce3b4af6",
         "63c4f8acb4ffc56a753be0043a2d4b650d934188",
-        "672a61f66b9f936672c81997c34e641f545eac95"
+        "672a61f66b9f936672c81997c34e641f545eac95",
+        "edea7f9424552c0afcf314674c79ae7176d83269"
       ],
       "evidence": [
         "README.md",
-        "review-finish.md"
+        "review-finish.md",
+        "ui-final-check.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",
@@ -12430,20 +12553,22 @@
       "source_sha": "2e9fd6061210d60a8c7eae30012166face2d2036",
       "pr": [],
       "net_diff_sha256": "d6c156ca672cd8d791a197eec5846209d90fa5dc4d2f33718acdd88584fa40a3",
-      "decision": "adaptation-under-review",
-      "reason": "Local moderation and account layout, Ark and cache ownership.",
+      "decision": "adapted",
+      "reason": "已适配，逐项代码位置及测试记录见 late-check.md 中 2e9fd60612 对应条目。",
       "local_commit": "de1d893da69181d2e1e7ce870413c02064da034a",
       "additional_commits": [
         "e342d64bb2188754ef291f09d33f2e17ce3b4af6",
         "63c4f8acb4ffc56a753be0043a2d4b650d934188",
-        "672a61f66b9f936672c81997c34e641f545eac95"
+        "672a61f66b9f936672c81997c34e641f545eac95",
+        "d7cb2165c97f3fbc13928b04cfb5219cd3b8a1d5"
       ],
       "evidence": [
         "README.md",
-        "review-finish.md"
+        "review-finish.md",
+        "late-check.md"
       ],
-      "diff_review_closed": false,
-      "capability_complete": false
+      "diff_review_closed": true,
+      "capability_complete": true
     },
     {
       "source": "N",

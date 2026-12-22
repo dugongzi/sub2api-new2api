@@ -421,6 +421,14 @@ a92386c3d2 的 make test-backend 退出 0，0 issues.。go test -tags=unit -p 1 
 
 本地 main 到 e2c5661d9a。N 待复核 70 条。相对 ee22ee109e 新增 58 条处置，其中保留本地策略的条目仍单列。证据见 [成本](cost-check.md)、[协议](protocol-check.md)、[补充协议](protocol-check-2.md)、[配额](quota-check.md)、[图片与流式](image-check.md)、[页面](ui-check-3.md)、[档位](tier-check-3.md)。d91f347a11 的 make test-backend 返回 0 issues，隔离集成 routes 8.088s。2340bb8cff 前端全量 644 文件 4517 项通过。后续全量复验仍在执行。
 
+### 2026-12-22 双上游复核进度（0df4d83c14）
+
+N 的 664 条记录中 565 条适配、18 条待复核。37 条本地策略、24 条版本保留、19 条审查记录及 1 条空补丁单列。模型广场、用量汇总、持久化结算和重试分类在合并前已经存在。此次补强快照隔离、批量扣费、重建中断恢复及跨协议重试。具体见 [计费](billing-last.md)、[网关](early-last.md)、[广场](plaza-last.md)、[管理与协议](late-final.md)。
+
+- backend 下 go test -tags=unit -p 1 -count=1 -v ./internal/application/service ./internal/transport/http/handler 按工具重试、WS、额度和模型过滤，focus-375 两包通过，19.490s 和 14.282s。
+- backend 下 go test -tags=integration -p 1 -count=1 -v ./internal/infrastructure/repository 按汇总、结算和分区索引筛选，integration-full-377 通过，14.720s。Gemini 跨实例缓存增量计费 integration-full-380 通过，4.724s。
+- 前端 front-373 类型检查暴露 VueUse 无 cancel 方法，89b92a183d 已改为回调执行前检查卸载状态。全量验收仍在进行。
+
 ## 8. 最终验收清单
 
 勾选项已在相应源码检查点验证。日志记录工作目录、精确源码 SHA、命令、退出码、关键输出和环境。失败首次记录必须保留，基线存在的失败另列影响范围，不能记为 PASS。

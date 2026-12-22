@@ -25,3 +25,11 @@
 f4f7d44991 的 focus-332.log 中 service 为 0.886s，handler 为 0.166s。TestGatewayCompatibilityHandlersReasoningEffortPolicy 和 TestCompositeCrossFamilyPoolTextEndpointsApplyReasoningEffortPolicyToAnthropic 通过。TestCompositeRouteRestoresPublicModelOnAnthropicForward、OnResponsesBridge、OnChatCompletionsBridge 流式与非流式均通过。TestRestoreCompositeClientModelOnlyWhenRouteRewroteModel、TestCompositeRouteStreamRewritesOnlyMessageStartModel 和 TestCompositeRoutePassthroughStreamKeepsMessageStartWithoutModel 均通过。
 
 focus-336.log 首次复验发现本地中断测试已有三个同名夹具，已复用。本地服务与冻结 N 的 application/gateway/openai_gateway_messages.go 都在首个可见内容前保留前导并跳过上游空闲计时器的 ping。直接等待上游静默触发 ping 不符合该版本行为，因此原移植的三项 SSE 断言失败。复验改用真实的并发槽等待发出保活注释，断言确实提交 SSE 后再尝试正常转发、耗尽、第二账号读取或凭据失败。服务在发送错误时检查已提交的 SSE 内容类型；handler 仅在本次尝试未输出、且尚未写终止错误时补写兜底事件。未提交时仍输出 JSON。
+
+focus-341.log 的 handler 通过，0.504s。9 项 Messages 回归覆盖仅有保活时切换账号、耗尽、第二账号读取或凭据失败、槽位失败、首帧与非流式失败帧规则及普通 HTTP 错误分流。service 的 TestGatewayService_RotatedClaudeToken 共 66 个子用例通过，覆盖三个协议、两种输出模式和 11 种轮换状态。原生流的 4 组保活测试通过，覆盖首个内容前的标准化帧、切换后续接、输出后顺序及首内容超时不被重置。未提交前导、空终止、间隔超时、已提交 SSE 与 OpenCode 不支持模型的错误格式均通过。
+
+同轮 service 有两项 StreamErrorBeforeOutputCountsOnce 首次失败。975b2807d1 使用裸 error 分支判定，但冻结 N 的 openai_gateway_chat_completions.go:748 和 openai_gateway_messages.go:2451 已调用 openAIStreamFailedEventShouldFailover。openai_stream_failure.go:231 将 invalid_request_error 视作不可重试。复测按两种类型分别断言，invalid_request_error 直接返回错误，authentication_error 保留换号机会，两者均检查账号健康只记录一次。
+
+focus-344.log 复测 178 项顶层测试通过，service 7.411s、handler 0.514s。Chat 与 Messages 的 StreamErrorBeforeOutputCountsOnce 两个用例各自的 invalid_request、authentication_error 分支均通过，覆盖 502 与未输出时换号的分界，轮换测试 66 个子用例再次通过。
+
+2571751d1a 的 MSET 前缀处理见 integration-full-343.log 的 TestPrefixHookMSetOnlyPrefixesKeys。history_final_regression_test.go 对 schema 类型断言先检查 ok，focus-348.log 的 TestVertexToolSchemaRetainsPropertyNamesAndExistingAnyOf 通过。

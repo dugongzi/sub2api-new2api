@@ -60,7 +60,6 @@
     "TestUpdateUserRatesPropagatesFailureBeforeInvalidation"
   ],
   "backend/internal/application/admin/openai_quota_auto_reset_config_test.go": [
-    "TestAutoResetPartialPatchCannotDisableFinalCondition",
     "TestUpdateAccountExtraAutoResetAcceptsLegacyNullExtra"
   ],
   "backend/internal/application/admin/upstream_sync_20261127_test.go": [
@@ -186,7 +185,6 @@
     "TestBuildLocalCodexModelsFallbackManifestGPT63Capabilities"
   ],
   "backend/internal/application/gateway/openai_codex_models_mapping_test.go": [
-    "TestCodexPassthroughModelFilterRetainsSourceNamesAndSharedManifest",
     "TestAdjustAPIKeyCodexManifestAdvertisesSearchToolOnlyForChatBridge"
   ],
   "backend/internal/application/gateway/openai_codex_models_metadata_test.go": [
@@ -214,12 +212,6 @@
   "backend/internal/application/gateway/openai_compact_sse_keepalive_restart_test.go": [
     "TestOpenAIStartupSSEKeepalive_AccumulatesBytesAcrossFailoverRestarts"
   ],
-  "backend/internal/application/gateway/openai_content_session_seed_test.go": [
-    "TestDeriveOpenAIContentSessionSeed_ResponsesAPI_StopsAfterSeedIsComplete"
-  ],
-  "backend/internal/application/gateway/openai_gateway_gemini_chat_history_test.go": [
-    "TestGeminiStudioChatHistoryKeepsSignedParallelBatches"
-  ],
   "backend/internal/application/gateway/openai_gateway_grok_search_billing_test.go": [
     "TestForwardGrokResponses_PropagatesSearchCountFromJSON",
     "TestForwardGrokResponses_PropagatesSearchCountFromSSE",
@@ -231,12 +223,6 @@
   "backend/internal/application/gateway/openai_gateway_record_usage_test.go": [
     "TestRecordUsageDefaultsDoNotLeakBetweenRequests"
   ],
-  "backend/internal/application/gateway/openai_gateway_service_hotpath_test.go": [
-    "TestOpenAIRequestView_FieldsDoNotAliasBody"
-  ],
-  "backend/internal/application/gateway/openai_generated_image_proxy_test.go": [
-    "TestOpenAIGeneratedImageRejectsPrivateURLBeforeMapping"
-  ],
   "backend/internal/application/gateway/openai_gpt63_sync_test.go": [
     "TestGPT63ConfigurationUpdatesAndMixedCatalog",
     "TestGPT63EscapedAndAliasedConfigurationUpdates",
@@ -245,21 +231,12 @@
   "backend/internal/application/gateway/openai_images_balance_test.go": [
     "TestForwardOpenAIImagesAPIKeyInsufficientBalanceFailsOverWithImageCooldown"
   ],
-  "backend/internal/application/gateway/openai_pinned_models_test.go": [
-    "TestPinnedOpenAIModelsSources"
-  ],
-  "backend/internal/application/gateway/openai_request_timezone_test.go": [
-    "TestNormalizeOpenAIRequestTimezoneForRequestMatchesLegacyWalk"
-  ],
   "backend/internal/application/gateway/openai_requested_reasoning_effort_test.go": [
     "TestRequestedReasoningEffortFromBody",
     "TestApplyOpenAIWSReasoningEffortPolicyReportsRequestedOnRewrite",
     "TestRequestedReasoningEffortForUsageStoresOnlyDifferences",
     "TestRequestedReasoningEffortContextRoundTrip",
     "TestPendingRequestedReasoningEffortReportedOnlyAfterPolicyRewrite"
-  ],
-  "backend/internal/application/gateway/openai_responses_plain_delta_test.go": [
-    "TestOpenAIResponsesPlainOutputTextDelta"
   ],
   "backend/internal/application/gateway/openai_service_tier_billing_test.go": [
     "TestResolveOpenAIServiceTierBillingCustomRelayOptIn",
@@ -274,10 +251,6 @@
     "TestStreamRuleBuiltInStatus",
     "TestStreamRuleCompatibilityBridges"
   ],
-  "backend/internal/application/gateway/openai_upstream_batch_a_test.go": [
-    "TestMappedResponseModelPreservesOtherData",
-    "TestOpenAIPassthroughFinishesAtTerminalEventWithoutEOF"
-  ],
   "backend/internal/application/gateway/openai_ws_forwarder_client_cancel_test.go": [
     "TestForwardOpenAIWSV2_ClientCancellationDrainsWithoutSyntheticFailure",
     "TestForwardOpenAIWSV2_ClientCancellationBeforeTerminalReturnsClientDisconnect",
@@ -287,10 +260,6 @@
   ],
   "backend/internal/application/gateway/openai_ws_forwarder_ingress_session_test.go": [
     "TestOpenAIGatewayService_ProxyResponsesWebSocketFromClient_RejectsDuplicatePrevIDBeforeRecovery"
-  ],
-  "backend/internal/application/gateway/openai_ws_http_bridge_history_test.go": [
-    "TestOpenAIWSBridgeHistoryBudgetAcrossConnections",
-    "TestOpenAIWSBridgeReplayCollectorRejectsTruncatedHistory"
   ],
   "backend/internal/application/gateway/risk_control_allowlist_test.go": [
     "TestCyberPolicyLogOnly_UsesCachedRuntime"
@@ -319,9 +288,6 @@
     "TestUpstreamSyncRecoveryUsesEarliestFullyRecoveredAccount",
     "TestUpstreamSyncOllamaPricingRejectsUnknownBeforeTransport"
   ],
-  "backend/internal/application/identity/api_key_auth_cache_version_test.go": [
-    "TestPinnedManifestAuthSnapshotRoundTrip"
-  ],
   "backend/internal/application/identity/api_key_service_cache_test.go": [
     "TestAuthLateLookupCannotRefillAfterPriceChange"
   ],
@@ -344,9 +310,6 @@
   "backend/internal/application/routing/channel_plaza_models_test.go": [
     "TestListPlazaGroups_DeepSeekOfficialPeakTimePricingAndChannelTimePricingPreserved"
   ],
-  "backend/internal/application/routing/channel_plaza_test.go": [
-    "TestListPlazaGroups_SnapshotCacheAndSingleflight"
-  ],
   "backend/internal/application/routing/upstream_sync_20261127_test.go": [
     "TestChannel_IsResponseModelExposed"
   ],
@@ -366,11 +329,6 @@
   "backend/internal/application/service/compat_client_error_test.go": [
     "TestMapCompatClientError"
   ],
-  "backend/internal/application/service/composite_platform_thinking_test.go": [
-    "TestCompositeRewriteToOpus55SendsEnabledThinkingAsAdaptive",
-    "TestCompositeRewriteToSonnet55SendsDisabledThinkingAsBetweenTools",
-    "TestDirectOpus55RequestWithEnabledThinkingIsStillRejected"
-  ],
   "backend/internal/application/service/gpt62_models_test.go": [
     "TestGPT62DiscoveryAndAliases",
     "TestGPT62UltrafastPromotionPacificBoundaryAndOverrides",
@@ -381,9 +339,6 @@
     "TestCommandCodeAccountRulesOverrideDefaults",
     "TestClineOnlyRoutesChatCompletions",
     "TestModelRoutedProvidersKeepExistingOwners"
-  ],
-  "backend/internal/application/service/oauth_refresh_rotation_test.go": [
-    "TestRefreshIfNeeded_OpenAIEnrichmentTimeoutKeepsRotatedCredentials"
   ],
   "backend/internal/application/service/ratelimit_coding_plan_test.go": [
     "TestZhipuPlatformOverload1305UsesShort429Cooldown"
@@ -401,10 +356,6 @@
   ],
   "backend/internal/application/service/setting_subscriptions_test.go": [
     "TestPaymentService_ValidateOrderInput_RejectsSubscriptionWhenDisabled"
-  ],
-  "backend/internal/application/service/stream_flush_coalescing_test.go": [
-    "TestStreamFlushCoalescing_IsolatedEventIsFlushedWithoutWaiting",
-    "TestStreamFlushCoalescing_BurstKeepsEveryEventAndFlushesTail"
   ],
   "backend/internal/application/service/upstream_sync_20261027_test.go": [
     "TestGPT61And62CompatEffortAliases"
@@ -429,14 +380,6 @@
   "backend/internal/application/settings/risk_control_allowlist_test.go": [
     "TestCyberPolicySettingsKeepLastValidListOnParseError"
   ],
-  "backend/internal/application/settings/setting_beta_policy_runtime_test.go": [
-    "TestGetBetaPolicyRuntimeSettings_ReadsRepositoryOncePerInterval",
-    "TestGetBetaPolicyRuntimeSettings_MissingSettingCachesDefault",
-    "TestSetBetaPolicySettings_PublishesToRuntimeCacheImmediately",
-    "TestGetBetaPolicyRuntimeSettings_RefreshFailureKeepsLastPolicy",
-    "TestGetBetaPolicyRuntimeSettings_FirstLoadFailureReturnsError",
-    "TestGetBetaPolicyRuntimeSettings_ConcurrentColdLoadSharesOneRead"
-  ],
   "backend/internal/application/settings/setting_subscriptions_test.go": [
     "TestSettingService_SubscriptionsEnabledDefaultAndToggle"
   ],
@@ -444,11 +387,6 @@
     "TestBulkSubscriptionActionValidate",
     "TestBulkSubscriptionActionRevokeDeduplicatesAndReportsItemFailures",
     "TestBulkSubscriptionActionStopsWhenContextCanceled"
-  ],
-  "backend/internal/application/tokenrefresh/token_refresh_service_test.go": [
-    "TestTokenRefreshService_OpenAIRotationSurvivesAttemptDeadline",
-    "TestTokenRefreshService_OpenAIPersistenceFailureDoesNotRetryUpstream",
-    "TestTokenRefreshService_OpenAIParentCancellationStillPersists"
   ],
   "backend/internal/application/upstream/antigravity/account_runtime_state_cleaner_test.go": [
     "TestAntigravityTokenProviderDeleteAccountRuntimeStateClearsBackfill"
@@ -502,17 +440,8 @@
   "backend/internal/application/upstream/grok/grok_search_surcharge_test.go": [
     "TestGrokSearchStreamCounter"
   ],
-  "backend/internal/application/upstream/grok/grok_upstream_error_fields_test.go": [
-    "TestGrokFlatErrorsDoNotBroadenOtherPlatformModelFailover"
-  ],
-  "backend/internal/application/upstream/openai/openai_quota_auto_reset_test.go": [
-    "TestOpenAIAutoResetNotifyIsBounded"
-  ],
   "backend/internal/application/upstream/openai/openai_quota_cache_test.go": [
     "TestCacheRateLimitSnapshotStoresCreditsBalance"
-  ],
-  "backend/internal/application/upstream/openai/openai_quota_reset_credits_test.go": [
-    "TestAutoResetCreditCandidatesStayPrivateAndTargeted"
   ],
   "backend/internal/domain/adminaccess/policy_test.go": [
     "TestPolicyRulesAreNotCombinedAcrossRules",
@@ -538,14 +467,10 @@
   "backend/internal/infrastructure/repository/account_repo_upstream_billing_probe_update_test.go": [
     "TestBulkUpdateOpenAITierAddressChange"
   ],
-  "backend/internal/infrastructure/repository/admin_resource_scope_integration_test.go": [
-    "TestAdminResourceScopeFiltersListsAndTotals"
-  ],
   "backend/internal/infrastructure/repository/affiliate_withdraw_integration_test.go": [
     "TestAffiliateRepository_WithdrawQuota_IdempotentDeduction"
   ],
   "backend/internal/infrastructure/repository/content_moderation_repo_test.go": [
-    "TestContentModerationRepositoryCountFlaggedByUserSince_ExcludesHashBlockAndImageSafety",
     "TestContentModerationRepositoryCountFlaggedByUserSince_ExcludesTrustedLogOnlyRows"
   ],
   "backend/internal/infrastructure/repository/gateway_cache_sticky_cas_test.go": [
@@ -571,12 +496,6 @@
   ],
   "backend/internal/infrastructure/repository/scheduler_cache_test.go": [
     "TestSchedulerMetadataVideoReadEligibility"
-  ],
-  "backend/internal/infrastructure/repository/scheduler_snapshot_membership_integration_test.go": [
-    "TestSimpleModeGroupIsolationReadsExistingRedisBuckets"
-  ],
-  "backend/internal/infrastructure/repository/scheduler_snapshot_outbox_integration_test.go": [
-    "TestSimpleModeGroupIsolationRefreshesPoolsWhenAccountIsUnbound"
   ],
   "backend/internal/infrastructure/repository/upstream_billing_group_sync_integration_test.go": [
     "TestProbeSnapshotWritesGroupTextOnlyWhenGroupSyncEnabled",
@@ -608,15 +527,6 @@
   "backend/internal/modules/payment/usecase/payment_fulfillment_test.go": [
     "TestCancelledPaymentRecoveryUsesOrderDeadline"
   ],
-  "backend/internal/modules/securityaudit/prompt_memory_optimization_test.go": [
-    "TestAsyncAuditOutOfScopeSkipsLargeBodyCopy",
-    "TestTrimRunesMatchesOriginalWithoutAllocatingTheWholePrompt",
-    "TestSplitRunesPreservesChunksWithoutWholeTranscriptCopies",
-    "TestRedactPreviewPreservesCompleteInputReplacementOrder",
-    "TestAsyncAuditOwnsCopyBeforeLegacyOrHandlerCanMutateInput",
-    "TestAsyncAuditConcurrentRequestsStillEnqueueWithoutNewDrops",
-    "TestAuditTextOptimizationsMatchOriginalOnDeterministicCorpus"
-  ],
   "backend/internal/platform/config/antigravity_gemini_thoughts_config_test.go": [
     "TestLoad_AntigravityGeminiOmitIncludeThoughtsEnv"
   ],
@@ -639,14 +549,6 @@
     "TestAllOfRequiredKeysUseStableOrder",
     "TestSyncSchemaItemsFollowsFinalSelectedType"
   ],
-  "backend/internal/shared/apicompat/chat_chunk_sse_test.go": [
-    "TestChatChunkToSSE_ContentDeltaMatchesEncodingJSON",
-    "TestChatChunkToSSE_OtherShapesUseEncodingJSON"
-  ],
-  "backend/internal/shared/apicompat/chatcompletions_responses_refusal_test.go": [
-    "TestChatCompletionsResponseToResponsesPreservesRefusalAndFilterReason",
-    "TestChatCompletionsRefusalStreamLifecycle"
-  ],
   "backend/internal/shared/apicompat/chatcompletions_responses_stream_lifecycle_test.go": [
     "TestStream_RefusalHasResponsesLifecycleAndFilterReason"
   ],
@@ -654,9 +556,6 @@
     "TestNormalizeCodexPageContext_TerminalInfo"
   ],
   "backend/internal/shared/apicompat/responses_chat_input_test.go": [
-    "TestPreparedResponsesChatInputMatchesDirectConversion",
-    "TestResponsesChatInputPreservesValidationOrder",
-    "TestResponsesChatInputDoesNotAliasRequestOrSibling",
     "TestChatToResponsesEmptyAndMixedRoles"
   ],
   "backend/internal/shared/apicompat/responses_sse_wire_test.go": [
@@ -680,9 +579,6 @@
     "TestReadAllLimited",
     "TestLimitedDecodedBodyAndCancel"
   ],
-  "backend/internal/shared/httputil/body_lenient_json_test.go": [
-    "TestNormalizeLenientJSONRequestBody_matches_per_byte_reference"
-  ],
   "backend/internal/shared/linebuffer/scanner_test.go": [
     "TestLineBound"
   ],
@@ -694,18 +590,6 @@
   ],
   "backend/internal/shared/openai/instructions_test.go": [
     "TestModelSpecificCodexInstructionsAreOptIn"
-  ],
-  "backend/internal/transport/http/handler/admin/account_handler_service_tier_billing_test.go": [
-    "TestAccountAdminBoundariesRejectMalformedOpenAIIgnoreDefaultServiceTierDowngrade",
-    "TestApplyOAuthCredentialsRejectsOpenAIIgnoreDefaultServiceTierDowngradeBeforeMutation",
-    "TestOpenAIOAuthCodexPATBoundaryRejectsMalformedOpenAIIgnoreDefaultServiceTierDowngradeBeforeTokenValidation",
-    "TestAccountCreateBoundaryAcceptsValidOpenAIIgnoreDefaultServiceTierDowngradeAndIgnoresOtherPlatforms"
-  ],
-  "backend/internal/transport/http/handler/admin/channel_handler_test.go": [
-    "TestGetModelDefaultPricing_IncludesCacheWrite12hAnd1hPricesWhenAvailable"
-  ],
-  "backend/internal/transport/http/handler/admin/content_moderation_handler_test.go": [
-    "TestContentModerationHandler_UpdateConfigForwardsEngine"
   ],
   "backend/internal/transport/http/handler/admin/dashboard_handler_cache_test.go": [
     "TestDashboardHandler_UserUsageTrendMetricSeparatesCacheAndQuery"
@@ -740,16 +624,6 @@
   "backend/internal/transport/http/handler/model_plaza_handler_test.go": [
     "TestFilterRestrictedPublicPlazaGroups_HidesUngrantedPublicGroups"
   ],
-  "backend/internal/transport/http/handler/openai_tool_result_http_retry_test.go": [
-    "TestOpenAIResponsesToolResultOverWS",
-    "TestOpenAIResponsesToolResultStopsAfterNewToolCall",
-    "TestOpenAIResponsesToolResultRetry"
-  ],
-  "backend/internal/transport/http/handler/openai_tool_result_retry_test.go": [
-    "TestOpenAIWebSocketToolResultRetry",
-    "TestOpenAIWebSocketToolResultOverload",
-    "TestOpenAIWebSocketToolResultAfterOutputStops"
-  ],
   "backend/internal/transport/http/handler/redeem_history_handler_test.go": [
     "TestRedeemHistoryPagination"
   ],
@@ -770,9 +644,6 @@
   ],
   "backend/internal/transport/http/server/routes/admin_security_boundaries_test.go": [
     "TestSiteMigrationAdminKeyGrantsHonorStepUp"
-  ],
-  "backend/internal/transport/http/server/routes/composite_platform_test.go": [
-    "TestCompositeTargetPlatformMiddlewareAdaptsThinkingToRewrittenModel"
   ],
   "backend/internal/transport/http/server/routes/gateway_video_read_limits_test.go": [
     "TestClientVideoReadNativeResponses"
