@@ -33,12 +33,20 @@ func gzipRepeatableJSON() string {
 
 func gunzipTestBody(t *testing.T, rc io.ReadCloser) string {
 	t.Helper()
-	defer func() { _ = rc.Close() }()
+	defer func() {
+		if err := rc.Close(); err != nil {
+			t.Errorf("close rc: %v", err)
+		}
+	}()
 	gz, err := gzip.NewReader(rc)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer func() { _ = gz.Close() }()
+	defer func() {
+		if err := gz.Close(); err != nil {
+			t.Errorf("close gz: %v", err)
+		}
+	}()
 	decoded, err := io.ReadAll(gz)
 	if err != nil {
 		t.Fatal(err)
