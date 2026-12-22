@@ -317,3 +317,17 @@ func TestAPIKeyAuthSnapshotRecordsResolvedRPMOverrideGroup(t *testing.T) {
 	snapshot = failing.snapshotFromAPIKey(context.Background(), newKey())
 	require.Zero(t, snapshot.User.UserGroupRPMOverrideGroupID, "查询失败时必须保留回源")
 }
+
+func TestBillingCacheService_CheckRPM_SnapshotOverrideAppliesForItsOwnGroup(t *testing.T) {
+	override := 2
+	cache := &userRPMCacheStub{userGroupCounts: []int{1, 2, 3}}
+	repo := &rpmOverrideRepoStub{}
+	svc := newBillingServiceForRPM(t, cache, repo)
+	user := &User{ID: 1, UserGroupRPMOverrideGroupID: 10, UserGroupRPMOverride: &override}
+	group := &Group{ID: 10, RPMLimit: 100}
+
+	require.NoError(t, svc.checkRPM(t.Context(), user, group))
+	require.NoError(t, svc.checkRPM(t.Context(), user, group))
+	require.ErrorIs(t, svc.checkRPM(t.Context(), user, group), ErrGroupRPMExceeded)
+	require.Zero(t, atomic.LoadInt32(&repo.calls))
+}

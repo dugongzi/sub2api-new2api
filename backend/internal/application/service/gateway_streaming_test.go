@@ -632,3 +632,10 @@ func TestHandleStreamingResponse_FastPathForwardsDeltaBytesVerbatim(t *testing.T
 		"网关必须逐字节转发不需要改写的 delta")
 	require.Contains(t, body, "event: message_stop")
 }
+
+func TestSyncConservativeSSEFastPath(t *testing.T) {
+	require.False(t, sseEventNeedsJSONParse("content_block_delta", []byte(`{"type":"content_block_delta","delta":{"type":"text_delta","text":"x"}}`), false, false))
+	for _, raw := range []string{`{"type":"content_block_delta","us\u0061ge":{"output_tokens":3}}`, `{"type":"error","error":{"type":"overloaded_error"}}`, `{"type":"content_block_delta","usage":{"output_tokens":3}}`} {
+		require.True(t, sseEventNeedsJSONParse("content_block_delta", []byte(raw), false, false), raw)
+	}
+}

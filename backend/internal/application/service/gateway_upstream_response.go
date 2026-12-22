@@ -744,14 +744,21 @@ var (
 // pressure on the hot path.
 func sseEventNeedsJSONParse(eventName string, data []byte, useNoopDeltaKeepalive, needModelReplace bool) bool {
 	eventName = strings.ToLower(strings.TrimSpace(eventName))
-	if eventName == "" || eventName == "message_start" || eventName == "message_delta" {
+	// Only skip decoding known matching frames. Escaped keys can hide usage
+	// fields from the literal byte checks below.
+	if bytes.Contains(data, []byte(`\u`)) {
 		return true
 	}
-	if useNoopDeltaKeepalive {
-		switch eventName {
-		case "content_block_start", "content_block_delta", "content_block_stop", "message_stop":
+	switch eventName {
+	case "content_block_delta", "ping", "message_stop":
+		if gjson.GetBytes(data, "type").String() != eventName {
 			return true
 		}
+	default:
+		return true
+	}
+	if useNoopDeltaKeepalive && eventName != "ping" {
+		return true
 	}
 	if needModelReplace && bytes.Contains(data, sseMessageFieldBytes) {
 		return true
