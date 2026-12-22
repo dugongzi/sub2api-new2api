@@ -82,7 +82,7 @@ func (s *OpenAIGatewayService) forwardResponsesViaRawChatCompletions(
 	// custom_tool_call 项，先记下名字集合；tool_search 工具同理，回程还原为
 	// tool_search_call 项；namespace 子工具（如 MCP 工具）摊平转发，回程按映射还原
 	// 为带 namespace 字段的 function_call 项。
-	effectiveTools, err := apicompat.EffectiveResponsesTools(&responsesReq)
+	chatInput, err := apicompat.PrepareResponsesChatInput(&responsesReq)
 	if err != nil {
 		writeOpenAIResponsesFallbackError(c, http.StatusBadRequest, "invalid_request_error", err.Error())
 		return nil, fmt.Errorf("resolve responses tools: %w", err)
@@ -104,7 +104,7 @@ func (s *OpenAIGatewayService) forwardResponsesViaRawChatCompletions(
 		writeOpenAIResponsesFallbackError(c, http.StatusBadRequest, "invalid_request_error", err.Error())
 		return nil, err
 	}
-	if requiresResponsesForToolCalls(upstreamModel) && len(effectiveTools) > 0 {
+	if requiresResponsesForToolCalls(upstreamModel) && len(chatInput.Tools) > 0 {
 		err := fmt.Errorf("%s requires Responses for tool calls; this account only supports Chat Completions", normalizeKnownOpenAICodexModel(upstreamModel))
 		// A managed gateway can select another account. Do not commit an error or
 		// attempt a lossy Chat conversion before the existing failover loop runs.
@@ -123,11 +123,11 @@ func (s *OpenAIGatewayService) forwardResponsesViaRawChatCompletions(
 		writeOpenAIResponsesFallbackError(c, http.StatusBadRequest, "invalid_request_error", err.Error())
 		return nil, err
 	}
-	customTools := apicompat.CustomToolNames(effectiveTools)
-	toolSearch := apicompat.HasToolSearchTool(effectiveTools)
-	namespaceTools := apicompat.NamespaceToolNames(effectiveTools)
+	customTools := apicompat.CustomToolNames(chatInput.Tools)
+	toolSearch := apicompat.HasToolSearchTool(chatInput.Tools)
+	namespaceTools := apicompat.NamespaceToolNames(chatInput.Tools)
 
-	chatReq, err := apicompat.ResponsesToChatCompletionsRequest(&responsesReq)
+	chatReq, err := chatInput.ChatRequest()
 	if err != nil {
 		writeOpenAIResponsesFallbackError(c, http.StatusBadRequest, "invalid_request_error", err.Error())
 		return nil, fmt.Errorf("convert responses to chat completions: %w", err)
