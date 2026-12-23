@@ -98,7 +98,11 @@ func (c *channelMonitorBoardStatsCache) load(ctx context.Context, repo ChannelMo
 			if r.Err != nil {
 				return nil, r.Err
 			}
-			return r.Val.([]*ChannelMonitorBoardPassiveSample), nil
+			rows, ok := r.Val.([]*ChannelMonitorBoardPassiveSample)
+			if !ok {
+				return nil, errors.New("invalid status board aggregate result")
+			}
+			return rows, nil
 		}
 	}
 }
