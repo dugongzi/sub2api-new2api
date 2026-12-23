@@ -4,8 +4,6 @@ handler 负责协议边界：校验请求、提取调用上下文、调用 appli
 
 ## 文件索引
 
-状态板压力测试只使用独立、空白、可销毁的 PostgreSQL 和 Redis。依次加载迁移 404、405 与 `testdata/board_snapshot_load.sql`，设置 `BOARD_LOAD_FIXTURE_DSN` 和 `BOARD_TEST_REDIS`，从 backend 执行 `go test -tags=unit -count=1 -v ./internal/transport/http/handler -run TestBoardSnapshotLoad -timeout 210s`。该用例会独占锁定测试库 usage_logs，模拟 100 个并发读取。模拟目录模型，真实执行数据库、缓存和 Gin handler，不含公网耗时。
-
 | 前缀/目录 | 职责 |
 | --- | --- |
 | `admin/` | 管理端 handler |
