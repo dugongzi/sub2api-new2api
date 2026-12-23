@@ -152,6 +152,12 @@ func (r *ChannelMonitorRunner) Start() {
 		return
 	}
 	r.started = true
+	if svc, ok := r.svc.(*ChannelMonitorService); ok {
+		if store, ok := svc.repo.(interface{ RefreshBoardHour(context.Context) error }); ok {
+			r.wg.Add(1)
+			go r.refreshBoardHistory(store.RefreshBoardHour)
+		}
+	}
 	r.mu.Unlock()
 
 	ctx, cancel := context.WithTimeout(context.Background(), monitorStartupLoadTimeout)
@@ -373,5 +379,28 @@ func (r *ChannelMonitorRunner) runOne(id int64, name string) {
 		}
 		slog.Warn("channel_monitor: run check failed",
 			"monitor_id", id, "name", name, "error", err)
+	}
+}
+
+func (r *ChannelMonitorRunner) refreshBoardHistory(refresh func(context.Context) error) {
+	defer r.wg.Done()
+	timer := time.NewTimer(5 * time.Second)
+	defer timer.Stop()
+	for {
+		select {
+		case <-r.parentCtx.Done():
+			return
+		case <-timer.C:
+			delay := 10 * time.Second
+			ctx, cancel := context.WithTimeout(r.parentCtx, 30*time.Second)
+			if r.settingService == nil || r.settingService.GetChannelMonitorRuntime(ctx).Enabled {
+				if err := refresh(ctx); err != nil && r.parentCtx.Err() == nil {
+					slog.Warn("channel monitor history refresh failed", "error", err)
+					delay = time.Minute
+				}
+			}
+			cancel()
+			timer.Reset(delay)
+		}
 	}
 }

@@ -129,6 +129,8 @@ func TestAggregateStatusBoardPassivePostgresSeparatesRecentRecoveryFromHistory(t
 	defer func() { _ = db.Close() }()
 	db.SetMaxOpenConns(1)
 	_, err = db.Exec(`
+		CREATE TEMP TABLE channel_monitor_board_hours(hour_start timestamptz PRIMARY KEY, refreshed_at timestamptz DEFAULT now());
+		CREATE TEMP TABLE channel_monitor_board_hourly(hour_start timestamptz REFERENCES channel_monitor_board_hours ON DELETE CASCADE,group_id bigint,channel_id bigint,model_key text,successes bigint,failures bigint,ttft_sum bigint,ttft_count bigint);
 		CREATE TEMP TABLE groups(id bigint primary key, platform text);
 		CREATE TEMP TABLE channel_groups(channel_id bigint, group_id bigint);
 		CREATE TEMP TABLE usage_logs(
@@ -208,7 +210,9 @@ func TestAggregateStatusBoardPassivePostgresFailureClassification(t *testing.T) 
 	defer func() { _ = db.Close() }()
 	db.SetMaxOpenConns(1)
 	_, err = db.Exec(`
-  CREATE TEMP TABLE groups(id bigint primary key, platform text);
+  CREATE TEMP TABLE channel_monitor_board_hours(hour_start timestamptz PRIMARY KEY, refreshed_at timestamptz DEFAULT now());
+		CREATE TEMP TABLE channel_monitor_board_hourly(hour_start timestamptz REFERENCES channel_monitor_board_hours ON DELETE CASCADE,group_id bigint,channel_id bigint,model_key text,successes bigint,failures bigint,ttft_sum bigint,ttft_count bigint);
+		CREATE TEMP TABLE groups(id bigint primary key, platform text);
   CREATE TEMP TABLE channel_groups(channel_id bigint, group_id bigint);
   CREATE TEMP TABLE usage_logs(group_id bigint, channel_id bigint, requested_model text, model text, created_at timestamptz, first_token_ms bigint, image_count int, video_count int);
   CREATE TEMP TABLE ops_error_logs(group_id bigint, requested_model text, model text, created_at timestamptz, status_code int, is_business_limited boolean, is_count_tokens boolean, upstream_status_code int, error_message text, error_body text);

@@ -1,4 +1,4 @@
-import { computed, ref, type Ref } from 'vue'
+import { computed, ref, shallowRef, type Ref } from 'vue'
 import {
   streamChannelMonitorBoard,
   ChannelMonitorBoardHTTPError,
@@ -16,7 +16,7 @@ export function useChannelMonitorBoard(
   days: Ref<ChannelMonitorBoardWindow>,
   onError: (error: unknown) => void,
 ) {
-  const cards = ref<ChannelMonitorBoardCard[]>([])
+  const cards = shallowRef<ChannelMonitorBoardCard[]>([])
   const loading = ref(false)
   const complete = ref(false)
   const failed = ref(false)
@@ -136,7 +136,7 @@ export function useChannelMonitorBoard(
       receivedCards: preserveSnapshot ? cards.value.slice() : [],
       receivedOrder: [],
       receivedOrderSet: new Set<number>(),
-      receivedIndexByKey: new Map(cards.value.map((card, index) => [card.key, index])),
+      receivedIndexByKey: new Map((preserveSnapshot ? cards.value : []).map((card, index) => [card.key, index])),
       receivedCount: 0,
       legacyKeys: null,
       stageOnly: false,
@@ -154,6 +154,16 @@ export function useChannelMonitorBoard(
       result.value = null
       reconciliationPending.value = false
     }
+    let stalled = false
+    let timer: ReturnType<typeof setTimeout>
+    function resetDeadline() {
+      clearTimeout(timer)
+      timer = setTimeout(() => {
+        stalled = true
+        current.abort()
+      }, 60_000)
+    }
+    resetDeadline()
     try {
       await streamChannelMonitorBoard({
         shared,
@@ -161,6 +171,7 @@ export function useChannelMonitorBoard(
         signal: current.signal,
         onMeta: (value) => {
           if (!isCurrentRequest(request, current)) return
+          resetDeadline()
           request.pendingMeta = value
           if (!preserveSnapshot) meta.value = value
         },
@@ -168,6 +179,7 @@ export function useChannelMonitorBoard(
           // The server flushes small batches as independent network events;
           // update after each event instead of building one full-page DOM tree.
           if (!isCurrentRequest(request, current)) return
+          resetDeadline()
           mergeBatch(request, batch)
         },
         onDone: (value) => {
@@ -207,7 +219,8 @@ export function useChannelMonitorBoard(
       })
     } catch (error: unknown) {
       const failure = error as { name?: string; code?: string }
-      if (!isCurrentRequest(request, current) || request.done || current.signal.aborted || failure?.name === 'AbortError' || failure?.code === 'ERR_CANCELED') return
+      if (activeRequest !== request || request.done) return
+      if (!stalled && (current.signal.aborted || failure?.name === 'AbortError' || failure?.code === 'ERR_CANCELED')) return
       const accessRevoked = shared && error instanceof ChannelMonitorBoardHTTPError && [401, 403, 404].includes(error.status)
       if (accessRevoked) {
         // Do not leave a public/share snapshot visible after access is revoked.
@@ -226,6 +239,7 @@ export function useChannelMonitorBoard(
       }
       if (!options.silent) onError(error)
     } finally {
+      clearTimeout(timer!)
       if (version === requestVersion && activeRequest === request) {
         loading.value = false
         initialLoading.value = false

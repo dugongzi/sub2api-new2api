@@ -203,7 +203,7 @@ func (r *channelMonitorRepository) ListStatusBoardMonitors(
 	return out, nil
 }
 
-func (r *channelMonitorRepository) ListStatusBoardActiveSamples(
+func (r *channelMonitorRepository) activeBoardRows(
 	ctx context.Context,
 	probes []service.ChannelMonitorBoardProbeRef,
 	start, end time.Time,
@@ -273,7 +273,24 @@ func (r *channelMonitorRepository) ListStatusBoardActiveSamples(
 	return out, nil
 }
 
-func (r *channelMonitorRepository) AggregateStatusBoardPassive(
+// Keep historical buckets and recent health on the same failure definition.
+const passiveFailureFilter = `
+		AND (COALESCE(e.status_code, 0) >= 500 OR e.status_code = 408)
+		AND COALESCE(e.upstream_status_code, 0) <> 429
+		AND NOT (
+			COALESCE(e.status_code, 0) = 502
+			AND COALESCE(e.upstream_status_code, 0) IN (403, 404)
+			AND (COALESCE(e.error_message, '') ILIKE '%not supported by any configured account%'
+				OR COALESCE(e.error_message, '') ILIKE '%insufficient account balance%'
+				OR COALESCE(e.error_message, '') ILIKE '%insufficient balance%')
+		)
+		AND STRPOS(LOWER(COALESCE(e.error_body, '')), 'stream_timeout') = 0
+		AND STRPOS(LOWER(COALESCE(e.error_body, '')), 'upstream_stream_read_error') = 0
+		AND STRPOS(LOWER(COALESCE(e.error_body, '')), 'upstream_http2_stream_error') = 0
+		AND e.is_business_limited = FALSE AND e.is_count_tokens = FALSE
+	`
+
+func (r *channelMonitorRepository) aggregateBoardRows(
 	ctx context.Context,
 	targets []service.ChannelMonitorBoardPassiveModels,
 	start, end time.Time,
@@ -315,31 +332,37 @@ func (r *channelMonitorRepository) AggregateStatusBoardPassive(
 	if recentStart.Before(start) {
 		recentStart = start
 	}
-	// Keep historical buckets and recent health on the same failure definition.
-	const passiveFailureFilter = `
-		AND (COALESCE(e.status_code, 0) >= 500 OR e.status_code = 408)
-		AND COALESCE(e.upstream_status_code, 0) <> 429
-		AND NOT (
-			COALESCE(e.status_code, 0) = 502
-			AND COALESCE(e.upstream_status_code, 0) IN (403, 404)
-			AND (COALESCE(e.error_message, '') ILIKE '%not supported by any configured account%'
-				OR COALESCE(e.error_message, '') ILIKE '%insufficient account balance%'
-				OR COALESCE(e.error_message, '') ILIKE '%insufficient balance%')
-		)
-		AND STRPOS(LOWER(COALESCE(e.error_body, '')), 'stream_timeout') = 0
-		AND STRPOS(LOWER(COALESCE(e.error_body, '')), 'upstream_stream_read_error') = 0
-		AND STRPOS(LOWER(COALESCE(e.error_body, '')), 'upstream_http2_stream_error') = 0
-		AND e.is_business_limited = FALSE AND e.is_count_tokens = FALSE
-	`
 	const q = `
 		WITH requested_models AS (
 			SELECT target_type, target_id, provider, model, LOWER(model) AS model_key
 			FROM unnest($1::text[], $2::bigint[], $3::text[], $4::text[]) AS t(target_type, target_id, provider, model)
 		), requested_targets AS (
 			SELECT DISTINCT target_type, target_id, provider FROM requested_models
-		), usage_agg AS (
+		), covered AS MATERIALIZED (
+			SELECT hour_start FROM channel_monitor_board_hours
+			WHERE hour_start >= $5 AND hour_start + interval '1 hour' <= $9
+			AND FLOOR(EXTRACT(EPOCH FROM (hour_start - $5::timestamptz)) / $8::float8)
+			  = FLOOR(EXTRACT(EPOCH FROM (hour_start + interval '1 hour' - interval '1 microsecond' - $5::timestamptz)) / $8::float8)
+		), gaps AS MATERIALIZED (
+			SELECT lo, hi FROM (
+				SELECT COALESCE(LAG(edge) OVER (ORDER BY edge) + interval '1 hour', $5::timestamptz) AS lo, edge AS hi
+				FROM (SELECT hour_start AS edge FROM covered UNION ALL SELECT $6::timestamptz) edges
+			) bounds WHERE lo < hi
+		), history AS MATERIALIZED (
+			SELECT a.*, FLOOR(EXTRACT(EPOCH FROM (a.hour_start - $5::timestamptz)) / $8::float8)::int AS bucket, g.platform
+			FROM covered c JOIN channel_monitor_board_hourly a USING(hour_start)
+			JOIN groups g ON g.id=a.group_id
+			WHERE a.hour_start >= $5 AND a.hour_start < $6
+		), usage_raw AS (
 			SELECT t.target_type, t.target_id, t.provider,
 				FLOOR(EXTRACT(EPOCH FROM (ul.created_at - $5::timestamptz)) / $8::float8)::int AS bucket,
+				COUNT(*) FILTER (WHERE ul.created_at >= $9)::bigint AS recent_success,
+				COALESCE(SUM(ul.first_token_ms) FILTER (
+					WHERE ul.created_at >= $9 AND COALESCE(ul.image_count, 0) = 0 AND COALESCE(ul.video_count, 0) = 0
+				), 0)::bigint AS recent_sum,
+				COUNT(ul.first_token_ms) FILTER (
+					WHERE ul.created_at >= $9 AND COALESCE(ul.image_count, 0) = 0 AND COALESCE(ul.video_count, 0) = 0
+				)::bigint AS recent_count,
 				COUNT(*)::bigint AS success_count,
 				COALESCE(SUM(ul.first_token_ms) FILTER (
 					WHERE ul.first_token_ms IS NOT NULL AND COALESCE(ul.image_count, 0) = 0 AND COALESCE(ul.video_count, 0) = 0
@@ -347,7 +370,7 @@ func (r *channelMonitorRepository) AggregateStatusBoardPassive(
 				COUNT(ul.first_token_ms) FILTER (
 					WHERE ul.first_token_ms IS NOT NULL AND COALESCE(ul.image_count, 0) = 0 AND COALESCE(ul.video_count, 0) = 0
 				)::bigint AS ttft_count
-			FROM usage_logs ul
+			FROM gaps x JOIN usage_logs ul ON ul.created_at >= x.lo AND ul.created_at < x.hi
 			JOIN groups g ON g.id = ul.group_id
 			JOIN requested_models t ON t.provider = g.platform
 				AND t.model_key = LOWER(COALESCE(NULLIF(ul.requested_model, ''), ul.model))
@@ -355,11 +378,24 @@ func (r *channelMonitorRepository) AggregateStatusBoardPassive(
 					OR (t.target_type = 'group' AND ul.group_id = t.target_id))
 			WHERE ul.created_at >= $5 AND ul.created_at < $6
 			GROUP BY t.target_type, t.target_id, t.provider, bucket
-		), error_agg AS (
+		), usage_agg AS (
+			SELECT target_type,target_id,provider,bucket, SUM(recent_success) recent_success,
+				SUM(recent_sum) recent_sum, SUM(recent_count) recent_count, SUM(success_count)::bigint success_count,
+				SUM(ttft_sum_ms)::bigint ttft_sum_ms, SUM(ttft_count)::bigint ttft_count
+			FROM (
+				SELECT * FROM usage_raw
+				UNION ALL
+				SELECT t.target_type,t.target_id,t.provider,a.bucket,0,0,0,a.successes,a.ttft_sum,a.ttft_count
+				FROM history a JOIN requested_models t ON t.provider=a.platform AND t.model_key=a.model_key
+				 AND ((t.target_type='channel' AND t.target_id=a.channel_id) OR (t.target_type='group' AND t.target_id=a.group_id))
+				WHERE a.successes>0
+			) u GROUP BY 1,2,3,4
+		), error_raw AS (
 			SELECT t.target_type, t.target_id, t.provider,
 				FLOOR(EXTRACT(EPOCH FROM (e.created_at - $5::timestamptz)) / $8::float8)::int AS bucket,
+				COUNT(*) FILTER (WHERE e.created_at >= $9)::bigint AS recent_failure,
 				COUNT(*)::bigint AS failure_count
-			FROM ops_error_logs e
+			FROM gaps x JOIN ops_error_logs e ON e.created_at >= x.lo AND e.created_at < x.hi
 			JOIN groups g ON g.id = e.group_id
 			JOIN requested_models t ON t.provider = g.platform
 				AND t.model_key = LOWER(COALESCE(NULLIF(e.requested_model, ''), e.model))
@@ -369,35 +405,24 @@ func (r *channelMonitorRepository) AggregateStatusBoardPassive(
 			WHERE e.created_at >= $5 AND e.created_at < $6
 			  ` + passiveFailureFilter + `
 			GROUP BY t.target_type, t.target_id, t.provider, bucket
+		), error_agg AS (
+			SELECT target_type,target_id,provider,bucket,SUM(recent_failure) recent_failure,SUM(failure_count)::bigint failure_count
+			FROM (
+				SELECT * FROM error_raw
+				UNION ALL
+				SELECT t.target_type,t.target_id,t.provider,a.bucket,0,a.failures
+				FROM history a JOIN requested_models t ON t.provider=a.platform AND t.model_key=a.model_key
+				 AND ((t.target_type='channel' AND EXISTS (SELECT 1 FROM channel_groups cg WHERE cg.channel_id=t.target_id AND cg.group_id=a.group_id))
+				 OR (t.target_type='group' AND t.target_id=a.group_id))
+				WHERE a.failures>0
+			) f GROUP BY 1,2,3,4
 		), recent_usage_agg AS (
-			SELECT t.target_type, t.target_id, t.provider,
-				COUNT(*)::bigint AS success_count,
-				COALESCE(SUM(ul.first_token_ms) FILTER (
-					WHERE ul.first_token_ms IS NOT NULL AND COALESCE(ul.image_count, 0) = 0 AND COALESCE(ul.video_count, 0) = 0
-				), 0)::bigint AS ttft_sum_ms,
-				COUNT(ul.first_token_ms) FILTER (
-					WHERE ul.first_token_ms IS NOT NULL AND COALESCE(ul.image_count, 0) = 0 AND COALESCE(ul.video_count, 0) = 0
-				)::bigint AS ttft_count
-			FROM usage_logs ul
-			JOIN groups g ON g.id = ul.group_id
-			JOIN requested_models t ON t.provider = g.platform
-				AND t.model_key = LOWER(COALESCE(NULLIF(ul.requested_model, ''), ul.model))
-				AND ((t.target_type = 'channel' AND ul.channel_id = t.target_id)
-					OR (t.target_type = 'group' AND ul.group_id = t.target_id))
-			WHERE ul.created_at >= $9 AND ul.created_at < $6
-			GROUP BY t.target_type, t.target_id, t.provider
+			SELECT target_type, target_id, provider, SUM(recent_success)::bigint AS success_count,
+				SUM(recent_sum)::bigint AS ttft_sum_ms, SUM(recent_count)::bigint AS ttft_count
+			FROM usage_agg GROUP BY target_type, target_id, provider
 		), recent_error_agg AS (
-			SELECT t.target_type, t.target_id, t.provider, COUNT(*)::bigint AS failure_count
-			FROM ops_error_logs e
-			JOIN groups g ON g.id = e.group_id
-			JOIN requested_models t ON t.provider = g.platform
-				AND t.model_key = LOWER(COALESCE(NULLIF(e.requested_model, ''), e.model))
-				AND ((t.target_type = 'channel' AND EXISTS (
-					SELECT 1 FROM channel_groups cg WHERE cg.channel_id = t.target_id AND cg.group_id = e.group_id
-				)) OR (t.target_type = 'group' AND e.group_id = t.target_id))
-			WHERE e.created_at >= $9 AND e.created_at < $6
-			  ` + passiveFailureFilter + `
-			GROUP BY t.target_type, t.target_id, t.provider
+			SELECT target_type, target_id, provider, SUM(recent_failure)::bigint AS failure_count
+			FROM error_agg GROUP BY target_type, target_id, provider
 		), recent_stats AS (
 			SELECT t.target_type, t.target_id, t.provider,
 				COALESCE(u.success_count, 0)::bigint AS success_count,

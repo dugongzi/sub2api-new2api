@@ -20,11 +20,15 @@ type channelMonitorBoardRepoStub struct {
 }
 
 type boardModelSourceStub struct {
+	calls         *int
 	modelsByGroup map[int64][]string
 	err           error
 }
 
 func (s boardModelSourceStub) GetAvailableModelsWithError(_ context.Context, groupID *int64, _ string) ([]string, error) {
+	if s.calls != nil {
+		*s.calls++
+	}
 	if s.err != nil {
 		return nil, s.err
 	}
@@ -89,7 +93,30 @@ func (r *channelMonitorBoardRepoStub) AggregateStatusBoardPassive(_ context.Cont
 	return r.passiveSamples, nil
 }
 
+func TestStatusBoardCacheSeparatesModelsTargetsAndWindows(t *testing.T) {
+	var cache channelMonitorBoardStatsCache
+	repo := &channelMonitorBoardRepoStub{}
+	end := time.Now().UTC()
+	load := func(id int64, model string, points int, until time.Time) {
+		target := ChannelMonitorBoardTarget{Provider: "openai", TargetType: "group", TargetID: id}
+		queries := []ChannelMonitorBoardPassiveModels{{Target: target, Models: []string{model}}}
+		if _, err := cache.load(context.Background(), repo, queries, until.Add(-7*24*time.Hour), until, points); err != nil {
+			t.Fatal(err)
+		}
+	}
+	load(1, "a", 20, end)
+	load(1, "a", 20, end)
+	load(2, "a", 20, end)
+	load(1, "b", 20, end)
+	load(1, "a", 60, end)
+	load(1, "a", 20, end.Add(channelMonitorBoardStatsTTL))
+	if len(repo.passiveQueries) != 5 {
+		t.Fatalf("expected 5 independent aggregates, got %d", len(repo.passiveQueries))
+	}
+}
+
 func TestStreamStatusBoardMergesOnlyExactTargetsAndWeightsRequests(t *testing.T) {
+	calls := 0
 	group := &ChannelMonitorBoardTarget{Provider: MonitorProviderOpenAI, TargetType: ChannelMonitorBoardTargetGroup, TargetID: 10, Name: "A", RateMin: floatPointer(1), RateMax: floatPointer(1)}
 	channel := &ChannelMonitorBoardTarget{Provider: MonitorProviderOpenAI, TargetType: ChannelMonitorBoardTargetChannel, TargetID: 20, Name: "Production"}
 	end := time.Now().UTC()
@@ -113,7 +140,7 @@ func TestStreamStatusBoardMergesOnlyExactTargetsAndWeightsRequests(t *testing.T)
 	}
 	svc := &ChannelMonitorService{
 		repo:        repo,
-		modelSource: boardModelSourceStub{modelsByGroup: map[int64][]string{10: {"gpt-4.1", "gpt-4.1-mini"}}},
+		modelSource: boardModelSourceStub{calls: &calls, modelsByGroup: map[int64][]string{10: {"gpt-4.1", "gpt-4.1-mini"}}},
 		groupRepo:   boardGroupRepoStub{groups: map[int64]*Group{10: {ID: 10, Platform: MonitorProviderOpenAI, Status: StatusActive}}},
 		channelRepo: boardChannelRepoStub{channels: map[int64]*Channel{20: {ID: 20, Status: StatusActive, ModelPricing: []ChannelModelPricing{{Platform: MonitorProviderOpenAI, Models: []string{"gpt-4.1"}}}}}, groups: map[int64][]int64{20: {10}}},
 	}
@@ -127,6 +154,9 @@ func TestStreamStatusBoardMergesOnlyExactTargetsAndWeightsRequests(t *testing.T)
 	}
 	if len(frames) != 3 || frames[0].Event != "meta" || frames[1].Event != "cards" || frames[2].Event != "done" {
 		t.Fatalf("frames = %#v", frames)
+	}
+	if calls != 1 {
+		t.Fatalf("shared group catalog loaded %d times", calls)
 	}
 	cards, ok := frames[1].Data.(struct {
 		Items []ChannelMonitorBoardCard `json:"items"`

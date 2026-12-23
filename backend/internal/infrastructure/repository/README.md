@@ -4,6 +4,8 @@
 
 ## 文件索引
 
+`channel_monitor_board_snapshot.go` 管理状态板 Redis 批次快照，`channel_monitor_board_rollup.go` 回填 PostgreSQL 小时汇总，`channel_monitor_board_repo.go` 合并完整小时和明细区间。验证可设置独立测试库的 `CANVAS_TEST_DSN` 与 `BOARD_TEST_REDIS`，运行 `go test ./internal/infrastructure/repository -run TestStatusBoardRollupAndSnapshot -count=1`。
+
 `admin_notification_store.go` 保存管理员通知快照与投递状态，`admin_notification_push.go` 使用固定服务地址发送推送并屏蔽服务商敏感错误。
 
 `gateway_cache_integrity.go` 保存第一方 OAuth integrity 状态的共享读取与 Lua 原子 expected-state CAS。

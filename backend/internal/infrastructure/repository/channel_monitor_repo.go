@@ -19,6 +19,7 @@ import (
 
 	entsql "entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqljson"
+	"github.com/redis/go-redis/v9"
 )
 
 // channelMonitorRepository 实现 service.ChannelMonitorRepository。
@@ -30,11 +31,12 @@ import (
 type channelMonitorRepository struct {
 	client *dbent.Client
 	db     *sql.DB
+	rdb    *redis.Client
 }
 
 // NewChannelMonitorRepository 创建仓储实例。
-func NewChannelMonitorRepository(client *dbent.Client, db *sql.DB) service.ChannelMonitorRepository {
-	return &channelMonitorRepository{client: client, db: db}
+func NewChannelMonitorRepository(client *dbent.Client, db *sql.DB, rdb *redis.Client) service.ChannelMonitorRepository {
+	return &channelMonitorRepository{client: client, db: db, rdb: rdb}
 }
 
 // AcquireManagedAPIKeyLock serializes check-key reuse/create across server instances.

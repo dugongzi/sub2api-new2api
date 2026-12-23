@@ -210,3 +210,29 @@ describe('ChannelMonitorBoardGrid', () => {
     expect(wrapper.text()).toContain('channelStatus.board.incomplete')
   })
 })
+
+it('mounts only nearby timeline buckets and releases them on exit', async () => {
+  let update!: IntersectionObserverCallback
+  const unobserve = vi.fn()
+  vi.stubGlobal('IntersectionObserver', class {
+    constructor(callback: IntersectionObserverCallback) { update = callback }
+    observe() {}
+    disconnect() {}
+    unobserve = unobserve
+  })
+  try {
+    const wrapper = mountGrid(Array.from({ length: 200 }, (_, i) => card(i, 1)))
+    expect(wrapper.findAll('.strip > span')).toHaveLength(0)
+    const target = wrapper.get('.strip').element
+    for (const isIntersecting of [true, false]) {
+      update([{ target, isIntersecting } as IntersectionObserverEntry], {} as IntersectionObserver)
+      await wrapper.vm.$nextTick()
+      expect(wrapper.findAll('.strip > span')).toHaveLength(isIntersecting ? 2 : 0)
+    }
+    wrapper.unmount()
+    wrappers.pop()
+    expect(unobserve).toHaveBeenCalledTimes(400)
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})

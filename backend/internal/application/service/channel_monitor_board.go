@@ -43,7 +43,9 @@ func (s *ChannelMonitorService) StreamStatusBoardForViewer(
 	if timelinePoints < channelMonitorTimelinePointsMin || timelinePoints > channelMonitorTimelinePointsMax {
 		timelinePoints = channelMonitorTimelinePointsFallback
 	}
-	end := time.Now().UTC()
+	// A common snapshot boundary allows concurrent viewers to reuse expensive
+	// statistics without changing their independently checked visibility/model policy.
+	end := time.Now().UTC().Truncate(channelMonitorBoardStatsTTL)
 	start := end.Add(-time.Duration(days) * 24 * time.Hour)
 	if err := emit(ChannelMonitorBoardFrame{
 		Event: channelMonitorBoardEventMeta,
@@ -56,6 +58,7 @@ func (s *ChannelMonitorService) StreamStatusBoardForViewer(
 	targetCount := 0
 	allStatuses := make([]string, 0)
 	batchSize := channelMonitorBoardFirstBatchSize
+	models := &channelMonitorBoardModelLoader{service: s, groups: make(map[string][]string)}
 	for {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -97,7 +100,7 @@ func (s *ChannelMonitorService) StreamStatusBoardForViewer(
 			targets = visible
 		}
 		if len(targets) != 0 {
-			if err := s.emitStatusBoardBatch(ctx, repo, targets, targetCount, start, end, timelinePoints, minSamples, &allStatuses, emit); err != nil {
+			if err := s.emitStatusBoardBatch(ctx, repo, models, targets, targetCount, start, end, timelinePoints, minSamples, &allStatuses, emit); err != nil {
 				return err
 			}
 			targetCount += len(targets)
@@ -116,6 +119,7 @@ func (s *ChannelMonitorService) StreamStatusBoardForViewer(
 func (s *ChannelMonitorService) emitStatusBoardBatch(
 	ctx context.Context,
 	repo ChannelMonitorBoardRepository,
+	modelLoader *channelMonitorBoardModelLoader,
 	targets []*ChannelMonitorBoardTarget,
 	firstCardIndex int,
 	start, end time.Time,
@@ -151,7 +155,7 @@ func (s *ChannelMonitorService) emitStatusBoardBatch(
 			}
 		}
 		if passiveConfigured[target.Key()] {
-			available, err := s.loadBoardAvailablePassiveModels(ctx, *target)
+			available, err := modelLoader.load(ctx, *target)
 			if err != nil {
 				return fmt.Errorf("load status board target models: %w", err)
 			}
@@ -172,7 +176,7 @@ func (s *ChannelMonitorService) emitStatusBoardBatch(
 	if err != nil {
 		return fmt.Errorf("query status board active history: %w", err)
 	}
-	passiveSamples, err := repo.AggregateStatusBoardPassive(ctx, passiveQueries, start, end, points)
+	passiveSamples, err := s.boardStatsCache.load(ctx, repo, passiveQueries, start, end, points)
 	if err != nil {
 		return fmt.Errorf("query status board passive samples: %w", err)
 	}
@@ -331,11 +335,29 @@ func filterBoardModels(models []string, allowed map[string]struct{}) []string {
 	return normalizePassiveModels("", filtered)
 }
 
-// loadBoardAvailablePassiveModels intersects the gateway's group-aware model
+// channelMonitorBoardModelLoader intersects the gateway's group-aware model
 // catalog with the exact target's platform/model policy. This prevents a stale
 // group configuration or a channel-wide union from contributing samples for a
 // model that the requested target does not expose.
-func (s *ChannelMonitorService) loadBoardAvailablePassiveModels(ctx context.Context, target ChannelMonitorBoardTarget) ([]string, error) {
+type channelMonitorBoardModelLoader struct {
+	service *ChannelMonitorService
+	groups  map[string][]string
+}
+
+func (l *channelMonitorBoardModelLoader) groupModels(ctx context.Context, id int64, provider string) ([]string, error) {
+	key := fmt.Sprintf("%s:%d", provider, id)
+	if models, ok := l.groups[key]; ok {
+		return models, nil
+	}
+	models, err := l.service.boardGroupModels(ctx, id, provider)
+	if err == nil {
+		l.groups[key] = models
+	}
+	return models, err
+}
+
+func (l *channelMonitorBoardModelLoader) load(ctx context.Context, target ChannelMonitorBoardTarget) ([]string, error) {
+	s := l.service
 	if target.TargetType == ChannelMonitorBoardTargetChannel {
 		if s.channelRepo == nil {
 			return nil, fmt.Errorf("channel repository is unavailable")
@@ -359,7 +381,7 @@ func (s *ChannelMonitorService) loadBoardAvailablePassiveModels(ctx context.Cont
 		}
 		var models []string
 		for _, id := range groupIDs {
-			available, err := s.boardGroupModels(ctx, id, target.Provider)
+			available, err := l.groupModels(ctx, id, target.Provider)
 			if err != nil {
 				return nil, err
 			}
@@ -370,7 +392,7 @@ func (s *ChannelMonitorService) loadBoardAvailablePassiveModels(ctx context.Cont
 	if target.TargetType != ChannelMonitorBoardTargetGroup {
 		return nil, fmt.Errorf("unsupported channel monitor board target")
 	}
-	return s.boardGroupModels(ctx, target.TargetID, target.Provider)
+	return l.groupModels(ctx, target.TargetID, target.Provider)
 }
 
 func (s *ChannelMonitorService) boardGroupModels(ctx context.Context, groupID int64, provider string) ([]string, error) {

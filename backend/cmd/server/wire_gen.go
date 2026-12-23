@@ -200,7 +200,7 @@ func initializeApplication(buildInfo handler.BuildInfo) (*Application, error) {
 	activitycenterRepository := repository.NewActivityCenterRepository(db, client)
 	activitycenterService := service.ProvideActivityCenterService(activitycenterRepository, userRepository, subscriptionService, apiKeyAuthCacheInvalidator, billingCacheService, redeemService, settingService)
 	activityCenterHandler := handler.ProvideActivityCenterUserHandler(activitycenterService)
-	channelMonitorRepository := repository.NewChannelMonitorRepository(client, db)
+	channelMonitorRepository := repository.NewChannelMonitorRepository(client, db, redisClient)
 	claudeUsageFetcher := repository.NewClaudeUsageFetcher(httpUpstream)
 	antigravityQuotaFetcher := service.NewAntigravityQuotaFetcher(proxyRepository, configConfig)
 	grokQuotaFetcher := service.NewGrokQuotaFetcher()

@@ -137,3 +137,22 @@ describe('useChannelMonitorBoard silent refresh', () => {
     expect(onError).not.toHaveBeenCalled()
   })
 })
+
+it('ends a stalled refresh and retains the completed snapshot', async () => {
+  vi.useFakeTimers()
+  try {
+    const { board } = mountBoard()
+    stream.mockImplementationOnce(completed([card('board-a', 'Original')]))
+    await board.reload()
+    stream.mockImplementationOnce(({ signal }: StreamChannelMonitorBoardOptions) =>
+      new Promise((_, reject) => signal?.addEventListener('abort', () => reject(new DOMException('timeout', 'AbortError')))))
+    const pending = board.reload({ silent: true })
+    await vi.advanceTimersByTimeAsync(60_000)
+    await pending
+    expect(board.loading.value).toBe(false)
+    expect(board.incomplete.value).toBe(true)
+    expect(board.cards.value[0].name).toBe('Original')
+  } finally {
+    vi.useRealTimers()
+  }
+})

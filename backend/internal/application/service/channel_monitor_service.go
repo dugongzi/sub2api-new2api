@@ -87,16 +87,17 @@ type ChannelMonitorManagedAPIKeyLocker interface {
 
 // ChannelMonitorService 渠道监控管理服务。
 type ChannelMonitorService struct {
-	policyReader   ChannelMonitorViewerPolicyReader
-	rankingRepo    ChannelMonitorUserRankingRepository
-	rankingCache   channelMonitorRankingCache
-	quotaFetcher   *ChannelMonitorQuotaFetcher
-	repo           ChannelMonitorRepository
-	encryptor      SecretEncryptor
-	channelRepo    ChannelRepository
-	groupRepo      ChannelMonitorGroupRepository
-	modelSource    ChannelMonitorModelSource
-	boardKeySecret string
+	policyReader    ChannelMonitorViewerPolicyReader
+	rankingRepo     ChannelMonitorUserRankingRepository
+	rankingCache    channelMonitorRankingCache
+	quotaFetcher    *ChannelMonitorQuotaFetcher
+	repo            ChannelMonitorRepository
+	encryptor       SecretEncryptor
+	channelRepo     ChannelRepository
+	groupRepo       ChannelMonitorGroupRepository
+	modelSource     ChannelMonitorModelSource
+	boardKeySecret  string
+	boardStatsCache channelMonitorBoardStatsCache
 	// scheduler 由 wire 通过 SetScheduler 注入；CRUD 后调用对应钩子即时同步任务。
 	// 测试或未注入场景下保持 nil，所有钩子调用变为 no-op。
 	scheduler       MonitorScheduler
