@@ -126,15 +126,19 @@ TokenVersion 和会话绑定，再通过 `RefreshTokenCache.ConsumeRefreshToken`
 Redis repository 用 Lua 将 GET 与 DEL 合为一次操作；只有一个并发调用可签发后继令牌，消费失败则拒绝签发。
 原 key、JSON、TTL、家族与绑定格式继续兼容；混合版本部署边界见 [同步与升级说明](UPSTREAM_SYNC_20261112.md)。
 
-## 渠道状态板流式查询
+## 渠道状态板快照
 
-登录状态页使用 `GET /api/v1/channel-monitors/board?days=7|15|30`，共享页使用
-`GET /api/v1/channel-status-share/board?days=7|15|30`。两条路由复用同一 application/repository 聚合，
-但分别保留登录鉴权、共享开关/可选 JWT 和公共 IP 限流。响应为 SSE：先 flush 时间窗口 metadata，
-然后按 provider、目标类型、目标 ID 的稳定顺序分批查询并 flush `cards` 事件（首批 2 个目标以尽快出首屏，之后每批翻倍，
-最多 20 个），最后发送
-`done`；查询失败发送 `error`。事件不含 API Key、端点或模板字段，代理缓冲通过 `X-Accel-Buffering: no`
-关闭。取消请求会沿 request context 取消当批数据库查询并阻止后续分页。
+登录页和共享页分别读取 `GET /api/v1/channel-monitors/snapshot` 与 `GET /api/v1/channel-status-share/snapshot`，参数 `days=7|15|30`。
+每次请求重新核对开关、访问范围和启用目标，重新读取名称与倍率，按目标、窗口和配置版本批量读取最终卡片。共享路由沿用可选 JWT 和公共 IP 限流。
+客户端传回上次的 `version`，相同则返回 `unchanged=true` 和空 items。版本比较发生在鉴权与可见性过滤之后。响应使用 private, no-store。
+同进程内只有已授权目标及版本完全一致的并发请求才会合并卡片读取。读取快照不查询主动历史、用量、错误明细或模型目录。Redis 未命中时查迁移 405 建立的 PostgreSQL 最终快照表，缺失时仍返回完整目录和 pending 标记。
+旧 `/board` SSE 路由仅供旧客户端使用。
+
+至少一个实例需要启用 worker。ChannelMonitorRunner 生命周期内的后台任务按 7、15、30 天顺序处理到期目标，每轮结束后等待 15 秒。
+三个窗口的最小刷新间隔分别为 1、3、5 分钟，卡片展示统计截止时间。单实例锁优先使用 Redis，失败时使用数据库锁。
+更新先写 PostgreSQL，再写 Redis（6 分钟）。超过两倍刷新间隔加一分钟标记 stale，超过 24 小时不再展示旧统计。
+任一目标过期或未生成时不发布总体健康结论。后台生成失败保留上次成功快照。
+入口见 `backend/internal/application/service/channel_monitor_board_worker.go` 和 `channel_monitor_board_read.go`。
 
 卡片目标是精确的 provider + channel/group，不把渠道目标与其分组目标合并；卡片 `key` 由部署持久化的 JWT
 secret 对目标三元组做 HMAC，目标改名不改变 DOM 身份，服务端不向浏览器暴露原始目标 ID。active 只通过托管 Key
@@ -152,9 +156,7 @@ secret 对目标三元组做 HMAC，目标改名不改变 DOM 身份，服务端
 最近三个完整小时每 5 分钟可重算，其余小时在 6 小时后轮转重算，迟到数据和删除会有延迟。查询仅复用完全落在同一时间桶且不涉及近期健康的已覆盖小时；
 跨桶、缺失和最近 15 分钟区间直接聚合原始日志。回填与覆盖标记同事务提交，空小时也可复用。渠道错误归属与平台仍在查询时按当前分组关系确定。
 
-前端使用带会话刷新重试的 Fetch reader 解析 SSE，逐批更新卡片；同一时间窗口的自动/手动刷新不清空已完成快照，
-新批次按稳定 key 原位替换，完整收到 `done` 后才对账删除本轮缺席的旧卡，因此筛选、排序、详情和滚动位置不因
-刷新闪烁。改窗口或离开页面会中止旧流。没有收到 `done` 的部分列表明确显示为未完整，不计算成最终总体健康状态。接口、状态和组件入口见
+前端通过统一 HTTP 客户端读取快照，切换窗口和卸载时取消请求。网络异常保留同窗口数据并退避重试，权限拒绝时清空。接口、状态和组件入口见
 [channel-monitor-user](../frontend/src/features/channel-monitor-user/README.md) 与
 `backend/internal/application/service/channel_monitor_board.go`。
 

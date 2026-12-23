@@ -1,12 +1,12 @@
 ﻿import { flushPromises, shallowMount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { StreamChannelMonitorBoardOptions } from '@/features/channel-monitor-user/data/datasources/channelMonitorUserDatasource'
+import type { BoardRequest } from '@/features/channel-monitor-user/data/datasources/channelMonitorUserDatasource'
 import ChannelStatusPage from '../presentation/pages/ChannelStatusPage.vue'
 
 const { stream } = vi.hoisted(() => ({ stream: vi.fn() }))
 vi.mock('@/features/channel-monitor-user/data/datasources/channelMonitorUserDatasource', async () => ({
   ...await vi.importActual<typeof import('@/features/channel-monitor-user/data/datasources/channelMonitorUserDatasource')>('@/features/channel-monitor-user/data/datasources/channelMonitorUserDatasource'),
-  streamChannelMonitorBoard: (...args: unknown[]) => stream(...args),
+  getBoardSnapshot: (...args: unknown[]) => stream(...args),
 }))
 vi.mock('@/core/stores/appStore', () => ({ useAppStore: () => ({ cachedPublicSettings: { channel_monitor_enabled: true }, showError: vi.fn(), showSuccess: vi.fn() }) }))
 vi.mock('@/features/auth', () => ({ useAuthStore: () => ({ isAdmin: false }) }))
@@ -31,12 +31,8 @@ let wrapper: ReturnType<typeof mountView>
 beforeEach(() => {
   vi.useFakeTimers()
   localStorage.clear()
-  stream.mockReset().mockImplementation(async (options: StreamChannelMonitorBoardOptions) => {
-    options.onMeta?.({ days: options.days, start_at: 'a', end_at: 'b', timeline_points: 20 })
-    options.onCards?.([])
-    const result = { target_count: 0, status: 'unknown' as const }
-    options.onDone?.(result)
-    return result
+  stream.mockReset().mockImplementation(async (options: BoardRequest) => {
+    return { days: options.days, items: [], status: 'unknown', pending: 0, stale: 0 }
   })
 })
 afterEach(() => { wrapper?.unmount(); vi.useRealTimers(); localStorage.clear() })

@@ -142,16 +142,12 @@ describe('ChannelMonitorBoardGrid', () => {
     expect(wrapper.findAll('.channel-card h3').map(node => node.text())).toEqual(['Target 1 refreshed', 'Target 2 refreshed'])
   })
 
-  it('shows an animated end-of-board indicator while more stream batches are loading', async () => {
-    const wrapper = mountGrid([card(1, 1)])
-
-    expect(wrapper.find('[data-testid="channel-monitor-stream-loading"]').exists()).toBe(false)
+  it('shows pending targets without a stream spinner or a false health claim', async () => {
+    const wrapper = mountGrid([{ ...card(1, 1), state: 'pending' }])
     await wrapper.setProps({ loading: true })
-
-    const indicator = wrapper.get('[data-testid="channel-monitor-stream-loading"]')
-    expect(indicator.attributes('role')).toBe('status')
-    expect(indicator.text()).toContain('channelStatus.board.loadingMore')
-    expect(indicator.find('.stream-spinner').exists()).toBe(true)
+    expect(wrapper.text()).toContain('channelStatus.board.pending')
+    expect(wrapper.find('.strip').exists()).toBe(false)
+    expect(wrapper.find('.stream-spinner').exists()).toBe(false)
   })
 
   it('sorts cards within each provider by the selected default multiplier', async () => {

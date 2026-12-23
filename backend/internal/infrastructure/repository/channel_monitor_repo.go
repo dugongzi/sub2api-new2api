@@ -20,6 +20,7 @@ import (
 	entsql "entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqljson"
 	"github.com/redis/go-redis/v9"
+	"golang.org/x/sync/singleflight"
 )
 
 // channelMonitorRepository 实现 service.ChannelMonitorRepository。
@@ -29,9 +30,10 @@ import (
 //   - 聚合查询（latest per model / availability）走原生 SQL，避免 ent 在 GROUP BY 上
 //     的样板代码，并保证索引能被命中
 type channelMonitorRepository struct {
-	client *dbent.Client
-	db     *sql.DB
-	rdb    *redis.Client
+	boardReads singleflight.Group
+	client     *dbent.Client
+	db         *sql.DB
+	rdb        *redis.Client
 }
 
 // NewChannelMonitorRepository 创建仓储实例。

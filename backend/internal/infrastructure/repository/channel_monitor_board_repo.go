@@ -353,8 +353,8 @@ func (r *channelMonitorRepository) aggregateBoardRows(
 			FROM covered c JOIN channel_monitor_board_hourly a USING(hour_start)
 			JOIN groups g ON g.id=a.group_id
 			WHERE a.hour_start >= $5 AND a.hour_start < $6
-		), usage_raw AS (
-			SELECT t.target_type, t.target_id, t.provider,
+		), usage_bins AS MATERIALIZED (
+			SELECT ul.group_id, ul.channel_id, LOWER(COALESCE(NULLIF(ul.requested_model, ''), ul.model)) AS model_key,
 				FLOOR(EXTRACT(EPOCH FROM (ul.created_at - $5::timestamptz)) / $8::float8)::int AS bucket,
 				COUNT(*) FILTER (WHERE ul.created_at >= $9)::bigint AS recent_success,
 				COALESCE(SUM(ul.first_token_ms) FILTER (
@@ -371,13 +371,16 @@ func (r *channelMonitorRepository) aggregateBoardRows(
 					WHERE ul.first_token_ms IS NOT NULL AND COALESCE(ul.image_count, 0) = 0 AND COALESCE(ul.video_count, 0) = 0
 				)::bigint AS ttft_count
 			FROM gaps x JOIN usage_logs ul ON ul.created_at >= x.lo AND ul.created_at < x.hi
-			JOIN groups g ON g.id = ul.group_id
-			JOIN requested_models t ON t.provider = g.platform
-				AND t.model_key = LOWER(COALESCE(NULLIF(ul.requested_model, ''), ul.model))
-				AND ((t.target_type = 'channel' AND ul.channel_id = t.target_id)
-					OR (t.target_type = 'group' AND ul.group_id = t.target_id))
 			WHERE ul.created_at >= $5 AND ul.created_at < $6
-			GROUP BY t.target_type, t.target_id, t.provider, bucket
+			  AND (ul.group_id IN (SELECT target_id FROM requested_targets WHERE target_type='group')
+				OR ul.channel_id IN (SELECT target_id FROM requested_targets WHERE target_type='channel'))
+			GROUP BY 1,2,3,4
+		), usage_raw AS (
+			SELECT t.target_type,t.target_id,t.provider,u.bucket,u.recent_success,u.recent_sum,u.recent_count,
+				u.success_count,u.ttft_sum_ms,u.ttft_count
+			FROM usage_bins u JOIN groups g ON g.id=u.group_id
+			JOIN requested_models t ON t.provider=g.platform AND t.model_key=u.model_key
+			 AND ((t.target_type='channel' AND u.channel_id=t.target_id) OR (t.target_type='group' AND u.group_id=t.target_id))
 		), usage_agg AS (
 			SELECT target_type,target_id,provider,bucket, SUM(recent_success) recent_success,
 				SUM(recent_sum) recent_sum, SUM(recent_count) recent_count, SUM(success_count)::bigint success_count,
@@ -390,21 +393,21 @@ func (r *channelMonitorRepository) aggregateBoardRows(
 				 AND ((t.target_type='channel' AND t.target_id=a.channel_id) OR (t.target_type='group' AND t.target_id=a.group_id))
 				WHERE a.successes>0
 			) u GROUP BY 1,2,3,4
-		), error_raw AS (
-			SELECT t.target_type, t.target_id, t.provider,
+		), error_bins AS MATERIALIZED (
+			SELECT e.group_id, LOWER(COALESCE(NULLIF(e.requested_model, ''), e.model)) AS model_key,
 				FLOOR(EXTRACT(EPOCH FROM (e.created_at - $5::timestamptz)) / $8::float8)::int AS bucket,
 				COUNT(*) FILTER (WHERE e.created_at >= $9)::bigint AS recent_failure,
 				COUNT(*)::bigint AS failure_count
 			FROM gaps x JOIN ops_error_logs e ON e.created_at >= x.lo AND e.created_at < x.hi
-			JOIN groups g ON g.id = e.group_id
-			JOIN requested_models t ON t.provider = g.platform
-				AND t.model_key = LOWER(COALESCE(NULLIF(e.requested_model, ''), e.model))
-				AND ((t.target_type = 'channel' AND EXISTS (
-					SELECT 1 FROM channel_groups cg WHERE cg.channel_id = t.target_id AND cg.group_id = e.group_id
-				)) OR (t.target_type = 'group' AND e.group_id = t.target_id))
 			WHERE e.created_at >= $5 AND e.created_at < $6
 			  ` + passiveFailureFilter + `
-			GROUP BY t.target_type, t.target_id, t.provider, bucket
+			GROUP BY 1,2,3
+		), error_raw AS (
+			SELECT t.target_type,t.target_id,t.provider,e.bucket,e.recent_failure,e.failure_count
+			FROM error_bins e JOIN groups g ON g.id=e.group_id
+			JOIN requested_models t ON t.provider=g.platform AND t.model_key=e.model_key
+			 AND ((t.target_type='channel' AND EXISTS (SELECT 1 FROM channel_groups cg WHERE cg.channel_id=t.target_id AND cg.group_id=e.group_id))
+			 OR (t.target_type='group' AND t.target_id=e.group_id))
 		), error_agg AS (
 			SELECT target_type,target_id,provider,bucket,SUM(recent_failure) recent_failure,SUM(failure_count)::bigint failure_count
 			FROM (

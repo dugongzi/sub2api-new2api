@@ -293,6 +293,56 @@ func (h *ChannelMonitorUserHandler) PublicList(c *gin.Context) {
 	h.listEnabledMonitors(c)
 }
 
+// Snapshot returns the currently authorized directory even during cold start.
+func (h *ChannelMonitorUserHandler) Snapshot(c *gin.Context) { h.readSnapshot(c, false) }
+func (h *ChannelMonitorUserHandler) PublicSnapshot(c *gin.Context) {
+	if h.publicShareAllowed(c) {
+		h.readSnapshot(c, true)
+	}
+}
+func (h *ChannelMonitorUserHandler) readSnapshot(c *gin.Context, public bool) {
+	c.Header("Cache-Control", "private, no-store")
+	days := 7
+	if raw := c.Query("days"); raw != "" {
+		parsed, err := strconv.Atoi(raw)
+		if err != nil || (parsed != 7 && parsed != 15 && parsed != 30) {
+			response.BadRequest(c, "days must be one of 7, 15, or 30")
+			return
+		}
+		days = parsed
+	}
+	points := service.DefaultChannelMonitorTimelinePoints
+	if h.settingService != nil {
+		points = h.settingService.GetChannelMonitorTimelinePoints(c.Request.Context())
+	}
+	var scope *service.ChannelMonitorViewerScope
+	enabled := public || h.featureEnabled(c)
+	if !public && enabled {
+		var ok bool
+		scope, ok = h.viewerScope(c)
+		if !ok {
+			return
+		}
+	}
+	if !enabled {
+		response.Success(c, service.BoardView{Days: days, Status: service.MonitorStatusUnknown, Items: []service.ChannelMonitorBoardCard{}})
+		return
+	}
+	start := time.Now()
+	view, err := h.monitorService.ReadBoard(c.Request.Context(), days, points, scope)
+	if err != nil {
+		slog.Warn("board snapshot read failed", "error", err)
+		response.Error(c, http.StatusServiceUnavailable, "Channel snapshot unavailable")
+		return
+	}
+	if view.Version != "" && c.Query("version") == view.Version {
+		view.Unchanged = true
+		view.Items = []service.ChannelMonitorBoardCard{}
+	}
+	c.Header("Server-Timing", fmt.Sprintf("board;dur=%d", time.Since(start).Milliseconds()))
+	response.Success(c, view)
+}
+
 // Board streams a single authenticated status-board snapshot as Server-Sent
 // Events. Each cards event is flushed only after its bounded backend batch is
 // ready; the handler never buffers the complete board response.

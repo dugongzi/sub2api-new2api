@@ -1,7 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ChannelMonitorBoardCard, StreamChannelMonitorBoardOptions } from '@/features/channel-monitor-user/data/datasources/channelMonitorUserDatasource'
+import type { ChannelMonitorBoardCard, BoardRequest } from '@/features/channel-monitor-user/data/datasources/channelMonitorUserDatasource'
 
 vi.mock('vue-i18n', async () => ({
   ...await vi.importActual<typeof import('vue-i18n')>('vue-i18n'),
@@ -20,7 +20,7 @@ vi.mock('@/features/auth', () => ({ useAuthStore: () => ({ isAdmin: false }) }))
 
 vi.mock('@/features/channel-monitor-user/data/datasources/channelMonitorUserDatasource', async () => ({
   ...await vi.importActual<typeof import('@/features/channel-monitor-user/data/datasources/channelMonitorUserDatasource')>('@/features/channel-monitor-user/data/datasources/channelMonitorUserDatasource'),
-  streamChannelMonitorBoard: (...args: unknown[]) => mocks.streamBoard(...args),
+  getBoardSnapshot: (...args: unknown[]) => mocks.streamBoard(...args),
 }))
 
 import ChannelStatusPage from '@/features/channels-user/presentation/pages/ChannelStatusPage.vue'
@@ -48,13 +48,9 @@ interface MockResponse {
 const responses: MockResponse[] = []
 const mounted: VueWrapper[] = []
 
-function respond(options: StreamChannelMonitorBoardOptions, payload: MockResponse) {
-  options.onMeta?.({ days: options.days, start_at: '2026-01-01T00:00:00Z', end_at: '2026-01-08T00:00:00Z', timeline_points: 20 })
-  return Promise.resolve(options.onCards?.(payload.cards)).then(() => {
-    if (payload.complete === false) throw new Error('stream interrupted')
-    options.onDone?.({ target_count: payload.cards.length, status: payload.status })
-    return { target_count: payload.cards.length, status: payload.status }
-  })
+async function respond(options: BoardRequest, payload: MockResponse) {
+  if (payload.complete === false) throw new Error('network failure')
+  return { days: options.days, items: payload.cards, status: payload.status, pending: 0, stale: 0 }
 }
 
 async function flush() {
@@ -83,7 +79,7 @@ beforeEach(() => {
   setActivePinia(createPinia())
   mocks.cachedPublicSettings.value = { channel_monitor_enabled: true }
   mocks.showError.mockReset()
-  mocks.streamBoard.mockReset().mockImplementation((options: StreamChannelMonitorBoardOptions) => respond(options, responses.shift() ?? { cards: [], status: 'unknown' }))
+  mocks.streamBoard.mockReset().mockImplementation((options: BoardRequest) => respond(options, responses.shift() ?? { cards: [], status: 'unknown' }))
 })
 afterEach(() => {
   for (const wrapper of mounted.splice(0)) wrapper.unmount()
@@ -91,7 +87,7 @@ afterEach(() => {
   localStorage.clear()
 })
 
-describe('ChannelStatusPage streamed status board', () => {
+describe('ChannelStatusPage snapshot board', () => {
   it('renders board batches from the initial window without requesting the legacy monitor list', async () => {
     responses.push({ cards: [card('openai', 1), card('anthropic', 2)], status: 'operational' })
     const wrapper = mountPage()
@@ -135,15 +131,10 @@ describe('ChannelStatusPage streamed status board', () => {
     let releaseRefresh!: () => void
     const refreshReleased = new Promise<void>(resolve => { releaseRefresh = resolve })
     mocks.streamBoard
-      .mockImplementationOnce((options: StreamChannelMonitorBoardOptions) => respond(options, responses.shift()!))
-      .mockImplementationOnce(async (options: StreamChannelMonitorBoardOptions) => {
-        options.onMeta?.({ days: options.days, start_at: '2026-01-01T00:00:00Z', end_at: '2026-01-08T00:00:00Z', timeline_points: 20 })
-        options.onCards?.([updatedOpenAI])
+      .mockImplementationOnce((options: BoardRequest) => respond(options, responses.shift()!))
+      .mockImplementationOnce(async (options: BoardRequest) => {
         await refreshReleased
-        options.onCards?.([{ ...oldCards[1], name: 'Group 2 updated' }])
-        const result = { target_count: 2, status: 'operational' as const }
-        options.onDone?.(result)
-        return result
+        return respond(options, { cards: [updatedOpenAI, { ...oldCards[1], name: 'Group 2 updated' }], status: 'operational' })
       })
 
     const wrapper = mountPage()
@@ -155,7 +146,7 @@ describe('ChannelStatusPage streamed status board', () => {
     expect(wrapper.get('.board').attributes('data-loading')).toBe('true')
     expect(wrapper.get('.board').attributes('data-initial-loading')).toBe('false')
     expect(wrapper.get('.board').attributes('data-card-keys')).toBe('board-openai-group-1,board-anthropic-group-2')
-    expect(wrapper.get('.board').attributes('data-card-names')).toBe('Group 1 updated,Group 2')
+    expect(wrapper.get('.board').attributes('data-card-names')).toBe('Group 1,Group 2')
     expect(wrapper.get('.overall').text()).toBe('operational')
 
     releaseRefresh()
@@ -165,7 +156,7 @@ describe('ChannelStatusPage streamed status board', () => {
     expect(wrapper.get('.board').attributes('data-card-names')).toBe('Group 1 updated,Group 2 updated')
   })
 
-  it('does not remove a missing card until the stream confirms the complete target count', async () => {
+  it('does not remove a missing card until the refreshed snapshot arrives', async () => {
     const oldCards = [
       { ...card('openai', 1), key: 'board-openai-group-1' },
       { ...card('openai', 2), key: 'board-openai-group-2' },
@@ -174,14 +165,10 @@ describe('ChannelStatusPage streamed status board', () => {
     let releaseRefresh!: () => void
     const refreshReleased = new Promise<void>(resolve => { releaseRefresh = resolve })
     mocks.streamBoard
-      .mockImplementationOnce((options: StreamChannelMonitorBoardOptions) => respond(options, responses.shift()!))
-      .mockImplementationOnce(async (options: StreamChannelMonitorBoardOptions) => {
-        options.onMeta?.({ days: options.days, start_at: '2026-01-01T00:00:00Z', end_at: '2026-01-08T00:00:00Z', timeline_points: 20 })
-        options.onCards?.([{ ...oldCards[1], name: 'Only remaining group' }])
+      .mockImplementationOnce((options: BoardRequest) => respond(options, responses.shift()!))
+      .mockImplementationOnce(async (options: BoardRequest) => {
         await refreshReleased
-        const done = { target_count: 1, status: 'operational' as const }
-        options.onDone?.(done)
-        return done
+        return respond(options, { cards: [{ ...oldCards[1], name: 'Only remaining group' }], status: 'operational' })
       })
 
     const wrapper = mountPage()
@@ -190,7 +177,7 @@ describe('ChannelStatusPage streamed status board', () => {
     await flush()
 
     expect(wrapper.get('.board').attributes('data-card-keys').split(',')).toHaveLength(2)
-    expect(wrapper.get('.board').attributes('data-card-names')).toContain('Only remaining group')
+    expect(wrapper.get('.board').attributes('data-card-names')).toContain('Group 2')
 
     releaseRefresh()
     await flush()

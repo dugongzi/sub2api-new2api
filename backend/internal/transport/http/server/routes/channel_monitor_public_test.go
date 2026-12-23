@@ -62,10 +62,20 @@ func (publicBoardSettings) GetValue(context.Context, string) (string, error) { r
 
 type emptyPublicBoardRepo struct {
 	service.ChannelMonitorRepository
-	service.ChannelMonitorBoardRepository
+	service.BoardSnapshotStore
 }
 
 func (emptyPublicBoardRepo) ListStatusBoardTargets(context.Context, *service.ChannelMonitorBoardCursor, int) ([]*service.ChannelMonitorBoardTarget, error) {
+	return nil, nil
+}
+
+func (emptyPublicBoardRepo) BoardBindings(context.Context, []int64) (map[int64][]int64, error) {
+	return nil, nil
+}
+func (emptyPublicBoardRepo) ListStatusBoardMonitors(context.Context, []*service.ChannelMonitorBoardTarget) (map[string][]*service.ChannelMonitorBoardMonitor, error) {
+	return nil, nil
+}
+func (emptyPublicBoardRepo) ReadBoardCards(context.Context, int, map[string]string) (map[string]service.ChannelMonitorBoardCard, error) {
 	return nil, nil
 }
 
@@ -96,6 +106,13 @@ func TestChannelMonitorPublicBoardAccess(t *testing.T) {
 				c.Next()
 			}, nil, nil)
 			r := httptest.NewRecorder()
+			router.ServeHTTP(r, httptest.NewRequest(http.MethodGet, "/api/v1/channel-status-share/snapshot", nil))
+			require.Equal(t, tc.status, r.Code)
+			if tc.status == http.StatusOK {
+				require.Contains(t, r.Body.String(), "items")
+				require.Contains(t, r.Header().Get("Cache-Control"), "no-store")
+			}
+			r = httptest.NewRecorder()
 			router.ServeHTTP(r, httptest.NewRequest(http.MethodGet, "/api/v1/channel-status-share/board", nil))
 			require.Equal(t, tc.status, r.Code)
 			if tc.status == http.StatusOK {

@@ -181,6 +181,7 @@ func RegisterUserRoutes(
 		// 渠道监控（用户只读）
 		monitors := authenticated.Group("/channel-monitors")
 		{
+			monitors.GET("/snapshot", h.ChannelMonitor.Snapshot)
 			monitors.GET("/board", h.ChannelMonitor.Board)
 			monitors.GET("/group-active", h.ChannelMonitor.GroupActive(h.APIKey))
 			monitors.GET("", h.ChannelMonitor.List)

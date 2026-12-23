@@ -5,56 +5,62 @@
       <span v-if="formatRateRange(card.rate_min, card.rate_max)" class="multiplier">{{ t('channelStatus.board.multiplier') }} {{ formatRateRange(card.rate_min, card.rate_max) }}</span>
     </div>
 
-    <section>
-      <div v-if="!card.active.length" class="probe-meta">
-        <span class="mode active">{{ t('channelStatus.board.active') }}</span>
-        {{ card.active_configured ? t('monitorCommon.status.unknown') : t('channelStatus.board.notConfigured') }}
-      </div>
-      <div v-for="probe in card.active" :key="probe.monitor_id" class="mb-2 last:mb-0">
-        <button type="button" class="block w-full rounded text-left focus-visible:outline-teal-500" @click="emit('monitorClick', { monitorId: probe.monitor_id, card, mode: 'active' })">
-          <span class="probe-meta">
-            <span class="mode active">{{ t('channelStatus.board.active') }}</span>
-            <span class="min-w-0 flex-1 truncate font-mono">{{ probe.model }}</span>
-            <span class="latency" :class="statusTextClass(latestActive(probe)?.status)">{{ latestActive(probe)?.latency_ms == null ? '—' : formatLatencyWithUnit(latestActive(probe)?.latency_ms ?? null) }}</span>
-          </span>
-          <BoardTimeline class="strip" :aria-label="t('channelStatus.board.activeTimeline')">
-            <span v-for="(point, index) in probe.timeline" :key="index" class="h-4 min-w-0 flex-1 rounded-[2px]" :class="statusBarClass(point.status)" :title="point.checked_at ? `${formatRelative(point.checked_at)} · ${statusLabel(point.status)} · ${formatLatencyWithUnit(point.latency_ms)}` : t('monitorCommon.status.unknown')"></span>
-          </BoardTimeline>
-        </button>
-      </div>
-    </section>
-
-    <section class="passive-probe">
-      <div class="probe-meta" :title="card.passive.configured ? passiveSummary(card) : undefined">
-        <span class="mode passive">{{ t('channelStatus.board.passive') }}</span>
-        <span v-if="!card.passive.configured">{{ t('channelStatus.board.notConfigured') }}</span>
-        <span v-else>
-          <template v-if="card.passive.recent_health">
-            {{ t('channelStatus.board.recentRequestSuccessRate', { minutes: Math.round(passiveHealth(card).window_seconds / 60) }) }}
-            <strong :class="statusTextClass(passiveHealth(card).status)">{{ recentSuccessRateText(card) }}</strong>
-            <small v-if="card.passive.success_rate != null" class="ml-1 text-gray-500 dark:text-gray-400">
-              {{ t('channelStatus.board.windowSuccessRate', { rate: card.passive.success_rate.toFixed(2) }) }}
-            </small>
-            <small v-if="passiveHealth(card).sample_count < passiveHealth(card).min_samples" class="ml-1">
-              {{ t('channelStatus.board.samplesPending', { count: passiveHealth(card).sample_count, min: passiveHealth(card).min_samples }) }}
-            </small>
-          </template>
-          <template v-else>
-            {{ t('channelStatus.board.requestSuccessRate') }}
-            <strong :class="statusTextClass(passiveHealth(card).status)">{{ recentSuccessRateText(card) }}</strong>
-          </template>
-        </span>
-        <div v-if="card.passive.configured" class="ml-auto flex flex-wrap gap-1">
-          <button v-for="id in card.passive.monitor_ids" :key="id" type="button" class="detail-trigger" :title="t('channelStatus.board.monitorDetails', { id })" @click="emit('monitorClick', { monitorId: id, card, mode: 'passive' })"><span aria-hidden="true">↗</span><span class="sr-only">{{ t('channelStatus.board.monitorDetails', { id }) }}</span></button>
+    <div v-if="card.state === 'pending'" class="probe-meta" role="status">{{ t('channelStatus.board.pending') }}</div>
+    <template v-else>
+      <section>
+        <div v-if="!card.active.length" class="probe-meta">
+          <span class="mode active">{{ t('channelStatus.board.active') }}</span>
+          {{ card.active_configured ? t('monitorCommon.status.unknown') : t('channelStatus.board.notConfigured') }}
         </div>
-      </div>
-      <template v-if="card.passive.configured">
-        <BoardTimeline class="strip" :aria-label="t('channelStatus.board.passiveTimeline')">
-          <span v-for="(point, index) in card.passive.timeline" :key="index" class="h-4 min-w-0 flex-1 rounded-[2px]" :class="statusBarClass(point.status)" :title="passiveTooltip(point)"></span>
-        </BoardTimeline>
+        <div v-for="probe in card.active" :key="probe.monitor_id" class="mb-2 last:mb-0">
+          <button type="button" class="block w-full rounded text-left focus-visible:outline-teal-500" @click="emit('monitorClick', { monitorId: probe.monitor_id, card, mode: 'active' })">
+            <span class="probe-meta">
+              <span class="mode active">{{ t('channelStatus.board.active') }}</span>
+              <span class="min-w-0 flex-1 truncate font-mono">{{ probe.model }}</span>
+              <span class="latency" :class="statusTextClass(latestActive(probe)?.status)">{{ latestActive(probe)?.latency_ms == null ? '—' : formatLatencyWithUnit(latestActive(probe)?.latency_ms ?? null) }}</span>
+            </span>
+            <BoardTimeline class="strip" :aria-label="t('channelStatus.board.activeTimeline')">
+              <span v-for="(point, index) in probe.timeline" :key="index" class="h-4 min-w-0 flex-1 rounded-[2px]" :class="statusBarClass(point.status)" :title="point.checked_at ? `${formatRelative(point.checked_at)} · ${statusLabel(point.status)} · ${formatLatencyWithUnit(point.latency_ms)}` : t('monitorCommon.status.unknown')"></span>
+            </BoardTimeline>
+          </button>
+        </div>
+      </section>
 
-      </template>
-    </section>
+      <section class="passive-probe">
+        <div class="probe-meta" :title="card.passive.configured ? passiveSummary(card) : undefined">
+          <span class="mode passive">{{ t('channelStatus.board.passive') }}</span>
+          <span v-if="!card.passive.configured">{{ t('channelStatus.board.notConfigured') }}</span>
+          <span v-else>
+            <template v-if="card.passive.recent_health">
+              {{ t('channelStatus.board.recentRequestSuccessRate', { minutes: Math.round(passiveHealth(card).window_seconds / 60) }) }}
+              <strong :class="statusTextClass(passiveHealth(card).status)">{{ recentSuccessRateText(card) }}</strong>
+              <small v-if="card.passive.success_rate != null" class="ml-1 text-gray-500 dark:text-gray-400">
+                {{ t('channelStatus.board.windowSuccessRate', { rate: card.passive.success_rate.toFixed(2) }) }}
+              </small>
+              <small v-if="passiveHealth(card).sample_count < passiveHealth(card).min_samples" class="ml-1">
+                {{ t('channelStatus.board.samplesPending', { count: passiveHealth(card).sample_count, min: passiveHealth(card).min_samples }) }}
+              </small>
+            </template>
+            <template v-else>
+              {{ t('channelStatus.board.requestSuccessRate') }}
+              <strong :class="statusTextClass(passiveHealth(card).status)">{{ recentSuccessRateText(card) }}</strong>
+            </template>
+          </span>
+          <div v-if="card.passive.configured" class="ml-auto flex flex-wrap gap-1">
+            <button v-for="id in card.passive.monitor_ids" :key="id" type="button" class="detail-trigger" :title="t('channelStatus.board.monitorDetails', { id })" @click="emit('monitorClick', { monitorId: id, card, mode: 'passive' })"><span aria-hidden="true">↗</span><span class="sr-only">{{ t('channelStatus.board.monitorDetails', { id }) }}</span></button>
+          </div>
+        </div>
+        <template v-if="card.passive.configured">
+          <BoardTimeline class="strip" :aria-label="t('channelStatus.board.passiveTimeline')">
+            <span v-for="(point, index) in card.passive.timeline" :key="index" class="h-4 min-w-0 flex-1 rounded-[2px]" :class="statusBarClass(point.status)" :title="passiveTooltip(point)"></span>
+          </BoardTimeline>
+
+        </template>
+      </section>
+    </template>
+    <time v-if="card.generated_at" :datetime="card.generated_at" class="probe-meta" :class="{ 'text-amber-600': card.state === 'stale' }">
+      {{ t(card.state === 'stale' ? 'channelStatus.board.staleAt' : 'channelStatus.board.asOf', { time: dateFormat.format(new Date(card.generated_at)) }) }}
+    </time>
   </article>
 </template>
 

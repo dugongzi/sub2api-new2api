@@ -132,6 +132,16 @@ func (s *ChannelMonitorService) emitStatusBoardBatch(
 	if err != nil {
 		return fmt.Errorf("list status board monitors: %w", err)
 	}
+	cards, err := s.buildBoardCards(ctx, repo, modelLoader, targets, monitorsByTarget, firstCardIndex, start, end, points, minSamples, allStatuses)
+	if err != nil {
+		return err
+	}
+	return emit(ChannelMonitorBoardFrame{Event: channelMonitorBoardEventCards, Data: struct {
+		Items []ChannelMonitorBoardCard `json:"items"`
+	}{Items: cards}})
+}
+
+func (s *ChannelMonitorService) buildBoardCards(ctx context.Context, repo ChannelMonitorBoardRepository, modelLoader *channelMonitorBoardModelLoader, targets []*ChannelMonitorBoardTarget, monitorsByTarget map[string][]*ChannelMonitorBoardMonitor, firstCardIndex int, start, end time.Time, points int, minSamples int64, allStatuses *[]string) ([]ChannelMonitorBoardCard, error) {
 	activeRefs := make([]ChannelMonitorBoardProbeRef, 0)
 	passiveQueries := make([]ChannelMonitorBoardPassiveModels, 0)
 	passiveConfigured := make(map[string]bool, len(targets))
@@ -157,7 +167,7 @@ func (s *ChannelMonitorService) emitStatusBoardBatch(
 		if passiveConfigured[target.Key()] {
 			available, err := modelLoader.load(ctx, *target)
 			if err != nil {
-				return fmt.Errorf("load status board target models: %w", err)
+				return nil, fmt.Errorf("load status board target models: %w", err)
 			}
 			if allModels {
 				models = available
@@ -174,11 +184,11 @@ func (s *ChannelMonitorService) emitStatusBoardBatch(
 
 	activeSamples, err := repo.ListStatusBoardActiveSamples(ctx, activeRefs, start, end, points)
 	if err != nil {
-		return fmt.Errorf("query status board active history: %w", err)
+		return nil, fmt.Errorf("query status board active history: %w", err)
 	}
 	passiveSamples, err := s.boardStatsCache.load(ctx, repo, passiveQueries, start, end, points)
 	if err != nil {
-		return fmt.Errorf("query status board passive samples: %w", err)
+		return nil, fmt.Errorf("query status board passive samples: %w", err)
 	}
 
 	activeByMonitor := make(map[int64]map[int]*ChannelMonitorBoardActiveSample, len(activeRefs))
@@ -298,9 +308,7 @@ func (s *ChannelMonitorService) emitStatusBoardBatch(
 		}
 		cards = append(cards, card)
 	}
-	return emit(ChannelMonitorBoardFrame{Event: channelMonitorBoardEventCards, Data: struct {
-		Items []ChannelMonitorBoardCard `json:"items"`
-	}{Items: cards}})
+	return cards, nil
 }
 
 func channelMonitorBoardRecentHealth(sample *ChannelMonitorBoardPassiveSample) ChannelMonitorBoardRecentHealth {
@@ -340,29 +348,55 @@ func filterBoardModels(models []string, allowed map[string]struct{}) []string {
 // group configuration or a channel-wide union from contributing samples for a
 // model that the requested target does not expose.
 type channelMonitorBoardModelLoader struct {
-	service *ChannelMonitorService
-	groups  map[string][]string
+	resolved map[string][]string
+	channels map[int64]*Channel
+	failures map[string]error
+	bindings map[int64][]int64
+	loaded   map[int64]*Group
+	service  *ChannelMonitorService
+	groups   map[string][]string
 }
 
 func (l *channelMonitorBoardModelLoader) groupModels(ctx context.Context, id int64, provider string) ([]string, error) {
 	key := fmt.Sprintf("%s:%d", provider, id)
+	if err := l.failures[key]; err != nil {
+		return nil, err
+	}
 	if models, ok := l.groups[key]; ok {
 		return models, nil
 	}
-	models, err := l.service.boardGroupModels(ctx, id, provider)
+	var models []string
+	var err error
+	if l.loaded != nil {
+		group := l.loaded[id]
+		if group != nil && group.Status == StatusActive && strings.EqualFold(group.Platform, provider) {
+			models, err = l.service.monitorGroupModels(ctx, group)
+		}
+	} else {
+		models, err = l.service.boardGroupModels(ctx, id, provider)
+	}
 	if err == nil {
 		l.groups[key] = models
+	} else if l.failures != nil && ctx.Err() == nil {
+		l.failures[key] = err
 	}
 	return models, err
 }
 
 func (l *channelMonitorBoardModelLoader) load(ctx context.Context, target ChannelMonitorBoardTarget) ([]string, error) {
+	if models, ok := l.resolved[target.Key()]; ok {
+		return models, nil
+	}
 	s := l.service
 	if target.TargetType == ChannelMonitorBoardTargetChannel {
 		if s.channelRepo == nil {
 			return nil, fmt.Errorf("channel repository is unavailable")
 		}
-		channel, err := s.channelRepo.GetByID(ctx, target.TargetID)
+		channel := l.channels[target.TargetID]
+		var err error
+		if l.channels == nil {
+			channel, err = s.channelRepo.GetByID(ctx, target.TargetID)
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -375,7 +409,10 @@ func (l *channelMonitorBoardModelLoader) load(ctx context.Context, target Channe
 				supported[strings.ToLower(strings.TrimSpace(model.Name))] = struct{}{}
 			}
 		}
-		groupIDs, err := s.channelRepo.GetGroupIDs(ctx, target.TargetID)
+		groupIDs := l.bindings[target.TargetID]
+		if l.bindings == nil {
+			groupIDs, err = s.channelRepo.GetGroupIDs(ctx, target.TargetID)
+		}
 		if err != nil {
 			return nil, err
 		}

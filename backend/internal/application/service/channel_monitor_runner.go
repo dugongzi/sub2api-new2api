@@ -156,6 +156,10 @@ func (r *ChannelMonitorRunner) Start() {
 		if store, ok := svc.repo.(interface{ RefreshBoardHour(context.Context) error }); ok {
 			r.wg.Add(1)
 			go r.refreshBoardHistory(store.RefreshBoardHour)
+			if _, ok := svc.repo.(BoardSnapshotStore); ok {
+				r.wg.Add(1)
+				go r.runBoardSnapshots(svc)
+			}
 		}
 	}
 	r.mu.Unlock()

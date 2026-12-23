@@ -19,6 +19,9 @@ func (r *channelMonitorRepository) RefreshBoardHour(ctx context.Context) error {
 		return err
 	}
 	end := time.Now().UTC().Truncate(time.Hour)
+	if _, err = tx.ExecContext(ctx, "DELETE FROM channel_monitor_board_snapshots WHERE generated_at < now() - interval '24 hours'"); err != nil {
+		return err
+	}
 	if _, err = tx.ExecContext(ctx, `DELETE FROM channel_monitor_board_hours WHERE hour_start < $1`, end.Add(-30*24*time.Hour)); err != nil {
 		return err
 	}

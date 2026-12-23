@@ -128,6 +128,8 @@ type ChannelMonitorBoardRecentHealth struct {
 }
 
 type ChannelMonitorBoardCard struct {
+	GeneratedAt      *time.Time                 `json:"generated_at,omitempty"`
+	State            string                     `json:"state,omitempty"`
 	Key              string                     `json:"key"`
 	Provider         string                     `json:"provider"`
 	TargetType       string                     `json:"target_type"`

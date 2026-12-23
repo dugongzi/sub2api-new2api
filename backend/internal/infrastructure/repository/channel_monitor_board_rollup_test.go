@@ -38,7 +38,8 @@ func TestStatusBoardRollupAndSnapshot(t *testing.T) {
 	for range 2 {
 		exec(strings.ReplaceAll(string(migration), "CREATE TABLE", "CREATE TEMP TABLE"))
 	}
-	exec(`CREATE TEMP TABLE groups(id bigint primary key,platform text);
+	exec(`CREATE TEMP TABLE channel_monitor_board_snapshots(generated_at timestamptz);
+CREATE TEMP TABLE groups(id bigint primary key,platform text);
 CREATE TEMP TABLE channel_monitors(enabled boolean,monitor_mode text);
 CREATE TEMP TABLE channel_groups(channel_id bigint,group_id bigint);
 CREATE TEMP TABLE usage_logs(group_id bigint,channel_id bigint,requested_model text,model text,created_at timestamptz,first_token_ms bigint,image_count int,video_count int);
