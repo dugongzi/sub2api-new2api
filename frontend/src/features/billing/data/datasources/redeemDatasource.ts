@@ -31,14 +31,15 @@ export interface RedeemHistoryItem {
  * @param code - Redeem code string
  * @returns Redemption result with updated balance or concurrency
  */
-export async function redeem(code: string): Promise<{
+export async function redeem(code: string, skip = false): Promise<{
+  inflate_pct?: number
   message: string
   type: string
   value: number
   new_balance?: number
   new_concurrency?: number
 }> {
-  const payload: RedeemCodeRequest = { code }
+  const payload: RedeemCodeRequest = { code, ...(skip ? { skip_inflation: true } : {}) }
 
   const { data } = await apiClient.post<{
     message: string

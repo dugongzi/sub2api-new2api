@@ -928,11 +928,20 @@ func (r *userRepository) filterUsersByAttributes(ctx context.Context, attrs map[
 }
 
 func (r *userRepository) UpdateBalance(ctx context.Context, id int64, amount float64) error {
+	return r.CreditWithPrincipal(ctx, id, amount, amount)
+}
+
+// LockRechargeBalance establishes the same user-before-code order for every balance redemption.
+func (r *userRepository) LockRechargeBalance(ctx context.Context, id int64) error {
+	_, err := clientFromContext(ctx, r.client).User.Query().Where(dbuser.IDEQ(id)).ForUpdate().Only(ctx)
+	return err
+}
+func (r *userRepository) CreditWithPrincipal(ctx context.Context, id int64, amount, principal float64) error {
 	client := clientFromContext(ctx, r.client)
 	update := client.User.Update().Where(dbuser.IDEQ(id)).AddBalance(amount)
 	// Track cumulative recharge amount for percentage-based notifications
-	if amount > 0 {
-		update = update.AddTotalRecharged(amount)
+	if principal > 0 {
+		update = update.AddTotalRecharged(principal)
 	}
 	n, err := update.Save(ctx)
 	if err != nil {

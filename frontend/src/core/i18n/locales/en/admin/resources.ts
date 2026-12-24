@@ -521,7 +521,7 @@ export default {
       },
       types: {
         lottery: 'Lottery',
-        inflate: 'Code inflation',
+        inflate: 'Recharge boost',
         redeem: 'Redeem',
         checkin: 'Daily check-in',
         custom: 'Custom'
@@ -550,12 +550,12 @@ export default {
       },
       config: {
         lottery: 'Lottery config',
-        inflate: 'Code inflation config',
+        inflate: 'Recharge boost config',
         redeem: 'Redeem config',
         checkin: 'Check-in config',
         checkinCycle: 'Cycle', checkinTimezone: 'Timezone', weekly: '7 days', biweekly: '14 days', monthly: '30 days', dailyRewards: 'Daily rewards', rewardDay: 'Day number', balance: 'Balance', concurrency: 'Concurrency', subscription: 'Subscription', balanceAmount: 'Balance amount', concurrencyCount: 'Concurrency count', subscriptionDays: 'Subscription duration (days)', rewardValue: 'Reward value', rewardLabel: 'Reward label', addReward: 'Add reward',
-        minValue: 'Minimum code value',
-        maxValue: 'Maximum code value',
+        minValue: 'Minimum recharge principal',
+        maxValue: 'Maximum recharge principal',
         minInflatePct: 'Minimum inflation (%)',
         maxInflatePct: 'Maximum inflation (%)',
         priority: 'Priority',

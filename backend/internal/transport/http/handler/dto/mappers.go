@@ -657,7 +657,7 @@ func RedeemCodeFromServiceAdmin(rc *service.RedeemCode) *AdminRedeemCode {
 }
 
 func redeemCodeFromServiceBase(rc *service.RedeemCode) RedeemCode {
-	out := RedeemCode{
+	out := RedeemCode{InflatePct: rc.InflatePct, OriginalAmount: rc.OriginalAmount,
 		ID:             rc.ID,
 		Code:           rc.Code,
 		Type:           rc.Type,

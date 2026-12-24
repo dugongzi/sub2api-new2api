@@ -28,7 +28,8 @@ func NewRedeemHandler(redeemService *service.RedeemService) *RedeemHandler {
 
 // RedeemRequest represents the redeem code request payload
 type RedeemRequest struct {
-	Code string `json:"code" binding:"required"`
+	SkipInflation bool   `json:"skip_inflation"`
+	Code          string `json:"code" binding:"required"`
 }
 
 // RedeemResponse represents the redeem response
@@ -55,7 +56,7 @@ func (h *RedeemHandler) Redeem(c *gin.Context) {
 		return
 	}
 
-	result, err := h.redeemService.Redeem(c.Request.Context(), subject.UserID, req.Code)
+	result, err := h.redeemService.Redeem(service.WithRechargeOptions(c.Request.Context(), false, req.SkipInflation), subject.UserID, req.Code)
 	if err != nil {
 		response.ErrorFrom(c, err)
 		return

@@ -26,6 +26,7 @@
                 <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div>
                     <h3 class="font-semibold text-gray-900 dark:text-white">{{ activityText(pool.name, t) || t('activityCenter.lottery.pool') }}</h3>
+                    <p v-if="pool.minimum" class="input-hint">{{ t('activityCenter.quota.threshold', { amount: pool.minimum }) }}</p>
                     <p v-if="pool.description" class="mt-1 text-sm text-gray-500 dark:text-dark-400">{{ pool.description }}</p>
                   </div>
                   <div class="flex flex-wrap gap-2 text-xs text-gray-500 dark:text-dark-400">
@@ -107,6 +108,8 @@
 
           <div v-else-if="campaign.type === 'inflate' || campaign.type === 'redeem'" class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-dark-700 dark:bg-dark-900/90">
             <h2 class="text-lg font-semibold text-gray-900 dark:text-white">{{ t('activityCenter.inflate.title') }}</h2>
+            <RechargeBoost v-model="useBoost" :campaign="campaign" />
+            <RouterLink v-if="inflateConfig.quota?.online" to="/purchase" class="btn btn-primary mb-3">{{ t('activityCenter.quota.online') }}</RouterLink>
             <div class="mt-4 flex flex-col gap-3 sm:flex-row">
               <input v-model="redeemCodeInput" type="text" class="input" :placeholder="t('activityCenter.inflate.placeholder')" :disabled="redeeming" @keyup.enter="redeemCode" />
               <button type="button" class="btn btn-primary shrink-0" :disabled="redeeming || !redeemCodeInput.trim()" @click="redeemCode">
@@ -316,6 +319,7 @@ import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/core/stores/appStore'
 import { extractI18nErrorMessage } from '@/core/utils/apiError'
 import { formatDateTime } from '@/core/utils/format'
+import RechargeBoost from '../widgets/RechargeBoost.vue'
 import activityCenterAPI from '@/features/activity-center/data/datasources/activityCenterDatasource'
 import type { ActivityCampaignConfig, ActivityCheckinConfig, ActivityCheckinLeaderboardEntry, ActivityCheckinReward, ActivityCheckinStatus, ActivityInflateConfig, ActivityLotteryPool, ActivityLotteryPrize, ActivityParticipationRecord, UserActivityCampaign } from '@/types'
 
@@ -332,6 +336,7 @@ const campaign = ref<UserActivityCampaign | null>(null)
 const records = ref<ActivityParticipationRecord[]>([])
 const loading = ref(false)
 const recordsLoading = ref(false)
+const useBoost = ref(true)
 const redeemCodeInput = ref('')
 const redeeming = ref(false)
 const checkinLoading = ref(false)
@@ -446,9 +451,9 @@ async function redeemCode() {
   if (!code || redeeming.value) return
   redeeming.value = true
   try {
-    await activityCenterAPI.redeemCode(code)
+    const result = await activityCenterAPI.redeemCode(code, !useBoost.value)
     redeemCodeInput.value = ''
-    appStore.showSuccess(t('activityCenter.inflate.success'))
+    appStore.showSuccess(result?.inflate_pct ? t('activityCenter.quota.result', { rate: result.inflate_pct, value: result.value }) : t('activityCenter.inflate.success'))
     await loadCampaign()
   } catch (error: any) {
     appStore.showError(extractI18nErrorMessage(error, t, 'activityCenter.errors', t('activityCenter.inflate.failed')))

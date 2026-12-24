@@ -152,7 +152,7 @@ describe('AdminActivityCenterPage', () => {
     await wrapper.find('form input[required]').setValue('Lucky Draw')
     await wrapper.findAll('select')[2].setValue('lottery')
     await flushPromises()
-    await wrapper.get('[data-test="group-11"]').trigger('click')
+    await wrapper.get('[data-test="pool-minimum"]').setValue('100.25')
     await wrapper.find('form').trigger('submit')
     await flushPromises()
 
@@ -164,7 +164,8 @@ describe('AdminActivityCenterPage', () => {
     const config = JSON.parse(payload.config_json)
     expect(config.lottery.pools).toHaveLength(1)
     expect(config.lottery.pools[0].name).toBe('admin.activityCenter.config.defaultPool')
-    expect(config.lottery.pools[0].required_group_ids).toEqual([11])
+    expect(config.lottery.pools[0].minimum).toBe('100.25')
+    expect(config.lottery.pools[0].required_group_ids).toEqual([])
     expect(config.lottery.pools[0].prizes[0]).toMatchObject({
       label: 'admin.activityCenter.config.defaultPrize',
       prize_type: 'none',

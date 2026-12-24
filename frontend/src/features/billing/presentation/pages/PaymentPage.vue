@@ -110,6 +110,7 @@
                 </p>
               </div>
             </div>
+            <RechargeBoost v-model="useBoost" online :amount="creditedAmount - bonusQuote.bonus" :base="creditedAmount" />
             <button v-if="enabledMethods.length" :class="['btn w-full py-3 text-base font-medium', paymentButtonClass]" :disabled="!canSubmit || submitting" @click="handleSubmitRecharge">
               <span v-if="submitting" class="flex items-center justify-center gap-2">
                 <span class="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></span>
@@ -306,6 +307,7 @@ import { hasPeakRate, formatPeakRateWindow, serverTimezoneLabel, type PeakRateFi
 import type { SubscriptionPlan, CheckoutInfoResponse, CreateOrderResult, OrderType, CardShopLink } from '@/features/billing/paymentContracts'
 import AppLayout from '@/common/widgets/layout/AppLayout.vue'
 import { formatBalanceRechargeMultiplier, formatRechargeBonusNumber, normalizeRechargeBonusMode, normalizeRechargeBonusTiers, quoteRechargeBonus } from '@/features/billing/rechargeBonus'
+import { RechargeBoost } from '@/features/activity-center'
 import AmountInput from '@/features/billing/presentation/widgets/AmountInput.vue'
 import PaymentMethodSelector from '@/features/billing/presentation/widgets/PaymentMethodSelector.vue'
 import CardShopRedeemForm from '@/features/billing/presentation/widgets/CardShopRedeemForm.vue'
@@ -578,6 +580,7 @@ function openCardShop(link: CardShopLink): void {
   if (typeof window !== 'undefined') window.open(link.url, '_blank', 'noopener,noreferrer')
   cardShopRedeemScene.value = link.scene
 }
+const useBoost = ref(true)
 const validAmount = computed(() => amount.value ?? 0)
 const balanceRechargeMultiplier = computed(() => {
   const multiplier = checkout.value.balance_recharge_multiplier
@@ -860,6 +863,7 @@ async function createOrder(orderAmount: number, orderType: OrderType, planId?: n
       forceQRCode: !!(checkout.value.alipay_force_qrcode && normalizeVisibleMethod(requestType) === 'alipay'),
       mobilePrecreateDeepLink: checkout.value.alipay_mobile_precreate_deep_link === true,
     })
+    if (orderType === 'balance' && !useBoost.value) payload.skip_inflation = true
     if (options.openid) {
       payload.openid = options.openid
     }
@@ -913,6 +917,7 @@ async function createOrder(orderAmount: number, orderType: OrderType, planId?: n
     })
 
     if (decision.kind === 'wechat_oauth' && decision.oauth?.authorize_url) {
+      sessionStorage.setItem('payment:boost', String(useBoost.value))
       window.location.href = buildWechatOAuthAuthorizeUrl(decision.oauth.authorize_url, {
         paymentType: visibleMethod,
         orderType,
@@ -1085,6 +1090,7 @@ async function attemptMobileQrFallback(err: unknown, context: MobileQrFallbackCo
       isMobile: false,
       isWechatBrowser: false,
     })
+    if (context.orderType === 'balance' && !useBoost.value) payload.skip_inflation = true
     const result = await paymentStore.createOrder(payload) as CreateOrderResult & { resume_token?: string }
     const stripeMethod = visibleMethod === 'wxpay' ? 'wechat_pay' : 'alipay'
     const stripeRouteUrl = result.client_secret
@@ -1145,6 +1151,8 @@ async function resumeWechatPaymentFromQuery() {
     return
   }
 
+  useBoost.value = sessionStorage.getItem('payment:boost') !== 'false'
+  sessionStorage.removeItem('payment:boost')
   selectedMethod.value = resume.paymentType
   if (resume.orderType === 'balance' && resume.orderAmount > 0) {
     amount.value = resume.orderAmount

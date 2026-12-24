@@ -1716,3 +1716,9 @@ N 的 664 条记录中 565 条适配、18 条待复核。37 条本地策略、24
 前端 644 文件、4523 项通过，后端 unit 与隔离集成退出 0。空库与升级均有 376 条迁移回执，故障回滚和旧进程读写通过。生成结果一致，生产镜像仅在本机构建。未推送、发布或部署。
 
 30de0c3a5a 的 `make test-backend` 退出 0，service 184.039s、routes 7.959s、golangci-lint 0 issues。
+
+## 2026-12-24 充值膨胀专项
+
+本节独立于上游移植台账。实施计划见 [充值膨胀](plans/20261224-recharge-inflation.md)。
+
+当前完成设计、奖池门槛替换、充值与兑换共用次数、随机比例、永久本金流水、后台调整审计与导出及用户端预览。活动 PostgreSQL 集成测试（并发、支付重试、跨期与回滚）、前端 426 项及完整 Go unit 已通过。make check-docs、make test-backend（0 issues.）、make test-frontend（375 项）和 Docker 源码构建均已通过。进入提交与远端 Actions 验证阶段，尚未打标签。保留全部历史上游决策。

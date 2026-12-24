@@ -10,6 +10,7 @@ import (
 	"time"
 
 	dbent "github.com/DR-lin-eng/sub2api-no2api/ent"
+	"github.com/DR-lin-eng/sub2api-no2api/internal/modules/activitycenter"
 	infraerrors "github.com/DR-lin-eng/sub2api-no2api/internal/shared/errors"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/logger"
 	"github.com/DR-lin-eng/sub2api-no2api/internal/shared/pagination"
@@ -29,6 +30,19 @@ const (
 	redeemRateLimitDuration = time.Hour
 	redeemLockDuration      = 10 * time.Second // 锁超时时间，防止死锁
 )
+
+type paymentBonusKey struct{}
+type rechargeSnapshot struct {
+	ID    int64
+	Bonus float64
+}
+
+func withPaymentRecharge(ctx context.Context, id int64, bonus float64, skip bool) context.Context {
+	return context.WithValue(WithRechargeOptions(ctx, true, skip), paymentBonusKey{}, rechargeSnapshot{id, bonus})
+}
+func WithRechargeOptions(ctx context.Context, online, skip bool) context.Context {
+	return activitycenter.WithInflation(ctx, activitycenter.InflationOptions{Online: online, Skip: skip})
+}
 
 type ctxKeySkipRedeemAffiliate struct{}
 
@@ -476,16 +490,12 @@ func (s *RedeemService) Redeem(ctx context.Context, userID int64, code string) (
 	}
 	originalRedeemValue := redeemCode.Value
 	amount := originalRedeemValue
+	snapshot, _ := ctx.Value(paymentBonusKey{}).(rechargeSnapshot)
+	tierBonus := snapshot.Bonus
+	principal := originalRedeemValue - tierBonus
 	var inflationCampaignID int64
 	var inflationTitle, inflationType string
 	var inflationPct float64
-	if redeemCode.Type == RedeemTypeBalance && amount > 0 && s.inflationResolver != nil {
-		amount, inflationCampaignID, inflationTitle, inflationType, inflationPct, err = s.inflationResolver.ResolveInflatedBalance(ctx, userID, amount)
-		if err != nil {
-			return nil, fmt.Errorf("resolve activity inflation: %w", err)
-		}
-	}
-
 	// 使用数据库事务保证兑换码标记与权益发放的原子性
 	tx, err := s.entClient.Tx(ctx)
 	if err != nil {
@@ -495,6 +505,22 @@ func (s *RedeemService) Redeem(ctx context.Context, userID int64, code string) (
 
 	// 将事务放入 context，使 repository 方法能够使用同一事务
 	txCtx := dbent.NewTxContext(ctx, tx)
+	if redeemCode.Type == RedeemTypeBalance {
+		if locker, ok := s.userRepo.(interface {
+			LockRechargeBalance(context.Context, int64) error
+		}); ok {
+			if err := locker.LockRechargeBalance(txCtx, userID); err != nil {
+				return nil, fmt.Errorf("lock recharge user: %w", err)
+			}
+		}
+	}
+	if redeemCode.Type == RedeemTypeBalance && amount > 0 && s.inflationResolver != nil {
+		amount, inflationCampaignID, inflationTitle, inflationType, inflationPct, err = s.inflationResolver.ResolveInflatedBalance(txCtx, userID, principal)
+		amount += tierBonus
+		if err != nil {
+			return nil, fmt.Errorf("resolve activity inflation: %w", err)
+		}
+	}
 
 	// 【关键】先标记兑换码为已使用，确保并发安全
 	// 利用数据库乐观锁（WHERE status = 'unused'）保证原子性
@@ -517,6 +543,15 @@ func (s *RedeemService) Redeem(ctx context.Context, userID int64, code string) (
 	switch redeemCode.Type {
 	case RedeemTypeBalance:
 		if inflationCampaignID > 0 {
+			if snapshot.ID > 0 {
+				result, err := tx.Client().ExecContext(txCtx, `UPDATE payment_orders SET provider_snapshot=coalesce(provider_snapshot,'{}'::jsonb)||jsonb_build_object('inflate_pct',$1::numeric,'inflated_credit',$2::numeric) WHERE id=$3 AND user_id=$4 AND recharge_code=$5`, inflationPct, amount, snapshot.ID, userID, redeemCode.Code)
+				if err != nil {
+					return nil, fmt.Errorf("record order inflation: %w", err)
+				}
+				if n, err := result.RowsAffected(); err != nil || n != 1 {
+					return nil, errors.New("missing inflation order")
+				}
+			}
 			recorder, ok := s.inflationResolver.(RedeemInflationRecorder)
 			if !ok {
 				return nil, errors.New("activity inflation resolver cannot record redemption")
@@ -532,7 +567,7 @@ func (s *RedeemService) Redeem(ctx context.Context, userID int64, code string) (
 			if err := s.redeemUserRepo.ApplyRedeemBalanceAdjustment(txCtx, userID, amount); err != nil {
 				return nil, fmt.Errorf("update user balance: %w", err)
 			}
-		} else if err := s.userRepo.UpdateBalance(txCtx, userID, amount); err != nil {
+		} else if err := creditActivityBalance(txCtx, s.userRepo, userID, amount, principal); err != nil {
 			return nil, fmt.Errorf("update user balance: %w", err)
 		}
 
@@ -598,6 +633,8 @@ func (s *RedeemService) Redeem(ctx context.Context, userID int64, code string) (
 		return nil, fmt.Errorf("get updated redeem code: %w", err)
 	}
 
+	redeemCode.InflatePct = inflationPct
+	redeemCode.OriginalAmount = originalRedeemValue
 	// The response reports this redemption credit; reusable codes retain their face value in storage.
 	if redeemCode.Type == RedeemTypeBalance {
 		redeemCode.Value = amount

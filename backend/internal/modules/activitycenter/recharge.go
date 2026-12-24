@@ -9,10 +9,11 @@ import (
 
 // Amounts use the account ledger's decimal(20,8) precision throughout.
 type RechargeProgress struct {
-	Minimum   string `json:"minimum"`
-	Total     string `json:"total"`
-	Remaining string `json:"remaining"`
-	Eligible  bool   `json:"eligible"`
+	Inflation *InflationStats `json:"inflation,omitempty"`
+	Minimum   string          `json:"minimum"`
+	Total     string          `json:"total"`
+	Remaining string          `json:"remaining"`
+	Eligible  bool            `json:"eligible"`
 }
 type CampaignMinimum struct {
 	ID      int64   `json:"id"`
@@ -65,6 +66,9 @@ func (s *Service) loadRecharge(ctx context.Context, userID int64, items []Campai
 	}
 	for i := range items {
 		items[i].Recharge = progress[items[i].ID]
+		if err := s.populateQuota(ctx, &items[i], userID); err != nil {
+			return err
+		}
 	}
 	return nil
 }

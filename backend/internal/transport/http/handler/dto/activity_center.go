@@ -302,6 +302,7 @@ func sanitizePublicActivityCampaignConfigJSON(raw string) string {
 			"id":                 pool.ID,
 			"name":               pool.Name,
 			"description":        pool.Description,
+			"minimum":            pool.Minimum,
 			"required_group_ids": pool.RequiredGroupIDs,
 			"can_draw":           pool.CanDraw,
 			"daily_limit":        pool.DailyLimit,

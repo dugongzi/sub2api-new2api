@@ -105,7 +105,7 @@ export function getLocaleScopesForRoute(pathname: string): LocaleScope[] {
   ) {
     scopes.push('user')
   }
-  if (matchesRoutePrefix(path, '/activity-center')) scopes.push('activityCenter')
+  if (['/activity-center', '/purchase', '/redeem', '/payment/result'].some(prefix => matchesRoutePrefix(path, prefix))) scopes.push('activityCenter')
   if (matchesRoutePrefix(path, '/batch-image')) {
     scopes.push('batchImage')
   }

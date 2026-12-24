@@ -50,7 +50,7 @@ func (g *activityCenterRewardGranter) Grant(ctx context.Context, userID int64, g
 		var amount float64
 		amount, err = strconv.ParseFloat(grant.ValueAmount, 64)
 		if err == nil && !math.IsNaN(amount) && !math.IsInf(amount, 0) && amount > 0 {
-			err = g.userRepo.UpdateBalance(ctx, userID, amount)
+			err = creditActivityBalance(ctx, g.userRepo, userID, amount, 0)
 		} else if err == nil {
 			err = fmt.Errorf("balance reward must be positive")
 		}
@@ -108,6 +108,15 @@ func (g *activityCenterRewardGranter) AfterCommit(ctx context.Context, userID in
 		_ = g.billingCacheService.InvalidateSubscription(cacheCtx, userID, grant.GroupID)
 		_ = g.billingCacheService.PublishSubscriptionCacheInvalidation(cacheCtx, subCacheKey(userID, grant.GroupID))
 	}
+}
+
+func creditActivityBalance(ctx context.Context, repo UserRepository, uid int64, amount, principal float64) error {
+	if writer, ok := repo.(interface {
+		CreditWithPrincipal(context.Context, int64, float64, float64) error
+	}); ok {
+		return writer.CreditWithPrincipal(ctx, uid, amount, principal)
+	}
+	return repo.UpdateBalance(ctx, uid, amount)
 }
 
 // Preserve redemption behavior when activity center is disabled or not configured.

@@ -46,6 +46,7 @@
               </p>
             </div>
 
+            <RechargeBoost ref="boost" v-model="useBoost" />
             <button
               type="submit"
               :disabled="!redeemCode || submitting"
@@ -377,6 +378,7 @@
 </template>
 
 <script setup lang="ts">
+import { RechargeBoost } from '@/features/activity-center'
 import { ref, computed, onMounted } from 'vue'
 import { getPersistedPageSize, setPersistedPageSize } from '@/common/composables/usePersistedPageSize'
 import { getConfiguredTablePageSizeOptions } from '@/core/utils/tablePreferences'
@@ -401,6 +403,8 @@ const subscriptionStore = useSubscriptionStore()
 const user = computed(() => authStore.user)
 
 const redeemCode = ref('')
+const useBoost = ref(true)
+const boost = ref<InstanceType<typeof RechargeBoost>>()
 const submitting = ref(false)
 const redeemResult = ref<{
   message: string
@@ -515,7 +519,9 @@ const handleRedeem = async () => {
   redeemResult.value = null
 
   try {
-    const result = await redeemAPI.redeem(redeemCode.value.trim())
+    const code = redeemCode.value.trim()
+    const result = await (useBoost.value ? redeemAPI.redeem(code) : redeemAPI.redeem(code, true))
+    void boost.value?.refresh?.()
 
     redeemResult.value = result
 
@@ -544,7 +550,7 @@ const handleRedeem = async () => {
     await fetchHistory()
 
     // Show success toast
-    appStore.showSuccess(t('redeem.codeRedeemSuccess'))
+    appStore.showSuccess(result.inflate_pct ? t('activityCenter.quota.result', { rate: result.inflate_pct, value: result.value }) : t('redeem.codeRedeemSuccess'))
   } catch (error: any) {
     errorMessage.value = error.response?.data?.detail || t('redeem.failedToRedeem')
 

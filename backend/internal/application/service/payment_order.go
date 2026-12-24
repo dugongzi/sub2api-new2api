@@ -197,6 +197,12 @@ func (s *PaymentService) createOrderInTx(ctx context.Context, req CreateOrderReq
 	if providerSnapshot != nil {
 		providerSnapshot[payment.QuotedPayAmountSnapshotKey] = payAmount
 	}
+	if req.SkipInflation {
+		if providerSnapshot == nil {
+			providerSnapshot = map[string]any{}
+		}
+		providerSnapshot["skip_inflation"] = true
+	}
 	selectedInstanceID := ""
 	selectedProviderKey := ""
 	if sel != nil {

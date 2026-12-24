@@ -478,6 +478,7 @@ export interface ActivityLotteryPrize {
 }
 
 export interface ActivityLotteryPool {
+  minimum?: string
   id: string
   tier: string
   name: string
@@ -494,7 +495,25 @@ export interface ActivityLotteryConfig {
   pools: ActivityLotteryPool[]
 }
 
+export interface InflationStats {
+  user_id: number
+  email: string
+  total: string
+  principal: string
+  online: string
+  during: string
+  adjustment: string
+  adjusted: number
+  used: number
+  earned: number
+  available: number
+  expired: number
+  remaining: string
+  bonus: string
+  since: string
+}
 export interface ActivityInflateConfig {
+  quota?: { step: string; grant: number; limit: number; bonus_cap: string; since: number; online: boolean; codes: boolean; freeze: boolean }
   min_value: string
   max_value: string
   required_group_ids: number[]
@@ -563,7 +582,7 @@ export interface ActivityCampaign {
 }
 
 export interface UserActivityCampaign {
-  recharge?: { minimum: string; total: string; remaining: string; eligible: boolean }
+  recharge?: { minimum: string; total: string; remaining: string; eligible: boolean; inflation?: InflationStats }
   id: number
   title: string
   subtitle: string

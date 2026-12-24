@@ -299,6 +299,44 @@ func parseActivityCampaignID(c *gin.Context) (int64, bool) {
 	return id, true
 }
 
+func (h *ActivityCenterHandler) InflationReport(c *gin.Context) {
+	var req struct {
+		ID     int64  `form:"id" binding:"required,gt=0"`
+		UID    int64  `form:"uid" binding:"gte=0"`
+		Offset int    `form:"offset" binding:"gte=0"`
+		Search string `form:"search" binding:"max=200"`
+	}
+	if c.ShouldBindQuery(&req) != nil {
+		response.BadRequest(c, "Invalid report request")
+		return
+	}
+	data, err := h.service.InflationReport(c.Request.Context(), req.ID, req.UID, req.Search, req.Offset)
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	response.Success(c, data)
+}
+func (h *ActivityCenterHandler) AdjustInflation(c *gin.Context) {
+	subject, ok := middleware2.GetAuthSubjectFromContext(c)
+	if !ok {
+		response.Unauthorized(c, "User not authenticated")
+		return
+	}
+	var req struct {
+		ID      int64                                `json:"id"`
+		Changes []activitycenter.InflationAdjustment `json:"changes"`
+	}
+	if c.ShouldBindJSON(&req) != nil {
+		response.BadRequest(c, "Invalid adjustments")
+		return
+	}
+	if err := h.service.AdjustInflation(c.Request.Context(), req.ID, subject.UserID, req.Changes); err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	response.Success(c, gin.H{})
+}
 func (h *ActivityCenterHandler) RechargeRules(c *gin.Context) {
 	r, err := h.service.RechargeRules(c.Request.Context())
 	if err != nil {

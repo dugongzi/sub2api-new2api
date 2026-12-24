@@ -15,6 +15,7 @@
         />
         <p class="input-hint">{{ t('redeem.redeemCodeHint') }}</p>
       </div>
+      <RechargeBoost ref="boost" v-model="useBoost" />
       <button type="submit" class="btn btn-primary w-full" :disabled="!code.trim() || submitting">
         {{ submitting ? t('redeem.redeeming') : t('redeem.redeemButton') }}
       </button>
@@ -25,6 +26,7 @@
 </template>
 
 <script setup lang="ts">
+import { RechargeBoost } from '@/features/activity-center'
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/features/auth'
@@ -37,6 +39,8 @@ const { t } = useI18n()
 const authStore = useAuthStore()
 const subscriptionStore = useSubscriptionStore()
 const code = ref('')
+const useBoost = ref(true)
+const boost = ref<InstanceType<typeof RechargeBoost>>()
 const submitting = ref(false)
 const errorMessage = ref('')
 const successMessage = ref('')
@@ -48,9 +52,10 @@ async function redeemCode() {
   errorMessage.value = ''
   successMessage.value = ''
   try {
-    const result = await redeemAPI.redeem(value)
+    const result = await (useBoost.value ? redeemAPI.redeem(value) : redeemAPI.redeem(value, true))
+    void boost.value?.refresh?.()
     code.value = ''
-    successMessage.value = result.message || t('redeem.codeRedeemSuccess')
+    successMessage.value = result.inflate_pct ? t('activityCenter.quota.result', { rate: result.inflate_pct, value: result.value }) : result.message || t('redeem.codeRedeemSuccess')
     emit('redeemed')
     try {
       await authStore.refreshUser()

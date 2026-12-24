@@ -275,12 +275,13 @@ type ActivityConfig struct {
 }
 
 type InflateConfig struct {
-	MinValue         string  `json:"min_value"`
-	MaxValue         string  `json:"max_value"`
-	RequiredGroupIDs []int64 `json:"required_group_ids"`
-	MinInflatePct    string  `json:"min_inflate_pct"`
-	MaxInflatePct    string  `json:"max_inflate_pct"`
-	Priority         int     `json:"priority"`
+	Quota            *InflationQuota `json:"quota,omitempty"`
+	MinValue         string          `json:"min_value"`
+	MaxValue         string          `json:"max_value"`
+	RequiredGroupIDs []int64         `json:"required_group_ids"`
+	MinInflatePct    string          `json:"min_inflate_pct"`
+	MaxInflatePct    string          `json:"max_inflate_pct"`
+	Priority         int             `json:"priority"`
 }
 
 type LotteryConfig struct {
@@ -288,6 +289,7 @@ type LotteryConfig struct {
 }
 
 type LotteryPool struct {
+	Minimum          string         `json:"minimum,omitempty"`
 	ID               string         `json:"id"`
 	Name             string         `json:"name"`
 	Description      string         `json:"description"`
@@ -425,14 +427,18 @@ func (s *Service) GetVisibleForUser(ctx context.Context, id, userID int64) (*Cam
 	if err != nil {
 		return nil, err
 	}
-	if !filterCampaignPoolsForUser(item, groupIDs) {
-		return nil, ErrCampaignNotVisible
-	}
+
 	progress, err := s.repo.RechargeProgress(ctx, userID, []int64{id})
 	if err != nil {
 		return nil, err
 	}
 	item.Recharge = progress[id]
+	if !filterCampaignPoolsForUser(item, groupIDs) {
+		return nil, ErrCampaignNotVisible
+	}
+	if err := s.populateQuota(ctx, item, userID); err != nil {
+		return nil, err
+	}
 	return item, nil
 }
 
@@ -460,21 +466,31 @@ func (s *Service) ListVisibleForUser(ctx context.Context, userID int64) ([]Campa
 	if err != nil {
 		return nil, err
 	}
+	if err := s.loadRecharge(ctx, userID, items); err != nil {
+		return nil, err
+	}
 	out := make([]Campaign, 0, len(items))
 	for i := range items {
 		if filterCampaignPoolsForUser(&items[i], groupIDs) {
 			out = append(out, items[i])
 		}
 	}
-	if err := s.loadRecharge(ctx, userID, out); err != nil {
-		return nil, err
-	}
+
 	return out, nil
 }
 
 func (s *Service) ResolveInflatedBalance(ctx context.Context, userID int64, amount float64) (float64, int64, string, string, float64, error) {
 	if amount <= 0 || math.IsNaN(amount) || math.IsInf(amount, 0) {
 		return amount, 0, "", "", 0, nil
+	}
+	opt, _ := ctx.Value(inflationOptionsKey{}).(InflationOptions)
+	if opt.Skip {
+		return amount, 0, "", "", 0, nil
+	}
+	if store, ok := s.repo.(InflationStore); ok {
+		if err := store.LockRecharge(ctx, userID); err != nil {
+			return 0, 0, "", "", 0, err
+		}
 	}
 	items, err := s.repo.ListInflationCampaigns(ctx, time.Now())
 	if err != nil {
@@ -497,6 +513,7 @@ func (s *Service) ResolveInflatedBalance(ctx context.Context, userID int64, amou
 	matched := false
 	bestPriority := -1
 	minPct, maxPct := 0.0, 0.0
+	var capAmount float64
 	var campaignID int64
 	var campaignTitle, campaignType string
 	for _, campaign := range items {
@@ -517,6 +534,11 @@ func (s *Service) ResolveInflatedBalance(ctx context.Context, userID int64, amou
 		if rule == nil {
 			continue
 		}
+		if q := rule.Quota; q != nil {
+			if campaign.Recharge.Inflation == nil || campaign.Recharge.Inflation.Available < 1 || (opt.Online && !q.Online) || (!opt.Online && !q.Codes) {
+				continue
+			}
+		}
 		minValue, err1 := strconv.ParseFloat(rule.MinValue, 64)
 		maxValue, err2 := strconv.ParseFloat(rule.MaxValue, 64)
 		low, err3 := strconv.ParseFloat(rule.MinInflatePct, 64)
@@ -534,20 +556,32 @@ func (s *Service) ResolveInflatedBalance(ctx context.Context, userID int64, amou
 		if !eligible || (matched && rule.Priority <= bestPriority) {
 			continue
 		}
+		capAmount = 0
+		if rule.Quota != nil {
+			capAmount, _ = strconv.ParseFloat(rule.Quota.BonusCap, 64)
+		}
 		matched, bestPriority, minPct, maxPct = true, rule.Priority, low, high
 		campaignID, campaignTitle, campaignType = campaign.ID, campaign.Title, campaign.Type
 	}
 	if !matched || maxPct <= 0 {
 		return amount, 0, "", "", 0, nil
 	}
-	ratio, err := cryptoRandomInt(1000001)
+	lo, hi := int64(math.Round(minPct*100)), int64(math.Round(maxPct*100))
+	ratio, err := cryptoRandomInt(hi - lo + 1)
 	if err != nil {
 		return 0, 0, "", "", 0, err
 	}
-	pct := minPct + (maxPct-minPct)*float64(ratio)/1000000
+	pct := float64(lo+ratio) / 100
 	// Balances are stored with eight decimal places; round once before the
 	// transaction applies the adjustment so binary float noise is not credited.
-	credited := math.Round((amount+amount*pct/100)*1e8) / 1e8
+	bonus := amount * pct / 100
+	if capAmount > 0 {
+		bonus = math.Min(bonus, capAmount)
+	}
+	credited := math.Round((amount+bonus)*1e8) / 1e8
+	if credited <= amount {
+		return amount, 0, "", "", 0, nil
+	}
 	if math.IsNaN(credited) || math.IsInf(credited, 0) {
 		return 0, 0, "", "", 0, ErrCampaignConfigInvalid
 	}
@@ -731,7 +765,16 @@ func (s *Service) selectLotteryPool(ctx context.Context, campaign *Campaign, poo
 		if poolID != "" && pool.ID != poolID {
 			continue
 		}
-		if len(pool.RequiredGroupIDs) > 0 {
+		if pool.Minimum != "" {
+			progress, err := s.repo.RechargeProgress(ctx, userID, []int64{campaign.ID})
+			if err != nil {
+				return nil, err
+			}
+			if !meetsMinimum(progress[campaign.ID].Total, pool.Minimum) {
+				ineligibleMatchedPool = true
+				continue
+			}
+		} else if len(pool.RequiredGroupIDs) > 0 {
 			ok, err := s.repo.UserHasAllowedGroup(ctx, userID, pool.RequiredGroupIDs)
 			if err != nil {
 				return nil, err

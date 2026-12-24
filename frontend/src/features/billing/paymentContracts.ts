@@ -105,6 +105,8 @@ export interface CheckoutInfoResponse {
 // ==================== Orders ====================
 
 export interface PaymentOrder {
+  inflate_pct?: number
+  inflated_credit?: number
   id: number
   user_id: number
   amount: number
@@ -191,6 +193,7 @@ export interface ProviderInstance {
 // ==================== Request / Response ====================
 
 export interface CreateOrderRequest {
+  skip_inflation?: boolean
   amount: number
   payment_type: string
   order_type: string

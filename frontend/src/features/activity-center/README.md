@@ -19,3 +19,5 @@
 ## 验证
 
 从 `frontend/` 执行 `pnpm exec vitest run src/features/activity-center`。重点覆盖活动详情、管理员编辑、HTML 清洗和用户 DTO。修改抽奖或签到字段还要运行后端领域、奖励与事务测试。
+
+公开契约 index.ts 导出 RechargeBoost，供 billing 显示预览和使用选择。InflationReport 提供分页查询、人工调整、汇总和 CSV，所有请求经过统一 client。

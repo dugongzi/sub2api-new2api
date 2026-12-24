@@ -75,6 +75,7 @@
 
           <template #cell-actions="{ row }">
             <div class="flex items-center space-x-1">
+              <button v-if="['inflate','redeem'].includes(row.type) && row.config_json?.includes('&quot;quota&quot;')" class="btn btn-secondary btn-sm" @click="reportID = row.id">{{ t('activityCenter.quota.report') }}</button>
               <button @click="openEdit(row)" class="flex flex-col items-center gap-0.5 rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-dark-600 dark:hover:text-gray-300" :title="t('common.edit')">
                 <Icon name="edit" size="sm" />
               </button>
@@ -107,6 +108,7 @@
       </template>
     </TablePageLayout>
 
+    <InflationReport v-if="reportID" :id="reportID" @close="reportID = 0" />
     <RechargeRulesDialog v-if="showRechargeRules" @close="showRechargeRules = false" />
     <BaseDialog
       :show="showRecordsDialog"
@@ -212,7 +214,7 @@
                     <span class="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-dark-400">
                       <span>{{ pool.enabled ? t('admin.activityCenter.config.enabled') : t('admin.activityCenter.config.disabled') }}</span>
                       <span>{{ t('admin.activityCenter.config.prizeCount', { count: pool.prizes.length }) }}</span>
-                      <span>{{ pool.required_group_ids.length === 0 ? t('admin.activityCenter.config.allUsers') : t('admin.activityCenter.config.groupCount', { count: pool.required_group_ids.length }) }}</span>
+                      <span>{{ t('activityCenter.quota.threshold', { amount: pool.minimum || '—' }) }}</span>
                       <span>{{ t('admin.activityCenter.config.dailyLimitSummary', { count: pool.daily_limit }) }}</span>
                     </span>
                   </span>
@@ -252,11 +254,9 @@
                     <input v-model="pool.description" class="input" />
                   </div>
                   <div>
-                    <GroupSelector
-                      v-model="pool.required_group_ids"
-                      :groups="adminGroups"
-                      :searchable="true"
-                    />
+                    <label class="input-label">{{ t('activityCenter.quota.minimum') }}</label>
+                    <input v-model="pool.minimum" class="input" data-test="pool-minimum" inputmode="decimal" pattern="[0-9]{1,12}([.][0-9]{1,8})?" required />
+                    <p v-if="pool.required_group_ids.length" class="input-hint">{{ t('activityCenter.quota.migrate') }}</p>
                   </div>
                 </div>
                 <div class="mb-2 flex items-center justify-between">
@@ -406,7 +406,17 @@
             </div>
           </div>
           <div class="mt-4">
-            <GroupSelector v-model="inflateConfig.required_group_ids" :groups="adminGroups" :searchable="true" />
+            <label class="flex items-center gap-2 text-sm"><input v-model="quotaEnabled" type="checkbox" />{{ t('activityCenter.quota.enable') }}</label>
+            <div v-if="quotaEnabled" class="mt-3 grid gap-3 sm:grid-cols-2">
+              <label v-for="key in (['step','grant','limit','bonus_cap'] as const)" :key="key" class="input-label">
+                {{ t(quotaLabelKeys[key]) }}
+                <input v-model="quota[key]" class="input" type="number" required :min="key === 'step' ? 0.01 : key === 'grant' ? 1 : 0" :step="key === 'step' || key === 'bonus_cap' ? 0.01 : 1" />
+              </label>
+              <label class="input-label sm:col-span-2">{{ t('activityCenter.quota.since') }}<input v-model="sinceInput" type="datetime-local" :max="form.starts_at_str" class="input" /></label>
+              <label v-for="key in (['online','codes','freeze'] as const)" :key="key" class="flex items-center gap-2 text-sm"><input v-model="quota[key]" type="checkbox" />{{ t(quotaLabelKeys[key]) }}</label>
+              <p class="input-hint sm:col-span-2">{{ t('activityCenter.quota.rules') }}</p>
+            </div>
+            <GroupSelector v-if="inflateConfig.required_group_ids.length" v-model="inflateConfig.required_group_ids" :groups="adminGroups" :searchable="true" />
           </div>
         </div>
         <div v-else class="rounded-lg border border-gray-200 p-3 dark:border-dark-600">
@@ -492,6 +502,8 @@ import AppLayout from '@/common/widgets/layout/AppLayout.vue'
 import TablePageLayout from '@/common/widgets/layout/TablePageLayout.vue'
 import DataTable from '@/common/widgets/data/DataTable.vue'
 import Pagination from '@/common/widgets/data/Pagination.vue'
+import { quotaLabelKeys } from '../quotaLabels'
+import InflationReport from '../widgets/InflationReport.vue'
 import RechargeRulesDialog from '../widgets/RechargeRulesDialog.vue'
 import BaseDialog from '@/common/widgets/feedback/BaseDialog.vue'
 import ConfirmDialog from '@/common/widgets/feedback/ConfirmDialog.vue'
@@ -583,6 +595,7 @@ interface LotteryPrizeForm {
 }
 
 interface LotteryPoolForm {
+  minimum: string
   id: string
   tier: string
   name: string
@@ -596,6 +609,11 @@ interface LotteryPoolForm {
 }
 
 const lotteryPools = ref<LotteryPoolForm[]>([])
+const reportID = ref(0)
+const defaultQuota = () => ({ step: '100', grant: 1, limit: 0, bonus_cap: '0', online: true, codes: true, freeze: false, since: 0 })
+const quota = ref(defaultQuota())
+const quotaEnabled = ref(true)
+const sinceInput = ref('')
 const inflateConfig = reactive({
   min_value: '0',
   max_value: '999999999',
@@ -692,6 +710,7 @@ function createDefaultPool(overrides: Partial<LotteryPoolForm> = {}): LotteryPoo
     tier: 'basic',
     name: t('admin.activityCenter.config.defaultPool'),
     description: '',
+    minimum: '0',
     required_group_ids: [],
     enabled: true,
     collapsed: false,
@@ -706,8 +725,11 @@ function resetActivityConfig() {
   lotteryPools.value = [createDefaultPool()]
   inflateConfig.min_value = '0'
   inflateConfig.max_value = '999999999'
-  inflateConfig.min_inflate_pct = '0'
-  inflateConfig.max_inflate_pct = '0'
+  quota.value = defaultQuota()
+  quotaEnabled.value = true
+  sinceInput.value = ''
+  inflateConfig.min_inflate_pct = '1'
+  inflateConfig.max_inflate_pct = '5'
   inflateConfig.required_group_ids = []
   inflateConfig.priority = 0
   customConfig.action_label = ''
@@ -972,6 +994,7 @@ function applyActivityConfig(raw: string | undefined) {
       tier: pool.tier || 'basic',
       name: pool.name || t('admin.activityCenter.config.defaultPool'),
       description: pool.description || '',
+      minimum: pool.minimum ?? (pool.required_group_ids?.length ? '' : '0'),
       required_group_ids: normalizeGroupIds(pool.required_group_ids || []),
       enabled: pool.enabled !== false,
       collapsed: false,
@@ -999,6 +1022,9 @@ function applyActivityConfig(raw: string | undefined) {
   }
   const parsedInflate = parsed.inflate || parsed.redeem
   if (parsedInflate) {
+    quotaEnabled.value = !!parsedInflate.quota
+    quota.value = { ...defaultQuota(), ...parsedInflate.quota }
+    sinceInput.value = quota.value.since ? formatDateTimeLocalInput(quota.value.since) : ''
     inflateConfig.min_value = String(parsedInflate.min_value ?? '0')
     inflateConfig.max_value = String(parsedInflate.max_value ?? '999999999')
     inflateConfig.min_inflate_pct = String(parsedInflate.min_inflate_pct ?? '0')
@@ -1027,7 +1053,8 @@ function buildActivityConfigJSON() {
         tier: pool.tier.trim(),
         name: pool.name.trim(),
         description: pool.description.trim(),
-        required_group_ids: normalizeGroupIds(pool.required_group_ids),
+        minimum: String(pool.minimum),
+        required_group_ids: [],
         enabled: pool.enabled,
         daily_limit: Number(pool.daily_limit) || 0,
         sort_order: Number(pool.sort_order) || 0,
@@ -1050,6 +1077,7 @@ function buildActivityConfigJSON() {
     }
   } else if (form.type === 'inflate' || form.type === 'redeem') {
     const inflate = {
+      quota: quotaEnabled.value ? { ...quota.value, step: String(quota.value.step), bonus_cap: String(quota.value.bonus_cap), since: parseDateTimeLocalInput(sinceInput.value) || 0 } : undefined,
       min_value: String(inflateConfig.min_value).trim(),
       max_value: String(inflateConfig.max_value).trim(),
       min_inflate_pct: String(inflateConfig.min_inflate_pct).trim(),
@@ -1186,6 +1214,15 @@ async function handleSave() {
   try {
     const startsAt = parseDateTimeLocalInput(form.starts_at_str)
     const endsAt = parseDateTimeLocalInput(form.ends_at_str)
+    if (['inflate', 'redeem'].includes(form.type) && quotaEnabled.value && (!startsAt || !endsAt || endsAt <= startsAt || (!quota.value.online && !quota.value.codes))) {
+      appStore.showError(t('activityCenter.quota.rules'))
+      return
+    }
+    if (form.type === 'lottery' && lotteryPools.value.some(pool => !pool.minimum.trim())) {
+      editorSection.value = 'lottery'
+      appStore.showError(t('activityCenter.quota.migrate'))
+      return
+    }
     const payload = {
       title: form.title,
       subtitle: form.subtitle,

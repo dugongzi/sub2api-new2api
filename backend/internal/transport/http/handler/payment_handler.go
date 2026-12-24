@@ -247,6 +247,7 @@ func (h *PaymentHandler) GetLimits(c *gin.Context) {
 
 // CreateOrderRequest is the request body for creating a payment order.
 type CreateOrderRequest struct {
+	SkipInflation     bool    `json:"skip_inflation"`
 	Amount            float64 `json:"amount"`
 	PaymentType       string  `json:"payment_type" binding:"required"`
 	OpenID            string  `json:"openid"`
@@ -290,7 +291,7 @@ func (h *PaymentHandler) CreateOrder(c *gin.Context) {
 	if req.IsMobile != nil {
 		mobile = *req.IsMobile
 	}
-	result, err := h.paymentService.CreateOrder(c.Request.Context(), service.CreateOrderRequest{
+	result, err := h.paymentService.CreateOrder(c.Request.Context(), service.CreateOrderRequest{SkipInflation: req.SkipInflation,
 		UserID:          subject.UserID,
 		Amount:          req.Amount,
 		PaymentType:     req.PaymentType,
@@ -496,6 +497,8 @@ func (h *PaymentHandler) VerifyOrder(c *gin.Context) {
 // proves possession of the checkout session, so the result keeps the legacy
 // frontend contract needed by payment result pages.
 type PublicOrderResult struct {
+	InflatePct          float64    `json:"inflate_pct,omitempty"`
+	InflatedCredit      float64    `json:"inflated_credit,omitempty"`
 	ID                  int64      `json:"id"`
 	OutTradeNo          string     `json:"out_trade_no"`
 	Amount              float64    `json:"amount"`
@@ -531,7 +534,9 @@ type PublicOrderVerifyResult struct {
 }
 
 func buildPublicOrderResult(order *dbent.PaymentOrder) PublicOrderResult {
-	return PublicOrderResult{
+	pct, _ := order.ProviderSnapshot["inflate_pct"].(float64)
+	credit, _ := order.ProviderSnapshot["inflated_credit"].(float64)
+	return PublicOrderResult{InflatePct: pct, InflatedCredit: credit,
 		ID:                  order.ID,
 		OutTradeNo:          order.OutTradeNo,
 		Amount:              order.Amount,
@@ -641,6 +646,8 @@ func isMobile(c *gin.Context) bool {
 }
 
 type PaymentOrderResult struct {
+	InflatePct          float64    `json:"inflate_pct,omitempty"`
+	InflatedCredit      float64    `json:"inflated_credit,omitempty"`
 	ID                  int64      `json:"id"`
 	UserID              int64      `json:"user_id"`
 	Amount              float64    `json:"amount"`
@@ -679,7 +686,9 @@ func sanitizePaymentOrderForResponse(order *dbent.PaymentOrder) *PaymentOrderRes
 	if order == nil {
 		return nil
 	}
-	return &PaymentOrderResult{
+	pct, _ := order.ProviderSnapshot["inflate_pct"].(float64)
+	credit, _ := order.ProviderSnapshot["inflated_credit"].(float64)
+	return &PaymentOrderResult{InflatePct: pct, InflatedCredit: credit,
 		ID:                  order.ID,
 		UserID:              order.UserID,
 		Amount:              order.Amount,

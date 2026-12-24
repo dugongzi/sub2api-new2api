@@ -27,3 +27,5 @@ go test ./internal/application/service -run 'TestActivityCenter'
 ```
 
 事务、并发和迁移还需验证 repository 中的 `activity_center_repo_integration_test.go` 与 `migrations_activity_center*`，按 [后端测试约定](../../../AGENTS.md) 使用数据库环境。
+
+充值随机膨胀的机会规则与精确金额运算位于 inflation.go，事务端口由 repository 实现。奖池 minimum 优先于旧分组资格。

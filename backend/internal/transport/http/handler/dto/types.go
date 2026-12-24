@@ -468,6 +468,8 @@ type ProxyAccountSummary struct {
 }
 
 type RedeemCode struct {
+	InflatePct     float64    `json:"inflate_pct,omitempty"`
+	OriginalAmount float64    `json:"original_amount,omitempty"`
 	ID             int64      `json:"id"`
 	Code           string     `json:"code"`
 	Type           string     `json:"type"`

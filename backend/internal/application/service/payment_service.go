@@ -75,6 +75,7 @@ func generateRandomString(n int) string {
 }
 
 type CreateOrderRequest struct {
+	SkipInflation   bool
 	UserID          int64
 	Amount          float64
 	PaymentType     string

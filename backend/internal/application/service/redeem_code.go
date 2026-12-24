@@ -51,13 +51,14 @@ func generateRedeemCodesInChunks(
 }
 
 type RedeemCode struct {
-	ID        int64
-	Code      string
-	Type      string
-	Value     float64
-	Status    string
-	MaxUses   int
-	UsedCount int
+	InflatePct, OriginalAmount float64
+	ID                         int64
+	Code                       string
+	Type                       string
+	Value                      float64
+	Status                     string
+	MaxUses                    int
+	UsedCount                  int
 	// MaxUsesPerUser limits successful uses by one user; 0 means unlimited.
 	MaxUsesPerUser int
 	// LimitsConfigured distinguishes explicit zero (unlimited) from legacy

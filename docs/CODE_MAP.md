@@ -211,3 +211,5 @@ TypeSafe 原生协议入口为 [独立模块](../backend/internal/modules/typesa
 ## 账号状态和平台扩展
 
 账号列表与状态统计使用 `backend/internal/infrastructure/repository/account_repo_list.go` 和 `account_repo_status_summary.go`。新平台还需核对账号模型、调度、凭据、探测、导入导出、模型目录及管理端创建向导。前端入口为 `frontend/src/features/admin-accounts/presentation/widgets/CreateAccountWizard.vue`，计费覆盖与区间回退见 `backend/internal/application/service/model_pricing_resolver.go`。
+
+充值膨胀机会的入口为 activitycenter/inflation.go、repository/activity_inflation.go 和前端 activity-center/index.ts。永久本金流水由 migrations/406_activity_inflation.sql 在兑换使用事务内捕获。

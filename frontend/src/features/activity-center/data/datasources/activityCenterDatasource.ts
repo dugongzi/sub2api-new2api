@@ -33,8 +33,8 @@ export async function getCheckinLeaderboard(id: number): Promise<ActivityCheckin
   return data
 }
 
-export async function redeemCode(code: string) {
-  const { data } = await apiClient.post('/redeem', { code })
+export async function redeemCode(code: string, skip = false) {
+  const { data } = await apiClient.post('/redeem', skip ? { code, skip_inflation: true } : { code })
   return data
 }
 

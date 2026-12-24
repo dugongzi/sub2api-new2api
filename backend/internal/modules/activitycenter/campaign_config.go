@@ -76,6 +76,9 @@ func normalizeCampaign(c *Campaign) error {
 			return ErrCampaignConfigInvalid
 		}
 	}
+	if q := quotaFor(c); q != nil && (c.StartsAt == nil || c.EndsAt == nil || q.Since > c.StartsAt.Unix()) {
+		return ErrCampaignScheduleInvalid
+	}
 	if c.Type == CampaignTypeCheckin {
 		config, err := parseActivityConfig(c.ConfigJSON)
 		if err != nil || validateCheckinConfig(config) != nil {
@@ -112,6 +115,9 @@ func validateInflateConfig(config *ActivityConfig) error {
 	if err != nil || math.IsNaN(maxPct) || math.IsInf(maxPct, 0) || maxPct < minPct || maxPct > 100 {
 		return ErrCampaignConfigInvalid
 	}
+	if rule.Quota != nil && (!rule.Quota.valid() || minPct < 0.01 || math.Abs(minPct*100-math.Round(minPct*100)) > 1e-8 || math.Abs(maxPct*100-math.Round(maxPct*100)) > 1e-8) {
+		return ErrCampaignConfigInvalid
+	}
 	if rule.Priority < 0 {
 		return ErrCampaignConfigInvalid
 	}
@@ -132,7 +138,7 @@ func validateLotteryConfig(config *ActivityConfig) error {
 	allCodes := make(map[string]struct{})
 	for _, pool := range config.Lottery.Pools {
 		poolID := strings.TrimSpace(pool.ID)
-		if poolID == "" || pool.DailyLimit < 0 {
+		if poolID == "" || pool.DailyLimit < 0 || (pool.Minimum != "" && !rechargeAmount.MatchString(pool.Minimum)) {
 			return ErrCampaignConfigInvalid
 		}
 		if _, exists := poolIDs[poolID]; exists {
@@ -238,6 +244,9 @@ func filterCampaignPoolsForUser(campaign *Campaign, groupIDs []int64) bool {
 				pool.CanDraw = true
 				break
 			}
+		}
+		if pool.Minimum != "" {
+			pool.CanDraw = meetsMinimum(campaign.Recharge.Total, pool.Minimum)
 		}
 		filtered = append(filtered, pool)
 	}
