@@ -272,7 +272,11 @@ func TestOpenAIResponsesWebSocket_FirstFrameStickyHitContinuesWithPreviousRespon
 		c.Set(string(middleware.ContextKeyUser), middleware.AuthSubject{UserID: apiKey.User.ID, Concurrency: 1})
 		c.Next()
 	})
-	router.GET("/openai/v1/responses", h.ResponsesWebSocket)
+	handlerDone := make(chan struct{}, 2)
+	router.GET("/openai/v1/responses", func(c *gin.Context) {
+		h.ResponsesWebSocket(c)
+		handlerDone <- struct{}{}
+	})
 	handlerServer := httptest.NewServer(router)
 	defer handlerServer.Close()
 
@@ -301,6 +305,13 @@ func TestOpenAIResponsesWebSocket_FirstFrameStickyHitContinuesWithPreviousRespon
 	require.NoError(t, err)
 	require.Equal(t, "resp_ws_sticky_turn_1", gjson.GetBytes(msgA, "response.id").String())
 	require.NoError(t, connA.Close(coderws.StatusNormalClosure, "done"))
+	// The close handshake can finish before the handler releases its pooled connection.
+	// Reconnect only after the sticky-hit fixture has completed that cleanup.
+	select {
+	case <-handlerDone:
+	case <-time.After(3 * time.Second):
+		t.Fatal("initial websocket handler did not finish")
+	}
 
 	// Socket B: reconnect with valid bound previous_response_id.
 	connB := dial()
