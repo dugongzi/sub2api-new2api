@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"math"
 	"strings"
 	"time"
 
@@ -492,7 +493,7 @@ func (s *RedeemService) Redeem(ctx context.Context, userID int64, code string) (
 	amount := originalRedeemValue
 	snapshot, _ := ctx.Value(paymentBonusKey{}).(rechargeSnapshot)
 	tierBonus := snapshot.Bonus
-	principal := originalRedeemValue - tierBonus
+	principal := math.Round((originalRedeemValue-tierBonus)*1e8) / 1e8
 	var inflationCampaignID int64
 	var inflationTitle, inflationType string
 	var inflationPct float64
@@ -516,7 +517,7 @@ func (s *RedeemService) Redeem(ctx context.Context, userID int64, code string) (
 	}
 	if redeemCode.Type == RedeemTypeBalance && amount > 0 && s.inflationResolver != nil {
 		amount, inflationCampaignID, inflationTitle, inflationType, inflationPct, err = s.inflationResolver.ResolveInflatedBalance(txCtx, userID, principal)
-		amount += tierBonus
+		amount = math.Round((amount+tierBonus)*1e8) / 1e8
 		if err != nil {
 			return nil, fmt.Errorf("resolve activity inflation: %w", err)
 		}

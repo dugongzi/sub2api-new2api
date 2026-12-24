@@ -41,12 +41,13 @@ const offer = computed(() => {
     } catch { return [] }
   }).sort((a,b) => b.rule.priority-a.rule.priority)[0]
 })
+const principal = computed(() => Number((props.amount || 0).toFixed(8)))
 const canUse = computed(() => {
   const o = offer.value
-  return o && o.eligible && o.stats.available > 0 && (props.online ? (props.amount || 0) >= Number(o.rule.min_value) && (props.amount || 0) <= Number(o.rule.max_value) : o.rule.quota?.codes)
+  return o && o.eligible && o.stats.available > 0 && (props.online ? principal.value >= Number(o.rule.min_value) && principal.value <= Number(o.rule.max_value) : o.rule.quota?.codes)
 })
 function credit(pct:string) {
   const cap = Number(offer.value?.rule.quota?.bonus_cap) || Infinity
-  return Number(((props.base || 0) + Math.min(cap, (props.amount || 0)*Number(pct)/100)).toFixed(8))
+  return Number(((props.base || 0) + Math.min(cap, principal.value*Number(pct)/100)).toFixed(8))
 }
 </script>

@@ -19,6 +19,16 @@ describe('RechargeBoost', () => {
     await wrapper.get('input').setValue(false)
     expect(wrapper.emitted('update:modelValue')).toEqual([[false]])
   })
+  it('normalizes online principal before comparing recharge boundaries', () => {
+    const item = campaign()
+    const config = JSON.parse(item.config_json)
+    config.inflate.min_value = '100.01'
+    config.inflate.max_value = '100.01'
+    item.config_json = JSON.stringify(config)
+    const wrapper = mount(RechargeBoost, {props:{campaign:item,online:true,amount:120.02-20.01,base:120.02,modelValue:true}})
+    expect(wrapper.find('input').exists()).toBe(true)
+    expect(wrapper.text()).toContain('"low":121.0201,"high":123.02')
+  })
   it('never offers to spend unavailable boosts', () => {
     const wrapper = mount(RechargeBoost,{props:{campaign:campaign(0),online:true,amount:100}})
     expect(wrapper.find('input').exists()).toBe(false)

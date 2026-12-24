@@ -134,3 +134,41 @@ func TestActivityInflationConcurrent(t *testing.T) {
 	require.ErrorIs(t, svc.AdjustInflation(ctx, id, uid, []ac.InflationAdjustment{{UserID: uid, Chances: 1, Amount: "0", Reason: "Expired"}}), ac.ErrCampaignNotVisible)
 
 }
+
+func TestActivityInflationOnlinePrincipalBoundary(t *testing.T) {
+	ctx := context.Background()
+	repo, svc, id, uid := activityTestSetup(t, "custom", ac.ActivityConfig{})
+	start, end := time.Now().Add(-time.Hour), time.Now().Add(time.Hour)
+	config := `{"inflate":{"min_value":"100.01","max_value":"100.01","min_inflate_pct":"10","max_inflate_pct":"10","quota":{"step":"100","grant":1,"bonus_cap":"0","codes":false,"online":true}}}`
+	_, err := integrationDB.Exec("UPDATE act_campaigns SET type='inflate',starts_at=$1,ends_at=$2,config_json=$3 WHERE id=$4", start, end, config, id)
+	require.NoError(t, err)
+	t.Cleanup(func() { _, _ = integrationDB.Exec("DELETE FROM act_inflation_adjustments WHERE campaign_id=$1", id) })
+	require.NoError(t, svc.AdjustInflation(ctx, id, uid, []ac.InflationAdjustment{{UserID: uid, Chances: 1, Amount: "0", Reason: "Boundary fixture"}}))
+	client := testEntClient(t)
+	codes := NewRedeemCodeRepository(client)
+	users := NewUserRepository(client, integrationDB)
+	rs := service.NewRedeemService(codes, users, nil, nil, nil, client, nil, nil)
+	rs.SetInflationResolver(svc)
+	stamp := fmt.Sprintf("boundary-%d", time.Now().UnixNano())
+	order, err := client.PaymentOrder.Create().SetUserID(uid).SetUserEmail("boundary@fixture.invalid").SetUserName(stamp).
+		SetAmount(120.02).SetPayAmount(100.01).SetBonusAmount(20.01).SetRechargeCode(stamp).SetOutTradeNo(stamp).
+		SetPaymentType(payment.TypeAlipay).SetPaymentTradeNo(stamp).SetStatus(service.OrderStatusPaid).SetPaidAt(time.Now()).
+		SetExpiresAt(end).SetClientIP("127.0.0.1").SetSrcHost("fixture.test").Save(ctx)
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		if code, err := codes.GetByCode(ctx, stamp); err == nil {
+			_ = codes.Delete(ctx, code.ID)
+		}
+		_ = client.PaymentOrder.DeleteOneID(order.ID).Exec(ctx)
+	})
+	ps := service.NewPaymentService(client, payment.NewRegistry(), nil, rs, nil, nil, users, nil, nil)
+	require.NoError(t, ps.ExecuteBalanceFulfillment(ctx, order.ID))
+	require.InDelta(t, 130.021, activityBalance(t, uid), 1e-8)
+	stats, err := repo.InflationStats(ctx, &ac.Campaign{ID: id, StartsAt: &start, EndsAt: &end}, ac.InflationQuota{Online: true}, uid, "", 0)
+	require.NoError(t, err)
+	require.Len(t, stats, 1)
+	require.Equal(t, "100.01", stats[0].Principal)
+	require.Equal(t, "100.01", stats[0].Total)
+	require.EqualValues(t, 1, stats[0].Used)
+	require.Equal(t, "10.001", stats[0].Bonus)
+}
