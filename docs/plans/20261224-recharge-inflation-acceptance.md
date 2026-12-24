@@ -44,3 +44,21 @@
 首次活动默认使用现存充值流水，可显式设置统计起点。升级前已删除的记录或被修改的旧面值无法精确恢复，支持后台进度和次数调整。历史累计充值不自动追溯重算。
 
 未执行真实支付渠道扣款。浏览器正常凭据加密登录已验证，全新实例的管理员合规确认保留给管理员本人，未代签、关闭或绕过该确认，因此运行中管理端写操作未作为已通过的冒烟项。新活动的结算、调整和数据查询由实际 PostgreSQL 集成测试与组件测试覆盖。
+
+## 最终补充验收与发布
+
+- 提前配置使用次数和金额进度的测试通过，已结束或归档活动拒绝调整。
+- 在线本金小数边界通过实际 PostgreSQL 履约测试，100.01 本金加 20.01 阶梯赠金准确使用次数，膨胀部分为 10.001，累计本金保持 100.01。
+- 最终 make test-backend 退出 0，golangci-lint 为 0 issues.。
+- 最终 make test-frontend 为 32 文件、375 项全部通过。
+- 最终活动与 billing 前端测试为 38 文件、269 项全部通过。
+- 原有 WebSocket 重连测试在远端出现收尾竞争，仅增加 handler 完成同步，不改业务路径，连续运行 100 次通过。
+- 主分支 CI 51617015152、Security Scan 51617015042、Docker Image 51617015290 均 success。
+- 标签 CI 51618916909、Security Scan 51618916974、Release 51618917075 均 success。
+- 标签 v0.2.30-dugongzi.4 指向 68e1eeb7986a7cd2bcab41af13e1c106acb9ad69，与 sync/from-source-20261123 一致。
+- GitHub Release 已发布，沿用仓库 Simple 预发布模式，无附件，发布说明已补充。
+- 正式镜像 ghcr.io/dugongzi/sub2api-new2api:0.2.30-dugongzi.4 已拉取，架构 amd64。
+- 镜像 digest 为 sha256:421d0061868e58d82a66e584b0eff5a96a9e3b1451a28bb349bd0ebf8d8fd12e。
+- 正式镜像 --version 返回 0.2.30-dugongzi.4 和提交 68e1eeb7986a7cd2bcab41af13e1c106acb9ad69。
+- 正式镜像在独立 PostgreSQL 和 Redis 自动迁移启动，GET /ready 返回 HTTP 200、{"ready":true}，容器状态 healthy。
+- 后续验收记录提交仅更新文档，发布标签保持指向上述已验收代码提交，不移动标签。

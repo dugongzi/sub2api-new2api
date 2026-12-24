@@ -1721,4 +1721,4 @@ N 的 664 条记录中 565 条适配、18 条待复核。37 条本地策略、24
 
 本节独立于上游移植台账。实施计划见 [充值膨胀](plans/20261224-recharge-inflation.md)。
 
-当前完成设计、奖池门槛替换、充值与兑换共用次数、随机比例、永久本金流水、后台调整审计与导出及用户端预览。活动 PostgreSQL 集成测试（并发、支付重试、跨期与回滚）、前端 426 项及完整 Go unit 已通过。make check-docs、make test-backend（0 issues.）、make test-frontend（375 项）和 Docker 源码构建均已通过。进入提交与远端 Actions 验证阶段，尚未打标签。保留全部历史上游决策。
+当前完成设计、奖池门槛替换、充值与兑换共用次数、随机比例、永久本金流水、后台调整审计与导出及用户端预览。活动 PostgreSQL 集成测试（并发、支付重试、跨期与回滚）、前端 426 项及完整 Go unit 已通过。make check-docs、make test-backend（0 issues.）、make test-frontend（375 项）和 Docker 源码构建均已通过。代码合入 sync/from-source-20261123 与 main，发布提交 68e1eeb798。主分支及标签 CI、安全扫描、镜像和 Release 全部 success，已发布 v0.2.30-dugongzi.4（Simple 预发布、linux/amd64 镜像）。正式镜像 digest、版本和独立环境 /ready HTTP 200 已核验，详见同目录计划的验收记录。保留全部历史上游决策。
