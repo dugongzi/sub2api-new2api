@@ -173,7 +173,7 @@ func (s *Service) AdjustInflation(ctx context.Context, id, actor int64, changes 
 			return err
 		}
 		store, ok := s.repo.(InflationStore)
-		if !ok || !c.IsVisibleAt(time.Now()) {
+		if !ok || c.EndsAt == nil || !time.Now().Before(*c.EndsAt) || c.Status == CampaignStatusArchived {
 			return ErrCampaignNotVisible
 		}
 		seen := map[int64]bool{}

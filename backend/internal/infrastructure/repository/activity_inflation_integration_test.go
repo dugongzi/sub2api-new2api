@@ -117,12 +117,20 @@ func TestActivityInflationConcurrent(t *testing.T) {
 	nextStart, nextEnd := cutoff.Add(time.Hour), cutoff.Add(2*time.Hour)
 	next, err := svc.Create(ctx, &ac.CreateInput{Title: "next", Type: "inflate", Status: "active", StartsAt: &nextStart, EndsAt: &nextEnd, ConfigJSON: config})
 	require.NoError(t, err)
-	t.Cleanup(func() { _, _ = integrationDB.Exec("DELETE FROM act_campaigns WHERE id=$1", next.ID) })
+	t.Cleanup(func() {
+		_, _ = integrationDB.Exec("DELETE FROM act_inflation_adjustments WHERE campaign_id=$1", next.ID)
+		_, _ = integrationDB.Exec("DELETE FROM act_campaigns WHERE id=$1", next.ID)
+	})
 	data, err = svc.InflationReport(ctx, next.ID, 0, fmt.Sprint(uid), 0)
 	require.NoError(t, err)
 	period := data.([]ac.InflationStats)[0]
 	require.Equal(t, "250", period.Principal)
 	require.EqualValues(t, 2, period.Available)
 	require.Zero(t, period.Used)
+	require.NoError(t, svc.AdjustInflation(ctx, next.ID, uid, []ac.InflationAdjustment{{UserID: uid, Chances: 1, Amount: "0", Reason: "Prepare next campaign"}}))
+	data, err = svc.InflationReport(ctx, next.ID, 0, fmt.Sprint(uid), 0)
+	require.NoError(t, err)
+	require.EqualValues(t, 3, data.([]ac.InflationStats)[0].Available)
+	require.ErrorIs(t, svc.AdjustInflation(ctx, id, uid, []ac.InflationAdjustment{{UserID: uid, Chances: 1, Amount: "0", Reason: "Expired"}}), ac.ErrCampaignNotVisible)
 
 }
